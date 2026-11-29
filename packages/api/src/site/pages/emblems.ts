@@ -460,6 +460,42 @@ function restockGap(c: Ctx): string {
   );
 }
 
+/** Early data, checked: the first reading carries four errors it cannot see;
+ *  each level of second reading reaches the ones it removes. */
+function secondReading(c: Ctx): string {
+  const errs: Array<[string, number]> = [
+    ["expectation", 62],
+    ["recovery", 94],
+    ["other changes", 126],
+    ["what can't be felt", 158],
+  ];
+  const ex = (s: string) => 30 + chipW(s) + 3;
+  const lv = 232;
+  const out: string[] = [
+    glow(c, 280, 110, 70),
+    `<rect class="em-p dim" x="14" y="14" width="176" height="172" rx="14"/>`,
+    label(30, 36, "First reading", "em-k"),
+    `<rect class="em-p" x="214" y="14" width="132" height="172" rx="14"/>`,
+    label(lv, 36, "Second reading", "em-t hot"),
+  ];
+  for (const [s, y] of errs) out.push(chip(c, 30, y, s, "bad"));
+  out.push(
+    arrow(lv - 3, 62, ex("expectation"), 62, "hot"),
+    arrow(lv - 3, 110, ex("recovery"), 96, "hot"),
+    arrow(lv - 3, 110, ex("other changes"), 124, "hot"),
+    arrow(lv - 3, 158, ex("what can't be felt"), 158, "hot"),
+    chip(c, lv, 62, "blind", "hot"),
+    chip(c, lv, 110, "off period", "hot"),
+    chip(c, lv, 158, "measure", "hot"),
+  );
+  return frame(
+    c,
+    "rose",
+    "The first reading carries expectation, recovery, other changes and what can't be felt. A second reading removes them: a blind removes expectation, an off period recovery and other changes, a measure what can't be felt.",
+    out.join(""),
+  );
+}
+
 /** The hue each theory's drawing wears; its methods wear it too. */
 const HUES: Record<string, Hue> = {
   "self-extinguishing-maintenance": "teal",
@@ -469,6 +505,7 @@ const HUES: Record<string, Hue> = {
   "the-mechanism-chain": "violet",
   "the-load-bearing-core": "blue",
   "the-restock-gap": "teal",
+  "the-second-reading": "rose",
 };
 
 /** A method as its procedure (2026-11-29): a small checklist panel on its
@@ -569,6 +606,20 @@ const EMBLEMS: Record<string, { draw: (c: Ctx) => string; words: string[] }> = {
   "the-restock-gap": {
     draw: restockGap,
     words: ["habit", "supply", "set level", "restock", "runs out", "chain breaks"],
+  },
+  "the-second-reading": {
+    draw: secondReading,
+    words: [
+      "first reading",
+      "second reading",
+      "expectation",
+      "recovery",
+      "other changes",
+      "what can't be felt",
+      "blind",
+      "off period",
+      "measure",
+    ],
   },
 };
 

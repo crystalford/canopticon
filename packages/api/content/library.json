@@ -117,13 +117,13 @@
  },
  {
   "kind": "Theory",
-  "topic": "McLuhan & media theory",
-  "date": "2026-11-27",
-  "dateLabel": "27 Nov",
-  "title": "The load-bearing core",
-  "dek": "Every paragraph in a piece of writing does a job: it makes a claim, backs one, limits one, explains background, repeats something or announces what is coming. Marked that way, a piece shows the part its argument cannot lose. That part is what readers remember, what a good summary keeps, and the form the piece can be rebuilt from.",
-  "stat": "12 propositions · 5 strong",
-  "route": "/theories/the-load-bearing-core"
+  "topic": "Health & self-care",
+  "date": "2026-11-29",
+  "dateLabel": "29 Nov",
+  "title": "The second reading",
+  "dek": "What you notice about whether something works is real early data, but it carries the errors of the channel it came through, and it cannot see them. A second reading, taken through a channel those errors cannot reach, is what turns the first into a finding. Second readings come in levels, and each level removes a named error.",
+  "stat": "10 propositions · 2 strong",
+  "route": "/theories/the-second-reading"
  },
  {
   "kind": "Theory",
