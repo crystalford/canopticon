@@ -76,7 +76,7 @@ import { renderFront } from "./pages/front";
 import { glance, glanceMarkdown } from "./pages/glance";
 import { renderIdea } from "./pages/idea";
 import { lexiconMarkdown, renderLexicon } from "./pages/lexicon";
-import { type LibraryQuery, OPEN, RESEARCH, WRITING, renderLibrary } from "./pages/library";
+import { ESSAYS, type LibraryQuery, OPEN, RESEARCH, renderLibrary } from "./pages/library";
 import {
   methodMarkdown,
   methodSkill,
@@ -249,7 +249,7 @@ app.get("/library", (c) =>
 
 // The shelves: one group of the Library at its own address (the ladder:
 // theories, papers, writing, research, terms, open questions).
-for (const shelf of [WRITING, RESEARCH, OPEN])
+for (const shelf of [ESSAYS, RESEARCH, OPEN])
   app.get(shelf.base, (c) =>
     html(
       renderLibrary(
@@ -579,7 +579,7 @@ app.get("/sitemap.xml", () => {
     ["/library", ""],
     ["/theories", ""],
     ["/papers", ""],
-    ["/writing", ""],
+    ["/essays", ""],
     ["/research", ""],
     ["/lexicon", ""],
     ["/methods", ""],
@@ -684,9 +684,16 @@ app.get("/unsubscribe", async (c) => {
 
 // ---- redirects from the live site (docs/blackbox/ROUTES.md) -------------------
 
-app.get("/essays", (c) => c.redirect("/writing?kind=Essay", 301));
+// Writing became Essays (2026-11-29): the old shelf's address and its views
+// land on the new one, topic and sort kept.
+app.get("/writing", (c) => {
+  const q = new URL(c.req.url).searchParams;
+  q.delete("kind");
+  const s = q.toString();
+  return c.redirect(`/essays${s ? `?${s}` : ""}`, 301);
+});
 app.get("/briefs", (c) => c.redirect("/research?kind=Brief", 301));
-app.get("/articles", (c) => c.redirect("/writing", 301));
+app.get("/articles", (c) => c.redirect("/essays", 301));
 app.get("/essays/:slug", (c) =>
   c.redirect(`/articles/${encodeURIComponent(c.req.param("slug"))}`, 301),
 );

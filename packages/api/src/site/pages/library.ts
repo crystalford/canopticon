@@ -9,7 +9,7 @@ import type { DerivedRow, LibraryItem } from "../content/store";
 import { keyFigures, libraryItems, questions } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { topicSlug } from "../theme";
-import { handleOf, kindWord, metaLine } from "./entry";
+import { handleOf, kindWord } from "./entry";
 
 type Row = (LibraryItem | DerivedRow) & { v?: string; sub?: string; shelf?: string };
 
@@ -24,15 +24,9 @@ interface Group {
 const GROUPS: Group[] = [
   { id: "all", label: "All", kinds: null },
   { id: "Theory", label: "Theories", kinds: ["Theory"] },
-  {
-    id: "Writing",
-    label: "Writing",
-    kinds: ["Essay", "Paper", "Article"],
-    members: [
-      ["Essay", "Essays"],
-      ["Paper", "Papers"],
-    ],
-  },
+  // Essays and papers are one kind to a reader (2026-11-29): one shelf, no
+  // member chips; reading time says how long each is.
+  { id: "Essays", label: "Essays", kinds: ["Essay", "Paper", "Article"] },
   {
     id: "Research",
     label: "Research",
@@ -61,10 +55,11 @@ const GROUPS: Group[] = [
  *  names still land: Article → Writing, Ideas → Terms, Concept → Terms. */
 const KIND_PARAM: Record<string, [string, string]> = {
   Theory: ["Theory", "all"],
-  Paper: ["Writing", "Paper"],
-  Writing: ["Writing", "all"],
-  Article: ["Writing", "all"],
-  Essay: ["Writing", "Essay"],
+  Paper: ["Essays", "all"],
+  Writing: ["Essays", "all"],
+  Article: ["Essays", "all"],
+  Essay: ["Essays", "all"],
+  Essays: ["Essays", "all"],
   Brief: ["Research", "Brief"],
   Research: ["Research", "all"],
   Report: ["Research", "Report"],
@@ -167,19 +162,19 @@ export interface Shelf {
   /** The member shown when the address names none. */
   member?: string;
   /** The section it belongs to, and a label after it in the header. */
-  section?: "theories" | "writing" | "research" | "lexicon";
+  section?: "theories" | "essays" | "research" | "lexicon";
   label?: string;
   lede: string;
   searchLabel: string;
 }
 
-export const WRITING: Shelf = {
-  base: "/writing",
-  title: "Writing",
-  group: "Writing",
-  section: "writing",
-  lede: 'The author\u2019s own arguments, short and long. An <strong>essay</strong> argues one idea in a few minutes\u2019 reading; a <strong>paper</strong> works an idea through the published research with numbered references. Seven of the papers are <a href="/papers">a series on McLuhan and the senses</a>.',
-  searchLabel: "Filter essays and papers by title, summary or topic",
+export const ESSAYS: Shelf = {
+  base: "/essays",
+  title: "Essays",
+  group: "Essays",
+  section: "essays",
+  lede: 'The author\u2019s own arguments, short and long. Some take a few minutes to read; the longer ones work an idea through the published research with numbered references. Seven of them are <a href="/papers">a series on McLuhan and the senses</a>.',
+  searchLabel: "Filter essays by title, summary or topic",
 };
 
 export const RESEARCH: Shelf = {
@@ -221,7 +216,7 @@ export function renderLibrary(
   const topicNames = new Map(all.map((d) => [topicSlug(d.topic), d.topic]));
   const topic = query.topic ? (topicNames.get(topicSlug(query.topic)) ?? "all") : "all";
   const offered = (s: (typeof SORTS)[number]) =>
-    (!s.writing || groupId === "Writing" || groupId === "all") && (!s.author || signedIn);
+    (!s.writing || groupId === "Essays" || groupId === "all") && (!s.author || signedIn);
   const sort = SORTS.find((s) => s.id === query.sort && offered(s)) ?? SORTS[0];
   const q = (query.q ?? "").trim().toLowerCase().slice(0, 200);
   const sub = query.sub ?? "all";
@@ -370,7 +365,22 @@ export function renderLibrary(
         stat || undefined,
         d.kind === "Figure" ? undefined : metric || undefined,
       ];
-      return `<div class="lib-row"><span style="min-width:0"><a href="${esc(d.route)}" class="lib-t">${esc(d.title)}</a>${handle ? `<span class="er-h">${esc(handle)}</span>` : ""}${metaLine(facts, kindWord(d.kind))}</span>${d.kind === "Figure" || signedIn ? `<span class="lib-r">${d.kind === "Figure" ? `<span class="lib-metric">${esc(metric)}</span><span class="lib-ml">${esc(d.dateLabel ?? "")}</span>` : ""}${signedIn ? `<button type="button" class="useful" data-useful="${esc(d.route)}" aria-pressed="false" hidden>☆ Mark useful</button>` : ""}</span>` : ""}</div>`;
+      // The facts sit in their own column beside the title on a wide screen
+      // (2026-11-29: the author found the rows left half the width empty),
+      // one to a line: what it is, its topic, then the rest.
+      const [, ...rest] = facts;
+      const factCol = `<span class="e-meta lib-f"><span>${kindWord(d.kind)}${subLabel ? `, ${esc(subLabel)}` : ""}</span>${d.topic && d.topic !== "Other" ? `<span>${esc(d.topic)}</span>` : ""}${
+        rest.slice(1).filter(Boolean).length
+          ? `<span>${esc(
+              rest
+                .slice(1)
+                .filter(Boolean)
+                .join(", ")
+                .replace(/\s+·\s+/g, ", "),
+            )}</span>`
+          : ""
+      }</span>`;
+      return `<div class="lib-row"><span style="min-width:0"><a href="${esc(d.route)}" class="lib-t">${esc(d.title)}</a>${handle ? `<span class="er-h">${esc(handle)}</span>` : ""}</span>${factCol}${d.kind === "Figure" || signedIn ? `<span class="lib-r">${d.kind === "Figure" ? `<span class="lib-metric">${esc(metric)}</span><span class="lib-ml">${esc(d.dateLabel ?? "")}</span>` : ""}${signedIn ? `<button type="button" class="useful" data-useful="${esc(d.route)}" aria-pressed="false" hidden>☆ Mark useful</button>` : ""}</span>` : ""}</div>`;
     })
     .join("");
 
@@ -418,8 +428,8 @@ export function renderLibrary(
     label: shelf ? (shelf.label ?? "") : "Everything",
     dek:
       shelf?.lede ??
-      "Everything on the site in one list: the theories, the essays and papers that argue them, the research they stand on, and the terms and open questions the work turned up.",
-  })}<section><form class="lib-search" role="search" method="get" action="${shelf?.base ?? "/library"}"><span aria-hidden="true">⌕</span>${hidden2}<input type="search" name="q" value="${esc(query.q ?? "")}" placeholder="${esc(shelf?.searchLabel ?? "Filter the library by title, summary or topic")}" aria-label="${esc(shelf ? `Filter ${shelf.title.toLowerCase()}` : "Filter the library")}" data-search-input /></form><div class="filters">${tabs ? `<div class="frow"><span class="frow-l">Show</span><div role="tablist" aria-label="Kind" class="seg">${tabs}</div></div>` : ""}${members ? `<div class="frow"><span class="frow-l">${tabs ? "Within" : "Show"}</span><div role="tablist" aria-label="Show" class="seg">${members}</div></div>` : ""}<div class="frow"><span class="frow-l">Topic</span><div class="tchips">${topicChips}</div></div>${subs}</div>${hubTopic ? `<a href="/topics/${esc(topicSlug(topic))}" class="btn sm hub-link">Open the ${esc(topic)} topic page</a>` : ""}<div class="lib"${sort?.id === "useful" ? " data-useful-sort" : ""}><div class="lib-head"><span>${list.length} ${list.length === 1 ? "item" : "items"}</span>${sortBar}</div>${note}${list.length ? rows : `<div class="lib-empty">Nothing matches. Try another topic or clear the filter.</div>`}${pager}</div></section>`;
+      "Everything on the site in one list: the theories, the essays that argue them, the research they stand on, and the terms and open questions the work turned up.",
+  })}<section><form class="lib-search" role="search" method="get" action="${shelf?.base ?? "/library"}"><span aria-hidden="true">⌕</span>${hidden2}<input type="search" name="q" value="${esc(query.q ?? "")}" placeholder="${esc(shelf?.searchLabel ?? "Filter the library by title, summary or topic")}" aria-label="${esc(shelf ? `Filter ${shelf.title.toLowerCase()}` : "Filter the library")}" data-search-input /></form><div class="filters">${tabs ? `<div class="frow"><span class="frow-l">Show</span><div role="tablist" aria-label="Kind" class="seg">${tabs}</div></div>` : ""}${members ? `<div class="frow"><span class="frow-l">${tabs ? "Within" : "Show"}</span><div role="tablist" aria-label="Show" class="seg">${members}</div></div>` : ""}<div class="frow"><span class="frow-l">Topic</span><div class="tchips">${topicChips}</div></div>${subs}</div>${hubTopic ? `<a href="/topics/${esc(topicSlug(topic))}" class="btn sm hub-link">Open the ${esc(topic)} topic page</a>` : ""}<div class="lib${groupId === "Essays" ? " two" : ""}"${sort?.id === "useful" ? " data-useful-sort" : ""}><div class="lib-head"><span>${list.length} ${list.length === 1 ? "item" : "items"}</span>${sortBar}</div>${note}${list.length ? rows : `<div class="lib-empty">Nothing matches. Try another topic or clear the filter.</div>`}${pager}</div></section>`;
 
   // A shelf describes itself: its lede up to the first link, as plain text.
   const description = shelf
@@ -439,7 +449,7 @@ export function renderLibrary(
     title: shelf?.title ?? "Library",
     description,
     path: shelf?.base ?? "/library",
-    nav: shelf ? (shelf.base.slice(1) as "writing" | "research" | "open") : "library",
+    nav: shelf ? (shelf.base.slice(1) as "essays" | "research" | "open") : "library",
     signedIn,
     noindex: !!query.q,
     head: `<script type="application/ld+json">${JSON.stringify(ld)}</script>`,

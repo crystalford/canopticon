@@ -95,9 +95,9 @@ export function renderPapers(opts: { signedIn?: boolean } = {}): string {
     "@type": "CollectionPage",
     "@id": `${SITE}/papers`,
     url: `${SITE}/papers`,
-    name: "Papers",
+    name: "The McLuhan series",
     description:
-      "Long original papers by Chris Telford: a seven-paper series reading McLuhan's sense ratios literally, the papers that build on it, and a paper joining the theories.",
+      "Long essays by Chris Telford: a seven-part series reading McLuhan's sense ratios literally, the essays that build on it, and one joining the theories.",
     author: AUTHOR,
     hasPart: all.map((p) => ({
       "@type": "ScholarlyArticle",
@@ -110,32 +110,32 @@ export function renderPapers(opts: { signedIn?: boolean } = {}): string {
   };
 
   const body = `${pageHead({
-    title: "Papers",
-    section: "writing",
-    label: "Papers",
-    dek: 'Long original work. Each paper states a claim, works it through the published research with numbered references, and names what it finds. The terms they coin are in the <a href="/lexicon" class="ulink">Lexicon</a>; the ideas stated formally are the <a href="/theories" class="ulink">Theories</a>.',
+    title: "The McLuhan series",
+    section: "essays",
+    label: "Long essays",
+    dek: 'Long original work. Each essay states a claim, works it through the published research with numbered references, and names what it finds. The terms they coin are in the <a href="/lexicon" class="ulink">Lexicon</a>; the ideas stated formally are the <a href="/theories" class="ulink">Theories</a>.',
   })}
 <section class="sec pp-sec" aria-labelledby="pp-series">
-<div class="sec-h"><h2 id="pp-series">${esc(SERIES_NAME)}</h2><span class="sec-m">${series.length} papers · ${esc(span)}</span></div>
-<p class="sec-p">Marshall McLuhan said every medium changes \u201cthe ratio among our senses.\u201d The claim was filed as metaphor. These papers read it literally, test it against modern neuroscience from ADHD and typing to drugs and addiction, and end in a synthesis: one configuration of the senses that media, drugs and illness all re-temper. Read in order, or start anywhere.</p>
+<div class="sec-h"><h2 id="pp-series">${esc(SERIES_NAME)}</h2><span class="sec-m">${series.length} essays · ${esc(span)}</span></div>
+<p class="sec-p">Marshall McLuhan said every medium changes \u201cthe ratio among our senses.\u201d The claim was filed as metaphor. These essays read it literally, test it against modern neuroscience from ADHD and typing to drugs and addiction, and end in a synthesis: one configuration of the senses that media, drugs and illness all re-temper. Read in order, or start anywhere.</p>
 <ol class="pp-list">${seriesRows}</ol>
 </section>
 ${
   otherRows
-    ? `<section class="sec pp-sec" aria-labelledby="pp-more"><div class="sec-h"><h2 id="pp-more">Building on the series</h2><span class="sec-m">${others.length} ${others.length === 1 ? "paper" : "papers"}</span></div><ol class="pp-list">${otherRows}</ol></section>`
+    ? `<section class="sec pp-sec" aria-labelledby="pp-more"><div class="sec-h"><h2 id="pp-more">Building on the series</h2><span class="sec-m">${others.length} ${others.length === 1 ? "essay" : "essays"}</span></div><ol class="pp-list">${otherRows}</ol></section>`
     : ""
 }${
   joiningRows
-    ? `<section class="sec pp-sec" aria-labelledby="pp-join"><div class="sec-h"><h2 id="pp-join">Across the theories</h2><span class="sec-m">${joining.length} ${joining.length === 1 ? "paper" : "papers"}</span></div><ol class="pp-list">${joiningRows}</ol></section>`
+    ? `<section class="sec pp-sec" aria-labelledby="pp-join"><div class="sec-h"><h2 id="pp-join">Across the theories</h2><span class="sec-m">${joining.length} ${joining.length === 1 ? "essay" : "essays"}</span></div><ol class="pp-list">${joiningRows}</ol></section>`
     : ""
 }`;
 
   return shell({
-    title: "Papers",
+    title: "The McLuhan series",
     description:
-      "Long original papers by Chris Telford: seven read McLuhan's claim that media change the ratio among the senses literally, against modern neuroscience.",
+      "Long essays by Chris Telford: seven read McLuhan's claim that media change the ratio among the senses literally, against modern neuroscience.",
     path: "/papers",
-    nav: "writing",
+    nav: "essays",
     signedIn: opts.signedIn ?? false,
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
     body,

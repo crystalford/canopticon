@@ -1,6 +1,6 @@
 // The site's six sections, in one order everywhere (2026-11-24; Methods and
-// Probes 2026-11-28): Theories (the idea) · Writing (the argument: essays and
-// papers) · Research (the evidence: reports, and the briefs written from
+// Probes 2026-11-28; Writing became Essays 2026-11-29): Theories (the idea) · Essays (the argument; papers
+// are essays too) · Research (the evidence: reports, and the briefs written from
 // them) · Lexicon (the words) · Methods (the tools) · Probes (ideas in
 // progress),
 // with open questions beside the Lexicon. Papers keep their own address, and
@@ -12,7 +12,7 @@ import { allArticles, allPapers, libraryItems } from "../src/site/content/store"
 
 const env = { LOG_LEVEL: "error" };
 const get = (path: string) => app.fetch(new Request(`http://test${path}`), env);
-const SECTIONS = ["/theories", "/writing", "/research", "/lexicon", "/methods", "/probes"];
+const SECTIONS = ["/theories", "/essays", "/research", "/lexicon", "/methods", "/probes"];
 
 describe("the sections", () => {
   it("run in one order in the top bar, the footer and the front page", async () => {
@@ -39,7 +39,9 @@ describe("the sections", () => {
     for (const p of [...SECTIONS, "/open", "/papers"]) expect((await get(p)).status, p).toBe(200);
     for (const [from, to] of [
       ["/ideas", "/lexicon"],
-      ["/articles", "/writing"],
+      ["/articles", "/essays"],
+      ["/writing", "/essays"],
+      ["/writing?kind=Paper&topic=housing", "/essays?topic=housing"],
       ["/investigations", "/research?kind=Investigation"],
       ["/briefs", "/research?kind=Brief"],
     ]) {
@@ -59,25 +61,26 @@ describe("writing", () => {
     }
   });
 
-  it("Writing holds the essays and papers; Research holds the reports and briefs", async () => {
+  it("Essays holds the essays and papers as one kind; Research holds the reports and briefs", async () => {
     const count = (k: string) => libraryItems().filter((r) => r.kind === k).length;
-    const writing = await (await get("/writing")).text();
-    expect(writing).toContain(`Essays<span class="n">${count("Essay")}</span>`);
-    expect(writing).toContain(`Papers<span class="n">${count("Paper")}</span>`);
+    const writing = await (await get("/essays")).text();
+    expect(writing).toContain(`${count("Essay") + count("Paper")} items`);
+    expect(writing).not.toContain("Papers<span");
+    expect(writing).not.toMatch(/class="e-kind"[^>]*>Paper</);
     expect(writing).not.toContain("Briefs<span");
     const research = await (await get("/research")).text();
     expect(research).toContain(`Briefs<span class="n">${count("Brief")}</span>`);
     expect(writing + research).not.toMatch(/class="pill[^"]*"[^>]*>Article</);
   });
 
-  it("a brief lights up Research in the top bar, an essay or paper Writing", async () => {
+  it("a brief lights up Research in the top bar, an essay or paper Essays", async () => {
     const cur = (html: string) =>
       /<nav aria-label="Primary"[\s\S]*?<a href="(\/[a-z]+)" aria-current="page"/.exec(html)?.[1];
     const brief = allArticles().find((a) => a.form === "Brief" && !a.withdrawn);
     const essay = allArticles().find((a) => a.form === "Essay" && !a.withdrawn);
     expect(cur(await (await get(`/articles/${brief?.slug}`)).text())).toBe("/research");
-    expect(cur(await (await get(`/articles/${essay?.slug}`)).text())).toBe("/writing");
-    expect(cur(await (await get("/papers/krasis")).text())).toBe("/writing");
+    expect(cur(await (await get(`/articles/${essay?.slug}`)).text())).toBe("/essays");
+    expect(cur(await (await get("/papers/krasis")).text())).toBe("/essays");
   });
 });
 
@@ -98,7 +101,7 @@ describe("one page system", () => {
   it("every index page wears the same header: a section label, one title, a rule", async () => {
     for (const [path, label] of [
       ["/theories", "01"],
-      ["/writing", "02"],
+      ["/essays", "02"],
       ["/papers", "02"],
       ["/research", "03"],
       ["/lexicon", "04"],
@@ -138,7 +141,7 @@ describe("one page system", () => {
 
 describe("plain words", () => {
   it("no public page advertises its own checking or linking", async () => {
-    for (const path of ["/", "/about", "/research", "/writing", "/theories", "/lexicon"]) {
+    for (const path of ["/", "/about", "/research", "/essays", "/theories", "/lexicon"]) {
       const html = (await (await get(path)).text()).replace(/<script[\s\S]*?<\/script>/g, "");
       for (const phrase of [
         "word for word",

@@ -12,7 +12,7 @@
 // advance widths (metrics.ts, generated from the font files).
 
 import { type LibraryItem, isWriting } from "../content/store";
-import { kindColours, topicColours, topicSlug } from "../theme";
+import { kindColours, kindLabel, topicColours, topicSlug } from "../theme";
 import {
   MEDIUM_CHARS,
   MEDIUM_WIDTHS,
@@ -263,7 +263,7 @@ function longDate(iso: string): string {
 export function cardFromItem(i: LibraryItem): CardData {
   const kind = i.kind;
   const [kb, kf] = kindColours(kind);
-  const pills: CardData["pills"] = [[kind, kb, kf]];
+  const pills: CardData["pills"] = [[kindLabel(kind), kb, kf]];
   if (i.topic && i.topic !== "Other") {
     const [tb, tf] = topicColours(i.topic);
     pills.push([i.topic, tb, tf]);
@@ -287,7 +287,7 @@ export function siteCard(title?: string, dek?: string): CardData {
   return {
     pills: [],
     title: title || "A research record you can cite",
-    dek: dek || "Theories, essays, papers and research by Chris Telford.",
+    dek: dek || "Theories, essays and research by Chris Telford.",
     byline: "canopticon.com",
     stat: "",
   };

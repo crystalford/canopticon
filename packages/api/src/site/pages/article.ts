@@ -306,7 +306,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     title: a.title,
     description: a.dek,
     path: `/articles/${a.slug}`,
-    nav: a.form === "Brief" ? "research" : "writing",
+    nav: a.form === "Brief" ? "research" : "essays",
     progress: true,
     ogType: "article",
     mainClass: "long",
@@ -419,7 +419,7 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
             `<li><a href="/theories/${esc(t.slug)}"><span class="t">${esc(t.title)}</span><span class="s">${t.propositions?.length ?? 0} propositions</span></a></li>`,
         )
         .join("")}</ol></div>`
-    : `<div class="series"><div class="series-h"><span>${inSeries ? "In this series" : "The series it builds on"}</span>${pill(`${series.length} papers`, kindColours("Paper"), "pill lg")}</div><ol>${series
+    : `<div class="series"><div class="series-h"><span>${inSeries ? "In this series" : "The series it builds on"}</span>${pill(`${series.length} essays`, kindColours("Paper"), "pill lg")}</div><ol>${series
         .map(({ item, paper }) =>
           paper.slug === p.slug
             ? `<li class="on" aria-current="page"><span class="t">${esc(paper.title)}</span><span class="s">${esc(item.short)}</span></li>`
@@ -479,7 +479,7 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
     title: p.title,
     description: dek || plain(abstract).slice(0, 200),
     path: `/papers/${p.slug}`,
-    nav: "writing",
+    nav: "essays",
     progress: true,
     ogType: "article",
     mainClass: "long",

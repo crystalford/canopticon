@@ -1801,6 +1801,31 @@ a.card.fc .fc-fig:has(.em) { min-height: 0; padding: 0; background: none; overfl
 .ph-n { background: var(--cobalt-soft); color: var(--cobalt-ink); }
 a.pp-term.th { background: var(--cobalt-soft); color: var(--cobalt-ink); }
 
+/* List pages (2026-11-29): the author found rows leaving half the width
+   empty. Each row is the title and its line on the left and its facts in a
+   column of their own on the right, one to a line; Essays, a shorter list,
+   runs in two columns with the facts under each piece. */
+.filters { background: var(--card); }
+.lib { padding: 0 28px; border-radius: 18px; }
+.lib-head { padding: 16px 0; font-size: var(--t-sm); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.lib-row { grid-template-columns: minmax(0, 1fr) 240px; gap: 6px 40px; padding: 22px 0; align-items: start; }
+.lib-row .er-h { margin-top: 6px; font-size: var(--t-md); max-width: 72ch; }
+.lib-t { font-weight: 600; letter-spacing: -.02em; }
+.lib-f { display: flex; flex-direction: column; gap: 3px; padding-top: 3px; padding-left: 20px; border-left: 1px solid var(--hair); font-size: var(--t-sm); line-height: 1.4; color: var(--muted); }
+.lib-f .e-kind { font-weight: 600; }
+.lib-row:has(.lib-r) { grid-template-columns: minmax(0, 1fr) 240px auto; }
+.lib.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
+.lib.two > .lib-head, .lib.two > .lib-note, .lib.two > .lib-empty, .lib.two > .pager { grid-column: 1 / -1; }
+.lib.two .lib-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.lib.two .lib-row:nth-last-child(2):nth-child(odd), .lib.two .lib-row:last-child { border-bottom: 0; }
+.lib.two .lib-f { flex-direction: row; flex-wrap: wrap; gap: 0 14px; padding: 4px 0 0; border-left: 0; }
+@media (max-width: 860px) {
+  .lib { padding: 0 18px; }
+  .lib.two { grid-template-columns: minmax(0, 1fr); }
+  .lib.two .lib-row:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--hair); }
+  .lib-row, .lib-row:has(.lib-r) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .lib-f { flex-direction: row; flex-wrap: wrap; gap: 0 14px; padding: 2px 0 0; border-left: 0; }
+}
 @media (max-width: 860px) {
   .lad { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   a.lad-s, a.lad-s:first-child { display: flex; padding: 16px 16px 18px; border-top: 1px solid var(--hair); }

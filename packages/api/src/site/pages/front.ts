@@ -57,7 +57,7 @@ function seriesCard(): string {
   const last = days[days.length - 1] ?? "";
   const d1 = shortDate(first).split(" ")[0] ?? "";
   const span = first === last ? longDate(first) : `${d1}–${longDate(last)}`;
-  return `<section aria-label="The McLuhan paper series" class="ser"><div class="ser-head"><h3 class="ser-h">McLuhan said every medium changes the ratio among our senses. Seven papers take that literally.</h3><p class="ser-p">Six papers test it — from ADHD and typing to drugs and addiction — and the synthesis finds one configuration that media, drugs and illness all re-temper.</p></div><div class="ser-list">${rows}</div><p class="ser-foot">Published ${esc(span)}. Read them in order or start anywhere; each cites the published literature with numbered references.</p></section>`;
+  return `<section aria-label="The McLuhan paper series" class="ser"><div class="ser-head"><h3 class="ser-h">McLuhan said every medium changes the ratio among our senses. Seven essays take that literally.</h3><p class="ser-p">Six of them test it — from ADHD and typing to drugs and addiction — and the synthesis finds one configuration that media, drugs and illness all re-temper.</p></div><div class="ser-list">${rows}</div><p class="ser-foot">Published ${esc(span)}. Read them in order or start anywhere; each cites the published literature with numbered references.</p></section>`;
 }
 
 /** Every theory, newest revision first: the publication's formal work, live
@@ -108,7 +108,7 @@ const ICONS = {
   theories: svg(
     '<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4v4h-4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
   ),
-  writing: svg('<path d="M5 6h14M5 10h14M5 14h9M5 18h6"/>'),
+  essays: svg('<path d="M5 6h14M5 10h14M5 14h9M5 18h6"/>'),
   research: svg(
     '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v4h4v3"/><circle cx="16" cy="16" r="3"/><path d="m18.2 18.2 2.3 2.3"/>',
   ),
@@ -135,7 +135,7 @@ function masthead(): string {
       "The ideas: named, stated formally and graded by their evidence.",
       ICONS.theories,
     ],
-    ["/writing", "Writing", "The arguments: essays and papers, short and long.", ICONS.writing],
+    ["/essays", "Essays", "The arguments, short and long.", ICONS.essays],
     [
       "/research",
       "Research",
@@ -157,7 +157,7 @@ function masthead(): string {
         `<a href="${href}" class="lad-s"><span class="lad-i" aria-hidden="true">${icon}</span><span class="lad-t">${name}</span><span class="lad-d">${what}</span></a>`,
     )
     .join("");
-  return `<section class="mast" aria-labelledby="mast-h"><h1 id="mast-h" class="mast-h">An independent research publication by Chris Telford.</h1><p class="mast-p">Theories of his own, the essays and papers that argue them, and the research they stand on.</p><nav class="lad" aria-label="Sections">${strip}</nav></section>`;
+  return `<section class="mast" aria-labelledby="mast-h"><h1 id="mast-h" class="mast-h">An independent research publication by Chris Telford.</h1><p class="mast-p">Theories of his own, the essays that argue them, and the research they stand on.</p><nav class="lad" aria-label="Sections">${strip}</nav></section>`;
 }
 
 /** One row of writing: its title, its few words, then what it is and when. */
@@ -181,7 +181,7 @@ function writingSection(): string {
     .map((p) => writingFor(p));
   const rows = [...papers, ...picks(FRONT_ESSAYS)].map((w) => wrow(w)).join("");
   const n = libraryItems().filter((r) => r.kind === "Essay" || r.kind === "Paper").length;
-  return `<section class="sec" aria-labelledby="w-h"><div class="sec-h"><h2 id="w-h">Writing</h2><a href="/writing" class="sec-a">All ${n} essays and papers</a></div><p class="sec-p">The arguments. Essays make one in a few minutes; papers work an idea through the published research with numbered references.</p>${seriesCard()}<div class="wgrid">${rows}</div></section>`;
+  return `<section class="sec" aria-labelledby="w-h"><div class="sec-h"><h2 id="w-h">Essays</h2><a href="/essays" class="sec-a">All ${n} essays</a></div><p class="sec-p">The arguments, short and long. The longer ones work an idea through the published research with numbered references.</p>${seriesCard()}<div class="wgrid">${rows}</div></section>`;
 }
 
 /** Research: briefs beside the newest reports, then the topics. */
@@ -236,7 +236,7 @@ export function renderFront(opts: { signedIn?: boolean } = {}): string {
   return shell({
     title: "",
     description:
-      "An independent research publication by Chris Telford: theories, the essays and papers that argue them, and the research they stand on.",
+      "An independent research publication by Chris Telford: theories, the essays that argue them, and the research they stand on.",
     path: "/",
     signedIn: opts.signedIn ?? false,
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
