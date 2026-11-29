@@ -287,7 +287,15 @@ export interface Probe {
   kind: "Probe";
   title: string;
   dek: string;
-  form: "Story idea" | "Scene" | "Character" | "Probe" | "Poem" | "Lyrics" | "Build note" | "Concept";
+  form:
+    | "Story idea"
+    | "Scene"
+    | "Character"
+    | "Probe"
+    | "Poem"
+    | "Lyrics"
+    | "Build note"
+    | "Concept";
   stage: "Seed" | "Draft" | "Finished";
   date: string;
   /** What set it off, in words: a passage read, a conversation, a theory. */
