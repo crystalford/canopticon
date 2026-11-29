@@ -11,7 +11,9 @@ import {
   type Paper,
   type ResearchDoc,
   allArticles,
+  allMethods,
   allPapers,
+  allProbes,
   isWriting,
   libraryItems,
   publicResearch,
@@ -20,6 +22,7 @@ import {
 } from "./content/store";
 import { articleQuotes } from "./md";
 import type { DocView } from "./pages/document";
+import { type Entry, entryOfItem, entryOfMethod, entryOfProbe } from "./pages/entry";
 import { shortDate, topicSlug } from "./theme";
 
 export const articleRoute = (slug: string) => `/articles/${slug}`;
@@ -316,3 +319,17 @@ export function publicResearchCount(): number {
 }
 
 export { publicResearch };
+
+// ---- every piece, one list (BUILD-PLAN.md section 2) ----------------------
+
+/** Every public piece of every type, newest first: theories, essays, briefs,
+ *  papers, reports, investigations, terms and open questions (the Library's
+ *  rows, published uploads included), and methods and probes. Projects are
+ *  private and never here. */
+export function allEntries(): Entry[] {
+  return [
+    ...libraryItems().map(entryOfItem),
+    ...allMethods().map(entryOfMethod),
+    ...allProbes().map(entryOfProbe),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+}

@@ -184,7 +184,10 @@ describe("the operator can find where to upload", () => {
     const html = await res.text();
     // The Black Box header (docs/blackbox/README.md §Shared chrome): Library
     // and About for everyone, and an Admin pill to /admin only when signed in.
-    const header = html.slice(html.indexOf('<header class="hd-in">'));
+    // (The logomark's drawing is set aside: its path is long.)
+    const header = html
+      .slice(html.indexOf('<header class="hd-in">'))
+      .replace(/<svg class="mk"[\s\S]*?<\/svg>/g, "");
     expect(header.slice(0, 700)).toContain('<a href="/theories"');
     expect(header.slice(0, 900)).toContain('<a href="/admin" class="admin">Admin');
     const anon = await (await app.fetch(new Request("http://test/"), env)).text();

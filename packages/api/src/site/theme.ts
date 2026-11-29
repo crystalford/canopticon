@@ -48,6 +48,30 @@ export const TOPIC_COLOURS: Record<string, Pair> = {
 
 export const kindColours = (kind: string): Pair => KIND_COLOURS[kind] ?? SAND;
 
+/** The tint a topic's covers stand on when nothing was chosen for a piece
+ *  (BUILD-PLAN.md section 3): one fixed map, spread across the six tints so
+ *  a list does not come out one colour. Names are the covers' tints. */
+const TOPIC_GROUND: Record<string, string> = {
+  "McLuhan & media theory": "lilac",
+  "ADHD & attention": "sky",
+  "Attention & feeds": "blush",
+  "AI-directed development": "fog",
+  "Habits & maintenance": "mint",
+  "Health & self-care": "mint",
+  "Drugs & public health": "blush",
+  "Attribution & credit": "lemon",
+  "Prices & markets": "lemon",
+  Economics: "lemon",
+  "Canadian economy & policy": "sky",
+  "Canadian politics & power": "blush",
+  "Canadian media": "lilac",
+  "Video & design": "fog",
+  Polling: "sky",
+  Housing: "lemon",
+  "Net-zero finance": "mint",
+};
+export const topicGround = (topic: string): string | undefined => TOPIC_GROUND[topic];
+
 /** What a kind is called where a reader sees it. The stored kinds stay as
  *  they are ("Concept", "Open problem"); the site's own words are the pages'
  *  names: a term lives in the Lexicon, an open question on Open questions. */

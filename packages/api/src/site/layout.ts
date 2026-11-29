@@ -6,6 +6,7 @@
 // follows the reader, passage links, the cite button — and the
 // page is whole without it.
 
+import { markThemed } from "./mark";
 import { siteStylesHash } from "./styles";
 import { kindLabel } from "./theme";
 
@@ -132,7 +133,7 @@ ${a.noindex ? '<meta name="robots" content="noindex,follow" />\n' : ""}<meta pro
 <link rel="alternate" type="application/feed+json" title="Canopticon (JSON Feed)" href="/feed.json" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" />
 <link rel="stylesheet" href="/site.css?v=${siteStylesHash()}" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="color-scheme" content="light dark" />
@@ -159,13 +160,13 @@ function header(a: ShellArgs): string {
         waiting ? `<span class="admin-n" title="${waiting} things waiting">${waiting}</span>` : ""
       }</a>`
     : "";
-  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">canopticon</a><nav aria-label="Primary" class="nav"><a href="/theories"${cur("theories")}>Theories</a><a href="/essays"${cur("essays")}>Essays</a><a href="/research"${cur("research")}>Research</a><a href="/lexicon"${cur("lexicon")}>Lexicon</a><a href="/methods"${cur("methods")}>Methods</a><a href="/probes"${cur("probes")}>Probes</a></nav><a href="/search" class="hd-search"${cur("search")}>Search</a><button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
+  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">${markThemed(22)}<span class="wm-w">canopticon</span></a><nav aria-label="Primary" class="nav"><a href="/theories"${cur("theories")}>Theories</a><a href="/essays"${cur("essays")}>Essays</a><a href="/research"${cur("research")}>Research</a><a href="/lexicon"${cur("lexicon")}>Lexicon</a><a href="/methods"${cur("methods")}>Methods</a><a href="/probes"${cur("probes")}>Probes</a></nav><a href="/search" class="hd-search"${cur("search")}>Search</a><button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
     a.progress ? '<div class="rp"><div id="read-progress"></div></div>' : ""
   }</div>`;
 }
 
 function footer(): string {
-  return `<footer class="ft"><div class="ft-in"><span class="ft-wm">canopticon</span><span class="ft-line">An independent research publication by Chris Telford. CC BY 4.0. <a href="/about">About this site →</a></span><nav aria-label="Footer" class="ft-nav"><div class="ft-col"><span class="ft-h">The work</span><a href="/theories">Theories</a><a href="/essays">Essays</a><a href="/research">Research</a><a href="/lexicon">Lexicon</a><a href="/methods">Methods</a><a href="/probes">Probes</a><a href="/open">Open questions</a></div><div class="ft-col"><span class="ft-h">Browse</span><a href="/library">Library</a><a href="/research?kind=Brief">Briefs</a><a href="/research?kind=Investigation">Investigations</a><a href="/search">Search</a></div><div class="ft-col"><span class="ft-h">The site</span><a href="/about">About</a><a href="/follow">Follow</a><a href="/feed.xml">RSS feed</a><a href="/llms.txt">llms.txt</a></div></nav></div></footer>`;
+  return `<footer class="ft"><div class="ft-in"><a href="/" class="ft-wm">${markThemed(26)}<span class="wm-w">canopticon</span></a><span class="ft-line">An independent research publication by Chris Telford. CC BY 4.0. <a href="/about">About this site →</a></span><nav aria-label="Footer" class="ft-nav"><div class="ft-col"><span class="ft-h">The work</span><a href="/theories">Theories</a><a href="/essays">Essays</a><a href="/research">Research</a><a href="/lexicon">Lexicon</a><a href="/methods">Methods</a><a href="/probes">Probes</a><a href="/open">Open questions</a></div><div class="ft-col"><span class="ft-h">Browse</span><a href="/library">Library</a><a href="/research?kind=Brief">Briefs</a><a href="/research?kind=Investigation">Investigations</a><a href="/search">Search</a></div><div class="ft-col"><span class="ft-h">The site</span><a href="/about">About</a><a href="/follow">Follow</a><a href="/feed.xml">RSS feed</a><a href="/llms.txt">llms.txt</a></div></nav></div></footer>`;
 }
 
 function beacon(token: string | undefined): string {

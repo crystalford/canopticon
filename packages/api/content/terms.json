@@ -136,7 +136,11 @@
    "/concepts/the-visual-detour"
   ],
   "family": "voice",
-  "checked": "2026-11-23: a web search for the exact term found no prior use."
+  "checked": "2026-11-23: a web search for the exact term found no prior use.",
+  "roots": [
+   "typo|an impression or type",
+   "mora|delay"
+  ]
  },
  {
   "id": "epanaphony",
@@ -180,7 +184,11 @@
    "/concepts/the-visual-detour"
   ],
   "family": "voice",
-  "checked": "2026-11-23: a web search for the exact term found no prior use; the nearest word is the rhetorical figure epanaphora."
+  "checked": "2026-11-23: a web search for the exact term found no prior use; the nearest word is the rhetorical figure epanaphora.",
+  "roots": [
+   "epana|again and back",
+   "phony|voice"
+  ]
  },
  {
   "id": "narcocrasis",
@@ -226,7 +234,11 @@
    "/theories/self-extinguishing-maintenance"
   ],
   "family": "krasis",
-  "checked": "2026-11-23: a web search for the exact term found no prior use."
+  "checked": "2026-11-23: a web search for the exact term found no prior use.",
+  "roots": [
+   "narco|numbness",
+   "crasis|a tempered mixture"
+  ]
  },
  {
   "id": "anacrasis",
@@ -269,7 +281,11 @@
    "/concepts/narcocrasis"
   ],
   "family": "krasis",
-  "checked": "2026-11-23: an ancient Greek word reused; a web search found no modern use for recovery."
+  "checked": "2026-11-23: an ancient Greek word reused; a web search found no modern use for recovery.",
+  "roots": [
+   "ana|again",
+   "crasis|a mixing"
+  ]
  },
  {
   "id": "pharmakrasis",
@@ -314,7 +330,11 @@
    "/concepts/narcocrasis"
   ],
   "family": "krasis",
-  "checked": "2026-11-23: a web search for the exact term found no prior use."
+  "checked": "2026-11-23: a web search for the exact term found no prior use.",
+  "roots": [
+   "pharma|drug, remedy and poison",
+   "krasis|a tempered mixture"
+  ]
  },
  {
   "id": "heterocrasis",
@@ -359,7 +379,11 @@
    "/theories/cognitive-ectothermy"
   ],
   "family": "krasis",
-  "checked": "2026-11-23: a web search for the exact term found no prior use."
+  "checked": "2026-11-23: a web search for the exact term found no prior use.",
+  "roots": [
+   "hetero|different",
+   "crasis|a tempered mixture"
+  ]
  },
  {
   "id": "exocrasis",
@@ -405,7 +429,11 @@
    "/theories/ground-blindness"
   ],
   "family": "krasis",
-  "checked": "2026-11-23: a web search for the exact term found no prior use."
+  "checked": "2026-11-23: a web search for the exact term found no prior use.",
+  "roots": [
+   "exo|outside",
+   "crasis|a tempered mixture"
+  ]
  },
  {
   "id": "the-visual-detour",
