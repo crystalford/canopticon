@@ -1168,5 +1168,14 @@
   "date": "2026-11-29",
   "dateLabel": "29 Nov",
   "shelf": ""
+ },
+ "supplements-otc-drugs-and-high-dose-dietary-compounds-for-parasites": {
+  "title": "Supplements, OTC Drugs and High-Dose Dietary Compounds for Parasites, Cancer and Tumours: A Ranked Evidence Review",
+  "src": "uploads/supplements-parasites-cancer-ranked-review.md",
+  "kind": "Research",
+  "topic": "Health & self-care",
+  "date": "2026-11-29",
+  "dateLabel": "29 Nov",
+  "shelf": ""
  }
 }
