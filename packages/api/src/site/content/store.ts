@@ -140,6 +140,22 @@ export interface Figures {
   chart_after?: string;
   /** The figure plan (2026-11-28): one figure per move of the skeleton. */
   figure_plan?: PlannedFigure[];
+  /** What it is good for (2026-11-29): one row per outcome tested. */
+  evidence?: EvidenceRow[];
+  evidence_title?: string;
+  evidence_after?: string;
+}
+
+/** One outcome, rated twice: does it work for this, and how sure anyone can
+ *  be; with what holds the research back. Enums are checked at build. */
+export interface EvidenceRow {
+  outcome: string;
+  verdict: "helps" | "might" | "none" | "harm" | "unknown";
+  certainty: "high" | "moderate" | "low" | "very low";
+  finding: string;
+  studies: string;
+  limits: string[];
+  refs: string;
 }
 
 /** One move's figure. `data` by kind: chain "a|b|c"; compare

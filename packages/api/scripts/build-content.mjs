@@ -60,7 +60,78 @@ function figures(at, piece, failures) {
     }
   }
   out.figure_plan = figurePlan(at, piece, out, failures);
+  out.evidence = evidenceGrid(at, piece, failures);
   return out;
+}
+
+/** What it is good for (2026-11-29): one row per outcome tested, rated two
+ *  ways, the way a reader asks: does it work for this (`verdict`), and how
+ *  sure can anyone be (`certainty`, GRADE's four levels in plain words). Each
+ *  row says what limits the research (`limits`, from a fixed list, so the
+ *  page can count which limit holds the evidence back most often). Every
+ *  number in a row's finding or study count must be in the piece's text, and
+ *  its refs must exist, as for a chart. */
+export const VERDICTS = ["helps", "might", "none", "harm", "unknown"];
+export const CERTAINTY = ["high", "moderate", "low", "very low"];
+export const LIMITS = [
+  "few",
+  "small",
+  "one group",
+  "unblinded",
+  "disagree",
+  "maker-funded",
+  "different form",
+  "marker only",
+  "no placebo",
+  "lab only",
+  "stopped early",
+];
+function evidenceGrid(at, piece, failures) {
+  if (!Array.isArray(piece.evidence)) return undefined;
+  const text = String(piece.body).replace(/,(?=\d{3})/g, "");
+  const nSources = (String(piece.body).split(/^## Sources\s*$/m)[1] ?? "")
+    .split(/^## /m)[0]
+    .split("\n")
+    .filter((l) => /^\d+\.\s/.test(l)).length;
+  if (!piece.evidence_title) failures.push(`${at}: an evidence grid needs evidence_title`);
+  return piece.evidence.map((r, i) => {
+    const where = `${at}: evidence row ${i + 1}`;
+    const row = {
+      outcome: String(r.outcome ?? ""),
+      verdict: String(r.verdict ?? ""),
+      certainty: String(r.certainty ?? ""),
+      finding: String(r.finding ?? ""),
+      studies: String(r.studies ?? ""),
+      limits: String(r.limits ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
+      refs: String(r.refs ?? ""),
+    };
+    if (!row.outcome || !row.finding) failures.push(`${where} needs an outcome and a finding`);
+    if (!VERDICTS.includes(row.verdict))
+      failures.push(`${where}: verdict must be one of ${VERDICTS.join(", ")}`);
+    if (!CERTAINTY.includes(row.certainty))
+      failures.push(`${where}: certainty must be one of ${CERTAINTY.join(", ")}`);
+    for (const l of row.limits)
+      if (!LIMITS.includes(l))
+        failures.push(`${where}: limit "${l}" is not one of ${LIMITS.join(", ")}`);
+    for (const n of `${row.finding} ${row.studies}`
+      .replace(/,(?=\d{3})/g, "")
+      .match(/\d+(?:\.\d+)?/g) ?? [])
+      if (!text.includes(n)) failures.push(`${where}: ${n} is not in the piece's text`);
+    for (const ref of row.refs
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean)) {
+      if (ref === "record") {
+        if (!Array.isArray(piece.based_on) || !piece.based_on.length)
+          failures.push(`${where}: cites the record, but the piece is based on no document`);
+      } else if (!/^\d+$/.test(ref) || Number(ref) < 1 || Number(ref) > nSources)
+        failures.push(`${where}: ref ${ref} is not in its Sources`);
+    }
+    return row;
+  });
 }
 
 /** The figure plan (2026-11-28): one figure per move of the skeleton, drawn

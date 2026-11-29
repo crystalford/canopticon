@@ -24,6 +24,93 @@ chart:
   - bar: "Colostrum|3.16"
   - bar: "Transitional milk|1.73"
   - bar: "Mature milk|0.90"
+evidence_title: "What lactoferrin is good for, and how sure anyone can be"
+evidence_after: "What has been shown in people?"
+evidence:
+  - outcome: "Iron-deficiency anaemia in pregnancy"
+    verdict: "helps"
+    certainty: "low"
+    finding: "Haemoglobin 0.77 g/dL higher than with iron tablets, with fewer stomach side effects"
+    studies: "4 trials, 600 women"
+    limits: "one group, unblinded, small"
+    refs: "5,record"
+  - outcome: "Respiratory infections in children"
+    verdict: "might"
+    certainty: "low"
+    finding: "Odds of infection 0.78 times those without it"
+    studies: "Several trials, mostly formula"
+    limits: "different form, disagree"
+    refs: "8,9"
+  - outcome: "Diarrhoea in toddlers"
+    verdict: "might"
+    certainty: "low"
+    finding: "Bouts shorter and milder, though no fewer"
+    studies: "1 trial, 555 children"
+    limits: "few"
+    refs: "record"
+  - outcome: "H. pylori, added to treatment"
+    verdict: "might"
+    certainty: "low"
+    finding: "Cleared in 86.57% against 74.44% without it"
+    studies: "9 trials, 1343 patients"
+    limits: "one group, disagree"
+    refs: "10,4"
+  - outcome: "Inflammation"
+    verdict: "might"
+    certainty: "low"
+    finding: "IL-6 down 24.9 pg/mL in adults; CRP unchanged"
+    studies: "Adult trials, pooled"
+    limits: "marker only"
+    refs: "8"
+  - outcome: "Infection in preterm babies"
+    verdict: "none"
+    certainty: "moderate"
+    finding: "In the largest trial, 29% infected against 31% (risk ratio 0.95)"
+    studies: "2 large trials, 2203 and 1542 infants"
+    limits: "disagree"
+    refs: "6,7,record"
+  - outcome: "Respiratory infections in adults"
+    verdict: "none"
+    certainty: "very low"
+    finding: "Odds unchanged (1.00)"
+    studies: "A few trials"
+    limits: "few"
+    refs: "8"
+  - outcome: "COVID-19"
+    verdict: "none"
+    certainty: "moderate"
+    finding: "Infected: 10.6% on lactoferrin, 8.6% on placebo"
+    studies: "2 trials, 209 and 218 people"
+    limits: "stopped early"
+    refs: "record"
+  - outcome: "Lung cancer, as a drug"
+    verdict: "none"
+    certainty: "high"
+    finding: "Median survival 7.49 against 7.66 months"
+    studies: "1 late-stage trial, 742 patients"
+    limits: "different form"
+    refs: "record"
+  - outcome: "Sepsis in adults, as a drug"
+    verdict: "harm"
+    certainty: "moderate"
+    finding: "Deaths in hospital 28.1% against 17.8%"
+    studies: "1 trial, 305 patients"
+    limits: "different form, stopped early"
+    refs: "record"
+  - outcome: "Bone, weight, memory, skin, sleep, mood"
+    verdict: "unknown"
+    certainty: "very low"
+    finding: "Single small trials, or cell and animal work"
+    studies: "Pilots of 26 to 50 people"
+    limits: "small, few, maker-funded, no placebo"
+    refs: "record"
+  - outcome: "Killing bacteria and blocking viruses directly"
+    verdict: "unknown"
+    certainty: "very low"
+    finding: "Shown in cells and animals"
+    studies: "Lab studies"
+    limits: "lab only"
+    refs: "1,3"
 build:
   - move: "Question|What is lactoferrin, what does it do, and what has been shown in people?"
   - move: "Answer|A protein in milk and other secretions that holds iron tightly|1,2"
@@ -121,38 +208,27 @@ Each mechanism below is written as a chain of cue words, in the order things hap
 
 ## What has been shown in people?
 
-The mechanisms above come from the laboratory. The claims below were tested in people, and each is graded by how well. "Tested in people" means randomised trials exist; the grade says what they found and how far to trust it.
+The mechanisms above come from the laboratory. Below, each use is rated twice: what the trials in people found, and how sure anyone can be of it. Most of the uncertainty comes from the research itself, too few trials, too few people, or the same few teams, so each row also says what limits it.
 
-| Claim | Grade | What the trials found |
-|---|---|---|
-| Treats iron-deficiency anaemia in pregnancy | Tested in people; modest benefit, small trials | A little more haemoglobin than iron tablets, with fewer stomach effects |
-| Prevents infection in preterm babies | Tested in people; not supported | Small trials pooled suggested fewer infections; the two largest trials found no clear benefit [6, 7] |
-| Prevents respiratory infections | Tested in people; children modest, adults none | Fewer infections in infants and children, none fewer in adults [8, 9] |
-| Lowers inflammation | Tested in people; one marker | IL-6 fell; CRP did not [8] |
-| Helps clear *H. pylori* | Tested in people as an add-on | Higher eradication when added to standard treatment; it does not clear the infection alone [4, 10] |
-| Prevents or treats COVID-19 | Tested in people; no effect | Two randomised trials found nothing |
-| Treats lung cancer or sepsis (as a drug) | Tested in people; failed | No survival benefit in cancer; more deaths in sepsis |
-| Kills bacteria and blocks viruses directly | Laboratory only | Cell and test-tube studies [1, 3] |
-
-**Iron and anaemia.** This is the strongest use. In pregnancy, a meta-analysis of four randomised trials found that, against ferrous sulfate, the usual iron tablet, <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Hemoglobin change at 4 weeks favoured lactoferrin (MD 0.77 g/dL, 95% CI 0.04–1.55).</q> The advantage showed in moderate anaemia, not mild, and <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Lactoferrin had fewer gastrointestinal adverse effects.</q> A wider 2022 meta-analysis across 1262 participants, most of them pregnant women, found haemoglobin 11.80 g/L higher than with ferrous sulfate, but its trials disagreed sharply (I² of 96%) and three of its studies were not randomised [5]. Both rest on a narrow base: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Key Findings">The trials come mostly from one Italian group and from Egyptian centres, and the hepcidin explanation is inconsistent across papers.</q>
+**Iron and anaemia.** This is the strongest use. In pregnancy, a meta-analysis of four randomised trials with 600 women found that, against ferrous sulfate, the usual iron tablet, <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Hemoglobin change at 4 weeks favoured lactoferrin (MD 0.77 g/dL, 95% CI 0.04–1.55).</q> The advantage showed in moderate anaemia, not mild, and <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Lactoferrin had fewer gastrointestinal adverse effects.</q> A wider 2022 meta-analysis across 1262 participants, most of them pregnant women, found haemoglobin 11.80 g/L higher than with ferrous sulfate, but its trials disagreed sharply (I² of 96%) and three of its studies were not randomised [5]. Both rest on a narrow base: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Key Findings">The trials come mostly from one Italian group and from Egyptian centres, and the hepcidin explanation is inconsistent across papers.</q>
 
 The puzzle is that lactoferrin carries almost no iron: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Native 15% saturation is roughly 0.2 mg of iron per 100 mg of protein.</q> The proposed explanation is a chain of its own: **less IL-6 · less hepcidin · ferroportin open · iron out of storage**. Inflammation raises hepcidin, which shuts the doorway iron leaves cells through; lactoferrin lowers IL-6 (by 45.59 pg/mL in the 2022 meta-analysis [5]), so the stored iron can be used. The record's review calls the mechanism attractive but not settled, because the human hepcidin measurements contradict one another.
 
-**Preterm babies.** A Cochrane review pooled 12 randomised trials with 5425 preterm infants. Lactoferrin added to feeds cut late-onset sepsis (RR 0.82), on low-certainty evidence, and made no difference to necrotising enterocolitis, a serious bowel disease of premature babies, or to deaths [6]. Then came the two largest trials. ELFIN gave bovine lactoferrin to very preterm infants in 37 UK hospitals; of 2203 infants, late-onset infection came to 29% with lactoferrin and 31% without, a risk ratio of 0.95 (95% CI 0.86–1.04), and the authors concluded that the data do not support routine use [7]. LIFT, in Australia and New Zealand, found the same: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Primary outcome of death or major morbidity: 21% vs 22% (RR 0.95, 0.79–1.14).</q> One likely reason the small early trials looked better is feeding: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Most ELFIN and LIFT infants received maternal or donor human milk, which already contains lactoferrin, so the marginal effect of added bovine lactoferrin is smaller.</q>
+**Preterm babies.** A Cochrane review pooled 12 randomised trials with 5425 preterm infants. Lactoferrin added to feeds cut late-onset sepsis (RR 0.82), on low-certainty evidence, and made no difference to necrotising enterocolitis, a serious bowel disease of premature babies, or to deaths [6]. Then came the two largest trials. ELFIN gave bovine lactoferrin to very preterm infants in 37 UK hospitals; of 2203 infants, late-onset infection came to 29% with lactoferrin and 31% without, a risk ratio of 0.95 (95% CI 0.86–1.04), and the authors concluded that the data do not support routine use [7]. LIFT, with 1542 infants in Australia and New Zealand, found the same: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Primary outcome of death or major morbidity: 21% vs 22% (RR 0.95, 0.79–1.14).</q> One likely reason the small early trials looked better is feeding: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Most ELFIN and LIFT infants received maternal or donor human milk, which already contains lactoferrin, so the marginal effect of added bovine lactoferrin is smaller.</q>
 
-**Respiratory infections.** A 2022 meta-analysis of 25 studies found fewer respiratory infections in infants and children given lactoferrin (OR 0.78) and no change in adults (OR 1.00) [8]. A 2021 meta-analysis of six trials and 1194 people found lower odds overall (OR 0.57), but two of its included trials were at high risk of bias [9]. In the children's trials, lactoferrin was given in formulas [8].
+**Respiratory infections.** A 2022 meta-analysis of 25 studies found fewer respiratory infections in infants and children given lactoferrin (OR 0.78) and no change in adults (OR 1.00) [8]. A 2021 meta-analysis of six trials and 1194 people found lower odds overall (OR 0.57), but two of its included trials were at high risk of bias [9]. In the children's trials, lactoferrin was given in formulas [8]. Against diarrhoea, one trial of 555 Peruvian toddlers found that bouts were shorter and milder, though no fewer, according to the record's review.
 
 **Inflammation.** In adults, lactoferrin lowered IL-6 by 24.9 pg/mL but did not change CRP or the killing activity of natural killer cells, a kind of white blood cell [8].
 
-**The *H. pylori* add-on.** In a 2009 meta-analysis of nine randomised trials with 1343 patients, adding lactoferrin to standard eradication treatment raised the eradication rate to 86.57%, against 74.44% without it, and side effects were less common (9.05% against 16.28%) [10, as summarised in 4]. A 2023 review notes that most of these trials came from two groups in Italy, that one trial found no difference, and that lactoferrin on its own does not eradicate the bacterium [4].
+**The H. pylori add-on.** In a 2009 meta-analysis of nine randomised trials with 1343 patients, adding lactoferrin to standard eradication treatment raised the eradication rate to 86.57%, against 74.44% without it, and side effects were less common (9.05% against 16.28%) [10, as summarised in 4]. A 2023 review notes that most of these trials came from two groups in Italy, that one trial found no difference, and that lactoferrin on its own does not eradicate the bacterium [4].
 
 ## Where it failed
 
-The virus-blocking seen in cell cultures did not show up in people. In a trial among Peruvian health-care workers given lactoferrin for 90 days, <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">SARS-CoV-2 infection occurred in 11 (10.6%) participants on lactoferrin and 9 (8.6%) on placebo</q>. In 218 patients in hospital with COVID-19, a second trial found <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">No effect on clinical course or inflammatory markers.</q>
+The virus-blocking seen in cell cultures did not show up in people. In a trial among 209 Peruvian health-care workers given lactoferrin for 90 days, <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">SARS-CoV-2 infection occurred in 11 (10.6%) participants on lactoferrin and 9 (8.6%) on placebo</q>. In 218 patients in hospital with COVID-19, a second trial found <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">No effect on clinical course or inflammatory markers.</q>
 
-A recombinant human lactoferrin, talactoferrin, was developed as a drug and reached large late-stage trials twice. In advanced lung cancer, across 742 patients, survival was the same with and without it: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Median OS 7.49 vs 7.66 months (HR 1.04, p=0.66).</q> In severe sepsis, a promising early trial was followed by a larger one that was stopped early, with more deaths on the drug: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">In-hospital mortality 28.1% vs 17.8% (p=0.037).</q> Those doses, several grams a day, are far above any supplement's, but the result is a warning against reading "anti-inflammatory" as "helps in serious illness".
+A recombinant human lactoferrin, talactoferrin, was developed as a drug and reached large late-stage trials twice. In advanced lung cancer, across 742 patients, survival was the same with and without it: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">Median OS 7.49 vs 7.66 months (HR 1.04, p=0.66).</q> In severe sepsis, a promising early trial was followed by a larger one, of 305 patients, that was stopped early, with more deaths on the drug: <q doc="lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and" section="Details">In-hospital mortality 28.1% vs 17.8% (p=0.037).</q> Those doses, several grams a day, are far above any supplement's, but the result is a warning against reading "anti-inflammatory" as "helps in serious illness".
 
-The same pattern runs through the claims made for supplements. The record's review lists those with no human trial behind them, among them that lactoferrin boosts immunity in healthy adults, protects against COVID-19 or influenza, crosses into the brain, reverses osteoporosis, fights cancer, heals a leaky gut or improves sleep or mood. Each rests on cell or animal work, or on one small study.
+The same pattern runs through the claims made for supplements. The record's review lists those with no human trial behind them, among them that lactoferrin boosts immunity in healthy adults, protects against COVID-19 or influenza, crosses into the brain, reverses osteoporosis, fights cancer, heals a leaky gut or improves sleep or mood. Each rests on cell or animal work, or on one small study: the one weight trial had 26 people and was paid for by the maker, and the one Alzheimer's study had 50 patients and no placebo.
 
 ## Why do products differ?
 

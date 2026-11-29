@@ -1,4 +1,4 @@
-import type { Figures } from "../content/store";
+import type { EvidenceRow, Figures } from "../content/store";
 import { esc } from "../layout";
 import { inline } from "../md";
 import { cycleSvg } from "./theory";
@@ -54,11 +54,141 @@ export function placeAfter(html: string, after: string | undefined, figure: stri
 }
 
 /** An essay's or paper's figures, placed in its body: the loop first, then
- *  the chart. */
+ *  the chart, then what it is good for. */
 export function withFigures(html: string, f: Figures): string {
   let out = html;
   if (f.cycle?.length)
     out = placeAfter(out, f.cycle_after, cycleSvg(f.cycle, f.cycle_exit, f.cycle_cut));
   if (f.chart?.length) out = placeAfter(out, f.chart_after, chartHtml(f));
+  if (f.evidence?.length) out = placeAfter(out, f.evidence_after, evidenceHtml(f));
   return out;
+}
+
+/** The verdicts in the order a reader wants them: what works first. */
+export const VERDICT_LABEL: Record<EvidenceRow["verdict"], string> = {
+  helps: "Helps",
+  might: "Might help",
+  none: "No effect found",
+  harm: "Harm found",
+  unknown: "Not properly tested",
+};
+
+/** GRADE's four levels, as dots out of four and in its own plain meaning. */
+export const CERTAINTY_DOTS: Record<EvidenceRow["certainty"], number> = {
+  high: 4,
+  moderate: 3,
+  low: 2,
+  "very low": 1,
+};
+const CERTAINTY_MEANS: Record<EvidenceRow["certainty"], string> = {
+  high: "more research is unlikely to change the answer",
+  moderate: "more research may change it",
+  low: "more research is likely to change it",
+  "very low": "any answer is very uncertain",
+};
+
+/** What holds research back, in a fixed list so a page can count them. */
+export const LIMIT_LABEL: Record<string, [string, string]> = {
+  few: ["Few trials", "only one or two trials have tested it"],
+  small: ["Small trials", "too few people to rule out chance"],
+  "one group": ["One research group", "not yet repeated by independent teams"],
+  unblinded: ["Not blinded", "people knew what they were taking"],
+  disagree: ["Trials disagree", "results vary widely from trial to trial"],
+  "maker-funded": ["Maker-funded", "paid for by the product's maker"],
+  "different form": [
+    "Different form",
+    "tested as a drug, in formula or in a group unlike the people who take the supplement",
+  ],
+  "marker only": ["Marker only", "measured a blood marker, not how people fared"],
+  "no placebo": ["No placebo", "compared with nothing, so expectation can explain the result"],
+  "lab only": ["Lab only", "shown in cells or animals, not in people"],
+  "stopped early": ["Stopped early", "ended before reaching its planned size"],
+};
+
+function dots(c: EvidenceRow["certainty"]): string {
+  const n = CERTAINTY_DOTS[c] ?? 0;
+  return `<span class="ev-dots" aria-hidden="true">${[1, 2, 3, 4]
+    .map((i) => `<i${i <= n ? ' class="on"' : ""}></i>`)
+    .join("")}</span>`;
+}
+
+/** What it is good for: each outcome tested, grouped by verdict, with how
+ *  sure anyone can be and what limits the research; then which limits hold
+ *  the evidence back most often, counted over the rows; then the key. */
+export function evidenceHtml(f: Figures): string {
+  const rows = f.evidence ?? [];
+  if (!rows.length) return "";
+  const order = Object.keys(VERDICT_LABEL) as EvidenceRow["verdict"][];
+  const groups = order
+    .map((v) => ({ v, rows: rows.filter((r) => r.verdict === v) }))
+    .filter((g) => g.rows.length);
+  const row = (r: EvidenceRow) => {
+    const c = r.certainty;
+    const cert = `${c[0]?.toUpperCase()}${c.slice(1)}`;
+    return `<li class="ev-r">
+      <div class="ev-o"><span class="ev-n">${inline(r.outcome)}</span><span class="ev-f">${inline(r.finding)}${
+        r.refs
+          ? ` <span class="ev-ref">${r.refs
+              .split(",")
+              .map((x) => x.trim())
+              .filter((x) => x && x !== "record")
+              .map((x) => `[${esc(x)}]`)
+              .join(" ")}</span>`
+          : ""
+      }</span></div>
+      <div class="ev-c" title="How sure: ${esc(c)} — ${esc(CERTAINTY_MEANS[c] ?? "")}">${dots(c)}<span>${esc(cert)}</span></div>
+      <div class="ev-s">${esc(r.studies)}</div>
+      <div class="ev-l">${r.limits.map((l) => `<span class="ev-chip">${esc(LIMIT_LABEL[l]?.[0] ?? l)}</span>`).join("")}</div>
+    </li>`;
+  };
+  const tally = new Map<string, number>();
+  for (const r of rows) for (const l of r.limits) tally.set(l, (tally.get(l) ?? 0) + 1);
+  const top = [...tally.entries()].sort((a, b) => b[1] - a[1]);
+  const most = top[0]?.[1] ?? 1;
+  return `<section class="ev" aria-label="${esc(f.evidence_title ?? "What it is good for")}">
+  <h3 class="ev-t">${esc(f.evidence_title ?? "What it is good for")}</h3>
+  <div class="ev-head" aria-hidden="true"><span>Outcome</span><span>How sure</span><span>Studies</span><span>What limits it</span></div>
+  ${groups
+    .map(
+      (g) => `<div class="ev-g ev-${g.v}">
+    <p class="ev-v"><span class="ev-sw"></span>${esc(VERDICT_LABEL[g.v])}<span class="ev-k">${g.rows.length}</span></p>
+    <ul class="ev-rows">${g.rows.map(row).join("")}</ul>
+  </div>`,
+    )
+    .join("")}
+  ${
+    top.length
+      ? `<div class="ev-why"><p class="ev-wt">What holds the evidence back</p><ol class="ev-wl">${top
+          .map(
+            ([l, n]) =>
+              `<li><span class="ev-wn">${esc(LIMIT_LABEL[l]?.[0] ?? l)}</span><span class="ev-wb"><span style="width:${Math.round((n / most) * 100)}%"></span></span><span class="ev-wc">${n} of ${rows.length}</span><span class="ev-wm">${esc(LIMIT_LABEL[l]?.[1] ?? "")}</span></li>`,
+          )
+          .join("")}</ol></div>`
+      : ""
+  }
+  <details class="ev-key"><summary>How to read this</summary>
+    <p><b>Verdict</b> is what the trials in people found for that outcome. <b>How sure</b> uses the four levels reviewers grade evidence by: ${(
+      Object.keys(CERTAINTY_MEANS) as EvidenceRow["certainty"][]
+    )
+      .map((c) => `${dots(c)} ${esc(c)}, ${esc(CERTAINTY_MEANS[c])}`)
+      .join("; ")}.</p>
+  </details>
+</section>`;
+}
+
+/** The same, for the Markdown twin. */
+export function evidenceMarkdown(f: Figures): string[] {
+  const rows = f.evidence ?? [];
+  if (!rows.length) return [];
+  return [
+    `## ${f.evidence_title ?? "What it is good for"}`,
+    "",
+    "| Outcome | Verdict | How sure | Studies | What limits it |",
+    "|---|---|---|---|---|",
+    ...rows.map(
+      (r) =>
+        `| ${r.outcome}: ${r.finding} | ${VERDICT_LABEL[r.verdict]} | ${r.certainty} | ${r.studies} | ${r.limits.map((l) => LIMIT_LABEL[l]?.[0] ?? l).join(", ")} |`,
+    ),
+    "",
+  ];
 }

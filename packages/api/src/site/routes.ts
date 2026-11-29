@@ -70,7 +70,7 @@ import { renderChanges } from "./pages/changes";
 import { renderClaude } from "./pages/claude";
 import { type DocView, renderDocument } from "./pages/document";
 import { evidence } from "./pages/evidence";
-import { withFigures } from "./pages/figure";
+import { evidenceMarkdown, withFigures } from "./pages/figure";
 import { consentWording, followTopics, renderFollow } from "./pages/follow";
 import { renderFront } from "./pages/front";
 import { glance, glanceMarkdown } from "./pages/glance";
@@ -1140,7 +1140,7 @@ app.get("/articles/:slug", async (c, next) => {
       return markdownTwin(
         { id: a.slug, title: a.title, kind: a.form, topic: a.topic, date: a.date, body: a.body },
         `/articles/${a.slug}`,
-        [...glanceMarkdown(a), ...buildMarkdown(a)],
+        [...glanceMarkdown(a), ...evidenceMarkdown(a), ...buildMarkdown(a)],
       );
     }
     return html(renderArticle(a, { signedIn: signedIn(c) }));
