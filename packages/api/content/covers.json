@@ -1,0 +1,1105 @@
+{
+ "theories/the-second-reading": {
+  "motif": "outside",
+  "args": [
+   "the feeling",
+   "first reading",
+   "second reading"
+  ],
+  "wash": "teal"
+ },
+ "theories/the-load-bearing-core": {
+  "motif": "paragraphs",
+  "args": [
+   "paragraphs",
+   "core"
+  ],
+  "wash": "violet"
+ },
+ "theories/the-mechanism-chain": {
+  "motif": "chain",
+  "args": [
+   "hook",
+   "hollow",
+   "push",
+   "?settle",
+   "pry"
+  ],
+  "wash": "violet"
+ },
+ "theories/self-extinguishing-maintenance": {
+  "motif": "curve",
+  "args": [
+   "symptom",
+   "routine",
+   "read as cured",
+   "routine stops",
+   "symptom returns"
+  ],
+  "wash": "rose"
+ },
+ "theories/the-restock-gap": {
+  "motif": "stack",
+  "args": [
+   "habit",
+   "!supply runs out"
+  ],
+  "wash": "rose"
+ },
+ "theories/the-certainty-handoff": {
+  "motif": "handoff",
+  "args": [
+   "sender",
+   "receiver",
+   [
+    "conclusion",
+    "confidence"
+   ],
+   "reasons"
+  ],
+  "wash": "blue"
+ },
+ "theories/cognitive-ectothermy": {
+  "motif": "bars",
+  "args": [
+   [
+    "answer before guess",
+    "nothing to correct",
+    32
+   ],
+   [
+    "*guess first",
+    "learning",
+    92
+   ]
+  ],
+  "wash": "violet"
+ },
+ "theories/ground-blindness": {
+  "motif": "states3",
+  "args": [
+   "it arrives",
+   "becomes ground",
+   "removed"
+  ],
+  "wash": "violet"
+ },
+ "methods/take-a-second-reading": {
+  "motif": "steps",
+  "args": [
+   [
+    "Write",
+    "Choose",
+    "Pick",
+    "Set",
+    "Run",
+    "Compare",
+    "Say"
+   ],
+   "a second reading"
+  ],
+  "wash": "teal"
+ },
+ "methods/find-the-load-bearing-core": {
+  "motif": "steps",
+  "args": [
+   [
+    "Number",
+    "Write",
+    "Mark",
+    "Ask",
+    "Total",
+    "Read",
+    "Write",
+    "Decide"
+   ],
+   "the core, in order"
+  ],
+  "wash": "violet"
+ },
+ "methods/build-a-mechanism-chain": {
+  "motif": "steps",
+  "args": [
+   [
+    "Name",
+    "List",
+    "Give",
+    "Compress",
+    "Learn",
+    "Rebuild",
+    "Mark"
+   ],
+   "one cue word per link"
+  ],
+  "wash": "violet"
+ },
+ "methods/check-a-handoff": {
+  "motif": "steps",
+  "args": [
+   [
+    "Write",
+    "Mark",
+    "Turn",
+    "Ask",
+    "Treat"
+   ],
+   "the reason in one sentence"
+  ],
+  "wash": "blue"
+ },
+ "methods/find-the-restock-gaps": {
+  "motif": "steps",
+  "args": [
+   [
+    "Walk",
+    "Note",
+    "Note",
+    "Find",
+    "Move",
+    "Tie",
+    "Write"
+   ],
+   "what each routine rests on"
+  ],
+  "wash": "rose"
+ },
+ "articles/alcohol-blackouts-how-ethanol-blocks-memory-formation": {
+  "motif": "tracks",
+  "args": [
+   "awake",
+   "memory",
+   "?nothing stored"
+  ],
+  "wash": "teal"
+ },
+ "articles/bill-c-11-and-canadian-creators-in-2026": {
+  "motif": "versus",
+  "args": [
+   "the argument",
+   [
+    "?foreign audiences lost"
+   ],
+   "so far",
+   [
+    "no rule imposed",
+    "payments stayed",
+    "no harm measured"
+   ]
+  ],
+  "wash": "violet"
+ },
+ "articles/canadas-short-term-rental-bans-and-rents": {
+  "motif": "chain",
+  "args": [
+   "rentals take homes",
+   "bans return them",
+   "lower rents"
+  ],
+  "wash": "blue",
+  "opts": {
+   "weak": true
+  }
+ },
+ "articles/canadas-short-term-rental-rules": {
+  "motif": "stack",
+  "args": [
+   "places to stay",
+   "?mid-term tier",
+   "year-long rents"
+  ],
+  "wash": "blue"
+ },
+ "articles/canadian-recessions-and-the-mortgage-channel": {
+  "motif": "chain",
+  "args": [
+   "rate decision",
+   "mortgage credit",
+   "households",
+   "!downturn"
+  ],
+  "wash": "blue"
+ },
+ "articles/does-talking-to-ai-change-how-you-think": {
+  "motif": "bars",
+  "args": [
+   [
+    "*you explain",
+    "understanding grows",
+    92
+   ],
+   [
+    "the AI explains",
+    "understanding is replaced",
+    36
+   ]
+  ],
+  "wash": "violet"
+ },
+ "articles/fixed-times-versus-flexible-routines-in-exercise-habits": {
+  "motif": "bars",
+  "args": [
+   [
+    "fixed time + fixed plan",
+    "less exercise",
+    40
+   ],
+   [
+    "*fixed start + any movement",
+    "more exercise",
+    92
+   ]
+  ],
+  "wash": "rose"
+ },
+ "articles/fluoride-in-tap-water": {
+  "motif": "scale",
+  "args": [
+   [
+    [
+     "less decay",
+     0.44
+    ],
+    [
+     "?not known",
+     0.26
+    ],
+    [
+     "!lower IQ",
+     0.3
+    ]
+   ],
+   [
+    [
+     0.44,
+     "0.7"
+    ],
+    [
+     0.7,
+     "!1.5"
+    ]
+   ]
+  ],
+  "wash": "teal"
+ },
+ "articles/fred-hutch-hsv-gene-therapy-in-2026": {
+  "motif": "bars",
+  "args": [
+   [
+    "mice",
+    "up to 97%",
+    97
+   ],
+   [
+    "guinea pigs",
+    "above 30%",
+    32
+   ],
+   [
+    "?humans",
+    "no trial filed",
+    16
+   ]
+  ],
+  "wash": "rose"
+ },
+ "articles/guess-before-you-look": {
+  "motif": "bars",
+  "args": [
+   [
+    "answer first",
+    "little kept",
+    32
+   ],
+   [
+    "*guess first",
+    "learning",
+    92
+   ]
+  ],
+  "wash": "violet"
+ },
+ "articles/how-a-small-home-narrows-what-you-do": {
+  "motif": "rooms",
+  "args": [
+   [
+    "separate tasks",
+    "visible reminders",
+    "space for projects"
+   ],
+   "one room"
+  ],
+  "wash": "blue"
+ },
+ "articles/how-an-idea-changes-a-life": {
+  "motif": "build",
+  "args": [
+   "event recurs",
+   "read the new way",
+   "effect builds"
+  ],
+  "wash": "rose"
+ },
+ "articles/how-canadas-public-sector-employees-vote": {
+  "motif": "axis",
+  "args": [
+   "left",
+   [
+    [
+     0.2,
+     "*professionals + managers"
+    ],
+    [
+     0.6,
+     "public sector"
+    ],
+    [
+     0.84,
+     "private"
+    ]
+   ]
+  ],
+  "wash": "blue"
+ },
+ "articles/how-investigative-youtube-video-essays-are-built": {
+  "motif": "chain",
+  "args": [
+   "cold open",
+   "*evidence",
+   "!late turn",
+   "persuaded"
+  ],
+  "wash": "blue"
+ },
+ "articles/how-to-keep-an-idea-you-cant-recite": {
+  "motif": "equation",
+  "args": [
+   [
+    "meaning",
+    "+",
+    "*short cue"
+   ],
+   "~rebuilt on demand"
+  ],
+  "wash": "violet"
+ },
+ "articles/how-youtube-instagram-and-tiktok-rank-video-in-2026": {
+  "motif": "equation",
+  "args": [
+   [
+    "behaviour",
+    "+",
+    "*a model that watches"
+   ],
+   "~ranking"
+  ],
+  "wash": "rose"
+ },
+ "articles/immigrants-temporary-residents-and-canadas-job-growth-since-2020": {
+  "motif": "share",
+  "args": [
+   "job growth since 2020",
+   "immigrants + temporary residents",
+   0.86,
+   "no monthly official split"
+  ],
+  "wash": "teal"
+ },
+ "articles/job-guarantees-in-austria-france-and-india": {
+  "motif": "split",
+  "args": [
+   "job guarantee",
+   [
+    "good design",
+    "*springboard"
+   ],
+   [
+    "bad design",
+    "!low-wage trap"
+   ]
+  ],
+  "wash": "teal"
+ },
+ "articles/lactoferrin-what-it-does": {
+  "motif": "bars",
+  "args": [
+   [
+    "in the lab",
+    "strong",
+    94
+   ],
+   [
+    "*in people",
+    "modest",
+    36
+   ]
+  ],
+  "wash": "teal"
+ },
+ "articles/language-models-and-idea-diversity": {
+  "motif": "bell",
+  "args": [
+   "the most typical answer",
+   "novelty"
+  ],
+  "wash": "blue"
+ },
+ "articles/measuring-the-economy-with-new-instruments": {
+  "motif": "bars",
+  "args": [
+   [
+    "prediction",
+    "about the same",
+    34
+   ],
+   [
+    "*measurement",
+    "much faster",
+    94
+   ]
+  ],
+  "wash": "teal"
+ },
+ "articles/missed-workouts-and-broken-streaks": {
+  "motif": "bars",
+  "args": [
+   [
+    "*strength and muscle",
+    "held",
+    94
+   ],
+   [
+    "!mood",
+    "drain",
+    48
+   ],
+   [
+    "!habit",
+    "drain",
+    38
+   ]
+  ],
+  "wash": "blue"
+ },
+ "articles/opioid-deaths-and-overdose-calls-in-hamilton": {
+  "motif": "diverge",
+  "args": [
+   "!overdose calls",
+   "*deaths",
+   "since 2021"
+  ],
+  "wash": "rose"
+ },
+ "articles/paying-to-reach-curious-readers-in-2026": {
+  "motif": "bars",
+  "args": [
+   [
+    "!ChatGPT ads",
+    "3–8× the cost",
+    96
+   ],
+   [
+    "*feed ads",
+    "",
+    30
+   ],
+   [
+    "*newsletter recommendations",
+    "",
+    26
+   ]
+  ],
+  "wash": "blue"
+ },
+ "articles/paying-yourself-to-do-your-own-tasks": {
+  "motif": "balance",
+  "args": [
+   "!losses",
+   "equal gains",
+   "a stake beats a wage"
+  ],
+  "wash": "blue"
+ },
+ "articles/personalised-pricing-and-the-return-of-haggling": {
+  "motif": "versus",
+  "args": [
+   "price tag",
+   [
+    "one price for everyone"
+   ],
+   "personalised price",
+   [
+    "the seller reads you",
+    "!you see one number"
+   ]
+  ],
+  "wash": "teal"
+ },
+ "articles/portraiture-as-a-research-method": {
+  "motif": "hub",
+  "args": [
+   "the researcher",
+   "resonance",
+   "?replication",
+   "what doesn't fit"
+  ],
+  "wash": "blue",
+  "opts": {
+   "linked": true
+  }
+ },
+ "articles/research-becomes-a-procedure": {
+  "motif": "chain",
+  "args": [
+   "finding",
+   "*steps",
+   "run",
+   "outcomes change"
+  ],
+  "wash": "blue"
+ },
+ "articles/seeing-what-you-rely-on": {
+  "motif": "tracks",
+  "args": [
+   null,
+   "daily use",
+   "brief break"
+  ],
+  "wash": "violet",
+  "opts": {
+   "lit": true
+  }
+ },
+ "articles/self-extinguishing-maintenance": {
+  "motif": "curve",
+  "args": [
+   "problem",
+   "treatment",
+   "read as cured",
+   "treatment stops",
+   "problem returns"
+  ],
+  "wash": "rose"
+ },
+ "articles/supplements-for-parasites-and-cancer": {
+  "motif": "funnel",
+  "args": [
+   "works in a dish",
+   "reaches that dose in a person?",
+   "tested in people?",
+   "safe?",
+   "?in the bottle?"
+  ],
+  "wash": "teal"
+ },
+ "articles/temporary-foreign-workers-and-canadian-innovation": {
+  "motif": "bars",
+  "args": [
+   [
+    "*skilled, selected migrants",
+    "more innovation",
+    90
+   ],
+   [
+    "!temporary, low-wage intake",
+    "automation postponed",
+    40
+   ]
+  ],
+  "wash": "teal"
+ },
+ "articles/the-child-and-the-artist": {
+  "motif": "gap",
+  "args": [
+   "makes something",
+   "the world",
+   "*the difference"
+  ],
+  "wash": "violet"
+ },
+ "articles/the-counter-irritant-spiral": {
+  "motif": "spiral",
+  "args": [
+   "irritant",
+   "relief",
+   "baseline shifts",
+   "more relief needed"
+  ],
+  "wash": "violet"
+ },
+ "articles/topping-up-low-wages-in-canada": {
+  "motif": "leaks",
+  "args": [
+   "Canada Workers Benefit",
+   "low wages",
+   "employers absorb part",
+   "~9% never file"
+  ],
+  "wash": "teal"
+ },
+ "articles/unverified-hunches-in-ai-assisted-software-work": {
+  "motif": "equation",
+  "args": [
+   [
+    "hunch",
+    "+",
+    "confidence",
+    "−",
+    "?check"
+   ],
+   "!handed on as fact"
+  ],
+  "wash": "blue"
+ },
+ "articles/whey-protein-in-hot-black-coffee": {
+  "motif": "cups",
+  "args": [
+   "collagen dissolves",
+   "whey curdles"
+  ],
+  "wash": "teal"
+ },
+ "articles/who-will-count-an-ai-assistants-influence": {
+  "motif": "equation",
+  "args": [
+   [
+    "new event",
+    "+",
+    "new counter"
+   ],
+   "a new way to pay"
+  ],
+  "wash": "blue"
+ },
+ "articles/why-ai-is-bad-at-naming-things": {
+  "motif": "bell",
+  "args": [
+   "the most likely words",
+   "a good name: unlikely + fitting"
+  ],
+  "wash": "blue",
+  "opts": {
+   "lit": "tail"
+  }
+ },
+ "articles/why-people-keep-scrolling": {
+  "motif": "feed",
+  "args": [
+   "habit",
+   "no stopping point"
+  ],
+  "wash": "rose"
+ },
+ "articles/why-people-stop-taking-medicine-that-works": {
+  "motif": "curve",
+  "args": [
+   "symptom",
+   "medicine",
+   "feels cured",
+   "stopped",
+   "relapse"
+  ],
+  "wash": "teal"
+ },
+ "articles/why-some-people-focus-better-with-background-noise": {
+  "motif": "arch",
+  "args": [
+   "the best level",
+   "*low gain + noise",
+   "!typical gain + noise"
+  ],
+  "wash": "blue"
+ },
+ "articles/why-streamers-never-take-a-day-off": {
+  "motif": "equation",
+  "args": [
+   [
+    "work that looks like play",
+    "+",
+    "visible hardship"
+   ],
+   "proof it's a job"
+  ],
+  "wash": "rose"
+ },
+ "articles/why-supplements-sit-at-low-certainty": {
+  "motif": "count",
+  "args": [
+   1,
+   20,
+   "one in twenty",
+   "treatments has",
+   "high-quality evidence"
+  ],
+  "wash": "teal"
+ },
+ "articles/why-you-cant-see-your-own-addiction": {
+  "motif": "baseline",
+  "args": [
+   "baseline",
+   "the baseline shifts",
+   "the drug",
+   "feels like the fix"
+  ],
+  "wash": "rose"
+ },
+ "articles/why-you-leave-it-for-the-morning": {
+  "motif": "late",
+  "args": [
+   "evening",
+   "the plan",
+   "!pressure returns at dawn"
+  ],
+  "wash": "rose"
+ },
+ "papers/exocrasis": {
+  "motif": "hub",
+  "args": [
+   "the mind",
+   "keyboard",
+   "memory",
+   "search",
+   "network"
+  ],
+  "wash": "violet",
+  "opts": {
+   "linked": true,
+   "ring": true
+  }
+ },
+ "papers/false-quiet": {
+  "motif": "tracks",
+  "args": [
+   "problem remains",
+   "warning",
+   "?silenced"
+  ],
+  "wash": "violet"
+ },
+ "papers/heterocrasis": {
+  "motif": "slider",
+  "args": [
+   "overall gain",
+   "",
+   "*lower overall gain",
+   "",
+   "outside stimulation supplies some of the gain"
+  ],
+  "wash": "violet"
+ },
+ "papers/krasis": {
+  "motif": "mixer",
+  "args": [
+   [
+    0.55,
+    0.8,
+    0.35,
+    0.7,
+    0.5
+   ],
+   "re-tempers the senses",
+   [
+    "medium",
+    "drug",
+    "illness"
+   ]
+  ],
+  "wash": "violet"
+ },
+ "papers/narcocrasis": {
+  "motif": "baseline",
+  "args": [
+   "baseline",
+   "shifted baseline = the medium",
+   "the drug = the content",
+   "unseen"
+  ],
+  "wash": "violet"
+ },
+ "papers/pharmakrasis": {
+  "motif": "presets",
+  "args": [
+   "its own balance of the senses",
+   [
+    0.3,
+    0.8,
+    0.5,
+    0.6
+   ],
+   [
+    0.8,
+    0.4,
+    0.7,
+    0.3
+   ],
+   [
+    0.5,
+    0.6,
+    0.2,
+    0.9
+   ]
+  ],
+  "wash": "violet"
+ },
+ "papers/syncrasis": {
+  "motif": "mixer",
+  "args": [
+   [
+    0.4,
+    0.75,
+    0.55,
+    0.3,
+    0.65
+   ],
+   "weight each sense"
+  ],
+  "wash": "violet"
+ },
+ "papers/typomora": {
+  "motif": "tracks",
+  "args": [
+   null,
+   "the voice",
+   "?fifty years of typing"
+  ],
+  "wash": "violet",
+  "opts": {
+   "endlit": true
+  }
+ },
+ "papers/why-temperature": {
+  "motif": "versus",
+  "args": [
+   "hot medium",
+   [
+    "supplies more",
+    "!you produce less"
+   ],
+   "cool stretches",
+   [
+    "*it returns"
+   ]
+  ],
+  "wash": "violet"
+ },
+ "probes/fire-as-a-dialogue": {
+  "motif": "hearth",
+  "args": [
+   "a fire",
+   "screens"
+  ],
+  "wash": "rose"
+ },
+ "probes/x-has-features-it-lacks-systems": {
+  "motif": "hub",
+  "args": [
+   "the feed",
+   "Articles",
+   "API",
+   "Ads",
+   "Search",
+   "Spaces",
+   "Video",
+   "Grok"
+  ],
+  "wash": "violet"
+ },
+ "probes/after-abundance": {
+  "motif": "count",
+  "args": [
+   20,
+   20,
+   "released",
+   "stopped meaning",
+   "selected"
+  ],
+  "wash": "violet"
+ },
+ "probes/exit-freedom": {
+  "motif": "door",
+  "args": [
+   "closure",
+   "the loss of exit"
+  ],
+  "wash": "blue",
+  "opts": {
+   "blocked": true
+  }
+ },
+ "probes/intuition-is-just-early-data": {
+  "motif": "chain",
+  "args": [
+   "noticed",
+   "*early data",
+   "explained"
+  ],
+  "wash": "teal"
+ },
+ "probes/livestreaming-as-workflow": {
+  "motif": "shift",
+  "args": [
+   "content creation",
+   "process capture"
+  ],
+  "wash": "blue"
+ },
+ "probes/shelf-life-is-class-war": {
+  "motif": "diverge",
+  "args": [
+   "!food",
+   "headline inflation",
+   "prices"
+  ],
+  "wash": "rose"
+ },
+ "probes/the-acoustic-panopticon-and-the-silenced": {
+  "motif": "wall",
+  "args": [
+   "shared wall",
+   "someone might be listening"
+  ],
+  "wash": "blue"
+ },
+ "probes/the-amputation": {
+  "motif": "versus",
+  "args": [
+   "extends",
+   [
+    "the foot",
+    "memory",
+    "presence"
+   ],
+   "amputates",
+   [
+    "!walking",
+    "!remembering",
+    "!being here"
+   ]
+  ],
+  "wash": "violet"
+ },
+ "probes/the-death-of-the-spec-script": {
+  "motif": "shift",
+  "args": [
+   "pitching",
+   "shipping"
+  ],
+  "wash": "rose"
+ },
+ "probes/the-end-of-writing": {
+  "motif": "gap",
+  "args": [
+   "your head",
+   "someone else",
+   "?words"
+  ],
+  "wash": "violet"
+ },
+ "probes/the-entropy-trap": {
+  "motif": "shift",
+  "args": [
+   "malfunction",
+   "optimization"
+  ],
+  "wash": "rose"
+ },
+ "probes/the-escape-hatch-is-the-trap": {
+  "motif": "nest",
+  "args": [
+   "the shrinking map",
+   "escape"
+  ],
+  "wash": "rose"
+ },
+ "probes/the-field-guide-to-recovery-architecture": {
+  "motif": "waves",
+  "args": [
+   "timing",
+   "coordination failure"
+  ],
+  "wash": "teal"
+ },
+ "probes/the-head-has-no-grammar": {
+  "motif": "gap",
+  "args": [
+   "the head",
+   "speech",
+   "!the crossing"
+  ],
+  "wash": "violet"
+ },
+ "probes/the-illegibility-ratchet": {
+  "motif": "build",
+  "args": [
+   "scale",
+   "",
+   "ratchets forward"
+  ],
+  "wash": "blue"
+ },
+ "probes/the-infinite-draft": {
+  "motif": "spiral",
+  "args": [
+   "the opening",
+   "rewritten",
+   "better, or different",
+   "not done"
+  ],
+  "wash": "blue"
+ },
+ "probes/the-interface-is-the-pressure": {
+  "motif": "gap",
+  "args": [
+   "one mind",
+   "an environment",
+   "*pushes back"
+  ],
+  "wash": "blue"
+ },
+ "probes/the-metabolic-ceiling": {
+  "motif": "hub",
+  "args": [
+   "integration layer",
+   "ping",
+   "notification",
+   "browser tab",
+   "status"
+  ],
+  "wash": "teal",
+  "opts": {
+   "linked": true
+  }
+ },
+ "probes/the-pathology-of-scrutiny": {
+  "motif": "gap",
+  "args": [
+   "the self",
+   "the self",
+   "*watching itself"
+  ],
+  "wash": "violet"
+ },
+ "probes/the-signal-gating-and-resonance-sgr": {
+  "motif": "gates",
+  "args": [
+   "filters at the door",
+   "sorts later"
+  ],
+  "wash": "blue"
+ },
+ "probes/the-silent-system": {
+  "motif": "blank",
+  "args": [
+   "not empty",
+   "demanding"
+  ],
+  "wash": "blue"
+ },
+ "probes/the-volunteer-collapse": {
+  "motif": "door",
+  "args": [
+   "custodians",
+   "the gates were opened"
+  ],
+  "wash": "rose"
+ }
+}
