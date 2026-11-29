@@ -32,12 +32,12 @@ describe("entry cards", () => {
     expect(firstSentence("No full stop here")).toBe("No full stop here");
   });
 
-  it("theory cards draw their loop, way out and grades", async () => {
+  it("theory cards draw their loop, way out and a line of facts", async () => {
     const html = await page("/theories");
     expect(html).toContain('class="card fc"');
     expect(html).toContain('<svg class="rg"');
     expect(html).toContain("Way out");
-    expect(html).toContain('class="gb-bar"');
+    expect(html).toContain('class="fc-f"');
     expect(html).not.toContain("th-card");
     // Each card's arrowheads are its own.
     const ids = [...html.matchAll(/<marker id="([^"]+)"/g)].map((m) => m[1]);

@@ -57,7 +57,7 @@
   the one inline script `tests/site.test.ts` allows); `:root[data-theme]`
   overrides the device. The dark tokens are written once and used twice; raw
   colours are tokens (`--fig`, `--dot`, `--grade-mid`, washes, `--press`,
-  `--on-ink`), and in dark the inline-coloured pills and kind words fall back
+  `--on-ink`), and **the refinement pass** (2026-11-29: the author asked to improve what is here, not redesign — pushed toward a crisp product site, with Ghost's site as his reference): index pages (`.ph`, `.mast`) stand on a cool grey `--ground` with white cards, headings at 700 and tighter, the front page's six sections as tiles with a drawing each, the McLuhan series as one gradient panel holding its papers in a white inset (`.ser-list`), Follow along as one dark `--panel`, and figure cards ending in a line of facts and a circled arrow (`cardFoot`, `.go`) — **the grade bar is off the cards** (the author found 2-of-10 strong read as a weak theory; the grades stay on each theory page); and in dark the inline-coloured pills and kind words fall back
   to the quiet chip. Cobalt = interaction, brick = the author's marks,
   green = verified. No box-shadows (focus halos are outlines: `--halo`). Reading column 720px,
   rail 280px (`--rail`) on articles and documents alike. The wordmark is unchanged (no mark yet); Search is a
