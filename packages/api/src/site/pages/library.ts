@@ -9,6 +9,7 @@ import type { DerivedRow, LibraryItem } from "../content/store";
 import { keyFigures, libraryItems, questions } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { topicSlug } from "../theme";
+import { coverFor } from "./covers";
 import { handleOf, kindWord } from "./entry";
 
 type Row = (LibraryItem | DerivedRow) & { v?: string; sub?: string; shelf?: string };
@@ -380,7 +381,11 @@ export function renderLibrary(
             )}</span>`
           : ""
       }</span>`;
-      return `<div class="lib-row"><span style="min-width:0"><a href="${esc(d.route)}" class="lib-t">${esc(d.title)}</a>${handle ? `<span class="er-h">${esc(handle)}</span>` : ""}</span>${factCol}${d.kind === "Figure" || signedIn ? `<span class="lib-r">${d.kind === "Figure" ? `<span class="lib-metric">${esc(metric)}</span><span class="lib-ml">${esc(d.dateLabel ?? "")}</span>` : ""}${signedIn ? `<button type="button" class="useful" data-useful="${esc(d.route)}" aria-pressed="false" hidden>☆ Mark useful</button>` : ""}</span>` : ""}</div>`;
+      const thumb =
+        d.kind === "Figure" || d.kind === "Question"
+          ? ""
+          : `<a href="${esc(d.route)}" class="lib-c" tabindex="-1" aria-hidden="true">${coverFor({ route: d.route, kind: d.kind, title: d.title, topic: d.topic, sub: d.sub, stat: d.stat }, `lib-${d.route.replace(/[^A-Za-z0-9]+/g, "-")}`)}</a>`;
+      return `<div class="lib-row${thumb ? " has-c" : ""}">${thumb}<span style="min-width:0"><a href="${esc(d.route)}" class="lib-t">${esc(d.title)}</a>${handle ? `<span class="er-h">${esc(handle)}</span>` : ""}</span>${factCol}${d.kind === "Figure" || signedIn ? `<span class="lib-r">${d.kind === "Figure" ? `<span class="lib-metric">${esc(metric)}</span><span class="lib-ml">${esc(d.dateLabel ?? "")}</span>` : ""}${signedIn ? `<button type="button" class="useful" data-useful="${esc(d.route)}" aria-pressed="false" hidden>☆ Mark useful</button>` : ""}</span>` : ""}</div>`;
     })
     .join("");
 

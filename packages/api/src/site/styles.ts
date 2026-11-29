@@ -2057,6 +2057,20 @@ a.wd:hover b { color: var(--cobalt); }
    every list draws, in three densities — a card, a lead and a row — each
    with its cover (site/pages/covers.ts). The covers keep their own grounds
    in dark mode: they are pictures. */
+/* A list row's cover (2026-11-29): the piece's chart as a thumbnail. */
+.lib-c { display: block; width: 168px; aspect-ratio: 16 / 10; border-radius: 9px; overflow: hidden; outline: 1px solid var(--hair); outline-offset: -1px; }
+.lib-c svg { display: block; width: 100%; height: 100%; }
+.lib-row.has-c { grid-template-columns: 168px minmax(0, 1fr) 240px; gap: 6px 24px; }
+.lib-row.has-c:has(.lib-r) { grid-template-columns: 168px minmax(0, 1fr) 240px auto; }
+.lib.two .lib-row.has-c { grid-template-columns: 132px minmax(0, 1fr); gap: 4px 18px; }
+.lib.two .lib-row.has-c .lib-c { width: 132px; grid-row: span 2; }
+@media (max-width: 760px) {
+  .lib-row.has-c, .lib.two .lib-row.has-c { grid-template-columns: 104px minmax(0, 1fr); gap: 4px 14px; }
+  .lib-row.has-c .lib-c { width: 104px; grid-row: span 2; border-radius: 7px; }
+}
+/* The short version's chart: the cover whole, on its own ground. */
+.sv-fig.sv-cover { padding: 0; background: #f6f7f8; overflow: hidden; }
+.sv-fig.sv-cover svg { display: block; width: 100%; height: auto; }
 .ent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 30px 22px; }
 .ent { display: flex; flex-direction: column; gap: 14px; min-width: 0; color: inherit; text-decoration: none; }
 .ent-c { display: block; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; outline: 1px solid var(--hair); outline-offset: -1px; }

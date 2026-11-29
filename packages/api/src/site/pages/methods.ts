@@ -12,8 +12,7 @@ import { esc, pageHead, pill, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { kindColours, longDate } from "../theme";
 import { citeBlock, statbox, toc } from "./article";
-import { methodFigure } from "./emblems";
-import { cardFoot, formulaHtml } from "./entry";
+import { entryCard, entryOfMethod, formulaHtml } from "./entry";
 
 const SITE = "https://canopticon.com";
 export const METHODS_URL = `${SITE}/methods`;
@@ -34,12 +33,7 @@ function theoryLink(m: Method): string {
 
 export function renderMethods(opts: { signedIn?: boolean } = {}): string {
   const list = allMethods();
-  const cards = list
-    .map((m) => {
-      const t = theory(m.theory);
-      return `<a href="/methods/${esc(m.slug)}" class="card fc"><span class="fc-fig">${methodFigure(m.slug, m.glance_formula, m.steps.length, m.theory)}</span><span class="fc-b"><span class="fc-t">${esc(m.title)}</span><span class="fc-h">${inline(m.use_when)}</span>${cardFoot(t ? `From the theory ${t.title}` : `${m.steps.length} steps`)}</span></a>`;
-    })
-    .join("\n");
+  const cards = list.map((m) => entryCard(entryOfMethod(m))).join("\n");
   const ld = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -60,7 +54,7 @@ export function renderMethods(opts: { signedIn?: boolean } = {}): string {
     section: "methods",
     dek: 'Procedures you can run, each built from one of the theories and the research behind it. Every method gives the steps for a person, the exact instruction for a language model, a worked example and where it fails, and downloads as a skill for Claude. Why the section exists: <a href="/articles/research-becomes-a-procedure" class="ulink">Research gets used when it becomes a procedure</a>.',
   })}
-<div class="th-grid">
+<div class="ent-grid">
 ${cards}
 </div>`;
   return shell({

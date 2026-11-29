@@ -1,23 +1,19 @@
-// Covers (2026-11-29, third pass): charts. A piece's cover is a small figure
-// of what it says: a bar chart on a real scale, a number line, two lines
-// parting, a flow of causes, a chain with a missing link, a column sum. The
-// author found the type-as-image covers goofy and the illustrations (cups,
-// spirals, seesaws) unprofessional, and asked for "graphs and charts", mostly
-// black and white, with one quiet colour used deliberately.
+// Covers (2026-11-29, fourth pass). A piece's cover is its short version as
+// a small figure: its subject named at the top, then its point as chips
+// joined by arrows on a soft colour wash, or as a chart where the piece has
+// figures (bars on a real scale, a number line, two lines parting). The
+// author chose the short-version panel's look as the standard ("a subtle
+// gradient and nice pills, just needs the subject and the logo") after
+// finding type-as-image goofy and the flat grey charts too muted.
 //
-// So every cover stands on one ground, draws its data in black, its context
-// in grey, what is missing dashed, and gives one mark (the point) its topic's
-// colour (ACCENTS, TOPIC_ACCENT): a colour always means the same subject.
-// The subject is named plainly at the top, the logomark sits in the corner.
+// Colour: one of the site's own soft washes with its strong ink (HUES),
+// fixed by the piece's address so a list comes out varied. The logomark sits
+// in the bottom right corner.
 //
 // One function decides a piece's cover (coverFor): its entry in
-// content/covers.json, else one drawn from its type's own fields (a theory's
-// or an essay's formula as a flow, a report's or a question's own title). A
-// chart shows only figures written in the piece; a shape with no figures
-// (two lines parting, a dip and return) carries no numbers.
-//
-// Rules: no gradients, glows or shadows; no outlined type; the bottom right
-// corner left clear for the mark. Must not import layout.ts (a cycle).
+// content/covers.json, else one drawn from its type's own fields. A chart
+// shows only figures written in the piece; a shape with no figures carries
+// no numbers. No outlined type. Must not import layout.ts (a cycle).
 
 import { article, coverSpec, method, paper, probe, term, theory } from "../content/store";
 import { markAt } from "../mark";
@@ -25,52 +21,46 @@ import { SEMIBOLD_CHARS, SEMIBOLD_WIDTHS } from "../og/metrics";
 
 // ---- colours ----------------------------------------------------------------
 
-/** The quiet colours a cover's one accent can take, one per family of
- *  topics. Clean, never muddy (the author found olive and ochre dark): they
- *  mark the point, they do not fill the card. Red is kept to the drugs and public health topic, where a warning
- *  colour fits. */
+/** A cover's colour: a soft wash (two stops, a faint diagonal) and one
+ *  strong ink for the point, the arrows and the lit chip. They are the
+ *  site's own pill and icon colours. A piece's colour is fixed by its
+ *  address, not its topic, so a list comes out varied (the author found
+ *  colour-by-topic made every cover in a section look the same). */
+export const HUES: Array<{ name: string; a: string; b: string }> = [
+  { name: "blue", a: "#f1f5ff", b: "#dbe5ff" },
+  { name: "violet", a: "#f6f2ff", b: "#e4dafd" },
+  { name: "teal", a: "#ecfaf5", b: "#cfeee2" },
+  { name: "rose", a: "#fff3ef", b: "#fbdcd2" },
+];
+/** The one ink for the point on every cover: the site's cobalt, as on the
+ *  method cards the author held up as the standard. */
+const POINT = "#2b50d6";
+const POINT_BAND = "#e6ecff";
+/** Named inks other marks borrow (term-mark.ts). */
 export const ACCENTS: Record<string, string> = {
-  indigo: "#3d63c9",
-  teal: "#1f8f99",
-  green: "#2e9a62",
-  rose: "#d0557f",
-  plum: "#8b4fc0",
-  brick: "#d14b36",
-  amber: "#d98f1a",
+  indigo: "#2b50d6",
+  plum: "#6a4bdc",
   steel: "#5b6f8c",
 };
+function hashOf(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  // A last stir, so addresses that share a prefix spread across the colours.
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822519);
+  h ^= h >>> 13;
+  return h >>> 0;
+}
+const FIRST_HUE = { name: "blue", a: "#f1f5ff", b: "#dbe5ff" };
+export const hueFor = (seed: string) => HUES[hashOf(seed) % HUES.length] ?? FIRST_HUE;
 
-/** A topic's colour, fixed: the same subject wears the same colour on every
- *  cover. Anything unlisted (probes with no theory, Other) is steel. */
-export const TOPIC_ACCENT: Record<string, string> = {
-  "McLuhan & media theory": "plum",
-  "Canadian media": "plum",
-  "Health & self-care": "teal",
-  "Drugs & public health": "brick",
-  "Habits & maintenance": "green",
-  "AI-directed development": "indigo",
-  "ADHD & attention": "rose",
-  "Attention & feeds": "rose",
-  "Canadian economy & policy": "amber",
-  "Canadian politics & power": "amber",
-  Economics: "amber",
-  "Prices & markets": "amber",
-  Housing: "amber",
-  Polling: "amber",
-  "Net-zero finance": "amber",
-  "Video & design": "steel",
-  "Attribution & credit": "steel",
-};
-export const accentFor = (topic?: string | null): string =>
-  ACCENTS[TOPIC_ACCENT[topic ?? ""] ?? "steel"] ?? "#5b6f8c";
-
-const GROUND = "#f6f7f8";
+const GROUND = "#ffffff"; // the chips, and a node's inside
 const INKD = "#1d2026"; // the data, and the words
 const MUTED = "#5d6472"; // labels
-const NEUTRAL = "#a9afb9"; // context marks
-const AXIS = "#c3c9d2";
-const GRID = "#e2e5ea";
-const TRACK = "#e8eaee";
+const NEUTRAL = "#8f97a6"; // context marks
+const AXIS = "#aab2c0";
+const GRID = "#e6e9ee";
+const TRACK = "#eef0f4";
 
 const F = 'font-family="Geist,system-ui,sans-serif"';
 
@@ -102,6 +92,9 @@ const fit = (t: string, maxw: number, maxs: number) => Math.min(maxs, (maxs * ma
 interface Ctx {
   id: string;
   acc: string;
+  /** A chip's fill and edge: the wash's two stops. */
+  chip: string;
+  chipLine: string;
   texts: string[];
 }
 
@@ -152,146 +145,187 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const strs = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
 const num = (v: unknown, d = 0) => (typeof v === "number" ? v : d);
 
-/** A flow of causes: nodes on one line, an arrow to each (or a plain link,
- *  `plain`), labels above and below in turn. The last node is the point
- *  unless another is marked. */
+/** Words as chips joined by operators, wrapped over as many lines as they
+ *  need (the short-version panel's look, which the author chose as the
+ *  standard): a white chip for a word, the lit chip filled in the ink, a
+ *  dashed chip for what is missing, a pale one for context. An operator
+ *  leads the line it wraps to. Rows are separate lines of thought. */
+function chipRows(c: Ctx, rows: string[], top: number, bottom: number): string {
+  type Tok = { op: string } | { t: string; m: Mark };
+  const parse = (row: string): Tok[] => {
+    const parts = row.split(/\s+([→+−=>])\s+/);
+    const out: Tok[] = [];
+    const lead = /^([→+−=>])\s+/.exec(parts[0] ?? "");
+    if (lead) {
+      out.push({ op: lead[1] ?? "" });
+      parts[0] = (parts[0] ?? "").slice(lead[0].length);
+    }
+    parts.forEach((p, i) => {
+      if (i % 2 === 1) out.push({ op: p });
+      else {
+        const [t, m] = mk(p);
+        out.push({ t, m });
+      }
+    });
+    return out;
+  };
+  const parsed = rows.map(parse);
+  const layout = (size: number) => {
+    const padX = size * 0.72;
+    const h = size * 1.95;
+    const opW = size * 1.5;
+    const lines: Array<Array<{ tok: Tok; x: number; w: number }>> = [];
+    for (const toks of parsed) {
+      let line: Array<{ tok: Tok; x: number; w: number }> = [];
+      let x = 28;
+      let pendingOp: Tok | null = null;
+      for (const tok of toks) {
+        if ("op" in tok) {
+          pendingOp = tok;
+          continue;
+        }
+        const w = tw(tok.t, size) + padX * 2;
+        const need = (pendingOp ? opW : 0) + w;
+        if (line.length && x + need > 374) {
+          lines.push(line);
+          line = [];
+          x = 28;
+        }
+        if (pendingOp) {
+          line.push({ tok: pendingOp, x, w: opW });
+          x += opW;
+          pendingOp = null;
+        }
+        line.push({ tok, x, w });
+        x += w + 2;
+      }
+      if (line.length) lines.push(line);
+    }
+    const widest = Math.max(
+      ...lines.map((l) => (l[l.length - 1]?.x ?? 0) + (l[l.length - 1]?.w ?? 0)),
+    );
+    return { lines, h, widest, gap: h * 0.34 };
+  };
+  let size = 15.5;
+  let L = layout(size);
+  while (size > 10.5 && (L.widest > 376 || L.lines.length * (L.h + L.gap) - L.gap > bottom - top)) {
+    size -= 0.5;
+    L = layout(size);
+  }
+  const blockH = L.lines.length * (L.h + L.gap) - L.gap;
+  let y = top + (bottom - top - blockH) / 2;
+  let o = "";
+  for (const line of L.lines) {
+    for (const { tok, x, w } of line) {
+      const base = y + L.h / 2 + size * 0.35;
+      if ("op" in tok) {
+        c.texts.push(tok.op);
+        if (tok.op === "→") {
+          const ax = x + w * 0.2;
+          const ay = y + L.h / 2;
+          o += `<path d="M${f1(ax)} ${f1(ay)}h${f1(w * 0.5)}" stroke="${c.acc}" stroke-width="1.5"/><path d="M${f1(ax + w * 0.5 + 5)} ${f1(ay)}l-6 -3.6v7.2z" fill="${c.acc}"/>`;
+        } else
+          o += `<text x="${f1(x + w / 2 - 1)}" y="${f1(base)}" font-size="${f1(size * 1.05)}" font-weight="500" fill="${c.acc}" text-anchor="middle" ${F}>${esc(tok.op)}</text>`;
+        continue;
+      }
+      const { t, m } = tok;
+      const r = size * 0.55;
+      if (m === "ghost")
+        o += `<rect x="${f1(x + 0.75)}" y="${f1(y + 0.75)}" width="${f1(w - 1.5)}" height="${f1(L.h - 1.5)}" rx="${f1(r)}" fill="none" stroke="${NEUTRAL}" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+      else
+        o +=
+          m === "hot" || m === "bad"
+            ? `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(L.h)}" rx="${f1(r)}" fill="${c.acc}"/>`
+            : `<rect x="${f1(x + 0.5)}" y="${f1(y + 0.5)}" width="${f1(w - 1)}" height="${f1(L.h - 1)}" rx="${f1(r)}" fill="${m === "fade" ? GROUND : c.chip}" stroke="${c.chipLine}"/>`;
+      const fill =
+        m === "hot" || m === "bad" ? "#ffffff" : m === "ghost" || m === "fade" ? MUTED : INKD;
+      o += T(c, x + w / 2, base, t, size, fill, m === "hot" || m === "bad" ? 600 : 500, "middle");
+    }
+    y += L.h + L.gap;
+  }
+  return o;
+}
+
+/** A chain as a list down a rail (the method cards' look, which the author
+ *  chose over chips in a row): a small marker for each item on one line, the
+ *  first item in ink, the rest quiet, and the point in a soft band with its
+ *  marker filled. An item marked ? is the one missing: a dashed marker. */
+function rail(
+  c: Ctx,
+  items: Array<[string, Mark]>,
+  x0: number,
+  x1: number,
+  top: number,
+  bottom: number,
+): string {
+  const n = items.length;
+  const h = Math.min(27, (bottom - top) / Math.max(1, n));
+  const size = Math.min(13.5, h * 0.52, ...items.map(([t]) => fit(t, x1 - x0 - 40, 13.5)));
+  let y = top + (bottom - top - n * h) / 2;
+  const rx = x0 + 12;
+  let o = `<path d="M${f1(rx)} ${f1(y + h / 2)}V${f1(y + (n - 0.5) * h)}" stroke="#c9cfdb" stroke-width="1.5"/>`;
+  items.forEach(([t, m], i) => {
+    const cy = y + h / 2;
+    const hot = m === "hot" || m === "bad";
+    if (hot)
+      o += `<rect x="${f1(x0)}" y="${f1(y + 1)}" width="${f1(x1 - x0)}" height="${f1(h - 2)}" rx="7" fill="${c.chip}"/>`;
+    o +=
+      m === "ghost"
+        ? `<rect x="${f1(rx - 4.5)}" y="${f1(cy - 4.5)}" width="9" height="9" rx="3" fill="#ffffff" stroke="${NEUTRAL}" stroke-dasharray="2 2"/>`
+        : `<rect x="${f1(rx - 4.5)}" y="${f1(cy - 4.5)}" width="9" height="9" rx="3" fill="${hot ? c.acc : i === 0 ? "#ffffff" : "#c9cfdb"}"${i === 0 && !hot ? ' stroke="#c9cfdb" stroke-width="1.5"' : ""}/>`;
+    const fill = hot ? c.acc : i === 0 ? INKD : MUTED;
+    o += T(c, x0 + 30, cy + size * 0.36, t, size, fill, hot || i === 0 ? 600 : 500);
+    if (m === "ghost")
+      o += `<path d="M${f1(x0 + 30)} ${f1(cy + size * 0.36 + 4)}h${f1(tw(t, size))}" stroke="${NEUTRAL}" stroke-dasharray="2.5 2.5"/>`;
+    y += h;
+  });
+  return o;
+}
+
+const railItems = (row: string): Array<[string, Mark]> =>
+  row
+    .replace(/^[→+−=>]\s+/, "")
+    .split(/\s+[→+−=>]\s+/)
+    .map((p) => mk(p));
+
+/** A flow of causes, down a rail; the last is the point unless another is
+ *  marked. */
 function flow(c: Ctx, a: Args): string {
   const raw = strs(a.nodes);
-  const anyMark = raw.some((n) => /^[*!?~]/.test(n));
-  const nodes = raw.map((n, i) => mk(!anyMark && i === raw.length - 1 ? `*${n}` : n));
-  const n = nodes.length;
-  const plain = a.plain === true;
-  const xs = nodes.map((_, i) => 40 + (i * 320) / Math.max(1, n - 1));
-  const y = 146;
-  // First and last labels hang inward from their node; the rest are centred.
-  // The largest size (14 down to 10) at which no two labels on one side of
-  // the line touch; side by side if that holds at 12 or more, else taking
-  // turns above and below.
-  const extent = (i: number, size: number): [number, number] => {
-    const x = xs[i] ?? 0;
-    const w = tw(nodes[i]?.[0] ?? "", size);
-    return i === 0 ? [x - 6, x - 6 + w] : i === n - 1 ? [x + 6 - w, x + 6] : [x - w / 2, x + w / 2];
-  };
-  const fits = (size: number, stride: number) => {
-    for (let i = 0; i + stride < n; i++)
-      if ((extent(i, size)[1] ?? 0) + 10 > (extent(i + stride, size)[0] ?? 0)) return false;
-    return extent(0, size)[0] >= 18 && extent(n - 1, size)[1] <= 382;
-  };
-  const best = (stride: number) => {
-    for (let size = 14; size >= 10; size -= 0.5) if (fits(size, stride)) return size;
-    return 0;
-  };
-  const side = best(1);
-  const alternate = side < 12 && n > 1;
-  const size = alternate ? best(2) || 10 : side;
-  let o = "";
-  for (let i = 0; i < n - 1; i++) {
-    const ghost = nodes[i + 1]?.[1] === "ghost" || nodes[i]?.[1] === "ghost";
-    const x1 = (xs[i] ?? 0) + 8;
-    const x2 = (xs[i + 1] ?? 0) - (plain || ghost ? 8 : 13);
-    o += ghost
-      ? `<path d="M${f1(x1)} ${y}H${f1(x2)}" stroke="${NEUTRAL}" stroke-width="1.4" stroke-dasharray="3 4"/>`
-      : `<path d="M${f1(x1)} ${y}H${f1(x2)}" stroke="${INKD}" stroke-width="1.3"/>${plain ? "" : arrowHead((xs[i + 1] ?? 0) - 8, y, INKD)}`;
-  }
-  nodes.forEach(([t, m], i) => {
-    const x = xs[i] ?? 0;
-    if (m === "ghost")
-      o += `<circle cx="${f1(x)}" cy="${y}" r="6" fill="${GROUND}" stroke="${c.acc}" stroke-width="1.6" stroke-dasharray="2.5 2.5"/>`;
-    else if (m === "hot" || m === "bad")
-      o += `<circle cx="${f1(x)}" cy="${y}" r="6.5" fill="${c.acc}"/>`;
-    else
-      o += `<circle cx="${f1(x)}" cy="${y}" r="5" fill="${plain ? INKD : GROUND}" stroke="${m === "fade" ? NEUTRAL : INKD}" stroke-width="1.5"/>`;
-    const anchor = i === 0 ? "start" : i === n - 1 ? "end" : "middle";
-    const lx = i === 0 ? x - 6 : i === n - 1 ? x + 6 : x;
-    const below = alternate ? i % 2 === 1 : m === "ghost";
-    const fill = m === "ghost" ? c.acc : markFill(c, m);
-    o += T(
-      c,
-      lx,
-      below ? y + 30 : y - 18,
-      t,
-      size,
-      fill,
-      markWeight(m) + (m === "ghost" ? 100 : 0),
-      anchor,
-    );
-    if (m === "bad")
-      o += `<path d="M${f1(x - 4)} ${y - 4}l8 8m0 -8l-8 8" stroke="${GROUND}" stroke-width="1.6"/>`;
-  });
-  if (a.note) o += T(c, 22, 228, str(a.note), 11.5);
-  return o;
+  const anyMark = raw.some((n) => /^[*!]/.test(n));
+  const items = raw.map((n, i) =>
+    mk(!anyMark && i === raw.length - 1 && !/^[?~]/.test(n) ? `*${n}` : n),
+  );
+  return (
+    rail(c, items, 28, 372, 60, a.note ? 210 : 234) +
+    (a.note ? T(c, 28, 230, str(a.note), 11.5) : "")
+  );
 }
 
-/** Words in a row joined by thin arrows (and + − =), one row per path: two
- *  routes set against each other, read like a sentence. */
+/** Two routes, a rail each, side by side (one route: one rail). */
 function paths(c: Ctx, a: Args): string {
-  const rows = strs(a.rows);
-  const n = rows.length;
-  const gap = n === 1 ? 0 : Math.min(46, 120 / (n - 1));
-  let y = num(a.cy, 150) - ((n - 1) * gap) / 2;
-  let o = "";
-  for (const row of rows) {
-    const parts = row.split(/\s+([→+−=>])\s+/);
-    const lead = /^([→+−=>])\s+/.exec(parts[0] ?? "");
-    if (lead) parts.splice(0, 1, lead[1] ?? "", (parts[0] ?? "").slice(lead[0].length));
-    const words = parts.filter((_, i) => (lead ? i % 2 === 1 : i % 2 === 0));
-    const total =
-      words.reduce((s, w) => s + tw(mk(w)[0], 15.5), 0) + (parts.length - words.length) * 30;
-    const size = Math.min(15.5, (15.5 * 340) / total);
-    let x = 30;
-    parts.forEach((p, i) => {
-      const isOp = lead ? i % 2 === 0 : i % 2 === 1;
-      if (isOp) {
-        if (p === "→") {
-          o += `<path d="M${f1(x + 5)} ${f1(y - size * 0.33)}h${f1(size * 1.0)}" stroke="${NEUTRAL}" stroke-width="1.3"/>${arrowHead(x + 5 + size * 1.0 + 5, y - size * 0.33, NEUTRAL)}`;
-          x += size * 1.0 + 16;
-        } else {
-          o += T(c, x + 4, y, p, size, NEUTRAL, 500);
-          x += tw(p, size) + 12;
-        }
-        return;
-      }
-      const [t, m] = mk(p);
-      const w = tw(t, size);
-      o += T(c, x, y, t, size, markFill(c, m), markWeight(m));
-      if (m === "ghost")
-        o += `<path d="M${f1(x)} ${f1(y + 4)}h${f1(w)}" stroke="${c.acc}" stroke-width="1.3" stroke-dasharray="2.5 2.5"/>`;
-      if (m === "hot")
-        o += `<path d="M${f1(x)} ${f1(y + 5)}h${f1(w)}" stroke="${c.acc}" stroke-width="1.6"/>`;
-      x += w;
-    });
-    y += gap;
-  }
-  if (a.note) o += T(c, 22, 228, str(a.note), 11.5);
-  return o;
+  const rows = strs(a.rows).map(railItems);
+  const bottom = a.note ? 210 : 234;
+  const note = a.note ? T(c, 28, 230, str(a.note), 11.5) : "";
+  if (rows.length === 1) return rail(c, rows[0] ?? [], 28, 372, 60, bottom) + note;
+  const w = (344 - 12 * (rows.length - 1)) / rows.length;
+  return (
+    rows.map((r, i) => rail(c, r, 28 + i * (w + 12), 28 + i * (w + 12) + w, 60, bottom)).join("") +
+    note
+  );
 }
 
-/** A column sum: the terms one under another with their signs, a rule, the
- *  result in the accent. A term marked ? is the one left out. */
+/** Parts that add up to a result, down a rail, the result the point. A term
+ *  marked ? is the one left out. */
 function sum(c: Ctx, a: Args): string {
-  const terms = strs(a.terms);
-  const res = str(a.result);
-  const n = terms.length;
-  const step = Math.min(27, 118 / n);
-  const size = Math.min(16, step * 0.66);
-  let y = 150 - ((n - 1) * step) / 2 - 18;
-  let o = "";
-  let widest = tw(res, 17);
-  terms.forEach((raw, i) => {
-    const op = /^([+−=])\s+/.exec(raw);
-    const [t, m] = mk(op ? raw.slice(op[0].length) : raw);
-    if (op ?? i > 0) o += T(c, 40, y, op?.[1] ?? "+", size, NEUTRAL, 500, "middle");
-    o += T(c, 58, y, t, size, m === "ghost" ? MUTED : markFill(c, m), 500);
-    if (m === "ghost")
-      o += `<path d="M58 ${f1(y - size * 0.32)}h${f1(tw(t, size))}" stroke="${MUTED}" stroke-width="1.2"/>`;
-    widest = Math.max(widest, tw(t, size));
-    y += step;
-  });
-  y += 2;
-  o += hline(32, 66 + widest, y - step * 0.5, INKD, 1.2);
-  o += T(c, 40, y + 14, "=", 17, NEUTRAL, 500, "middle") + T(c, 58, y + 14, res, 17, c.acc, 600);
-  if (a.note) o += T(c, 22, 228, str(a.note), 11.5);
-  return o;
+  const items: Array<[string, Mark]> = [
+    ...strs(a.terms).map((t) => mk(t.replace(/^[+−=]\s+/, ""))),
+    [str(a.result), "hot"],
+  ];
+  return (
+    rail(c, items, 28, 372, 60, a.note ? 210 : 234) +
+    (a.note ? T(c, 28, 230, str(a.note), 11.5) : "")
+  );
 }
 
 /** Bars on a real scale with their gridlines: a few things on one measure.
@@ -560,7 +594,7 @@ function roots(c: Ctx, a: Args): string {
   const xb = Math.max(30 + wa, 30 + tw(str(a.ma), 11) + 14);
   o += T(c, 30, 144, str(a.ma), 11) + T(c, xb, 144, str(a.mb), 11, c.acc, 500);
   if (a.say) o += T(c, 370, 84, str(a.say), 10.5, MUTED, 500, "end");
-  if (a.row) o += paths(c, { rows: [str(a.row)], cy: 196 });
+  if (a.row) o += chipRows(c, [str(a.row)], 160, 236);
   return o;
 }
 
@@ -654,20 +688,21 @@ export interface CoverSpec {
 export function drawCover(
   spec: CoverSpec,
   uid: string,
-  topic?: string | null,
+  seed?: string | null,
 ): { svg: string; texts: string[] } {
   const { unit, subj, ...args } = spec;
   const draw = UNITS[unit];
   if (!draw) throw new Error(`unknown cover unit: ${unit}`);
-  const c: Ctx = { id: uid.replace(/[^A-Za-z0-9_-]/g, ""), acc: accentFor(topic), texts: [] };
-  let head = "";
-  if (subj) {
-    const s = Math.max(14, fit(subj, 350, 22));
-    head = T(c, 22, 38, subj, s, INKD, 600) + hline(22, 378, 50, GRID);
-  }
+  const id = uid.replace(/[^A-Za-z0-9_-]/g, "");
+  const hue = hueFor(seed ?? subj ?? unit);
+  const c: Ctx = { id, acc: POINT, chip: POINT_BAND, chipLine: POINT_BAND, texts: [] };
+  const head = subj ? T(c, 28, 42, subj, Math.max(14, fit(subj, 340, 21)), INKD, 650) : "";
   const body = draw(c, args);
+  // A card within a card: the wash, then a white card that holds the subject
+  // and the figure (drawn on a 400 by 250 field, set a little smaller), with
+  // the logomark in the card's corner.
   return {
-    svg: `<svg class="cv-svg" viewBox="0 0 400 250" aria-hidden="true" focusable="false"><rect width="400" height="250" fill="${GROUND}"/>${head}${body}${markAt(364, 214, 24, true)}</svg>`,
+    svg: `<svg class="cv-svg" viewBox="0 0 400 250" aria-hidden="true" focusable="false"><defs><linearGradient id="cvw-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hue.a}"/><stop offset="1" stop-color="${hue.b}"/></linearGradient></defs><rect width="400" height="250" fill="url(#cvw-${id})"/><rect x="18.5" y="16.5" width="363" height="217" rx="14" fill="#ffffff" stroke="${hue.b}"/><g transform="translate(22 15) scale(0.89)">${head}${body}</g>${markAt(346, 198, 24, true)}</svg>`,
     texts: c.texts,
   };
 }
@@ -814,26 +849,13 @@ export function coverSpecFor(s: CoverSubject): CoverSpec {
   return (coverSpec(key) as CoverSpec | null) ?? byType(s);
 }
 
-/** A method's or probe's topic is its theory's; anything else its own. */
-function topicOf(s: CoverSubject): string | undefined {
-  if (s.topic) return s.topic;
-  const [, section, slug = ""] = s.route.split("/");
-  const th =
-    section === "methods"
-      ? method(slug)?.theory
-      : section === "probes"
-        ? probe(slug)?.theory
-        : undefined;
-  return th ? theory(th)?.topic : undefined;
-}
-
-/** The cover for a piece, as an SVG. `uid` must be unique on the page. */
+/** The cover for a piece, as an SVG. `uid` must be unique on the page. Its
+ *  colour is fixed by its address. */
 export function coverFor(s: CoverSubject, uid: string): string {
-  const topic = topicOf(s);
   try {
-    return drawCover(coverSpecFor(s), uid, topic).svg;
+    return drawCover(coverSpecFor(s), uid, s.route).svg;
   } catch {
     // A cover must never take a page down: draw its title instead.
-    return drawCover({ unit: "titled", text: beforeColon(s.title) }, uid, topic).svg;
+    return drawCover({ unit: "titled", text: beforeColon(s.title) }, uid, s.route).svg;
   }
 }

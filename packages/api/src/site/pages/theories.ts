@@ -7,8 +7,7 @@ import { AUTHOR } from "../author";
 import type { Theory } from "../content/store";
 import { allTheories } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
-import { emblem } from "./emblems";
-import { cardFoot, formulaHtml, ringFigure } from "./entry";
+import { entryCard, entryOfTheory } from "./entry";
 import { GRADE_MEANING } from "./theory";
 
 export const THEORIES_URL = "https://canopticon.com/theories";
@@ -18,19 +17,8 @@ export const THEORIES_URL = "https://canopticon.com/theories";
  *  its name, the idea in one sentence, the way out, and how its propositions
  *  are graded. */
 export function theoryCard(t: Theory, id = ""): string {
-  const fig = emblem(t.slug)
-    ? emblem(t.slug)
-    : t.cycle?.length
-      ? ringFigure(`rg-${t.slug}`, t.cycle, t.cycle_cut)
-      : t.glance_formula
-        ? formulaHtml(t.glance_formula, 3)
-        : "";
-  const way = t.cycle_exit
-    ? `<span class="fc-way"><span>What helps</span>${esc(t.cycle_exit)}</span>`
-    : "";
-  return `<a href="/theories/${esc(t.slug)}" class="card fc"${id ? ` id="${esc(id)}"` : ""}><span class="fc-fig">${fig}</span><span class="fc-b"><span class="fc-t">${esc(t.title)}</span><span class="fc-h">${esc(t.glance_sentence ?? t.dek)}</span>${way}${cardFoot(
-    `${t.propositions.length} propositions, ${t.references.length} references`,
-  )}</span></a>`;
+  const card = entryCard(entryOfTheory(t));
+  return id ? card.replace('class="ent"', `class="ent" id="${esc(id)}"`) : card;
 }
 
 export function renderTheories(opts: { signedIn?: boolean } = {}): string {
@@ -76,7 +64,7 @@ export function renderTheories(opts: { signedIn?: boolean } = {}): string {
     section: "theories",
     dek: "Named ideas stated formally. Each gives its claim, the mechanism, propositions graded by the evidence behind them, the primary studies they rest on, how to measure it, what to do about it, where it applies, and what counts against it.",
   })}
-<div class="th-grid">
+<div class="ent-grid">
 ${rows}
 </div>
 <div class="prop-key"><span class="prop-key-h">How propositions are graded</span>${scale}</div>`;

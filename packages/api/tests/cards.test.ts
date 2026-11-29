@@ -32,22 +32,16 @@ describe("entry cards", () => {
     expect(firstSentence("No full stop here")).toBe("No full stop here");
   });
 
-  it("theory cards draw their emblem, what helps and a line of facts", async () => {
-    const html = await page("/theories");
-    expect(html).toContain('class="card fc"');
-    expect(html).toContain('<svg class="em h-');
-    expect(html).toContain("What helps");
-    expect(html).toContain('class="fc-f"');
-    expect(html).not.toContain("th-card");
-    // Each card's arrowheads are its own.
-    const ids = [...html.matchAll(/<marker id="([^"]+)"/g)].map((m) => m[1]);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("method cards draw their procedure from what goes in to what comes out", async () => {
-    const html = await page("/methods");
-    expect(html).toContain('<svg class="em h-');
-    expect(html).not.toContain("Use it</span>");
+  it("theory and method cards are entries: a cover, what it is, its sentence", async () => {
+    for (const p of ["/theories", "/methods"]) {
+      const html = await page(p);
+      expect(html, p).toContain('class="ent"');
+      expect(html, p).toContain('<span class="ent-c"><svg class="cv-svg"');
+      expect(html, p).not.toContain('<svg class="em h-');
+      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+      expect(new Set(ids).size, p).toBe(ids.length);
+    }
+    expect(await page("/theories")).toContain("What helps");
   });
 
   it("term cards are set like a dictionary entry", async () => {
