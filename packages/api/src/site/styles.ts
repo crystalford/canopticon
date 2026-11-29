@@ -1450,13 +1450,6 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .paper-toc li.on { background: var(--cobalt-soft); border-radius: 8px; }
 .paper-toc li.on, .paper-toc li.on a, .paper-toc li.on span { color: var(--cobalt-ink); }
 
-/* ---- hovercards ----------------------------------------------------------- */
-
-.hcard { position: absolute; z-index: 50; max-width: 340px; padding: 14px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
-.hcard-t { font-size: var(--t-md); line-height: 1.3; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
-.hcard-d { font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.hcard-m { font-size: var(--t-xs); color: var(--hint); font-variant-numeric: tabular-nums; }
-
 /* ---- responsive ----------------------------------------------------------- */
 
 @media (max-width: 960px) {

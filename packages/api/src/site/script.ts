@@ -9,8 +9,6 @@
 //   passages     #q=<passage> (or ?q=) is found in the rendered text,
 //                whitespace- and quote-insensitively, marked and scrolled to —
 //                in every browser, not only those with text fragments
-//   hovercards   a link to an article, paper, document, concept or problem
-//                shows its kind, title and dek on hover/focus; Esc dismisses
 //   useful       "Mark useful" on library rows, kept in this browser only
 //
 // No backtick and no dollar-brace anywhere below: this is a template literal.
@@ -196,55 +194,6 @@ export const SITE_JS = `(function () {
   }
   if (location.hash || location.search) setTimeout(landOnPassage, 60);
   addEventListener("hashchange", landOnPassage);
-
-  // ---- hovercards -------------------------------------------------------------
-  var cards = null, loading = null, card = null, hideT = 0;
-  var CARDABLE = /^\\/(articles|papers|theories|p|concepts|open)\\/[^/#?]+$/;
-  function load() {
-    if (cards || loading) return loading;
-    loading = fetch("/hovercards.json").then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { cards = j; return j; }, function () { cards = {}; return cards; });
-    return loading;
-  }
-  function hide() { if (card) { card.remove(); card = null; } }
-  function show(a) {
-    var path = a.pathname;
-    if (a.origin !== location.origin || !CARDABLE.test(path) || path === location.pathname) return;
-    (load() || Promise.resolve(cards)).then(function () {
-      var c = cards && cards[path];
-      if (!c) return;
-      hide();
-      card = d.createElement("div");
-      card.className = "hcard"; card.setAttribute("role", "tooltip");
-      var k = d.createElement("span"); k.className = "pill"; k.textContent = c.kind;
-      if (c.bg) { k.style.background = c.bg; k.style.color = c.fg; }
-      var t = d.createElement("div"); t.className = "hcard-t"; t.textContent = c.title;
-      card.appendChild(k); card.appendChild(t);
-      if (c.dek) { var p = d.createElement("div"); p.className = "hcard-d"; p.textContent = c.dek; card.appendChild(p); }
-      if (c.meta) { var m = d.createElement("div"); m.className = "hcard-m"; m.textContent = c.meta; card.appendChild(m); }
-      d.body.appendChild(card);
-      var r = a.getBoundingClientRect(), w = card.offsetWidth, hh = card.offsetHeight;
-      var left = Math.max(12, Math.min(innerWidth - w - 12, r.left + scrollX));
-      var top = r.bottom + scrollY + 8;
-      if (r.bottom + hh + 16 > innerHeight && r.top - hh - 8 > 0) top = r.top + scrollY - hh - 8;
-      card.style.left = left + "px"; card.style.top = top + "px";
-    });
-  }
-  d.addEventListener("mouseover", function (e) {
-    var a = e.target.closest && e.target.closest("a[href]");
-    if (!a || a.closest(".hcard")) return;
-    clearTimeout(hideT);
-    hideT = setTimeout(function () { show(a); }, 220);
-  });
-  d.addEventListener("mouseout", function (e) {
-    var a = e.target.closest && e.target.closest("a[href]");
-    if (!a) return;
-    clearTimeout(hideT);
-    hideT = setTimeout(hide, 120);
-  });
-  d.addEventListener("focusin", function (e) { var a = e.target.closest && e.target.closest("a[href]"); if (a) show(a); });
-  d.addEventListener("focusout", hide);
-  d.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
-  addEventListener("scroll", hide, { passive: true });
 
   // ---- follow: the consent sentence and the feed address track the boxes --------
   var ff = d.querySelector("[data-follow-form]");

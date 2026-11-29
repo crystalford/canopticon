@@ -14,6 +14,7 @@ import { privatePage, staticPage } from "../src/site/content/store";
 import { articleQuotes } from "../src/site/md";
 import { matchLabels } from "../src/site/pages/article";
 import { searchTerms } from "../src/site/pages/search";
+import { SITE_JS } from "../src/site/script";
 import { SITE_CSS } from "../src/site/styles";
 
 function makeDb(): D1Database {
@@ -104,14 +105,11 @@ describe("projects are private", () => {
   });
 });
 
-describe("hovercards", () => {
-  it("serve the public rows site.js asks for, and nothing private", async () => {
-    const res = await get("/hovercards.json");
-    expect(res.status).toBe(200);
-    const cards = (await res.json()) as Record<string, { kind: string; title: string }>;
-    expect(cards["/papers/krasis"]?.kind).toBe("Paper");
-    expect(Object.keys(cards).some((k) => k.startsWith("/admin"))).toBe(false);
-    for (const id of HELD) expect(cards[`/p/${id}`]).toBeUndefined();
+describe("hover cards", () => {
+  it("are gone (2026-11-29): no script, no style, no data file", async () => {
+    expect((await get("/hovercards.json")).status).toBe(404);
+    expect(SITE_JS).not.toContain("hovercards");
+    expect(SITE_CSS).not.toContain(".hcard");
   });
 });
 

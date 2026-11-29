@@ -3,7 +3,7 @@
 //
 // Server-rendered and complete without JavaScript (standing rule 7). /site.js
 // adds the conveniences — the / shortcut, the progress bar, the TOC that
-// follows the reader, passage links, hovercards, the cite button — and the
+// follows the reader, passage links, the cite button — and the
 // page is whole without it.
 
 import { siteStylesHash } from "./styles";
