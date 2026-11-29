@@ -32,10 +32,10 @@ describe("entry cards", () => {
     expect(firstSentence("No full stop here")).toBe("No full stop here");
   });
 
-  it("theory cards draw their loop, way out and a line of facts", async () => {
+  it("theory cards draw their emblem, way out and a line of facts", async () => {
     const html = await page("/theories");
     expect(html).toContain('class="card fc"');
-    expect(html).toContain('<svg class="rg"');
+    expect(html).toContain('<svg class="em h-');
     expect(html).toContain("Way out");
     expect(html).toContain('class="fc-f"');
     expect(html).not.toContain("th-card");

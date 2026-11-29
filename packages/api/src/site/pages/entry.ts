@@ -186,10 +186,9 @@ export function gradeBar(grades: string[], references: number): string {
     )}</span><span class="gb-t">${grades.length} propositions: ${words}. ${references} references</span></span>`;
 }
 
-/** The last line of a figure card: its facts, and a circled arrow saying the
- *  whole card is a link (2026-11-29). */
+/** The last line of a figure card: its facts (2026-11-29). */
 export function cardFoot(text: string): string {
-  return `<span class="fc-f"><span>${esc(text)}</span><span class="go" aria-hidden="true"></span></span>`;
+  return `<span class="fc-f"><span>${esc(text)}</span></span>`;
 }
 
 /** A method as a track: what it takes, one mark per step, what it gives. */

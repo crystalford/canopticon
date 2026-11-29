@@ -5,7 +5,9 @@ import { inline } from "../md";
 /** The short version, read before the long one: a few words, the formula
  *  (lines joined by " || ", arrows drawn), one sentence, and about thirty
  *  seconds to say aloud (folded). Theories, essays and papers all carry it. */
-export function glance(g: Glance): string {
+/** `figure`, when given, is the piece's drawing (a theory's emblem), set
+ *  under its few words. */
+export function glance(g: Glance, figure = ""): string {
   if (!g.glance_words && !g.glance_sentence) return "";
   const lines = String(g.glance_formula ?? "")
     .split("||")
@@ -25,6 +27,7 @@ export function glance(g: Glance): string {
   return `<section class="glance" aria-label="At a glance">
   <div class="gl-l">At a glance</div>
   ${g.glance_words ? `<p class="gl-w">${esc(g.glance_words)}</p>` : ""}
+  ${figure ? `<div class="gl-fig">${figure}</div>` : ""}
   ${formula}
   ${g.glance_sentence ? `<p class="gl-s">${inline(g.glance_sentence)}</p>` : ""}
   ${g.glance_aloud ? `<details class="gl-a"><summary>Say it in thirty seconds</summary><p>${inline(g.glance_aloud)}</p></details>` : ""}

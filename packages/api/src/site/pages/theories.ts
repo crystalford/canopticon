@@ -7,6 +7,7 @@ import { AUTHOR } from "../author";
 import type { Theory } from "../content/store";
 import { allTheories } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
+import { emblem } from "./emblems";
 import { cardFoot, formulaHtml, ringFigure } from "./entry";
 import { GRADE_MEANING } from "./theory";
 
@@ -17,11 +18,13 @@ export const THEORIES_URL = "https://canopticon.com/theories";
  *  its name, the idea in one sentence, the way out, and how its propositions
  *  are graded. */
 export function theoryCard(t: Theory, id = ""): string {
-  const fig = t.cycle?.length
-    ? ringFigure(`rg-${t.slug}`, t.cycle, t.cycle_cut)
-    : t.glance_formula
-      ? formulaHtml(t.glance_formula, 3)
-      : "";
+  const fig = emblem(t.slug)
+    ? emblem(t.slug)
+    : t.cycle?.length
+      ? ringFigure(`rg-${t.slug}`, t.cycle, t.cycle_cut)
+      : t.glance_formula
+        ? formulaHtml(t.glance_formula, 3)
+        : "";
   const way = t.cycle_exit
     ? `<span class="fc-way"><span>Way out</span>${esc(t.cycle_exit)}</span>`
     : "";

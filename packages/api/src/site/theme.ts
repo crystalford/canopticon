@@ -8,8 +8,8 @@ export type Pair = readonly [string, string];
 const SAND: Pair = ["#efebe1", "#15171c"];
 
 export const KIND_COLOURS: Record<string, Pair> = {
-  Theory: ["#15171c", "#f6f3ec"],
-  Method: ["#1f3a2e", "#e7f3ec"],
+  Theory: ["#e8e7fb", "#3b30a0"],
+  Method: ["#dcf1ec", "#136457"],
   Probe: ["#fbeae3", "#8f3b22"],
   Article: ["#e4ecf7", "#1f4e8c"],
   Essay: ["#e4ecf7", "#1f4e8c"],
