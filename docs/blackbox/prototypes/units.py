@@ -203,11 +203,6 @@ def para(text, hot=(), pale=(), struck=(), gap=(), maxs=70, y0=14, y1=204, cap=N
     if cap: out += m(x0 + 2, 232, cap)
     return out
 
-def steps(verbs, out_line):
-    """A method: its steps' verbs as a paragraph, and what comes out, lit, at the foot."""
-    s = fit(out_line, 330, 24)
-    return para(' '.join(v + '.' for v in verbs), y1=196, maxs=64) + T(16, 232, out_line, s, P['ink'])
-
 def over(top, base, struck=(), pale=(), cap=None):
     """One word resting on a line of others."""
     s = fit(top, 368, 124); b = 14 + s * 0.745
@@ -307,15 +302,6 @@ def mirror(word, cap=None):
     if cap: out += m(18, 26, cap)
     return out
 
-def squeeze(word, label=None, cap=None):
-    """A word pressed between two bars."""
-    s = 150; w = tw(word, s); k = 168 / w
-    out = f'<rect x="92" y="0" width="16" height="250" fill="{P["ink"]}"/><rect x="292" y="0" width="16" height="250" fill="{P["ink"]}"/>'
-    out += f'<g transform="translate(116 0) scale({k:.3f} 1)">{T(0, 176, word, s)}</g>'
-    if label: out += m(12, 30, label, size=8.2) + m(388, 30, label, anchor='end', size=8.2)
-    if cap: out += T(116, 226, cap, fit(cap, 168, 24), P['ink'])
-    return out
-
 def straddle(word, frac=0.5, cap=None, top=None):
     """A word half inside a block and half out of it."""
     s = fit(word, 380, 120); x = (400 - tw(word, s)) / 2; px = 400 * frac
@@ -359,6 +345,67 @@ def wall(a, b, whisper):
     sa = fit(a, 150, 60); sb = fit(b, 150, 60)
     out = f'<rect x="188" y="0" width="24" height="250" fill="{P["fg"]}"/>' + T(176, 140, a, sa, anchor='end') + T(224, 140, b, sb)
     for i in range(4): out += m(224, 168 + i * 14, whisper, P['ink'] if i == 0 else hexmix(P['ink'], P['bg'], .25 + i * .2), size=9.5)
+    return out
+
+# ---------- methods: each acts out its own procedure; what comes out is lit at the foot ----------
+def foot(out_line):
+    return T(16, 232, out_line, fit(out_line, 330, 24), P['ink'])
+
+def checklist(items, out_line, done=None):
+    """A checklist: a square box and a line each; done boxes are filled and ticked."""
+    n = len(items); done = n if done is None else done; rh = 186 / n; s = min(rh * 0.74, min(fit(t, 384 - 16 - rh * .9, 60) for t in items)); bx = min(rh * 0.62, 30)
+    out = ''
+    for i, t in enumerate(items):
+        cy = 14 + rh * (i + .5); x = 16; y = cy - bx / 2
+        if i < done:
+            out += f'<rect x="{x}" y="{y:.1f}" width="{bx:.1f}" height="{bx:.1f}" fill="{P["fg"]}"/><path d="M{x + bx * .22:.1f} {cy:.1f}l{bx * .2:.1f} {bx * .2:.1f}l{bx * .36:.1f} -{bx * .42:.1f}" fill="none" stroke="{P["bg"]}" stroke-width="{bx * .14:.1f}"/>'
+        else:
+            out += f'<rect x="{x + 2}" y="{y + 2:.1f}" width="{bx - 4:.1f}" height="{bx - 4:.1f}" fill="none" stroke="{P["fg"]}" stroke-width="4"/>'
+        out += T(x + bx + 12, cy + s * .34, t, s, None if i < done else P['pale2'])
+    return out + foot(out_line)
+
+def marked(count, lit, out_line, top=None, label=None):
+    """Numbered things in a row, some marked: the numerals 1..count, the marked ones in the ink."""
+    per = (count + 1) // 2; s = min(96, 368 / per / 0.66); out = ''
+    for i in range(count):
+        r, c = divmod(i, per); x = 16 + c * (368 / per); y = (14 if not top else 26) + s * .74 + r * s * .86
+        TEXTS.append(str(i + 1))
+        out += f'<text x="{x:.1f}" y="{y:.1f}" font-size="{s:.1f}" font-weight="900" fill="{P["ink"] if (i + 1) in lit else P["pale2"]}" letter-spacing="{-0.045 * s:.1f}" {F}>{i + 1}</text>'
+    if top: out += m(18, 24, top)
+    if label: out += m(384, 24, label, P['ink'], 'end', w=600)
+    return out + foot(out_line)
+
+def links(words, out_line):
+    """Words as blocks joined corner to corner, stepping down: a chain."""
+    n = len(words); bh = 178 / n; s = bh * 0.7; out = ''; x = 16
+    widths = [tw(w, s) + s * .7 for w in words]; total = sum(widths) - (n - 1) * s * .35
+    k = min(1, 368 / total)
+    for i, w in enumerate(words):
+        bw = widths[i] * k; y = 14 + i * bh
+        col = P['fg'] if i % 2 == 0 else P['ink']
+        out += f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh + 1:.1f}" fill="{col}"/>' + T(x + s * .32 * k, y + bh * .5 + s * k * .34, w, s * k, P['bg'])
+        x += bw - s * .35 * k
+    return out + foot(out_line)
+
+def drain(word, marker, end, out_line, at=0.6, top=None):
+    """A bar of one word that runs out, with a marker set ahead of the end."""
+    y = 62; bh = 82; s = bh * 0.8; full = 368; mx = 16 + full * at
+    out = f'<rect x="16" y="{y}" width="{full}" height="{bh}" fill="{P["pale"]}"/><rect x="16" y="{y}" width="{full * .8:.1f}" height="{bh}" fill="{P["fg"]}"/>'
+    out += f'<clipPath id="dr{P["id"]}"><rect x="16" y="{y}" width="{full * .8:.1f}" height="{bh}"/></clipPath><g clip-path="url(#dr{P["id"]})">' + T(26, y + bh * .76, ((word + ' ') * 6).strip(), s, P['bg']) + '</g>'
+    out += f'<rect x="{mx - 5:.1f}" y="{y - 18}" width="10" height="{bh + 36}" fill="{P["ink"]}"/>' + m(mx + 10, y - 8, marker, P['ink'], w=600) + m(384, y + bh + 16, end, anchor='end')
+    if top: out += m(18, 30, top)
+    return out + foot(out_line)
+
+def push(a, b, label=None, frac=0.36):
+    """A block coming in from the right against a few words held at the left edge."""
+    px = 400 * frac; al = a.split('|'); bl = b.split('|')
+    out = f'<rect x="{px}" y="0" width="{400 - px}" height="250" fill="{P["ink"]}"/>'
+    sa = min(fit(t, px - 28, 80) for t in al); y = 125 - len(al) * sa * .42 + sa * .74
+    for t in al: out += T(14, y, t, sa); y += sa * .86
+    sb = min(fit(t, 400 - px - 48, 110) for t in bl); y = 125 - len(bl) * sb * .42 + sb * .74
+    for t in bl: out += T(px + 18, y, t, sb, P['bg'] if P['ink'] != K else WH); y += sb * .86
+    if label: out += m(px + 20, 28, label, P['bg'] if P['ink'] != K else WH)
+    P['bg'] = P['ink']
     return out
 
 # ---------- formulas ----------
@@ -521,9 +568,9 @@ def page(heading, cue, speech, after=None):
     out = m(18, 30, heading, w=600) + m(18, 62, cue, P['ink'], w=600)
     return out + para(speech, y0=70, y1=204 if after else 232, maxs=54) + (m(18, 232, after) if after else '')
 
-UNITS = {f.__name__: f for f in (roots, page, stack, rows, grow, funnel, shrink, stagger, para, steps, over, ceiling, dissolve, truncate, missing, redact, step, fade, quiet,
-                                 spread, runoff, press, leave, mirror, squeeze, straddle, figureground, overprint, mix, blank, wall, formula, numbers, number,
-                                 ratio, grid, axis, bars, curve, versus, curdle, bigx, tittle, dipshape)}
+UNITS = {f.__name__: f for f in (roots, page, stack, rows, grow, funnel, shrink, stagger, para, over, ceiling, dissolve, truncate, missing, redact, step, fade, quiet,
+                                 spread, runoff, press, leave, mirror, straddle, figureground, overprint, mix, blank, wall, formula, numbers, number,
+                                 ratio, grid, axis, bars, curve, versus, curdle, bigx, tittle, dipshape, checklist, marked, links, drain, push)}
 
 SEQ = [0]
 def cover(unit, ground='white', ink=None, stamp=None, **args):
@@ -532,7 +579,7 @@ def cover(unit, ground='white', ink=None, stamp=None, **args):
     bg = GROUND[ground]; fg = WH if ground in ('black', 'cobalt', 'red', 'violet', 'green', 'pink') else K
     inkname = ink or DEFAULT_INK[ground]
     SEQ[0] += 1
-    P.clear(); P.update(id=SEQ[0], bg=bg, fg=fg, ground=ground, ink=K if inkname == 'black' else WH if inkname == 'white' else INK[inkname], pale=hexmix(bg, fg, .15 if fg == K else .28))
+    P.clear(); P.update(id=SEQ[0], bg=bg, fg=fg, ground=ground, ink=K if inkname == 'black' else WH if inkname == 'white' else INK[inkname], pale=hexmix(bg, fg, .15 if fg == K else .28), pale2=hexmix(bg, fg, .3 if fg == K else .4))
     body = UNITS[unit](**args)
     dark_tile = (P['bg'] != K) if stamp is None else stamp
     svg = f'<svg viewBox="0 0 400 250" role="img"><rect width="400" height="250" fill="{bg}"/>{body}{mark.at(364, 214, 24, dark_tile)}</svg>'

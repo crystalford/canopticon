@@ -14,12 +14,12 @@ add('theories/the-certainty-handoff', 'stack', 'white', 'violet', lines=['confid
 add('theories/cognitive-ectothermy', 'stack', 'black', 'red', lines=['borrowed', ('heat', 'hot')])
 add('theories/ground-blindness', 'fade', 'fog', word='ground', labels=['it arrives', 'becomes ground', 'removed'])
 
-# ---- methods: the steps' verbs, and what comes out ----
-add('methods/take-a-second-reading', 'steps', 'mint', verbs=['Write', 'Choose', 'Pick', 'Set', 'Run', 'Compare', 'Say'], out_line='a second reading')
-add('methods/find-the-load-bearing-core', 'steps', 'lilac', verbs=['Number', 'Write', 'Mark', 'Ask', 'Total', 'Read', 'Write', 'Decide'], out_line='the core, in order')
-add('methods/build-a-mechanism-chain', 'steps', 'lemon', verbs=['Name', 'List', 'Give', 'Compress', 'Learn', 'Rebuild', 'Mark'], out_line='one cue word per link')
-add('methods/check-a-handoff', 'steps', 'fog', 'violet', verbs=['Write', 'Mark', 'Turn', 'Ask', 'Treat'], out_line='the reason in one sentence')
-add('methods/find-the-restock-gaps', 'steps', 'sky', verbs=['Walk', 'Note', 'Note', 'Find', 'Move', 'Tie', 'Write'], out_line='what each routine rests on')
+# ---- methods: each acts out its own procedure; what comes out is lit at the foot ----
+add('methods/take-a-second-reading', 'checklist', 'mint', items=['one measure', 'before and after', 'a period off', 'blinded periods'], done=3, out_line='second reading')
+add('methods/find-the-load-bearing-core', 'marked', 'lilac', count=8, lit=(1, 3, 4, 7), top='paragraphs', label='core', out_line='the core, in order')
+add('methods/build-a-mechanism-chain', 'links', 'lemon', words=['result', 'parts', 'actions', 'cue words'], out_line='one cue word per link')
+add('methods/check-a-handoff', 'formula', 'fog', 'violet', rows=[('', 'conclusion'), ('+', 'its reason'), ('+', 'a test'), ('→', 'handed on together', 'hot')])
+add('methods/find-the-restock-gaps', 'drain', 'sky', 'red', word='routine', marker='reminder', end='running out', out_line='moved ahead of failure')
 
 # ---- essays and briefs ----
 A = 'articles/'
@@ -101,7 +101,7 @@ add(R + 'the-field-guide-to-recovery-architecture', 'stagger', 'sky', word='timi
 add(R + 'the-head-has-no-grammar', 'stack', 'lilac', lines=[('the head', 'jitter'), 'speech'], cap='the crossing')
 add(R + 'the-illegibility-ratchet', 'curve', 'yellow', kind='ratchet', word='scale', line='ratchets forward')
 add(R + 'the-infinite-draft', 'rows', 'white', word='the opening', n=4, struck=(0, 1, 2), cap='better, or different')
-add(R + 'the-interface-is-the-pressure', 'squeeze', 'green', word='one mind', label='an environment', cap='pushes back')
+add(R + 'the-interface-is-the-pressure', 'push', 'lemon', 'green', a='one|mind', b='pushes|back', label='an environment')
 add(R + 'the-metabolic-ceiling', 'ceiling', 'pink', label='integration layer', text='ping notification browser tab status ping notification')
 add(R + 'the-pathology-of-scrutiny', 'mirror', 'violet', word='the self', cap='watching itself')
 add(R + 'the-signal-gating-and-resonance-sgr', 'versus', 'white', left=('filters', ['at the door']), right=('sorts', ['later']), inks=('fog', 'black'))

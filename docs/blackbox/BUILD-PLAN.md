@@ -84,7 +84,8 @@ The rules, for these and every cover added later:
 - **Flat inks only**: black, white, cobalt, red, violet, green, pink, yellow, and the six tints. No gradients, glows or shadows. No amber or orange.
 - **No outlined type.** To show what is missing or silenced: strike it, fade it to a pale solid, leave the letters out as bars, or black it out.
 - **Not blue and yellow together on white** (the author rejected it). Yellow works as a ground with black and red, or as the accent on black, cobalt, violet and green.
-- A method's cover is always its steps' verbs with what comes out at the foot (`steps`), on its theory's ground.
+- **A method's cover acts out its own procedure**, on its theory's ground, with what comes out lit at the foot: a checklist, numbered paragraphs with the core marked, words linked as a chain, a formula, a bar that runs out with the reminder set ahead of the end. The author saw all five as the steps' verbs in a block and found it repetitive ("the same one for each method, which is just type"); he liked the earlier card that was "almost like a checklist". Do not give two methods the same unit unless their procedures really are the same shape.
+- **No type stretched or squashed by scaling.** He disliked the `squeeze` cover (a word narrowed between two bars); it is removed. Tight tracking is fine; changing a letter's proportions is not.
 
 How a piece gets its cover, in order:
 1. Its entry in `covers.json`.
@@ -166,7 +167,7 @@ Not in this plan, and not to be started without the author asking: versions and 
 - No "Rebuild it", and nothing that describes the site as ending in the reader rebuilding anything.
 - Drawings and the short-version panel are one feature of a piece. Do not describe them as what the site is.
 - Plain words. No sentences on public pages about the site's own checking, quoting or linking. No slogans, no "X, not Y".
-- The logomark is the full stop in black and white; the wordmark stays as it is. No outlined type in any cover or figure. No blue and yellow together on white.
+- The logomark is the full stop in black and white; the wordmark stays as it is. No outlined type in any cover or figure. No blue and yellow together on white. No type stretched or squashed. Methods' covers differ from each other.
 - No amber anywhere. No black pills. No box-shadows. No capital-letter labels. No numbering on a list that is not a sequence. Commas between facts, never slashes or middle dots.
 - He likes to see a design before a large change that is not in this file: mock it up first.
 - Never push to main. Nothing secret in the repo. Ask before running the engine test.
