@@ -743,6 +743,28 @@ function build() {
         failures.push(`${at}: related ${r} does not resolve`);
   }
 
+  // A coined word's symbol (2026-11-29), its mark: two letters drawn like
+  // the logomark. Every coined word has one; the first letter is the word's
+  // (past a leading "The"), the second comes later in it, and no two match.
+  {
+    const seen = new Map();
+    for (const t of termList) {
+      const at = `terms.json ${t.id}`;
+      const sym = t.symbol;
+      if (typeof sym !== "string" || !/^[A-Z][a-z]$/.test(sym)) {
+        failures.push(`${at}: needs a symbol, a capital and a small letter ("Nc")`);
+        continue;
+      }
+      const word = String(t.title)
+        .replace(/^the\s+/i, "")
+        .toLowerCase();
+      if (word[0] !== sym[0].toLowerCase() || !word.slice(1).includes(sym[1]))
+        failures.push(`${at}: symbol ${sym} must start as the word does and take a later letter`);
+      if (seen.has(sym)) failures.push(`${at}: symbol ${sym} is also ${seen.get(sym)}'s`);
+      seen.set(sym, t.id);
+    }
+  }
+
   // A coined word's roots (2026-11-29), drawn as its cover: two "root|meaning"
   // pairs whose roots spell the word and whose meanings are in its etymology.
   for (const t of termList) {

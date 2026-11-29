@@ -20,6 +20,7 @@ import {
 import { libraryRowForRoute, writingFor } from "../data";
 import { esc, shell } from "../layout";
 import { inline } from "../md";
+import { termMark } from "../term-mark";
 import { emblem } from "./emblems";
 import { type Entry, entryGrid, entryOfItem, entryOfMethod, entryOfTheory } from "./entry";
 import { chips } from "./glance";
@@ -115,12 +116,12 @@ function wordsSection(): string {
     const t = term(id);
     return t
       ? [
-          `<a href="${esc(t.route)}" class="wd"><b>${esc(t.title)}</b>${t.plain ? `<span>${esc(t.plain)}</span>` : ""}</a>`,
+          `<a href="${esc(t.route)}" class="wd">${termMark(t, 40)}<span class="wd-t"><b>${esc(t.title)}</b>${t.plain ? `<span>${esc(t.plain)}</span>` : ""}</span></a>`,
         ]
       : [];
   });
   const open = libraryItems().filter((r) => r.kind === "Open problem").length;
-  return `<section class="sec" aria-labelledby="l-h"><div class="sec-h"><h2 id="l-h">Words coined here</h2><a href="/lexicon" class="sec-a">The Lexicon</a></div><div class="wds">${terms.join("")}<a href="/open" class="wd q"><b>Open questions</b><span>${open} the research raised and could not settle</span></a></div></section>`;
+  return `<section class="sec" aria-labelledby="l-h"><div class="sec-h"><h2 id="l-h">Words coined here</h2><a href="/lexicon" class="sec-a">The Lexicon</a></div><div class="wds">${terms.join("")}<a href="/open" class="wd q"><span class="wd-t"><b>Open questions</b><span>${open} the research raised and could not settle</span></span></a></div></section>`;
 }
 
 function follow(): string {

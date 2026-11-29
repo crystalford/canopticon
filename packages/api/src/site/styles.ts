@@ -282,6 +282,13 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
    inverts with dark mode: a black button and white tile by day. */
 .wm:hover, .ft-wm:hover { color: var(--card); }
 .mk { display: block; flex: none; }
+/* A coined word's mark (term-mark.ts): an ink tile with paper letters, so it
+   inverts with dark mode like the logomark's button; the stop keeps its colour. */
+.tm { display: block; flex: none; }
+.tm .tm-bg { fill: var(--ink); }
+.tm .tm-fg { fill: var(--card); }
+.tw-m { display: block; margin-bottom: 16px; }
+.idea-m { margin: 18px 0 -4px; }
 .mk .mk-bg { fill: var(--card); }
 .mk .mk-fg { fill: var(--ink); }
 .nav { display: flex; gap: 22px; font-size: var(--t-ui); font-weight: 500; color: var(--muted); white-space: nowrap; }
@@ -2029,6 +2036,8 @@ a.mc { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8
 a.mc:hover .mc-w { color: var(--cobalt); }
 .wds { display: flex; flex-wrap: wrap; gap: 10px; }
 a.wd { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 16px 20px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
+a.wd { flex-direction: row; align-items: flex-start; gap: 14px; }
+.wd-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 a.wd b { font-size: var(--t-lg); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
 a.wd span { font-size: var(--t-ui); line-height: 1.4; color: var(--muted); }
 a.wd.q b { color: var(--cobalt-ink); }
