@@ -61,48 +61,46 @@ Used by: the front page (replace `miniCard` and its `Mini`), every index, the Li
 
 ## 3. Covers
 
-> **The style is settled (2026-11-29); the per-piece list is not. Do not build covers until `COVERS.md` has been redone in the new style.** The author's words on the type-as-image set: "okay i think we have our styles and such". What is decided:
-> - **The manner is type as image**, after Quentin Fiore's pages for McLuhan: Geist Black, flat inks, the piece's own words, numbers, graphs and formulas as the picture. `prototypes/cover-type.html` (drawn by `cover_type.py`) is the reference: 29 covers in five ways in — words, numbers, graphs, formulas, shapes.
-> - **`docs/blackbox/UNITS.md` is the list of every unit** a piece can be drawn as (cover, figure, share card, shot), what feeds each, which types use which, and the order to build them in. Read it with this section.
-> - **Inks**: black, white, cobalt, red, violet, green, pink, yellow, and six tints. He asked for yellow so no colour was missing. He rejected blue and yellow together on white.
-> - **No outlined type** (text drawn as an outline with no fill). He ruled it out twice. Strike through, fade to a pale solid, leave letters out or black out instead.
-> - **Every cover carries the logomark** (section 9) small in its bottom right corner, which the drawing leaves clear. Every chart and figure carries the small button at its foot.
-> - Still out: the type-only "record card" ("too templateish… it would look too much like an automatic cover"), so there is **no generic automatic cover**; the poster set copied from his Substack covers (`prototypes/cover-posters.html`), which was too far from what he had chosen; the drawn covers below (soft washes, rounded chips, thin arrows), which he found "a bit basic".
-> - He asked that feedback be absorbed without pivoting: keep developing what he approved.
->
-> Until the per-piece list is redone, phase 1 builds the entry, the index page and everything else with a plain placeholder where the cover goes. **The rest of this section describes the superseded drawn version**; its rules about every mark being the piece's own, the build check, the id suffixes and the room left for real images still hold.
+**Settled, and ready to build (2026-11-29).** The style is **type as image**: Geist Black, flat inks, the piece's own words, figures, graphs and formulas as the picture. The author's words: "okay i think we have our styles and such". Every one of the 91 listed pieces has its cover chosen and drawn.
 
-Every entry has a cover, drawn on the server from the piece's own data. No model, no image files, no script. New module `site/pages/covers.ts`; it must not import `layout.ts` (the same cycle rule as `emblems.ts`).
+What to read, in this order:
+- **`prototypes/covers-all.html`**: every cover, as the site should draw it. This is the reference; match it.
+- **`prototypes/units.py`**: the units, one function each (about forty), parametric. Each takes a piece's words and figures and returns the inside of one 400×250 SVG. Sizes are fitted with Geist Black's real letter widths (`geist_black_widths.py`), so a port can be exact.
+- **`packages/api/content/covers.json`**: the list, as the site reads it: for each piece its `unit`, `ground`, `ink` (when it is not the ground's usual one) and the unit's arguments. `docs/blackbox/COVERS.md` is the same list for reading; `prototypes/covers_list.py` is the same list as the script reads it.
+- **`docs/blackbox/UNITS.md`**: what each unit is for, what feeds it, and the units still to design.
+- `python3 docs/blackbox/prototypes/covers_sheet.py` redraws the page and checks every word and figure on every cover against the piece's own file. It reports 0 not found; keep it that way.
 
-**A cover is a small illustration of that piece's own idea.** The author saw four versions. Deep coloured gradients with out-of-focus discs: "a step down". Formula chips and line patterns standing for a form: consistent, but "an abstract default template". A drawing per piece in flat line and chip: "a good start", to be "significantly improved across the board" with the aesthetic pushed. The fourth version is the standard, and it is already drawn for 91 pieces:
+How to build it:
+- New module `site/pages/covers.ts`: port `units.py` as it stands, keeping the coordinates and the fitting. Add the Geist Black widths as a table (as `og/metrics.ts` does for the weights it has). It must not import `layout.ts` (the same cycle rule as `emblems.ts`).
+- **Geist Black is a new weight for the site.** The pages load Geist to 700 today; a cover needs 900. Add 900 to the font request for pages that show covers. For pictures rendered in the Worker (share cards, downloads), vendor `Geist-Black.ttf` (OFL, from the `geist` package) beside the other weights in `site/og/fonts/`.
+- Read `covers.json` into the store. Check at build (`build-content.mjs`) that every word of three letters or more and every figure a cover shows is in the piece's own file, exactly as `covers_sheet.py` does, and that the unit, ground and ink are known names.
+- Every SVG id gets a suffix that is unique on the page (`units.py` numbers them), because one piece can appear twice and two covers can use the same unit.
+- The mark sits at x 364, y 214, 24 units, on every cover (section 9). Each unit leaves that corner clear; keep that true when adding one.
+- In dark mode the covers keep their own grounds: they are pictures.
 
-- **`docs/blackbox/prototypes/covers.py`** is the reference: one function per motif (about forty), each returning one self-contained SVG. Port it to TypeScript as it stands; keep the coordinates.
-- **`packages/api/content/covers.json`** is the list: for each piece its motif, the words and numbers it shows, and its wash. `docs/blackbox/COVERS.md` is the same list for reading. Every theory, method, essay, brief, paper and finished probe is in it.
-- `python3 docs/blackbox/prototypes/covers_sheet.py` checks every cover's words against its piece and writes every cover to one page (`sheet.html`); `prototypes/next-library.html` shows them in the Library, as cards and as list thumbnails.
-
-The rules, for these and for every cover added later:
-- **Every mark is the piece's own**: its words, its numbers, its structure. No grey placeholder bars, no generic icon for a type, no decoration. If a cover could be moved to another piece and still make sense, it is wrong. Add a motif when a piece needs one; do not bend a piece to a motif.
-- **One idea, about six words, one thing lit.** It must still read as a shape at 168px wide.
-- **The look** (all of it is in `frame()`, `chip()` and `dot()`): a light wash by topic (blue, violet, teal, rose; white for documents and words; the grey ground for pages of text), lit from the top left, with a soft glow of the wash's own colour low on the right and a dot grid fading from the centre. White pieces sit on the wash with a soft shadow. The lit thing is a cobalt gradient with a glow under it; what fails is a brick gradient; what is missing is dashed; structure is ink, 3.5–4px, round ends. The drawing is cropped a little tight (`viewBox="14 9 372 232"`) so it fills its frame. The shadows and glows are SVG filters inside the drawing; the site's rule against CSS box-shadows stands. **No amber, no orange** (a fire is drawn in brick). A straight line cannot take a gradient stroke in SVG (it has no height to map to); use the solid colour.
-- A leading `*` lights a label, `!` marks it failing, `?` missing or unknown, `~` plain.
-- Words and numbers on a cover must be in the piece's own file. Check it at build (`build-content.mjs`), as charts and emblems are checked.
-- Give every SVG id a suffix that includes the density (card, lead, thumbnail), because one piece can appear twice on a page.
-- In dark mode the covers keep their light washes: they are pictures.
+The rules, for these and every cover added later:
+- **Every mark is the piece's own**: its words, its figures, its structure. If a cover could be moved to another piece and still make sense, it is wrong.
+- **One idea, one device.** It must read at 150px wide.
+- **Flat inks only**: black, white, cobalt, red, violet, green, pink, yellow, and the six tints. No gradients, glows or shadows. No amber or orange.
+- **No outlined type.** To show what is missing or silenced: strike it, fade it to a pale solid, leave the letters out as bars, or black it out.
+- **Not blue and yellow together on white** (the author rejected it). Yellow works as a ground with black and red, or as the accent on black, cobalt, violet and green.
+- A method's cover is always its steps' verbs with what comes out at the foot (`steps`), on its theory's ground.
 
 How a piece gets its cover, in order:
 1. Its entry in `covers.json`.
-2. Its type, from its own text:
-   - Essay or brief with no entry (one published from the workspace): its `glance_formula` as chips (three lines at most); without one, its title up to the colon as a `shift`-style single chip.
-   - Report or investigation: `document` — what kind of document it is in its own words (from its title), its subject words as chips, and one number large (sources read; else a key figure with its label).
-   - Term: `word` — the word split at its roots, each half with its meaning under it, and how to say it. Add `roots` to each entry in `terms.json` (for narcocrasis: `narco|numbness` and `crasis|a tempered mixture`).
-   - Open question: the question's own first words on white inside a dashed frame.
-   - Probe: its own opening lines set in its form. A scene is `page` (scene heading, first action lines, the first cue in cobalt and its line). A poem or lyric is `verse`. A character is the name large with the first line about them. A concept is its name set as a label. A story idea or build note is its first sentence as `verse`.
+2. Its type, from its own fields (the last row of `covers-all.html` shows one of each, `BY_TYPE` in `covers_list.py`):
+   - **Essay or brief with no entry** (one published from the workspace): its `glance_formula` as a `formula` (three rows at most); without one, its `glance_words` as a `stack`; without either, its title up to the colon as a `stack`.
+   - **Report or investigation**: `stack` of its subject's two or three main words from its title, what kind of document it is (in its own words) as the small top line, and its key figure with its label as the foot line when it has one.
+   - **Term**: `roots`: the word split at its roots, each half with its meaning, and how to say it. Add `roots` to each entry in `terms.json` (for narcocrasis: `narco|numbness` and `crasis|a tempered mixture`). Until an entry has `roots`, a `stack` of the word with its `plain` handle as the foot line.
+   - **Open question**: `para` of the question's own words, with its main word in the ink.
+   - **Probe that is a scene**: `page`: the scene heading, the first cue and the first spoken line. **A poem or lyric**: `para` of its first line or two. **A character**: `stack` of the name. **A concept, story idea or build note**: `stack` of its title.
+3. Ground and ink for a piece with no entry: by topic, from one fixed map `topicGround` in `site/theme.ts`, spread across the six tints so a list does not come out all one colour. Black and the six inks as grounds are for chosen covers only.
 
-A piece with no entry takes its wash from its topic: one fixed map `topicWash` in `site/theme.ts` (every topic named, spread across the four washes, matching the washes already given to that topic's pieces in `covers.json`).
-
-The theories' covers in the list are simpler cuts of their emblems (about six words each). The full emblem stays on the theory's own page and in its downloads.
+There is **no generic automatic cover**: the type-only "record card" was rejected as "too templateish". Step 2 always draws from the piece's own words.
 
 A later phase adds real images: a piece may name an image file as its cover. Leave room for it (one function decides the cover) but do not build it now.
+
+What was tried and dropped, so it is not tried again: deep gradients with out-of-focus discs ("a step down"); formula chips and form glyphs ("abstract default template"); a drawn motif per piece in soft washes and thin arrows ("a bit basic"); the record card; a set copied from his Substack covers (`prototypes/cover-posters.html`, "too far off… they all look the same"). `prototypes/cover-directions.html` and `cover-type.html` are the steps on the way and are kept as history. The covers inside `prototypes/next-library.html` are the old drawn ones: its layout stands, its covers do not.
 
 ## 4. One index page
 
@@ -153,7 +151,7 @@ Where older pieces have an enhancement the newer ones lost (coloured section mar
 
 Each phase: build it, run the three checks from the repo root (`pnpm -r typecheck`, `pnpm exec biome check .`, `pnpm -r test`), screenshot every affected page at 1280 and 390 wide (`pnpm tsx scripts/look-site.mts <outDir> <width> "<path>@0:<height>"` from `packages/api`), **look at the screenshots and fix what looks wrong before opening the pull request**, then PR, CI, squash-merge, and send the author the screenshots with a short plain summary. Update `CLAUDE.md` in the same pull request.
 
-1. **The entry and its covers.** `covers.ts` ported from `prototypes/covers.py` with every motif and every by-type cover, `covers.json` read into the store with its build check, the new `entry.ts`, tests (every public piece yields an entry with a non-empty cover; cover words are in the piece; no amber). Send the author one page with every cover as the site draws it. Swap the front page's cards to it.
+1. **The entry and its covers.** `covers.ts` ported from `prototypes/units.py` with every unit and every by-type cover, the Geist Black widths and the 900 weight, `covers.json` read into the store with its build check, the logomark module (section 9) with the mark on every cover, the new `entry.ts`, tests (every public piece yields an entry with a non-empty cover; cover words are in the piece; no amber; no outlined type, that is no `fill="none"` on text). Send the author one page with every cover as the site draws it, beside `prototypes/covers-all.html`. Swap the front page's cards to it.
 2. **The index page and the Library.** One component; `/library` with every type; `/essays` and `/research` on it.
 3. **Every other list.** `/probes`, `/theories`, `/methods`, `/lexicon`, `/open`, `/topics/<slug>`, `/search`, "Read next", "Cited by". Delete the row and card code and CSS this replaces.
 4. **Navigation.** The new footer (with the Library link), the phone strip.
