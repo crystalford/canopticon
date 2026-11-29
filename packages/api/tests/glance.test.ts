@@ -31,8 +31,8 @@ describe("at a glance", () => {
     for (const p of allPapers()) {
       for (const k of FIELDS) expect(p[k], `${p.slug} ${k}`).toBeTruthy();
       const html = await (await get(`/papers/${p.slug}`)).text();
-      expect(html, p.slug).toContain('<section class="glance"');
-      expect(html.indexOf('class="glance"')).toBeGreaterThan(html.indexOf("</h1>"));
+      expect(html, p.slug).toContain('<section class="glance');
+      expect(html.indexOf('<section class="glance')).toBeGreaterThan(html.indexOf("</h1>"));
       const md = await (await get(`/papers/${p.slug}.md`)).text();
       expect(md, p.slug).toContain("## At a glance");
     }
@@ -40,7 +40,7 @@ describe("at a glance", () => {
 
   it("draws the formula's arrows and folds the thirty seconds", async () => {
     const html = await (await get("/articles/why-you-leave-it-for-the-morning")).text();
-    expect(html).toContain('<span class="gl-arrow" aria-hidden="true">→</span>');
+    expect(html).toContain('<span class="sv-ar" aria-hidden="true">→</span>');
     expect(html).toContain("<summary>Say it in thirty seconds</summary>");
   });
 });
