@@ -105,6 +105,8 @@ export function termCard(e: {
   first?: string | undefined;
   date?: string | undefined;
   id?: string | undefined;
+  /** The word's mark (term-mark.ts), drawn above it. */
+  mark?: string | undefined;
 }): string {
   const say = e.say ? `<span class="tw-say">${esc(e.say)}</span>` : "";
   const plain = e.plain ? `<span class="tw-plain">${esc(cap(e.plain))}</span>` : "";
@@ -118,7 +120,7 @@ export function termCard(e: {
     : first
       ? `<span class="tw-et plain">${esc(first)}</span>`
       : "";
-  return `<a href="${esc(e.route)}" class="card tw"${e.id ? ` id="${esc(e.id)}"` : ""}><span class="tw-w">${esc(e.name)}</span>${say}${plain}<span class="tw-d">${esc(e.definition)}</span>${foot}</a>`;
+  return `<a href="${esc(e.route)}" class="card tw"${e.id ? ` id="${esc(e.id)}"` : ""}>${e.mark ? `<span class="tw-m">${e.mark}</span>` : ""}<span class="tw-w">${esc(e.name)}</span>${say}${plain}<span class="tw-d">${esc(e.definition)}</span>${foot}</a>`;
 }
 
 const f1 = (v: number) => v.toFixed(1);

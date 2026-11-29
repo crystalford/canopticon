@@ -86,6 +86,8 @@ export interface Idea {
   related?: string[];
   family?: string;
   checked?: string;
+  /** A coined word's mark: two letters, drawn like the logomark ("Nc"). */
+  symbol?: string;
   /** A coined word's two roots, each "root|meaning" from its etymology
    *  (narco|numbness, crasis|a tempered mixture): drawn as its cover. */
   roots?: string[];

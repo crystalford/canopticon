@@ -16,6 +16,7 @@ import {
   terms,
 } from "../content/store";
 import { esc, pill, shell } from "../layout";
+import { termMark } from "../term-mark";
 import { kindColours, kindLabel, topicColours } from "../theme";
 
 /** "prices & markets" → the library's "Prices & markets". */
@@ -127,7 +128,7 @@ export function renderIdea(
   const coinedPaper = artSlugFull ? paperBySlug(artSlugFull) : null;
   const coinedYear = (it.coined ?? "2026").slice(0, 4);
 
-  const article = `<article class="idea-col"><div class="pills"><a href="${concept ? "/lexicon" : "/open"}" class="pill lg" style="background:${kindColours(kind)[0]};color:${kindColours(kind)[1]}">${esc(kindLabel(kind))}</a>${topic ? pill(topic, topicColours(topic), "pill lg") : ""}</div><h1 class="h-display" style="max-width:none;margin:14px 0 ${full ? "10px" : "22px"}">${esc(it.title)}</h1>${sayLine}<section class="idea-def ${concept ? "concept" : "problem"}"><div class="idea-def-h">${concept ? "Definition" : "The problem"}</div><p>${esc(full ? (it.definition ?? it.body) : it.body)}</p></section>${termParts}${usesHtml}<div class="idea-more">More ${concept ? "terms" : "open questions"}</div><div style="display:flex;flex-direction:column">${others}</div></article>`;
+  const article = `<article class="idea-col"><div class="pills"><a href="${concept ? "/lexicon" : "/open"}" class="pill lg" style="background:${kindColours(kind)[0]};color:${kindColours(kind)[1]}">${esc(kindLabel(kind))}</a>${topic ? pill(topic, topicColours(topic), "pill lg") : ""}</div>${concept ? termMark(it, 56).replace('class="tm"', 'class="tm idea-m"') : ""}<h1 class="h-display" style="max-width:none;margin:14px 0 ${full ? "10px" : "22px"}">${esc(it.title)}</h1>${sayLine}<section class="idea-def ${concept ? "concept" : "problem"}"><div class="idea-def-h">${concept ? "Definition" : "The problem"}</div><p>${esc(full ? (it.definition ?? it.body) : it.body)}</p></section>${termParts}${usesHtml}<div class="idea-more">More ${concept ? "terms" : "open questions"}</div><div style="display:flex;flex-direction:column">${others}</div></article>`;
 
   const rail = `<aside class="rail tight"><div class="meta"><div class="meta-r"><span>Kind</span><span>${pill(kind, kindColours(kind), "pill lg")}</span></div><div class="meta-r"><span>Topic</span><span>${topic ? pill(topic, topicColours(topic), "pill lg") : "—"}</span></div><div class="meta-r"><span>Status</span><span class="pills" style="justify-content:flex-end">${status
     .map(([l, bg, fg]) => pill(l, [bg, fg], "pill lg"))

@@ -8,6 +8,7 @@ import { AUTHOR } from "../author";
 import type { Idea } from "../content/store";
 import { allTheories, libraryItems, sayOf, terms, theory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
+import { termMark } from "../term-mark";
 import { termCard } from "./entry";
 import { theoryCard } from "./theories";
 
@@ -122,6 +123,7 @@ function entryHtml(e: Entry): string {
     first: e.first && e.firstRoute ? e.first : undefined,
     date: e.date,
     id: slug,
+    mark: termMark(terms().find((t) => t.id === slug) ?? {}, 44),
   });
 }
 
