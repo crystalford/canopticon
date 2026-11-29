@@ -4,9 +4,20 @@
 // facts. The kind is a word in the meta line, coloured, where a list mixes
 // kinds; a list of one kind does not repeat it.
 
-import { article, paper, theory } from "../content/store";
+import {
+  type Idea,
+  type LibraryItem,
+  type Method,
+  type Probe,
+  type Theory,
+  article,
+  paper,
+  theory,
+} from "../content/store";
 import { esc } from "../layout";
-import { kindColours, kindLabel, longDate } from "../theme";
+import { inline } from "../md";
+import { kindColours, kindLabel, longDate, shortDate } from "../theme";
+import { type CoverSubject, coverFor } from "./covers";
 
 /** The darker of a kind's two colours: the one that reads as text on paper. */
 function inkOf(pair: readonly [string, string]): string {
@@ -189,4 +200,189 @@ export function gradeBar(grades: string[], references: number): string {
 /** The last line of a figure card: its facts (2026-11-29). */
 export function cardFoot(text: string): string {
   return `<span class="fc-f"><span>${esc(text)}</span></span>`;
+}
+
+// ---- the entry (2026-11-29, BUILD-PLAN.md section 2) ----------------------
+//
+// Every place a piece is listed uses one unit: its cover, what it is, its
+// title, one sentence, its facts and its date. Three densities: a card, a
+// row and a lead. Built here so a list cannot drift from another.
+
+export interface Entry {
+  route: string;
+  /** The reader's word for what it is ("Essay", "Report", "Term"). */
+  type: string;
+  topic?: string | undefined;
+  /** ISO date. */
+  date: string;
+  title: string;
+  /** Its own one-sentence short version, else its summary's first sentence. */
+  sentence: string;
+  /** One line in words, commas between: "Health & self-care, 9 min". */
+  facts: string;
+  /** What the cover is drawn from (covers.ts decides the cover). */
+  subject: CoverSubject;
+  /** Theories only: what helps. */
+  help?: string | undefined;
+}
+
+/** "29 Nov", with the year when it is not this year. */
+export function entryDate(iso: string): string {
+  const year = iso.slice(0, 4);
+  const short = shortDate(iso);
+  return /^\d{4}$/.test(year) && Number(year) !== new Date().getFullYear()
+    ? `${short} ${year}`
+    : short;
+}
+
+const slugOf = (route: string) => route.replace(/^\//, "").replace(/[^A-Za-z0-9]+/g, "-");
+
+function coverHtml(e: Entry, density: string): string {
+  return `<span class="ent-c">${coverFor(e.subject, `${density}-${slugOf(e.route)}`)}</span>`;
+}
+
+function textOf(e: Entry, help: boolean): string {
+  const facts = e.facts ? esc(e.facts) : "";
+  return `<span class="ent-k"><b>${esc(e.type)}</b>${facts}</span><span class="ent-t">${esc(e.title)}</span>${e.sentence ? `<span class="ent-s">${inline(e.sentence)}</span>` : ""}${help && e.help ? `<span class="ent-h"><b>What helps</b>${inline(e.help)}</span>` : ""}`;
+}
+
+/** A card: the cover on top, then what it is and its facts, the title, the
+ *  sentence (whole: never cut off) and the date. */
+export function entryCard(e: Entry): string {
+  return `<a href="${esc(e.route)}" class="ent">${coverHtml(e, "c")}<span class="ent-b">${textOf(e, true)}<span class="ent-d">${esc(entryDate(e.date))}</span></span></a>`;
+}
+
+/** The first card of a list, wide: cover on the left, text on the right. */
+export function entryLead(e: Entry): string {
+  return `<a href="${esc(e.route)}" class="ent lead">${coverHtml(e, "l")}<span class="ent-b">${textOf(e, true)}<span class="ent-d">${esc(entryDate(e.date))}</span></span></a>`;
+}
+
+/** A row: the cover as a thumbnail, the title and sentence, and what it is,
+ *  its facts and date in their own column (under the sentence on a phone). */
+export function entryRow(e: Entry): string {
+  const facts = [e.facts, entryDate(e.date)].filter(Boolean).map((f) => `<span>${esc(f)}</span>`);
+  return `<a href="${esc(e.route)}" class="entr">${coverHtml(e, "r")}<span class="entr-b"><span class="ent-t">${esc(e.title)}</span>${e.sentence ? `<span class="ent-s">${inline(e.sentence)}</span>` : ""}</span><span class="entr-f"><b>${esc(e.type)}</b>${facts.join("")}</span></a>`;
+}
+
+/** Cards in a grid; the first may lead. */
+export function entryGrid(list: Entry[], opts: { lead?: boolean } = {}): string {
+  if (!list.length) return "";
+  const [first, ...rest] = list;
+  if (opts.lead && first)
+    return `${entryLead(first)}${rest.length ? `<div class="ent-grid">${rest.map(entryCard).join("")}</div>` : ""}`;
+  return `<div class="ent-grid">${list.map(entryCard).join("")}</div>`;
+}
+
+/** Rows in one panel. */
+export function entryList(list: Entry[]): string {
+  return list.length ? `<div class="entr-list">${list.map(entryRow).join("")}</div>` : "";
+}
+
+const join = (...parts: Array<string | undefined | false | null>) =>
+  parts.filter((p): p is string => Boolean(p)).join(", ");
+
+/** A library row as an entry: theories, essays, briefs, papers, reports,
+ *  investigations, terms and open questions (and published uploads). */
+export function entryOfItem(r: LibraryItem): Entry {
+  const [, section, slug = ""] = r.route.split("/");
+  const isReport = r.kind === "Research";
+  const type = isReport
+    ? r.shelf === "investigation"
+      ? "Investigation"
+      : "Report"
+    : kindLabel(r.kind);
+  const t = section === "theories" ? theory(slug) : null;
+  const piece = section === "articles" ? article(slug) : section === "papers" ? paper(slug) : null;
+  const minutes =
+    r.min ??
+    (piece && "words" in piece && piece.words
+      ? Math.max(1, Math.round(piece.words / 200))
+      : undefined);
+  const stat = r.stat ? (r.stat.split(/\s+·\s+/).pop() ?? "") : "";
+  const facts = t
+    ? join(r.topic, `${t.propositions.length} propositions`)
+    : isReport
+      ? join(r.topic, stat)
+      : r.kind === "Concept"
+        ? join(r.topic)
+        : join(r.topic, minutes ? `${minutes} min` : undefined);
+  return {
+    route: r.route,
+    type,
+    topic: r.topic,
+    date: r.date,
+    title: r.title,
+    sentence: handleOf(r.route, r.dek),
+    facts,
+    subject: {
+      route: r.route,
+      kind: r.kind,
+      title: r.title,
+      topic: r.topic,
+      sub: r.sub,
+      stat: r.stat,
+    },
+    ...(t?.cycle_exit ? { help: t.cycle_exit } : {}),
+  };
+}
+
+export function entryOfTheory(t: Theory): Entry {
+  const route = `/theories/${t.slug}`;
+  return {
+    route,
+    type: "Theory",
+    topic: t.topic,
+    date: t.revised ?? t.date,
+    title: t.title,
+    sentence: handleOf(route, t.dek),
+    facts: join(t.topic, `${t.propositions.length} propositions`),
+    subject: { route, kind: "Theory", title: t.title, topic: t.topic },
+    ...(t.cycle_exit ? { help: t.cycle_exit } : {}),
+  };
+}
+
+export function entryOfMethod(m: Method): Entry {
+  const route = `/methods/${m.slug}`;
+  const t = theory(m.theory);
+  return {
+    route,
+    type: "Method",
+    topic: t?.topic,
+    date: m.date,
+    title: m.title,
+    sentence: firstSentence(m.dek),
+    facts: join(`${m.steps.length} steps`, t ? `from ${t.title}` : undefined),
+    subject: { route, kind: "Method", title: m.title, topic: t?.topic },
+  };
+}
+
+export function entryOfProbe(p: Probe): Entry {
+  const route = `/probes/${p.slug}`;
+  return {
+    route,
+    type: "Probe",
+    date: p.date,
+    title: p.title,
+    sentence: firstSentence(p.dek),
+    facts: join(p.form, p.stage.toLowerCase()),
+    subject: { route, kind: "Probe", title: p.title },
+  };
+}
+
+const FAMILY: Record<string, string> = {
+  krasis: "The krasis family",
+  voice: "The return of voice",
+};
+
+export function entryOfTerm(t: Idea): Entry {
+  return {
+    route: t.route,
+    type: "Term",
+    topic: t.kick,
+    date: t.coined ?? "",
+    title: t.title,
+    sentence: t.plain ? cap(t.plain) : firstSentence(t.definition ?? t.body),
+    facts: (t.family && FAMILY[t.family]) || "",
+    subject: { route: t.route, kind: "Concept", title: t.title },
+  };
 }

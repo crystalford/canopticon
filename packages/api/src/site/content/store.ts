@@ -86,6 +86,9 @@ export interface Idea {
   related?: string[];
   family?: string;
   checked?: string;
+  /** A coined word's two roots, each "root|meaning" from its etymology
+   *  (narco|numbness, crasis|a tempered mixture): drawn as its cover. */
+  roots?: string[];
 }
 
 export interface TimelineWork {
@@ -392,6 +395,9 @@ interface Store {
   theories: Record<string, Theory>;
   methods?: Record<string, Method>;
   probes?: Record<string, Probe>;
+  /** content/covers.json: each listed piece's cover (unit, ground, ink and
+   *  the unit's own words), keyed by its address without the slash. */
+  covers?: Record<string, Record<string, unknown>>;
   pages: Record<string, StaticPage>;
   articleExtras: Record<string, ArticleExtras>;
   /** content/prompts/<name>.md: the research prompts an article offers. */
@@ -1088,6 +1094,10 @@ function readRows(): { figures: DerivedRow[]; questions: DerivedRow[] } {
 }
 export const shownRead = (docId: string): ShownRead | null =>
   anyResearchDoc(docId) && !researchDoc(docId) ? null : (SHOWN.get(docId) ?? null);
+
+/** A piece's chosen cover, by its address without the leading slash. */
+export const coverSpec = (key: string): Record<string, unknown> | null =>
+  STORE.covers?.[key] ?? null;
 
 export const timeline = (topic: string): TimelineWork[] => STORE.timeline[topic] ?? [];
 export const verifiedQuoteCount = (): number => STORE.verified.quotes;

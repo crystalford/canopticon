@@ -7,7 +7,7 @@
 // formula on a wash, then what it is, its few words, its title and sentence.
 
 import { AUTHOR } from "../author";
-import type { Article, Method, Paper, Theory } from "../content/store";
+import type { Article, Paper, Theory } from "../content/store";
 import {
   allArticles,
   allMethods,
@@ -16,15 +16,13 @@ import {
   article,
   libraryItems,
   term,
-  theory,
 } from "../content/store";
-import { writingFor } from "../data";
+import { libraryRowForRoute, writingFor } from "../data";
 import { esc, shell } from "../layout";
 import { inline } from "../md";
-import { emblem, methodFigure } from "./emblems";
+import { emblem } from "./emblems";
+import { type Entry, entryGrid, entryOfItem, entryOfMethod, entryOfTheory } from "./entry";
 import { chips } from "./glance";
-import { pieceFigure } from "./piece-figures";
-import { theoryCard } from "./theories";
 
 /** The author's picks for "Essays and briefs", in order. A slug that
  *  disappears is skipped, not replaced: a curated list does not quietly
@@ -46,20 +44,6 @@ const FRONT_PICKS = [
  *  entry (terms.json), so a card always says what the term page says. */
 const NAMED_HERE = ["narcocrasis", "heterocrasis", "false-quiet", "typomora"];
 
-const WASHES = ["blue", "teal", "violet", "rose"];
-
-/** A piece in miniature, the same unit wherever it appears here. */
-interface Mini {
-  route: string;
-  kind: string;
-  meta: string;
-  words?: string | undefined;
-  title: string;
-  sentence?: string | undefined;
-  figure: string;
-  date: string;
-}
-
 function formulaFigure(formula = ""): string {
   const lines = formula
     .split("||")
@@ -71,38 +55,21 @@ function formulaFigure(formula = ""): string {
     : "";
 }
 
-function fromWriting(a: Article | Paper): Mini {
+/** An essay, brief or paper as an entry: its Library row where it has one. */
+function writingEntry(a: Article | Paper): Entry {
   const w = writingFor(a);
-  const drawn = pieceFigure(a.slug);
-  return {
+  const row = libraryRowForRoute(w.route);
+  if (row) return entryOfItem(row);
+  return entryOfItem({
     route: w.route,
-    kind: w.kind === "Paper" ? "Essay" : w.kind,
-    meta: [w.topic, `${w.minutes} min`].filter(Boolean).join(", "),
-    words: a.glance_words,
+    kind: w.kind,
+    topic: w.topic,
+    date: w.date,
     title: w.title,
-    sentence: a.glance_sentence ?? w.dek,
-    figure: drawn ? `<div class="mc-draw">${drawn}</div>` : formulaFigure(a.glance_formula),
-    date: a.date,
-  };
-}
-
-function fromMethod(m: Method): Mini {
-  const t = theory(m.theory);
-  return {
-    route: `/methods/${m.slug}`,
-    kind: "Method",
-    meta: [`${m.steps.length} steps`, t ? `from ${t.title}` : ""].filter(Boolean).join(", "),
-    title: m.title,
-    sentence: m.dek,
-    figure: `<div class="mc-draw">${methodFigure(m.slug, m.glance_formula, m.steps.length, m.theory)}</div>`,
-    date: m.date,
-  };
-}
-
-function miniCard(m: Mini, i: number): string {
-  const wash = WASHES[i % WASHES.length];
-  const head = m.words ?? m.title;
-  return `<a href="${esc(m.route)}" class="mc"><span class="mc-f w-${wash}">${m.figure}</span><span class="mc-b"><span class="mc-k"><b>${esc(m.kind)}</b>${m.meta ? `, ${esc(m.meta)}` : ""}</span><span class="mc-w">${esc(head)}</span>${m.words ? `<span class="mc-t">${esc(m.title)}</span>` : ""}${m.sentence ? `<span class="mc-s">${inline(m.sentence)}</span>` : ""}</span></a>`;
+    dek: w.dek,
+    stat: "",
+    min: w.minutes,
+  });
 }
 
 const live = (a: Article) => !a.withdrawn;
@@ -115,35 +82,32 @@ function featured(t: Theory): string {
 }
 
 function newest(skip: Set<string>): { html: string; shown: Set<string> } {
-  const all: Mini[] = [
-    ...allArticles().filter(live).map(fromWriting),
-    ...allPapers().map(fromWriting),
-    ...allMethods().map(fromMethod),
+  const all: Entry[] = [
+    ...allArticles().filter(live).map(writingEntry),
+    ...allPapers().map(writingEntry),
+    ...allMethods().map(entryOfMethod),
   ]
-    .filter((m) => !skip.has(m.route))
+    .filter((e) => !skip.has(e.route))
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 3);
-  const html = `<section class="sec" aria-labelledby="n-h"><div class="sec-h"><h2 id="n-h">Newest</h2><a href="/library" class="sec-a">Everything</a></div><div class="mgrid">${all.map(miniCard).join("")}</div></section>`;
-  return { html, shown: new Set(all.map((m) => m.route)) };
+  const html = `<section class="sec" aria-labelledby="n-h"><div class="sec-h"><h2 id="n-h">Newest</h2><a href="/library" class="sec-a">Everything</a></div>${entryGrid(all)}</section>`;
+  return { html, shown: new Set(all.map((e) => e.route)) };
 }
 
 function theoriesSection(list: Theory[]): string {
   if (!list.length) return "";
-  return `<section class="sec" aria-labelledby="t-h"><div class="sec-h"><h2 id="t-h">Theories</h2><a href="/theories" class="sec-a">All ${allTheories().length} theories</a></div><p class="sec-p">Ideas with a name. Each says what happens, why, how well the evidence supports it, and what helps.</p><div class="grid3">${list
-    .slice(0, 3)
-    .map((t) => theoryCard(t))
-    .join("")}</div></section>`;
+  return `<section class="sec" aria-labelledby="t-h"><div class="sec-h"><h2 id="t-h">Theories</h2><a href="/theories" class="sec-a">All ${allTheories().length} theories</a></div><p class="sec-p">Ideas with a name. Each says what happens, why, how well the evidence supports it, and what helps.</p>${entryGrid(list.slice(0, 3).map(entryOfTheory))}</section>`;
 }
 
 function essaysSection(skip: Set<string>): string {
   const cards = FRONT_PICKS.flatMap((slug) => {
     const a = article(slug);
-    return a && live(a) ? [fromWriting(a)] : [];
+    return a && live(a) ? [writingEntry(a)] : [];
   })
-    .filter((m) => !skip.has(m.route))
+    .filter((e) => !skip.has(e.route))
     .slice(0, 6);
   if (!cards.length) return "";
-  return `<section class="sec" aria-labelledby="w-h"><div class="sec-h"><h2 id="w-h">Essays and briefs</h2><a href="/essays" class="sec-a">All essays</a></div><p class="sec-p">Arguments, short and long, and briefs that each answer one question from the research.</p><div class="mgrid">${cards.map((m, i) => miniCard(m, i + 1)).join("")}</div></section>`;
+  return `<section class="sec" aria-labelledby="w-h"><div class="sec-h"><h2 id="w-h">Essays and briefs</h2><a href="/essays" class="sec-a">All essays</a></div><p class="sec-p">Arguments, short and long, and briefs that each answer one question from the research.</p>${entryGrid(cards)}</section>`;
 }
 
 function wordsSection(): string {

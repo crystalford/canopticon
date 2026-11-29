@@ -27,6 +27,60 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CONTENT = join(ROOT, "content");
 const OUT = join(ROOT, "src", "site", "content", "store.gen.json");
 
+// The cover units, inks and tints (src/site/pages/covers.ts; the test there
+// checks these lists match).
+export const COVER_UNITS = [
+  "roots",
+  "page",
+  "stack",
+  "rows",
+  "grow",
+  "funnel",
+  "shrink",
+  "stagger",
+  "para",
+  "over",
+  "ceiling",
+  "dissolve",
+  "truncate",
+  "missing",
+  "redact",
+  "step",
+  "fade",
+  "quiet",
+  "spread",
+  "runoff",
+  "press",
+  "leave",
+  "mirror",
+  "straddle",
+  "figureground",
+  "overprint",
+  "mix",
+  "blank",
+  "wall",
+  "formula",
+  "numbers",
+  "number",
+  "ratio",
+  "grid",
+  "axis",
+  "bars",
+  "curve",
+  "versus",
+  "curdle",
+  "bigx",
+  "tittle",
+  "dipshape",
+  "checklist",
+  "marked",
+  "links",
+  "drain",
+  "push",
+];
+export const COVER_INKS = ["cobalt", "red", "violet", "green", "pink", "yellow"];
+export const COVER_TINTS = ["sky", "lilac", "mint", "blush", "lemon", "fog"];
+
 const ENTITIES = { "&quot;": '"', "&amp;": "&", "&#39;": "'", "&lt;": "<", "&gt;": ">" };
 const unentity = (s) => s.replace(/&(quot|amp|#39|lt|gt);/g, (m) => ENTITIES[m] ?? m);
 
@@ -717,6 +771,108 @@ function build() {
         failures.push(`${at}: related ${r} does not resolve`);
   }
 
+  // A coined word's roots (2026-11-29), drawn as its cover: two "root|meaning"
+  // pairs whose roots spell the word and whose meanings are in its etymology.
+  for (const t of termList) {
+    if (t.roots === undefined) continue;
+    const at = `terms.json ${t.id}`;
+    const r = Array.isArray(t.roots) ? t.roots.map((x) => String(x).split("|")) : [];
+    if (r.length !== 2 || r.some((x) => x.length !== 2 || !x[0] || !x[1]))
+      failures.push(`${at}: roots must be two "root|meaning" pairs`);
+    else {
+      if (
+        r
+          .map((x) => x[0])
+          .join("")
+          .toLowerCase() !== String(t.title).toLowerCase()
+      )
+        failures.push(`${at}: roots must spell the word`);
+      for (const [, meaning] of r)
+        if (
+          !String(t.etymology ?? "")
+            .toLowerCase()
+            .includes(meaning.toLowerCase())
+        )
+          failures.push(`${at}: root meaning "${meaning}" is not in its etymology`);
+    }
+  }
+
+  // Covers (2026-11-29, docs/blackbox/COVERS.md): each listed piece's cover,
+  // drawn from its own words. A cover names a known unit, ground and ink, and
+  // every word of three letters or more and every figure it shows must be in
+  // the piece's own file, so a cover can only say what the piece says.
+  const covers = readJson("covers.json");
+  {
+    const UNITS = new Set(COVER_UNITS);
+    const GROUNDS = new Set(["black", "white", ...COVER_INKS, ...COVER_TINTS]);
+    const INKS = new Set(["black", "white", ...COVER_INKS]);
+    // Strings in a cover's arguments that name a device, not words it shows.
+    const NOT_SHOWN = new Set([
+      "pale",
+      "hot",
+      "struck",
+      "band",
+      "gap",
+      "jitter",
+      "cut",
+      "lean",
+      "leak",
+      "small",
+      "bad",
+      "dip",
+      "cross",
+      "diverge",
+      "arch",
+      "bell",
+      "ratchet",
+      ...INKS,
+      ...GROUNDS,
+      "+",
+      "−",
+      "=",
+      "→",
+      ">",
+      "×",
+      "≠",
+      "",
+    ]);
+    const leaves = (v, key, out) => {
+      if (["unit", "ground", "ink", "kind", "inks"].includes(key)) return out;
+      if (typeof v === "string") {
+        if (!NOT_SHOWN.has(v)) out.push(v);
+      } else if (Array.isArray(v)) for (const x of v) leaves(x, "", out);
+      else if (v && typeof v === "object")
+        for (const [k, x] of Object.entries(v)) leaves(x, k, out);
+      return out;
+    };
+    for (const [key, spec] of Object.entries(covers)) {
+      const at = `covers.json ${key}`;
+      if (!UNITS.has(spec.unit)) failures.push(`${at}: unknown unit ${spec.unit}`);
+      if (!GROUNDS.has(spec.ground)) failures.push(`${at}: unknown ground ${spec.ground}`);
+      if (spec.ink && !INKS.has(spec.ink)) failures.push(`${at}: unknown ink ${spec.ink}`);
+      const [section, slug] = key.split("/");
+      const file = [join(CONTENT, `${key}.md`), join(CONTENT, "pages", `paper-${slug}.html`)].find(
+        (f) => existsSync(f),
+      );
+      if (!file || !["articles", "papers", "theories", "methods", "probes"].includes(section)) {
+        failures.push(`${at}: no such piece`);
+        continue;
+      }
+      const body = readFileSync(file, "utf8").toLowerCase().replace(/’/g, "'");
+      for (const t of leaves(spec, "", [])) {
+        for (const w of t.match(/[A-Za-zÀ-ÿ'’-]{3,}/g) ?? []) {
+          const word = w
+            .toLowerCase()
+            .replace(/’/g, "'")
+            .replace(/^[-']+|[-']+$/g, "");
+          if (!body.includes(word)) failures.push(`${at}: "${word}" is not in the piece`);
+        }
+        for (const num of t.match(/\d[\d.,–]*\d|\d/g) ?? [])
+          if (!body.includes(num)) failures.push(`${at}: ${num} is not in the piece`);
+      }
+    }
+  }
+
   for (const a of [...Object.values(articles), ...Object.values(theories)]) {
     for (const m of a.body.matchAll(/<q\s+([^>]*)>([\s\S]*?)<\/q>/g)) {
       checked++;
@@ -792,6 +948,7 @@ function build() {
     theories,
     methods,
     probes,
+    covers,
     pages,
     // Per-article details the hand-built prototype pages carry and the
     // Markdown export did not: short contents labels, the named sources, the
