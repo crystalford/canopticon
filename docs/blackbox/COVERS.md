@@ -1,106 +1,106 @@
-# Covers: the unit and the words chosen for each piece
+# Covers: the chart chosen for each piece
 
-Written by the design pass, 29 November 2026, in the type-as-image style the author approved. This replaces the earlier list of drawn motifs.
+Written by the design pass, 29 November 2026 (third version). The author found the type-as-image covers goofy and the drawn illustrations (cups, a spiral, a seesaw) unprofessional, and asked for graphs and charts: elegant and simple, mostly black and white, with one quiet colour used deliberately.
 
-- The data is `packages/api/content/covers.json`: for each piece its unit, its ground, its ink where that is not the ground's usual one, and the unit's arguments (the piece's own words and figures).
-- The units are drawn by `prototypes/units.py`, one function each. `prototypes/covers_list.py` is the same list as the script reads it.
-- `python3 docs/blackbox/prototypes/covers_sheet.py` checks every word and figure on every cover against the piece's own file and writes them all to `prototypes/covers-all.html`. It reports 0 not found.
-- `docs/blackbox/UNITS.md` describes each unit. `BUILD-PLAN.md` section 3 says how to build them.
+So every cover stands on one light ground and names its subject plainly at the top. Its data is black, its context grey, what is missing dashed, and one mark, the point, takes its topic's colour (`TOPIC_ACCENT` in `covers.ts`): the same subject wears the same colour everywhere. The colours are clean and kept to one mark (indigo, teal, green, rose, plum, brick, amber, steel); brick red is kept to drugs and public health, where a warning colour fits.
 
-91 pieces: 22 stack, 12 formula, 6 curve, 4 bars, 3 versus, 2 para, 2 dissolve, 2 rows, 2 funnel, 1 truncate, 1 over, 1 fade, 1 checklist, 1 marked, 1 links, 1 drain, 1 redact, 1 axis, 1 numbers, 1 missing, 1 number, 1 ratio, 1 grow, 1 curdle, 1 runoff, 1 dipshape, 1 step, 1 press, 1 straddle, 1 quiet, 1 mix, 1 figureground, 1 overprint, 1 spread, 1 tittle, 1 bigx, 1 grid, 1 leave, 1 wall, 1 shrink, 1 stagger, 1 push, 1 ceiling, 1 mirror, 1 blank.
+- The data is `packages/api/content/covers.json`; `prototypes/covers_list.py` is the list and `python3 docs/blackbox/prototypes/covers_write.py` writes this file and the JSON from it.
+- The units are drawn by `packages/api/src/site/pages/covers.ts`. `pnpm tsx scripts/covers-sheet.mts <dir>` (in `packages/api`) draws every cover as the site does.
+- The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
+- `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-A piece that is not listed (a report, a term, an open question, a seed probe, an article published from the workspace) is drawn from its type's own fields; the last row of `covers-all.html` shows one of each, and `BUILD-PLAN.md` section 3 gives the rule.
+91 pieces: 34 flow, 16 paths, 14 sum, 5 pairs, 4 term, 2 curve, 2 strips, 2 lists, 1 intervals, 1 handoff, 1 checklist, 1 blocks, 1 tracks, 1 numline, 1 bars, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
-| Piece | Unit | Ground, ink | What it shows |
-|---|---|---|---|
-| `theories/the-second-reading` | stack | mint | first reading; second reading; from outside the feeling |
-| `theories/the-load-bearing-core` | para | lilac | core; limit; elaboration; aside; restatement; frame |
-| `theories/the-mechanism-chain` | para | lemon | hook; hollow; push; settle; pry |
-| `theories/self-extinguishing-maintenance` | truncate | blush | Better, so you stop. |
-| `theories/the-restock-gap` | over | sky | habits; supplies; money; services; people; rest on non-habits |
-| `theories/the-certainty-handoff` | stack | white, violet | confidence; without; reasons |
-| `theories/cognitive-ectothermy` | stack | black, red | borrowed; heat |
-| `theories/ground-blindness` | fade | fog | ground; it arrives; becomes ground; removed |
-| `methods/take-a-second-reading` | checklist | mint | one measure; before and after; a period off; blinded periods; second reading |
-| `methods/find-the-load-bearing-core` | marked | lilac | 1; 2; 3; 4; 5; 6; 7; 8; paragraphs; core; the core, in order |
-| `methods/build-a-mechanism-chain` | links | lemon | result; parts; actions; cue words; one cue word per link |
-| `methods/check-a-handoff` | formula | fog, violet | conclusion; its reason; a test; handed on together |
-| `methods/find-the-restock-gaps` | drain | sky, red | routine routine routine routine routine routine; reminder; running out; moved ahead of failure |
-| `articles/alcohol-blackouts-how-ethanol-blocks-memory-formation` | redact | mint, cobalt | awake; but not; recording; fast rise in blood alcohol |
-| `articles/bill-c-11-and-canadian-creators-in-2026` | stack | white | forecast; finding; no harm measured |
-| `articles/canadas-short-term-rental-bans-and-rents` | formula | sky | rentals take homes; bans return them; lower rents; three weak links |
-| `articles/canadas-short-term-rental-rules` | stack | fog, pink | places to stay; mid-term tier; year-long rents |
-| `articles/canadian-recessions-and-the-mortgage-channel` | formula | black | rate decision; mortgage credit; households; downturn |
-| `articles/does-talking-to-ai-change-how-you-think` | bars | lilac | you explain; grows grows grows grows grows grows grows grows; the AI explains; replaced replaced replaced replaced replaced replaced replaced replaced |
-| `articles/fixed-times-versus-flexible-routines-in-exercise-habits` | bars | mint | fixed time + fixed plan; less less less less less less less less; fixed start + any movement; more more more more more more more more |
-| `articles/fluoride-in-tap-water` | axis | sky, red | 0.7; less decay; 1.5; lower IQ; mg/L |
-| `articles/fred-hutch-hsv-gene-therapy-in-2026` | numbers | sky, red | 97%; mice; 30%; guinea pigs; —; humans:; no trial filed; dormant virus cleared |
-| `articles/guess-before-you-look` | missing | lilac | guess; first. |
-| `articles/how-a-small-home-narrows-what-you-do` | stack | lemon | separate tasks; visible reminders; space for projects; one room |
-| `articles/how-an-idea-changes-a-life` | stack | violet | event recurs; read the new way |
-| `articles/how-canadas-public-sector-employees-vote` | stack | blush | a modest; lean; mostly at the top |
-| `articles/how-investigative-youtube-video-essays-are-built` | formula | red | cold open; evidence; late turn; persuaded |
-| `articles/how-to-keep-an-idea-you-cant-recite` | formula | mint | meaning; short cue; rebuilt on demand |
-| `articles/how-youtube-instagram-and-tiktok-rank-video-in-2026` | stack | cobalt | the machine; watches; now. |
-| `articles/immigrants-temporary-residents-and-canadas-job-growth-since-2020` | stack | fog | a figure; built by hand; no monthly official split |
-| `articles/job-guarantees-in-austria-france-and-india` | versus | white | springboard; low-wage trap; good design; bad design |
-| `articles/lactoferrin-what-it-does` | bars | blush, pink | in the lab; strong strong strong strong strong strong strong strong; in people; modest modest modest modest modest modest modest modest |
-| `articles/language-models-and-idea-diversity` | curve | lemon, pink | typical; novelty; the most typical answer |
-| `articles/measuring-the-economy-with-new-instruments` | bars | fog, green | prediction; same same same same same same same same; measurement; faster faster faster faster faster faster faster faster |
-| `articles/missed-workouts-and-broken-streaks` | dissolve | cobalt | strength held; the habit; two weeks off |
-| `articles/opioid-deaths-and-overdose-calls-in-hamilton` | curve | black, red | overdoses; deaths; 2021 |
-| `articles/paying-to-reach-curious-readers-in-2026` | number | cobalt | 3–8×; the cost per impression; feed ads; still cheaper |
-| `articles/paying-yourself-to-do-your-own-tasks` | formula | yellow | losses; equal gains |
-| `articles/personalised-pricing-and-the-return-of-haggling` | stack | white, pink | one price; the haggle; is back. |
-| `articles/portraiture-as-a-research-method` | stack | lilac | the researcher; as; instrument |
-| `articles/research-becomes-a-procedure` | stack | green | finding; steps; run; outcomes change |
-| `articles/seeing-what-you-rely-on` | rows | sky | daily use; brief break |
-| `articles/self-extinguishing-maintenance` | curve | white | problem; treatment; treatment stops; better, so you stop. |
-| `articles/supplements-for-parasites-and-cancer` | funnel | black, pink | works in a dish; tested in people?; safe?; in the bottle? |
-| `articles/temporary-foreign-workers-and-canadian-innovation` | ratio | mint | 1%; 2–5%; rise in low-skill; wages; more automation patents |
-| `articles/the-child-and-the-artist` | stack | yellow | make it,; then; compare. |
-| `articles/the-counter-irritant-spiral` | grow | violet | relief; more relief needed; baseline shifts |
-| `articles/topping-up-low-wages-in-canada` | stack | blush | top-up; two leaks; 9% never file |
-| `articles/unverified-hunches-in-ai-assisted-software-work` | formula | lilac, violet | hunch; confidence; check; fact |
-| `articles/whey-protein-in-hot-black-coffee` | curdle | white | dissolves; collagen; whey; curdles |
-| `articles/who-will-count-an-ai-assistants-influence` | formula | pink | new event; new counter; a new way to pay |
-| `articles/why-ai-is-bad-at-naming-things` | formula | white, violet | good name; unlikely; fitting |
-| `articles/why-people-keep-scrolling` | runoff | pink | habit +; no stopping point |
-| `articles/why-people-stop-taking-medicine-that-works` | dipshape | red | feels cured, stopped.; medicine |
-| `articles/why-some-people-focus-better-with-background-noise` | curve | yellow | the best level; low gain + noise; typical gain + noise |
-| `articles/why-streamers-never-take-a-day-off` | formula | green | looks like play; visible hardship; proof it's a job |
-| `articles/why-supplements-sit-at-low-certainty` | dissolve | black | low; certainty; few good trials |
-| `articles/why-you-cant-see-your-own-addiction` | step | blush | base; line; the shift goes unnoticed |
-| `articles/why-you-leave-it-for-the-morning` | press | lilac | evening; morning; the pressure returns |
-| `papers/exocrasis` | straddle | sky | memory; the mind; moved outside |
-| `papers/false-quiet` | quiet | white | problem; warning; remains; silenced |
-| `papers/heterocrasis` | stack | lemon | lower gain; outside; stimulation; supplies some of the gain |
-| `papers/krasis` | mix | white | medium; drug; illness; re-tempers the senses |
-| `papers/narcocrasis` | figureground | violet | baseline; the drug; = the content; = the medium |
-| `papers/pharmakrasis` | overprint | blush | drug; medium; = a third thing |
-| `papers/syncrasis` | funnel | fog, violet | sight; hearing; touch; weight each sense |
-| `papers/typomora` | spread | black, cobalt | voi; ce; typing typing; fifty years of typing |
-| `papers/why-temperature` | versus | white | hot; cool; supplies more; you produce less; it returns |
-| `probes/fire-as-a-dialogue` | tittle | black, red | fire; is a kind of dialogue.; McLuhan, 1966 |
-| `probes/x-has-features-it-lacks-systems` | bigx | black | Grok; Articles; Spaces; Video; API; Ads; Search; features |
-| `probes/after-abundance` | grid | green | selected; released; stopped meaning |
-| `probes/exit-freedom` | leave | red | exit; closure; the loss of exit |
-| `probes/intuition-is-just-early-data` | formula | yellow | intuition; early data |
-| `probes/livestreaming-as-workflow` | formula | pink | content creation; process capture |
-| `probes/shelf-life-is-class-war` | curve | lemon | food; headline inflation |
-| `probes/the-acoustic-panopticon-and-the-silenced` | wall | fog, pink | shared; wall; someone might be listening |
-| `probes/the-amputation` | stack | blush | extends; amputates; walking, remembering, being here |
-| `probes/the-death-of-the-spec-script` | stack | fog, green | pitching; shipping |
-| `probes/the-end-of-writing` | stack | cobalt | your head; words; someone else |
-| `probes/the-entropy-trap` | stack | mint | malfunction; optimization |
-| `probes/the-escape-hatch-is-the-trap` | shrink | black | escape; the shrinking map |
-| `probes/the-field-guide-to-recovery-architecture` | stagger | sky | timing; coordination failure |
-| `probes/the-head-has-no-grammar` | stack | lilac | the head; speech; the crossing |
-| `probes/the-illegibility-ratchet` | curve | yellow | scale; ratchets forward |
-| `probes/the-infinite-draft` | rows | white | the opening; better, or different |
-| `probes/the-interface-is-the-pressure` | push | lemon, green | one; mind; pushes; back; an environment |
-| `probes/the-metabolic-ceiling` | ceiling | pink | integration layer; ping; notification; browser; tab; status |
-| `probes/the-pathology-of-scrutiny` | mirror | violet | the self; watching itself |
-| `probes/the-signal-gating-and-resonance-sgr` | versus | white | filters; sorts; at the door; later |
-| `probes/the-silent-system` | blank | white, cobalt | not empty.; demanding |
-| `probes/the-volunteer-collapse` | stack | lemon | custodians; the gates were opened |
+| Piece | Chart | What it shows |
+|---|---|---|
+| `theories/the-second-reading` | intervals | the second reading; the feeling; a measure; a period off; a blind |
+| `theories/the-load-bearing-core` | sum | the load-bearing core; core; + limits; − ?frame; − ?aside; the argument |
+| `theories/the-mechanism-chain` | flow | the mechanism chain; hook; hollow; push; settle; pry; where understanding stops |
+| `theories/self-extinguishing-maintenance` | curve | self-extinguishing maintenance; symptom; routine; relief; symptom returns |
+| `theories/the-restock-gap` | strips | the restock gap; habits; non-habits; running out |
+| `theories/the-certainty-handoff` | handoff | the certainty handoff; sender; receiver; conclusion; confidence; reasons |
+| `theories/cognitive-ectothermy` | paths | cognitive ectothermy; answer before guess → ~little learned; guess → answer → *learning |
+| `theories/ground-blindness` | flow | ground blindness; steady use; background; seen only when removed |
+| `methods/take-a-second-reading` | checklist | take a second reading; one measure; before and after; a period off; blinded periods; second reading |
+| `methods/find-the-load-bearing-core` | blocks | find the load-bearing core; paragraphs; the core, in order |
+| `methods/build-a-mechanism-chain` | flow | build a mechanism chain; result; parts; actions; cue words; one cue word per link |
+| `methods/check-a-handoff` | sum | check a handoff; conclusion; + its reason; + a test; handed on together |
+| `methods/find-the-restock-gaps` | strips | find the restock gaps; routine; reminder; moved ahead of failure |
+| `articles/alcohol-blackouts-how-ethanol-blocks-memory-formation` | tracks | alcohol blackouts; awake; memory; nothing stored |
+| `articles/bill-c-11-and-canadian-creators-in-2026` | lists | Bill C-11; the argument; foreign audiences lost; so far; no rule imposed; payments stayed; no harm measured |
+| `articles/canadas-short-term-rental-bans-and-rents` | flow | short-term rental bans; rentals take homes; bans return them; lower rents; three weak links |
+| `articles/canadas-short-term-rental-rules` | flow | short-term rental rules; bans; flexible supply removed; mid-term tier cut off |
+| `articles/canadian-recessions-and-the-mortgage-channel` | flow | Canadian recessions; rate decision; mortgage credit; households; downturn |
+| `articles/does-talking-to-ai-change-how-you-think` | paths | talking to AI; you explain → *understanding grows; the AI explains → ~understanding is replaced |
+| `articles/fixed-times-versus-flexible-routines-in-exercise-habits` | pairs | exercise habits; fixed time + fixed plan; less exercise; fixed start + any movement; more exercise |
+| `articles/fluoride-in-tap-water` | numline | fluoride in tap water; mg/L; 0.7; less decay; 1.5; lower IQ; not known |
+| `articles/fred-hutch-hsv-gene-therapy-in-2026` | bars | HSV gene therapy; %; mice; up to 97%; guinea pigs; above 30%; humans; no trial filed |
+| `articles/guess-before-you-look` | paths | guess before you look; answer first → ~little kept; guess → answer → correction → *learning |
+| `articles/how-a-small-home-narrows-what-you-do` | flow | a small home; one room; everything on one surface; rooms do some of the thinking |
+| `articles/how-an-idea-changes-a-life` | flow | how an idea changes a life; event recurs; read the new way; effect builds |
+| `articles/how-canadas-public-sector-employees-vote` | paths | public-sector voters; slightly left of private = *professionals + managers; a modest lean, mostly at the top |
+| `articles/how-investigative-youtube-video-essays-are-built` | flow | video essays; cold open; evidence; late turn; persuaded |
+| `articles/how-to-keep-an-idea-you-cant-recite` | sum | an idea you can't recite; meaning; + short cue; rebuilt on demand |
+| `articles/how-youtube-instagram-and-tiktok-rank-video-in-2026` | sum | video ranking; behaviour; + a model that watches; ranking |
+| `articles/immigrants-temporary-residents-and-canadas-job-growth-since-2020` | flow | Canada's job growth; since 2020; mostly immigrants + temporary residents; a figure built by hand |
+| `articles/job-guarantees-in-austria-france-and-india` | paths | job guarantees; good design → *springboard; bad design → ~low-wage trap |
+| `articles/lactoferrin-what-it-does` | pairs | lactoferrin; in the lab; strong; in people; modest |
+| `articles/language-models-and-idea-diversity` | flow | language models; the most typical answer; much the same answer; typical by default |
+| `articles/measuring-the-economy-with-new-instruments` | pairs | measuring the economy; prediction; about the same; measurement; much faster |
+| `articles/missed-workouts-and-broken-streaks` | pairs | two weeks off; strength and muscle; held; mood + habit; drain |
+| `articles/opioid-deaths-and-overdose-calls-in-hamilton` | slope | Hamilton's opioid deaths; since 2021; overdose calls; more than doubled; deaths; fallen every year |
+| `articles/paying-to-reach-curious-readers-in-2026` | range | ChatGPT ads; feed ads; 3–8× the cost; per impression |
+| `articles/paying-yourself-to-do-your-own-tasks` | paths | paying yourself; losses > equal gains; a stake → *beats a wage |
+| `articles/personalised-pricing-and-the-return-of-haggling` | flow | personalised pricing; one price for everyone; the seller reads you; the haggle is back |
+| `articles/portraiture-as-a-research-method` | sum | portraiture; visible researcher; + judged by resonance; − ?replication; the researcher as instrument |
+| `articles/research-becomes-a-procedure` | flow | research becomes a procedure; finding; steps; run; outcomes change |
+| `articles/seeing-what-you-rely-on` | paths | what you rely on; daily use → ~background; brief break → *what it does |
+| `articles/self-extinguishing-maintenance` | curve | better, so you stop; problem; treatment; better; treatment stops |
+| `articles/supplements-for-parasites-and-cancer` | pairs | supplements for parasites and cancer; in a dish; works; in a person; rarely |
+| `articles/temporary-foreign-workers-and-canadian-innovation` | flow | temporary foreign workers; cheap labour; less automation |
+| `articles/the-child-and-the-artist` | flow | the child and the artist; make it; then compare |
+| `articles/the-counter-irritant-spiral` | flow | the counter-irritant spiral; irritant; relief; baseline shifts; more relief needed |
+| `articles/topping-up-low-wages-in-canada` | waffle | Canada Workers Benefit; of eligible earners; never file a return |
+| `articles/unverified-hunches-in-ai-assisted-software-work` | sum | unverified hunches; hunch; + confidence; − ?check; fact |
+| `articles/whey-protein-in-hot-black-coffee` | sum | whey in hot coffee; heat unfolds it; + acidity clumps it; lumps |
+| `articles/who-will-count-an-ai-assistants-influence` | sum | AI assistants; new event; + new counter; a new way to pay |
+| `articles/why-ai-is-bad-at-naming-things` | sum | naming things; unlikely; + fitting; good name; names come from use |
+| `articles/why-people-keep-scrolling` | sum | why people keep scrolling; habit; + no stopping point; keep scrolling |
+| `articles/why-people-stop-taking-medicine-that-works` | flow | medicine that works; symptom gone; feels cured; stopped; relapse |
+| `articles/why-some-people-focus-better-with-background-noise` | paths | background noise; low gain + noise → *better focus; typical gain + noise → ~worse focus |
+| `articles/why-streamers-never-take-a-day-off` | sum | streamers; looks like play; + visible hardship; proof it's a job |
+| `articles/why-supplements-sit-at-low-certainty` | flow | supplements; few good trials; low certainty; certainty = how much careful testing |
+| `articles/why-you-cant-see-your-own-addiction` | flow | addiction; drug; baseline shifts; the shift goes unnoticed; the drug feels like the fix |
+| `articles/why-you-leave-it-for-the-morning` | flow | leave it for the morning; decided without the pressure; the pressure returns at dawn |
+| `papers/exocrasis` | term | exocrasis; exo; crasis; outside; a tempered mixture; memory + search + network → *part of the mind outside the body |
+| `papers/false-quiet` | sum | false quiet; problem remains; + warning silenced; looks solved |
+| `papers/heterocrasis` | term | heterocrasis; hetero; crasis; different; a tempered mixture; outside stimulation → *supplies some of the gain |
+| `papers/krasis` | flow | krasis; medium, drug or illness; re-tempers the senses |
+| `papers/narcocrasis` | steps | narcocrasis; baseline; shifted baseline; the drug |
+| `papers/pharmakrasis` | term | pharmakrasis; pharma; krasis; drug, remedy and poison; a tempered mixture; drug + medium = *a third thing |
+| `papers/syncrasis` | sum | sensory syncrasis; weight each sense; + turn all up or down; sense ratios, literally |
+| `papers/typomora` | term | typomora; typo; mora; an impression or type; delay; fifty years of typing → *return of the voice |
+| `papers/why-temperature` | paths | hot and cool; hot supplies more → *you produce less; hot supplies, cool asks |
+| `probes/fire-as-a-dialogue` | quote | fire as a dialogue; Fire is a kind of dialogue.; McLuhan, 1966 |
+| `probes/x-has-features-it-lacks-systems` | lists | X has features. It lacks systems.; features; Articles; Spaces; video; systems; search; discovery; archival integrity |
+| `probes/after-abundance` | flow | after abundance; publishing; load-bearing structure |
+| `probes/exit-freedom` | flow | exit freedom; closure; the loss of exit; the psychology of entrapment |
+| `probes/intuition-is-just-early-data` | paths | intuition; intuition = *early data |
+| `probes/livestreaming-as-workflow` | paths | livestreaming; content creation → *process capture |
+| `probes/shelf-life-is-class-war` | paths | shelf life; food prices > headline inflation; a nation that rents its survival |
+| `probes/the-acoustic-panopticon-and-the-silenced` | flow | the acoustic panopticon; thin walls; someone might be listening; the silenced self |
+| `probes/the-amputation` | flow | the amputation; extends; amputates; walking, remembering, being here |
+| `probes/the-death-of-the-spec-script` | paths | the spec script; pitching → *shipping |
+| `probes/the-end-of-writing` | flow | from script to signal; your head; words; someone else |
+| `probes/the-entropy-trap` | paths | the entropy trap; malfunction → *optimization |
+| `probes/the-escape-hatch-is-the-trap` | flow | the escape hatch; escape; the shrinking map; why avoidance always works |
+| `probes/the-field-guide-to-recovery-architecture` | paths | recovery architecture; aging → *coordination failure; not damage |
+| `probes/the-head-has-no-grammar` | flow | the head has no grammar; the head; speech; everything breaks at the crossing |
+| `probes/the-illegibility-ratchet` | flow | after understanding; systems outgrow comprehension; authority moves |
+| `probes/the-infinite-draft` | flow | the infinite draft; the opening; rewritten; better, or different; not done |
+| `probes/the-interface-is-the-pressure` | flow | the interface is the pressure; an environment; pushes back; one mind |
+| `probes/the-metabolic-ceiling` | sum | the metabolic ceiling; ping; + notification; + browser tab; + status; the cost of the extended mind |
+| `probes/the-pathology-of-scrutiny` | flow | the pathology of scrutiny; the self; watching itself; the cost of visibility |
+| `probes/the-signal-gating-and-resonance-sgr` | paths | the high-bandwidth brain; filters at the door → *sorts later |
+| `probes/the-silent-system` | flow | the blank document; not empty; demanding; ADHD and cognitive load |
+| `probes/the-volunteer-collapse` | flow | the volunteer collapse; custodians; the gates were opened |
