@@ -26,18 +26,18 @@ import { SEMIBOLD_CHARS, SEMIBOLD_WIDTHS } from "../og/metrics";
 // ---- colours ----------------------------------------------------------------
 
 /** The quiet colours a cover's one accent can take, one per family of
- *  topics. Muted, never bright: they mark the point, they do not fill the
- *  card. Red is kept to the drugs and public health topic, where a warning
+ *  topics. Clean, never muddy (the author found olive and ochre dark): they
+ *  mark the point, they do not fill the card. Red is kept to the drugs and public health topic, where a warning
  *  colour fits. */
 export const ACCENTS: Record<string, string> = {
-  indigo: "#4a66a8",
-  teal: "#2f8a92",
-  olive: "#7d8a2e",
-  rose: "#b85f7c",
-  plum: "#8e529a",
-  brick: "#b5523f",
-  ochre: "#b0832a",
-  steel: "#5f7186",
+  indigo: "#3d63c9",
+  teal: "#1f8f99",
+  green: "#2e9a62",
+  rose: "#d0557f",
+  plum: "#8b4fc0",
+  brick: "#d14b36",
+  amber: "#d98f1a",
+  steel: "#5b6f8c",
 };
 
 /** A topic's colour, fixed: the same subject wears the same colour on every
@@ -47,22 +47,22 @@ export const TOPIC_ACCENT: Record<string, string> = {
   "Canadian media": "plum",
   "Health & self-care": "teal",
   "Drugs & public health": "brick",
-  "Habits & maintenance": "olive",
+  "Habits & maintenance": "green",
   "AI-directed development": "indigo",
   "ADHD & attention": "rose",
   "Attention & feeds": "rose",
-  "Canadian economy & policy": "ochre",
-  "Canadian politics & power": "ochre",
-  Economics: "ochre",
-  "Prices & markets": "ochre",
-  Housing: "ochre",
-  Polling: "ochre",
-  "Net-zero finance": "ochre",
+  "Canadian economy & policy": "amber",
+  "Canadian politics & power": "amber",
+  Economics: "amber",
+  "Prices & markets": "amber",
+  Housing: "amber",
+  Polling: "amber",
+  "Net-zero finance": "amber",
   "Video & design": "steel",
   "Attribution & credit": "steel",
 };
 export const accentFor = (topic?: string | null): string =>
-  ACCENTS[TOPIC_ACCENT[topic ?? ""] ?? "steel"] ?? "#5f7186";
+  ACCENTS[TOPIC_ACCENT[topic ?? ""] ?? "steel"] ?? "#5b6f8c";
 
 const GROUND = "#f6f7f8";
 const INKD = "#1d2026"; // the data, and the words

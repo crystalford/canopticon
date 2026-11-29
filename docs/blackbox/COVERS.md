@@ -2,7 +2,7 @@
 
 Written by the design pass, 29 November 2026 (third version). The author found the type-as-image covers goofy and the drawn illustrations (cups, a spiral, a seesaw) unprofessional, and asked for graphs and charts: elegant and simple, mostly black and white, with one quiet colour used deliberately.
 
-So every cover stands on one light ground and names its subject plainly at the top. Its data is black, its context grey, what is missing dashed, and one mark, the point, takes its topic's colour (`TOPIC_ACCENT` in `covers.ts`): the same subject wears the same colour everywhere. The colours are muted (indigo, teal, olive, rose, plum, brick, ochre, steel); brick red is kept to drugs and public health, where a warning colour fits.
+So every cover stands on one light ground and names its subject plainly at the top. Its data is black, its context grey, what is missing dashed, and one mark, the point, takes its topic's colour (`TOPIC_ACCENT` in `covers.ts`): the same subject wears the same colour everywhere. The colours are clean and kept to one mark (indigo, teal, green, rose, plum, brick, amber, steel); brick red is kept to drugs and public health, where a warning colour fits.
 
 - The data is `packages/api/content/covers.json`; `prototypes/covers_list.py` is the list and `python3 docs/blackbox/prototypes/covers_write.py` writes this file and the JSON from it.
 - The units are drawn by `packages/api/src/site/pages/covers.ts`. `pnpm tsx scripts/covers-sheet.mts <dir>` (in `packages/api`) draws every cover as the site does.
