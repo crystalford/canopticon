@@ -13,6 +13,7 @@ import { esc, linkPill, pill, shell } from "../layout";
 import { articleHtml, articleQuotes, inline } from "../md";
 import { kindColours, longDate, topicColours, topicSlug } from "../theme";
 import { citationMeta, citeBlock, doiChip, jsonLd, statbox, toc } from "./article";
+import { emblem } from "./emblems";
 import { glance } from "./glance";
 
 export const GRADE_COLOURS: Record<Proposition["grade"], readonly [string, string]> = {
@@ -250,7 +251,7 @@ export function renderTheory(t: Theory, opts: { signedIn?: boolean } = {}): stri
       : ""
   }<span class="chip">${t.propositions.length} propositions</span><span class="chip">${refs.length} references</span>${doiChip(t.doi)}${quotes ? `<span class="chip">${quotes} quotes</span>` : ""}</div>
 </div>
-${glance(t)}
+${glance(t, emblem(t.slug))}
 <section class="theory-card" aria-label="The theory in brief">
   <div class="tc-row"><span class="tc-l">Claim</span><p>${inline(t.claim)}</p></div>
   <div class="tc-row"><span class="tc-l">Evidence</span><p>${esc(gradeCounts(t.propositions))} propositions, resting on ${refs.length} primary references. Strong means measured directly in at least two independent studies; moderate, that it follows from established findings but has not been tested as stated; proposed, not yet tested.</p></div>

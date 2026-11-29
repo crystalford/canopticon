@@ -79,7 +79,6 @@ export const SITE_CSS = `
   --on-panel-line: rgba(255, 255, 255, .14);
   --series-a: #5427b0;
   --series-b: #2d43c2;
-  --arrow-ring: #c9ceda;
   --sans: Geist, system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --frame: 1240px;
@@ -165,7 +164,6 @@ export const SITE_CSS = `
   --on-panel-line: rgba(255, 255, 255, .1);
   --series-a: #3f1d86;
   --series-b: #22339a;
-  --arrow-ring: #3b4049;
   color-scheme: dark;
   }
 :root:not([data-theme="light"]) .pill[style], :root:not([data-theme="light"]) .tpill[style], :root:not([data-theme="light"]) a.pp-term { background: var(--tint) !important; color: var(--ink-2) !important; }
@@ -230,7 +228,6 @@ export const SITE_CSS = `
   --on-panel-line: rgba(255, 255, 255, .1);
   --series-a: #3f1d86;
   --series-b: #22339a;
-  --arrow-ring: #3b4049;
   color-scheme: dark;
 }
 :root[data-theme="dark"] .pill[style], :root[data-theme="dark"] .tpill[style], :root[data-theme="dark"] a.pp-term { background: var(--tint) !important; color: var(--ink-2) !important; }
@@ -1755,9 +1752,6 @@ a.card.fc .fc-fig { margin: 8px 8px 0; border: 0; border-radius: 12px; backgroun
 .fc-h { margin-top: 10px; }
 .fc-way { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--tint-3); }
 .fc-f { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 22px; font-size: var(--t-sm); color: var(--muted); }
-.go { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1.5px solid var(--arrow-ring); border-radius: 50%; color: var(--ink-2); }
-.go::before { content: "\\2192"; font-size: var(--t-ui); line-height: 1; }
-a.fc:hover .go { border-color: var(--cobalt); background: var(--cobalt); color: var(--on-ink); }
 a.card.tw { border-radius: 18px; padding: 30px 28px 26px; }
 .tw-w { font-weight: 700; letter-spacing: -.045em; }
 .wgrid, .wcol, .topics-card, a.open-line, .rows { border-radius: 18px; }
@@ -1791,11 +1785,58 @@ a.card.tw { border-radius: 18px; padding: 30px 28px 26px; }
 .glance { padding: 22px 24px 20px; border-color: var(--hair); border-radius: 16px; }
 .gl-l { font-size: var(--t-sm); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .gl-w { font-weight: 700; letter-spacing: -.025em; }
+.gl-fig { display: flex; justify-content: center; margin: 4px 0 2px; padding: 16px 12px; border-radius: 12px; background-color: var(--fig-2); background-image: radial-gradient(var(--dot) 1px, transparent 1.2px); background-size: 16px 16px; background-position: 8px 8px; }
+.gl-fig .em { max-width: 460px; }
 /* A theory's claim card: the same card as the rest, labels in sentence case. */
 .theory-card { padding: 22px 24px; gap: 16px; border-color: var(--hair); border-left: 1px solid var(--hair); border-radius: 16px; }
 .tc-l { font-size: var(--t-sm); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .tc-row:first-child .tc-l { color: var(--brick); }
 .tc-row:first-child p { font-weight: 500; color: var(--ink); }
+
+/* A theory's emblem (2026-11-29, pages/emblems.ts): one vocabulary for every
+   drawing. Chips are white labels; hot is the working path (cobalt), bad is
+   where it fails (brick), ghost is what is missing (dashed). */
+.em { display: block; width: 100%; max-width: 400px; height: auto; font-family: var(--sans); }
+.em-c rect { fill: var(--card); stroke: var(--rule); stroke-width: 1; }
+.em-c text { font-size: 12px; font-weight: 500; fill: var(--ink); }
+.em-c.hot rect { fill: var(--cobalt-soft); stroke: var(--cobalt-line); }
+.em-c.hot text { fill: var(--cobalt-ink); }
+.em-c.bad rect { fill: var(--red-wash); stroke: var(--clay-line); }
+.em-c.bad text { fill: var(--red-ink); }
+.em-c.ghost rect { fill: transparent; stroke: var(--rule-2); stroke-dasharray: 3 3; }
+.em-c.ghost text { fill: var(--hint); }
+.em-l, .em-h { fill: none; stroke: var(--rule-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.em-l.hot, .em-h.hot { stroke: var(--cobalt); }
+.em-l.bad, .em-h.bad { stroke: var(--brick); }
+.em-l.ghost, .em-l.dash { stroke-dasharray: 3 3; }
+.em-t { font-size: 11px; font-weight: 500; fill: var(--muted); }
+.em-t.hot { fill: var(--cobalt-ink); }
+.em-t.bad { fill: var(--brick); }
+.em-k { font-size: 11px; font-weight: 600; fill: var(--ink-2); }
+.em-p { fill: var(--card); stroke: var(--hair); }
+.em-band { fill: var(--cobalt-soft); }
+.em-band.faint { opacity: .45; }
+.em-base { stroke: var(--rule); stroke-width: 1; }
+.em-curve { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.em-curve.bad { stroke: var(--brick); }
+.em-curve.faint { stroke: var(--rule-2); }
+.em-dot { fill: var(--ink); }
+.em-ring { fill: none; stroke-width: 1.5; stroke-dasharray: 2.5 2.5; }
+.em-ring.bad { stroke: var(--brick); }
+.em-obj { fill: var(--cobalt); }
+.em-obj.faint { fill: var(--tint); stroke: var(--hair); }
+.em-gap { fill: none; stroke: var(--brick); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.em-link { stroke: var(--ink-2); stroke-width: 2.5; stroke-linecap: round; }
+.em-x { stroke: var(--brick); stroke-width: 2; stroke-linecap: round; }
+.em-bar { fill: var(--rule); }
+.em-bar.core { fill: var(--cobalt); }
+.em-bar.limit { fill: var(--cobalt-line); }
+.em-bar.low { fill: var(--clay-line); }
+/* A method's track ends in a tinted chip, not a black one. */
+.tk-e.out { border-color: var(--cobalt-line); background: var(--cobalt-soft); color: var(--cobalt-ink); }
+.tk-d b { border-color: var(--cobalt); }
+.ph-n { background: var(--cobalt-soft); color: var(--cobalt-ink); }
+a.pp-term.th { background: var(--cobalt-soft); color: var(--cobalt-ink); }
 
 @media (max-width: 860px) {
   .lad { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
