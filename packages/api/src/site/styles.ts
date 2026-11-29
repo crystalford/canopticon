@@ -1152,6 +1152,9 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .sv-fig:has(.gl-dl) > .em { border-radius: 10px; }
 .sv-fig .gl-dl { margin: 0; padding: 10px 4px 0; border: 0; background: none; }
 .rpage .prose h2 .num { display: none; }
+.dcol > .kline { margin-bottom: 4px; }
+.drail .pfacts { margin-top: 4px; }
+.cb-k { display: block; font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
 .prose .claim, .claim { margin: 0 0 12px; font-size: var(--t-lg); line-height: 1.55; color: var(--ink); }
 .prose .claim-n, .claim-n { margin: 0 0 32px; font-size: var(--t-ui); line-height: 1.55; color: var(--muted); }
 .rpage > .bld { margin: 14px 0 0; padding: 4px 10px; border: 0; background: none; }

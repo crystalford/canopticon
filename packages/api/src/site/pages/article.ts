@@ -30,7 +30,7 @@ import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } fr
 import { kindColours, longDate, monthYear, topicColours, topicSlug } from "../theme";
 import { beforeSources, buildBlock, rebuildBlock } from "./build";
 import { withFigures } from "./figure";
-import { glance, shortVersion } from "./glance";
+import { shortVersion } from "./glance";
 import { pieceFigure } from "./piece-figures";
 
 const COPY_ICON =
@@ -207,7 +207,8 @@ export function sectionAnswers(body: string): Map<string, string> {
       para.replace(/<q\b[^>]*>|<\/q>/g, "").replace(/\s*\[\d+(?:,\s*\d+)*\]/g, ""),
     );
     const first = /^(.+?[.?!])(?:\s|$)/.exec(text.replace(/\s+/g, " ").trim())?.[1];
-    if (first && first.length <= 110) out.set(head, first);
+    if (first && first.length >= 20 && first.length <= 110 && !/cite/i.test(head))
+      out.set(head, first);
   }
   return out;
 }
@@ -450,16 +451,27 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
           : ""
       }</div>`;
 
-  const header = [
-    `<div style="margin-bottom:24px">`,
-    `<div class="kicker">${pill("Paper", kindColours("Paper"))}${linkPill(`/topics/${topicSlug(topic)}`, topic, topicColours(topic))}</div>`,
+  const kline = [
+    "<b>Essay</b>",
+    `<a href="/topics/${topicSlug(topic)}">${esc(topic)}</a>`,
+    `<span>${minutes} min</span>`,
+    refs ? `<span>${refs} references</span>` : "",
+    `<time datetime="${esc(p.date)}">${esc(longDate(p.date))}</time>`,
+    `<a href="/about#m-author">Chris Telford</a>`,
+  ]
+    .filter(Boolean)
+    .join("<i>/</i>");
+  const top = [
+    `<header class="rp-head"><div class="kline">${kline}</div>`,
     `<h1 class="h-display">${esc(p.title)}</h1>`,
     dek ? `<p class="dek">${esc(dek)}</p>` : "",
-    `<div class="byline"><a href="/about#m-author" class="who">Chris Telford</a><time class="chip" datetime="${esc(p.date)}">${esc(longDate(p.date))}</time><span class="chip">${minutes} min</span>${refs ? `<span class="chip">${refs} references</span>` : ""}${doiChip(p.doi)}</div>`,
-    based,
-    "</div>",
-    glance(p),
+    "</header>",
+    shortVersion(p, { figure: pieceFigure(p.slug) }),
     buildBlock(p),
+  ].join("");
+  const header = [
+    based,
+    p.doi ? `<div class="based">${doiChip(p.doi)}</div>` : "",
     abstract
       ? `<section class="inshort" id="s-0"><div class="inshort-h">In short</div>${documentHtml(abstract).html}</section>`
       : "",
@@ -504,7 +516,12 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
         .join("")}</ul></section>`
     : "";
   const col = `<article class="col prose paper">${header}<div class="pbody">${body.html}</div>${versions}${emailPanel()}${sources}${readNext(next)}</article>`;
-  const rail = `<aside class="rail">${seriesRail}${statbox(topic, [String(refs || "—"), "References"], [p.date.slice(8, 10).replace(/^0/, ""), monthYear(p.date)])}${toc("In this paper", body.heads, abstract ? { text: "Summary", href: "#s-0" } : undefined)}</aside>`;
+  const answers = sectionAnswers(rest);
+  const pfacts = `<dl class="pfacts">${refs ? `<div><dt>References</dt><dd>${refs}</dd></div>` : ""}<div><dt>Published</dt><dd>${esc(monthYear(p.date))}</dd></div></dl><div class="pfacts-a"><a class="btn sm" href="/papers/${esc(p.slug)}.md">Markdown</a></div>`;
+  const rail = `<aside class="rail">${argToc(
+    abstract ? [{ n: "", text: "In short", href: "#s-0" }, ...body.heads] : body.heads,
+    [...(abstract ? [undefined] : []), ...body.heads.map((h) => answers.get(h.text))],
+  )}${seriesRail}${pfacts}</aside>`;
 
   const ld = {
     "@context": "https://schema.org",
@@ -539,6 +556,6 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
     mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `${citationMeta(p.title, p.date, url, p.doi)}\n<link rel="alternate" type="text/markdown" href="/papers/${esc(p.slug)}.md" />\n${jsonLd(ld)}`,
-    body: `<div class="rr">${col}${rail}</div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
   });
 }

@@ -410,6 +410,6 @@ describe("found in the walkthrough", () => {
     expect(html).not.toMatch(
       /Research<\/a><span aria-hidden="true" class="sep">\/<\/span><span>Research/,
     );
-    expect(html).toMatch(/Published<\/span><span>Sep 2026/);
+    expect(html).toMatch(/Published<\/dt><dd>Sep 2026/);
   });
 });

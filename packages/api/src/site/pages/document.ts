@@ -7,10 +7,10 @@
 import { AUTHOR } from "../author";
 import type { AnsweredElsewhere, MeasuredElsewhere } from "../content/store";
 import { publicResearch } from "../content/store";
-import { cutTitle, esc, linkPill, pill, searchTitle, shell } from "../layout";
+import { cutTitle, esc, searchTitle, shell } from "../layout";
 import { type InlineLink, spliceLinks } from "../links";
 import { documentHtml, plain } from "../md";
-import { kindColours, longDate, topicColours, topicSlug } from "../theme";
+import { kindLabel, longDate, topicSlug } from "../theme";
 import type { Evidence } from "./evidence";
 
 export interface DocView {
@@ -171,16 +171,12 @@ export function renderDocument(
   const chars = d.body.length;
   const minutes = Math.max(1, Math.round(chars / 1500));
   const topicHref = inv ? "/research?kind=Investigation" : `/topics/${topicSlug(d.topic)}`;
-  const back = inv
-    ? { href: "/research?kind=Investigation", label: "Investigations" }
-    : { href: "/research", label: "Research" };
 
   const head = [
     // The same header as an essay or brief: what it is and its topic, the
     // title, then who, when and how long (2026-11-24).
-    `<div class="kicker"><a href="${back.href}" class="pill" style="background:${kindColours("Research")[0]};color:${kindColours("Research")[1]}">${esc(back.label === "Investigations" ? "Investigation" : "Research")}</a>${back.label === d.kind || d.kind === "Research" ? "" : pill(d.kind, ["var(--card)", "var(--ink-2)"], "pill outline")}${linkPill(topicHref, d.topic, topicColours(d.topic))}</div>`,
+    `<div class="kline"><b>${esc(inv ? "Investigation" : "Research report")}</b><i>/</i><a href="${topicHref}">${esc(d.topic)}</a>${d.kind && d.kind !== "Research" && d.kind !== "Investigations" ? `<i>/</i><span>${esc(d.kind)}</span>` : ""}<i>/</i><span>${minutes} min</span>${d.date ? `<i>/</i><time datetime="${esc(d.date)}">${esc(longDate(d.date))}</time>` : d.dateLabel ? `<i>/</i><span>${esc(d.dateLabel)}</span>` : ""}<i>/</i><a href="/about#m-author">Chris Telford</a></div>`,
     `<h1 class="h-display${d.title.length > 70 ? " long" : ""}">${esc(d.title)}</h1>`,
-    `<div class="byline"><a href="/about#m-author" class="who">Chris Telford</a>${d.date ? `<time class="chip" datetime="${esc(d.date)}">${esc(longDate(d.date))}</time>` : d.dateLabel ? `<span class="chip">${esc(d.dateLabel)}</span>` : ""}<span class="chip">${minutes} min</span></div>`,
     inv
       ? `<div class="inv-note"><strong>Working file. </strong>An investigation — an open line of inquiry, sourced but not a conclusion, kept on its own shelf.</div>`
       : "",
@@ -212,12 +208,12 @@ export function renderDocument(
           .map((h) => `<li><span class="n">✓</span><a href="#${h.id}">${esc(h.text)}</a></li>`)
           .join("")}</ol></nav>`
       : "";
-  const meta = `<div class="dmeta"><div><span>Kind</span><span>${esc(d.kind)}</span></div><div><span>Topic</span><span>${esc(d.topic)}</span></div><div><span>Published</span><span>${esc(d.dateLabel || "date unknown")}</span></div><div><span>Length</span><span>${Math.round(chars / 1000)}k characters</span></div></div>`;
+  const meta = `<dl class="pfacts"><div><dt>Kind</dt><dd>${esc(d.kind)}</dd></div><div><dt>Published</dt><dd>${esc(d.dateLabel || "date unknown")}</dd></div><div><dt>Length</dt><dd>${Math.round(chars / 1000)}k characters</dd></div></dl>`;
   const citedBy = d.citedBy.length
     ? `<div class="citedby"><div class="drail-h">Cited by</div>${d.citedBy
         .map(
           (c) =>
-            `<a href="${esc(c.route)}">${pill(c.kind, kindColours(c.kind))}${esc(c.title)}</a>`,
+            `<a href="${esc(c.route)}"><span class="cb-k">${esc(kindLabel(c.kind))}</span>${esc(c.title)}</a>`,
         )
         .join("")}</div>`
     : "";
@@ -240,7 +236,7 @@ export function renderDocument(
       }</div>`
     : "";
   // Facts first, then the contents: the order an essay's and a theory's side column keep.
-  const rail = `<aside class="drail">${meta}${toc}${readIt}${citedBy}${shared}</aside>`;
+  const rail = `<aside class="drail">${toc}${citedBy}${shared}${meta}${readIt}</aside>`;
 
   const ld = {
     "@context": "https://schema.org",
