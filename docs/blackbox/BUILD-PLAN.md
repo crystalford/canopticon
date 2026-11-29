@@ -61,6 +61,8 @@ Used by: the front page (replace `miniCard` and its `Mini`), every index, the Li
 
 ## 3. Covers
 
+> **On hold: the cover style is not settled. Do not build covers yet.** The author went along with the drawn covers below (the fourth version) but said plainly that they "still look a bit basic" and that the style itself may be the problem: soft washes, rounded chips and thin arrows read as a default template however they are refined. He asked for a few samples in other directions, researched first, "maybe inspired a bit by McLuhan's covers", and suggested the words to think in are graphics, charts, graphs, iconography and typography, not illustrations. `prototypes/cover-directions.html` (drawn by `cover_directions.py`) shows four directions on the same four pieces: **A, type as image** (after Quentin Fiore's pages for McLuhan: black and white, the piece's own words huge, cropped and repeated); **B, the chart** (a newsroom statistical graphic); **C, the poster** (a flat colour field and one shape); **D, the record card** (type only, the same card for every piece). Wait for his choice. Phase 1 can build the entry, the index page and everything else with a plain placeholder where the cover goes; what follows in this section describes the drawn version and stands only if he picks it.
+
 Every entry has a cover, drawn on the server from the piece's own data. No model, no image files, no script. New module `site/pages/covers.ts`; it must not import `layout.ts` (the same cycle rule as `emblems.ts`).
 
 **A cover is a small illustration of that piece's own idea.** The author saw four versions. Deep coloured gradients with out-of-focus discs: "a step down". Formula chips and line patterns standing for a form: consistent, but "an abstract default template". A drawing per piece in flat line and chip: "a good start", to be "significantly improved across the board" with the aesthetic pushed. The fourth version is the standard, and it is already drawn for 91 pieces:
@@ -118,7 +120,7 @@ One component draws every list page: extend `renderLibrary` in `site/pages/libra
 ## 5. Navigation
 
 - Top bar: the six sections and Search, as now. **The Library is not in the top bar.** The author asked for it to live in the footer only "until we bring the whole site together"; do not add it to the menu without his say.
-- **The front page's six section cards** each get a small wordless drawing in the covers' style, in place of today's line icons: `section(name)` in `prototypes/covers.py` (a loop with one point lit, moves of an argument ending lit, a page under a magnifier, "Aa" split in two colours, numbered steps rising, a script page). `prototypes/next-front.html` shows them. Six across on a desktop, three on a tablet, two on a phone.
+- **The front page's six section cards keep their small icons** (a line icon in a tinted square, as live). Drawings in the covers' style were tried on them and the author preferred the icons: "they look very much like default thumbnail". `prototypes/next-front.html` shows the front page with them.
 - **Footer**: the author finds the present one "pretty basic". Build the prototype's: on white under a rule, the wordmark large with "An independent research publication by Chris Telford." and the email field (the same GET form to `/follow` the front page uses) on the left; then three columns: **Sections** (the six, each with its job in two words: the ideas, the arguments, the evidence, the words, the tools, ideas in progress), **Browse** (Library, Open questions, Topics, Search) and **The site** (About, Follow, RSS feed, For AI agents = `/llms.txt`); a last line with the licence in plain words. No capital-letter headings. The McLuhan series link is gone and "Everything" is now "Library" (done with this file). `tests/structure.test.ts` reads the footer's first six section links in order.
 - Phones: the section strip under the wordmark runs off the right edge today ("Probes" shows as "P"). Make the strip scroll sideways with the last item visible on load, or wrap to two rows; no item may be cut.
 
@@ -144,7 +146,7 @@ Each phase: build it, run the three checks from the repo root (`pnpm -r typechec
 1. **The entry and its covers.** `covers.ts` ported from `prototypes/covers.py` with every motif and every by-type cover, `covers.json` read into the store with its build check, the new `entry.ts`, tests (every public piece yields an entry with a non-empty cover; cover words are in the piece; no amber). Send the author one page with every cover as the site draws it. Swap the front page's cards to it.
 2. **The index page and the Library.** One component; `/library` with every type; `/essays` and `/research` on it.
 3. **Every other list.** `/probes`, `/theories`, `/methods`, `/lexicon`, `/open`, `/topics/<slug>`, `/search`, "Read next", "Cited by". Delete the row and card code and CSS this replaces.
-4. **Navigation.** The front page's section drawings, the new footer (with the Library link), the phone strip.
+4. **Navigation.** The new footer (with the Library link), the phone strip.
 5. **One page design for every piece** (section 6): the inventory first, then the build.
 6. **Cleanup.** Share cards (`site/og/card.ts`) drawn from the same cover; remove dead CSS and the stale wording listed in `SITEWIDE.md` section 3 ("the record's largest line of work", About's old section list).
 
