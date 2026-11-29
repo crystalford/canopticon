@@ -89,11 +89,11 @@ const CERTAINTY_MEANS: Record<EvidenceRow["certainty"], string> = {
 
 /** What holds research back, in a fixed list so a page can count them. */
 export const LIMIT_LABEL: Record<string, [string, string]> = {
-  few: ["Few trials", "only one or two trials have tested it"],
+  few: ["Few studies", "only one or two studies have tested it"],
   small: ["Small trials", "too few people to rule out chance"],
   "one group": ["One research group", "not yet repeated by independent teams"],
   unblinded: ["Not blinded", "people knew what they were taking"],
-  disagree: ["Trials disagree", "results vary widely from trial to trial"],
+  disagree: ["Studies disagree", "results vary widely from study to study"],
   "maker-funded": ["Maker-funded", "paid for by the product's maker"],
   "different form": [
     "Different form",
@@ -103,6 +103,11 @@ export const LIMIT_LABEL: Record<string, [string, string]> = {
   "no placebo": ["No placebo", "compared with nothing, so expectation can explain the result"],
   "lab only": ["Lab only", "shown in cells or animals, not in people"],
   "stopped early": ["Stopped early", "ended before reaching its planned size"],
+  observational: [
+    "Not randomised",
+    "compared places or people as they were, so other differences can explain the result",
+  ],
+  bias: ["Risk of bias", "most of the studies were judged at high risk of bias"],
 };
 
 function dots(c: EvidenceRow["certainty"]): string {

@@ -1,5 +1,20 @@
 [
 {
+ "kind": "Brief",
+ "topic": "Health & self-care",
+ "date": "2026-11-29",
+ "dateLabel": "29 Nov",
+ "title": "Fluoride in tap water: what the evidence says, and where the two sides part",
+ "dek": "Fluoride protects teeth mostly at the tooth's surface, and since fluoride toothpaste became common the extra benefit of fluoridated water has shrunk to a modest one. At more than twice the level used in tap water, fluoride is linked to lower IQ in children; at the level actually used, nobody has shown harm or ruled it out. Each side is weighing a small benefit against an uncertain risk.",
+ "stat": "14 sources · 9 min",
+ "min": 9,
+ "quotes": 0,
+ "sources": 14,
+ "own": 0,
+ "coined": 0,
+ "route": "/articles/fluoride-in-tap-water"
+},
+{
  "href": "Canopticon%20Doc.dc.html?d=supplements-otc-drugs-and-high-dose-dietary-compounds-for-parasites",
  "kind": "Research",
  "sub": "Research",
