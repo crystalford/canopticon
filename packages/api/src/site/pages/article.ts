@@ -27,10 +27,11 @@ import {
 } from "../data";
 import { esc, linkPill, pill, shell } from "../layout";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
-import { kindColours, longDate, monthYear, topicColours, topicSlug } from "../theme";
+import { kindColours, longDate, topicColours, topicSlug } from "../theme";
 import { buildBlock } from "./build";
 import { withFigures } from "./figure";
 import { shortVersion } from "./glance";
+import { byline, kindLine } from "./head";
 import { pieceFigure } from "./piece-figures";
 
 const COPY_ICON =
@@ -265,21 +266,19 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
 
   // The reading page (2026-11-29): a line of facts in words, the title and
   // dek, then the short version as one panel. The thesis folds into it.
-  const kline = [
-    `<b>${esc(a.form)}</b>`,
-    `<a href="/topics/${topicSlug(a.topic)}">${esc(a.topic)}</a>`,
-    `<span>${minutes} min</span>`,
-    `<span>${tally[0]} ${tally[1].toLowerCase()}</span>`,
-    `<time datetime="${esc(a.date)}">${esc(longDate(a.date))}</time>`,
-    `<a href="/about#m-author">Chris Telford</a>`,
-  ].join("<i>/</i>");
   const top = [
     extras.pair
       ? `<div class="pair-note"><strong>One of a pair.</strong> ${esc(extras.pair.before)} <a href="${esc(extras.pair.route)}">${esc(extras.pair.label)}</a>${esc(extras.pair.after)}</div>`
       : "",
-    `<header class="rp-head"><div class="kline">${kline}</div>`,
+    `<header class="rp-head">${kindLine(a.form, { href: `/topics/${topicSlug(a.topic)}`, name: a.topic })}`,
     `<h1 class="h-display${a.title.length > 70 ? " long" : ""}">${esc(a.title)}</h1>`,
-    `<p class="dek">${esc(a.dek)}</p></header>`,
+    `<p class="dek">${esc(a.dek)}</p>`,
+    byline([
+      `<time datetime="${esc(a.date)}">${esc(longDate(a.date))}</time>`,
+      `${minutes} min read`,
+      `${tally[0]} ${tally[1].toLowerCase()}`,
+    ]),
+    "</header>",
     shortVersion(a, { figure: pieceFigure(a.slug), ...(a.thesis ? { thesis: a.thesis } : {}) }),
     buildBlock(a),
   ].join("");
@@ -333,16 +332,20 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     ? `<div class="withdrawn"><strong>Withdrawn draft.</strong> ${esc(a.withdrawn)}</div>`
     : "";
   const col = `<article class="col prose">${withdrawn}${header}${body.html}${thread(extras.thread)}${emailPanel()}${sources}${readNext(next)}</article>`;
-  const facts = `<dl class="pfacts"><div><dt>${tally[1]}</dt><dd>${tally[0]}</dd></div><div><dt>Published</dt><dd>${esc(monthYear(a.date))}</dd></div>${
+  // The byline under the dek gives the date, length and sources; the side
+  // column keeps only what the byline does not.
+  const facts = `${
     extras.openProblem
-      ? `<div><dt>Leaves open</dt><dd><a href="${esc(extras.openProblem)}">An open question</a></dd></div>`
+      ? `<dl class="pfacts"><div><dt>Leaves open</dt><dd><a href="${esc(extras.openProblem)}">An open question</a></dd></div></dl>`
       : ""
-  }</dl><div class="pfacts-a"><a class="btn sm" href="/articles/${esc(a.slug)}.md">Markdown</a></div>`;
+  }<div class="pfacts-a"><a class="btn sm" href="/articles/${esc(a.slug)}.md">Markdown</a></div>`;
   const answers = sectionAnswers(a.body);
-  const rail = `<aside class="rail">${argToc(
+  // Facts first, then the argument, which stays on screen while the piece is
+  // read (a sticky list above the facts slid over them).
+  const rail = `<aside class="rail">${facts}${argToc(
     heads,
     body.heads.map((h) => answers.get(h.text)),
-  )}${facts}</aside>`;
+  )}</aside>`;
 
   const ld = {
     "@context": "https://schema.org",
@@ -451,20 +454,15 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
           : ""
       }</div>`;
 
-  const kline = [
-    "<b>Essay</b>",
-    `<a href="/topics/${topicSlug(topic)}">${esc(topic)}</a>`,
-    `<span>${minutes} min</span>`,
-    refs ? `<span>${refs} references</span>` : "",
-    `<time datetime="${esc(p.date)}">${esc(longDate(p.date))}</time>`,
-    `<a href="/about#m-author">Chris Telford</a>`,
-  ]
-    .filter(Boolean)
-    .join("<i>/</i>");
   const top = [
-    `<header class="rp-head"><div class="kline">${kline}</div>`,
+    `<header class="rp-head">${kindLine("Essay", { href: `/topics/${topicSlug(topic)}`, name: topic })}`,
     `<h1 class="h-display">${esc(p.title)}</h1>`,
     dek ? `<p class="dek">${esc(dek)}</p>` : "",
+    byline([
+      `<time datetime="${esc(p.date)}">${esc(longDate(p.date))}</time>`,
+      `${minutes} min read`,
+      refs ? `${refs} references` : "",
+    ]),
     "</header>",
     shortVersion(p, { figure: pieceFigure(p.slug) }),
     buildBlock(p),
@@ -517,11 +515,11 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
     : "";
   const col = `<article class="col prose paper">${header}<div class="pbody">${body.html}</div>${versions}${emailPanel()}${sources}${readNext(next)}</article>`;
   const answers = sectionAnswers(rest);
-  const pfacts = `<dl class="pfacts">${refs ? `<div><dt>References</dt><dd>${refs}</dd></div>` : ""}<div><dt>Published</dt><dd>${esc(monthYear(p.date))}</dd></div></dl><div class="pfacts-a"><a class="btn sm" href="/papers/${esc(p.slug)}.md">Markdown</a></div>`;
-  const rail = `<aside class="rail">${argToc(
+  const pfacts = `<div class="pfacts-a"><a class="btn sm" href="/papers/${esc(p.slug)}.md">Markdown</a></div>`;
+  const rail = `<aside class="rail">${pfacts}${seriesRail}${argToc(
     abstract ? [{ n: "", text: "In short", href: "#s-0" }, ...body.heads] : body.heads,
     [...(abstract ? [undefined] : []), ...body.heads.map((h) => answers.get(h.text))],
-  )}${seriesRail}${pfacts}</aside>`;
+  )}</aside>`;
 
   const ld = {
     "@context": "https://schema.org",

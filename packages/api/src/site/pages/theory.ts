@@ -15,6 +15,7 @@ import { longDate, topicSlug } from "../theme";
 import { argToc, citationMeta, citeBlock, doiChip, jsonLd, sectionAnswers } from "./article";
 import { emblem } from "./emblems";
 import { shortVersion } from "./glance";
+import { byline, kindLine } from "./head";
 
 export const GRADE_COLOURS: Record<Proposition["grade"], readonly [string, string]> = {
   Strong: ["#e3f0e6", "#1f5e36"],
@@ -251,21 +252,14 @@ export function renderTheory(t: Theory, opts: { signedIn?: boolean } = {}): stri
   // The reading page's system (2026-11-29): a line of facts in words, the
   // short version as one panel with the emblem, then the claim as the
   // opening paragraph.
-  const kline = [
-    "<b>Theory</b>",
-    `<a href="/topics/${topicSlug(t.topic)}">${esc(t.topic)}</a>`,
-    `<span>Version ${version}</span>`,
-    `<span>Coined <time datetime="${esc(t.date)}">${esc(longDate(t.date))}</time></span>`,
-    t.revised
-      ? `<span>Revised <time datetime="${esc(t.revised)}">${esc(longDate(t.revised))}</time></span>`
-      : "",
-    `<a href="/about#m-author">Chris Telford</a>`,
-  ]
-    .filter(Boolean)
-    .join("<i>/</i>");
-  const top = `<header class="rp-head"><div class="kline">${kline}</div>
+  const top = `<header class="rp-head">${kindLine("Theory", { href: `/topics/${topicSlug(t.topic)}`, name: t.topic })}
 <h1 class="h-display">${esc(t.title)}</h1>
-<p class="dek">${esc(t.dek)}</p></header>
+<p class="dek">${esc(t.dek)}</p>
+${byline([
+  `coined <time datetime="${esc(t.date)}">${esc(longDate(t.date))}</time>`,
+  t.revised ? `revised <time datetime="${esc(t.revised)}">${esc(longDate(t.revised))}</time>` : "",
+  `version ${version}`,
+])}</header>
 ${shortVersion(t, { figure: figureWithDownloads(t.slug), ...(t.cycle_exit ? { help: t.cycle_exit } : {}) })}`;
   const header = `<p class="claim">${inline(t.claim)}</p>
 <p class="claim-n">${esc(gradeCounts(t.propositions))} propositions, resting on ${refs.length} primary references${quotes ? ` and ${quotes} quotes` : ""}. Strong means measured directly in at least two independent studies; moderate, that it follows from established findings but has not been tested as stated; proposed, not yet tested.${t.doi ? ` ${doiChip(t.doi)}` : ""}</p>`;
@@ -301,7 +295,7 @@ ${shortVersion(t, { figure: figureWithDownloads(t.slug), ...(t.cycle_exit ? { he
   )
     .map((m) => `<a class="btn sm" href="/methods/${esc(m.slug)}">Run it</a>`)
     .join("")}</div>`;
-  const rail = `<aside class="rail">${argToc(
+  const rail = `<aside class="rail">${facts}${argToc(
     [
       { n: "", text: "Propositions", href: "#propositions" },
       ...body.heads,
@@ -309,7 +303,7 @@ ${shortVersion(t, { figure: figureWithDownloads(t.slug), ...(t.cycle_exit ? { he
     ],
     [undefined, ...body.heads.map((h) => answers.get(h.text)), undefined],
     "The theory, part by part",
-  )}${facts}</aside>`;
+  )}</aside>`;
 
   const ld = {
     "@context": "https://schema.org",

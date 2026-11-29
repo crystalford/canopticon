@@ -106,12 +106,21 @@ export function planFigureText(f: PlannedFigure, cycle: string[] = []): string {
 const refLabel = (r: string) =>
   r === "record" ? "the record" : r === "series" ? "the series" : /^\d+$/.test(r) ? `[${r}]` : r;
 
+/** The role as a reader sees it: "So" is the conclusion. */
+export const roleLabel = (r: string) => (r.trim().toLowerCase() === "so" ? "Conclusion" : r);
+
+/** How it's built (2026-11-29, second pass): its own panel under the short
+ *  version — the argument's moves as numbered steps, each opening to what it
+ *  says and what it rests on. */
 export function buildBlock(a: Built): string {
   const ms = moves(a);
   if (!ms.length) return "";
   const chain = ms
-    .map((m) => `<span class="bd-r">${esc(m.role)}</span>`)
-    .join('<span class="gl-arrow" aria-hidden="true">→</span>');
+    .map(
+      (m, i) =>
+        `<span class="bd-c"><span class="bd-n">${i + 1}</span>${esc(roleLabel(m.role))}</span>`,
+    )
+    .join("");
   const figs = new Map((a.figure_plan ?? []).map((f) => [f.move, f]));
   const items = ms
     .map((m, i) => {
@@ -121,11 +130,11 @@ export function buildBlock(a: Built): string {
         : NEEDS_NO_SOURCE.has(m.role.toLowerCase())
           ? ""
           : '<span class="bd-s bd-none">reasoned, no source</span>';
-      return `<li><span class="bd-role">${esc(m.role)}</span><span class="bd-t">${inline(m.text)}</span>${rest}${fig ? planFigure(fig, a.cycle) : ""}</li>`;
+      return `<li><span class="bd-role">${esc(roleLabel(m.role))}</span><span class="bd-t">${inline(m.text)}</span>${rest}${fig ? planFigure(fig, a.cycle) : ""}</li>`;
     })
     .join("");
   const nFig = (a.figure_plan ?? []).length;
-  return `<details class="bld"><summary><span class="gl-l">How it's built · ${ms.length} moves${nFig ? ` · ${nFig} figures` : ""}</span><span class="bd-chain">${chain}</span></summary><ol class="bd-list">${items}</ol></details>`;
+  return `<details class="bld"><summary><span class="bd-h"><b>How it's built</b><span class="bd-m">The argument in ${ms.length} moves${nFig ? `, ${nFig} figures` : ""}</span><span class="bd-o">Show each move</span></span><span class="bd-chain">${chain}</span></summary><ol class="bd-list">${items}</ol></details>`;
 }
 
 /** The same skeleton for the .md twin. */
@@ -135,12 +144,12 @@ export function buildMarkdown(a: Built): string[] {
   return [
     "## How it's built",
     "",
-    ms.map((m) => m.role).join(" → "),
+    ms.map((m) => roleLabel(m.role)).join(" → "),
     "",
     ...ms.flatMap((m, i) => {
       const fig = (a.figure_plan ?? []).find((f) => f.move === i + 1);
       return [
-        `${i + 1}. **${m.role}.** ${m.text}${m.refs.length ? ` ${m.refs.map(refLabel).join(" ")}` : ""}`,
+        `${i + 1}. **${roleLabel(m.role)}.** ${m.text}${m.refs.length ? ` ${m.refs.map(refLabel).join(" ")}` : ""}`,
         ...(fig ? [`   ${planFigureText(fig, a.cycle)}`] : []),
       ];
     }),
