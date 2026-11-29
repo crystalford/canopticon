@@ -58,8 +58,8 @@ describe("theories", () => {
       expect(t.glance_words, t.slug).toBeTruthy();
       expect(t.glance_sentence, t.slug).toBeTruthy();
       const html = await (await get(`/theories/${t.slug}`)).text();
-      expect(html).toContain('<section class="glance"');
-      expect(html.indexOf('class="glance"')).toBeLessThan(html.indexOf('class="theory-card"'));
+      expect(html).toContain('<section class="glance short"');
+      expect(html.indexOf('class="glance"')).toBeLessThan(html.indexOf('class="claim"'));
       const md = await (await get(`/theories/${t.slug}.md`)).text();
       expect(md).toContain("## At a glance");
     }
@@ -77,7 +77,7 @@ describe("theories", () => {
     const res = await get("/theories/self-extinguishing-maintenance");
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain('class="theory-card"');
+    expect(html).toContain('class="claim"');
     expect(html).toContain('id="propositions"');
     expect(html.match(/class="prop"/g)?.length).toBe(8);
     expect(html).toContain(">Strong<");

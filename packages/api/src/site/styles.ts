@@ -1146,6 +1146,14 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .pf-n.bad { fill: var(--em-bad-ink); }
 .pf .em-t, .pf .em-k { font-size: 12px; }
 @media (max-width: 560px) { .sv-fig { padding: 14px 8px; } .sv-say { padding: 20px; } }
+.sv-help { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--cobalt-soft); font-size: var(--t-md); line-height: 1.45; color: var(--ink); }
+.sv-help b { display: block; margin-bottom: 2px; font-size: var(--t-sm); font-weight: 600; color: var(--cobalt-ink); }
+.sv-fig:has(.gl-dl) { padding: 10px; background: var(--card); justify-content: center; gap: 0; }
+.sv-fig:has(.gl-dl) > .em { border-radius: 10px; }
+.sv-fig .gl-dl { margin: 0; padding: 10px 4px 0; border: 0; background: none; }
+.rpage .prose h2 .num { display: none; }
+.prose .claim, .claim { margin: 0 0 12px; font-size: var(--t-lg); line-height: 1.55; color: var(--ink); }
+.prose .claim-n, .claim-n { margin: 0 0 32px; font-size: var(--t-ui); line-height: 1.55; color: var(--muted); }
 .rpage > .bld { margin: 14px 0 0; padding: 4px 10px; border: 0; background: none; }
 .toc.arg { gap: 0; border-left: 2px solid var(--hair); }
 .toc.arg li a { flex-direction: column; gap: 2px; margin: 0 0 0 -2px; padding: 8px 0 8px 14px; border-left: 2px solid transparent; border-radius: 0; }
