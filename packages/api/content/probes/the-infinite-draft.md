@@ -4,8 +4,7 @@ dek: "On Intentionality Collapse."
 form: "Probe"
 stage: "Finished"
 date: "2025-12-12"
-sparked_by: "Published on the author's Substack, The Crystal Ford"
-source_url: "https://thecrystalford.substack.com/p/the-infinite-draft"
+sparked_by: "First published on the author's Substack in December 2025"
 ---
 ## The seed
 

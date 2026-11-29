@@ -4,8 +4,7 @@ dek: "My accidental experiment with Zeolite, and the chemistry that explained wh
 form: "Probe"
 stage: "Finished"
 date: "2025-12-22"
-sparked_by: "Published on the author's Substack, The Crystal Ford"
-source_url: "https://thecrystalford.substack.com/p/intuition-is-just-early-data"
+sparked_by: "First published on the author's Substack in December 2025"
 ---
 ## The seed
 

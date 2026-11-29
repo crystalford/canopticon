@@ -4,8 +4,7 @@ dek: "How Authority Moves When Systems Outgrow Comprehension."
 form: "Probe"
 stage: "Finished"
 date: "2025-12-17"
-sparked_by: "Published on the author's Substack, The Crystal Ford"
-source_url: "https://thecrystalford.substack.com/p/the-illegibility-ratchet"
+sparked_by: "First published on the author's Substack in December 2025"
 ---
 ## The seed
 

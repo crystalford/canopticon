@@ -4,8 +4,7 @@ dek: "Why Avoidance Always Works (that's the problem)."
 form: "Probe"
 stage: "Finished"
 date: "2025-12-24"
-sparked_by: "Published on the author's Substack, The Crystal Ford"
-source_url: "https://thecrystalford.substack.com/p/the-escape-hatch-is-the-trap"
+sparked_by: "First published on the author's Substack in December 2025"
 ---
 ## The seed
 

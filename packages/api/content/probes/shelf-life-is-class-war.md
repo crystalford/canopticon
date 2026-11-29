@@ -4,8 +4,7 @@ dek: "A Nation That Rents its Survival."
 form: "Probe"
 stage: "Finished"
 date: "2025-12-24"
-sparked_by: "Published on the author's Substack, The Crystal Ford"
-source_url: "https://thecrystalford.substack.com/p/shelf-life-is-class-war"
+sparked_by: "First published on the author's Substack in December 2025"
 ---
 ## The seed
 

@@ -4,8 +4,7 @@ dek: "Why feature velocity, broken incentives, and Grok are hollowing out the pl
 form: "Probe"
 stage: "Finished"
 date: "2025-12-29"
-sparked_by: "Published on the author's Substack, The Crystal Ford"
-source_url: "https://thecrystalford.substack.com/p/x-has-features-it-lacks-systems"
+sparked_by: "First published on the author's Substack in December 2025"
 ---
 ## The seed
 
