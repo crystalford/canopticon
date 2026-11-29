@@ -1,15 +1,28 @@
 [
 {
+ "href": "Canopticon%20Doc.dc.html?d=lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and",
+ "kind": "Research",
+ "sub": "Research",
+ "topic": "Health & self-care",
+ "date": "2026-11-29",
+ "dateLabel": "29 Nov",
+ "title": "Lactoferrin: A Mechanism-Level Review of the Molecule, the Evidence and the Market",
+ "dek": "Lactoferrin is a real and well-characterized host-defence protein whose best-supported human use as a supplement is correcting iron deficiency anemia, especially in pregnancy. Its most famous claim, preventing sepsis in preterm infants…",
+ "stat": "90 sources",
+ "doc": "lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and",
+ "route": "/p/lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and"
+},
+{
  "kind": "Brief",
  "topic": "Health & self-care",
  "date": "2026-11-29",
  "dateLabel": "29 Nov",
  "title": "Lactoferrin, translated: what the milk protein does, and what has been shown in people",
- "dek": "Lactoferrin is a protein in milk, tears and saliva that holds on to iron, and a piece of it cut off in the stomach damages bacteria. Both are well established in the laboratory. In people, the clearest results are for iron levels; for infections, the trials are mixed.",
- "stat": "10 sources · 12 min",
- "min": 12,
- "quotes": 0,
- "sources": 10,
+ "dek": "Lactoferrin is a protein in milk, tears and saliva that holds on to iron, and a piece of it cut off in the stomach damages bacteria. Both are well established in the laboratory. In people, the clearest result is for iron-deficiency anaemia; for infections the trials are mixed, and two drugs made from it failed.",
+ "stat": "22 quotes · 11 sources · 14 min",
+ "min": 14,
+ "quotes": 22,
+ "sources": 11,
  "own": 0,
  "coined": 0,
  "route": "/articles/lactoferrin-what-it-does"
