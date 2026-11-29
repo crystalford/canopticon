@@ -61,7 +61,16 @@ Used by: the front page (replace `miniCard` and its `Mini`), every index, the Li
 
 ## 3. Covers
 
-> **On hold: the cover style is being settled with the author. Do not build covers yet.** He found the drawn covers below (soft washes, rounded chips, thin arrows) "a bit basic", a default template however refined. Of four researched directions (`prototypes/cover-directions.html`) he chose **type as image**, after Quentin Fiore's pages for McLuhan: the piece's own words set huge and made to do what the idea says (dissolving, cut short, letters left out, blacked out, stepping down, crowding, running off the edge). He wants charts and posters done in the same manner (figures sized by what they say; one shape with the words), more colours than blue and red, and not everything black and white. The type-only "record card" is out: "too templateish… it would look too much like an automatic cover", so there is **no generic automatic cover**. `prototypes/cover-type.html` shows twenty of these in Geist with flat inks. **`prototypes/cover-type.html` is the direction**: twenty covers in Geist with flat inks (black, white, five colours, five tints), in three ways in — words, numbers, shapes. He showed his own Substack covers as examples of taste, and a set copying them closely (`prototypes/cover-posters.html`: condensed capitals, cream, print grain) was **too far from what he had chosen**; he asked that feedback be absorbed without pivoting. Keep A, B and C as he approved them and take from his examples only what fits. Wait for the design pass to redo the per-piece list in this style (`COVERS.md` has the right idea for each piece but in the old drawing style). Until then phase 1 builds the entry, the index page and everything else with a plain placeholder where the cover goes; the rest of this section describes the superseded drawn version.
+> **The style is settled (2026-11-29); the per-piece list is not. Do not build covers until `COVERS.md` has been redone in the new style.** The author's words on the type-as-image set: "okay i think we have our styles and such". What is decided:
+> - **The manner is type as image**, after Quentin Fiore's pages for McLuhan: Geist Black, flat inks, the piece's own words, numbers, graphs and formulas as the picture. `prototypes/cover-type.html` (drawn by `cover_type.py`) is the reference: 29 covers in five ways in — words, numbers, graphs, formulas, shapes.
+> - **`docs/blackbox/UNITS.md` is the list of every unit** a piece can be drawn as (cover, figure, share card, shot), what feeds each, which types use which, and the order to build them in. Read it with this section.
+> - **Inks**: black, white, cobalt, red, violet, green, pink, yellow, and six tints. He asked for yellow so no colour was missing. He rejected blue and yellow together on white.
+> - **No outlined type** (text drawn as an outline with no fill). He ruled it out twice. Strike through, fade to a pale solid, leave letters out or black out instead.
+> - **Every cover carries the logomark** (section 9) small in its bottom right corner, which the drawing leaves clear. Every chart and figure carries the small button at its foot.
+> - Still out: the type-only "record card" ("too templateish… it would look too much like an automatic cover"), so there is **no generic automatic cover**; the poster set copied from his Substack covers (`prototypes/cover-posters.html`), which was too far from what he had chosen; the drawn covers below (soft washes, rounded chips, thin arrows), which he found "a bit basic".
+> - He asked that feedback be absorbed without pivoting: keep developing what he approved.
+>
+> Until the per-piece list is redone, phase 1 builds the entry, the index page and everything else with a plain placeholder where the cover goes. **The rest of this section describes the superseded drawn version**; its rules about every mark being the piece's own, the build check, the id suffixes and the room left for real images still hold.
 
 Every entry has a cover, drawn on the server from the piece's own data. No model, no image files, no script. New module `site/pages/covers.ts`; it must not import `layout.ts` (the same cycle rule as `emblems.ts`).
 
@@ -119,6 +128,7 @@ One component draws every list page: extend `renderLibrary` in `site/pages/libra
 
 ## 5. Navigation
 
+- **The logomark goes beside the wordmark** in the top bar and the footer, as the button in section 9. The wordmark itself does not change.
 - Top bar: the six sections and Search, as now. **The Library is not in the top bar.** The author asked for it to live in the footer only "until we bring the whole site together"; do not add it to the menu without his say.
 - **The front page's six section cards keep their small icons** (a line icon in a tinted square, as live). Drawings in the covers' style were tried on them and the author preferred the icons: "they look very much like default thumbnail". `prototypes/next-front.html` shows the front page with them.
 - **Footer**: the author finds the present one "pretty basic". Build the prototype's: on white under a rule, the wordmark large with "An independent research publication by Chris Telford." and the email field (the same GET form to `/follow` the front page uses) on the left; then three columns: **Sections** (the six, each with its job in two words: the ideas, the arguments, the evidence, the words, the tools, ideas in progress), **Browse** (Library, Open questions, Topics, Search) and **The site** (About, Follow, RSS feed, For AI agents = `/llms.txt`); a last line with the licence in plain words. No capital-letter headings. The McLuhan series link is gone and "Everything" is now "Library" (done with this file). `tests/structure.test.ts` reads the footer's first six section links in order.
@@ -158,6 +168,19 @@ Not in this plan, and not to be started without the author asking: versions and 
 - No "Rebuild it", and nothing that describes the site as ending in the reader rebuilding anything.
 - Drawings and the short-version panel are one feature of a piece. Do not describe them as what the site is.
 - Plain words. No sentences on public pages about the site's own checking, quoting or linking. No slogans, no "X, not Y".
+- The logomark is the full stop in black and white; the wordmark stays as it is. No outlined type in any cover or figure. No blue and yellow together on white.
 - No amber anywhere. No black pills. No box-shadows. No capital-letter labels. No numbering on a list that is not a sequence. Commas between facts, never slashes or middle dots.
 - He likes to see a design before a large change that is not in this file: mock it up first.
 - Never push to main. Nothing secret in the repo. Ask before running the engine test.
+
+## 9. The logomark
+
+Chosen 29 November 2026 from six options (`prototypes/logomark-options.html`): **the full stop**. A Geist Black c and a round full stop of the same weight, in one colour, on a rounded tile. `prototypes/logomark.html` shows it at every size and in use.
+
+- **Black and white only.** A black tile with a white c and full stop, or a white tile with black. The author was unsure of the blue full stop and asked for white "for now, because you can't see it well"; do not bring a colour back without his say.
+- **The wordmark is unchanged.** He said so twice. The mark sits beside it.
+- **The drawing**: `prototypes/logomark.svg` (black tile) and `logomark-light.svg` (white tile), drawn as outlines so it needs no font. `prototypes/mark.py` holds the path and the full stop's position on a 64-unit box (tile radius 14.5). The live favicon (`FAVICON_SVG` in `src/public/routes.ts`) is already this drawing.
+- **The button**: the mark and the wordmark together in one rounded shape, which the author liked. Dark: a black button, a white tile, the wordmark in white. Light: a white button with a hairline edge, a black tile, the wordmark in black. Use it in the top bar, the footer and on share cards.
+- **On a cover**: the mark alone, 24 units in the 400×250 frame, at the bottom right (x 364, y 214), black tile on light or coloured grounds, white tile on black. The corner is kept clear by the drawing.
+- **On a chart or figure**: the small button at the foot on the right, opposite the source line, so a saved or shared chart still says where it came from.
+- Add one module (for example `site/mark.ts`) that returns the mark and the button as SVG and HTML, and use it everywhere; do not paste the path into several files.

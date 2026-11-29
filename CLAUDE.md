@@ -25,6 +25,8 @@
 > every piece's cover is already chosen (`docs/blackbox/COVERS.md`, drawn in `prototypes/covers.py`).
 > `docs/blackbox/SITEWIDE.md` is the context it was written from.
 >
+> **The logomark and the units** (2026-11-29): the logomark is "the full stop" — a Geist Black c and a round full stop in one colour on a rounded tile, black and white only, the wordmark unchanged (`BUILD-PLAN.md` section 9, `prototypes/logomark.html`, `prototypes/mark.py`; the live favicon is already it). The cover style is settled as **type as image** (`prototypes/cover-type.html`): flat inks including yellow, no outlined type, the mark in every cover's bottom right corner and the small button at the foot of every chart. **`docs/blackbox/UNITS.md`** lists every unit a piece can be drawn as and what feeds it. The per-piece cover list is still to be redone in this style, so covers are not built yet.
+>
 > **`docs/blackbox/README.md` is the design spec and its prototypes are the
 > tie-breaker.** Everything public is now rendered by `packages/api/src/site/`;
 > `src/public/` is the old public site, still mounted behind it for the few
