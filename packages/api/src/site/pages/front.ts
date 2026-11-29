@@ -21,9 +21,8 @@ import { libraryRowForRoute, writingFor } from "../data";
 import { esc, shell } from "../layout";
 import { inline } from "../md";
 import { termMark } from "../term-mark";
-import { emblem } from "./emblems";
+import { coverFor } from "./covers";
 import { type Entry, entryGrid, entryOfItem, entryOfMethod, entryOfTheory } from "./entry";
-import { chips } from "./glance";
 
 /** The author's picks for "Essays and briefs", in order. A slug that
  *  disappears is skipped, not replaced: a curated list does not quietly
@@ -45,17 +44,6 @@ const FRONT_PICKS = [
  *  entry (terms.json), so a card always says what the term page says. */
 const NAMED_HERE = ["narcocrasis", "heterocrasis", "false-quiet", "typomora"];
 
-function formulaFigure(formula = ""): string {
-  const lines = formula
-    .split("||")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .slice(0, 3);
-  return lines.length
-    ? `<ul class="sv-f">${lines.map((l) => `<li>${chips(l)}</li>`).join("")}</ul>`
-    : "";
-}
-
 /** An essay, brief or paper as an entry: its Library row where it has one. */
 function writingEntry(a: Article | Paper): Entry {
   const w = writingFor(a);
@@ -75,10 +63,12 @@ function writingEntry(a: Article | Paper): Entry {
 
 const live = (a: Article) => !a.withdrawn;
 
-/** The newest theory, as one panel: its drawing, its few words, its
+/** The newest theory, as one panel: its chart, its few words, its
  *  sentence and what helps. */
 function featured(t: Theory): string {
-  const fig = emblem(t.slug) || formulaFigure(t.glance_formula);
+  // Its chart, as on every cover (covers.ts): the emblem's washes and glows
+  // belonged to the earlier style.
+  const fig = coverFor(entryOfTheory(t).subject, `ft-${t.slug}`);
   return `<a href="/theories/${esc(t.slug)}" class="ft" aria-label="${esc(t.title)}, the newest theory"><span class="ft-fig">${fig}</span><span class="ft-say"><span class="ft-new">New theory</span>${t.glance_words ? `<span class="ft-w">${esc(t.glance_words)}</span>` : ""}<span class="ft-s"><b>${esc(t.title)}.</b> ${inline(t.glance_sentence ?? t.dek)}</span>${t.cycle_exit ? `<span class="sv-help"><b>What helps</b>${inline(t.cycle_exit)}</span>` : ""}</span></a>`;
 }
 
@@ -121,7 +111,7 @@ function wordsSection(): string {
       : [];
   });
   const open = libraryItems().filter((r) => r.kind === "Open problem").length;
-  return `<section class="sec" aria-labelledby="l-h"><div class="sec-h"><h2 id="l-h">Words coined here</h2><a href="/lexicon" class="sec-a">The Lexicon</a></div><div class="wds">${terms.join("")}<a href="/open" class="wd q"><span class="wd-t"><b>Open questions</b><span>${open} the research raised and could not settle</span></span></a></div></section>`;
+  return `<section class="sec" aria-labelledby="l-h"><div class="sec-h"><h2 id="l-h">Words coined here</h2><a href="/lexicon" class="sec-a">The Lexicon</a></div><div class="wds">${terms.join("")}<a href="/questions" class="wd q"><span class="wd-t"><b>Open questions</b><span>${open} the research raised and could not settle</span></span></a></div></section>`;
 }
 
 function follow(): string {

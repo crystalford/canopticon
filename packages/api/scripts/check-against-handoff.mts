@@ -60,7 +60,7 @@ const FIXED: Record<string, string> = {
   "Canopticon Concept.dc.html": "/concepts/self-extinguishing-maintenance",
   "Canopticon Concept CPAI.dc.html": "/concepts/cpai",
   "Canopticon Concept Overhearer.dc.html": "/concepts/the-overhearer",
-  "Canopticon Open Whey.dc.html": "/open/hot-coffee-whey",
+  "Canopticon Open Whey.dc.html": "/questions/hot-coffee-whey",
   "Canopticon Admin.dc.html": "/admin",
   "Canopticon Library.dc.html": "/library",
   "Canopticon Aldershot.dc.html": "/admin/projects/aldershot",
@@ -87,7 +87,7 @@ export function protoRoute(href: string): string {
   const hash = frag ? `#${frag.split(":~:")[0]?.replace(/^q=.*/, "q=…")}` : "";
   if (base === "Canopticon Doc.dc.html") return `/p/${q.get("d") ?? ""}${hash}`;
   if (base === "Canopticon Term.dc.html") return `/concepts/${q.get("p") ?? ""}${hash}`;
-  if (base === "Canopticon Problem.dc.html") return `/open/${q.get("p") ?? ""}${hash}`;
+  if (base === "Canopticon Problem.dc.html") return `/questions/${q.get("p") ?? ""}${hash}`;
   if (base === "Canopticon Topic.dc.html")
     return `/topics/${slug(q.get("topic") ?? q.get("t") ?? "")}`;
   if (base === "Canopticon Library.dc.html") {
@@ -123,12 +123,12 @@ const PAIRS: Array<[string, string]> = [
   ["Term?p=the-price-as-instruction", "/concepts/the-price-as-instruction"],
   [
     "Problem?p=does-talking-to-an-ai-change-how-you-think",
-    "/open/does-talking-to-an-ai-change-how-you-think",
+    "/questions/does-talking-to-an-ai-change-how-you-think",
   ],
   ["Concept", "/concepts/self-extinguishing-maintenance"],
   ["Concept CPAI", "/concepts/cpai"],
   ["Concept Overhearer", "/concepts/the-overhearer"],
-  ["Open Whey", "/open/hot-coffee-whey"],
+  ["Open Whey", "/questions/hot-coffee-whey"],
   ["Ideas", "/ideas"],
   ["Investigations", "/investigations"],
   ["Search?find=rent", "/search?q=rent"],

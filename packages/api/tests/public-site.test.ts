@@ -66,7 +66,7 @@ describe("public site — Phase 1 skeleton", () => {
       "/essays",
       "/research",
       "/lexicon",
-      "/open",
+      "/questions",
       "/library",
       "/about",
       "/follow",

@@ -2007,7 +2007,7 @@ a.byl-n { font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
    dark panel to follow along. */
 .mast .lad { margin-top: 36px; }
 a.ft { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 64px; padding: 10px; border: 0; border-radius: 22px; background: var(--ground); color: var(--ink); }
-.ft-fig { flex: 1 1 440px; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 18px; border-radius: 14px; background: var(--card); }
+.ft-fig { flex: 1 1 440px; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 14px; background: #f6f7f8; }
 .ft-fig svg { display: block; width: 100%; height: auto; }
 .ft-say { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 30px 32px; border-radius: 14px; background: var(--card); }
 .ft-new { font-size: var(--t-sm); font-weight: 600; color: var(--cobalt-ink); }

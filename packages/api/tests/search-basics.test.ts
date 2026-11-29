@@ -47,6 +47,6 @@ describe("search results", () => {
       const h = await (await get(`/concepts/${slug}`)).text();
       expect(h).toContain('"inDefinedTermSet":{"@id":"https://canopticon.com/lexicon#set"}');
     }
-    expect(await (await get("/open/hot-coffee-whey")).text()).toContain('"@type":"Question"');
+    expect(await (await get("/questions/hot-coffee-whey")).text()).toContain('"@type":"Question"');
   });
 });

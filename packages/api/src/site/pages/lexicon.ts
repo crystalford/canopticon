@@ -183,7 +183,7 @@ export function renderLexicon(opts: { signedIn?: boolean } = {}): string {
     after: `<nav class="ph-toc" aria-label="Sections">${toc}</nav>`,
   })}
 ${sections}
-<a href="/open" class="open-line"><span class="open-n tnum">${libraryItems().filter((r) => r.kind === "Open problem").length}</span><span><strong>Open questions.</strong> What the research raised and could not settle, each with what is known and what is missing.</span><span aria-hidden="true" class="open-arrow">\u2192</span></a>
+<a href="/questions" class="open-line"><span class="open-n tnum">${libraryItems().filter((r) => r.kind === "Open problem").length}</span><span><strong>Open questions.</strong> What the research raised and could not settle, each with what is known and what is missing.</span><span aria-hidden="true" class="open-arrow">\u2192</span></a>
 <p class="lx-foot">The Markdown of this page: <a href="/lexicon.md" class="ulink">/lexicon.md</a>.</p>`;
 
   return shell({

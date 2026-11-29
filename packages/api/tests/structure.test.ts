@@ -36,7 +36,8 @@ describe("the sections", () => {
   });
 
   it("each answers on its own address, and the old ones land there", async () => {
-    for (const p of [...SECTIONS, "/open", "/papers"]) expect((await get(p)).status, p).toBe(200);
+    for (const p of [...SECTIONS, "/questions", "/papers"])
+      expect((await get(p)).status, p).toBe(200);
     for (const [from, to] of [
       ["/ideas", "/lexicon"],
       ["/articles", "/essays"],
@@ -105,7 +106,7 @@ describe("one page system", () => {
       ["/papers", "02"],
       ["/research", "03"],
       ["/lexicon", "04"],
-      ["/open", "04"],
+      ["/questions", "04"],
       ["/library", "Everything"],
       ["/search", "Search"],
       ["/topics/housing", "Topic"],
@@ -129,7 +130,7 @@ describe("one page system", () => {
       "/theories/ground-blindness",
       "/concepts/heterocrasis",
       "/concepts/cpai",
-      "/open/hot-coffee-whey",
+      "/questions/hot-coffee-whey",
     ]) {
       const html = await (await get(path)).text();
       expect(html, path).not.toContain('<header class="ph">');
@@ -152,5 +153,26 @@ describe("plain words", () => {
       ])
         expect(html, `${path}: ${phrase}`).not.toContain(phrase);
     }
+  });
+});
+
+describe("open questions live at /questions", () => {
+  it("serve there, and the old /open addresses send readers on", async () => {
+    const env = { LOG_LEVEL: "error" };
+    const app = (await import("../src/index")).default;
+    const ok = await app.fetch(new Request("http://test/questions"), env);
+    expect(ok.status).toBe(200);
+    for (const [from, to] of [
+      ["/open", "/questions"],
+      ["/open?topic=housing", "/questions?topic=housing"],
+      ["/open/hot-coffee-whey", "/questions/hot-coffee-whey"],
+    ]) {
+      const r = await app.fetch(new Request(`http://test${from}`), env);
+      expect(r.status, from).toBe(301);
+      expect(r.headers.get("location"), from).toBe(to);
+    }
+    // No public page may start with /op: the operator sign-in catches it.
+    const home = await (await app.fetch(new Request("http://test/"), env)).text();
+    expect(home).not.toMatch(/href="\/op[^/]/);
   });
 });

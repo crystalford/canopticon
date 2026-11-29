@@ -731,7 +731,7 @@
   "title": "Where does speaking start to beat typing?",
   "dek": "There is no established academic literature using the specific term \"friction threshold\" for voice.",
   "stat": "open",
-  "route": "/open/where-does-voice-beat-typing"
+  "route": "/questions/where-does-voice-beat-typing"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=mcluhan-meets-affect-labeling",
@@ -742,7 +742,7 @@
   "title": "Does naming a feeling work the way McLuhan said language works?",
   "dek": "Based on this search pass: no published work explicitly bridges McLuhan's medium-of-media theory of language to either Lieberman's affect-labeling neuroscience or Barkley/Vygotsky inner-speech theory.",
   "stat": "open",
-  "route": "/open/mcluhan-meets-affect-labeling"
+  "route": "/questions/mcluhan-meets-affect-labeling"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=the-tetrad-as-forecast",
@@ -753,7 +753,7 @@
   "title": "Can the tetrad forecast what AI turns into?",
   "dek": "The tetrad has been little applied to the major artifacts of the present: large language models, recommender systems, the smartphone-plus-app stack, cryptocurrency, the cloud, augmented reality.",
   "stat": "open",
-  "route": "/open/the-tetrad-as-forecast"
+  "route": "/questions/the-tetrad-as-forecast"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=would-a-medium-term-tier-lower-rents",
@@ -764,7 +764,7 @@
   "title": "Would a legal tier between a hotel and a lease lower rents?",
   "dek": "There is no public Hamilton-specific data on the MTR share of its 1,250 units, but the broader Canadian pattern would suggest the market was structurally changing — not just returning to its 2019 form.",
   "stat": "open",
-  "route": "/open/would-a-medium-term-tier-lower-rents"
+  "route": "/questions/would-a-medium-term-tier-lower-rents"
  },
  {
   "href": "Canopticon%20Essay%20Rent.dc.html",
@@ -786,7 +786,7 @@
   "title": "Do firms that rely on temporary workers innovate less?",
   "dek": "There is no published study directly comparing innovation output between TFW-heavy and TFW-light Canadian firms or industries.",
   "stat": "open",
-  "route": "/open/do-temporary-worker-firms-innovate-less"
+  "route": "/questions/do-temporary-worker-firms-innovate-less"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=how-do-public-sector-workers-vote-by-party",
@@ -797,7 +797,7 @@
   "title": "How do public-sector workers vote, party by party?",
   "dek": "There is, however, no publicly released Canadian poll that breaks down decided‑voter support by employment sector with the kind of \"X% Liberal / Y% Conservative / Z% NDP\" topline that exists for, say, gender or age.",
   "stat": "open",
-  "route": "/open/how-do-public-sector-workers-vote-by-party"
+  "route": "/questions/how-do-public-sector-workers-vote-by-party"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=what-happens-to-buildings-canada-pays-for-abroad",
@@ -808,7 +808,7 @@
   "title": "What happens to the buildings Canada pays for abroad?",
   "dek": "There is no separate, transparent disclosure of how Canada's foreign-built assets are treated in current public reporting — this is a gap.",
   "stat": "open",
-  "route": "/open/what-happens-to-buildings-canada-pays-for-abroad"
+  "route": "/questions/what-happens-to-buildings-canada-pays-for-abroad"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=does-the-journalism-tax-credit-change-coverage",
@@ -819,7 +819,7 @@
   "title": "Does the journalism tax credit change what outlets say?",
   "dek": "No publicly available study has yet attempted a quantitative content analysis correlating outlet-level CJLTC dollars and editorial tone.",
   "stat": "open",
-  "route": "/open/does-the-journalism-tax-credit-change-coverage"
+  "route": "/questions/does-the-journalism-tax-credit-change-coverage"
  },
  {
   "href": "Canopticon%20Essay%20Feed.dc.html",
@@ -862,7 +862,7 @@
   "title": "Does a daily digest beat an endless feed?",
   "dek": "No peer-reviewed study I found directly tests a daily digest.",
   "stat": "open",
-  "route": "/open/does-a-daily-digest-beat-an-endless-feed"
+  "route": "/questions/does-a-daily-digest-beat-an-endless-feed"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=does-toe-spacing-predict-recurring-dry-skin",
@@ -873,7 +873,7 @@
   "title": "Does toe spacing predict skin that keeps cracking?",
   "dek": "I found no study directly measuring toe-spacing anatomy as a predictor of recurrent interdigital xerosis.",
   "stat": "open",
-  "route": "/open/does-toe-spacing-predict-recurring-dry-skin"
+  "route": "/questions/does-toe-spacing-predict-recurring-dry-skin"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=can-hiv-cure-compounds-wake-latent-herpes",
@@ -884,7 +884,7 @@
   "title": "Can compounds from HIV cure research wake latent herpes?",
   "dek": "PKC-agonist plant diterpenes are the most promising untested transfer from HIV cure research.",
   "stat": "open",
-  "route": "/open/can-hiv-cure-compounds-wake-latent-herpes"
+  "route": "/questions/can-hiv-cure-compounds-wake-latent-herpes"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=did-the-text-internet-generation-think-differently",
@@ -895,7 +895,7 @@
   "title": "Did the text-internet generation think differently from the video one?",
   "dek": "No study compares a typographic-internet cohort with a video-internet cohort.",
   "stat": "open",
-  "route": "/open/did-the-text-internet-generation-think-differently"
+  "route": "/questions/did-the-text-internet-generation-think-differently"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=does-better-proof-make-advertisers-pay-more",
@@ -906,7 +906,7 @@
   "title": "Does better proof make advertisers pay more?",
   "dek": "I found no published evidence that newsletter advertisers pay more or rebook more with better proof.",
   "stat": "open",
-  "route": "/open/does-better-proof-make-advertisers-pay-more"
+  "route": "/questions/does-better-proof-make-advertisers-pay-more"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=do-save-for-later-flows-work-for-creator-links",
@@ -917,7 +917,7 @@
   "title": "Do “save for later” flows work for creator links?",
   "dek": "I found no published study of save-for-later, send-to-device or reminder flows for creator-referred traffic.",
   "stat": "open",
-  "route": "/open/do-save-for-later-flows-work-for-creator-links"
+  "route": "/questions/do-save-for-later-flows-work-for-creator-links"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=do-ai-voiced-ad-reads-work",
@@ -928,7 +928,7 @@
   "title": "Do AI-voiced ad reads work as well as human ones?",
   "dek": "I found no rigorous public evidence that synthetic host-reads perform as well as human reads.",
   "stat": "open",
-  "route": "/open/do-ai-voiced-ad-reads-work"
+  "route": "/questions/do-ai-voiced-ad-reads-work"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=does-a-creators-recommendation-change-what-an-ai-recommends",
@@ -939,7 +939,7 @@
   "title": "Does a creator’s recommendation change what an AI agent recommends?",
   "dek": "I found no controlled study isolating a creator's recommendation as the cause of an agent recommendation.",
   "stat": "open",
-  "route": "/open/does-a-creators-recommendation-change-what-an-ai-recommends"
+  "route": "/questions/does-a-creators-recommendation-change-what-an-ai-recommends"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=will-an-ai-agent-rank-by-a-signed-receipt",
@@ -950,7 +950,7 @@
   "title": "Will an AI agent ever weigh a signed receipt?",
   "dek": "I found no agent that treats a user-held code or signed receipt as a ranking or attribution input.",
   "stat": "open",
-  "route": "/open/will-an-ai-agent-rank-by-a-signed-receipt"
+  "route": "/questions/will-an-ai-agent-rank-by-a-signed-receipt"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=do-creators-want-a-portable-record",
@@ -961,7 +961,7 @@
   "title": "Do creators want a portable record of their recommendations?",
   "dek": "This pass found no survey asking creators whether they want a portable record of their endorsements, and no product that sells portability as a paid add-on.",
   "stat": "open",
-  "route": "/open/do-creators-want-a-portable-record"
+  "route": "/questions/do-creators-want-a-portable-record"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=does-keep-it-for-later-raise-revenue",
@@ -972,7 +972,7 @@
   "title": "Does offering “keep it for later” at the click raise revenue?",
   "dek": "Nobody has published a test of the specific claim, that offering \"keep it\" at the click raises credited revenue over 60–90 days.",
   "stat": "open",
-  "route": "/open/does-keep-it-for-later-raise-revenue"
+  "route": "/questions/does-keep-it-for-later-raise-revenue"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=what-does-an-email-step-cost",
@@ -983,7 +983,7 @@
   "title": "What does an extra email step cost in clicks?",
   "dek": "No study found measures what an optional email step costs in click-through to an affiliate merchant.",
   "stat": "open",
-  "route": "/open/what-does-an-email-step-cost"
+  "route": "/questions/what-does-an-email-step-cost"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=does-on-site-ai-chat-lift-sales",
@@ -994,7 +994,7 @@
   "title": "Does on-site AI chat actually lift sales?",
   "dek": "I found no independent controlled experiment of on-site AI chat lift this pass.",
   "stat": "open",
-  "route": "/open/does-on-site-ai-chat-lift-sales"
+  "route": "/questions/does-on-site-ai-chat-lift-sales"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=sound-as-narration-in-documentary",
@@ -1005,7 +1005,7 @@
   "title": "Can sound carry the story in a data documentary?",
   "dek": "Nobody has shipped a linear documentary that treats sonification as a first-class, frame-synced narrative device (as opposed to accessibility add-on or standalone art).",
   "stat": "open",
-  "route": "/open/sound-as-narration-in-documentary"
+  "route": "/questions/sound-as-narration-in-documentary"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=do-collagen-cofactors-add-anything",
@@ -1016,7 +1016,7 @@
   "title": "Do the extras in collagen supplements add anything?",
   "dek": "No RCT compares collagen + cofactors vs collagen alone.",
   "stat": "open",
-  "route": "/open/do-collagen-cofactors-add-anything"
+  "route": "/questions/do-collagen-cofactors-add-anything"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=is-rent-pricing-software-used-in-canada",
@@ -1027,7 +1027,7 @@
   "title": "Is RealPage-style rent software being used in Canada?",
   "dek": "I found no equivalent enforcement action — a genuine open question",
   "stat": "open",
-  "route": "/open/is-rent-pricing-software-used-in-canada"
+  "route": "/questions/is-rent-pricing-software-used-in-canada"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=how-common-is-algorithmic-price-collusion",
@@ -1038,7 +1038,7 @@
   "title": "How common is algorithmic price collusion in real markets?",
   "dek": "Calvano et al. is robust experimentally; real-world prevalence and detectability remain open.",
   "stat": "open",
-  "route": "/open/how-common-is-algorithmic-price-collusion"
+  "route": "/questions/how-common-is-algorithmic-price-collusion"
  },
  {
   "kind": "Paper",
@@ -1387,7 +1387,7 @@
   "title": "Does talking to an AI change how you think?",
   "dek": "No peer-reviewed study tests how voice conversation with an AI affects memory, composition or thinking. The one widely cited study of AI and thinking was typed, and is an unreviewed preprint.",
   "stat": "open",
-  "route": "/open/does-talking-to-an-ai-change-how-you-think"
+  "route": "/questions/does-talking-to-an-ai-change-how-you-think"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=does-typing-weaken-speaking",
@@ -1398,7 +1398,7 @@
   "title": "Does typing weaken speaking?",
   "dek": "No study shows that heavy typing degrades speech production, or that heavy speaking improves typed composition. Whether practice in one carries over to the other is untested.",
   "stat": "open",
-  "route": "/open/does-typing-weaken-speaking"
+  "route": "/questions/does-typing-weaken-speaking"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=does-dictation-train-speech",
@@ -1409,7 +1409,7 @@
   "title": "Does dictation train speech?",
   "dek": "No peer-reviewed study shows that dictation or speech-to-text improves unaided spoken fluency or confidence. Speech-recognition feedback does improve pronunciation, which makes it a testable idea.",
   "stat": "open",
-  "route": "/open/does-dictation-train-speech"
+  "route": "/questions/does-dictation-train-speech"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=do-screens-shift-the-balance-of-the-senses",
@@ -1420,7 +1420,7 @@
   "title": "Do screens shift the balance of the senses?",
   "dek": "Nobody has measured whether what children watch or play changes which sense dominates when sight and sound compete — the closest measurable form of McLuhan's sense ratio.",
   "stat": "open",
-  "route": "/open/do-screens-shift-the-balance-of-the-senses"
+  "route": "/questions/do-screens-shift-the-balance-of-the-senses"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=inner-speech-in-adhd",
@@ -1431,7 +1431,7 @@
   "title": "Inner speech in ADHD",
   "dek": "No study had looked specifically at inner speech in ADHD as of a 2015 review, and no study has tested whether naming a feeling calms it less in ADHD.",
   "stat": "open",
-  "route": "/open/inner-speech-in-adhd"
+  "route": "/questions/inner-speech-in-adhd"
  },
  {
   "href": "Canopticon%20Doc.dc.html?d=the-medium-becomes-the-ground-foundation-research-on-sense-ratios-prec",
@@ -1482,7 +1482,7 @@
   "title": "What influenced the AI's purchase?",
   "dek": "No AI company reports which pages or sources shaped what its shopping assistant bought, in a form anyone else can check. Until one does, nobody outside it can measure an ad's effect on an AI buyer.",
   "stat": "open",
-  "route": "/open/what-influenced-the-ais-purchase"
+  "route": "/questions/what-influenced-the-ais-purchase"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=does-the-same-basket-cost-more-on-your-phone",
@@ -1493,7 +1493,7 @@
   "title": "Does the same basket cost more on your phone?",
   "dek": "Nobody has measured whether online prices in Canada change with your location, device or history. The US has a federal study; Canada has little enforcement and almost no documentation.",
   "stat": "open",
-  "route": "/open/does-the-same-basket-cost-more-on-your-phone"
+  "route": "/questions/does-the-same-basket-cost-more-on-your-phone"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=the-infinite-scroll-trial-nobody-ran",
@@ -1504,7 +1504,7 @@
   "title": "The infinite-scroll trial nobody ran",
   "dek": "No randomised trial compares infinite scroll with pagination on time spent or wellbeing. One review of the evidence says it looked and found none.",
   "stat": "open",
-  "route": "/open/the-infinite-scroll-trial-nobody-ran"
+  "route": "/questions/the-infinite-scroll-trial-nobody-ran"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=rework-from-unchecked-hunches",
@@ -1515,7 +1515,7 @@
   "title": "Rework from unchecked hunches",
   "dek": "No study measures how much rework comes from unverified human intuitions handed to coding agents — the link the record's first article leans on.",
   "stat": "open",
-  "route": "/open/rework-from-unchecked-hunches"
+  "route": "/questions/rework-from-unchecked-hunches"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=books-kept-on-the-publishers-side",
@@ -1526,7 +1526,7 @@
   "title": "Books kept on the publisher's side",
   "dek": "No product lets a publisher set the influence it had against the credit it was paid. Merchant tools suggest codes and links catch 15–30% of conversions, but that data belongs to brands.",
   "stat": "open",
-  "route": "/open/books-kept-on-the-publishers-side"
+  "route": "/questions/books-kept-on-the-publishers-side"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=a-referral-that-survives-a-remix",
@@ -1537,7 +1537,7 @@
   "title": "A referral that survives a remix",
   "dek": "Of eleven products checked, only Framer documents a referral parameter that carries through a remix, duplicate or template link. Everywhere else the credit is lost at the copy.",
   "stat": "open",
-  "route": "/open/a-referral-that-survives-a-remix"
+  "route": "/questions/a-referral-that-survives-a-remix"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=timing-antivirals-to-the-body-clock",
@@ -1548,7 +1548,7 @@
   "title": "Timing antivirals to the body clock",
   "dek": "Clock genes change how HSV enters cells in the lab. Whether dosing antivirals by circadian phase helps people has not been tested.",
   "stat": "open",
-  "route": "/open/timing-antivirals-to-the-body-clock"
+  "route": "/questions/timing-antivirals-to-the-body-clock"
  },
  {
   "href": "Canopticon%20Problem.dc.html?p=a-tax-on-money-that-sits-still",
@@ -1559,7 +1559,7 @@
   "title": "A tax on money that sits still",
   "dek": "No one has seriously built a Pigouvian tax on hoarded, immobile capital. The closest precedent is demurrage — a fee for holding currency.",
   "stat": "open",
-  "route": "/open/a-tax-on-money-that-sits-still"
+  "route": "/questions/a-tax-on-money-that-sits-still"
  },
  {
   "href": "Canopticon%20Essay%20Oracle.dc.html",
@@ -1628,7 +1628,7 @@
   "title": "Cash micro-incentives for task completion in adults with ADHD",
   "dek": "No randomised trial tests whether small, immediate payments move task completion in adults with ADHD. The one adaptive-incentive study (Lee et al. 2023) was null. Open until a document reports a trial.",
   "stat": "open",
-  "route": "/open/cash-micro-incentives-for-task-completion-in-adu"
+  "route": "/questions/cash-micro-incentives-for-task-completion-in-adu"
  },
  {
   "href": "Canopticon%20Library.dc.html?k=Research",
@@ -1683,7 +1683,7 @@
   "title": "Whey protein that dissolves in hot black coffee",
   "dek": "Nobody sells a protein powder that dissolves cleanly in hot black coffee.",
   "stat": "open",
-  "route": "/open/hot-coffee-whey"
+  "route": "/questions/hot-coffee-whey"
  },
  {
   "href": "Canopticon%20Doc.dc.html?d=ancaster-self-serve-buy-side-teardown-money-flow-legal-guardrails-and-",

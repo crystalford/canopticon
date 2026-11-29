@@ -187,7 +187,7 @@ export const RESEARCH: Shelf = {
 };
 
 export const OPEN: Shelf = {
-  base: "/open",
+  base: "/questions",
   title: "Open questions",
   group: "Open",
   section: "lexicon",

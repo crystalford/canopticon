@@ -56,7 +56,7 @@ A field experiment with nearly a thousand high-school maths students shows what 
 
 Talking to an AI can change how a person thinks. Speaking lowers the effort of producing language and, with a listener in mind, tends to draw out fuller explanations. Whether that ends up building understanding depends on the order of the conversation. Saying what you think first, in your own words, and then asking the AI where it is wrong, uses the medium the way the explaining studies suggest. Asking first and listening uses it the other way.
 
-Whether a long habit of speaking to machines changes inner speech or the way people organise thoughts is still an open question; this publication keeps it at [Does talking to an AI change how you think?](/open/does-talking-to-an-ai-change-how-you-think).
+Whether a long habit of speaking to machines changes inner speech or the way people organise thoughts is still an open question; this publication keeps it at [Does talking to an AI change how you think?](/questions/does-talking-to-an-ai-change-how-you-think).
 
 ## Sources
 
