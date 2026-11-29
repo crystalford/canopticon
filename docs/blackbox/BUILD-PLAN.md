@@ -61,21 +61,12 @@ Used by: the front page (replace `miniCard` and its `Mini`), every index, the Li
 
 ## 3. Covers
 
-**Settled, and ready to build (2026-11-29).** The style is **type as image**: Geist Black, flat inks, the piece's own words, figures, graphs and formulas as the picture. The author's words: "okay i think we have our styles and such". Every one of the 91 listed pieces has its cover chosen and drawn.
+**Built, third version (2026-11-29).** The style is **charts**. The author approved type as image, then found it goofy once he saw it across the site, found the drawn illustrations (cups, a spiral, a seesaw) unprofessional, and asked for "graphs and charts and stuff like that", elegant and simple, mostly black and white, with one subtle colour used deliberately. The earlier styles are kept as history in `prototypes/units.py` and `covers-all.html`; nothing draws from them.
 
-What to read, in this order:
-- **`prototypes/covers-all.html`**: every cover, as the site should draw it. This is the reference; match it.
-- **`prototypes/units.py`**: the units, one function each (about forty), parametric. Each takes a piece's words and figures and returns the inside of one 400×250 SVG. Sizes are fitted with Geist Black's real letter widths (`geist_black_widths.py`), so a port can be exact.
-- **`packages/api/content/covers.json`**: the list, as the site reads it: for each piece its `unit`, `ground`, `ink` (when it is not the ground's usual one) and the unit's arguments. `docs/blackbox/COVERS.md` is the same list for reading; `prototypes/covers_list.py` is the same list as the script reads it.
-- **`docs/blackbox/UNITS.md`**: what each unit is for, what feeds it, and the units still to design.
-- `python3 docs/blackbox/prototypes/covers_sheet.py` redraws the page and checks every word and figure on every cover against the piece's own file. It reports 0 not found; keep it that way.
-
-How to build it:
-- New module `site/pages/covers.ts`: port `units.py` as it stands, keeping the coordinates and the fitting. Add the Geist Black widths as a table (as `og/metrics.ts` does for the weights it has). It must not import `layout.ts` (the same cycle rule as `emblems.ts`).
-- **Geist Black is a new weight for the site.** The pages load Geist to 700 today; a cover needs 900. Add 900 to the font request for pages that show covers. For pictures rendered in the Worker (share cards, downloads), vendor `Geist-Black.ttf` (OFL, from the `geist` package) beside the other weights in `site/og/fonts/`.
-- Read `covers.json` into the store. Check at build (`build-content.mjs`) that every word of three letters or more and every figure a cover shows is in the piece's own file, exactly as `covers_sheet.py` does, and that the unit, ground and ink are known names.
-- Every SVG id gets a suffix that is unique on the page (`units.py` numbers them), because one piece can appear twice and two covers can use the same unit.
-- The mark sits at x 364, y 214, 24 units, on every cover (section 9). Each unit leaves that corner clear; keep that true when adding one.
+- **`site/pages/covers.ts`** draws them: one light ground for every cover, the subject named plainly at the top over a hairline, data in black, context grey, what is missing dashed, and one mark (the point) in its topic's colour (`ACCENTS`, `TOPIC_ACCENT`: a colour always means the same subject; brick red is kept to drugs and public health). No gradients, glows or shadows.
+- **The charts**: flow (causes in a line; `plain` links for a chain, `?` for a missing link), paths (routes as rows of words), sum (a column sum), bars (a real scale), pairs (two conditions), numline, tracks (one breaks), slope (two lines parting), range (multiples against 1×), waffle (n in 100), curve (a dip and return), strips (often against rarely), intervals (how sure each reading is), steps (a level that shifts), handoff, lists, checklist, blocks, term (a coined word at its roots), quote, titled (a report's, question's, scene's or poem's own words).
+- **`packages/api/content/covers.json`** is the list (91 pieces), written from `prototypes/covers_list.py` by `covers_write.py`, with `COVERS.md` the same for reading. The build checks every word of three letters or more and every figure against the piece's own file; a chart shows only figures written in the piece, and a shape with no figures carries no numbers.
+- `pnpm tsx scripts/covers-sheet.mts <dir>` (in `packages/api`) draws every cover as the site does; `tests/covers.test.ts` pins the rules.
 - In dark mode the covers keep their own grounds: they are pictures.
 
 The rules, for these and every cover added later:

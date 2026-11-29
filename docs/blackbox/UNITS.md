@@ -1,3 +1,35 @@
+# Units: the charts a cover can be
+
+**Third version, 2026-11-29.** The covers are charts (`BUILD-PLAN.md` section 3, `COVERS.md` for each piece). This file listed the type-as-image units, which the author set aside; that list is kept below the line as history.
+
+Every chart is drawn by `packages/api/src/site/pages/covers.ts` on one light ground, the subject at the top, data black, context grey, missing dashed, one mark in the topic's colour. Marks on a word: `*` the point, `!` where it fails, `?` missing, `~` context.
+
+| Chart | Use it for | Feeds it |
+|---|---|---|
+| flow | causes in order | `nodes` (2 to 5), `plain` for a chain of parts |
+| paths | two routes set against each other | `rows`, words joined by → + − = > |
+| sum | parts that add up to a result | `terms` with their signs, `result` |
+| bars | a few things on one real scale | `rows` [label, value or null, words, lit], `max`, `tick` |
+| pairs | two conditions, no scale | `rows` [label, word, share, lit] |
+| numline | values on a number line | `lo`, `hi`, `ticks`, `per`, `points`, `zone` |
+| tracks | two things over time, one breaks | `a`, `b`, `gap` |
+| slope | two lines parting from a start | `start`, `up`, `down` |
+| range | a range of multiples against 1× | `lo`, `hi`, `max`, `ref`, `label`, `per` |
+| waffle | n in 100 | `n`, `label`, `rest` |
+| curve | a level that dips during a period and returns | `labels` (4) |
+| strips | often against rarely | `a`, `b`, `out` |
+| intervals | how sure each reading is | `rows` [label, half width, lit] |
+| steps | a level that shifts and stays shifted | `a`, `b`, `spike` |
+| handoff | what passes and what stays | `from`, `to`, `passed`, `kept` |
+| lists | two lists side by side | `lh`, `left`, `rh`, `right` |
+| checklist | a method's steps | `items`, `done`, `out` |
+| blocks | paragraphs, the load-bearing ones lit | `count`, `lit`, `label`, `out` |
+| term | a coined word at its roots | `a`, `ma`, `b`, `mb`, `say`, `row` |
+| quote | a line and who said it | `line`, `by` |
+| titled | a piece's own words as its title | `label`, `text`, `note` |
+
+---
+
 # The units: every visual the site can make from a piece
 
 Written 29 November 2026 by the design pass, after the logomark was chosen. The author asked for "all the available creative units we will be able to produce for data → visualization on the essays, research reports, probes (all of our content)". A cover, a figure inside a piece, a share card and a shot in a short are the same unit at different sizes, so this is one list.

@@ -1,101 +1,102 @@
 {
  "theories/the-second-reading": {
-  "unit": "stack",
-  "ground": "mint",
-  "lines": [
+  "unit": "intervals",
+  "subj": "the second reading",
+  "rows": [
    [
-    "first reading",
-    "pale"
+    "the feeling",
+    110,
+    false
    ],
    [
-    "second reading",
-    "hot"
-   ]
-  ],
-  "cap": "from outside the feeling"
- },
- "theories/the-load-bearing-core": {
-  "unit": "para",
-  "ground": "lilac",
-  "text": "core limit elaboration aside restatement frame",
-  "hot": [
-   "core",
-   "limit"
-  ],
-  "pale": [
-   "elaboration",
-   "aside",
-   "restatement",
-   "frame"
-  ],
-  "maxs": 64
- },
- "theories/the-mechanism-chain": {
-  "unit": "para",
-  "ground": "lemon",
-  "text": "hook hollow push settle pry",
-  "gap": [
-   "settle"
-  ],
-  "maxs": 92,
-  "y1": 232
- },
- "theories/self-extinguishing-maintenance": {
-  "unit": "truncate",
-  "ground": "blush",
-  "sentence": "Better, so you stop."
- },
- "theories/the-restock-gap": {
-  "unit": "over",
-  "ground": "sky",
-  "top": "habits",
-  "base": "supplies money services people",
-  "struck": [
-   "services"
-  ],
-  "cap": "rest on non-habits"
- },
- "theories/the-certainty-handoff": {
-  "unit": "stack",
-  "ground": "white",
-  "ink": "violet",
-  "lines": [
-   "confidence",
-   [
-    "without",
-    "small"
+    "a measure",
+    66,
+    false
    ],
    [
-    "reasons",
-    "struck"
+    "a period off",
+    44,
+    false
+   ],
+   [
+    "a blind",
+    20,
+    true
    ]
   ]
  },
+ "theories/the-load-bearing-core": {
+  "unit": "sum",
+  "subj": "the load-bearing core",
+  "terms": [
+   "core",
+   "+ limits",
+   "− ?frame",
+   "− ?aside"
+  ],
+  "result": "the argument"
+ },
+ "theories/the-mechanism-chain": {
+  "unit": "flow",
+  "subj": "the mechanism chain",
+  "nodes": [
+   "hook",
+   "hollow",
+   "push",
+   "?settle",
+   "pry"
+  ],
+  "plain": true,
+  "note": "where understanding stops"
+ },
+ "theories/self-extinguishing-maintenance": {
+  "unit": "curve",
+  "subj": "self-extinguishing maintenance",
+  "labels": [
+   "symptom",
+   "routine",
+   "relief",
+   "symptom returns"
+  ]
+ },
+ "theories/the-restock-gap": {
+  "unit": "strips",
+  "subj": "the restock gap",
+  "a": "habits",
+  "b": "non-habits",
+  "out": "running out"
+ },
+ "theories/the-certainty-handoff": {
+  "unit": "handoff",
+  "subj": "the certainty handoff",
+  "from": "sender",
+  "to": "receiver",
+  "passed": [
+   "conclusion",
+   "confidence"
+  ],
+  "kept": "reasons"
+ },
  "theories/cognitive-ectothermy": {
-  "unit": "stack",
-  "ground": "black",
-  "ink": "red",
-  "lines": [
-   "borrowed",
-   [
-    "heat",
-    "hot"
-   ]
+  "unit": "paths",
+  "subj": "cognitive ectothermy",
+  "rows": [
+   "answer before guess → ~little learned",
+   "guess → answer → *learning"
   ]
  },
  "theories/ground-blindness": {
-  "unit": "fade",
-  "ground": "fog",
-  "word": "ground",
-  "labels": [
-   "it arrives",
-   "becomes ground",
-   "removed"
+  "unit": "flow",
+  "subj": "ground blindness",
+  "nodes": [
+   "steady use",
+   "background",
+   "seen only when removed"
   ]
  },
  "methods/take-a-second-reading": {
   "unit": "checklist",
-  "ground": "mint",
+  "subj": "take a second reading",
   "items": [
    "one measure",
    "before and after",
@@ -103,11 +104,11 @@
    "blinded periods"
   ],
   "done": 3,
-  "out_line": "second reading"
+  "out": "second reading"
  },
  "methods/find-the-load-bearing-core": {
-  "unit": "marked",
-  "ground": "lilac",
+  "unit": "blocks",
+  "subj": "find the load-bearing core",
   "count": 8,
   "lit": [
    1,
@@ -115,1053 +116,815 @@
    4,
    7
   ],
-  "top": "paragraphs",
-  "label": "core",
-  "out_line": "the core, in order"
+  "label": "paragraphs",
+  "out": "the core, in order"
  },
  "methods/build-a-mechanism-chain": {
-  "unit": "links",
-  "ground": "lemon",
-  "words": [
+  "unit": "flow",
+  "subj": "build a mechanism chain",
+  "nodes": [
    "result",
    "parts",
    "actions",
    "cue words"
   ],
-  "out_line": "one cue word per link"
+  "note": "one cue word per link"
  },
  "methods/check-a-handoff": {
-  "unit": "formula",
-  "ground": "fog",
-  "ink": "violet",
-  "rows": [
-   [
-    "",
-    "conclusion"
-   ],
-   [
-    "+",
-    "its reason"
-   ],
-   [
-    "+",
-    "a test"
-   ],
-   [
-    "→",
-    "handed on together",
-    "hot"
-   ]
-  ]
+  "unit": "sum",
+  "subj": "check a handoff",
+  "terms": [
+   "conclusion",
+   "+ its reason",
+   "+ a test"
+  ],
+  "result": "handed on together"
  },
  "methods/find-the-restock-gaps": {
-  "unit": "drain",
-  "ground": "sky",
-  "ink": "red",
-  "word": "routine",
-  "marker": "reminder",
-  "end": "running out",
-  "out_line": "moved ahead of failure"
+  "unit": "strips",
+  "subj": "find the restock gaps",
+  "a": "routine",
+  "b": "reminder",
+  "out": "moved ahead of failure"
  },
  "articles/alcohol-blackouts-how-ethanol-blocks-memory-formation": {
-  "unit": "redact",
-  "ground": "mint",
-  "ink": "cobalt",
-  "top": "awake",
-  "small": "but not",
-  "word": "recording",
-  "frm": 3,
-  "to": 7,
-  "cap": "fast rise in blood alcohol"
+  "unit": "tracks",
+  "subj": "alcohol blackouts",
+  "a": "awake",
+  "b": "memory",
+  "gap": "nothing stored"
  },
  "articles/bill-c-11-and-canadian-creators-in-2026": {
-  "unit": "stack",
-  "ground": "white",
-  "lines": [
-   [
-    "forecast",
-    "struck"
-   ],
-   [
-    "finding",
-    "hot"
-   ]
+  "unit": "lists",
+  "subj": "Bill C-11",
+  "lh": "the argument",
+  "left": [
+   "?foreign audiences lost"
   ],
-  "cap": "no harm measured"
+  "rh": "so far",
+  "right": [
+   "no rule imposed",
+   "payments stayed",
+   "*no harm measured"
+  ]
  },
  "articles/canadas-short-term-rental-bans-and-rents": {
-  "unit": "formula",
-  "ground": "sky",
-  "rows": [
-   [
-    "",
-    "rentals take homes"
-   ],
-   [
-    "→",
-    "bans return them"
-   ],
-   [
-    "→",
-    "lower rents",
-    "pale"
-   ]
+  "unit": "flow",
+  "subj": "short-term rental bans",
+  "nodes": [
+   "rentals take homes",
+   "bans return them",
+   "?lower rents"
   ],
-  "cap": "three weak links"
+  "note": "three weak links"
  },
  "articles/canadas-short-term-rental-rules": {
-  "unit": "stack",
-  "ground": "fog",
-  "ink": "pink",
-  "lines": [
-   "places to stay",
-   [
-    "mid-term tier",
-    "gap"
-   ],
-   "year-long rents"
-  ],
-  "lead": 0.98
+  "unit": "flow",
+  "subj": "short-term rental rules",
+  "nodes": [
+   "bans",
+   "flexible supply removed",
+   "mid-term tier cut off"
+  ]
  },
  "articles/canadian-recessions-and-the-mortgage-channel": {
-  "unit": "formula",
-  "ground": "black",
-  "rows": [
-   [
-    "",
-    "rate decision"
-   ],
-   [
-    "→",
-    "mortgage credit"
-   ],
-   [
-    "→",
-    "households"
-   ],
-   [
-    "→",
-    "downturn",
-    "hot"
-   ]
+  "unit": "flow",
+  "subj": "Canadian recessions",
+  "nodes": [
+   "rate decision",
+   "mortgage credit",
+   "households",
+   "downturn"
   ]
  },
  "articles/does-talking-to-ai-change-how-you-think": {
-  "unit": "bars",
-  "ground": "lilac",
-  "rws": [
-   [
-    "you explain",
-    "grows",
-    0.95,
-    true
-   ],
-   [
-    "the AI explains",
-    "replaced",
-    0.4,
-    false
-   ]
+  "unit": "paths",
+  "subj": "talking to AI",
+  "rows": [
+   "you explain → *understanding grows",
+   "the AI explains → ~understanding is replaced"
   ]
  },
  "articles/fixed-times-versus-flexible-routines-in-exercise-habits": {
-  "unit": "bars",
-  "ground": "mint",
-  "rws": [
+  "unit": "pairs",
+  "subj": "exercise habits",
+  "rows": [
    [
     "fixed time + fixed plan",
-    "less",
-    0.34,
+    "less exercise",
+    0.4,
     false
    ],
    [
     "fixed start + any movement",
-    "more",
-    0.95,
+    "more exercise",
+    0.92,
     true
    ]
   ]
  },
  "articles/fluoride-in-tap-water": {
-  "unit": "axis",
-  "ground": "sky",
-  "ink": "red",
-  "points": [
-   [
-    0.05,
-    "0.7",
-    "less decay",
-    null
-   ],
-   [
-    0.56,
-    "1.5",
-    "lower IQ",
-    "bad"
-   ]
-  ],
-  "per": "mg/L"
- },
- "articles/fred-hutch-hsv-gene-therapy-in-2026": {
-  "unit": "numbers",
-  "ground": "sky",
-  "ink": "red",
-  "big": "97%",
-  "blabel": "mice",
-  "others": [
-   [
-    "30%",
-    "guinea pigs",
-    null
-   ],
-   [
-    "—",
-    "humans:|no trial filed",
-    "bad"
-   ]
-  ],
-  "cap": "dormant virus cleared"
- },
- "articles/guess-before-you-look": {
-  "unit": "missing",
-  "ground": "lilac",
-  "word": "guess",
-  "hide": [
+  "unit": "numline",
+  "subj": "fluoride in tap water",
+  "lo": 0,
+  "hi": 2,
+  "ticks": [
+   0,
    1,
    2
   ],
-  "tail": "first."
- },
- "articles/how-a-small-home-narrows-what-you-do": {
-  "unit": "stack",
-  "ground": "lemon",
-  "lines": [
-   "separate tasks",
-   "visible reminders",
-   "space for projects",
+  "per": "mg/L",
+  "points": [
    [
-    "one room",
-    "band"
-   ]
-  ],
-  "lead": 0.9
- },
- "articles/how-an-idea-changes-a-life": {
-  "unit": "stack",
-  "ground": "violet",
-  "lines": [
-   [
-    "event recurs",
-    "pale"
+    0.7,
+    "0.7",
+    "less decay",
+    false
    ],
    [
-    "event recurs",
-    "pale"
-   ],
-   [
-    "event recurs",
-    "hot"
+    1.5,
+    "1.5",
+    "lower IQ",
+    true
    ]
   ],
-  "cap": "read the new way"
+  "zone": [
+   0.7,
+   1.5,
+   "not known"
+  ]
  },
- "articles/how-canadas-public-sector-employees-vote": {
-  "unit": "stack",
-  "ground": "blush",
-  "lines": [
-   "a modest",
-   [
-    "lean",
-    "lean"
-   ]
-  ],
-  "cap": "mostly at the top"
- },
- "articles/how-investigative-youtube-video-essays-are-built": {
-  "unit": "formula",
-  "ground": "red",
+ "articles/fred-hutch-hsv-gene-therapy-in-2026": {
+  "unit": "bars",
+  "subj": "HSV gene therapy",
+  "tick": "%",
   "rows": [
    [
-    "",
-    "cold open"
+    "mice",
+    97,
+    "up to 97%",
+    true
    ],
    [
-    "→",
-    "evidence"
+    "guinea pigs",
+    32,
+    "above 30%",
+    false
    ],
    [
-    "→",
-    "late turn"
-   ],
-   [
-    "→",
-    "persuaded"
+    "humans",
+    null,
+    "no trial filed",
+    false
    ]
+  ]
+ },
+ "articles/guess-before-you-look": {
+  "unit": "paths",
+  "subj": "guess before you look",
+  "rows": [
+   "answer first → ~little kept",
+   "guess → answer → correction → *learning"
+  ]
+ },
+ "articles/how-a-small-home-narrows-what-you-do": {
+  "unit": "flow",
+  "subj": "a small home",
+  "nodes": [
+   "one room",
+   "everything on one surface"
+  ],
+  "note": "rooms do some of the thinking"
+ },
+ "articles/how-an-idea-changes-a-life": {
+  "unit": "flow",
+  "subj": "how an idea changes a life",
+  "nodes": [
+   "event recurs",
+   "read the new way",
+   "effect builds"
+  ]
+ },
+ "articles/how-canadas-public-sector-employees-vote": {
+  "unit": "paths",
+  "subj": "public-sector voters",
+  "rows": [
+   "slightly left of private = *professionals + managers"
+  ],
+  "note": "a modest lean, mostly at the top"
+ },
+ "articles/how-investigative-youtube-video-essays-are-built": {
+  "unit": "flow",
+  "subj": "video essays",
+  "nodes": [
+   "cold open",
+   "evidence",
+   "late turn",
+   "persuaded"
   ]
  },
  "articles/how-to-keep-an-idea-you-cant-recite": {
-  "unit": "formula",
-  "ground": "mint",
-  "rows": [
-   [
-    "",
-    "meaning"
-   ],
-   [
-    "+",
-    "short cue"
-   ],
-   [
-    "→",
-    "rebuilt on demand",
-    "hot"
-   ]
-  ]
+  "unit": "sum",
+  "subj": "an idea you can't recite",
+  "terms": [
+   "meaning",
+   "+ short cue"
+  ],
+  "result": "rebuilt on demand"
  },
  "articles/how-youtube-instagram-and-tiktok-rank-video-in-2026": {
-  "unit": "stack",
-  "ground": "cobalt",
-  "lines": [
-   "the machine",
-   [
-    "watches",
-    "hot"
-   ],
-   "now."
-  ]
+  "unit": "sum",
+  "subj": "video ranking",
+  "terms": [
+   "behaviour",
+   "+ a model that watches"
+  ],
+  "result": "ranking"
  },
  "articles/immigrants-temporary-residents-and-canadas-job-growth-since-2020": {
-  "unit": "stack",
-  "ground": "fog",
-  "lines": [
-   "a figure",
-   [
-    "built by hand",
-    "jitter"
-   ]
+  "unit": "flow",
+  "subj": "Canada's job growth",
+  "nodes": [
+   "since 2020",
+   "mostly immigrants + temporary residents"
   ],
-  "cap": "no monthly official split"
+  "note": "a figure built by hand"
  },
  "articles/job-guarantees-in-austria-france-and-india": {
-  "unit": "versus",
-  "ground": "white",
-  "left": [
-   "springboard",
-   [
-    "good design"
-   ]
-  ],
-  "right": [
-   "low-wage trap",
-   [
-    "bad design"
-   ]
-  ],
-  "inks": [
-   "green",
-   "red"
-  ],
-  "across": true
+  "unit": "paths",
+  "subj": "job guarantees",
+  "rows": [
+   "good design → *springboard",
+   "bad design → ~low-wage trap"
+  ]
  },
  "articles/lactoferrin-what-it-does": {
-  "unit": "bars",
-  "ground": "blush",
-  "ink": "pink",
-  "rws": [
+  "unit": "pairs",
+  "subj": "lactoferrin",
+  "rows": [
    [
     "in the lab",
     "strong",
-    0.95,
-    true
+    0.9,
+    false
    ],
    [
     "in people",
     "modest",
     0.38,
-    false
+    true
    ]
   ]
  },
  "articles/language-models-and-idea-diversity": {
-  "unit": "curve",
-  "ground": "lemon",
-  "ink": "pink",
-  "kind": "bell",
-  "mid": "typical",
-  "tail": "novelty",
-  "cap": "the most typical answer"
+  "unit": "flow",
+  "subj": "language models",
+  "nodes": [
+   "the most typical answer",
+   "much the same answer"
+  ],
+  "note": "typical by default"
  },
  "articles/measuring-the-economy-with-new-instruments": {
-  "unit": "bars",
-  "ground": "fog",
-  "ink": "green",
-  "rws": [
+  "unit": "pairs",
+  "subj": "measuring the economy",
+  "rows": [
    [
     "prediction",
-    "same",
-    0.36,
+    "about the same",
+    0.4,
     false
    ],
    [
     "measurement",
-    "faster",
-    0.95,
+    "much faster",
+    0.92,
     true
    ]
   ]
  },
  "articles/missed-workouts-and-broken-streaks": {
-  "unit": "dissolve",
-  "ground": "cobalt",
-  "word": "the habit",
-  "top": "strength held",
-  "cap": "two weeks off"
- },
- "articles/opioid-deaths-and-overdose-calls-in-hamilton": {
-  "unit": "curve",
-  "ground": "black",
-  "ink": "red",
-  "kind": "cross",
-  "up": "overdoses",
-  "down": "deaths",
-  "start": "2021"
- },
- "articles/paying-to-reach-curious-readers-in-2026": {
-  "unit": "number",
-  "ground": "cobalt",
-  "fig": "3–8×",
-  "label": "the cost per impression",
-  "sub": "feed ads",
-  "sublabel": "still cheaper"
- },
- "articles/paying-yourself-to-do-your-own-tasks": {
-  "unit": "formula",
-  "ground": "yellow",
+  "unit": "pairs",
+  "subj": "two weeks off",
   "rows": [
    [
-    "",
-    "losses"
+    "strength and muscle",
+    "held",
+    0.9,
+    false
    ],
    [
-    ">",
-    "equal gains"
+    "mood + habit",
+    "drain",
+    0.34,
+    true
    ]
+  ]
+ },
+ "articles/opioid-deaths-and-overdose-calls-in-hamilton": {
+  "unit": "slope",
+  "subj": "Hamilton's opioid deaths",
+  "start": "since 2021",
+  "up": [
+   "overdose calls",
+   "more than doubled"
   ],
-  "maxs": 118
+  "down": [
+   "deaths",
+   "fallen every year"
+  ]
+ },
+ "articles/paying-to-reach-curious-readers-in-2026": {
+  "unit": "range",
+  "subj": "ChatGPT ads",
+  "lo": 3,
+  "hi": 8,
+  "max": 9,
+  "ref": "feed ads",
+  "label": "3–8× the cost",
+  "per": "per impression"
+ },
+ "articles/paying-yourself-to-do-your-own-tasks": {
+  "unit": "paths",
+  "subj": "paying yourself",
+  "rows": [
+   "losses > equal gains",
+   "a stake → *beats a wage"
+  ]
  },
  "articles/personalised-pricing-and-the-return-of-haggling": {
-  "unit": "stack",
-  "ground": "white",
-  "ink": "pink",
-  "lines": [
-   [
-    "one price",
-    "struck"
-   ],
-   [
-    "the haggle",
-    "hot"
-   ],
-   "is back."
+  "unit": "flow",
+  "subj": "personalised pricing",
+  "nodes": [
+   "?one price for everyone",
+   "the seller reads you",
+   "*the haggle is back"
   ]
  },
  "articles/portraiture-as-a-research-method": {
-  "unit": "stack",
-  "ground": "lilac",
-  "lines": [
-   "the researcher",
-   [
-    "as",
-    "small"
-   ],
-   [
-    "instrument",
-    "band"
-   ]
-  ]
+  "unit": "sum",
+  "subj": "portraiture",
+  "terms": [
+   "visible researcher",
+   "+ judged by resonance",
+   "− ?replication"
+  ],
+  "result": "the researcher as instrument"
  },
  "articles/research-becomes-a-procedure": {
-  "unit": "stack",
-  "ground": "green",
-  "lines": [
-   [
-    "finding",
-    "pale"
-   ],
+  "unit": "flow",
+  "subj": "research becomes a procedure",
+  "nodes": [
+   "finding",
    "steps",
    "run",
-   [
-    "outcomes change",
-    "hot"
-   ]
-  ],
-  "maxs": 72
+   "outcomes change"
+  ]
  },
  "articles/seeing-what-you-rely-on": {
-  "unit": "rows",
-  "ground": "sky",
-  "word": "daily use",
-  "n": 4,
-  "gap": 2,
-  "label": "brief break"
+  "unit": "paths",
+  "subj": "what you rely on",
+  "rows": [
+   "daily use → ~background",
+   "brief break → *what it does"
+  ]
  },
  "articles/self-extinguishing-maintenance": {
   "unit": "curve",
-  "ground": "white",
-  "kind": "dip",
+  "subj": "better, so you stop",
   "labels": [
    "problem",
    "treatment",
+   "better",
    "treatment stops"
-  ],
-  "line": "better, so you stop."
+  ]
  },
  "articles/supplements-for-parasites-and-cancer": {
-  "unit": "funnel",
-  "ground": "black",
-  "ink": "pink",
-  "lines": [
-   "works in a dish",
-   "tested in people?",
-   "safe?",
-   "in the bottle?"
+  "unit": "pairs",
+  "subj": "supplements for parasites and cancer",
+  "rows": [
+   [
+    "in a dish",
+    "works",
+    0.9,
+    false
+   ],
+   [
+    "in a person",
+    "rarely",
+    0.16,
+    true
+   ]
   ]
  },
  "articles/temporary-foreign-workers-and-canadian-innovation": {
-  "unit": "ratio",
-  "ground": "mint",
-  "a": "1%",
-  "la": "rise in low-skill|wages",
-  "b": "2–5%",
-  "lb": "more automation patents"
+  "unit": "flow",
+  "subj": "temporary foreign workers",
+  "nodes": [
+   "cheap labour",
+   "less automation"
+  ]
  },
  "articles/the-child-and-the-artist": {
-  "unit": "stack",
-  "ground": "yellow",
-  "lines": [
-   "make it,",
-   [
-    "then",
-    "small"
-   ],
-   [
-    "compare.",
-    "hot"
-   ]
+  "unit": "flow",
+  "subj": "the child and the artist",
+  "nodes": [
+   "make it",
+   "then compare"
   ]
  },
  "articles/the-counter-irritant-spiral": {
-  "unit": "grow",
-  "ground": "violet",
-  "lines": "relief",
-  "notes": [
-   "more relief needed",
-   "baseline shifts"
+  "unit": "flow",
+  "subj": "the counter-irritant spiral",
+  "nodes": [
+   "irritant",
+   "relief",
+   "baseline shifts",
+   "more relief needed"
   ]
  },
  "articles/topping-up-low-wages-in-canada": {
-  "unit": "stack",
-  "ground": "blush",
-  "lines": [
-   [
-    "top-up",
-    [
-     "leak",
-     [
-      1,
-      4
-     ]
-    ]
-   ]
-  ],
-  "top": "two leaks",
-  "cap": "9% never file",
-  "maxs": 120
+  "unit": "waffle",
+  "subj": "Canada Workers Benefit",
+  "n": 9,
+  "label": "of eligible earners",
+  "rest": "never file a return"
  },
  "articles/unverified-hunches-in-ai-assisted-software-work": {
-  "unit": "formula",
-  "ground": "lilac",
-  "ink": "violet",
-  "rows": [
-   [
-    "",
-    "hunch"
-   ],
-   [
-    "+",
-    "confidence"
-   ],
-   [
-    "−",
-    "check",
-    "struck"
-   ],
-   [
-    "=",
-    "fact",
-    "hot"
-   ]
-  ]
+  "unit": "sum",
+  "subj": "unverified hunches",
+  "terms": [
+   "hunch",
+   "+ confidence",
+   "− ?check"
+  ],
+  "result": "fact"
  },
  "articles/whey-protein-in-hot-black-coffee": {
-  "unit": "curdle",
-  "ground": "white",
-  "a_label": "collagen",
-  "a_word": "dissolves",
-  "b_label": "whey",
-  "b_word": "curdles"
+  "unit": "sum",
+  "subj": "whey in hot coffee",
+  "terms": [
+   "heat unfolds it",
+   "+ acidity clumps it"
+  ],
+  "result": "lumps"
  },
  "articles/who-will-count-an-ai-assistants-influence": {
-  "unit": "formula",
-  "ground": "pink",
-  "rows": [
-   [
-    "",
-    "new event"
-   ],
-   [
-    "+",
-    "new counter"
-   ],
-   [
-    "=",
-    "a new way to pay"
-   ]
-  ]
+  "unit": "sum",
+  "subj": "AI assistants",
+  "terms": [
+   "new event",
+   "+ new counter"
+  ],
+  "result": "a new way to pay"
  },
  "articles/why-ai-is-bad-at-naming-things": {
-  "unit": "formula",
-  "ground": "white",
-  "ink": "violet",
-  "rows": [
-   [
-    "",
-    "good name"
-   ],
-   [
-    "=",
-    "unlikely"
-   ],
-   [
-    "+",
-    "fitting",
-    "hot"
-   ]
-  ]
+  "unit": "sum",
+  "subj": "naming things",
+  "terms": [
+   "unlikely",
+   "+ fitting"
+  ],
+  "result": "good name",
+  "note": "names come from use"
  },
  "articles/why-people-keep-scrolling": {
-  "unit": "runoff",
-  "ground": "pink",
-  "head": "habit +",
-  "ln": "no stopping point"
+  "unit": "sum",
+  "subj": "why people keep scrolling",
+  "terms": [
+   "habit",
+   "+ no stopping point"
+  ],
+  "result": "keep scrolling"
  },
  "articles/why-people-stop-taking-medicine-that-works": {
-  "unit": "dipshape",
-  "ground": "red",
-  "top": "medicine",
-  "bottom": "feels cured, stopped."
+  "unit": "flow",
+  "subj": "medicine that works",
+  "nodes": [
+   "symptom gone",
+   "feels cured",
+   "stopped",
+   "*relapse"
+  ]
  },
  "articles/why-some-people-focus-better-with-background-noise": {
-  "unit": "curve",
-  "ground": "yellow",
-  "kind": "arch",
-  "title": "the best level",
-  "left": "low gain + noise",
-  "right": "typical gain + noise"
+  "unit": "paths",
+  "subj": "background noise",
+  "rows": [
+   "low gain + noise → *better focus",
+   "typical gain + noise → ~worse focus"
+  ]
  },
  "articles/why-streamers-never-take-a-day-off": {
-  "unit": "formula",
-  "ground": "green",
-  "rows": [
-   [
-    "",
-    "looks like play"
-   ],
-   [
-    "+",
-    "visible hardship"
-   ],
-   [
-    "=",
-    "proof it's a job"
-   ]
-  ]
+  "unit": "sum",
+  "subj": "streamers",
+  "terms": [
+   "looks like play",
+   "+ visible hardship"
+  ],
+  "result": "proof it's a job"
  },
  "articles/why-supplements-sit-at-low-certainty": {
-  "unit": "dissolve",
-  "ground": "black",
-  "word": "certainty",
-  "top": "low",
-  "cap": "few good trials"
+  "unit": "flow",
+  "subj": "supplements",
+  "nodes": [
+   "few good trials",
+   "low certainty"
+  ],
+  "note": "certainty = how much careful testing"
  },
  "articles/why-you-cant-see-your-own-addiction": {
-  "unit": "step",
-  "ground": "blush",
-  "a": "base",
-  "b": "line",
-  "cap": "the shift goes unnoticed"
- },
- "articles/why-you-leave-it-for-the-morning": {
-  "unit": "press",
-  "ground": "lilac",
-  "a": "evening",
-  "b": "morning",
-  "cap": "the pressure returns"
- },
- "papers/exocrasis": {
-  "unit": "straddle",
-  "ground": "sky",
-  "word": "memory",
-  "frac": 0.47,
-  "top": "the mind",
-  "cap": "moved outside"
- },
- "papers/false-quiet": {
-  "unit": "quiet",
-  "ground": "white",
-  "a": "problem",
-  "b": "warning",
-  "la": "remains",
-  "lb": "silenced"
- },
- "papers/heterocrasis": {
-  "unit": "stack",
-  "ground": "lemon",
-  "lines": [
-   [
-    "lower gain",
-    "small"
-   ],
-   [
-    "outside",
-    "hot"
-   ],
-   [
-    "stimulation",
-    "hot"
-   ]
-  ],
-  "cap": "supplies some of the gain"
- },
- "papers/krasis": {
-  "unit": "mix",
-  "ground": "white",
-  "lines": [
-   "medium",
+  "unit": "flow",
+  "subj": "addiction",
+  "nodes": [
    "drug",
-   "illness"
-  ],
-  "cap": "re-tempers the senses"
- },
- "papers/narcocrasis": {
-  "unit": "figureground",
-  "ground": "violet",
-  "big": "baseline",
-  "small": "the drug",
-  "lbig": "= the medium",
-  "lsmall": "= the content"
- },
- "papers/pharmakrasis": {
-  "unit": "overprint",
-  "ground": "blush",
-  "a": "drug",
-  "b": "medium",
-  "cap": "= a third thing"
- },
- "papers/syncrasis": {
-  "unit": "funnel",
-  "ground": "fog",
-  "ink": "violet",
-  "lines": [
-   "sight",
-   "hearing",
-   "touch"
-  ],
-  "cap": "weight each sense"
- },
- "papers/typomora": {
-  "unit": "spread",
-  "ground": "black",
-  "ink": "cobalt",
-  "a": "voi",
-  "b": "ce",
-  "filler": "typing typing",
-  "cap": "fifty years of typing"
- },
- "papers/why-temperature": {
-  "unit": "versus",
-  "ground": "white",
-  "left": [
-   "hot",
-   [
-    "supplies more",
-    "you produce less"
-   ]
-  ],
-  "right": [
-   "cool",
-   [
-    "it returns"
-   ]
-  ],
-  "inks": [
-   "red",
-   "cobalt"
+   "baseline shifts",
+   "the shift goes unnoticed",
+   "the drug feels like the fix"
   ]
  },
+ "articles/why-you-leave-it-for-the-morning": {
+  "unit": "flow",
+  "subj": "leave it for the morning",
+  "nodes": [
+   "decided without the pressure",
+   "the pressure returns at dawn"
+  ]
+ },
+ "papers/exocrasis": {
+  "unit": "term",
+  "subj": "exocrasis",
+  "a": "exo",
+  "b": "crasis",
+  "ma": "outside",
+  "mb": "a tempered mixture",
+  "row": "memory + search + network → *part of the mind outside the body"
+ },
+ "papers/false-quiet": {
+  "unit": "sum",
+  "subj": "false quiet",
+  "terms": [
+   "problem remains",
+   "+ warning silenced"
+  ],
+  "result": "looks solved"
+ },
+ "papers/heterocrasis": {
+  "unit": "term",
+  "subj": "heterocrasis",
+  "a": "hetero",
+  "b": "crasis",
+  "ma": "different",
+  "mb": "a tempered mixture",
+  "row": "outside stimulation → *supplies some of the gain"
+ },
+ "papers/krasis": {
+  "unit": "flow",
+  "subj": "krasis",
+  "nodes": [
+   "medium, drug or illness",
+   "re-tempers the senses"
+  ]
+ },
+ "papers/narcocrasis": {
+  "unit": "steps",
+  "subj": "narcocrasis",
+  "a": "baseline",
+  "b": "shifted baseline",
+  "spike": "the drug"
+ },
+ "papers/pharmakrasis": {
+  "unit": "term",
+  "subj": "pharmakrasis",
+  "a": "pharma",
+  "b": "krasis",
+  "ma": "drug, remedy and poison",
+  "mb": "a tempered mixture",
+  "row": "drug + medium = *a third thing"
+ },
+ "papers/syncrasis": {
+  "unit": "sum",
+  "subj": "sensory syncrasis",
+  "terms": [
+   "weight each sense",
+   "+ turn all up or down"
+  ],
+  "result": "sense ratios, literally"
+ },
+ "papers/typomora": {
+  "unit": "term",
+  "subj": "typomora",
+  "a": "typo",
+  "b": "mora",
+  "ma": "an impression or type",
+  "mb": "delay",
+  "row": "fifty years of typing → *return of the voice"
+ },
+ "papers/why-temperature": {
+  "unit": "paths",
+  "subj": "hot and cool",
+  "rows": [
+   "hot supplies more → *you produce less"
+  ],
+  "note": "hot supplies, cool asks"
+ },
  "probes/fire-as-a-dialogue": {
-  "unit": "tittle",
-  "ground": "black",
-  "ink": "red",
-  "pre": "f",
-  "post": "re",
-  "line1": "is a kind of dialogue.",
-  "line2": "McLuhan, 1966"
+  "unit": "quote",
+  "subj": "fire as a dialogue",
+  "line": "Fire is a kind of dialogue.",
+  "by": "McLuhan, 1966"
  },
  "probes/x-has-features-it-lacks-systems": {
-  "unit": "bigx",
-  "ground": "black",
-  "stamp": true,
-  "top": "Grok",
+  "unit": "lists",
+  "subj": "X has features. It lacks systems.",
+  "lh": "features",
   "left": [
    "Articles",
    "Spaces",
-   "Video"
+   "video"
   ],
+  "rh": "systems",
   "right": [
-   "API",
-   "Ads",
-   "Search"
-  ],
-  "foot": "features"
+   "?search",
+   "?discovery",
+   "?archival integrity"
+  ]
  },
  "probes/after-abundance": {
-  "unit": "grid",
-  "ground": "green",
-  "lit": [
-   [
-    1,
-    3
-   ]
-  ],
-  "nrows": 4,
-  "ncols": 5,
-  "words": [
-   "selected"
-  ],
-  "cap": "released|stopped meaning"
+  "unit": "flow",
+  "subj": "after abundance",
+  "nodes": [
+   "publishing",
+   "load-bearing structure"
+  ]
  },
  "probes/exit-freedom": {
-  "unit": "leave",
-  "ground": "red",
-  "word": "exit",
-  "top": "closure",
-  "cap": "the loss of exit"
+  "unit": "flow",
+  "subj": "exit freedom",
+  "nodes": [
+   "closure",
+   "the loss of exit"
+  ],
+  "note": "the psychology of entrapment"
  },
  "probes/intuition-is-just-early-data": {
-  "unit": "formula",
-  "ground": "yellow",
+  "unit": "paths",
+  "subj": "intuition",
   "rows": [
-   [
-    "",
-    "intuition"
-   ],
-   [
-    "=",
-    "early data"
-   ]
-  ],
-  "maxs": 100
+   "intuition = *early data"
+  ]
  },
  "probes/livestreaming-as-workflow": {
-  "unit": "formula",
-  "ground": "pink",
+  "unit": "paths",
+  "subj": "livestreaming",
   "rows": [
-   [
-    "",
-    "content creation"
-   ],
-   [
-    "→",
-    "process capture",
-    "hot"
-   ]
+   "~content creation → *process capture"
   ]
  },
  "probes/shelf-life-is-class-war": {
-  "unit": "curve",
-  "ground": "lemon",
-  "kind": "diverge",
-  "up": "food",
-  "down": "headline inflation"
+  "unit": "paths",
+  "subj": "shelf life",
+  "rows": [
+   "*food prices > headline inflation"
+  ],
+  "note": "a nation that rents its survival"
  },
  "probes/the-acoustic-panopticon-and-the-silenced": {
-  "unit": "wall",
-  "ground": "fog",
-  "ink": "pink",
-  "a": "shared",
-  "b": "wall",
-  "whisper": "someone might be listening"
+  "unit": "flow",
+  "subj": "the acoustic panopticon",
+  "nodes": [
+   "thin walls",
+   "someone might be listening",
+   "the silenced self"
+  ]
  },
  "probes/the-amputation": {
-  "unit": "stack",
-  "ground": "blush",
-  "lines": [
+  "unit": "flow",
+  "subj": "the amputation",
+  "nodes": [
    "extends",
-   [
-    "amputates",
-    "cut"
-   ]
+   "amputates"
   ],
-  "cap": "walking, remembering, being here"
+  "note": "walking, remembering, being here"
  },
  "probes/the-death-of-the-spec-script": {
-  "unit": "stack",
-  "ground": "fog",
-  "ink": "green",
-  "lines": [
-   [
-    "pitching",
-    "struck"
-   ],
-   [
-    "shipping",
-    "hot"
-   ]
+  "unit": "paths",
+  "subj": "the spec script",
+  "rows": [
+   "~pitching → *shipping"
   ]
  },
  "probes/the-end-of-writing": {
-  "unit": "stack",
-  "ground": "cobalt",
-  "lines": [
+  "unit": "flow",
+  "subj": "from script to signal",
+  "nodes": [
    "your head",
-   [
-    "words",
-    "small"
-   ],
+   "words",
    "someone else"
   ]
  },
  "probes/the-entropy-trap": {
-  "unit": "stack",
-  "ground": "mint",
-  "lines": [
-   [
-    "malfunction",
-    "pale"
-   ],
-   "optimization"
+  "unit": "paths",
+  "subj": "the entropy trap",
+  "rows": [
+   "~malfunction → *optimization"
   ]
  },
  "probes/the-escape-hatch-is-the-trap": {
-  "unit": "shrink",
-  "ground": "black",
-  "word": "escape",
-  "n": 5,
-  "cap": "the shrinking map"
+  "unit": "flow",
+  "subj": "the escape hatch",
+  "nodes": [
+   "escape",
+   "the shrinking map"
+  ],
+  "note": "why avoidance always works"
  },
  "probes/the-field-guide-to-recovery-architecture": {
-  "unit": "stagger",
-  "ground": "sky",
-  "word": "timing",
-  "n": 4,
-  "cap": "coordination failure"
+  "unit": "paths",
+  "subj": "recovery architecture",
+  "rows": [
+   "aging → *coordination failure"
+  ],
+  "note": "not damage"
  },
  "probes/the-head-has-no-grammar": {
-  "unit": "stack",
-  "ground": "lilac",
-  "lines": [
-   [
-    "the head",
-    "jitter"
-   ],
+  "unit": "flow",
+  "subj": "the head has no grammar",
+  "nodes": [
+   "the head",
    "speech"
   ],
-  "cap": "the crossing"
+  "note": "everything breaks at the crossing"
  },
  "probes/the-illegibility-ratchet": {
-  "unit": "curve",
-  "ground": "yellow",
-  "kind": "ratchet",
-  "word": "scale",
-  "line": "ratchets forward"
+  "unit": "flow",
+  "subj": "after understanding",
+  "nodes": [
+   "systems outgrow comprehension",
+   "authority moves"
+  ]
  },
  "probes/the-infinite-draft": {
-  "unit": "rows",
-  "ground": "white",
-  "word": "the opening",
-  "n": 4,
-  "struck": [
-   0,
-   1,
-   2
-  ],
-  "cap": "better, or different"
+  "unit": "flow",
+  "subj": "the infinite draft",
+  "nodes": [
+   "the opening",
+   "rewritten",
+   "~better, or different",
+   "*not done"
+  ]
  },
  "probes/the-interface-is-the-pressure": {
-  "unit": "push",
-  "ground": "lemon",
-  "ink": "green",
-  "a": "one|mind",
-  "b": "pushes|back",
-  "label": "an environment"
+  "unit": "flow",
+  "subj": "the interface is the pressure",
+  "nodes": [
+   "an environment",
+   "pushes back",
+   "one mind"
+  ]
  },
  "probes/the-metabolic-ceiling": {
-  "unit": "ceiling",
-  "ground": "pink",
-  "label": "integration layer",
-  "text": "ping notification browser tab status ping notification"
+  "unit": "sum",
+  "subj": "the metabolic ceiling",
+  "terms": [
+   "ping",
+   "+ notification",
+   "+ browser tab",
+   "+ status"
+  ],
+  "result": "the cost of the extended mind"
  },
  "probes/the-pathology-of-scrutiny": {
-  "unit": "mirror",
-  "ground": "violet",
-  "word": "the self",
-  "cap": "watching itself"
+  "unit": "flow",
+  "subj": "the pathology of scrutiny",
+  "nodes": [
+   "the self",
+   "watching itself"
+  ],
+  "note": "the cost of visibility"
  },
  "probes/the-signal-gating-and-resonance-sgr": {
-  "unit": "versus",
-  "ground": "white",
-  "left": [
-   "filters",
-   [
-    "at the door"
-   ]
-  ],
-  "right": [
-   "sorts",
-   [
-    "later"
-   ]
-  ],
-  "inks": [
-   "fog",
-   "black"
+  "unit": "paths",
+  "subj": "the high-bandwidth brain",
+  "rows": [
+   "~filters at the door → *sorts later"
   ]
  },
  "probes/the-silent-system": {
-  "unit": "blank",
-  "ground": "white",
-  "ink": "cobalt",
-  "text": "not empty.",
-  "cap": "demanding"
+  "unit": "flow",
+  "subj": "the blank document",
+  "nodes": [
+   "not empty",
+   "demanding"
+  ],
+  "note": "ADHD and cognitive load"
  },
  "probes/the-volunteer-collapse": {
-  "unit": "stack",
-  "ground": "lemon",
-  "lines": [
-   [
-    "custodians",
-    [
-     "leak",
-     [
-      3,
-      6,
-      8
-     ]
-    ]
-   ]
-  ],
-  "top": "the gates were opened",
-  "maxs": 120
+  "unit": "flow",
+  "subj": "the volunteer collapse",
+  "nodes": [
+   "custodians",
+   "the gates were opened"
+  ]
  }
 }

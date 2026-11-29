@@ -1,8 +1,9 @@
 // Covers and the entry (2026-11-29, docs/blackbox/BUILD-PLAN.md sections 2,
 // 3 and 9): every public piece is listed with a cover drawn from its own
 // words, the chosen covers say only what their pieces say, and the covers
-// keep the author's rulings — no outlined type, no amber, the logomark in
-// the corner, no two methods drawn alike.
+// keep the author's rulings — charts on one ground, mostly black and white,
+// one quiet colour fixed by topic, no outlined type, no gradients, the
+// logomark in the corner, no two methods drawn alike.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,9 +13,11 @@ import app from "../src/index";
 import { allEntries } from "../src/site/data";
 import { markFile } from "../src/site/mark";
 import {
+  ACCENTS,
   type CoverSpec,
-  GROUND,
+  TOPIC_ACCENT,
   UNIT_NAMES,
+  accentFor,
   coverFor,
   coverSpecFor,
   drawCover,
@@ -85,26 +88,28 @@ describe("covers", () => {
     }
   });
 
-  it("uses no amber or orange", () => {
-    const hue = (hex: string) => {
-      const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(hex.slice(1 + i, 3 + i), 16) / 255);
-      const max = Math.max(r ?? 0, g ?? 0, b ?? 0);
-      const min = Math.min(r ?? 0, g ?? 0, b ?? 0);
-      if (max === min) return { h: 0, s: 0 };
-      const d = max - min;
-      let h =
-        max === r
-          ? ((g ?? 0) - (b ?? 0)) / d
-          : max === g
-            ? 2 + ((b ?? 0) - (r ?? 0)) / d
-            : 4 + ((r ?? 0) - (g ?? 0)) / d;
-      h = (h * 60 + 360) % 360;
-      return { h, s: d / (1 - Math.abs(max + min - 1)) };
-    };
-    const src = readFileSync(join(__dirname, "..", "src", "site", "pages", "covers.ts"), "utf8");
-    for (const hex of src.match(/#[0-9a-f]{6}\b/gi) ?? []) {
-      const { h, s } = hue(hex);
-      if (s > 0.4) expect(h < 20 || h > 50, `${hex} is amber or orange`).toBe(true);
+  it("stands every cover on one ground, with no gradients, glows or shadows", () => {
+    for (const e of allEntries()) {
+      const svg = coverFor(e.subject, "t");
+      expect(svg, e.route).toContain('<rect width="400" height="250" fill="#f6f7f8"/>');
+      expect(svg, e.route).not.toMatch(/Gradient|<filter|opacity=/);
+    }
+  });
+
+  it("gives each cover one colour, its topic's, and every topic a colour of the set", () => {
+    const set = new Set(Object.values(ACCENTS));
+    for (const name of Object.values(TOPIC_ACCENT)) expect(Object.keys(ACCENTS)).toContain(name);
+    for (const e of allEntries()) {
+      const svg = coverFor(e.subject, "t").replace(
+        /<g transform="translate\(364 214\)[\s\S]*$/,
+        "",
+      );
+      const used = new Set(
+        (svg.match(/#[0-9a-f]{6}\b/gi) ?? []).map((h) => h.toLowerCase()).filter((h) => set.has(h)),
+      );
+      expect(used.size, e.route).toBeLessThanOrEqual(1);
+      if (e.subject.topic && used.size)
+        expect([...used][0], e.route).toBe(accentFor(e.subject.topic));
     }
   });
 
@@ -115,14 +120,21 @@ describe("covers", () => {
       );
   });
 
-  it("names only known units and grounds, and the build's list matches", () => {
+  it("names only known units, and the build's list matches", () => {
     const build = readFileSync(join(__dirname, "..", "scripts", "build-content.mjs"), "utf8");
     const list = /COVER_UNITS = \[([\s\S]*?)\];/.exec(build)?.[1] ?? "";
-    const names = [...list.matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
+    const names = [...list.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(new Set(names)).toEqual(new Set(UNIT_NAMES));
+    for (const [key, spec] of Object.entries(SPECS)) expect(UNIT_NAMES, key).toContain(spec.unit);
+  });
+
+  it("keeps every chosen cover's subject on one line, clear of the corner", () => {
     for (const [key, spec] of Object.entries(SPECS)) {
-      expect(UNIT_NAMES, key).toContain(spec.unit);
-      expect(Object.keys(GROUND), key).toContain(spec.ground);
+      expect(spec.subj, key).toBeTruthy();
+      const size = Number(
+        /<text x="22\.0" y="38\.0" font-size="([\d.]+)"/.exec(drawCover(spec, "t").svg)?.[1],
+      );
+      expect(size, key).toBeGreaterThanOrEqual(14);
     }
   });
 

@@ -65,3 +65,4 @@ packages/studio/films/strategies/out/*.webm
 
 # Generated content store (scripts/build-content.mjs)
 packages/api/src/site/content/store.gen.json
+__pycache__/

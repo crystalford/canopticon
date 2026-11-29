@@ -27,59 +27,31 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CONTENT = join(ROOT, "content");
 const OUT = join(ROOT, "src", "site", "content", "store.gen.json");
 
-// The cover units, inks and tints (src/site/pages/covers.ts; the test there
+// The cover units (src/site/pages/covers.ts UNIT_NAMES; the test there
 // checks these lists match).
 export const COVER_UNITS = [
-  "roots",
-  "page",
-  "stack",
-  "rows",
-  "grow",
-  "funnel",
-  "shrink",
-  "stagger",
-  "para",
-  "over",
-  "ceiling",
-  "dissolve",
-  "truncate",
-  "missing",
-  "redact",
-  "step",
-  "fade",
-  "quiet",
-  "spread",
-  "runoff",
-  "press",
-  "leave",
-  "mirror",
-  "straddle",
-  "figureground",
-  "overprint",
-  "mix",
-  "blank",
-  "wall",
-  "formula",
-  "numbers",
-  "number",
-  "ratio",
-  "grid",
-  "axis",
+  "flow",
+  "paths",
+  "sum",
   "bars",
+  "pairs",
+  "numline",
+  "tracks",
+  "slope",
+  "range",
+  "waffle",
   "curve",
-  "versus",
-  "curdle",
-  "bigx",
-  "tittle",
-  "dipshape",
+  "strips",
+  "intervals",
+  "steps",
+  "handoff",
+  "lists",
   "checklist",
-  "marked",
-  "links",
-  "drain",
-  "push",
+  "blocks",
+  "term",
+  "quote",
+  "titled",
 ];
-export const COVER_INKS = ["cobalt", "red", "violet", "green", "pink", "yellow"];
-export const COVER_TINTS = ["sky", "lilac", "mint", "blush", "lemon", "fog"];
 
 const ENTITIES = { "&quot;": '"', "&amp;": "&", "&#39;": "'", "&lt;": "<", "&gt;": ">" };
 const unentity = (s) => s.replace(/&(quot|amp|#39|lt|gt);/g, (m) => ENTITIES[m] ?? m);
@@ -798,46 +770,16 @@ function build() {
   }
 
   // Covers (2026-11-29, docs/blackbox/COVERS.md): each listed piece's cover,
-  // drawn from its own words. A cover names a known unit, ground and ink, and
-  // every word of three letters or more and every figure it shows must be in
-  // the piece's own file, so a cover can only say what the piece says.
+  // a chart drawn from its own words. A cover names a known unit, and every
+  // word of three letters or more and every figure it shows must be in the
+  // piece's own file, so a cover can only say what the piece says.
   const covers = readJson("covers.json");
   {
     const UNITS = new Set(COVER_UNITS);
-    const GROUNDS = new Set(["black", "white", ...COVER_INKS, ...COVER_TINTS]);
-    const INKS = new Set(["black", "white", ...COVER_INKS]);
-    // Strings in a cover's arguments that name a device, not words it shows.
-    const NOT_SHOWN = new Set([
-      "pale",
-      "hot",
-      "struck",
-      "band",
-      "gap",
-      "jitter",
-      "cut",
-      "lean",
-      "leak",
-      "small",
-      "bad",
-      "dip",
-      "cross",
-      "diverge",
-      "arch",
-      "bell",
-      "ratchet",
-      ...INKS,
-      ...GROUNDS,
-      "+",
-      "−",
-      "=",
-      "→",
-      ">",
-      "×",
-      "≠",
-      "",
-    ]);
+    // Operators between words are drawn, not words of the piece.
+    const NOT_SHOWN = new Set(["+", "−", "=", "→", ">", "×", "≠", "%", ""]);
     const leaves = (v, key, out) => {
-      if (["unit", "ground", "ink", "kind", "inks"].includes(key)) return out;
+      if (["unit", "tick", "plain"].includes(key)) return out;
       if (typeof v === "string") {
         if (!NOT_SHOWN.has(v)) out.push(v);
       } else if (Array.isArray(v)) for (const x of v) leaves(x, "", out);
@@ -848,8 +790,6 @@ function build() {
     for (const [key, spec] of Object.entries(covers)) {
       const at = `covers.json ${key}`;
       if (!UNITS.has(spec.unit)) failures.push(`${at}: unknown unit ${spec.unit}`);
-      if (!GROUNDS.has(spec.ground)) failures.push(`${at}: unknown ground ${spec.ground}`);
-      if (spec.ink && !INKS.has(spec.ink)) failures.push(`${at}: unknown ink ${spec.ink}`);
       const [section, slug] = key.split("/");
       const file = [join(CONTENT, `${key}.md`), join(CONTENT, "pages", `paper-${slug}.html`)].find(
         (f) => existsSync(f),

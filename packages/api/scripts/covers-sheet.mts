@@ -1,5 +1,4 @@
-// Every cover as the site draws it, on one page, to set beside
-// docs/blackbox/prototypes/covers-all.html (the design reference).
+// Every cover as the site draws it, on one page (docs/blackbox/COVERS.md).
 //
 //   pnpm tsx scripts/covers-sheet.mts <outDir>
 //
@@ -22,9 +21,13 @@ const cell = (svg: string, cap: string, unit: string) =>
   `<figure><div class="c">${svg}</div><figcaption>${esc(cap)} <b>${esc(unit)}</b></figcaption></figure>`;
 
 const groups: Record<string, string[]> = {};
+const byRoute = new Map(allEntries().map((e) => [e.route, e]));
 for (const [key, spec] of Object.entries(covers as Record<string, CoverSpec>)) {
   const g = key.split("/")[0] ?? "";
-  const { svg } = drawCover(spec, `s-${key.replace(/[^a-z0-9]+/gi, "-")}`);
+  const e = byRoute.get(`/${key}`);
+  const svg = e
+    ? coverFor(e.subject, `s-${key.replace(/[^a-z0-9]+/gi, "-")}`)
+    : drawCover(spec, `s-${key.replace(/[^a-z0-9]+/gi, "-")}`).svg;
   (groups[g] ??= []).push(cell(svg, key.split("/")[1] ?? key, spec.unit));
 }
 const NAMES: Record<string, string> = {
