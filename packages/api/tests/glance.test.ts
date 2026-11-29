@@ -17,7 +17,7 @@ describe("at a glance", () => {
     for (const a of essays) {
       for (const k of FIELDS) expect(a[k], `${a.slug} ${k}`).toBeTruthy();
       const html = await (await get(`/articles/${a.slug}`)).text();
-      expect(html, a.slug).toContain('<section class="glance"');
+      expect(html, a.slug).toContain('<section class="glance short"');
       if (a.thesis)
         expect(html.indexOf('class="glance"')).toBeLessThan(
           html.indexOf("<strong>Thesis.</strong>"),

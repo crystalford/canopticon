@@ -30,7 +30,8 @@ import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } fr
 import { kindColours, longDate, monthYear, topicColours, topicSlug } from "../theme";
 import { beforeSources, buildBlock, rebuildBlock } from "./build";
 import { withFigures } from "./figure";
-import { glance } from "./glance";
+import { glance, shortVersion } from "./glance";
+import { pieceFigure } from "./piece-figures";
 
 const COPY_ICON =
   '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex:none"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"></rect><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"></path></svg>';
@@ -186,6 +187,41 @@ export function matchLabels(heads: Head[], labels: string[]): Head[] {
   });
 }
 
+/** What each section answers, in its own first sentence: the essay
+ *  convention puts the answer first. Kept only when it is short enough to
+ *  show whole (never cut off). Keyed by the heading's text. */
+export function sectionAnswers(body: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const parts = body.split(/^## +/m).slice(1);
+  for (const part of parts) {
+    const nl = part.indexOf("\n");
+    const head = plain(part.slice(0, nl < 0 ? part.length : nl)).trim();
+    if (/^(sources|references)$/i.test(head)) continue;
+    const para = part
+      .slice(nl + 1)
+      .split(/\n\s*\n/)
+      .map((b) => b.trim())
+      .find((b) => b && !/^(#|[-*+] |\d+[.)] |\||>|```|\*\*)/.test(b));
+    if (!para) continue;
+    const text = plain(
+      para.replace(/<q\b[^>]*>|<\/q>/g, "").replace(/\s*\[\d+(?:,\s*\d+)*\]/g, ""),
+    );
+    const first = /^(.+?[.?!])(?:\s|$)/.exec(text.replace(/\s+/g, " ").trim())?.[1];
+    if (first && first.length <= 110) out.set(head, first);
+  }
+  return out;
+}
+
+/** The side column carries the argument: each section, with what it answers. */
+function argToc(heads: Head[], answers: Array<string | undefined>): string {
+  if (!heads.length) return "";
+  const items = heads.map((h, k) => {
+    const ans = answers[k];
+    return `<li><a href="${h.href}"><b>${esc(h.text)}</b>${ans ? `<span>${esc(ans)}</span>` : ""}</a></li>`;
+  });
+  return `<div class="rail-sticky"><div class="toc-h">The argument</div><ol class="toc arg" data-toc>${items.join("")}</ol></div>`;
+}
+
 export interface ArticleRenderOptions {
   signedIn?: boolean;
   /** A draft's sources include Admin uploads the content store does not hold. */
@@ -222,19 +258,30 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   // Named sources may carry <em> and nothing else.
   const sourceHtml = (s: string) => esc(s).replace(/&lt;(\/?)em&gt;/g, "<$1em>");
 
-  const header = [
+  // The reading page (2026-11-29): a line of facts in words, the title and
+  // dek, then the short version as one panel. The thesis folds into it.
+  const kline = [
+    `<b>${esc(a.form)}</b>`,
+    `<a href="/topics/${topicSlug(a.topic)}">${esc(a.topic)}</a>`,
+    `<span>${minutes} min</span>`,
+    `<span>${tally[0]} ${tally[1].toLowerCase()}</span>`,
+    `<time datetime="${esc(a.date)}">${esc(longDate(a.date))}</time>`,
+    `<a href="/about#m-author">Chris Telford</a>`,
+  ].join("<i>/</i>");
+  const top = [
     extras.pair
       ? `<div class="pair-note"><strong>One of a pair.</strong> ${esc(extras.pair.before)} <a href="${esc(extras.pair.route)}">${esc(extras.pair.label)}</a>${esc(extras.pair.after)}</div>`
       : "",
-    `<div style="margin-bottom:24px">`,
-    `<div class="kicker">${pill(a.form, kindColours(a.form))}${linkPill(`/topics/${topicSlug(a.topic)}`, a.topic, topicColours(a.topic))}</div>`,
+    `<header class="rp-head"><div class="kline">${kline}</div>`,
     `<h1 class="h-display${a.title.length > 70 ? " long" : ""}">${esc(a.title)}</h1>`,
-    `<p class="dek">${esc(a.dek)}</p>`,
-    `<div class="byline"><a href="/about#m-author" class="who">Chris Telford</a><time class="chip" datetime="${esc(a.date)}">${esc(longDate(a.date))}</time><span class="chip">${minutes} min</span><span class="chip">${tally[0]} ${tally[1].toLowerCase()}</span></div>`,
+    `<p class="dek">${esc(a.dek)}</p></header>`,
+    shortVersion(a, { figure: pieceFigure(a.slug), ...(a.thesis ? { thesis: a.thesis } : {}) }),
+    buildBlock(a),
+  ].join("");
+  const header = [
     drawn
       ? `<div class="based"><span class="based-l">Theory</span><a href="/theories/${esc(drawn.slug)}">${esc(drawn.title)}</a></div>`
       : "",
-    // More than three and the header names the count; the list is below.
     based.length > 3
       ? `<div class="based"><span class="based-l">Based on</span><span>${COUNT_WORDS[based.length] ?? based.length} documents across the record</span></div>`
       : based.length
@@ -242,13 +289,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
             .map((b) => `<a href="/p/${esc(b.id)}">${esc(b.label)}</a>`)
             .join("")}</div>`
         : "",
-    "</div>",
-    glance(a),
-    buildBlock(a),
     a.why ? `<div class="aside-box"><strong>Why I asked.</strong> ${inline(a.why)}</div>` : "",
-    a.thesis
-      ? `<div class="aside-box thesis"><strong>Thesis.</strong> ${inline(a.thesis)}</div>`
-      : "",
   ].join("");
 
   const sources = `<section class="panel cols" aria-label="Sources and citation">${
@@ -287,7 +328,16 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     ? `<div class="withdrawn"><strong>Withdrawn draft.</strong> ${esc(a.withdrawn)}</div>`
     : "";
   const col = `<article class="col prose">${withdrawn}${header}${body.html}${thread(extras.thread)}${emailPanel()}${sources}${readNext(next)}</article>`;
-  const rail = `<aside class="rail">${statbox(a.topic, tally, [a.date.slice(8, 10).replace(/^0/, ""), monthYear(a.date)], extras.openProblem)}${toc("In this article", heads)}</aside>`;
+  const facts = `<dl class="pfacts"><div><dt>${tally[1]}</dt><dd>${tally[0]}</dd></div><div><dt>Published</dt><dd>${esc(monthYear(a.date))}</dd></div>${
+    extras.openProblem
+      ? `<div><dt>Leaves open</dt><dd><a href="${esc(extras.openProblem)}">An open question</a></dd></div>`
+      : ""
+  }</dl><div class="pfacts-a"><a class="btn sm" href="/articles/${esc(a.slug)}.md">Markdown</a></div>`;
+  const answers = sectionAnswers(a.body);
+  const rail = `<aside class="rail">${argToc(
+    heads,
+    body.heads.map((h) => answers.get(h.text)),
+  )}${facts}</aside>`;
 
   const ld = {
     "@context": "https://schema.org",
@@ -313,7 +363,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     noindex: Boolean(a.withdrawn) || opts.noindex === true,
     signedIn: opts.signedIn ?? false,
     head: `${citationMeta(a.title, a.date, url)}\n<link rel="alternate" type="text/markdown" href="/articles/${esc(a.slug)}.md" />\n${jsonLd(ld)}`,
-    body: `<div class="rr">${col}${rail}</div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
   });
 }
 
