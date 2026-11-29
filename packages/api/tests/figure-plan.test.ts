@@ -46,7 +46,7 @@ describe("figure plan", () => {
 
   it("draws each figure under its move, and lists it in the twin", () => {
     const html = buildBlock(PIECE);
-    expect(html).toContain("How it's built · 4 moves · 3 figures");
+    expect(html).toContain("The argument in 4 moves, 3 figures");
     expect(html).toContain('<span class="fp fp-chain">');
     expect(html).toContain('<span class="fp-row hot"><span class="fp-l">Meaning</span>');
     expect(html).toContain('<span class="fp fp-loop">');

@@ -12,6 +12,7 @@ import { type InlineLink, spliceLinks } from "../links";
 import { documentHtml, plain } from "../md";
 import { kindLabel, longDate, topicSlug } from "../theme";
 import type { Evidence } from "./evidence";
+import { byline, kindLine } from "./head";
 
 export interface DocView {
   id: string;
@@ -175,8 +176,20 @@ export function renderDocument(
   const head = [
     // The same header as an essay or brief: what it is and its topic, the
     // title, then who, when and how long (2026-11-24).
-    `<div class="kline"><b>${esc(inv ? "Investigation" : "Research report")}</b><i>/</i><a href="${topicHref}">${esc(d.topic)}</a>${d.kind && d.kind !== "Research" && d.kind !== "Investigations" ? `<i>/</i><span>${esc(d.kind)}</span>` : ""}<i>/</i><span>${minutes} min</span>${d.date ? `<i>/</i><time datetime="${esc(d.date)}">${esc(longDate(d.date))}</time>` : d.dateLabel ? `<i>/</i><span>${esc(d.dateLabel)}</span>` : ""}<i>/</i><a href="/about#m-author">Chris Telford</a></div>`,
+    kindLine(
+      inv ? "Investigation" : "Research report",
+      { href: topicHref, name: d.topic },
+      d.kind && d.kind !== "Research" && d.kind !== "Investigations" ? d.kind : "",
+    ),
     `<h1 class="h-display${d.title.length > 70 ? " long" : ""}">${esc(d.title)}</h1>`,
+    byline([
+      d.date
+        ? `<time datetime="${esc(d.date)}">${esc(longDate(d.date))}</time>`
+        : d.dateLabel
+          ? esc(d.dateLabel)
+          : "",
+      `${minutes} min read`,
+    ]),
     inv
       ? `<div class="inv-note"><strong>Working file. </strong>An investigation — an open line of inquiry, sourced but not a conclusion, kept on its own shelf.</div>`
       : "",

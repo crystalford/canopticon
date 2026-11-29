@@ -36,16 +36,23 @@ export function glance(g: Glance, figure = ""): string {
 
 /** One formula line as chips joined by arrows; a part that ends in a
  *  question mark, or is the word "unknown", is drawn dashed. */
-function chips(line: string): string {
+export function chips(line: string): string {
+  const chip = (part: string) => {
+    const open = /\?$/.test(part) || /^unknown$/i.test(part);
+    return `<span class="sv-c${open ? " open" : ""}">${esc(part)}</span>`;
+  };
+  // Each arrow travels with the chip it points to, so a line never ends on
+  // an arrow when it wraps.
   return line
     .split("→")
     .map((part) => part.trim())
     .filter(Boolean)
-    .map((part) => {
-      const open = /\?$/.test(part) || /^unknown$/i.test(part);
-      return `<span class="sv-c${open ? " open" : ""}">${esc(part)}</span>`;
-    })
-    .join('<span class="sv-ar" aria-hidden="true">→</span>');
+    .map((part, i) =>
+      i
+        ? `<span class="sv-p"><span class="sv-ar" aria-hidden="true">→</span>${chip(part)}</span>`
+        : chip(part),
+    )
+    .join("");
 }
 
 /** The short version as the top of a reading page (2026-11-29): one panel,

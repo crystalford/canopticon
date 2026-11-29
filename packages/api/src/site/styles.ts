@@ -1967,6 +1967,77 @@ a.pp-term.th { background: var(--cobalt-soft); color: var(--cobalt-ink); }
   .hd, .ft, .rail, .drail, .panel.email { display: none !important; }
   .main { padding-top: 24px; }
 }
+/* The reading page, second pass (2026-11-29): what it is above the title,
+   a byline under the dek, How it's built as its own panel, and arrows that
+   travel with the chip they point to. */
+.kline { gap: 4px 14px; }
+.byl { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
+a.byl-av { flex: 0 0 auto; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--cobalt-soft); color: var(--cobalt-ink); font-size: var(--t-sm); font-weight: 600; letter-spacing: .02em; }
+.byl-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+a.byl-n { font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
+.byl-f { font-size: var(--t-sm); color: var(--muted); }
+.sv-p { display: inline-flex; align-items: center; gap: 8px; }
+.rpage > .bld { margin: 12px 0 0; padding: 20px 24px; border: 1px solid var(--hair); border-radius: 18px; background: var(--card); }
+.rpage > .bld summary { gap: 14px; }
+.bd-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.bd-h b { font-size: var(--t-md); font-weight: 600; color: var(--ink); }
+.bd-m { font-size: var(--t-sm); color: var(--muted); }
+.bd-o { margin-left: auto; font-size: var(--t-sm); font-weight: 500; color: var(--cobalt); }
+.bld[open] .bd-o { visibility: hidden; }
+.bd-chain { display: flex; flex-wrap: wrap; gap: 8px; line-height: 1.3; }
+.bd-c { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; background: var(--tint); font-size: var(--t-sm); font-weight: 500; color: var(--ink); white-space: nowrap; }
+.bd-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--card); font-size: var(--t-xs); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rpage > .bld .bd-list { margin: 18px 0 0; padding: 16px 0 0 1.4em; border-top: 1px solid var(--hair); }
+
+/* The front page (2026-11-29, the approved "Next Front"): the newest theory
+   as one panel, pieces as cards in miniature, the words coined here, and one
+   dark panel to follow along. */
+.mast .lad { margin-top: 36px; }
+a.ft { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 64px; padding: 10px; border-radius: 22px; background: var(--ground); color: var(--ink); }
+.ft-fig { flex: 1 1 440px; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 18px; border-radius: 14px; background: var(--card); }
+.ft-fig svg { display: block; width: 100%; height: auto; }
+.ft-say { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 30px 32px; border-radius: 14px; background: var(--card); }
+.ft-new { font-size: var(--t-sm); font-weight: 600; color: var(--cobalt-ink); }
+.ft-w { font-size: var(--t-h1); line-height: 1.1; font-weight: 700; letter-spacing: -.03em; color: var(--ink); text-wrap: balance; }
+.ft-s { font-size: var(--t-body); line-height: 1.55; color: var(--body); text-wrap: pretty; }
+.ft-s b { color: var(--ink); }
+a.ft:hover .ft-w { color: var(--cobalt); }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+a.mc { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px; border-radius: 20px; background: var(--ground); color: var(--ink); }
+.mc-f { display: flex; flex-direction: column; justify-content: center; min-height: 160px; padding: 18px; border-radius: 13px; }
+.mc-f.w-blue { background: linear-gradient(135deg, var(--em-blue-a), var(--em-blue-b)); }
+.mc-f.w-teal { background: linear-gradient(135deg, var(--em-teal-a), var(--em-teal-b)); }
+.mc-f.w-violet { background: linear-gradient(135deg, var(--em-violet-a), var(--em-violet-b)); }
+.mc-f.w-rose { background: linear-gradient(135deg, var(--em-rose-a), var(--em-rose-b)); }
+.mc-f .sv-f { font-size: var(--t-sm); gap: 7px; }
+.mc-f .sv-c { background: var(--card); }
+.mc-f .sv-c.open { background: none; }
+.mc-draw { display: flex; justify-content: center; }
+.mc-draw svg { display: block; width: 100%; max-width: 420px; height: auto; }
+.mc-b { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 20px; border-radius: 13px; background: var(--card); }
+.mc-k { font-size: var(--t-sm); color: var(--muted); }
+.mc-k b { font-weight: 600; color: var(--cobalt-ink); }
+.mc-w { font-size: var(--t-lg); line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.mc-t { font-size: var(--t-ui); line-height: 1.45; color: var(--muted); }
+.mc-s { font-size: var(--t-md); line-height: 1.5; color: var(--body); }
+a.mc:hover .mc-w { color: var(--cobalt); }
+.wds { display: flex; flex-wrap: wrap; gap: 10px; }
+a.wd { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 16px 20px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
+a.wd b { font-size: var(--t-lg); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+a.wd span { font-size: var(--t-ui); line-height: 1.4; color: var(--muted); }
+a.wd.q b { color: var(--cobalt-ink); }
+a.wd:hover b { color: var(--cobalt); }
+.fl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; margin: 104px 0 24px; padding: 32px 36px; border-radius: 22px; background: var(--panel); }
+.fl-l { display: flex; flex-direction: column; gap: 6px; max-width: 60ch; }
+.fl-l b { font-size: var(--t-xl); font-weight: 700; letter-spacing: -.02em; color: var(--on-panel); }
+.fl-l span { font-size: var(--t-md); line-height: 1.5; color: var(--on-panel-2); }
+.fl-f { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 1 440px; min-width: 0; }
+.fl-f input { flex: 1 1 220px; min-width: 0; padding: 12px 14px; border: 1px solid var(--on-panel-line); border-radius: 12px; background: var(--on-panel-line); color: var(--on-panel); font: inherit; font-size: var(--t-md); }
+.fl-f input::placeholder { color: var(--on-panel-2); }
+.fl-f input:focus { outline: 2px solid var(--halo); outline-offset: 1px; }
+.fl-f button { padding: 12px 20px; border: 0; border-radius: 12px; background: var(--on-panel); color: var(--panel); font: inherit; font-size: var(--t-md); font-weight: 600; cursor: pointer; }
+@media (max-width: 560px) { .ft-say { padding: 22px; } .fl { padding: 26px 22px; } }
+
 `;
 
 let hash = "";
