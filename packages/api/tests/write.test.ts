@@ -456,7 +456,8 @@ describe("a published article is on every surface", () => {
       ...draftArticle(goodDraft(), new Map()),
       slug: "a-workspace-article",
       title: "A workspace article",
-      date: "2026-10-14",
+      // Newer than every content file, so it stays among the feed's newest items.
+      date: "2099-01-01",
     };
     setPublishedArticles([
       {
