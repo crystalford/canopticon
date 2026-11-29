@@ -46,25 +46,131 @@ def cover(kind, seed='', pal='blue', words='', extra=''):
     if kind=='doc': return f'<span class="cv cv-doc"><span class="cv-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="cv-n">{e(words)}</span><span class="cv-u">{e(extra)}</span></span>'
     if kind=='term': return f'<span class="cv cv-term"><span class="cv-word">{e(words)}</span><span class="cv-say">{e(extra)}</span></span>'
     if kind=='draw': return f'<span class="cv cv-draw {pal}">{extra}</span>'
+
+INK='#12151c'; BODY='#394050'; MUT='#6b7382'; LINE='#aab1bf'; COB='#2f55d4'; COBI='#1f44be'; BR='#c9432b'; BRS='#fbe5de'; BRI='#9e321b'
+F='font-family="Geist,system-ui,sans-serif"'
+def T(x,y,t,size=13,fill=MUT,w=500,anchor='start',extra=''):
+    return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{w}" fill="{fill}" text-anchor="{anchor}" {F} {extra}>{html.escape(t)}</text>'
+def chip(x,y,t,kind='',size=14,anchor='start'):
+    w=round(len(t)*size*0.55+24); h=size+14
+    if anchor=='middle': x=x-w/2
+    if anchor=='end': x=x-w
+    fill,stroke,tc,dash='#fff','none',INK,''
+    if kind=='hot': fill,tc=COB,'#fff'
+    if kind=='bad': fill,tc=BRS,BRI
+    if kind=='ghost': fill,stroke,tc,dash='none',LINE,MUT,' stroke-dasharray="4 4"'
+    if kind=='tint': fill='#f1f3f7'
+    return f'<rect x="{x:.0f}" y="{y}" width="{w}" height="{h}" rx="9" fill="{fill}" stroke="{stroke}" stroke-width="1.5"{dash}/>'+T(x+w/2,y+h/2+size*0.36,t,size,tc,600 if kind=='hot' else 500,'middle'), w
+def svg(body,label): return f'<svg viewBox="0 0 400 250" role="img" aria-label="{html.escape(label)}">{body}</svg>'
+def ill(body,label,wash='blue'): return f'<span class="cv cv-ill {wash}">{svg(body,label)}</span>'
+
+def m_hub():
+    c=(200,118); out=''
+    pts=[('Articles',70,44),('API',322,40),('Ads',346,118),('Search',318,196),('Spaces',88,196),('Video',52,120),('Grok',204,214)]
+    for t,x,y in pts: out+=f'<path d="M{c[0]} {c[1]}L{x} {y}" stroke="{LINE}" stroke-width="1.6" stroke-dasharray="3 6" stroke-linecap="round"/>'
+    for t,x,y in pts: out+=chip(x,y-14,t,anchor='middle')[0]
+    out+=chip(c[0],c[1]-15,'the feed','hot',15,'middle')[0]
+    return ill(out,'One working feed, with Articles, the API, Ads, Search, Spaces, Video and Grok around it, none connected','violet')
+def m_hearth():
+    import math
+    out=f'<circle cx="112" cy="112" r="26" fill="{BR}" opacity=".14"/><circle cx="112" cy="112" r="10" fill="{BR}"/>'
+    for i in range(6):
+        a=math.radians(i*60+30); out+=f'<circle cx="{112+52*math.cos(a):.0f}" cy="{112+52*math.sin(a):.0f}" r="7" fill="{INK}"/>'
+    out+=T(112,206,'a fire',13,BODY,500,'middle')
+    out+=f'<path d="M182 112H216" stroke="{COB}" stroke-width="2" stroke-linecap="round"/><path d="M210 106l7 6-7 6" fill="none" stroke="{COB}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    for r in range(3):
+        for c in range(2):
+            x=258+c*56; y=66+r*44
+            out+=f'<circle cx="{x}" cy="{y}" r="7" fill="{INK}"/><rect x="{x+13}" y="{y-9}" width="13" height="18" rx="3.5" fill="{COB}"/>'
+    out+=T(292,206,'screens',13,BODY,500,'middle')
+    return ill(out,'People in a circle around a fire, then each person facing a screen','rose')
+def m_dots():
+    out=''
+    for r in range(4):
+        for c in range(5):
+            lit=(r==1 and c==3)
+            out+=f'<circle cx="{52+c*30}" cy="{80+r*30}" r="10" fill="{COB if lit else "#fff"}" stroke="{COB if lit else "#cfd5e0"}" stroke-width="1.5"/>'
+    out+=T(214,122,'1 in 20',46,INK,700,extra='letter-spacing="-2"')+T(216,150,'treatments have',14,BODY)+T(216,169,'high-quality evidence',14,BODY)
+    return ill(out,'One treatment in twenty has high-quality evidence of benefit','teal')
+def m_curve():
+    out=f'<path d="M36 78H96C136 78 136 172 176 172H252" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"/><path d="M252 172C292 172 292 86 332 86H366" fill="none" stroke="{BR}" stroke-width="3" stroke-linecap="round"/>'
+    out+=f'<circle cx="96" cy="78" r="6" fill="#fff" stroke="{COB}" stroke-width="2.5"/><circle cx="252" cy="172" r="6.5" fill="{BR}"/>'
+    out+=T(36,62,'problem',13.5,BODY)+T(96,104,'treatment',13.5,COBI,600,'end')+T(168,198,'read as cured',13.5,BODY,500,'middle')+T(244,198,'treatment stops',13.5,BRI,600)+T(366,70,'problem returns',13.5,BRI,600,'end')
+    return ill(out,'The problem falls when treatment starts, is read as cured, treatment stops, and the problem returns','rose')
+def m_bars():
+    out=T(44,76,'answer first',14,BODY)+f'<rect x="44" y="88" width="92" height="20" rx="10" fill="#fff" stroke="#cfd5e0" stroke-width="1.5"/>'+T(148,103,'little kept',13,MUT)
+    out+=T(44,150,'guess first',14,INK,600)+f'<rect x="44" y="162" width="300" height="20" rx="10" fill="{COB}"/>'+T(332,177,'learning',13,'#fff',600,'end')
+    return ill(out,'Answer first, little kept; guess first, learning','violet')
+def m_balance():
+    out=f'<path d="M84 172L316 120" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/><path d="M200 146l22 52h-44z" fill="{INK}"/>'
+    out+=chip(96,132,'a loss','bad',15,'middle')[0]+chip(306,80,'an equal gain','',15,'middle')[0]
+    out+=T(200,228,'losses > equal gains',13,BODY,500,'middle')
+    return ill(out,'A balance: a loss outweighs an equal gain','blue')
+def m_chain():
+    xs=[58,152,248,342]; out=f'<path d="M58 124H342" stroke="{LINE}" stroke-width="2.5" stroke-linecap="round"/>'
+    labs=[('rate decision','start',-20),('mortgage credit','middle',32),('households','middle',-20),('downturn','end',32)]
+    for i,(x,(t,an,dy)) in enumerate(zip(xs,labs)):
+        last=i==3
+        out+=f'<circle cx="{x}" cy="124" r="8" fill="{BR if last else "#fff"}" stroke="{BR if last else COB}" stroke-width="2.5"/>'
+        if i<3: out+=f'<path d="M{(x+xs[i+1])/2-4:.0f} 118l7 6-7 6" fill="none" stroke="{COB}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+        out+=T(x+(-8 if an=='start' else 8 if an=='end' else 0),124+dy,t,13.5,BRI if last else INK,600 if last else 500,an)
+    return ill(out,'A rate decision reaches mortgage credit, then households, then a downturn','teal')
+def m_doc():
+    out=T(30,46,'A ranked evidence review',12.5,MUT)
+    x=30
+    for t in ['parasites','cancer','tumours']:
+        c,w=chip(x,60,t,'tint',13); out+=c; x+=w+8
+    out+=T(28,206,'76',58,INK,700,extra='letter-spacing="-3"')+T(104,190,'sources',14,BODY)+T(104,208,'read and ranked',14,MUT)
+    return f'<span class="cv cv-ill paper">{svg(out,"A ranked evidence review of 76 sources on parasites, cancer and tumours")}</span>'
+def m_term():
+    out=T(30,96,'narcocrasis',36,INK,700,extra='letter-spacing="-1.6"')+f'<text x="30" y="122" font-size="13" fill="{MUT}" font-family="IBM Plex Mono,monospace">nar-KOK-ruh-sis</text>'
+    c1,w1=chip(30,160,'narkē','tint',14); out+=c1+T(30,212,'numbness',12.5,MUT)
+    out+=T(30+w1+12,180,'+',16,COB,600)
+    c2,w2=chip(30+w1+34,160,'krasis','tint',14); out+=c2+T(30+w1+34,212,'a tempered mixture',12.5,MUT)
+    return f'<span class="cv cv-ill paper">{svg(out,"narcocrasis: from narke, numbness, and krasis, a tempered mixture")}</span>'
+def m_method():
+    steps=['Write','Choose','Pick','Set','Run','Compare','Read']; pos=[(46,84),(136,84),(236,84),(316,84),(86,160),(166,160),(276,160)]
+    out=f'<path d="M46 84H330C356 84 356 160 330 160H70" fill="none" stroke="{LINE}" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"/>'
+    for i,(t,(x,y)) in enumerate(zip(steps,pos)):
+        last=i==6; w=round(len(t)*7.6+40)
+        out+=f'<rect x="{x-14}" y="{y-15}" width="{w}" height="30" rx="15" fill="{COB if last else "#fff"}"/><circle cx="{x}" cy="{y}" r="9" fill="{"#fff" if last else "#eef1f7"}"/>'+T(x,y+4,str(i+1),11,COBI if last else MUT,600,'middle')+T(x+15,y+4.5,t,13.5,'#fff' if last else INK,600 if last else 500)
+    out+=T(46,216,'a second reading',13,COBI,600)
+    return ill(out,'Seven steps: write, choose, pick, set, run, compare, read','violet')
+def m_scene():
+    M='font-family="IBM Plex Mono,monospace"'
+    out=f'<rect x="56" y="24" width="288" height="260" rx="6" fill="#fff"/>'
+    out+=f'<text x="80" y="62" font-size="11.5" font-weight="500" fill="{INK}" {M}>INT. SHAWARMA SHOP - DAY</text>'
+    for i,l in enumerate(['The door chimes as a MAN walks','into a small shawarma place.',"It's 3:55 PM."]): out+=f'<text x="80" y="{88+i*17}" font-size="11" fill="{BODY}" {M}>{html.escape(l)}</text>'
+    out+=f'<text x="200" y="158" font-size="11.5" font-weight="500" fill="{COBI}" text-anchor="middle" {M}>MAN</text>'
+    for i,l in enumerate(['Hey, I’ll take the','lunch combo.']): out+=f'<text x="200" y="{177+i*17}" font-size="11" fill="{INK}" text-anchor="middle" {M}>{html.escape(l)}</text>'
+    out+=f'<text x="80" y="230" font-size="11" fill="{BODY}" {M}>The Employee raises an eyebrow,</text>'
+    return f'<span class="cv cv-ill ground">{svg(out,"The opening of the scene, set as a script page")}</span>'
+def m_poem():
+    lines=["Within the mantle of my soul's domain,","Where shadows writhe and linger,","whispering pain,","There lies a tale of woe,","a haunting refrain,"]
+    out=''
+    for i,l in enumerate(lines):
+        ind=i in (2,4)
+        out+=T(52+(18 if ind else 0),70+i*28,l,15.5 if i==0 else 14.5,INK if i==0 else BODY,600 if i==0 else 400)
+    return f'<span class="cv cv-ill ground">{svg(out,"The first lines of the poem")}</span>'
 EMBLEM=open(P+'Next Front.dc.html').read()
 EMBLEM=re.search(r'<svg viewBox="0 0 386 200".*?</svg>',EMBLEM,re.S).group(0)
 FLUOR=re.search(r'<svg viewBox="0 0 520 150".*?</svg>',open(P+'Next Front.dc.html').read(),re.S).group(0)
 METHOD='<svg viewBox="0 0 300 190" role="img" aria-label="A checklist of seven steps ending in a second reading"><rect x="60" y="14" width="180" height="162" rx="14" fill="#fff"/>'+''.join(f'<rect x="78" y="{32+i*22}" width="12" height="12" rx="3" fill="{"#2f55d4" if i==5 else "none"}" stroke="{"#2f55d4" if i==5 else "#aab0bd"}" stroke-width="1.5"/><rect x="100" y="{35+i*22}" width="{[96,70,104,80,88,112][i]}" height="6" rx="3" fill="{"#2f55d4" if i==5 else "#d5d9e2"}"/>' for i in range(6))+'</svg>'
 items=[
  dict(k='Theory',meta='Health & self-care, 10 propositions',t='The second reading',s='What you notice about whether something works is real early data; a second reading, taken where its errors cannot reach, turns it into a finding.',d='29 Nov',cv=cover('draw','',pal='rose',extra=EMBLEM)),
- dict(k='Essay',meta='Health & self-care, 9 min',t='Why the research on supplements so often says low certainty',s='Low certainty says how much careful testing has been done, which for most supplements is little.',d='29 Nov',cv=cover('formula',pal='teal',words='few good trials → low certainty || certainty = how much careful testing || your experience → first reading → test of one → *second reading')),
+ dict(k='Essay',meta='Health & self-care, 9 min',t='Why the research on supplements so often says low certainty',s='Low certainty says how much careful testing has been done, which for most supplements is little.',d='29 Nov',cv=m_dots()),
  dict(k='Brief',meta='Health & self-care, 9 min',t='Fluoride in tap water: what the evidence says, and where the two sides part',s='Fluoridated water still lowers decay a little; whether the tap-water level carries any risk to the brain is not known.',d='29 Nov',cv=cover('draw','',pal='blue',extra=FLUOR)),
- dict(k='Report',meta='Health & self-care',t='Supplements, OTC drugs and high-dose dietary compounds for parasites, cancer and tumours',s='The best-supported over-the-counter options are narrow and specific; several supplements have documented harms.',d='29 Nov',cv=cover('doc','',words='76',extra='sources')),
- dict(k='Method',meta='7 steps, from The second reading',t='Take a second reading',s='Check whether something you take or do is working for you: a measurement, a period off, or a blinded test of one.',d='29 Nov',cv=cover('draw','',pal='violet',extra=METHOD)),
- dict(k='Essay',meta='Habits & maintenance, 10 min',t='Self-extinguishing maintenance',s='Some treatments stop because they work: the problem that reminded you vanishes, it looks cured, you stop, and it comes back.',d='4 Oct',cv=cover('formula',pal='rose',words='problem → treatment → problem gone || read as cured → !treatment stops → !problem returns')),
- dict(k='Term',meta='The krasis family',t='Narcocrasis',s='The shifted baseline of drug dependence: what goes unseen is the new normal, and the drug only restores it.',d='Oct 2026',cv=cover('term','',words='narcocrasis',extra='nar-KOK-ruh-sis')),
- dict(k='Probe',meta='Story idea, draft',t='Fire as a dialogue',s='How to build a story whose theme runs through every layer: people talking by a fire, and the screens that took its place.',d='28 Nov',cv=cover('probe',extra='Story idea')),
- dict(k='Brief',meta='ADHD & attention, 7 min',t='Paying yourself to do your own tasks',s='Paying yourself a wage for your own tasks loses most of what incentive trials rely on; a stake you earn back is the stronger version.',d='10 Oct',cv=cover('formula',pal='blue',words='paid incentives → behaviour moves while they run || losses > equal gains || your own money as a wage → ?most of the effect lost')),
- dict(k='Essay',meta='McLuhan & media theory, 7 min',t='Guess before you look',s='What you keep from a book, a map or an AI depends on whether you guessed before the answer arrived.',d='22 Nov',cv=cover('formula',pal='violet',words='guess → answer → correction → *learning || answer first → nothing to correct → ?little kept')),
- dict(k='Brief',meta='Housing, 10 min',t='Canadian recessions and the mortgage channel',s='Every major Canadian downturn since 1980 carries a monetary-policy decision, and housing credit is the channel it reaches households through.',d='10 Oct',cv=cover('formula',pal='teal',words='rate decision → mortgage credit → households → downturn || household debt → a stronger channel')),
- dict(k='Probe',meta='Scene, seed',t='A scene from the Substack drafts',s='One of the 27 scenes: set as a script page, with cues, dialogue and action.',d='2024',cv=cover('probe',extra='Scene')),
- dict(k='Probe',meta='Poem, seed',t='A poem from the Substack drafts',s='One of the four poems, its line breaks and stanzas kept.',d='2024',cv=cover('probe',extra='Poem')),
- dict(k='Probe',meta='Probe, finished',t='X Has Features. It Lacks Systems.',s='Why feature velocity, broken incentives, and Grok are hollowing out the platform.',d='29 Dec 2025',cv=cover('probe',extra='Probe')),
+ dict(k='Report',meta='Health & self-care',t='Supplements, OTC drugs and high-dose dietary compounds for parasites, cancer and tumours',s='The best-supported over-the-counter options are narrow and specific; several supplements have documented harms.',d='29 Nov',cv=m_doc()),
+ dict(k='Method',meta='7 steps, from The second reading',t='Take a second reading',s='Check whether something you take or do is working for you: a measurement, a period off, or a blinded test of one.',d='29 Nov',cv=m_method()),
+ dict(k='Essay',meta='Habits & maintenance, 10 min',t='Self-extinguishing maintenance',s='Some treatments stop because they work: the problem that reminded you vanishes, it looks cured, you stop, and it comes back.',d='4 Oct',cv=m_curve()),
+ dict(k='Term',meta='The krasis family',t='Narcocrasis',s='The shifted baseline of drug dependence: what goes unseen is the new normal, and the drug only restores it.',d='Oct 2026',cv=m_term()),
+ dict(k='Probe',meta='Story idea, draft',t='Fire as a dialogue',s='How to build a story whose theme runs through every layer: people talking by a fire, and the screens that took its place.',d='28 Nov',cv=m_hearth()),
+ dict(k='Brief',meta='ADHD & attention, 7 min',t='Paying yourself to do your own tasks',s='Paying yourself a wage for your own tasks loses most of what incentive trials rely on; a stake you earn back is the stronger version.',d='10 Oct',cv=m_balance()),
+ dict(k='Essay',meta='McLuhan & media theory, 7 min',t='Guess before you look',s='What you keep from a book, a map or an AI depends on whether you guessed before the answer arrived.',d='22 Nov',cv=m_bars()),
+ dict(k='Brief',meta='Housing, 10 min',t='Canadian recessions and the mortgage channel',s='Every major Canadian downturn since 1980 carries a monetary-policy decision, and housing credit is the channel it reaches households through.',d='10 Oct',cv=m_chain()),
+ dict(k='Probe',meta='Scene, seed',t='Dealbreaker: the shawarma scene',s='A man walks into a shawarma shop five minutes before the lunch combo ends.',d='2024',cv=m_scene()),
+ dict(k='Probe',meta='Poem, seed',t='Los Vanuit',s='A poem of loss and twilight.',d='23 Jan 2024',cv=m_poem()),
+ dict(k='Probe',meta='Probe, finished',t='X Has Features. It Lacks Systems.',s='Why feature velocity, broken incentives, and Grok are hollowing out the platform.',d='29 Dec 2025',cv=m_hub()),
 ]
 e=html.escape
 def card(i): return f'<a href="#" class="en"><span class="en-c">{i["cv"]}</span><span class="en-b"><span class="en-k"><b>{e(i["k"])}</b>{e(i["meta"])}</span><span class="en-t">{e(i["t"])}</span><span class="en-s">{e(i["s"])}</span><span class="en-d">{e(i["d"])}</span></span></a>'
@@ -86,7 +192,7 @@ body=f'''<div class="nx">
   </div>
   <a href="#" class="en lead"><span class="en-c">{lead["cv"]}</span><span class="en-b"><span class="en-k"><b>{e(lead["k"])}</b>{e(lead["meta"])}</span><span class="en-t">{e(lead["t"])}</span><span class="en-s">You take something, you feel better, and the research rates the evidence low. Low certainty measures how much careful testing has been done, and the bar is so high that almost nothing in medicine clears it.</span><span class="en-d">{e(lead["d"])}</span></span></a>
   <div class="en-grid">{''.join(card(i) for i in items if i is not lead)}</div>
-  <section class="nx-sec"><div class="nx-sec-h"><h2>The same pieces as a list</h2><p>The List view: the cover shrinks to a thumbnail, and the facts take their own column.</p></div>
+  <section class="nx-sec"><div class="nx-sec-h"><h2>The same pieces as a list</h2><p>The List view: the same drawing as a thumbnail, and the facts in their own column.</p></div>
   <div class="er-list">{''.join(row(i) for i in items[:9])}</div></section>
   <div style="height:72px"></div>
 </main>
@@ -114,6 +220,8 @@ CSS='''
 .ch{background:#fff;border-radius:8px;padding:4px 10px;color:var(--ink);font-weight:500}
 .ch.hot{background:#2f55d4;color:#fff}.ch.bad{background:var(--brick-soft);color:#8a2f1f}.ch.open{background:none;border:1.5px dashed #aab0bd;color:var(--muted)}
 .pr{display:inline-flex;align-items:center;gap:6px}.ar{color:var(--cobalt)}
+.cv-ill{padding:0;background:linear-gradient(135deg,#f3f6ff,#dfe7fd)}.cv-ill.violet{background:linear-gradient(135deg,#f6f3ff,#e2d9fb)}.cv-ill.teal{background:linear-gradient(135deg,#effaf7,#d0ece4)}.cv-ill.rose{background:linear-gradient(135deg,#fff5f2,#f7ddd5)}.cv-ill.paper{background:#fff;border:1px solid var(--rule)}.cv-ill.ground{background:var(--ground)}
+.cv-ill svg{display:block;width:100%;height:100%}
 .cv-form{padding:0;background:var(--ground)}
 .cv-form svg{display:block;width:100%;height:100%}
 .cv-doc{justify-content:flex-end;background:#fff;border:1px solid var(--rule);gap:0}
@@ -146,7 +254,7 @@ CSS='''
 .er-list{background:#fff;border:1px solid var(--rule);border-radius:18px;overflow:hidden}
 .er{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:14px 18px;border-top:1px solid var(--hair);text-decoration:none}
 .er:first-child{border-top:0}
-.er-c{flex:0 0 132px;max-width:132px;overflow:hidden;border-radius:9px}
+.er-c{flex:0 0 168px;max-width:168px;overflow:hidden;border-radius:9px}
 .er-c .cv{padding:8px 10px;border-radius:9px}
 .er-c .cv-f{gap:5px;padding:0 2px}.er-c .cv-f li{gap:3px}.er-c .ch{font-size:0;padding:0;height:7px;width:calc(var(--n)*1.5px);min-width:8px;border-radius:4px;border-width:1px}.er-c .ch:not(.hot):not(.bad):not(.open){background:#fff}.er-c .ar{font-size:8px;line-height:1}.er-c .pr{gap:3px}
 .er-c .cv-k,.er-c .cv-u,.er-c .cv-say{display:none}

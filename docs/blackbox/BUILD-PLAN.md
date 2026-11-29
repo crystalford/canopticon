@@ -53,7 +53,7 @@ interface Entry {
 ```
 
 - `entryCard(e)`: the cover on top (16:10), then the type as a cobalt word followed by the facts, the title, the sentence (three lines at most), the date.
-- `entryRow(e)`: the cover as a 132px thumbnail on the left, the title and sentence in the middle, the type, facts and date in their own column on the right. On a phone the facts go under the sentence.
+- `entryRow(e)`: the cover as a 168px thumbnail on the left, the title and sentence in the middle, the type, facts and date in their own column on the right. On a phone the facts go under the sentence.
 - `entryLead(e)`: the first card of a list, wide: cover on the left, text on the right, larger.
 - One adapter per source: `entryOfItem(LibraryItem)`, `entryOfTheory`, `entryOfMethod`, `entryOfProbe`, `entryOfTerm`. `allEntries()` in `site/data.ts` returns every public piece of every type above, newest first. Probes and methods join it (the Library was "the record" and left them out; the author now wants everything in one list).
 
@@ -63,24 +63,45 @@ Used by: the front page (replace `miniCard` and its `Mini`), every index, the Li
 
 Every entry has a cover, drawn on the server from the piece's own data. No model, no image files, no script. New module `site/pages/covers.ts`; it must not import `layout.ts` (the same cycle rule as `emblems.ts`).
 
-**Covers are light, minimal illustrations in the emblems' own vocabulary** (white chips, cobalt for the working path, brick for where it fails, dashed for what is missing), on the four light washes the emblems use (blue, violet, teal, rose). The author saw a version with deep coloured gradients and out-of-focus discs behind white words and called it "a step down": "the illustrations are our best shot", with "other creative minimalist ways" for pieces that have none. Do not build photographic, gradient-art or dark covers.
+**A cover is a small illustration of that piece's own idea.** Three versions were shown to the author. Deep coloured gradients with out-of-focus discs: "a step down". Formula chips, and line patterns standing for a form (a heavy line and some dots for a probe): better for being consistent, but "still a bit of an abstract default template". What he wants is what the theory emblems and the fluoride drawing already are: a drawing that could only belong to that piece. The prototype's twelve covers are the standard.
 
-| Type | Cover |
-|---|---|
-| Theory | its emblem (`emblem(slug)`) |
-| Method | its checklist (`methodFigure`) |
-| Essay, Brief | its own drawing if it has one (`pieceFigure(slug)`); else its chart, loop or evidence grid in miniature if it has one; else **the formula cover**: its `glance_formula` as chips and arrows on a wash (what the front page's cards already draw) |
-| Report, Investigation | **the document cover**: white, four grey text lines at the top, one number large at the bottom with its unit under it (sources if it has them, else minutes) |
-| Term | **the word cover**: white, the word large, how to say it under it in the mono face |
-| Open question | the document cover's frame with a dashed border (dashed means missing), the question's first words in ink |
-| Probe | **the form cover**: a small line drawing of the shape its form takes on a page, on the grey ground. Scene: a script page (a dark scene-heading bar, a line of action, a short cobalt cue, two centred lines of dialogue). Poem: two ragged stanzas, one word lit. Story idea: an arc with its turning point lit. Probe: one heavy line, a shorter one, then dots trailing off. Draw the others (character, lyric, build note, concept) in the same manner. |
+Rules for every cover:
+- **Every mark is the piece's own.** Its words, its numbers, its structure. No grey placeholder bars, no generic icon for a type, no decoration. If a cover could be moved to another piece and still make sense, it is wrong.
+- **One idea, at most about six words**, one thing lit. It must still read as a shape at thumbnail size (168px wide).
+- The emblems' vocabulary: white chips, cobalt for the working path and what helps, brick for where it fails, dashed for what is missing, ink for people and structure. Light washes (blue, violet, teal, rose), white for documents and words, the grey ground for pages of text. **No amber, no orange** (a fire is drawn in brick).
+- Words on a cover must be in the piece's own text, and numbers too. Check it at build, as `figures()` in `build-content.mjs` does for charts and `tests/emblems.test.ts` for emblems.
 
-- A formula cover shows at most three lines; an arrow travels with the chip it points to (`chips()` in `glance.ts` already does this). A chip ending in "?" is dashed. In a **thumbnail** the same markup is used and CSS turns each chip into a short bar whose width follows its length (`--n`, the character count), so the thumbnail shows the shape of the argument with no words. See `.er-c .ch` in the prototype.
+How a piece gets its cover, in order:
+1. **Its own drawing**, by slug: a theory's emblem, a piece figure (`piece-figures.ts`), or a hand-drawn cover such as the prototype's fire circle (people round a fire, then each facing a screen).
+2. **A motif with the piece's data**, named in front matter: `cover: "<motif>|<data>"`. The motifs so far, each drawn once in `covers.ts` (reference drawings in `next-library.gen.py`, functions `m_*`):
+
+| Motif | Shows | Example data (from the prototype) |
+|---|---|---|
+| `count` | n of m as a grid of dots, n lit, with the figure large | `1|20|treatments have|high-quality evidence` |
+| `curve` | a line that falls and comes back (or rises, or falls), with its points named | `problem|treatment|read as cured|!treatment stops|!problem returns` |
+| `bars` | two to four named bars, one lit | `answer first|little kept|30 ; *guess first|learning|100` |
+| `balance` | a beam on a pivot, the heavier side down | `!a loss|an equal gain|losses > equal gains` |
+| `chain` | named points on a line, the last or the broken one marked | `rate decision|mortgage credit|households|!downturn` |
+| `hub` | one working centre and the parts round it, joined by dashed lines when they are not connected | `*the feed|Articles|API|Ads|Search|Spaces|Video|Grok` |
+| `scale` | a bar in zones with markers (the fluoride drawing, made general) | `less decay|0.7|?not known|1.5|!lower IQ` |
+| `loop` | the piece's `cycle` as a ring with its cut | (uses `cycle`) |
+
+   A leading `*` lights a part, `!` marks it as failing, `?` as unknown. Add a motif when a piece needs one no motif fits; do not bend a piece to a motif.
+3. **By type, from the piece's own text**, when it names no cover:
+   - Essay or brief: its chart, loop or evidence grid in miniature if it has one, else its `glance_formula` as chips (three lines at most).
+   - Method: its steps as numbered chips along a path, each chip the first word of the step, the last lit, the output named under it.
+   - Report or investigation: on white, what kind of document it is in its own words (from its title), its subject words as chips, and one number large (sources read; else a key figure with its label).
+   - Term: on white, the word large, how to say it, and its roots as two chips with their meanings under them (add `roots:` to the entry in `terms.json`, for example `narkē:numbness + krasis:a tempered mixture`).
+   - Open question: the question's own first words on white inside a dashed frame.
+   - Probe: **its own opening lines set in its form.** A scene is a script page in the mono face (scene heading, the first action lines, the first cue in cobalt and its line of dialogue). A poem is its first lines as verse. A character is the name large with the first line about them. A concept is its name set as a label. A finished probe that argues something should get a motif or its own drawing, like an essay.
+
 - A piece's wash comes from its topic: one fixed map `topicWash` in `site/theme.ts` (every topic named, spread across the four washes; an unknown topic falls back by a hash of its name). A theory keeps its emblem's own wash.
-- Give every SVG id (gradients, markers) a suffix that includes the density, because one piece can appear twice on a page (as the lead and in a list).
-- **No amber, no orange.**
+- Give every SVG id a suffix that includes the density, because one piece can appear twice on a page.
+- The theory emblems carry up to eight labels and are busy at card size. Each may get a simpler cut for its cover (the same idea with about six words); the full emblem stays on the theory's page. Show the author before replacing any.
 
-A later phase adds real images: a piece may name `cover:` in its front matter and that image replaces the drawn cover. Leave room for it (one function decides the cover) but do not build it now. More pieces should also get their own drawing over time (`piece-figures.ts`); the author rates those highest.
+**Writing the covers** is its own job, between phases 1 and 2: for every essay, brief, paper and finished probe, choose its drawing (rule 1), motif and data (rule 2) or leave it to its type (rule 3). The design pass will write that list (`docs/blackbox/COVERS.md`); if it is not there, propose one, render every cover on a single contact sheet, and send it to the author before merging.
+
+A later phase adds real images: a piece may name an image file as its cover. Leave room for it (one function decides the cover) but do not build it now.
 
 ## 4. One index page
 
@@ -129,7 +150,7 @@ Where older pieces have an enhancement the newer ones lost (coloured section mar
 
 Each phase: build it, run the three checks from the repo root (`pnpm -r typecheck`, `pnpm exec biome check .`, `pnpm -r test`), screenshot every affected page at 1280 and 390 wide (`pnpm tsx scripts/look-site.mts <outDir> <width> "<path>@0:<height>"` from `packages/api`), **look at the screenshots and fix what looks wrong before opening the pull request**, then PR, CI, squash-merge, and send the author the screenshots with a short plain summary. Update `CLAUDE.md` in the same pull request.
 
-1. **The entry and its covers.** `covers.ts`, the new `entry.ts`, `topicWash`, tests (every public piece yields an entry with a non-empty cover; no amber). Swap the front page's cards to it.
+1. **The entry and its covers.** `covers.ts` with every motif and every by-type cover, the new `entry.ts`, `topicWash`, the `cover:` field and its build check, tests (every public piece yields an entry with a non-empty cover; cover words are in the piece; no amber). Then the covers list (section 3, "Writing the covers") and its contact sheet. Swap the front page's cards to it.
 2. **The index page and the Library.** One component; `/library` with every type; `/essays` and `/research` on it.
 3. **Every other list.** `/probes`, `/theories`, `/methods`, `/lexicon`, `/open`, `/topics/<slug>`, `/search`, "Read next", "Cited by". Delete the row and card code and CSS this replaces.
 4. **Navigation.** Library in the top bar, the new footer, the phone strip.
