@@ -71,7 +71,13 @@ None of this makes the experience wrong. It means the experience is one reading,
 
 Medicine has a design for exactly this: the n-of-1 trial, a randomised trial in one person. Gordon Guyatt and colleagues brought it into clinical practice in 1986, to decide whether a treatment helped a particular patient [8]. The Oxford Centre for Evidence-Based Medicine's 2011 levels of evidence put n-of-1 trials at the top level for the question "Does this intervention help?", beside systematic reviews of randomised trials [9].
 
-The steps, adapted for one person at home:
+The full design is demanding, and most people will not run it. It comes in levels, and each one rules out more of the errors above than the last.
+
+**Level 1: measure before and after.** Pick one thing you can measure, not just feel, and record it before you start and again after a set time, such as two or three months. For something taken for iron, that is a blood test of ferritin and haemoglobin, which a doctor can order. This catches the effects you cannot feel, though not recovery that would have happened anyway.
+
+**Level 2: keep a note, then take a week off.** Each day, rate the thing you hope it helps, on the same scale at the same time. After a few weeks, stop for a week or two and keep rating. If the ratings slip while you are off and recover when you start again, that is better evidence than the first weeks alone. Write down anything else that changed.
+
+**Level 3: the full test of one.**
 
 1. **Pick one thing to measure,** decided before you start. A number is best: a blood test, a weight, a count of bad days, a rating you give the same way at the same time each day.
 2. **Take a baseline.** Measure for a stretch without the supplement, long enough to see your normal ups and downs.
@@ -80,11 +86,11 @@ The steps, adapted for one person at home:
 5. **Change nothing else on purpose,** and write down anything that changes anyway.
 6. **Compare the periods.** If the on periods are reliably better than the off periods, beyond your normal swings, you have a second reading. If they are not, the first reading was probably something else.
 
-For something taken for iron, the plainest measure is a blood test of ferritin and haemoglobin before and after, which a doctor can order. A test like this does not tell anyone else whether a supplement works. It tells you whether it works for you, which is the question you were asking.
+None of these levels tells anyone else whether a supplement works. They tell you whether it works for you, which is the question you were asking. Even the first level turns a feeling into a reading you can check.
 
 ## Low certainty, read properly
 
-Read a low grade as a measure of how much careful testing has been done, and for most supplements that is little, for reasons of money as much as biology. Read your own experience as early data: worth noticing, and worth checking. The two meet in the test of one, which turns a feeling into a second reading without waiting for a trial that may never be paid for.
+Read a low grade as a measure of how much careful testing has been done, and for most supplements that is little, for reasons of money as much as biology. Read your own experience as early data: worth noticing, and worth checking. The two meet in a test of one, at whatever level you can manage, which turns a feeling into a second reading without waiting for a trial that may never be paid for.
 
 ## Sources
 
