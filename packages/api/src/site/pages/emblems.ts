@@ -3,7 +3,7 @@
 // alike from card to card, and asked for each idea simplified and drawn
 // deliberately, beautiful enough to share on its own. Every word an emblem
 // shows is the theory's own (tests/emblems.test.ts checks each against the
-// theory's file); "Way out" is the one word of the drawings' own.
+// theory's file); "What helps" is the one phrase of the drawings' own.
 //
 // The rules, from the research on diagrams (Tversky; Mayer; Red Blob Games):
 // an arrow means "causes", a plain line "comes next"; one thing is lit (a soft
@@ -220,7 +220,7 @@ function selfExtinguishing(c: Ctx): string {
       `<path class="em-l bad dash" d="M152 26V${base}"/>`,
       label(160, 44, "Routine stops", "em-t bad"),
       arrow(152, 136, 336, 136, "hot", true),
-      label(336, 126, "Way out", "em-t hot", "end"),
+      label(336, 126, "What helps", "em-t hot", "end"),
       `<circle class="em-dot" cx="152" cy="136" r="4.5"/>`,
       chip(c, Math.round(152 - chipW("Read as cured") / 2), base + 26, "Read as cured", "ghost"),
     ].join(""),
@@ -251,7 +251,7 @@ function certaintyHandoff(c: Ctx): string {
       arrow(158, 98, 202, 98, "hot"),
       arrow(158, 132, 202, 132, "hot", true),
       `<path class="em-l hot dash" d="M180 140V174"/>`,
-      label(180, 190, "Way out", "em-t hot", "middle"),
+      label(180, 190, "What helps", "em-t hot", "middle"),
     ].join(""),
   );
 }
@@ -280,7 +280,7 @@ function cognitiveEctothermy(c: Ctx): string {
       glow(c, 296, 154, 44),
       `<rect class="em-p" x="14" y="102" width="332" height="84" rx="14"/>`,
       label(28, 124, "Guess first", "em-t hot"),
-      label(332, 124, "Way out", "em-t hot", "end"),
+      label(332, 124, "What helps", "em-t hot", "end"),
       row(
         c,
         28,

@@ -176,7 +176,7 @@ export function cycleSvg(steps: string[], exit?: string, cut?: number): string {
     .join("");
   const exitLines = exit ? wrap(exit, 30) : [];
   const centre = exitLines.length
-    ? `<g class="cy-x"><text x="${cx}" y="${f(cy - 8 - (exitLines.length - 1) * 9)}" class="cy-xl">Where it breaks</text>${exitLines
+    ? `<g class="cy-x"><text x="${cx}" y="${f(cy - 8 - (exitLines.length - 1) * 9)}" class="cy-xl">What helps</text>${exitLines
         .map(
           (l, i) =>
             `<text x="${cx}" y="${f(cy + 12 + i * 18 - (exitLines.length - 1) * 9)}">${esc(l)}</text>`,
@@ -192,7 +192,7 @@ export function cycleSvg(steps: string[], exit?: string, cut?: number): string {
     })
     .join(
       "",
-    )}<li class="back">Back to the first step</li></ol>${exit ? `<p class="cycle-exit"><b>Where it breaks.</b> ${esc(exit)}</p>` : ""}`;
+    )}<li class="back">Back to the first step</li></ol>${exit ? `<p class="cycle-exit"><b>What helps.</b> ${esc(exit)}</p>` : ""}`;
   return `<figure class="cycle">${list}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"><defs><marker id="cy-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>${arrows}${boxes}${centre}</svg><figcaption>The loop. Each step follows from the last${cutAt >= 0 ? "; the cross marks where it can be cut" : ""}.</figcaption></figure>`;
 }
 

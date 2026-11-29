@@ -26,7 +26,7 @@ export function theoryCard(t: Theory, id = ""): string {
         ? formulaHtml(t.glance_formula, 3)
         : "";
   const way = t.cycle_exit
-    ? `<span class="fc-way"><span>Way out</span>${esc(t.cycle_exit)}</span>`
+    ? `<span class="fc-way"><span>What helps</span>${esc(t.cycle_exit)}</span>`
     : "";
   return `<a href="/theories/${esc(t.slug)}" class="card fc"${id ? ` id="${esc(id)}"` : ""}><span class="fc-fig">${fig}</span><span class="fc-b"><span class="fc-t">${esc(t.title)}</span><span class="fc-h">${esc(t.glance_sentence ?? t.dek)}</span>${way}${cardFoot(
     `${t.propositions.length} propositions, ${t.references.length} references`,
