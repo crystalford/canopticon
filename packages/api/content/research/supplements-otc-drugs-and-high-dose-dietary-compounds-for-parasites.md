@@ -108,7 +108,7 @@ A later double-blind placebo-controlled pilot in adults found metronidazole no b
 
 - **Mechanism:** COX-1 inhibition in platelets reduces platelet-derived signals that promote early colorectal neoplasia. COX-2/prostaglandin E2 suppression and effects on Wnt signalling in adenomas are proposed.
 - **CAPP2** (Burn et al., 2020, *Lancet*, doi:10.1016/S0140-6736(20)30366-4).
-  - 861 Lynch syndrome carriers, average age 42, were randomized to aspirin 600 mg/day or placebo for a mean of about 2 years, then followed 10–20 years.\[13\]
+  - 861 Lynch syndrome carriers, mean age 45, were randomized to aspirin 600 mg/day or placebo for a mean of about 2 years, then followed 10–20 years.\[13\]
   - Intention-to-treat colorectal cancer HR 0.65 (95% CI 0.43–0.97; p=0.035).\[14\]
   - In those taking aspirin for at least 2 years, HR 0.56 (95% CI 0.34–0.91).\[13\]
   - The effect emerged after about 5 years and persisted long after stopping.\[15\]\[16\]
@@ -417,6 +417,7 @@ If any term is zero, the product is zero. A strong mechanism cannot compensate f
 - Some figures come from abstracts and secondary summaries rather than full texts, including the ivermectin interim abstract, the PACMAN 2.1 sample size and the ATBC relative risk. Several older trials (ginger, melatonin, calcium, folic acid, NPC selenium) are described from the established literature without fresh verification of every effect size.
 - Tier assignments are judgements; reasonable experts could move individual items by one tier. Trials of mebendazole, ivermectin, IV ascorbate and nicotinamide are ongoing.
 - Anyone in active cancer treatment should review every supplement with their oncology team and pharmacist. Interactions with chemotherapy, radiotherapy, immunotherapy and targeted therapy are the most consequential risk in this field.
+- Note added when this report was filed: a few figures point to sources that do not contain them. The papaya-seed compound (Kermanshai et al.) is cited to [4], a trial registration; the 46% nausea figure to [8], a tapeworm genetics paper; the MAPAC mistletoe trial to [60], the MISTRAL paper; and the 2007 gastric PSK meta-analysis to [51], a 2022 paper. Some figures rest on secondary or commercial pages ([20], [37]–[42], [45], [52]) rather than the studies themselves; the studies named in the text are the ones to check. The CAPP2 mean age is corrected here to 45, from its abstract.
 
 ## Sources
 
