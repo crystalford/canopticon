@@ -280,6 +280,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .wm { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 11px; background: var(--ink); color: var(--card); font-weight: 700; font-size: var(--t-md); line-height: 1; letter-spacing: -.03em; white-space: nowrap; }
 /* The logomark (site/mark.ts) takes the page's colours, so the button
    inverts with dark mode: a black button and white tile by day. */
+.wm:hover, .ft-wm:hover { color: var(--card); }
 .mk { display: block; flex: none; }
 .mk .mk-bg { fill: var(--card); }
 .mk .mk-fg { fill: var(--ink); }
@@ -1998,7 +1999,7 @@ a.byl-n { font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
    as one panel, pieces as cards in miniature, the words coined here, and one
    dark panel to follow along. */
 .mast .lad { margin-top: 36px; }
-a.ft { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 64px; padding: 10px; border-radius: 22px; background: var(--ground); color: var(--ink); }
+a.ft { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 64px; padding: 10px; border: 0; border-radius: 22px; background: var(--ground); color: var(--ink); }
 .ft-fig { flex: 1 1 440px; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 18px; border-radius: 14px; background: var(--card); }
 .ft-fig svg { display: block; width: 100%; height: auto; }
 .ft-say { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 30px 32px; border-radius: 14px; background: var(--card); }
@@ -2006,7 +2007,7 @@ a.ft { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 64px; padding: 10p
 .ft-w { font-size: var(--t-h1); line-height: 1.1; font-weight: 700; letter-spacing: -.03em; color: var(--ink); text-wrap: balance; }
 .ft-s { font-size: var(--t-body); line-height: 1.55; color: var(--body); text-wrap: pretty; }
 .ft-s b { color: var(--ink); }
-a.ft:hover .ft-w { color: var(--cobalt); }
+a.ft:hover .ft-w { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
 a.mc { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px; border-radius: 20px; background: var(--ground); color: var(--ink); }
 .mc-f { display: flex; flex-direction: column; justify-content: center; min-height: 160px; padding: 18px; border-radius: 13px; }
