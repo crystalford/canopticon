@@ -460,6 +460,71 @@ function restockGap(c: Ctx): string {
   );
 }
 
+/** The hue each theory's drawing wears; its methods wear it too. */
+const HUES: Record<string, Hue> = {
+  "self-extinguishing-maintenance": "teal",
+  "the-certainty-handoff": "blue",
+  "cognitive-ectothermy": "violet",
+  "ground-blindness": "rose",
+  "the-mechanism-chain": "violet",
+  "the-load-bearing-core": "blue",
+  "the-restock-gap": "teal",
+};
+
+/** A method as its procedure (2026-11-29): a small checklist panel on its
+ *  theory's colour — what goes in at the top, the formula's parts down a
+ *  line, and what comes out at the foot, lit. The author found the dotted
+ *  track unclear and disliked its circles; every word here is the method's
+ *  own formula, which the build already checks. */
+export function methodFigure(
+  slug: string,
+  formula: string,
+  steps: number,
+  theory?: string,
+): string {
+  const c: Ctx = { id: `em-m-${slug}` };
+  const parts = formula
+    .split(/\s*(?:\|\||→)\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const n = parts.length;
+  const px = 44;
+  const pw = W - 2 * px;
+  const pitch = Math.min(26, Math.floor(105 / Math.max(1, n - 1)));
+  const ph = 44 + pitch * (n - 1) + 20;
+  const y0 = Math.round((H - ph) / 2);
+  const top = y0 + 44;
+  const last = top + pitch * (n - 1);
+  const out: string[] = [
+    glow(c, px + 40, last, 46),
+    `<rect class="em-p" x="${px}" y="${y0}" width="${pw}" height="${ph}" rx="14"/>`,
+    label(px + 18, y0 + 22, "The method", "em-k"),
+    label(px + pw - 18, y0 + 22, `${steps} steps`, "em-t", "end"),
+    `<path class="em-l" d="M${px + 23} ${top}V${last}"/>`,
+  ];
+  const mx = px + 18;
+  parts.forEach((p, k) => {
+    const y = top + k * pitch;
+    const end = k === n - 1;
+    if (end)
+      out.push(
+        `<rect class="em-band" x="${px + 8}" y="${y - 11}" width="${pw - 16}" height="22" rx="8"/>`,
+      );
+    out.push(
+      end
+        ? `<rect x="${mx}" y="${y - 5}" width="10" height="10" rx="3" style="fill:url(#${c.id}-hot)"/>`
+        : `<rect class="${k === 0 ? "em-p" : "em-obj"}" x="${mx}" y="${y - 5}" width="10" height="10" rx="3"/>`,
+    );
+    out.push(label(mx + 22, y + 4, p, end ? "em-t hot" : k === 0 ? "em-k" : "em-t"));
+  });
+  return frame(
+    c,
+    (theory && HUES[theory]) || "blue",
+    `The method in ${steps} steps: ${parts.join(", then ")}.`,
+    out.join(""),
+  );
+}
+
 const EMBLEMS: Record<string, { draw: (c: Ctx) => string; words: string[] }> = {
   "self-extinguishing-maintenance": {
     draw: selfExtinguishing,

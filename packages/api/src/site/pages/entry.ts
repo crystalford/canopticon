@@ -190,14 +190,3 @@ export function gradeBar(grades: string[], references: number): string {
 export function cardFoot(text: string): string {
   return `<span class="fc-f"><span>${esc(text)}</span></span>`;
 }
-
-/** A method as a track: what it takes, one mark per step, what it gives. */
-export function trackFigure(formula: string, steps: number): string {
-  const toks = formula
-    .split(/\s*\|\|\s*/)
-    .join(" → ")
-    .split(/\s*→\s*/);
-  const from = toks[0] ?? "";
-  const to = toks[toks.length - 1] ?? "";
-  return `<span class="tk" role="img" aria-label="${esc(`From ${from} to ${to} in ${steps} steps`)}"><span class="tk-e">${esc(from)}</span><span class="tk-d" aria-hidden="true">${"<b></b>".repeat(steps)}</span><span class="tk-e out">${esc(to)}</span></span><span class="tk-l" aria-hidden="true">${steps} steps</span>`;
-}

@@ -1517,13 +1517,6 @@ a.fc:hover .fc-t { color: var(--cobalt); }
 .gb-key { display: inline-block; width: 18px; height: 4px; margin-right: 6px; border-radius: 2px; vertical-align: 1px; }
 .prop-key b { font-weight: 600; color: var(--ink-2); margin-right: 4px; }
 .gb-t { display: block; margin-top: 8px; font-size: var(--t-sm); color: var(--muted); }
-.tk { display: flex; align-items: center; gap: 10px; }
-.tk-e { flex: none; max-width: 36%; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); font-size: var(--t-sm); font-weight: 500; line-height: 1.3; color: var(--ink); }
-.tk-e.out { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
-.tk-d { position: relative; flex: 1; display: flex; justify-content: space-between; align-items: center; }
-.tk-d::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--rule-2); }
-.tk-d b { position: relative; width: 9px; height: 9px; border-radius: 50%; background: var(--card); border: 1.5px solid var(--ink); }
-.tk-l { display: block; margin-top: 10px; text-align: center; font-size: var(--t-sm); color: var(--muted); }
 /* A term, set like a dictionary entry. */
 a.card.tw { gap: 0; padding: 28px 26px 24px; border-radius: 14px; }
 a.card.tw:hover { background: var(--card); border-color: var(--rule); }
@@ -1805,9 +1798,6 @@ a.card.fc .fc-fig:has(.em) { min-height: 0; padding: 0; background: none; overfl
 .gl-dl { display: flex; gap: 6px 16px; justify-content: flex-end; padding: 10px 14px; border-top: 1px solid var(--hair); background: var(--card); font-size: var(--t-sm); }
 .gl-dl a { color: var(--cobalt); font-weight: 500; }
 .gl-dl a:hover { text-decoration: underline; }
-/* A method's track ends in a tinted chip, not a black one. */
-.tk-e.out { border-color: var(--cobalt-line); background: var(--cobalt-soft); color: var(--cobalt-ink); }
-.tk-d b { border-color: var(--cobalt); }
 .ph-n { background: var(--cobalt-soft); color: var(--cobalt-ink); }
 a.pp-term.th { background: var(--cobalt-soft); color: var(--cobalt-ink); }
 

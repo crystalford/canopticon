@@ -12,7 +12,8 @@ import { esc, pageHead, pill, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { kindColours, longDate } from "../theme";
 import { citeBlock, statbox, toc } from "./article";
-import { cardFoot, formulaHtml, trackFigure } from "./entry";
+import { methodFigure } from "./emblems";
+import { cardFoot, formulaHtml } from "./entry";
 
 const SITE = "https://canopticon.com";
 export const METHODS_URL = `${SITE}/methods`;
@@ -36,7 +37,7 @@ export function renderMethods(opts: { signedIn?: boolean } = {}): string {
   const cards = list
     .map((m) => {
       const t = theory(m.theory);
-      return `<a href="/methods/${esc(m.slug)}" class="card fc"><span class="fc-fig mt">${trackFigure(m.glance_formula, m.steps.length)}</span><span class="fc-b"><span class="fc-t">${esc(m.title)}</span><span class="fc-h">${inline(m.use_when)}</span>${cardFoot(t ? `From the theory ${t.title}` : `${m.steps.length} steps`)}</span></a>`;
+      return `<a href="/methods/${esc(m.slug)}" class="card fc"><span class="fc-fig">${methodFigure(m.slug, m.glance_formula, m.steps.length, m.theory)}</span><span class="fc-b"><span class="fc-t">${esc(m.title)}</span><span class="fc-h">${inline(m.use_when)}</span>${cardFoot(t ? `From the theory ${t.title}` : `${m.steps.length} steps`)}</span></a>`;
     })
     .join("\n");
   const ld = {
