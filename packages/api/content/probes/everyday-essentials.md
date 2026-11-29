@@ -14,17 +14,17 @@ sparked_by: "A draft written on Substack in 2024, brought over as it was"
 
 **Inside the Store**
 
-*Chris, the employee, is slouched behind the counter, scrolling through his phone. He looks up as Alex approaches, barely masking his disinterest.*
+*Milo, the employee, is slouched behind the counter, scrolling through his phone. He looks up as Alex approaches, barely masking his disinterest.*
 
 **Alex:** (Cheerfully) Good morning! I'm here to pick up order 43563.
 
-**Chris:** (Mumbling) Mmh, yeah, order... four three... something, yeah.
+**Milo:** (Mumbling) Mmh, yeah, order... four three... something, yeah.
 
-*Chris lazily flips through a few order slips, then drags a small package across the counter towards Alex.*
+*Milo lazily flips through a few order slips, then drags a small package across the counter towards Alex.*
 
-**Chris:** (Mumbling incoherently) Yeah, ok, here go... good money, have make day...
+**Milo:** (Mumbling incoherently) Yeah, ok, here go... good money, have make day...
 
-*The scene freezes momentarily, and a visual representation of Alex's brain appears, buzzing with activity. Text bubbles pop up, translating Chris's mumbled words.*
+*The scene freezes momentarily, and a visual representation of Alex's brain appears, buzzing with activity. Text bubbles pop up, translating Milo's mumbled words.*
 
 **Alex's Brain Interface:**
 - Input: "Good money, have make day..."
@@ -37,7 +37,7 @@ sparked_by: "A draft written on Substack in 2024, brought over as it was"
 
 **Alex:** (With a nod) Thank you, have a good day too!
 
-*Chris offers a half-hearted wave as Alex exits the store, the bell jingling again.*
+*Milo offers a half-hearted wave as Alex exits the store, the bell jingling again.*
 
 **Outside the Store**
 

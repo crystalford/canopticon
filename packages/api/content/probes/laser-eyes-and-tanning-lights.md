@@ -11,9 +11,9 @@ sparked_by: "A draft written on Substack in 2024, brought over as it was"
 ```screenplay
 INT. GYM - TANNING AREA - DAY
 
-The gym is bustling with activity, but the tanning area is quiet. CHRIS (late 20s, confident and humorous) approaches the counter where TOM (early 30s, earnest) is working.
+The gym is bustling with activity, but the tanning area is quiet. MILO (late 20s, confident and humorous) approaches the counter where TOM (early 30s, earnest) is working.
 
-CHRIS
+MILO
 (excitedly)
 Hey, I’d like to use the Ultra Violet Radiation Chamber, please. Maximum temporal intervals.
 
@@ -23,7 +23,7 @@ TOM
 (skeptically)
 You mean the tanning booth? 10 minutes? Do you have your UV glasses?
 
-CHRIS
+MILO
 (grinning)
 Yeah, I got laser eyes. Dual-coated. I’m good.
 
@@ -33,7 +33,7 @@ TOM
 (warily)
 We still recommend UV glasses for safety. It’s part of the protocol.
 
-CHRIS (assuredly) I get it, safety first. But I do this all the time. I close my eyes the entire time. I know there’s stuff online saying UV can get through eyelids, but not mine. And even if it did, it’d be such a minor issue. If your eyes can’t handle that, then that’s your problem.
+MILO (assuredly) I get it, safety first. But I do this all the time. I close my eyes the entire time. I know there’s stuff online saying UV can get through eyelids, but not mine. And even if it did, it’d be such a minor issue. If your eyes can’t handle that, then that’s your problem.
 
 Tom chuckles nervously, still unsure.
 
@@ -41,7 +41,7 @@ TOM
 (laughing nervously)
 Well, we really do recommend the glasses.
 
-CHRIS
+MILO
 (waving it off)
 Don’t worry about it. I got it covered.
 
@@ -51,11 +51,11 @@ TOM
 (still unsure)
 Alright, just let me wipe down the booth for you.
 
-CHRIS
+MILO
 (holding up a hand)
 No need. I’ll take care of it.
 
-Chris strides confidently towards the tanning booth, dismissing Tom’s concerns. He steps inside, shuts the door behind him, and the faint hum of the UV lights begins to fill the room. The soft glow from the booth seeps out from the edges of the closed door.
+Milo strides confidently towards the tanning booth, dismissing Tom’s concerns. He steps inside, shuts the door behind him, and the faint hum of the UV lights begins to fill the room. The soft glow from the booth seeps out from the edges of the closed door.
 
 CUT TO:
 
@@ -65,9 +65,9 @@ The camera focuses on the outside of the closed tanning booth door. A subtle lig
 
 INT. GYM - TANNING AREA - 10 MINUTES LATER
 
-The tanning booth door opens with a faint whoosh. CHRIS emerges, looking relaxed and slightly amused. His skin has a subtle glow, indicating a successful session.
+The tanning booth door opens with a faint whoosh. MILO emerges, looking relaxed and slightly amused. His skin has a subtle glow, indicating a successful session.
 
-CHRIS
+MILO
 (smirking)
 See? No issues. Like I said, I’ve got it under control.
 
@@ -77,13 +77,13 @@ TOM
 (cautiously)
 Well, I hope it went well. You know, we just want to make sure everyone stays safe.
 
-CHRIS
+MILO
 (grinning)
 Yeah, I get it. Appreciate the concern.
 
-Chris heads toward the exit, giving Tom a casual wave.
+Milo heads toward the exit, giving Tom a casual wave.
 
-CHRIS
+MILO
 (cheerfully)
 Catch you later!
 
@@ -93,5 +93,5 @@ TOM
 (to himself)
 Always something new...
 
-As Chris walks out of the gym, he seems content, ready to take on the rest of his day. The camera lingers on Tom as he returns to his duties, still chuckling quietly. The gym continues its steady buzz of activity, the faint hum of the UV lights a distant memory.
+As Milo walks out of the gym, he seems content, ready to take on the rest of his day. The camera lingers on Tom as he returns to his duties, still chuckling quietly. The gym continues its steady buzz of activity, the faint hum of the UV lights a distant memory.
 ```
