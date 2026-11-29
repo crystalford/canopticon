@@ -54,7 +54,8 @@ describe("evidence grid", () => {
   it("shows how sure as dots out of four, and its word", () => {
     const row = html.slice(html.indexOf("Anaemia"), html.indexOf("COVID-19"));
     expect(row.match(/<i class="on">/g)?.length).toBe(2);
-    expect(row).toContain("<span>Low</span>");
+    expect(row).toContain('<span>Low<span class="ev-cw"> certainty</span></span>');
+    expect(html).toContain('<span class="ev-b ev-b-helps">Helps</span>');
   });
 
   it("names the limits and counts them over the rows", () => {

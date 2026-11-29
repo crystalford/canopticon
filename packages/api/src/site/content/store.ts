@@ -154,6 +154,8 @@ export interface EvidenceRow {
   certainty: "high" | "moderate" | "low" | "very low";
   finding: string;
   studies: string;
+  /** What it was compared with: placebo, iron tablets, standard treatment. */
+  against?: string;
   limits: string[];
   refs: string;
 }

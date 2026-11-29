@@ -1092,6 +1092,15 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .prose .ev-rows li.ev-r, .ev-r { margin: 0; padding: 9px 20px; }
 .ev-o { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ev-n { font-size: var(--t-sm); font-weight: 600; color: var(--ink); line-height: 1.35; }
+.prose .ev-d, .ev-d { margin: 0; padding: 0 20px 14px; font-size: var(--t-xs); line-height: 1.55; color: var(--muted); max-width: 64ch; }
+.ev-b { align-self: flex-start; margin-bottom: 3px; font-size: 11px; font-weight: 600; line-height: 1.6; padding: 0 7px; border-radius: 5px; background: var(--tint-2); color: var(--ink-2); }
+.ev-b-helps { background: var(--green-bg); color: var(--green-ink); }
+.ev-b-might { background: var(--green-wash); color: var(--green-ink); }
+.ev-b-none { background: var(--tint-2); color: var(--ink-2); }
+.ev-b-harm { background: var(--red-wash); color: var(--red-ink); }
+.ev-b-unknown { background: transparent; color: var(--muted); border: 1px dashed var(--hair-2); line-height: 1.45; }
+.ev-vs { display: block; color: var(--hint); }
+.ev-cw { color: var(--hint); }
 .ev-f { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.45; }
 .ev-ref { color: var(--hint); }
 .ev-c { display: flex; align-items: center; gap: 8px; font-size: var(--t-xs); color: var(--ink-2); padding-top: 2px; }

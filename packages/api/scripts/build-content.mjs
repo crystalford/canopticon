@@ -102,6 +102,7 @@ function evidenceGrid(at, piece, failures) {
       certainty: String(r.certainty ?? ""),
       finding: String(r.finding ?? ""),
       studies: String(r.studies ?? ""),
+      against: String(r.against ?? ""),
       limits: String(r.limits ?? "")
         .split(",")
         .map((x) => x.trim())

@@ -126,7 +126,7 @@ export function evidenceHtml(f: Figures): string {
     const c = r.certainty;
     const cert = `${c[0]?.toUpperCase()}${c.slice(1)}`;
     return `<li class="ev-r">
-      <div class="ev-o"><span class="ev-n">${inline(r.outcome)}</span><span class="ev-f">${inline(r.finding)}${
+      <div class="ev-o"><span class="ev-b ev-b-${r.verdict}">${esc(VERDICT_LABEL[r.verdict])}</span><span class="ev-n">${inline(r.outcome)}</span><span class="ev-f">${inline(r.finding)}${
         r.refs
           ? ` <span class="ev-ref">${r.refs
               .split(",")
@@ -136,8 +136,8 @@ export function evidenceHtml(f: Figures): string {
               .join(" ")}</span>`
           : ""
       }</span></div>
-      <div class="ev-c" title="How sure: ${esc(c)} — ${esc(CERTAINTY_MEANS[c] ?? "")}">${dots(c)}<span>${esc(cert)}</span></div>
-      <div class="ev-s">${esc(r.studies)}</div>
+      <div class="ev-c" title="${esc(cert)} certainty: ${esc(CERTAINTY_MEANS[c] ?? "")}">${dots(c)}<span>${esc(cert)}<span class="ev-cw"> certainty</span></span></div>
+      <div class="ev-s">${esc(r.studies)}${r.against ? `<span class="ev-vs">against ${esc(r.against)}</span>` : ""}</div>
       <div class="ev-l">${r.limits.map((l) => `<span class="ev-chip">${esc(LIMIT_LABEL[l]?.[0] ?? l)}</span>`).join("")}</div>
     </li>`;
   };
@@ -147,6 +147,7 @@ export function evidenceHtml(f: Figures): string {
   const most = top[0]?.[1] ?? 1;
   return `<section class="ev" aria-label="${esc(f.evidence_title ?? "What it is good for")}">
   <h3 class="ev-t">${esc(f.evidence_title ?? "What it is good for")}</h3>
+  <p class="ev-d">Each use is rated twice: what trials in people found, and how sure anyone can be of it. Low certainty means more research could change the size of the effect; it is not a finding that it fails. Not properly tested means nobody has run the trial.</p>
   <div class="ev-head" aria-hidden="true"><span>Outcome</span><span>How sure</span><span>Studies</span><span>What limits it</span></div>
   ${groups
     .map(
@@ -187,7 +188,7 @@ export function evidenceMarkdown(f: Figures): string[] {
     "|---|---|---|---|---|",
     ...rows.map(
       (r) =>
-        `| ${r.outcome}: ${r.finding} | ${VERDICT_LABEL[r.verdict]} | ${r.certainty} | ${r.studies} | ${r.limits.map((l) => LIMIT_LABEL[l]?.[0] ?? l).join(", ")} |`,
+        `| ${r.outcome}: ${r.finding} | ${VERDICT_LABEL[r.verdict]} | ${r.certainty} | ${r.studies}${r.against ? `, against ${r.against}` : ""} | ${r.limits.map((l) => LIMIT_LABEL[l]?.[0] ?? l).join(", ")} |`,
     ),
     "",
   ];
