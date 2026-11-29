@@ -44,9 +44,9 @@ describe("entry cards", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("method cards draw a track from what they take to what they give", async () => {
+  it("method cards draw their procedure from what goes in to what comes out", async () => {
     const html = await page("/methods");
-    expect(html).toContain('class="tk"');
+    expect(html).toContain('<svg class="em h-');
     expect(html).not.toContain("Use it</span>");
   });
 
