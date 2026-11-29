@@ -103,7 +103,7 @@ export function renderTopic(topic: string, opts: { signedIn?: boolean } = {}): s
     .map((d) => derivedRow(d, true));
 
   const parts: Array<[string, string, string, TopicRow[], number, string]> = [
-    ["writing", "Writing", "Essay", of(["Paper", "Essay", "Article"]).map(rowFor), 99, lib],
+    ["essays", "Essays", "Essay", of(["Paper", "Essay", "Article"]).map(rowFor), 99, lib],
     ["concepts", "Terms coined here", "Concept", of(["Concept"]).map(rowFor), 99, lib],
     ["open", "Open questions", "Open problem", of(["Open problem"]).map(rowFor), 99, lib],
     [
@@ -149,10 +149,10 @@ export function renderTopic(topic: string, opts: { signedIn?: boolean } = {}): s
           .join("")}</div></section>`
       : "";
 
-  const n = (k: string) => of([k]).length;
+  // Essays and papers are one kind to a reader (2026-11-29).
+  const n = (k: string) => (k === "Essay" ? of(["Essay", "Paper", "Article"]) : of([k])).length;
   const countPills = (
     [
-      ["Paper", "paper", "papers"],
       ["Essay", "essay", "essays"],
       ["Brief", "brief", "briefs"],
       ["Research", "research document", "research documents"],

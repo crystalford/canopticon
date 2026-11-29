@@ -63,7 +63,7 @@ describe("public site — Phase 1 skeleton", () => {
     for (const path of [
       "/theories",
       "/papers",
-      "/writing",
+      "/essays",
       "/research",
       "/lexicon",
       "/open",
@@ -76,7 +76,7 @@ describe("public site — Phase 1 skeleton", () => {
       expect(res.status, `path ${path}`).toBe(200);
       const html = await res.text();
       expect(html, `path ${path} shell`).toContain('class="wm"');
-      for (const s of [">Theories<", ">Writing<", ">Research<", ">Lexicon<"])
+      for (const s of [">Theories<", ">Essays<", ">Research<", ">Lexicon<"])
         expect(html, `path ${path} nav`).toContain(s);
       expect(html, `path ${path} footer`).toContain(">About<");
       expect(html).not.toContain("__NEXT_DATA__");
@@ -162,7 +162,7 @@ describe("retired rooms redirect to the surface that does their job", () => {
     "/how-it-works": "/about",
     "/method": "/about",
     "/patterns": "/research",
-    "/essays": "/writing?kind=Essay",
+    "/writing": "/essays",
     "/ideas": "/lexicon",
     "/watchlist": "/admin",
     "/videos": "/",

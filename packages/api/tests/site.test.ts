@@ -284,8 +284,8 @@ describe("the machine face", () => {
 
 describe("the live site's addresses keep answering (ROUTES.md)", () => {
   it.each([
-    ["/essays", "/writing?kind=Essay"],
-    ["/articles", "/writing"],
+    ["/writing", "/essays"],
+    ["/articles", "/essays"],
     ["/ideas", "/lexicon"],
     ["/investigations", "/research?kind=Investigation"],
     ["/articles/krasis", "/papers/krasis"],
@@ -366,7 +366,7 @@ describe("no JavaScript required to read", () => {
     "/theories",
     "/papers",
     "/papers/krasis",
-    "/writing",
+    "/essays",
     "/research",
     "/lexicon",
     "/open",

@@ -58,8 +58,8 @@ describe("entry cards", () => {
   });
 
   it("library rows are not numbered", async () => {
-    const html = await page("/writing");
+    const html = await page("/essays");
     expect(html).not.toContain("lib-rank");
-    expect(html).toContain('class="e-meta"');
+    expect(html).toContain('class="e-meta lib-f"');
   });
 });

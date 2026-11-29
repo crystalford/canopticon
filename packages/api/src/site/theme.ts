@@ -14,7 +14,7 @@ export const KIND_COLOURS: Record<string, Pair> = {
   Article: ["#e4ecf7", "#1f4e8c"],
   Essay: ["#e4ecf7", "#1f4e8c"],
   Brief: ["#e1eeee", "#1d5a5e"],
-  Paper: ["#efe6f6", "#5a2d82"],
+  Paper: ["#e4ecf7", "#1f4e8c"],
   Research: SAND,
   Concept: ["#e3f0e6", "#1f5e36"],
   "Open problem": ["#fbe9df", "#8a3a1f"],
@@ -55,6 +55,8 @@ const KIND_LABELS: Record<string, string> = {
   Concept: "Term",
   "Open problem": "Open question",
   Article: "Essay",
+  // Essays and papers are one kind to a reader (2026-11-29).
+  Paper: "Essay",
 };
 export const kindLabel = (kind: string): string => KIND_LABELS[kind] ?? kind;
 export const topicColours = (topic: string): Pair => TOPIC_COLOURS[topic] ?? SAND;
