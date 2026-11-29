@@ -101,7 +101,7 @@ There is **no generic automatic cover**: the type-only "record card" was rejecte
 
 A later phase adds real images: a piece may name an image file as its cover. Leave room for it (one function decides the cover) but do not build it now.
 
-What was tried and dropped, so it is not tried again: deep gradients with out-of-focus discs ("a step down"); formula chips and form glyphs ("abstract default template"); a drawn motif per piece in soft washes and thin arrows ("a bit basic"); the record card; a set copied from his Substack covers (`prototypes/cover-posters.html`, "too far off… they all look the same"). `prototypes/cover-directions.html` and `cover-type.html` are the steps on the way and are kept as history. The covers inside `prototypes/next-library.html` are the old drawn ones: its layout stands, its covers do not.
+What was tried and dropped, so it is not tried again: deep gradients with out-of-focus discs ("a step down"); formula chips and form glyphs ("abstract default template"); a drawn motif per piece in soft washes and thin arrows ("a bit basic"); the record card; a set copied from his Substack covers (`prototypes/cover-posters.html`, "too far off… they all look the same"). `prototypes/cover-directions.html` and `cover-type.html` are the steps on the way and are kept as history. `prototypes/next-library.html` now shows the Library with these covers, as cards and as list thumbnails, and the logo button in the top bar and footer.
 
 ## 4. One index page
 
