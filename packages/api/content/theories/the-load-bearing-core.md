@@ -63,6 +63,7 @@ propositions:
     grade: "Proposed"
     refs: ""
     basis: "In the paper, six load-bearing paragraphs, including the paper's own central claim, sat on no move of an outline drawn from its sections. Untested beyond that."
+cycle_exit: "Ask of each paragraph whether deleting it would cost the claim a step."
 glance_words: "Mark each paragraph by its job; the ones the argument needs are the core."
 glance_formula: "paragraph → its job: core · limit · elaboration · aside · restatement · frame || core + limits = the load-bearing core || core in order = the argument → rebuilt as any form"
 glance_sentence: "Marking every paragraph of a piece by the job it does shows the part its argument cannot lose; that part is what readers remember, what a good summary keeps, and the root the piece can be rebuilt from."
