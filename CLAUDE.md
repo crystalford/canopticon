@@ -21,7 +21,8 @@
 
 > **What to build next: `docs/blackbox/BUILD-PLAN.md`** (2026-11-29). The design pass decided the
 > structure (nine types, one entry unit with a cover, one index page, a master Library) and wrote
-> it as phases to build in order; `docs/blackbox/prototypes/next-library.html` is the approved look.
+> it as phases to build in order; `docs/blackbox/prototypes/next-library.html` is the look, and
+> every piece's cover is already chosen (`docs/blackbox/COVERS.md`, drawn in `prototypes/covers.py`).
 > `docs/blackbox/SITEWIDE.md` is the context it was written from.
 >
 > **`docs/blackbox/README.md` is the design spec and its prototypes are the
