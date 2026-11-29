@@ -1092,24 +1092,9 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .prose .ev-rows li.ev-r, .ev-r { margin: 0; padding: 9px 20px; }
 .ev-o { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ev-n { font-size: var(--t-sm); font-weight: 600; color: var(--ink); line-height: 1.35; }
-/* Rebuild it (2026-11-29): the reader writes each move back from memory, then
-   opens the piece's own chain to compare. */
 /* A poem or lyric in a probe: lines as written, stanzas spaced. */
 .verse { margin: 8px 0 24px; }
 .prose .verse p, .verse p { margin: 0 0 18px; line-height: 1.7; }
-.rb { margin: 36px 0 28px; padding: 20px 22px 16px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
-.prose .rb-t, .rb-t { margin: 0 0 6px; font-size: var(--t-md); font-weight: 600; color: var(--ink); }
-.prose .rb-d, .rb-d { margin: 0 0 14px; font-size: var(--t-sm); line-height: 1.55; color: var(--ink-2); }
-.rb-list, .prose .rb-list, .rb-ans, .prose .rb-ans { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: rb; }
-.prose .rb-list li, .rb-list li, .prose .rb-ans li, .rb-ans li { margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; align-items: baseline; counter-increment: rb; }
-.rb-r { font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
-.rb-r::before { content: counter(rb) ". "; color: var(--hint); font-weight: 500; }
-.rb-in { width: 100%; font: inherit; font-size: var(--t-sm); color: var(--ink); background: var(--paper); border: 1px solid var(--hair-2); border-radius: 8px; padding: 7px 10px; }
-.rb-in:focus { outline: 2px solid var(--halo); outline-offset: 1px; border-color: var(--cobalt-line); }
-.rb-check { margin-top: 14px; }
-.rb-check summary { cursor: pointer; font-size: var(--t-sm); color: var(--cobalt); }
-.prose .rb-check .rb-ans, .rb-check .rb-ans { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); }
-.rb-ans li > span:last-child { font-size: var(--t-sm); line-height: 1.5; color: var(--ink); }
 
 /* The reading page (2026-11-29): a line of facts in words, the title, then
    the short version as one panel, the piece in miniature. The side column
@@ -1169,22 +1154,10 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .pfacts dt { color: var(--muted); }
 .pfacts dd { margin: 0; color: var(--ink); font-weight: 500; text-align: right; }
 .pfacts-a { display: flex; flex-wrap: wrap; gap: 8px; }
-/* The evidence panel as a plain table under one rule, and Rebuild it as the
-   page's one dark panel. */
+/* The evidence panel as a plain table under one rule. */
 .rpage .ev { border: 0; border-top: 2px solid var(--ink); border-radius: 0; background: none; }
 .rpage .ev .ev-t { padding-left: 0; padding-right: 0; font-size: var(--t-body); }
 .rpage .ev .ev-head, .rpage .ev .ev-v, .rpage .ev .ev-r, .rpage .prose .ev-rows li.ev-r { padding-left: 0; padding-right: 0; }
-.rpage .rb { padding: 28px 30px 24px; border: 0; border-radius: 20px; background: var(--panel); }
-.rpage .rb .rb-t { font-size: var(--t-xl); letter-spacing: -.02em; color: var(--on-panel); }
-.rpage .rb .rb-d { font-size: var(--t-md); color: var(--on-panel-2); }
-.rpage .rb .rb-r, .rpage .rb .rb-r::before { color: var(--on-panel-2); }
-.rpage .rb .rb-in { padding: 10px 12px; border-color: var(--on-panel-line); border-radius: 10px; background: var(--on-panel-line); color: var(--on-panel); }
-.rpage .rb .rb-check summary { color: var(--on-panel); }
-.rpage .rb .rb-ans { border-top-color: var(--on-panel-line); }
-.rpage .rb .rb-ans li > span:last-child { color: var(--on-panel); }
-@media (max-width: 720px) {
-  .prose .rb-list li, .rb-list li, .prose .rb-ans li, .rb-ans li { grid-template-columns: 1fr; gap: 4px; }
-}
 .prose .ev-d, .ev-d { margin: 0; padding: 0 20px 14px; font-size: var(--t-xs); line-height: 1.55; color: var(--muted); max-width: 64ch; }
 .ev-b { align-self: flex-start; margin-bottom: 3px; font-size: 11px; font-weight: 600; line-height: 1.6; padding: 0 7px; border-radius: 5px; background: var(--tint-2); color: var(--ink-2); }
 .ev-b-helps { background: var(--green-bg); color: var(--green-ink); }
