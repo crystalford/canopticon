@@ -213,13 +213,17 @@ export function sectionAnswers(body: string): Map<string, string> {
 }
 
 /** The side column carries the argument: each section, with what it answers. */
-function argToc(heads: Head[], answers: Array<string | undefined>): string {
+export function argToc(
+  heads: Head[],
+  answers: Array<string | undefined>,
+  label = "The argument",
+): string {
   if (!heads.length) return "";
   const items = heads.map((h, k) => {
     const ans = answers[k];
     return `<li><a href="${h.href}"><b>${esc(h.text)}</b>${ans ? `<span>${esc(ans)}</span>` : ""}</a></li>`;
   });
-  return `<div class="rail-sticky"><div class="toc-h">The argument</div><ol class="toc arg" data-toc>${items.join("")}</ol></div>`;
+  return `<div class="rail-sticky"><div class="toc-h">${esc(label)}</div><ol class="toc arg" data-toc>${items.join("")}</ol></div>`;
 }
 
 export interface ArticleRenderOptions {

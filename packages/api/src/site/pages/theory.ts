@@ -9,12 +9,12 @@ import { AUTHOR } from "../author";
 import type { Proposition, Reference, Theory } from "../content/store";
 import { methodsOf } from "../content/store";
 import { docTitle } from "../data";
-import { esc, linkPill, pill, shell } from "../layout";
+import { esc, pill, shell } from "../layout";
 import { articleHtml, articleQuotes, inline } from "../md";
-import { kindColours, longDate, topicColours, topicSlug } from "../theme";
-import { citationMeta, citeBlock, doiChip, jsonLd, statbox, toc } from "./article";
+import { longDate, topicSlug } from "../theme";
+import { argToc, citationMeta, citeBlock, doiChip, jsonLd, sectionAnswers } from "./article";
 import { emblem } from "./emblems";
-import { glance } from "./glance";
+import { shortVersion } from "./glance";
 
 export const GRADE_COLOURS: Record<Proposition["grade"], readonly [string, string]> = {
   Strong: ["#e3f0e6", "#1f5e36"],
@@ -248,22 +248,27 @@ export function renderTheory(t: Theory, opts: { signedIn?: boolean } = {}): stri
   const based = (t.based_on ?? []).filter((b) => docTitle(b.id) !== null);
   const version = t.version ?? 1;
 
-  const header = `<div style="margin-bottom:24px">
-<div class="kicker">${pill("Theory", kindColours("Theory"))}${linkPill(`/topics/${topicSlug(t.topic)}`, t.topic, topicColours(t.topic))}${pill(`Version ${version}`, ["#efebe1", "#15171c"])}</div>
-<h1 class="h-display">${esc(t.title)}</h1>
-<p class="dek">${esc(t.dek)}</p>
-<div class="byline"><a href="/about#m-author" class="who">Chris Telford</a><span class="chip">Coined <time datetime="${esc(t.date)}">${esc(longDate(t.date))}</time></span>${
+  // The reading page's system (2026-11-29): a line of facts in words, the
+  // short version as one panel with the emblem, then the claim as the
+  // opening paragraph.
+  const kline = [
+    "<b>Theory</b>",
+    `<a href="/topics/${topicSlug(t.topic)}">${esc(t.topic)}</a>`,
+    `<span>Version ${version}</span>`,
+    `<span>Coined <time datetime="${esc(t.date)}">${esc(longDate(t.date))}</time></span>`,
     t.revised
-      ? `<span class="chip">Revised <time datetime="${esc(t.revised)}">${esc(longDate(t.revised))}</time></span>`
-      : ""
-  }<span class="chip">${t.propositions.length} propositions</span><span class="chip">${refs.length} references</span>${doiChip(t.doi)}${quotes ? `<span class="chip">${quotes} quotes</span>` : ""}</div>
-</div>
-${glance(t, figureWithDownloads(t.slug))}
-<section class="theory-card" aria-label="The theory in brief">
-  <div class="tc-row"><span class="tc-l">Claim</span><p>${inline(t.claim)}</p></div>
-  <div class="tc-row"><span class="tc-l">Evidence</span><p>${esc(gradeCounts(t.propositions))} propositions, resting on ${refs.length} primary references. Strong means measured directly in at least two independent studies; moderate, that it follows from established findings but has not been tested as stated; proposed, not yet tested.</p></div>
-  ${t.coined ? `<div class="tc-row"><span class="tc-l">Coined</span><p>${esc(t.coined)}</p></div>` : ""}
-</section>`;
+      ? `<span>Revised <time datetime="${esc(t.revised)}">${esc(longDate(t.revised))}</time></span>`
+      : "",
+    `<a href="/about#m-author">Chris Telford</a>`,
+  ]
+    .filter(Boolean)
+    .join("<i>/</i>");
+  const top = `<header class="rp-head"><div class="kline">${kline}</div>
+<h1 class="h-display">${esc(t.title)}</h1>
+<p class="dek">${esc(t.dek)}</p></header>
+${shortVersion(t, { figure: figureWithDownloads(t.slug), ...(t.cycle_exit ? { help: t.cycle_exit } : {}) })}`;
+  const header = `<p class="claim">${inline(t.claim)}</p>
+<p class="claim-n">${esc(gradeCounts(t.propositions))} propositions, resting on ${refs.length} primary references${quotes ? ` and ${quotes} quotes` : ""}. Strong means measured directly in at least two independent studies; moderate, that it follows from established findings but has not been tested as stated; proposed, not yet tested.${t.doi ? ` ${doiChip(t.doi)}` : ""}</p>`;
 
   const related = (t.related ?? [])
     .map((r) => `<a class="src-pill" href="${esc(r.route)}">${esc(r.label)}</a>`)
@@ -288,14 +293,23 @@ ${glance(t, figureWithDownloads(t.slug))}
   }${related ? `<div><h3>Elsewhere in the record</h3><div class="src-list">${related}</div></div>` : ""}${citeBlock(cite)}</section>`;
 
   const col = `<article class="col prose theory">${header}${propositions(t.propositions)}${bodyHtml}${references(refs, t.propositions)}${sources}</article>`;
-  const rail = `<aside class="rail">${statbox(t.topic, [String(t.propositions.length), "Propositions"], quotes ? [String(quotes), "Quotes"] : [String(refs.length), "References"])}${toc(
-    "In this theory",
-    [...body.heads, { n: "", text: "References", href: "#references" }],
-    {
-      text: "Propositions",
-      href: "#propositions",
-    },
-  )}</aside>`;
+  const answers = sectionAnswers(t.body);
+  const facts = `<dl class="pfacts"><div><dt>Propositions</dt><dd>${t.propositions.length}</dd></div><div><dt>References</dt><dd>${refs.length}</dd></div>${
+    t.coined ? `<div><dt>Coined</dt><dd>${esc(longDate(t.date))}</dd></div>` : ""
+  }</dl><div class="pfacts-a"><a class="btn sm" href="/theories/${esc(t.slug)}.md">Markdown</a>${methodsOf(
+    t.slug,
+  )
+    .map((m) => `<a class="btn sm" href="/methods/${esc(m.slug)}">Run it</a>`)
+    .join("")}</div>`;
+  const rail = `<aside class="rail">${argToc(
+    [
+      { n: "", text: "Propositions", href: "#propositions" },
+      ...body.heads,
+      { n: "", text: "References", href: "#references" },
+    ],
+    [undefined, ...body.heads.map((h) => answers.get(h.text)), undefined],
+    "The theory, part by part",
+  )}${facts}</aside>`;
 
   const ld = {
     "@context": "https://schema.org",
@@ -353,6 +367,6 @@ ${glance(t, figureWithDownloads(t.slug))}
     mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `${citationMeta(t.title, t.date, url, t.doi)}\n<link rel="alternate" type="text/markdown" href="/theories/${esc(t.slug)}.md" />\n${jsonLd(ld)}`,
-    body: `<div class="rr">${col}${rail}</div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
   });
 }
