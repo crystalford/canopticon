@@ -94,74 +94,74 @@
   ]
  },
  "methods/take-a-second-reading": {
-  "unit": "steps",
+  "unit": "checklist",
   "ground": "mint",
-  "verbs": [
-   "Write",
-   "Choose",
-   "Pick",
-   "Set",
-   "Run",
-   "Compare",
-   "Say"
+  "items": [
+   "one measure",
+   "before and after",
+   "a period off",
+   "blinded periods"
   ],
-  "out_line": "a second reading"
+  "done": 3,
+  "out_line": "second reading"
  },
  "methods/find-the-load-bearing-core": {
-  "unit": "steps",
+  "unit": "marked",
   "ground": "lilac",
-  "verbs": [
-   "Number",
-   "Write",
-   "Mark",
-   "Ask",
-   "Total",
-   "Read",
-   "Write",
-   "Decide"
+  "count": 8,
+  "lit": [
+   1,
+   3,
+   4,
+   7
   ],
+  "top": "paragraphs",
+  "label": "core",
   "out_line": "the core, in order"
  },
  "methods/build-a-mechanism-chain": {
-  "unit": "steps",
+  "unit": "links",
   "ground": "lemon",
-  "verbs": [
-   "Name",
-   "List",
-   "Give",
-   "Compress",
-   "Learn",
-   "Rebuild",
-   "Mark"
+  "words": [
+   "result",
+   "parts",
+   "actions",
+   "cue words"
   ],
   "out_line": "one cue word per link"
  },
  "methods/check-a-handoff": {
-  "unit": "steps",
+  "unit": "formula",
   "ground": "fog",
   "ink": "violet",
-  "verbs": [
-   "Write",
-   "Mark",
-   "Turn",
-   "Ask",
-   "Treat"
-  ],
-  "out_line": "the reason in one sentence"
+  "rows": [
+   [
+    "",
+    "conclusion"
+   ],
+   [
+    "+",
+    "its reason"
+   ],
+   [
+    "+",
+    "a test"
+   ],
+   [
+    "→",
+    "handed on together",
+    "hot"
+   ]
+  ]
  },
  "methods/find-the-restock-gaps": {
-  "unit": "steps",
+  "unit": "drain",
   "ground": "sky",
-  "verbs": [
-   "Walk",
-   "Note",
-   "Note",
-   "Find",
-   "Move",
-   "Tie",
-   "Write"
-  ],
-  "out_line": "what each routine rests on"
+  "ink": "red",
+  "word": "routine",
+  "marker": "reminder",
+  "end": "running out",
+  "out_line": "moved ahead of failure"
  },
  "articles/alcohol-blackouts-how-ethanol-blocks-memory-formation": {
   "unit": "redact",
@@ -1099,11 +1099,12 @@
   "cap": "better, or different"
  },
  "probes/the-interface-is-the-pressure": {
-  "unit": "squeeze",
-  "ground": "green",
-  "word": "one mind",
-  "label": "an environment",
-  "cap": "pushes back"
+  "unit": "push",
+  "ground": "lemon",
+  "ink": "green",
+  "a": "one|mind",
+  "b": "pushes|back",
+  "label": "an environment"
  },
  "probes/the-metabolic-ceiling": {
   "unit": "ceiling",

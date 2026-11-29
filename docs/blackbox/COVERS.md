@@ -7,7 +7,7 @@ Written by the design pass, 29 November 2026, in the type-as-image style the aut
 - `python3 docs/blackbox/prototypes/covers_sheet.py` checks every word and figure on every cover against the piece's own file and writes them all to `prototypes/covers-all.html`. It reports 0 not found.
 - `docs/blackbox/UNITS.md` describes each unit. `BUILD-PLAN.md` section 3 says how to build them.
 
-91 pieces: 22 stack, 11 formula, 6 curve, 5 steps, 4 bars, 3 versus, 2 para, 2 dissolve, 2 rows, 2 funnel, 1 truncate, 1 over, 1 fade, 1 redact, 1 axis, 1 numbers, 1 missing, 1 number, 1 ratio, 1 grow, 1 curdle, 1 runoff, 1 dipshape, 1 step, 1 press, 1 straddle, 1 quiet, 1 mix, 1 figureground, 1 overprint, 1 spread, 1 tittle, 1 bigx, 1 grid, 1 leave, 1 wall, 1 shrink, 1 stagger, 1 squeeze, 1 ceiling, 1 mirror, 1 blank.
+91 pieces: 22 stack, 12 formula, 6 curve, 4 bars, 3 versus, 2 para, 2 dissolve, 2 rows, 2 funnel, 1 truncate, 1 over, 1 fade, 1 checklist, 1 marked, 1 links, 1 drain, 1 redact, 1 axis, 1 numbers, 1 missing, 1 number, 1 ratio, 1 grow, 1 curdle, 1 runoff, 1 dipshape, 1 step, 1 press, 1 straddle, 1 quiet, 1 mix, 1 figureground, 1 overprint, 1 spread, 1 tittle, 1 bigx, 1 grid, 1 leave, 1 wall, 1 shrink, 1 stagger, 1 push, 1 ceiling, 1 mirror, 1 blank.
 
 A piece that is not listed (a report, a term, an open question, a seed probe, an article published from the workspace) is drawn from its type's own fields; the last row of `covers-all.html` shows one of each, and `BUILD-PLAN.md` section 3 gives the rule.
 
@@ -21,11 +21,11 @@ A piece that is not listed (a report, a term, an open question, a seed probe, an
 | `theories/the-certainty-handoff` | stack | white, violet | confidence; without; reasons |
 | `theories/cognitive-ectothermy` | stack | black, red | borrowed; heat |
 | `theories/ground-blindness` | fade | fog | ground; it arrives; becomes ground; removed |
-| `methods/take-a-second-reading` | steps | mint | Write.; Choose.; Pick.; Set.; Run.; Compare.; Say.; a second reading |
-| `methods/find-the-load-bearing-core` | steps | lilac | Number.; Write.; Mark.; Ask.; Total.; Read.; Decide.; the core, in order |
-| `methods/build-a-mechanism-chain` | steps | lemon | Name.; List.; Give.; Compress.; Learn.; Rebuild.; Mark.; one cue word per link |
-| `methods/check-a-handoff` | steps | fog, violet | Write.; Mark.; Turn.; Ask.; Treat.; the reason in one sentence |
-| `methods/find-the-restock-gaps` | steps | sky | Walk.; Note.; Find.; Move.; Tie.; Write.; what each routine rests on |
+| `methods/take-a-second-reading` | checklist | mint | one measure; before and after; a period off; blinded periods; second reading |
+| `methods/find-the-load-bearing-core` | marked | lilac | 1; 2; 3; 4; 5; 6; 7; 8; paragraphs; core; the core, in order |
+| `methods/build-a-mechanism-chain` | links | lemon | result; parts; actions; cue words; one cue word per link |
+| `methods/check-a-handoff` | formula | fog, violet | conclusion; its reason; a test; handed on together |
+| `methods/find-the-restock-gaps` | drain | sky, red | routine routine routine routine routine routine; reminder; running out; moved ahead of failure |
 | `articles/alcohol-blackouts-how-ethanol-blocks-memory-formation` | redact | mint, cobalt | awake; but not; recording; fast rise in blood alcohol |
 | `articles/bill-c-11-and-canadian-creators-in-2026` | stack | white | forecast; finding; no harm measured |
 | `articles/canadas-short-term-rental-bans-and-rents` | formula | sky | rentals take homes; bans return them; lower rents; three weak links |
@@ -98,7 +98,7 @@ A piece that is not listed (a report, a term, an open question, a seed probe, an
 | `probes/the-head-has-no-grammar` | stack | lilac | the head; speech; the crossing |
 | `probes/the-illegibility-ratchet` | curve | yellow | scale; ratchets forward |
 | `probes/the-infinite-draft` | rows | white | the opening; better, or different |
-| `probes/the-interface-is-the-pressure` | squeeze | green | one mind; an environment; pushes back |
+| `probes/the-interface-is-the-pressure` | push | lemon, green | one; mind; pushes; back; an environment |
 | `probes/the-metabolic-ceiling` | ceiling | pink | integration layer; ping; notification; browser; tab; status |
 | `probes/the-pathology-of-scrutiny` | mirror | violet | the self; watching itself |
 | `probes/the-signal-gating-and-resonance-sgr` | versus | white | filters; sorts; at the door; later |

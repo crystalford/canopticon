@@ -117,9 +117,11 @@ The tables above name units by what they show. In `units.py` the `word` unit is 
 | In `units.py` | What it draws |
 |---|---|
 | `stack` | Lines of words, each fitted to the width. A line can be lit, faded, struck, small, reversed out in a band, left out as bars (`gap`), set letter by letter out of line (`jitter`), cut short (`cut`), tilted (`lean`), or have letters slip (`leak`) |
-| `para`, `steps`, `ceiling`, `over` | A paragraph filling the frame; a method's verbs with what comes out; words crowding under a bar; one word resting on a line of others |
+| `para`, `ceiling`, `over` | A paragraph filling the frame; words crowding under a bar; one word resting on a line of others |
+| `checklist`, `marked`, `links`, `drain` | For methods, each with what comes out lit at the foot: a ticked list; numbered things with some marked; words joined as a chain; a bar that runs out with a marker ahead of the end |
+| `push` | A block coming in against a few words held at the edge |
 | `rows`, `grow`, `shrink`, `funnel`, `stagger`, `runoff` | One word on every row with a row left out or struck; lines growing, shrinking, narrowing, out of step, running off the edge |
-| `dissolve`, `truncate`, `missing`, `redact`, `step`, `fade`, `quiet`, `spread`, `press`, `leave`, `mirror`, `squeeze`, `straddle`, `figureground`, `blank`, `wall` | One device each, named for what the type does |
+| `dissolve`, `truncate`, `missing`, `redact`, `step`, `fade`, `quiet`, `spread`, `press`, `leave`, `mirror`, `straddle`, `figureground`, `blank`, `wall` | One device each, named for what the type does |
 | `formula` | Rows with their operators; a row can be struck, lit or faded |
 | `overprint`, `mix` | Two or three words printed into each other |
 | `numbers`, `number`, `ratio`, `grid`, `axis`, `bars` | Figures by size, one figure, one figure leading to another, a grid of units, a number line, bars filled with their own word |
@@ -156,7 +158,7 @@ The tables above name units by what they show. In `units.py` the `word` unit is 
 | Report, investigation | `number` (its key figure); `numbers`; `word` from its title | `table`, `bars`, `sources`, `quote` |
 | Term | `roots`; `overprint`; `definition` | `versus` (how it differs), `tree` (its family) |
 | Open question | `question` | none |
-| Method | `steps`; `formula` | `steps`, `chain` |
+| Method | the unit that acts out its procedure: `checklist`, `marked`, `links`, `drain`, `formula` | `steps`, `chain` |
 | Probe | `page` for a scene, poem or lyric; `word` for a probe or concept; `quote` when it starts from one | `page`, `quote` |
 
 **There is still no generic automatic cover.** A piece published from the workspace with nothing chosen for it gets its `glance_formula` as a `formula` cover; a report gets its title's main words as a `word` cover with no device. Both are real units fed by the piece.
