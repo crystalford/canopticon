@@ -104,7 +104,7 @@ One component draws every list page: extend `renderLibrary` in `site/pages/libra
 
 | Page | Holds | Notes |
 |---|---|---|
-| `/library` | every type | the master list; its Type control lists all nine |
+| `/library` | every type | the master list; its Type control lists all nine; linked from the footer only |
 | `/essays` | Essay | a "Series" strip above the list: the McLuhan series as one card to `/papers` |
 | `/research` | Brief, Report, Investigation | Type control: All, Briefs, Reports, Investigations |
 | `/open` | Open question | |
@@ -117,7 +117,8 @@ One component draws every list page: extend `renderLibrary` in `site/pages/libra
 
 ## 5. Navigation
 
-- Top bar: the six sections, then **Library** set apart by a rule (see the prototype), then Search. `tests/structure.test.ts` pins the six in order; Library is a seventh link after them.
+- Top bar: the six sections and Search, as now. **The Library is not in the top bar.** The author asked for it to live in the footer only "until we bring the whole site together"; do not add it to the menu without his say.
+- **The front page's six section cards** each get a small wordless drawing in the covers' style, in place of today's line icons: `section(name)` in `prototypes/covers.py` (a loop with one point lit, moves of an argument ending lit, a page under a magnifier, "Aa" split in two colours, numbered steps rising, a script page). `prototypes/next-front.html` shows them. Six across on a desktop, three on a tablet, two on a phone.
 - **Footer**: the author finds the present one "pretty basic". Build the prototype's: on white under a rule, the wordmark large with "An independent research publication by Chris Telford." and the email field (the same GET form to `/follow` the front page uses) on the left; then three columns: **Sections** (the six, each with its job in two words: the ideas, the arguments, the evidence, the words, the tools, ideas in progress), **Browse** (Library, Open questions, Topics, Search) and **The site** (About, Follow, RSS feed, For AI agents = `/llms.txt`); a last line with the licence in plain words. No capital-letter headings. The McLuhan series link is gone and "Everything" is now "Library" (done with this file). `tests/structure.test.ts` reads the footer's first six section links in order.
 - Phones: the section strip under the wordmark runs off the right edge today ("Probes" shows as "P"). Make the strip scroll sideways with the last item visible on load, or wrap to two rows; no item may be cut.
 
@@ -143,7 +144,7 @@ Each phase: build it, run the three checks from the repo root (`pnpm -r typechec
 1. **The entry and its covers.** `covers.ts` ported from `prototypes/covers.py` with every motif and every by-type cover, `covers.json` read into the store with its build check, the new `entry.ts`, tests (every public piece yields an entry with a non-empty cover; cover words are in the piece; no amber). Send the author one page with every cover as the site draws it. Swap the front page's cards to it.
 2. **The index page and the Library.** One component; `/library` with every type; `/essays` and `/research` on it.
 3. **Every other list.** `/probes`, `/theories`, `/methods`, `/lexicon`, `/open`, `/topics/<slug>`, `/search`, "Read next", "Cited by". Delete the row and card code and CSS this replaces.
-4. **Navigation.** Library in the top bar, the new footer, the phone strip.
+4. **Navigation.** The front page's section drawings, the new footer (with the Library link), the phone strip.
 5. **One page design for every piece** (section 6): the inventory first, then the build.
 6. **Cleanup.** Share cards (`site/og/card.ts`) drawn from the same cover; remove dead CSS and the stale wording listed in `SITEWIDE.md` section 3 ("the record's largest line of work", About's old section list).
 
