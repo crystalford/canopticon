@@ -1450,13 +1450,6 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .paper-toc li.on { background: var(--cobalt-soft); border-radius: 8px; }
 .paper-toc li.on, .paper-toc li.on a, .paper-toc li.on span { color: var(--cobalt-ink); }
 
-/* ---- hovercards ----------------------------------------------------------- */
-
-.hcard { position: absolute; z-index: 50; max-width: 340px; padding: 14px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
-.hcard-t { font-size: var(--t-md); line-height: 1.3; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
-.hcard-d { font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.hcard-m { font-size: var(--t-xs); color: var(--hint); font-variant-numeric: tabular-nums; }
-
 /* ---- responsive ----------------------------------------------------------- */
 
 @media (max-width: 960px) {
@@ -1709,10 +1702,10 @@ body:has(.mast) .hd, body:has(.ph) .hd { background: var(--ground-header); }
 body:has(.mast) .hd-in, body:has(.ph) .hd-in { border-bottom-color: transparent; }
 
 /* Headings: one weight heavier, tighter, larger at the top of a page. */
-.mast { padding: 76px 0 8px; }
+.mast { padding: 36px 0 8px; }
 .mast-h { font-size: clamp(40px, 5.6vw, 70px); line-height: 1.02; font-weight: 700; letter-spacing: -.045em; max-width: 17ch; }
 .mast-p { font-size: clamp(19px, 1.9vw, 23px); line-height: 1.45; color: var(--ink-2); max-width: 52ch; margin-top: 22px; }
-.ph { padding: 60px 0 36px; margin-bottom: 28px; border-bottom: 0; }
+.ph { padding: 28px 0 32px; margin-bottom: 24px; border-bottom: 0; }
 .ph-k { display: inline-flex; align-items: center; gap: 8px; padding: 4px 13px 4px 4px; border: 1px solid var(--hair); border-radius: 999px; background: var(--card); font-size: var(--t-sm); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
 .ph-k > span:first-child:not(.ph-n) { margin-left: 9px; }
 .ph-n { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-size: var(--t-xs); font-weight: 600; }
@@ -1835,8 +1828,8 @@ a.pp-term.th { background: var(--cobalt-soft); color: var(--cobalt-ink); }
   .sec { margin-top: 72px; }
 }
 @media (max-width: 640px) {
-  .mast { padding: 32px 0 0; }
-  .ph { padding: 32px 0 24px; }
+  .mast { padding: 20px 0 0; }
+  .ph { padding: 16px 0 22px; }
   .ser { padding: 6px; border-radius: 18px; }
   .ser-head { padding: 24px 20px; }
   .checkable { padding: 28px 22px; border-radius: 18px; }

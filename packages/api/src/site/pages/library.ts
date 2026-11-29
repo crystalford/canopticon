@@ -182,7 +182,7 @@ export const RESEARCH: Shelf = {
   title: "Research",
   group: "Research",
   section: "research",
-  lede: "The evidence. <strong>Reports</strong> are the research documents, each kept whole and published as it was written. <strong>Briefs</strong> are short answers to one question, written from those reports. <strong>Investigations</strong> are the working files on Canadian politics, finance and media: sourced, but open lines of inquiry rather than conclusions.",
+  lede: "The evidence. <strong>Reports</strong> are the research documents, each kept whole and published as it was written. <strong>Briefs</strong> are short answers to one question, written from those reports. <strong>Investigations</strong> are working files: sourced, but open lines of inquiry rather than conclusions.",
   searchLabel: "Filter the research by title, summary or topic",
 };
 
@@ -386,7 +386,7 @@ export function renderLibrary(
 
   const note =
     member === "Investigation"
-      ? `<div class="lib-note"><strong>Working files. </strong>Dossiers, fact-checks and stress tests on Canadian politics, finance and media — open lines of inquiry, sourced but not conclusions. They are kept out of "All" and the main topics.</div>`
+      ? `<div class="lib-note"><strong>Working files. </strong>Dossiers, fact-checks and stress tests — open lines of inquiry, sourced but not conclusions. They are kept out of "All" and the main topics.</div>`
       : member === "Question"
         ? `<div class="lib-note"><strong>Questions the research set out to answer. </strong>Each one is a question a document asks in its own words. Open the document to see the answer it reached and what it could not settle.</div>`
         : groupId === "Figure"
