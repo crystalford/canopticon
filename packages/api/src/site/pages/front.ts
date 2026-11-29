@@ -57,7 +57,7 @@ function seriesCard(): string {
   const last = days[days.length - 1] ?? "";
   const d1 = shortDate(first).split(" ")[0] ?? "";
   const span = first === last ? longDate(first) : `${d1}–${longDate(last)}`;
-  return `<section aria-label="The McLuhan paper series" class="ser"><div class="ser-head"><h3 class="ser-h">McLuhan said every medium changes the ratio among our senses. Seven papers take that literally.</h3><p class="ser-p">Six papers test it — from ADHD and typing to drugs and addiction — and the synthesis finds one configuration that media, drugs and illness all re-temper.</p></div><div>${rows}</div><p class="ser-foot">Published ${esc(span)}. Read them in order or start anywhere; each cites the published literature with numbered references.</p></section>`;
+  return `<section aria-label="The McLuhan paper series" class="ser"><div class="ser-head"><h3 class="ser-h">McLuhan said every medium changes the ratio among our senses. Seven papers take that literally.</h3><p class="ser-p">Six papers test it — from ADHD and typing to drugs and addiction — and the synthesis finds one configuration that media, drugs and illness all re-temper.</p></div><div class="ser-list">${rows}</div><p class="ser-foot">Published ${esc(span)}. Read them in order or start anywhere; each cites the published literature with numbered references.</p></section>`;
 }
 
 /** Every theory, newest revision first: the publication's formal work, live
@@ -99,23 +99,62 @@ function researchRow(r: LibraryItem): string {
   return `<a href="${esc(r.route)}" class="wrow"><span class="er-t">${esc(r.title)}</span>${metaLine([r.sub && r.sub !== "Research" ? r.sub : undefined, r.topic, r.dateLabel ?? shortDate(r.date)])}</a>`;
 }
 
+/** One small drawing per section, in the line weight of the theory figures:
+ *  a loop, lines of text, a magnifier over a page, a letter pair, a track,
+ *  a spark. */
+const svg = (d: string) =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS = {
+  theories: svg(
+    '<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4v4h-4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+  ),
+  writing: svg('<path d="M5 6h14M5 10h14M5 14h9M5 18h6"/>'),
+  research: svg(
+    '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v4h4v3"/><circle cx="16" cy="16" r="3"/><path d="m18.2 18.2 2.3 2.3"/>',
+  ),
+  lexicon: svg(
+    '<path d="m4 18 4.5-12L13 18M5.7 14h5.6"/><path d="M15.5 12.5c.6-.6 1.4-1 2.3-1 1.6 0 2.7 1 2.7 2.6V18M20.5 15.2c-3.6 0-5 .7-5 1.6 0 .8.6 1.3 1.6 1.3 1.8 0 3.4-1.1 3.4-2.9"/>',
+  ),
+  methods: svg(
+    '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h3M14 12h3"/>',
+  ),
+  probes: svg(
+    '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
+  ),
+};
+
 /** The masthead: what the site is, in its own plain words, and its five
  *  sections as one strip — the idea, the argument, the evidence, the words,
  *  the tools.
  *  No counts: what a section is for says more than how full it is. */
 function masthead(): string {
-  const steps: Array<[string, string, string]> = [
-    ["/theories", "Theories", "The ideas: named, stated formally and graded by their evidence."],
-    ["/writing", "Writing", "The arguments: essays and papers, short and long."],
-    ["/research", "Research", "The evidence: reports kept whole, and briefs written from them."],
-    ["/lexicon", "Lexicon", "The words: every term coined here, defined."],
-    ["/methods", "Methods", "The tools: procedures built from the theories, to run on any piece."],
-    ["/probes", "Probes", "Ideas in progress: stories, scenes, probes and poems."],
+  const steps: Array<[string, string, string, string]> = [
+    [
+      "/theories",
+      "Theories",
+      "The ideas: named, stated formally and graded by their evidence.",
+      ICONS.theories,
+    ],
+    ["/writing", "Writing", "The arguments: essays and papers, short and long.", ICONS.writing],
+    [
+      "/research",
+      "Research",
+      "The evidence: reports kept whole, and briefs written from them.",
+      ICONS.research,
+    ],
+    ["/lexicon", "Lexicon", "The words: every term coined here, defined.", ICONS.lexicon],
+    [
+      "/methods",
+      "Methods",
+      "The tools: procedures built from the theories, to run on any piece.",
+      ICONS.methods,
+    ],
+    ["/probes", "Probes", "Ideas in progress: stories, scenes, probes and poems.", ICONS.probes],
   ];
   const strip = steps
     .map(
-      ([href, name, what], i) =>
-        `<a href="${href}" class="lad-s"><span class="lad-i">${String(i + 1).padStart(2, "0")}</span><span class="lad-t">${name}</span><span class="lad-d">${what}</span></a>`,
+      ([href, name, what, icon]) =>
+        `<a href="${href}" class="lad-s"><span class="lad-i" aria-hidden="true">${icon}</span><span class="lad-t">${name}</span><span class="lad-d">${what}</span></a>`,
     )
     .join("");
   return `<section class="mast" aria-labelledby="mast-h"><h1 id="mast-h" class="mast-h">An independent research publication by Chris Telford.</h1><p class="mast-p">Theories of his own, the essays and papers that argue them, and the research they stand on.</p><nav class="lad" aria-label="Sections">${strip}</nav></section>`;
@@ -164,7 +203,7 @@ function researchSection(): string {
 }
 
 function checkable(): string {
-  return `<section class="sec card checkable"><div class="checkable-l"><strong>Follow along.</strong>New theories, essays and research as they are published, by email, by topic or by feed.</div><div class="checkable-r"><span style="font-size:14px;line-height:1.5;color:var(--body)"><strong style="font-weight:600;color:var(--ink)">Get new research by email.</strong> One email a week, only when something new is published. Unsubscribe any time.</span><form class="form-row" method="get" action="/follow"><label for="home-email" class="vh">Email address</label><input id="home-email" class="field" style="height:40px;border-radius:8px;font-size:14px" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit" class="btn" style="height:40px;border-radius:8px;padding:0 16px">Get the weekly email</button></form><div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink-2)"><a href="/follow" class="ulink">Follow one topic</a><a href="/about#m-machines" class="ulink">RSS feed</a><a href="/about#m-machines" class="ulink">llms.txt for agents</a></div></div></section>`;
+  return `<section class="checkable"><div class="checkable-l"><strong>Follow along</strong>New theories, essays and research as they are published, by email, by topic or by feed.</div><div class="checkable-r"><p class="ck-p"><strong>Get new research by email.</strong> One email a week, only when something new is published. Unsubscribe any time.</p><form class="form-row" method="get" action="/follow"><label for="home-email" class="vh">Email address</label><input id="home-email" class="field ck-f" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit" class="btn ck-b">Get the weekly email</button></form><div class="ck-l"><a href="/follow">Follow one topic</a><a href="/about#m-machines">RSS feed</a><a href="/about#m-machines">llms.txt for agents</a></div></div></section>`;
 }
 
 export function renderFront(opts: { signedIn?: boolean } = {}): string {

@@ -7,7 +7,7 @@ import { AUTHOR } from "../author";
 import type { Theory } from "../content/store";
 import { allTheories } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
-import { formulaHtml, gradeBar, ringFigure } from "./entry";
+import { cardFoot, formulaHtml, ringFigure } from "./entry";
 import { GRADE_MEANING } from "./theory";
 
 export const THEORIES_URL = "https://canopticon.com/theories";
@@ -25,9 +25,8 @@ export function theoryCard(t: Theory, id = ""): string {
   const way = t.cycle_exit
     ? `<span class="fc-way"><span>Way out</span>${esc(t.cycle_exit)}</span>`
     : "";
-  return `<a href="/theories/${esc(t.slug)}" class="card fc"${id ? ` id="${esc(id)}"` : ""}><span class="fc-fig">${fig}</span><span class="fc-b"><span class="fc-t">${esc(t.title)}</span><span class="fc-h">${esc(t.glance_sentence ?? t.dek)}</span>${way}${gradeBar(
-    t.propositions.map((p) => p.grade),
-    t.references.length,
+  return `<a href="/theories/${esc(t.slug)}" class="card fc"${id ? ` id="${esc(id)}"` : ""}><span class="fc-fig">${fig}</span><span class="fc-b"><span class="fc-t">${esc(t.title)}</span><span class="fc-h">${esc(t.glance_sentence ?? t.dek)}</span>${way}${cardFoot(
+    `${t.propositions.length} propositions, ${t.references.length} references`,
   )}</span></a>`;
 }
 
@@ -37,10 +36,7 @@ export function renderTheories(opts: { signedIn?: boolean } = {}): string {
   );
   const rows = list.map((t) => theoryCard(t)).join("\n");
   const scale = (["Strong", "Moderate", "Proposed"] as const)
-    .map(
-      (g) =>
-        `<span><span class="gb-key gb-${g.toLowerCase()}" aria-hidden="true"></span><b>${g}</b> ${esc(GRADE_MEANING[g])}</span>`,
-    )
+    .map((g) => `<span><b>${g}</b> ${esc(GRADE_MEANING[g])}</span>`)
     .join("");
 
   const ld = {

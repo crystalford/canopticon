@@ -67,6 +67,19 @@ export const SITE_CSS = `
   --red-ink: #8a2f1f;
   --press: rgba(11, 12, 15, .05);
   --on-ink: #fafafa;
+  /* The refinement pass (2026-11-29): index pages stand on a cool grey ground
+     with white cards; reading pages stay white. One dark panel, one coloured
+     one (the McLuhan series), both with their own text colours. */
+  --ground: #eef1f5;
+  --ground-header: rgba(238, 241, 245, .86);
+  --fig-2: #f2f5f9;
+  --panel: #0f1217;
+  --on-panel: #f4f6f9;
+  --on-panel-2: #a7afbc;
+  --on-panel-line: rgba(255, 255, 255, .14);
+  --series-a: #5427b0;
+  --series-b: #2d43c2;
+  --arrow-ring: #c9ceda;
   --sans: Geist, system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --frame: 1240px;
@@ -143,6 +156,16 @@ export const SITE_CSS = `
   --red-ink: #ffab98;
   --press: rgba(238, 240, 243, .07);
   --on-ink: #0b0c0f;
+  --ground: #0b0c0f;
+  --ground-header: rgba(11, 12, 15, .82);
+  --fig-2: #0f1115;
+  --panel: #171a21;
+  --on-panel: #eef0f3;
+  --on-panel-2: #9aa1ad;
+  --on-panel-line: rgba(255, 255, 255, .1);
+  --series-a: #3f1d86;
+  --series-b: #22339a;
+  --arrow-ring: #3b4049;
   color-scheme: dark;
   }
 :root:not([data-theme="light"]) .pill[style], :root:not([data-theme="light"]) .tpill[style], :root:not([data-theme="light"]) a.pp-term { background: var(--tint) !important; color: var(--ink-2) !important; }
@@ -198,6 +221,16 @@ export const SITE_CSS = `
   --red-ink: #ffab98;
   --press: rgba(238, 240, 243, .07);
   --on-ink: #0b0c0f;
+  --ground: #0b0c0f;
+  --ground-header: rgba(11, 12, 15, .82);
+  --fig-2: #0f1115;
+  --panel: #171a21;
+  --on-panel: #eef0f3;
+  --on-panel-2: #9aa1ad;
+  --on-panel-line: rgba(255, 255, 255, .1);
+  --series-a: #3f1d86;
+  --series-b: #22339a;
+  --arrow-ring: #3b4049;
   color-scheme: dark;
 }
 :root[data-theme="dark"] .pill[style], :root[data-theme="dark"] .tpill[style], :root[data-theme="dark"] a.pp-term { background: var(--tint) !important; color: var(--ink-2) !important; }
@@ -1669,6 +1702,117 @@ a.pp-term:hover { outline: 1px solid currentColor; }
   .hd-search { min-width: 0; width: 34px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
   .admin { padding: 0 9px; }
 }
+/* ---- The refinement pass (2026-11-29) ----------------------------------
+   The author asked for a sleeker, product-grade look, built on what is here
+   rather than a new design: index pages stand on a cool grey ground with
+   white cards, headings are heavier and tighter, the McLuhan series is one
+   coloured panel holding its papers in a white inset, "Follow along" is one
+   dark panel, and a figure card ends in a line of facts and a circled arrow.
+   Reading pages stay white. Later rules here refine the ones above. */
+html:has(.mast), html:has(.ph), body:has(.mast), body:has(.ph) { background: var(--ground); }
+body:has(.mast) .hd, body:has(.ph) .hd { background: var(--ground-header); }
+body:has(.mast) .hd-in, body:has(.ph) .hd-in { border-bottom-color: transparent; }
+
+/* Headings: one weight heavier, tighter, larger at the top of a page. */
+.mast { padding: 76px 0 8px; }
+.mast-h { font-size: clamp(40px, 5.6vw, 70px); line-height: 1.02; font-weight: 700; letter-spacing: -.045em; max-width: 17ch; }
+.mast-p { font-size: clamp(19px, 1.9vw, 23px); line-height: 1.45; color: var(--ink-2); max-width: 52ch; margin-top: 22px; }
+.ph { padding: 60px 0 36px; margin-bottom: 28px; border-bottom: 0; }
+.ph-k { display: inline-flex; align-items: center; gap: 8px; padding: 4px 13px 4px 4px; border: 1px solid var(--hair); border-radius: 999px; background: var(--card); font-size: var(--t-sm); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.ph-k > span:first-child:not(.ph-n) { margin-left: 9px; }
+.ph-n { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-size: var(--t-xs); font-weight: 600; }
+.ph-t { margin-top: 18px; font-size: clamp(38px, 4.8vw, 60px); line-height: 1.02; font-weight: 700; letter-spacing: -.045em; }
+.ph-d { margin-top: 18px; font-size: clamp(18px, 1.7vw, 21px); line-height: 1.5; max-width: 60ch; }
+.h-display { font-size: clamp(36px, 4.4vw, 56px); line-height: 1.04; font-weight: 700; letter-spacing: -.042em; }
+.h-display.long { font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1; letter-spacing: -.035em; }
+.prose h2 { font-size: clamp(22px, 2vw, 26px); font-weight: 700; letter-spacing: -.028em; }
+.sec { margin-top: 104px; }
+.sec-h { margin-bottom: 14px; }
+.sec-h h2 { font-size: clamp(28px, 3vw, 40px); line-height: 1.08; font-weight: 700; letter-spacing: -.04em; }
+.sec-p { margin: 0 0 28px; max-width: 60ch; font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); }
+.sec-a { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 1px solid var(--hair); border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 500; }
+.sec-a:hover { border-color: var(--rule-2); color: var(--ink); }
+
+/* The six sections: separate tiles, each with its drawing. */
+.lad { gap: 12px; margin-top: 44px; border: 0; border-radius: 0; background: transparent; overflow: visible; }
+a.lad-s, a.lad-s:first-child { gap: 6px; padding: 20px 20px 22px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card); }
+a.lad-s:hover { background: var(--card); border-color: var(--rule-2); }
+.lad-i { align-self: flex-start; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; letter-spacing: 0; background: var(--cobalt-soft); color: var(--cobalt-ink); }
+a.lad-s:nth-child(2) .lad-i { background: var(--violet-bg); color: var(--violet-ink); }
+a.lad-s:nth-child(3) .lad-i { background: var(--green-bg); color: var(--green-ink); }
+a.lad-s:nth-child(4) .lad-i { background: var(--clay-bg); color: var(--clay-ink); }
+a.lad-s:nth-child(5) .lad-i { background: var(--tint); color: var(--ink); }
+a.lad-s:nth-child(6) .lad-i { background: var(--red-wash); color: var(--red-ink); }
+.lad-t { margin-top: 16px; font-size: var(--t-lg); font-weight: 700; letter-spacing: -.025em; }
+
+/* Cards on the grey ground: white, the figure set in as a plate. */
+.grid3, .th-grid { gap: 16px; }
+a.card.fc { border-radius: 18px; }
+a.card.fc:hover, a.card.tw:hover { border-color: var(--rule-2); }
+a.card.fc .fc-fig { margin: 8px 8px 0; border: 0; border-radius: 12px; background-color: var(--fig-2); }
+.fc-b { padding: 22px 24px 22px; }
+.fc-t { font-size: clamp(20px, 1.7vw, 23px); font-weight: 700; letter-spacing: -.03em; }
+.fc-h { margin-top: 10px; }
+.fc-way { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--tint-3); }
+.fc-f { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 22px; font-size: var(--t-sm); color: var(--muted); }
+.go { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1.5px solid var(--arrow-ring); border-radius: 50%; color: var(--ink-2); }
+.go::before { content: "\\2192"; font-size: var(--t-ui); line-height: 1; }
+a.fc:hover .go { border-color: var(--cobalt); background: var(--cobalt); color: var(--on-ink); }
+a.card.tw { border-radius: 18px; padding: 30px 28px 26px; }
+.tw-w { font-weight: 700; letter-spacing: -.045em; }
+.wgrid, .wcol, .topics-card, a.open-line, .rows { border-radius: 18px; }
+.er-t { font-weight: 600; letter-spacing: -.018em; }
+
+/* The McLuhan series: one coloured panel, its papers in a white inset. */
+.ser { padding: 8px; border: 0; border-radius: 22px; background: linear-gradient(135deg, var(--series-a), var(--series-b)); }
+.ser-head { padding: 38px 36px 32px; background: transparent; border: 0; }
+.ser-h, .sec .ser-h { font-size: clamp(26px, 3vw, 40px); line-height: 1.08; font-weight: 700; letter-spacing: -.04em; max-width: 24ch; color: var(--on-panel); }
+.ser-p { max-width: 60ch; font-size: var(--t-body); color: var(--on-panel); opacity: .82; }
+.ser-list { border-radius: 16px; background: var(--card); overflow: hidden; }
+.ser-t { font-weight: 600; }
+.ser-foot { padding: 16px 28px 12px; border: 0; color: var(--on-panel); opacity: .78; }
+
+/* Follow along: the one dark panel. */
+.checkable { margin-top: 104px; padding: 44px 48px; border-radius: 22px; background: var(--panel); }
+.checkable-l { font-size: var(--t-body); color: var(--on-panel-2); }
+.checkable-l strong { margin-bottom: 12px; font-size: clamp(28px, 3vw, 40px); line-height: 1.06; font-weight: 700; letter-spacing: -.04em; color: var(--on-panel); }
+.ck-p { margin: 0; font-size: var(--t-ui); line-height: 1.5; color: var(--on-panel-2); }
+.ck-p strong { font-weight: 600; color: var(--on-panel); }
+.checkable .form-row { gap: 8px; }
+.ck-f { height: 44px; border-radius: 10px; border: 1px solid var(--on-panel-line); background: var(--on-panel-line); color: var(--on-panel); font-size: var(--t-ui); }
+.ck-f::placeholder { color: var(--on-panel-2); }
+.btn.ck-b { height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--on-panel); color: var(--panel); font-weight: 600; }
+.btn.ck-b:hover { background: var(--on-panel); color: var(--panel); opacity: .88; }
+.ck-l { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--t-ui); }
+.ck-l a { color: var(--on-panel-2); text-decoration: underline; text-decoration-color: var(--on-panel-line); text-underline-offset: 3px; }
+.ck-l a:hover { color: var(--on-panel); }
+
+/* A short version: a quieter label, a heavier first line. */
+.glance { padding: 22px 24px 20px; border-color: var(--hair); border-radius: 16px; }
+.gl-l { font-size: var(--t-sm); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.gl-w { font-weight: 700; letter-spacing: -.025em; }
+/* A theory's claim card: the same card as the rest, labels in sentence case. */
+.theory-card { padding: 22px 24px; gap: 16px; border-color: var(--hair); border-left: 1px solid var(--hair); border-radius: 16px; }
+.tc-l { font-size: var(--t-sm); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.tc-row:first-child .tc-l { color: var(--brick); }
+.tc-row:first-child p { font-weight: 500; color: var(--ink); }
+
+@media (max-width: 860px) {
+  .lad { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  a.lad-s, a.lad-s:first-child { display: flex; padding: 16px 16px 18px; border-top: 1px solid var(--hair); }
+  .lad-i, .lad-t, .lad-d { grid-column: auto; grid-row: auto; }
+  .lad-i { width: 36px; height: 36px; }
+  .lad-t { margin-top: 12px; font-size: var(--t-body); }
+  .sec { margin-top: 72px; }
+}
+@media (max-width: 640px) {
+  .mast { padding: 32px 0 0; }
+  .ph { padding: 32px 0 24px; }
+  .ser { padding: 6px; border-radius: 18px; }
+  .ser-head { padding: 24px 20px; }
+  .checkable { padding: 28px 22px; border-radius: 18px; }
+}
+
 @media print {
   .hd, .ft, .rail, .drail, .panel.email { display: none !important; }
   .main { padding-top: 24px; }
