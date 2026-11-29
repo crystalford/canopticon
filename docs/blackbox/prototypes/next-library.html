@@ -1,0 +1,288 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"><style>body{margin:0}.nx{--ink:#0b0c0f;--body:#262a33;--muted:#5d6370;--rule:#e1e3e8;--hair:#eceef2;--ground:#eef1f5;--card:#fff;--cobalt:#2a5bd7;--cobalt-ink:#1d4bb8;--cobalt-soft:#e7edfb;--brick:#b3361f;--brick-soft:#fbe9e3;--green:#17643a;--green-soft:#e4f3ea;--tint:#f4f5f8;
+ font-family:Geist,system-ui,sans-serif;color:var(--body);background:#fafafa;margin:0;-webkit-font-smoothing:antialiased}
+.nx *{box-sizing:border-box}
+.nx a{color:inherit}
+.nx-top{background:rgba(250,250,250,.9);border-bottom:1px solid var(--rule)}
+.nx-top-in{max-width:1240px;margin:0 auto;padding:14px 28px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px}
+.nx-wm{font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.nx-nav{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px}
+.nx-nav a{text-decoration:none;color:var(--muted);padding:6px 0}
+.nx-nav a.on{color:var(--ink);font-weight:600;border-bottom:2px solid var(--cobalt)}
+.nx-search{margin-left:auto;font-size:14px;color:var(--muted);border:1px solid var(--rule);background:#fff;border-radius:10px;padding:7px 14px;min-width:150px;text-decoration:none}
+
+.nx-head{max-width:1240px;margin:0 auto;padding:44px 28px 0}
+.nx-kind{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px;color:var(--muted)}
+.nx-kind b{color:var(--cobalt-ink);font-weight:600}
+.nx-kind i{font-style:normal;color:#b9bdc6}
+.nx-h1{font-size:clamp(32px,4.2vw,52px);line-height:1.04;letter-spacing:-.035em;font-weight:700;color:var(--ink);margin:14px 0 0;max-width:19ch;text-wrap:balance}
+.nx-dek{font-size:clamp(18px,1.7vw,21px);line-height:1.5;color:var(--body);margin:18px 0 0;max-width:62ch;text-wrap:pretty}
+
+/* The short version: one panel, the piece in miniature */
+.nx-short{max-width:1240px;margin:36px auto 0;padding:0 28px}
+.nx-short-in{background:var(--ground);border-radius:20px;padding:10px;display:flex;flex-wrap:wrap;gap:10px}
+.nx-fig{flex:1 1 420px;min-width:0;background:linear-gradient(135deg,#f3f6ff,#dfe7fd);border-radius:14px;padding:22px 24px 18px;display:flex;flex-direction:column;gap:10px}
+.nx-fig svg{display:block;width:100%;height:auto}
+.nx-fig-cap{font-size:13px;color:#3b4252;margin:0}
+.nx-say{flex:1 1 380px;min-width:0;background:#fff;border-radius:14px;padding:26px 28px;display:flex;flex-direction:column;gap:14px}
+.nx-lab{font-size:13px;font-weight:600;color:var(--muted);margin:0}
+.nx-words{font-size:26px;line-height:1.15;letter-spacing:-.025em;font-weight:700;color:var(--ink);margin:0}
+.nx-form{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;list-style:none;font-size:15px}
+.nx-form li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.nx-form span{background:var(--tint);border-radius:8px;padding:4px 10px;color:var(--ink)}
+.nx-form em{font-style:normal;color:var(--cobalt)}
+.nx-form .q{background:none;border:1.5px dashed #aab0bd;color:var(--muted)}
+.nx-form .bad{background:var(--brick-soft);color:#8a2f1f}
+.nx-sent{font-size:16px;line-height:1.55;margin:0;text-wrap:pretty}
+.nx-aloud{font-size:14px}
+.nx-aloud summary{cursor:pointer;color:var(--cobalt-ink);font-weight:500}
+.nx-aloud p{margin:10px 0 0;line-height:1.6;color:var(--body)}
+
+/* body + rail */
+.nx-body{max-width:1240px;margin:0 auto;padding:48px 28px 80px;display:flex;flex-wrap:wrap;gap:40px 72px;align-items:flex-start}
+.nx-read{flex:999 1 560px;min-width:0;max-width:700px;font-size:18px;line-height:1.68}
+.nx-read p{margin:0 0 20px;text-wrap:pretty}
+.nx-read h2{font-size:27px;line-height:1.15;letter-spacing:-.025em;color:var(--ink);font-weight:700;margin:52px 0 6px}
+.nx-move{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;font-size:13px;color:var(--muted)}
+.nx-move span{border:1px solid var(--rule);border-radius:999px;padding:2px 10px;background:#fff}
+.nx-read sup{font-size:12px;color:var(--cobalt-ink);font-weight:600;margin-left:1px}
+.nx-open{font-size:21px;line-height:1.55;color:var(--ink)}
+
+.nx-rail{flex:1 1 260px;max-width:320px;min-width:0;font-size:14px;display:flex;flex-direction:column;gap:26px}
+.nx-rail h3{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 10px}
+.nx-arg{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--hair)}
+.nx-arg a{display:flex;flex-direction:column;gap:2px;padding:9px 0 9px 16px;margin-left:-2px;border-left:2px solid transparent;text-decoration:none}
+.nx-arg a b{font-weight:600;color:var(--ink);font-size:14px}
+.nx-arg a span{color:var(--muted);font-size:13px;line-height:1.4}
+.nx-arg a.on{border-left-color:var(--cobalt);background:linear-gradient(90deg,var(--cobalt-soft),transparent)}
+.nx-arg a.on b{color:var(--cobalt-ink)}
+.nx-facts{display:flex;flex-direction:column;gap:8px;margin:0}
+.nx-facts div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--hair);padding-bottom:8px}
+.nx-facts dt{color:var(--muted)}
+.nx-facts dd{margin:0;color:var(--ink);font-weight:500;text-align:right}
+.nx-acts{display:flex;flex-wrap:wrap;gap:8px}
+.nx-acts a{border:1px solid var(--rule);background:#fff;border-radius:10px;padding:8px 12px;text-decoration:none;color:var(--ink);font-weight:500}
+
+/* evidence: a table, no boxes in boxes */
+.nx-ev{margin:28px 0 36px;border-top:2px solid var(--ink)}
+.nx-ev-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;padding:14px 0 12px}
+.nx-ev-h b{font-size:17px;color:var(--ink);letter-spacing:-.01em}
+.nx-ev-h span{font-size:13px;color:var(--muted)}
+.nx-ev-r{display:flex;flex-wrap:wrap;gap:6px 18px;padding:14px 0;border-top:1px solid var(--rule);font-size:15px;line-height:1.45;align-items:baseline}
+.nx-v{flex:0 0 108px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+.nx-v::before{content:"";width:9px;height:9px;border-radius:3px;background:currentColor}
+.nx-v.help{color:var(--green)}.nx-v.might{color:#3f7d5b}.nx-v.harm{color:var(--brick)}.nx-v.unk{color:var(--muted)}
+.nx-v.unk::before{background:none;border:1.5px dashed currentColor}
+.nx-o{flex:999 1 300px;min-width:0}
+.nx-o b{display:block;color:var(--ink);font-weight:600}
+.nx-o span{color:var(--body)}
+.nx-c{flex:0 0 120px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.nx-dots{display:flex;gap:3px}
+.nx-dots i{width:7px;height:7px;border-radius:50%;background:#d5d9e1}
+.nx-dots i.f{background:var(--ink)}
+
+/* two cases side by side */
+.nx-cases{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 28px}
+.nx-case{flex:1 1 280px;min-width:0;border-radius:14px;padding:22px 24px;font-size:16px;line-height:1.55}
+.nx-case h4{margin:0 0 10px;font-size:15px;font-weight:600}
+.nx-case ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px}
+.nx-case.for{background:var(--cobalt-soft)}.nx-case.for h4{color:var(--cobalt-ink)}
+.nx-case.ag{background:var(--tint)}.nx-case.ag h4{color:var(--ink)}
+
+/* shared additions: theory and research pages */
+.nx-fig.teal{background:linear-gradient(135deg,#effaf7,#d0ece4)}
+.nx-fig.plain{background:#fff;justify-content:center;gap:0;padding:8px 24px}
+.nx-help{background:var(--cobalt-soft);border-radius:12px;padding:12px 16px;font-size:15px;line-height:1.45;color:var(--ink)}
+.nx-help b{display:block;font-size:13px;color:var(--cobalt-ink);font-weight:600;margin-bottom:2px}
+.nx-stat{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:16px 0;border-top:1px solid var(--hair)}
+.nx-stat:first-child{border-top:0}
+.nx-stat b{flex:0 0 150px;font-size:30px;letter-spacing:-.03em;font-weight:700;color:var(--ink);line-height:1}
+.nx-stat span{flex:1 1 200px;min-width:0;font-size:15px;line-height:1.45;color:var(--body)}
+.nx-claim{font-size:21px;line-height:1.55;color:var(--ink);margin:0 0 8px}
+.nx-g{flex:0 0 108px;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px}
+.nx-g.mod{color:#4b5261}.nx-g.prop{color:var(--muted)}
+.nx-n{flex:0 0 28px;font-size:13px;color:var(--muted);font-family:"IBM Plex Mono",ui-monospace,monospace}
+.nx-read ul.nx-sum{margin:0 0 24px;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
+.nx-read ul.nx-sum li{padding-left:18px;border-left:3px solid var(--cobalt-soft)}
+.nx-read ul.nx-sum b{color:var(--ink)}
+.nx-from{display:flex;flex-direction:column;gap:8px}
+.nx-from a{display:flex;flex-direction:column;gap:2px;border:1px solid var(--rule);background:#fff;border-radius:12px;padding:12px 14px;text-decoration:none}
+.nx-from a b{color:var(--ink);font-weight:600}
+.nx-from a span{color:var(--muted);font-size:13px}
+
+
+/* front and index pages */
+.nx-wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+.nx-mast{padding:52px 0 28px;display:flex;flex-wrap:wrap;gap:12px 48px;align-items:flex-end;justify-content:space-between}
+.nx-mast h1{font-size:clamp(30px,3.6vw,46px);line-height:1.05;letter-spacing:-.035em;font-weight:700;color:var(--ink);margin:0;max-width:17ch;text-wrap:balance}
+.nx-mast p{font-size:17px;line-height:1.5;margin:0;max-width:40ch;color:var(--body)}
+.nx-sec{padding:56px 0 0}
+.nx-sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 20px;margin:0 0 18px}
+.nx-sec-h h2{font-size:26px;letter-spacing:-.025em;font-weight:700;color:var(--ink);margin:0}
+.nx-sec-h p{margin:0;font-size:15px;color:var(--muted);flex:1 1 300px}
+.nx-sec-h a{font-size:14px;font-weight:500;color:var(--cobalt-ink);text-decoration:none}
+.nx-feat{background:var(--ground);border-radius:20px;padding:10px;display:flex;flex-wrap:wrap;gap:10px;text-decoration:none}
+.nx-feat .nx-say{justify-content:center}
+.nx-feat .nx-words{font-size:34px}
+.nx-new{font-size:13px;font-weight:600;color:var(--cobalt-ink)}
+.nx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+.nx-card{background:var(--ground);border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:8px;text-decoration:none;min-width:0}
+.nx-card-f{border-radius:12px;padding:18px;min-height:148px;display:flex;flex-direction:column;justify-content:center;gap:8px;background:linear-gradient(135deg,#f3f6ff,#dfe7fd)}
+.nx-card-f.teal{background:linear-gradient(135deg,#effaf7,#d0ece4)}
+.nx-card-f.violet{background:linear-gradient(135deg,#f6f3ff,#e2d9fb)}
+.nx-card-f.rose{background:linear-gradient(135deg,#fff5f2,#f7ddd5)}
+.nx-card-f.white{background:#fff}
+.nx-card-f svg{display:block;width:100%;height:auto}
+.nx-card-f .nx-form{font-size:13px}
+.nx-card-f .nx-form span{background:#fff}
+.nx-card-f .nx-form .q{background:none}
+.nx-card-f .nx-form .bad{background:var(--brick-soft)}
+.nx-card-f .nx-stat{padding:8px 0}
+.nx-card-f .nx-stat b{flex:0 0 96px;font-size:22px}
+.nx-card-f .nx-stat span{font-size:13px}
+.nx-card-b{background:#fff;border-radius:12px;padding:18px 20px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.nx-card-k{font-size:13px;color:var(--muted)}
+.nx-card-k b{color:var(--cobalt-ink);font-weight:600}
+.nx-card-w{font-size:20px;line-height:1.2;letter-spacing:-.02em;font-weight:700;color:var(--ink);margin:0}
+.nx-card-t{font-size:14px;line-height:1.45;color:var(--muted);margin:0}
+.nx-card-s{font-size:15px;line-height:1.5;margin:0;color:var(--body)}
+.nx-rows{background:#fff;border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+.nx-row{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;padding:16px 22px;border-top:1px solid var(--hair);text-decoration:none}
+.nx-row:first-child{border-top:0}
+.nx-row-n{flex:0 0 120px;font-size:20px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.nx-row-m{flex:999 1 320px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.nx-row-m b{font-size:16px;color:var(--ink);font-weight:600}
+.nx-row-m span{font-size:14px;line-height:1.45;color:var(--muted)}
+.nx-row-k{flex:0 0 150px;font-size:13px;color:var(--muted)}
+.nx-terms{display:flex;flex-wrap:wrap;gap:10px}
+.nx-term{background:#fff;border:1px solid var(--rule);border-radius:14px;padding:14px 18px;text-decoration:none;display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0}
+.nx-term b{font-size:18px;letter-spacing:-.02em;color:var(--ink)}
+.nx-term span{font-size:14px;color:var(--muted);line-height:1.4}
+.nx-follow{margin:64px 0 72px;background:#0f1217;color:#e9ecf2;border-radius:20px;padding:30px 32px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
+.nx-follow b{font-size:22px;color:#fff;letter-spacing:-.02em;display:block}
+.nx-follow span{color:#b8bfcc;font-size:15px}
+.nx-follow a{background:#fff;color:#0f1217;border-radius:12px;padding:12px 18px;font-weight:600;text-decoration:none;font-size:15px}
+.nx-ph{padding:48px 0 8px}
+.nx-ph h1{font-size:clamp(34px,4vw,50px);letter-spacing:-.035em;font-weight:700;color:var(--ink);margin:0 0 12px}
+.nx-ph p{font-size:18px;line-height:1.5;max-width:60ch;margin:0}
+.nx-filt{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding:22px 0 6px;font-size:14px}
+.nx-seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--ground);border-radius:12px;padding:3px}
+.nx-seg a{padding:7px 14px;border-radius:9px;text-decoration:none;color:var(--muted);font-weight:500}
+.nx-seg a.on{background:#fff;color:var(--ink)}
+.nx-tops{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--muted)}
+.nx-tops a{text-decoration:none;padding:6px 0}
+.nx-tops a.on{color:var(--ink);font-weight:600;border-bottom:2px solid var(--cobalt)}
+
+.nx-mast2{padding:56px 0 30px;display:flex;flex-direction:column;gap:18px}
+.nx-mast2 h1{font-size:clamp(36px,5vw,64px);line-height:1;letter-spacing:-.04em;font-weight:700;color:var(--ink);margin:0}
+.nx-mast2 p{font-size:18px;line-height:1.55;margin:0;max-width:64ch;color:var(--body)}
+.nx-lad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.nx-lad-s{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid var(--rule);border-radius:14px;background:#fff;color:var(--body);text-decoration:none}
+.nx-lad-s b{font-size:16px;font-weight:600;color:var(--ink)}
+.nx-lad-s span{font-size:13px;line-height:1.45}
+@media (max-width:900px){.nx-lad{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nx-how{font-size:15px}
+.nx-how span{background:#fff;border:1px solid var(--rule)}
+.nx-how .hot{background:var(--cobalt);border-color:var(--cobalt);color:#fff;font-weight:600}
+
+/* the Library: one entry unit in two densities, each with a cover */
+.nx-nav a.lib{margin-left:10px;padding-left:22px;border-left:1px solid var(--rule)}
+.lb-bar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:22px 0 26px;font-size:14px}
+.lb-q{flex:1 1 260px;min-width:0;padding:10px 14px;border:1px solid var(--rule);border-radius:12px;background:#fff;color:var(--muted)}
+.lb-sel{padding:9px 14px;border:1px solid var(--rule);border-radius:12px;background:#fff;color:var(--ink);font-weight:500}
+.lb-sel::after{content:"";display:inline-block;margin-left:10px;border:4px solid transparent;border-top-color:var(--muted);vertical-align:-2px}
+.lb-view{margin-left:auto}
+.cv{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;width:100%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;padding:20px 22px;background:var(--ground)}
+.cv-art{position:absolute;inset:0;width:100%;height:100%}
+.cv-f{list-style:none;margin:0;padding:0 6px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.cv-f li{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ch{background:#fff;border-radius:8px;padding:4px 10px;color:var(--ink);font-weight:500}
+.ch.hot{background:#2f55d4;color:#fff}.ch.bad{background:var(--brick-soft);color:#8a2f1f}.ch.open{background:none;border:1.5px dashed #aab0bd;color:var(--muted)}
+.pr{display:inline-flex;align-items:center;gap:6px}.ar{color:var(--cobalt)}
+.cv-form{padding:0;background:var(--ground)}
+.cv-form svg{display:block;width:100%;height:100%}
+.cv-doc{justify-content:flex-end;background:#fff;border:1px solid var(--rule);gap:0}
+.cv-lines{position:absolute;left:22px;right:22px;top:22px;display:flex;flex-direction:column;gap:9px}
+.cv-lines i{height:7px;border-radius:4px;background:var(--hair)}
+.cv-lines i:nth-child(1){width:62%;background:#d5d9e2}.cv-lines i:nth-child(2){width:92%}.cv-lines i:nth-child(3){width:84%}.cv-lines i:nth-child(4){width:48%}
+.cv-n{position:relative;font-size:44px;line-height:1;letter-spacing:-.04em;font-weight:700;color:var(--ink)}
+.cv-u{position:relative;font-size:14px;color:var(--muted);margin-top:4px}
+.cv-term{justify-content:center;background:#fff;border:1px solid var(--rule);gap:4px}
+.cv-word{font-size:30px;letter-spacing:-.035em;font-weight:700;color:var(--ink)}
+.cv-say{font-size:14px;color:var(--muted);font-family:'IBM Plex Mono',monospace}
+.cv-draw{justify-content:center;padding:14px;background:linear-gradient(135deg,#f3f6ff,#dfe7fd)}
+.cv-draw.teal{background:linear-gradient(135deg,#effaf7,#d0ece4)}.cv-draw.rose{background:linear-gradient(135deg,#fff5f2,#f7ddd5)}.cv-draw.violet{background:linear-gradient(135deg,#f6f3ff,#e2d9fb)}
+.cv-draw>svg{display:block;width:100%;height:100%}
+.cv-draw{align-items:stretch}
+.en-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:28px 20px;margin-top:28px}
+.en{display:flex;flex-direction:column;gap:14px;text-decoration:none;min-width:0}
+.en-b{display:flex;flex-direction:column;gap:6px;padding:0 2px}
+.en-k{font-size:13px;color:var(--muted)}
+.en-k b{color:var(--cobalt-ink);font-weight:600;margin-right:8px}
+.en-t{font-size:18px;line-height:1.25;letter-spacing:-.02em;font-weight:600;color:var(--ink);text-wrap:balance}
+.en-s{font-size:15px;line-height:1.5;color:var(--body);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.en-d{font-size:13px;color:var(--muted)}
+.en.lead{flex-direction:row;flex-wrap:wrap;gap:20px 36px;align-items:center;padding:14px;border-radius:22px;background:#fff;border:1px solid var(--rule)}
+.en.lead .en-c{flex:1 1 440px;min-width:0}
+.en.lead .en-b{flex:1 1 380px;min-width:0;gap:12px;padding:10px 18px 10px 0}
+.en.lead .cv-f{font-size:19px;gap:12px;padding:0 18px}.en.lead .ch{padding:6px 14px;border-radius:10px}
+.en.lead .en-t{font-size:30px;line-height:1.12;letter-spacing:-.03em;font-weight:700}
+.en.lead .en-s{font-size:17px;-webkit-line-clamp:4}
+.er-list{background:#fff;border:1px solid var(--rule);border-radius:18px;overflow:hidden}
+.er{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:14px 18px;border-top:1px solid var(--hair);text-decoration:none}
+.er:first-child{border-top:0}
+.er-c{flex:0 0 132px;max-width:132px;overflow:hidden;border-radius:9px}
+.er-c .cv{padding:8px 10px;border-radius:9px}
+.er-c .cv-f{gap:5px;padding:0 2px}.er-c .cv-f li{gap:3px}.er-c .ch{font-size:0;padding:0;height:7px;width:calc(var(--n)*1.5px);min-width:8px;border-radius:4px;border-width:1px}.er-c .ch:not(.hot):not(.bad):not(.open){background:#fff}.er-c .ar{font-size:8px;line-height:1}.er-c .pr{gap:3px}
+.er-c .cv-k,.er-c .cv-u,.er-c .cv-say{display:none}
+.er-c .cv-n{font-size:24px}
+.er-c .cv-word{font-size:15px}
+.er-c .cv-lines{left:10px;right:10px;top:10px;gap:5px}.er-c .cv-lines i{height:4px}
+.er-c .cv-draw{padding:6px}
+.er-b{flex:999 1 340px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.er-b .en-t{font-size:17px}
+.er-b .en-s{-webkit-line-clamp:2}
+.er-f{flex:0 0 190px;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted)}
+.er-f b{color:var(--cobalt-ink);font-weight:600}
+.fo{margin-top:40px;background:#fff;border-top:1px solid var(--rule)}
+.fo-in{max-width:1240px;margin:0 auto;padding:56px 28px 28px;display:grid;grid-template-columns:minmax(260px,1.6fr) repeat(3,minmax(140px,1fr));gap:36px 40px}
+.fo-wm{font-size:26px;font-weight:700;letter-spacing:-.035em;color:var(--ink);text-decoration:none}
+.fo-a p{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--body);max-width:34ch}
+.fo-f{display:flex;gap:8px;margin-top:20px;max-width:380px}
+.fo-i{flex:1;padding:11px 14px;border:1px solid var(--rule);border-radius:12px;font-size:14px;color:var(--muted)}
+.fo-b{padding:11px 16px;border-radius:12px;background:var(--ink);color:#fff;font-size:14px;font-weight:600}
+.fo-a .fo-n{font-size:13px;color:var(--muted);margin-top:8px}
+.fo-c{display:flex;flex-direction:column;gap:10px;font-size:15px}
+.fo-c b{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.fo-c a{text-decoration:none;color:var(--ink);font-weight:500}
+.fo-c a span{margin-left:8px;font-weight:400;color:var(--muted);font-size:13px}
+.fo-e{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;padding-top:22px;border-top:1px solid var(--hair);font-size:13px;color:var(--muted)}
+@media (max-width:800px){.fo-in{grid-template-columns:1fr 1fr}.fo-a{grid-column:1/-1}}
+</style><div class="nx">
+<div class="nx-top"><header class="nx-top-in">
+  <a href="Next Front.dc.html" class="nx-wm">canopticon</a>
+  <nav aria-label="Primary" class="nx-nav"><a href="#">Theories</a><a href="#">Essays</a><a href="#">Research</a><a href="#">Lexicon</a><a href="#">Methods</a><a href="#">Probes</a><a href="#" class="on lib">Library</a></nav>
+  <a href="#" class="nx-search">Search</a>
+</header></div>
+<main class="nx-wrap">
+  <div class="nx-ph"><h1>Library</h1><p>Everything published here in one list: theories, essays, research, words, methods and probes.</p></div>
+  <div class="lb-bar">
+    <span class="lb-q">Filter by title, summary or topic</span>
+    <div class="nx-seg" role="group" aria-label="Type"><a href="#" class="on">All</a><a href="#">Theories</a><a href="#">Essays</a><a href="#">Briefs</a><a href="#">Reports</a><a href="#">Terms</a><a href="#">Methods</a><a href="#">Probes</a></div>
+    <span class="lb-sel">All topics</span><span class="lb-sel">Newest first</span>
+    <div class="nx-seg lb-view" role="group" aria-label="View"><a href="#" class="on">Cards</a><a href="#">List</a></div>
+  </div>
+  <a href="#" class="en lead"><span class="en-c"><span class="cv cv-draw teal"><ul class="cv-f"><li><span class="ch" style="--n:15">few good trials</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:13">low certainty</span></span></li><li><span class="ch" style="--n:36">certainty = how much careful testing</span></li><li><span class="ch" style="--n:15">your experience</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:13">first reading</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:11">test of one</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch hot" style="--n:14">second reading</span></span></li></ul></span></span><span class="en-b"><span class="en-k"><b>Essay</b>Health &amp; self-care, 9 min</span><span class="en-t">Why the research on supplements so often says low certainty</span><span class="en-s">You take something, you feel better, and the research rates the evidence low. Low certainty measures how much careful testing has been done, and the bar is so high that almost nothing in medicine clears it.</span><span class="en-d">29 Nov</span></span></a>
+  <div class="en-grid"><a href="#" class="en"><span class="en-c"><span class="cv cv-draw rose"><svg viewBox="0 0 386 200" role="img" aria-label="The first reading carries four errors; each level of second reading removes the ones it reaches."><rect x="14" y="14" width="186" height="172" rx="14" fill="#fff" opacity=".7"/><rect x="232" y="14" width="140" height="172" rx="14" fill="#fff"/><text x="30" y="38" font-size="12" font-weight="600" fill="#394050" font-family="Geist,system-ui,sans-serif">First reading</text><text x="250" y="38" font-size="12" font-weight="600" fill="#1f44be" font-family="Geist,system-ui,sans-serif">Second reading</text><rect x="30" y="51" width="95" height="26" rx="13" fill="#fbe5de" stroke="#efbfb1"/><text x="77" y="68" text-anchor="middle" font-size="12" font-weight="500" fill="#9e321b" font-family="Geist,system-ui,sans-serif">expectation</text><rect x="30" y="83" width="75" height="26" rx="13" fill="#fbe5de" stroke="#efbfb1"/><text x="67" y="100" text-anchor="middle" font-size="12" font-weight="500" fill="#9e321b" font-family="Geist,system-ui,sans-serif">recovery</text><rect x="30" y="115" width="108" height="26" rx="13" fill="#fbe5de" stroke="#efbfb1"/><text x="84" y="132" text-anchor="middle" font-size="12" font-weight="500" fill="#9e321b" font-family="Geist,system-ui,sans-serif">other changes</text><rect x="30" y="147" width="141" height="26" rx="13" fill="#fbe5de" stroke="#efbfb1"/><text x="100" y="164" text-anchor="middle" font-size="12" font-weight="500" fill="#9e321b" font-family="Geist,system-ui,sans-serif">what can't be felt</text><path d="M248 64L137 64" stroke="#2747c9" stroke-width="1.6" fill="none"/><circle cx="134" cy="64" r="3" fill="#2747c9"/><rect x="250" y="51" width="55" height="26" rx="13" fill="#2f55d4"/><text x="278" y="68" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="Geist,system-ui,sans-serif">blind</text><path d="M248 112L117 96" stroke="#2747c9" stroke-width="1.6" fill="none"/><circle cx="114" cy="96" r="3" fill="#2747c9"/><path d="M248 112L150 128" stroke="#2747c9" stroke-width="1.6" fill="none"/><circle cx="147" cy="128" r="3" fill="#2747c9"/><rect x="250" y="99" width="88" height="26" rx="13" fill="#2f55d4"/><text x="294" y="116" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="Geist,system-ui,sans-serif">off period</text><path d="M248 160L183 160" stroke="#2747c9" stroke-width="1.6" fill="none"/><circle cx="180" cy="160" r="3" fill="#2747c9"/><rect x="250" y="147" width="68" height="26" rx="13" fill="#2f55d4"/><text x="284" y="164" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="Geist,system-ui,sans-serif">measure</text></svg></span></span><span class="en-b"><span class="en-k"><b>Theory</b>Health &amp; self-care, 10 propositions</span><span class="en-t">The second reading</span><span class="en-s">What you notice about whether something works is real early data; a second reading, taken where its errors cannot reach, turns it into a finding.</span><span class="en-d">29 Nov</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-draw blue"><svg viewBox="0 0 520 150" role="img" aria-label="Tap water is at 0.7 milligrams of fluoride per litre; above 1.5 it is linked with lower IQ; between them the effect is not known."><defs><linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#5a86f8"/><stop offset="1" stop-color="#2747c9"/></linearGradient></defs><rect x="24" y="66" width="472" height="14" rx="7" fill="#fff"/><rect x="24" y="66" width="150" height="14" rx="7" fill="url(#g2)"/><rect x="346" y="66" width="150" height="14" rx="7" fill="#d2452b"/><rect x="178" y="67" width="164" height="12" rx="6" fill="none" stroke="#7d8696" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="174" cy="73" r="9" fill="#0f1218"/><text x="174" y="42" text-anchor="middle" font-size="17" font-weight="700" fill="#0f1218" font-family="Geist,system-ui,sans-serif">0.7</text><text x="346" y="42" text-anchor="middle" font-size="17" font-weight="700" fill="#8a2f1f" font-family="Geist,system-ui,sans-serif">1.5</text><text x="24" y="112" font-size="14" font-weight="600" fill="#1f44be" font-family="Geist,system-ui,sans-serif">less decay</text><text x="260" y="112" text-anchor="middle" font-size="14" font-weight="600" fill="#4b5261" font-family="Geist,system-ui,sans-serif">not known</text><text x="496" y="112" text-anchor="end" font-size="14" font-weight="600" fill="#8a2f1f" font-family="Geist,system-ui,sans-serif">lower IQ</text></svg></span></span><span class="en-b"><span class="en-k"><b>Brief</b>Health &amp; self-care, 9 min</span><span class="en-t">Fluoride in tap water: what the evidence says, and where the two sides part</span><span class="en-s">Fluoridated water still lowers decay a little; whether the tap-water level carries any risk to the brain is not known.</span><span class="en-d">29 Nov</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-doc"><span class="cv-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="cv-n">76</span><span class="cv-u">sources</span></span></span><span class="en-b"><span class="en-k"><b>Report</b>Health &amp; self-care</span><span class="en-t">Supplements, OTC drugs and high-dose dietary compounds for parasites, cancer and tumours</span><span class="en-s">The best-supported over-the-counter options are narrow and specific; several supplements have documented harms.</span><span class="en-d">29 Nov</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-draw violet"><svg viewBox="0 0 300 190" role="img" aria-label="A checklist of seven steps ending in a second reading"><rect x="60" y="14" width="180" height="162" rx="14" fill="#fff"/><rect x="78" y="32" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="35" width="96" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="54" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="57" width="70" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="76" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="79" width="104" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="98" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="101" width="80" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="120" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="123" width="88" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="142" width="12" height="12" rx="3" fill="#2f55d4" stroke="#2f55d4" stroke-width="1.5"/><rect x="100" y="145" width="112" height="6" rx="3" fill="#2f55d4"/></svg></span></span><span class="en-b"><span class="en-k"><b>Method</b>7 steps, from The second reading</span><span class="en-t">Take a second reading</span><span class="en-s">Check whether something you take or do is working for you: a measurement, a period off, or a blinded test of one.</span><span class="en-d">29 Nov</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-draw rose"><ul class="cv-f"><li><span class="ch" style="--n:7">problem</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:9">treatment</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:12">problem gone</span></span></li><li><span class="ch" style="--n:13">read as cured</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch bad" style="--n:15">treatment stops</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch bad" style="--n:15">problem returns</span></span></li></ul></span></span><span class="en-b"><span class="en-k"><b>Essay</b>Habits &amp; maintenance, 10 min</span><span class="en-t">Self-extinguishing maintenance</span><span class="en-s">Some treatments stop because they work: the problem that reminded you vanishes, it looks cured, you stop, and it comes back.</span><span class="en-d">4 Oct</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-term"><span class="cv-word">narcocrasis</span><span class="cv-say">nar-KOK-ruh-sis</span></span></span><span class="en-b"><span class="en-k"><b>Term</b>The krasis family</span><span class="en-t">Narcocrasis</span><span class="en-s">The shifted baseline of drug dependence: what goes unseen is the new normal, and the drug only restores it.</span><span class="en-d">Oct 2026</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-form"><svg viewBox="0 0 400 250" role="img" aria-label="Story idea"><path d="M60 190 C130 190 150 70 215 70 S300 150 345 150" fill="none" stroke="#aab1bf" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="190" r="9" fill="#fff" stroke="#8791a3" stroke-width="4"/><circle cx="215" cy="70" r="11" fill="#2f55d4"/><circle cx="345" cy="150" r="9" fill="#fff" stroke="#8791a3" stroke-width="4"/></svg></span></span><span class="en-b"><span class="en-k"><b>Probe</b>Story idea, draft</span><span class="en-t">Fire as a dialogue</span><span class="en-s">How to build a story whose theme runs through every layer: people talking by a fire, and the screens that took its place.</span><span class="en-d">28 Nov</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-draw blue"><ul class="cv-f"><li><span class="ch" style="--n:15">paid incentives</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:30">behaviour moves while they run</span></span></li><li><span class="ch" style="--n:20">losses &gt; equal gains</span></li><li><span class="ch" style="--n:24">your own money as a wage</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch open" style="--n:23">most of the effect lost</span></span></li></ul></span></span><span class="en-b"><span class="en-k"><b>Brief</b>ADHD &amp; attention, 7 min</span><span class="en-t">Paying yourself to do your own tasks</span><span class="en-s">Paying yourself a wage for your own tasks loses most of what incentive trials rely on; a stake you earn back is the stronger version.</span><span class="en-d">10 Oct</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-draw violet"><ul class="cv-f"><li><span class="ch" style="--n:5">guess</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:6">answer</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:10">correction</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch hot" style="--n:8">learning</span></span></li><li><span class="ch" style="--n:12">answer first</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:18">nothing to correct</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch open" style="--n:11">little kept</span></span></li></ul></span></span><span class="en-b"><span class="en-k"><b>Essay</b>McLuhan &amp; media theory, 7 min</span><span class="en-t">Guess before you look</span><span class="en-s">What you keep from a book, a map or an AI depends on whether you guessed before the answer arrived.</span><span class="en-d">22 Nov</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-draw teal"><ul class="cv-f"><li><span class="ch" style="--n:13">rate decision</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:15">mortgage credit</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:10">households</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:8">downturn</span></span></li><li><span class="ch" style="--n:14">household debt</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:18">a stronger channel</span></span></li></ul></span></span><span class="en-b"><span class="en-k"><b>Brief</b>Housing, 10 min</span><span class="en-t">Canadian recessions and the mortgage channel</span><span class="en-s">Every major Canadian downturn since 1980 carries a monetary-policy decision, and housing credit is the channel it reaches households through.</span><span class="en-d">10 Oct</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-form"><svg viewBox="0 0 400 250" role="img" aria-label="Scene"><path d="M60 62H190" stroke="#12151c" stroke-width="9" stroke-linecap="round"/><path d="M60 92H330" stroke="#aab1bf" stroke-width="7" stroke-linecap="round"/><path d="M170 128H230" stroke="#2f55d4" stroke-width="8" stroke-linecap="round"/><path d="M120 154H280M130 178H270" stroke="#aab1bf" stroke-width="7" stroke-linecap="round"/></svg></span></span><span class="en-b"><span class="en-k"><b>Probe</b>Scene, seed</span><span class="en-t">A scene from the Substack drafts</span><span class="en-s">One of the 27 scenes: set as a script page, with cues, dialogue and action.</span><span class="en-d">2024</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-form"><svg viewBox="0 0 400 250" role="img" aria-label="Poem"><path d="M90 64H250M90 90H210M90 116H270M90 160H230M90 186H190" stroke="#aab1bf" stroke-width="7" stroke-linecap="round"/><path d="M90 160H130" stroke="#2f55d4" stroke-width="7" stroke-linecap="round"/></svg></span></span><span class="en-b"><span class="en-k"><b>Probe</b>Poem, seed</span><span class="en-t">A poem from the Substack drafts</span><span class="en-s">One of the four poems, its line breaks and stanzas kept.</span><span class="en-d">2024</span></span></a><a href="#" class="en"><span class="en-c"><span class="cv cv-form"><svg viewBox="0 0 400 250" role="img" aria-label="Probe"><path d="M70 108H268" stroke="#12151c" stroke-width="13" stroke-linecap="round"/><path d="M70 146H190" stroke="#aab1bf" stroke-width="7" stroke-linecap="round"/><path d="M210 146H330" stroke="#aab1bf" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/></svg></span></span><span class="en-b"><span class="en-k"><b>Probe</b>Probe, finished</span><span class="en-t">X Has Features. It Lacks Systems.</span><span class="en-s">Why feature velocity, broken incentives, and Grok are hollowing out the platform.</span><span class="en-d">29 Dec 2025</span></span></a></div>
+  <section class="nx-sec"><div class="nx-sec-h"><h2>The same pieces as a list</h2><p>The List view: the cover shrinks to a thumbnail, and the facts take their own column.</p></div>
+  <div class="er-list"><a href="#" class="er"><span class="er-c"><span class="cv cv-draw rose"><svg viewBox="0 0 386 200" role="img" aria-label="The first reading carries four errors; each level of second reading removes the ones it reaches."><rect x="14" y="14" width="186" height="172" rx="14" fill="#fff" opacity=".7"/><rect x="232" y="14" width="140" height="172" rx="14" fill="#fff"/><text x="30" y="38" font-size="12" font-weight="600" fill="#394050" font-family="Geist,system-ui,sans-serif">First reading</text><text x="250" y="38" font-size="12" font-weight="600" fill="#1f44be" font-family="Geist,system-ui,sans-serif">Second reading</text><rect x="30" y="51" width="95" height="26" rx="13" fill="#fbe5de" stroke="#efbfb1"/><text x="77" y="68" text-anchor="middle" font-size="12" font-weight="500" fill="#9e321b" font-family="Geist,system-ui,sans-serif">expectation</text><rect x="30" y="83" width="75" height="26" rx="13" fill="#fbe5de" stroke="#efbfb1"/><text x="67" y="100" text-anchor="middle" font-size="12" font-weight="500" fill="#9e321b" font-family="Geist,system-ui,sans-serif">recovery</text><rect x="30" y="115" width="108" height="26" rx="13" fill="#fbe5de" stroke="#efbfb1"/><text x="84" y="132" text-anchor="middle" font-size="12" font-weight="500" fill="#9e321b" font-family="Geist,system-ui,sans-serif">other changes</text><rect x="30" y="147" width="141" height="26" rx="13" fill="#fbe5de" stroke="#efbfb1"/><text x="100" y="164" text-anchor="middle" font-size="12" font-weight="500" fill="#9e321b" font-family="Geist,system-ui,sans-serif">what can't be felt</text><path d="M248 64L137 64" stroke="#2747c9" stroke-width="1.6" fill="none"/><circle cx="134" cy="64" r="3" fill="#2747c9"/><rect x="250" y="51" width="55" height="26" rx="13" fill="#2f55d4"/><text x="278" y="68" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="Geist,system-ui,sans-serif">blind</text><path d="M248 112L117 96" stroke="#2747c9" stroke-width="1.6" fill="none"/><circle cx="114" cy="96" r="3" fill="#2747c9"/><path d="M248 112L150 128" stroke="#2747c9" stroke-width="1.6" fill="none"/><circle cx="147" cy="128" r="3" fill="#2747c9"/><rect x="250" y="99" width="88" height="26" rx="13" fill="#2f55d4"/><text x="294" y="116" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="Geist,system-ui,sans-serif">off period</text><path d="M248 160L183 160" stroke="#2747c9" stroke-width="1.6" fill="none"/><circle cx="180" cy="160" r="3" fill="#2747c9"/><rect x="250" y="147" width="68" height="26" rx="13" fill="#2f55d4"/><text x="284" y="164" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="Geist,system-ui,sans-serif">measure</text></svg></span></span><span class="er-b"><span class="en-t">The second reading</span><span class="en-s">What you notice about whether something works is real early data; a second reading, taken where its errors cannot reach, turns it into a finding.</span></span><span class="er-f"><b>Theory</b><span>Health &amp; self-care, 10 propositions</span><span>29 Nov</span></span></a><a href="#" class="er"><span class="er-c"><span class="cv cv-draw teal"><ul class="cv-f"><li><span class="ch" style="--n:15">few good trials</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:13">low certainty</span></span></li><li><span class="ch" style="--n:36">certainty = how much careful testing</span></li><li><span class="ch" style="--n:15">your experience</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:13">first reading</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:11">test of one</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch hot" style="--n:14">second reading</span></span></li></ul></span></span><span class="er-b"><span class="en-t">Why the research on supplements so often says low certainty</span><span class="en-s">Low certainty says how much careful testing has been done, which for most supplements is little.</span></span><span class="er-f"><b>Essay</b><span>Health &amp; self-care, 9 min</span><span>29 Nov</span></span></a><a href="#" class="er"><span class="er-c"><span class="cv cv-draw blue"><svg viewBox="0 0 520 150" role="img" aria-label="Tap water is at 0.7 milligrams of fluoride per litre; above 1.5 it is linked with lower IQ; between them the effect is not known."><defs><linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#5a86f8"/><stop offset="1" stop-color="#2747c9"/></linearGradient></defs><rect x="24" y="66" width="472" height="14" rx="7" fill="#fff"/><rect x="24" y="66" width="150" height="14" rx="7" fill="url(#g2)"/><rect x="346" y="66" width="150" height="14" rx="7" fill="#d2452b"/><rect x="178" y="67" width="164" height="12" rx="6" fill="none" stroke="#7d8696" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="174" cy="73" r="9" fill="#0f1218"/><text x="174" y="42" text-anchor="middle" font-size="17" font-weight="700" fill="#0f1218" font-family="Geist,system-ui,sans-serif">0.7</text><text x="346" y="42" text-anchor="middle" font-size="17" font-weight="700" fill="#8a2f1f" font-family="Geist,system-ui,sans-serif">1.5</text><text x="24" y="112" font-size="14" font-weight="600" fill="#1f44be" font-family="Geist,system-ui,sans-serif">less decay</text><text x="260" y="112" text-anchor="middle" font-size="14" font-weight="600" fill="#4b5261" font-family="Geist,system-ui,sans-serif">not known</text><text x="496" y="112" text-anchor="end" font-size="14" font-weight="600" fill="#8a2f1f" font-family="Geist,system-ui,sans-serif">lower IQ</text></svg></span></span><span class="er-b"><span class="en-t">Fluoride in tap water: what the evidence says, and where the two sides part</span><span class="en-s">Fluoridated water still lowers decay a little; whether the tap-water level carries any risk to the brain is not known.</span></span><span class="er-f"><b>Brief</b><span>Health &amp; self-care, 9 min</span><span>29 Nov</span></span></a><a href="#" class="er"><span class="er-c"><span class="cv cv-doc"><span class="cv-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="cv-n">76</span><span class="cv-u">sources</span></span></span><span class="er-b"><span class="en-t">Supplements, OTC drugs and high-dose dietary compounds for parasites, cancer and tumours</span><span class="en-s">The best-supported over-the-counter options are narrow and specific; several supplements have documented harms.</span></span><span class="er-f"><b>Report</b><span>Health &amp; self-care</span><span>29 Nov</span></span></a><a href="#" class="er"><span class="er-c"><span class="cv cv-draw violet"><svg viewBox="0 0 300 190" role="img" aria-label="A checklist of seven steps ending in a second reading"><rect x="60" y="14" width="180" height="162" rx="14" fill="#fff"/><rect x="78" y="32" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="35" width="96" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="54" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="57" width="70" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="76" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="79" width="104" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="98" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="101" width="80" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="120" width="12" height="12" rx="3" fill="none" stroke="#aab0bd" stroke-width="1.5"/><rect x="100" y="123" width="88" height="6" rx="3" fill="#d5d9e2"/><rect x="78" y="142" width="12" height="12" rx="3" fill="#2f55d4" stroke="#2f55d4" stroke-width="1.5"/><rect x="100" y="145" width="112" height="6" rx="3" fill="#2f55d4"/></svg></span></span><span class="er-b"><span class="en-t">Take a second reading</span><span class="en-s">Check whether something you take or do is working for you: a measurement, a period off, or a blinded test of one.</span></span><span class="er-f"><b>Method</b><span>7 steps, from The second reading</span><span>29 Nov</span></span></a><a href="#" class="er"><span class="er-c"><span class="cv cv-draw rose"><ul class="cv-f"><li><span class="ch" style="--n:7">problem</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:9">treatment</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:12">problem gone</span></span></li><li><span class="ch" style="--n:13">read as cured</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch bad" style="--n:15">treatment stops</span></span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch bad" style="--n:15">problem returns</span></span></li></ul></span></span><span class="er-b"><span class="en-t">Self-extinguishing maintenance</span><span class="en-s">Some treatments stop because they work: the problem that reminded you vanishes, it looks cured, you stop, and it comes back.</span></span><span class="er-f"><b>Essay</b><span>Habits &amp; maintenance, 10 min</span><span>4 Oct</span></span></a><a href="#" class="er"><span class="er-c"><span class="cv cv-term"><span class="cv-word">narcocrasis</span><span class="cv-say">nar-KOK-ruh-sis</span></span></span><span class="er-b"><span class="en-t">Narcocrasis</span><span class="en-s">The shifted baseline of drug dependence: what goes unseen is the new normal, and the drug only restores it.</span></span><span class="er-f"><b>Term</b><span>The krasis family</span><span>Oct 2026</span></span></a><a href="#" class="er"><span class="er-c"><span class="cv cv-form"><svg viewBox="0 0 400 250" role="img" aria-label="Story idea"><path d="M60 190 C130 190 150 70 215 70 S300 150 345 150" fill="none" stroke="#aab1bf" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="190" r="9" fill="#fff" stroke="#8791a3" stroke-width="4"/><circle cx="215" cy="70" r="11" fill="#2f55d4"/><circle cx="345" cy="150" r="9" fill="#fff" stroke="#8791a3" stroke-width="4"/></svg></span></span><span class="er-b"><span class="en-t">Fire as a dialogue</span><span class="en-s">How to build a story whose theme runs through every layer: people talking by a fire, and the screens that took its place.</span></span><span class="er-f"><b>Probe</b><span>Story idea, draft</span><span>28 Nov</span></span></a><a href="#" class="er"><span class="er-c"><span class="cv cv-draw blue"><ul class="cv-f"><li><span class="ch" style="--n:15">paid incentives</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch" style="--n:30">behaviour moves while they run</span></span></li><li><span class="ch" style="--n:20">losses &gt; equal gains</span></li><li><span class="ch" style="--n:24">your own money as a wage</span><span class="pr"><span class="ar" aria-hidden="true">→</span><span class="ch open" style="--n:23">most of the effect lost</span></span></li></ul></span></span><span class="er-b"><span class="en-t">Paying yourself to do your own tasks</span><span class="en-s">Paying yourself a wage for your own tasks loses most of what incentive trials rely on; a stake you earn back is the stronger version.</span></span><span class="er-f"><b>Brief</b><span>ADHD &amp; attention, 7 min</span><span>10 Oct</span></span></a></div></section>
+  <div style="height:72px"></div>
+</main>
+<footer class="fo"><div class="fo-in">
+  <div class="fo-a"><a href="#" class="fo-wm">canopticon</a><p>An independent research publication by Chris Telford.</p>
+    <div class="fo-f"><span class="fo-i">you@example.com</span><span class="fo-b">Follow along</span></div><p class="fo-n">One email a week, only when something new is published.</p></div>
+  <nav class="fo-c" aria-label="Sections"><b>Sections</b><a href="#">Theories<span>the ideas</span></a><a href="#">Essays<span>the arguments</span></a><a href="#">Research<span>the evidence</span></a><a href="#">Lexicon<span>the words</span></a><a href="#">Methods<span>the tools</span></a><a href="#">Probes<span>ideas in progress</span></a></nav>
+  <nav class="fo-c" aria-label="Browse"><b>Browse</b><a href="#">Library</a><a href="#">Open questions</a><a href="#">Topics</a><a href="#">Search</a></nav>
+  <nav class="fo-c" aria-label="The site"><b>The site</b><a href="#">About</a><a href="#">Follow</a><a href="#">RSS feed</a><a href="#">For AI agents</a></nav>
+  <div class="fo-e"><span>Written and published by Chris Telford.</span><span>Free to share and adapt with credit (CC BY 4.0).</span></div>
+</div></footer>
+</div>
