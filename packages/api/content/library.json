@@ -1,4 +1,47 @@
 [
+{
+ "kind": "Essay",
+ "topic": "Health & self-care",
+ "date": "2026-11-29",
+ "dateLabel": "29 Nov",
+ "title": "Why the research on supplements so often says low certainty",
+ "dek": "You take something, you feel better, and the research rates the evidence low. Low certainty measures how much careful testing has been done, and the bar is so high that almost nothing in medicine clears it. What you feel is a first reading. A test of one is how to take a second.",
+ "stat": "9 sources · 9 min",
+ "min": 9,
+ "quotes": 0,
+ "sources": 9,
+ "own": 0,
+ "coined": 0,
+ "route": "/articles/why-supplements-sit-at-low-certainty"
+},
+{
+ "href": "Canopticon%20Doc.dc.html?d=lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and",
+ "kind": "Research",
+ "sub": "Research",
+ "topic": "Health & self-care",
+ "date": "2026-11-29",
+ "dateLabel": "29 Nov",
+ "title": "Lactoferrin: A Mechanism-Level Review of the Molecule, the Evidence and the Market",
+ "dek": "Lactoferrin is a real and well-characterized host-defence protein whose best-supported human use as a supplement is correcting iron deficiency anemia, especially in pregnancy. Its most famous claim, preventing sepsis in preterm infants…",
+ "stat": "90 sources",
+ "doc": "lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and",
+ "route": "/p/lactoferrin-a-mechanism-level-review-of-the-molecule-the-evidence-and"
+},
+{
+ "kind": "Brief",
+ "topic": "Health & self-care",
+ "date": "2026-11-29",
+ "dateLabel": "29 Nov",
+ "title": "Lactoferrin, translated: what the milk protein does, and what has been shown in people",
+ "dek": "Lactoferrin is a protein in milk, tears and saliva that holds on to iron, and a piece of it cut off in the stomach damages bacteria. Both are well established in the laboratory. In people, the clearest result is for iron-deficiency anaemia; for infections the trials are mixed, and two drugs made from it failed.",
+ "stat": "26 quotes · 14 sources · 17 min",
+ "min": 17,
+ "quotes": 26,
+ "sources": 14,
+ "own": 0,
+ "coined": 0,
+ "route": "/articles/lactoferrin-what-it-does"
+},
  {
   "kind": "Essay",
   "topic": "Habits & maintenance",
