@@ -60,7 +60,7 @@ const MUTED = "#5d6472"; // labels
 const NEUTRAL = "#8f97a6"; // context marks
 const AXIS = "#aab2c0";
 const GRID = "#e6e9ee";
-const TRACK = "#eef0f4";
+const _TRACK = "#eef0f4";
 
 const F = 'font-family="Geist,system-ui,sans-serif"';
 
@@ -112,6 +112,10 @@ function axisLabel(x: number, y: number, t: string, anchor: "start" | "middle" |
   return `<text x="${f1(x)}" y="${f1(y)}" font-size="10" font-weight="500" fill="${MUTED}" text-anchor="${anchor}" ${F}>${esc(t)}</text>`;
 }
 
+function axisSign(x: number, y: number, t: string, fill = MUTED) {
+  return `<text x="${f1(x)}" y="${f1(y)}" font-size="12" font-weight="600" fill="${fill}" text-anchor="middle" ${F}>${esc(t)}</text>`;
+}
+
 function T(
   c: Ctx,
   x: number,
@@ -126,15 +130,15 @@ function T(
   return `<text x="${f1(x)}" y="${f1(y)}" font-size="${f1(size)}" font-weight="${w}" fill="${fill}" text-anchor="${anchor}" ${F}>${esc(t)}</text>`;
 }
 /** A word in the colour its mark gives it. */
-const markFill = (c: Ctx, m: Mark) =>
+const _markFill = (c: Ctx, m: Mark) =>
   m === "hot" || m === "bad" ? c.acc : m === "ghost" || m === "fade" ? MUTED : INKD;
-const markWeight = (m: Mark) => (m === "hot" || m === "bad" ? 600 : 500);
+const _markWeight = (m: Mark) => (m === "hot" || m === "bad" ? 600 : 500);
 
 const hline = (x1: number, x2: number, y: number, col = AXIS, w = 1) =>
   `<path d="M${f1(x1)} ${f1(y)}H${f1(x2)}" stroke="${col}" stroke-width="${w}"/>`;
-const bar = (x: number, y: number, w: number, h: number, col: string) =>
+const _bar = (x: number, y: number, w: number, h: number, col: string) =>
   `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(w, 4))}" height="${h}" rx="3" fill="${col}"/>`;
-const arrowHead = (x: number, y: number, col: string) =>
+const _arrowHead = (x: number, y: number, col: string) =>
   `<path d="M${f1(x)} ${f1(y)}l-7 -4v8z" fill="${col}"/>`;
 
 // ---- units ----------------------------------------------------------------------
@@ -288,167 +292,304 @@ const railItems = (row: string): Array<[string, Mark]> =>
     .split(/\s+[→+−=>]\s+/)
     .map((p) => mk(p));
 
-/** A flow of causes, down a rail; the last is the point unless another is
- *  marked. */
+// ---- the figures --------------------------------------------------------------
+// One vocabulary, the method cards': soft grey marks (SOFT) on pale tracks
+// (PALE), quiet labels, and the point in the cobalt with a soft band behind
+// its row. Nothing is drawn in black but the words that lead.
+
+const SOFT = "#c9cfdb";
+const PALE = "#eef0f4";
+const band = (c: Ctx, x: number, y: number, w: number, h: number) =>
+  `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="7" fill="${c.chip}"/>`;
+const cap = (x: number, y: number, w: number, h: number, fill: string) =>
+  `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(w, h))}" height="${f1(h)}" rx="${f1(h / 2)}" fill="${fill}"/>`;
+const sq = (cx: number, cy: number, fill: string, r = 4.5) =>
+  `<rect x="${f1(cx - r)}" y="${f1(cy - r)}" width="${f1(2 * r)}" height="${f1(2 * r)}" rx="3" fill="${fill}"/>`;
+const noteLine = (c: Ctx, a: Args) => (a.note ? T(c, 28, 230, str(a.note), 11.5) : "");
+const floor = (a: Args) => (a.note ? 210 : 234);
+
+const duoFits = (x: string, y: string) => Math.min(fit(x, 132, 14), fit(y, 132, 14)) >= 12;
+
+/** Two things, the first leading to the second: a quiet card, an arrow, and
+ *  the point's card in the band. */
+function duo(
+  c: Ctx,
+  from: [string, Mark],
+  to: [string, Mark],
+  top: number,
+  bottom: number,
+): string {
+  const y = (top + bottom) / 2 - 24;
+  const size = Math.min(14, fit(from[0], 132, 14), fit(to[0], 132, 14));
+  const ghost = to[1] === "ghost";
+  return `<rect x="28.5" y="${f1(y + 0.5)}" width="151" height="47" rx="9" fill="#ffffff" stroke="${SOFT}"/>${T(c, 104, y + 24 + size * 0.36, from[0], size, INKD, 600, "middle")}<path d="M188 ${f1(y + 24)}h18" stroke="${SOFT}" stroke-width="1.6"/><path d="M212 ${f1(y + 24)}l-7 -4v8z" fill="${SOFT}"/>${
+    ghost
+      ? `<rect x="220.5" y="${f1(y + 0.5)}" width="151" height="47" rx="9" fill="#ffffff" stroke="${NEUTRAL}" stroke-dasharray="3 3"/>`
+      : `<rect x="220" y="${f1(y)}" width="152" height="48" rx="9" fill="${c.chip}"/>`
+  }${T(c, 296, y + 24 + size * 0.36, to[0], size, ghost ? MUTED : c.acc, 600, "middle")}`;
+}
+
+/** Three or four short steps along a line, their names beneath, the point's
+ *  marker filled and its name in the band. Null when the names will not fit. */
+function stepper(c: Ctx, items: Array<[string, Mark]>, top: number, bottom: number): string | null {
+  const n = items.length;
+  const colW = 344 / n;
+  const size = Math.min(12.5, ...items.map(([t]) => fit(t, colW - 14, 12.5)));
+  if (size < 10.5) return null;
+  const y = (top + bottom) / 2 - 16;
+  const xs = items.map((_, i) => 28 + colW * (i + 0.5));
+  let o = `<path d="M${f1(xs[0] ?? 0)} ${f1(y)}H${f1(xs[n - 1] ?? 0)}" stroke="${SOFT}" stroke-width="1.6"/>`;
+  items.forEach(([t, m], i) => {
+    const x = xs[i] ?? 0;
+    const hot = m === "hot" || m === "bad";
+    if (hot) o += band(c, x - colW / 2 + 4, y + 16, colW - 8, 26);
+    o +=
+      m === "ghost"
+        ? `<rect x="${f1(x - 5)}" y="${f1(y - 5)}" width="10" height="10" rx="3.5" fill="#ffffff" stroke="${NEUTRAL}" stroke-dasharray="2 2"/>`
+        : hot
+          ? sq(x, y, c.acc, 5.5)
+          : `<rect x="${f1(x - 5)}" y="${f1(y - 5)}" width="10" height="10" rx="3.5" fill="${i === 0 ? "#ffffff" : SOFT}" stroke="${SOFT}" stroke-width="1.5"/>`;
+    o += T(
+      c,
+      x,
+      y + 29 + size * 0.36,
+      t,
+      size,
+      hot ? c.acc : i === 0 ? INKD : MUTED,
+      hot || i === 0 ? 600 : 500,
+      "middle",
+    );
+  });
+  return o;
+}
+
+/** A flow of causes; the last is the point unless another is marked. Two
+ *  things are a pair of cards, three or four short ones a line of steps,
+ *  anything longer a list down a rail: the same idea, not the same picture. */
 function flow(c: Ctx, a: Args): string {
   const raw = strs(a.nodes);
   const anyMark = raw.some((n) => /^[*!]/.test(n));
   const items = raw.map((n, i) =>
     mk(!anyMark && i === raw.length - 1 && !/^[?~]/.test(n) ? `*${n}` : n),
   );
-  return (
-    rail(c, items, 28, 372, 60, a.note ? 210 : 234) +
-    (a.note ? T(c, 28, 230, str(a.note), 11.5) : "")
-  );
+  const [first, second] = items;
+  let o: string | null = null;
+  if (items.length === 2 && first && second && duoFits(first[0], second[0]))
+    o = duo(c, first, second, 60, floor(a));
+  else if (items.length <= 4 && a.plain !== true) o = stepper(c, items, 60, floor(a));
+  return (o ?? rail(c, items, 28, 372, 60, floor(a))) + noteLine(c, a);
 }
 
-/** Two routes, a rail each, side by side (one route: one rail). */
+/** Two routes, a rail each, side by side (one route: as a flow). */
 function paths(c: Ctx, a: Args): string {
   const rows = strs(a.rows).map(railItems);
-  const bottom = a.note ? 210 : 234;
-  const note = a.note ? T(c, 28, 230, str(a.note), 11.5) : "";
-  if (rows.length === 1) return rail(c, rows[0] ?? [], 28, 372, 60, bottom) + note;
+  if (rows.length === 1) {
+    const r = rows[0] ?? [];
+    const [first, second] = r;
+    const one =
+      r.length === 2 && first && second && duoFits(first[0], second[0])
+        ? duo(c, first, second, 60, floor(a))
+        : rail(c, r, 28, 372, 60, floor(a));
+    return one + noteLine(c, a);
+  }
   const w = (344 - 12 * (rows.length - 1)) / rows.length;
+  const most = Math.max(...rows.map((r) => r.length));
+  const hgt = Math.min(floor(a) - 72, most * 27 + 20);
+  const top = 66 + (floor(a) - 66 - hgt) / 2;
   return (
-    rows.map((r, i) => rail(c, r, 28 + i * (w + 12), 28 + i * (w + 12) + w, 60, bottom)).join("") +
-    note
+    rows
+      .map((r, i) => {
+        const x = 28 + i * (w + 12);
+        return `<rect x="${f1(x + 0.5)}" y="${f1(top + 0.5)}" width="${f1(w - 1)}" height="${f1(hgt)}" rx="10" fill="#ffffff" stroke="${PALE}" stroke-width="1.5"/>${rail(c, r, x + 6, x + w - 6, top + 8, top + hgt - 8)}`;
+      })
+      .join("") + noteLine(c, a)
   );
 }
 
-/** Parts that add up to a result, down a rail, the result the point. A term
- *  marked ? is the one left out. */
+/** Parts that add up to a result: each term with its sign in a small
+ *  marker, a rule, then the result in the band. A term marked ? is left out. */
 function sum(c: Ctx, a: Args): string {
-  const items: Array<[string, Mark]> = [
-    ...strs(a.terms).map((t) => mk(t.replace(/^[+−=]\s+/, ""))),
-    [str(a.result), "hot"],
-  ];
-  return (
-    rail(c, items, 28, 372, 60, a.note ? 210 : 234) +
-    (a.note ? T(c, 28, 230, str(a.note), 11.5) : "")
+  const terms = strs(a.terms).map((t, i) => {
+    const op = /^([+−=])\s+/.exec(t);
+    const [w, m] = mk(op ? t.slice(op[0].length) : t);
+    return { sign: op?.[1] ?? (i === 0 ? "" : "+"), w, m };
+  });
+  const n = terms.length + 1;
+  const h = Math.min(28, (floor(a) - 66) / n);
+  const size = Math.min(13.5, h * 0.5);
+  let y = 62 + (floor(a) - 62 - n * h - 6) / 2;
+  let o = "";
+  for (const { sign, w, m } of terms) {
+    const cy = y + h / 2;
+    const minus = sign === "−" || m === "ghost";
+    o += `<rect x="${f1(31)}" y="${f1(cy - 8)}" width="16" height="16" rx="5" fill="${minus ? "#ffffff" : PALE}"${minus ? ` stroke="${NEUTRAL}" stroke-dasharray="2 2"` : ""}/>`;
+    if (sign) o += axisSign(39, cy + 4, sign);
+    o += T(c, 58, cy + size * 0.36, w, size, minus ? MUTED : INKD, 500);
+    y += h;
+  }
+  o += `<path d="M31 ${f1(y + 3)}H372" stroke="${SOFT}" stroke-width="1.5"/>`;
+  y += 6;
+  o += `${band(c, 28, y + 1, 344, h - 2)}<rect x="31" y="${f1(y + h / 2 - 8)}" width="16" height="16" rx="5" fill="${c.acc}"/>`;
+  o += axisSign(39, y + h / 2 + 4, "=", "#ffffff");
+  o += T(
+    c,
+    58,
+    y + h / 2 + size * 0.36,
+    str(a.result),
+    Math.min(size + 0.5, fit(str(a.result), 300, size + 0.5)),
+    c.acc,
+    600,
   );
+  return o + noteLine(c, a);
 }
 
-/** Bars on a real scale with their gridlines: a few things on one measure.
- *  rows: [label, value or null (no data, dashed), its words, lit]. */
+/** Bars on a real scale: each row its name, a pale track with its bar, and
+ *  its words; the point's row in the band. A row with no value is dashed.
+ *  rows: [label, value or null, its words, lit]. */
 function bars(c: Ctx, a: Args): string {
   const rows = (Array.isArray(a.rows) ? a.rows : []) as Array<
     [string, number | null, string, boolean]
   >;
   const max = num(a.max, 100);
   const tick = str(a.tick);
-  const x0 = 116;
-  const W = 210;
-  const step = Math.min(34, 118 / rows.length);
-  let y = 82;
+  const x0 = 122;
+  const W = 150;
+  const h = Math.min(34, 128 / rows.length);
+  let y = 70;
   let o = "";
-  for (const v of [0, max / 2, max]) {
-    const x = x0 + (W * v) / max;
-    o += `<path d="M${f1(x)} 72V${f1(y + rows.length * step - 10)}" stroke="${GRID}"/>`;
-    o += axisLabel(x, y + rows.length * step + 4, `${v}${tick}`);
-  }
   for (const [label, v, words, hot] of rows) {
-    o += T(c, x0 - 10, y + 11, label, Math.min(13, fit(label, 96, 13)), INKD, 500, "end");
-    if (v === null)
-      o += `<path d="M${x0} ${f1(y + 7)}H${x0 + W}" stroke="${NEUTRAL}" stroke-dasharray="3 4"/>${T(c, x0 + 8, y + 3, words, 11)}`;
-    else {
-      const w = (W * v) / max;
-      o += bar(x0, y, w, 14, hot ? c.acc : INKD);
-      o += T(c, x0 + w + 8, y + 11, words, 11.5, hot ? c.acc : INKD, hot ? 600 : 500);
-    }
-    y += step;
-  }
-  if (a.note) o += T(c, 22, 228, str(a.note), 11.5);
-  return o;
-}
-
-/** Two or three conditions as bars with no scale: how they compare, in the
- *  piece's own words. rows: [label, word, share 0..1, lit]. */
-function pairs(c: Ctx, a: Args): string {
-  const rows = (Array.isArray(a.rows) ? a.rows : []) as Array<[string, string, number, boolean]>;
-  const step = Math.min(56, 150 / rows.length);
-  let y = 150 - ((rows.length - 1) * step) / 2 - 14;
-  let o = "";
-  for (const [label, word, v, hot] of rows) {
-    const w = 260 * v;
-    o += T(c, 30, y, label, Math.min(13, fit(label, 330, 13)));
-    o += bar(30, y + 8, w, 16, hot ? c.acc : INKD);
+    const cy = y + h / 2;
+    if (hot) o += band(c, 28, y + 2, 344, h - 4);
     o += T(
       c,
-      30 + w + 10,
-      y + 19,
-      word,
-      Math.min(14, fit(word, 330 - w - 20, 14)),
+      38,
+      cy + 4.5,
+      label,
+      Math.min(12.5, fit(label, 76, 12.5)),
       hot ? c.acc : INKD,
-      600,
+      hot ? 600 : 500,
     );
-    y += step;
+    if (v === null)
+      o += `<rect x="${x0 + 0.5}" y="${f1(cy - 5.5)}" width="${W - 1}" height="11" rx="5.5" fill="#ffffff" stroke="${NEUTRAL}" stroke-dasharray="3 3"/>`;
+    else
+      o +=
+        cap(x0, cy - 6, W, 12, hot ? "#ffffff" : PALE) +
+        cap(x0, cy - 6, (W * v) / max, 12, hot ? c.acc : SOFT);
+    o += T(
+      c,
+      x0 + W + 10,
+      cy + 4.5,
+      words,
+      Math.min(11.5, fit(words, 86, 11.5)),
+      hot ? c.acc : MUTED,
+      hot ? 600 : 500,
+    );
+    y += h;
   }
-  if (a.note) o += T(c, 22, 228, str(a.note), 11.5);
-  return o;
+  o +=
+    axisLabel(x0, y + 14, `0${tick}`, "start") + axisLabel(x0 + W, y + 14, `${max}${tick}`, "end");
+  return o + noteLine(c, a);
 }
 
-/** A number line with its values, and a range between them shaded.
- *  points: [value, figure, words, lit]; zone: [from, to, words]. */
+/** Two or three conditions with no scale: each a row with its bar and its
+ *  word; the point's row in the band. rows: [label, word, share, lit]. */
+function pairs(c: Ctx, a: Args): string {
+  const rows = (Array.isArray(a.rows) ? a.rows : []) as Array<[string, string, number, boolean]>;
+  const h = Math.min(58, (floor(a) - 66) / rows.length);
+  let y = 62 + (floor(a) - 62 - rows.length * h) / 2;
+  let o = "";
+  for (const [label, word, v, hot] of rows) {
+    if (hot) o += band(c, 28, y + 3, 344, h - 6);
+    o += T(
+      c,
+      40,
+      y + h / 2 - 6,
+      label,
+      Math.min(12.5, fit(label, 200, 12.5)),
+      hot ? c.acc : MUTED,
+      hot ? 600 : 500,
+    );
+    o += T(
+      c,
+      360,
+      y + h / 2 - 6,
+      word,
+      Math.min(13, fit(word, 120, 13)),
+      hot ? c.acc : INKD,
+      600,
+      "end",
+    );
+    o +=
+      cap(40, y + h / 2 + 3, 320, 10, hot ? "#ffffff" : PALE) +
+      cap(40, y + h / 2 + 3, 320 * v, 10, hot ? c.acc : SOFT);
+    y += h;
+  }
+  return o + noteLine(c, a);
+}
+
+/** A number line: a pale track, the range between two values in the band,
+ *  and each value over its marker. points: [value, figure, words, lit]. */
 function numline(c: Ctx, a: Args): string {
   const lo = num(a.lo);
   const hi = num(a.hi, 1);
-  const x0 = 40;
-  const x1 = 360;
-  const y = 164;
+  const x0 = 44;
+  const x1 = 356;
+  const y = 160;
   const X = (v: number) => x0 + ((x1 - x0) * (v - lo)) / (hi - lo);
-  let o = "";
+  let o = cap(x0 - 6, y - 5, x1 - x0 + 12, 10, PALE);
   const zone = a.zone as [number, number, string] | undefined;
   if (zone)
-    o += `<rect x="${f1(X(zone[0]))}" y="${y - 10}" width="${f1(X(zone[1]) - X(zone[0]))}" height="20" fill="${TRACK}"/>${T(c, (X(zone[0]) + X(zone[1])) / 2, y + 40, zone[2], 11, MUTED, 500, "middle")}`;
-  o += hline(x0, x1, y, INKD, 1.3);
+    o +=
+      cap(X(zone[0]), y - 5, X(zone[1]) - X(zone[0]), 10, c.chip) +
+      T(c, (X(zone[0]) + X(zone[1])) / 2, y + 38, zone[2], 11, MUTED, 500, "middle");
   const ticks = (Array.isArray(a.ticks) ? a.ticks : [lo, hi]) as number[];
-  for (const v of ticks)
-    o += `<path d="M${f1(X(v))} ${y}v6" stroke="${INKD}" stroke-width="1.3"/>${axisLabel(X(v), y + 22, String(v))}`;
-  if (a.per) o += T(c, x1, y - 14, str(a.per), 10.5, MUTED, 500, "end");
+  for (const v of ticks) o += axisLabel(X(v), y + 22, String(v));
+  if (a.per) o += T(c, x1 + 6, y - 14, str(a.per), 10.5, MUTED, 500, "end");
   for (const [v, fig, words, hot] of (a.points ?? []) as Array<[number, string, string, boolean]>) {
     const col = hot ? c.acc : INKD;
-    o += `<circle cx="${f1(X(v))}" cy="${y}" r="6" fill="${col}"/>`;
+    o += sq(X(v), y, hot ? c.acc : "#8f97a6", 6);
     o +=
-      T(c, X(v), y - 42, fig, 24, col, 650, "middle") +
-      T(c, X(v), y - 24, words, 11.5, col, 500, "middle");
+      T(c, X(v), y - 40, fig, 25, col, 650, "middle") +
+      T(c, X(v), y - 22, words, 11.5, hot ? c.acc : MUTED, hot ? 600 : 500, "middle");
   }
   return o;
 }
 
-/** Two tracks over time; the second breaks, and the gap is named. */
+/** Two tracks over time; the second breaks, and the gap is the point. */
 function tracks(c: Ctx, a: Args): string {
   return `${
-    T(c, 30, 96, str(a.a), 13) +
-    bar(30, 104, 340, 6, INKD) +
-    T(c, 30, 154, str(a.b), 13) +
-    bar(30, 162, 118, 6, INKD) +
-    bar(252, 162, 118, 6, INKD)
-  }<path d="M152 165H248" stroke="${c.acc}" stroke-width="1.6" stroke-dasharray="3 4"/>${T(c, 200, 192, str(a.gap), 14, c.acc, 600, "middle")}<path d="M150 118V200M250 118V200" stroke="${AXIS}" stroke-dasharray="2 3"/>`;
+    T(c, 38, 100, str(a.a), 12.5, MUTED) +
+    cap(38, 108, 324, 10, SOFT) +
+    band(c, 28, 134, 344, 66) +
+    T(c, 38, 156, str(a.b), 12.5, c.acc, 600) +
+    cap(38, 164, 108, 10, c.acc) +
+    cap(254, 164, 108, 10, c.acc)
+  }<rect x="150.5" y="164.5" width="99" height="9" rx="4.5" fill="#ffffff" stroke="${c.acc}" stroke-dasharray="3 3"/>${T(c, 200, 192, str(a.gap), 12, c.acc, 600, "middle")}`;
 }
 
-/** Two lines parting from one start: what rose and what fell. No values. */
+/** Two lines parting from one start: what rose (the point) and what fell. */
 function slope(c: Ctx, a: Args): string {
   const up = strs(a.up);
   const down = strs(a.down);
-  return `${
-    hline(30, 370, 202, AXIS) + (a.start ? T(c, 30, 218, str(a.start), 10.5) : "")
-  }<path d="M36 148 C120 146 200 128 262 94" fill="none" stroke="${c.acc}" stroke-width="2"/><circle cx="262" cy="94" r="4.5" fill="${c.acc}"/><path d="M36 148 L111 158 L186 170 L262 182" fill="none" stroke="${INKD}" stroke-width="2" stroke-linejoin="round"/><circle cx="262" cy="182" r="4.5" fill="${INKD}"/><circle cx="36" cy="148" r="4.5" fill="${INKD}"/>${T(c, 272, 90, up[0] ?? "", Math.min(12, fit(up[0] ?? "", 96, 12)), c.acc, 600)}${T(c, 272, 105, up[1] ?? "", Math.min(11, fit(up[1] ?? "", 96, 11)), c.acc, 500)}${T(c, 272, 178, down[0] ?? "", Math.min(12, fit(down[0] ?? "", 96, 12)), INKD, 600)}${T(c, 272, 193, down[1] ?? "", Math.min(11, fit(down[1] ?? "", 96, 11)), MUTED, 500)}`;
+  return `<path d="M40 204H250" stroke="${PALE}" stroke-width="2"/>${a.start ? T(c, 40, 222, str(a.start), 10.5) : ""}<path d="M44 150 L112 160 L180 172 L248 184" fill="none" stroke="${SOFT}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 150 C118 148 190 130 248 96" fill="none" stroke="${c.acc}" stroke-width="3" stroke-linecap="round"/>${sq(44, 150, "#8f97a6", 5)}${sq(248, 96, c.acc, 5)}${sq(248, 184, SOFT, 5)}${band(c, 262, 76, 110, 42)}${T(c, 271, 93, up[0] ?? "", Math.min(12, fit(up[0] ?? "", 94, 12)), c.acc, 600)}${T(c, 271, 109, up[1] ?? "", Math.min(11, fit(up[1] ?? "", 94, 11)), c.acc, 500)}${T(c, 271, 181, down[0] ?? "", Math.min(12, fit(down[0] ?? "", 94, 12)), INKD, 600)}${T(c, 271, 197, down[1] ?? "", Math.min(11, fit(down[1] ?? "", 94, 11)), MUTED, 500)}`;
 }
 
-/** A range on a scale of multiples, against a reference at 1×. */
+/** A range of multiples against a reference at 1×: two rows on one scale. */
 function range(c: Ctx, a: Args): string {
   const max = num(a.max, 9);
   const lo = num(a.lo);
   const hi = num(a.hi);
-  const x0 = 34;
+  const x0 = 40;
   const W = 320;
   const X = (v: number) => x0 + (W * v) / max;
-  let o = "";
-  for (let v = 0; v <= max; v++)
-    o += `<path d="M${f1(X(v))} 84V172" stroke="${GRID}"/>${axisLabel(X(v), 188, `${v}×`)}`;
-  o += `<path d="M${f1(X(1))} 78V172" stroke="${INKD}" stroke-width="1.5"/>${T(c, X(1) + 6, 90, str(a.ref), 11.5, INKD, 500)}`;
-  o += bar(X(lo), 124, X(hi) - X(lo), 18, c.acc) + T(c, X(lo), 116, str(a.label), 12, c.acc, 600);
-  if (a.per) o += T(c, X(hi), 162, str(a.per), 10.5, MUTED, 500, "end");
+  let o =
+    T(c, 40, 92, str(a.ref), 12.5, MUTED) +
+    cap(x0, 100, W, 10, PALE) +
+    cap(x0, 100, X(1) - x0, 10, SOFT);
+  o += band(c, 28, 126, 344, 58) + T(c, 40, 148, str(a.label), 12.5, c.acc, 600);
+  if (a.per) o += T(c, 360, 148, str(a.per), 11, c.acc, 500, "end");
+  o += cap(x0, 158, W, 10, "#ffffff") + cap(X(lo), 158, X(hi) - X(lo), 10, c.acc);
+  for (const v of [0, 1, lo, hi]) o += axisLabel(X(v), 204, `${v}×`);
   return o;
 }
 
@@ -459,126 +600,146 @@ function waffle(c: Ctx, a: Args): string {
   for (let i = 0; i < 100; i++) {
     const r = Math.floor(i / 10);
     const col = i % 10;
-    o += `<rect x="${34 + col * 12}" y="${72 + r * 12}" width="10" height="10" rx="1.5" fill="${i >= 100 - n ? c.acc : "#d9dce1"}"/>`;
+    o += `<rect x="${40 + col * 13}" y="${74 + r * 13}" width="10.5" height="10.5" rx="3" fill="${i >= 100 - n ? c.acc : PALE}"/>`;
   }
   return (
     o +
-    T(c, 176, 122, `${n}%`, 34, INKD, 650) +
-    T(c, 176, 144, str(a.label), Math.min(12, fit(str(a.label), 180, 12)), INKD, 500) +
-    T(c, 176, 162, str(a.rest), Math.min(12, fit(str(a.rest), 180, 12)), c.acc, 600)
+    T(c, 196, 126, `${n}%`, 38, c.acc, 700) +
+    T(c, 196, 150, str(a.label), Math.min(12.5, fit(str(a.label), 170, 12.5)), INKD, 500) +
+    T(c, 196, 168, str(a.rest), Math.min(12.5, fit(str(a.rest), 170, 12.5)), MUTED, 500)
   );
 }
 
-/** A level over time that falls during a shaded period and returns after
- *  it. labels: [the level, the period, the low, the return]. No values. */
+/** A level over time that falls during a period (the pale panel) and
+ *  returns after it (the point). labels: [the level, the period, the low,
+ *  the return]. No values. */
 function curve(c: Ctx, a: Args): string {
   const [l0, l1, l2, l3] = strs(a.labels);
-  return `${hline(30, 370, 200, AXIS)}<rect x="120" y="70" width="130" height="130" fill="${TRACK}"/>${T(c, 185, 86, l1 ?? "", 11, MUTED, 500, "middle")}<path d="M30 96 C80 96 100 100 125 142 C150 184 200 188 250 188 C290 188 310 124 360 100" fill="none" stroke="${INKD}" stroke-width="2"/><path d="M250 188 C290 188 310 124 360 100" fill="none" stroke="${c.acc}" stroke-width="2"/>${T(c, 32, 86, l0 ?? "", 13, INKD, 600)}${T(c, 185, 166, l2 ?? "", 12, MUTED, 500, "middle")}${T(c, 366, 90, l3 ?? "", 13, c.acc, 600, "end")}`;
+  return `<rect x="124" y="70" width="124" height="134" rx="10" fill="${PALE}"/>${T(c, 186, 88, l1 ?? "", 11.5, MUTED, 500, "middle")}<path d="M40 204H360" stroke="${PALE}" stroke-width="2"/><path d="M40 104 C86 104 104 108 128 146 C152 184 200 188 248 188" fill="none" stroke="${SOFT}" stroke-width="3" stroke-linecap="round"/><path d="M248 188 C288 188 308 128 356 106" fill="none" stroke="${c.acc}" stroke-width="3" stroke-linecap="round"/>${sq(40, 104, "#8f97a6", 5)}${sq(248, 188, SOFT, 5)}${sq(356, 106, c.acc, 5)}${T(c, 50, 94, l0 ?? "", 12.5, INKD, 600)}${T(c, 186, 176, l2 ?? "", 11.5, MUTED, 500, "middle")}${band(c, 366 - tw(l3 ?? "", 12.5) - 18, 72, tw(l3 ?? "", 12.5) + 16, 22)}${T(c, 358, 87, l3 ?? "", 12.5, c.acc, 600, "end")}`;
 }
 
-/** Something done every day against something done now and then, as two
- *  strips of ticks; one rare tick is named. */
+/** Something done every day against something done now and then: two rows
+ *  of marks, the rare row in the band and one of its marks named. */
 function strips(c: Ctx, a: Args): string {
-  let o = T(c, 30, 92, str(a.a), 13);
-  for (let i = 0; i < 30; i++)
-    o += `<rect x="${f1(32 + i * 11.3)}" y="100" width="2.5" height="18" rx="1" fill="${INKD}"/>`;
-  o += T(c, 30, 156, str(a.b), 13);
-  for (const x of [66, 198, 330])
-    o += `<rect x="${x}" y="164" width="2.5" height="18" rx="1" fill="${c.acc}"/>`;
-  return `${o}<path d="M199 160V132" stroke="${c.acc}" stroke-dasharray="2 3"/>${T(c, 205, 142, str(a.out), 13, c.acc, 600)}`;
+  let o = T(c, 38, 96, str(a.a), 12.5, MUTED);
+  for (let i = 0; i < 27; i++)
+    o += `<rect x="${f1(38 + i * 12.1)}" y="104" width="7" height="14" rx="3" fill="${SOFT}"/>`;
+  o += band(c, 28, 136, 344, 64) + T(c, 38, 157, str(a.b), 12.5, c.acc, 600);
+  for (const i of [3, 14, 25])
+    o += `<rect x="${f1(38 + i * 12.1)}" y="166" width="7" height="14" rx="3" fill="${c.acc}"/>`;
+  return o + T(c, 362, 157, str(a.out), Math.min(12, fit(str(a.out), 170, 12)), c.acc, 500, "end");
 }
 
-/** How sure each reading is: an interval per row about one true value,
- *  narrowing to the lit one. rows: [label, half width, lit]. */
+/** How sure each reading is: each row a capsule about one true value,
+ *  narrowing to the point's. rows: [label, half width, lit]. */
 function intervals(c: Ctx, a: Args): string {
   const rows = (Array.isArray(a.rows) ? a.rows : []) as Array<[string, number, boolean]>;
-  const cx = 236;
-  let o = `<path d="M${cx} 70V198" stroke="${AXIS}" stroke-dasharray="3 3"/>`;
-  if (a.truth) o += T(c, cx, 214, str(a.truth), 10.5, MUTED, 500, "middle");
-  const step = Math.min(30, 120 / rows.length);
-  let y = 92;
+  const cx = 256;
+  const h = Math.min(32, (floor(a) - 68) / rows.length);
+  let y = 66 + (floor(a) - 66 - rows.length * h) / 2;
+  let o = `<path d="M${cx} ${f1(y)}V${f1(y + rows.length * h)}" stroke="${SOFT}" stroke-width="1.5" stroke-dasharray="3 3"/>`;
   for (const [label, half, hot] of rows) {
-    const col = hot ? c.acc : INKD;
-    o += T(c, 30, y + 4, label, Math.min(13.5, fit(label, 110, 13.5)), col, hot ? 600 : 500);
-    o += `<path d="M${cx - half} ${y}H${cx + half}" stroke="${col}" stroke-width="1.5"/><path d="M${cx - half} ${y - 5}v10M${cx + half} ${y - 5}v10" stroke="${col}" stroke-width="1.5"/><circle cx="${f1(cx + half * 0.35)}" cy="${y}" r="4.5" fill="${col}"/>`;
-    y += step;
+    const cy = y + h / 2;
+    if (hot) o += band(c, 28, y + 2, 344, h - 4);
+    o += T(
+      c,
+      38,
+      cy + 4.5,
+      label,
+      Math.min(12.5, fit(label, 100, 12.5)),
+      hot ? c.acc : MUTED,
+      hot ? 600 : 500,
+    );
+    const hw = half * 0.9;
+    o += cap(cx - hw, cy - 5, 2 * hw, 10, hot ? c.acc : SOFT);
+    y += h;
   }
   return o;
 }
 
-/** A level that steps down and stays down, with one spike above it. */
+/** A level that steps down and stays down (the point), with one spike. */
 function steps(c: Ctx, a: Args): string {
-  return `${hline(30, 370, 202, AXIS)}<path d="M30 102H150V172H370" fill="none" stroke="${INKD}" stroke-width="1.8" stroke-linejoin="round"/><path d="M150 102H370" stroke="${NEUTRAL}" stroke-dasharray="3 4"/><path d="M244 172 C256 172 260 106 270 106 C280 106 284 172 296 172" fill="none" stroke="${c.acc}" stroke-width="2"/>${T(c, 32, 92, str(a.a), 13, INKD, 500)}${T(c, 160, 192, str(a.b), 13, INKD, 500)}${T(c, 270, 96, str(a.spike), 13, c.acc, 600, "middle")}`;
+  return `<path d="M40 206H360" stroke="${PALE}" stroke-width="2"/><path d="M150 104H360" stroke="${SOFT}" stroke-width="1.5" stroke-dasharray="3 4"/><path d="M40 104H150" stroke="${SOFT}" stroke-width="3" stroke-linecap="round"/><path d="M150 104V176H360" fill="none" stroke="${c.acc}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M238 176 C252 176 256 112 266 112 C276 112 280 176 294 176z" fill="${c.chip}"/><path d="M238 176 C252 176 256 112 266 112 C276 112 280 176 294 176" fill="none" stroke="${SOFT}" stroke-width="2.5" stroke-linecap="round"/>${T(c, 42, 94, str(a.a), 12.5, MUTED, 500)}${T(c, 266, 102, str(a.spike), 12.5, INKD, 600, "middle")}${T(c, 160, 197, str(a.b), 12.5, c.acc, 600)}`;
 }
 
-/** Two columns: what passes from one side to the other, and what stays. */
+/** Two small cards: what passes from one to the other (arrows), and what
+ *  stays behind (the point, dashed on the far side). */
 function handoff(c: Ctx, a: Args): string {
-  let o = T(c, 40, 86, str(a.from), 11) + T(c, 232, 86, str(a.to), 11);
-  let y = 112;
-  for (const w of strs(a.passed)) {
-    o += T(c, 40, y, w, 14.5, INKD, 500);
-    o += `<path d="M146 ${y - 4}H220" stroke="${INKD}" stroke-width="1.3"/>${arrowHead(227, y - 4, INKD)}`;
-    o += T(c, 232, y, w, 14.5, INKD, 600);
-    y += 30;
-  }
+  const passed = strs(a.passed);
   const kept = str(a.kept);
-  o += T(c, 40, y, kept, 14.5, MUTED, 500);
-  o += `<path d="M146 ${y - 4}H220" stroke="${NEUTRAL}" stroke-dasharray="3 4"/>`;
-  o += T(c, 232, y, kept, 14.5, c.acc, 600);
-  o += `<path d="M232 ${y + 5}h${f1(tw(kept, 14.5))}" stroke="${c.acc}" stroke-width="1.3" stroke-dasharray="2.5 2.5"/>`;
-  if (a.note) o += T(c, 232, y + 24, str(a.note), 10.5, c.acc, 500);
-  return o;
+  const rows = passed.length + 1;
+  const h = Math.min(30, 112 / rows);
+  const top = 92;
+  let o = `<rect x="28.5" y="66.5" width="143" height="${f1(top - 56 + rows * h)}" rx="10" fill="#ffffff" stroke="${PALE}" stroke-width="1.5"/><rect x="228.5" y="66.5" width="143" height="${f1(top - 56 + rows * h)}" rx="10" fill="#ffffff" stroke="${PALE}" stroke-width="1.5"/>`;
+  o += T(c, 40, 84, str(a.from), 11, MUTED) + T(c, 240, 84, str(a.to), 11, MUTED);
+  passed.forEach((w, i) => {
+    const cy = top + i * h + h / 2;
+    o +=
+      cap(38, cy - 11, 123, 22, PALE) +
+      T(c, 99.5, cy + 4.5, w, Math.min(12.5, fit(w, 108, 12.5)), INKD, 500, "middle");
+    o += `<path d="M180 ${f1(cy)}h34" stroke="${SOFT}" stroke-width="1.6"/><path d="M220 ${f1(cy)}l-7 -4v8z" fill="${SOFT}"/>`;
+    o +=
+      cap(238, cy - 11, 123, 22, PALE) +
+      T(c, 299.5, cy + 4.5, w, Math.min(12.5, fit(w, 108, 12.5)), INKD, 500, "middle");
+  });
+  const cy = top + passed.length * h + h / 2;
+  o +=
+    cap(38, cy - 11, 123, 22, c.chip) +
+    T(c, 99.5, cy + 4.5, kept, Math.min(12.5, fit(kept, 108, 12.5)), c.acc, 600, "middle");
+  o += `<path d="M180 ${f1(cy)}h34" stroke="${SOFT}" stroke-width="1.6" stroke-dasharray="3 4"/>`;
+  o += `<rect x="238.5" y="${f1(cy - 10.5)}" width="122" height="21" rx="10.5" fill="#ffffff" stroke="${NEUTRAL}" stroke-dasharray="3 3"/>${T(c, 299.5, cy + 4.5, kept, Math.min(12.5, fit(kept, 108, 12.5)), MUTED, 500, "middle")}`;
+  return o + noteLine(c, a);
 }
 
-/** Two lists under their headings, side by side; a word marked ? is the
- *  one missing (grey, a dashed rule under it). */
+/** Two lists under their headings, each a small card with a rail. */
 function lists(c: Ctx, a: Args): string {
-  let o = T(c, 40, 86, str(a.lh), 11) + T(c, 220, 86, str(a.rh), 11, c.acc, 600);
-  o += hline(40, 180, 94, AXIS) + hline(220, 360, 94, c.acc);
-  const col = (words: string[], x: number) =>
-    words.forEach((raw, i) => {
-      const [w, m] = mk(raw);
-      const y = 118 + i * 26;
-      o += T(c, x, y, w, 14.5, markFill(c, m), markWeight(m));
-      if (m === "ghost")
-        o += `<path d="M${x} ${y + 5}h${f1(tw(w, 14.5))}" stroke="${MUTED}" stroke-width="1.1" stroke-dasharray="2.5 2.5"/>`;
-    });
-  col(strs(a.left), 40);
-  col(strs(a.right), 220);
-  if (a.note) o += T(c, 22, 228, str(a.note), 11.5);
-  return o;
+  const col = (head: string, words: string[], x: number) =>
+    `<rect x="${x + 0.5}" y="66.5" width="165" height="${floor(a) - 72}" rx="10" fill="#ffffff" stroke="${PALE}" stroke-width="1.5"/>${T(c, x + 12, 84, head, 11, MUTED)}${rail(
+      c,
+      words.map((w) => mk(w)),
+      x + 6,
+      x + 160,
+      92,
+      floor(a) - 12,
+    )}`;
+  return col(str(a.lh), strs(a.left), 28) + col(str(a.rh), strs(a.right), 206) + noteLine(c, a);
 }
 
-/** A checklist: items ticked down to the last, which is the point. */
+/** A checklist down a rail: ticked items, then what comes out in the band. */
 function checklist(c: Ctx, a: Args): string {
   const items = strs(a.items);
   const done = num(a.done, items.length);
+  const n = items.length + (a.out ? 1 : 0);
+  const h = Math.min(27, 166 / n);
+  let y = 64 + (170 - n * h) / 2;
   let o = "";
-  let y = 92;
   items.forEach((t, i) => {
     const on = i < done;
-    o += `<rect x="34" y="${y - 11}" width="13" height="13" rx="2.5" fill="${on ? INKD : "none"}" stroke="${on ? INKD : NEUTRAL}" stroke-width="1.3"/>`;
+    const cy = y + h / 2;
+    o += `<rect x="${f1(33)}" y="${f1(cy - 7)}" width="14" height="14" rx="4.5" fill="${on ? SOFT : "#ffffff"}"${on ? "" : ` stroke="${SOFT}" stroke-width="1.5"`}/>`;
     if (on)
-      o += `<path d="M37 ${y - 4.5}l3 3l5 -6" fill="none" stroke="${GROUND}" stroke-width="1.6"/>`;
-    o += T(c, 56, y, t, 14.5, on ? INKD : MUTED, 500);
-    y += 26;
+      o += `<path d="M${f1(36.5)} ${f1(cy)}l2.6 2.6l4.6 -5.4" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    o += T(c, 58, cy + 4.6, t, Math.min(13, fit(t, 300, 13)), on ? INKD : MUTED, 500);
+    y += h;
   });
-  if (a.out) o += hline(34, 200, y - 10, AXIS) + T(c, 34, y + 12, str(a.out), 13.5, c.acc, 600);
+  if (a.out) {
+    const cy = y + h / 2;
+    o += `${band(c, 28, y + 1, 344, h - 2)}<rect x="33" y="${f1(cy - 7)}" width="14" height="14" rx="4.5" fill="${c.acc}"/>${T(c, 58, cy + 4.6, str(a.out), 13, c.acc, 600)}`;
+  }
   return o;
 }
 
-/** A piece's paragraphs as a row of blocks, the load-bearing ones lit. */
+/** A piece's paragraphs as a row of blocks, the load-bearing ones lit, and
+ *  what they make in the band. */
 function blocks(c: Ctx, a: Args): string {
   const count = num(a.count, 8);
   const lit = new Set((Array.isArray(a.lit) ? a.lit : []) as number[]);
-  const w = (320 - (count - 1) * 6) / count;
-  let o = T(c, 34, 96, str(a.label), 11);
-  for (let i = 0; i < count; i++) {
-    const on = lit.has(i);
-    o += `<rect x="${f1(34 + i * (w + 6))}" y="106" width="${f1(w)}" height="54" rx="3" fill="${on ? c.acc : "#dfe2e7"}"/>`;
-  }
-  o += T(c, 34, 186, str(a.out), 13.5, c.acc, 600);
-  if (a.note) o += T(c, 34, 204, str(a.note), 11);
+  const w = (324 - (count - 1) * 7) / count;
+  let o = T(c, 38, 92, str(a.label), 11.5, MUTED);
+  for (let i = 0; i < count; i++)
+    o += `<rect x="${f1(38 + i * (w + 7))}" y="102" width="${f1(w)}" height="58" rx="7" fill="${lit.has(i) ? c.acc : PALE}"/>`;
+  o += band(c, 28, 174, 344, 28) + sq(40, 188, c.acc) + T(c, 58, 192.6, str(a.out), 13, c.acc, 600);
+  if (a.note) o += T(c, 38, 222, str(a.note), 11);
   return o;
 }
 
