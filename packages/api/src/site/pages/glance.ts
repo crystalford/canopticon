@@ -34,6 +34,52 @@ export function glance(g: Glance, figure = ""): string {
 </section>`;
 }
 
+/** One formula line as chips joined by arrows; a part that ends in a
+ *  question mark, or is the word "unknown", is drawn dashed. */
+function chips(line: string): string {
+  return line
+    .split("→")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const open = /\?$/.test(part) || /^unknown$/i.test(part);
+      return `<span class="sv-c${open ? " open" : ""}">${esc(part)}</span>`;
+    })
+    .join('<span class="sv-ar" aria-hidden="true">→</span>');
+}
+
+/** The short version as the top of a reading page (2026-11-29): one panel,
+ *  the piece in miniature. On the left its drawing, or its formula where it
+ *  has none; on the right the few words, the sentence, and what folds away
+ *  (thirty seconds aloud, the thesis in full). The same unit is the piece's
+ *  card on an index. */
+export function shortVersion(g: Glance, opts: { figure?: string; thesis?: string } = {}): string {
+  if (!g.glance_words && !g.glance_sentence) return "";
+  const lines = String(g.glance_formula ?? "")
+    .split("||")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const formula = lines.length
+    ? `<ul class="sv-f" aria-label="As a formula">${lines.map((l) => `<li>${chips(l)}</li>`).join("")}</ul>`
+    : "";
+  const left = opts.figure
+    ? `<div class="sv-fig">${opts.figure}</div>`
+    : formula
+      ? `<div class="sv-fig sv-fig-f">${formula}</div>`
+      : "";
+  return `<section class="glance short" aria-label="The short version">
+  ${left}
+  <div class="sv-say">
+  <p class="sv-l">The short version</p>
+  ${g.glance_words ? `<p class="sv-w">${esc(g.glance_words)}</p>` : ""}
+  ${opts.figure ? formula : ""}
+  ${g.glance_sentence ? `<p class="gl-s">${inline(g.glance_sentence)}</p>` : ""}
+  ${g.glance_aloud ? `<details class="gl-a"><summary>Say it in thirty seconds</summary><p>${inline(g.glance_aloud)}</p></details>` : ""}
+  ${opts.thesis ? `<details class="gl-a"><summary>The thesis in full</summary><p><strong>Thesis.</strong> ${inline(opts.thesis)}</p></details>` : ""}
+  </div>
+</section>`;
+}
+
 /** The same short version as Markdown, for the .md twin and the feeds. */
 export function glanceMarkdown(g: Glance): string[] {
   if (!g.glance_words && !g.glance_sentence) return [];

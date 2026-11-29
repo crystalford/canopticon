@@ -1110,6 +1110,67 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .rb-check summary { cursor: pointer; font-size: var(--t-sm); color: var(--cobalt); }
 .prose .rb-check .rb-ans, .rb-check .rb-ans { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); }
 .rb-ans li > span:last-child { font-size: var(--t-sm); line-height: 1.5; color: var(--ink); }
+
+/* The reading page (2026-11-29): a line of facts in words, the title, then
+   the short version as one panel, the piece in miniature. The side column
+   carries the argument: each section with what it answers. */
+.rpage { max-width: calc(var(--read) + 72px + var(--rail)); }
+.rpage > .rr { margin-top: 44px; }
+.kline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: var(--t-ui); color: var(--muted); }
+.kline b { color: var(--cobalt-ink); font-weight: 600; }
+.kline i { font-style: normal; color: var(--hint); }
+.kline a:hover { color: var(--ink); }
+.rp-head .h-display { font-weight: 700; letter-spacing: -.035em; max-width: 20ch; text-wrap: balance; }
+.rp-head .h-display.long { max-width: 26ch; }
+.rp-head .dek { max-width: 62ch; margin-bottom: 0; text-wrap: pretty; }
+.glance.short { display: flex; flex-wrap: wrap; gap: 10px; margin: 32px 0 0; padding: 10px; border: 0; border-radius: 20px; background: var(--ground); }
+.sv-fig { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 22px 24px; border-radius: 14px; background: linear-gradient(135deg, var(--em-blue-a), var(--em-blue-b)); }
+.sv-say { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 26px 28px; border-radius: 14px; background: var(--card); }
+.sv-l { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.sv-w { margin: 0; font-size: var(--t-quote); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+.sv-f { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--t-md); }
+.sv-f li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.sv-c { padding: 4px 10px; border-radius: 8px; background: var(--tint); color: var(--ink); }
+.sv-c.open { background: none; border: 1.5px dashed var(--hint); color: var(--muted); }
+.sv-ar { color: var(--cobalt); }
+.sv-fig-f .sv-f { font-size: var(--t-body); gap: 10px; }
+.sv-fig-f .sv-c { background: var(--card); }
+.sv-fig-f .sv-c.open { background: none; }
+.glance.short .gl-s { font-size: var(--t-body); }
+.glance.short .gl-a p { font-size: var(--t-md); }
+.pf-track { fill: var(--card); }
+.pf-hot { fill: var(--em-hot-b); }
+.pf-bad { fill: var(--em-bad); }
+.pf-open { fill: none; stroke: var(--em-line); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.pf-n { font-size: 16px; font-weight: 700; fill: var(--em-ink); }
+.pf-n.bad { fill: var(--em-bad-ink); }
+.pf .em-t, .pf .em-k { font-size: 12px; }
+@media (max-width: 560px) { .sv-fig { padding: 14px 8px; } .sv-say { padding: 20px; } }
+.rpage > .bld { margin: 14px 0 0; padding: 4px 10px; border: 0; background: none; }
+.toc.arg { gap: 0; border-left: 2px solid var(--hair); }
+.toc.arg li a { flex-direction: column; gap: 2px; margin: 0 0 0 -2px; padding: 8px 0 8px 14px; border-left: 2px solid transparent; border-radius: 0; }
+.toc.arg b { font-weight: 600; color: var(--ink); }
+.toc.arg span { font-size: var(--t-sm); line-height: 1.4; color: var(--muted); }
+.toc.arg li.on a { border-left-color: var(--cobalt); background: linear-gradient(90deg, var(--cobalt-soft), transparent); font-weight: 400; }
+.toc.arg li.on b { color: var(--cobalt-ink); }
+.pfacts { margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--t-ui); }
+.pfacts div { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--hair); }
+.pfacts dt { color: var(--muted); }
+.pfacts dd { margin: 0; color: var(--ink); font-weight: 500; text-align: right; }
+.pfacts-a { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The evidence panel as a plain table under one rule, and Rebuild it as the
+   page's one dark panel. */
+.rpage .ev { border: 0; border-top: 2px solid var(--ink); border-radius: 0; background: none; }
+.rpage .ev .ev-t { padding-left: 0; padding-right: 0; font-size: var(--t-body); }
+.rpage .ev .ev-head, .rpage .ev .ev-v, .rpage .ev .ev-r, .rpage .prose .ev-rows li.ev-r { padding-left: 0; padding-right: 0; }
+.rpage .rb { padding: 28px 30px 24px; border: 0; border-radius: 20px; background: var(--panel); }
+.rpage .rb .rb-t { font-size: var(--t-xl); letter-spacing: -.02em; color: var(--on-panel); }
+.rpage .rb .rb-d { font-size: var(--t-md); color: var(--on-panel-2); }
+.rpage .rb .rb-r, .rpage .rb .rb-r::before { color: var(--on-panel-2); }
+.rpage .rb .rb-in { padding: 10px 12px; border-color: var(--on-panel-line); border-radius: 10px; background: var(--on-panel-line); color: var(--on-panel); }
+.rpage .rb .rb-check summary { color: var(--on-panel); }
+.rpage .rb .rb-ans { border-top-color: var(--on-panel-line); }
+.rpage .rb .rb-ans li > span:last-child { color: var(--on-panel); }
 @media (max-width: 720px) {
   .prose .rb-list li, .rb-list li, .prose .rb-ans li, .rb-ans li { grid-template-columns: 1fr; gap: 4px; }
 }
