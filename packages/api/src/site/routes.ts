@@ -163,7 +163,24 @@ app.get("/card/*", async (c) => {
     const row = items.find((i) => i.route === path);
     if (row) data = cardFromItem(row);
   }
-  const svg = cardSvg(data);
+  // A theory with an emblem shares its drawing (og/figure.ts).
+  const th = /^\/theories\/([a-z0-9-]+)$/.exec(path);
+  const drawn = th ? theory(th[1] as string) : undefined;
+  const { emblem } = await import("./pages/emblems");
+  if (drawn && emblem(drawn.slug)) {
+    const { figureWide } = await import("./og/figure");
+    return keptPng(c, figureWide(drawn), path);
+  }
+  return keptPng(c, cardSvg(data), path);
+});
+
+/** A drawn picture as a PNG, kept in R2 under a hash of its SVG: drawn once
+ *  per distinct picture; the renderer loads only on a miss. */
+async function keptPng(
+  c: { env: Env; executionCtx: ExecutionContext; notFound: () => Response | Promise<Response> },
+  svg: string,
+  what: string,
+): Promise<Response> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(svg));
   const key = `cards/${[...new Uint8Array(digest)]
     .slice(0, 12)
@@ -182,9 +199,29 @@ app.get("/card/*", async (c) => {
     );
     return new Response(png, { headers });
   } catch (e) {
-    console.error("card render failed", path, e);
+    console.error("card render failed", what, e);
     return c.notFound();
   }
+}
+
+// A theory's drawing to download and post: square, with its name and few
+// words (og/figure.ts). The SVG is the same picture, scalable.
+app.get("/theories/:slug/:file{figure\\.(png|svg)}", async (c) => {
+  const t = theory(c.req.param("slug"));
+  const { emblem } = await import("./pages/emblems");
+  if (!t || !emblem(t.slug)) return c.notFound();
+  const { figureSquare } = await import("./og/figure");
+  const svg = figureSquare(t);
+  const name = `${t.slug}.${c.req.param("file").endsWith("svg") ? "svg" : "png"}`;
+  if (name.endsWith(".svg"))
+    return new Response(svg, {
+      headers: {
+        "content-type": "image/svg+xml; charset=utf-8",
+        "cache-control": "public, max-age=86400",
+        "content-disposition": `inline; filename="${name}"`,
+      },
+    });
+  return keptPng(c, svg, `/theories/${t.slug}/figure.png`);
 });
 
 app.get("/", (c) => html(renderFront({ signedIn: signedIn(c) })));

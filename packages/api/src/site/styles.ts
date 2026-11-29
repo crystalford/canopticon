@@ -13,6 +13,8 @@
 //   - no backtick inside this template literal (it ends the string early);
 //   - the reading column is 720px and nothing inside it sets its own measure.
 
+import { emblemRules, emblemTokens } from "./pages/emblems";
+
 export const SITE_CSS = `
 :root {
   /* Clean light by default (2026-11-28); dark follows the device, or the
@@ -67,6 +69,7 @@ export const SITE_CSS = `
   --red-ink: #8a2f1f;
   --press: rgba(11, 12, 15, .05);
   --on-ink: #fafafa;
+${emblemTokens(0)}
   /* The refinement pass (2026-11-29): index pages stand on a cool grey ground
      with white cards; reading pages stay white. One dark panel, one coloured
      one (the McLuhan series), both with their own text colours. */
@@ -164,6 +167,7 @@ export const SITE_CSS = `
   --on-panel-line: rgba(255, 255, 255, .1);
   --series-a: #3f1d86;
   --series-b: #22339a;
+${emblemTokens(1)}
   color-scheme: dark;
   }
 :root:not([data-theme="light"]) .pill[style], :root:not([data-theme="light"]) .tpill[style], :root:not([data-theme="light"]) a.pp-term { background: var(--tint) !important; color: var(--ink-2) !important; }
@@ -228,6 +232,7 @@ export const SITE_CSS = `
   --on-panel-line: rgba(255, 255, 255, .1);
   --series-a: #3f1d86;
   --series-b: #22339a;
+${emblemTokens(1)}
   color-scheme: dark;
 }
 :root[data-theme="dark"] .pill[style], :root[data-theme="dark"] .tpill[style], :root[data-theme="dark"] a.pp-term { background: var(--tint) !important; color: var(--ink-2) !important; }
@@ -1493,7 +1498,7 @@ a.card.fc:hover { background: var(--card); border-color: var(--rule); }
 a.fc:hover .fc-t { color: var(--cobalt); }
 .fc-h { margin-top: 8px; font-size: var(--t-md); line-height: 1.5; color: var(--ink-2); }
 .fc-way { margin-top: 14px; font-size: var(--t-ui); line-height: 1.5; color: var(--body); }
-.fc-way > span { display: block; margin-bottom: 2px; font-size: var(--t-xs); font-weight: 600; color: var(--brick); }
+.fc-way > span { display: block; margin-bottom: 2px; font-size: var(--t-xs); font-weight: 600; color: var(--cobalt); }
 .fc-m { margin-top: auto; padding-top: 16px; font-size: var(--t-sm); color: var(--muted); }
 .rg { display: block; width: 100%; max-width: 420px; height: auto; }
 .rg-a { fill: none; stroke: var(--rule-2); stroke-width: 1.3; }
@@ -1786,52 +1791,20 @@ a.card.tw { border-radius: 18px; padding: 30px 28px 26px; }
 .gl-l { font-size: var(--t-sm); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .gl-w { font-weight: 700; letter-spacing: -.025em; }
 .gl-fig { display: flex; justify-content: center; margin: 4px 0 2px; padding: 16px 12px; border-radius: 12px; background-color: var(--fig-2); background-image: radial-gradient(var(--dot) 1px, transparent 1.2px); background-size: 16px 16px; background-position: 8px 8px; }
-.gl-fig .em { max-width: 460px; }
 /* A theory's claim card: the same card as the rest, labels in sentence case. */
 .theory-card { padding: 22px 24px; gap: 16px; border-color: var(--hair); border-left: 1px solid var(--hair); border-radius: 16px; }
 .tc-l { font-size: var(--t-sm); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .tc-row:first-child .tc-l { color: var(--brick); }
 .tc-row:first-child p { font-weight: 500; color: var(--ink); }
 
-/* A theory's emblem (2026-11-29, pages/emblems.ts): one vocabulary for every
-   drawing. Chips are white labels; hot is the working path (cobalt), bad is
-   where it fails (brick), ghost is what is missing (dashed). */
-.em { display: block; width: 100%; max-width: 400px; height: auto; font-family: var(--sans); }
-.em-c rect { fill: var(--card); stroke: var(--rule); stroke-width: 1; }
-.em-c text { font-size: 12px; font-weight: 500; fill: var(--ink); }
-.em-c.hot rect { fill: var(--cobalt-soft); stroke: var(--cobalt-line); }
-.em-c.hot text { fill: var(--cobalt-ink); }
-.em-c.bad rect { fill: var(--red-wash); stroke: var(--clay-line); }
-.em-c.bad text { fill: var(--red-ink); }
-.em-c.ghost rect { fill: transparent; stroke: var(--rule-2); stroke-dasharray: 3 3; }
-.em-c.ghost text { fill: var(--hint); }
-.em-l, .em-h { fill: none; stroke: var(--rule-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.em-l.hot, .em-h.hot { stroke: var(--cobalt); }
-.em-l.bad, .em-h.bad { stroke: var(--brick); }
-.em-l.ghost, .em-l.dash { stroke-dasharray: 3 3; }
-.em-t { font-size: 11px; font-weight: 500; fill: var(--muted); }
-.em-t.hot { fill: var(--cobalt-ink); }
-.em-t.bad { fill: var(--brick); }
-.em-k { font-size: 11px; font-weight: 600; fill: var(--ink-2); }
-.em-p { fill: var(--card); stroke: var(--hair); }
-.em-band { fill: var(--cobalt-soft); }
-.em-band.faint { opacity: .45; }
-.em-base { stroke: var(--rule); stroke-width: 1; }
-.em-curve { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
-.em-curve.bad { stroke: var(--brick); }
-.em-curve.faint { stroke: var(--rule-2); }
-.em-dot { fill: var(--ink); }
-.em-ring { fill: none; stroke-width: 1.5; stroke-dasharray: 2.5 2.5; }
-.em-ring.bad { stroke: var(--brick); }
-.em-obj { fill: var(--cobalt); }
-.em-obj.faint { fill: var(--tint); stroke: var(--hair); }
-.em-gap { fill: none; stroke: var(--brick); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.em-link { stroke: var(--ink-2); stroke-width: 2.5; stroke-linecap: round; }
-.em-x { stroke: var(--brick); stroke-width: 2; stroke-linecap: round; }
-.em-bar { fill: var(--rule); }
-.em-bar.core { fill: var(--cobalt); }
-.em-bar.limit { fill: var(--cobalt-line); }
-.em-bar.low { fill: var(--clay-line); }
+/* A theory's emblem (2026-11-29, pages/emblems.ts): the rules are written
+   once there, with their tokens, and resolved here to the site's variables. */
+${emblemRules("site")}
+a.card.fc .fc-fig:has(.em) { min-height: 0; padding: 0; background: none; overflow: hidden; }
+.gl-fig:has(.em) { flex-direction: column; padding: 0; background: none; overflow: hidden; border: 1px solid var(--hair); }
+.gl-dl { display: flex; gap: 6px 16px; justify-content: flex-end; padding: 10px 14px; border-top: 1px solid var(--hair); background: var(--card); font-size: var(--t-sm); }
+.gl-dl a { color: var(--cobalt); font-weight: 500; }
+.gl-dl a:hover { text-decoration: underline; }
 /* A method's track ends in a tinted chip, not a black one. */
 .tk-e.out { border-color: var(--cobalt-line); background: var(--cobalt-soft); color: var(--cobalt-ink); }
 .tk-d b { border-color: var(--cobalt); }

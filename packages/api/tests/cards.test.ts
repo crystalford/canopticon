@@ -35,7 +35,7 @@ describe("entry cards", () => {
   it("theory cards draw their emblem, way out and a line of facts", async () => {
     const html = await page("/theories");
     expect(html).toContain('class="card fc"');
-    expect(html).toContain('<svg class="em"');
+    expect(html).toContain('<svg class="em h-');
     expect(html).toContain("Way out");
     expect(html).toContain('class="fc-f"');
     expect(html).not.toContain("th-card");
