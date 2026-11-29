@@ -1,8 +1,8 @@
-# Sitewide review: the brief for the next pass
+# Sitewide review: context for the next pass
 
 Written 29 November 2026, at the end of a long working session, for the model that takes over the design and structure of the whole site. The author's words for the job: improve everything sitewide, "the structure, everything", and "come up with innovative things", because much of what has been discussed in conversation has not reached the site. He found the site "showing signs of becoming very good but still sort of here and there".
 
-Read this file, then `CLAUDE.md` (the Black Box section is the engineering record), then `reference/architecture-of-understanding.md` (the author's own research report on what Canopticon should be; its Synthesis section is the most useful part). Where this file and CLAUDE.md disagree on how the site works today, CLAUDE.md wins; this file is about what to do next.
+This is context, not a plan. It records what the site is, what the author has already decided, what a look at every page turned up, and ideas that have come up along the way. None of the ideas is decided, and the author does not want the next pass limited to them: look at everything with fresh eyes and propose what you think would make it better, including things nobody has thought of yet. Where this file and `CLAUDE.md` disagree on how the site works today, CLAUDE.md wins. The author's research report on Canopticon itself is in `reference/architecture-of-understanding.md`, as one source of ideas among others.
 
 ## 1. What the site is now
 
@@ -46,7 +46,7 @@ Working:
 - Offer two or three options with one marked recommended, and a "decide for me". He often says decide.
 - Ambitious ideas are welcome as the default for product thinking.
 
-## 3. Where it is "here and there": what an audit of every page found
+## 3. Where it is "here and there": what a look at every page found
 
 Screenshots of every page kind at 1280 and 390 wide were taken for this file. To make them again: `pnpm tsx scripts/look-site.mts <outDir> <width> "<path>@y:h" …` from `packages/api`.
 
@@ -61,12 +61,12 @@ Screenshots of every page kind at 1280 and 390 wide were taken for this file. To
 9. **Pills by colour, by kind.** Theory is violet, Brief green, Essay rose, Research grey, Method green, Open question red: colour is carrying kind in one place and topic in another.
 10. **Two old public sites still mounted.** `src/public/` is residue behind `src/site/` for a few routes; build-order step 9 in `docs/blackbox/README.md` is to delete it.
 
-## 4. Discussed and not yet on the site
+## 4. Ideas that have come up (none decided)
 
-From the author's architecture report (`reference/architecture-of-understanding.md`, Synthesis):
+From the architecture report (`reference/architecture-of-understanding.md`, Synthesis). These are the report's suggestions; the author has not taken them up, and some he is unsure of:
 - **The Reconstruction Loop**: source → research → claims → skeleton → renderings → reconstruction → new version. Stages 5 and 6 (the reader rebuilds; gaps make the next version) carry most of the learning effect and are the least built. "Rebuild it" at the end of each piece is the first step.
 - **The claim as the atom**: one assertion with its warrant, evidence, strength and version, which pieces render. The theories' propositions and the pieces' `build:` moves are already close to this.
-- **Three layers plus a workshop** as the structure: Evidence (research, briefs, investigations), Ideas (theories, essays, lexicon), Practice (methods, review, rebuild), Workshop (probes, open questions). The current six sections map onto it almost exactly; the layers could be the grouping in the top bar and footer.
+- **Grouping the sections by what they are for**: the report suggests four groups, evidence (research), ideas (theories, essays, lexicon), practice (methods and other things to do) and a workshop for unfinished work (probes, open questions). The author found this unclear; it is one possible way to organise the menu.
 - **Features ranked by evidence**: retrieval prompts and a spaced review queue; Rebuild it with AI feedback that points to gaps without supplying answers; the skeleton block; Lexicon terms shown before the pieces that use them (pre-training); a plain / mechanism / expert depth switch; a guarded tutor that withholds its answer until you try; the load-bearing strip-down for any text a visitor brings; versioned claims with "what changed". Its app framing: features 1, 2 and 7 applied to any document is the sellable product.
 - **One report → every form**, with invariants (thesis, claims and their order, strength labels, terms, strongest objection, rebuild prompt) and a table of forms from brief to long video. `packages/shorts` and the figure plan are the start of this.
 - **A news-analysis unit** (claims in the story, source check, established / reported / unknown, competing explanations, frame analysis, base rates, update log), published as ClaimReview.
@@ -89,15 +89,6 @@ From conversations (the author's memory of the project and this session):
 
 The standing rules in CLAUDE.md, and the tests that pin them: every quotation word for word (`build-content.mjs` fails the build otherwise), no model call at render, no JavaScript needed to read, nothing secret in the repo, the plain-words test, one page system (`tests/structure.test.ts`), emblem words from the theory's own file (`tests/emblems.test.ts`), no box-shadows and no `!important` (`tests/stylesheet-invariants.test.ts`), one inline script. Run before every push, from the repo root: `pnpm -r typecheck`, `pnpm exec biome check .`, `pnpm -r test`. Branch `claude/<name>`, PR, CI, squash-merge; never push to main.
 
-## 6. Where to design
+## 6. The design project
 
-The author's Claude Design project, moved to claude.ai as an artifact titled **CANOPTICON V2** (https://claude.ai/artifact/JmznNCF3g6FLwKUonBDJdh), holds the earlier prototypes, among them the "Improved Theories" page the figure cards came from. Prototype there, show him, then port into `site/`.
-
-## 7. A suggested order
-
-1. **One detail-page system.** One header, one rail, and the skeleton block replacing the four boxes, drawn for an essay, a theory, a research document and a probe side by side. This is where the site feels most "here and there", and it is where readers spend their time.
-2. **One index system.** The same filter panel, row and card on every index; topic hubs made reachable.
-3. **Sweep the leftovers** in §3 (cream cards, coloured pills, kind labels, old wording, the phone top bar), and delete `src/public/`.
-4. **Structure**: the three layers plus a workshop as the grouping of the six sections, with options and one recommended.
-5. **The first learning features**: Rebuild it with feedback, Lexicon terms before the piece, the depth switch. Each needs the no-model-at-render rule thought through: stored results, or a model only when the reader asks, with the cost said.
-6. **Then the bigger swings**: the strip-down tool for any document, the review queue, video from every piece.
+The author's Claude Design project, moved to claude.ai as an artifact titled **CANOPTICON V2** (https://claude.ai/artifact/JmznNCF3g6FLwKUonBDJdh), holds the earlier prototypes, among them the "Improved Theories" page the figure cards came from. It is there to use if a design is easier to show than to describe; he likes to see a design before it is built.

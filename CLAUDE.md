@@ -19,9 +19,9 @@
 
 # THE BLACK BOX SITE — the public record since 2026-10-11
 
-> **Next pass: `docs/blackbox/SITEWIDE.md`** (2026-11-29) is the brief for the sitewide design and
-> structure review: what the site is, what the author has decided, an audit of where it is
-> inconsistent, and what has been discussed but not built. Read it before changing the design.
+> **Next pass: `docs/blackbox/SITEWIDE.md`** (2026-11-29) is context for the sitewide design and
+> structure review: what the site is, what the author has decided, where it is inconsistent, and
+> ideas that have come up (none decided; the author does not want the review limited to them).
 >
 > **`docs/blackbox/README.md` is the design spec and its prototypes are the
 > tie-breaker.** Everything public is now rendered by `packages/api/src/site/`;
