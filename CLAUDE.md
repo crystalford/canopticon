@@ -22,10 +22,10 @@
 > **What to build next: `docs/blackbox/BUILD-PLAN.md`** (2026-11-29). The design pass decided the
 > structure (nine types, one entry unit with a cover, one index page, a master Library) and wrote
 > it as phases to build in order; `docs/blackbox/prototypes/next-library.html` is the look, and
-> every piece's cover is already chosen (`docs/blackbox/COVERS.md`, drawn in `prototypes/covers.py`).
+> every piece's cover is already chosen (`docs/blackbox/COVERS.md`, drawn by `prototypes/units.py`, all shown in `prototypes/covers-all.html`).
 > `docs/blackbox/SITEWIDE.md` is the context it was written from.
 >
-> **The logomark and the units** (2026-11-29): the logomark is "the full stop" — a Geist Black c and a round full stop in one colour on a rounded tile, black and white only, the wordmark unchanged (`BUILD-PLAN.md` section 9, `prototypes/logomark.html`, `prototypes/mark.py`; the live favicon is already it). The cover style is settled as **type as image** (`prototypes/cover-type.html`): flat inks including yellow, no outlined type, the mark in every cover's bottom right corner and the small button at the foot of every chart. **`docs/blackbox/UNITS.md`** lists every unit a piece can be drawn as and what feeds it. The per-piece cover list is still to be redone in this style, so covers are not built yet.
+> **The logomark and the units** (2026-11-29): the logomark is "the full stop" — a Geist Black c and a round full stop in one colour on a rounded tile, black and white only, the wordmark unchanged (`BUILD-PLAN.md` section 9, `prototypes/logomark.html`, `prototypes/mark.py`; the live favicon is already it). The cover style is settled as **type as image** (`prototypes/cover-type.html`): flat inks including yellow, no outlined type, the mark in every cover's bottom right corner and the small button at the foot of every chart. **`docs/blackbox/UNITS.md`** lists every unit a piece can be drawn as and what feeds it. **The per-piece list is done** (same day): `content/covers.json` gives each of the 91 pieces its unit, ground and words, `prototypes/units.py` draws them, and `covers_sheet.py` checks every word against the piece (0 not found). Covers are ready to build (`BUILD-PLAN.md` section 3); nothing on the live site shows them yet.
 >
 > **`docs/blackbox/README.md` is the design spec and its prototypes are the
 > tie-breaker.** Everything public is now rendered by `packages/api/src/site/`;

@@ -4,7 +4,7 @@ Written 29 November 2026 by the design pass, after the logomark was chosen. The 
 
 A **unit** is one kind of picture, drawn by code from fields the piece already carries. Nothing here calls a model, and nothing is an image file.
 
-`prototypes/cover-type.html` shows 29 of these drawn (run `python3 cover_type.py` in that folder to redraw it). `prototypes/logomark.html` shows the mark on a cover and on a chart.
+`prototypes/covers-all.html` shows every listed piece's cover (91) and one of each by-type cover; `prototypes/units.py` draws them and `covers_sheet.py` redraws and checks the page. `prototypes/logomark.html` shows the mark on a cover and on a chart.
 
 ## What this was researched from
 
@@ -110,6 +110,24 @@ Status: **Live** = drawn on the site today. **Drawn** = in `cover-type.html`. **
 | Short | The same cards filmed, one shot per move | `figure_plan` → `packages/shorts` | Built, run by hand |
 | Moving cover | The cover's device playing once: the word dissolving, the line cutting short | the `word` unit | Later |
 
+## The names in `units.py`
+
+The tables above name units by what they show. In `units.py` the `word` unit is split by device, and these are the function names `covers.json` uses:
+
+| In `units.py` | What it draws |
+|---|---|
+| `stack` | Lines of words, each fitted to the width. A line can be lit, faded, struck, small, reversed out in a band, left out as bars (`gap`), set letter by letter out of line (`jitter`), cut short (`cut`), tilted (`lean`), or have letters slip (`leak`) |
+| `para`, `steps`, `ceiling`, `over` | A paragraph filling the frame; a method's verbs with what comes out; words crowding under a bar; one word resting on a line of others |
+| `rows`, `grow`, `shrink`, `funnel`, `stagger`, `runoff` | One word on every row with a row left out or struck; lines growing, shrinking, narrowing, out of step, running off the edge |
+| `dissolve`, `truncate`, `missing`, `redact`, `step`, `fade`, `quiet`, `spread`, `press`, `leave`, `mirror`, `squeeze`, `straddle`, `figureground`, `blank`, `wall` | One device each, named for what the type does |
+| `formula` | Rows with their operators; a row can be struck, lit or faded |
+| `overprint`, `mix` | Two or three words printed into each other |
+| `numbers`, `number`, `ratio`, `grid`, `axis`, `bars` | Figures by size, one figure, one figure leading to another, a grid of units, a number line, bars filled with their own word |
+| `curve` | `dip`, `cross`, `diverge`, `arch`, `bell`, `ratchet` |
+| `versus` | Two halves on two grounds, side by side or one over the other |
+| `roots`, `page` | A term at its roots; a scene's first spoken line |
+| `curdle`, `bigx`, `tittle`, `dipshape` | Drawn for one piece each |
+
 ## Which unit, by what the piece says
 
 | The piece says | Unit |
@@ -147,7 +165,7 @@ Status: **Live** = drawn on the site today. **Drawn** = in `cover-type.html`. **
 
 Fields to add when a unit is built, each checked at build like `chart` is (every word and figure must be in the piece's text):
 
-- `cover:` on any piece: the unit and what it shows, for example `cover: "word|dissolve|low certainty"` or `cover: "numbers|97% mice|30% guinea pigs"`. This replaces `content/covers.json`.
+- Nothing for a cover: `content/covers.json` holds each piece's unit and words (see `COVERS.md`).
 - `roots` on a term: `narco|numbness` and `crasis|a tempered mixture`.
 - `series` for `line`: dated values with a source, as `chart` has.
 - A second value per bar for `paired`.
@@ -156,10 +174,10 @@ Fields to add when a unit is built, each checked at build like `chart` is (every
 
 ## Order to build in
 
-1. The units every piece can already feed: `word`, `formula`, `struck`, `number`, `numbers`, `ratio`, `grid`, `curve`, `shape`. All but `number` are drawn; port `cover_type.py`.
+1. The cover units, all drawn: port `prototypes/units.py` (see the names below).
 2. The live figures restyled in the manner, with the button at the foot: `bars`, `loop`, `steps`, `evidence`, `grades`, `skeleton`, and the theories' emblems.
 3. New units that need no new data: `sentence`, `quote`, `definition`, `question`, `page`, `versus`, `chain` as covers, `sources`, `table`.
 4. New units that need a field: `roots`, `paired`, `range`, `slope`, `line`, `timeline`, `matrix`, `overlap`, `tetrad`, `tree`.
 5. The carousel, then moving covers.
 
-The per-piece list (which unit and which words for each of the 91 pieces) is the design pass's next job; `COVERS.md` has the idea for each piece in the old drawn style and is the starting point.
+The per-piece list is done: `COVERS.md` and `content/covers.json` give the unit, ground and words for each of the 91 pieces, all drawn in `prototypes/covers-all.html`.
