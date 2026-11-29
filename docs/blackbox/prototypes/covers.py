@@ -37,10 +37,10 @@ def dot(u,x,y,r,kind=''):
     if kind=='ghost': return f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="3 3"/>'
     return f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="{INK}" stroke-width="2.8"/>'
 GLOW={'blue':'#7fa2ff','violet':'#a78bfa','teal':'#5fd0bd','rose':'#f29a86','paper':'#ffffff','ground':'#b9c3d6'}
-def frame(u,body,wash,label):
+def frame(u,body,wash,label,vb='14 9 372 232'):
     a,b=WASH[wash]
     light='' if wash=='paper' else f'<rect width="400" height="250" fill="url(#hi{u})"/><circle cx="356" cy="236" r="150" fill="{GLOW[wash]}" opacity=".16" filter="url(#bl{u})"/><rect width="400" height="250" fill="url(#dp{u})" mask="url(#dm{u})"/>'
-    return (f'<svg viewBox="14 9 372 232" role="img" aria-label="{E(label)}"><defs>'
+    return (f'<svg viewBox="{vb}" role="img" aria-label="{E(label)}"><defs>'
       f'<linearGradient id="w{u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>'
       f'<radialGradient id="hi{u}" cx=".12" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
       f'<linearGradient id="hot{u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#739bff"/><stop offset="1" stop-color="#2242c4"/></linearGradient>'
@@ -425,7 +425,52 @@ def hearth(u,a,b):
             o+=f'<circle cx="{x}" cy="{y}" r="8" fill="{INK}"/><rect x="{x+14}" y="{y-11}" width="15" height="22" rx="4" fill="url(#hot{u})"/>'
     return o+T(298,214,b,14.5,BODY,600,'middle')
 
-MOTIFS={k:v for k,v in globals().items() if callable(v) and k not in('mk','tw','T','chip','arrow','dot','frame','E','card')}
+# ---- the six sections: a small wordless drawing each, for the front page's section cards
+def _sec_theories(u):
+    cx,cy,r=200,125,56; o=f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#fff" opacity=".5"/>'
+    pts=[(cx+r*math.cos(math.radians(a)),cy+r*math.sin(math.radians(a))) for a in (-90,0,90,180)]
+    for i in range(4):
+        a0=-90+i*90+16; a1=-90+(i+1)*90-16
+        x0,y0=cx+r*math.cos(math.radians(a0)),cy+r*math.sin(math.radians(a0)); x1,y1=cx+r*math.cos(math.radians(a1)),cy+r*math.sin(math.radians(a1))
+        cut=i==2
+        o+=f'<path d="M{x0:.1f} {y0:.1f}A{r} {r} 0 0 1 {x1:.1f} {y1:.1f}" fill="none" stroke="{BR if cut else INK}" stroke-width="3.5" stroke-linecap="round" {"stroke-dasharray=\"2 8\"" if cut else ""}/>'
+    for i,(x,y) in enumerate(pts): o+=dot(u,round(x),round(y),11,'hot' if i==1 else '')
+    return o
+def _sec_essays(u):
+    o=''; x=56
+    for i,w in enumerate((50,66,44,74)):
+        last=i==3
+        if last: o+=f'<rect x="{x}" y="113" width="{w}" height="30" rx="15" fill="{COB}" opacity=".36" filter="url(#gl{u})"/><rect x="{x}" y="110" width="{w}" height="30" rx="15" fill="url(#hot{u})"/>'
+        else: o+=f'<rect x="{x}" y="110" width="{w}" height="30" rx="10" fill="#fff" filter="url(#sh{u})"/>'
+        if not last: o+=arrow(x+w+3,125,x+w+15,125,COB,2.4)
+        x+=w+18
+    return o
+def _sec_research(u):
+    o=f'<g transform="rotate(-7 170 125)"><rect x="110" y="52" width="130" height="150" rx="8" fill="#fff" opacity=".6"/></g><rect x="146" y="46" width="134" height="158" rx="8" fill="#fff" filter="url(#sh{u})"/>'
+    for i,w in enumerate((70,98,86,98,60)):
+        hot=i==2
+        o+=f'<rect x="164" y="{68+i*24}" width="{w}" height="11" rx="5.5" fill="{"url(#hot"+u+")" if hot else "#dfe4ec"}"/>'
+    return o+f'<circle cx="264" cy="176" r="19" fill="#fff" fill-opacity=".6" stroke="{INK}" stroke-width="5"/><path d="M278 190l15 15" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>'
+def _sec_lexicon(u):
+    return T(128,150,'A',92,INK,700)+T(196,150,'a',92,COB,700)+f'<path d="M128 170H188" stroke="{INK}" stroke-width="5" stroke-linecap="round"/><path d="M202 170H252" stroke="{COB}" stroke-width="5" stroke-linecap="round"/>'
+def _sec_methods(u):
+    pts=[(96,176),(165,146),(234,116),(303,86)]
+    o='<path d="M'+'L'.join(f'{x} {y}' for x,y in pts)+f'" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+    for i,(x,y) in enumerate(pts):
+        last=i==3; o+=dot(u,x,y,15,'hot') if last else f'<circle cx="{x}" cy="{y}" r="15" fill="#fff" stroke="{INK}" stroke-width="3"/>'
+        o+=T(x,y+5.5,str(i+1),15,'#fff' if last else INK,600,'middle')
+    return o
+def _sec_probes(u):
+    o=f'<g transform="rotate(5 215 130)"><rect x="140" y="50" width="140" height="160" rx="8" fill="#fff" opacity=".55"/></g><rect x="128" y="44" width="144" height="166" rx="8" fill="#fff" filter="url(#sh{u})"/>'
+    o+=f'<rect x="146" y="64" width="70" height="10" rx="5" fill="{INK}"/><rect x="146" y="86" width="108" height="9" rx="4.5" fill="#dfe4ec"/><rect x="146" y="104" width="84" height="9" rx="4.5" fill="#dfe4ec"/>'
+    o+=f'<rect x="180" y="130" width="40" height="10" rx="5" fill="url(#hot{u})"/><rect x="164" y="150" width="72" height="9" rx="4.5" fill="#dfe4ec"/><rect x="172" y="168" width="56" height="9" rx="4.5" fill="#dfe4ec"/>'
+    return o
+SECTIONS={'Theories':(_sec_theories,'violet'),'Essays':(_sec_essays,'rose'),'Research':(_sec_research,'teal'),'Lexicon':(_sec_lexicon,'blue'),'Methods':(_sec_methods,'violet'),'Probes':(_sec_probes,'ground')}
+def section(name):
+    fn,wash=SECTIONS[name]; u='s'+hashlib.md5(name.encode()).hexdigest()[:5]
+    return frame(u,fn(u),wash,name,vb='40 30 320 190')
+
+MOTIFS={k:v for k,v in globals().items() if callable(v) and k not in('mk','tw','T','chip','arrow','dot','frame','E','card','section') and not k.startswith('_')}
 def cover(slug,motif,args,wash='blue',label='',kw=None,dens='c'):
     u=hashlib.md5((slug+dens).encode()).hexdigest()[:6]
     return frame(u,MOTIFS[motif](u,*args,**(kw or {})),wash,label or slug)
