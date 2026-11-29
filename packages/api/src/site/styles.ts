@@ -1094,6 +1094,9 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .ev-n { font-size: var(--t-sm); font-weight: 600; color: var(--ink); line-height: 1.35; }
 /* Rebuild it (2026-11-29): the reader writes each move back from memory, then
    opens the piece's own chain to compare. */
+/* A poem or lyric in a probe: lines as written, stanzas spaced. */
+.verse { margin: 8px 0 24px; }
+.prose .verse p, .verse p { margin: 0 0 18px; line-height: 1.7; }
 .rb { margin: 36px 0 28px; padding: 20px 22px 16px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
 .prose .rb-t, .rb-t { margin: 0 0 6px; font-size: var(--t-md); font-weight: 600; color: var(--ink); }
 .prose .rb-d, .rb-d { margin: 0 0 14px; font-size: var(--t-sm); line-height: 1.55; color: var(--ink-2); }

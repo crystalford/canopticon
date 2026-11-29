@@ -44,3 +44,11 @@ describe("probes", () => {
     expect(html).toContain('<p class="sp-t">CUT TO:</p>');
   });
 });
+
+describe("verse (2026-11-29)", () => {
+  it("keeps each line where the author broke it, and stanzas apart", async () => {
+    const { verseHtml } = await import("../src/site/pages/probes");
+    const html = verseHtml("one line\nsecond line\n\nnew stanza");
+    expect(html).toBe('<div class="verse"><p>one line<br />second line</p><p>new stanza</p></div>');
+  });
+});
