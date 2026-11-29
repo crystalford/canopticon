@@ -24,7 +24,7 @@ Every page is server-rendered by `packages/api/src/site/` (Hono, HTML strings, n
 ### Page kinds and their parts
 
 - **Index pages** wear `pageHead()`: a numbered label, one title, one intro, a rule.
-- **Detail pages** (theory, essay, brief, paper, research document, term, open question, method, probe) share the pill row, `h1.h-display`, dek and byline, then stack some of: At a glance, How it's built, Thesis, In short, the evidence panel, a chart, a loop, the body, Rebuild it, Sources.
+- **Detail pages** (theory, essay, brief, paper, research document, term, open question, method, probe) share the pill row, `h1.h-display`, dek and byline, then stack some of: At a glance, How it's built, Thesis, In short, the evidence panel, a chart, a loop, the body, Sources. (Since this was written, essays, briefs, theories, papers and research documents open with one short-version panel instead; see CLAUDE.md, "The reading page".)
 - **Figures** are drawn on the server: theory emblems (`site/pages/emblems.ts`), method checklists, loops, bar charts, the evidence panel (`site/pages/figure.ts`), the figure plan (`site/pages/build.ts`).
 
 ## 2. What the author has decided (keep these)
@@ -51,7 +51,7 @@ Working:
 Screenshots of every page kind at 1280 and 390 wide were taken for this file. To make them again: `pnpm tsx scripts/look-site.mts <outDir> <width> "<path>@y:h" …` from `packages/api`.
 
 1. **Four side rails for one job.** Theories and articles show stat boxes (sources, date). Research documents show a Kind / Topic / Published / Length table, then contents, then "Cited by". Terms and open questions show a Kind / Topic / Status table with coloured pills and a "Cite this" box. Hand-built papers show "In this series" plus stat boxes. Probes have no rail. One rail pattern should serve all.
-2. **The stack before the body.** An essay can open with four boxes before its first paragraph: At a glance, How it's built, Thesis, and (on papers) In short. Each was added for a good reason; together they read as clutter. The architecture report's **skeleton block** (§(b) of its Synthesis) is the obvious single replacement: kind, question, thesis, load-bearing claims, terms first, formula, map, strongest objection, then Rebuild it at the end.
+2. **The stack before the body.** An essay can open with four boxes before its first paragraph: At a glance, How it's built, Thesis, and (on papers) In short. Each was added for a good reason; together they read as clutter. The architecture report's **skeleton block** (§(b) of its Synthesis) is the obvious single replacement: kind, question, thesis, load-bearing claims, terms first, formula, map, strongest objection.
 3. **Old styling left in corners.** About's "What you will find" cards are on the old cream paper colour, with their own pill colours. The open-question page has a pink "The problem" box and coloured pills in its rail. Follow colours its topic chips. Search results use coloured pills for kind and topic, and a pill for the date. The topic page has coloured count pills.
 4. **The kind label leaks.** `kindLabel` should show a Paper as Essay and a Concept as Term. Search results still say "Paper" and "Concept", and the topic page's rows say "Paper".
 5. **Old wording.** The topic page still says "The record's largest line of work"; About still lists Briefs and Open questions as if they were sections. The word "record" is the old product's.
@@ -64,11 +64,11 @@ Screenshots of every page kind at 1280 and 390 wide were taken for this file. To
 ## 4. Ideas that have come up (none decided)
 
 From the architecture report (`reference/architecture-of-understanding.md`, Synthesis). These are the report's suggestions; the author has not taken them up, and some he is unsure of:
-- **The Reconstruction Loop**: source → research → claims → skeleton → renderings → reconstruction → new version. Stages 5 and 6 (the reader rebuilds; gaps make the next version) carry most of the learning effect and are the least built. "Rebuild it" at the end of each piece is the first step.
+- **The Reconstruction Loop** (source → research → claims → skeleton → renderings → reconstruction → new version). The reader-rebuilds stage was tried as "Rebuild it" at the end of each piece and removed on 29 November: the author does not want it, and does not want the site described as ending in the reader rebuilding anything.
 - **The claim as the atom**: one assertion with its warrant, evidence, strength and version, which pieces render. The theories' propositions and the pieces' `build:` moves are already close to this.
 - **Grouping the sections by what they are for**: the report suggests four groups, evidence (research), ideas (theories, essays, lexicon), practice (methods and other things to do) and a workshop for unfinished work (probes, open questions). The author found this unclear; it is one possible way to organise the menu.
-- **Features ranked by evidence**: retrieval prompts and a spaced review queue; Rebuild it with AI feedback that points to gaps without supplying answers; the skeleton block; Lexicon terms shown before the pieces that use them (pre-training); a plain / mechanism / expert depth switch; a guarded tutor that withholds its answer until you try; the load-bearing strip-down for any text a visitor brings; versioned claims with "what changed". Its app framing: features 1, 2 and 7 applied to any document is the sellable product.
-- **One report → every form**, with invariants (thesis, claims and their order, strength labels, terms, strongest objection, rebuild prompt) and a table of forms from brief to long video. `packages/shorts` and the figure plan are the start of this.
+- **Features ranked by evidence**: retrieval prompts and a spaced review queue; the skeleton block; Lexicon terms shown before the pieces that use them (pre-training); a plain / mechanism / expert depth switch; a guarded tutor that withholds its answer until you try; the load-bearing strip-down for any text a visitor brings; versioned claims with "what changed". Its app framing: features 1, 2 and 7 applied to any document is the sellable product.
+- **One report → every form**, with invariants (thesis, claims and their order, strength labels, terms, strongest objection) and a table of forms from brief to long video. `packages/shorts` and the figure plan are the start of this.
 - **A news-analysis unit** (claims in the story, source check, established / reported / unknown, competing explanations, frame analysis, base rates, update log), published as ClaimReview.
 
 From conversations (the author's memory of the project and this session):
@@ -86,6 +86,9 @@ From conversations (the author's memory of the project and this session):
 - Ask Howick's group for their data, to test whether treatments nobody can patent sit at lower certainty.
 
 ## 5. What must not break
+
+Also decided since this was written (29 November): no Rebuild it, in any form; the front page keeps "An independent research publication by Chris Telford" and the six section cards; the short-version panel and its drawings are one feature of a reading page, not the site's core output.
+
 
 The standing rules in CLAUDE.md, and the tests that pin them: every quotation word for word (`build-content.mjs` fails the build otherwise), no model call at render, no JavaScript needed to read, nothing secret in the repo, the plain-words test, one page system (`tests/structure.test.ts`), emblem words from the theory's own file (`tests/emblems.test.ts`), no box-shadows and no `!important` (`tests/stylesheet-invariants.test.ts`), one inline script. Run before every push, from the repo root: `pnpm -r typecheck`, `pnpm exec biome check .`, `pnpm -r test`. Branch `claude/<name>`, PR, CI, squash-merge; never push to main.
 
