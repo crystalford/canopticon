@@ -147,3 +147,44 @@ export function buildMarkdown(a: Built): string[] {
     "",
   ];
 }
+
+/** Rebuild it (2026-11-29): the end of a piece asks the reader to rebuild its
+ *  argument from memory, one line per move, then opens the piece's own chain
+ *  to compare. The learning research the author commissioned found producing
+ *  the structure (self-explanation, retrieval) does far more for understanding
+ *  than being shown it; the chain at the top shows it, this asks for it back.
+ *  The lines are a scratch space: nothing is sent or kept. */
+export function rebuildBlock(a: Pick<Article, "build">): string {
+  const ms = moves(a);
+  if (ms.length < 3) return "";
+  return `<section class="rb" aria-label="Rebuild it">
+  <h3 class="rb-t">Rebuild it</h3>
+  <p class="rb-d">Without scrolling back, write what each step of the argument says, in your own words. Then open the piece's own version and compare. A step you could not fill is the one to read again.</p>
+  <ol class="rb-list">${ms
+    .map(
+      (m, i) =>
+        `<li><span class="rb-r">${esc(m.role)}</span><input class="rb-in" type="text" autocomplete="off" aria-label="Step ${i + 1}, ${esc(m.role)}: in your own words"></li>`,
+    )
+    .join("")}</ol>
+  <details class="rb-check"><summary>Compare with the piece</summary><ol class="rb-ans">${ms
+    .map((m) => `<li><span class="rb-r">${esc(m.role)}</span><span>${inline(m.text)}</span></li>`)
+    .join("")}</ol></details>
+</section>`;
+}
+
+/** Put a block just before the piece's Sources or References heading, or at
+ *  the end of the body when it has neither. */
+export function beforeSources(html: string, block: string): string {
+  if (!block) return html;
+  const heads = [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)];
+  const end = heads.find((m) =>
+    /^(sources|references)$/i.test(
+      (m[1] ?? "")
+        .replace(/<[^>]*>/g, "")
+        .replace(/^\s*\d+[.)]?\s*/, "")
+        .trim(),
+    ),
+  );
+  if (!end || end.index === undefined) return html + block;
+  return html.slice(0, end.index) + block + html.slice(end.index);
+}

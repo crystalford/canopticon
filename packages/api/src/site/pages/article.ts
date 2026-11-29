@@ -28,7 +28,7 @@ import {
 import { esc, linkPill, pill, shell } from "../layout";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
 import { kindColours, longDate, monthYear, topicColours, topicSlug } from "../theme";
-import { buildBlock } from "./build";
+import { beforeSources, buildBlock, rebuildBlock } from "./build";
 import { withFigures } from "./figure";
 import { glance } from "./glance";
 
@@ -201,7 +201,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   const titleOf = opts.docTitle ?? docTitle;
   const ctx = { docTitle: titleOf, ...(opts.quoteOk ? { quoteOk: opts.quoteOk } : {}) };
   const raw = articleHtml(a.body, ctx);
-  const body = { ...raw, html: withFigures(raw.html, a) };
+  const body = { ...raw, html: beforeSources(withFigures(raw.html, a), rebuildBlock(a)) };
   const quotes = a.quotes ?? articleQuotes(a.body).length;
   // An article on the published literature has no receipts; it has a
   // numbered Sources list, and the page counts that instead.
@@ -376,7 +376,7 @@ function referenceCount(p: Paper): number {
 export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string {
   const { subtitle, abstract, rest } = paperParts(p);
   const parts = documentHtml(rest);
-  const body = { ...parts, html: withFigures(parts.html, p) };
+  const body = { ...parts, html: beforeSources(withFigures(parts.html, p), rebuildBlock(p)) };
   const topic = topicOf(p);
   const minutes = paperMinutes(p);
   const refs = Math.max(0, referenceCount(p));
