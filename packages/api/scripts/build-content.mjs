@@ -85,6 +85,8 @@ export const LIMITS = [
   "no placebo",
   "lab only",
   "stopped early",
+  "observational",
+  "bias",
 ];
 function evidenceGrid(at, piece, failures) {
   if (!Array.isArray(piece.evidence)) return undefined;
