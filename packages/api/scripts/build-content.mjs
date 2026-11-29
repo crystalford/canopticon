@@ -548,7 +548,16 @@ function build() {
   // what is being built. Less formal than the rest: a title, a form, a stage,
   // a one-line summary and the body; what sparked it, where there is a source.
   const probes = {};
-  const PROBE_FORMS = ["Story idea", "Scene", "Character", "Probe", "Poem", "Lyrics", "Build note"];
+  const PROBE_FORMS = [
+    "Story idea",
+    "Scene",
+    "Character",
+    "Probe",
+    "Poem",
+    "Lyrics",
+    "Build note",
+    "Concept",
+  ];
   const PROBE_STAGES = ["Seed", "Draft", "Finished"];
   for (const f of existsSync(join(CONTENT, "probes")) ? mdFiles("probes") : []) {
     const { meta, body } = parseFrontMatter(readFileSync(join(CONTENT, "probes", f), "utf8"));

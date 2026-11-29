@@ -24,6 +24,7 @@ export const PROBE_FORMS = [
   "Poem",
   "Lyrics",
   "Build note",
+  "Concept",
 ] as const;
 
 // ---- screenplay ------------------------------------------------------------
@@ -69,6 +70,24 @@ export function screenplayHtml(text: string): string {
   return `<div class="sp" role="group" aria-label="Screenplay">${out.join("")}</div>`;
 }
 
+/** A poem or lyric (```verse): stanzas split by a blank line, each line kept
+ *  where the author broke it. */
+export function verseHtml(text: string): string {
+  const stanzas = text
+    .replace(/\r/g, "")
+    .trim()
+    .split(/\n\s*\n/);
+  return `<div class="verse">${stanzas
+    .map(
+      (st) =>
+        `<p>${st
+          .split("\n")
+          .map((l) => esc(l.trim()))
+          .join("<br />")}</p>`,
+    )
+    .join("")}</div>`;
+}
+
 /** The body, with each ```screenplay block set as a script page and the rest
  *  in the article dialect. */
 function probeBody(p: Probe): string {
@@ -76,10 +95,15 @@ function probeBody(p: Probe): string {
   // run on; each screenplay block stands in as a marker paragraph and is
   // swapped for the script page afterwards.
   const scenes: string[] = [];
-  const md = p.body.replace(/^```screenplay\s*\n([\s\S]*?)^```\s*$/gm, (_m, text: string) => {
-    scenes.push(screenplayHtml(text));
-    return `\n\nSCREENPLAYBLOCK${scenes.length - 1}\n\n`;
-  });
+  const md = p.body
+    .replace(/^```screenplay\s*\n([\s\S]*?)^```\s*$/gm, (_m, text: string) => {
+      scenes.push(screenplayHtml(text));
+      return `\n\nSCREENPLAYBLOCK${scenes.length - 1}\n\n`;
+    })
+    .replace(/^```verse\s*\n([\s\S]*?)^```\s*$/gm, (_m, text: string) => {
+      scenes.push(verseHtml(text));
+      return `\n\nSCREENPLAYBLOCK${scenes.length - 1}\n\n`;
+    });
   const html = articleHtml(md, { docTitle: () => null }).html;
   return html.replace(
     /<p[^>]*>\s*SCREENPLAYBLOCK(\d+)\s*<\/p>/g,
