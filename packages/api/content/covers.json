@@ -1,4 +1,22 @@
 {
+ "theories/the-cleared-target": {
+  "unit": "pairs",
+  "subj": "the cleared target",
+  "rows": [
+   [
+    "the target",
+    "cleared",
+    0.92,
+    false
+   ],
+   [
+    "the outcome",
+    "barely moves",
+    0.18,
+    true
+   ]
+  ]
+ },
  "theories/borrowed-evidence": {
   "unit": "checklist",
   "subj": "borrowed evidence",
