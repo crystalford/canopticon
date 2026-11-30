@@ -89,6 +89,7 @@ import {
   renderMethod,
   renderMethods,
 } from "./pages/methods";
+import { renderNews } from "./pages/news";
 import { renderNotFound, renderNotice } from "./pages/notice";
 import { renderPapers } from "./pages/papers";
 import { probeMarkdown, probesMarkdown, renderProbe, renderProbes } from "./pages/probes";
@@ -596,6 +597,7 @@ app.get("/sitemap.xml", () => {
     ["/lexicon", ""],
     ["/methods", ""],
     ["/proposals", ""],
+    ["/news", ""],
     ["/probes", ""],
     ["/questions", ""],
     ["/about", ""],
@@ -1307,6 +1309,9 @@ app.get("/methods/:slug/SKILL.md", (c, next) => {
     headers: { ...mdHeaders, "content-disposition": 'attachment; filename="SKILL.md"' },
   });
 });
+
+// ---- news (2026-11-30): pieces on current stories ----------------------------
+app.get("/news", (c) => html(renderNews({ signedIn: signedIn(c) })));
 
 // ---- proposals (2026-11-30): ideas argued, some with a demo ------------------
 app.get("/proposals", (c) => html(renderProposals({ signedIn: signedIn(c) })));

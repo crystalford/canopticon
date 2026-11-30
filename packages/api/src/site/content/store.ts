@@ -198,6 +198,8 @@ export interface Article extends Glance, Figures {
   cite?: string;
   /** The slug of a theory this article explains. */
   theory?: string;
+  /** A piece on a current news story, listed at /news (2026-11-30). */
+  news?: boolean | string;
   /** How the essay is built (2026-11-27): its argument as a chain of moves,
    *  each "Role|what it says|refs", refs being Sources numbers or "record". */
   build?: { move: string }[];
@@ -470,6 +472,14 @@ export function paper(slug: string): Paper | null {
 export function allArticles(): Article[] {
   const own = Object.values(STORE.articles);
   return PUBLISHED_ROWS.length ? [...own, ...Object.values(PUBLISHED)] : own;
+}
+
+/** News pieces (2026-11-30): live essays and briefs on a current story
+ *  (front matter `news: true`), newest first. */
+export function newsArticles(): Article[] {
+  return allArticles()
+    .filter((a) => !a.withdrawn && (a.news === true || a.news === "true"))
+    .sort((x, y) => y.date.localeCompare(x.date));
 }
 
 export function theory(slug: string): Theory | null {
