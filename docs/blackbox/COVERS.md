@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-99 pieces: 35 flow, 16 paths, 14 sum, 8 pairs, 4 checklist, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+100 pieces: 35 flow, 16 paths, 14 sum, 8 pairs, 5 checklist, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -31,6 +31,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `methods/find-the-restock-gaps` | strips | find the restock gaps; routine; reminder; moved ahead of failure |
 | `articles/alcohol-blackouts-how-ethanol-blocks-memory-formation` | tracks | alcohol blackouts; awake; memory; nothing stored |
 | `articles/longevity-supplements-on-the-ladder` | checklist | longevity supplements; cells; mouse lifespan; a marker in people; function in people; disease or death; the top rung |
+| `articles/the-unowned-question` | checklist | the unowned question; a patent; a public mandate; a brand; small trials or none |
 | `articles/amyloid-plaque-and-supplements` | pairs | amyloid plaque; antibody drugs; clear it; supplements; not shown |
 | `articles/bill-c-11-and-canadian-creators-in-2026` | lists | Bill C-11; the argument; foreign audiences lost; so far; no rule imposed; payments stayed; no harm measured |
 | `articles/canadas-short-term-rental-bans-and-rents` | flow | short-term rental bans; rentals take homes; bans return them; lower rents; three weak links |

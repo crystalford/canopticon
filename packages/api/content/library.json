@@ -1,5 +1,33 @@
 [
  {
+  "kind": "Essay",
+  "topic": "Health & self-care",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "The unowned question: why the most-used supplements have the fewest good trials",
+  "dek": "More than half of American adults take a supplement, and most supplements rest on a few small trials. The number of trials a health question gets follows who can keep the answer: a patent, a public mandate or a brand. A question with no owner, such as whether a common nutrient prevents a disease, gets small trials, short ones, or none.",
+  "stat": "12 sources · 6 min",
+  "min": 6,
+  "quotes": 0,
+  "sources": 12,
+  "own": 0,
+  "coined": 1,
+  "route": "/articles/the-unowned-question"
+ },
+ {
+  "href": "Canopticon%20Doc.dc.html?d=why-so-few-supplement-trials",
+  "kind": "Research",
+  "sub": "Research",
+  "topic": "Health & self-care",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "Why So Few Trials? The Law and Economics Behind Thin Evidence for Supplements",
+  "dek": "More than half of American adults take a dietary supplement, yet most supplements rest on a handful of small trials. The published record points to two causes: where a law requires trials, and where the payer can keep the return…",
+  "stat": "21 sources",
+  "doc": "why-so-few-supplement-trials",
+  "route": "/p/why-so-few-supplement-trials"
+ },
+ {
   "kind": "Brief",
   "topic": "Health & self-care",
   "date": "2026-11-30",
@@ -14,16 +42,6 @@
   "coined": 0,
   "route": "/articles/longevity-supplements-on-the-ladder"
  },
-{
- "kind": "Theory",
- "topic": "Health & self-care",
- "date": "2026-11-30",
- "dateLabel": "30 Nov",
- "title": "The cleared target",
- "dek": "A treatment can reach exactly what it was aimed at, a level in the blood or a deposit on a scan, while the outcome that mattered barely moves or gets worse. It happens in three ways: the target was only a sign of the problem, only one share of its causes, or the route to it had side effects. Hitting the target is a measurement of the treatment, not of the person's health.",
- "stat": "9 propositions · 3 strong",
- "route": "/theories/the-cleared-target"
-},
 {
  "kind": "Theory",
  "topic": "Health & self-care",
