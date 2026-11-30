@@ -89,6 +89,8 @@ add(P + 'narcocrasis', 'steps', subj='narcocrasis', a='baseline', b='shifted bas
 add(P + 'pharmakrasis', 'term', subj='pharmakrasis', a='pharma', b='krasis', ma='drug, remedy and poison', mb='a tempered mixture', row='drug + medium = *a third thing')
 add(P + 'syncrasis', 'sum', subj='sensory syncrasis', terms=['weight each sense', '+ turn all up or down'], result='sense ratios, literally')
 add(P + 'typomora', 'term', subj='typomora', a='typo', b='mora', ma='an impression or type', mb='delay', row='fifty years of typing → *return of the voice')
+add(P + 'mcluhan-measured', 'bars', subj='McLuhan, measured', max=6,
+    rows=[('holds', 4, '4', True), ('holds in part', 6, '6', False), ('fails', 3, '3', False), ('never tested', 2, '2', False)])
 add(P + 'why-temperature', 'paths', subj='hot and cool', rows=['hot supplies more → *you produce less'], note='hot supplies, cool asks')
 
 # ---- probes ----
