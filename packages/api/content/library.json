@@ -29,6 +29,16 @@
  "topic": "Health & self-care",
  "date": "2026-11-30",
  "dateLabel": "30 Nov",
+ "title": "The cleared target",
+ "dek": "A treatment can reach exactly what it was aimed at, a level in the blood or a deposit on a scan, while the outcome that mattered barely moves or gets worse. It happens in three ways: the target was only a sign of the problem, only one share of its causes, or the route to it had side effects. Hitting the target is a measurement of the treatment, not of the person's health.",
+ "stat": "9 propositions · 3 strong",
+ "route": "/theories/the-cleared-target"
+},
+{
+ "kind": "Theory",
+ "topic": "Health & self-care",
+ "date": "2026-11-30",
+ "dateLabel": "30 Nov",
  "title": "Borrowed evidence",
  "dek": "Most claims about a supplement are true of something next to what the buyer takes: an animal instead of a person, a different amount, a different product, or different people. Each of these is a borrow, and each is a separate chance for the effect to change on the way. Counting the borrows between a study and the person tells how far a result has travelled.",
  "stat": "10 propositions · 2 strong",
