@@ -32,9 +32,9 @@ below is a place to run the same check.
 
 | Rank | List to check | Why it is promising | Status |
 |---|---|---|---|
-| 1 | AHRQ *Future Research Needs* reports (US, about 2010–2014) | Ranked research questions per condition, the US counterpart of the patient lists; a decade has passed | Recommended next |
-| 2 | USPSTF "I statements" (evidence insufficient) and each recommendation's "Research needs and gaps" | High stake (screening decisions); trials since may have answered some before the next update | Recommended |
-| 3 | NICE research recommendations | Kept as a public list by NICE; check which were answered | Candidate |
+| 1 | AHRQ *Future Research Needs* reports (US, about 2010–2014) | Ranked research needs per condition | Tried 2026-11-30 and dropped: the priorities are research areas ("long-term clinical outcomes"), not questions that can be marked answered, and the full reports on NCBI Bookshelf were blocked to the session |
+| 2 | USPSTF "I statements" (evidence insufficient) and each recommendation's "Research needs and gaps" | High stake (screening decisions) | Done for 2011–2018 (14): 1 answered, 5 partly, 8 open. The 2019–2024 statements are unchecked; possibly answered since, to check: early gestational diabetes and e-cigarettes for quitting |
+| 3 | NICE research recommendations | Kept as a public list by NICE; check which were answered | Recommended next |
 | 4 | Cochrane reviews ending "insufficient evidence" (about 2010–2015) and not updated | Trials since may settle them; readers still cite the old conclusion | Candidate |
 | 5 | Maths lists: Open Problem Garden, the Kourovka notebook, Wikipedia's unsolved-problem lists | The Erdős result suggests the same; checking needs mathematical reading, so less movable here | Candidate |
 | 6 | Other James Lind Alliance lists (about 150 not checked) | The brief checked 7 | Candidate |
@@ -56,3 +56,4 @@ below is a place to run the same check.
 - *The wrong clock* (theory), *Ontario's minimum wage for gig drivers*, *Sleep
   apnea and gig drivers* (the live run of *Find an open seam*, 2026-11-30).
 - *The questions patients asked a decade ago* (the first outward round).
+- *Not enough evidence: the oldest open screening questions* (the Task Force's I statements, 2011–2018).
