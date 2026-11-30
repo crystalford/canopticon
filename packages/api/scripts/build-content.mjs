@@ -872,6 +872,89 @@ function build() {
       if (!research[b.id]) failures.push(`${a.slug}: based on a missing document ${b.id}`);
     }
   }
+  // Terms we use (2026-11-30): standard terms the site relies on and did not
+  // coin, each with a sourced definition, how the site uses it, and the pieces
+  // that use it, found here by matching the term and its aliases in prose.
+  // A term earns a page only when at least two public pieces use it.
+  const glossary = readJson("glossary.json");
+  {
+    const prose = (body) =>
+      String(body ?? "")
+        .split(/\n## (?:Sources|References)\b/)[0]
+        .toLowerCase();
+    const pieces = [
+      ...Object.values(articles).map((a) => ({
+        route: `/articles/${a.slug}`,
+        title: a.title,
+        kind: a.form ?? "Essay",
+        text: prose(a.body),
+      })),
+      ...Object.values(theories).map((t) => ({
+        route: `/theories/${t.slug}`,
+        title: t.title,
+        kind: "Theory",
+        text: prose(`${t.claim}\n${t.body}`),
+      })),
+      ...Object.values(papers).map((p) => ({
+        route: `/papers/${p.slug}`,
+        title: p.title,
+        kind: "Essay",
+        text: prose(p.body),
+      })),
+      ...Object.values(methods).map((m) => ({
+        route: `/methods/${m.slug}`,
+        title: m.title,
+        kind: "Method",
+        text: prose(m.body),
+      })),
+      ...Object.values(research)
+        .filter((r) => r.visibility === "public")
+        .map((r) => ({
+          route: `/p/${r.id}`,
+          title: r.title,
+          kind: "Research",
+          text: prose(r.body),
+        })),
+    ];
+    const word = (c) => !!c && /[\p{L}\p{N}]/u.test(c);
+    const has = (text, phrase) => {
+      const n = phrase.toLowerCase();
+      for (let at = text.indexOf(n); at >= 0; at = text.indexOf(n, at + 1)) {
+        const end = at + n.length;
+        if (word(text[at - 1])) continue;
+        if (!word(text[end]) || (text[end] === "s" && !word(text[end + 1]))) return true;
+      }
+      return false;
+    };
+    const ids = new Set();
+    for (const g of glossary) {
+      const at = `glossary.json ${g.id}`;
+      if (!/^[a-z0-9-]+$/.test(String(g.id ?? "")))
+        failures.push(`${at}: needs an id of small letters and dashes`);
+      if (ids.has(g.id)) failures.push(`${at}: id used twice`);
+      ids.add(g.id);
+      const def = String(g.definition ?? "");
+      const opening = def.toLowerCase().replace(/^(a|an|the)\s+/, "");
+      if (!opening.startsWith(String(g.term ?? "").toLowerCase()))
+        failures.push(`${at}: definition must open with the term ("${g.term} is …")`);
+      if (def.split(/\s+/).length > 45) failures.push(`${at}: definition over 45 words`);
+      if (!g.source?.name || !/^https:\/\//.test(String(g.source?.url ?? "")))
+        failures.push(`${at}: needs a source with a name and an https address`);
+      if (!g.use) failures.push(`${at}: needs "use", how the site uses the term`);
+      for (const b of Array.isArray(g.builds) ? g.builds : [])
+        if (!String(b.route ?? "").startsWith("/theories/") || !theories[b.route.slice(10)])
+          failures.push(`${at}: builds ${b.route} is not a theory`);
+      const phrases = [g.term, ...(Array.isArray(g.aliases) ? g.aliases : [])];
+      g.appears = pieces
+        .filter((p) => phrases.some((ph) => has(p.text, ph)))
+        .map(({ route, title, kind }) => ({ route, title, kind }));
+      if (g.appears.length < 2)
+        failures.push(
+          `${at}: used in ${g.appears.length} public piece(s); a term needs two to have a page`,
+        );
+    }
+  }
+
   if (failures.length) {
     console.error(`content: ${failures.length} of ${checked} checks failed — nothing publishes:`);
     for (const f of failures) console.error(`  ${f}`);
@@ -900,6 +983,7 @@ function build() {
     questions: readJson("questions.json"),
     figures: readJson("key-figures.json"),
     terms: readJson("terms.json"),
+    glossary,
     problems: readJson("problems.json"),
     timeline: readJson("topic-timeline.json"),
     research,

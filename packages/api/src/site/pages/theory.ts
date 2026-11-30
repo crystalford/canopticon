@@ -10,6 +10,7 @@ import type { Proposition, Reference, Theory } from "../content/store";
 import { methodsOf } from "../content/store";
 import { docTitle } from "../data";
 import { esc, pill, shell } from "../layout";
+import { withGlossary } from "../links";
 import { articleHtml, articleQuotes, inline } from "../md";
 import { longDate, topicSlug } from "../theme";
 import { argToc, citationMeta, citeBlock, doiChip, jsonLd, sectionAnswers } from "./article";
@@ -232,7 +233,7 @@ export function renderTheory(t: Theory, opts: { signedIn?: boolean } = {}): stri
   const ctx = { docTitle };
   const body = articleHtml(t.body, ctx);
   const refs = t.references ?? [];
-  let bodyHtml = linkRefs(body.html, refs.length);
+  let bodyHtml = withGlossary(linkRefs(body.html, refs.length));
   if (t.cycle?.length) bodyHtml = withCycle(bodyHtml, cycleSvg(t.cycle, t.cycle_exit, t.cycle_cut));
   const quotes = articleQuotes(t.body).length;
   const url = `https://canopticon.com/theories/${t.slug}`;

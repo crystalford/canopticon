@@ -6,10 +6,11 @@
 
 import { AUTHOR } from "../author";
 import type { Idea } from "../content/store";
-import { allTheories, libraryItems, sayOf, terms, theory } from "../content/store";
+import { allTheories, glossary, libraryItems, sayOf, terms, theory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { termMark } from "../term-mark";
 import { termCard } from "./entry";
+import { glossarySection, glossarySetLd } from "./glossary";
 import { theoryCard } from "./theories";
 
 export const LEXICON_URL = "https://canopticon.com/lexicon";
@@ -135,13 +136,19 @@ export function renderLexicon(opts: { signedIn?: boolean } = {}): string {
       (g) =>
         `<a href="#${g.id}" class="chipb">${esc(g.title)} <span>${g.entries.length}</span></a>`,
     )
-    .join("");
+    .join("")
+    .concat(
+      glossary().length
+        ? `<a href="#used" class="chipb">Terms we use <span>${glossary().length}</span></a>`
+        : "",
+    );
   const sections = groups
     .map(
       (g) =>
         `<section class="sec lx-g" id="${g.id}" aria-labelledby="${g.id}-h"><div class="sec-h"><h2 id="${g.id}-h">${esc(g.title)}</h2><span class="sec-m">${g.entries.length} ${g.entries.length === 1 ? "entry" : "entries"}</span></div><p class="sec-p">${esc(g.intro)}</p><div class="grid3 wide">${g.entries.map(entryHtml).join("")}</div></section>`,
     )
-    .join("");
+    .join("")
+    .concat(glossarySection());
 
   const ld = {
     "@context": "https://schema.org",
@@ -173,6 +180,7 @@ export function renderLexicon(opts: { signedIn?: boolean } = {}): string {
           url: `${SITE}${e.route}`,
         })),
       },
+      glossarySetLd(),
     ],
   };
 
@@ -220,6 +228,20 @@ export function lexiconMarkdown(): string {
         `- **[${e.name}](${SITE}${e.route})**: ${e.definition}${bits.length ? ` (${bits.join("; ")})` : ""}`,
       );
     }
+    out.push("");
+  }
+  const used = glossary();
+  if (used.length) {
+    out.push(
+      "## Terms we use",
+      "",
+      "Standard terms the pieces rely on and did not coin, each defined with the body it comes from.",
+      "",
+    );
+    for (const g of used)
+      out.push(
+        `- **[${g.term}](${SITE}/glossary/${g.id})**: ${g.definition} (from ${g.source.name})`,
+      );
     out.push("");
   }
   return out.join("\n");

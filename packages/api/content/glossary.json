@@ -1,0 +1,234 @@
+[
+  {
+    "id": "surrogate-endpoint",
+    "term": "Surrogate endpoint",
+    "aliases": [
+      "surrogate endpoints",
+      "surrogate outcome",
+      "surrogate outcomes"
+    ],
+    "definition": "A surrogate endpoint is a measurement used in a trial in place of a direct measure of how patients feel, function or survive, because it is expected to predict that benefit.",
+    "source": {
+      "name": "US Food and Drug Administration, Surrogate Endpoint Resources for Drug and Biologic Development",
+      "url": "https://www.fda.gov/drugs/development-resources/surrogate-endpoint-resources-drug-and-biologic-development"
+    },
+    "use": "This site checks whether a result is on a surrogate or on the outcome itself, and treats a surrogate that moved as a lead until the outcome has been measured.",
+    "builds": [
+      {
+        "route": "/theories/the-cleared-target",
+        "label": "The cleared target: a treatment can clear its marker while the outcome barely moves"
+      }
+    ]
+  },
+  {
+    "id": "biomarker",
+    "term": "Biomarker",
+    "aliases": [
+      "biomarkers"
+    ],
+    "definition": "A biomarker is a characteristic measured as an indicator of health, disease, or the body's response to an exposure or treatment, such as a blood level or a scan.",
+    "source": {
+      "name": "US Food and Drug Administration, FDA Facts: Biomarkers and Surrogate Endpoints",
+      "url": "https://www.fda.gov/about-fda/innovation-fda/fda-facts-biomarkers-and-surrogate-endpoints"
+    },
+    "use": "Many results for supplements on this site are on biomarkers rather than on how people fare; the evidence tables mark them \"marker only\".",
+    "builds": [
+      {
+        "route": "/theories/the-cleared-target",
+        "label": "The cleared target: why a marker can move while the outcome does not"
+      }
+    ]
+  },
+  {
+    "id": "placebo",
+    "term": "Placebo",
+    "aliases": [
+      "placebos"
+    ],
+    "definition": "A placebo is an inactive treatment made to look the same as, and be given the same way as, the treatment being tested, so that the two can be compared.",
+    "source": {
+      "name": "US Food and Drug Administration, Patient-Friendly Language for Cancer Clinical Trials",
+      "url": "https://www.fda.gov/about-fda/oncology-center-excellence/patient-friendly-language-cancer-clinical-trials"
+    },
+    "use": "Where a trial had a placebo group, figures on this site are given as the difference from placebo, because people often improve on the placebo too.",
+    "builds": [
+      {
+        "route": "/theories/the-second-reading",
+        "label": "The second reading: how one person can test a result on themselves, up to a blinded test"
+      }
+    ]
+  },
+  {
+    "id": "double-blind",
+    "term": "Double-blind",
+    "aliases": [
+      "double blind",
+      "double-blinded"
+    ],
+    "definition": "A double-blind trial is one in which neither the participants nor their doctors know who is receiving which treatment.",
+    "source": {
+      "name": "US Food and Drug Administration, Patient-Friendly Language for Cancer Clinical Trials",
+      "url": "https://www.fda.gov/about-fda/oncology-center-excellence/patient-friendly-language-cancer-clinical-trials"
+    },
+    "use": "A trial that was not blinded is marked \"not blinded\" in this site's evidence tables, since expectation can move what people report.",
+    "builds": [
+      {
+        "route": "/theories/the-second-reading",
+        "label": "The second reading: a blinded test of one, at home"
+      }
+    ]
+  },
+  {
+    "id": "open-label",
+    "term": "Open-label",
+    "aliases": [
+      "open label"
+    ],
+    "definition": "An open-label study is one in which both the doctors and the participants know which treatment is being given.",
+    "source": {
+      "name": "US Food and Drug Administration, Patient-Friendly Language for Cancer Clinical Trials",
+      "url": "https://www.fda.gov/about-fda/oncology-center-excellence/patient-friendly-language-cancer-clinical-trials"
+    },
+    "use": "This site reports open-label results as weaker than blinded ones and says so beside the figure.",
+    "builds": []
+  },
+  {
+    "id": "randomised-controlled-trial",
+    "term": "Randomised controlled trial",
+    "aliases": [
+      "randomized controlled trial",
+      "randomised trial",
+      "randomized trial",
+      "randomised controlled trials",
+      "randomized controlled trials",
+      "randomised trials",
+      "randomized trials"
+    ],
+    "definition": "A randomised controlled trial is an experiment that assigns people by chance to groups given different treatments, or none, and compares how the groups fare.",
+    "source": {
+      "name": "Cochrane Effective Practice and Organisation of Care (EPOC), SURE glossary",
+      "url": "https://epoc.cochrane.org/sites/epoc.cochrane.org/files/public/uploads/SURE-Guides-v2.1/Collectedfiles/source/glossary.html"
+    },
+    "use": "This site treats a randomised trial as the strongest single test of whether something works in people, when it is large enough and measures the outcome that matters.",
+    "builds": [
+      {
+        "route": "/theories/borrowed-evidence",
+        "label": "Borrowed evidence: whose result a claim rests on"
+      }
+    ]
+  },
+  {
+    "id": "systematic-review",
+    "term": "Systematic review",
+    "aliases": [
+      "systematic reviews"
+    ],
+    "definition": "A systematic review is a summary of the research on a clearly stated question, made with explicit methods for finding, judging and combining the studies.",
+    "source": {
+      "name": "Cochrane Effective Practice and Organisation of Care (EPOC), SURE glossary",
+      "url": "https://epoc.cochrane.org/sites/epoc.cochrane.org/files/public/uploads/SURE-Guides-v2.1/Collectedfiles/source/glossary.html"
+    },
+    "use": "This site prefers a systematic review to any single study, and says how many studies and people it pooled.",
+    "builds": []
+  },
+  {
+    "id": "meta-analysis",
+    "term": "Meta-analysis",
+    "aliases": [
+      "meta-analyses"
+    ],
+    "definition": "A meta-analysis is the use of statistics within a systematic review to combine the results of the included studies into one estimate.",
+    "source": {
+      "name": "Cochrane Effective Practice and Organisation of Care (EPOC), SURE glossary",
+      "url": "https://epoc.cochrane.org/sites/epoc.cochrane.org/files/public/uploads/SURE-Guides-v2.1/Collectedfiles/source/glossary.html"
+    },
+    "use": "When this site gives one figure from many trials, it is usually a meta-analysis, and the number of trials and people is given with it.",
+    "builds": []
+  },
+  {
+    "id": "confidence-interval",
+    "term": "Confidence interval",
+    "aliases": [
+      "confidence intervals"
+    ],
+    "definition": "A confidence interval is a range around a study's estimate that shows how precise the estimate is; the wider the range, the less certain the figure.",
+    "source": {
+      "name": "Cochrane Effective Practice and Organisation of Care (EPOC), SURE glossary",
+      "url": "https://epoc.cochrane.org/sites/epoc.cochrane.org/files/public/uploads/SURE-Guides-v2.1/Collectedfiles/source/glossary.html"
+    },
+    "use": "Where this site gives a range after a figure, such as \"8 to 26\", it is usually the study's confidence interval.",
+    "builds": []
+  },
+  {
+    "id": "regression-to-the-mean",
+    "term": "Regression to the mean",
+    "aliases": [],
+    "definition": "Regression to the mean is the tendency of an unusually high or low measurement to be followed by one closer to the average, which can make natural variation look like real change.",
+    "source": {
+      "name": "Barnett, van der Pols and Dobson, \"Regression to the mean: what it is and how to deal with it\", International Journal of Epidemiology, 2005",
+      "url": "https://doi.org/10.1093/ije/dyh299"
+    },
+    "use": "People tend to start a remedy when they feel worst, so some improvement after starting is expected whatever the remedy; this site names it as one of the errors a first impression cannot see.",
+    "builds": [
+      {
+        "route": "/theories/the-second-reading",
+        "label": "The second reading: recovery that would have happened anyway"
+      }
+    ]
+  },
+  {
+    "id": "indirectness",
+    "term": "Indirectness",
+    "aliases": [
+      "indirect evidence"
+    ],
+    "definition": "Indirectness is the GRADE system's term for evidence that differs from the question being asked in its people, treatment, comparison or outcome, for which reviewers lower their certainty.",
+    "source": {
+      "name": "Guyatt and others, \"GRADE guidelines: 8. Rating the quality of evidence: indirectness\", Journal of Clinical Epidemiology, 2011",
+      "url": "https://doi.org/10.1016/j.jclinepi.2011.04.014"
+    },
+    "use": "This site counts the kinds of indirectness a supplement claim carries, in plain terms, as its evidence distance.",
+    "builds": [
+      {
+        "route": "/theories/borrowed-evidence",
+        "label": "Borrowed evidence: the animal, the amount, the product, the people"
+      }
+    ]
+  },
+  {
+    "id": "illusion-of-explanatory-depth",
+    "term": "Illusion of explanatory depth",
+    "aliases": [],
+    "definition": "The illusion of explanatory depth is the finding that people believe they understand how everyday things work, such as a zipper or a flush toilet, in far more detail than they can explain when asked.",
+    "source": {
+      "name": "Rozenblit and Keil, \"The misunderstood limits of folk science: an illusion of explanatory depth\", Cognitive Science, 2002",
+      "url": "https://doi.org/10.1207/s15516709cog2605_1"
+    },
+    "use": "This site's theory of the mechanism chain starts from it: using a thing teaches what it does and how to work it, which feels like knowing how it works.",
+    "builds": [
+      {
+        "route": "/theories/the-mechanism-chain",
+        "label": "The mechanism chain: hold a mechanism as cue words in causal order"
+      }
+    ]
+  },
+  {
+    "id": "n-of-1-trial",
+    "term": "N-of-1 trial",
+    "aliases": [
+      "n-of-1 trials"
+    ],
+    "definition": "An n-of-1 trial is a randomised trial in a single person, who takes a treatment and a comparison in a random sequence of periods to learn whether the treatment helps them.",
+    "source": {
+      "name": "Centre for Evidence-Based Medicine, University of Oxford, EBM glossary",
+      "url": "https://www.cebm.ox.ac.uk/resources/ebm-tools/glossary"
+    },
+    "use": "The highest level of a second reading on this site is an n-of-1 trial run at home.",
+    "builds": [
+      {
+        "route": "/theories/the-second-reading",
+        "label": "The second reading: three levels of testing a result on yourself"
+      }
+    ]
+  }
+]

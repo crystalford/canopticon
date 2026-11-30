@@ -26,6 +26,7 @@ import {
   writingFor,
 } from "../data";
 import { esc, linkPill, pill, shell } from "../layout";
+import { withGlossary } from "../links";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
 import { kindColours, longDate, topicColours, topicSlug } from "../theme";
 import { buildBlock } from "./build";
@@ -243,7 +244,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   const titleOf = opts.docTitle ?? docTitle;
   const ctx = { docTitle: titleOf, ...(opts.quoteOk ? { quoteOk: opts.quoteOk } : {}) };
   const raw = articleHtml(a.body, ctx);
-  const body = { ...raw, html: withFigures(raw.html, a) };
+  const body = { ...raw, html: withGlossary(withFigures(raw.html, a)) };
   const quotes = a.quotes ?? articleQuotes(a.body).length;
   // An article on the published literature has no receipts; it has a
   // numbered Sources list, and the page counts that instead.
@@ -440,7 +441,7 @@ function referenceCount(p: Paper): number {
 export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string {
   const { subtitle, abstract, rest } = paperParts(p);
   const parts = documentHtml(rest);
-  const body = { ...parts, html: withFigures(parts.html, p) };
+  const body = { ...parts, html: withGlossary(withFigures(parts.html, p)) };
   const topic = topicOf(p);
   const minutes = paperMinutes(p);
   const refs = Math.max(0, referenceCount(p));

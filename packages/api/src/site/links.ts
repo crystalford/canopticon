@@ -12,6 +12,7 @@
 // or a quotation receipt. Each phrase once, each destination once, at most
 // MAX_INLINE in a document: density, not reach, is what hurts reading.
 
+import { glossary } from "./content/store";
 import { esc } from "./layout";
 
 export const MAX_INLINE = 12;
@@ -22,10 +23,12 @@ export interface InlineLink {
   href: string;
   /** What the link says on hover: where it goes. */
   title: string;
-  kind: "subject" | "concept";
+  kind: "subject" | "concept" | "term";
 }
 
-const SKIP = /^(a|h[1-6]|code|pre|script|style|button|label|summary)$/i;
+// Figures, tables and drawings keep their own words: a link inside an SVG
+// text or a table cell helps no one.
+const SKIP = /^(a|h[1-6]|code|pre|script|style|button|label|summary|svg|table|figure)$/i;
 const isWordChar = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
 
 /**
@@ -140,3 +143,20 @@ export function sharedTerms(a: string, b: string): string[] | null {
   if (shared.length < 2 || !smaller || shared.length / smaller < 0.6) return null;
   return shared;
 }
+
+/** Links for the standard terms the site uses (content/glossary.json): each
+ *  term and its aliases point to the term's page, with its definition as the
+ *  title. spliceLinks places each destination once, at its first mention. */
+export function glossaryLinks(): InlineLink[] {
+  return glossary().flatMap((g) =>
+    [g.term, ...g.aliases].map((label) => ({
+      label,
+      href: `/glossary/${g.id}`,
+      title: g.definition,
+      kind: "term" as const,
+    })),
+  );
+}
+
+/** Rendered prose with the standard terms linked at their first mention. */
+export const withGlossary = (html: string): string => spliceLinks(html, glossaryLinks()).html;
