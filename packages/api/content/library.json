@@ -29,6 +29,21 @@
  "coined": 0,
  "route": "/articles/fluoride-in-tap-water"
 },
+ {
+  "kind": "Brief",
+  "topic": "Health & self-care",
+  "date": "2026-11-29",
+  "dateLabel": "29 Nov",
+  "title": "Lithium and Alzheimer's: three doses, three kinds of evidence",
+  "dek": "A 2025 study found lithium low in the brains of people with early Alzheimer's and reversed memory loss in mice with a trace dose of lithium orotate. The human trials raised blood lithium to about a hundred times the natural level, in a different salt, with mixed results. The 5 mg supplement capsule sits between the two, and no trial of it has finished.",
+  "stat": "26 sources · 15 min",
+  "min": 15,
+  "quotes": 0,
+  "sources": 26,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/lithium-and-alzheimers-three-doses"
+ },
 {
  "href": "Canopticon%20Doc.dc.html?d=supplements-otc-drugs-and-high-dose-dietary-compounds-for-parasites",
  "kind": "Research",
