@@ -1441,11 +1441,13 @@ a.xl.concept { border-bottom-color: var(--brick); }
 .crumbs a:hover { color: var(--ink); }
 .crumbs .sep { color: var(--rule-2); }
 .h-doc { font-size: var(--t-h1); line-height: 1.12; font-weight: 500; letter-spacing: -.025em; margin: 14px 0 20px; color: var(--ink); }
-.summary { margin: 0 0 32px; padding: 18px 22px; border-radius: 14px; background: var(--green-wash); }
+.summary { margin: 28px 0 32px; padding: 18px 22px; border-radius: 14px; background: var(--green-wash); }
+.byl + .figs, .byl + .inv-note { margin-top: 28px; }
 .summary-h { font-size: var(--t-sm); font-weight: 600; color: var(--green-ink); margin-bottom: 8px; }
 .summary-b { font-size: var(--t-body); line-height: 1.6; color: var(--body); }
 .summary-b p { margin: 0 0 18px; }
 .summary-b p:last-child { margin-bottom: 0; }
+.summary-b li + li { margin-top: 10px; }
 .inv-note { margin: 0 0 24px; padding: 12px 16px; border-radius: 12px; background: var(--tint-2); font-size: var(--t-ui); line-height: 1.55; color: var(--body); }
 .inv-note strong { font-weight: 600; color: var(--ink); }
 .figs { margin: 0 0 36px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); padding: 4px 18px; }
