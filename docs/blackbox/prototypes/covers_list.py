@@ -12,6 +12,7 @@ def add(slug, unit, **args): S[slug] = (unit, args)
 T = 'theories/'; M = 'methods/'; A = 'articles/'; P = 'papers/'; PR = 'probes/'
 
 # ---- theories ----
+add(T + 'borrowed-evidence', 'checklist', subj='borrowed evidence', items=['in people', 'at this amount', 'in this product', 'in people like me'], done=1, out='evidence distance')
 add(T + 'the-missing-baseline', 'checklist', subj='the missing baseline', items=['headroom', 'a partner', 'a load'], done=3, out='the one input can show')
 add(T + 'the-second-reading', 'intervals', subj='the second reading',
     rows=[('the feeling', 110, False), ('a measure', 66, False), ('a period off', 44, False), ('a blind', 20, True)])
