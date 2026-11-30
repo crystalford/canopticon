@@ -264,6 +264,31 @@
   "done": 0,
   "out": "small trials or none"
  },
+ "articles/ontario-gig-minimum-wage-against-driver-earnings": {
+  "unit": "bars",
+  "subj": "Ontario's gig minimum wage",
+  "max": 35,
+  "rows": [
+   [
+    "gross per engaged hour",
+    33.18,
+    "$33.18",
+    false
+   ],
+   [
+    "Ontario's floor",
+    17.6,
+    "$17.60",
+    true
+   ],
+   [
+    "net per hour logged in",
+    5.97,
+    "$5.97",
+    false
+   ]
+  ]
+ },
  "articles/amyloid-plaque-and-supplements": {
   "unit": "pairs",
   "subj": "amyloid plaque",

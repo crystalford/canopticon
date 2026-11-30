@@ -1,5 +1,20 @@
 [
  {
+  "kind": "Brief",
+  "topic": "Canadian economy & policy",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "Ontario's minimum wage for gig drivers, measured against what ride-hail drivers earn",
+  "dek": "Since July 2025, Ontario guarantees app-based workers the general minimum wage, now $17.60, for each hour spent on an accepted job, before vehicle costs and with no pay for waiting. Toronto trip data put the median ride-hail driver's gross at $33.18 per such hour, nearly twice the floor, while the same drivers netted $5.97 per hour logged in. The floor sits below what drivers already earn on the clock it measures, and leaves out the waiting and the vehicle costs where the gap opens.",
+  "stat": "5 sources · 4 min",
+  "min": 4,
+  "quotes": 0,
+  "sources": 5,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/ontario-gig-minimum-wage-against-driver-earnings"
+ },
+ {
   "kind": "Theory",
   "topic": "Habits & maintenance",
   "date": "2026-11-30",
