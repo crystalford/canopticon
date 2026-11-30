@@ -376,6 +376,37 @@
    ]
   ]
  },
+ "articles/what-stellantis-owes-for-brampton": {
+  "unit": "bars",
+  "subj": "what Stellantis owes",
+  "max": 900,
+  "rows": [
+   [
+    "Stellantis's offer",
+    24,
+    "$24 million",
+    false
+   ],
+   [
+    "paid to March 2025",
+    222.4,
+    "$222.4 million",
+    false
+   ],
+   [
+    "federal source",
+    831,
+    "$831 million",
+    true
+   ],
+   [
+    "Ontario's premier",
+    873,
+    "$873 million",
+    false
+   ]
+  ]
+ },
  "articles/budget-2026-numbers-side-by-side": {
   "unit": "bars",
   "subj": "the 2026-27 deficit",
