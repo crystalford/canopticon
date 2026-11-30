@@ -11,12 +11,13 @@ source_file: "uploads/morning-finger-stiffness-in-heavy-manual-work.md"
 
 # Morning Finger Stiffness in Heavy Manual Work: Causes, Tests and the Nutritional Evidence
 
-Fingers that are stiff, sore and slow to open on waking, and that loosen within about half an hour, have four main explanations in a person who grips tools all day: irritated flexor tendons and their sheaths, early osteoarthritis of the finger joints, an inflammatory arthritis, and less often a whole-body cause such as raised blood sugar or iron overload. No supplement has been tested in manual workers with this complaint. The nutritional trials that exist were run in osteoarthritis, in rheumatoid arthritis and in athletes with tendon injuries, so how far each one applies depends on which cause is at work. The measures with the most direct trial evidence for this pattern are mechanical: a night splint, hand exercises, an anti-inflammatory gel, and less vibration and grip force.
+Fingers that are stiff, sore and slow to open on waking, and that loosen within about half an hour, have four main explanations in a person who grips tools all day: irritated flexor tendons and their sheaths, early osteoarthritis of the finger joints, an inflammatory arthritis, and less often a whole-body cause such as raised blood sugar or iron overload. No supplement has been tested in manual workers with this complaint. The nutritional trials that exist were run in osteoarthritis, in rheumatoid arthritis and in athletes with tendon injuries, so how far each one applies depends on which cause is at work. Compared on one pain scale, boswellia extract and curcumin show the largest effects, mostly in knee osteoarthritis. The measures with the most direct trial evidence for this pattern are mechanical: a night splint, hand exercises, an anti-inflammatory gel, and less vibration and grip force.
 
 ## TL;DR
 
 - **The symptom sits on a boundary.** A referral guide for suspected rheumatoid arthritis uses morning stiffness of 30 minutes or more as one of three flags; a later European definition of joint pain at risk of becoming rheumatoid arthritis uses 60 minutes or more. Stiffness of about half an hour does not sort the causes by itself. Swelling, tenderness when the knuckles are squeezed, catching or locking of a finger, and lumps in the palm do.
 - **Heavy hand work has measured effects.** In one meat-packing plant, workers who used hand tools developed trigger finger at 12.4% a year against 2.6% in those who did not. Manual work roughly doubles the odds of Dupuytren's contracture, and high vibration exposure nearly triples it. Men with the strongest grip had almost three times the odds of later osteoarthritis in the knuckle and middle finger joints.
+- **Compared on one pain scale, boswellia extract and curcumin lead.** An enriched boswellia extract lowered knee pain by 17 points out of 100 more than placebo (2 trials, 85 people), and curcumin by 11.55 points; 15 points is the size trials treat as noticeable. The boswellia trials are small and maker-funded.
 - **Two supplements have randomised trials in hands.** Chondroitin sulfate (800 mg a day for six months, 162 people with hand osteoarthritis) lowered pain by 8.7 mm on a 100 mm scale more than placebo and shortened morning stiffness. A turmeric and boswellia extract (three months, 162 people) lowered pain by 8.5 mm more than placebo. Both differences are small.
 - **Fish oil has the only pooled result on minutes of morning stiffness,** and it comes from rheumatoid arthritis (17 trials). It applies if the cause is inflammatory.
 - **Collagen and gelatin are the supplements studied for tendons.** In eight healthy men, 15 g of gelatin with vitamin C taken an hour before exercise doubled a blood marker of collagen building. Trials on tendon symptoms are small and none involved hands.
@@ -36,7 +37,11 @@ Fingers that are stiff, sore and slow to open on waking, and that loosen within 
 9. Collagen peptides combined with training changed tendon structure in healthy adults (19 studies, 768 people), with the certainty of that finding rated very low [33].
 10. Magnesium changed the number of cramps per week by 0.18 compared with placebo, a difference that was not significant (5 studies, 307 people) [38].
 11. A splint worn at night for six weeks by 34 people with recent trigger fingers resolved the triggering completely in 18 (55%), in a series with no comparison group [43]. In a randomised trial a finger splint resolved 53.6% of trigger fingers in six weeks and hand therapy alone resolved none [44].
-12. Anti-vibration gloves "cannot be relied on to provide sufficient and consistent protection" according to a review by vibration specialists [50].
+12. Cochrane rated as high quality the evidence that 100 mg a day of an enriched boswellia extract for 90 days lowers knee osteoarthritis pain by 17 points on a 100-point scale (range 8 to 26) [54]. A 2024 pooling of 13 boswellia trials found the studies too unlike for the overall result to reach significance, while the comparison with placebo alone did [55].
+13. Curcumin lowered pain by 11.55 points against placebo in a review of 15 trials with 1,621 people, with no difference from anti-inflammatory tablets [59].
+14. Krill oil did not improve knee pain in 262 people: pain fell 19.9 points on krill oil and 20.2 on placebo [65].
+15. In 139 athletes with knee pain during sport, 5 g of collagen peptides a day for 12 weeks lowered pain during activity by 19.5 points, against 13.9 on placebo [60].
+16. Anti-vibration gloves "cannot be relied on to provide sufficient and consistent protection" according to a review by vibration specialists [50].
 
 ## Details
 
@@ -70,7 +75,32 @@ An examination looks for soft swelling over the knuckles, pain on squeezing them
 
 One observation costs nothing. If the stiffness eases over several days away from work and returns with it, load is the driver. If it is unchanged by a week off, a whole-body cause becomes more likely. This is reasoning from the mechanisms above; no study was found that tests it.
 
-### 4. Supplements tested in hands
+### 4. The supplements on one scale
+
+Many trials report pain on a line from 0 to 100, and a difference of 15 points from placebo is treated as the smallest most people notice [54][65]. Placed on that scale, the pooled or single-trial differences from placebo are:
+
+| Supplement | Tested in | Difference from placebo | Source |
+|---|---|---|---|
+| Boswellia, enriched extract | Knee osteoarthritis | 17 points (range 8 to 26) | [54] |
+| Collagen | Osteoarthritis | 16.57 points on the visual scale; index pain score unchanged | [36] |
+| Curcumin | Osteoarthritis | 11.55 points | [59] |
+| Chondroitin sulfate | Hand osteoarthritis | 8.7 points | [16] |
+| Turmeric with boswellia | Hand osteoarthritis | 8.5 points | [20] |
+| Avocado and soybean extract | Osteoarthritis | 8.5 points | [54] |
+| SAMe | Knee or hip osteoarthritis | 4 points, within chance | [66] |
+| Krill oil | Knee osteoarthritis | 0.3 points | [65] |
+
+These come from separate trials and are not head-to-head comparisons.
+
+**Boswellia.** Cochrane's review of herbal treatments could pool only boswellia and one other product. From 2 trials with 85 people it found that 100 mg a day of an enriched extract for 90 days lowered pain by 17 points and improved function by 8 points, and rated that evidence high quality; evidence for a plain extract was rated low quality [54]. A pooling of 7 trials with 545 people found lower pain (8.33 on the visual scale) and a stiffness score lower by 10.04, and advised at least four weeks of use [24]. A 2024 pooling of 13 trials found such differences between studies that the overall result was not significant, while the comparison with placebo alone was [55]. In one 90-day trial of 75 people, the 250 mg dose improved pain from the seventh day; that trial was funded by the extract's maker and three of its authors were the maker's employees [56]. A second trial by the same first author compared two enriched extracts in 60 people [57], and a 120-day trial of another company's extract in 48 people was written entirely by people affiliated with that company [58]. In hands, boswellia has been tested only combined with turmeric [20].
+
+**Curcumin.** A review of 15 trials with 1,621 people found pain 11.55 points lower than placebo and a lower stiffness score (standardised difference 0.35), no difference from anti-inflammatory tablets, and fewer side effects than the tablets; its authors advised more than 12 weeks of use [59]. Earlier reviewers put the effective amount at about 1,000 mg of curcumin a day and called the trials too few and too weak for firm conclusions [22][23].
+
+**Krill oil and SAMe.** A trial in 262 people with knee osteoarthritis found pain fell 19.9 points on 2 g of krill oil a day and 20.2 on placebo [65]. The size of the fall on placebo is the reason every figure here is a difference from placebo. Cochrane found a difference of 0.4 cm on a 10 cm scale for SAMe, which chance could explain, in small trials of poor quality [66].
+
+**Healthy people sore from use.** These are the nearest match to a manual worker. In 139 athletes with knee pain during sport, 5 g of collagen peptides a day for 12 weeks lowered pain during activity by 19.5 points against 13.9 on placebo, with no difference at rest [60]. In healthy adults, 40 mg a day of undenatured type II collagen improved knee extension after 120 days [61]. In 88 healthy adults with mild knee pain, 2 g of MSM a day gave a better knee score than placebo at 12 weeks [62]. After muscle-damaging exercise, curcumin lowered a soreness index by 0.476 against placebo in pooled trials [63]; tart cherry juice improved recovery of strength and had no pooled effect on soreness [64].
+
+### 5. Supplements tested in hands
 
 **Chondroitin sulfate.** A single-centre, double-blind trial gave 162 people with painful hand osteoarthritis 800 mg a day or placebo for six months. Pain fell by 8.7 mm more on a 100 mm scale with chondroitin, the hand function score improved by 2.14 points more, and the duration of morning stiffness was shorter. Grip strength and painkiller use did not differ [16]. The European recommendations list chondroitin sulfate for symptom relief [17]; the American guideline gives it a conditional recommendation for hand osteoarthritis [18]. A review of all osteoarthritis supplement trials judged chondroitin's effect on pain statistically significant and of unclear clinical importance [19].
 
@@ -80,7 +110,7 @@ One observation costs nothing. If the stiffness eases over several days away fro
 
 **Vitamin K.** In 378 people, vitamin K had no overall effect on hand osteoarthritis seen on X-ray [40].
 
-### 5. Supplements tested in other joints
+### 6. Supplements tested in other joints
 
 **Fish oil.** In inflammatory joint disease, 17 trials pooled showed less pain (standardised difference 0.26), fewer minutes of morning stiffness (0.43) and fewer tender joints after three to four months [26]. A later meta-analysis in rheumatoid arthritis found improvement in eight markers of disease activity and called the trials low in quality [27]. In osteoarthritis, nine trials with 2,070 people showed a smaller effect on pain (0.29) [28], and a two-year trial found no added benefit from high-dose over low-dose fish oil [29].
 
@@ -90,21 +120,21 @@ One observation costs nothing. If the stiffness eases over several days away fro
 
 **Ginger and vitamin D.** Ginger reduced osteoarthritis pain modestly in five trials with 593 people, and those taking it were more than twice as likely to stop treatment [41]. Vitamin D had a small effect on knee pain in four trials that the reviewers judged unlikely to matter clinically [39].
 
-### 6. Supplements tested in tendons
+### 7. Supplements tested in tendons
 
 Tendon is mostly collagen, and the laboratory case for feeding it is specific. Eight healthy men drank 5 g or 15 g of gelatin with vitamin C, or a placebo, an hour before six minutes of skipping, three times a day for three days. The 15 g dose doubled a blood marker of new collagen, and the amino acids from the gelatin peaked in the blood one hour after the drink [31]. In 20 people with Achilles tendon pain, adding collagen peptides to a strengthening programme improved a symptom score by 12.6 points in three months against 5.3 on placebo [32]. A meta-analysis of 19 training studies in 768 healthy adults found changes in tendon structure with collagen peptides and rated the certainty very low [33]. A systematic review of nutrition and tendon health concluded that definite dietary recommendations could not be given [34].
 
 Two things follow, both this report's reasoning and neither tested. First, every tendon study paired the supplement with loading, and in the gelatin study the timing was an hour before the load. For a manual worker the shift is the load, so the tested timing corresponds to the hour before work. Second, none of these studies involved the hand or people whose tendons were overloaded by their job, where the limiting factor may be too little recovery and no shortage of building material.
 
-### 7. Cramps and magnesium
+### 8. Cramps and magnesium
 
 The Cochrane review of magnesium for muscle cramps pooled 11 trials with 735 people. In older adults with cramps at rest, the fall in weekly cramps was 9.59% greater than placebo, which was not significant, and the authors judged a meaningful benefit unlikely. No randomised trial tested magnesium for cramps brought on by exertion [38]. A cramped feeling in the fingers on waking may also come from stiff tendons and joints and have no muscle spasm behind it, in which case cramp remedies address the wrong tissue.
 
-### 8. Safety
+### 9. Safety
 
 Trials reported no excess of side effects with chondroitin, collagen or the turmeric and boswellia extract over months [16][19][20]. Turmeric supplements have been linked to liver injury: a United States network described ten cases, five admitted to hospital and one death, typically one to four months after starting; three of the seven products tested also contained black pepper extract, which is added to raise absorption [25]. In cardiovascular trials, fish oil raised the risk of the heart rhythm disorder atrial fibrillation by a quarter overall, more in trials of over 1 g a day [30]. Iron supplements are a hazard for anyone with undiagnosed iron overload [14][53].
 
-### 9. What has the most evidence outside nutrition
+### 10. What has the most evidence outside nutrition
 
 - **Night splinting.** For recent trigger fingers, a night splint resolved triggering in 18 people (55%) of a series of 34 [43]; a splint worn day and night resolved 53.6% against none with therapy alone [44]; a review recommends holding one joint still for six to ten weeks [45]. Night splinting of the middle joint is suggested where morning locking is the main complaint [4]. In hand osteoarthritis, a night splint on an end joint for three months reduced pain [48].
 - **Steroid injection.** For trigger finger, injection succeeded in 63.68% against 27.53% with a control injection across trials with 368 people [46].
@@ -112,7 +142,7 @@ Trials reported no excess of side effects with chondroitin, collagen or the turm
 - **Anti-inflammatory gel.** Diclofenac gel reduced hand osteoarthritis pain by 42 to 45% and beat a dummy gel at four and six weeks [49]. Gels and tablets worked equally well and gels caused fewer side effects [51].
 - **Exposure.** Gloves sold as anti-vibration cannot be relied on, and other means of reducing vibration come first [50]. Since grip force predicts joint and tendon trouble [5][8], lower-vibration tools, thicker handles, sharper cutting edges and shared carrying reduce the dose at its source. This last sentence is reasoning from the risk studies; no trial of such changes for morning stiffness was found.
 
-### 10. How a person can tell whether anything works
+### 11. How a person can tell whether anything works
 
 The trials above used minutes of morning stiffness as an outcome [16][26]. The same measure is available at home: the time from waking until a full fist can be made and opened without effort, written down each morning. A baseline of two weeks, one change at a time, and a comparison over the three to six months the trials ran would show whether a change is doing anything. Stiffness that lengthens past an hour, visible swelling, numbness, or fingers that turn white are reasons not to wait.
 
@@ -125,7 +155,7 @@ The trials above used minutes of morning stiffness as an outcome [16][26]. The s
 
 ## Caveats
 
-This report describes published evidence and does not diagnose anyone. Morning stiffness in many finger joints that has lasted months is a reason to be examined. The search was run on PubMed in November 2026. Two sources were read in full text (the trigger finger review [4] and the British vibration study [11]); all others were read as abstracts, so details of methods and funding are missing for most trials. Certainty ratings come from the cited reviews where they gave one. Doses are reported as the trials used them and are not recommendations.
+This report describes published evidence and does not diagnose anyone. Morning stiffness in many finger joints that has lasted months is a reason to be examined. The search was run on PubMed in November 2026. Eight sources were opened in full text and searched for specific passages (the trigger finger review [4], the British vibration study [11], the curcumin reviews [23][59], the 2024 boswellia review [55] and three boswellia trials [56][57][58]); all others were read as abstracts, so details of methods and funding are missing for most trials. Certainty ratings come from the cited reviews where they gave one. Doses are reported as the trials used them and are not recommendations.
 
 ## Sources
 
@@ -182,3 +212,16 @@ This report describes published evidence and does not diagnose anyone. Morning s
 51. [Kroon FPB, et al. Efficacy and safety of non-pharmacological, pharmacological and surgical treatment for hand osteoarthritis: a systematic literature review. RMD Open 2018;4:e000734](https://doi.org/10.1136/rmdopen-2018-000734)
 52. [Aletaha D, et al. 2010 rheumatoid arthritis classification criteria: an American College of Rheumatology/European League Against Rheumatism collaborative initiative. Arthritis Rheum 2010;62:2569–81](https://doi.org/10.1002/art.27584)
 53. [Barton JC, Parker CJ. HFE-related hemochromatosis. GeneReviews, University of Washington, updated 2024](https://pubmed.ncbi.nlm.nih.gov/20301613/)
+54. [Cameron M, Chrubasik S. Oral herbal therapies for treating osteoarthritis. Cochrane Database Syst Rev 2014;5:CD002947](https://doi.org/10.1002/14651858.CD002947.pub2)
+55. [Dalmonte T, et al. Efficacy of extracts of oleogum resin of Boswellia in the treatment of knee osteoarthritis: a systematic review and meta-analysis. Phytother Res 2024;38:5672–89](https://doi.org/10.1002/ptr.8336)
+56. [Sengupta K, et al. A double blind, randomized, placebo controlled study of the efficacy and safety of 5-Loxin for treatment of osteoarthritis of the knee. Arthritis Res Ther 2008;10:R85](https://doi.org/10.1186/ar2461)
+57. [Sengupta K, et al. Comparative efficacy and tolerability of 5-Loxin and Aflapin against osteoarthritis of the knee. Int J Med Sci 2010;7:366–77](https://doi.org/10.7150/ijms.7.366)
+58. [Majeed M, et al. A pilot, randomized, double-blind, placebo-controlled trial of a novel Boswellia serrata extract in the management of osteoarthritis of the knee. Phytother Res 2019;33:1457–68](https://doi.org/10.1002/ptr.6338)
+59. [Zeng L, et al. The efficacy and safety of Curcuma longa extract and curcumin supplements on osteoarthritis: a systematic review and meta-analysis. Biosci Rep 2021;41:BSR20210817](https://doi.org/10.1042/BSR20210817)
+60. [Zdzieblik D, et al. Improvement of activity-related knee joint discomfort following supplementation of specific collagen peptides. Appl Physiol Nutr Metab 2017;42:588–95](https://doi.org/10.1139/apnm-2016-0390)
+61. [Lugo JP, et al. Undenatured type II collagen (UC-II) for joint support: a randomized, double-blind, placebo-controlled study in healthy volunteers. J Int Soc Sports Nutr 2013;10:48](https://doi.org/10.1186/1550-2783-10-48)
+62. [Toguchi A, et al. Methylsulfonylmethane improves knee quality of life in participants with mild knee pain. Nutrients 2023;15:2995](https://doi.org/10.3390/nu15132995)
+63. [Fang W, Nasir Y. The effect of curcumin supplementation on recovery following exercise-induced muscle damage and delayed-onset muscle soreness. Phytother Res 2021;35:1768–81](https://doi.org/10.1002/ptr.6912)
+64. [Daab W, et al. Effects of tart cherry juice supplementation on recovery from exercise-induced muscle damage in athletes. Sports Med Open 2026;12:40](https://doi.org/10.1186/s40798-026-00993-3)
+65. [Laslett LL, et al. Krill oil for knee osteoarthritis: a randomized clinical trial. JAMA 2024;331:1997–2006](https://doi.org/10.1001/jama.2024.6063)
+66. [Rutjes AW, et al. S-Adenosylmethionine for osteoarthritis of the knee or hip. Cochrane Database Syst Rev 2009;4:CD007321](https://doi.org/10.1002/14651858.CD007321.pub2)

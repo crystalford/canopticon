@@ -500,20 +500,33 @@
   ]
  },
  "articles/stiff-fingers-in-the-morning-after-heavy-manual-work": {
-  "unit": "pairs",
+  "unit": "bars",
   "subj": "stiff fingers in the morning",
+  "max": 20,
   "rows": [
    [
-    "trials in arthritis",
-    "many",
-    0.88,
+    "boswellia",
+    17,
+    "17",
+    true
+   ],
+   [
+    "curcumin",
+    11.55,
+    "11.55",
     false
    ],
    [
-    "trials in manual workers",
-    "none",
-    0.05,
-    true
+    "chondroitin",
+    8.7,
+    "8.7",
+    false
+   ],
+   [
+    "krill oil",
+    0.3,
+    "0.3",
+    false
    ]
   ]
  },
