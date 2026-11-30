@@ -17,6 +17,18 @@
    ]
   ]
  },
+ "theories/the-open-seam": {
+  "unit": "checklist",
+  "subj": "the open seam",
+  "items": [
+   "stake",
+   "open",
+   "seam",
+   "movable"
+  ],
+  "done": 4,
+  "out": "worth working"
+ },
  "theories/borrowed-evidence": {
   "unit": "checklist",
   "subj": "borrowed evidence",
@@ -133,6 +145,21 @@
    "steady use",
    "background",
    "seen only when removed"
+  ]
+ },
+ "methods/find-an-open-seam": {
+  "unit": "lists",
+  "subj": "find an open seam",
+  "lh": "candidate seams",
+  "left": [
+   "two bodies of knowledge",
+   "the joined question"
+  ],
+  "rh": "the checking",
+  "right": [
+   "is it open?",
+   "can it be moved?",
+   "*the question to work"
   ]
  },
  "methods/take-a-second-reading": {
