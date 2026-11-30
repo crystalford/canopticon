@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-115 pieces: 35 flow, 16 paths, 14 sum, 12 bars, 11 pairs, 6 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+116 pieces: 35 flow, 16 paths, 14 sum, 12 pairs, 12 bars, 6 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -40,6 +40,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/sleep-apnea-and-gig-drivers` | pairs | sleep apnea and gig drivers; truck drivers; screened; gig drivers; no study |
 | `articles/cochrane-insufficient-evidence-a-decade-on` | bars | insufficient evidence in 2013; answered; 3; partly answered; 5; still open |
 | `articles/which-open-questions-get-answered` | bars | which open medical questions get answered; questions about a drug; 50%; all other questions; 10% |
+| `articles/pay-on-proof` | pairs | pay on proof; Foxconn promise; nearly $3 billion; Foxconn paid; $37.4 million |
 | `articles/auto-subsidies-what-canada-gets-back` | pairs | paid before the plan changed; Northvolt; nothing; Ford; Stellantis; $222.4 million |
 | `articles/what-stellantis-owes-for-brampton` | bars | what Stellantis owes; Stellantis's offer; $24 million; paid to March 2025; $222.4 million; federal source; $831 million; Ontario's premier; $873 million |
 | `articles/budget-2026-numbers-side-by-side` | bars | the 2026-27 deficit; spring update; $65.3 billion; before new measures; $43.8 billion; budget 2026; $62.3 billion |
