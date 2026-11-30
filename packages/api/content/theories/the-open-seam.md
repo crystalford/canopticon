@@ -5,7 +5,7 @@ dek: "A question is worth working on when four things hold: someone has a stake 
 topic: "AI-directed development"
 date: "2026-11-30"
 version: 1
-claim: "Questions worth working on cluster at seams: places where two bodies of knowledge each hold part of an answer and no one has joined them. A seam is worth working when it is open (the join has not been made, which can be checked), when someone has a stake (the answer would change what a person does), and when the means at hand can move it (reading, arithmetic or a cheap test). High-impact science is grounded in conventional work with an unusual combination added, discoveries have been made by joining literatures that never cited each other, and people who span gaps between groups produce ideas judged better. Language models propose joins that experts rate as more novel than their own, but those ideas lose their lead once carried out; where an automatic checker tests every proposal, model search has produced results beyond the best known. With a model, proposing a seam is cheap and checking it is the work."
+claim: "Questions worth working on cluster at seams: places where two bodies of knowledge each hold part of an answer and no one has joined them. A seam is worth working when it is open (the join has not been made, which can be checked), when someone has a stake (the answer would change what a person does), and when the means at hand can move it (reading, arithmetic or a cheap test). High-impact science is grounded in conventional work with an unusual combination added, discoveries have been made by joining literatures that never cited each other, and people who span gaps between groups produce ideas judged better. Language models propose joins that experts rate as more novel than their own, but those ideas lose their lead once carried out; where an automatic checker tests every proposal, model search has produced results beyond the best known. With a model, proposing a seam is cheap and checking it is the work. A question a list calls open is often answered already in a source few have read, so openness is searched for, never read off the list."
 coined: "Chris Telford, Canopticon, 30 November 2026"
 related:
   - route: /articles/the-unowned-question
@@ -14,6 +14,8 @@ related:
     label: "Brief: Lithium and Alzheimer's (a seam between mouse doses and human trials, worked with arithmetic)"
   - route: /theories/borrowed-evidence
     label: "Theory: Borrowed evidence (a pattern found across three briefs)"
+  - route: /articles/patient-research-priorities-a-decade-on
+    label: "Brief: The questions patients asked a decade ago (a list of open questions checked for answers)"
   - route: /theories/the-certainty-handoff
     label: "Theory: The certainty handoff (why a model's confident proposal still needs checking)"
 propositions:
@@ -58,6 +60,10 @@ propositions:
   - statement: "With a language model, proposing seams is cheap, and checking openness, stake and movability is the scarce step."
     grade: "Proposed"
     basis: "Follows from propositions 7 and 8. The cost of checking has not been measured against the cost of proposing."
+  - statement: "A question listed as open is often already answered in a source few have read, so the label is a claim to check."
+    grade: "Moderate"
+    refs: "15"
+    basis: "Of 13 Erdős problems marked open in a public database and examined in depth with a language model, 8 turned out to have solutions in the existing literature; the authors concluded the problems were open through obscurity rather than difficulty. On this site, 2 of 16 questions from patient priority lists had been answered by meta-analyses published before or around the time the list was made."
 cycle_exit: "Before working a question, check all four: stake, open, seam, movable."
 glance_words: "Two halves, never joined."
 glance_formula: "stake + open + seam + movable → worth working || model proposes seams → cheap || checking open and movable → the work"
@@ -106,6 +112,9 @@ references:
   - text: "Alon, U. (2009). How to choose a good scientific problem. *Molecular Cell*, 35(6), 726–728. doi:10.1016/j.molcel.2009.09.013"
     url: "https://doi.org/10.1016/j.molcel.2009.09.013"
     read: "secondary"
+  - text: "Feng, T., Trinh, T., Bingham, G., et al. (2026). Semi-autonomous mathematics discovery with Gemini: a case study on the Erdős problems. arXiv:2601.22401"
+    url: "https://arxiv.org/abs/2601.22401"
+    read: "abstract"
 ---
 
 ## Definition
@@ -135,9 +144,11 @@ Seams are where the payoff is. Papers that ground themselves in conventional wor
 
 A language model has read both sides of most seams, so it proposes joins cheaply. Over 100 NLP researchers rated model ideas more novel than expert ideas, and slightly less feasible [10]. When 43 experts each spent over 100 hours carrying out an idea, the model ideas dropped more than the human ones on every measure, and on many the ranking flipped [11]. A proposal judged on paper is unchecked. Where a checker tests every proposal automatically, the picture changes: FunSearch paired a model with an evaluator and found new constructions in the cap set problem, beyond the best known [12]. Proposing is cheap; checking decides.
 
+The label "open" is itself a claim. Lists of open questions are written once and rarely revisited, while answers keep arriving in journals the list's readers do not follow. A team at Google DeepMind used a language model to examine 700 problems marked open in a public database of Erdős's problems; of the 13 it examined in depth, 8 already had solutions in the published literature, and the authors concluded that the problems were open "through obscurity rather than difficulty" [15]. The same check on 16 questions from patient priority lists found 8 answered since, and 2 answered by meta-analyses published before or around the time the list was made ([the patient priorities brief](/articles/patient-research-priorities-a-decade-on)). An unchecked list overstates how open its questions are.
+
 ## Evidence
 
-Problem finding correlates with creativity at r = .22 across 40 studies [1]. Joined literatures produced a hypothesis later confirmed in a trial [2, 3]. Atypical combinations and novelty predict high long-run impact [4, 5]. Spanning structural holes predicts better ideas [6]. Research strategies lean toward tradition, and science has grown less disruptive [7, 8]. Models of where experts are absent predict discoveries [9]. Model-generated ideas look more novel and lose that lead when executed [10, 11]. Model search with an automatic checker has beaten the best known results on an open problem [12].
+Problem finding correlates with creativity at r = .22 across 40 studies [1]. Joined literatures produced a hypothesis later confirmed in a trial [2, 3]. Atypical combinations and novelty predict high long-run impact [4, 5]. Spanning structural holes predicts better ideas [6]. Research strategies lean toward tradition, and science has grown less disruptive [7, 8]. Models of where experts are absent predict discoveries [9]. Model-generated ideas look more novel and lose that lead when executed [10, 11]. Model search with an automatic checker has beaten the best known results on an open problem [12]. Most of the open problems a model examined in depth had already been solved in the literature [15].
 
 That the four conditions together pick good questions, that seams collect around unowned questions, and that checking is the scarce step with a model are proposed and untested.
 
@@ -155,7 +166,7 @@ For choosing what to work on, alone or with a model:
 
 1. **Start from a stake.** A problem someone has now, an observation, a decision pending. Write it as one sentence.
 2. **Ask for seams.** List the bodies of knowledge that each bear on it, and where they have not been joined. A model is good at this step; ask it for many candidates.
-3. **Check openness.** For each candidate, search for the join. Drop any that has been made, unless the existing answer is wrong.
+3. **Check openness.** For each candidate, search for the join. Drop any that has been made, unless the existing answer is wrong. A question listed as open on someone's list counts as unchecked: search for it as if the list did not exist.
 4. **Check movability.** Name the cheapest step that would make the join, and drop candidates that need resources you lack.
 5. **Make the join.** Do the reading or the arithmetic. Label what is the work's own reasoning.
 6. **Check the result** against the sources on both sides, and look for the counter-evidence, before handing it on (the [certainty handoff](/theories/the-certainty-handoff) applies to a model's join as much as a person's).
@@ -173,6 +184,8 @@ For choosing what to work on, alone or with a model:
 
 **Counting carry-over between media.** A proposal to measure how much of early film, television and the web reused content from the medium before, as a test of a McLuhan idea. Seam: none; it extended one existing thread on the site. Stake: low; no one's decision turned on the count. Movable: only with a large manual count. The author turned it down as "a bit boring". It failed two or three conditions.
 
+**Patient research priorities.** Stake: patients and funders deciding what to study next. Seam: lists of the questions patients most wanted answered, made between 2010 and 2016, and the trials and reviews published since; the lists' makers had recommended marking answered questions, and no one had. Open: a search found no such check. Movable: reading. The [patient priorities brief](/articles/patient-research-priorities-a-decade-on) took 16 concrete questions from seven lists and found 8 answered, 5 partly answered and 3 open. Here the openness check became the finding.
+
 **Why so few supplement trials.** Stake: anyone deciding whether thin evidence means a supplement fails. Seam: the law of drug and supplement regulation, and the economics of research investment, each held part of the answer. Open: neither literature applied itself to the buyer's question. Movable: reading. The result was [the unowned question](/articles/the-unowned-question).
 
 ## Scope
@@ -187,4 +200,4 @@ It predicts least leverage where checking needs a long experiment or access no o
 
 ## Counter-evidence
 
-The joined-literature example is famous partly because it worked; many proposed joins fail, and the theory has no record of how many. Problem finding's link to creativity is modest and varies widely between studies [1]. Model ideas lost their advantage when executed in one field, NLP, and may fare differently elsewhere [11]. The four conditions were drawn from one day's choices on this site, by the person who made them, which is a small and partial sample; a question that fails the test may still be worth working for reasons it does not capture, such as teaching or pleasure. And some of the most important work extends one body of knowledge deeply, with no seam at all.
+The joined-literature example is famous partly because it worked; many proposed joins fail, and the theory has no record of how many. Problem finding's link to creativity is modest and varies widely between studies [1]. Model ideas lost their advantage when executed in one field, NLP, and may fare differently elsewhere [11]. The four conditions were drawn from one day's choices on this site, by the person who made them, which is a small and partial sample; a question that fails the test may still be worth working for reasons it does not capture, such as teaching or pleasure. And some of the most important work extends one body of knowledge deeply, with no seam at all. The Erdős count is 8 of the 13 problems examined in depth, chosen from 700, so it does not say what share of the whole list was already solved [15]; the 16 patient questions were picked, not sampled.
