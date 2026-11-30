@@ -626,6 +626,9 @@ function build() {
   }
 
   for (const a of Object.values(articles))
+    if (a.news !== undefined && ![true, false, "true", "false"].includes(a.news))
+      failures.push(`articles/${a.slug}: news must be true or false`);
+  for (const a of Object.values(articles))
     if (a.theory && !theories[a.theory])
       failures.push(`articles/${a.slug}: theory ${a.theory} does not exist`);
   // Every article is an Essay (it argues one of the author's ideas) or a Brief

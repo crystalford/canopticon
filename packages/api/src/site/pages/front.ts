@@ -23,6 +23,7 @@ import { inline } from "../md";
 import { termMark } from "../term-mark";
 import { coverFor } from "./covers";
 import { type Entry, entryGrid, entryOfItem, entryOfMethod, entryOfTheory } from "./entry";
+import { newsEntries } from "./news";
 
 /** The author's picks for "Essays and briefs", in order. A slug that
  *  disappears is skipped, not replaced: a curated list does not quietly
@@ -88,6 +89,16 @@ function newest(skip: Set<string>): { html: string; shown: Set<string> } {
 function theoriesSection(list: Theory[]): string {
   if (!list.length) return "";
   return `<section class="sec" aria-labelledby="t-h"><div class="sec-h"><h2 id="t-h">Theories</h2><a href="/theories" class="sec-a">All ${allTheories().length} theories</a></div><p class="sec-p">Ideas with a name. Each says what happens, why, how well the evidence supports it, and what helps.</p>${entryGrid(list.slice(0, 3).map(entryOfTheory))}</section>`;
+}
+
+/** News (2026-11-30): the three newest pieces on current stories. */
+function newsSection(): { html: string; shown: Set<string> } {
+  const list = newsEntries().slice(0, 3);
+  if (!list.length) return { html: "", shown: new Set() };
+  return {
+    html: `<section class="sec" aria-labelledby="nw-h"><div class="sec-h"><h2 id="nw-h">News</h2><a href="/news" class="sec-a">All news</a></div><p class="sec-p">Current stories in Canadian politics and the economy, with the figures in the coverage set side by side.</p>${entryGrid(list)}</section>`,
+    shown: new Set(list.map((e) => e.route)),
+  };
 }
 
 function essaysSection(skip: Set<string>): string {
@@ -226,8 +237,11 @@ export function renderFront(opts: { signedIn?: boolean } = {}): string {
       const theories = [...allTheories()].sort((a, b) => b.date.localeCompare(a.date));
       const top = theories[0];
       const skip = new Set(top ? [`/theories/${top.slug}`] : []);
+      const nw = newsSection();
+      for (const r of nw.shown) skip.add(r);
       const n = newest(skip);
-      return `${masthead()}${top ? featured(top) : ""}${n.html}${theoriesSection(theories.slice(1))}${essaysSection(n.shown)}${wordsSection()}${follow()}`;
+      for (const r of nw.shown) n.shown.add(r);
+      return `${masthead()}${top ? featured(top) : ""}${nw.html}${n.html}${theoriesSection(theories.slice(1))}${essaysSection(n.shown)}${wordsSection()}${follow()}`;
     })(),
   });
 }
