@@ -208,6 +208,17 @@
   "done": 3,
   "out": "the top rung"
  },
+ "articles/the-unowned-question": {
+  "unit": "checklist",
+  "subj": "the unowned question",
+  "items": [
+   "a patent",
+   "a public mandate",
+   "a brand"
+  ],
+  "done": 0,
+  "out": "small trials or none"
+ },
  "articles/amyloid-plaque-and-supplements": {
   "unit": "pairs",
   "subj": "amyloid plaque",

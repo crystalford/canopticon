@@ -127,10 +127,16 @@ export function feedItems(topics: string[] = []): FeedItem[] {
     });
   }
   const wanted = new Set(topics);
-  const list = items
+  const sorted = items
     .filter((i) => !wanted.size || wanted.has(i.topic))
-    .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title))
-    .slice(0, MAX_ITEMS);
+    .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+  // Theories are few and are the site's core, so every one stays in the feed; the
+  // newest of everything else fills the rest of the cap.
+  const theories = sorted.filter((i) => i.kind === "Theory").length;
+  const rest = sorted
+    .filter((i) => i.kind !== "Theory")
+    .slice(0, Math.max(0, MAX_ITEMS - theories));
+  const list = sorted.filter((i) => i.kind === "Theory" || rest.includes(i));
   // Research bodies are rendered only for the items that made the cut.
   for (const i of list) {
     if (i.kind === "Research" && !i.html) {
