@@ -1,4 +1,16 @@
 {
+ "theories/borrowed-evidence": {
+  "unit": "checklist",
+  "subj": "borrowed evidence",
+  "items": [
+   "in people",
+   "at this amount",
+   "in this product",
+   "in people like me"
+  ],
+  "done": 1,
+  "out": "evidence distance"
+ },
  "theories/the-missing-baseline": {
   "unit": "checklist",
   "subj": "the missing baseline",
