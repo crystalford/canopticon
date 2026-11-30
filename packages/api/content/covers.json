@@ -17,6 +17,24 @@
    ]
   ]
  },
+ "theories/the-wrong-clock": {
+  "unit": "pairs",
+  "subj": "the wrong clock",
+  "rows": [
+   [
+    "time since the test",
+    "3 years",
+    0.9,
+    false
+   ],
+   [
+    "half the skill lost",
+    "6.5 months",
+    0.18,
+    true
+   ]
+  ]
+ },
  "theories/the-open-seam": {
   "unit": "checklist",
   "subj": "the open seam",
