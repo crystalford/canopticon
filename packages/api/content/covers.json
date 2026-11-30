@@ -17,6 +17,18 @@
    ]
   ]
  },
+ "theories/the-open-seam": {
+  "unit": "checklist",
+  "subj": "the open seam",
+  "items": [
+   "stake",
+   "open",
+   "seam",
+   "movable"
+  ],
+  "done": 4,
+  "out": "worth working"
+ },
  "theories/borrowed-evidence": {
   "unit": "checklist",
   "subj": "borrowed evidence",

@@ -13,6 +13,7 @@ T = 'theories/'; M = 'methods/'; A = 'articles/'; P = 'papers/'; PR = 'probes/'
 
 # ---- theories ----
 add(T + 'the-cleared-target', 'pairs', subj='the cleared target', rows=[('the target', 'cleared', .92, False), ('the outcome', 'barely moves', .18, True)])
+add(T + 'the-open-seam', 'checklist', subj='the open seam', items=['stake', 'open', 'seam', 'movable'], done=4, out='worth working')
 add(T + 'borrowed-evidence', 'checklist', subj='borrowed evidence', items=['in people', 'at this amount', 'in this product', 'in people like me'], done=1, out='evidence distance')
 add(T + 'the-missing-baseline', 'checklist', subj='the missing baseline', items=['headroom', 'a partner', 'a load'], done=3, out='the one input can show')
 add(T + 'the-second-reading', 'intervals', subj='the second reading',

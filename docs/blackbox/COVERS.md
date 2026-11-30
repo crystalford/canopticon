@@ -9,11 +9,12 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-100 pieces: 35 flow, 16 paths, 14 sum, 8 pairs, 5 checklist, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+101 pieces: 35 flow, 16 paths, 14 sum, 8 pairs, 6 checklist, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
 | `theories/the-cleared-target` | pairs | the cleared target; the target; cleared; the outcome; barely moves |
+| `theories/the-open-seam` | checklist | the open seam; stake; open; seam; movable; worth working |
 | `theories/borrowed-evidence` | checklist | borrowed evidence; in people; at this amount; in this product; in people like me; evidence distance |
 | `theories/the-missing-baseline` | checklist | the missing baseline; headroom; a partner; a load; the one input can show |
 | `theories/the-second-reading` | intervals | the second reading; the feeling; a measure; a period off; a blind |
