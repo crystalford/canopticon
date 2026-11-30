@@ -1,4 +1,15 @@
 {
+ "theories/the-missing-baseline": {
+  "unit": "checklist",
+  "subj": "the missing baseline",
+  "items": [
+   "headroom",
+   "a partner",
+   "a load"
+  ],
+  "done": 3,
+  "out": "the one input can show"
+ },
  "theories/the-second-reading": {
   "unit": "intervals",
   "subj": "the second reading",
@@ -555,6 +566,24 @@
     0.3,
     "0.3",
     false
+   ]
+  ]
+ },
+ "articles/one-supplement-on-a-missing-baseline": {
+  "unit": "pairs",
+  "subj": "B vitamins and brain shrinkage",
+  "rows": [
+   [
+    "low omega-3",
+    "no effect",
+    0.06,
+    false
+   ],
+   [
+    "high omega-3",
+    "40% slower",
+    0.8,
+    true
    ]
   ]
  },
