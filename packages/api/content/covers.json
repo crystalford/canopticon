@@ -332,6 +332,25 @@
    ]
   ]
  },
+ "articles/which-open-questions-get-answered": {
+  "unit": "bars",
+  "subj": "which open medical questions get answered",
+  "max": 100,
+  "rows": [
+   [
+    "questions about a drug",
+    50,
+    "50%",
+    true
+   ],
+   [
+    "all other questions",
+    10,
+    "10%",
+    false
+   ]
+  ]
+ },
  "articles/nice-research-recommendations-a-decade-on": {
   "unit": "bars",
   "subj": "the research NICE asked for in 2014",
