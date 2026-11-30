@@ -307,6 +307,31 @@
    ]
   ]
  },
+ "articles/screening-questions-the-task-force-left-open": {
+  "unit": "bars",
+  "subj": "the oldest open screening questions",
+  "max": 10,
+  "rows": [
+   [
+    "answered",
+    1,
+    "1",
+    true
+   ],
+   [
+    "partly answered",
+    5,
+    "5",
+    false
+   ],
+   [
+    "still open",
+    8,
+    "8",
+    false
+   ]
+  ]
+ },
  "articles/patient-research-priorities-a-decade-on": {
   "unit": "bars",
   "subj": "patient research priorities, a decade on",
