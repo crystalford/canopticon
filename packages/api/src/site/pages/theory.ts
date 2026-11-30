@@ -13,7 +13,7 @@ import { esc, pill, shell } from "../layout";
 import { articleHtml, articleQuotes, inline } from "../md";
 import { longDate, topicSlug } from "../theme";
 import { argToc, citationMeta, citeBlock, doiChip, jsonLd, sectionAnswers } from "./article";
-import { emblem } from "./emblems";
+import { coverFor } from "./covers";
 import { shortVersion } from "./glance";
 import { byline, kindLine } from "./head";
 
@@ -228,13 +228,6 @@ function withCycle(html: string, figure: string): string {
   return html.slice(0, p + 4) + figure + html.slice(p + 4);
 }
 
-/** The emblem, and the picture made from it to download and post. */
-function figureWithDownloads(slug: string): string {
-  const e = emblem(slug);
-  if (!e) return "";
-  return `${e}<div class="gl-dl"><a href="/theories/${esc(slug)}/figure.png" download="${esc(slug)}.png">Download the picture</a><a href="/theories/${esc(slug)}/figure.svg" download="${esc(slug)}.svg">SVG</a></div>`;
-}
-
 export function renderTheory(t: Theory, opts: { signedIn?: boolean } = {}): string {
   const ctx = { docTitle };
   const body = articleHtml(t.body, ctx);
@@ -260,7 +253,13 @@ ${byline([
   t.revised ? `revised <time datetime="${esc(t.revised)}">${esc(longDate(t.revised))}</time>` : "",
   `version ${version}`,
 ])}</header>
-${shortVersion(t, { figure: figureWithDownloads(t.slug), ...(t.cycle_exit ? { help: t.cycle_exit } : {}) })}`;
+${shortVersion(t, {
+  cover: coverFor(
+    { route: `/theories/${t.slug}`, kind: "Theory", title: t.title, topic: t.topic },
+    `sv-${t.slug}`,
+  ),
+  ...(t.cycle_exit ? { help: t.cycle_exit } : {}),
+})}`;
   const header = `<p class="claim">${inline(t.claim)}</p>
 <p class="claim-n">${esc(gradeCounts(t.propositions))} propositions, resting on ${refs.length} primary references${quotes ? ` and ${quotes} quotes` : ""}. Strong means measured directly in at least two independent studies; moderate, that it follows from established findings but has not been tested as stated; proposed, not yet tested.${t.doi ? ` ${doiChip(t.doi)}` : ""}</p>`;
 

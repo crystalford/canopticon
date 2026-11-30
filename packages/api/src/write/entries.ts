@@ -7,7 +7,7 @@
 // paragraph as written or rewriting it first (ESSAY-CONTRACT §1b–1c: a
 // person writes the paragraph). Added entries join the store's concepts,
 // problems and figures (setRecordEntries) and the Library, so /concepts/<id>,
-// /open/<id>, Ideas and the key-figures list read them like any other.
+// /questions/<id>, Ideas and the key-figures list read them like any other.
 
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
@@ -220,7 +220,7 @@ export async function proposalProblems(env: Env, kind: EntryKind, d: EntryData):
 
 const ROUTE: Record<Exclude<EntryKind, "figure">, string> = {
   concept: "/concepts/",
-  open_problem: "/open/",
+  open_problem: "/questions/",
 };
 
 /** Add a proposal to the record, as written or as the author rewrote it. */

@@ -46,11 +46,5 @@ describe("emblems", () => {
     );
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toContain("image/svg+xml");
-    const page = await (
-      await app.fetch(new Request("http://test/theories/the-certainty-handoff"), {
-        LOG_LEVEL: "error",
-      })
-    ).text();
-    expect(page).toContain('href="/theories/the-certainty-handoff/figure.png"');
   });
 });

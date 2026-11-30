@@ -122,7 +122,7 @@ describe("a withdrawn draft", () => {
       "/p/when-healed-is-the-treatment-working-the-stopping-mechanism-in-mainten",
     );
     expect(doc).not.toContain("/articles/the-change-you-stop-seeing");
-    const problem = await text("/open/where-does-voice-beat-typing");
+    const problem = await text("/questions/where-does-voice-beat-typing");
     expect(problem).not.toContain("/articles/the-change-you-stop-seeing");
     expect(await text("/sitemap.xml")).not.toContain("the-change-you-stop-seeing");
   });
@@ -157,7 +157,7 @@ describe("what the Markdown export dropped", () => {
   it("the thread a Dispatch article leaves open is on the page, honest about its prompts", async () => {
     const html = await text("/articles/paying-yourself-to-do-your-own-tasks");
     expect(html).toContain("This thread is still open");
-    expect(html).toContain('href="/open/cash-micro-incentives-for-task-completion-in-adu"');
+    expect(html).toContain('href="/questions/cash-micro-incentives-for-task-completion-in-adu"');
     expect(html).toMatch(/data-copy-prompt|Prompt not written yet/);
   });
 });
@@ -367,7 +367,7 @@ describe("no JavaScript required to read", () => {
     "/essays",
     "/research",
     "/lexicon",
-    "/open",
+    "/questions",
     "/topics/housing",
     "/about",
     "/follow",

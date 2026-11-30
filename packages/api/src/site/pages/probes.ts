@@ -11,7 +11,7 @@ import { esc, pageHead, pill, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { kindColours, longDate } from "../theme";
 import { citeBlock } from "./article";
-import { kindWord, metaLine } from "./entry";
+import { entryGrid, entryOfProbe } from "./entry";
 
 const SITE = "https://canopticon.com";
 export const PROBES_URL = `${SITE}/probes`;
@@ -113,10 +113,6 @@ function probeBody(p: Probe): string {
 
 // ---- pages -----------------------------------------------------------------
 
-function row(p: Probe): string {
-  return `<a href="/probes/${esc(p.slug)}" class="wrow"><span class="er-t">${esc(p.title)}</span><span class="er-h">${esc(p.dek)}</span>${metaLine([p.stage, longDate(p.date)], kindWord("Probe", p.form))}</a>`;
-}
-
 export function renderProbes(
   query: { form?: string | undefined } = {},
   opts: { signedIn?: boolean } = {},
@@ -156,7 +152,7 @@ export function renderProbes(
     dek: "Ideas in progress: story ideas, scenes, characters, short probes in the manner of McLuhan's, poems and lyrics, and notes on what is being built. Each starts as a seed and is dated as it grows.",
   })}
 ${chips}
-<div class="wgrid one">${list.length ? list.map(row).join("") : '<p class="muted">Nothing in this form yet.</p>'}</div>`;
+${list.length ? entryGrid(list.map(entryOfProbe)) : '<p class="muted">Nothing in this form yet.</p>'}`;
   return shell({
     title: "Probes",
     description:

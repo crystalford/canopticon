@@ -64,7 +64,7 @@ describe("held documents stay unlinked", () => {
       }
     }
     const timing = await (
-      await app.fetch(new Request("http://test/open/timing-antivirals-to-the-body-clock"), env)
+      await app.fetch(new Request("http://test/questions/timing-antivirals-to-the-body-clock"), env)
     ).text();
     expect(timing).not.toContain("Disrupting HSV Latency");
     const ideas = await (await app.fetch(new Request("http://test/ideas"), env)).text();

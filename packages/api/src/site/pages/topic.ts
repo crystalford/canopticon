@@ -10,7 +10,7 @@ import { keyFigures, libraryItems, questions, researchDoc, timeline } from "../c
 import { esc, pageHead, pill, shell } from "../layout";
 import { passageHref } from "../md";
 import { kindColours, topicSlug } from "../theme";
-import { firstSentence, handleOf, kindWord, metaLine } from "./entry";
+import { entryList, entryOfItem, firstSentence, handleOf, kindWord, metaLine } from "./entry";
 
 /** A note appears only where the author wrote one. */
 const NOTES: Record<string, string> = {
@@ -37,6 +37,8 @@ interface TopicRow {
   handle: string;
   date: string;
   stat: string;
+  /** The piece itself, for rows that are pieces: listed as entries. */
+  item?: LibraryItem;
 }
 
 function rowFor(d: LibraryItem): TopicRow {
@@ -50,6 +52,7 @@ function rowFor(d: LibraryItem): TopicRow {
     handle: handleOf(d.route, d.dek ?? ""),
     date: d.dateLabel ?? "",
     stat: d.kind === "Open problem" || d.kind === "Concept" ? "" : (d.stat ?? ""),
+    item: d,
   };
 }
 
@@ -77,6 +80,14 @@ function section(
 ): string {
   if (!rows.length) return "";
   const shown = rows.slice(0, cap);
+  const more =
+    rows.length > cap
+      ? `<a href="${esc(moreHref)}" class="btn sm" style="height:34px;margin-top:12px">All ${rows.length} in the Library</a>`
+      : "";
+  // Pieces list as entries, each with its cover; questions and figures stay
+  // plain lines.
+  if (shown.every((r) => r.item))
+    return `<section id="${id}" class="tsec"><div class="ruled-h"><h2>${esc(title)}</h2>${pill(String(rows.length), countPair, "pill lg")}</div>${entryList(shown.flatMap((r) => (r.item ? [entryOfItem(r.item)] : [])))}${more}</section>`;
   return `<section id="${id}" class="tsec"><div class="ruled-h"><h2>${esc(title)}</h2>${pill(String(rows.length), countPair, "pill lg")}</div><div class="stack">${shown
     .map(
       (r) =>

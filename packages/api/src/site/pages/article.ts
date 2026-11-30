@@ -29,10 +29,10 @@ import { esc, linkPill, pill, shell } from "../layout";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
 import { kindColours, longDate, topicColours, topicSlug } from "../theme";
 import { buildBlock } from "./build";
+import { coverFor } from "./covers";
 import { withFigures } from "./figure";
 import { shortVersion } from "./glance";
 import { byline, kindLine } from "./head";
-import { pieceFigure } from "./piece-figures";
 
 const COPY_ICON =
   '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex:none"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"></rect><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"></path></svg>';
@@ -279,7 +279,13 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
       `${tally[0]} ${tally[1].toLowerCase()}`,
     ]),
     "</header>",
-    shortVersion(a, { figure: pieceFigure(a.slug), ...(a.thesis ? { thesis: a.thesis } : {}) }),
+    shortVersion(a, {
+      cover: coverFor(
+        { route: `/articles/${a.slug}`, kind: "Article", title: a.title, topic: a.topic },
+        `sv-${a.slug}`,
+      ),
+      ...(a.thesis ? { thesis: a.thesis } : {}),
+    }),
     buildBlock(a),
   ].join("");
   const header = [
@@ -464,7 +470,12 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
       refs ? `${refs} references` : "",
     ]),
     "</header>",
-    shortVersion(p, { figure: pieceFigure(p.slug) }),
+    shortVersion(p, {
+      cover: coverFor(
+        { route: `/papers/${p.slug}`, kind: "Paper", title: p.title, topic: p.topic },
+        `sv-${p.slug}`,
+      ),
+    }),
     buildBlock(p),
   ].join("");
   const header = [

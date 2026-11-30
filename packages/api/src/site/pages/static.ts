@@ -12,7 +12,7 @@ import { shell } from "../layout";
 function navFor(route: string): "essays" | "lexicon" | "open" | "library" {
   if (route.startsWith("/papers/")) return "essays";
   if (route.startsWith("/concepts/")) return "lexicon";
-  if (route.startsWith("/open/")) return "open";
+  if (route.startsWith("/questions/")) return "open";
   return "library";
 }
 

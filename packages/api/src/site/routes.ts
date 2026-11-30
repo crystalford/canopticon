@@ -584,7 +584,7 @@ app.get("/sitemap.xml", () => {
     ["/lexicon", ""],
     ["/methods", ""],
     ["/probes", ""],
-    ["/open", ""],
+    ["/questions", ""],
     ["/about", ""],
     ["/follow", ""],
     ...hubTopics().map((t): [string, string] => [`/topics/${t.slug}`, ""]),
@@ -942,12 +942,21 @@ app.get("/concepts/self-extinguishing-maintenance", (c) =>
   c.redirect("/theories/self-extinguishing-maintenance", 301),
 );
 
+// Open questions moved from /open to /questions (2026-11-29): the address
+// began with "/op", and the operator surface's sign-in caught it, so a reader
+// following "Open questions" landed on the admin login. Old links follow.
+app.get("/open", (c) => c.redirect(`/questions${new URL(c.req.url).search}`, 301));
+app.get("/open/*", (c) => {
+  const u = new URL(c.req.url);
+  return c.redirect(`/questions${u.pathname.slice(5)}${u.search}`, 301);
+});
+
 // The hand-built pages: About, two concepts, one open problem.
 for (const route of [
   "/about",
   "/concepts/cpai",
   "/concepts/the-overhearer",
-  "/open/hot-coffee-whey",
+  "/questions/hot-coffee-whey",
 ]) {
   app.get(route, (c, next) => {
     const p = staticPage(route);
@@ -960,7 +969,7 @@ app.get("/concepts/:id", (c, next) => {
   return t ? html(renderIdea(t, "Concept", { signedIn: signedIn(c) })) : next();
 });
 
-app.get("/open/:id", (c, next) => {
+app.get("/questions/:id", (c, next) => {
   const p = problem(c.req.param("id"));
   return p ? html(renderIdea(p, "Open problem", { signedIn: signedIn(c) })) : next();
 });

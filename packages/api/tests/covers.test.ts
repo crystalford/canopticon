@@ -1,9 +1,9 @@
 // Covers and the entry (2026-11-29, docs/blackbox/BUILD-PLAN.md sections 2,
 // 3 and 9): every public piece is listed with a cover drawn from its own
 // words, the chosen covers say only what their pieces say, and the covers
-// keep the author's rulings — charts on one ground, mostly black and white,
-// one quiet colour fixed by topic, no outlined type, no gradients, the
-// logomark in the corner, no two methods drawn alike.
+// keep the author's rulings — chips and charts on a soft wash in the site's
+// own colours, no outlined type, the logomark in the corner, no two methods
+// drawn alike.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,11 +13,9 @@ import app from "../src/index";
 import { allEntries } from "../src/site/data";
 import { markFile } from "../src/site/mark";
 import {
-  ACCENTS,
   type CoverSpec,
-  TOPIC_ACCENT,
+  HUES,
   UNIT_NAMES,
-  accentFor,
   coverFor,
   coverSpecFor,
   drawCover,
@@ -88,35 +86,26 @@ describe("covers", () => {
     }
   });
 
-  it("stands every cover on one ground, with no gradients, glows or shadows", () => {
+  it("stands every cover on one of the site's soft washes, with its ink", () => {
+    const used = new Set<string>();
     for (const e of allEntries()) {
       const svg = coverFor(e.subject, "t");
-      expect(svg, e.route).toContain('<rect width="400" height="250" fill="#f6f7f8"/>');
-      expect(svg, e.route).not.toMatch(/Gradient|<filter|opacity=/);
-    }
-  });
-
-  it("gives each cover one colour, its topic's, and every topic a colour of the set", () => {
-    const set = new Set(Object.values(ACCENTS));
-    for (const name of Object.values(TOPIC_ACCENT)) expect(Object.keys(ACCENTS)).toContain(name);
-    for (const e of allEntries()) {
-      const svg = coverFor(e.subject, "t").replace(
-        /<g transform="translate\(364 214\)[\s\S]*$/,
-        "",
+      const hue = HUES.find((h) => svg.includes(`stop-color="${h.a}"`));
+      expect(hue, e.route).toBeTruthy();
+      expect(svg, e.route).not.toMatch(/<filter/);
+      if (hue) used.add(hue.name);
+      // The same piece always wears the same colour.
+      expect(coverFor(e.subject, "u").replace(/cvw-u/g, "cvw-t").replace(/-u_/g, "-t_")).toContain(
+        `stop-color="${hue?.a}"`,
       );
-      const used = new Set(
-        (svg.match(/#[0-9a-f]{6}\b/gi) ?? []).map((h) => h.toLowerCase()).filter((h) => set.has(h)),
-      );
-      expect(used.size, e.route).toBeLessThanOrEqual(1);
-      if (e.subject.topic && used.size)
-        expect([...used][0], e.route).toBe(accentFor(e.subject.topic));
     }
+    expect(used.size).toBe(HUES.length);
   });
 
   it("carries the logomark in its corner", () => {
     for (const spec of Object.values(SPECS))
       expect(drawCover(spec, "t").svg).toContain(
-        '<g transform="translate(364 214) scale(0.3750)">',
+        '<g transform="translate(346 198) scale(0.3750)">',
       );
   });
 
@@ -132,7 +121,7 @@ describe("covers", () => {
     for (const [key, spec] of Object.entries(SPECS)) {
       expect(spec.subj, key).toBeTruthy();
       const size = Number(
-        /<text x="22\.0" y="38\.0" font-size="([\d.]+)"/.exec(drawCover(spec, "t").svg)?.[1],
+        /<text x="28\.0" y="42\.0" font-size="([\d.]+)"/.exec(drawCover(spec, "t").svg)?.[1],
       );
       expect(size, key).toBeGreaterThanOrEqual(14);
     }
