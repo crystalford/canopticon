@@ -720,6 +720,37 @@
   "mb": "delay",
   "row": "fifty years of typing → *return of the voice"
  },
+ "papers/mcluhan-measured": {
+  "unit": "bars",
+  "subj": "McLuhan, measured",
+  "max": 6,
+  "rows": [
+   [
+    "holds",
+    4,
+    "4",
+    true
+   ],
+   [
+    "holds in part",
+    6,
+    "6",
+    false
+   ],
+   [
+    "fails",
+    3,
+    "3",
+    false
+   ],
+   [
+    "never tested",
+    2,
+    "2",
+    false
+   ]
+  ]
+ },
  "papers/why-temperature": {
   "unit": "paths",
   "subj": "hot and cool",

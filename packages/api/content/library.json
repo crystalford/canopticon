@@ -1071,6 +1071,20 @@
   "route": "/papers/why-temperature"
  },
  {
+  "kind": "Paper",
+  "topic": "McLuhan & media theory",
+  "date": "2026-11-29",
+  "dateLabel": "29 Nov",
+  "title": "McLuhan, Measured",
+  "dek": "Fifteen of McLuhan's claims set against the experiments run since 1964. Four hold, six hold in part, three fail and two were never tested. The ones that hold describe what using a medium does to a person.",
+  "stat": "46 references · 29 min",
+  "min": 29,
+  "quotes": 0,
+  "sources": 46,
+  "own": 0,
+  "route": "/papers/mcluhan-measured"
+ },
+ {
   "href": "Canopticon%20Paper%20Krasis.dc.html",
   "kind": "Paper",
   "topic": "McLuhan & media theory",

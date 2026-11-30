@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-91 pieces: 34 flow, 16 paths, 14 sum, 5 pairs, 4 term, 2 curve, 2 strips, 2 lists, 1 intervals, 1 handoff, 1 checklist, 1 blocks, 1 tracks, 1 numline, 1 bars, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+92 pieces: 34 flow, 16 paths, 14 sum, 5 pairs, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 checklist, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -80,6 +80,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `papers/pharmakrasis` | term | pharmakrasis; pharma; krasis; drug, remedy and poison; a tempered mixture; drug + medium = *a third thing |
 | `papers/syncrasis` | sum | sensory syncrasis; weight each sense; + turn all up or down; sense ratios, literally |
 | `papers/typomora` | term | typomora; typo; mora; an impression or type; delay; fifty years of typing → *return of the voice |
+| `papers/mcluhan-measured` | bars | McLuhan, measured; holds; 4; holds in part; 6; fails; 3; never tested; 2 |
 | `papers/why-temperature` | paths | hot and cool; hot supplies more → *you produce less; hot supplies, cool asks |
 | `probes/fire-as-a-dialogue` | quote | fire as a dialogue; Fire is a kind of dialogue.; McLuhan, 1966 |
 | `probes/x-has-features-it-lacks-systems` | lists | X has features. It lacks systems.; features; Articles; Spaces; video; systems; search; discovery; archival integrity |
