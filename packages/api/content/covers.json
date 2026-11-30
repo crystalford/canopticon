@@ -509,6 +509,37 @@
    "treatment stops"
   ]
  },
+ "articles/stiff-fingers-in-the-morning-after-heavy-manual-work": {
+  "unit": "bars",
+  "subj": "stiff fingers in the morning",
+  "max": 20,
+  "rows": [
+   [
+    "boswellia",
+    17,
+    "17",
+    true
+   ],
+   [
+    "curcumin",
+    11.55,
+    "11.55",
+    false
+   ],
+   [
+    "chondroitin",
+    8.7,
+    "8.7",
+    false
+   ],
+   [
+    "krill oil",
+    0.3,
+    "0.3",
+    false
+   ]
+  ]
+ },
  "articles/supplements-for-parasites-and-cancer": {
   "unit": "pairs",
   "subj": "supplements for parasites and cancer",
