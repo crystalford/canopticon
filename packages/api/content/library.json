@@ -1,5 +1,30 @@
 [
 {
+ "kind": "Theory",
+ "topic": "Health & self-care",
+ "date": "2026-11-30",
+ "dateLabel": "30 Nov",
+ "title": "The missing baseline",
+ "dek": "A single supplement, food or fix changes an outcome only where three conditions hold: the person is short of it, the things it works with are present, and something is calling on it. Tested in people as they are, one or more of those is usually missing, and the effect disappears. The remedy is to fill the baseline first and add the one thing on top.",
+ "stat": "10 propositions · 4 strong",
+ "route": "/theories/the-missing-baseline"
+},
+{
+ "kind": "Essay",
+ "topic": "Health & self-care",
+ "date": "2026-11-30",
+ "dateLabel": "30 Nov",
+ "title": "One supplement on a missing baseline: why adding a single thing so often does nothing",
+ "dek": "Most supplement trials add one thing to people as they are. A nutrient helps only up to the point where the body has enough, and only if the other things it works with are present. In one trial, B vitamins slowed brain shrinkage by 40% in people with good omega-3 levels and did nothing in people without. Programmes that supply several things together have shown small gains that single supplements have not.",
+ "stat": "18 sources · 8 min",
+ "min": 8,
+ "quotes": 0,
+ "sources": 18,
+ "own": 0,
+ "coined": 0,
+ "route": "/articles/one-supplement-on-a-missing-baseline"
+},
+{
  "kind": "Brief",
  "topic": "Health & self-care",
  "date": "2026-11-30",
