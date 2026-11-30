@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-101 pieces: 35 flow, 16 paths, 14 sum, 8 pairs, 6 checklist, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+102 pieces: 35 flow, 16 paths, 14 sum, 8 pairs, 6 checklist, 4 term, 3 lists, 2 curve, 2 strips, 2 bars, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -25,6 +25,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `theories/the-certainty-handoff` | handoff | the certainty handoff; sender; receiver; conclusion; confidence; reasons |
 | `theories/cognitive-ectothermy` | paths | cognitive ectothermy; answer before guess → ~little learned; guess → answer → *learning |
 | `theories/ground-blindness` | flow | ground blindness; steady use; background; seen only when removed |
+| `methods/find-an-open-seam` | lists | find an open seam; candidate seams; two bodies of knowledge; the joined question; the checking; is it open?; can it be moved?; the question to work |
 | `methods/take-a-second-reading` | checklist | take a second reading; one measure; before and after; a period off; blinded periods; second reading |
 | `methods/find-the-load-bearing-core` | blocks | find the load-bearing core; paragraphs; the core, in order |
 | `methods/build-a-mechanism-chain` | flow | build a mechanism chain; result; parts; actions; cue words; one cue word per link |

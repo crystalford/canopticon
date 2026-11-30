@@ -147,6 +147,21 @@
    "seen only when removed"
   ]
  },
+ "methods/find-an-open-seam": {
+  "unit": "lists",
+  "subj": "find an open seam",
+  "lh": "candidate seams",
+  "left": [
+   "two bodies of knowledge",
+   "the joined question"
+  ],
+  "rh": "the checking",
+  "right": [
+   "is it open?",
+   "can it be moved?",
+   "*the question to work"
+  ]
+ },
  "methods/take-a-second-reading": {
   "unit": "checklist",
   "subj": "take a second reading",

@@ -27,6 +27,7 @@ add(T + 'cognitive-ectothermy', 'paths', subj='cognitive ectothermy', rows=['ans
 add(T + 'ground-blindness', 'flow', subj='ground blindness', nodes=['steady use', 'background', 'seen only when removed'])
 
 # ---- methods: no two drawn alike ----
+add(M + 'find-an-open-seam', 'lists', subj='find an open seam', lh='candidate seams', left=['two bodies of knowledge', 'the joined question'], rh='the checking', right=['is it open?', 'can it be moved?', '*the question to work'])
 add(M + 'take-a-second-reading', 'checklist', subj='take a second reading', items=['one measure', 'before and after', 'a period off', 'blinded periods'], done=3, out='second reading')
 add(M + 'find-the-load-bearing-core', 'blocks', subj='find the load-bearing core', count=8, lit=[1, 3, 4, 7], label='paragraphs', out='the core, in order')
 add(M + 'build-a-mechanism-chain', 'flow', subj='build a mechanism chain', nodes=['result', 'parts', 'actions', 'cue words'], note='one cue word per link')
