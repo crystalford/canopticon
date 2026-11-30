@@ -499,6 +499,24 @@
    "treatment stops"
   ]
  },
+ "articles/stiff-fingers-in-the-morning-after-heavy-manual-work": {
+  "unit": "pairs",
+  "subj": "stiff fingers in the morning",
+  "rows": [
+   [
+    "trials in arthritis",
+    "many",
+    0.88,
+    false
+   ],
+   [
+    "trials in manual workers",
+    "none",
+    0.05,
+    true
+   ]
+  ]
+ },
  "articles/supplements-for-parasites-and-cancer": {
   "unit": "pairs",
   "subj": "supplements for parasites and cancer",

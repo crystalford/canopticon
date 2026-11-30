@@ -63,6 +63,7 @@ add(A + 'portraiture-as-a-research-method', 'sum', subj='portraiture', terms=['v
 add(A + 'research-becomes-a-procedure', 'flow', subj='research becomes a procedure', nodes=['finding', 'steps', 'run', 'outcomes change'])
 add(A + 'seeing-what-you-rely-on', 'paths', subj='what you rely on', rows=['daily use → ~background', 'brief break → *what it does'])
 add(A + 'self-extinguishing-maintenance', 'curve', subj='better, so you stop', labels=['problem', 'treatment', 'better', 'treatment stops'])
+add(A + 'stiff-fingers-in-the-morning-after-heavy-manual-work', 'pairs', subj='stiff fingers in the morning', rows=[('trials in arthritis', 'many', .88, False), ('trials in manual workers', 'none', .05, True)])
 add(A + 'supplements-for-parasites-and-cancer', 'pairs', subj='supplements for parasites and cancer', rows=[('in a dish', 'works', .9, False), ('in a person', 'rarely', .16, True)])
 add(A + 'temporary-foreign-workers-and-canadian-innovation', 'flow', subj='temporary foreign workers', nodes=['cheap labour', 'less automation'])
 add(A + 'the-child-and-the-artist', 'flow', subj='the child and the artist', nodes=['make it', 'then compare'])
