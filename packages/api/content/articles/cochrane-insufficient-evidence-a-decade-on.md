@@ -4,7 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Health & self-care"
 title: "Insufficient evidence in 2013: what the trials since have shown"
-dek: "A Cochrane review that ends \"insufficient evidence\" and is never updated keeps saying so, whatever is published after it. Thirteen such reviews from 2013, drawn by a fixed rule, checked against later trials, give 3 answered, 5 partly answered and 5 still open. Two of the three answers were that the treatment did not work, and every one of the thirteen reviews still carries its 2013 conclusion."
+dek: "Cochrane publishes systematic reviews of medical treatments. This brief took 13 reviews from 2013 that concluded the evidence was insufficient and have not been updated, chosen by a fixed rule, and searched for trials published since. Three questions now have an answer, five a partial one and five none. Two of the three answers found the treatment did not work. All 13 reviews still show their 2013 conclusions."
 date: "2026-11-30"
 theory: "the-open-seam"
 thesis: "Systematic reviews go out of date: in a cohort of 100, a signal that a review needed updating came within a median of 5.5 years. Of 120 Cochrane reviews dated 2013 whose abstracts mention insufficient evidence, PubMed links a later update for 50; drawing every fourth of the 68 with no update gave 17, none with a later version in Crossref, and 13 whose conclusions call their main question insufficiently studied. Checked against later trials and reviews, 3 have since been answered, 5 partly and 5 not at all, by this brief's reading. Two of the answers were negative: acupuncture was no better than sham for hot flushes in 327 women, and oral magnesium did not ease alcohol withdrawal in 98 inpatients. The third, surgical staging before chemoradiation in cervical cancer, found no difference in disease-free survival in 255 women. All thirteen reviews still state their 2013 conclusion, and one question, surgery for Ménière's disease, was reviewed again under a new number in 2023 and came out the same."
@@ -12,7 +12,7 @@ cite: "Telford, C. (2026). Insufficient evidence in 2013: what the trials since 
 glance_words: "Three answered, all still say insufficient."
 glance_formula: "Cochrane reviews, 2013, \"insufficient evidence\", never updated → 13 drawn || 3 answered + 5 partly + 5 open || 2 of 3 answers → it did not work || the reviews → still say insufficient"
 glance_sentence: "Of 13 Cochrane reviews from 2013 that found insufficient evidence and were never updated, three questions have since been answered by trials, two of them with a no, five partly and five not at all, and every review still gives its 2013 conclusion."
-glance_aloud: "Cochrane reviews are the gold standard summaries of medical evidence. When one says insufficient evidence and nobody updates it, it keeps saying that forever. I drew thirteen of these from 2013 by a fixed rule and looked for trials since. Three questions are answered now. Acupuncture for hot flushes did no better than fake acupuncture. Magnesium did nothing for alcohol withdrawal. Five are partly answered, five not at all. And all thirteen reviews still say insufficient evidence."
+glance_aloud: "Cochrane reviews sum up the trials on a medical question. In 2013 many of them said the evidence was insufficient, and some have never been updated. I drew thirteen of these from 2013 by a fixed rule and looked for trials since. Three questions are answered now. Acupuncture for hot flushes did no better than fake acupuncture. Magnesium did nothing for alcohol withdrawal. Five are partly answered, five not at all. And all thirteen reviews still say insufficient evidence."
 chart_title: "Thirteen Cochrane reviews from 2013 that found insufficient evidence, checked in 2026"
 chart_unit: " reviews"
 chart_note: "The brief's reading. Answered means a trial or review published since gave a clear result for the review's main comparison; partly means a related comparison, part of the question or a single small trial."
@@ -30,10 +30,10 @@ build:
   - move: "Evidence|Five partly answered, by related comparisons or single small trials|15,18,20,22,23"
   - move: "Evidence|Five open; one re-reviewed in 2023 under a new number with the same result|16,24"
   - move: "Limit|The search was of PubMed abstracts, and answered is this brief's reading"
-  - move: "So|An un-updated review keeps saying insufficient evidence after the trials have spoken"
+  - move: "So|Three of the 13 reviews give a 2013 conclusion that later trials have answered"
 ---
 
-Cochrane reviews pool the trials on one question and say how sure anyone can be. Many end with "insufficient evidence", which is accurate on the day it is written. A review is updated only when someone updates it, so one that is not keeps its conclusion. This brief asks what has happened since to the questions a sample of 2013 reviews left open. The sources were read as abstracts; whether a question is answered is this brief's reading, stated for each one.
+Cochrane reviews pool the trials on one question and say how sure anyone can be. Many conclude that the evidence is insufficient. A review changes only when its authors or Cochrane update it. This brief asks what has happened since to the questions a sample of 2013 reviews left open. The sources were read as abstracts; whether a question is answered is this brief's reading, stated for each one.
 
 ## How quickly do reviews go out of date?
 
@@ -71,13 +71,13 @@ A PubMed search for Cochrane reviews dated 2013 whose abstracts mention insuffic
 
 **Mostly that the treatment did not help.**
 
-Two of the three answered questions closed with a negative result: acupuncture against sham [21] and oral magnesium [19]. The acupuncture trial was funded by Australia's National Health and Medical Research Council [21]. The staging trial found no overall survival difference [17]. A review that says "insufficient evidence" about a treatment later shown not to work leaves a reader with a more hopeful picture than the trials now give.
+Two of the three answered questions closed with a negative result: acupuncture against sham [21] and oral magnesium [19]. The acupuncture trial was funded by Australia's National Health and Medical Research Council [21]. The staging trial found no overall survival difference [17].
 
 ## Is the old conclusion still there?
 
 **In all thirteen.**
 
-None of the 13 has a later version [2–14], so each still presents its 2013 conclusion. For surgery in Ménière's disease, Cochrane published a new review under a different number in 2023, which found the evidence still too thin to conclude [16]; the 2013 review remains. This is the same pattern as the screening, NICE and patient lists checked on this site ([screening](/articles/screening-questions-the-task-force-left-open), [NICE](/articles/nice-research-recommendations-a-decade-on), [patients](/articles/patient-research-priorities-a-decade-on)): a question marked open stays marked open until someone goes back.
+None of the 13 has a later version [2–14], so each still presents its 2013 conclusion. For surgery in Ménière's disease, Cochrane published a new review under a different number in 2023, which found the evidence still too thin to conclude [16]; the 2013 review remains. This is the same pattern as the screening, NICE and patient lists checked on this site ([screening](/articles/screening-questions-the-task-force-left-open), [NICE](/articles/nice-research-recommendations-a-decade-on), [patients](/articles/patient-research-priorities-a-decade-on)). In each, questions answered since were still listed as open.
 
 ## Where this leaves the question
 
