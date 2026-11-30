@@ -154,6 +154,24 @@
   "b": "memory",
   "gap": "nothing stored"
  },
+ "articles/amyloid-plaque-and-supplements": {
+  "unit": "pairs",
+  "subj": "amyloid plaque",
+  "rows": [
+   [
+    "antibody drugs",
+    "clear it",
+    0.9,
+    false
+   ],
+   [
+    "supplements",
+    "not shown",
+    0.1,
+    true
+   ]
+  ]
+ },
  "articles/bill-c-11-and-canadian-creators-in-2026": {
   "unit": "lists",
   "subj": "Bill C-11",
@@ -527,6 +545,24 @@
     0.3,
     "0.3",
     false
+   ]
+  ]
+ },
+ "articles/one-supplement-on-a-missing-baseline": {
+  "unit": "pairs",
+  "subj": "B vitamins and brain shrinkage",
+  "rows": [
+   [
+    "low omega-3",
+    "no effect",
+    0.06,
+    false
+   ],
+   [
+    "high omega-3",
+    "40% slower",
+    0.8,
+    true
    ]
   ]
  },
