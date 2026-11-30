@@ -66,7 +66,6 @@ add(A + 'research-becomes-a-procedure', 'flow', subj='research becomes a procedu
 add(A + 'seeing-what-you-rely-on', 'paths', subj='what you rely on', rows=['daily use → ~background', 'brief break → *what it does'])
 add(A + 'self-extinguishing-maintenance', 'curve', subj='better, so you stop', labels=['problem', 'treatment', 'better', 'treatment stops'])
 add(A + 'stiff-fingers-in-the-morning-after-heavy-manual-work', 'bars', subj='stiff fingers in the morning', max=20, rows=[('boswellia', 17, '17', True), ('curcumin', 11.55, '11.55', False), ('chondroitin', 8.7, '8.7', False), ('krill oil', 0.3, '0.3', False)])
-add(A + 'one-supplement-on-a-missing-baseline', 'pairs', subj='B vitamins and brain shrinkage', rows=[('low omega-3', 'no effect', .06, False), ('high omega-3', '40% slower', .8, True)])
 add(A + 'supplements-for-parasites-and-cancer', 'pairs', subj='supplements for parasites and cancer', rows=[('in a dish', 'works', .9, False), ('in a person', 'rarely', .16, True)])
 add(A + 'temporary-foreign-workers-and-canadian-innovation', 'flow', subj='temporary foreign workers', nodes=['cheap labour', 'less automation'])
 add(A + 'the-child-and-the-artist', 'flow', subj='the child and the artist', nodes=['make it', 'then compare'])

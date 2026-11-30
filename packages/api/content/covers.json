@@ -558,24 +558,6 @@
    ]
   ]
  },
- "articles/one-supplement-on-a-missing-baseline": {
-  "unit": "pairs",
-  "subj": "B vitamins and brain shrinkage",
-  "rows": [
-   [
-    "low omega-3",
-    "no effect",
-    0.06,
-    false
-   ],
-   [
-    "high omega-3",
-    "40% slower",
-    0.8,
-    true
-   ]
-  ]
- },
  "articles/supplements-for-parasites-and-cancer": {
   "unit": "pairs",
   "subj": "supplements for parasites and cancer",

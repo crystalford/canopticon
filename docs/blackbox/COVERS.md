@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-95 pieces: 35 flow, 16 paths, 14 sum, 7 pairs, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 checklist, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+94 pieces: 35 flow, 16 paths, 14 sum, 6 pairs, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 checklist, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -59,7 +59,6 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/seeing-what-you-rely-on` | paths | what you rely on; daily use → ~background; brief break → *what it does |
 | `articles/self-extinguishing-maintenance` | curve | better, so you stop; problem; treatment; better; treatment stops |
 | `articles/stiff-fingers-in-the-morning-after-heavy-manual-work` | bars | stiff fingers in the morning; boswellia; 17; curcumin; 11.55; chondroitin; 8.7; krill oil; 0.3 |
-| `articles/one-supplement-on-a-missing-baseline` | pairs | B vitamins and brain shrinkage; low omega-3; no effect; high omega-3; 40% slower |
 | `articles/supplements-for-parasites-and-cancer` | pairs | supplements for parasites and cancer; in a dish; works; in a person; rarely |
 | `articles/temporary-foreign-workers-and-canadian-innovation` | flow | temporary foreign workers; cheap labour; less automation |
 | `articles/the-child-and-the-artist` | flow | the child and the artist; make it; then compare |
