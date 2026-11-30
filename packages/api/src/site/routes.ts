@@ -30,6 +30,8 @@ import {
   anyResearchDoc,
   article,
   conceptsNamedIn,
+  glossary,
+  glossaryTerm,
   isWriting,
   libraryItems,
   measuredElsewhere,
@@ -61,7 +63,7 @@ import {
   topicsFromParam,
 } from "./feeds";
 import { html, setWaiting } from "./layout";
-import type { InlineLink } from "./links";
+import { type InlineLink, glossaryLinks } from "./links";
 import { passageHref } from "./md";
 import { renderAdmin } from "./pages/admin";
 import { citationMeta, renderArticle, renderPaper } from "./pages/article";
@@ -74,6 +76,7 @@ import { evidenceMarkdown, withFigures } from "./pages/figure";
 import { consentWording, followTopics, renderFollow } from "./pages/follow";
 import { renderFront } from "./pages/front";
 import { glance, glanceMarkdown } from "./pages/glance";
+import { renderGlossaryTerm } from "./pages/glossary";
 import { renderIdea } from "./pages/idea";
 import { lexiconMarkdown, renderLexicon } from "./pages/lexicon";
 import { ESSAYS, type LibraryQuery, OPEN, RESEARCH, renderLibrary } from "./pages/library";
@@ -594,6 +597,7 @@ app.get("/sitemap.xml", () => {
     ...allTheories().map((t): [string, string] => [`/theories/${t.slug}`, t.revised ?? t.date]),
     ...allMethods().map((m): [string, string] => [`/methods/${m.slug}`, m.date]),
     ...allProbes().map((p): [string, string] => [`/probes/${p.slug}`, p.date]),
+    ...glossary().map((g): [string, string] => [`/glossary/${g.id}`, ""]),
     ...libraryItems()
       .filter((r) => !isWriting(r.kind) && r.kind !== "Paper" && r.kind !== "Project")
       .map((r): [string, string] => [r.route, r.date]),
@@ -969,6 +973,13 @@ app.get("/concepts/:id", (c, next) => {
   return t ? html(renderIdea(t, "Concept", { signedIn: signedIn(c) })) : next();
 });
 
+// Terms we use (content/glossary.json): standard terms with a page each.
+app.get("/glossary", (c) => c.redirect("/lexicon#used", 301));
+app.get("/glossary/:id", (c, next) => {
+  const g = glossaryTerm(c.req.param("id"));
+  return g ? html(renderGlossaryTerm(g, { signedIn: signedIn(c) })) : next();
+});
+
 app.get("/questions/:id", (c, next) => {
   const p = problem(c.req.param("id"));
   return p ? html(renderIdea(p, "Open problem", { signedIn: signedIn(c) })) : next();
@@ -1095,6 +1106,7 @@ app.get("/p/:id", async (c, next) => {
         title: `Concept: ${t.title}`,
         kind: "concept" as const,
       })),
+      ...glossaryLinks(),
     ];
     const related = { answered: answeredElsewhere(view.id), measured: measuredElsewhere(view.id) };
     if (!signedIn(c)) return html(renderDocument(view, { evidence: ev, links, related }));

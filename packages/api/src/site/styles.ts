@@ -944,6 +944,12 @@ a.facet:hover { filter: brightness(.96); }
 a.xl { color: inherit; border-bottom: 1px dotted var(--cobalt); text-decoration: none; }
 a.xl:hover { color: var(--cobalt); border-bottom-style: solid; }
 a.xl.concept { border-bottom-color: var(--brick); }
+a.xl.term { border-bottom-color: var(--rule-2); }
+.lx-used { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 4px 18px; }
+.lx-used .lrow { display: grid; grid-template-columns: 220px 1fr auto; gap: 16px; align-items: baseline; }
+.lx-used .lrow-d { color: var(--ink-2); font-size: var(--t-sm); }
+@media (max-width: 720px) { .lx-used .lrow { grid-template-columns: 1fr; gap: 4px; } }
+.idea-def p.term-src { font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); margin-top: 12px; }
 .ew-note { margin: -6px 0 16px; font-size: var(--t-sm); color: var(--muted); }
 .ew-why { display: block; margin-top: 4px; font-size: var(--t-xs); color: var(--muted); }
 .ew-m { font-weight: 400; color: var(--ink-2); }

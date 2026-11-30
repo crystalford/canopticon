@@ -387,6 +387,9 @@ interface Store {
   questions: DerivedRow[];
   figures: DerivedRow[];
   terms: Idea[];
+  /** content/glossary.json: standard terms the site uses, with the pieces
+   *  that use them (found by the build). */
+  glossary?: GlossaryTerm[];
   problems: Idea[];
   timeline: Record<string, TimelineWork[]>;
   research: Record<string, ResearchDoc>;
@@ -1005,6 +1008,26 @@ export function ideaSourcePublic(it: Pick<Idea, "docRoute">): boolean {
   const id = /^\/p\/([^/#?]+)/.exec(it.docRoute ?? "")?.[1];
   return !id || STORE.research[id]?.visibility !== "held";
 }
+/** A standard term the site relies on and did not coin (content/glossary.json). */
+export interface GlossaryTerm {
+  id: string;
+  term: string;
+  aliases: string[];
+  definition: string;
+  source: { name: string; url: string };
+  /** How this site uses the term. */
+  use: string;
+  /** The site's theories that build on it. */
+  builds: Array<{ route: string; label: string }>;
+  /** Every public piece whose prose uses the term or an alias. */
+  appears: Array<{ route: string; title: string; kind: string }>;
+}
+
+/** Terms we use, A to Z. */
+export const glossary = (): GlossaryTerm[] =>
+  [...(STORE.glossary ?? [])].sort((a, b) => a.term.localeCompare(b.term));
+export const glossaryTerm = (id: string): GlossaryTerm | null =>
+  (STORE.glossary ?? []).find((g) => g.id === id) ?? null;
 export const term = (id: string): Idea | null => terms().find((t) => t.id === id) ?? null;
 export const problem = (id: string): Idea | null => problems().find((t) => t.id === id) ?? null;
 
