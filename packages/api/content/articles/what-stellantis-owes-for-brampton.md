@@ -3,37 +3,41 @@ slug: "what-stellantis-owes-for-brampton"
 kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
-title: "What does Stellantis owe for Brampton? The figures run from $24 million to $873 million"
-dek: "Stellantis has offered to return $24 million. Federal records show $222.4 million paid by March 2025. A federal source says $831 million and Ontario's premier says about $873 million, both more than the whole $529 million agreement. The dispute turns on a clause that allows a closure if the plant becomes commercially unviable for reasons beyond the company's control. Keeping the plant idle to the end of 2035 would cost about $1.2 billion, more than any of the repayment figures."
+title: "What does Stellantis owe for Brampton? Ottawa's $831 million leans on a battery plant sold for $100"
+dek: "Stellantis has offered to return $24 million. Federal records show $222.4 million paid. A federal source says $831 million, more than the whole $529 million agreement, and the only published figures that come close include payments to a battery plant whose Stellantis stake was sold in February for $100. The clause that sets the repayment is still redacted, and the company's own filing describes the sale as a choice about capacity."
 date: "2026-11-30"
-thesis: "Five figures are on the public record for what Stellantis owes Canada over the Brampton plant: $24 million (the company's offer, the support it says Brampton's retooling received), $222.4 million (federal payments under the 2022 agreement to March 2025, for Brampton and Windsor together), 'hundreds of millions' (the industry minister), $831 million (a senior federal source) and about $873 million (Ontario's premier). The last two exceed the agreement's $529 million ceiling by more than $300 million, so they must count something besides money paid under it. The legal question is a July 2023 amendment that makes closing Brampton before the end of 2035 a default unless circumstances beyond the company's reasonable control make it commercially unviable and it has tried to find other work for the plant. At the $135 million a year reported for keeping the plant idle, holding it to 2035 costs about $1.2 billion, so repayment on any of the figures is cheaper for the company than staying without a vehicle to build."
-cite: "Telford, C. (2026). What does Stellantis owe for Brampton? The figures run from $24 million to $873 million. Canopticon. canopticon.com/articles/what-stellantis-owes-for-brampton"
-glance_words: "Five figures for one debt, and a clause that decides it."
-glance_formula: "Stellantis offers $24 million → federal records show $222.4 million paid → officials say $831 million to $873 million || agreement ceiling $529 million → the top figures count something more || idle plant $135 million a year → about $1.2 billion to 2035 → repaying is cheaper than staying"
-glance_sentence: "Stellantis offers $24 million, Ottawa's records show $222.4 million paid, and officials cite up to $873 million, which is more than the whole $529 million agreement; the answer depends on whether a clause excusing a commercially unviable plant applies."
-glance_aloud: "How much does Stellantis owe Canada for the Brampton plant? The company says twenty-four million dollars, the part that went to Brampton. Federal records show two hundred and twenty-two million paid for Brampton and Windsor together. A federal source says eight hundred and thirty-one million, and Premier Ford says more. Those top figures are bigger than the entire agreement, so they include something nobody has itemised. The contract lets Stellantis close the plant if it becomes commercially unviable for reasons beyond its control. The company blames tariffs and emissions costs. And keeping the plant idle until twenty thirty-five would cost about one point two billion, more than any of the repayment figures."
+thesis: "Five figures are on the record for what Stellantis owes Canada over the Brampton plant: $24 million (the company's offer), $222.4 million (federal payments under the 2022 agreement to March 2025), hundreds of millions (the industry minister), $831 million (a senior federal source) and about $873 million (Ontario's premier). The $831 million exceeds the whole agreement by $302 million, and every published federal dollar paid to Stellantis and to the NextStar battery plant together reaches $753.8 million, so the figure can only approach $831 million by counting money paid to NextStar, which the department said in 2025 was not part of the dispute and whose Stellantis share was sold to LG Energy Solution in February 2026 for $100. The repayment terms (section 14.3 of the 2023 amendment) and the split of money by plant (section 4.1) are redacted. On the exception for a commercially unviable plant, the department's own estimate of a 12.5% effective tariff supports the company, and the company's own securities filing, which presents the sale as reaching an 80% capacity-utilisation target with no mention of tariffs, undercuts it. At the $135 million a year reported for keeping the plant idle, holding it to the end of 2035 costs about $1.2 billion, more than any repayment figure."
+cite: "Telford, C. (2026). What does Stellantis owe for Brampton? Ottawa's $831 million leans on a battery plant sold for $100. Canopticon. canopticon.com/articles/what-stellantis-owes-for-brampton"
+glance_words: "Five figures for one debt; the biggest leans on a battery plant sold for $100."
+glance_formula: "Stellantis offers $24 million → $222.4 million paid → Ottawa's source says $831 million || every published federal dollar to Stellantis and NextStar → $753.8 million || NextStar stake sold for $100 → the $831 million rests on contested ground || company's filing: 80% capacity target → a choice, not only tariffs"
+glance_sentence: "Ottawa's $831 million is more than the whole $529 million agreement and can only be reached by counting money paid to the NextStar battery plant, whose Stellantis stake was sold for $100, while the clause that sets the repayment stays redacted and the company's own filing calls the sale a capacity decision."
+glance_aloud: "How much does Stellantis owe Canada for Brampton? The company says twenty-four million. Ottawa paid it two hundred and twenty-two million under the deal. A federal source says eight hundred and thirty-one million, which is more than the whole agreement. Add every federal dollar published for Stellantis and for the Windsor battery plant together and you get seven hundred and fifty-four million, still short. So that big number leans on battery-plant money, and in February Stellantis sold its share of the battery plant for a hundred dollars. The clause that sets the repayment is blacked out. And Stellantis told investors the sale was about cutting capacity, not tariffs."
 chart_title: "What Stellantis owes, by who is counting ($ million)"
 chart_unit: ""
 chart_prefix: "$"
-chart_note: "The first bar is the company's offer. The second is federal payments under the 2022 agreement to 31 March 2025, for Brampton and Windsor together. The third is the most the agreement could pay. The last two have not been itemised by anyone."
-chart_source: "Stellantis [5]; Privy Council Office [1]; CBC News [4]"
+chart_note: "The first bar is the company's offer. The second is federal payments under the 2022 agreement to 31 March 2025, for Brampton and Windsor together. The third is the most that agreement could pay. The fourth adds the published federal payments to the NextStar battery plant. The last two have not been itemised by anyone."
+chart_source: "Stellantis [5]; Privy Council Office [1]; ISED [2]; CBC News [4]"
 chart_after: "What figures are on the record?"
 chart:
   - bar: "Stellantis's offer|24"
   - bar: "Paid to March 2025|222.4"
   - bar: "The whole agreement|529"
+  - bar: "Paid to Stellantis and NextStar|753.8"
   - bar: "Federal source|831"
   - bar: "Ontario's premier|873"
 build:
   - move: "Question|How much does Stellantis owe Canada over Brampton, and what decides it?"
   - move: "Evidence|Ottawa committed up to $529 million in 2022 and had paid $222.4 million by March 2025, then froze payments|1,2"
   - move: "Evidence|Stellantis offers $24 million; a federal source says $831 million and Ontario's premier about $873 million|3,4,5"
-  - move: "Reasoning|The top figures exceed the agreement's ceiling by more than $300 million, so they count more than money paid under it"
+  - move: "Reasoning|The top figures exceed the agreement's ceiling; every published federal payment to Stellantis and NextStar together reaches $753.8 million"
+  - move: "Evidence|NextStar was said not to be in the dispute, and Stellantis sold its stake for $100 in February 2026|2,17,18"
+  - move: "Evidence|The repayment clause, section 14.3 of the amendment, and the split by plant are redacted|15"
   - move: "Evidence|A 2023 amendment makes closing Brampton before 2036 a default unless it is commercially unviable for reasons beyond the company's control|3,10,12,14"
-  - move: "Evidence|The company cites tariffs and emissions costs; the minister says the agreement does not allow the sale|4,6,14"
+  - move: "Evidence|The company cites tariffs and emissions costs; the department put the effective tariff at about 12.5%|4,6,15"
+  - move: "Evidence|The company's securities filing presents the sale as reaching an 80% capacity-utilisation target and does not mention tariffs|19"
   - move: "Reasoning|At $135 million a year, an idle plant costs about $1.2 billion to the end of 2035, more than any repayment figure|6"
-  - move: "Limit|The repayment terms are redacted, the top figures are not itemised, and several facts come from secondary reports"
-  - move: "So|The amount depends on the unviability clause and on whether a default at Brampton reaches the Windsor money"
+  - move: "Limit|The repayment clause is redacted, payments after March 2025 are unpublished, the top figures are not itemised, and several facts come from secondary reports"
+  - move: "So|The amount turns on section 14.3 and on whether the 2023 amendment reaches NextStar money; the breach turns on whether a capacity decision can be unviability"
 ---
 
 Stellantis agreed on 9 November 2026 to sell its idle Brampton assembly plant to Roshel, a Canadian maker of armoured vehicles [10]. On 12 November the industry minister, Mélanie Joly, sent the company a notice of default under its 2022 funding agreement and gave it 30 days [5]. This brief sets out the amounts each side has named, what the public parts of the contract say, and what the arithmetic shows. The repayment terms of the contract are redacted, CBC and Globe and Mail pages could not be opened directly, and some facts below come from other outlets' reports of them; each is attributed. This is not legal advice.
@@ -56,21 +60,48 @@ In return the company agreed to keep an average of 4,475 full-time employees in 
 4. **$831 million.** A senior federal source told CBC News this is the projected amount if the sale proceeds. The report did not break the figure down [4].
 5. **About $873 million.** Ontario's premier, Doug Ford, said Stellantis owes Ottawa "roughly" this much. The report noted the gap from $831 million without explaining it [4].
 
-The $831 million is $302 million more than the $529 million the agreement could ever have paid (this brief's arithmetic). It therefore counts something besides money paid under that agreement. Joly's letter says that if the defaults are not corrected the company could have to repay the money received plus interest [10]. Interest alone would have to be $608.6 million on the $222.4 million shown in the records, about 2.7 times the principal (this brief's arithmetic). The other large federal sum on the record is $531.4 million paid to NextStar Energy, the battery joint venture of Stellantis and LG Energy Solution in Windsor ($490.8 million under one agreement and $40.6 million under another) [2]. In December 2025 the department said NextStar "remains in good standing" and its agreements were not part of the dispute [2]. No source found for this brief says what the $831 million includes.
+## What could the $831 million include?
 
-If Stellantis's $24 million is right for Brampton, then about $198 million of the federal payments went to Windsor and the research centre (this brief's arithmetic). Windsor is running and added a third shift in early 2026 [7]. So one question under the figures is whether a default at Brampton makes the company repay only Brampton's money or everything paid under the agreement.
+**Only money paid to the battery plant gets close, and Stellantis sold its share of the battery plant for $100.**
+
+The $831 million is $302 million more than the $529 million the Brampton and Windsor agreement could ever have paid (this brief's arithmetic), so it cannot be a figure for that agreement alone. Interest does not close the gap either. The one federal repayment clause from these deals that has been published, in the NextStar battery agreement, lets the minister demand "all or part of the Contribution paid", with interest only from the date of demand [16]. If the Stellantis agreement follows the same template, which is likely but not confirmed, no interest has yet accrued.
+
+The other large federal sum on the record is $531.4 million paid to NextStar Energy, the Windsor battery plant: $490.8 million under one agreement and $40.6 million under another [2]. Set beside the payments to Stellantis, the published figures add up as follows (this brief's arithmetic):
+
+| What is counted | Total | Short of $831 million by |
+|---|---|---|
+| Stellantis agreement, paid to March 2025 | $222.4 million | $608.6 million |
+| The whole Stellantis agreement, if fully paid | $529 million | $302 million |
+| Stellantis paid, plus NextStar's first agreement | $713.2 million | $117.8 million |
+| Stellantis paid, plus both NextStar agreements | $753.8 million | $77.2 million |
+
+Even counting every published federal dollar paid to both companies leaves $77.2 million to be explained, perhaps by payments made after March 2025, which have not been published. Every route to $831 million therefore runs through NextStar. That is where the case is weakest for Ottawa. In December 2025 its own department told MPs that NextStar "is distinct legal entity" that "remains in good standing" and that neither of its agreements was "part of the Resolution Process" [2]. Then on 6 February 2026, Stellantis agreed to sell its 49% share of NextStar to its partner, LG Energy Solution [17]. LG's filing with Korea's Financial Supervisory Service put the price at $100 [18]. The legal bridge Ottawa can use is the July 2023 amendment, which, according to CBC's report on the contract, says it was made as part of the consideration for the federal contribution to NextStar [12, 21]. How far that sentence carries money paid to a battery company Stellantis no longer owns into a demand on Stellantis is the question a court would have to decide.
+
+If Stellantis's $24 million is right for Brampton, then about $198 million of the payments under its own agreement went to Windsor and the research centre (this brief's arithmetic). Windsor is running and added a third shift in early 2026 [7]. So the figures sit on three possible bases: Brampton's share ($24 million), the whole agreement (up to $222.4 million paid so far), or the agreement plus the battery plant (the only basis that approaches $831 million).
 
 ## What does the contract say?
 
-**Closing Brampton before the end of 2035 is a default, with an exception.**
+**Closing Brampton before the end of 2035 is a default, with an exception, and the repayment clause is the part still hidden.**
 
-Redacted copies of the agreement, obtained by CBC News under access to information, show a July 2023 amendment [12, 14]. It makes closing the Brampton plant before 31 December 2035 an event of default. The exception covers a shutdown for the retooling itself, and a closure caused by circumstances beyond the company's "reasonable control" that make the plant "commercially unviable", provided the company has made "all reasonable commercial efforts" to secure other work for it [3, 10, 12]. The repayment terms are redacted [12].
+Redacted copies of the agreement, obtained by CBC News under access to information, show a July 2023 amendment [12, 14]. It makes closing the Brampton plant before 31 December 2035 an event of default. The exception covers a shutdown for the retooling itself, and a closure caused by circumstances beyond the company's "reasonable control" that make the plant "commercially unviable", provided the company has made "all reasonable commercial efforts" to secure other work for it [3, 10, 12].
+
+The department's own briefing for a Commons committee in November 2025 lists, clause by clause, what MPs were sent and what was blacked out [15]. Released: the job, facility-closure and supply-chain commitments (sections 6.3.1(a), 6.3.4 and 6.3.10), and the general default and remedies section with its resolution process (section 14 and Schedule 5). Redacted: the "specific remedies in case of default (section 14.3 of Amendment 1)" and the "breakdown of the overall contribution per project location (section 4.1)" [15]. Those two passages are the ones that would settle the dispute over the amount: what a default requires the company to repay, and how much of the money went to Brampton. The department gave its reason for withholding them: "sharing commercially confidential information such as repayment terms could hurt the government's negotiating position" [15]. MPs on the committee received unredacted copies in December 2025, after Stellantis consented [2]; asked how much the company would have to repay, the department offered to answer in a closed session [2].
+
+The same briefing describes the order of enforcement: a notice of breach and a chance to correct it, then, if the breach continues, a declaration of an event of default, after which "the Department will seek to recover funds", with legal action also open to the minister [15]. The 12 November letter gave 30 days to correct the breaches [10]. On the department's own description, the recovery demand comes after that, so the $831 million is a projection, which is how CBC's source framed it [4].
+
+## Is the plant "commercially unviable"?
+
+**The government's own figures support part of the company's case, and the company's own filing undercuts it.**
 
 The government's position is that the exception does not apply. Joly's letter lists four breaches: stopping Compass production, not naming a replacement vehicle, failing to maintain production, and closing the plant. Asked whether the agreement lets Stellantis sell an unviable plant, she said no [14]. "Stellantis is in breach of its contract and commitments to Canada and the workers of Brampton," she said [5].
 
-The company's position, as officials have reported it, is that United States tariffs and Canadian greenhouse-gas rules make the plant unviable [4, 6]. "They kept going back to the fact that it's the tariffs and the greenhouse gas emission costs," Ontario's economy minister, Vic Fedeli, said [6]. Earlier the company's director of external affairs, Teresa Piruzza, said, "We are honouring our agreements" [7]. One report says Joly rejected a plan in April 2026 to assemble Leapmotor vehicles from kits at Brampton [12]; if so, each side can point to it on the question of efforts to find other work.
+The company's position, as officials have reported it, is that United States tariffs and Canadian greenhouse-gas rules make the plant unviable [4, 6]. "They kept going back to the fact that it's the tariffs and the greenhouse gas emission costs," Ontario's economy minister, Vic Fedeli, said [6]. The government's own department supplies part of that case: because about half the parts in a Canadian-built vehicle are American, it put "the effective tariff rate on Canadian produced vehicles" at "approximately 12.5%" [15]. That is a cost imposed from outside, the kind the exception covers.
 
-The job commitment is a separate matter. An average of 4,475 across Canada over the term is well below the 8,000 the company employed when the contract was signed, according to a Conservative MP, Kyle Seeback, who said the company could cut 3,500 jobs and still comply; the minister who negotiated it, François-Philippe Champagne, called the figure "a floor" [9]. None of the four breaches in Joly's letter is about headcount.
+The company's own account to investors points elsewhere. Its announcement of the sale, filed with the United States Securities and Exchange Commission on 9 November 2026, does not mention tariffs. It says the sale "is aligned with Stellantis' FaSTLAne 2030 strategy to strengthen long-term competitiveness through disciplined management of its manufacturing footprint with the goal to achieve approximately 80% capacity utilization across North America in 2030" [19]. Its chief executive, Antonio Filosa, said the sale was "driving forward our broader strategic goals" [19]. Reducing capacity to reach a utilisation target is a choice a company makes, which is harder to fit inside "circumstances beyond the Recipient's reasonable control".
+
+The exception also requires "all reasonable commercial efforts" to find other work for the plant. The only alternative on the public record is a plan to assemble Leapmotor vehicles from kits, which Joly rejected in April 2026 [12]. Each side can use it: Stellantis that it proposed a mandate and the government refused, Ottawa that kit assembly was not the kind of mandate the clause meant.
+
+The job commitment is a separate matter. An average of 4,475 across Canada over the term is well below the 8,000 the company employed when the contract was signed, according to a Conservative MP, Kyle Seeback, who said the company could cut 3,500 jobs and still comply; the minister who negotiated it, François-Philippe Champagne, called the figure "a floor" [9]. Earlier the company's director of external affairs, Teresa Piruzza, said, "We are honouring our agreements" [7]. None of the four breaches in Joly's letter is about headcount.
 
 ## What does it cost Stellantis to stay?
 
@@ -90,7 +121,7 @@ The Prime Minister, Mark Carney, called the sale a betrayal of workers and of Ca
 
 ## What happens next, and what is not known?
 
-The 30 days in the notice of default run to 12 December, and the sale is expected to close in mid-December [10, 11]. Not on the public record: the contract's repayment formula; a split of the $222.4 million by plant; what was paid after March 2025; what the $831 million and $873 million include; and the sale price.
+The 30 days in the notice of default run to 12 December, and the sale is expected to close in mid-December [10, 11]. Not on the public record: section 14.3 of the amendment, which sets what a default requires the company to repay; section 4.1, the split of the money by plant; what was paid after March 2025; what the $831 million and $873 million include; whether Ottawa consented to Stellantis leaving NextStar; and the sale price. Stellantis's chief executive is due to speak to investors on 3 December [20].
 
 ## Sources
 
@@ -108,3 +139,10 @@ The 30 days in the notice of default run to 12 December, and the sale is expecte
 12. The Auto Wire (2026, 18 August). Stellantis Brampton plant sale: inside the $529M contract loophole. https://theautowire.com/2026/08/18/stellantis-brampton-plant-sale-contract-loophole/
 13. The Canadian Press (2026, 12 November). Ottawa serves Stellantis notice of default on funding agreement after Roshel deal. Via Yahoo Finance Canada. https://ca.finance.yahoo.com/news/joly-set-hold-meeting-toronto-090010149.html
 14. Knight, D. (2026, 13 November). Joly issues 30-day ultimatum to Stellantis, but redacted contract shows 'commercially unviable' escape hatch. The Opposition News Network. https://theoppositionnewsnetwork.substack.com/p/joly-issues-30-day-ultimatum-to-stellantis
+15. Innovation, Science and Economic Development Canada (2025, appearance 25 November). Appearance before the Standing Committee on Government Operations and Estimates by Deputy Minister Jennings: briefing materials. https://ised-isde.canada.ca/site/ised/en/parliamentary-committee-briefing-materials/appearance-standing-committee-government-operations-and-estimates-oggo-deputy-minister-jennings
+16. CBC News (2025, 31 October). Billion-dollar government deals with Stellantis, NextStar for EV battery plant revealed. Read in a republished copy (Batteries News). https://www.cbc.ca/news/canada/windsor/stellantis-nextstar-contracts-federal-government-battery-ev-pdf-9.6956627
+17. Stellantis (2026, 6 February). LG Energy Solution to acquire full ownership of NextStar Energy in joint strategic decision with Stellantis. Form 6-K exhibit, US Securities and Exchange Commission. https://www.sec.gov/Archives/edgar/data/1605484/000160548426000009/a99302062026_stla.htm
+18. ESG Today (2026, 6 February). Stellantis sells stake in multibillion dollar EV battery JV to LG Energy Solution for $100. https://www.esgtoday.com/stellantis-sells-stake-in-multibillion-dollar-ev-battery-jv-to-lg-energy-solution-for-100/
+19. Stellantis and Roshel (2026, 9 November). Joint release on the sale of Brampton Assembly Plant. Form 6-K exhibit 99.1, US Securities and Exchange Commission. https://www.sec.gov/Archives/edgar/data/0001605484/000160548426000099/a99111092026_stla.htm
+20. Stellantis (2026, 24 November). Form 6-K: participation in the Goldman Sachs Industrials and Autos Week. https://www.sec.gov/Archives/edgar/data/0001605484/000160548426000102/a99111242026_stla.htm
+21. CBC News (2026). Confidential contract between feds, Stellantis lays bare details of Brampton factory and worker terms. Read through search excerpts only. https://www.cbc.ca/news/canada/windsor/stellantis-brampton-contract-federal-government-funding-windsor-9.7136409
