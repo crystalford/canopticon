@@ -307,6 +307,31 @@
    ]
   ]
  },
+ "articles/nice-research-recommendations-a-decade-on": {
+  "unit": "bars",
+  "subj": "the research NICE asked for in 2014",
+  "max": 10,
+  "rows": [
+   [
+    "answered",
+    2,
+    "2",
+    true
+   ],
+   [
+    "partly answered",
+    6,
+    "6",
+    false
+   ],
+   [
+    "still open",
+    10,
+    "10",
+    false
+   ]
+  ]
+ },
  "articles/screening-questions-the-task-force-left-open": {
   "unit": "bars",
   "subj": "the oldest open screening questions",
