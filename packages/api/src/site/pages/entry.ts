@@ -9,6 +9,7 @@ import {
   type LibraryItem,
   type Method,
   type Probe,
+  type Proposal,
   type Theory,
   article,
   paper,
@@ -368,6 +369,20 @@ export function entryOfProbe(p: Probe): Entry {
     sentence: firstSentence(p.dek),
     facts: join(p.form, p.stage.toLowerCase()),
     subject: { route, kind: "Probe", title: p.title },
+  };
+}
+
+export function entryOfProposal(p: Proposal): Entry {
+  const route = `/proposals/${p.slug}`;
+  return {
+    route,
+    type: "Proposal",
+    topic: p.topic,
+    date: p.revised ?? p.date,
+    title: p.title,
+    sentence: handleOf(route, p.glance_sentence || p.dek),
+    facts: join(p.topic, p.demo ? "with a demo" : undefined),
+    subject: { route, kind: "Proposal", title: p.title, topic: p.topic },
   };
 }
 

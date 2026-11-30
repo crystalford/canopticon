@@ -11,6 +11,7 @@ export const KIND_COLOURS: Record<string, Pair> = {
   Theory: ["#e8e7fb", "#3b30a0"],
   Method: ["#dcf1ec", "#136457"],
   Probe: ["#fbeae3", "#8f3b22"],
+  Proposal: ["#f6e6ef", "#8a2457"],
   Article: ["#e4ecf7", "#1f4e8c"],
   Essay: ["#e4ecf7", "#1f4e8c"],
   Brief: ["#e1eeee", "#1d5a5e"],

@@ -1,8 +1,8 @@
-// The site's six sections, in one order everywhere (2026-11-24; Methods and
-// Probes 2026-11-28; Writing became Essays 2026-11-29): Theories (the idea) · Essays (the argument; papers
+// The site's seven sections, in one order everywhere (2026-11-24; Methods and
+// Probes 2026-11-28; Writing became Essays 2026-11-29; Proposals 2026-11-30): Theories (the idea) · Essays (the argument; papers
 // are essays too) · Research (the evidence: reports, and the briefs written from
-// them) · Lexicon (the words) · Methods (the tools) · Probes (ideas in
-// progress),
+// them) · Lexicon (the words) · Methods (the tools) · Proposals (ideas
+// argued) · Probes (ideas in progress),
 // with open questions beside the Lexicon. Papers keep their own address, and
 // the McLuhan series its page at /papers.
 
@@ -12,7 +12,15 @@ import { allArticles, allPapers, libraryItems } from "../src/site/content/store"
 
 const env = { LOG_LEVEL: "error" };
 const get = (path: string) => app.fetch(new Request(`http://test${path}`), env);
-const SECTIONS = ["/theories", "/essays", "/research", "/lexicon", "/methods", "/probes"];
+const SECTIONS = [
+  "/theories",
+  "/essays",
+  "/research",
+  "/lexicon",
+  "/methods",
+  "/proposals",
+  "/probes",
+];
 
 describe("the sections", () => {
   it("run in one order in the top bar, the footer and the front page", async () => {
@@ -107,6 +115,8 @@ describe("one page system", () => {
       ["/research", "03"],
       ["/lexicon", "04"],
       ["/questions", "04"],
+      ["/proposals", "06"],
+      ["/probes", "07"],
       ["/library", "Everything"],
       ["/search", "Search"],
       ["/topics/housing", "Topic"],

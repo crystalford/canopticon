@@ -754,5 +754,37 @@ export const SITE_JS = `(function () {
       wsForm.requestSubmit();
     }
   }
+  // ---- a demo's results follow its form ----------------------------------
+  // The form works without this (the server does the arithmetic); here each
+  // change asks the server for the same page and swaps in its results.
+  var demo = d.querySelector("form[data-live]");
+  var demoOut = d.querySelector("[data-demo-out]");
+  if (demo && demoOut && window.fetch && window.DOMParser && window.URLSearchParams) {
+    var go = demo.querySelector("[data-demo-go]");
+    if (go) go.hidden = true;
+    var demoTimer = 0;
+    var demoSeq = 0;
+    var redraw = function () {
+      var url = demo.getAttribute("action") + "?" + new URLSearchParams(new FormData(demo)).toString();
+      var mine = ++demoSeq;
+      fetch(url).then(function (r) { return r.text(); }).then(function (t) {
+        if (mine !== demoSeq) return;
+        var fresh = new DOMParser().parseFromString(t, "text/html").querySelector("[data-demo-out]");
+        if (fresh) demoOut.innerHTML = fresh.innerHTML;
+        try { history.replaceState(null, "", url); } catch (err) {}
+      }).catch(function () {});
+    };
+    demo.addEventListener("input", function (e) {
+      var el = e.target;
+      if (el && el.id) {
+        var o = demo.querySelector('output[for="' + el.id + '"]');
+        if (o) o.textContent = el.value;
+      }
+      clearTimeout(demoTimer);
+      demoTimer = setTimeout(redraw, 120);
+    });
+    demo.addEventListener("submit", function (e) { e.preventDefault(); redraw(); });
+  }
+
 })();
 `;

@@ -7,7 +7,14 @@
 // feed names its WebSub hub, in the body and in a Link header.
 
 import type { Article, Paper, Theory } from "./content/store";
-import { allMethods, allPapers, allTheories, libraryItems, researchDoc } from "./content/store";
+import {
+  allMethods,
+  allPapers,
+  allProposals,
+  allTheories,
+  libraryItems,
+  researchDoc,
+} from "./content/store";
 import { docTitle, listedArticles, topicOf } from "./data";
 import { esc } from "./layout";
 import { articleHtml, documentHtml } from "./md";
@@ -245,9 +252,9 @@ export function llmsTxt(): string {
   const out = [
     "# Canopticon",
     "",
-    "> An independent research publication by Chris Telford, in six sections: theories, the author's ideas stated formally (claim, propositions graded by their evidence, primary references); essays, the arguments for them, short and long; research, the documents themselves kept whole, and briefs that answer one question from them; a lexicon of the terms coined here; methods, procedures built from the theories, each with an instruction for a language model and a downloadable Claude skill; and probes, his ideas in progress: story ideas, scenes, characters, short probes, poems and notes on what he is building. Every quote in a brief, essay or theory links to the stored document it came from. Licensed CC BY 4.0.",
+    "> An independent research publication by Chris Telford, in seven sections: theories, the author's ideas stated formally (claim, propositions graded by their evidence, primary references); essays, the arguments for them, short and long; research, the documents themselves kept whole, and briefs that answer one question from them; a lexicon of the terms coined here; methods, procedures built from the theories, each with an instruction for a language model and a downloadable Claude skill; proposals, ideas for how something could be done differently, argued from sources, some with a working demo; and probes, his ideas in progress: story ideas, scenes, characters, short probes, poems and notes on what he is building. Every quote in a brief, essay or theory links to the stored document it came from. Licensed CC BY 4.0.",
     "",
-    `Sections: ${SITE}/theories · ${SITE}/essays · ${SITE}/research · ${SITE}/lexicon · ${SITE}/methods · ${SITE}/probes · the McLuhan series at ${SITE}/papers · open questions at ${SITE}/open.`,
+    `Sections: ${SITE}/theories · ${SITE}/essays · ${SITE}/research · ${SITE}/lexicon · ${SITE}/methods · ${SITE}/proposals · ${SITE}/probes · the McLuhan series at ${SITE}/papers · open questions at ${SITE}/questions.`,
     "",
     `Feeds: ${SITE}/feed.xml (RSS), ${SITE}/feed.json (JSON Feed). Per-topic feeds live under ${SITE}/feeds/. Every document has a Markdown twin: add .md to its address. Full text of every theory, essay, brief and paper: ${SITE}/llms-full.txt. Every coined term with its definition: ${SITE}/lexicon`,
     "",
@@ -259,6 +266,15 @@ export function llmsTxt(): string {
         `- [${r.title.replace(/[[\]]/g, "")}](${SITE}${r.route}): ${oneLine(r.dek || r.kind)}`,
       );
     }
+    out.push("");
+  }
+  const proposals = allProposals();
+  if (proposals.length) {
+    out.push("## Proposals", "");
+    for (const p of proposals)
+      out.push(
+        `- [${p.title.replace(/[[\]]/g, "")}](${SITE}/proposals/${p.slug}): ${oneLine(p.dek)}`,
+      );
     out.push("");
   }
   return out.join("\n");
@@ -283,6 +299,19 @@ export function llmsFullTxt(): string {
       `URL: ${SITE}/methods/${m.slug} · version ${m.version}, ${m.date} · skill: ${SITE}/methods/${m.slug}/SKILL.md`,
       "",
       methodMarkdown(m),
+      "",
+    );
+  for (const p of allProposals())
+    parts.push(
+      "---",
+      "",
+      `# ${p.title} (proposal)`,
+      "",
+      `URL: ${SITE}/proposals/${p.slug} · ${p.revised ?? p.date} · ${p.topic}${p.demo ? ` · demo: ${SITE}/proposals/${p.slug}/demo` : ""}`,
+      "",
+      `> ${p.dek}`,
+      "",
+      p.body.trim(),
       "",
     );
   for (const t of allTheories()) {
