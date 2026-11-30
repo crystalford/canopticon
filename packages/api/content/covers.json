@@ -307,6 +307,37 @@
    ]
   ]
  },
+ "articles/ai-forecasts-2016-checked-2026": {
+  "unit": "bars",
+  "subj": "what AI researchers predicted in 2016",
+  "max": 100,
+  "rows": [
+   [
+    "text, code and maths",
+    69,
+    "69%",
+    true
+   ],
+   [
+    "seeing, hearing and sound",
+    33,
+    "33%",
+    false
+   ],
+   [
+    "games",
+    29,
+    "29%",
+    false
+   ],
+   [
+    "physical tasks",
+    0,
+    "0",
+    false
+   ]
+  ]
+ },
  "articles/nice-research-recommendations-a-decade-on": {
   "unit": "bars",
   "subj": "the research NICE asked for in 2014",

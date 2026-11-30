@@ -1,6 +1,21 @@
 [
  {
   "kind": "Brief",
+  "topic": "AI-directed development",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "What AI researchers predicted in 2016, checked ten years on",
+  "dek": "In 2016, 352 machine-learning researchers estimated when AI would manage 32 specific tasks, from folding laundry to winning the Putnam maths competition. A 2023 check found 10 done. By late 2026, 14 are done, 6 partly and 12 not. Tasks done in text, code or maths came early, the Putnam about 26 years ahead of the experts' median; tasks in games and in the physical world came late or not at all.",
+  "stat": "15 sources · 7 min",
+  "min": 7,
+  "quotes": 0,
+  "sources": 15,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/ai-forecasts-2016-checked-2026"
+ },
+ {
+  "kind": "Brief",
   "topic": "Health & self-care",
   "date": "2026-11-30",
   "dateLabel": "30 Nov",

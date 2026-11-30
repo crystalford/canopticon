@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-108 pieces: 35 flow, 16 paths, 14 sum, 10 pairs, 6 checklist, 6 bars, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+109 pieces: 35 flow, 16 paths, 14 sum, 10 pairs, 7 bars, 6 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -37,6 +37,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/the-unowned-question` | checklist | the unowned question; a patent; a public mandate; a brand; small trials or none |
 | `articles/ontario-gig-minimum-wage-against-driver-earnings` | bars | Ontario's gig minimum wage; gross per engaged hour; $33.18; Ontario's floor; $17.60; net per hour logged in; $5.97 |
 | `articles/sleep-apnea-and-gig-drivers` | pairs | sleep apnea and gig drivers; truck drivers; screened; gig drivers; no study |
+| `articles/ai-forecasts-2016-checked-2026` | bars | what AI researchers predicted in 2016; text, code and maths; 69%; seeing, hearing and sound; 33%; games; 29%; physical tasks; 0 |
 | `articles/nice-research-recommendations-a-decade-on` | bars | the research NICE asked for in 2014; answered; 2; partly answered; 6; still open; 10 |
 | `articles/screening-questions-the-task-force-left-open` | bars | the oldest open screening questions; answered; 1; partly answered; 5; still open; 8 |
 | `articles/patient-research-priorities-a-decade-on` | bars | patient research priorities, a decade on; answered; 8; partly answered; 5; still open; 3 |
