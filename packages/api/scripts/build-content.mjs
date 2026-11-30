@@ -603,6 +603,28 @@ function build() {
     probes[slug] = { ...meta, slug, kind: "Probe", body };
   }
 
+  // Proposals (content/proposals/, 2026-11-30): an idea for how something
+  // could be done differently, explored and argued from sources, with a demo
+  // where one helps. The body is in the article dialect: a numbered Sources
+  // list every [n] must fall inside, and a section that meets the objections.
+  const proposals = {};
+  for (const f of existsSync(join(CONTENT, "proposals")) ? mdFiles("proposals") : []) {
+    const { meta, body } = parseFrontMatter(readFileSync(join(CONTENT, "proposals", f), "utf8"));
+    const slug = String(meta.slug ?? f.slice(0, -3));
+    const at = `proposals/${f}`;
+    for (const k of ["title", "dek", "topic", "date", "glance_words", "glance_sentence"])
+      if (!meta[k]) failures.push(`${at}: needs ${k}`);
+    const src = body.split(/^## Sources\s*$/m)[1];
+    if (src === undefined) failures.push(`${at}: needs a ## Sources list`);
+    const nSources = ((src ?? "").match(/^\d+\.\s/gm) || []).length;
+    const prose = body.split(/^## Sources\s*$/m)[0] ?? "";
+    for (const m of prose.matchAll(/\[(\d+)\]/g))
+      if (+m[1] < 1 || +m[1] > nSources)
+        failures.push(`${at}: [${m[1]}] is not in its ${nSources} sources`);
+    if (!/^## .*objection/im.test(prose)) failures.push(`${at}: needs a section on the objections`);
+    proposals[slug] = { ...meta, slug, kind: "Proposal", body };
+  }
+
   for (const a of Object.values(articles))
     if (a.theory && !theories[a.theory])
       failures.push(`articles/${a.slug}: theory ${a.theory} does not exist`);
@@ -816,7 +838,10 @@ function build() {
       const file = [join(CONTENT, `${key}.md`), join(CONTENT, "pages", `paper-${slug}.html`)].find(
         (f) => existsSync(f),
       );
-      if (!file || !["articles", "papers", "theories", "methods", "probes"].includes(section)) {
+      if (
+        !file ||
+        !["articles", "papers", "theories", "methods", "probes", "proposals"].includes(section)
+      ) {
         failures.push(`${at}: no such piece`);
         continue;
       }
@@ -994,6 +1019,7 @@ function build() {
     theories,
     methods,
     probes,
+    proposals,
     covers,
     pages,
     // Per-article details the hand-built prototype pages carry and the

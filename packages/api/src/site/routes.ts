@@ -25,6 +25,7 @@ import {
   allMethods,
   allPapers,
   allProbes,
+  allProposals,
   allTheories,
   answeredElsewhere,
   anyResearchDoc,
@@ -41,6 +42,7 @@ import {
   privatePage,
   probe,
   problem,
+  proposal,
   researchDoc,
   sharedSources,
   shownRead,
@@ -90,10 +92,17 @@ import {
 import { renderNotFound, renderNotice } from "./pages/notice";
 import { renderPapers } from "./pages/papers";
 import { probeMarkdown, probesMarkdown, renderProbe, renderProbes } from "./pages/probes";
+import {
+  proposalMarkdown,
+  proposalsMarkdown,
+  renderProposal,
+  renderProposals,
+} from "./pages/proposals";
 import { receiptLine, renderReadBoard } from "./pages/read";
 import { renderSearch } from "./pages/search";
 import { withSpoken } from "./pages/spoken";
 import { renderStatic } from "./pages/static";
+import { TAX_DEMO_SLUG, renderTaxDemo } from "./pages/tax-demo";
 import { renderTheories, theoriesMarkdown } from "./pages/theories";
 import { renderTheory } from "./pages/theory";
 import { renderTopic } from "./pages/topic";
@@ -586,6 +595,7 @@ app.get("/sitemap.xml", () => {
     ["/research", ""],
     ["/lexicon", ""],
     ["/methods", ""],
+    ["/proposals", ""],
     ["/probes", ""],
     ["/questions", ""],
     ["/about", ""],
@@ -596,6 +606,10 @@ app.get("/sitemap.xml", () => {
     // A theory's last change is its revision, not the day it was coined.
     ...allTheories().map((t): [string, string] => [`/theories/${t.slug}`, t.revised ?? t.date]),
     ...allMethods().map((m): [string, string] => [`/methods/${m.slug}`, m.date]),
+    ...allProposals().map((p): [string, string] => [`/proposals/${p.slug}`, p.revised ?? p.date]),
+    ...allProposals()
+      .filter((p) => p.slug === TAX_DEMO_SLUG)
+      .map((p): [string, string] => [`/proposals/${p.slug}/demo`, p.revised ?? p.date]),
     ...allProbes().map((p): [string, string] => [`/probes/${p.slug}`, p.date]),
     ...glossary().map((g): [string, string] => [`/glossary/${g.id}`, ""]),
     ...libraryItems()
@@ -1292,6 +1306,34 @@ app.get("/methods/:slug/SKILL.md", (c, next) => {
   return new Response(methodSkill(m), {
     headers: { ...mdHeaders, "content-disposition": 'attachment; filename="SKILL.md"' },
   });
+});
+
+// ---- proposals (2026-11-30): ideas argued, some with a demo ------------------
+app.get("/proposals", (c) => html(renderProposals({ signedIn: signedIn(c) })));
+app.get("/proposals.md", () => new Response(proposalsMarkdown(), { headers: mdHeaders }));
+app.get(`/proposals/${TAX_DEMO_SLUG}/demo`, (c) =>
+  proposal(TAX_DEMO_SLUG)
+    ? html(renderTaxDemo(c.req.query(), { signedIn: signedIn(c) }))
+    : c.notFound(),
+);
+app.get("/proposals/:slug", (c, next) => {
+  const raw = c.req.param("slug");
+  const md = raw.endsWith(".md");
+  const p = proposal(md ? raw.slice(0, -3) : raw);
+  if (!p) return next();
+  if (md)
+    return markdownTwin(
+      {
+        id: p.slug,
+        title: p.title,
+        kind: "Proposal",
+        topic: p.topic,
+        date: p.revised ?? p.date,
+        body: proposalMarkdown(p),
+      },
+      `/proposals/${p.slug}`,
+    );
+  return html(renderProposal(p, { signedIn: signedIn(c) }));
 });
 
 // ---- probes (2026-11-28): ideas in progress ---------------------------------

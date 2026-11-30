@@ -284,6 +284,27 @@ export interface Method {
   body: string;
 }
 
+/** A proposal (2026-11-30): an idea for how something could be done
+ *  differently, explored, argued from sources and, where it helps, shown as a
+ *  working demo. Served at /proposals/<slug>; the demo, when there is one, at
+ *  /proposals/<slug>/demo. */
+export interface Proposal {
+  slug: string;
+  kind: "Proposal";
+  title: string;
+  dek: string;
+  topic: string;
+  date: string;
+  revised?: string;
+  /** The answer to "what's that?", a few words. */
+  glance_words: string;
+  /** The idea in one sentence. */
+  glance_sentence: string;
+  /** What the demo lets a reader do, in a sentence; present when it has one. */
+  demo?: string;
+  body: string;
+}
+
 /** A probe (2026-11-28): one of the author's ideas in progress — a story
  *  idea, a scene, a character, a short probe, a poem, lyrics or a note on
  *  what is being built. Served at /probes/<slug>. */
@@ -400,6 +421,7 @@ interface Store {
   theories: Record<string, Theory>;
   methods?: Record<string, Method>;
   probes?: Record<string, Probe>;
+  proposals?: Record<string, Proposal>;
   /** content/covers.json: each listed piece's cover (unit, ground, ink and
    *  the unit's own words), keyed by its address without the slash. */
   covers?: Record<string, Record<string, unknown>>;
@@ -477,6 +499,18 @@ export function probe(slug: string): Probe | null {
 export function allProbes(): Probe[] {
   return Object.values(STORE.probes ?? {}).sort(
     (x, y) => y.date.localeCompare(x.date) || x.title.localeCompare(y.title),
+  );
+}
+
+export function proposal(slug: string): Proposal | null {
+  return STORE.proposals?.[slug] ?? null;
+}
+
+/** Every proposal, newest first, then by title. */
+export function allProposals(): Proposal[] {
+  return Object.values(STORE.proposals ?? {}).sort(
+    (x, y) =>
+      (y.revised ?? y.date).localeCompare(x.revised ?? x.date) || x.title.localeCompare(y.title),
   );
 }
 

@@ -966,6 +966,7 @@ function byType(s: CoverSubject): CoverSpec {
       };
     return own("method");
   }
+  if (section === "proposals") return own("proposal");
   if (section === "probes") {
     const p = probe(slug);
     if (p?.form === "Scene") {
