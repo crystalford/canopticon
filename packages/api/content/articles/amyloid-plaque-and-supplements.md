@@ -178,7 +178,7 @@ Two things follow, and they are this brief's reading. Removing most of the plaqu
 
 **Nattokinase**, an enzyme from fermented soy sold as dissolving plaque, has been tested against amyloid in mice. No trial in people was found [19].
 
-**Lithium.** In mice, a trace dose of lithium orotate reduced plaque [25]. The one finished trial of low-dose lithium in people, with 80 participants, met none of its six outcomes [26].
+**Lithium.** In mice, a trace dose of lithium orotate reduced plaque [25]. The one finished trial of low-dose lithium in people, with 80 participants, met none of its six outcomes [26]. The doses are compared in [a separate brief](/articles/lithium-and-alzheimers-three-doses).
 
 Amyloid in blood or spinal fluid is not the same as plaque in the brain, and none of these results has been repeated by a second group.
 

@@ -87,6 +87,21 @@
  "coined": 0,
  "route": "/articles/fluoride-in-tap-water"
 },
+ {
+  "kind": "Brief",
+  "topic": "Health & self-care",
+  "date": "2026-11-29",
+  "dateLabel": "29 Nov",
+  "title": "Lithium and Alzheimer's: three doses, three kinds of evidence",
+  "dek": "A 2025 study reversed memory loss in mice with a trace of lithium orotate. Worked through by dose: a 5 mg capsule supplies tens of times the body's ordinary daily lithium, the human trials had already raised brain lithium more than a hundredfold with modest results, and the test used to pick orotate measures how fast ions move.",
+  "stat": "35 sources · 19 min",
+  "min": 19,
+  "quotes": 0,
+  "sources": 35,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/lithium-and-alzheimers-three-doses"
+ },
 {
  "href": "Canopticon%20Doc.dc.html?d=supplements-otc-drugs-and-high-dose-dietary-compounds-for-parasites",
  "kind": "Research",

@@ -39,6 +39,7 @@ add(A + 'canadian-recessions-and-the-mortgage-channel', 'flow', subj='Canadian r
 add(A + 'does-talking-to-ai-change-how-you-think', 'paths', subj='talking to AI', rows=['you explain → *understanding grows', 'the AI explains → ~understanding is replaced'])
 add(A + 'fixed-times-versus-flexible-routines-in-exercise-habits', 'pairs', subj='exercise habits',
     rows=[('fixed time + fixed plan', 'less exercise', .4, False), ('fixed start + any movement', 'more exercise', .92, True)])
+add(A + 'lithium-and-alzheimers-three-doses', 'flow', subj="lithium and Alzheimer's", nodes=['trace dose', '*supplement dose', 'drug dose'], note='no trial finished')
 add(A + 'fluoride-in-tap-water', 'numline', subj='fluoride in tap water', lo=0, hi=2, ticks=[0, 1, 2], per='mg/L',
     points=[(0.7, '0.7', 'less decay', False), (1.5, '1.5', 'lower IQ', True)], zone=(0.7, 1.5, 'not known'))
 add(A + 'fred-hutch-hsv-gene-therapy-in-2026', 'bars', subj='HSV gene therapy', tick='%',

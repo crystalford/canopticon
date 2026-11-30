@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-94 pieces: 34 flow, 16 paths, 14 sum, 7 pairs, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 checklist, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+95 pieces: 35 flow, 16 paths, 14 sum, 7 pairs, 4 term, 2 curve, 2 strips, 2 lists, 2 bars, 1 intervals, 1 handoff, 1 checklist, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -34,6 +34,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/canadian-recessions-and-the-mortgage-channel` | flow | Canadian recessions; rate decision; mortgage credit; households; downturn |
 | `articles/does-talking-to-ai-change-how-you-think` | paths | talking to AI; you explain → *understanding grows; the AI explains → ~understanding is replaced |
 | `articles/fixed-times-versus-flexible-routines-in-exercise-habits` | pairs | exercise habits; fixed time + fixed plan; less exercise; fixed start + any movement; more exercise |
+| `articles/lithium-and-alzheimers-three-doses` | flow | lithium and Alzheimer's; trace dose; supplement dose; drug dose; no trial finished |
 | `articles/fluoride-in-tap-water` | numline | fluoride in tap water; mg/L; 0.7; less decay; 1.5; lower IQ; not known |
 | `articles/fred-hutch-hsv-gene-therapy-in-2026` | bars | HSV gene therapy; %; mice; up to 97%; guinea pigs; above 30%; humans; no trial filed |
 | `articles/guess-before-you-look` | paths | guess before you look; answer first → ~little kept; guess → answer → correction → *learning |

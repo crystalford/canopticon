@@ -241,6 +241,16 @@
    ]
   ]
  },
+ "articles/lithium-and-alzheimers-three-doses": {
+  "unit": "flow",
+  "subj": "lithium and Alzheimer's",
+  "nodes": [
+   "trace dose",
+   "*supplement dose",
+   "drug dose"
+  ],
+  "note": "no trial finished"
+ },
  "articles/fluoride-in-tap-water": {
   "unit": "numline",
   "subj": "fluoride in tap water",
