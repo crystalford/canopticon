@@ -14,6 +14,7 @@ import {
   allMethods,
   allPapers,
   allProbes,
+  allProposals,
   isWriting,
   libraryItems,
   publicResearch,
@@ -22,7 +23,13 @@ import {
 } from "./content/store";
 import { articleQuotes } from "./md";
 import type { DocView } from "./pages/document";
-import { type Entry, entryOfItem, entryOfMethod, entryOfProbe } from "./pages/entry";
+import {
+  type Entry,
+  entryOfItem,
+  entryOfMethod,
+  entryOfProbe,
+  entryOfProposal,
+} from "./pages/entry";
 import { shortDate, topicSlug } from "./theme";
 
 export const articleRoute = (slug: string) => `/articles/${slug}`;
@@ -324,12 +331,13 @@ export { publicResearch };
 
 /** Every public piece of every type, newest first: theories, essays, briefs,
  *  papers, reports, investigations, terms and open questions (the Library's
- *  rows, published uploads included), and methods and probes. Projects are
+ *  rows, published uploads included), and methods, proposals and probes. Projects are
  *  private and never here. */
 export function allEntries(): Entry[] {
   return [
     ...libraryItems().map(entryOfItem),
     ...allMethods().map(entryOfMethod),
+    ...allProposals().map(entryOfProposal),
     ...allProbes().map(entryOfProbe),
   ].sort((a, b) => b.date.localeCompare(a.date));
 }

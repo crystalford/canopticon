@@ -17,6 +17,31 @@
    ]
   ]
  },
+ "proposals/choose-where-your-tax-goes": {
+  "unit": "bars",
+  "subj": "choose where your tax goes",
+  "max": 320,
+  "rows": [
+   [
+    "fixed core",
+    309.7,
+    "$309.7 billion",
+    false
+   ],
+   [
+    "departments",
+    237.6,
+    "$237.6 billion",
+    false
+   ],
+   [
+    "your choice",
+    47.5,
+    "$47.5 billion",
+    true
+   ]
+  ]
+ },
  "theories/the-wrong-clock": {
   "unit": "pairs",
   "subj": "the wrong clock",

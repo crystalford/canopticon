@@ -1,0 +1,80 @@
+// Proposals (2026-11-30): ideas for how something could be done differently,
+// each argued from sources, some with a demo. The demo works as a plain form:
+// the server does the arithmetic from the query.
+
+import { describe, expect, it } from "vitest";
+import app from "../src/index";
+import { allProposals } from "../src/site/content/store";
+import { AREAS, money, nationally, taxSplit } from "../src/site/pages/tax-demo";
+
+const env = { LOG_LEVEL: "error" };
+const get = (path: string) => app.fetch(new Request(`http://test${path}`), env);
+
+describe("proposals", () => {
+  it("each answers with its page and its twin, and is listed and in the sitemap", async () => {
+    expect(allProposals().length).toBeGreaterThan(0);
+    const index = await (await get("/proposals")).text();
+    const map = await (await get("/sitemap.xml")).text();
+    for (const p of allProposals()) {
+      const res = await get(`/proposals/${p.slug}`);
+      expect(res.status, p.slug).toBe(200);
+      const html = await res.text();
+      expect(html).toContain('aria-current="page"');
+      expect(html).toMatch(/<a href="\/proposals" aria-current="page">/);
+      expect(await (await get(`/proposals/${p.slug}.md`)).text()).toContain(`# ${p.title}`);
+      expect(index).toContain(`href="/proposals/${p.slug}"`);
+      expect(map).toContain(`/proposals/${p.slug}`);
+      if (p.demo) {
+        expect(html).toContain(`href="/proposals/${p.slug}/demo"`);
+        expect((await get(`/proposals/${p.slug}/demo`)).status).toBe(200);
+      }
+    }
+    expect(await (await get("/llms.txt")).text()).toContain("/proposals/");
+  });
+});
+
+describe("the tax demo", () => {
+  it("splits a tax by the 2024–25 shares and the reader's weights", () => {
+    const s = taxSplit({ tax: "10,000" });
+    expect(Math.round(s.core)).toBe(5659);
+    expect(Math.round(s.floor + s.directed)).toBe(4341);
+    expect(Math.round(s.directed)).toBe(868);
+    expect(s.areas.every((a) => Math.abs(a.share - 0.1) < 1e-9)).toBe(true);
+    const one = taxSplit({ tax: "1000", defence: "10", ...zeroOthers("defence") });
+    expect(one.areas.find((a) => a.key === "defence")?.share).toBe(1);
+  });
+
+  it("names the largest areas only where they stand above the rest", () => {
+    expect(nationally(taxSplit({}))).toContain(
+      "split evenly, $4.8 billion to each of the 10 areas",
+    );
+    const two = nationally(taxSplit({ housing: "10", defence: "8" }));
+    expect(two).toContain("to housing, ");
+    expect(two).toContain("to defence, and the rest");
+    expect(two).not.toContain("health research");
+    expect(money(47.52e9)).toBe("$47.5 billion");
+  });
+
+  it("clamps what it is given, and with every weight at zero follows Parliament", async () => {
+    expect(taxSplit({ tax: "-5" }).tax).toBe(0);
+    expect(taxSplit({ tax: "abc" }).tax).toBe(10000);
+    expect(taxSplit({ defence: "99" }).areas[0]?.points).toBe(10);
+    const none = taxSplit(zeroOthers(""));
+    expect(none.chose).toBe(false);
+    const q = new URLSearchParams(zeroOthers("") as Record<string, string>).toString();
+    const html = await (await get(`/proposals/choose-where-your-tax-goes/demo?${q}`)).text();
+    expect(html).toContain("follows Parliament's budget");
+  });
+
+  it("is labelled a concept on its own page, and works without a script", async () => {
+    const html = await (await get("/proposals/choose-where-your-tax-goes/demo?tax=20000")).text();
+    expect(html).toContain("A concept, not a government form.");
+    expect(html).toContain('<form class="td-form" method="get"');
+    expect(html).toContain(money(20000));
+    expect(html).not.toMatch(/canada\.ca|Government of Canada/);
+  });
+});
+
+function zeroOthers(keep: string): Record<string, string> {
+  return Object.fromEntries(AREAS.filter(([k]) => k !== keep).map(([k]) => [k, "0"]));
+}
