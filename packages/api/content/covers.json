@@ -376,6 +376,31 @@
    ]
   ]
  },
+ "articles/budget-2026-numbers-side-by-side": {
+  "unit": "bars",
+  "subj": "the 2026-27 deficit",
+  "max": 70,
+  "rows": [
+   [
+    "spring update",
+    65.3,
+    "$65.3 billion",
+    false
+   ],
+   [
+    "before new measures",
+    43.8,
+    "$43.8 billion",
+    false
+   ],
+   [
+    "budget 2026",
+    62.3,
+    "$62.3 billion",
+    true
+   ]
+  ]
+ },
  "articles/ai-forecasts-2016-checked-2026": {
   "unit": "bars",
   "subj": "what AI researchers predicted in 2016",
