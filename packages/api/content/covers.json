@@ -376,6 +376,30 @@
    ]
   ]
  },
+ "articles/auto-subsidies-what-canada-gets-back": {
+  "unit": "pairs",
+  "subj": "paid before the plan changed",
+  "rows": [
+   [
+    "Northvolt",
+    "nothing",
+    0.03,
+    false
+   ],
+   [
+    "Ford",
+    "nothing",
+    0.03,
+    false
+   ],
+   [
+    "Stellantis",
+    "$222.4 million",
+    0.9,
+    true
+   ]
+  ]
+ },
  "articles/what-stellantis-owes-for-brampton": {
   "unit": "bars",
   "subj": "what Stellantis owes",

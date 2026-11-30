@@ -1,5 +1,20 @@
 [
  {
+  "kind": "Brief",
+  "topic": "Canadian economy & policy",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "When an auto deal breaks, what does Canada get back? It depends on when it paid",
+  "dek": "Ottawa promised Northvolt up to $1.34 billion and Ford $295 million for electric vehicles, and lost nothing when both plans fell through, because none of the money had been paid. It paid Stellantis $222.4 million for retooling before a single vehicle was built, and that money is now in dispute. This brief found no case of Canada recovering a paid auto subsidy in court; the nearest precedent, a 2009 loan to Chrysler, was written off.",
+  "stat": "14 sources · 5 min",
+  "min": 5,
+  "quotes": 0,
+  "sources": 14,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/auto-subsidies-what-canada-gets-back"
+ },
+ {
   "href": "Canopticon%20Doc.dc.html?d=stellantis-brampton-contract-and-clawback",
   "kind": "Research",
   "sub": "Research",
