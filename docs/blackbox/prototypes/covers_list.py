@@ -34,6 +34,7 @@ add(M + 'find-the-restock-gaps', 'strips', subj='find the restock gaps', a='rout
 
 # ---- essays and briefs ----
 add(A + 'alcohol-blackouts-how-ethanol-blocks-memory-formation', 'tracks', subj='alcohol blackouts', a='awake', b='memory', gap='nothing stored')
+add(A + 'longevity-supplements-on-the-ladder', 'checklist', subj='longevity supplements', items=['cells', 'mouse lifespan', 'a marker in people', 'function in people', 'disease or death'], done=3, out='the top rung')
 add(A + 'amyloid-plaque-and-supplements', 'pairs', subj='amyloid plaque', rows=[('antibody drugs', 'clear it', .9, False), ('supplements', 'not shown', .1, True)])
 add(A + 'bill-c-11-and-canadian-creators-in-2026', 'lists', subj='Bill C-11', lh='the argument', left=['?foreign audiences lost'], rh='so far', right=['no rule imposed', 'payments stayed', '*no harm measured'])
 add(A + 'canadas-short-term-rental-bans-and-rents', 'flow', subj='short-term rental bans', nodes=['rentals take homes', 'bans return them', '?lower rents'], note='three weak links')

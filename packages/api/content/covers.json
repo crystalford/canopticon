@@ -195,6 +195,19 @@
   "b": "memory",
   "gap": "nothing stored"
  },
+ "articles/longevity-supplements-on-the-ladder": {
+  "unit": "checklist",
+  "subj": "longevity supplements",
+  "items": [
+   "cells",
+   "mouse lifespan",
+   "a marker in people",
+   "function in people",
+   "disease or death"
+  ],
+  "done": 3,
+  "out": "the top rung"
+ },
  "articles/amyloid-plaque-and-supplements": {
   "unit": "pairs",
   "subj": "amyloid plaque",
