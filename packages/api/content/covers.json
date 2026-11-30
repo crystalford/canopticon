@@ -376,6 +376,24 @@
    ]
   ]
  },
+ "articles/pay-on-proof": {
+  "unit": "pairs",
+  "subj": "pay on proof",
+  "rows": [
+   [
+    "Foxconn promise",
+    "nearly $3 billion",
+    0.95,
+    false
+   ],
+   [
+    "Foxconn paid",
+    "$37.4 million",
+    0.04,
+    true
+   ]
+  ]
+ },
  "articles/auto-subsidies-what-canada-gets-back": {
   "unit": "pairs",
   "subj": "paid before the plan changed",
