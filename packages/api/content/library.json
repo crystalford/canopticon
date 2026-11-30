@@ -1,6 +1,21 @@
 [
  {
   "kind": "Brief",
+  "topic": "Health & self-care",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "Sleep apnea and gig drivers: what trucking learned, and what no one has measured",
+  "dek": "Untreated sleep apnea raises the risk of a crash, and treatment brings it back down; in one trucking company's mandatory program, drivers who skipped treatment had five times the preventable crash rate of matched drivers. Ride-hail and delivery drivers spend long days behind the wheel with no screening and no employer program, and no study has measured sleep apnea among them. Everything known about their risk is borrowed from truck drivers and the general population.",
+  "stat": "6 sources · 4 min",
+  "min": 4,
+  "quotes": 0,
+  "sources": 6,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/sleep-apnea-and-gig-drivers"
+ },
+ {
+  "kind": "Brief",
   "topic": "Canadian economy & policy",
   "date": "2026-11-30",
   "dateLabel": "30 Nov",

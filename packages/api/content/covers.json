@@ -289,6 +289,24 @@
    ]
   ]
  },
+ "articles/sleep-apnea-and-gig-drivers": {
+  "unit": "pairs",
+  "subj": "sleep apnea and gig drivers",
+  "rows": [
+   [
+    "truck drivers",
+    "screened",
+    0.9,
+    false
+   ],
+   [
+    "gig drivers",
+    "no study",
+    0.1,
+    true
+   ]
+  ]
+ },
  "articles/amyloid-plaque-and-supplements": {
   "unit": "pairs",
   "subj": "amyloid plaque",
