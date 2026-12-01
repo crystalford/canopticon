@@ -2174,6 +2174,10 @@ a.lad-s:nth-child(6) .lad-i { background: var(--sand-wash); color: var(--ink); }
 .cd-gate { margin: 18px 0 0; padding: 10px 14px; border-left: 3px solid var(--rule-2); background: var(--paper); font-size: var(--t-ui); line-height: 1.5; color: var(--ink-2); }
 .cd-gate.shut { border-left-color: var(--cobalt); }
 .cd-gate b { color: var(--ink); }
+.cs-set { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 0; border-top: 1px solid var(--hair); }
+.cs-r { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-ui); color: var(--ink); }
+.cs-r input { accent-color: var(--cobalt); }
+.cs-t .cs-p { display: block; font-size: var(--t-sm); color: var(--muted); }
 .td-foot { max-width: 760px; margin: 24px 0 0; font-size: var(--t-sm); line-height: 1.55; color: var(--muted); }
 @media (max-width: 860px) {
   .td-grid { grid-template-columns: minmax(0, 1fr); }
@@ -2183,6 +2187,7 @@ a.lad-s:nth-child(6) .lad-i { background: var(--sand-wash); color: var(--ink); }
   .td-form, .td-out { padding: 16px; }
   .td-leg { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .td-t thead th:last-child, .td-t td:last-child { display: none; }
+  .td-t.cs-t thead th:last-child, .td-t.cs-t td:last-child { display: table-cell; }
 }
 
 `;

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import { allProposals } from "../src/site/content/store";
 import { capacity, people } from "../src/site/pages/capacity-demo";
+import { shares } from "../src/site/pages/share-demo";
 import { AREAS, money, nationally, taxSplit } from "../src/site/pages/tax-demo";
 
 const env = { LOG_LEVEL: "error" };
@@ -98,6 +99,35 @@ describe("the capacity demo", () => {
     expect(html).toContain("A concept, not government policy.");
     expect(html).toContain('<form class="td-form" method="get"');
     expect(html).toContain("381,000");
+    expect(html).not.toMatch(/canada\.ca|Government of Canada/);
+  });
+});
+
+describe("the country share demo", () => {
+  it("holds a country at the ceiling and releases the rest, as the proposal says", () => {
+    const s = shares({});
+    expect(s.ceiling).toBe(15);
+    expect(Math.round(s.cap)).toBe(33852);
+    expect(Math.round(s.released)).toBe(34233);
+    expect(s.rows.filter((r) => r.held).map((r) => r.country)).toEqual(["India"]);
+    expect(Math.round(shares({ ceiling: "25" }).released)).toBe(11665);
+    expect(Math.round(shares({ ceiling: "20" }).released)).toBe(22949);
+    const total = s.rows.reduce((t, r) => t + r.after, 0) + s.other.after;
+    expect(Math.round(total)).toBe(225680);
+  });
+
+  it("holds a second country the spread pushes over, and clamps what it is given", async () => {
+    const ee = shares({ year: "ee2024" });
+    expect(ee.rows.filter((r) => r.held).map((r) => r.country)).toEqual(["India", "Cameroon"]);
+    for (const r of ee.rows) expect(r.after).toBeLessThanOrEqual(ee.cap + 1e-6);
+    expect(shares({ ceiling: "1" }).ceiling).toBe(5);
+    expect(shares({ ceiling: "abc" }).ceiling).toBe(15);
+    expect(shares({ ceiling: "40" }).released).toBe(0);
+    const html = await (
+      await get("/proposals/a-ceiling-on-any-one-countrys-share/demo?ceiling=20")
+    ).text();
+    expect(html).toContain("A concept, not government policy.");
+    expect(html).toContain("22,949");
     expect(html).not.toMatch(/canada\.ca|Government of Canada/);
   });
 });

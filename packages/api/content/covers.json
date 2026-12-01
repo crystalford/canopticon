@@ -17,6 +17,31 @@
    ]
   ]
  },
+ "proposals/a-ceiling-on-any-one-countrys-share": {
+  "unit": "bars",
+  "subj": "a ceiling on any one country",
+  "max": 35,
+  "rows": [
+   [
+    "India now",
+    30.2,
+    "30.2%",
+    false
+   ],
+   [
+    "the ceiling",
+    15,
+    "15%",
+    true
+   ],
+   [
+    "next largest",
+    9.4,
+    "9.4%",
+    false
+   ]
+  ]
+ },
  "proposals/set-intake-by-capacity": {
   "unit": "bars",
   "subj": "set immigration by capacity",
