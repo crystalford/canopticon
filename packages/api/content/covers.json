@@ -528,6 +528,18 @@
    ]
   ]
  },
+ "articles/four-immigration-questions": {
+  "unit": "checklist",
+  "subj": "four immigration questions",
+  "items": [
+   "how many",
+   "from where",
+   "which jobs",
+   "how fast"
+  ],
+  "done": 4,
+  "out": "a published rule for each"
+ },
  "articles/the-cosign-problem": {
   "unit": "pairs",
   "subj": "the cosign problem",
