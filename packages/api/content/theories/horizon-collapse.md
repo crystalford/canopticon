@@ -17,6 +17,8 @@ related:
     label: "Theory: Absorbed support (support that pays a standing cost is budgeted in)"
   - route: /theories/ground-blindness
     label: "Theory: Ground blindness (what is in steady use is seen only when removed)"
+  - route: /articles/pricing-yourself-out
+    label: "Essay: Pricing yourself out (taking the lesser option to keep a small sum when money was not the limit)"
 propositions:
   - statement: "A shorter perceived time horizon changes what people pursue, from future payoff toward present goals."
     grade: "Strong"
@@ -194,6 +196,8 @@ This describes evidence and a way of ordering problems; it is not financial or m
 **Debt relief in Singapore.** The theory's anchor [1]. Low-income households had their debts relieved in a one-off programme. Those with more separate accounts cleared thought more clearly and showed less anxiety and less present bias three months later, while the amount of money cleared made no difference to anxiety or decision-making. Read through this theory, each account was a front, and closing fronts reopened the horizon.
 
 **A pharmacy technician with four fronts.** This example is an illustration. A pharmacy technician has an unresolved tax reassessment, a landlord selling the building, a car repair quoted but not booked, and a dental bill. Her employer offers to pay for a year-long certification that would raise her pay. She turns it down to keep her evenings free and her savings untouched. On this theory, her horizon has contracted with four open fronts, and the certification would open a fifth. Booking the repair, setting up a payment plan for the bill and calling the tax office would close or date three fronts in a week, after which the offer could be weighed against a wider horizon.
+
+**Pricing yourself out.** The essay [Pricing yourself out](/articles/pricing-yourself-out) describes a person who can afford the option they want and takes the lesser one to keep a small sum. On this theory, that is a front-closing choice: the kept sum settles something now, and the cost is paid later in time.
 
 **Orwell's three francs.** In 1933 Orwell described poverty narrowing the future to the next meal: with a hundred francs a man panics, and with three he "cannot think further than" tomorrow [17]. On this theory, reach has collapsed to a day, and every choice is made inside it.
 

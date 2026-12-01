@@ -55,6 +55,8 @@ Some people feel paying as a kind of pain and, by their own account, spend less 
 
 Fear plays a part. Under threat, people protect what they can see they have. The evidence for that as a cause here is thinner than the evidence for attention, and the report rates it as plausible.
 
+On this site, the theory of [horizon collapse](/theories/horizon-collapse) describes the wider condition. Under sustained pressure the future a person can see narrows, most of all when many demands are open at once, and choices that settle something now at a cost later become more likely. Pricing yourself out is one of those choices.
+
 ## How is this different from being poor?
 
 **The better option was affordable.**
