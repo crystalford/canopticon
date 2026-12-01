@@ -1,6 +1,21 @@
 [
  {
   "kind": "Essay",
+  "topic": "Canadian economy & policy",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "Four immigration questions: how many, from where, into which jobs, and how fast",
+  "dek": "Canada's immigration debate argues over one number, up or down, and the government answers with targets. Underneath are four separate questions, and each can be settled by a figure that agencies already publish: homes built for how many, the spread of source countries for from where, the price of a low-wage permit for which jobs, and a phase-in for how fast. Set that way, the answers do not line up with either side of the debate.",
+  "stat": "10 sources · 7 min",
+  "min": 7,
+  "quotes": 0,
+  "sources": 10,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/four-immigration-questions"
+ },
+ {
+  "kind": "Essay",
   "topic": "Canadian politics & power",
   "date": "2026-11-30",
   "dateLabel": "30 Nov",
