@@ -1384,6 +1384,17 @@
    ]
   ]
  },
+ "articles/pricing-yourself-out": {
+  "unit": "checklist",
+  "subj": "pricing yourself out",
+  "items": [
+   "the better option was affordable",
+   "a small, visible sum decided",
+   "the money problem unchanged"
+  ],
+  "done": 3,
+  "out": "the cost arrived in time"
+ },
  "articles/one-supplement-on-a-missing-baseline": {
   "unit": "pairs",
   "subj": "B vitamins and brain shrinkage",
