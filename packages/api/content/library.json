@@ -1,5 +1,30 @@
 [
  {
+  "kind": "Brief",
+  "topic": "Prices & markets",
+  "date": "2026-12-01",
+  "dateLabel": "1 Dec",
+  "title": "AI data centres, descended: where the supplier count runs out",
+  "dek": "Follow the AI build-out down its bill of materials and each branch ends at an input with one or a few makers: an insulating film from a food company, a glass cloth, helium from one Qatari complex, turbine blades from three or four foundries, transformer steel from one American mill. In 2026 the buyers started moving down the tree after them.",
+  "stat": "9 sources · 7 min",
+  "min": 7,
+  "quotes": 0,
+  "sources": 9,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/ai-data-centres-descended"
+ },
+ {
+  "kind": "Theory",
+  "topic": "Prices & markets",
+  "date": "2026-12-01",
+  "dateLabel": "1 Dec",
+  "title": "The buried bottleneck",
+  "dek": "When demand for a finished product surges, the input that limits it is usually several layers down its bill of materials, made by one or two firms that the buyers at the top do not track. Concentration tends to rise at the material and processing steps while visibility falls with every tier, and the narrow point sits where the two meet.",
+  "stat": "10 propositions · 1 strong",
+  "route": "/theories/the-buried-bottleneck"
+ },
+ {
   "href": "Canopticon%20Doc.dc.html?d=fox-carney-techmet-ocean-envoy-check",
   "kind": "Research",
   "sub": "Research",

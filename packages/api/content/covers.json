@@ -144,6 +144,15 @@
    "probe"
   ]
  },
+ "theories/the-buried-bottleneck": {
+  "unit": "flow",
+  "subj": "the buried bottleneck",
+  "nodes": [
+   "demand at the top",
+   "fewer suppliers",
+   "one or two makers"
+  ]
+ },
  "theories/trim-and-fold": {
   "unit": "bars",
   "subj": "trim and fold",
@@ -399,6 +408,13 @@
   ],
   "result": "handed on together"
  },
+ "methods/descend-the-bill-of-materials": {
+  "unit": "tracks",
+  "subj": "descend the bill of materials",
+  "a": "a rising demand",
+  "b": "one or two suppliers",
+  "gap": "tier by tier"
+ },
  "methods/trim-and-fold-a-system": {
   "unit": "paths",
   "subj": "trim and fold a system",
@@ -413,6 +429,22 @@
   "a": "routine",
   "b": "reminder",
   "out": "moved ahead of failure"
+ },
+ "articles/ai-data-centres-descended": {
+  "unit": "lists",
+  "subj": "AI data centres, descended",
+  "lh": "the headline",
+  "left": [
+   "chips",
+   "turbines",
+   "transformers"
+  ],
+  "rh": "a tier below",
+  "right": [
+   "*insulating film",
+   "*turbine castings",
+   "*transformer steel"
+  ]
  },
  "articles/alcohol-blackouts-how-ethanol-blocks-memory-formation": {
   "unit": "tracks",
