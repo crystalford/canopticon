@@ -1,5 +1,28 @@
 [
  {
+  "kind": "Theory",
+  "topic": "Habits & maintenance",
+  "date": "2026-12-01",
+  "dateLabel": "1 Dec",
+  "title": "Horizon collapse",
+  "dek": "Under sustained pressure, the future a person can see shrinks: how far ahead they plan, how many options they notice, and who they can imagine becoming. The shrinking follows the number of unresolved problems they are carrying more than their size, and it pushes them toward choices that close a problem now at a high cost later.",
+  "stat": "12 propositions · 1 strong",
+  "route": "/theories/horizon-collapse"
+ },
+{
+  "href": "Canopticon%20Doc.dc.html?d=horizon-collapse-and-open-fronts",
+  "kind": "Research",
+  "sub": "Research",
+  "topic": "Habits & maintenance",
+  "date": "2026-12-01",
+  "dateLabel": "1 Dec",
+  "title": "Horizon Collapse: Why the Felt Future Shrinks Under Threat, and the Case for the Open-Fronts Thesis",
+  "dek": "No one has used \"horizon collapse\" for a person's shrinking future across causes. The parts are studied separately: time horizons, prospection, threat rigidity, loss spirals, scarcity. A debt-relief study found the number of debts cleared mattered more than the amount, which grounds the open-fronts thesis…",
+  "stat": "28 sources",
+  "doc": "horizon-collapse-and-open-fronts",
+  "route": "/p/horizon-collapse-and-open-fronts"
+ },
+ {
   "kind": "Essay",
   "topic": "McLuhan & media theory",
   "date": "2026-12-01",
