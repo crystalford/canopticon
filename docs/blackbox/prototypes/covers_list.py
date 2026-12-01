@@ -107,6 +107,7 @@ add(A + 'seeing-what-you-rely-on', 'paths', subj='what you rely on', rows=['dail
 add(A + 'self-extinguishing-maintenance', 'curve', subj='better, so you stop', labels=['problem', 'treatment', 'better', 'treatment stops'])
 add(A + 'stiff-fingers-in-the-morning-after-heavy-manual-work', 'bars', subj='stiff fingers in the morning', max=20, rows=[('boswellia', 17, '17', True), ('curcumin', 11.55, '11.55', False), ('chondroitin', 8.7, '8.7', False), ('krill oil', 0.3, '0.3', False)])
 add(A + 'learning-with-ai-helps-those-who-already-know', 'pairs', subj='learning with a language model', rows=[('answers on demand', '17% lower', .3, False), ('hints instead', 'largely disappeared', .9, True)])
+add(A + 'pricing-yourself-out', 'checklist', subj='pricing yourself out', items=['the better option was affordable', 'a small, visible sum decided', 'the money problem unchanged'], done=3, out='the cost arrived in time')
 add(A + 'one-supplement-on-a-missing-baseline', 'pairs', subj='B vitamins and brain shrinkage', rows=[('low omega-3', 'no effect', .06, False), ('high omega-3', '40% slower', .8, True)])
 add(A + 'supplements-for-parasites-and-cancer', 'pairs', subj='supplements for parasites and cancer', rows=[('in a dish', 'works', .9, False), ('in a person', 'rarely', .16, True)])
 add(A + 'temporary-foreign-workers-and-canadian-innovation', 'flow', subj='temporary foreign workers', nodes=['cheap labour', 'less automation'])
