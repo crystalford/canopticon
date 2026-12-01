@@ -478,6 +478,24 @@
    ]
   ]
  },
+ "articles/the-cosign-problem": {
+  "unit": "pairs",
+  "subj": "the cosign problem",
+  "rows": [
+   [
+    "own side's values",
+    "74%",
+    0.74,
+    false
+   ],
+   [
+    "other side's values",
+    "9%",
+    0.09,
+    true
+   ]
+  ]
+ },
  "articles/auto-subsidies-what-canada-gets-back": {
   "unit": "pairs",
   "subj": "paid before the plan changed",

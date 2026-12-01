@@ -539,5 +539,55 @@
    "/theories/the-certainty-handoff"
   ],
   "checked": "2026-11-24: a web search for the exact phrase found no use as a term."
+ },
+ {
+  "id": "the-cosign-problem",
+  "kick": "Canadian politics & power",
+  "title": "The cosign problem",
+  "symbol": "Cp",
+  "body": "An argument from an opponent's premise, made only to show that their position breaks it, is heard as endorsing the premise, so the people best placed to make it leave it unsaid. Names the cost of Locke's argument from concessions outside a courtroom.",
+  "foot": "coined 30 Nov · name check 30 Nov: no prior use found",
+  "from": "",
+  "artHref": "",
+  "artTitle": "The cosign problem: why people leave their best consistency arguments unsaid",
+  "artKind": "Article",
+  "docHref": "",
+  "route": "/concepts/the-cosign-problem",
+  "artRoute": "/articles/the-cosign-problem",
+  "docRoute": "",
+  "definition": "The cosign problem is the bind in which an argument from an opponent's premise, even one made only to show that their position breaks it, is heard as endorsing the premise, so people leave sound consistency arguments unsaid.",
+  "say": "the KOH-syne PROB-lum",
+  "etymology": "Plain English, after co-signing a loan: a co-signer is bound to a debt they did not take out, and an arguer who uses a premise is taken to hold it.",
+  "coined": "2026-11-30",
+  "plain": "using their premise signs your name to it",
+  "questions": [
+   "Why don't people point out their opponents' contradictions?",
+   "Does arguing from someone's premise mean you agree with it?",
+   "Why do people avoid using the other side's arguments?"
+  ],
+  "examples": [
+   "Someone who wants lower immigration and doubts the climate alarm never asks how rapid population growth fits the government's emissions targets, because asking means saying \"if emissions matter\".",
+   "Someone who thinks deficits matter little never asks a government how its tax cuts square with its promise to balance the books, because the line can be quoted back as a concession."
+  ],
+  "differs": [
+   {
+    "term": "Argument ex concessis (Locke's ad hominem)",
+    "how": "The argument itself: pressing someone with consequences drawn from their own principles or concessions. The cosign problem names why it so often goes unmade: the concession is heard as the arguer's."
+   },
+   {
+    "term": "Moral reframing",
+    "how": "Feinberg and Willer's term for arguing for your own position in the other side's values. The cosign problem is the reluctance their studies found, applied to arguing against the other side from its own premise."
+   },
+   {
+    "term": "Arguendo",
+    "how": "Law's word for assuming a point for argument's sake without believing it. In a courtroom the condition is understood; the cosign problem is what happens when it drops away."
+   },
+   {
+    "term": "Issue ownership",
+    "how": "Petrocik's account of why campaigns stress issues voters trust their party on. It explains one cost of the cosign problem, raising the other side's subject, at the level of parties."
+   }
+  ],
+  "related": [],
+  "checked": "2026-11-30: a web search for the exact phrase found it only in advice about co-signing loans, not as a term for argument."
  }
 ]
