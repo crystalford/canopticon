@@ -528,6 +528,37 @@
    ]
   ]
  },
+ "articles/west-coast-lng-nineteen-billion": {
+  "unit": "bars",
+  "subj": "the 50 million tonnes",
+  "max": 20,
+  "rows": [
+   [
+    "operating",
+    14,
+    "14",
+    false
+   ],
+   [
+    "committed",
+    19.1,
+    "19.1",
+    true
+   ],
+   [
+    "awaiting a decision",
+    12,
+    "12",
+    false
+   ],
+   [
+    "not yet scheduled",
+    5.2,
+    "5.2",
+    false
+   ]
+  ]
+ },
  "articles/bank-of-canada-mandate-and-the-december-decision": {
   "unit": "pairs",
   "subj": "a 2.5% policy rate",
