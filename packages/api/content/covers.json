@@ -634,6 +634,31 @@
    ]
   ]
  },
+ "articles/who-runs-on-public-money": {
+  "unit": "bars",
+  "subj": "who runs on public money",
+  "max": 36,
+  "rows": [
+   [
+    "production subsidies",
+    32.8,
+    "$32.8 billion",
+    true
+   ],
+   [
+    "lost corporate tax",
+    5.8,
+    "$5.8 billion",
+    false
+   ],
+   [
+    "construction support",
+    4.9,
+    "$4.9 billion",
+    false
+   ]
+  ]
+ },
  "articles/temporary-support-checked": {
   "unit": "bars",
   "subj": "temporary support, checked",

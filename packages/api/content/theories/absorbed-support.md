@@ -98,7 +98,7 @@ Temporary support can end in three ways. It ends by **completion** when the thin
 
 The observation that temporary programs tend to last is old, and several bodies of work explain parts of it. In the United States, temporary tax provisions are tracked as "tax extenders" and are usually renewed in packages [1]. Studies of state sunset laws find that reviews rarely end in termination [2], and attaching a sunset makes a bill more likely to pass in the first place [3]. Political scientists call the wider pattern **policy feedback**: programs create the constituencies that sustain them [4]. Economists call an organization's expectation of continued rescue the **soft budget constraint** [5]. In Canada, many federal programs are funded for a fixed term, and most are renewed [7].
 
-What this theory adds is a test that sorts temporary supports before their end date arrives: what the money pays for, a standing cost or a one-off, and how the end is triggered, by completion, exhaustion or decision. It predicts which temporary measures will end on time, and it rests on a check of fifteen Canadian measures against their stated dates [6].
+What this theory adds is a test that sorts temporary supports before their end date arrives: what the money pays for, a standing cost or a one-off, and how the end is triggered, by completion, exhaustion or decision. It sorts temporary measures by whether they are likely to end on time, and it rests on a check of fifteen Canadian measures against their stated dates [6].
 
 ## Mechanism
 
@@ -131,7 +131,7 @@ For any support announced as temporary:
 1. **Name what it pays for.** Ask whether the recipient will need the same money again next period if it stops.
 2. **Name who bears the end.** If one organization or an industry can say what the end costs it, expect it to argue for an extension.
 3. **Find the trigger.** If the end is only a date, it needs a decision; if it is a capped fund or a finished purchase, it does not.
-4. **Predict.** A standing cost with a date-only end will probably be extended; a one-off or a capped fund will probably end.
+4. **Sort it.** A standing cost with a date-only end is the kind that has been extended; a one-off or a capped fund is the kind that has ended.
 5. **If the end is meant to happen**, put it in the design at the start: pay for one-off costs, cap the fund, or set a falling schedule, and say what replaces the support.
 
 ## A four-question check
@@ -147,11 +147,11 @@ For any support announced as temporary:
 
 **The Greener Homes Grant.** It paid households toward retrofits, a one-off cost, from a capped $2.6 billion fund. It ended by exhaustion, three years before its date, with no decision needed [6].
 
-**A prediction: the journalism credit at 35%.** Budget 2026 extends the 35% rate through 2028 [6]. It still pays a standing cost, newsrooms still budget against it, and its end is still a date. The theory predicts that when 2028 comes the rate will be extended again or made permanent, unless its design changes first.
+**The journalism credit at 35%, as it stands.** Budget 2026 extends the 35% rate through 2028 [6]. It still pays a standing cost, newsrooms still budget against it, and its end is still a date: the same combination as the six Canadian measures that were extended or made permanent.
 
 ## Scope
 
-The theory applies to public support with a stated end: grants, tax credits and tax cuts, subsidies, loans and capped tax increases. It is strongest where one organization or industry receives the support and can measure its end. It says less about support to households where a price everyone sees is held down: Ontario's gas tax cut was extended and made permanent, as the theory predicts for a standing cost, but its payers are millions of drivers, so visibility rather than organization may be what matters there. It does not judge whether a support is worth keeping.
+The theory applies to public support with a stated end: grants, tax credits and tax cuts, subsidies, loans and capped tax increases. It is strongest where one organization or industry receives the support and can measure its end. It says less about support to households where a price everyone sees is held down: Ontario's gas tax cut was extended and made permanent, as the theory describes for a standing cost, but its payers are millions of drivers, so visibility rather than organization may be what matters there. It does not judge whether a support is worth keeping.
 
 ## Counter-evidence
 
