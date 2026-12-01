@@ -394,6 +394,31 @@
    ]
   ]
  },
+ "articles/temporary-residents-five-per-cent-target": {
+  "unit": "bars",
+  "subj": "temporary residents",
+  "max": 3000000,
+  "rows": [
+   [
+    "October 2024",
+    2984285,
+    "2,984,285",
+    false
+   ],
+   [
+    "July 2026",
+    2779774,
+    "2,779,774",
+    true
+   ],
+   [
+    "end of 2027",
+    2090000,
+    "about 2,090,000",
+    false
+   ]
+  ]
+ },
  "articles/auto-subsidies-what-canada-gets-back": {
   "unit": "pairs",
   "subj": "paid before the plan changed",
