@@ -37,14 +37,18 @@ propositions:
     grade: "Moderate"
     refs: "5"
     basis: "The average nominal wage gap between temporary and Canadian-born workers grew from 9.5% in 2006–14 to 22.6% in 2023–24, and aggregate nominal wages would have been about 0.7% higher in 2023–24 had temporary workers' characteristics stayed as before."
+  - statement: "Shifts in labour supply move wages the other way, most in the occupations most exposed: restricting low-wage foreign labour raises the pay of domestic workers in those jobs."
+    grade: "Strong"
+    refs: "13,18"
+    basis: "Across Canada, Mexico and the United States, a 10% shift in labour supply from immigration went with a 3%–4% wage change in the opposite direction. After Canada tightened the low-wage Temporary Foreign Worker Program in 2014, cutting admissions to the streams needing a labour market test from 103,910 in 2013 to about 46,060 by 2017, wages of domestic workers in occupations that had used the program most rose by 3.7%–4.5% relative to similar occupations, with the effect appearing in 2017–2019."
   - statement: "Newcomers add to demand at once and to supply later, raising rents and house prices where housing supply lags."
     grade: "Strong"
     refs: "10,11"
     basis: "Across US metropolitan areas, an immigrant inflow equal to 1% of a city's population was associated with about a 1% rise in rents and housing values. The Bank of Canada found newcomers add slightly more to demand than to supply in their first years, adding to pressure on rents and prices while housing supply has not kept up."
-  - statement: "Where plans and businesses are built on a rising population, a slowdown in intake shows up as a fall in the totals."
-    grade: "Moderate"
-    refs: "3"
-    basis: "After population growth fell from 3.1% in 2023 to flat in 2025, total GDP contracted from October 2025 to March 2026, and the Prime Minister named lower immigration as one of several factors."
+  - statement: "Where institutions and businesses are built on a rising population, a slowdown in intake shows up as decline in them and as a fall in the totals."
+    grade: "Strong"
+    refs: "3,20,21"
+    basis: "After the 2024 cap on study permits, 23 of Ontario's 24 colleges reported a 48% fall in first-semester international enrolment, more than 600 programmes were suspended or cancelled, and 19 colleges reported more than 8,000 job losses. New condominium sales in the Greater Toronto and Hamilton Area fell to 1,599 units in 2025, down 60% in a year and 95% since 2021, the lowest since 1991. After population growth fell from 3.1% in 2023 to flat in 2025, total GDP contracted from October 2025 to March 2026, and the Prime Minister named lower immigration as one of several factors."
   - statement: "Immigration on its own cannot offset an ageing population's effect on income per person."
     grade: "Moderate"
     refs: "16"
@@ -55,7 +59,7 @@ propositions:
     basis: "An analysis of the economics of immigration levels, taking GDP per person including newcomers as the aim, found Canada poorly placed to raise it through higher immigration, mainly because of weak capital investment and trade-offs between the number and the selection of immigrants."
   - statement: "An economy that grows by headcount comes to depend on it: each slowdown in intake reads as a recession in the totals, which argues for more intake."
     grade: "Proposed"
-    basis: "Follows from propositions 1, 3, 4 and 8. The loop has not been measured as a whole."
+    basis: "Follows from propositions 1, 3, 4, 7 and 9. The loop has not been measured as a whole."
   - statement: "Counting growth per person and setting intake against measured capacity removes the reward for adding people without adding output per person."
     grade: "Proposed"
     basis: "A per-person measure does not rise from population alone, and a capacity rule ties intake to housing, investment and labour-market slack. Not tested."
@@ -124,6 +128,18 @@ references:
   - text: "Lu, Y., & Hou, F. (2023). Temporary foreign workers in the Canadian labour force: open versus employer-specific work permits, by industry. Statistics Canada, Economic and Social Reports, 36-28-0001."
     url: "https://www150.statcan.gc.ca/n1/pub/36-28-0001/2023012/article/00005-eng.htm"
     read: "abstract"
+  - text: "Chen, W.-H., & Fang, T. (2025). The wage effects of restricting temporary foreign workers: evidence from Canada's 2014 TFWP reforms. IZA Discussion Paper No. 18240."
+    url: "https://docs.iza.org/dp18240.pdf"
+    read: "abstract"
+  - text: "Doyle, M., Skuterud, M., & Worswick, C. (2024, 11 July). Optimizing immigration for economic growth. C.D. Howe Institute Commentary."
+    url: "https://cdhowe.org/publication/optimizing-immigration-economic-growth/"
+    read: "abstract"
+  - text: "Business Standard (2025, 11 July). Canada: 10,000 staff laid off, 600 programmes cut after foreign student cap (figures from the OPSEU–College Employer Council faculty contract)."
+    url: "https://www.business-standard.com/immigration/canada-10000-staff-laid-off-600-programmes-cut-after-foreign-indian-student-cap-125071100635_1.html"
+    read: "secondary"
+  - text: "CP24 (2026, 21 January). New condo sales in the GTHA plummet to the lowest seen since 1991 (from Urbanation's 2025 report)."
+    url: "https://www.cp24.com/local/toronto/2026/01/21/cause-for-concern-new-condo-sales-in-the-gtha-plummet-to-the-lowest-seen-since-1991/"
+    read: "secondary"
 ---
 
 ## Definition
@@ -136,7 +152,7 @@ The theory names a loop. An economy that counts its growth in totals can meet it
 
 Economists distinguish **extensive growth**, from more inputs, from **intensive growth**, from more output per input. Alwyn Young's growth accounting showed that the East Asian economies' exceptional postwar growth came mostly from more workers, more schooling and more investment, with ordinary productivity growth [12]. The phrase **per capita recession** has been used in Canada since 2023 for the gap between rising total GDP and falling GDP per person [1]. Robson and Bafale named the thinning of capital per worker as more people working with less capital [6].
 
-Most directly, Doyle, Skuterud and Worswick argued that economic immigration should aim to raise GDP per person, including the newcomers, found Canada poorly placed to do so through higher immigration, and proposed a policy rule for setting the level [15]. This theory builds on that. What it adds is the loop as a whole: the counting in totals that rewards adding people, the labour-cost channel that holds back pay and machines (from the automation studies [7, 8, 9]), and the dependence that makes a slowdown look like failure. It also gives a test for any growth claim: would this number rise if output per person stood still?
+Most directly, Doyle, Skuterud and Worswick argued that economic immigration should aim to raise GDP per person, including the newcomers, found Canada poorly placed to do so through higher immigration, and proposed a policy rule for setting the level [15]. They also named the political side of the loop: "governments face tremendous pressure from business lobbies to focus on current labour needs" [19]. This theory builds on that. What it adds is the loop as a whole: the counting in totals that rewards adding people, the labour-cost channel that holds back pay and machines (from the automation studies [7, 8, 9]), and the dependence that makes a slowdown look like failure. It also treats the 2024–26 collapse of college enrolment and presale condominium sales as the first clear cases of the dependence step [20, 21], and gives a test for any growth claim: would this number rise if output per person stood still?
 
 ## Mechanism
 
@@ -146,19 +162,19 @@ Plentiful labour changes what firms buy. US manufacturing plants in areas where 
 
 Capital per worker thins. Business investment per worker in Canada was about 15% lower in 2021 than in 2006 [1]. Investment per available worker was about $14,000 in mid-2023, down almost a quarter from its 2014 peak of $17,500, and Canadian workers received about 58 cents of new capital for every dollar received by US workers [6].
 
-The added workers earn less, on average. The pay gap between temporary and Canadian-born workers grew from 9.5% in 2006–14 to 22.6% in 2023–24, and aggregate nominal wages would have been about 0.7% higher had temporary workers' characteristics stayed as they were [5]. Non-permanent residents' average real hourly wages fell between 2019 and 2023, which the Bank of Canada read as work in less productive occupations [4]. In agriculture, temporary foreign workers rose from 10% of the workforce in 2010 to 18% in 2019 [17].
+The added workers earn less, on average. The pay gap between temporary and Canadian-born workers grew from 9.5% in 2006–14 to 22.6% in 2023–24, and aggregate nominal wages would have been about 0.7% higher had temporary workers' characteristics stayed as they were [5]. Non-permanent residents' average real hourly wages fell between 2019 and 2023, which the Bank of Canada read as work in less productive occupations [4]. In agriculture, temporary foreign workers rose from 10% of the workforce in 2010 to 18% in 2019 [17]. The Canadian evidence on pay runs the same way when the supply is cut: after the low-wage Temporary Foreign Worker Program was tightened in 2014, admissions to the streams needing a labour market test fell from 103,910 in 2013 to about 46,060 by 2017, and wages of domestic workers in the occupations that had used the program most rose by 3.7%–4.5% relative to similar occupations [18].
 
 Demand arrives first. Newcomers add to demand at once and to supply over years, and most start as renters; the Bank of Canada found this "adding to existing pressures on house prices and rents" while housing supply lagged [11]. Across US cities, an inflow equal to 1% of the population raised rents and housing values by about 1% [10].
 
-The economy comes to depend on it. Population growth was 3.1% in 2023 and flat in 2025. Total GDP contracted from October 2025 to March 2026, and the Prime Minister said lower immigration helps explain it: "It's a basic fact, it's one of several factors" [3].
+The economy comes to depend on it. After the 2024 cap on study permits, 23 of Ontario's 24 colleges reported a 48% fall in first-semester international enrolment, more than 600 programmes were suspended or cancelled, and 19 colleges reported more than 8,000 job losses [20]. New condominium sales in the Greater Toronto and Hamilton Area fell to 1,599 units in 2025, down 95% since 2021 and the lowest since 1991, and 28 projects were cancelled [21]. Population growth was 3.1% in 2023 and flat in 2025. Total GDP contracted from October 2025 to March 2026, and the Prime Minister said lower immigration helps explain it: "It's a basic fact, it's one of several factors" [3].
 
 ## Evidence
 
-That total output can rise while output per person falls is measured directly [1, 6]. That capital per worker falls when the workforce outgrows investment is measured directly [1, 6]. That plentiful low-wage labour slows mechanisation, and its departure speeds it, is shown in two settings [7, 8]. That newcomers raise rents where supply lags is shown in US cities and in the Bank of Canada's assessment [10, 11].
+That total output can rise while output per person falls is measured directly [1, 6]. That capital per worker falls when the workforce outgrows investment is measured directly [1, 6]. That plentiful low-wage labour slows mechanisation, and its departure speeds it, is shown in two settings [7, 8]. That newcomers raise rents where supply lags is shown in US cities and in the Bank of Canada's assessment [10, 11]. That labour supply moves wages the other way, most in exposed occupations, is measured across three countries and in Canada's 2014 reform [13, 18]. That institutions built on a rising population decline when intake slows is measured in Ontario's colleges and Toronto's condominium market [20, 21].
 
-Single studies support: input-driven growth with ordinary productivity [12]; farms adjusting to lost labour by machines and crop mix without measurable gains for local workers [9]; the effect of lower-paid temporary workers on measured wages [5]; the slowdown showing up as a fall in totals [3]; the limits of immigration against ageing [16]; and Canada's poor position to raise GDP per person through higher intake [15].
+Single studies support: input-driven growth with ordinary productivity [12]; farms adjusting to lost labour by machines and crop mix without measurable gains for local workers [9]; the effect of lower-paid temporary workers on measured wages [5]; the limits of immigration against ageing [16]; and Canada's poor position to raise GDP per person through higher intake [15].
 
-That the parts form a self-reinforcing loop, and that counting per person with a capacity rule breaks it, are proposed and untested.
+The link from plentiful labour to fewer machines is shown in the United States [7, 8, 9]; no Canadian causal study of it was found. That the parts form a self-reinforcing loop, and that counting per person with a capacity rule breaks it, are proposed and untested.
 
 ## Measures
 
@@ -194,6 +210,8 @@ For setting intake, the theory points to a rule tied to measured capacity, such 
 
 **Canada in 2025 and 2026.** Population growth stopped. Total GDP fell for two quarters, and the Prime Minister named lower immigration as one cause [3]. An RBC economist said large inflows "did help prop up measures like total GDP growth" while per-person GDP had been falling [3]. The loop ran in reverse: the slowdown appeared as a recession in totals.
 
+**Ontario's colleges after the study-permit cap.** Colleges had built their budgets on international tuition. When the federal government capped study permits in 2024, first-semester international enrolment fell 48% at 23 of 24 colleges, more than 600 programmes were suspended or cancelled, and 19 colleges reported more than 8,000 job losses [20]. The cut in intake appeared at once as institutional decline, which is the dependence step of the loop.
+
 **Farms and plentiful labour.** This example is partly an illustration. Temporary foreign workers rose from 10% to 18% of Canada's agriculture workforce in a decade [17]. In the US South, losing low-wage labour led farms to mechanise [8]; on US farms after the bracero exclusion, farms changed machines and crops, and local farm workers' wages and employment did not measurably rise [9]. On this evidence, a steady supply of imported labour at the going wage delays the switch to machines, and withdrawing it brings the switch without necessarily raising local pay.
 
 ## Scope
@@ -202,4 +220,4 @@ The theory applies to economies with high immigration relative to population, gr
 
 ## Counter-evidence
 
-The wage effects of immigration on existing workers are disputed. A 7% rise in Miami's labour force from the Mariel boatlift had "virtually no effect on the wages or unemployment rates of less-skilled workers" [14], while across Canada, Mexico and the United States a 10% labour supply shift was associated with a 3%–4% wage change in the opposite direction, and in Canada migration narrowed wage inequality [13]. Withdrawing imported labour did not raise local farm wages after the bracero exclusion [9], so a lower intake may bring machines and crop changes without better jobs. Newcomers do add to the economy's capacity, by about 2½% of potential output in eighteen months [11], and retirements are rising, which argues for some intake to keep the workforce from shrinking; the counter to that is that immigration alone cannot offset ageing [16]. GDP per person is itself an imperfect measure of living standards. And the recession of 2025–26 had several causes, of which the Prime Minister named lower immigration as one [3].
+The wage effects of immigration on existing workers are disputed. A 7% rise in Miami's labour force from the Mariel boatlift had "virtually no effect on the wages or unemployment rates of less-skilled workers" [14], while across Canada, Mexico and the United States a 10% labour supply shift was associated with a 3%–4% wage change in the opposite direction, and in Canada migration narrowed wage inequality [13]. Withdrawing imported labour did not raise local farm wages after the bracero exclusion [9], so a lower intake may bring machines and crop changes without better jobs. In Canada's 2014 reform the wage gains were modest, confined to the exposed occupations, appeared only after 2016, and total temporary workers kept rising through programs that need no labour market test [18]. The condominium collapse also reflected investors leaving the market and higher interest rates [21], so population was one cause among several. Newcomers do add to the economy's capacity, by about 2½% of potential output in eighteen months [11], and retirements are rising, which argues for some intake to keep the workforce from shrinking; the counter to that is that immigration alone cannot offset ageing [16]. GDP per person is itself an imperfect measure of living standards. And the recession of 2025–26 had several causes, of which the Prime Minister named lower immigration as one [3].
