@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-142 pieces: 40 flow, 23 bars, 17 pairs, 17 paths, 14 sum, 8 checklist, 4 lists, 4 term, 2 curve, 2 strips, 2 tracks, 1 intervals, 1 handoff, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+143 pieces: 40 flow, 23 bars, 17 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 tracks, 1 intervals, 1 handoff, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -45,6 +45,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `methods/descend-the-bill-of-materials` | tracks | descend the bill of materials; a rising demand; one or two suppliers; tier by tier |
 | `methods/trim-and-fold-a-system` | paths | trim and fold a system; add → add → ~automate the clutter; skeleton → trim → fold → *automate what is left |
 | `methods/find-the-restock-gaps` | strips | find the restock gaps; routine; reminder; moved ahead of failure |
+| `articles/rearmament-descended` | lists | Rearmament, descended; the shell; metal parts; TNT; nitrocellulose; the missile; two motor makers; one US oxidiser source |
 | `articles/ai-data-centres-descended` | lists | AI data centres, descended; the headline; chips; turbines; transformers; a tier below; insulating film; turbine castings; transformer steel |
 | `articles/alcohol-blackouts-how-ethanol-blocks-memory-formation` | tracks | alcohol blackouts; awake; memory; nothing stored |
 | `articles/longevity-supplements-on-the-ladder` | checklist | longevity supplements; cells; mouse lifespan; a marker in people; function in people; disease or death; the top rung |
