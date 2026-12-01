@@ -13,6 +13,7 @@ T = 'theories/'; M = 'methods/'; A = 'articles/'; P = 'papers/'; PR = 'probes/';
 
 # ---- theories ----
 add(T + 'the-cleared-target', 'pairs', subj='the cleared target', rows=[('the target', 'cleared', .92, False), ('the outcome', 'barely moves', .18, True)])
+add(PP + 'a-levy-on-low-wage-foreign-hiring', 'bars', subj='a levy on low-wage foreign hiring', max=35, rows=[('up to 10% of staff', 10, '10%', False), ('10% to 30% of staff', 20, '20%', False), ('above 30% of staff', 30, '30%', True)])
 add(PP + 'a-ceiling-on-any-one-countrys-share', 'bars', subj='a ceiling on any one country', max=35, rows=[('India now', 30.2, '30.2%', False), ('the ceiling', 15, '15%', True), ('next largest', 9.4, '9.4%', False)])
 add(PP + 'set-intake-by-capacity', 'bars', subj='set immigration by capacity', max=1300000, rows=[('the cap', 519000, '519,000', True), ('year to July 2026', 189425, '189,425', False), ('2023', 1270000, '1.27 million', False)])
 add(PP + 'choose-where-your-tax-goes', 'bars', subj='choose where your tax goes', max=320, rows=[('fixed core', 309.7, '$309.7 billion', False), ('departments', 237.6, '$237.6 billion', False), ('your choice', 47.5, '$47.5 billion', True)])
