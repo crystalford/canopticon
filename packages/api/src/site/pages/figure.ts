@@ -17,7 +17,10 @@ export function chartHtml(f: Figures): string {
     .filter((r) => r.label && Number.isFinite(r.n));
   if (rows.length < 2) return "";
   const max = Math.max(...rows.map((r) => Math.abs(r.n))) || 1;
-  const show = (v: string) => `${f.chart_prefix ?? ""}${v}${f.chart_unit ?? ""}`;
+  // Thousands get separators, as the prose writes them ("28,900", not "28900").
+  const grouped = (v: string) =>
+    v.replace(/^(-?)(\d{4,})(?=\.|$)/, (_, s, d) => s + d.replace(/\B(?=(\d{3})+$)/g, ","));
+  const show = (v: string) => `${f.chart_prefix ?? ""}${grouped(v)}${f.chart_unit ?? ""}`;
   return `<figure class="chart" aria-label="${esc(f.chart_title ?? "Chart")}">
   <figcaption class="ch-t">${esc(f.chart_title ?? "")}</figcaption>
   <ol class="ch-bars">${rows
