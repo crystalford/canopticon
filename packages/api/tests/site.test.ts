@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { parseFrontMatter, verbatimNormal } from "../scripts/build-content.mjs";
 import app from "../src/index";
 import { privatePage, staticPage } from "../src/site/content/store";
+import { GTAG_INIT, GTM_ID } from "../src/site/layout";
 import { articleQuotes } from "../src/site/md";
 import { matchLabels } from "../src/site/pages/article";
 import { searchTerms } from "../src/site/pages/search";
@@ -376,14 +377,15 @@ describe("no JavaScript required to read", () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("</footer>");
-    // The one script is deferred enhancement. The only inline script applies
-    // a reader's saved light or dark choice before the first paint; reading
-    // needs neither.
+    // The one script is deferred enhancement. The inline scripts are the one
+    // that applies a reader's saved light or dark choice before the first
+    // paint, and Google Tag Manager's start-up line (2026-12-01); reading
+    // needs none of them.
     expect(html).toMatch(/<script defer src="\/site\.js\?v=/);
-    const inline = html.replace(
-      /<script>try\{var t=localStorage\.getItem\("theme"\)[^<]*<\/script>/,
-      "",
-    );
+    expect(html).toContain(`gtm.js?id=${GTM_ID}`);
+    const inline = html
+      .replace(/<script>try\{var t=localStorage\.getItem\("theme"\)[^<]*<\/script>/, "")
+      .replace(`<script>${GTAG_INIT}</script>`, "");
     expect(inline).not.toMatch(/<script>(?!.*ld\+json)/);
   });
 });
