@@ -31,6 +31,7 @@ ${list.length ? entryGrid(list) : '<p class="muted">Nothing here yet.</p>'}`;
     title: "News",
     description: DESCRIPTION,
     path: "/news",
+    nav: "news",
     signedIn: opts.signedIn ?? false,
     head: `<script type="application/ld+json">${JSON.stringify({
       "@context": "https://schema.org",

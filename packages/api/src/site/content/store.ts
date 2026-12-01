@@ -479,7 +479,15 @@ export function allArticles(): Article[] {
 export function newsArticles(): Article[] {
   return allArticles()
     .filter((a) => !a.withdrawn && (a.news === true || a.news === "true"))
-    .sort((x, y) => y.date.localeCompare(x.date));
+    .sort(
+      // Newest first; on the same day, the order of library.json (newest at the top).
+      (x, y) => y.date.localeCompare(x.date) || libraryRank(x.slug) - libraryRank(y.slug),
+    );
+}
+
+function libraryRank(slug: string): number {
+  const i = STORE.library.findIndex((r) => r.route === `/articles/${slug}`);
+  return i < 0 ? Number.MAX_SAFE_INTEGER : i;
 }
 
 export function theory(slug: string): Theory | null {
