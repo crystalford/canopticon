@@ -9,13 +9,14 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-117 pieces: 35 flow, 16 paths, 14 sum, 13 bars, 12 pairs, 6 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+120 pieces: 36 flow, 16 paths, 15 bars, 14 sum, 12 pairs, 6 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
 | `theories/the-cleared-target` | pairs | the cleared target; the target; cleared; the outcome; barely moves |
 | `proposals/set-intake-by-capacity` | bars | set immigration by capacity; the cap; 519,000; year to July 2026; 189,425; 2023; 1.27 million |
 | `proposals/choose-where-your-tax-goes` | bars | choose where your tax goes; fixed core; $309.7 billion; departments; $237.6 billion; your choice; $47.5 billion |
+| `theories/headcount-growth` | flow | headcount growth; add people; the total rises; per person stalls |
 | `theories/the-wrong-clock` | pairs | the wrong clock; time since the test; 3 years; half the skill lost; 6.5 months |
 | `theories/the-open-seam` | checklist | the open seam; stake; open; seam; movable; worth working |
 | `theories/borrowed-evidence` | checklist | borrowed evidence; in people; at this amount; in this product; in people like me; evidence distance |
@@ -42,6 +43,8 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/cochrane-insufficient-evidence-a-decade-on` | bars | insufficient evidence in 2013; answered; 3; partly answered; 5; still open |
 | `articles/which-open-questions-get-answered` | bars | which open medical questions get answered; questions about a drug; 50%; all other questions; 10% |
 | `articles/pay-on-proof` | pairs | pay on proof; Foxconn promise; nearly $3 billion; Foxconn paid; $37.4 million |
+| `articles/ending-homelessness-against-the-last-target` | bars | chronic homelessness among shelter users; 2018; 27,289; 2024; 36,058; target for 2027-28; about 13,450 |
+| `articles/temporary-residents-five-per-cent-target` | bars | temporary residents; October 2024; 2,984,285; July 2026; 2,779,774; end of 2027; about 2,090,000 |
 | `articles/auto-subsidies-what-canada-gets-back` | pairs | paid before the plan changed; Northvolt; nothing; Ford; Stellantis; $222.4 million |
 | `articles/what-stellantis-owes-for-brampton` | bars | what Stellantis owes; Stellantis's offer; $24 million; paid to March 2025; $222.4 million; federal source; $831 million; Ontario's premier; $873 million |
 | `articles/budget-2026-numbers-side-by-side` | bars | the 2026-27 deficit; spring update; $65.3 billion; before new measures; $43.8 billion; budget 2026; $62.3 billion |
