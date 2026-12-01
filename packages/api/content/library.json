@@ -1,5 +1,20 @@
 [
  {
+  "kind": "Essay",
+  "topic": "McLuhan & media theory",
+  "date": "2026-12-01",
+  "dateLabel": "1 Dec",
+  "title": "Learning with AI helps those who already know: what the first studies show, and how a session can close the gap",
+  "dek": "Everyone now has the same language model, and the first studies of learning with it split the same way: people who know a subject get more from it, people who don't get less, and both find it easier. The difference is whether a learner can check what comes back. Sessions built with structure, hints instead of answers and a source to check against, have helped learners on both sides.",
+  "stat": "12 sources · 7 min",
+  "min": 7,
+  "quotes": 2,
+  "sources": 12,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/learning-with-ai-helps-those-who-already-know"
+ },
+ {
   "kind": "Theory",
   "topic": "McLuhan & media theory",
   "date": "2026-12-01",

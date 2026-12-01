@@ -292,6 +292,24 @@
    "seen only when removed"
   ]
  },
+ "methods/check-before-you-probe": {
+  "unit": "pairs",
+  "subj": "check before you probe",
+  "rows": [
+   [
+    "below the floor",
+    "a sequence with hints",
+    0.3,
+    false
+   ],
+   [
+    "above the floor",
+    "probe",
+    0.9,
+    true
+   ]
+  ]
+ },
  "methods/find-an-open-seam": {
   "unit": "lists",
   "subj": "find an open seam",
@@ -1336,6 +1354,24 @@
     0.3,
     "0.3",
     false
+   ]
+  ]
+ },
+ "articles/learning-with-ai-helps-those-who-already-know": {
+  "unit": "pairs",
+  "subj": "learning with a language model",
+  "rows": [
+   [
+    "answers on demand",
+    "17% lower",
+    0.3,
+    false
+   ],
+   [
+    "hints instead",
+    "largely disappeared",
+    0.9,
+    true
    ]
   ]
  },
