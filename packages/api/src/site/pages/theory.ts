@@ -262,7 +262,7 @@ ${shortVersion(t, {
   ...(t.cycle_exit ? { help: t.cycle_exit } : {}),
 })}`;
   const header = `<p class="claim">${inline(t.claim)}</p>
-<p class="claim-n">${esc(gradeCounts(t.propositions))} propositions, resting on ${refs.length} primary references${quotes ? ` and ${quotes} quotes` : ""}. Strong means measured directly in at least two independent studies; moderate, that it follows from established findings but has not been tested as stated; proposed, not yet tested.${t.doi ? ` ${doiChip(t.doi)}` : ""}</p>`;
+<p class="claim-n">${esc(gradeCounts(t.propositions))} propositions, resting on ${refs.length} primary references${quotes ? ` and ${quotes} ${quotes === 1 ? "quote" : "quotes"}` : ""}. Strong means measured directly in at least two independent studies; moderate, that it follows from established findings but has not been tested as stated; proposed, not yet tested.${t.doi ? ` ${doiChip(t.doi)}` : ""}</p>`;
 
   const related = (t.related ?? [])
     .map((r) => `<a class="src-pill" href="${esc(r.route)}">${esc(r.label)}</a>`)

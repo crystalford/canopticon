@@ -19,6 +19,7 @@ add(PP + 'set-intake-by-capacity', 'bars', subj='set immigration by capacity', m
 add(PP + 'choose-where-your-tax-goes', 'bars', subj='choose where your tax goes', max=320, rows=[('fixed core', 309.7, '$309.7 billion', False), ('departments', 237.6, '$237.6 billion', False), ('your choice', 47.5, '$47.5 billion', True)])
 add(T + 'absorbed-support', 'flow', subj='absorbed support', nodes=['a standing cost', 'budgets it in', 'extended'])
 add(T + 'headcount-growth', 'flow', subj='headcount growth', nodes=['add people', 'the total rises', 'per person stalls'])
+add(T + 'the-verification-floor', 'flow', subj='the verification floor', nodes=['can I check it?', 'set the structure', 'probe'])
 add(T + 'the-wrong-clock', 'pairs', subj='the wrong clock', rows=[('time since the test', '3 years', .9, False), ('half the skill lost', '6.5 months', .18, True)])
 add(T + 'the-open-seam', 'checklist', subj='the open seam', items=['stake', 'open', 'seam', 'movable'], done=4, out='worth working')
 add(T + 'borrowed-evidence', 'checklist', subj='borrowed evidence', items=['in people', 'at this amount', 'in this product', 'in people like me'], done=1, out='evidence distance')
