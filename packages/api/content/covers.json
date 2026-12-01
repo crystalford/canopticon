@@ -135,6 +135,15 @@
    "per person stalls"
   ]
  },
+ "theories/the-verification-floor": {
+  "unit": "flow",
+  "subj": "the verification floor",
+  "nodes": [
+   "can I check it?",
+   "set the structure",
+   "probe"
+  ]
+ },
  "theories/the-wrong-clock": {
   "unit": "pairs",
   "subj": "the wrong clock",

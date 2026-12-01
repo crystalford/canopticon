@@ -1,5 +1,15 @@
 [
  {
+  "kind": "Theory",
+  "topic": "McLuhan & media theory",
+  "date": "2026-12-01",
+  "dateLabel": "1 Dec",
+  "title": "The verification floor",
+  "dek": "When a language model or the web can answer anything, learning by open probing pays only for someone who can check what comes back. Below that point the source does the work that would have built the knowledge, its errors go unseen, and the learner feels they learned more than they did. The answer is more structure, not less access.",
+  "stat": "12 propositions · 2 strong",
+  "route": "/theories/the-verification-floor"
+ },
+ {
   "href": "Canopticon%20Doc.dc.html?d=teaching-when-information-is-everywhere",
   "kind": "Research",
   "sub": "Research",
