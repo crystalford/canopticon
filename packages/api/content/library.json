@@ -1,5 +1,15 @@
 [
  {
+  "kind": "Theory",
+  "topic": "Canadian economy & policy",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "Headcount growth",
+  "dek": "An economy that counts its growth in totals can grow by adding people. The total rises while output per person stalls, plentiful labour holds back pay and investment in machines, and the businesses and plans built on a rising population come to depend on it, so a slowdown in intake shows up as a recession in the totals. Counting per person, and setting intake against measured capacity, takes the economy out of the loop.",
+  "stat": "12 propositions · 4 strong",
+  "route": "/theories/headcount-growth"
+ },
+ {
   "kind": "Essay",
   "topic": "Canadian economy & policy",
   "date": "2026-11-30",

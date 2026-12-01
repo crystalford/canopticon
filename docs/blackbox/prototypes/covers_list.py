@@ -14,6 +14,7 @@ T = 'theories/'; M = 'methods/'; A = 'articles/'; P = 'papers/'; PR = 'probes/';
 # ---- theories ----
 add(T + 'the-cleared-target', 'pairs', subj='the cleared target', rows=[('the target', 'cleared', .92, False), ('the outcome', 'barely moves', .18, True)])
 add(PP + 'choose-where-your-tax-goes', 'bars', subj='choose where your tax goes', max=320, rows=[('fixed core', 309.7, '$309.7 billion', False), ('departments', 237.6, '$237.6 billion', False), ('your choice', 47.5, '$47.5 billion', True)])
+add(T + 'headcount-growth', 'flow', subj='headcount growth', nodes=['add people', 'the total rises', 'per person stalls'])
 add(T + 'the-wrong-clock', 'pairs', subj='the wrong clock', rows=[('time since the test', '3 years', .9, False), ('half the skill lost', '6.5 months', .18, True)])
 add(T + 'the-open-seam', 'checklist', subj='the open seam', items=['stake', 'open', 'seam', 'movable'], done=4, out='worth working')
 add(T + 'borrowed-evidence', 'checklist', subj='borrowed evidence', items=['in people', 'at this amount', 'in this product', 'in people like me'], done=1, out='evidence distance')

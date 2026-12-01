@@ -42,6 +42,15 @@
    ]
   ]
  },
+ "theories/headcount-growth": {
+  "unit": "flow",
+  "subj": "headcount growth",
+  "nodes": [
+   "add people",
+   "the total rises",
+   "per person stalls"
+  ]
+ },
  "theories/the-wrong-clock": {
   "unit": "pairs",
   "subj": "the wrong clock",
