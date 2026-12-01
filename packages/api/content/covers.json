@@ -634,6 +634,37 @@
    ]
   ]
  },
+ "articles/the-2024-subsidy-jump": {
+  "unit": "bars",
+  "subj": "the 2024 subsidy jump",
+  "max": 32,
+  "rows": [
+   [
+    "january to march",
+    31.0,
+    "$31.0 billion",
+    true
+   ],
+   [
+    "april to june",
+    1.0,
+    "$1.0 billion",
+    false
+   ],
+   [
+    "july to september",
+    1.1,
+    "$1.1 billion",
+    false
+   ],
+   [
+    "october to december",
+    1.5,
+    "$1.5 billion",
+    false
+   ]
+  ]
+ },
  "articles/who-runs-on-public-money": {
   "unit": "bars",
   "subj": "who runs on public money",
