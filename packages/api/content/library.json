@@ -1,5 +1,31 @@
 [
  {
+  "kind": "Essay",
+  "topic": "Canadian politics & power",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "The cosign problem: why people leave their best consistency arguments unsaid",
+  "dek": "The strongest test of a position is whether it squares with its holder's own premises, and the people best placed to make that test often refuse to. Arguing from a premise you reject is heard as signing your name to it. Experiments find people rarely use the other side's values even when doing so would persuade, and say it feels like endorsing them.",
+  "stat": "9 sources · 8 min",
+  "min": 8,
+  "quotes": 0,
+  "sources": 9,
+  "own": 0,
+  "coined": 1,
+  "route": "/articles/the-cosign-problem"
+ },
+ {
+  "href": "",
+  "kind": "Concept",
+  "topic": "Canadian politics & power",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "The cosign problem",
+  "dek": "An argument from an opponent's premise, made only to show that their position breaks it, is heard as endorsing the premise, so the people best placed to make it leave it unsaid.",
+  "stat": "no prior use found",
+  "route": "/concepts/the-cosign-problem"
+ },
+ {
   "kind": "Theory",
   "topic": "Canadian economy & policy",
   "date": "2026-11-30",
