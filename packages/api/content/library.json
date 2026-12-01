@@ -1,5 +1,30 @@
 [
  {
+  "kind": "Theory",
+  "topic": "Canadian economy & policy",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "Absorbed support",
+  "dek": "Temporary public support ends in one of three ways: the thing it paid for is done, the money runs out, or someone decides to stop it on the date. Support that pays a standing cost, such as a payroll, a tax rate, an operating loss or a weekly price, can only end the third way, and because the recipient has budgeted it in, the date arrives as a cut with a known payer. In a Canadian check, every such measure was extended or made permanent.",
+  "stat": "10 propositions · 1 strong",
+  "route": "/theories/absorbed-support"
+ },
+ {
+  "kind": "Brief",
+  "topic": "Canadian economy & policy",
+  "date": "2026-11-30",
+  "dateLabel": "30 Nov",
+  "title": "Temporary support, checked: fifteen Canadian measures announced with an end date, and which of them ended",
+  "dek": "Governments often call support temporary. Of fifteen Canadian measures since 2009 that were given an end date, those that paid households toward a purchase ended on time or early, and emergency programs ran past their end dates and then stopped. All six that paid an organization's standing costs, or held down a price people pay every week, were extended or made permanent, and none of them has ended.",
+  "stat": "26 sources · 11 min",
+  "min": 11,
+  "quotes": 0,
+  "sources": 26,
+  "own": 0,
+  "coined": 0,
+  "route": "/articles/temporary-support-checked"
+ },
+ {
   "kind": "Essay",
   "topic": "Attention & feeds",
   "date": "2026-11-30",
