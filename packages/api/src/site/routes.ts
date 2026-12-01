@@ -102,6 +102,7 @@ import {
 } from "./pages/proposals";
 import { receiptLine, renderReadBoard } from "./pages/read";
 import { renderSearch } from "./pages/search";
+import { SHARE_DEMO_SLUG, renderShareDemo } from "./pages/share-demo";
 import { withSpoken } from "./pages/spoken";
 import { renderStatic } from "./pages/static";
 import { TAX_DEMO_SLUG, renderTaxDemo } from "./pages/tax-demo";
@@ -611,7 +612,7 @@ app.get("/sitemap.xml", () => {
     ...allMethods().map((m): [string, string] => [`/methods/${m.slug}`, m.date]),
     ...allProposals().map((p): [string, string] => [`/proposals/${p.slug}`, p.revised ?? p.date]),
     ...allProposals()
-      .filter((p) => p.slug === TAX_DEMO_SLUG || p.slug === CAPACITY_DEMO_SLUG)
+      .filter((p) => [TAX_DEMO_SLUG, CAPACITY_DEMO_SLUG, SHARE_DEMO_SLUG].includes(p.slug))
       .map((p): [string, string] => [`/proposals/${p.slug}/demo`, p.revised ?? p.date]),
     ...allProbes().map((p): [string, string] => [`/probes/${p.slug}`, p.date]),
     ...glossary().map((g): [string, string] => [`/glossary/${g.id}`, ""]),
@@ -1325,6 +1326,11 @@ app.get(`/proposals/${TAX_DEMO_SLUG}/demo`, (c) =>
 app.get(`/proposals/${CAPACITY_DEMO_SLUG}/demo`, (c) =>
   proposal(CAPACITY_DEMO_SLUG)
     ? html(renderCapacityDemo(c.req.query(), { signedIn: signedIn(c) }))
+    : c.notFound(),
+);
+app.get(`/proposals/${SHARE_DEMO_SLUG}/demo`, (c) =>
+  proposal(SHARE_DEMO_SLUG)
+    ? html(renderShareDemo(c.req.query(), { signedIn: signedIn(c) }))
     : c.notFound(),
 );
 app.get("/proposals/:slug", (c, next) => {
