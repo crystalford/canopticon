@@ -144,6 +144,15 @@
    "probe"
   ]
  },
+ "theories/horizon-collapse": {
+  "unit": "flow",
+  "subj": "horizon collapse",
+  "nodes": [
+   "open fronts",
+   "contracted horizon",
+   "front-closing choices"
+  ]
+ },
  "theories/the-wrong-clock": {
   "unit": "pairs",
   "subj": "the wrong clock",
