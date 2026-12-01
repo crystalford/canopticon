@@ -528,6 +528,24 @@
    ]
   ]
  },
+ "articles/bank-of-canada-mandate-and-the-december-decision": {
+  "unit": "pairs",
+  "subj": "a 2.5% policy rate",
+  "rows": [
+   [
+    "against total CPI",
+    "about −0.6% real",
+    0.2,
+    true
+   ],
+   [
+    "against CPI-trim",
+    "about +0.7% real",
+    0.7,
+    false
+   ]
+  ]
+ },
  "articles/four-immigration-questions": {
   "unit": "checklist",
   "subj": "four immigration questions",
