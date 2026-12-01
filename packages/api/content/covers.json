@@ -17,6 +17,31 @@
    ]
   ]
  },
+ "proposals/a-levy-on-low-wage-foreign-hiring": {
+  "unit": "bars",
+  "subj": "a levy on low-wage foreign hiring",
+  "max": 35,
+  "rows": [
+   [
+    "up to 10% of staff",
+    10,
+    "10%",
+    false
+   ],
+   [
+    "10% to 30% of staff",
+    20,
+    "20%",
+    false
+   ],
+   [
+    "above 30% of staff",
+    30,
+    "30%",
+    true
+   ]
+  ]
+ },
  "proposals/a-ceiling-on-any-one-countrys-share": {
   "unit": "bars",
   "subj": "a ceiling on any one country",

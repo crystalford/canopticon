@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import { allProposals } from "../src/site/content/store";
 import { capacity, people } from "../src/site/pages/capacity-demo";
+import { levy } from "../src/site/pages/levy-demo";
 import { shares } from "../src/site/pages/share-demo";
 import { AREAS, money, nationally, taxSplit } from "../src/site/pages/tax-demo";
 
@@ -128,6 +129,33 @@ describe("the country share demo", () => {
     ).text();
     expect(html).toContain("A concept, not government policy.");
     expect(html).toContain("22,949");
+    expect(html).not.toMatch(/canada\.ca|Government of Canada/);
+  });
+});
+
+describe("the levy demo", () => {
+  it("tiers the greenhouse as the proposal says", () => {
+    const l = levy({});
+    expect(l.tiers).toEqual([10, 20, 50]);
+    expect(l.blended).toBeCloseTo(0.25, 10);
+    expect(l.perHour).toEqual([1.8, 3.59, 5.39]);
+    expect(l.blendedPerHour).toBe(4.49);
+    expect(l.localWage).toBe(22.44);
+    expect(Math.round(l.yearly / 1000)).toBe(497);
+    const plant = levy({ staff: "200", foreign: "40" });
+    expect(plant.tiers).toEqual([20, 20, 0]);
+    expect(plant.blendedPerHour).toBe(2.69);
+  });
+
+  it("clamps what it is given and pauses permits at 6%", async () => {
+    expect(levy({ foreign: "500", staff: "100" }).foreign).toBe(100);
+    expect(levy({ foreign: "0" }).blended).toBe(0);
+    expect(levy({ staff: "abc" }).staff).toBe(100);
+    expect(levy({ unemployment: "6" }).gateClosed).toBe(true);
+    expect(levy({}).gateClosed).toBe(false);
+    const html = await (await get("/proposals/a-levy-on-low-wage-foreign-hiring/demo")).text();
+    expect(html).toContain("A concept, not government policy.");
+    expect(html).toContain("$22.44");
     expect(html).not.toMatch(/canada\.ca|Government of Canada/);
   });
 });

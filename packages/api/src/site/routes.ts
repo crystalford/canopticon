@@ -81,6 +81,7 @@ import { renderFront } from "./pages/front";
 import { glance, glanceMarkdown } from "./pages/glance";
 import { renderGlossaryTerm } from "./pages/glossary";
 import { renderIdea } from "./pages/idea";
+import { LEVY_DEMO_SLUG, renderLevyDemo } from "./pages/levy-demo";
 import { lexiconMarkdown, renderLexicon } from "./pages/lexicon";
 import { ESSAYS, type LibraryQuery, OPEN, RESEARCH, renderLibrary } from "./pages/library";
 import {
@@ -612,7 +613,9 @@ app.get("/sitemap.xml", () => {
     ...allMethods().map((m): [string, string] => [`/methods/${m.slug}`, m.date]),
     ...allProposals().map((p): [string, string] => [`/proposals/${p.slug}`, p.revised ?? p.date]),
     ...allProposals()
-      .filter((p) => [TAX_DEMO_SLUG, CAPACITY_DEMO_SLUG, SHARE_DEMO_SLUG].includes(p.slug))
+      .filter((p) =>
+        [TAX_DEMO_SLUG, CAPACITY_DEMO_SLUG, SHARE_DEMO_SLUG, LEVY_DEMO_SLUG].includes(p.slug),
+      )
       .map((p): [string, string] => [`/proposals/${p.slug}/demo`, p.revised ?? p.date]),
     ...allProbes().map((p): [string, string] => [`/probes/${p.slug}`, p.date]),
     ...glossary().map((g): [string, string] => [`/glossary/${g.id}`, ""]),
@@ -1331,6 +1334,11 @@ app.get(`/proposals/${CAPACITY_DEMO_SLUG}/demo`, (c) =>
 app.get(`/proposals/${SHARE_DEMO_SLUG}/demo`, (c) =>
   proposal(SHARE_DEMO_SLUG)
     ? html(renderShareDemo(c.req.query(), { signedIn: signedIn(c) }))
+    : c.notFound(),
+);
+app.get(`/proposals/${LEVY_DEMO_SLUG}/demo`, (c) =>
+  proposal(LEVY_DEMO_SLUG)
+    ? html(renderLevyDemo(c.req.query(), { signedIn: signedIn(c) }))
     : c.notFound(),
 );
 app.get("/proposals/:slug", (c, next) => {
