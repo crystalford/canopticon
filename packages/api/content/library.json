@@ -4,6 +4,16 @@
   "topic": "Habits & maintenance",
   "date": "2026-12-01",
   "dateLabel": "1 Dec",
+  "title": "Trim and fold",
+  "dek": "Systems grow by addition. People improving something look first for what to add and miss what to remove, parts outlive the jobs they were added for, and copies of one part drift apart. Trim and fold is the pass that reverses it, in a fixed order: lay out the skeleton, trim what does no job, fold what does the same job, hone what is left, and automate last.",
+  "stat": "12 propositions · 1 strong",
+  "route": "/theories/trim-and-fold"
+ },
+ {
+  "kind": "Theory",
+  "topic": "Habits & maintenance",
+  "date": "2026-12-01",
+  "dateLabel": "1 Dec",
   "title": "Horizon collapse",
   "dek": "Under sustained pressure, the future a person can see shrinks: how far ahead they plan, how many options they notice, and who they can imagine becoming. The shrinking follows the number of unresolved problems they are carrying more than their size, and it pushes them toward choices that close a problem now at a high cost later.",
   "stat": "12 propositions · 1 strong",

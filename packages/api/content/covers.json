@@ -144,6 +144,25 @@
    "probe"
   ]
  },
+ "theories/trim-and-fold": {
+  "unit": "bars",
+  "subj": "trim and fold",
+  "max": 70,
+  "rows": [
+   [
+    "no cue",
+    41,
+    "41%",
+    false
+   ],
+   [
+    "cued to remove",
+    61,
+    "61%",
+    true
+   ]
+  ]
+ },
  "theories/horizon-collapse": {
   "unit": "flow",
   "subj": "horizon collapse",
@@ -379,6 +398,14 @@
    "+ a test"
   ],
   "result": "handed on together"
+ },
+ "methods/trim-and-fold-a-system": {
+  "unit": "paths",
+  "subj": "trim and fold a system",
+  "rows": [
+   "add → add → ~automate the clutter",
+   "skeleton → trim → fold → *automate what is left"
+  ]
  },
  "methods/find-the-restock-gaps": {
   "unit": "strips",
