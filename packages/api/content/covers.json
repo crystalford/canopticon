@@ -117,6 +117,15 @@
    ]
   ]
  },
+ "theories/absorbed-support": {
+  "unit": "flow",
+  "subj": "absorbed support",
+  "nodes": [
+   "a standing cost",
+   "budgets it in",
+   "extended"
+  ]
+ },
  "theories/headcount-growth": {
   "unit": "flow",
   "subj": "headcount growth",
@@ -621,6 +630,37 @@
     "other side's values",
     "9%",
     0.09,
+    true
+   ]
+  ]
+ },
+ "articles/temporary-support-checked": {
+  "unit": "bars",
+  "subj": "temporary support, checked",
+  "max": 7,
+  "rows": [
+   [
+    "on schedule",
+    3,
+    "3",
+    false
+   ],
+   [
+    "ended early",
+    3,
+    "3",
+    false
+   ],
+   [
+    "ran past",
+    3,
+    "3",
+    false
+   ],
+   [
+    "made permanent",
+    6,
+    "6",
     true
    ]
   ]

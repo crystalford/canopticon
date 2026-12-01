@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-127 pieces: 36 flow, 18 bars, 16 paths, 15 pairs, 14 sum, 7 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+129 pieces: 37 flow, 19 bars, 16 paths, 15 pairs, 14 sum, 7 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -18,6 +18,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `proposals/a-ceiling-on-any-one-countrys-share` | bars | a ceiling on any one country; India now; 30.2%; the ceiling; 15%; next largest; 9.4% |
 | `proposals/set-intake-by-capacity` | bars | set immigration by capacity; the cap; 519,000; year to July 2026; 189,425; 2023; 1.27 million |
 | `proposals/choose-where-your-tax-goes` | bars | choose where your tax goes; fixed core; $309.7 billion; departments; $237.6 billion; your choice; $47.5 billion |
+| `theories/absorbed-support` | flow | absorbed support; a standing cost; budgets it in; extended |
 | `theories/headcount-growth` | flow | headcount growth; add people; the total rises; per person stalls |
 | `theories/the-wrong-clock` | pairs | the wrong clock; time since the test; 3 years; half the skill lost; 6.5 months |
 | `theories/the-open-seam` | checklist | the open seam; stake; open; seam; movable; worth working |
@@ -52,6 +53,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/bank-of-canada-mandate-and-the-december-decision` | pairs | a 2.5% policy rate; against total CPI; about −0.6% real; against CPI-trim; about +0.7% real |
 | `articles/four-immigration-questions` | checklist | four immigration questions; how many; from where; which jobs; how fast; a published rule for each |
 | `articles/the-cosign-problem` | pairs | the cosign problem; own side's values; 74%; other side's values; 9% |
+| `articles/temporary-support-checked` | bars | temporary support, checked; on schedule; 3; ended early; ran past; made permanent; 6 |
 | `articles/auto-subsidies-what-canada-gets-back` | pairs | paid before the plan changed; Northvolt; nothing; Ford; Stellantis; $222.4 million |
 | `articles/what-stellantis-owes-for-brampton` | bars | what Stellantis owes; Stellantis's offer; $24 million; paid to March 2025; $222.4 million; federal source; $831 million; Ontario's premier; $873 million |
 | `articles/budget-2026-numbers-side-by-side` | bars | the 2026-27 deficit; spring update; $65.3 billion; before new measures; $43.8 billion; budget 2026; $62.3 billion |
