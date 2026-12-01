@@ -72,7 +72,7 @@ This proposal extends the gate to every region and every sector, including the e
 
 **Housing is one capacity among several.** Doctors, schools and transit also strain. They have no single yearly measure, and adding weak measures would make the formula easier to argue with and harder to check. Housing is where newcomers' demand arrives first [8].
 
-**A lower cap shows as slower growth in the totals.** Fewer newcomers mean slower growth in total GDP, jobs and housing demand, and the Prime Minister named lower immigration as one cause of the 2025–26 contraction [17]. That is expected, and per-person measures are the ones to watch.
+**A lower cap shows as slower growth in the totals.** Fewer newcomers mean slower growth in total GDP, jobs and housing demand, and the Prime Minister named lower immigration as one cause of the 2025–26 contraction [17]. That is expected, and per-person measures are the ones to watch; the theory [Headcount growth](/theories/headcount-growth) sets out why an economy counted in totals reads slower intake as decline.
 
 **Natural increase is near zero.** Without immigration, Canada's population would stop growing and age faster. At current completions the rule allows growth of about 1.2% a year, so it sets a ceiling well above zero.
 
