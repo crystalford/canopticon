@@ -528,6 +528,24 @@
    ]
   ]
  },
+ "articles/reach-outweighs-the-message": {
+  "unit": "pairs",
+  "subj": "reach outweighs the message",
+  "rows": [
+   [
+    "how many see it",
+    "10 to 100 times",
+    0.92,
+    true
+   ],
+   [
+    "how much it moves them",
+    "2 to 10 times",
+    0.22,
+    false
+   ]
+  ]
+ },
  "articles/west-coast-lng-nineteen-billion": {
   "unit": "bars",
   "subj": "the 50 million tonnes",

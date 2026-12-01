@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-126 pieces: 36 flow, 18 bars, 16 paths, 14 pairs, 14 sum, 7 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+127 pieces: 36 flow, 18 bars, 16 paths, 15 pairs, 14 sum, 7 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -47,6 +47,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/pay-on-proof` | pairs | pay on proof; Foxconn promise; nearly $3 billion; Foxconn paid; $37.4 million |
 | `articles/ending-homelessness-against-the-last-target` | bars | chronic homelessness among shelter users; 2018; 27,289; 2024; 36,058; target for 2027-28; about 13,450 |
 | `articles/temporary-residents-five-per-cent-target` | bars | temporary residents; October 2024; 2,984,285; July 2026; 2,779,774; end of 2027; about 2,090,000 |
+| `articles/reach-outweighs-the-message` | pairs | reach outweighs the message; how many see it; 10 to 100 times; how much it moves them; 2 to 10 times |
 | `articles/west-coast-lng-nineteen-billion` | bars | the 50 million tonnes; operating; 14; committed; 19.1; awaiting a decision; 12; not yet scheduled; 5.2 |
 | `articles/bank-of-canada-mandate-and-the-december-decision` | pairs | a 2.5% policy rate; against total CPI; about −0.6% real; against CPI-trim; about +0.7% real |
 | `articles/four-immigration-questions` | checklist | four immigration questions; how many; from where; which jobs; how fast; a published rule for each |
