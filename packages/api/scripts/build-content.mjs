@@ -332,6 +332,92 @@ export function parseSpoken(body) {
   return cards;
 }
 
+/** The counts a Library row shows, worked out from the piece itself
+ *  (2026-12-01). They had been typed by hand into library.json, and on 51
+ *  articles the typed reading time or source count disagreed with the page.
+ *  Minutes use the article page's own rule (words ÷ 200); sources are the
+ *  numbered entries under "## Sources", else the record documents quoted. */
+export function articleCounts(body, statedWords) {
+  const text = String(body);
+  // An article may state its word count (the record-based ones do); the page
+  // reads that first, so the row does too.
+  const words = Number(statedWords) || (text.match(/\S+/g) ?? []).length;
+  const min = Math.max(1, Math.round(words / 200));
+  const quotes = (text.match(/<q doc=/g) ?? []).length;
+  const listed = ((text.split(/^## Sources\s*$/m)[1] ?? "").match(/^\d+\.\s/gm) ?? []).length;
+  const docs = new Set([...text.matchAll(/<q doc="([^"]+)"/g)].map((m) => m[1])).size;
+  const sources = listed || docs;
+  const parts = [];
+  if (quotes) parts.push(`${quotes} ${quotes === 1 ? "quote" : "quotes"}`);
+  if (sources) parts.push(`${sources} ${sources === 1 ? "source" : "sources"}`);
+  parts.push(`${min} min`);
+  return { min, quotes, sources, stat: parts.join(" · ") };
+}
+
+export function derivedLibrary(rows, articles, theories) {
+  return rows.map((r) => {
+    const route = String(r.route ?? "");
+    if (route.startsWith("/articles/")) {
+      const a = articles[route.slice("/articles/".length)];
+      return a ? { ...r, ...articleCounts(a.body, a.words) } : r;
+    }
+    if (route.startsWith("/theories/")) {
+      const t = theories[route.slice("/theories/".length)];
+      if (!t) return r;
+      const n = t.propositions.length;
+      const strong = t.propositions.filter((p) => p.grade === "Strong").length;
+      return { ...r, stat: `${n} ${n === 1 ? "proposition" : "propositions"} · ${strong} strong` };
+    }
+    return r;
+  });
+}
+
+/** Advisory checks (2026-12-01), printed by the build and never failing it.
+ *  `figureNotes`: paragraphs of an essay or brief that state a figure and cite
+ *  nothing (no [n], no record quotation, no link), unless the paragraph says
+ *  the figure is the piece's own arithmetic or reading. `voiceNotes`: the
+ *  author's repeated corrections, as patterns to look at, not rules. */
+const FIGURE = /(?<![\w.])(?:\$?\d{1,3}(?:,\d{3})+|\$?\d+\.\d+|\d+(?:\.\d+)?%|\$\d+)(?![\w])/;
+export function figureNotes(body) {
+  const prose = String(body).split(/^## (?:Sources|References)\s*$/m)[0];
+  const out = [];
+  for (const para of prose.split(/\n\s*\n/)) {
+    const p = para.trim();
+    // Headings, tables, code, markup, and the bold answer line that opens a
+    // section (it restates the paragraph below, which carries the sources).
+    if (!p || /^(#|\||```|<|\*\*[^*]+\*\*$)/.test(p)) continue;
+    if (!FIGURE.test(p)) continue;
+    if (/\[\d+(?:[,–-]\s*\d+)*\]|<q doc=|\]\(\/|arithmetic|reading|illustration/i.test(p)) continue;
+    out.push(p.length > 140 ? `${p.slice(0, 137)}…` : p);
+  }
+  return out;
+}
+
+const VOICE = [
+  [
+    /\b(?:is|was|are|were)n['’]t [^.;:]{1,40}, (?:it|they|this)(?:['’]s| is| are)\b/i,
+    "defines a thing by what it is not",
+  ],
+  [/, not (?:a|an|the)? ?[a-z]+(?: [a-z]+)?[.,;]/, 'an "X, not Y" construction'],
+  [
+    /\bwe(?:['’]ll| will) know\b|\bwill tell us whether\b|\bthe test will be\b/i,
+    "prediction framing",
+  ],
+  [
+    /word for word from a stored|every quote traceable|everything here can be checked/i,
+    "talks about the site's own checking",
+  ],
+];
+export function voiceNotes(body) {
+  const prose = String(body).split(/^## (?:Sources|References)\s*$/m)[0];
+  const out = [];
+  for (const [re, what] of VOICE) {
+    const m = re.exec(prose);
+    if (m) out.push(`${what}: "${m[0].trim()}"`);
+  }
+  return out;
+}
+
 const readJson = (f) => JSON.parse(readFileSync(join(CONTENT, f), "utf8"));
 const mdFiles = (dir) =>
   readdirSync(join(CONTENT, dir))
@@ -628,6 +714,17 @@ function build() {
   for (const a of Object.values(articles))
     if (a.news !== undefined && ![true, false, "true", "false"].includes(a.news))
       failures.push(`articles/${a.slug}: news must be true or false`);
+  // A follow-up date for a news piece (2026-12-01): a real date, with why.
+  for (const a of Object.values(articles)) {
+    if (a.follow_up === undefined) continue;
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(String(a.follow_up)) ||
+      Number.isNaN(Date.parse(String(a.follow_up)))
+    )
+      failures.push(`articles/${a.slug}: follow_up must be a date, YYYY-MM-DD`);
+    if (!a.follow_up_note)
+      failures.push(`articles/${a.slug}: follow_up needs a follow_up_note saying why`);
+  }
   for (const a of Object.values(articles))
     if (a.theory && !theories[a.theory])
       failures.push(`articles/${a.slug}: theory ${a.theory} does not exist`);
@@ -983,6 +1080,16 @@ function build() {
     }
   }
 
+  // `scripts/new-piece.mjs` writes "TODO:" where a person has to write; an
+  // unfinished piece cannot ship (2026-12-01).
+  for (const dir of ["articles", "theories", "methods", "research", "proposals", "probes"])
+    for (const f of mdFiles(dir))
+      if (readFileSync(join(CONTENT, dir, f), "utf8").includes("TODO:"))
+        failures.push(`${dir}/${f}: still has a TODO: to fill`);
+  for (const f of ["library.json", "research-index.json"])
+    if (readFileSync(join(CONTENT, f), "utf8").includes("TODO:"))
+      failures.push(`${f}: still has a TODO: to fill`);
+
   if (failures.length) {
     console.error(`content: ${failures.length} of ${checked} checks failed — nothing publishes:`);
     for (const f of failures) console.error(`  ${f}`);
@@ -1007,7 +1114,7 @@ function build() {
   }
 
   const store = {
-    library: readJson("library.json"),
+    library: derivedLibrary(readJson("library.json"), articles, theories),
     questions: readJson("questions.json"),
     figures: readJson("key-figures.json"),
     terms: readJson("terms.json"),
@@ -1040,6 +1147,27 @@ function build() {
   const held = Object.values(research).filter((r) => r.visibility === "held").length;
   console.log(
     `content: ${Object.keys(research).length} documents (${held} held), ${Object.keys(articles).length} articles, ${Object.keys(papers).length} papers, ${checked} quotes verified`,
+  );
+  // Advisory notes: a count on every build, the detail on request
+  // (`--notes` for every piece, `--notes=<slug>` for one). Never a failure.
+  const want = process.argv.find((x) => x.startsWith("--notes"));
+  const only = want?.includes("=") ? want.split("=")[1] : "";
+  let figs = 0;
+  let voice = 0;
+  for (const a of Object.values(articles)) {
+    if (only && a.slug !== only) continue;
+    const f = figureNotes(a.body);
+    const v = voiceNotes(a.body);
+    figs += f.length;
+    voice += v.length;
+    if (want && (f.length || v.length)) {
+      console.log(`\n  ${a.slug}`);
+      for (const p of f) console.log(`    figure with no source: ${p}`);
+      for (const p of v) console.log(`    voice: ${p}`);
+    }
+  }
+  console.log(
+    `notes (advisory): ${figs} paragraph${figs === 1 ? "" : "s"} with a figure and no source, ${voice} voice note${voice === 1 ? "" : "s"}${want ? "" : "; --notes to list"}`,
   );
 }
 

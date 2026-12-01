@@ -200,6 +200,10 @@ export interface Article extends Glance, Figures {
   theory?: string;
   /** A piece on a current news story, listed at /news (2026-11-30). */
   news?: boolean | string;
+  /** A date to come back to a news piece (YYYY-MM-DD) and why; Admin lists
+   *  the ones due within two weeks or overdue (2026-12-01). */
+  follow_up?: string;
+  follow_up_note?: string;
   /** How the essay is built (2026-11-27): its argument as a chain of moves,
    *  each "Role|what it says|refs", refs being Sources numbers or "record". */
   build?: { move: string }[];
