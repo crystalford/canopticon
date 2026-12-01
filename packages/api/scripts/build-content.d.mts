@@ -10,3 +10,14 @@ export function parseSpoken(body: string): Array<{
   words: number;
   seconds: number;
 }>;
+export function articleCounts(
+  body: string,
+  statedWords?: number,
+): { min: number; quotes: number; sources: number; stat: string };
+export function derivedLibrary(
+  rows: Array<Record<string, unknown>>,
+  articles: Record<string, { body: string; words?: number }>,
+  theories: Record<string, { propositions: Array<{ grade: string }> }>,
+): Array<Record<string, unknown>>;
+export function figureNotes(body: string): string[];
+export function voiceNotes(body: string): string[];

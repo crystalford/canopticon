@@ -7,6 +7,8 @@ title: "What does Stellantis owe for Brampton? Ottawa's $831 million leans on a 
 dek: "Stellantis has offered to return $24 million. Federal records show $222.4 million paid. A federal source says $831 million, more than the whole $529 million agreement, and the only published figures that come close include payments to a battery plant whose Stellantis stake was sold in February for $100. The clause that sets the repayment is still redacted, and the company's own filing describes the sale as a choice about capacity."
 news: true
 date: "2026-11-30"
+follow_up: "2026-12-12"
+follow_up_note: "the 30 days in the notice of default run out"
 based_on:
   - id: stellantis-brampton-contract-and-clawback
     label: "Stellantis and Brampton: What the Primary Record Shows About the Contract, the $831 Million and the Commercially Unviable Defence"

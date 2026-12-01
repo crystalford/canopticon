@@ -17,7 +17,7 @@ import { DEFAULT_ENGINE, ENGINES, type EngineId } from "../../write/engines";
 import { KIND_NAME, KIND_WHAT, START_KINDS, kindRulesJson } from "../../write/kind";
 import type { ReadBadge } from "../../write/read";
 import type { AdminModel, AdminPiece, ProcessingItem } from "../admin-data";
-import { heldResearch, terms } from "../content/store";
+import { allArticles, heldResearch, terms } from "../content/store";
 import { hubTopics } from "../data";
 import { esc, shell } from "../layout";
 import { kindColours, shortDate } from "../theme";
@@ -197,6 +197,44 @@ function namesCard(): string {
     title: `${pending.length} ${pending.length === 1 ? "name needs" : "new names need"} a scholarly check`,
     note: `${pending.map((t) => esc(t.title)).join(", ")} passed a web search; none has been searched in Google Scholar yet. The register is <code>docs/blackbox/TERMS.md</code>.`,
     act: `<a href="/lexicon" class="btn">See them</a>`,
+  });
+}
+
+/** News pieces to come back to (2026-12-01): a `follow_up` date in an
+ *  article's front matter, listed here from two weeks before it until done. */
+export function followUps(
+  now: Date = new Date(),
+): Array<{ slug: string; title: string; date: string; note: string; overdue: boolean }> {
+  const today = now.toISOString().slice(0, 10);
+  const soon = new Date(now.getTime() + 14 * 86400000).toISOString().slice(0, 10);
+  return allArticles()
+    .filter((a) => a.follow_up && a.follow_up <= soon)
+    .map((a) => ({
+      slug: a.slug,
+      title: a.title,
+      date: String(a.follow_up),
+      note: a.follow_up_note ?? "",
+      overdue: String(a.follow_up) < today,
+    }))
+    .sort((x, y) => x.date.localeCompare(y.date));
+}
+
+function followUpCard(now?: Date): string {
+  const due = followUps(now);
+  if (!due.length) return "";
+  return card({
+    kind: "article",
+    kindLabel: "News",
+    status: due.some((d) => d.overdue) ? "Overdue" : "Coming up",
+    statusPair: due.some((d) => d.overdue) ? STATUS_PAIR.needs : STATUS_PAIR.held,
+    when: "",
+    title: `${due.length} news ${due.length === 1 ? "piece" : "pieces"} to follow up`,
+    note: due
+      .map(
+        (d) =>
+          `<a href="/articles/${esc(d.slug)}" class="ulink">${esc(d.title)}</a>: ${esc(shortDate(d.date))}${d.note ? `, ${esc(d.note)}` : ""}${d.overdue ? " (overdue)" : ""}`,
+      )
+      .join("<br>"),
   });
 }
 
@@ -384,6 +422,7 @@ export function renderAdmin(
   const cards = [
     ...model.waiting.map((p) => waitingCard(p, topics, reads.get(p.slug))),
     ...model.failed.map(failedCard),
+    followUpCard(),
     namesCard(),
     heldCard(),
   ].filter(Boolean);
