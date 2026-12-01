@@ -70,6 +70,7 @@ import { passageHref } from "./md";
 import { renderAdmin } from "./pages/admin";
 import { citationMeta, renderArticle, renderPaper } from "./pages/article";
 import { buildBlock, buildMarkdown } from "./pages/build";
+import { CAPACITY_DEMO_SLUG, renderCapacityDemo } from "./pages/capacity-demo";
 import { renderChanges } from "./pages/changes";
 import { renderClaude } from "./pages/claude";
 import { type DocView, renderDocument } from "./pages/document";
@@ -610,7 +611,7 @@ app.get("/sitemap.xml", () => {
     ...allMethods().map((m): [string, string] => [`/methods/${m.slug}`, m.date]),
     ...allProposals().map((p): [string, string] => [`/proposals/${p.slug}`, p.revised ?? p.date]),
     ...allProposals()
-      .filter((p) => p.slug === TAX_DEMO_SLUG)
+      .filter((p) => p.slug === TAX_DEMO_SLUG || p.slug === CAPACITY_DEMO_SLUG)
       .map((p): [string, string] => [`/proposals/${p.slug}/demo`, p.revised ?? p.date]),
     ...allProbes().map((p): [string, string] => [`/probes/${p.slug}`, p.date]),
     ...glossary().map((g): [string, string] => [`/glossary/${g.id}`, ""]),
@@ -1319,6 +1320,11 @@ app.get("/proposals.md", () => new Response(proposalsMarkdown(), { headers: mdHe
 app.get(`/proposals/${TAX_DEMO_SLUG}/demo`, (c) =>
   proposal(TAX_DEMO_SLUG)
     ? html(renderTaxDemo(c.req.query(), { signedIn: signedIn(c) }))
+    : c.notFound(),
+);
+app.get(`/proposals/${CAPACITY_DEMO_SLUG}/demo`, (c) =>
+  proposal(CAPACITY_DEMO_SLUG)
+    ? html(renderCapacityDemo(c.req.query(), { signedIn: signedIn(c) }))
     : c.notFound(),
 );
 app.get("/proposals/:slug", (c, next) => {

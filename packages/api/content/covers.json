@@ -17,6 +17,31 @@
    ]
   ]
  },
+ "proposals/set-intake-by-capacity": {
+  "unit": "bars",
+  "subj": "set immigration by capacity",
+  "max": 1300000,
+  "rows": [
+   [
+    "the cap",
+    519000,
+    "519,000",
+    true
+   ],
+   [
+    "year to July 2026",
+    189425,
+    "189,425",
+    false
+   ],
+   [
+    "2023",
+    1270000,
+    "1.27 million",
+    false
+   ]
+  ]
+ },
  "proposals/choose-where-your-tax-goes": {
   "unit": "bars",
   "subj": "choose where your tax goes",

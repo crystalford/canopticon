@@ -9,11 +9,12 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-116 pieces: 35 flow, 16 paths, 14 sum, 12 pairs, 12 bars, 6 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+117 pieces: 35 flow, 16 paths, 14 sum, 13 bars, 12 pairs, 6 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
 | `theories/the-cleared-target` | pairs | the cleared target; the target; cleared; the outcome; barely moves |
+| `proposals/set-intake-by-capacity` | bars | set immigration by capacity; the cap; 519,000; year to July 2026; 189,425; 2023; 1.27 million |
 | `proposals/choose-where-your-tax-goes` | bars | choose where your tax goes; fixed core; $309.7 billion; departments; $237.6 billion; your choice; $47.5 billion |
 | `theories/the-wrong-clock` | pairs | the wrong clock; time since the test; 3 years; half the skill lost; 6.5 months |
 | `theories/the-open-seam` | checklist | the open seam; stake; open; seam; movable; worth working |

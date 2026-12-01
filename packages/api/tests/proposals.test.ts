@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import { allProposals } from "../src/site/content/store";
+import { capacity, people } from "../src/site/pages/capacity-demo";
 import { AREAS, money, nationally, taxSplit } from "../src/site/pages/tax-demo";
 
 const env = { LOG_LEVEL: "error" };
@@ -71,6 +72,32 @@ describe("the tax demo", () => {
     expect(html).toContain("A concept, not a government form.");
     expect(html).toContain('<form class="td-form" method="get"');
     expect(html).toContain(money(20000));
+    expect(html).not.toMatch(/canada\.ca|Government of Canada/);
+  });
+});
+
+describe("the capacity demo", () => {
+  it("works out the housing room, the vacancy check and the cap from the published figures", () => {
+    const c = capacity({});
+    expect(Math.round(c.room)).toBe(519060);
+    expect(c.factor).toBe(1);
+    expect(people(c.cap)).toBe("519,000");
+    expect(c.gateClosed).toBe(true);
+    const tight = capacity({ vacancy: "2.2" });
+    expect(Math.round(tight.cap)).toBe(380644);
+    expect(Math.round(capacity({ completions: "256000" }).cap)).toBe(469860);
+    expect(people(1_270_000)).toBe("1.27 million");
+  });
+
+  it("clamps what it is given and opens the gate below 6%", async () => {
+    expect(capacity({ completions: "-5" }).completions).toBe(0);
+    expect(capacity({ completions: "abc" }).completions).toBe(276000);
+    expect(capacity({ completions: "10000", held: "65000" }).cap).toBe(0);
+    expect(capacity({ unemployment: "5.9" }).gateClosed).toBe(false);
+    const html = await (await get("/proposals/set-intake-by-capacity/demo?vacancy=2.2")).text();
+    expect(html).toContain("A concept, not government policy.");
+    expect(html).toContain('<form class="td-form" method="get"');
+    expect(html).toContain("381,000");
     expect(html).not.toMatch(/canada\.ca|Government of Canada/);
   });
 });
