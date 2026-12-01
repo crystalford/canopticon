@@ -2162,6 +2162,18 @@ a.lad-s:nth-child(6) .lad-i { background: var(--sand-wash); color: var(--ink); }
 .td-mini { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--tint); overflow: hidden; }
 .td-mini span { display: block; height: 100%; border-radius: 2px; background: var(--cobalt); }
 .td-n { margin: 16px 0 0; font-size: var(--t-ui); line-height: 1.55; color: var(--ink-2); }
+.cd-f { display: grid; grid-template-columns: minmax(0, 1fr) 13ch; gap: 4px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--hair); }
+.cd-f label { font-size: var(--t-ui); color: var(--ink); }
+.cd-f input { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); font: inherit; font-size: var(--t-ui); color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.cd-f input:focus { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.cd-hint { grid-column: 1 / -1; font-size: var(--t-sm); line-height: 1.4; color: var(--muted); }
+.td-form fieldset + fieldset { margin-top: 18px; }
+.cd-pre { margin: 14px 0 0; font-size: var(--t-sm); color: var(--muted); line-height: 1.6; }
+.cd-steps dd span { overflow-wrap: anywhere; }
+.td-t tr.cd-hot th, .td-t tr.cd-hot td { color: var(--ink); font-weight: 600; }
+.cd-gate { margin: 18px 0 0; padding: 10px 14px; border-left: 3px solid var(--rule-2); background: var(--paper); font-size: var(--t-ui); line-height: 1.5; color: var(--ink-2); }
+.cd-gate.shut { border-left-color: var(--cobalt); }
+.cd-gate b { color: var(--ink); }
 .td-foot { max-width: 760px; margin: 24px 0 0; font-size: var(--t-sm); line-height: 1.55; color: var(--muted); }
 @media (max-width: 860px) {
   .td-grid { grid-template-columns: minmax(0, 1fr); }

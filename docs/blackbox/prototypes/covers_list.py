@@ -13,6 +13,7 @@ T = 'theories/'; M = 'methods/'; A = 'articles/'; P = 'papers/'; PR = 'probes/';
 
 # ---- theories ----
 add(T + 'the-cleared-target', 'pairs', subj='the cleared target', rows=[('the target', 'cleared', .92, False), ('the outcome', 'barely moves', .18, True)])
+add(PP + 'set-intake-by-capacity', 'bars', subj='set immigration by capacity', max=1300000, rows=[('the cap', 519000, '519,000', True), ('year to July 2026', 189425, '189,425', False), ('2023', 1270000, '1.27 million', False)])
 add(PP + 'choose-where-your-tax-goes', 'bars', subj='choose where your tax goes', max=320, rows=[('fixed core', 309.7, '$309.7 billion', False), ('departments', 237.6, '$237.6 billion', False), ('your choice', 47.5, '$47.5 billion', True)])
 add(T + 'headcount-growth', 'flow', subj='headcount growth', nodes=['add people', 'the total rises', 'per person stalls'])
 add(T + 'the-wrong-clock', 'pairs', subj='the wrong clock', rows=[('time since the test', '3 years', .9, False), ('half the skill lost', '6.5 months', .18, True)])
