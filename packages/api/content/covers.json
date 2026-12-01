@@ -634,6 +634,25 @@
    ]
   ]
  },
+ "articles/four-years-of-growth-from-more-people": {
+  "unit": "bars",
+  "subj": "four years of growth",
+  "max": 8,
+  "rows": [
+   [
+    "real gdp",
+    7.2,
+    "7.2%",
+    false
+   ],
+   [
+    "population",
+    7.3,
+    "7.3%",
+    true
+   ]
+  ]
+ },
  "articles/the-2024-subsidy-jump": {
   "unit": "bars",
   "subj": "the 2024 subsidy jump",
