@@ -140,7 +140,7 @@ ${a.noindex ? '<meta name="robots" content="noindex,follow" />\n' : ""}<meta pro
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="color-scheme" content="light dark" />
 <script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
-${a.head ?? ""}
+${googleTag(a)}${a.head ?? ""}
 <script defer src="/site.js?v=${siteStylesHash()}"></script>
 </head>
 <body${a.app ? ' class="app"' : ""}>
@@ -169,6 +169,17 @@ function header(a: ShellArgs): string {
 
 function footer(): string {
   return `<footer class="ft"><div class="ft-in"><a href="/" class="ft-wm">${markThemed(26)}<span class="wm-w">canopticon</span></a><span class="ft-line">An independent research publication by Chris Telford. CC BY 4.0. <a href="/about">About this site →</a></span><nav aria-label="Footer" class="ft-nav"><div class="ft-col"><span class="ft-h">The work</span><a href="/theories">Theories</a><a href="/essays">Essays</a><a href="/research">Research</a><a href="/lexicon">Lexicon</a><a href="/methods">Methods</a><a href="/proposals">Proposals</a><a href="/probes">Probes</a><a href="/questions">Open questions</a></div><div class="ft-col"><span class="ft-h">Browse</span><a href="/news">News</a><a href="/library">Library</a><a href="/research?kind=Brief">Briefs</a><a href="/research?kind=Investigation">Investigations</a><a href="/search">Search</a></div><div class="ft-col"><span class="ft-h">The site</span><a href="/about">About</a><a href="/follow">Follow</a><a href="/feed.xml">RSS feed</a><a href="/llms.txt">llms.txt</a></div></nav></div></footer>`;
+}
+
+/** Google Tag Manager, as the author supplied it (2026-12-01). Public pages
+ *  only: never on Admin or for a signed-in operator, so his own visits are not
+ *  counted. The container id is public, not a secret. Reading needs none of it. */
+export const GTM_ID = "GTM-MR4VTXPW";
+export const GTAG_INIT =
+  "window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());";
+function googleTag(a: ShellArgs): string {
+  if (a.signedIn || a.app) return "";
+  return `<script async src="https://www.googletagmanager.com/gtm.js?id=${GTM_ID}"></script>\n<script>${GTAG_INIT}</script>\n`;
 }
 
 function beacon(token: string | undefined): string {
