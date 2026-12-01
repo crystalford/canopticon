@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-133 pieces: 38 flow, 22 bars, 16 paths, 15 pairs, 14 sum, 7 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+135 pieces: 38 flow, 22 bars, 17 pairs, 16 paths, 14 sum, 7 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -33,6 +33,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `theories/the-certainty-handoff` | handoff | the certainty handoff; sender; receiver; conclusion; confidence; reasons |
 | `theories/cognitive-ectothermy` | paths | cognitive ectothermy; answer before guess → ~little learned; guess → answer → *learning |
 | `theories/ground-blindness` | flow | ground blindness; steady use; background; seen only when removed |
+| `methods/check-before-you-probe` | pairs | check before you probe; below the floor; a sequence with hints; above the floor; probe |
 | `methods/find-an-open-seam` | lists | find an open seam; candidate seams; two bodies of knowledge; the joined question; the checking; is it open?; can it be moved?; the question to work |
 | `methods/take-a-second-reading` | checklist | take a second reading; one measure; before and after; a period off; blinded periods; second reading |
 | `methods/find-the-load-bearing-core` | blocks | find the load-bearing core; paragraphs; the core, in order |
@@ -97,6 +98,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/seeing-what-you-rely-on` | paths | what you rely on; daily use → ~background; brief break → *what it does |
 | `articles/self-extinguishing-maintenance` | curve | better, so you stop; problem; treatment; better; treatment stops |
 | `articles/stiff-fingers-in-the-morning-after-heavy-manual-work` | bars | stiff fingers in the morning; boswellia; 17; curcumin; 11.55; chondroitin; 8.7; krill oil; 0.3 |
+| `articles/learning-with-ai-helps-those-who-already-know` | pairs | learning with a language model; answers on demand; 17% lower; hints instead; largely disappeared |
 | `articles/one-supplement-on-a-missing-baseline` | pairs | B vitamins and brain shrinkage; low omega-3; no effect; high omega-3; 40% slower |
 | `articles/supplements-for-parasites-and-cancer` | pairs | supplements for parasites and cancer; in a dish; works; in a person; rarely |
 | `articles/temporary-foreign-workers-and-canadian-innovation` | flow | temporary foreign workers; cheap labour; less automation |
