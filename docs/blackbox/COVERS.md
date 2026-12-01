@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-137 pieces: 39 flow, 22 bars, 17 pairs, 16 paths, 14 sum, 8 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+139 pieces: 39 flow, 23 bars, 17 pairs, 17 paths, 14 sum, 8 checklist, 4 term, 3 lists, 2 curve, 2 strips, 1 intervals, 1 handoff, 1 blocks, 1 tracks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -21,6 +21,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `theories/absorbed-support` | flow | absorbed support; a standing cost; budgets it in; extended |
 | `theories/headcount-growth` | flow | headcount growth; add people; the total rises; per person stalls |
 | `theories/the-verification-floor` | flow | the verification floor; can I check it?; set the structure; probe |
+| `theories/trim-and-fold` | bars | trim and fold; no cue; 41%; cued to remove; 61% |
 | `theories/horizon-collapse` | flow | horizon collapse; open fronts; contracted horizon; front-closing choices |
 | `theories/the-wrong-clock` | pairs | the wrong clock; time since the test; 3 years; half the skill lost; 6.5 months |
 | `theories/the-open-seam` | checklist | the open seam; stake; open; seam; movable; worth working |
@@ -40,6 +41,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `methods/find-the-load-bearing-core` | blocks | find the load-bearing core; paragraphs; the core, in order |
 | `methods/build-a-mechanism-chain` | flow | build a mechanism chain; result; parts; actions; cue words; one cue word per link |
 | `methods/check-a-handoff` | sum | check a handoff; conclusion; + its reason; + a test; handed on together |
+| `methods/trim-and-fold-a-system` | paths | trim and fold a system; add → add → ~automate the clutter; skeleton → trim → fold → *automate what is left |
 | `methods/find-the-restock-gaps` | strips | find the restock gaps; routine; reminder; moved ahead of failure |
 | `articles/alcohol-blackouts-how-ethanol-blocks-memory-formation` | tracks | alcohol blackouts; awake; memory; nothing stored |
 | `articles/longevity-supplements-on-the-ladder` | checklist | longevity supplements; cells; mouse lifespan; a marker in people; function in people; disease or death; the top rung |

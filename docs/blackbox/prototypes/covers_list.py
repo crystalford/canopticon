@@ -20,6 +20,7 @@ add(PP + 'choose-where-your-tax-goes', 'bars', subj='choose where your tax goes'
 add(T + 'absorbed-support', 'flow', subj='absorbed support', nodes=['a standing cost', 'budgets it in', 'extended'])
 add(T + 'headcount-growth', 'flow', subj='headcount growth', nodes=['add people', 'the total rises', 'per person stalls'])
 add(T + 'the-verification-floor', 'flow', subj='the verification floor', nodes=['can I check it?', 'set the structure', 'probe'])
+add(T + 'trim-and-fold', 'bars', subj='trim and fold', max=70, rows=[('no cue', 41, '41%', False), ('cued to remove', 61, '61%', True)])
 add(T + 'horizon-collapse', 'flow', subj='horizon collapse', nodes=['open fronts', 'contracted horizon', 'front-closing choices'])
 add(T + 'the-wrong-clock', 'pairs', subj='the wrong clock', rows=[('time since the test', '3 years', .9, False), ('half the skill lost', '6.5 months', .18, True)])
 add(T + 'the-open-seam', 'checklist', subj='the open seam', items=['stake', 'open', 'seam', 'movable'], done=4, out='worth working')
@@ -42,6 +43,7 @@ add(M + 'take-a-second-reading', 'checklist', subj='take a second reading', item
 add(M + 'find-the-load-bearing-core', 'blocks', subj='find the load-bearing core', count=8, lit=[1, 3, 4, 7], label='paragraphs', out='the core, in order')
 add(M + 'build-a-mechanism-chain', 'flow', subj='build a mechanism chain', nodes=['result', 'parts', 'actions', 'cue words'], note='one cue word per link')
 add(M + 'check-a-handoff', 'sum', subj='check a handoff', terms=['conclusion', '+ its reason', '+ a test'], result='handed on together')
+add(M + 'trim-and-fold-a-system', 'paths', subj='trim and fold a system', rows=['add → add → ~automate the clutter', 'skeleton → trim → fold → *automate what is left'])
 add(M + 'find-the-restock-gaps', 'strips', subj='find the restock gaps', a='routine', b='reminder', out='moved ahead of failure')
 
 # ---- essays and briefs ----
