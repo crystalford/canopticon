@@ -49,6 +49,7 @@ add(M + 'trim-and-fold-a-system', 'paths', subj='trim and fold a system', rows=[
 add(M + 'find-the-restock-gaps', 'strips', subj='find the restock gaps', a='routine', b='reminder', out='moved ahead of failure')
 
 # ---- essays and briefs ----
+add(A + 'rearmament-descended', 'lists', subj='Rearmament, descended', lh='the shell', left=['*metal parts', 'TNT', 'nitrocellulose'], rh='the missile', right=['two motor makers', '*one US oxidiser source'])
 add(A + 'ai-data-centres-descended', 'lists', subj='AI data centres, descended', lh='the headline', left=['chips', 'turbines', 'transformers'], rh='a tier below', right=['*insulating film', '*turbine castings', '*transformer steel'])
 add(A + 'alcohol-blackouts-how-ethanol-blocks-memory-formation', 'tracks', subj='alcohol blackouts', a='awake', b='memory', gap='nothing stored')
 add(A + 'longevity-supplements-on-the-ladder', 'checklist', subj='longevity supplements', items=['cells', 'mouse lifespan', 'a marker in people', 'function in people', 'disease or death'], done=3, out='the top rung')
