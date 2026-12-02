@@ -59,11 +59,15 @@ const SECTIONS: Array<[string, string, string]> = [
   ["/probes", "Probes", "Work in progress: story ideas, scenes, poems and short probes."],
 ];
 
-export function renderAbout(opts: { signedIn?: boolean } = {}): string {
-  const chain = CHAIN.map(
+/** The chain as five steps, on About and the front page. */
+export function chainHtml(): string {
+  return `<div class="ab-chain">${CHAIN.map(
     ([role, title, line, href], i) =>
       `<${href ? `a href="${href}"` : "div"} class="ab-step"><span class="ab-r">${i + 1}. ${esc(role)}</span><span class="ab-st">${esc(title)}</span><span class="ab-sl">${esc(line)}</span></${href ? "a" : "div"}>`,
-  ).join("");
+  ).join("")}</div>`;
+}
+
+export function renderAbout(opts: { signedIn?: boolean } = {}): string {
   const sections = SECTIONS.map(
     ([href, name, line]) =>
       `<a href="${href}" class="ab-sec"><span class="ab-sn">${esc(name)}</span><span class="ab-sl">${esc(line)}</span></a>`,
@@ -86,7 +90,7 @@ export function renderAbout(opts: { signedIn?: boolean } = {}): string {
       '<div class="ph-a"><a href="/follow" class="btn sm primary">Follow by email</a><a href="/theories" class="btn sm">Start with the theories</a></div>',
   })}
 <div class="ab-body">
-<section id="how" class="ab-block"><h2 class="sec-h">How a piece is built</h2><p class="ab-p">A question leads to a research report. When the report shows a pattern, it becomes a theory: a name, a claim and propositions graded by their evidence. Briefs and essays apply it to something current, a method turns it into steps, and later pieces go back to check what happened. There are ${theories} theories so far and ${methods} methods. One chain, start to finish:</p><div class="ab-chain">${chain}</div></section>
+<section id="how" class="ab-block"><h2 class="sec-h">How a piece is built</h2><p class="ab-p">A question leads to a research report. When the report shows a pattern, it becomes a theory: a name, a claim and propositions graded by their evidence. Briefs and essays apply it to something current, a method turns it into steps, and later pieces go back to check what happened. There are ${theories} theories so far and ${methods} methods. One chain, start to finish:</p>${chainHtml()}</section>
 <section id="sections" class="ab-block"><h2 class="sec-h">What's here</h2><div class="ab-grid">${sections}</div><p class="ab-p" style="margin-top:18px">Every piece is filed under one of seven fields and can carry any number of <a href="/tags" class="ulink">tags</a> (${allTags().length} so far), such as a place or a subject that runs across fields.</p><div class="tagchips">${fieldChips}</div></section>
 <section id="m-author" class="ab-block ab-two"><div><h2 class="sec-h">Who writes it</h2><p class="ab-p">Chris Telford is an independent writer and developer in Ontario. Before Canopticon he built advertising technology and worked in film and live broadcasting. He builds the tools the site runs on.</p><p class="ab-p">Write to him at <a href="mailto:${CONTACT}" class="ulink">${CONTACT}</a>.</p></div><div class="card ab-card"><h3>About the site</h3><dl class="ab-dl"><dt>Started</dt><dd>July 2026</dd><dt>Written by</dt><dd>Chris Telford</dd><dt>Licence</dt><dd>CC BY 4.0</dd><dt>Privacy</dt><dd><a href="/privacy" class="ulink">What is collected</a></dd></dl></div></section>
 <section id="use" class="ab-block"><h2 class="sec-h">Use it</h2><div class="ab-grid three">
