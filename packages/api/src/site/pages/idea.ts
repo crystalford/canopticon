@@ -15,9 +15,12 @@ import {
   sayOf,
   terms,
 } from "../content/store";
-import { esc, pill, shell } from "../layout";
+import { esc, shell } from "../layout";
 import { termMark } from "../term-mark";
-import { kindColours, kindLabel, topicColours } from "../theme";
+import { kindLabel, longDate, topicSlug } from "../theme";
+import { coverFor } from "./covers";
+import { briefPanel } from "./glance";
+import { byline, kindLine } from "./head";
 
 /** "prices & markets" → the library's "Prices & markets". */
 function topicName(kick: string | undefined): string {
@@ -32,21 +35,15 @@ export function renderIdea(
   opts: { signedIn?: boolean } = {},
 ): string {
   const concept = kind === "Concept";
-  const topic = topicName(it.kick);
   const foot = it.foot ?? "";
   const pending = /pending/.test(foot);
   const when = /(\d+ \w{3})/.exec(foot)?.[1] ?? "";
-  const status: Array<[string, string, string]> = concept
-    ? [
-        pending
-          ? ["Name check pending", "#f3e9d4", "#6b4e14"]
-          : ["No prior use found", "#e3f0e6", "#1f5e36"],
-        ...(/counter-argument/.test(foot)
-          ? ([["1 counter-argument", "#fbe9df", "#8a3a1f"]] as Array<[string, string, string]>)
-          : []),
-      ]
-    : [["Open", "#fbe9df", "#8a3a1f"]];
   const route = concept ? `/concepts/${it.id}` : `/questions/${it.id}`;
+  // Its field and tags, as the Library files it; an entry not in the Library
+  // yet shows the topic it was given.
+  const row = libraryItems().find((r) => r.route === route);
+  const field = row?.topic && row.topic !== "Other" ? row.topic : "";
+  const topic = field || topicName(it.kick);
   // The prototype lists the other entries of the same register (terms.json or
   // problems.json), each with its topic as the register writes it.
   const others = (concept ? terms() : problems())
@@ -63,16 +60,20 @@ export function renderIdea(
   // stands without its source rather than pointing at one that is not served.
   const docLive = Boolean(it.docRoute) && ideaSourcePublic(it);
   const source = artLive
-    ? `<a href="${esc(it.artRoute)}" class="meta-link">${pill(it.artKind ?? "Article", kindColours(it.artKind ?? "Article"))}<span class="t">${esc(it.artTitle ?? "")}</span></a>`
+    ? {
+        href: it.artRoute ?? "",
+        title: it.artTitle ?? "",
+        kind: kindLabel(it.artKind ?? "Article"),
+      }
     : docLive
-      ? `<a href="${esc(it.docRoute)}" class="meta-link">${pill("Research", kindColours("Research"))}<span class="t">${esc(it.from || "The research")}</span></a>`
-      : "";
+      ? { href: it.docRoute ?? "", title: it.from || "The research", kind: "Research" }
+      : null;
   const citeTitle = /[?!.]$/.test(it.title) ? it.title : `${it.title}.`;
   // Every document that names the concept — the same phrase match that links
   // the name inside those documents (site/links.ts).
   const uses = concept ? conceptUses(it.id) : [];
   const usesHtml = uses.length
-    ? `<section class="idea-uses" aria-labelledby="uses-h"><div class="idea-more" id="uses-h">Where it appears</div><div style="display:flex;flex-direction:column">${uses
+    ? `<section class="idea-uses" aria-labelledby="uses-h"><div class="idea-more" id="uses-h">Where it appears</div><div class="lrows">${uses
         .map(
           (u) =>
             `<a href="${esc(u.route)}" class="lrow"><span class="lrow-t">${esc(u.title)}</span><span class="lrow-k">${u.date ? esc(u.date.slice(0, 7)) : ""}</span></a>`,
@@ -121,20 +122,51 @@ export function renderIdea(
           : "",
       ].join("")
     : "";
-  const sayLine = full
-    ? `<p class="term-say">${sayOf(it) ? `<span>Pronounced <b>${esc(sayOf(it) ?? "")}</b></span>` : ""}${it.plain ? `<span>In plain words: <b>${esc(it.plain)}</b></span>` : ""}</p>`
-    : "";
   const artSlugFull = /^\/(?:articles|papers)\/([^/#?]+)/.exec(it.artRoute ?? "")?.[1];
   const coinedPaper = artSlugFull ? paperBySlug(artSlugFull) : null;
   const coinedYear = (it.coined ?? "2026").slice(0, 4);
 
-  const article = `<article class="idea-col"><div class="pills"><a href="${concept ? "/lexicon" : "/questions"}" class="pill lg" style="background:${kindColours(kind)[0]};color:${kindColours(kind)[1]}">${esc(kindLabel(kind))}</a>${topic ? pill(topic, topicColours(topic), "pill lg") : ""}</div>${concept ? termMark(it, 56).replace('class="tm"', 'class="tm idea-m"') : ""}<h1 class="h-display" style="max-width:none;margin:14px 0 ${full ? "10px" : "22px"}">${esc(it.title)}</h1>${sayLine}<section class="idea-def ${concept ? "concept" : "problem"}"><div class="idea-def-h">${concept ? "Definition" : "The problem"}</div><p>${esc(full ? (it.definition ?? it.body) : it.body)}</p></section>${termParts}${usesHtml}<div class="idea-more">More ${concept ? "terms" : "open questions"}</div><div style="display:flex;flex-direction:column">${others}</div></article>`;
+  // The reading page's top (2026-12-02): what it is and its field in words,
+  // the word with its mark, then the short version beside its cover.
+  const mark = concept ? termMark(it, 56).replace('class="tm"', 'class="tm idea-m"') : "";
+  const h1 = `<h1 class="h-display${it.title.length > 70 ? " long" : ""}">${esc(it.title)}</h1>`;
+  const said = full ? sayOf(it) : null;
+  const top = [
+    `<header class="rp-head">${kindLine(
+      kindLabel(kind),
+      field ? { href: `/topics/${topicSlug(field)}`, name: field } : undefined,
+      field ? "" : topic,
+      row?.tags ?? [],
+    )}`,
+    mark ? `<div class="rp-term">${mark}${h1}</div>` : h1,
+    byline([
+      concept && it.coined
+        ? `coined <time datetime="${esc(it.coined)}">${esc(longDate(it.coined))}</time>`
+        : when
+          ? `${concept ? "named" : "added"} ${esc(when)}`
+          : "",
+    ]),
+    "</header>",
+    briefPanel({
+      cover: coverFor({ route, kind, title: it.title, topic }, `sv-${it.id}`),
+      label: concept ? (full ? "The short version" : "Definition") : "What is not settled",
+      ...(full && it.plain ? { words: it.plain.charAt(0).toUpperCase() + it.plain.slice(1) } : {}),
+      sentence: esc(full ? (it.definition ?? it.body) : it.body),
+      big: !(full && it.plain),
+      ...(said ? { foot: `Pronounced <b>${esc(said)}</b>` } : {}),
+    }),
+  ].join("");
+  const from = source
+    ? `<section class="term-sec"><h2>${concept ? "Where it was first stated" : "Where it came from"}</h2><div class="lrows"><a href="${esc(source.href)}" class="lrow"><span class="lrow-t">${esc(source.title)}</span><span class="lrow-k">${esc(source.kind)}</span></a></div></section>`
+    : "";
+  const col = `<article class="col idea-col">${termParts}${from}${usesHtml}<div class="idea-more">More ${concept ? "terms" : "open questions"}</div><div class="lrows">${others}</div></article>`;
 
-  const rail = `<aside class="rail tight"><div class="meta"><div class="meta-r"><span>Kind</span><span>${pill(kind, kindColours(kind), "pill lg")}</span></div><div class="meta-r"><span>Topic</span><span>${topic ? pill(topic, topicColours(topic), "pill lg") : "—"}</span></div><div class="meta-r"><span>Status</span><span class="pills" style="justify-content:flex-end">${status
-    .map(([l, bg, fg]) => pill(l, [bg, fg], "pill lg"))
-    .join(
-      "",
-    )}</span></div>${when ? `<div class="meta-r"><span>${concept ? "Named" : "Added"}</span><span>${esc(when)}</span></div>` : ""}${source ? `<div class="meta-r stack-v"><span>${concept ? "Coined in" : "Stated in"}</span>${source}</div>` : ""}</div><div class="citebox"><div class="citebox-h">Cite this ${concept ? "concept" : "problem"}</div><div class="citebox-t">Telford, C. (${esc(coinedYear)}). ${esc(citeTitle)} Canopticon. canopticon.com${esc(route)}${full && it.artTitle ? `<br><span class="term-first">First stated in ${esc(it.artTitle)}${coinedPaper?.doi ? `, doi:${esc(coinedPaper.doi)}` : ""}.</span>` : ""}</div></div></aside>`;
+  const status = concept ? (pending ? "Pending" : "No prior use found") : "Open";
+  const rail = `<aside class="rail"><dl class="pfacts"><div><dt>${concept ? "Name check" : "Status"}</dt><dd>${status}</dd></div>${
+    concept && /counter-argument/.test(foot)
+      ? "<div><dt>Counter-arguments</dt><dd>1</dd></div>"
+      : ""
+  }${when ? `<div><dt>${concept ? "Named" : "Added"}</dt><dd>${esc(when)}</dd></div>` : ""}</dl><div class="citebox"><div class="citebox-h">Cite this ${concept ? "term" : "question"}</div><div class="citebox-t">Telford, C. (${esc(coinedYear)}). ${esc(citeTitle)} Canopticon. canopticon.com${esc(route)}${full && it.artTitle ? `<br><span class="term-first">First stated in ${esc(it.artTitle)}${coinedPaper?.doi ? `, doi:${esc(coinedPaper.doi)}` : ""}.</span>` : ""}</div></div></aside>`;
 
   const ld = concept
     ? {
@@ -188,6 +220,6 @@ export function renderIdea(
     mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body: `<div class="idea-wrap">${article}${rail}</div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
   });
 }

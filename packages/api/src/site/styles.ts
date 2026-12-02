@@ -2384,6 +2384,29 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
   .hero .mast-h { max-width: 22ch; }
 }
 @media (max-width: 560px) { .fl.hero-f { padding: 24px 22px 22px; } }
+/* Reading pages, one style (2026-12-02): methods, probes, terms, open
+   questions and terms we use wear the reading top and the brief panel. */
+.sv-dl { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.sv-dl dt { margin-bottom: 2px; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.sv-dl dd { margin: 0; font-size: var(--t-md); line-height: 1.5; color: var(--body); }
+.sv-foot { margin: 0; font-size: var(--t-sm); color: var(--muted); }
+.sv-foot b { font-weight: 600; color: var(--body); }
+.rp-term { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+.rp-term .idea-m { flex: 0 0 auto; margin: 0; }
+.rp-term .h-display { margin: 0; }
+.rail-cover { border-radius: 14px; overflow: hidden; background: #f6f7f8; }
+.rail-cover svg { display: block; width: 100%; height: auto; }
+.pfacts div.pf-stack { flex-direction: column; gap: 4px; }
+.pfacts div.pf-stack dd { text-align: left; }
+.glance.short .gl-s.big { font-size: var(--t-lg); line-height: 1.45; letter-spacing: -.01em; color: var(--ink); }
+.sv-fig.sv-cover { background: none; justify-content: flex-start; }
+.sv-fig.sv-cover svg { border-radius: 14px; }
+.lrows { display: flex; flex-direction: column; }
+.col.idea-col { max-width: var(--read); }
+.col.idea-col > :first-child { margin-top: 0; }
+.rpage .mth-inst { border-left: 1px solid var(--rule); border-radius: 16px; }
+@media (max-width: 560px) { .rp-term { gap: 12px; } .rp-term .idea-m { width: 44px; height: 44px; } }
+
 `;
 
 let hash = "";
