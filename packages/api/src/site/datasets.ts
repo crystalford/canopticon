@@ -113,9 +113,9 @@ export function datasetsLd(a: Article): Array<Record<string, unknown>> {
  *  same order pieceTables found them. */
 export function withTableLinks(html: string, slug: string, count: number): string {
   let n = 0;
-  return html.replace(/<figure class="tbl">([\s\S]*?)<\/figure>/g, (m, inner) => {
+  return html.replace(/<figure class="(tbl(?: wide)?)">([\s\S]*?)<\/figure>/g, (m, cls, inner) => {
     n++;
     if (n > count) return m;
-    return `<figure class="tbl" id="table-${n}">${inner}</figure><p class="tbl-dl"><a href="${tableHref(slug, n)}" download>Download this table (CSV)</a></p>`;
+    return `<figure class="${cls}" id="table-${n}">${inner}</figure><p class="tbl-dl"><a href="${tableHref(slug, n)}" download>Download this table (CSV)</a></p>`;
   });
 }

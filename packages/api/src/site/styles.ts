@@ -2420,6 +2420,21 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
 ${coverRules()}
 .rail-cover { background: var(--cv-card); }
 
+/* Wide tables and reference lists (2026-12-02). A table of five or more
+   columns takes the side column's width on a wide screen; the contents
+   list steps aside while it passes (site.js), or is covered without it. */
+@media (min-width: 1180px) {
+  .rr > .col .tbl.wide { position: relative; z-index: 2; width: calc(100% + 72px + var(--rail)); }
+  .rr > .col .tbl.wide table { font-size: var(--t-md); }
+  .rail-sticky { transition: opacity .15s; }
+  .rail-sticky.aside { opacity: 0; pointer-events: none; }
+}
+.prose ol.srcs { padding-left: 28px; font-size: var(--t-ui); line-height: 1.55; color: var(--ink-2); }
+.prose ol.srcs li { margin: 0 0 9px; }
+.rpage .ev-n { font-size: var(--t-ui); }
+.rpage .ev-f { font-size: var(--t-sm); }
+@media (prefers-reduced-motion: reduce) { .rail-sticky { transition: none; } }
+
 `;
 
 let hash = "";
