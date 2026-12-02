@@ -22,7 +22,8 @@ export function markTile(dark = true, rx = 14.5): string {
 
 /** The mark placed inside another drawing (a cover's corner). */
 export function markAt(x: number, y: number, size: number, dark = true): string {
-  return `<g transform="translate(${x} ${y}) scale(${(size / 64).toFixed(4)})">${markTile(dark)}</g>`;
+  // The class lets the site repaint the mark with the theme (cover-tokens.ts).
+  return `<g class="cv-mk" transform="translate(${x} ${y}) scale(${(size / 64).toFixed(4)})">${markTile(dark)}</g>`;
 }
 
 /** The mark as its own small picture, for HTML. Decorative: it sits beside
