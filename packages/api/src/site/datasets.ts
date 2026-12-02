@@ -111,11 +111,17 @@ export function datasetsLd(a: Article): Array<Record<string, unknown>> {
 
 /** Each rendered table gets an anchor and a download link under it, in the
  *  same order pieceTables found them. */
-export function withTableLinks(html: string, slug: string, count: number): string {
+export function withTableLinks(
+  html: string,
+  slug: string,
+  count: number,
+  /** More to offer under table n, beside the download (the embed code). */
+  more: (n: number) => string = () => "",
+): string {
   let n = 0;
   return html.replace(/<figure class="(tbl(?: wide)?)">([\s\S]*?)<\/figure>/g, (m, cls, inner) => {
     n++;
     if (n > count) return m;
-    return `<figure class="${cls}" id="table-${n}">${inner}</figure><p class="tbl-dl"><a href="${tableHref(slug, n)}" download>Download this table (CSV)</a></p>`;
+    return `<figure class="${cls}" id="table-${n}">${inner}</figure><div class="tbl-dl"><a href="${tableHref(slug, n)}" download>Download this table (CSV)</a>${more(n)}</div>`;
   });
 }
