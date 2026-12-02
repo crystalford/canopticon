@@ -176,44 +176,43 @@ jobs:
         working-directory: packages/api
         run: pnpm exec wrangler deploy
 
-      # Pages that ship as files (theories, papers, hand-built articles) change
-      # only on deploy, so nothing else tells search engines about them. Map the
-      # content files this push changed to their addresses and send them to
-      # IndexNow through the operator API (behind Cloudflare Access). Skipped
-      # when no such file changed or the Access service token is not set; a
-      # failure here never fails the deploy.
+      # Pages that ship as files (theories, papers, articles, methods, proposals,
+      # probes, research documents) change only on deploy, so nothing else tells
+      # search engines about them. Map the content files this push changed to
+      # their addresses and send them to IndexNow from this runner
+      # (2026-12-02). It used to go through the Worker, whose requests the IndexNow endpoint answered with 429; the
+      # same request from elsewhere is accepted. The key is public by design
+      # (wrangler.toml, served at /<key>.txt). A failure here never fails the
+      # deploy.
       - name: Tell search engines which pages changed
         continue-on-error: true
-        env:
-          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
-          if [ -z "$CF_ACCESS_CLIENT_ID" ] || [ -z "$CF_ACCESS_CLIENT_SECRET" ]; then
-            echo "No Access service token; skipping."; exit 0
-          fi
+          KEY="$(grep -o 'INDEXNOW_KEY = "[^"]*"' packages/api/wrangler.toml | cut -d'"' -f2)"
+          if [ -z "$KEY" ]; then echo "No IndexNow key; skipping."; exit 0; fi
           CHANGED="$(git diff --name-only HEAD~1 HEAD -- packages/api/content/theories packages/api/content/papers packages/api/content/articles packages/api/content/methods packages/api/content/proposals packages/api/content/probes packages/api/content/research 2>/dev/null || true)"
-          PATHS=""
+          URLS=""
+          add() { URLS="$URLS\"https://canopticon.com$1\","; }
           for f in $CHANGED; do
             [ -f "$f" ] || continue
             slug="$(basename "$f" .md)"
             case "$f" in
-              */theories/*) PATHS="$PATHS,/theories/$slug" ;;
+              */theories/*) add "/theories/$slug" ;;
               */papers/versions/*) ;;
-              */papers/*) PATHS="$PATHS,/papers/$slug" ;;
-              */articles/*) PATHS="$PATHS,/articles/$slug" ;;
-              */methods/*) PATHS="$PATHS,/methods/$slug" ;;
-              */proposals/*) PATHS="$PATHS,/proposals/$slug" ;;
-              */probes/*) PATHS="$PATHS,/probes/$slug" ;;
-              */research/*) PATHS="$PATHS,/p/$slug" ;;
+              */papers/*) add "/papers/$slug" ;;
+              */articles/*) add "/articles/$slug" ;;
+              */methods/*) add "/methods/$slug" ;;
+              */proposals/*) add "/proposals/$slug" ;;
+              */probes/*) add "/probes/$slug" ;;
+              */research/*) add "/p/$slug" ;;
             esac
           done
-          if [ -z "$PATHS" ]; then echo "No piece changed."; exit 0; fi
-          PATHS="${PATHS#,},/theories,/library,/sitemap.xml"
-          echo "Sending: $PATHS"
-          curl -sS -X POST --max-time 30 \
-            -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
-            -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
-            "https://canopticon.com/v1/admin/indexnow?paths=${PATHS}" || true
+          if [ -z "$URLS" ]; then echo "No piece changed."; exit 0; fi
+          for p in / /library /theories /news /sitemap.xml; do add "$p"; done
+          BODY="{\"host\":\"canopticon.com\",\"key\":\"$KEY\",\"keyLocation\":\"https://canopticon.com/$KEY.txt\",\"urlList\":[${URLS%,}]}"
+          echo "Sending: ${URLS%,}"
+          curl -sS -o /dev/null -w "IndexNow answered %{http_code}\n" --max-time 30 -X POST \
+            -H "content-type: application/json; charset=utf-8" \
+            --data-binary "$BODY" https://api.indexnow.org/indexnow || true
 
       # Pages deploy removed in the PROBE pivot — the Worker serves
       # canopticon.com (public HTML at /*, operator HTML at /op/*, API
