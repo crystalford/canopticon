@@ -31,6 +31,9 @@ export interface LibraryItem {
   own?: number;
   coined?: number;
   shelf?: string;
+  /** Open tags (2026-12-01, content/fields.json): the old topic, "Canada" for
+   *  the Canadian ones, and any the piece names. `topic` is the field. */
+  tags?: string[];
 }
 
 /** The two forms of short writing. "Article" is still the document type
@@ -200,6 +203,8 @@ export interface Article extends Glance, Figures {
   theory?: string;
   /** A piece on a current news story, listed at /news (2026-11-30). */
   news?: boolean | string;
+  /** A named series it belongs to (2026-12-01): "checked", listed at /checked. */
+  series?: string;
   /** A date to come back to a news piece (YYYY-MM-DD) and why; Admin lists
    *  the ones due within two weeks or overdue (2026-12-01). */
   follow_up?: string;
@@ -438,9 +443,58 @@ interface Store {
   /** docs/blackbox/ESSAY-CONTRACT.md, whole: the workspace's instructions. */
   contract: string;
   verified: { quotes: number };
+  /** content/fields.json, as the build applied it. */
+  fields?: FieldsConf;
+}
+
+export interface FieldsConf {
+  fields: Array<{ name: string; note: string }>;
+  from: Record<string, { field: string; tags: string[] }>;
+  redirect: Record<string, string>;
+  overrides: Record<string, string>;
 }
 
 const STORE = raw as unknown as Store;
+
+// ---- fields and tags (2026-12-01) -------------------------------------------
+
+const FIELDS_CONF: FieldsConf = STORE.fields ?? {
+  fields: [],
+  from: {},
+  redirect: {},
+  overrides: {},
+};
+
+/** The seven fields, in order, with their notes. */
+export const fields = (): FieldsConf["fields"] => FIELDS_CONF.fields;
+
+/** A field for any topic name: a field stays itself, an old topic maps to its
+ *  field, anything else is returned unchanged (D1 uploads and subscribers
+ *  stored before the fields were named). */
+export function fieldOf(topic: string): string {
+  return FIELDS_CONF.from[topic]?.field ?? topic;
+}
+
+/** The topic names used before the seven fields. */
+export const oldTopics = (): string[] => Object.keys(FIELDS_CONF.from);
+
+/** The tags an old topic name becomes ([] for a field or anything else). */
+export function tagsOfTopic(topic: string): string[] {
+  return FIELDS_CONF.from[topic]?.tags ?? [];
+}
+
+/** Where an old topic's page now lives: its tag, or its field. */
+export function oldTopicHome(topic: string): string | null {
+  if (!FIELDS_CONF.from[topic]) return null;
+  return FIELDS_CONF.redirect[topic] ?? null;
+}
+
+/** Every old topic that maps to a field or carries a tag (timeline keys). */
+export function oldTopicsFor(name: string, tag = false): string[] {
+  return Object.entries(FIELDS_CONF.from)
+    .filter(([, v]) => (tag ? v.tags.includes(name) : v.field === name))
+    .map(([k]) => k);
+}
 
 const isPublic = (d: ResearchDoc | undefined): d is ResearchDoc => !!d && d.visibility === "public";
 
@@ -480,6 +534,14 @@ export function allArticles(): Article[] {
 
 /** News pieces (2026-11-30): live essays and briefs on a current story
  *  (front matter `news: true`), newest first. */
+/** The Checked series (2026-12-01): pieces that go back to a list, a promise,
+ *  a forecast or a set of figures and check it against what happened. */
+export function checkedArticles(): Article[] {
+  return allArticles()
+    .filter((a) => !a.withdrawn && a.series === "checked")
+    .sort((x, y) => y.date.localeCompare(x.date));
+}
+
 export function newsArticles(): Article[] {
   return allArticles()
     .filter((a) => !a.withdrawn && (a.news === true || a.news === "true"))

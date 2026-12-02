@@ -47,7 +47,7 @@ describe("public site — Phase 1 skeleton", () => {
     expect(html).toMatch(/<!doctype html>/i);
     expect(html).toMatch(/<title>Canopticon<\/title>/);
     expect(html).toContain("canopticon");
-    expect(html).toContain("An independent research publication by Chris Telford.");
+    expect(html).toContain("An independent research publication by Chris Telford:");
     // The Black Box stylesheet, cache-busted by its own hash.
     expect(html).toMatch(/\/site\.css\?v=/);
     // Site-level identity, so every page's publisher resolves to one
@@ -201,7 +201,7 @@ describe("retired rooms redirect to the surface that does their job", () => {
     ]) {
       expect(html, stale).not.toContain(stale);
     }
-    expect(html).toContain("Who writes this");
+    expect(html).toContain("Who writes it");
     expect(html).not.toContain('id="m-rules"');
   });
 });

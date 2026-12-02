@@ -4,6 +4,7 @@
 
 import type { Env } from "../env";
 import { cannotSend } from "../lib/email";
+import { fieldOf } from "./content/store";
 import { type DigestItem, type Picks, jsonList, nextDigest, wants } from "./digest";
 
 export interface Subscriber extends Picks {
@@ -57,7 +58,8 @@ export async function digestModel(
       .map((r) => ({
         email: r.email,
         unsubscribeToken: r.unsubscribe_token,
-        topics: jsonList(r.topics),
+        // Topics stored before the seven fields read as their fields.
+        topics: [...new Set(jsonList(r.topics).map(fieldOf))],
         kinds: jsonList(r.kinds),
       })),
     pending: rows.filter((r) => !r.confirmed).length,

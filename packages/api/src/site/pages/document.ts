@@ -12,7 +12,7 @@ import { type InlineLink, spliceLinks } from "../links";
 import { documentHtml, plain } from "../md";
 import { kindLabel, longDate, topicSlug } from "../theme";
 import type { Evidence } from "./evidence";
-import { byline, kindLine } from "./head";
+import { byline, kindLine, tagsOf } from "./head";
 
 export interface DocView {
   id: string;
@@ -180,6 +180,7 @@ export function renderDocument(
       inv ? "Investigation" : "Research report",
       { href: topicHref, name: d.topic },
       d.kind && d.kind !== "Research" && d.kind !== "Investigations" ? d.kind : "",
+      tagsOf(d),
     ),
     `<h1 class="h-display${d.title.length > 70 ? " long" : ""}">${esc(d.title)}</h1>`,
     byline([

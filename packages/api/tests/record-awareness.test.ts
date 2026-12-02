@@ -179,10 +179,8 @@ describe("the record's titles and topics", () => {
       );
     expect(
       researchDoc("oral-only-interventions-across-every-layer-of-skin-structure-a-complet")?.topic,
-    ).toBe("Health & self-care");
-    expect(researchDoc("the-aldershot-product-bible-v1-0-september-2026")?.topic).toBe(
-      "Video & design",
-    );
+    ).toBe("Health");
+    expect(researchDoc("the-aldershot-product-bible-v1-0-september-2026")?.topic).toBe("Lab notes");
     expect(
       researchDoc("the-telescope-problem-where-ai-and-real-time-data-make-the-invisible-e")?.date,
     ).toBe("2026-09-01");

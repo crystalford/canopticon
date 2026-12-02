@@ -268,7 +268,8 @@ describe("Admin's buttons", () => {
     expect(res.headers.get("location")).toMatch(/^\/admin\?done=Published/);
     expect(calls.some((c) => /SET publication_status = 'published'/.test(c.sql))).toBe(true);
     const meta = calls.find((c) => /json_set/.test(c.sql));
-    expect(meta?.args).toEqual(["published", "paper", "was set by you", "Housing", "p1"]);
+    // "Housing" was a topic before the seven fields; it files under its field.
+    expect(meta?.args).toEqual(["published", "paper", "was set by you", "Economy & markets", "p1"]);
     expect(calls.some((c) => /piece_processing/i.test(c.sql))).toBe(true);
   });
 

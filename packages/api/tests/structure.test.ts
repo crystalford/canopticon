@@ -39,8 +39,10 @@ describe("the sections", () => {
       html.indexOf("</nav>", html.indexOf('class="lad"')),
     );
     expect(order(strip)).toEqual(SECTIONS);
+    // The footer (2026-12-01) groups the sections by purpose (Read, Use), so
+    // it carries every one of them rather than the top bar's order.
     const foot = html.slice(html.indexOf('aria-label="Footer"'));
-    expect(order(foot).slice(0, SECTIONS.length)).toEqual(SECTIONS);
+    expect([...new Set(order(foot))].sort()).toEqual([...SECTIONS].sort());
   });
 
   it("each answers on its own address, and the old ones land there", async () => {
@@ -119,7 +121,9 @@ describe("one page system", () => {
       ["/probes", "07"],
       ["/library", "Everything"],
       ["/search", "Search"],
-      ["/topics/housing", "Topic"],
+      ["/topics/economy-and-markets", "Field"],
+      ["/tags/canada", "Tag"],
+      ["/tags", "Everything"],
       ["/about", "About"],
       ["/follow", "Follow"],
     ] as const) {

@@ -14,7 +14,7 @@ import { argToc, citeBlock, sectionAnswers } from "./article";
 import { coverFor } from "./covers";
 import { entryGrid, entryOfProposal } from "./entry";
 import { shortVersion } from "./glance";
-import { byline, kindLine } from "./head";
+import { byline, kindLine, tagsOf } from "./head";
 
 const SITE = "https://canopticon.com";
 export const PROPOSALS_URL = `${SITE}/proposals`;
@@ -70,7 +70,7 @@ export function renderProposal(p: Proposal, opts: { signedIn?: boolean } = {}): 
   const words = (p.body.split(/^## Sources\s*$/m)[0] ?? "").split(/\s+/).filter(Boolean).length;
   const minutes = Math.max(1, Math.round(words / 230));
   const top = [
-    `<header class="rp-head">${kindLine("Proposal", { href: `/topics/${topicSlug(p.topic)}`, name: p.topic })}`,
+    `<header class="rp-head">${kindLine("Proposal", { href: `/topics/${topicSlug(p.topic)}`, name: p.topic }, "", tagsOf(p))}`,
     `<h1 class="h-display${p.title.length > 70 ? " long" : ""}">${esc(p.title)}</h1>`,
     `<p class="dek">${esc(p.dek)}</p>`,
     byline([

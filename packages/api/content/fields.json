@@ -1,0 +1,72 @@
+{
+  "fields": [
+    {
+      "name": "Media & attention",
+      "note": "How media shape what people notice and think: McLuhan's sense ratios, feeds and reach, and Canada's news media."
+    },
+    {
+      "name": "Mind & learning",
+      "note": "How people learn, understand and decide: learning with AI, attention, skills that fade, and choices made under pressure."
+    },
+    {
+      "name": "Health",
+      "note": "What the trials show for supplements, drugs and everyday health questions, and where the evidence runs out."
+    },
+    {
+      "name": "Economy & markets",
+      "note": "Canada's economy read from the figures: budgets, subsidies, immigration, housing, prices and the supply chains under a boom."
+    },
+    {
+      "name": "Politics & power",
+      "note": "How power works in Canada: deals, defence, polling and the documents behind the announcements."
+    },
+    {
+      "name": "Work, tools & habits",
+      "note": "How work gets done: systems that grow and need trimming, habits and the upkeep under them, and working with AI."
+    },
+    {
+      "name": "Lab notes",
+      "note": "Research for the products Chris is building: attribution and credit for creators, and AI video editing."
+    }
+  ],
+  "from": {
+    "McLuhan & media theory": { "field": "Media & attention", "tags": ["McLuhan"] },
+    "Attention & feeds": { "field": "Media & attention", "tags": ["Feeds"] },
+    "Canadian media": { "field": "Media & attention", "tags": ["Canada", "News media"] },
+    "ADHD & attention": { "field": "Mind & learning", "tags": ["ADHD"] },
+    "Health & self-care": { "field": "Health", "tags": [] },
+    "Drugs & public health": { "field": "Health", "tags": ["Drugs"] },
+    "Canadian economy & policy": { "field": "Economy & markets", "tags": ["Canada"] },
+    "Prices & markets": { "field": "Economy & markets", "tags": ["Markets"] },
+    "Housing": { "field": "Economy & markets", "tags": ["Housing"] },
+    "Economics": { "field": "Economy & markets", "tags": [] },
+    "Net-zero finance": { "field": "Economy & markets", "tags": ["Net zero"] },
+    "Canadian politics & power": { "field": "Politics & power", "tags": ["Canada"] },
+    "Polling": { "field": "Politics & power", "tags": ["Polling"] },
+    "AI-directed development": { "field": "Work, tools & habits", "tags": ["AI"] },
+    "Habits & maintenance": { "field": "Work, tools & habits", "tags": ["Habits"] },
+    "Attribution & credit": { "field": "Lab notes", "tags": ["Attribution"] },
+    "Video & design": { "field": "Lab notes", "tags": ["Video"] }
+  },
+  "redirect": {
+    "McLuhan & media theory": "/tags/mcluhan",
+    "Canadian media": "/tags/news-media",
+    "ADHD & attention": "/tags/adhd",
+    "Housing": "/tags/housing",
+    "Polling": "/tags/polling",
+    "Attribution & credit": "/tags/attribution",
+    "Video & design": "/tags/video"
+  },
+  "overrides": {
+    "/theories/the-verification-floor": "Mind & learning",
+    "/articles/learning-with-ai-helps-those-who-already-know": "Mind & learning",
+    "/p/teaching-when-information-is-everywhere": "Mind & learning",
+    "/theories/the-mechanism-chain": "Mind & learning",
+    "/theories/the-load-bearing-core": "Mind & learning",
+    "/theories/horizon-collapse": "Mind & learning",
+    "/p/horizon-collapse-and-open-fronts": "Mind & learning",
+    "/articles/pricing-yourself-out": "Mind & learning",
+    "/p/choosing-less-to-keep-a-small-sum": "Mind & learning",
+    "/theories/the-wrong-clock": "Mind & learning"
+  }
+}

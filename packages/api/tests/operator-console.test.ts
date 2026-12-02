@@ -184,7 +184,7 @@ describe("public site is byte-stable for anonymous viewers (no regression)", () 
   it("/about renders and /methodology still 301s into Method", async () => {
     const about = await app.fetch(new Request("http://test/about"), env);
     expect(about.status).toBe(200);
-    expect(await about.text()).toContain("Who writes this");
+    expect(await about.text()).toContain("Who writes it");
 
     const methodology = await app.fetch(new Request("http://test/methodology"), env);
     expect(methodology.status).toBe(301);
