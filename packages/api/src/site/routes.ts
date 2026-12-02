@@ -56,6 +56,7 @@ import {
   term,
   theory,
 } from "./content/store";
+import { canonicalOf } from "./crawl";
 import { allTags, docViewFromStore, hubTopics, listedArticles, topicBySlug } from "./data";
 import { pieceTables, tableCsv } from "./datasets";
 import { cleanKinds } from "./digest";
@@ -150,6 +151,24 @@ app.use("*", async (c, next) => {
 type Env = AuthContext["Bindings"];
 
 const signedIn = (c: { get: (k: "is_operator") => unknown }) => c.get("is_operator") === true;
+
+// What the response says to browsers and crawlers (site/crawl.ts). A plain
+// text or CSV copy of a page names that page as the canonical address, so a
+// search engine files the copy under the page. A reader's page may be kept
+// by the browser for the back button; a signed-in operator's is never kept.
+app.use("*", async (c, next) => {
+  await next();
+  const res = c.res;
+  if (!res || res.status !== 200) return;
+  const type = res.headers.get("content-type") ?? "";
+  const of = /text\/(markdown|csv)/.test(type) ? canonicalOf(c.req.path) : null;
+  const store = signedIn(c) && type.includes("text/html");
+  if (!of && !store) return;
+  const headers = new Headers(res.headers);
+  if (of) headers.set("link", `<https://canopticon.com${of}>; rel="canonical"`);
+  if (store) headers.set("cache-control", "private, no-store");
+  c.res = new Response(res.body, { status: res.status, headers });
+});
 
 app.get(
   "/site.css",

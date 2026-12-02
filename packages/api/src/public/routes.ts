@@ -11,6 +11,7 @@ import type { AuthContext } from "../auth/middleware";
 import { TOPICS } from "../graph/lib/topics";
 import { one } from "../lib/d1";
 import { indexNowKey } from "../lib/indexnow";
+import { CRAWL_SKIP, RETIRED_PREFIXES, retiredNotice } from "../site/crawl";
 import { markFile } from "../site/mark";
 import {
   getPieceBySlug,
@@ -47,10 +48,12 @@ import { STYLES_CSS, stylesHash } from "./styles";
 // fields here — those are only set by the hard-auth path on /v1/* routes.
 const app = new Hono<AuthContext>();
 
-// A retired subject-shaped URL ("/s/mark-carney") lands on search for the
-// subject, which is the one live surface that can still answer for it.
-function searchFor(slug: string): string {
-  return `/search?q=${encodeURIComponent(slug.replace(/[-_]+/g, " ").trim())}`;
+// A retired subject-shaped URL ("/s/mark-carney") answers 410 Gone, with a
+// page that offers a search for the subject (2026-12-02). It used to redirect
+// to the search results, which are marked noindex: Search Console counted
+// more than ten thousand such dead ends, each one a crawl spent on nothing.
+function retired(c: { req: { path: string }; get: (k: "is_operator") => unknown }): Response {
+  return htmlResponse(retiredNotice(c.req.path, c.get("is_operator") === true), { status: 410 });
 }
 
 // ---- citation tracker (spec Part 14 #10) ----------------------------------
@@ -271,11 +274,13 @@ app.get("/robots.txt", () => {
       "",
       "User-agent: *",
       "Disallow: /op/",
+      ...CRAWL_SKIP,
       "Allow: /",
       "",
       "# AI crawlers — explicitly allowed, not merely un-blocked.",
       ...aiAgents,
       "Disallow: /op/",
+      ...CRAWL_SKIP,
       "Allow: /",
       "",
       "Sitemap: https://canopticon.com/sitemap.xml",
@@ -414,7 +419,7 @@ app.get("/videos", (c) => c.redirect("/", 301));
 app.get("/activity", (c) => c.redirect("/", 301));
 app.get("/instruments", (c) => c.redirect("/", 301));
 app.get("/topics", (c) => c.redirect("/research", 301));
-app.get("/topics/:slug", (c) => c.redirect(searchFor(c.req.param("slug")), 301));
+app.get("/topics/:slug", (c) => retired(c));
 
 // ---- Investigations -------------------------------------------------------
 // The index described "signed analyses", "intent badges" and "the fabric era"
@@ -523,8 +528,6 @@ app.get("/p/:slug", async (c) => {
   }
   return htmlResponse(renderNotFound(c.req.path), { status: 404 });
 });
-
-app.get("/s/:slug", (c) => c.redirect(searchFor(c.req.param("slug")), 301));
 
 // Clean-markdown download — the "source of record" button on every
 // piece page links here. Returns the raw body_md with a Content-Disposition
@@ -723,24 +726,7 @@ app.get("/q/:id", async (c) => {
 
 // The thirteen graph-era "arrangement" URL prefixes and the entity record.
 // Each was a view of a subject; search for the subject is what serves now.
-for (const prefix of [
-  "d",
-  "t",
-  "profile",
-  "n",
-  "pr",
-  "w",
-  "b",
-  "c",
-  "f",
-  "stat",
-  "l",
-  "m",
-  "ct",
-  "record",
-]) {
-  app.get(`/${prefix}/:slug`, (c) => c.redirect(searchFor(c.req.param("slug")), 301));
-}
+for (const prefix of RETIRED_PREFIXES) app.get(`/${prefix}/:slug`, (c) => retired(c));
 app.get("/doc/:slug", (c) => c.redirect(`/p/${c.req.param("slug")}`, 301));
 
 app.get("/record", (c) => c.redirect("/", 301));

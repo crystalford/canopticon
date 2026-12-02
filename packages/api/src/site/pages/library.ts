@@ -59,7 +59,8 @@ export const ESSAYS: Preset = {
   many: "essays",
   shell: {
     title: "Essays",
-    description: "The author\u2019s own arguments, short and long.",
+    description:
+      "Essays by Chris Telford: his own arguments, short and long, on health, the economy, media and how people learn, each worked through the published research.",
     path: "/essays",
     nav: "essays",
     head: collectionLd("Canopticon essays", "The author\u2019s own arguments, short and long."),

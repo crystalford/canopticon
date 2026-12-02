@@ -93,9 +93,11 @@ describe("public site — Phase 1 skeleton", () => {
   });
 
   it("retired rooms redirect, never render", async () => {
-    // Every graph-era URL shape lands on a live surface. Subject-shaped URLs
-    // go to search for the subject, so a citation already in the world still
-    // answers for something.
+    // Every graph-era URL shape that has a live counterpart lands on it.
+    // Subject-shaped URLs have none: they answer 410 Gone with a page that
+    // offers a search (2026-12-02, tests/crawl-health.test.ts). They used to
+    // redirect to search results, which are noindex, and Search Console
+    // counted ten thousand of those dead ends.
     const expected: Record<string, string> = {
       "/topics": "/library",
       "/investigations/some-doc": "/p/some-doc",
@@ -104,16 +106,21 @@ describe("public site — Phase 1 skeleton", () => {
       "/instruments": "/",
       "/studio/anything/here": "/",
       "/bulk-expand": "/admin",
-      "/s/mark-carney": "/search?q=mark%20carney",
-      "/record/mark-carney": "/search?q=mark%20carney",
-      "/t/mark-carney": "/search?q=mark%20carney",
-      "/ct/mark-carney": "/search?q=mark%20carney",
-      "/topics/not-a-topic": "/search?q=not%20a%20topic",
     };
     for (const [from, to] of Object.entries(expected)) {
       const res = await app.fetch(new Request(`http://test${from}`), env);
       expect(res.status, `status for ${from}`).toBe(301);
       expect(res.headers.get("location"), `target for ${from}`).toBe(to);
+    }
+    for (const gone of [
+      "/s/mark-carney",
+      "/record/mark-carney",
+      "/t/mark-carney",
+      "/ct/mark-carney",
+      "/topics/not-a-topic",
+    ]) {
+      const res = await app.fetch(new Request(`http://test${gone}`), env);
+      expect(res.status, `status for ${gone}`).toBe(410);
     }
   });
 
