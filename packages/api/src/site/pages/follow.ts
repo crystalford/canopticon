@@ -12,8 +12,8 @@
 import { fields, isWriting, libraryItems } from "../content/store";
 import { listedArticles, writingFor } from "../data";
 import { FOLLOW_KINDS, cleanKinds, kindsPhrase } from "../digest";
-import { SUPPORT_URL, esc, pageHead, pill, shell } from "../layout";
-import { kindColours, shortDate, topicColours, topicSlug } from "../theme";
+import { SUPPORT_URL, esc, pageHead, shell } from "../layout";
+import { kindLabel, shortDate, topicSlug } from "../theme";
 
 /** The seven fields' own order (content/fields.json); anything else follows,
  *  biggest first. */
@@ -101,27 +101,27 @@ export function renderFollow(
   const preview = `<div class="f-preview">${latest
     .map(
       (w, i) =>
-        `<a href="${esc(w.route)}"${i ? ' class="b"' : ""}><span class="f-pv"><span class="pills">${pill(w.kind, kindColours(w.kind), "pill lg")}${pill(w.topic, topicColours(w.topic), "pill lg")}</span><span class="f-pt">${esc(w.title)}</span></span><span class="f-pd">${esc(shortDate(w.date))}</span></a>`,
+        `<a href="${esc(w.route)}"${i ? ' class="b"' : ""}><span class="f-pv"><span class="f-pk"><b>${esc(kindLabel(w.kind))}</b>${esc(w.topic)}</span><span class="f-pt">${esc(w.title)}</span></span><span class="f-pd">${esc(shortDate(w.date))}</span></a>`,
     )
     .join("")}</div>`;
 
-  const box = (fill: string) =>
+  const box = () =>
     // The tick is drawn by CSS from the input's own :checked state (and, for a
     // topic, from Everything's), so the box tells the truth without script.
-    `<span aria-hidden="true" class="f-box" style="--fill:${fill}"></span>`;
+    // One colour for every box: fields carry no colours of their own.
+    `<span aria-hidden="true" class="f-box"></span>`;
   const totals = {
     articles: libraryItems().filter((r) => isWriting(r.kind)).length,
     research: libraryItems().filter((r) => r.kind === "Research" && r.shelf !== "investigation")
       .length,
   };
 
-  const everything = `<label class="f-topic"><input type="checkbox" name="everything" value="1"${picks.length ? "" : " checked"} data-everything />${box("#2f55c4")}<span class="f-tb"><span class="tpill" style="background:var(--tint);color:var(--ink);padding:3px 11px">Everything</span><span class="f-ts">Every new article and research document — ${count(totals.articles, "article", "articles")} and ${count(totals.research, "research document", "research documents")} so far.</span></span><a href="/feed.xml" class="f-rss">RSS</a></label>`;
+  const everything = `<label class="f-topic"><input type="checkbox" name="everything" value="1"${picks.length ? "" : " checked"} data-everything />${box()}<span class="f-tb"><span class="f-tn">Everything</span><span class="f-ts">Every new article and research document — ${count(totals.articles, "article", "articles")} and ${count(totals.research, "research document", "research documents")} so far.</span></span><a href="/feed.xml" class="f-rss">RSS</a></label>`;
   const topicRows = topics
     .map((t) => {
       const on = picks.includes(t.name);
-      const [bg, fg] = topicColours(t.name);
       const sub = `${count(t.articles, "article", "articles")} · ${t.research} research`;
-      return `<label class="f-topic"><input type="checkbox" name="topic" value="${esc(t.name)}"${on ? " checked" : ""} data-topic="${esc(t.slug)}" />${box(fg)}<span class="f-tb"><span class="tpill" style="background:${bg};color:${fg};padding:3px 11px">${esc(t.name)}</span><span class="f-ts">${esc(sub)}</span></span><a href="/feeds/${esc(t.slug)}.xml" class="f-rss">RSS</a></label>`;
+      return `<label class="f-topic"><input type="checkbox" name="topic" value="${esc(t.name)}"${on ? " checked" : ""} data-topic="${esc(t.slug)}" />${box()}<span class="f-tb"><span class="f-tn">${esc(t.name)}</span><span class="f-ts">${esc(sub)}</span></span><a href="/feeds/${esc(t.slug)}.xml" class="f-rss">RSS</a></label>`;
     })
     .join("");
 
@@ -142,7 +142,7 @@ export function renderFollow(
   const moreRows = FOLLOW_KINDS.filter((k) => !MAIN.includes(k.id))
     .map(
       (k) =>
-        `<label class="f-topic"><input type="checkbox" name="kind" value="${k.id}"${kinds.includes(k.id) ? " checked" : ""} data-kind="${k.id}" data-label="${esc(k.label.toLowerCase())}" />${box("#2f55c4")}<span class="f-tb"><span class="f-kn">${esc(k.label)}</span><span class="f-ts">${esc(k.sub)}</span></span></label>`,
+        `<label class="f-topic"><input type="checkbox" name="kind" value="${k.id}"${kinds.includes(k.id) ? " checked" : ""} data-kind="${k.id}" data-label="${esc(k.label.toLowerCase())}" />${box()}<span class="f-tb"><span class="f-kn">${esc(k.label)}</span><span class="f-ts">${esc(k.sub)}</span></span></label>`,
     )
     .join("");
   const kindsBlock = `<h2 class="f-h2">What to send</h2><p class="f-sub">Everything, or only the kinds you want.</p><div class="f-tiles">${mainTiles}</div><details class="f-more"${kinds.some((k) => !MAIN.includes(k)) ? " open" : ""}><summary>More kinds: essays, research, proposals</summary><div class="f-topics f-kinds">${moreRows}</div></details>`;
@@ -152,7 +152,7 @@ export function renderFollow(
   const support = SUPPORT_URL
     ? `<div class="card f-card"><h2>Support the work</h2><p>Canopticon is independent and free to read. If it is useful to you, you can buy Chris a coffee.</p><a href="${esc(SUPPORT_URL)}" class="btn">Buy me a coffee</a></div>`
     : "";
-  const rail = `<aside class="f-rail">${support}<div class="card f-card" id="feeds"><h2>Prefer a feed reader?</h2><p>Your choices as one RSS feed. Each field and each <a href="/tags" class="ulink">tag</a> also has its own.</p><div class="cite-row" style="padding:8px 8px 8px 12px;align-items:center"><code class="cite-t f-code" data-cite-text data-feed-url>${esc(feedUrl)}</code><button type="button" class="btn sm" data-copy-cite><span>Copy</span></button></div></div><div class="card f-card"><h2>For AI tools and agents</h2><p>llms.txt lists every document in plain text so AI tools and agents can find it. To search and read the site from Claude, ChatGPT or another AI tool, add this address as a connector:</p><div class="pills"><a href="/llms.txt" class="tpill" style="background:#e4ecf7;color:#1f4e8c;font-size:13px;padding:3px 11px">llms.txt</a><code class="f-code" style="display:block;margin:0 0 10px">canopticon.com/mcp</code><a href="/about#use" class="tpill" style="background:var(--tint);color:var(--ink);font-size:13px;padding:3px 11px">How it works</a></div></div></aside>`;
+  const rail = `<aside class="f-rail">${support}<div class="card f-card" id="feeds"><h2>Prefer a feed reader?</h2><p>Your choices as one RSS feed. Each field and each <a href="/tags" class="ulink">tag</a> also has its own.</p><div class="cite-row" style="padding:8px 8px 8px 12px;align-items:center"><code class="cite-t f-code" data-cite-text data-feed-url>${esc(feedUrl)}</code><button type="button" class="btn sm" data-copy-cite><span>Copy</span></button></div></div><div class="card f-card"><h2>For AI tools and agents</h2><p>llms.txt lists every document in plain text so AI tools and agents can find it. To search and read the site from Claude, ChatGPT or another AI tool, add this address as a connector:</p><div class="pills"><a href="/llms.txt" class="tpill">llms.txt</a><code class="f-code" style="display:block;margin:0 0 10px">canopticon.com/mcp</code><a href="/about#use" class="tpill" style="background:var(--tint);color:var(--ink);font-size:13px;padding:3px 11px">How it works</a></div></div></aside>`;
 
   return shell({
     title: "Follow",

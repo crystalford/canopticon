@@ -284,13 +284,10 @@ export function renderSearch(query: SearchQuery, opts: { signedIn?: boolean } = 
         .slice(0, cap)
         .map(
           (r) =>
-            `<a href="${esc(r.href)}" style="gap:7px"><span class="${r.big ? "s-t" : "s-p"}">${r.text}</span>${r.sub ? `<span class="stack-d">${esc(r.sub)}</span>` : ""}<span class="pills">${r.pills
+            `<a href="${esc(r.href)}" style="gap:7px"><span class="${r.big ? "s-t" : "s-p"}">${r.text}</span>${r.sub ? `<span class="stack-d">${esc(r.sub)}</span>` : ""}<span class="s-meta">${r.pills
               .filter((p) => p.t)
-              .map(
-                (p) =>
-                  `<span class="pill lg s-pill" style="background:${p.pair[0]};color:${p.pair[1]}">${esc(p.t)}</span>`,
-              )
-              .join("")}</span></a>`,
+              .map((p, i) => (i ? esc(p.t) : `<b>${esc(p.t)}</b>`))
+              .join(", ")}</span></a>`,
         )
         .join(
           "",
@@ -303,9 +300,8 @@ export function renderSearch(query: SearchQuery, opts: { signedIn?: boolean } = 
     facets.length > 1 || topic
       ? `<div class="card" style="padding:16px 18px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px"><h2 style="font-size:15px;font-weight:600;margin:0">Narrow by topic</h2>${topic ? `<a href="${esc(link({ topic: "", more: "" }))}" class="ulink" style="font-size:13px">All topics</a>` : ""}</div><div class="pills">${facets
           .map(([t, n]) => {
-            const [bg, fg] = topicColours(t);
             const on = t === topic;
-            return `<a href="${esc(link({ topic: on ? "" : t, more: "" }))}" aria-pressed="${on}" class="facet" style="background:${on ? fg : bg};color:${on ? "#fffdf8" : fg};border-color:${on ? fg : bg}">${esc(t)}<span>${n}</span></a>`;
+            return `<a href="${esc(link({ topic: on ? "" : t, more: "" }))}" aria-pressed="${on}" class="facet">${esc(t)}<span>${n}</span></a>`;
           })
           .join("")}</div></div>`
       : "";

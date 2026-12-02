@@ -7,9 +7,9 @@
 import { AUTHOR } from "../author";
 import { fields, libraryItems, oldTopicsFor, researchDoc, timeline } from "../content/store";
 import { allTags } from "../data";
-import { esc, pageHead, pill, shell } from "../layout";
+import { esc, pageHead, shell } from "../layout";
 import { passageHref } from "../md";
-import { kindColours, topicSlug } from "../theme";
+import { topicSlug } from "../theme";
 import { trailTo } from "../types";
 import { type ListQuery, renderListing } from "./listing";
 
@@ -47,7 +47,7 @@ export function renderTopic(
     .filter((w) => w.docs.length);
   const worksHtml =
     works.length >= 4
-      ? `<section id="works" class="tsec" style="margin:40px 0 24px"><div class="ruled-h" style="margin-bottom:6px"><h2>Works the research cites</h2>${pill(String(works.length), kindColours("Research"), "pill lg")}</div><p class="works-p">Books and other dated works named in this ${tag ? "tag" : "field"}'s research documents, by year. Each document opens the passage that cites it.</p><div class="stack">${works
+      ? `<section id="works" class="tsec" style="margin:40px 0 24px"><div class="ruled-h" style="margin-bottom:6px"><h2>Works the research cites</h2><span class="sec-m">${works.length}</span></div><p class="works-p">Books and other dated works named in this ${tag ? "tag" : "field"}'s research documents, by year. Each document opens the passage that cites it.</p><div class="stack">${works
           .map(
             (w) =>
               `<div class="work"><span class="work-y">${w.year}</span><div class="work-b"><span class="work-t"><em>${esc(w.title)}</em>${w.author ? `<span> · ${esc(w.author)}</span>` : ""}</span><div class="pills">${w.docs
