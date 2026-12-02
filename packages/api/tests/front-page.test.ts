@@ -60,20 +60,26 @@ describe("the front page", () => {
     expect(tiles).toContain('href="/tags" class="hp-f t"');
   });
 
-  it("lets a reader follow part of the site from the panel", async () => {
+  it("opens on the site line beside a signup, with the section tiles lower down", async () => {
     const html = await front();
-    const panel = html.slice(
-      html.indexOf('class="fl"'),
-      html.indexOf("</section>", html.indexOf('class="fl"')),
+    const hero = html.slice(
+      html.indexOf('class="mast hero"'),
+      html.indexOf("</section>", html.indexOf('class="mast hero"')),
     );
+    expect(hero).toContain('<h1 id="mast-h" class="mast-h">');
+    expect(hero).toContain('action="/follow"');
+    expect(hero).toContain('type="email"');
     for (const href of [
       "/follow?kind=theory",
       "/follow?kind=method",
       "/follow?kind=news",
       "/feed.xml",
     ])
-      expect(panel).toContain(`href="${href}"`);
-    // Mid-page, so it does not sit on the footer's own email box.
-    expect(html.indexOf('class="fl"')).toBeLessThan(html.indexOf('id="w-h"'));
+      expect(hero).toContain(`href="${href}"`);
+    expect(hero).not.toContain('class="lad"');
+    // One signup on the page besides the footer's.
+    expect(html.match(/id="home-email"/g)?.length).toBe(1);
+    expect(html.indexOf('class="lad"')).toBeGreaterThan(html.indexOf('id="m-h"'));
+    expect(html.indexOf('id="k-h"')).toBeLessThan(html.indexOf('id="f-h"'));
   });
 });

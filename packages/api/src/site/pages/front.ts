@@ -209,7 +209,9 @@ function wordsSection(): string {
   return `<section class="sec" aria-labelledby="l-h"><div class="sec-h"><h2 id="l-h">Words coined here</h2><a href="/lexicon" class="sec-a">The Lexicon</a></div><div class="wds">${terms.join("")}<a href="/questions" class="wd q"><span class="wd-t"><b>Open questions</b><span>${open} the research raised and could not settle</span></span></a></div></section>`;
 }
 
-function follow(): string {
+/** The signup the hero features (2026-12-02): the dark Follow panel, stood
+ *  beside the site line, with the ways to follow only part of the site. */
+function signup(): string {
   const only = (
     [
       ["/follow?kind=theory", "New theories"],
@@ -217,12 +219,11 @@ function follow(): string {
       ["/follow?kind=news", "News"],
       ["/follow", "Choose fields"],
       ["/feed.xml", "RSS"],
-      ["/about#use", "Connect an AI tool"],
     ] as const
   )
     .map(([href, label]) => `<a href="${href}">${label}</a>`)
     .join("");
-  return `<section class="fl" aria-label="Follow along"><span class="fl-l"><b>New work, once a week</b><span>One email, sent only when something new is published.</span></span><form class="fl-f" method="get" action="/follow"><label for="home-email" class="vh">Email address</label><input id="home-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit">Follow along</button></form><span class="fl-k"><span>Or only part of it:</span>${only}</span></section>`;
+  return `<div class="fl hero-f"><span class="fl-l"><b>New work, once a week</b><span>One email, sent only when something new is published. Free, and one click to stop.</span></span><form class="fl-f" method="get" action="/follow" aria-label="Follow by email"><label for="home-email" class="vh">Email address</label><input id="home-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit">Follow along</button></form><span class="fl-k"><span>Or only part of it:</span>${only}</span></div>`;
 }
 
 /** One small drawing per section, in the line weight of the theory figures:
@@ -255,11 +256,16 @@ const ICONS = {
   ),
 };
 
-/** The masthead: what the site is, in its own plain words, and its five
- *  sections as one strip — the idea, the argument, the evidence, the words,
- *  the tools.
+/** The hero (2026-12-02, the author's ask): what the site is, in its own
+ *  plain words, beside a signup. The section tiles that stood here moved
+ *  down the page (sectionsSection). */
+function hero(): string {
+  return `<section class="mast hero" aria-labelledby="mast-h"><div class="hero-l"><h1 id="mast-h" class="mast-h">${esc(SITE_LINE)}</h1><p class="hero-go"><a href="/theories" class="btn tall">Start with the theories</a><a href="/library" class="btn tall">Browse the Library</a><a href="/about" class="btn tall ghost">About</a></p></div>${signup()}</section>`;
+}
+
+/** The seven sections and the Library, as tiles: what a section is for.
  *  No counts: what a section is for says more than how full it is. */
-function masthead(): string {
+function sectionsSection(): string {
   const steps: Array<[string, string, string, string]> = [
     [
       "/theories",
@@ -306,7 +312,7 @@ function masthead(): string {
         `<a href="${href}" class="lad-s${href === "/library" ? " lad-lib" : ""}"><span class="lad-i" aria-hidden="true">${icon}</span><span class="lad-t">${name}</span><span class="lad-d">${what}</span></a>`,
     )
     .join("");
-  return `<section class="mast" aria-labelledby="mast-h"><h1 id="mast-h" class="mast-h">${esc(SITE_LINE)}</h1><nav class="lad" aria-label="Sections">${strip}</nav></section>`;
+  return `<section class="sec" aria-labelledby="k-h"><div class="sec-h"><h2 id="k-h">What’s here</h2><a href="/about" class="sec-a">About the site</a></div><p class="sec-p">Eight ways in, by the kind of piece.</p><nav class="lad" aria-label="Sections">${strip}</nav></section>`;
 }
 
 export function renderFront(opts: { signedIn?: boolean } = {}): string {
@@ -350,7 +356,7 @@ export function renderFront(opts: { signedIn?: boolean } = {}): string {
       for (const r of nw.shown) skip.add(r);
       const n = newest(skip);
       for (const r of nw.shown) n.shown.add(r);
-      return `${masthead()}${top ? featured(top) : ""}${nw.html}${n.html}${chainSection()}${theoriesSection(theories.slice(1))}${methodsSection(n.shown)}${follow()}${essaysSection(n.shown)}${collectionsSection()}${fieldsSection()}${wordsSection()}`;
+      return `${hero()}${top ? featured(top) : ""}${nw.html}${n.html}${chainSection()}${theoriesSection(theories.slice(1))}${methodsSection(n.shown)}${essaysSection(n.shown)}${collectionsSection()}${sectionsSection()}${fieldsSection()}${wordsSection()}`;
     })(),
   });
 }
