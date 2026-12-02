@@ -25,10 +25,10 @@ import {
   topicOf,
 } from "../data";
 import { datasetsLd, pieceTables, withTableLinks } from "../datasets";
-import { esc, linkPill, pill, shell } from "../layout";
+import { esc, shell } from "../layout";
 import { withGlossary } from "../links";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
-import { kindColours, longDate, topicColours, topicSlug } from "../theme";
+import { longDate, topicSlug } from "../theme";
 import { buildBlock } from "./build";
 import { coverFor } from "./covers";
 import { withFigures } from "./figure";
@@ -52,18 +52,6 @@ export function toc(label: string, heads: Head[], lead?: { text: string; href: s
   return `<div class="rail-sticky"><div class="toc-h">${esc(label)}</div><ol class="toc" data-toc>${items.join("")}</ol></div>`;
 }
 
-export function statbox(
-  topic: string,
-  a: [string, string],
-  b: [string, string],
-  problem?: string,
-): string {
-  const open = problem
-    ? linkPill(problem, "Open problem", kindColours("Open problem"), "tpill")
-    : "";
-  return `<div class="statbox"><div class="statbox-p">${linkPill(`/topics/${topicSlug(topic)}`, topic, topicColours(topic), "tpill")}${open}</div><div class="stats"><div class="stat"><div class="stat-v">${esc(a[0])}</div><div class="stat-k">${esc(a[1])}</div></div><div class="stat"><div class="stat-v">${esc(b[0])}</div><div class="stat-k">${esc(b[1])}</div></div></div></div>`;
-}
-
 /** "This thread is still open": the questions the article leaves, each with
  *  its prompt when one has been written — readable without the script (a
  *  disclosure), copyable with it. A missing prompt says so. */
@@ -78,7 +66,7 @@ function thread(t: ArticleExtras["thread"]): string {
       const show = text
         ? `<details class="thread-p"><summary>Show the prompt</summary><pre data-prompt-text>${esc(text)}</pre></details>`
         : "";
-      return `<div class="thread-r"><div class="thread-b"><div class="thread-h">${pill("Not run yet", ["#f3e9d4", "#6b4e14"])}<span class="thread-t">${esc(it.title)}</span></div><div class="thread-d">${esc(it.desc)}</div>${show}</div>${action}</div>`;
+      return `<div class="thread-r"><div class="thread-b"><div class="thread-h"><span class="thread-s">Not run yet</span><span class="thread-t">${esc(it.title)}</span></div><div class="thread-d">${esc(it.desc)}</div>${show}</div>${action}</div>`;
     })
     .join("");
   return `<section class="thread" aria-label="Continue this research"><h2>This thread is still open</h2><p>${esc(t.intro)}</p>${rows}</section>`;
@@ -483,13 +471,13 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
 
   const series = seriesPapers();
   const seriesRail = joined.length
-    ? `<div class="series"><div class="series-h"><span>The theories it joins</span>${pill(`${joined.length} theories`, kindColours("Theory"), "pill lg")}</div><ol>${joined
+    ? `<div class="series"><div class="series-h"><span>The theories it joins</span><span class="series-n">${joined.length} theories</span></div><ol>${joined
         .map(
           (t) =>
             `<li><a href="/theories/${esc(t.slug)}"><span class="t">${esc(t.title)}</span><span class="s">${t.propositions?.length ?? 0} propositions</span></a></li>`,
         )
         .join("")}</ol></div>`
-    : `<div class="series"><div class="series-h"><span>${inSeries ? "In this series" : "The series it builds on"}</span>${pill(`${series.length} essays`, kindColours("Paper"), "pill lg")}</div><ol>${series
+    : `<div class="series"><div class="series-h"><span>${inSeries ? "In this series" : "The series it builds on"}</span><span class="series-n">${series.length} essays</span></div><ol>${series
         .map(({ item, paper }) =>
           paper.slug === p.slug
             ? `<li class="on" aria-current="page"><span class="t">${esc(paper.title)}</span><span class="s">${esc(item.short)}</span></li>`

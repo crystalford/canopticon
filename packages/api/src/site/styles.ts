@@ -2435,6 +2435,24 @@ ${coverRules()}
 .rpage .ev-f { font-size: var(--t-sm); }
 @media (prefers-reduced-motion: reduce) { .rail-sticky { transition: none; } }
 
+/* Plain words in place of leftover colours (2026-12-02): the links at the
+   end of a piece, the fields on Follow and Search, counts and labels. */
+.based a, .src-pill { padding: 0; border-radius: 0; background: none; color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.based a:hover, .src-pill:hover { background: none; color: var(--cobalt); text-decoration-color: currentColor; }
+.src-list .src-pill { padding: 0; }
+.src-list { gap: 10px; }
+.f-tn { font-size: var(--t-md); font-weight: 600; color: var(--ink); }
+.f-topic input:checked + .f-box, .f-topics:has([data-everything]:checked) .f-box { background: var(--cobalt); border-color: var(--cobalt); }
+.f-pk { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--t-sm); color: var(--muted); }
+.f-pk b, .s-meta b { font-weight: 600; color: var(--cobalt-ink); }
+.s-meta { font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
+a.facet { border-color: var(--hair); background: var(--card); color: var(--ink-2); }
+a.facet[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+a.facet:hover { filter: none; border-color: var(--rule-2); color: var(--ink); }
+a.facet[aria-pressed="true"]:hover { color: var(--paper); }
+.thread-s, .series-n, .objection-k { font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.objection-k { color: var(--brick); }
+
 `;
 
 let hash = "";

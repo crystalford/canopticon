@@ -390,7 +390,7 @@ export function articleHtml(src: string, ctxIn: ArticleContext): { html: string;
         .join("");
       out.push(
         head
-          ? `<aside class="objection"><div class="objection-h"><span class="pill lg">Objection</span><strong>${inline(head[1] ?? "")}</strong></div><div class="objection-b">${bodyHtml}</div></aside>`
+          ? `<aside class="objection"><div class="objection-h"><span class="objection-k">Objection</span><strong>${inline(head[1] ?? "")}</strong></div><div class="objection-b">${bodyHtml}</div></aside>`
           : `<blockquote class="aside-box">${bodyHtml}</blockquote>`,
       );
       continue;
