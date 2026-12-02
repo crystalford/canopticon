@@ -2369,6 +2369,20 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
   .hp-li { flex-direction: column; gap: 3px; }
 }
 @media (max-width: 520px) { .hp-fs { grid-template-columns: minmax(0, 1fr); } .hp-f { padding: 14px 16px 16px; } }
+/* The hero (2026-12-02): the site line beside the signup; the section tiles
+   stand lower, in a section of their own. */
+.mast.hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; padding: 52px 0 12px; }
+.hero .mast-h { max-width: 24ch; }
+.hero-go { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 0; }
+.fl.hero-f { margin: 0; flex-direction: column; align-items: stretch; gap: 18px; padding: 30px 30px 26px; }
+.fl.hero-f .fl-f { flex: 0 0 auto; }
+.fl.hero-f .fl-k { padding-top: 16px; }
+.sec .lad { margin-top: 0; }
+@media (max-width: 960px) {
+  .mast.hero { grid-template-columns: minmax(0, 1fr); padding: 32px 0 8px; }
+  .hero .mast-h { max-width: 30ch; }
+}
+@media (max-width: 560px) { .fl.hero-f { padding: 24px 22px 22px; } }
 `;
 
 let hash = "";
