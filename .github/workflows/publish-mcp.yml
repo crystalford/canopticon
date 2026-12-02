@@ -1,0 +1,38 @@
+name: Publish to the MCP Registry
+
+# Lists the site's public MCP server (canopticon.com/mcp) in the official
+# MCP Registry from server.json. Run by hand: after changing server.json
+# (raise its version first; the registry refuses a version it already has).
+# Signs in with GitHub's OIDC token, so it needs no secret, and the name
+# io.github.crystalford/* is proved by this repository's owner.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The server answers
+        run: |
+          curl -fsS -m 20 -X POST https://canopticon.com/mcp \
+            -H 'content-type: application/json' \
+            -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q '"read_page"'
+
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+
+      - name: Sign in
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish
+        run: ./mcp-publisher publish
