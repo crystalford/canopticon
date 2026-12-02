@@ -9,6 +9,7 @@ import type { Idea } from "../content/store";
 import { allTheories, glossary, libraryItems, sayOf, terms, theory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { termMark } from "../term-mark";
+import { trailTo } from "../types";
 import { termCard } from "./entry";
 import { glossarySection, glossarySetLd } from "./glossary";
 import { theoryCard } from "./theories";
@@ -186,7 +187,7 @@ export function renderLexicon(opts: { signedIn?: boolean } = {}): string {
 
   const body = `${pageHead({
     title: "Lexicon",
-    section: "lexicon",
+    trail: trailTo({ section: "lexicon" }),
     dek: "Every term coined at Canopticon, with the sentence that defines it, how to say it and where it was first stated. Each links to its own page, with the questions it answers, examples, how it differs from existing terms and how to cite it.",
     after: `<nav class="ph-toc" aria-label="Sections">${toc}</nav>`,
   })}

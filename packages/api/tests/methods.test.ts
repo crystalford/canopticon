@@ -19,9 +19,9 @@ describe("methods", () => {
     }
   });
 
-  it("lists every method on /methods, under its section label", async () => {
+  it("lists every method on /methods, under its path in the Library", async () => {
     const html = await (await get("/methods")).text();
-    expect(html).toContain("The tools");
+    expect(html).toContain('<b aria-current="page">Methods</b>');
     for (const m of allMethods()) expect(html).toContain(`href="/methods/${m.slug}"`);
   });
 

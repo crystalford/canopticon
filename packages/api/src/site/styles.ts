@@ -1672,7 +1672,6 @@ a.xl.term { border-bottom-color: var(--rule-2); }
    paragraph, optional actions, a rule. Detail pages keep their own header. */
 .ph { padding: 40px 0 28px; margin-bottom: 36px; border-bottom: 1px solid var(--hair); }
 .ph-k { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: var(--t-xs); font-weight: 500; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-.ph-n { color: var(--ink); font-variant-numeric: tabular-nums; }
 .ph-t { margin: 12px 0 0; font-size: var(--t-display); line-height: 1.06; font-weight: 600; letter-spacing: -.032em; color: var(--ink); max-width: 22ch; }
 .ph-d { margin: 16px 0 0; max-width: 64ch; font-size: var(--t-lede); line-height: 1.5; color: var(--ink-2); }
 .ph-a { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 20px; }
@@ -1917,8 +1916,13 @@ body:has(.mast) .hd-in, body:has(.ph) .hd-in { border-bottom-color: transparent;
 .mast-p { font-size: clamp(19px, 1.9vw, 23px); line-height: 1.45; color: var(--ink-2); max-width: 52ch; margin-top: 22px; }
 .ph { padding: 28px 0 32px; margin-bottom: 24px; border-bottom: 0; }
 .ph-k { display: inline-flex; align-items: center; gap: 8px; padding: 4px 13px 4px 4px; border: 1px solid var(--hair); border-radius: 999px; background: var(--card); font-size: var(--t-sm); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
-.ph-k > span:first-child:not(.ph-n) { margin-left: 9px; }
-.ph-n { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-size: var(--t-xs); font-weight: 600; }
+.ph-k { padding: 5px 14px; gap: 7px; flex-wrap: wrap; }
+.ph-trail a { color: var(--muted); text-decoration: none; }
+.ph-trail a:hover { color: var(--cobalt-ink); }
+.ph-trail span { color: var(--muted); }
+.ph-trail .ph-s { color: var(--muted); opacity: .55; }
+.ph-trail b { color: var(--ink); font-weight: 600; }
+.ph-f { color: var(--muted); font-size: var(--t-sm); margin-right: 6px; }
 .ph-t { margin-top: 18px; font-size: clamp(38px, 4.8vw, 60px); line-height: 1.02; font-weight: 700; letter-spacing: -.045em; }
 .ph-d { margin-top: 18px; font-size: clamp(18px, 1.7vw, 21px); line-height: 1.5; max-width: 60ch; }
 .h-display { font-size: clamp(36px, 4.4vw, 56px); line-height: 1.04; font-weight: 700; letter-spacing: -.042em; }
@@ -2001,7 +2005,6 @@ a.card.fc .fc-fig:has(.em) { min-height: 0; padding: 0; background: none; overfl
 .gl-dl { display: flex; gap: 6px 16px; justify-content: flex-end; padding: 10px 14px; border-top: 1px solid var(--hair); background: var(--card); font-size: var(--t-sm); }
 .gl-dl a { color: var(--cobalt); font-weight: 500; }
 .gl-dl a:hover { text-decoration: underline; }
-.ph-n { background: var(--cobalt-soft); color: var(--cobalt-ink); }
 a.pp-term.th { background: var(--cobalt-soft); color: var(--cobalt-ink); }
 
 /* List pages (2026-11-29): the author found rows leaving half the width

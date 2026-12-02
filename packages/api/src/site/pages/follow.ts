@@ -160,6 +160,6 @@ export function renderFollow(
       "One email a week, sent only when something new is published — or follow by RSS, one feed or one per topic.",
     path: "/follow",
     signedIn: opts.signedIn ?? false,
-    body: `${pageHead({ title: "New work, once a week", label: "Follow", dek: "One email a week, sent only when something new is published. Take everything, or only the news, the new methods or the new theories, in the fields you choose. Free." })}<div class="f-wrap">${col}${rail}</div>`,
+    body: `${pageHead({ title: "New work, once a week", label: "The site", dek: "One email a week, sent only when something new is published. Take everything, or only the news, the new methods or the new theories, in the fields you choose. Free." })}<div class="f-wrap">${col}${rail}</div>`,
   });
 }

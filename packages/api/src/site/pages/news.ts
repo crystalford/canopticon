@@ -5,7 +5,8 @@
 
 import { newsArticles } from "../content/store";
 import { libraryRowForRoute } from "../data";
-import { pageHead, shell } from "../layout";
+import { countLine, pageHead, shell } from "../layout";
+import { followLinks, trailTo } from "../types";
 import { type Entry, entryGrid, entryOfItem } from "./entry";
 
 const DESCRIPTION =
@@ -23,10 +24,18 @@ export function renderNews(opts: { signedIn?: boolean } = {}): string {
   const list = newsEntries();
   const body = `${pageHead({
     title: "News",
-    label: "News",
+    trail: trailTo({ collection: "news" }),
+    facts: countLine(
+      list.length,
+      "piece",
+      "pieces",
+      [...list]
+        .map((x) => x.date)
+        .sort()
+        .pop(),
+    ),
     dek: "Current stories in Canadian politics and the economy. Each piece sets the figures in the coverage side by side, reads the documents behind them, and gives each side's case in its own words.",
-    after:
-      '<div class="ph-a"><a href="/follow?kind=news" class="btn sm">Get the news pieces by email</a><a href="/feed.xml?k=news" class="btn sm ghost">RSS</a></div>',
+    follow: followLinks("news"),
   })}
 ${list.length ? entryGrid(list) : '<p class="muted">Nothing here yet.</p>'}`;
   return shell({

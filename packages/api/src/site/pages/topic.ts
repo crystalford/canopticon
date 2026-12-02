@@ -19,6 +19,7 @@ import { allTags } from "../data";
 import { esc, pageHead, pill, shell } from "../layout";
 import { passageHref } from "../md";
 import { kindColours, topicSlug } from "../theme";
+import { trailTo } from "../types";
 import { entryList, entryOfItem, firstSentence, handleOf, kindWord, metaLine } from "./entry";
 
 /** Tag notes appear only where the author wrote one; every field has its
@@ -225,7 +226,7 @@ export function renderTopic(
     .join("");
   const head = pageHead({
     title: topic,
-    label: tag ? "Tag" : "Field",
+    trail: tag ? trailTo({ tag: topic }) : trailTo({ field: topic }),
     ...(note ? { dek: esc(note) } : {}),
     after: `<div class="ph-a"><span class="pills">${countPills}</span>${
       tag
@@ -272,7 +273,7 @@ export function renderTags(opts: { signedIn?: boolean } = {}): string {
   const tags = allTags();
   const body = `${pageHead({
     title: "Tags",
-    label: "Everything",
+    trail: trailTo({ tags: true }),
     dek: "Tags are open labels under the seven fields: a place, a person, a subject that runs across fields. Each has its own page and feed. Following by email is by field.",
   })}<div class="tagchips big">${tags
     .map(

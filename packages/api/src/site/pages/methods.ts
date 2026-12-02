@@ -8,9 +8,10 @@
 import { AUTHOR } from "../author";
 import type { Method } from "../content/store";
 import { allMethods, theory } from "../content/store";
-import { esc, pageHead, pill, shell } from "../layout";
+import { countLine, esc, pageHead, pill, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { kindColours, longDate } from "../theme";
+import { followLinks, trailTo } from "../types";
 import { citeBlock, statbox, toc } from "./article";
 import { entryCard, entryOfMethod, formulaHtml } from "./entry";
 
@@ -51,10 +52,15 @@ export function renderMethods(opts: { signedIn?: boolean } = {}): string {
   };
   const body = `${pageHead({
     title: "Methods",
-    section: "methods",
+    trail: trailTo({ section: "methods" }),
+    facts: countLine(
+      list.length,
+      "method",
+      "methods",
+      [...list].sort((a, b) => b.date.localeCompare(a.date))[0]?.date,
+    ),
+    follow: followLinks("method"),
     dek: 'Procedures you can run, each built from one of the theories and the research behind it. Every method gives the steps for a person, the exact instruction for a language model, a worked example and where it fails, and downloads as a skill for Claude. Why the section exists: <a href="/articles/research-becomes-a-procedure" class="ulink">Research gets used when it becomes a procedure</a>.',
-    after:
-      '<div class="ph-a"><a href="/follow?kind=method" class="btn sm">Get new methods by email</a><a href="/feed.xml?k=method" class="btn sm ghost">RSS</a></div>',
   })}
 <div class="ent-grid">
 ${cards}

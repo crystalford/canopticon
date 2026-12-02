@@ -9,6 +9,7 @@ import { allPapers, joinedTheories, terms, theory } from "../content/store";
 import { SERIES_NAME, paperMinutes, paperRoute, seriesPapers } from "../data";
 import { esc, pageHead, shell } from "../layout";
 import { longDate, shortDate } from "../theme";
+import { followLinks, trailTo } from "../types";
 
 const SITE = "https://canopticon.com";
 
@@ -111,8 +112,8 @@ export function renderPapers(opts: { signedIn?: boolean } = {}): string {
 
   const body = `${pageHead({
     title: "The McLuhan series",
-    section: "essays",
-    label: "Long essays",
+    trail: trailTo({ collection: "mcluhan" }),
+    follow: followLinks("essay"),
     dek: 'Long original work. Each essay states a claim, works it through the published research with numbered references, and names what it finds. The terms they coin are in the <a href="/lexicon" class="ulink">Lexicon</a>; the ideas stated formally are the <a href="/theories" class="ulink">Theories</a>.',
   })}
 <section class="sec pp-sec" aria-labelledby="pp-series">

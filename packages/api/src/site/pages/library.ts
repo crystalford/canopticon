@@ -9,6 +9,7 @@ import type { DerivedRow, LibraryItem } from "../content/store";
 import { fieldOf, keyFigures, libraryItems, oldTopics, questions } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { topicSlug } from "../theme";
+import { type Crumb, followLinks, trailTo } from "../types";
 import { coverFor } from "./covers";
 import { handleOf, kindWord } from "./entry";
 
@@ -162,9 +163,10 @@ export interface Shelf {
   group: string;
   /** The member shown when the address names none. */
   member?: string;
-  /** The section it belongs to, and a label after it in the header. */
-  section?: "theories" | "essays" | "research" | "lexicon";
-  label?: string;
+  /** Where it sits in the Library, for its header. */
+  trail: Crumb[];
+  /** Its Follow box and feed. */
+  follow?: string;
   lede: string;
   searchLabel: string;
 }
@@ -173,7 +175,8 @@ export const ESSAYS: Shelf = {
   base: "/essays",
   title: "Essays",
   group: "Essays",
-  section: "essays",
+  trail: trailTo({ section: "essays" }),
+  follow: "essay",
   lede: 'The author\u2019s own arguments, short and long. Some take a few minutes to read; the longer ones work an idea through the published research with numbered references. Seven of them are <a href="/papers">a series on McLuhan and the senses</a>.',
   searchLabel: "Filter essays by title, summary or topic",
 };
@@ -182,7 +185,8 @@ export const RESEARCH: Shelf = {
   base: "/research",
   title: "Research",
   group: "Research",
-  section: "research",
+  trail: trailTo({ section: "research" }),
+  follow: "research",
   lede: "The evidence. <strong>Reports</strong> are the research documents, each kept whole and published as it was written. <strong>Briefs</strong> are short answers to one question, written from those reports. <strong>Investigations</strong> are working files: sourced, but open lines of inquiry rather than conclusions.",
   searchLabel: "Filter the research by title, summary or topic",
 };
@@ -191,8 +195,7 @@ export const OPEN: Shelf = {
   base: "/questions",
   title: "Open questions",
   group: "Open",
-  section: "lexicon",
-  label: "Beside the Lexicon",
+  trail: trailTo({ section: "lexicon", sub: "Open questions" }),
   member: "Open problem",
   lede: "Questions the research raised and could not settle, each with what is known, what is missing and where it came from. <strong>Asked by the research</strong> lists the questions the research documents set out to answer, each linking to the passage that answers it.",
   searchLabel: "Filter open questions by title or topic",
@@ -432,8 +435,8 @@ export function renderLibrary(
 
   const body = `${pageHead({
     title: shelf?.title ?? "Library",
-    ...(shelf?.section ? { section: shelf.section } : {}),
-    label: shelf ? (shelf.label ?? "") : "Everything",
+    trail: shelf?.trail ?? trailTo({ library: true }),
+    ...(shelf?.follow ? { follow: followLinks(shelf.follow) } : {}),
     dek:
       shelf?.lede ??
       "Everything on the site in one list: the theories, the essays that argue them, the research they stand on, and the terms and open questions the work turned up.",
