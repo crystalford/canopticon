@@ -757,6 +757,8 @@ a.facet:hover { filter: brightness(.96); }
 .f-topic input:checked + .f-box::after, .f-topics:has([data-everything]:checked) .f-box::after { content: "\\2713"; }
 .f-topic input:focus-visible + .f-box { outline: 2px solid var(--cobalt); outline-offset: 3px; }
 .f-tb { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.tbl-dl { margin: -6px 0 22px; font-size: var(--t-sm); }
+.tbl-dl a { color: var(--cobalt); }
 .f-ts { font-size: var(--t-ui); line-height: 1.45; color: var(--ink-2); }
 .f-kn { font-size: var(--t-body); font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
 .f-kinds .f-tb { gap: 2px; }

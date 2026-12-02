@@ -295,7 +295,7 @@ export function llmsTxt(): string {
     "",
     `Sections: ${SITE}/theories · ${SITE}/essays · ${SITE}/research · ${SITE}/lexicon · ${SITE}/methods · ${SITE}/proposals · ${SITE}/probes · the McLuhan series at ${SITE}/papers · open questions at ${SITE}/questions.`,
     "",
-    `Feeds: ${SITE}/feed.xml (RSS), ${SITE}/feed.json (JSON Feed). Per-topic feeds live under ${SITE}/feeds/. Every document has a Markdown twin: add .md to its address. Full text of every theory, essay, brief and paper: ${SITE}/llms-full.txt. Every coined term with its definition: ${SITE}/lexicon`,
+    `Feeds: ${SITE}/feed.xml (RSS), ${SITE}/feed.json (JSON Feed). Per-topic feeds live under ${SITE}/feeds/. Every document has a Markdown twin: add .md to its address. Full text of every theory, essay, brief and paper: ${SITE}/llms-full.txt. Every coined term with its definition: ${SITE}/lexicon. Tables in essays and briefs download as CSV under each table (/articles/<slug>/table-<n>.csv). MCP server (search, read pages, run methods): ${SITE}/mcp`,
     "",
   ];
   for (const [topic, list] of order) {

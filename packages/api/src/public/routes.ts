@@ -279,6 +279,7 @@ app.get("/robots.txt", () => {
       "Allow: /",
       "",
       "Sitemap: https://canopticon.com/sitemap.xml",
+      "Sitemap: https://canopticon.com/news-sitemap.xml",
       "",
     ].join("\n"),
     {

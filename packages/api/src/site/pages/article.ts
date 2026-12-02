@@ -6,6 +6,7 @@
 // the author's own and is underlined to say so. A paper is entirely the
 // author's work — no underlines — and sits in the McLuhan series.
 
+import { datasetsLd, pieceTables, withTableLinks } from "../datasets";
 import { AUTHOR } from "../author";
 import type { Article, ArticleExtras, Paper } from "../content/store";
 import {
@@ -247,7 +248,11 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   const titleOf = opts.docTitle ?? docTitle;
   const ctx = { docTitle: titleOf, ...(opts.quoteOk ? { quoteOk: opts.quoteOk } : {}) };
   const raw = articleHtml(a.body, ctx);
-  const body = { ...raw, html: withGlossary(withFigures(raw.html, a)) };
+  const tables = pieceTables(a.body);
+  const body = {
+    ...raw,
+    html: withTableLinks(withGlossary(withFigures(raw.html, a)), a.slug, tables.length),
+  };
   const quotes = a.quotes ?? articleQuotes(a.body).length;
   // An article on the published literature has no receipts; it has a
   // numbered Sources list, and the page counts that instead.
@@ -380,7 +385,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     mainClass: "long",
     noindex: Boolean(a.withdrawn) || opts.noindex === true,
     signedIn: opts.signedIn ?? false,
-    head: `${citationMeta(a.title, a.date, url)}\n<link rel="alternate" type="text/markdown" href="/articles/${esc(a.slug)}.md" />\n${jsonLd(ld)}`,
+    head: `${citationMeta(a.title, a.date, url)}\n<link rel="alternate" type="text/markdown" href="/articles/${esc(a.slug)}.md" />\n${jsonLd(ld)}${datasetsLd(a).map(jsonLd).join("")}`,
     body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
   });
 }
