@@ -37,6 +37,7 @@ import {
   libraryItems,
   measuredElsewhere,
   method,
+  newsArticles,
   paper,
   paperVersions,
   privatePage,
@@ -53,6 +54,7 @@ import {
   theory,
 } from "./content/store";
 import { docViewFromStore, hubTopics, listedArticles, topicBySlug } from "./data";
+import { pieceTables, tableCsv } from "./datasets";
 import { cleanKinds } from "./digest";
 import { digestModel } from "./digest-data";
 import {
@@ -66,8 +68,9 @@ import {
   theoryMarkdown,
   topicsFromParam,
 } from "./feeds";
-import { html, setWaiting } from "./layout";
+import { esc, html, setWaiting } from "./layout";
 import { type InlineLink, glossaryLinks } from "./links";
+import { type ReadPath, mcpAnswer } from "./mcp";
 import { passageHref } from "./md";
 import { renderAdmin } from "./pages/admin";
 import { citationMeta, renderArticle, renderPaper } from "./pages/article";
@@ -594,6 +597,82 @@ app.get("/admin/review/:id", async (c) => {
   return new Response(page, {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" },
   });
+});
+
+// ---- MCP (2026-12-01, site/mcp.ts) -------------------------------------------
+//
+// A public, read-only MCP server: an AI tool connects to https://canopticon.com/mcp
+// and can search, list, read pages and fetch methods. Pages are read through
+// this app's own Markdown twins with no cookies, so it sees what a stranger
+// sees.
+const MCP_HEADERS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "POST, GET, OPTIONS",
+  "access-control-allow-headers":
+    "content-type, accept, mcp-protocol-version, mcp-session-id, last-event-id",
+};
+app.options("/mcp", () => new Response(null, { status: 204, headers: MCP_HEADERS }));
+app.get(
+  "/mcp",
+  () =>
+    new Response(
+      "Canopticon's MCP server. Add https://canopticon.com/mcp as a connector in an AI tool that supports MCP; it answers JSON-RPC over POST.\n",
+      {
+        status: 405,
+        headers: { ...MCP_HEADERS, allow: "POST", "content-type": "text/plain; charset=utf-8" },
+      },
+    ),
+);
+app.post("/mcp", async (c) => {
+  const reply = (body: unknown, status = 200) =>
+    new Response(body === null ? null : JSON.stringify(body), {
+      status,
+      headers: { ...MCP_HEADERS, "content-type": "application/json" },
+    });
+  let msg: unknown;
+  try {
+    msg = await c.req.json();
+  } catch {
+    return reply(
+      { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } },
+      400,
+    );
+  }
+  const read: ReadPath = async (path) => {
+    const res = await app.request(path, {}, c.env);
+    return res.ok ? await res.text() : null;
+  };
+  if (Array.isArray(msg)) {
+    const out = (await Promise.all(msg.map((m) => mcpAnswer(m, read)))).filter(Boolean);
+    return out.length ? reply(out) : reply(null, 202);
+  }
+  const out = await mcpAnswer(msg as Parameters<typeof mcpAnswer>[0], read);
+  return out ? reply(out) : reply(null, 202);
+});
+
+// ---- news sitemap (2026-12-01) ---------------------------------------------
+//
+// Google News reads a news sitemap for pieces from the last two days. News
+// pieces are the essays and briefs marked `news: true`; dates are days, so
+// "the last two days" is today and the two before it.
+app.get("/news-sitemap.xml", () => {
+  const since = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+  const body = newsArticles()
+    .filter((a) => a.date >= since)
+    .map(
+      (a) =>
+        `  <url><loc>https://canopticon.com/articles/${esc(a.slug)}</loc><news:news><news:publication><news:name>Canopticon</news:name><news:language>en</news:language></news:publication><news:publication_date>${a.date}</news:publication_date><news:title>${esc(a.title)}</news:title></news:news></url>`,
+    )
+    .join("\n");
+  return new Response(
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${body}\n</urlset>\n`,
+    {
+      headers: {
+        "content-type": "application/xml; charset=utf-8",
+        "cache-control": "public, max-age=300",
+      },
+    },
+  );
 });
 
 // ---- sitemap -------------------------------------------------------------------
@@ -1426,6 +1505,22 @@ app.get("/probes/:slug", (c, next) => {
 
 // What changed between a paper's last kept version and the current one,
 // word by word (pages/changes.ts).
+// A table in an essay or brief, as CSV (site/datasets.ts).
+app.get("/articles/:slug/:file{table-[0-9]+\\.csv}", (c, next) => {
+  const a = article(c.req.param("slug"));
+  const n = Number(/^table-(\d+)/.exec(c.req.param("file"))?.[1] ?? 0);
+  const t = a && !a.withdrawn ? pieceTables(a.body).find((x) => x.n === n) : undefined;
+  if (!a || !t) return next();
+  return new Response(tableCsv(t), {
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `inline; filename="${a.slug}-table-${n}.csv"`,
+      "cache-control": "public, max-age=3600",
+      "access-control-allow-origin": "*",
+    },
+  });
+});
+
 app.get("/articles/:slug/changes", (c, next) =>
   paper(c.req.param("slug")) ? c.redirect(`/papers/${c.req.param("slug")}/changes`, 301) : next(),
 );
