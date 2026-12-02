@@ -19,6 +19,7 @@ import type { ReadBadge } from "../../write/read";
 import type { AdminModel, AdminPiece, ProcessingItem } from "../admin-data";
 import { allArticles, heldResearch, terms } from "../content/store";
 import { hubTopics } from "../data";
+import { type DigestModel, perReader } from "../digest-data";
 import { esc, shell } from "../layout";
 import { kindColours, shortDate } from "../theme";
 
@@ -238,6 +239,32 @@ function followUpCard(now?: Date): string {
   });
 }
 
+/** The weekly email: what the next one would carry, who would get it, and
+ *  what is missing before it can go. Sending is a button (standing rule 4). */
+export function digestCard(m: DigestModel | undefined): string {
+  if (!m) return "";
+  const readers = perReader(m).length;
+  const n = m.items.length;
+  const last = m.lastSentAt
+    ? `Last sent ${shortDate(m.lastSentAt.slice(0, 10))}.`
+    : "Not sent yet.";
+  const subs = `${m.subscribers.length} confirmed ${m.subscribers.length === 1 ? "subscriber" : "subscribers"}${m.pending ? `, ${m.pending} waiting to confirm` : ""}.`;
+  const status = m.blocked ? "Not set up" : n ? "Ready" : "Nothing new";
+  const pair = m.blocked ? STATUS_PAIR.held : n ? STATUS_PAIR.ready : STATUS_PAIR.done;
+  return card({
+    kind: "article",
+    kindLabel: "Email",
+    status,
+    statusPair: pair,
+    when: "",
+    title: n
+      ? `This week's email: ${n} new ${n === 1 ? "piece" : "pieces"} for ${readers} ${readers === 1 ? "reader" : "readers"}`
+      : "This week's email: nothing new since the last one",
+    note: `${subs} ${last}${m.blocked ? ` <span style="color:var(--brick)">Can't send yet: ${esc(m.blocked.replace(/ — .*$/, ""))}.</span>` : ""}`,
+    act: n ? `<a href="/admin/digest" class="btn sm primary">Preview</a>` : "",
+  });
+}
+
 export interface AdminFlash {
   uploaded?: string | undefined;
   ingested?: string | undefined;
@@ -417,12 +444,14 @@ export function renderAdmin(
   f: AdminFlash = {},
   reads: Map<string, ReadBadge> = new Map(),
   desk: DeskModel = { drafts: [] },
+  digest?: DigestModel,
 ): string {
   const topics = hubTopics().map((t) => t.name);
   const cards = [
     ...model.waiting.map((p) => waitingCard(p, topics, reads.get(p.slug))),
     ...model.failed.map(failedCard),
     followUpCard(),
+    digestCard(digest),
     namesCard(),
     heldCard(),
   ].filter(Boolean);

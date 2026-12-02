@@ -25,6 +25,8 @@ export function renderNews(opts: { signedIn?: boolean } = {}): string {
     title: "News",
     label: "News",
     dek: "Current stories in Canadian politics and the economy. Each piece sets the figures in the coverage side by side, reads the documents behind them, and gives each side's case in its own words.",
+    after:
+      '<div class="ph-a"><a href="/follow?kind=news" class="btn sm">Get the news pieces by email</a><a href="/feed.xml?k=news" class="btn sm ghost">RSS</a></div>',
   })}
 ${list.length ? entryGrid(list) : '<p class="muted">Nothing here yet.</p>'}`;
   return shell({

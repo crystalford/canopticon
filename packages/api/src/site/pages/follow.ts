@@ -11,7 +11,8 @@
 
 import { isWriting, libraryItems } from "../content/store";
 import { listedArticles, writingFor } from "../data";
-import { esc, pageHead, pill, shell } from "../layout";
+import { FOLLOW_KINDS, cleanKinds, kindsPhrase } from "../digest";
+import { SUPPORT_URL, esc, pageHead, pill, shell } from "../layout";
 import { kindColours, shortDate, topicColours, topicSlug } from "../theme";
 
 /** The prototype's order (pages/Canopticon Follow.dc.html); a topic it did
@@ -65,15 +66,29 @@ export function pickedPhrase(picks: string[]): string {
   return `${picks.length} topics`;
 }
 
-export function consentWording(picks: string[]): string {
-  return `By subscribing you agree to receive Canopticon's weekly email from Chris Telford, covering ${pickedPhrase(picks)}. You'll confirm by email first, and you can unsubscribe at any time with one click. Contact: canopticon.com`;
+/** What the email will cover, in words: topics, kinds, or both. */
+export function coverage(picks: string[], kinds: string[] = []): string {
+  const k = kindsPhrase(kinds);
+  if (!k) return pickedPhrase(picks);
+  return picks.length ? `${k} in ${pickedPhrase(picks)}` : k;
+}
+
+export function consentWording(picks: string[], kinds: string[] = []): string {
+  return `By subscribing you agree to receive Canopticon's weekly email from Chris Telford, covering ${coverage(picks, kinds)}. You'll confirm by email first, and you can unsubscribe at any time with one click. Contact: canopticon.com`;
 }
 
 /** The combined feed's address for these picks, as the prototype builds it. */
-export function feedAddress(picks: string[]): string {
-  if (!picks.length) return "canopticon.com/feed.xml";
-  if (picks.length === 1) return `canopticon.com/feeds/${topicSlug(picks[0] ?? "")}.xml`;
-  return `canopticon.com/feed.xml?t=${picks.map(topicSlug).join(",")}`;
+export function feedAddress(picks: string[], kinds: string[] = []): string {
+  const k = cleanKinds(kinds);
+  if (!k.length) {
+    if (!picks.length) return "canopticon.com/feed.xml";
+    if (picks.length === 1) return `canopticon.com/feeds/${topicSlug(picks[0] ?? "")}.xml`;
+  }
+  const q = [
+    ...(picks.length ? [`t=${picks.map(topicSlug).join(",")}`] : []),
+    ...(k.length ? [`k=${k.join(",")}`] : []),
+  ];
+  return `canopticon.com/feed.xml?${q.join("&")}`;
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -82,6 +97,7 @@ export function renderFollow(
   opts: {
     email?: string | undefined;
     topics?: string[];
+    kinds?: string[];
     sent?: string | undefined;
     error?: string | undefined;
     signedIn?: boolean;
@@ -89,11 +105,12 @@ export function renderFollow(
 ): string {
   const topics = followTopics();
   const picks = (opts.topics ?? []).filter((t) => topics.some((x) => x.name === t));
+  const kinds = cleanKinds(opts.kinds ?? []);
   const sentTo = opts.sent;
 
   const form = sentTo
     ? `<div class="f-sent"><span>Check ${esc(sentTo)} and click the link to confirm. Nothing is sent until you do.</span><a href="/follow" class="f-change">Change</a></div>`
-    : `${opts.error ? `<p class="f-error">${esc(opts.error)}</p>` : ""}<label for="follow-email" class="f-label">Email address</label><div class="form-row"><input id="follow-email" class="field f-field" type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="${esc(opts.email ?? "")}" /><button type="submit" class="btn f-btn">Get the weekly email</button></div><p class="f-consent" data-consent>${esc(consentWording(picks))}</p>`;
+    : `${opts.error ? `<p class="f-error">${esc(opts.error)}</p>` : ""}<label for="follow-email" class="f-label">Email address</label><div class="form-row"><input id="follow-email" class="field f-field" type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="${esc(opts.email ?? "")}" /><button type="submit" class="btn f-btn">Get the weekly email</button></div><p class="f-consent" data-consent>${esc(consentWording(picks, kinds))}</p><p class="f-priv"><a href="/privacy" class="ulink">How your address is kept</a></p>`;
 
   const latest = listedArticles().slice(0, 3).map(writingFor);
   const preview = `<div class="f-preview">${latest
@@ -123,11 +140,20 @@ export function renderFollow(
     })
     .join("");
 
-  const feedUrl = feedAddress(picks);
+  const feedUrl = feedAddress(picks, kinds);
 
-  const col = `<div class="f-col"><form method="post" action="/follow" class="f-form" data-follow-form>${form}<h2 class="f-h2">What this week's email would include</h2>${preview}<h2 class="f-h2">Choose topics <span>· optional</span></h2><p class="f-sub">Leave it on Everything, or narrow the email to the subjects you care about.</p><div class="f-topics">${everything}<div class="f-or">Or choose topics</div>${topicRows}</div></form></div>`;
+  const kindRows = FOLLOW_KINDS.map(
+    (k) =>
+      `<label class="f-topic"><input type="checkbox" name="kind" value="${k.id}"${kinds.includes(k.id) ? " checked" : ""} data-kind="${k.id}" data-label="${esc(k.label.toLowerCase())}" />${box("#2f55c4")}<span class="f-tb"><span class="f-kn">${esc(k.label)}</span><span class="f-ts">${esc(k.sub)}</span></span></label>`,
+  ).join("");
+  const kindsBlock = `<h2 class="f-h2">What to send <span>· optional</span></h2><p class="f-sub">Leave these clear for every kind of piece, or tick the ones you want.</p><div class="f-topics f-kinds">${kindRows}</div>`;
 
-  const rail = `<aside class="f-rail"><div class="card f-card"><h2>Prefer a feed reader?</h2><p>Your choices as one RSS feed. Each topic also has its own.</p><div class="cite-row" style="padding:8px 8px 8px 12px;align-items:center"><code class="cite-t f-code" data-cite-text data-feed-url>${esc(feedUrl)}</code><button type="button" class="btn sm" data-copy-cite><span>Copy</span></button></div></div><div class="card f-card"><h2>For AI tools and agents</h2><p>llms.txt lists every document in plain text so AI tools and agents can find it. Each article also carries standard citation metadata.</p><div class="pills"><a href="/llms.txt" class="tpill" style="background:#e4ecf7;color:#1f4e8c;font-size:13px;padding:3px 11px">llms.txt</a><a href="/about#m-machines" class="tpill" style="background:var(--tint);color:var(--ink);font-size:13px;padding:3px 11px">How it works</a></div></div></aside>`;
+  const col = `<div class="f-col"><form method="post" action="/follow" class="f-form" data-follow-form>${form}<h2 class="f-h2">What this week's email would include</h2>${preview}${kindsBlock}<h2 class="f-h2">Choose topics <span>· optional</span></h2><p class="f-sub">Leave it on Everything, or narrow the email to the subjects you care about.</p><div class="f-topics">${everything}<div class="f-or">Or choose topics</div>${topicRows}</div></form></div>`;
+
+  const support = SUPPORT_URL
+    ? `<div class="card f-card"><h2>Support the work</h2><p>Canopticon is independent and free to read. If it is useful to you, you can buy Chris a coffee.</p><a href="${esc(SUPPORT_URL)}" class="btn">Buy me a coffee</a></div>`
+    : "";
+  const rail = `<aside class="f-rail">${support}<div class="card f-card"><h2>Prefer a feed reader?</h2><p>Your choices as one RSS feed. Each topic also has its own.</p><div class="cite-row" style="padding:8px 8px 8px 12px;align-items:center"><code class="cite-t f-code" data-cite-text data-feed-url>${esc(feedUrl)}</code><button type="button" class="btn sm" data-copy-cite><span>Copy</span></button></div></div><div class="card f-card"><h2>For AI tools and agents</h2><p>llms.txt lists every document in plain text so AI tools and agents can find it. Each article also carries standard citation metadata.</p><div class="pills"><a href="/llms.txt" class="tpill" style="background:#e4ecf7;color:#1f4e8c;font-size:13px;padding:3px 11px">llms.txt</a><a href="/about#m-machines" class="tpill" style="background:var(--tint);color:var(--ink);font-size:13px;padding:3px 11px">How it works</a></div></div></aside>`;
 
   return shell({
     title: "Follow",
@@ -135,6 +161,6 @@ export function renderFollow(
       "One email a week, sent only when something new is published — or follow by RSS, one feed or one per topic.",
     path: "/follow",
     signedIn: opts.signedIn ?? false,
-    body: `${pageHead({ title: "New research, once a week", label: "Follow", dek: "One email a week, sent only when something new is published: the latest essays, briefs and research documents in the topics you choose. Free." })}<div class="f-wrap">${col}${rail}</div>`,
+    body: `${pageHead({ title: "New research, once a week", label: "Follow", dek: "One email a week, sent only when something new is published: new theories, methods, news, essays and research, narrowed to the kinds and topics you choose if you like. Free." })}<div class="f-wrap">${col}${rail}</div>`,
   });
 }

@@ -34,6 +34,36 @@ export interface SendResult {
   reason: string | null;
 }
 
+/** Sender identification in every message (CASL): who, where, how to reach
+ *  them. Appended here so no message can be built without it. */
+function withSender(address: string, body: Record<string, unknown>): Record<string, unknown> {
+  const who = "Canopticon · Chris Telford";
+  return {
+    from: FROM,
+    ...body,
+    text: `${String(body.text ?? "")}\n\n—\n${who}\n${address}\nhttps://canopticon.com/about`,
+    ...(body.html
+      ? {
+          html: String(body.html).replace(
+            "</body>",
+            `<div style="text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#7a8190;padding:0 16px 28px">${esc(who)}<br>${esc(address)}<br><a href="https://canopticon.com/about" style="color:#7a8190">canopticon.com</a></div></body>`,
+          ),
+        }
+      : {}),
+  };
+}
+
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Why nothing can be sent yet, or null when it can. */
+export function cannotSend(env: Env): string | null {
+  if (!env.RESEND_API_KEY) return "no RESEND_API_KEY — nothing was sent";
+  // CASL: a mailing address in every message, or no message.
+  if (!env.MAILING_ADDRESS) return "no MAILING_ADDRESS — CASL requires one; nothing was sent";
+  return null;
+}
+
 async function post(env: Env, body: Record<string, unknown>): Promise<SendResult> {
   const key = env.RESEND_API_KEY;
   if (!key) return { ok: false, reason: "no RESEND_API_KEY — nothing was sent" };
@@ -49,11 +79,7 @@ async function post(env: Env, body: Record<string, unknown>): Promise<SendResult
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       // Sender identification in every message (CASL): who, where, how to
       // reach them. Appended here so no message can be built without it.
-      body: JSON.stringify({
-        from: FROM,
-        ...body,
-        text: `${String(body.text ?? "")}\n\n—\nCanopticon · Chris Telford\n${env.MAILING_ADDRESS}\nhttps://canopticon.com/about`,
-      }),
+      body: JSON.stringify(withSender(env.MAILING_ADDRESS, body)),
     });
     if (!res.ok) {
       // The provider's own message, trimmed. Far more useful than "failed" —
@@ -114,4 +140,64 @@ Unsubscribe: ${unsub}`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
     },
   });
+}
+
+export interface DigestMessage {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  unsubscribe: string;
+}
+
+/**
+ * Send the weekly email, up to a hundred messages a request (the provider's
+ * batch limit), each to one reader with their own unsubscribe link and the
+ * one-click header. Returns how many were accepted and why any were not.
+ */
+export async function sendDigests(
+  env: Env,
+  messages: DigestMessage[],
+): Promise<{ sent: number; failed: number; reasons: string[] }> {
+  const why = cannotSend(env);
+  if (why) return { sent: 0, failed: messages.length, reasons: [why] };
+  const address = String(env.MAILING_ADDRESS);
+  let sent = 0;
+  let failed = 0;
+  const reasons: string[] = [];
+  for (let i = 0; i < messages.length; i += 100) {
+    const chunk = messages.slice(i, i + 100);
+    try {
+      const res = await fetch(`${API}/batch`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${env.RESEND_API_KEY}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(
+          chunk.map((m) =>
+            withSender(address, {
+              to: [m.to],
+              subject: m.subject,
+              text: m.text,
+              html: m.html,
+              headers: {
+                "List-Unsubscribe": `<${m.unsubscribe}>`,
+                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+              },
+            }),
+          ),
+        ),
+      });
+      if (res.ok) sent += chunk.length;
+      else {
+        failed += chunk.length;
+        reasons.push(`provider ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
+      }
+    } catch (e) {
+      failed += chunk.length;
+      reasons.push(String(e).slice(0, 200));
+    }
+  }
+  return { sent, failed, reasons };
 }

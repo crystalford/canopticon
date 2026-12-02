@@ -83,8 +83,11 @@ function thread(t: ArticleExtras["thread"]): string {
   return `<section class="thread" aria-label="Continue this research"><h2>This thread is still open</h2><p>${esc(t.intro)}</p>${rows}</section>`;
 }
 
-function emailPanel(): string {
-  return `<section class="panel email" aria-label="Get new articles by email"><h2>Get the next one by email</h2><p>One email a week, only when something new is published. Unsubscribe any time.</p><form class="form-row" method="get" action="/follow"><label for="article-email" class="vh">Email address</label><input id="article-email" class="field" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit" class="btn tall">Get the weekly email</button></form><div class="form-links"><a href="/follow" class="ulink">Choose topics</a><a href="/feed.xml" class="ulink">RSS feed</a></div></section>`;
+/** The panel after a piece: the reader's address goes to Follow with this
+ *  piece's topic already picked, where they confirm what they want. */
+function emailPanel(topic = ""): string {
+  const t = topic ? `<input type="hidden" name="topic" value="${esc(topic)}" />` : "";
+  return `<section class="panel email" aria-label="Get new articles by email"><h2>${topic ? `Get new pieces on ${esc(topic)}` : "Get the next one by email"}</h2><p>One email a week, only when something new is published. Unsubscribe any time.</p><form class="form-row" method="get" action="/follow">${t}<label for="article-email" class="vh">Email address</label><input id="article-email" class="field" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit" class="btn tall">Get the weekly email</button></form><div class="form-links"><a href="/follow" class="ulink">Choose topics</a><a href="/feed.xml" class="ulink">RSS feed</a></div></section>`;
 }
 
 export function citeBlock(cite: string): string {
@@ -338,7 +341,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   const withdrawn = a.withdrawn
     ? `<div class="withdrawn"><strong>Withdrawn draft.</strong> ${esc(a.withdrawn)}</div>`
     : "";
-  const col = `<article class="col prose">${withdrawn}${header}${body.html}${thread(extras.thread)}${emailPanel()}${sources}${readNext(next)}</article>`;
+  const col = `<article class="col prose">${withdrawn}${header}${body.html}${thread(extras.thread)}${emailPanel(topicOf(a))}${sources}${readNext(next)}</article>`;
   // The byline under the dek gives the date, length and sources; the side
   // column keeps only what the byline does not.
   const facts = `${
@@ -525,7 +528,7 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
         )
         .join("")}</ul></section>`
     : "";
-  const col = `<article class="col prose paper">${header}<div class="pbody">${body.html}</div>${versions}${emailPanel()}${sources}${readNext(next)}</article>`;
+  const col = `<article class="col prose paper">${header}<div class="pbody">${body.html}</div>${versions}${emailPanel(topicOf(p))}${sources}${readNext(next)}</article>`;
   const answers = sectionAnswers(rest);
   const pfacts = `<div class="pfacts-a"><a class="btn sm" href="/papers/${esc(p.slug)}.md">Markdown</a></div>`;
   const rail = `<aside class="rail">${pfacts}${seriesRail}${argToc(

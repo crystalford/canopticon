@@ -733,6 +733,7 @@ a.facet:hover { filter: brightness(.96); }
 .f-label { display: block; font-size: var(--t-ui); font-weight: 600; color: var(--ink); margin-bottom: 8px; }
 .f-field { flex: 1 1 240px; height: 46px; padding: 0 16px; font-size: var(--t-body); }
 .f-btn { height: 46px; padding: 0 18px; font-size: var(--t-md); }
+.f-priv { margin: 6px 0 0; font-size: var(--t-sm); }
 .f-consent { margin: 12px 0 0; font-size: var(--t-ui); line-height: 1.55; color: var(--ink-2); max-width: 60ch; }
 .f-error { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--clay-bg); color: var(--clay-ink); font-size: var(--t-ui); }
 .f-sent { display: flex; align-items: flex-start; gap: 12px; max-width: 560px; padding: 14px 16px; border-radius: 12px; background: var(--green-bg); color: var(--green-ink); font-size: var(--t-md); line-height: 1.5; }
@@ -757,6 +758,8 @@ a.facet:hover { filter: brightness(.96); }
 .f-topic input:focus-visible + .f-box { outline: 2px solid var(--cobalt); outline-offset: 3px; }
 .f-tb { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .f-ts { font-size: var(--t-ui); line-height: 1.45; color: var(--ink-2); }
+.f-kn { font-size: var(--t-body); font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.f-kinds .f-tb { gap: 2px; }
 .f-rss { padding: 3px 10px; border-radius: 999px; background: var(--tint); color: var(--ink-2); font-size: var(--t-xs); font-weight: 500; white-space: nowrap; }
 .f-rss:hover { color: var(--ink); }
 .f-or { padding: 12px 18px 6px; border-top: 1px solid var(--hair); font-size: var(--t-sm); font-weight: 600; color: var(--ink); background: var(--tint-3); }

@@ -7,10 +7,13 @@ import { OWN_UPLOADS_SQL } from "../../admin/runtime";
 import { purgeTypedGraphForPiece } from "../../graph/lib/digestion-typed";
 import { enqueueProcessing, ensureProcessingTable } from "../../graph/lib/processing";
 import { one, run } from "../../lib/d1";
+import { sendDigests } from "../../lib/email";
 import { pingIndexNow } from "../../lib/indexnow";
 import { isSortedAs } from "../../lib/sort-upload";
 import { resolveOperatorId } from "../../public/data";
 import { hubTopics } from "../../site/data";
+import { digestHtml, digestSubject, digestText, subscriberLinks } from "../../site/digest";
+import { digestModel, perReader } from "../../site/digest-data";
 import { html } from "../../site/layout";
 import { renderClaude } from "../../site/pages/claude";
 import { invalidateUploads } from "../../site/uploads";
@@ -204,6 +207,50 @@ app.post("/admin/link", async (c) => {
 
 // "Test the connection" on /admin/claude: one small call, the way the
 // workspace makes them, and the page again with what came back.
+// The weekly email (2026-12-01). Pressed from /admin/digest after looking at
+// the preview; nothing sends on a schedule (standing rule 4). Confirmed
+// readers only, each sent only the pieces their picks select; the send is
+// recorded with the pieces it carried, so the next email never repeats one.
+app.post("/admin/digest/send", async (c) => {
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  if (!userId) return c.redirect("/admin?error=No+operator", 303);
+  const m = await digestModel(c.env, userId);
+  if (m.blocked) {
+    return c.redirect(`/admin?error=${encodeURIComponent(`Not sent: ${m.blocked}`)}`, 303);
+  }
+  const readers = perReader(m);
+  if (!readers.length) return c.redirect("/admin?done=Nothing+to+send+this+week", 303);
+  const messages = readers.map(({ sub, items }) => {
+    const links = subscriberLinks(sub.email, sub.unsubscribeToken);
+    return {
+      to: sub.email,
+      subject: digestSubject(items),
+      text: digestText(items, links),
+      html: digestHtml(items, links),
+      unsubscribe: links.unsubscribe,
+    };
+  });
+  const res = await sendDigests(c.env, messages);
+  if (res.sent) {
+    await c.env.DB.prepare(
+      "INSERT INTO digest_sends (id, urls, recipients, sent, failed, note) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+      .bind(
+        crypto.randomUUID(),
+        JSON.stringify(m.items.map((i) => i.url)),
+        messages.length,
+        res.sent,
+        res.failed,
+        res.reasons.join(" | ") || null,
+      )
+      .run();
+  }
+  const msg = res.failed
+    ? `Sent ${res.sent} of ${messages.length}. ${res.reasons[0] ?? ""}`
+    : `Sent this week's email to ${res.sent} ${res.sent === 1 ? "reader" : "readers"}.`;
+  return c.redirect(`/admin?${res.sent ? "done" : "error"}=${encodeURIComponent(msg)}`, 303);
+});
+
 app.post("/admin/claude-test", async (c) => html(renderClaude(c.env, await testClaude(c.env))));
 
 // The Anthropic key, pasted on /admin/claude: saved encrypted, then tested at

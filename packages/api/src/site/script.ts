@@ -202,18 +202,34 @@ export const SITE_JS = `(function () {
     var boxes = Array.prototype.slice.call(ff.querySelectorAll("[data-topic]"));
     var consent = ff.querySelector("[data-consent]");
     var feed = d.querySelector("[data-feed-url]");
+    var kindBoxes = Array.prototype.slice.call(ff.querySelectorAll("[data-kind]"));
     var phrase = function (p) {
       if (!p.length) return "anything on the site";
       if (p.length === 1) return p[0];
       return p.length + " topics";
     };
+    var kindPhrase = function (k) {
+      if (!k.length) return "";
+      if (k.length === 1) return k[0];
+      if (k.length === 2) return k[0] + " and " + k[1];
+      return k.length + " kinds of piece";
+    };
     var sync = function () {
       var picked = boxes.filter(function (b) { return b.checked; });
+      var kinds = kindBoxes.filter(function (b) { return b.checked; });
       if (every) every.checked = picked.length === 0;
-      if (consent) consent.textContent = "By subscribing you agree to receive Canopticon's weekly email from Chris Telford, covering " + phrase(picked.map(function (b) { return b.value; })) + ". You'll confirm by email first, and you can unsubscribe at any time with one click. Contact: canopticon.com";
+      var tp = phrase(picked.map(function (b) { return b.value; }));
+      var kp = kindPhrase(kinds.map(function (b) { return b.getAttribute("data-label"); }));
+      var covers = !kp ? tp : picked.length ? kp + " in " + tp : kp;
+      if (consent) consent.textContent = "By subscribing you agree to receive Canopticon's weekly email from Chris Telford, covering " + covers + ". You'll confirm by email first, and you can unsubscribe at any time with one click. Contact: canopticon.com";
       var slugs = picked.map(function (b) { return b.getAttribute("data-topic"); });
-      if (feed) feed.textContent = !slugs.length ? "canopticon.com/feed.xml" : slugs.length === 1 ? "canopticon.com/feeds/" + slugs[0] + ".xml" : "canopticon.com/feed.xml?t=" + slugs.join(",");
+      var ks = kinds.map(function (b) { return b.value; });
+      var q = [];
+      if (slugs.length) q.push("t=" + slugs.join(","));
+      if (ks.length) q.push("k=" + ks.join(","));
+      if (feed) feed.textContent = !ks.length && !slugs.length ? "canopticon.com/feed.xml" : !ks.length && slugs.length === 1 ? "canopticon.com/feeds/" + slugs[0] + ".xml" : "canopticon.com/feed.xml?" + q.join("&");
     };
+    kindBoxes.forEach(function (b) { b.addEventListener("change", sync); });
     boxes.forEach(function (b) { b.addEventListener("change", sync); });
     if (every) every.addEventListener("change", function () { if (every.checked) boxes.forEach(function (b) { b.checked = false; }); sync(); });
   }
