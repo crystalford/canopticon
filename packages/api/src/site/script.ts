@@ -385,10 +385,10 @@ export const SITE_JS = `(function () {
   if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches)
     d.querySelectorAll("details.frail[open]").forEach(function (x) { x.removeAttribute("open"); });
   d.addEventListener("click", function (e) {
-    d.querySelectorAll("details.fdd[open]").forEach(function (x) { if (!x.contains(e.target)) x.removeAttribute("open"); });
+    d.querySelectorAll("details.fdd[open], details.nav-lib[open]").forEach(function (x) { if (!x.contains(e.target)) x.removeAttribute("open"); });
   });
   d.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") d.querySelectorAll("details.fdd[open]").forEach(function (x) { x.removeAttribute("open"); });
+    if (e.key === "Escape") d.querySelectorAll("details.fdd[open], details.nav-lib[open]").forEach(function (x) { x.removeAttribute("open"); });
   });
 
   // ---- mark useful (this browser only) ------------------------------------------

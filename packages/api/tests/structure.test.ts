@@ -23,7 +23,7 @@ const SECTIONS = [
 ];
 
 describe("the sections", () => {
-  it("run in one order in the top bar, the footer and the front page", async () => {
+  it("run in one order in the Library menu, the footer and the front page", async () => {
     const html = await (await get("/")).text();
     const order = (part: string) =>
       [...part.matchAll(/href="(\/[a-z]+)"/g)]
@@ -31,9 +31,14 @@ describe("the sections", () => {
         .filter((h) => SECTIONS.includes(h ?? ""));
     const top = html.slice(
       html.indexOf('aria-label="Primary"'),
-      html.indexOf("</nav>", html.indexOf('aria-label="Primary"')),
+      html.indexOf("</details></nav>", html.indexOf('aria-label="Primary"')),
     );
-    expect(order(top)).toEqual(SECTIONS);
+    // The bar carries five (2026-12-01): Theories, Essays, Research,
+    // Methods and News; the Library menu after them carries every section.
+    const bar = top.slice(0, top.indexOf('class="nav-lib"'));
+    expect(order(bar)).toEqual(["/theories", "/essays", "/research", "/methods"]);
+    const menu = top.slice(top.indexOf('class="nav-lib"'));
+    expect(order(menu)).toEqual(SECTIONS);
     const strip = html.slice(
       html.indexOf('class="lad"'),
       html.indexOf("</nav>", html.indexOf('class="lad"')),

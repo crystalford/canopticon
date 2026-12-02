@@ -6,10 +6,11 @@
 // follows the reader, passage links, the cite button — and the
 // page is whole without it.
 
+import { fields } from "./content/store";
 import { markThemed } from "./mark";
 import { siteStylesHash } from "./styles";
-import { kindLabel, shortDate } from "./theme";
-import type { Crumb } from "./types";
+import { kindLabel, shortDate, topicSlug } from "./theme";
+import { COLLECTION_LIST, type Crumb, SECTION_LIST } from "./types";
 
 export const SITE = "https://canopticon.com";
 
@@ -155,6 +156,22 @@ ${beacon(a.analyticsToken)}</body>
 </html>`;
 }
 
+/** The Library menu (2026-12-01, nav option A): every section with its job,
+ *  the seven fields, the collections and the ways into everything. A plain
+ *  disclosure, so it opens without a script; on a phone it is the menu. */
+const IN_MENU = new Set(["library", "lexicon", "proposals", "probes", "open", "papers"]);
+function libraryMenu(nav: ShellArgs["nav"]): string {
+  const sec = SECTION_LIST.map(
+    (x) =>
+      `<a href="${x.path}"${nav === x.id ? ' aria-current="page"' : ""}><span>${esc(x.name)}</span><span class="nm-j">${esc(x.job)}</span></a>`,
+  ).join("");
+  const fld = fields()
+    .map((f) => `<a href="/topics/${topicSlug(f.name)}">${esc(f.name)}</a>`)
+    .join("");
+  const col = COLLECTION_LIST.map((c) => `<a href="${c.path}">${esc(c.name)}</a>`).join("");
+  return `<details class="nav-lib"><summary${nav && IN_MENU.has(nav) ? ' aria-current="page"' : ""}>Library</summary><div class="nav-p" role="group" aria-label="Library"><div class="nm-c"><span class="nm-h">Sections</span>${sec}</div><div class="nm-c"><span class="nm-h">Fields</span>${fld}</div><div class="nm-c"><span class="nm-h">Collections</span>${col}<span class="nm-h">Also</span><a href="/questions">Open questions</a><a href="/tags">All tags</a></div><div class="nm-c"><span class="nm-h">Everything</span><a href="/library"${nav === "library" ? ' aria-current="page"' : ""}>The whole Library</a><a href="/search">Search</a><a href="/follow">Follow by email</a></div></div></details>`;
+}
+
 function header(a: ShellArgs): string {
   const cur = (k: ShellArgs["nav"]) => (a.nav === k ? ' aria-current="page"' : "");
   const waiting = a.waiting ?? WAITING;
@@ -163,7 +180,7 @@ function header(a: ShellArgs): string {
         waiting ? `<span class="admin-n" title="${waiting} things waiting">${waiting}</span>` : ""
       }</a>`
     : "";
-  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">${markThemed(22)}<span class="wm-w">canopticon</span></a><nav aria-label="Primary" class="nav"><a href="/theories"${cur("theories")}>Theories</a><a href="/essays"${cur("essays")}>Essays</a><a href="/research"${cur("research")}>Research</a><a href="/lexicon"${cur("lexicon")}>Lexicon</a><a href="/methods"${cur("methods")}>Methods</a><a href="/proposals"${cur("proposals")}>Proposals</a><a href="/probes"${cur("probes")}>Probes</a><a href="/news"${cur("news")}>News</a></nav><a href="/search" class="hd-search"${cur("search")}>Search</a><button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
+  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">${markThemed(22)}<span class="wm-w">canopticon</span></a><nav aria-label="Primary" class="nav"><a href="/theories"${cur("theories")}>Theories</a><a href="/essays"${cur("essays")}>Essays</a><a href="/research"${cur("research")}>Research</a><a href="/methods"${cur("methods")}>Methods</a><a href="/news"${cur("news")}>News</a>${libraryMenu(a.nav)}</nav><a href="/search" class="hd-search"${cur("search")}>Search</a><button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
     a.progress ? '<div class="rp"><div id="read-progress"></div></div>' : ""
   }</div>`;
 }
@@ -181,6 +198,7 @@ function footer(): string {
   return `<footer class="ft"><div class="ft-in"><div class="ftr-top"><div class="ftr-id"><a href="/" class="ft-wm">${markThemed(26)}<span class="wm-w">canopticon</span></a><p class="ft-line">${esc(SITE_LINE)}</p></div><form class="ftr-form" method="get" action="/follow"><label for="ft-email" class="ftr-fl">New work, once a week</label><div class="ftr-fr"><input id="ft-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit">Follow</button></div></form></div><nav aria-label="Footer" class="ft-nav">${col(
     "Read",
     [
+      ["/library", "The Library"],
       ["/theories", "Theories"],
       ["/essays", "Essays"],
       ["/research", "Research"],
