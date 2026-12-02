@@ -8,6 +8,15 @@
 // public/routes.ts — which is why `keyLocation` points there.
 
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
+/** Tried in order until one accepts. Any one shares what it is told with the
+ *  others, so the first success is enough. The shared endpoint answered 429
+ *  to this Worker on its first day (2026-12-02) while the same request from
+ *  elsewhere was accepted, so the engines' own endpoints stand behind it. */
+export const INDEXNOW_ENDPOINTS = [
+  INDEXNOW_ENDPOINT,
+  "https://www.bing.com/indexnow",
+  "https://yandex.com/indexnow",
+];
 export const INDEXNOW_HOST = "canopticon.com";
 
 export interface IndexNowEnv {
@@ -22,7 +31,7 @@ export interface IndexNowBody {
 }
 
 export type IndexNowResult =
-  | { sent: true; status: number; urls: string[] }
+  | { sent: true; status: number; urls: string[]; endpoint?: string }
   | { sent: false; reason: string };
 
 /** The key, or null when the deploy has none configured. */
@@ -65,13 +74,20 @@ export async function pingIndexNow(
   const body = indexNowBody(key, urls);
   if (!body.urlList.length) return { sent: false, reason: "no urls" };
   try {
-    const res = await fetchImpl(INDEXNOW_ENDPOINT, {
-      method: "POST",
-      headers: { "content-type": "application/json; charset=utf-8" },
-      body: JSON.stringify(body),
-    });
-    if (res.status >= 400) console.log(`indexnow: ${res.status} for ${body.urlList.join(", ")}`);
-    return { sent: true, status: res.status, urls: body.urlList };
+    let status = 0;
+    let endpoint = INDEXNOW_ENDPOINT;
+    for (const url of INDEXNOW_ENDPOINTS) {
+      endpoint = url;
+      const res = await fetchImpl(url, {
+        method: "POST",
+        headers: { "content-type": "application/json; charset=utf-8" },
+        body: JSON.stringify(body),
+      });
+      status = res.status;
+      if (status < 400) break;
+      console.log(`indexnow: ${status} from ${url}`);
+    }
+    return { sent: true, status, urls: body.urlList, endpoint };
   } catch (err) {
     console.log(`indexnow: ${(err as Error).message}`);
     return { sent: false, reason: (err as Error).message };

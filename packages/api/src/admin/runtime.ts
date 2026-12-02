@@ -2055,7 +2055,12 @@ app.post("/indexnow", async (c) => {
   // The count, not the list: the probe keeps this answer in the repository.
   return c.json(
     result.sent
-      ? { sent: true, status: result.status, count: result.urls.length }
+      ? {
+          sent: true,
+          status: result.status,
+          endpoint: result.endpoint,
+          count: result.urls.length,
+        }
       : { ...result, count: paths.length },
   );
 });
