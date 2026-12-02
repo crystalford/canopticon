@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.crystalford/canopticon",
+  "title": "Canopticon",
+  "description": "Search and read Canopticon's research: theories, essays, briefs and runnable methods. Read-only.",
+  "version": "1.0.0",
+  "websiteUrl": "https://canopticon.com/about#use",
+  "repository": {
+    "url": "https://github.com/crystalford/canopticon",
+    "source": "github",
+    "id": "1132271137"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://canopticon.com/mcp"
+    }
+  ]
+}
