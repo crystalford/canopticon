@@ -17,6 +17,7 @@ import { argToc, citationMeta, citeBlock, doiChip, jsonLd, sectionAnswers } from
 import { coverFor } from "./covers";
 import { shortVersion } from "./glance";
 import { byline, kindLine, tagsOf } from "./head";
+import { readNext } from "./read-next";
 
 export const GRADE_COLOURS: Record<Proposition["grade"], readonly [string, string]> = {
   Strong: ["#e3f0e6", "#1f5e36"],
@@ -361,6 +362,6 @@ ${shortVersion(t, {
     mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `${citationMeta(t.title, t.date, url, t.doi)}\n<link rel="alternate" type="text/markdown" href="/theories/${esc(t.slug)}.md" />\n${jsonLd(ld)}`,
-    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div>${readNext(`/theories/${t.slug}`)}</div>`,
   });
 }

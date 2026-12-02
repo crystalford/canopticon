@@ -15,6 +15,7 @@ import { argToc, citeBlock } from "./article";
 import { coverFor } from "./covers";
 import { byline, kindLine } from "./head";
 import { type ListQuery, renderListing } from "./listing";
+import { readNext } from "./read-next";
 
 const SITE = "https://canopticon.com";
 export const PROBES_URL = `${SITE}/probes`;
@@ -239,7 +240,7 @@ export function renderProbe(p: Probe, opts: { signedIn?: boolean } = {}): string
     mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `<link rel="alternate" type="text/markdown" href="/probes/${esc(p.slug)}.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body: `<div class="rpage">${top}<div class="rr"><article class="col prose probe">${body.html}${spark}</article>${rail}</div></div>`,
+    body: `<div class="rpage">${top}<div class="rr"><article class="col prose probe">${body.html}${spark}</article>${rail}</div>${readNext(route)}</div>`,
   });
 }
 

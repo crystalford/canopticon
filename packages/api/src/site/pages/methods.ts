@@ -17,6 +17,7 @@ import { coverFor } from "./covers";
 import { briefPanel } from "./glance";
 import { byline, kindLine } from "./head";
 import { type ListQuery, renderListing } from "./listing";
+import { readNext } from "./read-next";
 
 const SITE = "https://canopticon.com";
 export const METHODS_URL = `${SITE}/methods`;
@@ -160,7 +161,7 @@ export function renderMethod(m: Method, opts: { signedIn?: boolean } = {}): stri
     mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `<link rel="alternate" type="text/markdown" href="/methods/${esc(m.slug)}.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div>${readNext(route)}</div>`,
   });
 }
 

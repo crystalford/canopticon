@@ -13,6 +13,7 @@ import { documentHtml, plain } from "../md";
 import { kindLabel, longDate, topicSlug } from "../theme";
 import type { Evidence } from "./evidence";
 import { byline, kindLine, tagsOf } from "./head";
+import { readNext } from "./read-next";
 
 export interface DocView {
   id: string;
@@ -283,6 +284,6 @@ export function renderDocument(
     ogType: "article",
     signedIn: opts.signedIn ?? false,
     head: `<link rel="alternate" type="text/markdown" href="/p/${esc(d.id)}.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body: `<div class="dwrap">${article}${rail}</div>`,
+    body: `<div class="dwrap">${article}${rail}</div>${readNext(`/p/${d.id}`)}`,
   });
 }

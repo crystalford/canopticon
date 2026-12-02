@@ -23,7 +23,6 @@ import {
   paperMinutes,
   seriesPapers,
   topicOf,
-  writingFor,
 } from "../data";
 import { datasetsLd, pieceTables, withTableLinks } from "../datasets";
 import { esc, linkPill, pill, shell } from "../layout";
@@ -35,6 +34,7 @@ import { coverFor } from "./covers";
 import { withFigures } from "./figure";
 import { shortVersion } from "./glance";
 import { byline, kindLine, tagsOf } from "./head";
+import { readNext } from "./read-next";
 
 const COPY_ICON =
   '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex:none"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"></rect><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"></path></svg>';
@@ -93,18 +93,6 @@ function emailPanel(topic = ""): string {
 
 export function citeBlock(cite: string): string {
   return `<div><h3>Cite this</h3><div class="cite-row"><span class="cite-t" data-cite-text>${esc(cite)}</span><button type="button" class="btn sm" data-copy-cite>${COPY_ICON}<span>Copy</span></button></div></div>`;
-}
-
-function readNext(
-  items: Array<{ route: string; kind: string; title: string; dek: string; minutes: number }>,
-): string {
-  if (!items.length) return "";
-  return `<section class="sec" style="margin-top:40px" data-read-next><h2 style="font-size:18px;font-weight:600;letter-spacing:-.01em;margin:0 0 12px">Read next</h2><div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">${items
-    .map(
-      (w) =>
-        `<a href="${esc(w.route)}" class="card"><span class="pills">${pill(w.kind, kindColours(w.kind))}<span style="font-size:12px;color:var(--hint)">${w.minutes} min</span></span><span class="tile-t">${esc(w.title)}</span><span class="tile-d clamp">${esc(w.dek)}</span></a>`,
-    )
-    .join("")}</div></section>`;
 }
 
 export function citationMeta(title: string, date: string, url: string, doi?: string): string {
@@ -334,25 +322,17 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
       : ""
   }${citeBlock(cite)}</section>`;
 
-  // Read next is curated per article in the prototype, and absent where it
-  // was not curated; a fallback would be a choice the author did not make.
-  const next = (extras.readNext ?? []).map((r) => ({
-    route: r.route,
-    kind:
-      r.kind === "Paper"
-        ? ("Paper" as const)
-        : r.kind === "Brief"
-          ? ("Brief" as const)
-          : ("Essay" as const),
-    title: r.title,
-    dek: r.dek,
-    minutes: Number.parseInt(r.min, 10) || 0,
-  }));
+  // Read next (pages/read-next.ts): the hand-picked pieces first, where an
+  // article has them, then its closest relatives and the newest piece.
+  const next = readNext(
+    `/articles/${a.slug}`,
+    (extras.readNext ?? []).map((r) => r.route),
+  );
 
   const withdrawn = a.withdrawn
     ? `<div class="withdrawn"><strong>Withdrawn draft.</strong> ${esc(a.withdrawn)}</div>`
     : "";
-  const col = `<article class="col prose">${withdrawn}${header}${body.html}${thread(extras.thread)}${emailPanel(topicOf(a))}${sources}${readNext(next)}</article>`;
+  const col = `<article class="col prose">${withdrawn}${header}${body.html}${thread(extras.thread)}${emailPanel(topicOf(a))}${sources}</article>`;
   // The byline under the dek gives the date, length and sources; the side
   // column keeps only what the byline does not.
   const facts = `${
@@ -392,7 +372,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     noindex: Boolean(a.withdrawn) || opts.noindex === true,
     signedIn: opts.signedIn ?? false,
     head: `${citationMeta(a.title, a.date, url)}\n<link rel="alternate" type="text/markdown" href="/articles/${esc(a.slug)}.md" />\n${jsonLd(ld)}${datasetsLd(a).map(jsonLd).join("")}`,
-    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div>${a.withdrawn ? "" : next}</div>`,
   });
 }
 
@@ -523,7 +503,7 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
     ? []
     : [...others.slice(Math.max(0, idx)), ...others.slice(0, Math.max(0, idx))]
         .slice(0, 2)
-        .map((s) => ({ ...writingFor(s.paper), dek: s.item.blurb }));
+        .map((s) => `/papers/${s.paper.slug}`);
 
   const sources = `<section class="panel cols" aria-label="Sources and citation">${citeBlock(cite)}</section>`;
   // Every version is kept whole; the newest says why it changed.
@@ -539,7 +519,7 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
         )
         .join("")}</ul></section>`
     : "";
-  const col = `<article class="col prose paper">${header}<div class="pbody">${body.html}</div>${versions}${emailPanel(topicOf(p))}${sources}${readNext(next)}</article>`;
+  const col = `<article class="col prose paper">${header}<div class="pbody">${body.html}</div>${versions}${emailPanel(topicOf(p))}${sources}</article>`;
   const answers = sectionAnswers(rest);
   const pfacts = `<div class="pfacts-a"><a class="btn sm" href="/papers/${esc(p.slug)}.md">Markdown</a></div>`;
   const rail = `<aside class="rail">${pfacts}${seriesRail}${argToc(
@@ -580,6 +560,6 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
     mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `${citationMeta(p.title, p.date, url, p.doi)}\n<link rel="alternate" type="text/markdown" href="/papers/${esc(p.slug)}.md" />\n${jsonLd(ld)}`,
-    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div>${readNext(`/papers/${p.slug}`, next)}</div>`,
   });
 }

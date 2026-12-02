@@ -2407,6 +2407,11 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
 .rpage .mth-inst { border-left: 1px solid var(--rule); border-radius: 16px; }
 @media (max-width: 560px) { .rp-term { gap: 12px; } .rp-term .idea-m { width: 44px; height: 44px; } }
 
+/* Read next (2026-12-02): three pieces under every reading page. */
+.rnext { max-width: calc(var(--read) + 72px + var(--rail)); margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--rule); }
+.rnext .sec-h { margin-bottom: 18px; }
+.rnext .sec-h h2 { font-size: var(--t-h2); letter-spacing: -.03em; }
+
 `;
 
 let hash = "";
