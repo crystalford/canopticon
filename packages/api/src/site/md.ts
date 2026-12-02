@@ -94,7 +94,9 @@ function cells(row: string): string[] {
 function table(rows: string[], cell: (s: string) => string, caption = ""): string {
   const body = rows.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r));
   const head = cells(body[0] ?? "");
-  return `<figure class="tbl"><div class="tbl-wrap"><table><thead><tr>${head
+  // A table of five or more columns is cramped in the reading column; on a
+  // wide screen it takes the side column's width too (styles: .tbl.wide).
+  return `<figure class="tbl${head.length >= 5 ? " wide" : ""}"><div class="tbl-wrap"><table><thead><tr>${head
     .map((h) => `<th scope="col">${cell(h)}</th>`)
     .join("")}</tr></thead><tbody>${body
     .slice(1)
@@ -325,6 +327,7 @@ export function articleHtml(src: string, ctxIn: ArticleContext): { html: string;
   let i = 0;
   let n = 0;
   let first = true;
+  let sources = false;
   while (i < lines.length) {
     const l = lines[i] ?? "";
     if (!l.trim() || /^-{3,}\s*$/.test(l) || /^#\s/.test(l)) {
@@ -344,6 +347,8 @@ export function articleHtml(src: string, ctxIn: ArticleContext): { html: string;
     if (m) {
       n++;
       const t = (m[1] ?? "").replace(/[*#]/g, "").trim();
+      // The numbered list under Sources is set as a reference list.
+      sources = /^(sources|references)$/i.test(plain(t));
       heads.push({ n: String(n), text: plain(t), href: `#e-${n}` });
       out.push(`<h2 id="e-${n}"><span class="num">${n}</span>${inline(t)}</h2>`);
       i++;
@@ -398,7 +403,7 @@ export function articleHtml(src: string, ctxIn: ArticleContext): { html: string;
       }
       const tag = ord ? "ol" : "ul";
       out.push(
-        `<${tag}>${items.map((x) => `<li>${articleInline(x, ctx)}</li>`).join("")}</${tag}>`,
+        `<${tag}${ord && sources ? ' class="srcs"' : ""}>${items.map((x) => `<li>${articleInline(x, ctx)}</li>`).join("")}</${tag}>`,
       );
       continue;
     }

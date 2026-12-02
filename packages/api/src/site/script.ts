@@ -88,6 +88,31 @@ export const SITE_JS = `(function () {
     set();
   });
 
+  // ---- a wide table takes the side column's width --------------------------
+  // On a wide screen a table of five or more columns runs under the side
+  // column (styles: .tbl.wide). Without this it simply covers the contents
+  // list as it passes; with it the list steps aside while they overlap.
+  (function () {
+    var wide = d.querySelectorAll(".rr .tbl.wide");
+    var side = d.querySelector(".rr .rail-sticky");
+    if (!wide.length || !side) return;
+    var busy = false;
+    var check = function () {
+      busy = false;
+      var s = side.getBoundingClientRect();
+      var hit = false;
+      for (var i = 0; i < wide.length; i++) {
+        var t = wide[i].getBoundingClientRect();
+        if (t.right > s.left + 8 && t.bottom > s.top - 16 && t.top < s.bottom + 16) { hit = true; break; }
+      }
+      side.classList.toggle("aside", hit);
+    };
+    var ask = function () { if (!busy) { busy = true; requestAnimationFrame(check); } };
+    addEventListener("scroll", ask, { passive: true });
+    addEventListener("resize", ask);
+    check();
+  })();
+
   // ---- cite this ------------------------------------------------------------
   d.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-copy-cite]");
