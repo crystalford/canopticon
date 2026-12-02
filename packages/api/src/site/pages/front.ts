@@ -21,7 +21,7 @@ import {
   term,
 } from "../content/store";
 import { allTags, libraryRowForRoute, writingFor } from "../data";
-import { SITE_LINE, esc, shell } from "../layout";
+import { SITE_HEAD, SITE_LINE, SITE_SUB, esc, shell } from "../layout";
 import { inline } from "../md";
 import { termMark } from "../term-mark";
 import { shortDate, topicSlug } from "../theme";
@@ -260,7 +260,7 @@ const ICONS = {
  *  plain words, beside a signup. The section tiles that stood here moved
  *  down the page (sectionsSection). */
 function hero(): string {
-  return `<section class="mast hero" aria-labelledby="mast-h"><div class="hero-l"><h1 id="mast-h" class="mast-h">${esc(SITE_LINE)}</h1><p class="hero-go"><a href="/theories" class="btn tall">Start with the theories</a><a href="/library" class="btn tall">Browse the Library</a><a href="/about" class="btn tall ghost">About</a></p></div>${signup()}</section>`;
+  return `<section class="mast hero" aria-labelledby="mast-h"><div class="hero-l"><h1 id="mast-h" class="mast-h">${esc(SITE_HEAD)}</h1><p class="mast-p">${esc(SITE_SUB)}</p><p class="hero-go"><a href="/theories" class="btn tall">Start with the theories</a><a href="/library" class="btn tall">Browse the Library</a><a href="/about" class="btn tall ghost">About</a></p></div>${signup()}</section>`;
 }
 
 /** The seven sections and the Library, as tiles: what a section is for.

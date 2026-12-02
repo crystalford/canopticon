@@ -6,7 +6,7 @@
 import { AUTHOR } from "../author";
 import { allMethods, allTheories, fields } from "../content/store";
 import { allTags, hubTopics } from "../data";
-import { SITE_LINE, SUPPORT_URL, esc, pageHead, shell } from "../layout";
+import { SITE_HEAD, SITE_LINE, SUPPORT_URL, esc, pageHead, shell } from "../layout";
 
 export const CONTACT = "chris@canopticon.com";
 
@@ -83,7 +83,7 @@ export function renderAbout(opts: { signedIn?: boolean } = {}): string {
   const methods = allMethods().length;
 
   const body = `${pageHead({
-    title: SITE_LINE,
+    title: SITE_HEAD,
     label: "The site",
     dek: "Canopticon started in July 2026. Most writing ends at an argument. Each piece here leaves something behind: a pattern with a name, a claim set against the figures, or a method a reader can run. The subjects range widely; the way each piece is made stays the same.",
     after:

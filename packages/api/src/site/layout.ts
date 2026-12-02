@@ -185,10 +185,18 @@ function header(a: ShellArgs): string {
   }</div>`;
 }
 
-/** The one line that says what the site is (2026-12-01): the front page,
- *  the footer, About, llms.txt, feeds and share descriptions all use it. */
+/** What the site is, in words (2026-12-02: the author found "patterns given
+ *  names, checked against the record, turned into methods anyone can run"
+ *  did not sell it, and chose subjects first). The front page's hero and
+ *  About's heading use the headline and the sentence under it; the footer,
+ *  llms.txt, feeds and share descriptions use the one line, which keeps the
+ *  site's name for itself, "An independent research publication by Chris
+ *  Telford", since answer engines repeat a site's self-description. */
+export const SITE_HEAD = "Independent research on health, the economy, media and how people learn.";
+export const SITE_SUB =
+  "By Chris Telford. Each piece works one question through the studies and the figures, names the pattern behind it, and leaves a method you can use.";
 export const SITE_LINE =
-  "An independent research publication by Chris Telford: patterns given names, checked against the record, and turned into methods anyone can run.";
+  "An independent research publication by Chris Telford on health, the economy, media and how people learn. Each piece works one question through the studies and the figures, names the pattern behind it, and leaves a method you can use.";
 
 /** The footer (2026-12-01): the line and a place to subscribe, then the site
  *  in four columns: what to read, what to use, how to follow, the site. */
