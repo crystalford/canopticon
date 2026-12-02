@@ -67,7 +67,9 @@ export const MCP_TOOLS = [
       "Get one of Canopticon's methods as a ready-to-run instruction: what it is for, its steps, the exact instruction to follow and where it fails. Call with no slug to list the methods.",
     inputSchema: {
       type: "object",
-      properties: { slug: { type: "string", description: "The method's slug, e.g. find-an-open-seam." } },
+      properties: {
+        slug: { type: "string", description: "The method's slug, e.g. find-an-open-seam." },
+      },
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },

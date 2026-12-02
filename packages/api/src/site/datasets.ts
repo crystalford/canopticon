@@ -4,8 +4,8 @@
 // engines can find it. Nothing is written twice: the CSV is cut from the same
 // Markdown the page renders.
 
-import type { Article } from "./content/store";
 import { AUTHOR } from "./author";
+import type { Article } from "./content/store";
 
 export interface PieceTable {
   /** 1-based, in reading order: the n in table-<n>.csv. */
@@ -58,7 +58,10 @@ export function pieceTables(body: string): PieceTable[] {
     while (i < lines.length && /^\s*\|/.test(lines[i] ?? "")) block.push(lines[i++] ?? "");
     const body = block.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r));
     if (body.length < 2) continue;
-    const next = (lines[i] ?? "").trim();
+    // An italic paragraph straight after a table is its caption (as md.ts reads it).
+    let j = i;
+    while (j < lines.length && !(lines[j] ?? "").trim()) j++;
+    const next = (lines[j] ?? "").trim();
     const caption = /^\*[^*].*\*$/.test(next) ? plain(next.slice(1, -1)) : "";
     out.push({
       n: out.length + 1,

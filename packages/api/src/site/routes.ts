@@ -30,7 +30,6 @@ import {
   answeredElsewhere,
   anyResearchDoc,
   article,
-  newsArticles,
   conceptsNamedIn,
   glossary,
   glossaryTerm,
@@ -38,6 +37,7 @@ import {
   libraryItems,
   measuredElsewhere,
   method,
+  newsArticles,
   paper,
   paperVersions,
   privatePage,
@@ -54,6 +54,7 @@ import {
   theory,
 } from "./content/store";
 import { docViewFromStore, hubTopics, listedArticles, topicBySlug } from "./data";
+import { pieceTables, tableCsv } from "./datasets";
 import { cleanKinds } from "./digest";
 import { digestModel } from "./digest-data";
 import {
@@ -69,6 +70,7 @@ import {
 } from "./feeds";
 import { esc, html, setWaiting } from "./layout";
 import { type InlineLink, glossaryLinks } from "./links";
+import { type ReadPath, mcpAnswer } from "./mcp";
 import { passageHref } from "./md";
 import { renderAdmin } from "./pages/admin";
 import { citationMeta, renderArticle, renderPaper } from "./pages/article";
@@ -117,8 +119,6 @@ import { renderTheory } from "./pages/theory";
 import { renderTopic } from "./pages/topic";
 import { PREVIEW_FLAG, proposalCard, renderEmptyPreview, renderWorkspace } from "./pages/write";
 import { SITE_JS } from "./script";
-import { pieceTables, tableCsv } from "./datasets";
-import { type ReadPath, mcpAnswer } from "./mcp";
 import { SITE_CSS } from "./styles";
 import { shortDate } from "./theme";
 import { refreshUploads } from "./uploads";
@@ -633,7 +633,10 @@ app.post("/mcp", async (c) => {
   try {
     msg = await c.req.json();
   } catch {
-    return reply({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
+    return reply(
+      { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } },
+      400,
+    );
   }
   const read: ReadPath = async (path) => {
     const res = await app.request(path, {}, c.env);

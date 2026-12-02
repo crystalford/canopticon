@@ -6,7 +6,6 @@
 // the author's own and is underlined to say so. A paper is entirely the
 // author's work — no underlines — and sits in the McLuhan series.
 
-import { datasetsLd, pieceTables, withTableLinks } from "../datasets";
 import { AUTHOR } from "../author";
 import type { Article, ArticleExtras, Paper } from "../content/store";
 import {
@@ -26,6 +25,7 @@ import {
   topicOf,
   writingFor,
 } from "../data";
+import { datasetsLd, pieceTables, withTableLinks } from "../datasets";
 import { esc, linkPill, pill, shell } from "../layout";
 import { withGlossary } from "../links";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
