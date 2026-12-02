@@ -8,12 +8,13 @@
 import { AUTHOR } from "../author";
 import type { Method } from "../content/store";
 import { allMethods, theory } from "../content/store";
-import { countLine, esc, pageHead, pill, shell } from "../layout";
+import { esc, pill, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { kindColours, longDate } from "../theme";
 import { followLinks, trailTo } from "../types";
 import { citeBlock, statbox, toc } from "./article";
-import { entryCard, entryOfMethod, formulaHtml } from "./entry";
+import { formulaHtml } from "./entry";
+import { type ListQuery, renderListing } from "./listing";
 
 const SITE = "https://canopticon.com";
 export const METHODS_URL = `${SITE}/methods`;
@@ -32,9 +33,8 @@ function theoryLink(m: Method): string {
   return t ? `<a href="/theories/${esc(t.slug)}" class="ulink">${esc(t.title)}</a>` : "";
 }
 
-export function renderMethods(opts: { signedIn?: boolean } = {}): string {
+export function renderMethods(query: ListQuery = {}, opts: { signedIn?: boolean } = {}): string {
   const list = allMethods();
-  const cards = list.map((m) => entryCard(entryOfMethod(m))).join("\n");
   const ld = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -50,31 +50,31 @@ export function renderMethods(opts: { signedIn?: boolean } = {}): string {
       url: `${METHODS_URL}/${m.slug}`,
     })),
   };
-  const body = `${pageHead({
-    title: "Methods",
-    trail: trailTo({ section: "methods" }),
-    facts: countLine(
-      list.length,
-      "method",
-      "methods",
-      [...list].sort((a, b) => b.date.localeCompare(a.date))[0]?.date,
-    ),
-    follow: followLinks("method"),
-    dek: 'Procedures you can run, each built from one of the theories and the research behind it. Every method gives the steps for a person, the exact instruction for a language model, a worked example and where it fails, and downloads as a skill for Claude. Why the section exists: <a href="/articles/research-becomes-a-procedure" class="ulink">Research gets used when it becomes a procedure</a>.',
-  })}
-<div class="ent-grid">
-${cards}
-</div>`;
-  return shell({
-    title: "Methods",
-    description:
-      "Procedures built from the theories and the research behind them: steps for a person, an instruction for a language model, a worked example, and where each fails.",
-    path: "/methods",
-    nav: "methods",
-    signedIn: opts.signedIn ?? false,
-    head: `<link rel="alternate" type="text/markdown" href="/methods.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body,
-  });
+  return renderListing(
+    {
+      base: "/methods",
+      title: "Methods",
+      dek: 'Procedures you can run, each built from one of the theories and the research behind it. Every method gives the steps for a person, the exact instruction for a language model, a worked example and where it fails, and downloads as a skill for Claude. Why the section exists: <a href="/articles/research-becomes-a-procedure" class="ulink">Research gets used when it becomes a procedure</a>.',
+      trail: trailTo({ section: "methods" }),
+      follow: followLinks("method"),
+      types: ["method"],
+      facets: ["field"],
+      layout: "bar",
+      view: "cards",
+      one: "method",
+      many: "methods",
+      shell: {
+        title: "Methods",
+        description:
+          "Procedures built from the theories and the research behind them: steps for a person, an instruction for a language model, a worked example, and where each fails.",
+        path: "/methods",
+        nav: "methods",
+        head: `<link rel="alternate" type="text/markdown" href="/methods.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
+      },
+    },
+    query,
+    opts,
+  );
 }
 
 export function renderMethod(m: Method, opts: { signedIn?: boolean } = {}): string {

@@ -326,7 +326,7 @@ export function renderListing(
   };
 
   const typeSeg = (): string => {
-    if (pageTypes.length < 2) return "";
+    if (!show("type") || !p.types || pageTypes.length < 2) return "";
     const opts2 = [
       `<a href="${esc(href({ type: "", form: "", page: 1 }))}" aria-current="${!s.type}">All<span class="n">${allCount}</span></a>`,
       ...pageTypes.map(
@@ -379,7 +379,22 @@ export function renderListing(
     values: Array<[string, string, number]>;
     set: (v: string) => Partial<State>;
   };
+  // Off a section page (a field, a tag, a collection), the type is a menu.
+  const typeMenu = show("type") && !p.types && p.layout === "bar";
   const groups: Group[] = [
+    ...(typeMenu && pageTypes.length > 1
+      ? [
+          {
+            key: "type" as Facet,
+            title: "Type",
+            current: isType(s.type) ? s.type : "",
+            values: pageTypes.map(
+              (t) => [t, typeDef(t).many, tCount.get(t) ?? 0] as [string, string, number],
+            ),
+            set: (v: string) => ({ type: v }),
+          },
+        ]
+      : []),
     ...(show("field") && fieldVals.length > (p.layout === "bar" ? 1 : 0)
       ? [
           {
@@ -476,13 +491,13 @@ export function renderListing(
   const barGroup = (g: Group) =>
     `<details class="fdd"><summary><span class="fdd-l">${esc(g.title)}</span><span class="fdd-v">${esc(
       g.current ? (g.values.find(([v]) => v === g.current)?.[1] ?? g.current) : "All",
-    )}</span></summary><div class="fdd-p">${link("All", without(g.key).length, !g.current, href({ ...g.set(""), page: 1 }))}${g.values
+    )}</span></summary><div class="fdd-p">${link("All", g.key === "type" ? allCount : without(g.key).length, !g.current, href({ ...g.set(""), page: 1 }))}${g.values
       .map(([v, label, n]) => link(label, n, g.current === v, href({ ...g.set(v), page: 1 })))
       .join("")}</div></details>`;
 
   // What is chosen, each with a way to drop it.
   const chosen: Array<[string, Partial<State>]> = [
-    ...(s.type && !p.defaultType && !(p.layout === "bar" && pageTypes.length > 1)
+    ...(s.type && !p.defaultType && !(p.layout === "bar" && p.types && pageTypes.length > 1)
       ? [
           [
             isType(s.type)
@@ -606,7 +621,7 @@ export function renderListing(
   const filters =
     p.layout === "rail"
       ? `<div class="lst rail-l"><details class="frail" open><summary>Filters${chosen.length ? ` <span class="n">${chosen.length}</span>` : ""}</summary><div class="frail-in">${show("type") ? typeRail() : ""}${groups.map(railGroup).join("")}</div></details><div class="lst-main">${searchBox}${results}</div></div>`
-      : `<div class="lst">${searchBox}${typeSeg() || groups.length ? `<div class="fbar">${typeSeg()}${groups.map(barGroup).join("")}</div>` : ""}${results}</div>`;
+      : `<div class="lst"><div class="fbar">${typeSeg()}${groups.map(barGroup).join("")}${searchBox}</div>${results}</div>`;
 
   const total = scope.filter((it) => typeOk(it, "", p));
   const newest = total

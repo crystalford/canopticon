@@ -7,12 +7,12 @@
 import { AUTHOR } from "../author";
 import type { Probe } from "../content/store";
 import { allProbes, theory } from "../content/store";
-import { countLine, esc, pageHead, pill, shell } from "../layout";
+import { esc, pill, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { kindColours, longDate } from "../theme";
 import { trailTo } from "../types";
 import { citeBlock } from "./article";
-import { entryGrid, entryOfProbe } from "./entry";
+import { type ListQuery, renderListing } from "./listing";
 
 const SITE = "https://canopticon.com";
 export const PROBES_URL = `${SITE}/probes`;
@@ -114,23 +114,8 @@ function probeBody(p: Probe): string {
 
 // ---- pages -----------------------------------------------------------------
 
-export function renderProbes(
-  query: { form?: string | undefined } = {},
-  opts: { signedIn?: boolean } = {},
-) {
+export function renderProbes(query: ListQuery = {}, opts: { signedIn?: boolean } = {}) {
   const all = allProbes();
-  const form = PROBE_FORMS.find((f) => f === query.form) ?? "";
-  const list = form ? all.filter((p) => p.form === form) : all;
-  const present = PROBE_FORMS.filter((f) => all.some((p) => p.form === f));
-  const chips =
-    present.length > 1
-      ? `<nav class="tchips" aria-label="Forms"><a href="/probes"${form ? "" : ' aria-current="true"'}>All<span class="n">${all.length}</span></a>${present
-          .map(
-            (f) =>
-              `<a href="/probes?form=${encodeURIComponent(f)}"${f === form ? ' aria-current="true"' : ""}>${esc(f)}<span class="n">${all.filter((p) => p.form === f).length}</span></a>`,
-          )
-          .join("")}</nav>`
-      : "";
   const ld = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -147,32 +132,30 @@ export function renderProbes(
       url: `${PROBES_URL}/${p.slug}`,
     })),
   };
-  const body = `${pageHead({
-    title: "Probes",
-    trail: trailTo({ section: "probes" }),
-    facts: countLine(
-      all.length,
-      "probe",
-      "probes",
-      [...all]
-        .map((x) => x.date)
-        .sort()
-        .pop(),
-    ),
-    dek: "Ideas in progress: story ideas, scenes, characters, short probes in the manner of McLuhan's, poems and lyrics, and notes on what is being built. Each starts as a seed and is dated as it grows.",
-  })}
-${chips}
-${list.length ? entryGrid(list.map(entryOfProbe)) : '<p class="muted">Nothing in this form yet.</p>'}`;
-  return shell({
-    title: "Probes",
-    description:
-      "Ideas in progress by Chris Telford: story ideas, scenes, characters, short probes, poems and notes on what he is building.",
-    path: form ? `/probes?form=${encodeURIComponent(form)}` : "/probes",
-    nav: "probes",
-    signedIn: opts.signedIn ?? false,
-    head: `<link rel="alternate" type="text/markdown" href="/probes.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body,
-  });
+  return renderListing(
+    {
+      base: "/probes",
+      title: "Probes",
+      dek: "Ideas in progress: story ideas, scenes, characters, short probes in the manner of McLuhan's, poems and lyrics, and notes on what is being built. Each starts as a seed and is dated as it grows.",
+      trail: trailTo({ section: "probes" }),
+      types: ["probe"],
+      facets: ["form", "stage", "field"],
+      layout: "bar",
+      view: "cards",
+      one: "probe",
+      many: "probes",
+      shell: {
+        title: "Probes",
+        description:
+          "Ideas in progress by Chris Telford: story ideas, scenes, characters, short probes, poems and notes on what he is building.",
+        path: "/probes",
+        nav: "probes",
+        head: `<link rel="alternate" type="text/markdown" href="/probes.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
+      },
+    },
+    query,
+    opts,
+  );
 }
 
 export function renderProbe(p: Probe, opts: { signedIn?: boolean } = {}): string {

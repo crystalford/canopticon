@@ -1097,7 +1097,13 @@ app.get("/library/:slug", (c) => c.redirect(`/p/${encodeURIComponent(c.req.param
 app.get("/topics/:slug", (c, next) => {
   const slug = c.req.param("slug");
   const topic = topicBySlug(slug);
-  if (topic) return html(renderTopic(topic, { signedIn: signedIn(c) }));
+  if (topic)
+    return html(
+      renderTopic(topic, {
+        signedIn: signedIn(c),
+        query: libraryQuery((k) => c.req.query(k)),
+      }),
+    );
   // A topic from before the seven fields (2026-12-01): its tag's page, or its
   // field's (content/fields.json).
   const old = oldTopics().find((t) => topicSlug(t) === slug);
@@ -1110,7 +1116,15 @@ app.get("/topics/:slug", (c, next) => {
 app.get("/tags", (c) => html(renderTags({ signedIn: signedIn(c) })));
 app.get("/tags/:slug", (c, next) => {
   const tag = allTags().find((t) => topicSlug(t.name) === c.req.param("slug"));
-  return tag ? html(renderTopic(tag.name, { signedIn: signedIn(c), tag: true })) : next();
+  return tag
+    ? html(
+        renderTopic(tag.name, {
+          signedIn: signedIn(c),
+          tag: true,
+          query: libraryQuery((k) => c.req.query(k)),
+        }),
+      )
+    : next();
 });
 app.get("/tags/:slug/feed.xml", (c, next) => {
   const tag = allTags().find((t) => topicSlug(t.name) === c.req.param("slug"));
@@ -1137,7 +1151,14 @@ app.get("/open/*", (c) => {
 });
 
 app.get("/about", (c) => html(renderAbout({ signedIn: signedIn(c) })));
-app.get("/checked", (c) => html(renderChecked({ signedIn: signedIn(c) })));
+app.get("/checked", (c) =>
+  html(
+    renderChecked(
+      libraryQuery((k) => c.req.query(k)),
+      { signedIn: signedIn(c) },
+    ),
+  ),
+);
 
 // The hand-built pages: two concepts, one open problem.
 for (const route of ["/concepts/cpai", "/concepts/the-overhearer", "/questions/hot-coffee-whey"]) {
@@ -1404,7 +1425,14 @@ app.get(
 );
 
 // ---- theories -----------------------------------------------------------------
-app.get("/theories", (c) => html(renderTheories({ signedIn: signedIn(c) })));
+app.get("/theories", (c) =>
+  html(
+    renderTheories(
+      libraryQuery((k) => c.req.query(k)),
+      { signedIn: signedIn(c) },
+    ),
+  ),
+);
 app.get(
   "/theories.md",
   () =>
@@ -1443,7 +1471,14 @@ const mdHeaders = {
   "content-type": "text/markdown; charset=utf-8",
   "cache-control": "public, max-age=300",
 };
-app.get("/methods", (c) => html(renderMethods({ signedIn: signedIn(c) })));
+app.get("/methods", (c) =>
+  html(
+    renderMethods(
+      libraryQuery((k) => c.req.query(k)),
+      { signedIn: signedIn(c) },
+    ),
+  ),
+);
 app.get("/methods.md", () => new Response(methodsMarkdown(), { headers: mdHeaders }));
 app.get("/methods/:slug", (c, next) => {
   const raw = c.req.param("slug");
@@ -1474,10 +1509,24 @@ app.get("/methods/:slug/SKILL.md", (c, next) => {
 });
 
 // ---- news (2026-11-30): pieces on current stories ----------------------------
-app.get("/news", (c) => html(renderNews({ signedIn: signedIn(c) })));
+app.get("/news", (c) =>
+  html(
+    renderNews(
+      libraryQuery((k) => c.req.query(k)),
+      { signedIn: signedIn(c) },
+    ),
+  ),
+);
 
 // ---- proposals (2026-11-30): ideas argued, some with a demo ------------------
-app.get("/proposals", (c) => html(renderProposals({ signedIn: signedIn(c) })));
+app.get("/proposals", (c) =>
+  html(
+    renderProposals(
+      libraryQuery((k) => c.req.query(k)),
+      { signedIn: signedIn(c) },
+    ),
+  ),
+);
 app.get("/proposals.md", () => new Response(proposalsMarkdown(), { headers: mdHeaders }));
 app.get(`/proposals/${TAX_DEMO_SLUG}/demo`, (c) =>
   proposal(TAX_DEMO_SLUG)
@@ -1521,7 +1570,12 @@ app.get("/proposals/:slug", (c, next) => {
 
 // ---- probes (2026-11-28): ideas in progress ---------------------------------
 app.get("/probes", (c) =>
-  html(renderProbes({ form: c.req.query("form") }, { signedIn: signedIn(c) })),
+  html(
+    renderProbes(
+      libraryQuery((k) => c.req.query(k)),
+      { signedIn: signedIn(c) },
+    ),
+  ),
 );
 app.get("/probes.md", () => new Response(probesMarkdown(), { headers: mdHeaders }));
 app.get("/probes/:slug", (c, next) => {

@@ -7,22 +7,22 @@
 import { AUTHOR } from "../author";
 import type { Proposal } from "../content/store";
 import { allProposals } from "../content/store";
-import { countLine, esc, pageHead, shell } from "../layout";
+import { esc, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { longDate, topicSlug } from "../theme";
 import { followLinks, trailTo } from "../types";
 import { argToc, citeBlock, sectionAnswers } from "./article";
 import { coverFor } from "./covers";
-import { entryGrid, entryOfProposal } from "./entry";
 import { shortVersion } from "./glance";
 import { byline, kindLine, tagsOf } from "./head";
+import { type ListQuery, renderListing } from "./listing";
 
 const SITE = "https://canopticon.com";
 export const PROPOSALS_URL = `${SITE}/proposals`;
 const DESCRIPTION =
   "Proposals by Chris Telford: ideas for how something could be done differently, each explored, argued from sources and, where it helps, shown as a working demo.";
 
-export function renderProposals(opts: { signedIn?: boolean } = {}): string {
+export function renderProposals(query: ListQuery = {}, opts: { signedIn?: boolean } = {}): string {
   const all = allProposals();
   const ld = {
     "@context": "https://schema.org",
@@ -39,31 +39,30 @@ export function renderProposals(opts: { signedIn?: boolean } = {}): string {
       url: `${PROPOSALS_URL}/${p.slug}`,
     })),
   };
-  const body = `${pageHead({
-    title: "Proposals",
-    trail: trailTo({ section: "proposals" }),
-    facts: countLine(
-      all.length,
-      "proposal",
-      "proposals",
-      [...all]
-        .map((x) => x.date)
-        .sort()
-        .pop(),
-    ),
-    follow: followLinks("proposal"),
-    dek: "Ideas for how something could be done differently. Each one says what has been tried, what the evidence shows, how it would work and what counts against it, and some come with a demo to try.",
-  })}
-${all.length ? entryGrid(all.map(entryOfProposal)) : '<p class="muted">No proposals yet.</p>'}`;
-  return shell({
-    title: "Proposals",
-    description: DESCRIPTION,
-    path: "/proposals",
-    nav: "proposals",
-    signedIn: opts.signedIn ?? false,
-    head: `<link rel="alternate" type="text/markdown" href="/proposals.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body,
-  });
+  return renderListing(
+    {
+      base: "/proposals",
+      title: "Proposals",
+      dek: "Ideas for how something could be done differently. Each one says what has been tried, what the evidence shows, how it would work and what counts against it, and some come with a demo to try.",
+      trail: trailTo({ section: "proposals" }),
+      follow: followLinks("proposal"),
+      types: ["proposal"],
+      facets: ["field"],
+      layout: "bar",
+      view: "cards",
+      one: "proposal",
+      many: "proposals",
+      shell: {
+        title: "Proposals",
+        description: DESCRIPTION,
+        path: "/proposals",
+        nav: "proposals",
+        head: `<link rel="alternate" type="text/markdown" href="/proposals.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
+      },
+    },
+    query,
+    opts,
+  );
 }
 
 /** The panel that sends a reader to the demo. */

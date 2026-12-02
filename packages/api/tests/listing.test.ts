@@ -82,3 +82,40 @@ describe("the shelves", () => {
     expect(html).toContain('href="/questions?type=asked"');
   });
 });
+
+describe("every list page is the same page", () => {
+  it.each([
+    "/theories",
+    "/essays",
+    "/research",
+    "/methods",
+    "/proposals",
+    "/probes",
+    "/news",
+    "/checked",
+    "/questions",
+    "/topics/health",
+    "/tags/canada",
+  ])("%s has the header, the filter bar, the count and the Cards/Rows switch", async (path) => {
+    const html = await text(path);
+    expect(html).toContain('<header class="ph">');
+    expect(html).toContain('class="ph-k ph-trail"');
+    expect(html).toContain('class="fbar"');
+    expect(html).toContain('class="lst-n"');
+    expect(html).toContain('aria-label="View"');
+  });
+
+  it("keeps each type's card: theories and methods as cards, fields as rows", async () => {
+    expect(await text("/theories")).toContain('class="ent-grid"');
+    expect(await text("/methods")).toContain('class="ent-grid"');
+    expect(await text("/topics/health")).toContain('class="entr-list"');
+  });
+
+  it("offers probes by form and stage, and News by type", async () => {
+    const probes = await text("/probes");
+    expect(probes).toContain(">Form</span>");
+    expect(probes).toContain(">Stage</span>");
+    expect(await text("/probes?form=Scene")).toContain('class="achip">Scene');
+    expect(await text("/news")).toContain(">Type</span>");
+  });
+});
