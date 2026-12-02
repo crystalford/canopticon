@@ -8,12 +8,14 @@
 import { AUTHOR } from "../author";
 import type { Method } from "../content/store";
 import { allMethods, theory } from "../content/store";
-import { esc, pill, shell } from "../layout";
+import { esc, shell } from "../layout";
 import { articleHtml, inline } from "../md";
-import { kindColours, longDate } from "../theme";
+import { longDate, topicSlug } from "../theme";
 import { followLinks, trailTo } from "../types";
-import { citeBlock, statbox, toc } from "./article";
-import { formulaHtml } from "./entry";
+import { argToc, citeBlock, sectionAnswers } from "./article";
+import { coverFor } from "./covers";
+import { briefPanel } from "./glance";
+import { byline, kindLine } from "./head";
 import { type ListQuery, renderListing } from "./listing";
 
 const SITE = "https://canopticon.com";
@@ -82,18 +84,33 @@ export function renderMethod(m: Method, opts: { signedIn?: boolean } = {}): stri
   const url = `${METHODS_URL}/${m.slug}`;
   const t = theory(m.theory);
   const cite = `Telford, C. (${m.date.slice(0, 4)}). ${m.title} (version ${m.version}). Canopticon. canopticon.com/methods/${m.slug}`;
-  const header = `<div style="margin-bottom:24px">
-<div class="kicker">${pill("Method", kindColours("Method"))}${pill(`Version ${m.version}`, ["#efebe1", "#15171c"])}</div>
-<h1 class="h-display">${esc(m.title)}</h1>
-<p class="dek">${esc(m.dek)}</p>
-<div class="byline"><a href="/about#m-author" class="who">Chris Telford</a><span class="chip"><time datetime="${esc(m.date)}">${esc(longDate(m.date))}</time></span><span class="chip">${m.steps.length} steps</span>${t ? `<span class="chip">From the theory ${theoryLink(m)}</span>` : ""}</div>
-</div>
-<section class="theory-card" aria-label="The method in brief">
-  <div class="tc-row"><span class="tc-l">In short</span><p>${formulaHtml(m.glance_formula)}</p></div>
-  <div class="tc-row"><span class="tc-l">Use it</span><p>${inline(m.use_when)}</p></div>
-  <div class="tc-row"><span class="tc-l">Takes</span><p>${inline(m.input)}</p></div>
-  <div class="tc-row"><span class="tc-l">Gives</span><p>${inline(m.output)}</p></div>
-</section>`;
+  const route = `/methods/${m.slug}`;
+  // The reading page's top (2026-12-02): what it is in words, the byline,
+  // and the method in brief as one panel beside its cover.
+  const top = [
+    `<header class="rp-head">${kindLine(
+      "Method",
+      t ? { href: `/topics/${topicSlug(t.topic)}`, name: t.topic } : undefined,
+    )}`,
+    `<h1 class="h-display${m.title.length > 70 ? " long" : ""}">${esc(m.title)}</h1>`,
+    `<p class="dek">${esc(m.dek)}</p>`,
+    byline([
+      `<time datetime="${esc(m.date)}">${esc(longDate(m.date))}</time>`,
+      `${m.steps.length} steps`,
+      `version ${m.version}`,
+    ]),
+    "</header>",
+    briefPanel({
+      cover: coverFor({ route, kind: "Method", title: m.title, topic: t?.topic }, `sv-${m.slug}`),
+      label: "The method in brief",
+      formula: m.glance_formula,
+      rows: [
+        ["Use it", inline(m.use_when)],
+        ["Takes", inline(m.input)],
+        ["Gives", inline(m.output)],
+      ],
+    }),
+  ].join("");
   const instruction = `<section class="mth-inst" id="the-instruction" aria-labelledby="mth-inst-h"><div class="mth-inst-h"><h2 id="mth-inst-h">The instruction</h2><span class="mth-inst-a"><button type="button" class="btn sm" data-copy-target="mth-inst-t">Copy</button><a class="btn sm primary" href="/methods/${esc(m.slug)}/SKILL.md" download="SKILL.md">Download as a skill</a></span></div><p class="mth-inst-p">Paste it, followed by the piece, into a conversation with a language model. As a skill, save the file in a folder named <code>${esc(skillName(m))}</code> in your Claude skills.</p><pre class="mth-inst-t" id="mth-inst-t">${esc(m.instruction)}</pre></section>`;
   // The instruction panel sits where its section was: after Steps.
   const at = body.html.search(/<h2[^>]*>(?:<span[^>]*>\d+<\/span>)?Worked example<\/h2>/);
@@ -109,8 +126,16 @@ export function renderMethod(m: Method, opts: { signedIn?: boolean } = {}): stri
       ? [{ n: "", text: "The instruction", href: "#the-instruction" }, h]
       : [h],
   );
-  const col = `<article class="col prose theory">${header}${html}${sources}</article>`;
-  const rail = `<aside class="rail">${statbox(t?.topic ?? "Methods", [String(m.steps.length), "Steps"], [`v${m.version}`, "Version"])}${toc("In this method", heads)}</aside>`;
+  const col = `<article class="col prose theory">${html}${sources}</article>`;
+  const answers = sectionAnswers(m.body);
+  const facts = `<dl class="pfacts"><div><dt>Steps</dt><dd>${m.steps.length}</dd></div><div><dt>Version</dt><dd>${m.version}</dd></div>${
+    t ? `<div><dt>From the theory</dt><dd>${theoryLink(m)}</dd></div>` : ""
+  }</dl><div class="pfacts-a"><a class="btn sm" href="${esc(route)}.md">Markdown</a><a class="btn sm" href="${esc(route)}/SKILL.md" download="SKILL.md">As a skill</a></div>`;
+  const rail = `<aside class="rail">${facts}${argToc(
+    heads,
+    heads.map((h) => answers.get(h.text)),
+    "In this method",
+  )}</aside>`;
   const ld = {
     "@context": "https://schema.org",
     "@type": "HowTo",
@@ -135,7 +160,7 @@ export function renderMethod(m: Method, opts: { signedIn?: boolean } = {}): stri
     mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `<link rel="alternate" type="text/markdown" href="/methods/${esc(m.slug)}.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body: `<div class="rr">${col}${rail}</div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
   });
 }
 

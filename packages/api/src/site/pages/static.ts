@@ -43,8 +43,19 @@ export function renderStatic(
     ]
       .filter(Boolean)
       .join("\n"),
-    body,
+    body: wordsTop(body),
   });
+}
+
+/** A hand-built term or open question opens as the other reading pages do
+ *  (2026-12-02): its kind and topic in words above the title, where the
+ *  prototype had two coloured pills. */
+function wordsTop(html: string): string {
+  return html.replace(
+    /<div class="pills"><a href="[^"]*" class="pill lg"[^>]*>([^<]+)<\/a><a href="([^"]*)" class="pill lg"[^>]*>([^<]+)<\/a><\/div>\s*<h1 class="h-display"[^>]*>([\s\S]*?)<\/h1>/,
+    (_m, kind: string, href: string, topic: string, title: string) =>
+      `<div class="rp-head"><div class="kline"><b>${kind}</b><a href="${href}">${topic}</a></div><h1 class="h-display">${title}</h1></div>`,
+  );
 }
 
 /** Hand-built pages name the author in their own JSON-LD; every Person named

@@ -9,6 +9,9 @@ import { AUTHOR } from "../author";
 import type { GlossaryTerm } from "../content/store";
 import { glossary } from "../content/store";
 import { esc, shell } from "../layout";
+import { coverFor } from "./covers";
+import { briefPanel } from "./glance";
+import { kindLine } from "./head";
 
 const SITE = "https://canopticon.com";
 export const USED_SET = `${SITE}/lexicon#used`;
@@ -23,7 +26,7 @@ export function renderGlossaryTerm(g: GlossaryTerm, opts: { signedIn?: boolean }
         `<ul>${g.builds.map((b) => `<li><a href="${esc(b.route)}" class="ulink">${esc(b.label)}</a></li>`).join("")}</ul>`,
       )
     : "";
-  const uses = `<section class="idea-uses" aria-labelledby="uses-h"><div class="idea-more" id="uses-h">Where it appears <span class="tnum">${g.appears.length}</span></div><div style="display:flex;flex-direction:column">${g.appears
+  const uses = `<section class="idea-uses" aria-labelledby="uses-h"><div class="idea-more" id="uses-h">Where it appears <span class="tnum">${g.appears.length}</span></div><div class="lrows">${g.appears
     .map(
       (u) =>
         `<a href="${esc(u.route)}" class="lrow"><span class="lrow-t">${esc(u.title)}</span><span class="lrow-k">${esc(u.kind)}</span></a>`,
@@ -36,8 +39,26 @@ export function renderGlossaryTerm(g: GlossaryTerm, opts: { signedIn?: boolean }
         `<a href="/glossary/${esc(o.id)}" class="lrow"><span class="lrow-t">${esc(o.term)}</span><span class="lrow-k">${o.appears.length} pieces</span></a>`,
     )
     .join("");
-  const article = `<article class="idea-col"><div class="pills"><a href="/lexicon#used" class="pill lg">Term we use</a></div><h1 class="h-display" style="max-width:none;margin:14px 0 22px">${esc(g.term)}</h1><section class="idea-def concept"><div class="idea-def-h">Definition</div><p>${esc(g.definition)}</p><p class="term-src">From <a href="${esc(g.source.url)}" class="ulink" rel="noopener">${esc(g.source.name)}</a>, in this site's words.</p></section>${sec("How this site uses it", `<p>${esc(g.use)}</p>`)}${builds}${uses}<div class="idea-more">More terms we use</div><div style="display:flex;flex-direction:column">${others}</div></article>`;
-  const rail = `<aside class="rail tight"><div class="meta"><div class="meta-r"><span>Kind</span><span>Term we use</span></div><div class="meta-r"><span>Pieces using it</span><span class="tnum">${g.appears.length}</span></div>${g.aliases.length ? `<div class="meta-r stack-v"><span>Also written</span><span>${g.aliases.map(esc).join(", ")}</span></div>` : ""}<div class="meta-r stack-v"><span>Definition from</span><a href="${esc(g.source.url)}" class="ulink" rel="noopener">${esc(g.source.name)}</a></div></div></aside>`;
+  // The reading page's top (2026-12-02): what it is in words, the term, then
+  // the definition with its source beside the cover.
+  const top = [
+    `<header class="rp-head">${kindLine("Term we use", { href: "/lexicon#used", name: "Lexicon" })}`,
+    `<h1 class="h-display">${esc(g.term)}</h1>`,
+    "</header>",
+    briefPanel({
+      cover: coverFor({ route, kind: "Concept", title: g.term }, `sv-${g.id}`),
+      label: "Definition",
+      sentence: esc(g.definition),
+      big: true,
+      foot: `From <a href="${esc(g.source.url)}" class="ulink" rel="noopener">${esc(g.source.name)}</a>, in this site's words.`,
+    }),
+  ].join("");
+  const col = `<article class="col idea-col">${sec("How this site uses it", `<p>${esc(g.use)}</p>`)}${builds}${uses}<div class="idea-more">More terms we use</div><div class="lrows">${others}</div></article>`;
+  const rail = `<aside class="rail"><dl class="pfacts"><div><dt>Pieces using it</dt><dd>${g.appears.length}</dd></div>${
+    g.aliases.length
+      ? `<div class="pf-stack"><dt>Also written</dt><dd>${g.aliases.map(esc).join(", ")}</dd></div>`
+      : ""
+  }<div class="pf-stack"><dt>Definition from</dt><dd><a href="${esc(g.source.url)}" class="ulink" rel="noopener">${esc(g.source.name)}</a></dd></div></dl></aside>`;
   const ld = {
     "@context": "https://schema.org",
     "@type": "DefinedTerm",
@@ -61,7 +82,7 @@ export function renderGlossaryTerm(g: GlossaryTerm, opts: { signedIn?: boolean }
     mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body: `<div class="idea-wrap">${article}${rail}</div>`,
+    body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div></div>`,
   });
 }
 

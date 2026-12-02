@@ -95,6 +95,46 @@ export function shortVersion(
 </section>`;
 }
 
+/** The same panel for pieces whose short version is made of other parts
+ *  (2026-12-02): a method's formula with what it takes and gives, a term's
+ *  plain handle and definition, an open question as it stands. The cover on
+ *  the left, the words on the right; every string but `words` and `label`
+ *  is HTML the caller has already escaped. */
+export function briefPanel(o: {
+  cover?: string;
+  label: string;
+  words?: string;
+  /** Formula lines joined by " || ". */
+  formula?: string;
+  sentence?: string;
+  rows?: Array<[string, string]>;
+  foot?: string;
+  /** The sentence is the whole panel (a definition, a question): set larger. */
+  big?: boolean;
+}): string {
+  const lines = String(o.formula ?? "")
+    .split("||")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const formula = lines.length
+    ? `<ul class="sv-f" aria-label="As a formula">${lines.map((l) => `<li>${chips(l)}</li>`).join("")}</ul>`
+    : "";
+  const rows = o.rows?.length
+    ? `<dl class="sv-dl">${o.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>`
+    : "";
+  return `<section class="glance short" aria-label="${esc(o.label)}">
+  ${o.cover ? `<div class="sv-fig sv-cover">${o.cover}</div>` : ""}
+  <div class="sv-say">
+  <p class="sv-l">${esc(o.label)}</p>
+  ${o.words ? `<p class="sv-w">${esc(o.words)}</p>` : ""}
+  ${formula}
+  ${o.sentence ? `<p class="gl-s${o.big ? " big" : ""}">${o.sentence}</p>` : ""}
+  ${rows}
+  ${o.foot ? `<p class="sv-foot">${o.foot}</p>` : ""}
+  </div>
+</section>`;
+}
+
 /** The same short version as Markdown, for the .md twin and the feeds. */
 export function glanceMarkdown(g: Glance): string[] {
   if (!g.glance_words && !g.glance_sentence) return [];

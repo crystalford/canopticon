@@ -7,11 +7,13 @@
 import { AUTHOR } from "../author";
 import type { Probe } from "../content/store";
 import { allProbes, theory } from "../content/store";
-import { esc, pill, shell } from "../layout";
-import { articleHtml, inline } from "../md";
-import { kindColours, longDate } from "../theme";
+import { esc, shell } from "../layout";
+import { type Head, articleHtml, inline } from "../md";
+import { longDate, topicSlug } from "../theme";
 import { trailTo } from "../types";
-import { citeBlock } from "./article";
+import { argToc, citeBlock } from "./article";
+import { coverFor } from "./covers";
+import { byline, kindLine } from "./head";
 import { type ListQuery, renderListing } from "./listing";
 
 const SITE = "https://canopticon.com";
@@ -91,7 +93,7 @@ export function verseHtml(text: string): string {
 
 /** The body, with each ```screenplay block set as a script page and the rest
  *  in the article dialect. */
-function probeBody(p: Probe): string {
+function probeBody(p: Probe): { html: string; heads: Head[] } {
   // One pass of the article dialect over the whole body, so section numbers
   // run on; each screenplay block stands in as a marker paragraph and is
   // swapped for the script page afterwards.
@@ -105,11 +107,14 @@ function probeBody(p: Probe): string {
       scenes.push(verseHtml(text));
       return `\n\nSCREENPLAYBLOCK${scenes.length - 1}\n\n`;
     });
-  const html = articleHtml(md, { docTitle: () => null }).html;
-  return html.replace(
-    /<p[^>]*>\s*SCREENPLAYBLOCK(\d+)\s*<\/p>/g,
-    (_m, i: string) => scenes[Number(i)] ?? "",
-  );
+  const out = articleHtml(md, { docTitle: () => null });
+  return {
+    html: out.html.replace(
+      /<p[^>]*>\s*SCREENPLAYBLOCK(\d+)\s*<\/p>/g,
+      (_m, i: string) => scenes[Number(i)] ?? "",
+    ),
+    heads: out.heads,
+  };
 }
 
 // ---- pages -----------------------------------------------------------------
@@ -162,12 +167,34 @@ export function renderProbe(p: Probe, opts: { signedIn?: boolean } = {}): string
   const url = `${PROBES_URL}/${p.slug}`;
   const t = p.theory ? theory(p.theory) : null;
   const cite = `Telford, C. (${p.date.slice(0, 4)}). ${p.title}. Canopticon. canopticon.com/probes/${p.slug}`;
-  const header = `<div style="margin-bottom:24px">
-<div class="kicker">${pill(p.form, kindColours("Probe"))}${pill(p.stage, ["#efebe1", "#15171c"])}</div>
-<h1 class="h-display">${esc(p.title)}</h1>
-<p class="dek">${esc(p.dek)}</p>
-<div class="byline"><a href="/about#m-author" class="who">Chris Telford</a><span class="chip"><time datetime="${esc(p.date)}">${esc(longDate(p.date))}</time></span></div>
-</div>`;
+  const route = `/probes/${p.slug}`;
+  const body = probeBody(p);
+  const minutes = Math.max(1, Math.round(p.body.split(/\s+/).filter(Boolean).length / 230));
+  // The reading page's top (2026-12-02): its form and stage in words, then
+  // the byline. A probe has no short version; its cover heads the side.
+  const top = [
+    `<header class="rp-head">${kindLine(
+      p.form,
+      t ? { href: `/topics/${topicSlug(t.topic)}`, name: t.topic } : undefined,
+      p.stage,
+    )}`,
+    `<h1 class="h-display${p.title.length > 70 ? " long" : ""}">${esc(p.title)}</h1>`,
+    `<p class="dek">${esc(p.dek)}</p>`,
+    byline([
+      `<time datetime="${esc(p.date)}">${esc(longDate(p.date))}</time>`,
+      `${minutes} min read`,
+    ]),
+    "</header>",
+  ].join("");
+  const facts = `<dl class="pfacts"><div><dt>Form</dt><dd>${esc(p.form)}</dd></div><div><dt>Stage</dt><dd>${esc(p.stage)}</dd></div>${
+    t
+      ? `<div><dt>Built on</dt><dd><a href="/theories/${esc(t.slug)}" class="ulink">${esc(t.title)}</a></dd></div>`
+      : ""
+  }</dl><div class="pfacts-a"><a class="btn sm" href="${esc(route)}.md">Markdown</a></div>`;
+  const rail = `<aside class="rail"><div class="rail-cover">${coverFor(
+    { route, kind: "Probe", title: p.title },
+    `rc-${p.slug}`,
+  )}</div>${facts}${body.heads.length > 1 ? argToc(body.heads, [], "In this probe") : ""}</aside>`;
   const spark =
     p.sparked_by || t
       ? `<section class="panel cols" aria-label="Where it came from"><div><h3>Sparked by</h3>${
@@ -195,10 +222,12 @@ export function renderProbe(p: Probe, opts: { signedIn?: boolean } = {}): string
     description: p.dek,
     path: `/probes/${p.slug}`,
     nav: "probes",
+    progress: true,
     ogType: "article",
+    mainClass: "long",
     signedIn: opts.signedIn ?? false,
     head: `<link rel="alternate" type="text/markdown" href="/probes/${esc(p.slug)}.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body: `<article class="col prose probe">${header}${probeBody(p)}${spark}</article>`,
+    body: `<div class="rpage">${top}<div class="rr"><article class="col prose probe">${body.html}${spark}</article>${rail}</div></div>`,
   });
 }
 
