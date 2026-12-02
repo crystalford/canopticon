@@ -7,9 +7,10 @@
 import { AUTHOR } from "../author";
 import type { Proposal } from "../content/store";
 import { allProposals } from "../content/store";
-import { esc, pageHead, shell } from "../layout";
+import { countLine, esc, pageHead, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { longDate, topicSlug } from "../theme";
+import { followLinks, trailTo } from "../types";
 import { argToc, citeBlock, sectionAnswers } from "./article";
 import { coverFor } from "./covers";
 import { entryGrid, entryOfProposal } from "./entry";
@@ -40,7 +41,17 @@ export function renderProposals(opts: { signedIn?: boolean } = {}): string {
   };
   const body = `${pageHead({
     title: "Proposals",
-    section: "proposals",
+    trail: trailTo({ section: "proposals" }),
+    facts: countLine(
+      all.length,
+      "proposal",
+      "proposals",
+      [...all]
+        .map((x) => x.date)
+        .sort()
+        .pop(),
+    ),
+    follow: followLinks("proposal"),
     dek: "Ideas for how something could be done differently. Each one says what has been tried, what the evidence shows, how it would work and what counts against it, and some come with a demo to try.",
   })}
 ${all.length ? entryGrid(all.map(entryOfProposal)) : '<p class="muted">No proposals yet.</p>'}`;

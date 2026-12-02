@@ -109,32 +109,35 @@ describe("papers", () => {
 });
 
 describe("one page system", () => {
-  it("every index page wears the same header: a section label, one title, a rule", async () => {
+  it("every index page wears the same header: its path in the Library, one title, a rule", async () => {
     for (const [path, label] of [
-      ["/theories", "01"],
-      ["/essays", "02"],
-      ["/papers", "02"],
-      ["/research", "03"],
-      ["/lexicon", "04"],
-      ["/questions", "04"],
-      ["/proposals", "06"],
-      ["/probes", "07"],
-      ["/library", "Everything"],
+      ["/theories", "Library</a>"],
+      ["/essays", "Library</a>"],
+      ["/papers", "The McLuhan series"],
+      ["/research", "Library</a>"],
+      ["/lexicon", "Library</a>"],
+      ["/questions", 'href="/lexicon">Lexicon</a>'],
+      ["/methods", "Library</a>"],
+      ["/proposals", "Library</a>"],
+      ["/probes", "Library</a>"],
+      ["/news", "Collections"],
+      ["/checked", "Collections"],
+      ["/library", "Library"],
       ["/search", "Search"],
-      ["/topics/economy-and-markets", "Field"],
-      ["/tags/canada", "Tag"],
-      ["/tags", "Everything"],
-      ["/about", "About"],
-      ["/follow", "Follow"],
+      ["/topics/economy-and-markets", "Fields"],
+      ["/tags/canada", 'href="/tags">Tags</a>'],
+      ["/tags", "Tags"],
+      ["/about", "The site"],
+      ["/follow", "The site"],
     ] as const) {
       const html = await (await get(path)).text();
       expect(html, path).toContain('<header class="ph">');
       expect(html.match(/<h1[\s>]/g)?.length, path).toBe(1);
       expect(html, path).toMatch(/<h1 class="ph-t">/);
-      expect(
-        html.slice(html.indexOf('class="ph-k"'), html.indexOf('class="ph-t"')),
-        path,
-      ).toContain(label);
+      expect(html, path).not.toContain('class="ph-n"');
+      expect(html.slice(html.indexOf('class="ph-k'), html.indexOf('class="ph-t"')), path).toContain(
+        label,
+      );
     }
   });
 

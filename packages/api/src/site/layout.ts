@@ -8,7 +8,8 @@
 
 import { markThemed } from "./mark";
 import { siteStylesHash } from "./styles";
-import { kindLabel } from "./theme";
+import { kindLabel, shortDate } from "./theme";
+import type { Crumb } from "./types";
 
 export const SITE = "https://canopticon.com";
 
@@ -229,37 +230,52 @@ function beacon(token: string | undefined): string {
     : "";
 }
 
-/** A pill whose colours are data (a kind or a topic). */
-/** The sections, in order: the number and the job a section's pages carry
- *  in their header, the same words as the front page's strip. */
-export const SECTIONS = {
-  theories: ["01", "The ideas"],
-  essays: ["02", "The arguments"],
-  research: ["03", "The evidence"],
-  lexicon: ["04", "The words"],
-  methods: ["05", "The tools"],
-  proposals: ["06", "Ideas argued"],
-  probes: ["07", "Ideas in progress"],
-} as const;
-
-/** The one header every index page wears (2026-11-24): a small label naming
- *  the section (or what the page is), one title size, one intro paragraph,
- *  optional actions, and a rule under it. Detail pages keep their own
- *  header: kind and topic pills, the title, the summary. */
+/** The one header every list page wears (2026-11-24; its label became the
+ *  page's path in the Library on 2026-12-01, types.ts): where it sits, one
+ *  title size, one intro paragraph, a line of facts with Follow and RSS, and
+ *  a rule under it. Pages outside the Library (Search, About, Follow,
+ *  Privacy) carry a plain label. Detail pages keep their own header. */
 export function pageHead(a: {
   title: string;
   dek?: string;
-  section?: keyof typeof SECTIONS;
+  trail?: readonly Crumb[];
   label?: string;
+  /** "19 theories, newest 1 Dec". */
+  facts?: string;
+  follow?: { follow?: string; rss?: string; label?: string };
   after?: string;
 }): string {
-  const sec = a.section ? SECTIONS[a.section] : null;
-  const k = sec
-    ? `<span class="ph-n">${sec[0]}</span><span>${esc(sec[1])}</span>${a.label ? `<span aria-hidden="true">·</span><span>${esc(a.label)}</span>` : ""}`
+  const k = a.trail?.length
+    ? `<nav class="ph-k ph-trail" aria-label="Where this page is">${a.trail
+        .map(([t, href], i) =>
+          href && i < (a.trail?.length ?? 0) - 1
+            ? `<a href="${esc(href)}">${esc(t)}</a>`
+            : i === (a.trail?.length ?? 0) - 1
+              ? `<b aria-current="page">${esc(t)}</b>`
+              : `<span>${esc(t)}</span>`,
+        )
+        .join('<span class="ph-s" aria-hidden="true">/</span>')}</nav>`
     : a.label
-      ? `<span>${esc(a.label)}</span>`
+      ? `<div class="ph-k"><span>${esc(a.label)}</span></div>`
       : "";
-  return `<header class="ph">${k ? `<div class="ph-k">${k}</div>` : ""}<h1 class="ph-t">${esc(a.title)}</h1>${a.dek ? `<p class="ph-d">${a.dek}</p>` : ""}${a.after ?? ""}</header>`;
+  const f = a.follow;
+  const acts =
+    a.facts || f
+      ? `<div class="ph-a">${a.facts ? `<span class="ph-f">${esc(a.facts)}</span>` : ""}${
+          f?.follow
+            ? `<a href="${esc(f.follow)}" class="btn sm">${esc(f.label ?? "Follow by email")}</a>`
+            : ""
+        }${f?.rss ? `<a href="${esc(f.rss)}" class="btn sm ghost">RSS</a>` : ""}</div>`
+      : "";
+  return `<header class="ph">${k}<h1 class="ph-t">${esc(a.title)}</h1>${a.dek ? `<p class="ph-d">${a.dek}</p>` : ""}${acts}${a.after ?? ""}</header>`;
+}
+
+/** "19 theories, newest 1 Dec": how many, and the newest date. */
+export function countLine(n: number, one: string, many: string, newest?: string): string {
+  const d = newest ? shortDate(newest) : "";
+  const yr = newest?.slice(0, 4);
+  const when = d && yr && Number(yr) !== new Date().getFullYear() ? `${d} ${yr}` : d;
+  return `${n} ${n === 1 ? one : many}${when ? `, newest ${when}` : ""}`;
 }
 
 export function pill(label: string, pair: readonly [string, string], cls = "pill"): string {

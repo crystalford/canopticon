@@ -5,7 +5,8 @@
 
 import { checkedArticles } from "../content/store";
 import { libraryRowForRoute } from "../data";
-import { pageHead, shell } from "../layout";
+import { countLine, pageHead, shell } from "../layout";
+import { followLinks, trailTo } from "../types";
 import { type Entry, entryGrid, entryOfItem } from "./entry";
 
 const DESCRIPTION =
@@ -22,10 +23,18 @@ export function renderChecked(opts: { signedIn?: boolean } = {}): string {
   const list = checkedEntries();
   const body = `${pageHead({
     title: "Checked",
-    label: "A series",
+    trail: trailTo({ collection: "checked" }),
+    facts: countLine(
+      list.length,
+      "piece",
+      "pieces",
+      [...list]
+        .map((x) => x.date)
+        .sort()
+        .pop(),
+    ),
     dek: "Lists of open questions, temporary measures, forecasts and budget figures, each gone back to and set against what has happened since. Most were never followed up by the people who published them.",
-    after:
-      '<div class="ph-a"><a href="/follow" class="btn sm">Get new pieces by email</a><a href="/feed.xml" class="btn sm ghost">RSS</a></div>',
+    follow: followLinks(undefined),
   })}
 ${list.length ? entryGrid(list) : '<p class="muted">Nothing here yet.</p>'}`;
   return shell({

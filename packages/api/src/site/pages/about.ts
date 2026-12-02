@@ -80,7 +80,7 @@ export function renderAbout(opts: { signedIn?: boolean } = {}): string {
 
   const body = `${pageHead({
     title: SITE_LINE,
-    label: "About",
+    label: "The site",
     dek: "Canopticon started in July 2026. Most writing ends at an argument. Each piece here leaves something behind: a pattern with a name, a claim set against the figures, or a method a reader can run. The subjects range widely; the way each piece is made stays the same.",
     after:
       '<div class="ph-a"><a href="/follow" class="btn sm primary">Follow by email</a><a href="/theories" class="btn sm">Start with the theories</a></div>',

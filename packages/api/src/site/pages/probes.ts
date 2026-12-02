@@ -7,9 +7,10 @@
 import { AUTHOR } from "../author";
 import type { Probe } from "../content/store";
 import { allProbes, theory } from "../content/store";
-import { esc, pageHead, pill, shell } from "../layout";
+import { countLine, esc, pageHead, pill, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { kindColours, longDate } from "../theme";
+import { trailTo } from "../types";
 import { citeBlock } from "./article";
 import { entryGrid, entryOfProbe } from "./entry";
 
@@ -148,7 +149,16 @@ export function renderProbes(
   };
   const body = `${pageHead({
     title: "Probes",
-    section: "probes",
+    trail: trailTo({ section: "probes" }),
+    facts: countLine(
+      all.length,
+      "probe",
+      "probes",
+      [...all]
+        .map((x) => x.date)
+        .sort()
+        .pop(),
+    ),
     dek: "Ideas in progress: story ideas, scenes, characters, short probes in the manner of McLuhan's, poems and lyrics, and notes on what is being built. Each starts as a seed and is dated as it grows.",
   })}
 ${chips}

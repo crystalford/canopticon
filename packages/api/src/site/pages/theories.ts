@@ -6,7 +6,8 @@
 import { AUTHOR } from "../author";
 import type { Theory } from "../content/store";
 import { allTheories } from "../content/store";
-import { esc, pageHead, shell } from "../layout";
+import { countLine, esc, pageHead, shell } from "../layout";
+import { followLinks, trailTo } from "../types";
 import { entryCard, entryOfTheory } from "./entry";
 import { GRADE_MEANING } from "./theory";
 
@@ -61,7 +62,9 @@ export function renderTheories(opts: { signedIn?: boolean } = {}): string {
 
   const body = `${pageHead({
     title: "Theories",
-    section: "theories",
+    trail: trailTo({ section: "theories" }),
+    facts: countLine(list.length, "theory", "theories", list[0]?.revised ?? list[0]?.date),
+    follow: followLinks("theory"),
     dek: "Named ideas stated formally. Each gives its claim, the mechanism, propositions graded by the evidence behind them, the primary studies they rest on, how to measure it, what to do about it, where it applies, and what counts against it.",
   })}
 <div class="ent-grid">
