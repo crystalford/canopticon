@@ -168,13 +168,17 @@ function header(a: ShellArgs): string {
 }
 
 function footer(): string {
-  return `<footer class="ft"><div class="ft-in"><a href="/" class="ft-wm">${markThemed(26)}<span class="wm-w">canopticon</span></a><span class="ft-line">An independent research publication by Chris Telford. CC BY 4.0. <a href="/about">About this site →</a></span><nav aria-label="Footer" class="ft-nav"><div class="ft-col"><span class="ft-h">The work</span><a href="/theories">Theories</a><a href="/essays">Essays</a><a href="/research">Research</a><a href="/lexicon">Lexicon</a><a href="/methods">Methods</a><a href="/proposals">Proposals</a><a href="/probes">Probes</a><a href="/questions">Open questions</a></div><div class="ft-col"><span class="ft-h">Browse</span><a href="/news">News</a><a href="/library">Library</a><a href="/research?kind=Brief">Briefs</a><a href="/research?kind=Investigation">Investigations</a><a href="/search">Search</a></div><div class="ft-col"><span class="ft-h">The site</span><a href="/about">About</a><a href="/follow">Follow</a><a href="/feed.xml">RSS feed</a><a href="/llms.txt">llms.txt</a></div></nav></div></footer>`;
+  return `<footer class="ft"><div class="ft-in"><a href="/" class="ft-wm">${markThemed(26)}<span class="wm-w">canopticon</span></a><span class="ft-line">An independent research publication by Chris Telford. CC BY 4.0. <a href="/about">About this site →</a></span><nav aria-label="Footer" class="ft-nav"><div class="ft-col"><span class="ft-h">The work</span><a href="/theories">Theories</a><a href="/essays">Essays</a><a href="/research">Research</a><a href="/lexicon">Lexicon</a><a href="/methods">Methods</a><a href="/proposals">Proposals</a><a href="/probes">Probes</a><a href="/questions">Open questions</a></div><div class="ft-col"><span class="ft-h">Browse</span><a href="/news">News</a><a href="/library">Library</a><a href="/research?kind=Brief">Briefs</a><a href="/research?kind=Investigation">Investigations</a><a href="/search">Search</a></div><div class="ft-col"><span class="ft-h">The site</span><a href="/about">About</a><a href="/follow">Follow</a>${SUPPORT_URL ? `<a href="${esc(SUPPORT_URL)}">Support the work</a>` : ""}<a href="/feed.xml">RSS feed</a><a href="/llms.txt">llms.txt</a><a href="/privacy">Privacy</a></div></nav></div></footer>`;
 }
 
 /** Google Tag Manager, as the author supplied it (2026-12-01). Public pages
  *  only: never on Admin or for a signed-in operator, so his own visits are not
  *  counted. The container id is public, not a secret. Reading needs none of it. */
 export const GTM_ID = "GTM-MR4VTXPW";
+
+/** The author's Buy Me a Coffee page (2026-12-01). Empty until he supplies the
+ *  address; while empty, no support button is shown anywhere. */
+export const SUPPORT_URL = "";
 export const GTAG_INIT =
   "window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());";
 function googleTag(a: ShellArgs): string {

@@ -53,6 +53,8 @@ import {
   theory,
 } from "./content/store";
 import { docViewFromStore, hubTopics, listedArticles, topicBySlug } from "./data";
+import { cleanKinds } from "./digest";
+import { digestModel } from "./digest-data";
 import {
   SITE as FEED_SITE,
   feedHeaders,
@@ -73,6 +75,7 @@ import { buildBlock, buildMarkdown } from "./pages/build";
 import { CAPACITY_DEMO_SLUG, renderCapacityDemo } from "./pages/capacity-demo";
 import { renderChanges } from "./pages/changes";
 import { renderClaude } from "./pages/claude";
+import { renderDigestPreview } from "./pages/digest-preview";
 import { type DocView, renderDocument } from "./pages/document";
 import { evidence } from "./pages/evidence";
 import { evidenceMarkdown, withFigures } from "./pages/figure";
@@ -94,6 +97,7 @@ import {
 import { renderNews } from "./pages/news";
 import { renderNotFound, renderNotice } from "./pages/notice";
 import { renderPapers } from "./pages/papers";
+import { renderPrivacy } from "./pages/privacy";
 import { probeMarkdown, probesMarkdown, renderProbe, renderProbes } from "./pages/probes";
 import {
   proposalMarkdown,
@@ -330,8 +334,16 @@ app.get("/admin", async (c) => {
         decided: c.req.query("decided") === "1",
         processing: userId ? await processingModel(c.env, userId) : [],
       },
+      userId ? await digestModel(c.env, userId) : undefined,
     ),
   );
+});
+
+app.get("/admin/digest", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/digest"), { status: 401 });
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  if (!userId) return c.redirect("/admin", 302);
+  return html(renderDigestPreview(await digestModel(c.env, userId)));
 });
 
 /** A private read of a waiting upload or a held document: the same page a
@@ -605,6 +617,7 @@ app.get("/sitemap.xml", () => {
     ["/questions", ""],
     ["/about", ""],
     ["/follow", ""],
+    ["/privacy", ""],
     ...hubTopics().map((t): [string, string] => [`/topics/${t.slug}`, ""]),
     ...listedArticles().map((a): [string, string] => [`/articles/${a.slug}`, a.date]),
     ...allPapers().map((p): [string, string] => [`/papers/${p.slug}`, p.revised ?? p.date]),
@@ -766,18 +779,26 @@ app.get("/q/:id", async (c) => {
 // ---- feeds (docs/blackbox/BACKEND.md) ----------------------------------------
 
 // ?t=a,b narrows the main feed to topics — the Follow page's combined feed.
+/** The query a combined feed was asked with, kept on its self link. */
+function feedQuery(topics: string[], kinds: string[], t?: string, k?: string): string {
+  const q = [...(topics.length ? [`t=${t}`] : []), ...(kinds.length ? [`k=${k}`] : [])];
+  return q.length ? `?${q.join("&")}` : "";
+}
+
 app.get("/feed.xml", (c) => {
   const topics = topicsFromParam(c.req.query("t"));
-  const self = `${FEED_SITE}/feed.xml${topics.length ? `?t=${c.req.query("t")}` : ""}`;
-  return new Response(rssFeed(feedItems(topics), self), {
+  const kinds = cleanKinds((c.req.query("k") ?? "").split(","));
+  const self = `${FEED_SITE}/feed.xml${feedQuery(topics, kinds, c.req.query("t"), kinds.join(","))}`;
+  return new Response(rssFeed(feedItems(topics, kinds), self), {
     headers: feedHeaders("application/rss+xml; charset=utf-8", self),
   });
 });
 
 app.get("/feed.json", (c) => {
   const topics = topicsFromParam(c.req.query("t"));
-  const self = `${FEED_SITE}/feed.json${topics.length ? `?t=${c.req.query("t")}` : ""}`;
-  return new Response(jsonFeed(feedItems(topics), self), {
+  const kinds = cleanKinds((c.req.query("k") ?? "").split(","));
+  const self = `${FEED_SITE}/feed.json${feedQuery(topics, kinds, c.req.query("t"), kinds.join(","))}`;
+  return new Response(jsonFeed(feedItems(topics, kinds), self), {
     headers: feedHeaders("application/feed+json; charset=utf-8", self),
   });
 });
@@ -826,12 +847,16 @@ app.get(
 
 // ---- follow ------------------------------------------------------------------
 
+app.get("/privacy", (c) => html(renderPrivacy({ signedIn: signedIn(c) })));
+
 app.get("/follow", (c) => {
   const topic = c.req.query("topic");
+  const kind = c.req.query("kind");
   return html(
     renderFollow({
       email: c.req.query("email"),
       topics: topic ? [topic] : [],
+      kinds: kind ? kind.split(",") : [],
       signedIn: signedIn(c),
     }),
   );
@@ -856,11 +881,13 @@ app.post("/follow", async (c) => {
     .getAll("topic")
     .map(String)
     .filter((t) => known.has(t));
+  const kinds = cleanKinds(form.getAll("kind").map(String));
   if (!EMAIL_RE.test(email) || email.length > 254) {
     return html(
       renderFollow({
         email,
         topics,
+        kinds,
         error: "That doesn't look like an email address.",
         signedIn: signedIn(c),
       }),
@@ -873,6 +900,7 @@ app.post("/follow", async (c) => {
       renderFollow({
         email,
         topics,
+        kinds,
         error: "The mailing list isn't accepting sign-ups yet.",
         signedIn: signedIn(c),
       }),
@@ -884,7 +912,8 @@ app.post("/follow", async (c) => {
     ip: c.req.header("cf-connecting-ip") ?? "",
     source: "/follow (weekly email form)",
     topics,
-    wording: consentWording(topics),
+    kinds,
+    wording: consentWording(topics, kinds),
   });
   const existing = await one<{ id: string; confirmed: number }>(
     c.env.DB,
@@ -897,15 +926,23 @@ app.post("/follow", async (c) => {
     // is not asked to confirm again.
     if (!existing.confirmed) token = crypto.randomUUID();
     await c.env.DB.prepare(
-      `UPDATE pub_subscriptions SET topics = ?, consent = ?${token ? ", confirmation_token = ?" : ""} WHERE id = ?`,
+      `UPDATE pub_subscriptions SET topics = ?, kinds = ?, consent = ?${token ? ", confirmation_token = ?" : ""} WHERE id = ?`,
     )
-      .bind(...[JSON.stringify(topics), consent, ...(token ? [token] : []), existing.id])
+      .bind(
+        ...[
+          JSON.stringify(topics),
+          JSON.stringify(kinds),
+          consent,
+          ...(token ? [token] : []),
+          existing.id,
+        ],
+      )
       .run();
   } else {
     token = crypto.randomUUID();
     await c.env.DB.prepare(
-      `INSERT INTO pub_subscriptions (id, user_id, email, channels, unsubscribe_token, confirmation_token, topics, consent)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO pub_subscriptions (id, user_id, email, channels, unsubscribe_token, confirmation_token, topics, kinds, consent)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         crypto.randomUUID(),
@@ -915,6 +952,7 @@ app.post("/follow", async (c) => {
         crypto.randomUUID(),
         token,
         JSON.stringify(topics),
+        JSON.stringify(kinds),
         consent,
       )
       .run();
@@ -931,7 +969,7 @@ app.post("/follow", async (c) => {
       // No execution context (tests): the send is already in flight.
     }
   }
-  return html(renderFollow({ sent: email, topics, signedIn: signedIn(c) }));
+  return html(renderFollow({ sent: email, topics, kinds, signedIn: signedIn(c) }));
 });
 
 // Ideas held the terms and the open questions; each now has its own page.

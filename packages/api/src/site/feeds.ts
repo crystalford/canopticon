@@ -6,7 +6,7 @@
 // time" is simply deploying. Items carry full content, not just the dek. Every
 // feed names its WebSub hub, in the body and in a Link header.
 
-import type { Article, Paper, Theory } from "./content/store";
+import type { Article, Method, Paper, Proposal, Theory } from "./content/store";
 import {
   allMethods,
   allPapers,
@@ -16,6 +16,7 @@ import {
   researchDoc,
 } from "./content/store";
 import { docTitle, listedArticles, topicOf } from "./data";
+import type { FollowKind } from "./digest";
 import { esc } from "./layout";
 import { articleHtml, documentHtml } from "./md";
 import { glanceMarkdown } from "./pages/glance";
@@ -39,6 +40,8 @@ export interface FeedItem {
   date: string;
   topic: string;
   kind: string;
+  /** Which kind a reader follows it under (site/digest.ts). */
+  follow: FollowKind;
 }
 
 /** Relative links inside rendered content become absolute: a feed is read
@@ -56,6 +59,8 @@ function articleItem(a: Article): FeedItem {
     date: a.date,
     topic: topicOf(a),
     kind: a.form,
+    follow:
+      a.news === true || a.news === "true" ? "news" : a.form === "Brief" ? "research" : "essay",
   };
 }
 
@@ -68,6 +73,7 @@ function paperItem(p: Paper): FeedItem {
     date: p.date,
     topic: topicOf(p),
     kind: "Paper",
+    follow: "essay",
   };
 }
 
@@ -109,15 +115,45 @@ function theoryItem(t: Theory): FeedItem {
     date: t.revised ?? t.date,
     topic: t.topic,
     kind: "Theory",
+    follow: "theory",
+  };
+}
+
+function methodItem(m: Method, topic: string): FeedItem {
+  return {
+    url: `${SITE}/methods/${m.slug}`,
+    title: `${m.title} (method)`,
+    summary: m.dek,
+    html: absolute(documentHtml(methodMarkdown(m)).html),
+    date: m.date,
+    topic,
+    kind: "Method",
+    follow: "method",
+  };
+}
+
+function proposalItem(p: Proposal): FeedItem {
+  return {
+    url: `${SITE}/proposals/${p.slug}`,
+    title: p.title,
+    summary: p.dek,
+    html: absolute(documentHtml(p.body).html),
+    date: p.date,
+    topic: p.topic,
+    kind: "Proposal",
+    follow: "proposal",
   };
 }
 
 /** Every publishable item, newest first. Investigations stay on their shelf. */
-export function feedItems(topics: string[] = []): FeedItem[] {
+export function feedItems(topics: string[] = [], kinds: string[] = []): FeedItem[] {
+  const theoryTopic = new Map(allTheories().map((t) => [t.slug, t.topic]));
   const items: FeedItem[] = [
     ...allTheories().map(theoryItem),
     ...listedArticles().map(articleItem),
     ...allPapers().map(paperItem),
+    ...allMethods().map((m) => methodItem(m, theoryTopic.get(m.theory) ?? "")),
+    ...allProposals().map(proposalItem),
   ];
   for (const r of libraryItems()) {
     if (r.kind !== "Research" || r.shelf === "investigation" || !r.doc) continue;
@@ -131,11 +167,14 @@ export function feedItems(topics: string[] = []): FeedItem[] {
       date: r.date,
       topic: r.topic,
       kind: "Research",
+      follow: "research",
     });
   }
   const wanted = new Set(topics);
+  const wantedKinds = new Set(kinds);
   const sorted = items
     .filter((i) => !wanted.size || wanted.has(i.topic))
+    .filter((i) => !wantedKinds.size || wantedKinds.has(i.follow))
     .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
   // Theories are few and are the site's core, so every one stays in the feed; the
   // newest of everything else fills the rest of the cap.

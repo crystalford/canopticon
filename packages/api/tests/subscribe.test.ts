@@ -161,7 +161,7 @@ describe("follow — double opt-in with a consent record (CASL)", () => {
     expect(insert, "an address must actually be written").toBeTruthy();
     expect(insert?.args).toContain("reader@example.com");
     expect(insert?.args).toContain(JSON.stringify(["Housing", "Prices & markets"]));
-    const consent = JSON.parse(String(insert?.args[7])) as Record<string, unknown>;
+    const consent = JSON.parse(String(insert?.args[8])) as Record<string, unknown>;
     expect(consent.ip).toBe("203.0.113.9");
     expect(consent.source).toContain("/follow");
     expect(consent.topics).toEqual(["Housing", "Prices & markets"]);
@@ -176,9 +176,19 @@ describe("follow — double opt-in with a consent record (CASL)", () => {
     const { db, writes } = makeDb();
     await follow(db, "email=a%40b.co&topic=Not+a+topic");
     const insert = writes.find((w) => /INSERT INTO pub_subscriptions/i.test(w.sql));
-    const consent = JSON.parse(String(insert?.args[7])) as { wording: string; topics: string[] };
+    const consent = JSON.parse(String(insert?.args[8])) as { wording: string; topics: string[] };
     expect(consent.topics).toEqual([]);
     expect(consent.wording).toContain("covering anything on the site");
+  });
+
+  it("stores the kinds a reader picked, and names them in the consent", async () => {
+    const { db, writes } = makeDb();
+    await follow(db, "email=a%40b.co&kind=method&kind=theory&kind=nonsense&topic=Housing");
+    const insert = writes.find((w) => /INSERT INTO pub_subscriptions/i.test(w.sql));
+    expect(insert?.args[7]).toBe(JSON.stringify(["theory", "method"]));
+    const consent = JSON.parse(String(insert?.args[8])) as { wording: string; kinds: string[] };
+    expect(consent.kinds).toEqual(["theory", "method"]);
+    expect(consent.wording).toContain("covering theories and methods in Housing.");
   });
 
   it("rejects a malformed address without writing anything", async () => {
