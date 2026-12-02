@@ -308,10 +308,11 @@ describe("the live site's addresses keep answering (ROUTES.md)", () => {
 describe("the library", () => {
   it("filters by kind and topic with links, so every view has a URL", async () => {
     const html = await text("/library?kind=Report&topic=housing");
-    // "housing" was a topic before the seven fields: the view is its field.
-    expect(html).toContain("Open the Economy &amp; markets topic page");
-    expect(html).toMatch(/\d+ items/);
-    expect(html).toContain('href="/library?kind=Report&amp;topic=economy-and-markets&amp;sort=az"');
+    // Older addresses still land: "housing" was a topic before the seven
+    // fields, so the view is its field; ?kind=Report is the report type.
+    expect(html).toContain("Open the Economy &amp; markets field page");
+    expect(html).toMatch(/\d+ reports/);
+    expect(html).toContain('href="/library?type=report&amp;field=economy-and-markets&amp;sort=az"');
   });
 
   it("offers Marked useful only to the author, who is the only one who can mark", async () => {
