@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-02T18:03:25Z",
-  "run_id": "46935464440",
+  "requested_at": "2026-12-02T18:23:02Z",
+  "run_id": "46939304568",
   "method": "POST",
-  "path": "/v1/admin/indexnow?paths=/",
+  "path": "/v1/admin/indexnow",
   "status": 200,
-  "body": "{\n  \"sent\": false,\n  \"reason\": \"INDEXNOW_KEY not set\"\n}"
+  "body": "{\n  \"sent\": true,\n  \"status\": 429,\n  \"count\": 449\n}"
 }
