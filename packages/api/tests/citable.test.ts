@@ -2,6 +2,7 @@
 // CSV with a schema.org Dataset on its page, a Google News sitemap, and a
 // public read-only MCP server at /mcp.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import { allArticles, allMethods, allTheories } from "../src/site/content/store";
@@ -129,5 +130,42 @@ describe("the MCP server", () => {
     );
     expect(bad.status).toBe(400);
     expect((await get("/mcp")).status).toBe(405);
+  });
+});
+
+// The registry listing (server.json at the repository root, published by
+// the "Publish to the MCP Registry" workflow) must describe the server
+// that is actually served.
+describe("the MCP Registry listing", () => {
+  const listing = JSON.parse(
+    readFileSync(new URL("../../../server.json", import.meta.url), "utf8"),
+  ) as {
+    name: string;
+    description: string;
+    version: string;
+    remotes: { type: string; url: string }[];
+  };
+
+  it("names the live address and fits the registry's limits", () => {
+    expect(listing.name).toBe("io.github.crystalford/canopticon");
+    expect(listing.description.length).toBeLessThanOrEqual(100);
+    expect(listing.remotes).toEqual([
+      { type: "streamable-http", url: "https://canopticon.com/mcp" },
+    ]);
+  });
+
+  it("carries the version the server reports", async () => {
+    const res = await rpc({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "t", version: "1" },
+      },
+    });
+    const body = (await res.json()) as { result: { serverInfo: { version: string } } };
+    expect(listing.version).toBe(body.result.serverInfo.version);
   });
 });
