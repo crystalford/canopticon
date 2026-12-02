@@ -639,7 +639,9 @@ export function renderListing(
   return shell({
     ...p.shell,
     signedIn,
-    noindex: Boolean(s.q),
+    // A search within a list, or a set of filters that matches nothing, is
+    // not a page for a search engine.
+    noindex: Boolean(s.q) || list.length === 0,
     body: `${head}<section${s.sort === "useful" ? " data-useful-sort" : ""}>${filters}</section>${p.after ?? ""}`,
   });
 }

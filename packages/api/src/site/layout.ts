@@ -323,8 +323,10 @@ export function html(body: string, init: ResponseInit = {}): Response {
     headers: {
       "content-type": "text/html; charset=utf-8",
       // Pages carry the signed-in operator's Admin pill, so nothing shared may
-      // keep a copy. The data under them is static per deploy anyway.
-      "cache-control": "no-store",
+      // keep a copy; the browser checks back every time, and may keep the
+      // page for its back button (no-store would forbid that). A signed-in
+      // operator's pages are never kept (site/routes.ts).
+      "cache-control": "private, no-cache",
       ...(init.headers ?? {}),
     },
   });

@@ -163,6 +163,18 @@ export function renderProbes(query: ListQuery = {}, opts: { signedIn?: boolean }
   );
 }
 
+/** A probe's line on a search result. Many deks are a few words (a scene's
+ *  subtitle), so a short one is followed by what the piece is. */
+export function probeDescription(p: Probe): string {
+  const dek = /[.?!]$/.test(p.dek) ? p.dek : `${p.dek}.`;
+  if (dek.length >= 70) return p.dek;
+  const what =
+    p.form === "Lyrics"
+      ? "Lyrics"
+      : `${/^[AEIOU]/.test(p.form) ? "An" : "A"} ${p.form.toLowerCase()}`;
+  return `${dek} ${what} from Chris Telford's probes, his ideas in progress.`;
+}
+
 export function renderProbe(p: Probe, opts: { signedIn?: boolean } = {}): string {
   const url = `${PROBES_URL}/${p.slug}`;
   const t = p.theory ? theory(p.theory) : null;
@@ -219,7 +231,7 @@ export function renderProbe(p: Probe, opts: { signedIn?: boolean } = {}): string
   };
   return shell({
     title: `${p.title}: ${p.form.toLowerCase()}`,
-    description: p.dek,
+    description: probeDescription(p),
     path: `/probes/${p.slug}`,
     nav: "probes",
     progress: true,
