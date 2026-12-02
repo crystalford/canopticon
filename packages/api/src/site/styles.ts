@@ -2372,7 +2372,8 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
 /* The hero (2026-12-02): the site line beside the signup; the section tiles
    stand lower, in a section of their own. */
 .mast.hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; padding: 52px 0 12px; }
-.hero .mast-h { max-width: 24ch; }
+.hero .mast-h { max-width: 20ch; font-size: clamp(34px, 4.3vw, 56px); line-height: 1.04; }
+.hero .mast-p { max-width: 46ch; margin: 22px 0 0; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; }
 .hero-go { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 0; }
 .fl.hero-f { margin: 0; flex-direction: column; align-items: stretch; gap: 18px; padding: 30px 30px 26px; }
 .fl.hero-f .fl-f { flex: 0 0 auto; }
@@ -2380,7 +2381,7 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
 .sec .lad { margin-top: 0; }
 @media (max-width: 960px) {
   .mast.hero { grid-template-columns: minmax(0, 1fr); padding: 32px 0 8px; }
-  .hero .mast-h { max-width: 30ch; }
+  .hero .mast-h { max-width: 22ch; }
 }
 @media (max-width: 560px) { .fl.hero-f { padding: 24px 22px 22px; } }
 `;
