@@ -191,7 +191,7 @@ jobs:
           if [ -z "$CF_ACCESS_CLIENT_ID" ] || [ -z "$CF_ACCESS_CLIENT_SECRET" ]; then
             echo "No Access service token; skipping."; exit 0
           fi
-          CHANGED="$(git diff --name-only HEAD~1 HEAD -- packages/api/content/theories packages/api/content/papers packages/api/content/articles 2>/dev/null || true)"
+          CHANGED="$(git diff --name-only HEAD~1 HEAD -- packages/api/content/theories packages/api/content/papers packages/api/content/articles packages/api/content/methods packages/api/content/proposals packages/api/content/probes packages/api/content/research 2>/dev/null || true)"
           PATHS=""
           for f in $CHANGED; do
             [ -f "$f" ] || continue
@@ -199,10 +199,15 @@ jobs:
             case "$f" in
               */theories/*) PATHS="$PATHS,/theories/$slug" ;;
               */papers/versions/*) ;;
-              */papers/*|*/articles/*) PATHS="$PATHS,/articles/$slug" ;;
+              */papers/*) PATHS="$PATHS,/papers/$slug" ;;
+              */articles/*) PATHS="$PATHS,/articles/$slug" ;;
+              */methods/*) PATHS="$PATHS,/methods/$slug" ;;
+              */proposals/*) PATHS="$PATHS,/proposals/$slug" ;;
+              */probes/*) PATHS="$PATHS,/probes/$slug" ;;
+              */research/*) PATHS="$PATHS,/p/$slug" ;;
             esac
           done
-          if [ -z "$PATHS" ]; then echo "No theory, paper or article changed."; exit 0; fi
+          if [ -z "$PATHS" ]; then echo "No piece changed."; exit 0; fi
           PATHS="${PATHS#,},/theories,/library,/sitemap.xml"
           echo "Sending: $PATHS"
           curl -sS -X POST --max-time 30 \
