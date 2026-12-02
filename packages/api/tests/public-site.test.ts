@@ -147,8 +147,8 @@ describe("public site — Phase 1 skeleton", () => {
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).toMatch(/text\/html/);
     const html = await res.text();
-    expect(html).toContain("Nothing here");
-    expect(html).toContain("/search?q=nope%20not%20real");
+    expect(html).toContain("Page not found");
+    expect(html).toContain('name="q" value="nope not real"');
   });
 
   it("unknown /v1 path returns JSON, not HTML", async () => {

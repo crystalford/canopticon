@@ -2453,6 +2453,17 @@ a.facet[aria-pressed="true"]:hover { color: var(--paper); }
 .thread-s, .series-n, .objection-k { font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
 .objection-k { color: var(--brick); }
 
+/* Follow in the top bar, and the not-found page (2026-12-02). */
+.hd-follow { flex: none; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 10px; background: var(--ink); color: var(--paper); font-size: var(--t-sm); font-weight: 600; }
+.hd-follow:hover { background: var(--cobalt); color: #fff; }
+.hd-follow[aria-current="page"] { background: var(--tint); color: var(--ink); }
+@media (max-width: 520px) { .hd-follow { padding: 0 11px; } }
+.nf { max-width: 720px; padding: 48px 0 8px; }
+.nf-p { margin: 0 0 22px; font-size: var(--t-body); line-height: 1.6; color: var(--body); }
+.nf-s { display: flex; gap: 8px; max-width: 520px; }
+.nf-s .field { flex: 1 1 auto; min-width: 0; }
+.nf-w { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+
 `;
 
 let hash = "";
