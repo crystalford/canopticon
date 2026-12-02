@@ -27,7 +27,7 @@ describe("news", () => {
     expect(front.slice(front.indexOf('aria-label="Footer"'))).toContain('href="/news"');
   });
 
-  it("is in the top bar once there are eight news pieces, after the seven sections", async () => {
+  it("is in the top bar once there are eight news pieces, before the Library menu", async () => {
     expect(newsArticles().length).toBeGreaterThanOrEqual(8);
     const html = await (await get("/news")).text();
     const top = html.slice(
@@ -35,6 +35,7 @@ describe("news", () => {
       html.indexOf("</nav>", html.indexOf('aria-label="Primary"')),
     );
     expect(top).toContain('href="/news" aria-current="page"');
-    expect(top.indexOf('href="/news"')).toBeGreaterThan(top.indexOf('href="/probes"'));
+    expect(top.indexOf('href="/news"')).toBeLessThan(top.indexOf('class="nav-lib"'));
+    expect(top.indexOf('href="/news"')).toBeGreaterThan(top.indexOf('href="/methods"'));
   });
 });
