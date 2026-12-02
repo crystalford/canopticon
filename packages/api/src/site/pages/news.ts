@@ -5,9 +5,9 @@
 
 import { newsArticles } from "../content/store";
 import { libraryRowForRoute } from "../data";
-import { countLine, pageHead, shell } from "../layout";
 import { followLinks, trailTo } from "../types";
-import { type Entry, entryGrid, entryOfItem } from "./entry";
+import { type Entry, entryOfItem } from "./entry";
+import { type ListQuery, renderListing } from "./listing";
 
 const DESCRIPTION =
   "News by Chris Telford: current stories in Canadian politics and the economy, with the figures in the coverage set side by side and checked against the documents behind them.";
@@ -20,43 +20,42 @@ export function newsEntries(): Entry[] {
   });
 }
 
-export function renderNews(opts: { signedIn?: boolean } = {}): string {
+export function renderNews(query: ListQuery = {}, opts: { signedIn?: boolean } = {}): string {
   const list = newsEntries();
-  const body = `${pageHead({
-    title: "News",
-    trail: trailTo({ collection: "news" }),
-    facts: countLine(
-      list.length,
-      "piece",
-      "pieces",
-      [...list]
-        .map((x) => x.date)
-        .sort()
-        .pop(),
-    ),
-    dek: "Current stories in Canadian politics and the economy. Each piece sets the figures in the coverage side by side, reads the documents behind them, and gives each side's case in its own words.",
-    follow: followLinks("news"),
-  })}
-${list.length ? entryGrid(list) : '<p class="muted">Nothing here yet.</p>'}`;
-  return shell({
-    title: "News",
-    description: DESCRIPTION,
-    path: "/news",
-    nav: "news",
-    signedIn: opts.signedIn ?? false,
-    head: `<script type="application/ld+json">${JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      "@id": "https://canopticon.com/news",
-      url: "https://canopticon.com/news",
-      name: "News",
-      description: DESCRIPTION,
-      hasPart: list.map((e) => ({
-        "@type": "Article",
-        name: e.title,
-        url: `https://canopticon.com${e.route}`,
-      })),
-    }).replace(/</g, "\\u003c")}</script>`,
-    body,
-  });
+  return renderListing(
+    {
+      base: "/news",
+      title: "News",
+      dek: "Current stories in Canadian politics and the economy. Each piece sets the figures in the coverage side by side, reads the documents behind them, and gives each side's case in its own words.",
+      trail: trailTo({ collection: "news" }),
+      follow: followLinks("news"),
+      fixed: { collection: "news" },
+      facets: ["type", "field", "tag"],
+      layout: "bar",
+      view: "cards",
+      one: "piece",
+      many: "pieces",
+      shell: {
+        title: "News",
+        description: DESCRIPTION,
+        path: "/news",
+        nav: "news",
+        head: `<script type="application/ld+json">${JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          "@id": "https://canopticon.com/news",
+          url: "https://canopticon.com/news",
+          name: "News",
+          description: DESCRIPTION,
+          hasPart: list.map((e) => ({
+            "@type": "Article",
+            name: e.title,
+            url: `https://canopticon.com${e.route}`,
+          })),
+        }).replace(/</g, "\\u003c")}</script>`,
+      },
+    },
+    query,
+    opts,
+  );
 }

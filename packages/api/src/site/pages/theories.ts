@@ -6,9 +6,10 @@
 import { AUTHOR } from "../author";
 import type { Theory } from "../content/store";
 import { allTheories } from "../content/store";
-import { countLine, esc, pageHead, shell } from "../layout";
+import { esc } from "../layout";
 import { followLinks, trailTo } from "../types";
 import { entryCard, entryOfTheory } from "./entry";
+import { type ListQuery, renderListing } from "./listing";
 import { GRADE_MEANING } from "./theory";
 
 export const THEORIES_URL = "https://canopticon.com/theories";
@@ -22,11 +23,10 @@ export function theoryCard(t: Theory, id = ""): string {
   return id ? card.replace('class="ent"', `class="ent" id="${esc(id)}"`) : card;
 }
 
-export function renderTheories(opts: { signedIn?: boolean } = {}): string {
+export function renderTheories(query: ListQuery = {}, opts: { signedIn?: boolean } = {}): string {
   const list = [...allTheories()].sort((a, b) =>
     (b.revised ?? b.date).localeCompare(a.revised ?? a.date),
   );
-  const rows = list.map((t) => theoryCard(t)).join("\n");
   const scale = (["Strong", "Moderate", "Proposed"] as const)
     .map((g) => `<span><b>${g}</b> ${esc(GRADE_MEANING[g])}</span>`)
     .join("");
@@ -60,28 +60,32 @@ export function renderTheories(opts: { signedIn?: boolean } = {}): string {
     ],
   };
 
-  const body = `${pageHead({
-    title: "Theories",
-    trail: trailTo({ section: "theories" }),
-    facts: countLine(list.length, "theory", "theories", list[0]?.revised ?? list[0]?.date),
-    follow: followLinks("theory"),
-    dek: "Named ideas stated formally. Each gives its claim, the mechanism, propositions graded by the evidence behind them, the primary studies they rest on, how to measure it, what to do about it, where it applies, and what counts against it.",
-  })}
-<div class="ent-grid">
-${rows}
-</div>
-<div class="prop-key"><span class="prop-key-h">How propositions are graded</span>${scale}</div>`;
-
-  return shell({
-    title: "Theories",
-    description:
-      "Named ideas stated formally: a claim, propositions graded by their evidence, primary references, measures, and what counts against each.",
-    path: "/theories",
-    nav: "theories",
-    signedIn: opts.signedIn ?? false,
-    head: `<link rel="alternate" type="text/markdown" href="/theories.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
-    body,
-  });
+  return renderListing(
+    {
+      base: "/theories",
+      title: "Theories",
+      dek: "Named ideas stated formally. Each gives its claim, the mechanism, propositions graded by the evidence behind them, the primary studies they rest on, how to measure it, what to do about it, where it applies, and what counts against it.",
+      trail: trailTo({ section: "theories" }),
+      follow: followLinks("theory"),
+      types: ["theory"],
+      facets: ["field", "tag"],
+      layout: "bar",
+      view: "cards",
+      one: "theory",
+      many: "theories",
+      after: `<div class="prop-key"><span class="prop-key-h">How propositions are graded</span>${scale}</div>`,
+      shell: {
+        title: "Theories",
+        description:
+          "Named ideas stated formally: a claim, propositions graded by their evidence, primary references, measures, and what counts against each.",
+        path: "/theories",
+        nav: "theories",
+        head: `<link rel="alternate" type="text/markdown" href="/theories.md" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
+      },
+    },
+    query,
+    opts,
+  );
 }
 
 /** The same list as Markdown, for machines that read the .md twins. */
