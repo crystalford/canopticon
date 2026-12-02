@@ -256,13 +256,21 @@ app.get("/", (c) => html(renderFront({ signedIn: signedIn(c) })));
 
 function libraryQuery(q: (k: string) => string | undefined): LibraryQuery {
   return {
+    type: q("type"),
+    field: q("field"),
+    tag: q("tag"),
+    in: q("in"),
+    form: q("form"),
+    stage: q("stage"),
+    len: q("len"),
+    view: q("view"),
     kind: q("kind") ?? q("k"),
     topic: q("topic") ?? q("t"),
     sub: q("sub"),
     sort: q("sort"),
     q: q("q"),
     page: q("page"),
-    topics: q("topics"),
+    tags: q("tags"),
   };
 }
 

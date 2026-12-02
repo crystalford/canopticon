@@ -75,7 +75,7 @@ describe("writing", () => {
   it("Essays holds the essays and papers as one kind; Research holds the reports and briefs", async () => {
     const count = (k: string) => libraryItems().filter((r) => r.kind === k).length;
     const writing = await (await get("/essays")).text();
-    expect(writing).toContain(`${count("Essay") + count("Paper")} items`);
+    expect(writing).toContain(`${count("Essay") + count("Paper")} essays`);
     expect(writing).not.toContain("Papers<span");
     expect(writing).not.toMatch(/class="e-kind"[^>]*>Paper</);
     expect(writing).not.toContain("Briefs<span");

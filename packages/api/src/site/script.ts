@@ -378,6 +378,19 @@ export const SITE_JS = `(function () {
     d.querySelectorAll("details.more[open]").forEach(function (m) { m.removeAttribute("open"); var s = m.querySelector("summary"); if (s) s.focus(); });
   });
 
+  // ---- list filters (pages/listing.ts) -----------------------------------------
+  // The Library's side filters arrive open (whole without a script); on a
+  // narrow screen they fold behind their summary. A filter menu closes when
+  // another opens or on a click outside it.
+  if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches)
+    d.querySelectorAll("details.frail[open]").forEach(function (x) { x.removeAttribute("open"); });
+  d.addEventListener("click", function (e) {
+    d.querySelectorAll("details.fdd[open]").forEach(function (x) { if (!x.contains(e.target)) x.removeAttribute("open"); });
+  });
+  d.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") d.querySelectorAll("details.fdd[open]").forEach(function (x) { x.removeAttribute("open"); });
+  });
+
   // ---- mark useful (this browser only) ------------------------------------------
   var KEY = "canopticon.useful";
   var useful = [];
