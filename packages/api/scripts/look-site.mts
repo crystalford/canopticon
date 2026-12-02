@@ -5,6 +5,7 @@
 //     pnpm tsx scripts/look-site.mts <outDir> <width> <path> [path…]
 //
 // Each path may carry "@y:height" to clip, e.g. "/library@0:1400".
+// LOOK_DARK=1 looks at it in dark mode.
 // Same posture as scripts/look.mts: playwright is not a dependency.
 
 import http from "node:http";
@@ -28,7 +29,11 @@ const server = http.createServer(async (req, res) => {
 await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
 const port = (server.address() as { port: number }).port;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-const page = await browser.newPage({ viewport: { width: Number(width), height: 900 } });
+// LOOK_DARK=1 looks at the site as a device set to dark does.
+const page = await browser.newPage({
+  viewport: { width: Number(width), height: 900 },
+  ...(process.env.LOOK_DARK ? { colorScheme: "dark" as const } : {}),
+});
 // LOOK_AS_OPERATOR=1 signs the browser in, so /admin renders rather than its
 // sign-in page.
 if (process.env.LOOK_AS_OPERATOR) {

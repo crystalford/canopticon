@@ -105,7 +105,7 @@ describe("covers", () => {
   it("carries the logomark in its corner", () => {
     for (const spec of Object.values(SPECS))
       expect(drawCover(spec, "t").svg).toContain(
-        '<g transform="translate(346 198) scale(0.3750)">',
+        '<g class="cv-mk" transform="translate(346 198) scale(0.3750)">',
       );
   });
 

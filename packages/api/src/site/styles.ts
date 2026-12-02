@@ -13,6 +13,7 @@
 //   - no backtick inside this template literal (it ends the string early);
 //   - the reading column is 720px and nothing inside it sets its own measure.
 
+import { coverRules, coverTokens } from "./pages/cover-tokens";
 import { emblemRules, emblemTokens } from "./pages/emblems";
 
 export const SITE_CSS = `
@@ -70,6 +71,7 @@ export const SITE_CSS = `
   --press: rgba(11, 12, 15, .05);
   --on-ink: #fafafa;
 ${emblemTokens(0)}
+${coverTokens(0)}
   /* The refinement pass (2026-11-29): index pages stand on a cool grey ground
      with white cards; reading pages stay white. One dark panel, one coloured
      one (the McLuhan series), both with their own text colours. */
@@ -168,6 +170,7 @@ ${emblemTokens(0)}
   --series-a: #3f1d86;
   --series-b: #22339a;
 ${emblemTokens(1)}
+${coverTokens(1)}
   color-scheme: dark;
   }
 :root:not([data-theme="light"]) .pill[style], :root:not([data-theme="light"]) .tpill[style], :root:not([data-theme="light"]) a.pp-term { background: var(--tint) !important; color: var(--ink-2) !important; }
@@ -233,6 +236,7 @@ ${emblemTokens(1)}
   --series-a: #3f1d86;
   --series-b: #22339a;
 ${emblemTokens(1)}
+${coverTokens(1)}
   color-scheme: dark;
 }
 :root[data-theme="dark"] .pill[style], :root[data-theme="dark"] .tpill[style], :root[data-theme="dark"] a.pp-term { background: var(--tint) !important; color: var(--ink-2) !important; }
@@ -2411,6 +2415,10 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
 .rnext { max-width: calc(var(--read) + 72px + var(--rail)); margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--rule); }
 .rnext .sec-h { margin-bottom: 18px; }
 .rnext .sec-h h2 { font-size: var(--t-h2); letter-spacing: -.03em; }
+
+/* Covers follow the theme (2026-12-02, pages/cover-tokens.ts). */
+${coverRules()}
+.rail-cover { background: var(--cv-card); }
 
 `;
 
