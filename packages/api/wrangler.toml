@@ -98,6 +98,12 @@ LOG_LEVEL = "info"
 # falls back to Brave. Kept apart from AI_GATEWAY_ID, which would also move
 # the processing pipeline onto Claude.
 SEARCH_GATEWAY_ID = "canopticon-search"
+# IndexNow (lib/indexnow.ts): tells Bing, DuckDuckGo, Yandex, Seznam and Naver
+# that a page changed. The key is public by design: the search engines fetch it
+# at https://canopticon.com/<key>.txt to prove a ping came from this site, so
+# it lives here and not in a secret. It had never been set, so nothing was
+# ever sent (found 2026-12-02).
+INDEXNOW_KEY = "d814fa78b48b1361e5e8581639d94abb"
 OPERATOR_EMAIL = ""
 # Set on the operator session cookie so it crosses canopticon.com →
 # video.canopticon.com (the daily video Worker shares SESSION_SECRET and

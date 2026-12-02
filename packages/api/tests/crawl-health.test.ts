@@ -2,8 +2,10 @@
 // subject pages are gone, search and filtered lists are not crawled, and a
 // plain-text copy names its page.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import app from "../src/index";
+import { indexNowKey } from "../src/lib/indexnow";
 import { LIST_PARAMS, RETIRED_PREFIXES, canonicalOf } from "../src/site/crawl";
 
 const env = { LOG_LEVEL: "error" } as never;
@@ -99,5 +101,26 @@ describe("pages", () => {
       if (d.length < 50) short.push(`${p} (${d.length})`);
     }
     expect(short).toEqual([]);
+  });
+});
+
+describe("IndexNow", () => {
+  // It had never been set, so no ping was ever sent (found 2026-12-02). The
+  // key is public by design, so it lives in wrangler.toml's vars.
+  const key = /^INDEXNOW_KEY = "([^"]+)"/m.exec(
+    readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8"),
+  )?.[1];
+
+  it("is configured with a key the protocol accepts", () => {
+    expect(indexNowKey({ INDEXNOW_KEY: key })).toBe(key);
+  });
+
+  it("serves the key at /<key>.txt, and nothing at another name", async () => {
+    const e = { LOG_LEVEL: "error", INDEXNOW_KEY: key } as never;
+    const res = await app.fetch(new Request(`https://canopticon.com/${key}.txt`), e);
+    expect(res.status).toBe(200);
+    expect((await res.text()).trim()).toBe(key);
+    const other = await app.fetch(new Request("https://canopticon.com/0123456789abcdef.txt"), e);
+    expect(other.status).toBe(404);
   });
 });

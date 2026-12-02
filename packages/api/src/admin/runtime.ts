@@ -2031,27 +2031,33 @@ app.get("/desk", async (c) => {
 // several answer engines) that pages changed. The Publish button does this for
 // uploads and workspace articles; pages that ship as files in content/ only
 // change on deploy, so the deploy calls this with what changed. `?paths=` is a
-// comma list of site paths; with none, every theory, paper and article and the
-// indexes are sent. Only canopticon.com addresses are ever sent.
+// comma list of site paths; with none, every address in the sitemap is sent
+// (2026-12-02: it had been theories, papers and articles only). Only
+// canopticon.com addresses are ever sent, 10,000 a request at most.
 app.post("/indexnow", async (c) => {
   const { pingIndexNow } = await import("../lib/indexnow.ts");
-  const store = await import("../site/content/store.ts");
-  const { listedArticles } = await import("../site/data.ts");
   const given = (c.req.query("paths") ?? "")
     .split(",")
     .map((p) => p.trim())
     .filter((p) => /^\/[\w\-/.]*$/.test(p));
-  const paths = given.length
-    ? given
-    : [
-        "/theories",
-        "/library",
-        "/sitemap.xml",
-        ...store.allTheories().map((t) => `/theories/${t.slug}`),
-        ...store.allPapers().map((p) => `/papers/${p.slug}`),
-        ...listedArticles().map((a) => `/articles/${a.slug}`),
-      ];
-  return c.json(await pingIndexNow(c.env, paths));
+  let paths = given;
+  if (!paths.length) {
+    // The site's own sitemap, asked as a stranger would: no cookies, so
+    // nothing held or private can be in it.
+    const { default: app } = await import("../index.ts");
+    const res = await app.fetch(new Request("https://canopticon.com/sitemap.xml"), c.env);
+    const xml = await res.text();
+    paths = [...xml.matchAll(/<loc>https:\/\/canopticon\.com([^<]*)<\/loc>/g)]
+      .map((m) => m[1] || "/")
+      .slice(0, 10_000);
+  }
+  const result = await pingIndexNow(c.env, paths);
+  // The count, not the list: the probe keeps this answer in the repository.
+  return c.json(
+    result.sent
+      ? { sent: true, status: result.status, count: result.urls.length }
+      : { ...result, count: paths.length },
+  );
 });
 
 app.post("/ai-run", async (c) => {
