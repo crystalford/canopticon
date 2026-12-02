@@ -61,6 +61,7 @@ import { allTags, docViewFromStore, hubTopics, listedArticles, topicBySlug } fro
 import { pieceTables, tableCsv } from "./datasets";
 import { cleanKinds } from "./digest";
 import { digestModel } from "./digest-data";
+import { type EmbedWhat, embedFigure, renderEmbed } from "./embed";
 import {
   SITE as FEED_SITE,
   feedHeaders,
@@ -78,7 +79,7 @@ import { type ReadPath, mcpAnswer } from "./mcp";
 import { passageHref } from "./md";
 import { renderAbout } from "./pages/about";
 import { renderAdmin } from "./pages/admin";
-import { citationMeta, renderArticle, renderPaper } from "./pages/article";
+import { articleFiguresHtml, citationMeta, renderArticle, renderPaper } from "./pages/article";
 import { buildBlock, buildMarkdown } from "./pages/build";
 import { CAPACITY_DEMO_SLUG, renderCapacityDemo } from "./pages/capacity-demo";
 import { renderChanges } from "./pages/changes";
@@ -1619,6 +1620,24 @@ app.get("/probes/:slug", (c, next) => {
 
 // What changed between a paper's last kept version and the current one,
 // word by word (pages/changes.ts).
+// A table or the chart of an essay or brief, alone on a page another site can
+// show in an iframe (site/embed.ts). Frameable by anyone, never indexed.
+app.get("/embed/articles/:slug/:what{table-[0-9]+|chart}", (c, next) => {
+  const a = article(c.req.param("slug"));
+  if (!a || a.withdrawn) return next();
+  const what = c.req.param("what") as EmbedWhat;
+  const figure = embedFigure(articleFiguresHtml(a), what);
+  if (!figure) return next();
+  return new Response(renderEmbed(a, what, figure), {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=3600",
+      "x-robots-tag": "noindex",
+      link: `<https://canopticon.com/articles/${a.slug}>; rel="canonical"`,
+    },
+  });
+});
+
 // A table in an essay or brief, as CSV (site/datasets.ts).
 app.get("/articles/:slug/:file{table-[0-9]+\\.csv}", (c, next) => {
   const a = article(c.req.param("slug"));

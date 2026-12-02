@@ -25,6 +25,7 @@ import {
   topicOf,
 } from "../data";
 import { datasetsLd, pieceTables, withTableLinks } from "../datasets";
+import { embedControl } from "../embed";
 import { esc, shell } from "../layout";
 import { withGlossary } from "../links";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
@@ -219,16 +220,34 @@ export interface ArticleRenderOptions {
   noindex?: boolean;
 }
 
+/** An article's body with its figures placed, its terms linked, and under
+ *  each table and the chart a way to download or embed it (site/embed.ts).
+ *  The embed page cuts its figure from this same HTML. */
+export function articleBodyHtml(a: Article, html: string, tables = pieceTables(a.body)): string {
+  const out = withTableLinks(withGlossary(withFigures(html, a)), a.slug, tables.length, (n) =>
+    a.withdrawn ? "" : embedControl(a, `table-${n}`, "table", tables[n - 1]?.rows.length ?? 0),
+  );
+  if (a.withdrawn || !a.chart?.length) return out;
+  return out.replace(
+    /<figure class="chart"[\s\S]*?<\/figure>/,
+    (m) =>
+      `${m}<div class="fig-dl">${embedControl(a, "chart", "chart", a.chart?.length ?? 0)}</div>`,
+  );
+}
+
+/** The body of a live article as its page renders it, for cutting one
+ *  figure out of (the embed pages). */
+export function articleFiguresHtml(a: Article): string {
+  return articleBodyHtml(a, articleHtml(a.body, { docTitle }).html);
+}
+
 export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): string {
   const a = { ...a0, topic: topicOf(a0) };
   const titleOf = opts.docTitle ?? docTitle;
   const ctx = { docTitle: titleOf, ...(opts.quoteOk ? { quoteOk: opts.quoteOk } : {}) };
   const raw = articleHtml(a.body, ctx);
   const tables = pieceTables(a.body);
-  const body = {
-    ...raw,
-    html: withTableLinks(withGlossary(withFigures(raw.html, a)), a.slug, tables.length),
-  };
+  const body = { ...raw, html: articleBodyHtml(a, raw.html, tables) };
   const quotes = a.quotes ?? articleQuotes(a.body).length;
   // An article on the published literature has no receipts; it has a
   // numbered Sources list, and the page counts that instead.

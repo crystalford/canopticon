@@ -2464,6 +2464,24 @@ a.facet[aria-pressed="true"]:hover { color: var(--paper); }
 .nf-s .field { flex: 1 1 auto; min-width: 0; }
 .nf-w { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 
+/* Embeds (2026-12-02, site/embed.ts): the control under a table or chart,
+   and the page an embed's iframe shows. */
+.tbl-dl, .fig-dl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+.fig-dl { margin: -6px 0 22px; font-size: var(--t-sm); }
+.emb { flex: 1 1 auto; min-width: 0; }
+.emb > summary { display: inline; cursor: pointer; color: var(--cobalt); list-style: none; }
+.emb > summary::-webkit-details-marker { display: none; }
+.emb > summary:hover { text-decoration: underline; }
+.emb[open] { flex-basis: 100%; }
+.emb-in { margin-top: 10px; padding: 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); }
+.emb-n { margin: 0 0 8px; font-size: var(--t-sm); color: var(--muted); }
+.emb-code { display: block; width: 100%; margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 8px; background: var(--paper); color: var(--ink-2); font: var(--t-xs)/1.5 var(--mono); resize: vertical; }
+html.embed, body.embed { margin: 0; background: #fff; }
+.emb-page { max-width: none; padding: 16px 18px 12px; }
+.emb-page .tbl, .emb-page .chart { margin: 0 0 12px; }
+.emb-credit { margin: 0; font-size: var(--t-xs); color: var(--muted); }
+.emb-credit a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+
 `;
 
 let hash = "";
