@@ -15,6 +15,7 @@ import {
   allPapers,
   allProbes,
   allProposals,
+  fields,
   isWriting,
   libraryItems,
   publicResearch,
@@ -161,7 +162,7 @@ export function listedArticles(): Article[] {
 /** An article's topic: its own front matter, or its library row's when the
  *  front matter left it empty (several did). */
 export function topicOf(a: Article | Paper): string {
-  return a.topic || libraryRowForRoute(writingRoute(a))?.topic || "McLuhan & media theory";
+  return a.topic || libraryRowForRoute(writingRoute(a))?.topic || "Media & attention";
 }
 
 export function writingFor(a: Article | Paper): Writing {
@@ -304,8 +305,26 @@ export function hubTopics(): TopicSummary[] {
     if (r.shelf === "investigation" || !r.topic || r.topic === "Other") continue;
     counts.set(r.topic, (counts.get(r.topic) ?? 0) + 1);
   }
+  // The seven fields in their own order (content/fields.json), then anything
+  // else, biggest first.
+  const order = fields().map((f) => f.name);
+  const rank = (n: string) => (order.includes(n) ? order.indexOf(n) : order.length);
   return [...counts]
     .map(([name, count]) => ({ name, slug: topicSlug(name), count }))
+    .sort(
+      (a, b) => rank(a.name) - rank(b.name) || b.count - a.count || a.name.localeCompare(b.name),
+    );
+}
+
+/** Every tag in use, with how many pieces carry it, biggest first. */
+export function allTags(): Array<{ name: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const r of libraryItems()) {
+    if (r.shelf === "investigation" || r.kind === "Project") continue;
+    for (const t of r.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 

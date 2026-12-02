@@ -27,6 +27,15 @@ export const KIND_COLOURS: Record<string, Pair> = {
 };
 
 export const TOPIC_COLOURS: Record<string, Pair> = {
+  // The seven fields (2026-12-01, content/fields.json); the old topics below
+  // stay for anything stored before them.
+  "Media & attention": ["#efe6f6", "#5a2d82"],
+  "Mind & learning": ["#e4ecf7", "#1f4e8c"],
+  Health: ["#e3f0e6", "#1f5e36"],
+  "Economy & markets": ["#f3e9d4", "#6b4e14"],
+  "Politics & power": ["#fbe9df", "#8a3a1f"],
+  "Work, tools & habits": ["#e3f0e6", "#1f5e36"],
+  "Lab notes": SAND,
   "McLuhan & media theory": ["#efe6f6", "#5a2d82"],
   "ADHD & attention": ["#e4ecf7", "#1f4e8c"],
   "Attention & feeds": ["#e4ecf7", "#1f4e8c"],
@@ -53,6 +62,13 @@ export const kindColours = (kind: string): Pair => KIND_COLOURS[kind] ?? SAND;
  *  (BUILD-PLAN.md section 3): one fixed map, spread across the six tints so
  *  a list does not come out one colour. Names are the covers' tints. */
 const TOPIC_GROUND: Record<string, string> = {
+  "Media & attention": "lilac",
+  "Mind & learning": "sky",
+  Health: "mint",
+  "Economy & markets": "lemon",
+  "Politics & power": "blush",
+  "Work, tools & habits": "fog",
+  "Lab notes": "fog",
   "McLuhan & media theory": "lilac",
   "ADHD & attention": "sky",
   "Attention & feeds": "blush",

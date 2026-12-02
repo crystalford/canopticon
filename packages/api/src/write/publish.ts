@@ -18,8 +18,10 @@ import {
   type LibraryItem,
   allPapers,
   article,
+  fieldOf,
   libraryItems,
   researchDoc,
+  tagsOfTopic,
 } from "../site/content/store";
 import { articleQuotes } from "../site/md";
 import { shortDate } from "../site/theme";
@@ -62,7 +64,7 @@ export async function publishProblems(env: Env, userId: string, d: Draft): Promi
   const problems: string[] = [];
   if (!d.meta.title?.trim()) problems.push("It has no title.");
   if (!d.body.trim()) problems.push("It has no body.");
-  if (!d.meta.topic || !articleTopics().includes(d.meta.topic))
+  if (!d.meta.topic || !articleTopics().includes(fieldOf(d.meta.topic)))
     problems.push("Its topic is not one of the record's topics.");
   const quotes = draftQuotes(d.body);
   if (!quotes.length) problems.push("It quotes nothing: an article argues from the record.");
@@ -246,6 +248,8 @@ export async function liveArticles(
       date,
       cite: `Telford, C. (${date.slice(0, 4)}). ${meta.title}. Canopticon. canopticon.com/articles/${r.slug}`,
     };
+    const oldTopic = a.topic;
+    a.topic = fieldOf(oldTopic);
     const quotes = articleQuotes(a.body).length;
     const sources = new Set(articleQuotes(a.body).map((q) => q.doc)).size;
     const min = Math.max(1, Math.round((a.words ?? 0) / 200));
@@ -255,6 +259,7 @@ export async function liveArticles(
         route: `/articles/${r.slug}`,
         kind: a.form,
         topic: a.topic,
+        ...(tagsOfTopic(oldTopic).length ? { tags: tagsOfTopic(oldTopic) } : {}),
         date,
         dateLabel: shortDate(date),
         title: a.title,

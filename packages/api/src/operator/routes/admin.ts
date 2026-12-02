@@ -11,6 +11,7 @@ import { sendDigests } from "../../lib/email";
 import { pingIndexNow } from "../../lib/indexnow";
 import { isSortedAs } from "../../lib/sort-upload";
 import { resolveOperatorId } from "../../public/data";
+import { fieldOf } from "../../site/content/store";
 import { hubTopics } from "../../site/data";
 import { digestHtml, digestSubject, digestText, subscriberLinks } from "../../site/digest";
 import { digestModel, perReader } from "../../site/digest-data";
@@ -55,7 +56,8 @@ async function choices(c: { req: { formData(): Promise<FormData> } }): Promise<{
   return {
     sortedAs: isSortedAs(s) ? s : null,
     // Only a topic the site has a hub for; anything else files under Other.
-    topic: hubTopics().some((h) => h.name === t) ? t : null,
+    // An old topic name (a form open from before the seven fields) reads as its field.
+    topic: hubTopics().some((h) => h.name === fieldOf(t)) ? fieldOf(t) : null,
   };
 }
 

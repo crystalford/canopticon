@@ -206,7 +206,7 @@ export const SITE_JS = `(function () {
     var phrase = function (p) {
       if (!p.length) return "anything on the site";
       if (p.length === 1) return p[0];
-      return p.length + " topics";
+      return p.length + " fields";
     };
     var kindPhrase = function (k) {
       if (!k.length) return "";
@@ -229,7 +229,9 @@ export const SITE_JS = `(function () {
       if (ks.length) q.push("k=" + ks.join(","));
       if (feed) feed.textContent = !ks.length && !slugs.length ? "canopticon.com/feed.xml" : !ks.length && slugs.length === 1 ? "canopticon.com/feeds/" + slugs[0] + ".xml" : "canopticon.com/feed.xml?" + q.join("&");
     };
-    kindBoxes.forEach(function (b) { b.addEventListener("change", sync); });
+    var allKinds = ff.querySelector("[data-allkinds]");
+    kindBoxes.forEach(function (b) { b.addEventListener("change", function () { if (allKinds) allKinds.checked = !kindBoxes.some(function (x) { return x.checked; }); sync(); }); });
+    if (allKinds) allKinds.addEventListener("change", function () { if (allKinds.checked) kindBoxes.forEach(function (x) { x.checked = false; }); else if (!kindBoxes.some(function (x) { return x.checked; })) allKinds.checked = true; sync(); });
     boxes.forEach(function (b) { b.addEventListener("change", sync); });
     if (every) every.addEventListener("change", function () { if (every.checked) boxes.forEach(function (b) { b.checked = false; }); sync(); });
   }

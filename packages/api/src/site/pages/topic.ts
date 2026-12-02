@@ -6,17 +6,31 @@
 
 import { AUTHOR } from "../author";
 import type { DerivedRow, LibraryItem } from "../content/store";
-import { keyFigures, libraryItems, questions, researchDoc, timeline } from "../content/store";
+import {
+  fields,
+  keyFigures,
+  libraryItems,
+  oldTopicsFor,
+  questions,
+  researchDoc,
+  timeline,
+} from "../content/store";
+import { allTags } from "../data";
 import { esc, pageHead, pill, shell } from "../layout";
 import { passageHref } from "../md";
 import { kindColours, topicSlug } from "../theme";
 import { entryList, entryOfItem, firstSentence, handleOf, kindWord, metaLine } from "./entry";
 
-/** A note appears only where the author wrote one. */
-const NOTES: Record<string, string> = {
-  "McLuhan & media theory":
+/** Tag notes appear only where the author wrote one; every field has its
+ *  note in content/fields.json. */
+const TAG_NOTES: Record<string, string> = {
+  McLuhan:
     "The record's largest line of work: a seven-paper series that takes McLuhan's \"sense ratios\" literally, the research documents that test it, and the concepts it named. They share one question: whether the balance of the senses is a physiological fact that media, drugs and illness each re-temper.",
+  Canada:
+    "Everything on Canada, across every field: the economy, politics and power, and its media.",
 };
+
+const tagged = (d: { tags?: string[] }, tag: string) => (d.tags ?? []).includes(tag);
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -98,19 +112,26 @@ function section(
     )}</div>${rows.length > cap ? `<a href="${esc(moreHref)}" class="btn sm" style="height:34px;margin-top:12px">All ${rows.length} in the Library</a>` : ""}</section>`;
 }
 
-export function renderTopic(topic: string, opts: { signedIn?: boolean } = {}): string {
+/** A field's page, or (with `tag`) a tag's page: the same sections. */
+export function renderTopic(
+  topic: string,
+  opts: { signedIn?: boolean; tag?: boolean } = {},
+): string {
+  const tag = opts.tag === true;
   const slug = topicSlug(topic);
+  const has = (d: { topic: string; tags?: string[] }) =>
+    tag ? tagged(d, topic) : d.topic === topic;
   const items = libraryItems()
-    .filter((d) => d.topic === topic && d.kind !== "Project" && d.shelf !== "investigation")
+    .filter((d) => has(d) && d.kind !== "Project" && d.shelf !== "investigation")
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const of = (ks: string[]) => items.filter((d) => ks.includes(d.kind));
-  const lib = `/library?topic=${slug}`;
+  const lib = tag ? `/tags/${slug}` : `/library?topic=${slug}`;
 
   const qs = questions()
-    .filter((d) => d.topic === topic)
+    .filter((d) => has(d as unknown as { topic: string; tags?: string[] }))
     .map((d) => derivedRow(d, false));
   const fs = keyFigures()
-    .filter((d) => d.topic === topic)
+    .filter((d) => has(d as unknown as { topic: string; tags?: string[] }))
     .map((d) => derivedRow(d, true));
 
   const parts: Array<[string, string, string, TopicRow[], number, string]> = [
@@ -136,7 +157,8 @@ export function renderTopic(topic: string, opts: { signedIn?: boolean } = {}): s
 
   // Works the research cites — only from documents a reader can open, and
   // only when there are enough of them to be a timeline rather than a list.
-  const works = timeline(topic)
+  const works = [...new Set([topic, ...oldTopicsFor(topic, tag)])]
+    .flatMap((t) => timeline(t))
     .map((w) => ({
       ...w,
       docs: w.docs.flatMap((x) => {
@@ -187,17 +209,34 @@ export function renderTopic(topic: string, opts: { signedIn?: boolean } = {}): s
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(latest);
   const latestLabel = m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : "—";
 
-  const note = NOTES[topic];
+  const note = tag ? TAG_NOTES[topic] : fields().find((f) => f.name === topic)?.note;
+  const feed = tag ? `/tags/${slug}/feed.xml` : `/feeds/${slug}.xml`;
+  // A field's page lists the tags its pieces carry, so a reader can narrow.
+  const tagCounts = new Map<string, number>();
+  if (!tag)
+    for (const d of items)
+      for (const t of d.tags ?? []) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+  const tagLinks = [...tagCounts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(
+      ([t, n]) =>
+        `<a href="/tags/${esc(topicSlug(t))}" class="tagchip">${esc(t)} <span>${n}</span></a>`,
+    )
+    .join("");
   const head = pageHead({
     title: topic,
-    label: "Topic",
+    label: tag ? "Tag" : "Field",
     ...(note ? { dek: esc(note) } : {}),
-    after: `<div class="ph-a"><span class="pills">${countPills}</span><a href="/follow?topic=${esc(encodeURIComponent(topic))}" class="btn sm">Follow this topic</a><a href="${esc(lib)}" class="btn sm">Browse it in the Library</a></div>`,
+    after: `<div class="ph-a"><span class="pills">${countPills}</span>${
+      tag
+        ? `<a href="${esc(feed)}" class="btn sm">RSS for this tag</a>`
+        : `<a href="/follow?topic=${esc(encodeURIComponent(topic))}" class="btn sm">Follow this field</a><a href="${esc(lib)}" class="btn sm">Browse it in the Library</a>`
+    }</div>${tagLinks ? `<div class="tagchips">${tagLinks}</div>` : ""}`,
   });
 
   const body = items.length
     ? sections + worksHtml
-    : `<p style="font-size:16px;line-height:1.5;color:var(--body)">Nothing is filed under this topic yet. <a href="/library" class="ulink">See every topic in the Library</a>.</p>`;
+    : `<p style="font-size:16px;line-height:1.5;color:var(--body)">Nothing is filed here yet. <a href="/library" class="ulink">See everything in the Library</a>.</p>`;
 
   const rail = `<aside class="rail tight" style="flex-basis:260px;gap:20px"><div class="facts">${facts
     .map(
@@ -212,18 +251,40 @@ export function renderTopic(topic: string, opts: { signedIn?: boolean } = {}): s
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: `${topic} · Canopticon`,
-    url: `https://canopticon.com/topics/${slug}`,
+    url: `https://canopticon.com/${tag ? "tags" : "topics"}/${slug}`,
     about: topic,
     author: AUTHOR,
   };
   return shell({
-    title: topic,
+    title: tag ? `${topic}, everything tagged` : topic,
     description:
       note ??
-      `Everything Canopticon has on ${topic}: writing, research documents, concepts, open problems and key figures.`,
-    path: `/topics/${slug}`,
+      `Everything Canopticon has on ${topic}: theories, essays, research documents, terms and open questions.`,
+    path: `/${tag ? "tags" : "topics"}/${slug}`,
     signedIn: opts.signedIn ?? false,
-    head: `<link rel="alternate" type="application/rss+xml" title="${esc(topic)} · Canopticon" href="/feeds/${slug}.xml" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
+    head: `<link rel="alternate" type="application/rss+xml" title="${esc(topic)} · Canopticon" href="${feed}" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
     body: `${head}<div class="rr"><div class="col">${body}</div>${rail}</div>`,
+  });
+}
+
+/** /tags: every tag in use, grouped by nothing, biggest first. */
+export function renderTags(opts: { signedIn?: boolean } = {}): string {
+  const tags = allTags();
+  const body = `${pageHead({
+    title: "Tags",
+    label: "Everything",
+    dek: "Tags are open labels under the seven fields: a place, a person, a subject that runs across fields. Each has its own page and feed. Following by email is by field.",
+  })}<div class="tagchips big">${tags
+    .map(
+      (t) =>
+        `<a href="/tags/${esc(topicSlug(t.name))}" class="tagchip">${esc(t.name)} <span>${t.count}</span></a>`,
+    )
+    .join("")}</div>`;
+  return shell({
+    title: "Tags",
+    description: "Every tag on Canopticon, with how many pieces carry it.",
+    path: "/tags",
+    signedIn: opts.signedIn ?? false,
+    body,
   });
 }

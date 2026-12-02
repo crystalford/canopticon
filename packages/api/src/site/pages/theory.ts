@@ -16,7 +16,7 @@ import { longDate, topicSlug } from "../theme";
 import { argToc, citationMeta, citeBlock, doiChip, jsonLd, sectionAnswers } from "./article";
 import { coverFor } from "./covers";
 import { shortVersion } from "./glance";
-import { byline, kindLine } from "./head";
+import { byline, kindLine, tagsOf } from "./head";
 
 export const GRADE_COLOURS: Record<Proposition["grade"], readonly [string, string]> = {
   Strong: ["#e3f0e6", "#1f5e36"],
@@ -246,7 +246,7 @@ export function renderTheory(t: Theory, opts: { signedIn?: boolean } = {}): stri
   // The reading page's system (2026-11-29): a line of facts in words, the
   // short version as one panel with the emblem, then the claim as the
   // opening paragraph.
-  const top = `<header class="rp-head">${kindLine("Theory", { href: `/topics/${topicSlug(t.topic)}`, name: t.topic })}
+  const top = `<header class="rp-head">${kindLine("Theory", { href: `/topics/${topicSlug(t.topic)}`, name: t.topic }, "", tagsOf(t))}
 <h1 class="h-display">${esc(t.title)}</h1>
 <p class="dek">${esc(t.dek)}</p>
 ${byline([

@@ -12,12 +12,15 @@ import {
   allPapers,
   allProposals,
   allTheories,
+  fieldOf,
+  fields,
   libraryItems,
+  oldTopics,
   researchDoc,
 } from "./content/store";
 import { docTitle, listedArticles, topicOf } from "./data";
 import type { FollowKind } from "./digest";
-import { esc } from "./layout";
+import { SITE_LINE, esc } from "./layout";
 import { articleHtml, documentHtml } from "./md";
 import { glanceMarkdown } from "./pages/glance";
 import { lexiconMarkdown } from "./pages/lexicon";
@@ -26,8 +29,7 @@ import { topicSlug } from "./theme";
 
 export const SITE = "https://canopticon.com";
 export const HUB = "https://pubsubhubbub.appspot.com/";
-const DESCRIPTION =
-  "An independent research publication by Chris Telford: theories stated formally, papers, articles, and the research documents they draw on.";
+const DESCRIPTION = SITE_LINE;
 /** Newest-first items per feed. Full content makes a feed heavy; a reader
  *  that wants everything has llms-full.txt and the Library. */
 const MAX_ITEMS = 30;
@@ -42,7 +44,12 @@ export interface FeedItem {
   kind: string;
   /** Which kind a reader follows it under (site/digest.ts). */
   follow: FollowKind;
+  /** Open tags (content/fields.json). */
+  tags?: string[];
 }
+
+const tagsOf = (x: unknown): string[] =>
+  Array.isArray((x as { tags?: unknown })?.tags) ? (x as { tags: string[] }).tags : [];
 
 /** Relative links inside rendered content become absolute: a feed is read
  *  somewhere that is not canopticon.com. */
@@ -61,6 +68,7 @@ function articleItem(a: Article): FeedItem {
     kind: a.form,
     follow:
       a.news === true || a.news === "true" ? "news" : a.form === "Brief" ? "research" : "essay",
+    tags: tagsOf(a),
   };
 }
 
@@ -74,6 +82,7 @@ function paperItem(p: Paper): FeedItem {
     topic: topicOf(p),
     kind: "Paper",
     follow: "essay",
+    tags: tagsOf(p),
   };
 }
 
@@ -116,10 +125,11 @@ function theoryItem(t: Theory): FeedItem {
     topic: t.topic,
     kind: "Theory",
     follow: "theory",
+    tags: tagsOf(t),
   };
 }
 
-function methodItem(m: Method, topic: string): FeedItem {
+function methodItem(m: Method, topic: string, tags: string[] = []): FeedItem {
   return {
     url: `${SITE}/methods/${m.slug}`,
     title: `${m.title} (method)`,
@@ -129,6 +139,7 @@ function methodItem(m: Method, topic: string): FeedItem {
     topic,
     kind: "Method",
     follow: "method",
+    tags,
   };
 }
 
@@ -142,17 +153,21 @@ function proposalItem(p: Proposal): FeedItem {
     topic: p.topic,
     kind: "Proposal",
     follow: "proposal",
+    tags: tagsOf(p),
   };
 }
 
 /** Every publishable item, newest first. Investigations stay on their shelf. */
-export function feedItems(topics: string[] = [], kinds: string[] = []): FeedItem[] {
+export function feedItems(topics: string[] = [], kinds: string[] = [], tag = ""): FeedItem[] {
   const theoryTopic = new Map(allTheories().map((t) => [t.slug, t.topic]));
+  const theoryTags = new Map(allTheories().map((t) => [t.slug, tagsOf(t)]));
   const items: FeedItem[] = [
     ...allTheories().map(theoryItem),
     ...listedArticles().map(articleItem),
     ...allPapers().map(paperItem),
-    ...allMethods().map((m) => methodItem(m, theoryTopic.get(m.theory) ?? "")),
+    ...allMethods().map((m) =>
+      methodItem(m, theoryTopic.get(m.theory) ?? "", theoryTags.get(m.theory) ?? []),
+    ),
     ...allProposals().map(proposalItem),
   ];
   for (const r of libraryItems()) {
@@ -168,6 +183,7 @@ export function feedItems(topics: string[] = [], kinds: string[] = []): FeedItem
       topic: r.topic,
       kind: "Research",
       follow: "research",
+      tags: tagsOf(r),
     });
   }
   const wanted = new Set(topics);
@@ -175,6 +191,7 @@ export function feedItems(topics: string[] = [], kinds: string[] = []): FeedItem
   const sorted = items
     .filter((i) => !wanted.size || wanted.has(i.topic))
     .filter((i) => !wantedKinds.size || wantedKinds.has(i.follow))
+    .filter((i) => !tag || (i.tags ?? []).includes(tag))
     .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
   // Theories are few and are the site's core, so every one stays in the feed; the
   // newest of everything else fills the rest of the cap.
@@ -197,6 +214,9 @@ export function feedItems(topics: string[] = [], kinds: string[] = []): FeedItem
 export function topicsFromParam(t: string | undefined): string[] {
   if (!t) return [];
   const bySlug = new Map(libraryItems().map((r) => [topicSlug(r.topic), r.topic]));
+  // An old topic's slug (before the seven fields) reads as its field.
+  for (const f of fields()) bySlug.set(topicSlug(f.name), f.name);
+  for (const old of oldTopics()) bySlug.set(topicSlug(old), fieldOf(old));
   return t
     .split(",")
     .map((s) => bySlug.get(topicSlug(s.trim())))
@@ -291,11 +311,17 @@ export function llmsTxt(): string {
   const out = [
     "# Canopticon",
     "",
-    "> An independent research publication by Chris Telford, in seven sections: theories, the author's ideas stated formally (claim, propositions graded by their evidence, primary references); essays, the arguments for them, short and long; research, the documents themselves kept whole, and briefs that answer one question from them; a lexicon of the terms coined here; methods, procedures built from the theories, each with an instruction for a language model and a downloadable Claude skill; proposals, ideas for how something could be done differently, argued from sources, some with a working demo; and probes, his ideas in progress: story ideas, scenes, characters, short probes, poems and notes on what he is building. Every quote in a brief, essay or theory links to the stored document it came from. Licensed CC BY 4.0.",
+    `> ${SITE_LINE}`,
     "",
-    `Sections: ${SITE}/theories · ${SITE}/essays · ${SITE}/research · ${SITE}/lexicon · ${SITE}/methods · ${SITE}/proposals · ${SITE}/probes · the McLuhan series at ${SITE}/papers · open questions at ${SITE}/questions.`,
+    "> Its sections: theories, the author's ideas stated formally (claim, propositions graded by their evidence, primary references); essays, the arguments for them, short and long; research, the documents themselves kept whole, and briefs that answer one question from them; a lexicon of the terms coined here; methods, procedures built from the theories, each with an instruction for a language model and a downloadable Claude skill; proposals, ideas for how something could be done differently, argued from sources, some with a working demo; and probes, his ideas in progress: story ideas, scenes, characters, short probes, poems and notes on what he is building. Every quote in a brief, essay or theory links to the stored document it came from. Licensed CC BY 4.0.",
     "",
-    `Feeds: ${SITE}/feed.xml (RSS), ${SITE}/feed.json (JSON Feed). Per-topic feeds live under ${SITE}/feeds/. Every document has a Markdown twin: add .md to its address. Full text of every theory, essay, brief and paper: ${SITE}/llms-full.txt. Every coined term with its definition: ${SITE}/lexicon. Tables in essays and briefs download as CSV under each table (/articles/<slug>/table-<n>.csv). MCP server (search, read pages, run methods): ${SITE}/mcp`,
+    `Sections: ${SITE}/theories · ${SITE}/essays · ${SITE}/research · ${SITE}/lexicon · ${SITE}/methods · ${SITE}/proposals · ${SITE}/probes · the McLuhan series at ${SITE}/papers · open questions at ${SITE}/questions · news at ${SITE}/news · the Checked series (lists, promises, forecasts and figures set against what happened since) at ${SITE}/checked.`,
+    "",
+    `Feeds: ${SITE}/feed.xml (RSS), ${SITE}/feed.json (JSON Feed). Pieces are filed under seven fields (${fields()
+      .map((f) => f.name)
+      .join(
+        ", ",
+      )}), each with a feed under ${SITE}/feeds/, and carry open tags, each with a page and feed under ${SITE}/tags. Every document has a Markdown twin: add .md to its address. Full text of every theory, essay, brief and paper: ${SITE}/llms-full.txt. Every coined term with its definition: ${SITE}/lexicon. Tables in essays and briefs download as CSV under each table (/articles/<slug>/table-<n>.csv). MCP server (search, read pages, run methods): ${SITE}/mcp`,
     "",
   ];
   for (const [topic, list] of order) {

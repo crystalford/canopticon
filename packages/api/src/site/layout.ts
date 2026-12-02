@@ -167,8 +167,44 @@ function header(a: ShellArgs): string {
   }</div>`;
 }
 
+/** The one line that says what the site is (2026-12-01): the front page,
+ *  the footer, About, llms.txt, feeds and share descriptions all use it. */
+export const SITE_LINE =
+  "An independent research publication by Chris Telford: patterns given names, checked against the record, and turned into methods anyone can run.";
+
+/** The footer (2026-12-01): the line and a place to subscribe, then the site
+ *  in four columns: what to read, what to use, how to follow, the site. */
 function footer(): string {
-  return `<footer class="ft"><div class="ft-in"><a href="/" class="ft-wm">${markThemed(26)}<span class="wm-w">canopticon</span></a><span class="ft-line">An independent research publication by Chris Telford. CC BY 4.0. <a href="/about">About this site →</a></span><nav aria-label="Footer" class="ft-nav"><div class="ft-col"><span class="ft-h">The work</span><a href="/theories">Theories</a><a href="/essays">Essays</a><a href="/research">Research</a><a href="/lexicon">Lexicon</a><a href="/methods">Methods</a><a href="/proposals">Proposals</a><a href="/probes">Probes</a><a href="/questions">Open questions</a></div><div class="ft-col"><span class="ft-h">Browse</span><a href="/news">News</a><a href="/library">Library</a><a href="/research?kind=Brief">Briefs</a><a href="/research?kind=Investigation">Investigations</a><a href="/search">Search</a></div><div class="ft-col"><span class="ft-h">The site</span><a href="/about">About</a><a href="/follow">Follow</a>${SUPPORT_URL ? `<a href="${esc(SUPPORT_URL)}">Support the work</a>` : ""}<a href="/feed.xml">RSS feed</a><a href="/llms.txt">llms.txt</a><a href="/privacy">Privacy</a></div></nav></div></footer>`;
+  const col = (h: string, links: Array<[string, string]>) =>
+    `<div class="ft-col"><span class="ft-h">${h}</span>${links.map(([href, t]) => `<a href="${href}">${t}</a>`).join("")}</div>`;
+  return `<footer class="ft"><div class="ft-in"><div class="ftr-top"><div class="ftr-id"><a href="/" class="ft-wm">${markThemed(26)}<span class="wm-w">canopticon</span></a><p class="ft-line">${esc(SITE_LINE)}</p></div><form class="ftr-form" method="get" action="/follow"><label for="ft-email" class="ftr-fl">New work, once a week</label><div class="ftr-fr"><input id="ft-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit">Follow</button></div></form></div><nav aria-label="Footer" class="ft-nav">${col(
+    "Read",
+    [
+      ["/theories", "Theories"],
+      ["/essays", "Essays"],
+      ["/research", "Research"],
+      ["/news", "News"],
+      ["/checked", "Checked"],
+      ["/proposals", "Proposals"],
+      ["/probes", "Probes"],
+    ],
+  )}${col("Use", [
+    ["/methods", "Methods"],
+    ["/lexicon", "Lexicon"],
+    ["/questions", "Open questions"],
+    ["/about#use", "Connect an AI tool"],
+    ["/tags", "Tags"],
+  ])}${col("Follow", [
+    ["/follow", "Weekly email"],
+    ["/feed.xml", "RSS feed"],
+    ["/follow#feeds", "Field and tag feeds"],
+    ["https://x.com/canoptics", "@canoptics on X"],
+  ])}${col("The site", [
+    ["/about", "About"],
+    ["/about#cite", "How to cite"],
+    ...(SUPPORT_URL ? ([[esc(SUPPORT_URL), "Support the work"]] as Array<[string, string]>) : []),
+    ["/privacy", "Privacy"],
+  ])}</nav><div class="ftr-bot"><span>Text and figures CC BY 4.0, Chris Telford</span><span><a href="/llms.txt">llms.txt</a> <a href="/about#use">canopticon.com/mcp</a></span></div></div></footer>`;
 }
 
 /** Google Tag Manager, as the author supplied it (2026-12-01). Public pages

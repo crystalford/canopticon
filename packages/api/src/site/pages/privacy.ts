@@ -10,7 +10,7 @@ import { pageHead, shell } from "../layout";
 export const PRIVACY_UPDATED = "1 December 2026";
 /** Where a reader writes to see or remove what is kept about them. It must be
  *  a mailbox that is read. */
-export const PRIVACY_CONTACT = "hello@canopticon.com";
+export const PRIVACY_CONTACT = "chris@canopticon.com";
 
 export function renderPrivacy(opts: { signedIn?: boolean } = {}): string {
   const sec = (h: string, body: string) => `<h2>${h}</h2>${body}`;

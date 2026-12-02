@@ -31,6 +31,7 @@ import {
   anyResearchDoc,
   article,
   conceptsNamedIn,
+  fieldOf,
   glossary,
   glossaryTerm,
   isWriting,
@@ -38,6 +39,8 @@ import {
   measuredElsewhere,
   method,
   newsArticles,
+  oldTopicHome,
+  oldTopics,
   paper,
   paperVersions,
   privatePage,
@@ -53,7 +56,7 @@ import {
   term,
   theory,
 } from "./content/store";
-import { docViewFromStore, hubTopics, listedArticles, topicBySlug } from "./data";
+import { allTags, docViewFromStore, hubTopics, listedArticles, topicBySlug } from "./data";
 import { pieceTables, tableCsv } from "./datasets";
 import { cleanKinds } from "./digest";
 import { digestModel } from "./digest-data";
@@ -72,11 +75,13 @@ import { esc, html, setWaiting } from "./layout";
 import { type InlineLink, glossaryLinks } from "./links";
 import { type ReadPath, mcpAnswer } from "./mcp";
 import { passageHref } from "./md";
+import { renderAbout } from "./pages/about";
 import { renderAdmin } from "./pages/admin";
 import { citationMeta, renderArticle, renderPaper } from "./pages/article";
 import { buildBlock, buildMarkdown } from "./pages/build";
 import { CAPACITY_DEMO_SLUG, renderCapacityDemo } from "./pages/capacity-demo";
 import { renderChanges } from "./pages/changes";
+import { renderChecked } from "./pages/checked";
 import { renderClaude } from "./pages/claude";
 import { renderDigestPreview } from "./pages/digest-preview";
 import { type DocView, renderDocument } from "./pages/document";
@@ -116,11 +121,11 @@ import { renderStatic } from "./pages/static";
 import { TAX_DEMO_SLUG, renderTaxDemo } from "./pages/tax-demo";
 import { renderTheories, theoriesMarkdown } from "./pages/theories";
 import { renderTheory } from "./pages/theory";
-import { renderTopic } from "./pages/topic";
+import { renderTags, renderTopic } from "./pages/topic";
 import { PREVIEW_FLAG, proposalCard, renderEmptyPreview, renderWorkspace } from "./pages/write";
 import { SITE_JS } from "./script";
 import { SITE_CSS } from "./styles";
-import { shortDate } from "./theme";
+import { shortDate, topicSlug } from "./theme";
 import { refreshUploads } from "./uploads";
 
 const app = new Hono<AuthContext>();
@@ -692,12 +697,15 @@ app.get("/sitemap.xml", () => {
     ["/methods", ""],
     ["/proposals", ""],
     ["/news", ""],
+    ["/checked", ""],
     ["/probes", ""],
     ["/questions", ""],
     ["/about", ""],
     ["/follow", ""],
     ["/privacy", ""],
     ...hubTopics().map((t): [string, string] => [`/topics/${t.slug}`, ""]),
+    ["/tags", ""],
+    ...allTags().map((t): [string, string] => [`/tags/${topicSlug(t.name)}`, ""]),
     ...listedArticles().map((a): [string, string] => [`/articles/${a.slug}`, a.date]),
     ...allPapers().map((p): [string, string] => [`/papers/${p.slug}`, p.revised ?? p.date]),
     // A theory's last change is its revision, not the day it was coined.
@@ -934,7 +942,7 @@ app.get("/follow", (c) => {
   return html(
     renderFollow({
       email: c.req.query("email"),
-      topics: topic ? [topic] : [],
+      topics: topic ? [fieldOf(topic)] : [],
       kinds: kind ? kind.split(",") : [],
       signedIn: signedIn(c),
     }),
@@ -956,10 +964,15 @@ app.post("/follow", async (c) => {
     .trim()
     .toLowerCase();
   const known = new Set(followTopics().map((t) => t.name));
-  const topics = form
-    .getAll("topic")
-    .map(String)
-    .filter((t) => known.has(t));
+  // An old topic name (a bookmark from before the seven fields) reads as its field.
+  const topics = [
+    ...new Set(
+      form
+        .getAll("topic")
+        .map((t) => fieldOf(String(t)))
+        .filter((t) => known.has(t)),
+    ),
+  ];
   const kinds = cleanKinds(form.getAll("kind").map(String));
   if (!EMAIL_RE.test(email) || email.length > 254) {
     return html(
@@ -1074,8 +1087,30 @@ app.get("/library/:slug", (c) => c.redirect(`/p/${encodeURIComponent(c.req.param
 // Built at request time for any topic with a hub. An unknown slug falls
 // through, so the retired subject-search redirect still answers it.
 app.get("/topics/:slug", (c, next) => {
-  const topic = topicBySlug(c.req.param("slug"));
-  return topic ? html(renderTopic(topic, { signedIn: signedIn(c) })) : next();
+  const slug = c.req.param("slug");
+  const topic = topicBySlug(slug);
+  if (topic) return html(renderTopic(topic, { signedIn: signedIn(c) }));
+  // A topic from before the seven fields (2026-12-01): its tag's page, or its
+  // field's (content/fields.json).
+  const old = oldTopics().find((t) => topicSlug(t) === slug);
+  if (old) return c.redirect(oldTopicHome(old) ?? `/topics/${topicSlug(fieldOf(old))}`, 301);
+  return next();
+});
+
+// Tags (2026-12-01): open labels under the seven fields. Every tag has a page
+// and a feed; following by email is by field.
+app.get("/tags", (c) => html(renderTags({ signedIn: signedIn(c) })));
+app.get("/tags/:slug", (c, next) => {
+  const tag = allTags().find((t) => topicSlug(t.name) === c.req.param("slug"));
+  return tag ? html(renderTopic(tag.name, { signedIn: signedIn(c), tag: true })) : next();
+});
+app.get("/tags/:slug/feed.xml", (c, next) => {
+  const tag = allTags().find((t) => topicSlug(t.name) === c.req.param("slug"));
+  if (!tag) return next();
+  const self = `${FEED_SITE}/tags/${topicSlug(tag.name)}/feed.xml`;
+  return new Response(rssFeed(feedItems([], [], tag.name), self, `${tag.name} · Canopticon`), {
+    headers: feedHeaders("application/rss+xml; charset=utf-8", self),
+  });
 });
 
 // One page owns a term: the concept page that preceded the theory now sends
@@ -1093,13 +1128,11 @@ app.get("/open/*", (c) => {
   return c.redirect(`/questions${u.pathname.slice(5)}${u.search}`, 301);
 });
 
-// The hand-built pages: About, two concepts, one open problem.
-for (const route of [
-  "/about",
-  "/concepts/cpai",
-  "/concepts/the-overhearer",
-  "/questions/hot-coffee-whey",
-]) {
+app.get("/about", (c) => html(renderAbout({ signedIn: signedIn(c) })));
+app.get("/checked", (c) => html(renderChecked({ signedIn: signedIn(c) })));
+
+// The hand-built pages: two concepts, one open problem.
+for (const route of ["/concepts/cpai", "/concepts/the-overhearer", "/questions/hot-coffee-whey"]) {
   app.get(route, (c, next) => {
     const p = staticPage(route);
     return p ? html(renderStatic(p, { signedIn: signedIn(c) })) : next();

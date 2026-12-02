@@ -150,7 +150,7 @@ describe("follow — double opt-in with a consent record (CASL)", () => {
     const { db, writes } = makeDb();
     const res = await follow(
       db,
-      "email=Reader%40Example.com&topic=Housing&topic=Prices+%26+markets",
+      "email=Reader%40Example.com&topic=Health&topic=Politics+%26+power",
       {
         "cf-connecting-ip": "203.0.113.9",
       },
@@ -160,14 +160,14 @@ describe("follow — double opt-in with a consent record (CASL)", () => {
     const insert = writes.find((w) => /INSERT INTO pub_subscriptions/i.test(w.sql));
     expect(insert, "an address must actually be written").toBeTruthy();
     expect(insert?.args).toContain("reader@example.com");
-    expect(insert?.args).toContain(JSON.stringify(["Housing", "Prices & markets"]));
+    expect(insert?.args).toContain(JSON.stringify(["Health", "Politics & power"]));
     const consent = JSON.parse(String(insert?.args[8])) as Record<string, unknown>;
     expect(consent.ip).toBe("203.0.113.9");
     expect(consent.source).toContain("/follow");
-    expect(consent.topics).toEqual(["Housing", "Prices & markets"]);
+    expect(consent.topics).toEqual(["Health", "Politics & power"]);
     // The sentence the page showed for these picks, word for word.
     expect(consent.wording).toBe(
-      "By subscribing you agree to receive Canopticon's weekly email from Chris Telford, covering 2 topics. You'll confirm by email first, and you can unsubscribe at any time with one click. Contact: canopticon.com",
+      "By subscribing you agree to receive Canopticon's weekly email from Chris Telford, covering 2 fields. You'll confirm by email first, and you can unsubscribe at any time with one click. Contact: canopticon.com",
     );
     expect(String(consent.at)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
@@ -183,12 +183,13 @@ describe("follow — double opt-in with a consent record (CASL)", () => {
 
   it("stores the kinds a reader picked, and names them in the consent", async () => {
     const { db, writes } = makeDb();
+    // "Housing" was a topic before the seven fields: it is read as its field.
     await follow(db, "email=a%40b.co&kind=method&kind=theory&kind=nonsense&topic=Housing");
     const insert = writes.find((w) => /INSERT INTO pub_subscriptions/i.test(w.sql));
     expect(insert?.args[7]).toBe(JSON.stringify(["theory", "method"]));
     const consent = JSON.parse(String(insert?.args[8])) as { wording: string; kinds: string[] };
     expect(consent.kinds).toEqual(["theory", "method"]);
-    expect(consent.wording).toContain("covering theories and methods in Housing.");
+    expect(consent.wording).toContain("covering theories and methods in Economy & markets.");
   });
 
   it("rejects a malformed address without writing anything", async () => {

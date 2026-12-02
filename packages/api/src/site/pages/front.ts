@@ -18,7 +18,7 @@ import {
   term,
 } from "../content/store";
 import { libraryRowForRoute, writingFor } from "../data";
-import { esc, shell } from "../layout";
+import { SITE_LINE, esc, shell } from "../layout";
 import { inline } from "../md";
 import { termMark } from "../term-mark";
 import { coverFor } from "./covers";
@@ -196,7 +196,7 @@ function masthead(): string {
         `<a href="${href}" class="lad-s"><span class="lad-i" aria-hidden="true">${icon}</span><span class="lad-t">${name}</span><span class="lad-d">${what}</span></a>`,
     )
     .join("");
-  return `<section class="mast" aria-labelledby="mast-h"><h1 id="mast-h" class="mast-h">An independent research publication by Chris Telford.</h1><nav class="lad" aria-label="Sections">${strip}</nav></section>`;
+  return `<section class="mast" aria-labelledby="mast-h"><h1 id="mast-h" class="mast-h">${esc(SITE_LINE)}</h1><nav class="lad" aria-label="Sections">${strip}</nav></section>`;
 }
 
 export function renderFront(opts: { signedIn?: boolean } = {}): string {
@@ -215,7 +215,7 @@ export function renderFront(opts: { signedIn?: boolean } = {}): string {
         "@id": "https://canopticon.com/#site",
         name: "Canopticon",
         url: "https://canopticon.com/",
-        description: "An independent research publication by Chris Telford.",
+        description: SITE_LINE,
         publisher: { "@id": "https://canopticon.com/#org" },
         author: AUTHOR,
         potentialAction: {
@@ -228,8 +228,7 @@ export function renderFront(opts: { signedIn?: boolean } = {}): string {
   };
   return shell({
     title: "",
-    description:
-      "An independent research publication by Chris Telford: theories, the essays that argue them, and the research they stand on.",
+    description: SITE_LINE,
     path: "/",
     signedIn: opts.signedIn ?? false,
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,

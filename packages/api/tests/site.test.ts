@@ -249,22 +249,27 @@ describe("the machine face", () => {
   });
 
   it("a topic feed and a combined ?t= feed hold only their topics", async () => {
-    const one = JSON.parse(await text("/feeds/housing.json")) as {
+    const one = JSON.parse(await text("/feeds/health.json")) as {
       items: Array<{ tags: string[] }>;
     };
     expect(one.items.length).toBeGreaterThan(0);
-    for (const i of one.items) expect(i.tags[0]).toBe("Housing");
-    const two = JSON.parse(await text("/feed.json?t=housing,prices-and-markets")) as {
+    for (const i of one.items) expect(i.tags[0]).toBe("Health");
+    const two = JSON.parse(await text("/feed.json?t=health,politics-and-power")) as {
       items: Array<{ tags: string[] }>;
     };
-    for (const i of two.items) expect(["Housing", "Prices & markets"]).toContain(i.tags[0]);
+    for (const i of two.items) expect(["Health", "Politics & power"]).toContain(i.tags[0]);
+    // An old topic's feed (before the seven fields) serves its field.
+    const old = JSON.parse(await text("/feeds/housing.json")) as {
+      items: Array<{ tags: string[] }>;
+    };
+    for (const i of old.items) expect(i.tags[0]).toBe("Economy & markets");
     expect((await get("/feeds/not-a-topic.xml")).status).toBe(404);
   });
 
   it("llms.txt has an H1, a summary and one section per topic", async () => {
     const t = await text("/llms.txt");
     expect(t).toMatch(/^# Canopticon\n\n> /);
-    expect(t).toContain("## Housing");
+    expect(t).toContain("## Economy & markets");
     expect(t).toContain("https://canopticon.com/articles/canadas-short-term-rental-bans-and-rents");
   });
 
@@ -303,9 +308,10 @@ describe("the live site's addresses keep answering (ROUTES.md)", () => {
 describe("the library", () => {
   it("filters by kind and topic with links, so every view has a URL", async () => {
     const html = await text("/library?kind=Report&topic=housing");
-    expect(html).toContain("Open the Housing topic page");
-    expect(html).toMatch(/2 items/);
-    expect(html).toContain('href="/library?kind=Report&amp;topic=housing&amp;sort=az"');
+    // "housing" was a topic before the seven fields: the view is its field.
+    expect(html).toContain("Open the Economy &amp; markets topic page");
+    expect(html).toMatch(/\d+ items/);
+    expect(html).toContain('href="/library?kind=Report&amp;topic=economy-and-markets&amp;sort=az"');
   });
 
   it("offers Marked useful only to the author, who is the only one who can mark", async () => {
@@ -369,7 +375,8 @@ describe("no JavaScript required to read", () => {
     "/research",
     "/lexicon",
     "/questions",
-    "/topics/housing",
+    "/topics/economy-and-markets",
+    "/tags/canada",
     "/about",
     "/follow",
   ])("%s is complete in the HTML", async (path) => {

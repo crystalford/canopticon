@@ -20,6 +20,7 @@ import {
   type LibraryItem,
   citedUrls,
   conceptsNamedIn,
+  fieldOf,
   setGraphLabels,
   setPublishedArticles,
   setRecordEntries,
@@ -28,6 +29,7 @@ import {
   setUploadedRows,
   setUploadedSources,
   setUploadedTexts,
+  tagsOfTopic,
 } from "./content/store";
 import { plain } from "./md";
 import { shortDate } from "./theme";
@@ -100,7 +102,12 @@ export async function refreshUploads(env: Env, force = false): Promise<void> {
             route: `/p/${r.slug}`,
             doc: r.slug,
             kind: KIND[meta.sorted_as ?? ""] ?? "Research",
-            topic: meta.library_topic ?? "Other",
+            // Stored before the fields were named, it may be an old topic:
+            // read as its field, with its tags (content/fields.json).
+            topic: fieldOf(meta.library_topic ?? "Other"),
+            ...(tagsOfTopic(meta.library_topic ?? "").length
+              ? { tags: tagsOfTopic(meta.library_topic ?? "") }
+              : {}),
             date,
             dateLabel: date ? shortDate(date) : "",
             title: r.title,

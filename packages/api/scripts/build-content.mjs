@@ -354,6 +354,72 @@ export function articleCounts(body, statedWords) {
   return { min, quotes, sources, stat: parts.join(" · ") };
 }
 
+/**
+ * Seven fields and open tags (2026-12-01, content/fields.json). Every piece's
+ * stored topic is read as before and mapped here: `topic` becomes one of the
+ * seven fields (a route in `overrides` picks its own), and the old topic
+ * becomes tags (`from[topic].tags`, "Canada" for the Canadian ones), merged
+ * with any `tags` the piece names itself (a list, or "a, b"). Everything
+ * downstream reads `topic` as the field, so lists, filters, feeds and Follow
+ * use fields with no other change. Returns what is wrong: a topic that is
+ * neither a field nor a known old topic, or an override for a route that
+ * does not exist.
+ */
+export function applyFields(store, conf) {
+  const fields = new Set(conf.fields.map((f) => f.name));
+  const bad = [];
+  const seen = new Set();
+  const asList = (t) =>
+    Array.isArray(t)
+      ? t.map(String)
+      : typeof t === "string" && t.trim()
+        ? t
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean)
+        : [];
+  const fix = (obj, route, where) => {
+    if (!obj || typeof obj !== "object") return;
+    const topic = String(obj.topic ?? "");
+    if (route) seen.add(route);
+    const from = conf.from[topic];
+    const own = asList(obj.tags);
+    if (!topic || topic === "Other") {
+      if (own.length) obj.tags = own;
+      return;
+    }
+    if (!from && !fields.has(topic)) bad.push(`${where}: unknown topic "${topic}"`);
+    const field = (route && conf.overrides[route]) || from?.field || topic;
+    obj.topic = field;
+    const tags = [...new Set([...(from?.tags ?? []), ...own])];
+    if (tags.length) obj.tags = tags;
+  };
+  for (const r of store.library) fix(r, r.route, `library ${r.route}`);
+  for (const [k, v] of Object.entries(store.articles)) fix(v, `/articles/${k}`, `article ${k}`);
+  for (const [k, v] of Object.entries(store.theories)) fix(v, `/theories/${k}`, `theory ${k}`);
+  for (const [k, v] of Object.entries(store.papers)) fix(v, `/papers/${k}`, `paper ${k}`);
+  for (const [k, v] of Object.entries(store.proposals)) fix(v, `/proposals/${k}`, `proposal ${k}`);
+  for (const [k, v] of Object.entries(store.research)) fix(v, `/p/${k}`, `research ${k}`);
+  for (const r of [...store.questions, ...store.figures])
+    fix(r, null, `question or figure ${r.route}`);
+  // Terms and open problems carry their topic lower-cased in `kick`.
+  const lower = new Map([...Object.keys(conf.from), ...fields].map((n) => [n.toLowerCase(), n]));
+  for (const t of [...store.terms, ...store.problems]) {
+    const name = lower.get(String(t.kick ?? "").toLowerCase());
+    if (!name) continue;
+    const field = conf.overrides[t.route] || conf.from[name]?.field || name;
+    t.kick = field.toLowerCase();
+  }
+  for (const route of Object.keys(conf.overrides))
+    if (!seen.has(route)) bad.push(`override for ${route}, which is not a piece`);
+  for (const name of Object.values(conf.overrides))
+    if (!fields.has(name)) bad.push(`override names "${name}", which is not a field`);
+  for (const v of Object.values(conf.from))
+    if (!fields.has(v.field)) bad.push(`old topic maps to "${v.field}", which is not a field`);
+  store.fields = conf;
+  return bad;
+}
+
 export function derivedLibrary(rows, articles, theories) {
   return rows.map((r) => {
     const route = String(r.route ?? "");
@@ -1142,6 +1208,16 @@ function build() {
     contract: readFileSync(join(ROOT, "..", "..", "docs", "blackbox", "ESSAY-CONTRACT.md"), "utf8"),
     verified: { quotes: checked },
   };
+  const fieldFail = applyFields(store, readJson("fields.json"));
+  // Series (2026-12-01): a piece may belong to a named series; only these.
+  for (const [slug, a] of Object.entries(store.articles))
+    if (a.series !== undefined && !["checked"].includes(String(a.series)))
+      fieldFail.push(`article ${slug}: unknown series "${a.series}" (known: checked)`);
+  if (fieldFail.length) {
+    console.error("content: fields (fields.json):");
+    for (const f of fieldFail) console.error(`  ${f}`);
+    process.exit(1);
+  }
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, JSON.stringify(store));
   const held = Object.values(research).filter((r) => r.visibility === "held").length;

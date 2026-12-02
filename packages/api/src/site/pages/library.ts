@@ -6,7 +6,7 @@
 
 import { AUTHOR } from "../author";
 import type { DerivedRow, LibraryItem } from "../content/store";
-import { keyFigures, libraryItems, questions } from "../content/store";
+import { fieldOf, keyFigures, libraryItems, oldTopics, questions } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { topicSlug } from "../theme";
 import { coverFor } from "./covers";
@@ -215,6 +215,9 @@ export function renderLibrary(
   const all: Row[] = [...libraryItems({ signedIn }), ...questions(), ...keyFigures()] as Row[];
   // Topic arrives as a slug or as the name itself.
   const topicNames = new Map(all.map((d) => [topicSlug(d.topic), d.topic]));
+  // An old topic's slug (a link from before the seven fields) reads as its field.
+  for (const old of oldTopics())
+    if (!topicNames.has(topicSlug(old))) topicNames.set(topicSlug(old), fieldOf(old));
   const topic = query.topic ? (topicNames.get(topicSlug(query.topic)) ?? "all") : "all";
   const offered = (s: (typeof SORTS)[number]) =>
     (!s.writing || groupId === "Essays" || groupId === "all") && (!s.author || signedIn);

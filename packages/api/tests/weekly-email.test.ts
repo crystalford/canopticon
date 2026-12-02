@@ -52,7 +52,7 @@ describe("following by kind", () => {
     expect(consentWording([])).toContain("covering anything on the site.");
     expect(consentWording([], ["method"])).toContain("covering methods.");
     expect(consentWording(["Housing", "Economics"], ["news"])).toContain(
-      "covering news in 2 topics.",
+      "covering news in 2 fields.",
     );
   });
 
