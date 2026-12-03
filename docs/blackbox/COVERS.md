@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-143 pieces: 40 flow, 23 bars, 17 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 tracks, 1 intervals, 1 handoff, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+145 pieces: 41 flow, 24 bars, 17 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 tracks, 1 intervals, 1 handoff, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -23,6 +23,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `theories/the-verification-floor` | flow | the verification floor; can I check it?; set the structure; probe |
 | `theories/the-buried-bottleneck` | flow | the buried bottleneck; demand at the top; fewer suppliers; one or two makers |
 | `theories/trim-and-fold` | bars | trim and fold; no cue; 41%; cued to remove; 61% |
+| `theories/the-retired-measure` | flow | the retired measure; a measure reads well; it turns; dropped, swapped or rebased |
 | `theories/horizon-collapse` | flow | horizon collapse; open fronts; contracted horizon; front-closing choices |
 | `theories/the-wrong-clock` | pairs | the wrong clock; time since the test; 3 years; half the skill lost; 6.5 months |
 | `theories/the-open-seam` | checklist | the open seam; stake; open; seam; movable; worth working |
@@ -45,6 +46,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `methods/descend-the-bill-of-materials` | tracks | descend the bill of materials; a rising demand; one or two suppliers; tier by tier |
 | `methods/trim-and-fold-a-system` | paths | trim and fold a system; add → add → ~automate the clutter; skeleton → trim → fold → *automate what is left |
 | `methods/find-the-restock-gaps` | strips | find the restock gaps; routine; reminder; moved ahead of failure |
+| `articles/rumble-users-per-person` | bars | Rumble users, per person; Rumble; 4.8; Pinterest; 1.1 |
 | `articles/rearmament-descended` | lists | Rearmament, descended; the shell; metal parts; TNT; nitrocellulose; the missile; two motor makers; one US oxidiser source |
 | `articles/ai-data-centres-descended` | lists | AI data centres, descended; the headline; chips; turbines; transformers; a tier below; insulating film; turbine castings; transformer steel |
 | `articles/alcohol-blackouts-how-ethanol-blocks-memory-formation` | tracks | alcohol blackouts; awake; memory; nothing stored |

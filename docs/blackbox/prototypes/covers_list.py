@@ -22,6 +22,7 @@ add(T + 'headcount-growth', 'flow', subj='headcount growth', nodes=['add people'
 add(T + 'the-verification-floor', 'flow', subj='the verification floor', nodes=['can I check it?', 'set the structure', 'probe'])
 add(T + 'the-buried-bottleneck', 'flow', subj='the buried bottleneck', nodes=['demand at the top', 'fewer suppliers', 'one or two makers'])
 add(T + 'trim-and-fold', 'bars', subj='trim and fold', max=70, rows=[('no cue', 41, '41%', False), ('cued to remove', 61, '61%', True)])
+add(T + 'the-retired-measure', 'flow', subj='the retired measure', nodes=['a measure reads well', 'it turns', 'dropped, swapped or rebased'])
 add(T + 'horizon-collapse', 'flow', subj='horizon collapse', nodes=['open fronts', 'contracted horizon', 'front-closing choices'])
 add(T + 'the-wrong-clock', 'pairs', subj='the wrong clock', rows=[('time since the test', '3 years', .9, False), ('half the skill lost', '6.5 months', .18, True)])
 add(T + 'the-open-seam', 'checklist', subj='the open seam', items=['stake', 'open', 'seam', 'movable'], done=4, out='worth working')
@@ -49,6 +50,7 @@ add(M + 'trim-and-fold-a-system', 'paths', subj='trim and fold a system', rows=[
 add(M + 'find-the-restock-gaps', 'strips', subj='find the restock gaps', a='routine', b='reminder', out='moved ahead of failure')
 
 # ---- essays and briefs ----
+add(A + 'rumble-users-per-person', 'bars', subj='Rumble users, per person', max=5, rows=[('Rumble', 4.8, '4.8', True), ('Pinterest', 1.1, '1.1', False)])
 add(A + 'rearmament-descended', 'lists', subj='Rearmament, descended', lh='the shell', left=['*metal parts', 'TNT', 'nitrocellulose'], rh='the missile', right=['two motor makers', '*one US oxidiser source'])
 add(A + 'ai-data-centres-descended', 'lists', subj='AI data centres, descended', lh='the headline', left=['chips', 'turbines', 'transformers'], rh='a tier below', right=['*insulating film', '*turbine castings', '*transformer steel'])
 add(A + 'alcohol-blackouts-how-ethanol-blocks-memory-formation', 'tracks', subj='alcohol blackouts', a='awake', b='memory', gap='nothing stored')
