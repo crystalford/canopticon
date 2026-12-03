@@ -3,6 +3,7 @@
 // never on a schedule), feeds filtered by kind, a privacy page, and a support
 // button that stays hidden until its address is set.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import { cannotSend, sendDigests } from "../src/lib/email";
@@ -171,5 +172,20 @@ describe("privacy and support", () => {
   it("shows no support button until its address is set", () => {
     if (!SUPPORT_URL) expect(renderFollow()).not.toContain("Buy me a coffee");
     else expect(renderFollow()).toContain(SUPPORT_URL);
+  });
+});
+
+// Both email settings are GitHub secrets the deploy passes to the Worker
+// (2026-12-03): before this the site could read them and nothing set them.
+describe("the email settings reach the site", () => {
+  it("pushes the Resend key and the mailing address on deploy, when they are set", () => {
+    const deploy = readFileSync(
+      new URL("../../../.github/workflows/deploy-api.yml", import.meta.url),
+      "utf8",
+    );
+    for (const name of ["RESEND_API_KEY", "MAILING_ADDRESS"]) {
+      expect(deploy).toContain(`${name}: \${{ secrets.${name} }}`);
+      expect(deploy).toContain(`wrangler secret put ${name}`);
+    }
   });
 });
