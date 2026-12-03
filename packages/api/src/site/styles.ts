@@ -2305,7 +2305,9 @@ a.lad-s:nth-child(6) .lad-i { background: var(--sand-wash); color: var(--ink); }
 .fbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
 .fbar .seg { margin-top: 0; }
 .fbar .seg { max-width: 100%; }
-.fbar .lib-search { flex: 1 1 220px; max-width: 340px; height: 36px; margin-left: auto; border-color: var(--hair); }
+/* The search takes what the first row leaves, and the whole row when it wraps (2026-12-03: on its own row at 340px it sat stranded on the right). */
+.fbar .lib-search { flex: 1 1 170px; max-width: none; height: 36px; border-color: var(--hair); }
+.fbar .lib-search input { width: 0; }
 .frail > summary::after { content: "\\25be"; margin-left: 6px; color: var(--muted); font-size: 11px; }
 .fdd { position: relative; }
 .fdd > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--hair); border-radius: 9px; background: var(--card); font-size: var(--t-ui); color: var(--ink-2); white-space: nowrap; }
@@ -2332,7 +2334,6 @@ a.lad-s:nth-child(6) .lad-i { background: var(--sand-wash); color: var(--ink); }
 @media (max-width: 600px) {
   .fdd-p { min-width: 200px; }
   .fbar { padding: 6px; }
-  .fbar .lib-search { max-width: none; margin-left: 0; }
 }
 /* The front page, brought up to the Library (2026-12-02): the Library as the
    eighth tile, rows of cards that scroll sideways on a phone, two collections

@@ -79,7 +79,7 @@ export const RESEARCH: Preset = {
   view: "rows",
   one: "piece",
   many: "pieces",
-  searchLabel: "Filter the research by title, summary or tag",
+  searchLabel: "Filter the research",
   shell: {
     title: "Research",
     description: "The evidence: research reports kept whole, and the briefs written from them.",
