@@ -1,5 +1,29 @@
 [
  {
+  "href": "Canopticon%20Doc.dc.html?d=generative-video-why-clips-stay-short",
+  "kind": "Research",
+  "topic": "AI-directed development",
+  "date": "2026-12-03",
+  "dateLabel": "3 Dec",
+  "sub": "Research",
+  "title": "Generative Video, December 2026: Why Clips Stay Short, Where the Field Stands, and What Has to Change",
+  "dek": "Generated clips stay short mainly because models drift past the 5 to 15 seconds they are trained on, and then because attention cost rises with the square of length. The cap did move in 2026, from about 10 seconds to 30. The report ranks eight explanations, compares the field as of December 2026, and gives a range for a one-minute single generation.",
+  "doc": "generative-video-why-clips-stay-short",
+  "route": "/p/generative-video-why-clips-stay-short"
+ },
+ {
+  "href": "Canopticon%20Doc.dc.html?d=rumble-how-big-it-is-and-how-the-numbers-are-built",
+  "kind": "Research",
+  "topic": "Attention & feeds",
+  "date": "2026-12-03",
+  "dateLabel": "3 Dec",
+  "sub": "Research",
+  "title": "Rumble (RUM Group, rumble.com): How Big It Is, How the Numbers Are Built, and Where the Business Went, December 2026",
+  "dek": "Rumble reported 57 million monthly users in mid-2026. Independent measures put its web traffic near 32 million visits a month and its regular US users near 4% of adults. The report sets out how the count is built, what is left unverified, and how the company moved its money into AI data centres.",
+  "doc": "rumble-how-big-it-is-and-how-the-numbers-are-built",
+  "route": "/p/rumble-how-big-it-is-and-how-the-numbers-are-built"
+ },
+ {
   "kind": "Brief",
   "topic": "Canadian politics & power",
   "date": "2026-12-01",
