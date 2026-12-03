@@ -150,9 +150,23 @@ export const SITE_JS = `(function () {
     if (!b || !navigator.clipboard) return;
     var el = d.getElementById(b.getAttribute("data-copy-target"));
     if (!el) return;
-    navigator.clipboard.writeText(el.textContent).then(function () {
+    navigator.clipboard.writeText("value" in el ? el.value : el.textContent).then(function () {
       var was = b.textContent; b.textContent = "Copied";
       setTimeout(function () { b.textContent = was; }, 1800);
+    });
+  });
+
+  // ---- Send it out: the count under a post, and the links built on its words ----
+  d.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || !t.hasAttribute || !t.hasAttribute("data-count")) return;
+    var box = t.closest("article") || d;
+    var out = box.querySelector("[data-count-out]");
+    // X and Mastodon count any link as 23 characters.
+    var n = Array.from(t.value.replace(/https?:[/][/][^\\s<>"']+/g, "xxxxxxxxxxxxxxxxxxxxxxx")).length;
+    if (out) { out.textContent = n + " of 280"; out.classList.toggle("over", n > 280); }
+    box.querySelectorAll("[data-intent]").forEach(function (a) {
+      a.href = a.getAttribute("data-intent") + encodeURIComponent(t.value);
     });
   });
 

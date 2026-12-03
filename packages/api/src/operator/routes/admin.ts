@@ -13,10 +13,19 @@ import { isSortedAs } from "../../lib/sort-upload";
 import { resolveOperatorId } from "../../public/data";
 import { fieldOf } from "../../site/content/store";
 import { hubTopics } from "../../site/data";
-import { digestHtml, digestSubject, digestText, subscriberLinks } from "../../site/digest";
+import { SITE, digestHtml, digestSubject, digestText, subscriberLinks } from "../../site/digest";
 import { digestModel, perReader } from "../../site/digest-data";
-import { html } from "../../site/layout";
+import { cardPath, html } from "../../site/layout";
 import { renderClaude } from "../../site/pages/claude";
+import { sharePieces, withoutLink } from "../../site/share";
+import {
+  connectBluesky,
+  connectMastodon,
+  disconnect,
+  isChannel,
+  post,
+} from "../../site/share-accounts";
+import { openPieces, shareModel } from "../../site/share-data";
 import { invalidateUploads } from "../../site/uploads";
 import { testClaude } from "../../write/connection";
 import { forgetStoredKey, saveStoredKey } from "../../write/stored-key";
@@ -279,6 +288,102 @@ app.post("/admin/claude-key/forget", async (c) => {
     `/admin/claude?done=${encodeURIComponent("The pasted key is forgotten.")}`,
     303,
   );
+});
+
+// ---- Send it out (2026-12-03, /admin/share) ---------------------------------
+// Connect an account by pasting its key (tested at once, stored encrypted,
+// never shown again), post a piece to it, and mark a piece as sent. Every
+// post is made by a button; nothing posts on a schedule (standing rule 4).
+
+const backToShare = (kind: "done" | "error", msg: string, anchor = "") =>
+  `/admin/share?${kind}=${encodeURIComponent(msg)}${anchor ? `#${anchor}` : ""}`;
+const anchorOf = (route: string) => route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
+const field = (form: Record<string, unknown>, name: string) =>
+  typeof form[name] === "string" ? (form[name] as string) : "";
+
+app.post("/admin/share/connect", async (c) => {
+  const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  const channel = field(form, "channel");
+  if (!isChannel(channel)) return c.redirect(backToShare("error", "Unknown account."), 303);
+  const res =
+    channel === "bluesky"
+      ? await connectBluesky(c.env, field(form, "a"), field(form, "b"))
+      : await connectMastodon(c.env, field(form, "a"), field(form, "b"));
+  return c.redirect(
+    res.ok ? backToShare("done", `Connected as ${res.as}.`) : backToShare("error", res.reason),
+    303,
+  );
+});
+
+app.post("/admin/share/disconnect", async (c) => {
+  const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  const channel = field(form, "channel");
+  if (isChannel(channel)) await disconnect(c.env, channel);
+  return c.redirect(backToShare("done", "Disconnected. The key is forgotten."), 303);
+});
+
+app.post("/admin/share/post", async (c) => {
+  const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  const route = field(form, "route");
+  const channel = field(form, "channel");
+  const piece = sharePieces().find((p) => p.route === route);
+  if (!piece || !isChannel(channel))
+    return c.redirect(backToShare("error", "That piece or account is not known."), 303);
+  const typed = field(form, "text").replace(/\r\n/g, "\n");
+  const res = await post(c.env, channel, {
+    // On Bluesky the piece's link rides in the card under the post.
+    text: channel === "bluesky" ? withoutLink(typed, piece.url) : typed,
+    url: piece.url,
+    title: piece.title,
+    description: piece.sentence,
+    cardUrl: `${SITE}${cardPath(piece.route)}`,
+  });
+  if (!res.ok) return c.redirect(backToShare("error", res.reason, anchorOf(route)), 303);
+  await run(c.env.DB, "INSERT INTO share_sends (id, route, channel, url) VALUES (?, ?, ?, ?)", [
+    crypto.randomUUID(),
+    route,
+    channel,
+    res.url,
+  ]).catch(() => undefined);
+  return c.redirect(backToShare("done", `Posted as ${res.as}: ${res.url}`, anchorOf(route)), 303);
+});
+
+app.post("/admin/share/done", async (c) => {
+  const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  const route = field(form, "route");
+  if (sharePieces().some((p) => p.route === route))
+    await run(c.env.DB, "INSERT INTO share_sends (id, route, channel) VALUES (?, ?, 'done')", [
+      crypto.randomUUID(),
+      route,
+    ]).catch(() => undefined);
+  return c.redirect("/admin/share", 303);
+});
+
+// Clears a backlog: every new piece still listed is folded under Marked as
+// sent (each can be put back).
+app.post("/admin/share/done-all", async (c) => {
+  const open = openPieces(await shareModel(c.env));
+  if (open.length)
+    await c.env.DB.batch(
+      open.map((p) =>
+        c.env.DB.prepare("INSERT INTO share_sends (id, route, channel) VALUES (?, ?, 'done')").bind(
+          crypto.randomUUID(),
+          p.route,
+        ),
+      ),
+    ).catch(() => undefined);
+  return c.redirect(
+    backToShare("done", `Marked ${open.length} ${open.length === 1 ? "piece" : "pieces"} as sent.`),
+    303,
+  );
+});
+
+app.post("/admin/share/undo", async (c) => {
+  const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  await run(c.env.DB, "DELETE FROM share_sends WHERE route = ? AND channel = 'done'", [
+    field(form, "route"),
+  ]).catch(() => undefined);
+  return c.redirect("/admin/share", 303);
 });
 
 export default app;

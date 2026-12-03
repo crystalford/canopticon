@@ -117,6 +117,7 @@ import {
 } from "./pages/proposals";
 import { receiptLine, renderReadBoard } from "./pages/read";
 import { renderSearch } from "./pages/search";
+import { renderShare } from "./pages/share";
 import { SHARE_DEMO_SLUG, renderShareDemo } from "./pages/share-demo";
 import { withSpoken } from "./pages/spoken";
 import { renderStatic } from "./pages/static";
@@ -126,6 +127,7 @@ import { renderTheory } from "./pages/theory";
 import { renderTags, renderTopic } from "./pages/topic";
 import { PREVIEW_FLAG, proposalCard, renderEmptyPreview, renderWorkspace } from "./pages/write";
 import { SITE_JS } from "./script";
+import { openPieces, shareModel } from "./share-data";
 import { SITE_CSS } from "./styles";
 import { shortDate, topicSlug } from "./theme";
 import { refreshUploads } from "./uploads";
@@ -371,6 +373,20 @@ app.get("/admin", async (c) => {
         processing: userId ? await processingModel(c.env, userId) : [],
       },
       userId ? await digestModel(c.env, userId) : undefined,
+      openPieces(await shareModel(c.env)).length,
+    ),
+  );
+});
+
+// Send it out: posts for newly published pieces, the accounts they can go
+// to, and what was already sent.
+app.get("/admin/share", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/share"), { status: 401 });
+  return html(
+    renderShare(
+      await shareModel(c.env),
+      { error: c.req.query("error"), done: c.req.query("done") },
+      { all: c.req.query("all") === "1" },
     ),
   );
 });

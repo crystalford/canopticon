@@ -2482,6 +2482,44 @@ html.embed, body.embed { margin: 0; background: #fff; }
 .emb-credit { margin: 0; font-size: var(--t-xs); color: var(--muted); }
 .emb-credit a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 
+/* Send it out (/admin/share): accounts, then one card per new piece. */
+.sh-accs { list-style: none; margin: 0 0 12px; padding: 0; }
+.sh-acc { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--hair); font-size: var(--t-ui); line-height: 1.5; }
+.sh-acc:first-child { border-top: 0; padding-top: 0; }
+.sh-acc-n { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sh-acc form { margin: 0; }
+.sh-con { flex: 1 1 auto; min-width: 0; }
+.sh-con summary { cursor: pointer; list-style: none; }
+.sh-con summary::-webkit-details-marker { display: none; }
+.sh-con[open] summary { margin-bottom: 10px; }
+.sh-p { margin: 0 0 16px; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); scroll-margin-top: 80px; }
+.sh-k { font-size: var(--t-sm); color: var(--muted); }
+.sh-t { margin: 2px 0 12px; font-size: var(--t-body); font-weight: 600; line-height: 1.35; }
+.sh-t a { color: var(--ink); text-decoration: none; }
+.sh-t a:hover { text-decoration: underline; }
+.sh-f { margin: 0; }
+.sh-l { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 6px; font-size: var(--t-sm); color: var(--ink-2); }
+.sh-c { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sh-c.over { color: var(--brick); font-weight: 600; }
+.sh-f textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: var(--t-ui); line-height: 1.5; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); resize: vertical; }
+.sh-f textarea:focus { outline: 2px solid var(--cobalt); outline-offset: 1px; }
+.sh-row, .sh-open { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.sh-open { padding-top: 12px; border-top: 1px solid var(--hair); margin-top: 14px; }
+.sh-open-l { font-size: var(--t-sm); color: var(--muted); margin-right: 4px; }
+.sh-was { list-style: none; margin: 10px 0 0; padding: 0; font-size: var(--t-sm); color: var(--green-ink); }
+.sh-long { margin: 12px 0 0; font-size: var(--t-sm); }
+.sh-long summary { cursor: pointer; color: var(--ink-2); }
+.sh-pre { margin: 10px 0; padding: 12px 14px; border-radius: 10px; background: var(--tint); color: var(--ink); font: inherit; font-size: var(--t-ui); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sh-done { margin: 12px 0 0; }
+.sh-more { margin: 0 0 24px; }
+.sh-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 28px 0 10px; }
+.sh-head .cl-h { margin: 0; }
+.sh-head form { margin: 0; }
+.sh-sent { margin: 28px 0 0; font-size: var(--t-ui); }
+.sh-sent summary { cursor: pointer; font-weight: 600; }
+.sh-sent-l { list-style: none; margin: 10px 0 0; padding: 0; }
+.sh-sent-l li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hair); }
+.sh-sent-l form { margin: 0; flex: none; }
 `;
 
 let hash = "";
