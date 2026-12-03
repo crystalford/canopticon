@@ -265,6 +265,21 @@ export function digestCard(m: DigestModel | undefined): string {
   });
 }
 
+/** Send it out: new pieces with a post ready, not yet marked as sent. */
+export function shareCard(open: number | undefined): string {
+  if (!open) return "";
+  return card({
+    kind: "article",
+    kindLabel: "Share",
+    status: "Ready",
+    statusPair: STATUS_PAIR.ready,
+    when: "",
+    title: `Send it out: ${open} new ${open === 1 ? "piece has" : "pieces have"} a post ready`,
+    note: "Each with a post written from its title and its one sentence, for Bluesky, Mastodon, X, LinkedIn, Reddit and Hacker News. Nothing is posted until you press a button.",
+    act: `<a href="/admin/share" class="btn sm primary">Open</a>`,
+  });
+}
+
 export interface AdminFlash {
   uploaded?: string | undefined;
   ingested?: string | undefined;
@@ -445,6 +460,7 @@ export function renderAdmin(
   reads: Map<string, ReadBadge> = new Map(),
   desk: DeskModel = { drafts: [] },
   digest?: DigestModel,
+  toShare?: number,
 ): string {
   const topics = hubTopics().map((t) => t.name);
   const cards = [
@@ -452,6 +468,7 @@ export function renderAdmin(
     ...model.failed.map(failedCard),
     followUpCard(),
     digestCard(digest),
+    shareCard(toShare),
     namesCard(),
     heldCard(),
   ].filter(Boolean);
@@ -464,7 +481,7 @@ export function renderAdmin(
   ];
   const on = !!desk.decided;
 
-  const top = `<div class="desk-top"><div><h1>Admin</h1><div class="desk-line"><strong>${open ? `${open} waiting` : "All clear"}</strong><span aria-hidden="true">·</span><a href="/admin/claude" class="${f.claude ? "on" : "off"}">${f.claude ? "Claude connected" : "Claude not connected"}</a>${
+  const top = `<div class="desk-top"><div><h1>Admin</h1><div class="desk-line"><strong>${open ? `${open} waiting` : "All clear"}</strong><span aria-hidden="true">·</span><a href="/admin/claude" class="${f.claude ? "on" : "off"}">${f.claude ? "Claude connected" : "Claude not connected"}</a><span aria-hidden="true">·</span><a href="/admin/share">Send it out</a>${
     desk.monthCents !== undefined
       ? `<span aria-hidden="true">·</span><span title="Conversations started this month, estimated at list prices">${dollars(desk.monthCents)} in conversations this month</span>`
       : ""

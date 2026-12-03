@@ -37,30 +37,70 @@ export function storedKeyHint(): string | null {
   return cache?.hint ?? null;
 }
 
-/** Read the stored key into the cache, at most once a minute (or now). */
-export async function loadStoredKey(env: Env, force = false): Promise<void> {
-  if (!force && cache && Date.now() - cache.at < TTL_MS) return;
+/** One named secret from operator_secrets, decrypted. `value` is null when
+ *  nothing is stored or SESSION_SECRET changed since it was saved (then the
+ *  hint still comes back, so a page can say a key is stored but unreadable). */
+export async function getSecret(
+  env: Env,
+  name: string,
+): Promise<{ value: string | null; hint: string | null }> {
   const row = await one<{ ciphertext: string; iv: string; hint: string }>(
     env.DB,
     "SELECT ciphertext, iv, hint FROM operator_secrets WHERE name = ?",
-    [NAME],
+    [name],
   ).catch(() => null);
-  if (!row || !env.SESSION_SECRET) {
-    cache = { key: null, hint: null, at: Date.now() };
-    return;
-  }
+  if (!row || !env.SESSION_SECRET) return { value: null, hint: null };
   try {
     const plain = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: unb64(row.iv) },
       await cryptoKey(env.SESSION_SECRET),
       unb64(row.ciphertext),
     );
-    cache = { key: new TextDecoder().decode(plain), hint: row.hint, at: Date.now() };
+    return { value: new TextDecoder().decode(plain), hint: row.hint };
   } catch {
-    // SESSION_SECRET changed since it was saved: the key cannot be read, so
-    // it is as good as not set. The page says so (hint, no key).
-    cache = { key: null, hint: row.hint, at: Date.now() };
+    return { value: null, hint: row.hint };
   }
+}
+
+/** Store one named secret, encrypted. `hint` is the only part a page shows. */
+export async function putSecret(
+  env: Env,
+  name: string,
+  value: string,
+  hint: string,
+): Promise<SaveResult> {
+  if (!env.SESSION_SECRET)
+    return {
+      ok: false,
+      reason: "The site has no SESSION_SECRET to encrypt it with. Nothing was saved.",
+    };
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    await cryptoKey(env.SESSION_SECRET),
+    new TextEncoder().encode(value),
+  );
+  await run(
+    env.DB,
+    `INSERT INTO operator_secrets (name, ciphertext, iv, hint, updated_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(name) DO UPDATE SET ciphertext = excluded.ciphertext, iv = excluded.iv,
+         hint = excluded.hint, updated_at = excluded.updated_at`,
+    [name, b64(new Uint8Array(sealed)), b64(iv), hint, new Date().toISOString()],
+  );
+  return { ok: true };
+}
+
+export async function dropSecret(env: Env, name: string): Promise<void> {
+  await run(env.DB, "DELETE FROM operator_secrets WHERE name = ?", [name]);
+}
+
+/** Read the stored key into the cache, at most once a minute (or now). */
+export async function loadStoredKey(env: Env, force = false): Promise<void> {
+  if (!force && cache && Date.now() - cache.at < TTL_MS) return;
+  // SESSION_SECRET changed since it was saved: the key cannot be read, so
+  // it is as good as not set. The page says so (hint, no key).
+  const got = await getSecret(env, NAME);
+  cache = { key: got.value, hint: got.hint, at: Date.now() };
 }
 
 export type SaveResult = { ok: true } | { ok: false; reason: string };
@@ -74,29 +114,13 @@ export async function saveStoredKey(env: Env, input: string): Promise<SaveResult
       reason:
         "That does not look like an Anthropic API key (they start sk-ant-). Nothing was saved.",
     };
-  if (!env.SESSION_SECRET)
-    return {
-      ok: false,
-      reason: "The site has no SESSION_SECRET to encrypt it with. Nothing was saved.",
-    };
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const sealed = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    await cryptoKey(env.SESSION_SECRET),
-    new TextEncoder().encode(key),
-  );
-  await run(
-    env.DB,
-    `INSERT INTO operator_secrets (name, ciphertext, iv, hint, updated_at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(name) DO UPDATE SET ciphertext = excluded.ciphertext, iv = excluded.iv,
-         hint = excluded.hint, updated_at = excluded.updated_at`,
-    [NAME, b64(new Uint8Array(sealed)), b64(iv), key.slice(-4), new Date().toISOString()],
-  );
+  const saved = await putSecret(env, NAME, key, key.slice(-4));
+  if (!saved.ok) return saved;
   await loadStoredKey(env, true);
   return { ok: true };
 }
 
 export async function forgetStoredKey(env: Env): Promise<void> {
-  await run(env.DB, "DELETE FROM operator_secrets WHERE name = ?", [NAME]);
+  await dropSecret(env, NAME);
   cache = { key: null, hint: null, at: Date.now() };
 }

@@ -191,19 +191,22 @@ jobs:
           if [ -z "$KEY" ]; then echo "No IndexNow key; skipping."; exit 0; fi
           CHANGED="$(git diff --name-only HEAD~1 HEAD -- packages/api/content/theories packages/api/content/papers packages/api/content/articles packages/api/content/methods packages/api/content/proposals packages/api/content/probes packages/api/content/research 2>/dev/null || true)"
           URLS=""
+          # The changed pieces, one address a line, for the step after this.
+          : > "$RUNNER_TEMP/changed-pieces.txt"
           add() { URLS="$URLS\"https://canopticon.com$1\","; }
+          piece() { add "$1"; echo "https://canopticon.com$1" >> "$RUNNER_TEMP/changed-pieces.txt"; }
           for f in $CHANGED; do
             [ -f "$f" ] || continue
             slug="$(basename "$f" .md)"
             case "$f" in
-              */theories/*) add "/theories/$slug" ;;
+              */theories/*) piece "/theories/$slug" ;;
               */papers/versions/*) ;;
-              */papers/*) add "/papers/$slug" ;;
-              */articles/*) add "/articles/$slug" ;;
-              */methods/*) add "/methods/$slug" ;;
-              */proposals/*) add "/proposals/$slug" ;;
-              */probes/*) add "/probes/$slug" ;;
-              */research/*) add "/p/$slug" ;;
+              */papers/*) piece "/papers/$slug" ;;
+              */articles/*) piece "/articles/$slug" ;;
+              */methods/*) piece "/methods/$slug" ;;
+              */proposals/*) piece "/proposals/$slug" ;;
+              */probes/*) piece "/probes/$slug" ;;
+              */research/*) piece "/p/$slug" ;;
             esac
           done
           if [ -z "$URLS" ]; then echo "No piece changed."; exit 0; fi
@@ -213,6 +216,36 @@ jobs:
           curl -sS -o /dev/null -w "IndexNow answered %{http_code}\n" --max-time 30 -X POST \
             -H "content-type: application/json; charset=utf-8" \
             --data-binary "$BODY" https://api.indexnow.org/indexnow || true
+
+      # Feed readers and a permanent copy (2026-12-03). Every feed names a
+      # WebSub hub (site/feeds.ts HUB); nothing had ever told the hub a feed
+      # changed, so readers that listen to it waited for their next poll. When
+      # a piece changed, this tells the hub about the main feeds and each
+      # field's feed, then asks the Internet Archive to save each changed
+      # piece. Both run from this runner, and neither can fail the deploy.
+      - name: Tell feed readers, and save changed pieces to the Internet Archive
+        continue-on-error: true
+        run: |
+          LIST="$RUNNER_TEMP/changed-pieces.txt"
+          if [ ! -s "$LIST" ]; then echo "No piece changed."; exit 0; fi
+          FEEDS="$(node -e '
+            const fields = require("./packages/api/content/fields.json").fields;
+            const slug = (t) => t.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+            console.log(["feed.xml", "feed.json", ...fields.map((f) => "feeds/" + slug(f.name) + ".xml")].join(" "));
+          ')"
+          ARGS=""
+          for f in $FEEDS; do ARGS="$ARGS --data-urlencode hub.url=https://canopticon.com/$f"; done
+          # shellcheck disable=SC2086
+          curl -sS -o /dev/null -w "The feed hub answered %{http_code}\n" --max-time 30 -X POST \
+            --data-urlencode "hub.mode=publish" $ARGS https://pubsubhubbub.appspot.com/ || true
+          n=0
+          while read -r u; do
+            n=$((n + 1))
+            if [ "$n" -gt 12 ]; then echo "More than 12 changed; the rest are left to the archive workflow."; break; fi
+            curl -sS -o /dev/null -w "Internet Archive answered %{http_code} for $u\n" --max-time 90 \
+              "https://web.archive.org/save/$u" || true
+            sleep 5
+          done < "$LIST"
 
       # Pages deploy removed in the PROBE pivot — the Worker serves
       # canopticon.com (public HTML at /*, operator HTML at /op/*, API

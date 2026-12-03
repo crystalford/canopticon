@@ -1,0 +1,49 @@
+name: Save the site to the Internet Archive
+
+# Asks the Internet Archive to save every page in the sitemap, one at a time,
+# so each piece has a permanent copy at web.archive.org. Run by hand: once to
+# catch the site up, and again whenever that is wanted. Each deploy already
+# saves the pieces it changed (deploy-api.yml). No key: this is the Archive's
+# public "Save Page Now", so it goes slowly and waits when asked to.
+
+on:
+  workflow_dispatch:
+    inputs:
+      match:
+        description: "Only addresses containing this (for example /theories/). Empty: every page."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Save each page
+        env:
+          MATCH: ${{ inputs.match }}
+        run: |
+          curl -fsS --max-time 30 https://canopticon.com/sitemap.xml \
+            | grep -o '<loc>[^<]*</loc>' | sed 's/<[^>]*>//g' > all.txt
+          if [ -n "$MATCH" ]; then grep -F -- "$MATCH" all.txt > urls.txt || true; else cp all.txt urls.txt; fi
+          total="$(wc -l < urls.txt)"
+          echo "Saving $total pages."
+          ok=0; bad=0
+          while read -r u; do
+            code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 "https://web.archive.org/save/$u" || echo 000)"
+            if [ "$code" = "429" ]; then
+              echo "Asked to wait; waiting a minute."
+              sleep 60
+              code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 "https://web.archive.org/save/$u" || echo 000)"
+            fi
+            case "$code" in
+              200|301|302) ok=$((ok + 1)) ;;
+              *) bad=$((bad + 1)); echo "$code $u" ;;
+            esac
+            sleep 6
+          done < urls.txt
+          echo "Saved $ok of $total; $bad not saved."
+          echo "Saved $ok of $total pages to the Internet Archive; $bad not saved." >> "$GITHUB_STEP_SUMMARY"
