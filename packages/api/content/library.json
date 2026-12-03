@@ -1,5 +1,23 @@
 [
  {
+  "kind": "Brief",
+  "topic": "Attention & feeds",
+  "date": "2026-12-03",
+  "dateLabel": "3 Dec",
+  "title": "Rumble's monthly users, per person: about five identifiers for each American adult who uses it",
+  "dek": "Rumble's last split of its monthly users put 52 million in the US and Canada, against about 10.9 million American adults who say they use it in Pew's survey: 4.8 counted users per surveyed user. Pinterest, which counts signed-in accounts, comes to about 1.1 on the same arithmetic. Rumble has since stopped publishing that split, dropped two engagement measures after they fell, and retired monthly users as a headline.",
+  "route": "/articles/rumble-users-per-person"
+ },
+ {
+  "kind": "Theory",
+  "topic": "Economics",
+  "date": "2026-12-03",
+  "dateLabel": "3 Dec",
+  "title": "The retired measure",
+  "dek": "A figure reported regularly while it reads well is often dropped, swapped for another or rebased once it turns. The gap makes no noise, so readers carry on with whatever is still reported, and the last value and the date it stopped go unread.",
+  "route": "/theories/the-retired-measure"
+ },
+ {
   "href": "Canopticon%20Doc.dc.html?d=generative-video-why-clips-stay-short",
   "kind": "Research",
   "topic": "AI-directed development",

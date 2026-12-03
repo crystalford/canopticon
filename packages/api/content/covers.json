@@ -172,6 +172,15 @@
    ]
   ]
  },
+ "theories/the-retired-measure": {
+  "unit": "flow",
+  "subj": "the retired measure",
+  "nodes": [
+   "a measure reads well",
+   "it turns",
+   "dropped, swapped or rebased"
+  ]
+ },
  "theories/horizon-collapse": {
   "unit": "flow",
   "subj": "horizon collapse",
@@ -429,6 +438,25 @@
   "a": "routine",
   "b": "reminder",
   "out": "moved ahead of failure"
+ },
+ "articles/rumble-users-per-person": {
+  "unit": "bars",
+  "subj": "Rumble users, per person",
+  "max": 5,
+  "rows": [
+   [
+    "Rumble",
+    4.8,
+    "4.8",
+    true
+   ],
+   [
+    "Pinterest",
+    1.1,
+    "1.1",
+    false
+   ]
+  ]
  },
  "articles/rearmament-descended": {
   "unit": "lists",
