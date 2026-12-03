@@ -14,6 +14,8 @@ name: Deploy to Cloudflare
 # stay visible-but-inert without them):
 #   AI_GATEWAY_ID + CF_AIG_TOKEN (the workspace's Claude through Cloudflare's
 #                           AI Gateway with Unified Billing — no Anthropic key)
+#   RESEND_API_KEY + MAILING_ADDRESS (email: signup confirmations and the
+#                           weekly email; both are needed before anything sends)
 #   BRAVE_SEARCH_API_KEY    (record-building on click — "Expand this file")
 #   BRAVE_ANSWERS_API_KEY   (operator-only research triage preview)
 
@@ -127,6 +129,9 @@ jobs:
       # --- Worker secrets --------------------------------------------
       - name: Push Worker secrets
         working-directory: packages/api
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAILING_ADDRESS: ${{ secrets.MAILING_ADDRESS }}
         run: |
           echo "${{ secrets.ANTHROPIC_API_KEY }}" | pnpm exec wrangler secret put ANTHROPIC_API_KEY
           # Brave is gone (2026-11-07): web search is Cloudflare's only. Its
@@ -140,6 +145,17 @@ jobs:
           # (Unified Billing): the gateway's authentication token.
           if [ -n "${{ secrets.CF_AIG_TOKEN }}" ]; then
             echo "${{ secrets.CF_AIG_TOKEN }}" | pnpm exec wrangler secret put CF_AIG_TOKEN
+          fi
+          # Email (2026-12-03): the Resend key and the postal address Canada's
+          # anti-spam law requires in every message. Nothing sends until both
+          # are on the Worker (lib/email.ts) and canopticon.com is verified as
+          # a sending domain at Resend. Read from the environment, since an
+          # address holds commas and may hold quotation marks.
+          if [ -n "$RESEND_API_KEY" ]; then
+            printf '%s' "$RESEND_API_KEY" | pnpm exec wrangler secret put RESEND_API_KEY
+          fi
+          if [ -n "$MAILING_ADDRESS" ]; then
+            printf '%s' "$MAILING_ADDRESS" | pnpm exec wrangler secret put MAILING_ADDRESS
           fi
 
       # --- Set AI_GATEWAY_ID var, when the secret is set -----------------
