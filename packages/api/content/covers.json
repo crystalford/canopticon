@@ -2054,5 +2054,30 @@
     false
    ]
   ]
+ },
+ "articles/seaway-clauses-in-bill-c-39": {
+  "unit": "bars",
+  "subj": "who pays for the Seaway",
+  "max": 140,
+  "rows": [
+   [
+    "Tolls, 2023-24",
+    82.6,
+    "82.6",
+    false
+   ],
+   [
+    "Federal payment, 2025-26",
+    115.3,
+    "115.3",
+    false
+   ],
+   [
+    "Federal payment forecast, 2026-27",
+    130.5,
+    "130.5",
+    true
+   ]
+  ]
  }
 }
