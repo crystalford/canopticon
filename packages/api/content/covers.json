@@ -2116,5 +2116,14 @@
     false
    ]
   ]
+ },
+ "articles/building-canada-strong-act-who-decides": {
+  "unit": "flow",
+  "subj": "who decides under C-39",
+  "nodes": [
+   "Parliament",
+   "cabinet",
+   "the minister"
+  ]
  }
 }
