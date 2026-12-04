@@ -2079,5 +2079,36 @@
     true
    ]
   ]
+ },
+ "articles/section-107-referrals-checked": {
+  "unit": "bars",
+  "subj": "how ten back-to-work referrals ended",
+  "max": 4,
+  "rows": [
+   [
+    "Arbitrator",
+    3,
+    "3",
+    false
+   ],
+   [
+    "The parties",
+    4,
+    "4",
+    true
+   ],
+   [
+    "Both",
+    1,
+    "1",
+    false
+   ],
+   [
+    "Not found",
+    2,
+    "2",
+    false
+   ]
+  ]
  }
 }

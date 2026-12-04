@@ -163,7 +163,7 @@ in force 1 January 2026; no designation found yet); the Statutes Repeal Act
    agreement, with the federal payment rising 13% in a year. New: the report
    found no coverage; the motive is unstated. Medium; follow-up with the
    Senate study.
-3. **Checked brief: each use of section 107 since 2024 and what followed**
+3. **Done 2026-12-04** (the brief *Ten back-to-work referrals, checked*). **Checked brief: each use of section 107 since 2024 and what followed**
    (settled, arbitrated, defied, in court). ESDC counts nine uses, the CLC at
    least eight; opendatacanada counted them but not their outcomes. Medium.
 4. **Essay or theory: deemed approval.** C-39's regions deem every finding
