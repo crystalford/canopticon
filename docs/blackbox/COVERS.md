@@ -165,4 +165,4 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/video-priced-by-the-second` | bars | compute per second, by clip length; 5-second clip; 1; 30-second clip; 5.23; 60-second clip; 10.31 |
 | `articles/federal-sunset-clauses-checked` | bars | eight federal sunset clauses; Lapsed or ended early; 5; Renewed or extended; 2; Removed before its date; 1 |
 | `articles/seaway-clauses-in-bill-c-39` | bars | who pays for the Seaway; Tolls, 2023-24; 82.6; Federal payment, 2025-26; 115.3; Federal payment forecast, 2026-27; 130.5 |
-| `articles/section-107-referrals-checked` | bars | how ten back-to-work referrals ended; Arbitrator; 3; The parties; 4; Both; 1; Not found; 2 |
+| `articles/section-107-referrals-checked` | bars | days from referral to a contract; 2023 ports; 6; WestJet; 15; CN; 228; Canada Post; 535; Montreal; 703 |

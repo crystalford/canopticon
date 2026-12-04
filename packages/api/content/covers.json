@@ -2082,31 +2082,37 @@
  },
  "articles/section-107-referrals-checked": {
   "unit": "bars",
-  "subj": "how ten back-to-work referrals ended",
-  "max": 4,
+  "subj": "days from referral to a contract",
+  "max": 703,
   "rows": [
    [
-    "Arbitrator",
-    3,
-    "3",
-    false
-   ],
-   [
-    "The parties",
-    4,
-    "4",
+    "2023 ports",
+    6,
+    "6",
     true
    ],
    [
-    "Both",
-    1,
-    "1",
+    "WestJet",
+    15,
+    "15",
+    true
+   ],
+   [
+    "CN",
+    228,
+    "228",
     false
    ],
    [
-    "Not found",
-    2,
-    "2",
+    "Canada Post",
+    535,
+    "535",
+    false
+   ],
+   [
+    "Montreal",
+    703,
+    "703",
     false
    ]
   ]
