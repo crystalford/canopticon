@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-149 pieces: 42 flow, 25 bars, 18 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 handoff, 2 tracks, 1 intervals, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+150 pieces: 42 flow, 26 bars, 18 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 handoff, 2 tracks, 1 intervals, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -162,3 +162,4 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `probes/the-signal-gating-and-resonance-sgr` | paths | the high-bandwidth brain; filters at the door → *sorts later |
 | `probes/the-silent-system` | flow | the blank document; not empty; demanding; ADHD and cognitive load |
 | `probes/the-volunteer-collapse` | flow | the volunteer collapse; custodians; the gates were opened |
+| `articles/video-priced-by-the-second` | bars | compute per second, by clip length; 5-second clip; 1; 30-second clip; 5.23; 60-second clip; 10.31 |

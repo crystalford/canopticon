@@ -175,3 +175,4 @@ add(PR + 'the-silent-system', 'flow', subj='the blank document', nodes=['not emp
 add(PR + 'the-volunteer-collapse', 'flow', subj='the volunteer collapse', nodes=['custodians', 'the gates were opened'])
 
 SPECS = S
+add(A + 'video-priced-by-the-second', 'bars', subj='compute per second, by clip length', max=11, rows=[('5-second clip', 1, '1', False), ('30-second clip', 5.23, '5.23', False), ('60-second clip', 10.31, '10.31', True)])

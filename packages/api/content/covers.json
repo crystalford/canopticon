@@ -2004,5 +2004,30 @@
    "custodians",
    "the gates were opened"
   ]
+ },
+ "articles/video-priced-by-the-second": {
+  "unit": "bars",
+  "subj": "compute per second, by clip length",
+  "max": 11,
+  "rows": [
+   [
+    "5-second clip",
+    1,
+    "1",
+    false
+   ],
+   [
+    "30-second clip",
+    5.23,
+    "5.23",
+    false
+   ],
+   [
+    "60-second clip",
+    10.31,
+    "10.31",
+    true
+   ]
+  ]
  }
 }
