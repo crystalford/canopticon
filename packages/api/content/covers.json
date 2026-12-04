@@ -2125,5 +2125,14 @@
    "cabinet",
    "the minister"
   ]
+ },
+ "articles/greengrocers-sign-and-the-rebel-sell": {
+  "unit": "flow",
+  "subj": "the greengrocer's sign",
+  "nodes": [
+   "in every window",
+   "*one empty window"
+  ],
+  "note": "add or withdraw"
  }
 }

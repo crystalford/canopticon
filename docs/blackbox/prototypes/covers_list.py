@@ -180,3 +180,4 @@ add(A + 'federal-sunset-clauses-checked', 'bars', subj='eight federal sunset cla
 add(A + 'seaway-clauses-in-bill-c-39', 'bars', subj='who pays for the Seaway', max=140, rows=[('Tolls, 2023-24', 82.6, '82.6', False), ('Federal payment, 2025-26', 115.3, '115.3', False), ('Federal payment forecast, 2026-27', 130.5, '130.5', True)])
 add(A + 'section-107-referrals-checked', 'bars', subj='days from referral to a contract', max=703, rows=[('2023 ports', 6, '6', True), ('WestJet', 15, '15', True), ('CN', 228, '228', False), ('Canada Post', 535, '535', False), ('Montreal', 703, '703', False)])
 add(A + 'building-canada-strong-act-who-decides', 'flow', subj='who decides under C-39', nodes=['Parliament', 'cabinet', 'the minister'])
+add(A + 'greengrocers-sign-and-the-rebel-sell', 'flow', subj="the greengrocer's sign", nodes=['in every window', '*one empty window'], note='add or withdraw')
