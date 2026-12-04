@@ -99,7 +99,7 @@ in moderation audits (statistical auditing of moderation exists, arXiv
    checked. Joins the certainty handoff and the verification floor. New: the
    bound applied to checking a model's output, sources or quotes by hand.
    Cheap.
-2. **Recommended. Coined term and method: the fit-anywhere sentence.** A line
+2. **Done 2026-12-03** (the essay *The fit-anywhere sentence* and the method *Find the fit-anywhere sentences*; the name is a working name, no `terms.json` entry until the author settles it). **Coined term and method: the fit-anywhere sentence.** A line
    that would sit as well over any other picture, or in any other piece on
    the topic, carries nothing of its own evidence (Mayer and Moreno's
    coherence effect, d 0.90 for removing extraneous material). A test: score

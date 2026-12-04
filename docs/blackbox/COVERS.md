@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-147 pieces: 41 flow, 25 bars, 18 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 tracks, 1 intervals, 1 handoff, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+149 pieces: 42 flow, 25 bars, 18 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 handoff, 2 tracks, 1 intervals, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -38,6 +38,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `theories/cognitive-ectothermy` | paths | cognitive ectothermy; answer before guess → ~little learned; guess → answer → *learning |
 | `theories/ground-blindness` | flow | ground blindness; steady use; background; seen only when removed |
 | `methods/size-a-spot-check` | bars | size a spot check; 5%; 60; 1.5%; 200; 1%; 300 |
+| `methods/find-the-fit-anywhere-sentences` | handoff | find the fit-anywhere sentences; this piece; any piece; the sentence; own evidence |
 | `methods/check-before-you-probe` | pairs | check before you probe; below the floor; a sequence with hints; above the floor; probe |
 | `methods/find-an-open-seam` | lists | find an open seam; candidate seams; two bodies of knowledge; the joined question; the checking; is it open?; can it be moved?; the question to work |
 | `methods/take-a-second-reading` | checklist | take a second reading; one measure; before and after; a period off; blinded periods; second reading |
@@ -48,6 +49,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `methods/trim-and-fold-a-system` | paths | trim and fold a system; add → add → ~automate the clutter; skeleton → trim → fold → *automate what is left |
 | `methods/find-the-restock-gaps` | strips | find the restock gaps; routine; reminder; moved ahead of failure |
 | `articles/what-ten-clean-checks-prove` | pairs | what ten clean checks prove; ten clean checks; 25.9%; 200 clean checks; 1.5% |
+| `articles/the-fit-anywhere-sentence` | flow | the fit-anywhere sentence; a sentence; fits anywhere; cut it, or say the specific thing |
 | `articles/rumble-users-per-person` | bars | Rumble users, per person; Rumble; 4.8; Pinterest; 1.1 |
 | `articles/rearmament-descended` | lists | Rearmament, descended; the shell; metal parts; TNT; nitrocellulose; the missile; two motor makers; one US oxidiser source |
 | `articles/ai-data-centres-descended` | lists | AI data centres, descended; the headline; chips; turbines; transformers; a tier below; insulating film; turbine castings; transformer steel |

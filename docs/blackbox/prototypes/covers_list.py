@@ -40,6 +40,7 @@ add(T + 'ground-blindness', 'flow', subj='ground blindness', nodes=['steady use'
 
 # ---- methods: no two drawn alike ----
 add(M + 'size-a-spot-check', 'bars', subj='size a spot check', max=300, rows=[('5%', 60, '60', False), ('1.5%', 200, '200', False), ('1%', 300, '300', True)])
+add(M + 'find-the-fit-anywhere-sentences', 'handoff', subj='find the fit-anywhere sentences', **{'from': 'this piece'}, to='any piece', passed=['the sentence'], kept='own evidence')
 add(M + 'check-before-you-probe', 'pairs', subj='check before you probe', rows=[('below the floor', 'a sequence with hints', .3, False), ('above the floor', 'probe', .9, True)])
 add(M + 'find-an-open-seam', 'lists', subj='find an open seam', lh='candidate seams', left=['two bodies of knowledge', 'the joined question'], rh='the checking', right=['is it open?', 'can it be moved?', '*the question to work'])
 add(M + 'take-a-second-reading', 'checklist', subj='take a second reading', items=['one measure', 'before and after', 'a period off', 'blinded periods'], done=3, out='second reading')
@@ -52,6 +53,7 @@ add(M + 'find-the-restock-gaps', 'strips', subj='find the restock gaps', a='rout
 
 # ---- essays and briefs ----
 add(A + 'what-ten-clean-checks-prove', 'pairs', subj='what ten clean checks prove', rows=[('ten clean checks', '25.9%', .259, False), ('200 clean checks', '1.5%', .015, True)])
+add(A + 'the-fit-anywhere-sentence', 'flow', subj='the fit-anywhere sentence', nodes=['a sentence', 'fits anywhere', 'cut it, or say the specific thing'])
 add(A + 'rumble-users-per-person', 'bars', subj='Rumble users, per person', max=5, rows=[('Rumble', 4.8, '4.8', True), ('Pinterest', 1.1, '1.1', False)])
 add(A + 'rearmament-descended', 'lists', subj='Rearmament, descended', lh='the shell', left=['*metal parts', 'TNT', 'nitrocellulose'], rh='the missile', right=['two motor makers', '*one US oxidiser source'])
 add(A + 'ai-data-centres-descended', 'lists', subj='AI data centres, descended', lh='the headline', left=['chips', 'turbines', 'transformers'], rh='a tier below', right=['*insulating film', '*turbine castings', '*transformer steel'])

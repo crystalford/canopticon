@@ -363,6 +363,16 @@
    ]
   ]
  },
+ "methods/find-the-fit-anywhere-sentences": {
+  "unit": "handoff",
+  "subj": "find the fit-anywhere sentences",
+  "from": "this piece",
+  "to": "any piece",
+  "passed": [
+   "the sentence"
+  ],
+  "kept": "own evidence"
+ },
  "methods/check-before-you-probe": {
   "unit": "pairs",
   "subj": "check before you probe",
@@ -480,6 +490,15 @@
     0.015,
     true
    ]
+  ]
+ },
+ "articles/the-fit-anywhere-sentence": {
+  "unit": "flow",
+  "subj": "the fit-anywhere sentence",
+  "nodes": [
+   "a sentence",
+   "fits anywhere",
+   "cut it, or say the specific thing"
   ]
  },
  "articles/rumble-users-per-person": {
