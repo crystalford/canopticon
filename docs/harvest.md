@@ -149,7 +149,7 @@ power); Ontario's special economic zones (criteria regulation O. Reg. 373/25
 in force 1 January 2026; no designation found yet); the Statutes Repeal Act
 (18 Acts listed as not in force at 31 December 2025).
 
-1. **Recommended. Checked brief: sunset clauses on federal powers, and what
+1. **Done 2026-12-04** (the brief *Federal sunset clauses, checked*). **Checked brief: sunset clauses on federal powers, and what
    became of each.** C-39 deletes the Building Canada Act's 2030 sunset about
    18 months in. The anti-terrorism powers lapsed on schedule in 2007; the 2020
    COVID spending powers are to check; the Statutes Repeal Act puts

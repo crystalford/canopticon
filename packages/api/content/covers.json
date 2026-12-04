@@ -2029,5 +2029,30 @@
     true
    ]
   ]
+ },
+ "articles/federal-sunset-clauses-checked": {
+  "unit": "bars",
+  "subj": "eight federal sunset clauses",
+  "max": 6,
+  "rows": [
+   [
+    "Lapsed or ended early",
+    5,
+    "5",
+    true
+   ],
+   [
+    "Renewed or extended",
+    2,
+    "2",
+    false
+   ],
+   [
+    "Removed before its date",
+    1,
+    "1",
+    false
+   ]
+  ]
  }
 }
