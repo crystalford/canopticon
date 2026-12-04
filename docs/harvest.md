@@ -157,7 +157,7 @@ in force 1 January 2026; no designation found yet); the Statutes Repeal Act
    support* and the temporary-support brief: does a power behave like support
    that pays a standing cost? New: no list of federal sunset outcomes found.
    Medium (statutes and Library of Parliament summaries are reachable).
-2. **News brief: the Seaway clauses.** C-39 lets cabinet put an administrator
+2. **Done 2026-12-04** (the brief *Ottawa's new power over the St. Lawrence Seaway*). **News brief: the Seaway clauses.** C-39 lets cabinet put an administrator
    over the Seaway operator and lets the minister end its agreement
    "regardless" of its terms (cl. 247–248), two years after a modernized
    agreement, with the federal payment rising 13% in a year. New: the report

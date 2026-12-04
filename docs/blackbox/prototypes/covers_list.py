@@ -177,3 +177,4 @@ add(PR + 'the-volunteer-collapse', 'flow', subj='the volunteer collapse', nodes=
 SPECS = S
 add(A + 'video-priced-by-the-second', 'bars', subj='compute per second, by clip length', max=11, rows=[('5-second clip', 1, '1', False), ('30-second clip', 5.23, '5.23', False), ('60-second clip', 10.31, '10.31', True)])
 add(A + 'federal-sunset-clauses-checked', 'bars', subj='eight federal sunset clauses', max=6, rows=[('Lapsed or ended early', 5, '5', True), ('Renewed or extended', 2, '2', False), ('Removed before its date', 1, '1', False)])
+add(A + 'seaway-clauses-in-bill-c-39', 'bars', subj='who pays for the Seaway', max=140, rows=[('Tolls, 2023-24', 82.6, '82.6', False), ('Federal payment, 2025-26', 115.3, '115.3', False), ('Federal payment forecast, 2026-27', 130.5, '130.5', True)])
