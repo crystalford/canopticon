@@ -92,7 +92,7 @@ write that a 15-second clip holds several 4-second shots); the rule of three
 in moderation audits (statistical auditing of moderation exists, arXiv
 2306.07466, 2611.18437; its use for checking AI output by hand was not found).
 
-1. **Recommended. Method and essay: what a handful of clean checks proves.**
+1. **Done 2026-12-03** (the essay *What ten clean checks prove* and the method *Size a spot check*). **Method and essay: what a handful of clean checks proves.**
    The rule of three: n checks with no error bound the error rate below about
    3/n at 95%, so 10 clean checks of an AI's citations say only "under 30%",
    and 200 are needed for 1.5%. A frequency claim should count only what was

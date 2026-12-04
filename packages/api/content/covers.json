@@ -338,6 +338,31 @@
    "seen only when removed"
   ]
  },
+ "methods/size-a-spot-check": {
+  "unit": "bars",
+  "subj": "size a spot check",
+  "max": 300,
+  "rows": [
+   [
+    "5%",
+    60,
+    "60",
+    false
+   ],
+   [
+    "1.5%",
+    200,
+    "200",
+    false
+   ],
+   [
+    "1%",
+    300,
+    "300",
+    true
+   ]
+  ]
+ },
  "methods/check-before-you-probe": {
   "unit": "pairs",
   "subj": "check before you probe",
@@ -438,6 +463,24 @@
   "a": "routine",
   "b": "reminder",
   "out": "moved ahead of failure"
+ },
+ "articles/what-ten-clean-checks-prove": {
+  "unit": "pairs",
+  "subj": "what ten clean checks prove",
+  "rows": [
+   [
+    "ten clean checks",
+    "25.9%",
+    0.259,
+    false
+   ],
+   [
+    "200 clean checks",
+    "1.5%",
+    0.015,
+    true
+   ]
+  ]
  },
  "articles/rumble-users-per-person": {
   "unit": "bars",
