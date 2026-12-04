@@ -138,5 +138,6 @@ in moderation audits (statistical auditing of moderation exists, arXiv
 - Rumble: identifiers per surveyed user (**done**: the Rumble users brief),
   the retired metric (**done**: the retired measure theory), one counterparty
   in five roles (open).
-- Generative video: the quadratic cost under a linear price (open, cheap:
-  the arithmetic is in the report).
+- Generative video: the quadratic cost under a linear price (**done**: the
+  brief *Generated video is sold by the second, and each second costs more
+  the longer the clip*).
