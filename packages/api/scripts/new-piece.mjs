@@ -354,7 +354,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    "next: fill every TODO, add a cover line in docs/blackbox/prototypes/covers_list.py, run covers_write.py, then build",
+    "next: fill every TODO, add a cover line in docs/blackbox/prototypes/covers_list.py, run covers_write.py, then build; if it quotes or rests on the record, run build-content.mjs --mark-checked=<slug> once it is checked",
   );
 }
 

@@ -443,6 +443,9 @@ interface Store {
   /** docs/blackbox/ESSAY-CONTRACT.md, whole: the workspace's instructions. */
   contract: string;
   verified: { quotes: number };
+  /** Pieces whose quoted or cited documents changed since they were last
+   *  checked against them (2026-12-03, content/checked-sources.json). */
+  stale?: StaleMark[];
   /** content/fields.json, as the build applied it. */
   fields?: FieldsConf;
 }
@@ -454,7 +457,18 @@ export interface FieldsConf {
   overrides: Record<string, string>;
 }
 
+export interface StaleMark {
+  route: string;
+  title: string;
+  docs: Array<{ id: string; title: string }>;
+}
+
 const STORE = raw as unknown as Store;
+
+/** Pieces to re-check because a document they quote or rest on changed. */
+export function staleMarks(): StaleMark[] {
+  return STORE.stale ?? [];
+}
 
 // ---- fields and tags (2026-12-01) -------------------------------------------
 

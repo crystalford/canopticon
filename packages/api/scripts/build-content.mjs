@@ -19,6 +19,7 @@
 //
 //   node scripts/build-content.mjs
 
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -489,6 +490,72 @@ const mdFiles = (dir) =>
   readdirSync(join(CONTENT, dir))
     .filter((f) => f.endsWith(".md"))
     .sort();
+
+// STALE MARKS (2026-12-03). A piece that quotes, links or rests on a research
+// document records the document's hash when the piece was last checked
+// against it, in content/checked-sources.json ({ route: { docId: hash } }).
+// When a document changes after that (a report replaced with a fuller copy,
+// a figure corrected), the piece is listed for a re-check: on every build, in
+// the store and on Admin. `--mark-checked` records every piece's current
+// hashes, `--mark-checked=<slug>` one piece's; the build itself never writes
+// the file, and fails on a piece with sources and no record.
+const CHECKED_FILE = "checked-sources.json";
+
+/** A document's text, hashed: what a piece was checked against. */
+export function docHash(body) {
+  return createHash("sha256").update(String(body)).digest("hex").slice(0, 16);
+}
+
+/** The research documents a piece quotes, links to or rests on. */
+export function sourceDeps(piece) {
+  const deps = new Set();
+  const body = String(piece.body ?? "");
+  for (const m of body.matchAll(/<q\s+[^>]*doc="([^"]+)"/g)) deps.add(m[1]);
+  for (const m of body.matchAll(/<figure\s+data-kind="pull"[^>]*doc="([^"]+)"/g)) deps.add(m[1]);
+  for (const m of body.matchAll(/\]\(doc:([^)\s]+)\)/g)) deps.add(m[1]);
+  for (const b of piece.based_on ?? []) if (b?.id) deps.add(String(b.id));
+  return [...deps].sort();
+}
+
+/** Which pieces need a re-check, and which have sources with no record.
+ *  `pieces` is [{ route, title, piece }]; `research` the documents by id. */
+export function staleMarks(pieces, research, record) {
+  const stale = [];
+  const unrecorded = [];
+  for (const { route, title, piece } of pieces) {
+    const deps = sourceDeps(piece).filter((id) => research[id]);
+    if (!deps.length) continue;
+    const seen = record[route];
+    if (!seen) {
+      unrecorded.push(route);
+      continue;
+    }
+    const changed = deps.filter((id) => seen[id] !== docHash(research[id].body));
+    if (changed.length)
+      stale.push({
+        route,
+        title,
+        docs: changed.map((id) => ({ id, title: research[id].title })),
+      });
+  }
+  return { stale, unrecorded };
+}
+
+/** Every piece that can quote the record, as staleMarks wants them. */
+function checkablePieces(articles, theories) {
+  return [
+    ...Object.values(articles).map((a) => ({
+      route: `/articles/${a.slug}`,
+      title: String(a.title ?? a.slug),
+      piece: a,
+    })),
+    ...Object.values(theories).map((x) => ({
+      route: `/theories/${x.slug}`,
+      title: String(x.title ?? x.slug),
+      piece: x,
+    })),
+  ];
+}
 
 function build() {
   const research = {};
@@ -1156,6 +1223,34 @@ function build() {
     if (readFileSync(join(CONTENT, f), "utf8").includes("TODO:"))
       failures.push(`${f}: still has a TODO: to fill`);
 
+  // Stale marks: record on request, else check against the record.
+  const recordPath = join(CONTENT, CHECKED_FILE);
+  const record = existsSync(recordPath) ? JSON.parse(readFileSync(recordPath, "utf8")) : {};
+  const markArg = process.argv.find((x) => x.startsWith("--mark-checked"));
+  if (markArg) {
+    const one = markArg.includes("=") ? markArg.split("=")[1] : "";
+    let n = 0;
+    for (const { route, piece } of checkablePieces(articles, theories)) {
+      if (one && !route.endsWith(`/${one}`)) continue;
+      const deps = sourceDeps(piece).filter((id) => research[id]);
+      if (!deps.length) continue;
+      record[route] = Object.fromEntries(deps.map((id) => [id, docHash(research[id].body)]));
+      n++;
+    }
+    const sorted = Object.fromEntries(
+      Object.keys(record)
+        .sort()
+        .map((k) => [k, record[k]]),
+    );
+    writeFileSync(recordPath, `${JSON.stringify(sorted, null, 1)}\n`);
+    console.log(`checked-sources: recorded ${n} piece${n === 1 ? "" : "s"}`);
+  }
+  const marks = staleMarks(checkablePieces(articles, theories), research, record);
+  for (const route of marks.unrecorded)
+    failures.push(
+      `${route}: quotes or rests on the record but has no entry in ${CHECKED_FILE}; check it, then run node scripts/build-content.mjs --mark-checked=${route.split("/").pop()}`,
+    );
+
   if (failures.length) {
     console.error(`content: ${failures.length} of ${checked} checks failed — nothing publishes:`);
     for (const f of failures) console.error(`  ${f}`);
@@ -1207,6 +1302,8 @@ function build() {
     // this file, so the page and the drafter cannot drift apart.
     contract: readFileSync(join(ROOT, "..", "..", "docs", "blackbox", "ESSAY-CONTRACT.md"), "utf8"),
     verified: { quotes: checked },
+    // Pieces whose quoted or cited documents changed since they were checked.
+    stale: marks.stale,
   };
   const fieldFail = applyFields(store, readJson("fields.json"));
   // Series (2026-12-01): a piece may belong to a named series; only these.
@@ -1224,6 +1321,12 @@ function build() {
   console.log(
     `content: ${Object.keys(research).length} documents (${held} held), ${Object.keys(articles).length} articles, ${Object.keys(papers).length} papers, ${checked} quotes verified`,
   );
+  if (marks.stale.length) {
+    console.log(
+      `stale: ${marks.stale.length} piece${marks.stale.length === 1 ? "" : "s"} to re-check against changed sources:`,
+    );
+    for (const s of marks.stale) console.log(`  ${s.route}: ${s.docs.map((d) => d.id).join(", ")}`);
+  }
   // Advisory notes: a count on every build, the detail on request
   // (`--notes` for every piece, `--notes=<slug>` for one). Never a failure.
   const want = process.argv.find((x) => x.startsWith("--notes"));

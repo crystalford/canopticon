@@ -21,3 +21,16 @@ export function derivedLibrary(
 ): Array<Record<string, unknown>>;
 export function figureNotes(body: string): string[];
 export function voiceNotes(body: string): string[];
+export function docHash(body: string): string;
+export function sourceDeps(piece: {
+  body?: string;
+  based_on?: Array<{ id: string }> | unknown;
+}): string[];
+export function staleMarks(
+  pieces: Array<{ route: string; title: string; piece: unknown }>,
+  research: Record<string, { title?: string; body: string }>,
+  record: Record<string, Record<string, string>>,
+): {
+  stale: Array<{ route: string; title: string; docs: Array<{ id: string; title: string }> }>;
+  unrecorded: string[];
+};
