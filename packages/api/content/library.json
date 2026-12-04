@@ -1,5 +1,18 @@
 [
  {
+  "href": "Canopticon%20Doc.dc.html?d=aldershot-choosing-and-composing",
+  "kind": "Build brief",
+  "topic": "Video & design",
+  "date": "2026-12-03",
+  "dateLabel": "3 Dec",
+  "sub": "Research",
+  "title": "Aldershot, Choosing and Composing: Research Answers to the Eight Questions and the Risk Question",
+  "dek": "Research answers to eight design questions for Aldershot's Pattern cuts and scripts: collapse duplicate clips by audio fingerprint, keep one instance of each kind ordered from calmest to most heated, and have code count words and reject narration lines, since models count words poorly. In a cut about a named living person, every characterising line and every clip on screen is confirmed by the person, and frequency claims count only what was confirmed.",
+  "stat": "61 sources",
+  "doc": "aldershot-choosing-and-composing",
+  "route": "/p/aldershot-choosing-and-composing"
+ },
+ {
   "kind": "Brief",
   "topic": "Attention & feeds",
   "date": "2026-12-03",
