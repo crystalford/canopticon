@@ -133,6 +133,20 @@ in moderation audits (statistical auditing of moderation exists, arXiv
 10. **Product problem (Aldershot)**: the build order's first three items are
     ready to build (duplicate detection, risk tiers, narration gates).
 
+### The mechanics of uncaptured dissent (2026-12-04)
+
+`content/research/mechanics-of-uncaptured-dissent.md`, the author's Research-mode report on rebels who kept their spirit, run for Canopticon's voice and identity (the "Who Canopticon is" doc). It arrived as a file whose citations had been glued to the words ("them1"); they were set as [n] against its Works cited list, a garbled run of dollar figures was restored, and the two source lists were tidied. Searches run: Milgram's Condition 13 applied to automation and interfaces (already joined: Cummings's "moral buffer", 2004; an arXiv paper, 2605.21401; a 2026 essay, "Manufacturing Obedience", third-bit.com).
+
+1. **Canopticon feature and identity: the code and the corrections ledger.** A written code of refusals, published as a page (no single-patron money, no exclusive leaks traded for control, primary records first, the other side in its own words, corrections public), on the model of Solzhenitsyn's itemized refusals and Fugazi's flyer terms; and a corrections ledger listing every correction and withdrawal with its date (the report's "self-correction cost" test; the site already has several: the withdrawn essays, the subsidy-ledger correction, the section 107 re-angle). New for the site; cheap. Top pick.
+2. **Method: draw the ledger.** Albini's 1993 balance sheet as a procedure: take one unit of revenue (an album, a subscription, a grant, a subsidy) and lay out who takes what, line by line, until the surplus is located. Joins *Pay on proof*, the subsidy ledger, the Stellantis brief. "Follow the money" is old; the line-item procedure as a paste-in method is new here. Cheap.
+3. **Essay (Chris's voice): the greengrocer's sign and the rebel sell.** Havel's quiet non-participation set against Heath and Potter's case that rebellion sells: where performed defiance feeds the market and where refusal to perform breaks the structure. An argument piece for the new voice. Medium.
+4. **Theory or essay: the Condition 13 effect.** Obedience peaked (92.5%) when the subject only instructed someone else; dashboards and AI agents put operators in that seat. Already joined (Cummings's moral buffer and later work), so lower; an essay could still apply it to AI agents with the proximity gradient (Conditions 3, 4, 7, 14). Medium.
+5. **Essay: the hidden denominator in famous studies.** Asch's "75% yielded at least once" against 36.8% of answers; Milgram's 65% against a range of 2.5% to 92.5% across 24 variations. Joins the site's denominator pieces (GDP per person). Cheap; check what explainers already say.
+6. **Theory: capture by instalments.** Dependence accrues through small payments that ask nothing until one payer controls both source and distribution; the sharp test is the single patron of both. Joins absorbed support and the retired measure. Prior work: regulatory capture (Stigler 1971), recuperation (Debord), audience capture. Medium; search before naming.
+7. **More research (Research mode): the gaps.** The report left 22 of the requested figures and most requested thinkers and studies undocumented (Orwell, Baldwin, Camus, Nemeth, Janis, Linehan, Black Mountain, the Situationists). A second pass on those would finish the identity work. Big.
+8. **Open question: does audience capture measurably change independent writers?** No longitudinal data found; movable only with a dataset of newsletters over time. Big.
+9. **Term we use: parrhesia** (Foucault's fearless speech), once two pieces use it.
+
 ### Bill C-39, the Building Canada Strong Act (2026-12-04)
 
 `content/research/bill-c-39-building-canada-strong-act.md`. Searches run:
