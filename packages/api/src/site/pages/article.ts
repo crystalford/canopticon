@@ -286,7 +286,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     byline([
       `<time datetime="${esc(a.date)}">${esc(longDate(a.date))}</time>`,
       `${minutes} min read`,
-      `${tally[0]} ${tally[1].toLowerCase()}`,
+      `${tally[0]} ${tally[0] === "1" ? tally[1].toLowerCase().replace(/s$/, "") : tally[1].toLowerCase()}`,
     ]),
     "</header>",
     shortVersion(a, {
@@ -469,7 +469,7 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
     byline([
       `<time datetime="${esc(p.date)}">${esc(longDate(p.date))}</time>`,
       `${minutes} min read`,
-      refs ? `${refs} references` : "",
+      refs ? `${refs} ${refs === 1 ? "reference" : "references"}` : "",
     ]),
     "</header>",
     shortVersion(p, {

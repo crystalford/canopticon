@@ -4,6 +4,15 @@
   "topic": "AI-directed development",
   "date": "2026-12-03",
   "dateLabel": "3 Dec",
+  "title": "The fit-anywhere sentence: a test for writing that would read the same in any piece on its topic",
+  "dek": "A sentence that could move, unchanged, into any other piece on the same subject carries none of its own piece's evidence. Accounting has measured the company-report version for years: filings grew more boilerplate and less specific, and specific risk disclosures moved markets and helped analysts. Language models write such sentences by default, and one test finds them: name what in the sentence only this piece could say.",
+  "route": "/articles/the-fit-anywhere-sentence"
+ },
+ {
+  "kind": "Essay",
+  "topic": "AI-directed development",
+  "date": "2026-12-03",
+  "dateLabel": "3 Dec",
   "title": "What ten clean checks prove: spot-checking an AI's answers, and how many checks a claim needs",
   "dek": "Ten checks that all come back right say only that the error rate is probably under about a quarter. AI legal research tools have been measured wrong 17% to 33% of the time, and a tool wrong one time in six passes ten clean checks about one time in six. The number of checks a claim needs is about three divided by the error rate you can accept.",
   "route": "/articles/what-ten-clean-checks-prove"
