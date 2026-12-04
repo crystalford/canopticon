@@ -133,6 +133,63 @@ in moderation audits (statistical auditing of moderation exists, arXiv
 10. **Product problem (Aldershot)**: the build order's first three items are
     ready to build (duplicate detection, risk tiers, narration gates).
 
+### Bill C-39, the Building Canada Strong Act (2026-12-04)
+
+`content/research/bill-c-39-building-canada-strong-act.md`. Searches run:
+Canadian sunset clauses and what became of them (the 2001 Anti-terrorism Act's
+preventive arrest and investigative hearings lapsed in 2007 after the House
+declined to extend them, and came back in 2013 under Bill S-7; the Fraser
+Institute and law firms have written on C-39 removing the Building Canada
+Act's sunset; no compilation of federal sunset outcomes found); the Seaway
+(Transport Canada's February 2026 note: a modernized SLSMC agreement signed
+March 2024, the statutory payment rising from $115.29 million in 2025-26 to
+$130.5 million forecast for 2026-27, Seaway infrastructure a third of the
+department's assets; nothing found on why the bill adds an administrator
+power); Ontario's special economic zones (criteria regulation O. Reg. 373/25
+in force 1 January 2026; no designation found yet); the Statutes Repeal Act
+(18 Acts listed as not in force at 31 December 2025).
+
+1. **Recommended. Checked brief: sunset clauses on federal powers, and what
+   became of each.** C-39 deletes the Building Canada Act's 2030 sunset about
+   18 months in. The anti-terrorism powers lapsed on schedule in 2007; the 2020
+   COVID spending powers are to check; the Statutes Repeal Act puts
+   unproclaimed laws on a clock Parliament can defer. Joins *Absorbed
+   support* and the temporary-support brief: does a power behave like support
+   that pays a standing cost? New: no list of federal sunset outcomes found.
+   Medium (statutes and Library of Parliament summaries are reachable).
+2. **News brief: the Seaway clauses.** C-39 lets cabinet put an administrator
+   over the Seaway operator and lets the minister end its agreement
+   "regardless" of its terms (cl. 247–248), two years after a modernized
+   agreement, with the federal payment rising 13% in a year. New: the report
+   found no coverage; the motive is unstated. Medium; follow-up with the
+   Senate study.
+3. **Checked brief: each use of section 107 since 2024 and what followed**
+   (settled, arbitrated, defied, in court). ESDC counts nine uses, the CLC at
+   least eight; opendatacanada counted them but not their outcomes. Medium.
+4. **Essay or theory: deemed approval.** C-39's regions deem every finding
+   made; Ontario's special economic zones do the same; tacit-approval rules
+   elsewhere (the EU Services Directive, US permit shot clocks) show what
+   deeming does once used. Big; no Ontario zone designated yet.
+5. **Canopticon feature: a claims table.** The report's "claims circulating
+   online, tested against the text" (Confirmed / Partly accurate /
+   Unsupported, with what settles each) as a build-checked table unit like
+   the evidence grid. Medium.
+6. **New evidence for *Absorbed support*.** The Building Canada Act as a
+   worked example of a sunset removed before any review of use. Cheap; fold
+   into 1.
+7. **Thesis to test: the labour rewrite takes effect on Royal Assent.** Read
+   the bill's coming-into-force clauses against Part 3 Division 1. Cheap; a
+   section of any C-39 brief.
+8. **Open question:** which pending pipelines fall under 300 km of new right
+   of way once land alongside existing corridors is excluded (cl. 119). Needs
+   CER filings.
+9. **News hook:** Senate committee 7 December, House rises 11 December,
+   Senate 18 December; any C-39 piece carries a follow-up date.
+10. **Terms we use:** time allocation, omnibus bill, order in council, Henry
+    VIII clause. Hold until two pieces use them.
+11. **Chart:** the party votes across the four divisions (the Conservative
+    reversal); only as part of a larger piece.
+
 ### Earlier reports, threads named at the time (2026-12-03)
 
 - Rumble: identifiers per surveyed user (**done**: the Rumble users brief),
