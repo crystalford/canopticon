@@ -17,7 +17,7 @@ import { DEFAULT_ENGINE, ENGINES, type EngineId } from "../../write/engines";
 import { KIND_NAME, KIND_WHAT, START_KINDS, kindRulesJson } from "../../write/kind";
 import type { ReadBadge } from "../../write/read";
 import type { AdminModel, AdminPiece, ProcessingItem } from "../admin-data";
-import { allArticles, heldResearch, terms } from "../content/store";
+import { allArticles, heldResearch, staleMarks, terms } from "../content/store";
 import { hubTopics } from "../data";
 import { type DigestModel, perReader } from "../digest-data";
 import { esc, shell } from "../layout";
@@ -234,6 +234,27 @@ function followUpCard(now?: Date): string {
       .map(
         (d) =>
           `<a href="/articles/${esc(d.slug)}" class="ulink">${esc(d.title)}</a>: ${esc(shortDate(d.date))}${d.note ? `, ${esc(d.note)}` : ""}${d.overdue ? " (overdue)" : ""}`,
+      )
+      .join("<br>"),
+  });
+}
+
+/** Stale marks (2026-12-03): pieces whose quoted or cited documents changed
+ *  since they were checked against them. Re-check, then record with
+ *  `node scripts/build-content.mjs --mark-checked=<slug>`. */
+export function staleCard(marks = staleMarks()): string {
+  if (!marks.length) return "";
+  return card({
+    kind: "article",
+    kindLabel: "Re-check",
+    status: "Sources changed",
+    statusPair: STATUS_PAIR.needs,
+    when: "",
+    title: `${marks.length} ${marks.length === 1 ? "piece rests" : "pieces rest"} on a document that changed`,
+    note: marks
+      .map(
+        (m) =>
+          `<a href="${esc(m.route)}" class="ulink">${esc(m.title)}</a>: ${m.docs.map((d) => esc(d.title)).join(", ")}`,
       )
       .join("<br>"),
   });
@@ -467,6 +488,7 @@ export function renderAdmin(
     ...model.waiting.map((p) => waitingCard(p, topics, reads.get(p.slug))),
     ...model.failed.map(failedCard),
     followUpCard(),
+    staleCard(),
     digestCard(digest),
     shareCard(toShare),
     namesCard(),

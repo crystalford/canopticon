@@ -106,7 +106,7 @@ in moderation audits (statistical auditing of moderation exists, arXiv
    the sentence against its own evidence and twenty others; if its own is not
    near the top, cut it. Names the commonest fault of AI prose. Joins the
    load-bearing core. Cheap; name to be settled with the author.
-3. **Recommended. Canopticon feature: stale marks.** When a document a piece
+3. **Done 2026-12-03** (`content/checked-sources.json`, the build's stale list and Admin's Re-check card). **Canopticon feature: stale marks.** When a document a piece
    quotes or cites changes (the Rumble and video reports were replaced on
    3 December), mark the piece for a re-check, the way build systems mark
    dependents dirty and skip those whose inputs did not change (Mokhov,
