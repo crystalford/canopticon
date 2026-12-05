@@ -1,5 +1,23 @@
 [
  {
+  "kind": "Brief",
+  "topic": "Canadian politics & power",
+  "date": "2026-12-04",
+  "dateLabel": "5 Dec",
+  "title": "Three immigration reversals, checked: each was called a return to how things were, and only the Liberals admitted fault",
+  "dek": "Harper's government, Trudeau's and Poilievre in opposition each reversed course on immigration and called it a return. The one plain admission came from a prime minister whose own caucus was pressing him to go.",
+  "route": "/articles/three-immigration-reversals-checked"
+ },
+ {
+  "kind": "Theory",
+  "topic": "Canadian politics & power",
+  "date": "2026-12-04",
+  "dateLabel": "5 Dec",
+  "title": "One-sided scrutiny",
+  "dek": "When two parties govern along the same course, a party's reversal is challenged almost only by its opponents, whose criticism its supporters discount, so reversals are described as returns and seldom owned.",
+  "route": "/theories/one-sided-scrutiny"
+ },
+ {
   "href": "Canopticon%20Doc.dc.html?d=opposition-without-self-accountability",
   "kind": "Research",
   "topic": "Canadian politics & power",

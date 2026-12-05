@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-154 pieces: 43 flow, 29 bars, 18 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 handoff, 2 tracks, 1 intervals, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+156 pieces: 44 flow, 30 bars, 18 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 handoff, 2 tracks, 1 intervals, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -167,3 +167,5 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/seaway-clauses-in-bill-c-39` | bars | who pays for the Seaway; Tolls, 2023-24; 82.6; Federal payment, 2025-26; 115.3; Federal payment forecast, 2026-27; 130.5 |
 | `articles/section-107-referrals-checked` | bars | days from referral to a contract; 2023 ports; 6; WestJet; 15; CN; 228; Canada Post; 535; Montreal; 703 |
 | `articles/building-canada-strong-act-who-decides` | flow | who decides under C-39; Parliament; cabinet; the minister |
+| `theories/one-sided-scrutiny` | flow | one-sided scrutiny; a party reverses; opponents object; supporters discount it; called a return |
+| `articles/three-immigration-reversals-checked` | bars | permanent resident admissions; 2006; 251,640; 2015; 271,845; 2024; 483,640; 2025; 393,770 |
