@@ -2232,5 +2232,36 @@
     true
    ]
   ]
+ },
+ "articles/india-cleared-on-a-trade-timetable": {
+  "unit": "bars",
+  "subj": "800 study permits that rested on fraud",
+  "max": 351,
+  "rows": [
+   [
+    "Temporary permit",
+    351,
+    "351",
+    false
+   ],
+   [
+    "Asylum claimed",
+    110,
+    "110",
+    false
+   ],
+   [
+    "Permanent residence",
+    105,
+    "105",
+    true
+   ],
+   [
+    "Unknown, no status",
+    63,
+    "63",
+    false
+   ]
+  ]
  }
 }

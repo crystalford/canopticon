@@ -185,3 +185,4 @@ add(A + 'three-immigration-reversals-checked', 'bars', subj='permanent resident 
 add(A + 'everyone-is-the-greengrocer', 'pairs', subj='check the bill', rows=[('the speech', 'a standing ovation', .9, False), ('the refusal', '50 per cent tariffs', .9, True)])
 add(A + 'same-ship-different-hands', 'pairs', subj='one course, two managers', rows=[('Conservatives', '41.3%', .82, False), ('Liberals', '43.8%', .88, True)])
 add(A + 'ai-finds-flaws-in-hours', 'bars', subj='days from a flaw\'s disclosure to its first use', max=63, rows=[('2018–19', 63, '63', False), ('2020–early 2021', 44, '44', False), ('2021–22', 32, '32', False), ('2023', 5, '5', True)])
+add(A + 'india-cleared-on-a-trade-timetable', 'bars', subj='800 study permits that rested on fraud', max=351, rows=[('Temporary permit', 351, '351', False), ('Asylum claimed', 110, '110', False), ('Permanent residence', 105, '105', True), ('Unknown, no status', 63, '63', False)])
