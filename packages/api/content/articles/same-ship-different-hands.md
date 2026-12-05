@@ -45,7 +45,7 @@ Listen to the arena and it is binary. Conservative statements open again and aga
 
 So each side checks the other with care and itself hardly at all. Both reversed course on immigration, and each called its reversal a return to how things were. The Harper government promised in 2014 to restore the temporary foreign worker program to its original purpose; Poilievre went from "pro-immigration" in 2022 to "more people leaving than coming" in 2025 and described it as running the system the way it was run before Trudeau; Trudeau cut the targets in 2024 [1]. The only plain admission of fault came from Trudeau, while his own caucus was pressing him to go [1]. That is the pattern this site calls one-sided scrutiny: where a party's own side does not press, its reversals are described as returns [2].
 
-The governing side is not exempt in good times. At Davos in January 2026, in a speech about ending pretence, Mark Carney said his government had "cut taxes" on capital gains [5]; it had cancelled a proposed increase that never took effect [3]. He said it was "fast tracking a trillion dollars of investments" [5]; the next day the Parliamentary Budget Officer called the figure "an upper bound estimate" [4].
+The governing side does it too. At Davos in January 2026, in a speech about ending pretence, Mark Carney said his government had "cut taxes" on capital gains [5]; it had cancelled a proposed increase that never took effect [3]. He said it was "fast tracking a trillion dollars of investments" [5]; the next day the Parliamentary Budget Officer called the figure "an upper bound estimate" [4].
 
 ## Two audiences, two takedowns
 
