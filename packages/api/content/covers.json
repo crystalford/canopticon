@@ -2232,5 +2232,36 @@
     true
    ]
   ]
+ },
+ "articles/a-third-of-the-places": {
+  "unit": "bars",
+  "subj": "one country's share",
+  "max": 73,
+  "rows": [
+   [
+    "US H-1B",
+    73,
+    "73%",
+    false
+   ],
+   [
+    "Express Entry",
+    43.5,
+    "43.5%",
+    false
+   ],
+   [
+    "Economic class",
+    30.2,
+    "30.2%",
+    true
+   ],
+   [
+    "Next country",
+    9.4,
+    "9.4%",
+    false
+   ]
+  ]
  }
 }
