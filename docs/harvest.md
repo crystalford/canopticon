@@ -147,6 +147,71 @@ in moderation audits (statistical auditing of moderation exists, arXiv
 8. **Open question: does audience capture measurably change independent writers?** No longitudinal data found; movable only with a dataset of newsletters over time. Big.
 9. **Term we use: parrhesia** (Foucault's fearless speech), once two pieces use it.
 
+### Opposition without self-accountability (2026-12-04)
+
+The author's Research-mode report testing his own thesis (published as
+`opposition-without-self-accountability`): two parties on one course, each
+checked mainly by its opponents. Open-seam checks run: the report found no
+study measuring what share of criticism of a party's reversals comes from its
+own side; a search found close neighbours, all American: partisan media
+criticize the out-party more than they praise the in-party (a 2026
+ResearchGate paper), asymmetric rhetoric in television news (arXiv
+2611.25140), and flip-flop experiments (Gooch, *American Politics Research*,
+2022: switching costs a hypothetical politician 10.5 favourability points, and
+criticism of the switch backfires slightly). Canada, and own-side pressure on
+reversals, are untested.
+
+1. **Theory (working name: one-sided scrutiny).** Pressure on a reversal =
+   opponent pressure + own-side pressure; own-side pressure is small, so a
+   party describes its reversal as a repair (Trudeau, Kenney: employers and
+   "bad actors") or a restoration (Poilievre: "the way it was run for the 30
+   years prior"), and the reversal is never owned. Remedy: a ledger of each
+   party's positions in its own words, with the date and the words of any
+   acknowledgment. Joins *the retired measure* (a position retired quietly,
+   reframed as a return), *the cosign problem* and *headcount growth*. The
+   evidence is asymmetric: Trudeau and Carney said "we didn't get the balance
+   right" and "we didn't live up to our values"; no Poilievre or Harper-era
+   acknowledgment found. Big. Name tabled until one lands. **Top pick.**
+2. **Checked piece: two reversals, one test.** Both parties' immigration
+   reversals side by side (Harper 2007 expansion and 2014 cap; Trudeau-era
+   surge and 2024 caps; Poilievre 2022 "pro-immigration" to 2025 "more people
+   leaving than coming"), each with the words used to acknowledge or reframe
+   it. Every [U] quotation checked against Hansard or video first. Medium; the
+   theory's first evidence.
+3. **Experiment: measure own-side pressure.** Code the 2025 campaign's
+   broadcast press-conference questions (The Hill Times counted 323 to Carney
+   and 138 to Poilievre, 23 March to 27 April) by outlet type and by whether
+   each raised the leader's own past position. No study has done the outlet
+   split. Big (CPAC transcripts); movable; a dataset of the site's own.
+4. **Argument essay (the author's voice): same ship, different hands.** 2025
+   as a choice of manager: the ballot question moved off the record and onto
+   Trump (CES: 57.8% chose the Liberals on the US relationship), so the
+   Liberal reversal was never tested directly. Stance his. Medium.
+5. **Brief: both blamed employers.** The 2014 Kenney reform and the 2024
+   Liberal tightening on one chart from ESDC's LMIA open data. Medium; joins
+   *headcount growth* and the levy proposal.
+6. **Chart:** the budgetary balance by year and government (Finance Canada's
+   Fiscal Reference Tables), only inside 4 or 5.
+7. **New evidence for *headcount growth*:** permanent and temporary resident
+   series marked by governing party; the direction shared, the scale not.
+   Cheap.
+8. **New evidence for *the retired measure*:** Budget 2026's "we have taken
+   back control of immigration" places the loss of control before the
+   government's own term, with the party unchanged. Cheap; a line in 1.
+9. **Open question:** what share of criticism of a party's reversals comes
+   from its own side? Into `problems.json` once 1 is written.
+10. **Canopticon feature: a position ledger.** A build-checked unit listing a
+    party's statements on one subject with dates, sources and any
+    acknowledgment, like the evidence grid. Big.
+11. **News hook:** Lena Diab (October 2026) said levels will rise again;
+    Budget 2026's 200,000 temporary-to-permanent transitions sit outside the
+    headline target. Fold into 2.
+12. **Terms we use:** hostile media effect, affective polarization, brokerage
+    politics. Hold until two pieces use them.
+13. **No correction needed:** the site's temporary-residents brief already
+    uses StatCan's revised series; the report quotes the earlier peak and
+    flags the revision.
+
 ### Bill C-39, the Building Canada Strong Act (2026-12-04)
 
 `content/research/bill-c-39-building-canada-strong-act.md`. Searches run:
