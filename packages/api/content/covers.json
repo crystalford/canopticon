@@ -2263,5 +2263,36 @@
     false
    ]
   ]
+ },
+ "articles/defence-money-up-reserves-cut": {
+  "unit": "bars",
+  "subj": "where National Defence's increase came from",
+  "max": 4089.2,
+  "rows": [
+   [
+    "Coast Guard",
+    4089.2,
+    "$4,089.2m",
+    false
+   ],
+   [
+    "Capital projects",
+    1836.9,
+    "$1,836.9m",
+    false
+   ],
+   [
+    "Infrastructure",
+    1657.1,
+    "$1,657.1m",
+    false
+   ],
+   [
+    "Arctic radar",
+    1155.7,
+    "$1,155.7m",
+    false
+   ]
+  ]
  }
 }
