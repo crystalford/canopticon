@@ -20,6 +20,9 @@ export interface LibraryItem {
   date: string;
   dateLabel?: string;
   title: string;
+  /** A news piece's short headline (2026-12-05), 70 characters or fewer: what
+   *  lists, search results, feeds and share cards show. The page keeps `title`. */
+  headline?: string;
   dek: string;
   stat: string;
   doc?: string;
@@ -206,6 +209,15 @@ export interface Article extends Glance, Figures {
   form: "Essay" | "Brief";
   topic: string;
   title: string;
+  /** The short headline (2026-12-05), 70 characters or fewer, shown wherever
+   *  a title must be short: lists, the browser tab, search results, feeds,
+   *  share cards and posts, the news sitemap. The page's heading and the
+   *  citation keep `title`. Required for a news piece whose title is longer. */
+  headline?: string;
+  /** Dated updates to a news piece (2026-12-05): what changed after it was
+   *  published, newest shown first above the text. The latest date is the
+   *  piece's `dateModified` and its sitemap date. */
+  updates?: PieceUpdate[];
   dek: string;
   date: string;
   /** A withdrawn draft: still at its URL, says so at the top, linked from
@@ -232,6 +244,21 @@ export interface Article extends Glance, Figures {
   build?: { move: string }[];
   body: string;
 }
+
+/** One dated update on a piece: the day, and what changed, in a sentence or
+ *  two (inline Markdown: links and [n] citations). */
+export interface PieceUpdate {
+  date: string;
+  text: string;
+}
+
+/** The short title of a piece where one is needed. */
+export const shortTitleOf = (a: { title: string; headline?: string }): string =>
+  a.headline || a.title;
+
+/** The day a piece last changed: its latest update, else its date. */
+export const lastChanged = (a: { date: string; updates?: PieceUpdate[] }): string =>
+  (a.updates ?? []).reduce((d, u) => (u.date > d ? u.date : d), a.date);
 
 export interface Paper extends Glance, Figures {
   /** How the paper is built (2026-11-27), as for essays; refs may be author

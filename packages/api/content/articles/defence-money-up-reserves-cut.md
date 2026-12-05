@@ -5,6 +5,7 @@ form: "Brief"
 topic: "Canadian politics & power"
 tags: "Defence, Reserves"
 title: "Defence money is up $7.5 billion. The army is ending full-time reserve contracts and pausing cadets for lack of funds"
+headline: "Defence money is up $7.5 billion. Reserve contracts are being cut"
 dek: "National Defence has $7.5 billion more to spend this year than last, and a mobilization plan calls for the reserve to grow from about 30,000 to 100,000. In November the army began ending full-time reserve contracts, some with 30 days' notice, and cadet training was paused to April, both for lack of money. The defence minister could not tell MPs how many contracts were cut. The money went to the Coast Guard's transfer, capital projects, infrastructure and Arctic radar."
 date: "2026-12-05"
 news: true

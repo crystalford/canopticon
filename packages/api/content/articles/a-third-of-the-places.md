@@ -5,6 +5,7 @@ form: "Essay"
 topic: "Canadian politics & power"
 tags: "India, Immigration"
 title: "A third of the places from one country: India plans its emigration as an export, and Canada should stop letting that plan set its intake"
+headline: "A third of Canada's economic immigrants come from one country"
 dek: "India supplied 30.2% of Canada's economic immigrants in 2025, more than three times the next country, and an Indian government think tank calls mobility an instrument of \"geostrategic positioning\". Modi arrives on 11 December to close a trade deal that would make visas for Indian professionals and students more predictable. I argue for a mosaic target that balances every country's share, no visa terms in trade deals, and the evidence behind Ottawa's sudden decision that India's interference had stopped."
 date: "2026-12-05"
 news: true

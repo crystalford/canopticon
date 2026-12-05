@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
 title: "Four years of growth, all from more people: Canada's GDP per person is still below its 2022 peak"
+headline: "Canada's GDP per person is still below its 2022 peak"
 dek: "The third-quarter figures released on 30 November beat forecasts, with real GDP up 2.2% at an annual rate and up 0.4% per person. On Statistics Canada's revised figures, the economy is 7.2% larger than in the third quarter of 2022 and the population 7.3% larger, so real GDP per person is still $69 below its 2022 peak. In the past year, for the first time since 2022, most growth came from output per person rather than from more people."
 date: "2026-12-01"
 news: true

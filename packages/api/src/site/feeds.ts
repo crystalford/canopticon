@@ -58,7 +58,7 @@ const absolute = (h: string) => h.replace(/(href|src)="\//g, `$1="${SITE}/`);
 function articleItem(a: Article): FeedItem {
   return {
     url: `${SITE}/articles/${a.slug}`,
-    title: a.title,
+    title: a.headline || a.title,
     summary: a.dek,
     html: absolute(
       `${a.thesis ? `<p><strong>Thesis.</strong> ${esc(a.thesis)}</p>` : ""}${articleHtml(a.body, { docTitle }).html}`,

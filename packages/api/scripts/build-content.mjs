@@ -477,7 +477,13 @@ export function derivedLibrary(rows, articles, theories) {
     const route = String(r.route ?? "");
     if (route.startsWith("/articles/")) {
       const a = articles[route.slice("/articles/".length)];
-      return a ? { ...r, ...articleCounts(a.body, a.words) } : r;
+      return a
+        ? {
+            ...r,
+            ...articleCounts(a.body, a.words),
+            ...(a.headline ? { headline: a.headline } : {}),
+          }
+        : r;
     }
     if (route.startsWith("/theories/")) {
       const t = theories[route.slice("/theories/".length)];
@@ -898,6 +904,38 @@ function build() {
   for (const a of Object.values(articles))
     if (a.news !== undefined && ![true, false, "true", "false"].includes(a.news))
       failures.push(`articles/${a.slug}: news must be true or false`);
+  // A short headline (2026-12-05): 70 characters or fewer, and required for a
+  // news piece whose title runs longer, since lists, search results and news
+  // readers cut long titles off.
+  for (const a of Object.values(articles)) {
+    const news = a.news === true || a.news === "true";
+    if (a.headline !== undefined && (!String(a.headline).trim() || String(a.headline).length > 70))
+      failures.push(`articles/${a.slug}: headline must be 70 characters or fewer`);
+    if (news && !a.withdrawn && String(a.title).length > 70 && !a.headline)
+      failures.push(
+        `articles/${a.slug}: a news piece with a title over 70 characters needs a headline`,
+      );
+  }
+  // Dated updates (2026-12-05): a real date on or after the piece's own, and
+  // what changed in at most 700 characters.
+  for (const a of Object.values(articles)) {
+    if (a.updates === undefined) continue;
+    if (!Array.isArray(a.updates) || !a.updates.length) {
+      failures.push(`articles/${a.slug}: updates must be a list of date and text`);
+      continue;
+    }
+    a.updates = a.updates.map((u, i) => {
+      const where = `articles/${a.slug}: update ${i + 1}`;
+      const date = String(u.date ?? "");
+      const text = String(u.text ?? "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))
+        failures.push(`${where} needs a date, YYYY-MM-DD`);
+      else if (date < String(a.date)) failures.push(`${where} is dated before the piece`);
+      if (!text) failures.push(`${where} needs text: what changed`);
+      if (text.length > 700) failures.push(`${where} is over 700 characters`);
+      return { date, text };
+    });
+  }
   // A follow-up date for a news piece (2026-12-01): a real date, with why.
   for (const a of Object.values(articles)) {
     if (a.follow_up === undefined) continue;

@@ -5,6 +5,7 @@ form: "Essay"
 topic: "Attention & feeds"
 tags: "AI, Elections"
 title: "Oxford defines slopaganda as AI propaganda that is widely distributed. In Canada's last election, the harmful kind drew 0.1% of the views"
+headline: "On X, harmful AI fakes drew 0.1% of views in Canada's election"
 dek: "Oxford's word of the year names propaganda made with generative AI and \"widely distributed online\". The measurements of the 2025 Canadian election, and the operators' own record, show the making is cheap and the distribution is what decides. AI fakes were 7.9% of the election images posted on X and drew 0.5% of the views; the politically harmful ones drew 0.1%. Where AI propaganda has travelled, a large account carried it or an ad budget bought it, and Canada's new deepfake law reaches neither."
 date: "2026-12-05"
 news: true

@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian politics & power"
 title: "Ottawa's new power over the St. Lawrence Seaway: two years into a 20-year agreement, C-39 lets the minister end it"
+headline: "Bill C-39 lets Ottawa end the Seaway's 20-year agreement"
 dek: "Bill C-39 lets cabinet put an administrator in charge of the company that runs the St. Lawrence Seaway and lets the transport minister end its operating agreement despite the agreement's own terms. The agreement was signed in March 2024 for 20 years. No reason for the clauses is given in the Library of Parliament's summary, and no coverage of them was found. The federal payment to the Seaway is forecast to rise 13% in a year, to $130.5 million, while tolls rose 2.5%."
 date: "2026-12-04"
 news: true

@@ -8,6 +8,7 @@
 
 import { AUTHOR } from "../author";
 import type { Article, ArticleExtras, Paper } from "../content/store";
+import { lastChanged } from "../content/store";
 import {
   articleExtras,
   joinedTheories,
@@ -27,7 +28,7 @@ import {
 } from "../data";
 import { datasetsLd, pieceTables, withTableLinks } from "../datasets";
 import { embedControl } from "../embed";
-import { esc, shell } from "../layout";
+import { cardPath, esc, shell } from "../layout";
 import { withGlossary } from "../links";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
 import { longDate, topicSlug } from "../theme";
@@ -258,6 +259,8 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   const drawn = a.theory ? theoryBySlug(a.theory) : null;
   const minutes = articleMinutes(a);
   const url = `https://canopticon.com/articles/${a.slug}`;
+  const changed = lastChanged(a);
+  const isNews = a.news === true || a.news === "true";
   const cite =
     a.cite ??
     `Telford, C. (${a.date.slice(0, 4)}). ${a.title}. Canopticon. canopticon.com/articles/${a.slug}`;
@@ -286,10 +289,14 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     `<p class="dek">${esc(a.dek)}</p>`,
     byline([
       `<time datetime="${esc(a.date)}">${esc(longDate(a.date))}</time>`,
+      ...(changed > a.date
+        ? [`updated <time datetime="${esc(changed)}">${esc(longDate(changed))}</time>`]
+        : []),
       `${minutes} min read`,
       `${tally[0]} ${tally[0] === "1" ? tally[1].toLowerCase().replace(/s$/, "") : tally[1].toLowerCase()}`,
     ]),
     "</header>",
+    updatesHtml(a),
     shortVersion(a, {
       cover: coverFor(
         { route: `/articles/${a.slug}`, kind: "Article", title: a.title, topic: a.topic },
@@ -368,11 +375,19 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
 
   const ld = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: a.title,
+    // A news piece is a NewsArticle (2026-12-05): its short headline, the day
+    // it last changed, its picture and its section, as news readers ask.
+    "@type": isNews ? "NewsArticle" : "Article",
+    headline: a.headline || a.title,
+    ...(a.headline ? { alternativeHeadline: a.title } : {}),
     description: a.dek,
     url,
+    mainEntityOfPage: url,
     datePublished: a.date,
+    dateModified: changed,
+    image: `https://canopticon.com${cardPath(`/articles/${a.slug}`)}`,
+    articleSection: a.topic,
+    inLanguage: "en",
     author: AUTHOR,
     publisher: { "@type": "Organization", name: "Canopticon", url: "https://canopticon.com" },
     license: "https://creativecommons.org/licenses/by/4.0/",
@@ -380,7 +395,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     wordCount: a.words,
   };
   return shell({
-    title: a.title,
+    title: a.headline || a.title,
     description: a.dek,
     path: `/articles/${a.slug}`,
     nav: a.form === "Brief" ? "research" : "essays",
@@ -392,6 +407,26 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     head: `${citationMeta(a.title, a.date, url)}\n<link rel="alternate" type="text/markdown" href="/articles/${esc(a.slug)}.md" />\n${jsonLd(ld)}${datasetsLd(a).map(jsonLd).join("")}`,
     body: `<div class="rpage">${top}<div class="rr">${col}${rail}</div>${a.withdrawn ? "" : next}</div>`,
   });
+}
+
+/** A piece's dated updates (2026-12-05), newest first, above its short
+ *  version: what changed after it was published. */
+export function updatesHtml(a: Pick<Article, "updates">): string {
+  const ups = [...(a.updates ?? [])].sort((x, y) => y.date.localeCompare(x.date));
+  if (!ups.length) return "";
+  return `<aside class="upd" aria-label="Updates">${ups
+    .map(
+      (u) =>
+        `<p><strong>Update, <time datetime="${esc(u.date)}">${esc(longDate(u.date))}</time>.</strong> ${inline(u.text)}</p>`,
+    )
+    .join("")}</aside>`;
+}
+
+/** The same, for the Markdown twin. */
+export function updatesMarkdown(a: Pick<Article, "updates">): string[] {
+  const ups = [...(a.updates ?? [])].sort((x, y) => y.date.localeCompare(x.date));
+  if (!ups.length) return [];
+  return ["## Updates", "", ...ups.map((u) => `- **${u.date}.** ${u.text}`), ""];
 }
 
 // ---- papers -----------------------------------------------------------------

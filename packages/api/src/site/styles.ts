@@ -1186,6 +1186,12 @@ a.xl.term { border-bottom-color: var(--rule-2); }
 .ch-bars, .prose .ch-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .prose .ch-bars li { margin: 0; }
 .ch-bars li { display: grid; grid-template-columns: minmax(0, 40%) 1fr auto; gap: 12px; align-items: center; }
+/* Dated updates on a piece (2026-12-05): what changed after it was published,
+   above the short version, with a cobalt edge. */
+.upd { margin: 18px 0 6px; padding: 14px 18px; border: 1px solid var(--hair); border-left: 3px solid var(--cobalt); border-radius: 10px; background: var(--card); }
+.upd p { margin: 0; font-size: var(--t-read); line-height: 1.55; color: var(--body); }
+.upd p + p { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair); }
+.upd strong { color: var(--ink); font-weight: 600; }
 /* A sequence (2026-12-05): the story as an ordered list of sourced facts. A
    timeline is a rail of dates, one fact a line; a chain numbers its steps.
    The last line (where it stands now) is in cobalt. On phones the date sits

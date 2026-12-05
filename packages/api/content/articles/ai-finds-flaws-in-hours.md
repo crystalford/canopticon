@@ -5,6 +5,7 @@ form: "Brief"
 topic: "Canadian politics & power"
 tags: "AI, Cyber security"
 title: "AI finds the flaws in hours. Ottawa's own audits show how far behind it is on fixing them"
+headline: "AI finds flaws in hours. Ottawa's audits show it is far behind"
 dek: "On 30 November, the day departments owed Treasury Board a list of their critical services under a new directive on AI-era cyber attacks, Ottawa disclosed AI-assisted intrusions in its networks; an export-permit system had about 125,000 documents affected. The directive says AI collapses the time between a flaw's disclosure and its use. The government's own audits say what has to be fixed in that time: 38% of its applications rated healthy, no complete inventory of its devices, and a project to see every device that began in 2017 and runs to at least 2027."
 date: "2026-12-05"
 news: true

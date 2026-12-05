@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
 title: "West Coast LNG's $19 billion a year: two-thirds of the capacity is already decided, and the model assumes the workers will be there"
+headline: "Two-thirds of West Coast LNG's promised capacity is already decided"
 dek: "A report from ATB Economics and Studio.Energy, published on 30 November, finds that raising West Coast LNG export capacity from 14 to 50 million tonnes a year by 2035 would add an average of $19 billion a year to Canada's real GDP. Of those 50 million tonnes, about 33 are already operating or committed, and the model assumes that workers and construction inputs stay available without extreme cost inflation, the constraint the coverage named as the biggest obstacle. The 102,000 jobs in some headlines are the 2028 peak; by 2035 the figure is 35,200."
 news: true
 date: "2026-11-30"

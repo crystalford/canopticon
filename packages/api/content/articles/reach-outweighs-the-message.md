@@ -4,6 +4,7 @@ kind: "Article"
 form: "Essay"
 topic: "Attention & feeds"
 title: "Reach outweighs the message: Canada's three years without news on Facebook, read against a new study of persuasion"
+headline: "Reach outweighs the message: three years without Facebook news"
 dek: "A study published in Nature Human Behaviour on 26 November finds that how many people see a piece of content varies far more than how persuasive it is, so reach decides most of its effect. Canada saw the other side of that in 2023, when Meta removed news from Facebook and Instagram: Canadian outlets lost 85% of their engagement there, nothing replaced it, and most users never noticed. As Ottawa and Meta talk again, read through the study, the larger loss was distribution."
 news: true
 date: "2026-11-30"

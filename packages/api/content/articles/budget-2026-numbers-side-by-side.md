@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
 title: "Budget 2026's numbers side by side: what each figure in the coverage counts"
+headline: "Budget 2026's numbers, side by side: what each figure counts"
 dek: "Coverage of the federal budget tabled on 5 November 2026 gave four totals for its new measures, two deficits that both went down, an operating budget that balances under one definition and not another, and a three-budget total that differs from itself by $6.8 billion in the same release. Set side by side, the figures agree: the government had $158.3 billion more room than in the spring and committed 96% of it to new measures."
 news: true
 date: "2026-11-30"

@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
 title: "Is the Bank of Canada's 2.5% rate tight or loose? It depends on which inflation counts, and the new mandate changed that"
+headline: "Is the Bank of Canada's 2.5% rate tight or loose?"
 dek: "The Bank of Canada decides on 9 December whether to raise its policy rate again. Whether 2.5% is high or low depends on the inflation figure set against it: 3.1% headline inflation makes the real rate negative, and core inflation near 2% puts it inside the Bank's own neutral range. The renewed mandate of 5 November, and the Governor's speech explaining it, moved the emphasis toward total inflation. Coverage said the mandate dropped employment; the text keeps the phrase but drops the Bank's commitment to seek it."
 news: true
 date: "2026-11-30"

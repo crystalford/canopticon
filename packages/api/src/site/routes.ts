@@ -35,6 +35,7 @@ import {
   glossary,
   glossaryTerm,
   isWriting,
+  lastChanged,
   libraryItems,
   measuredElsewhere,
   method,
@@ -79,7 +80,13 @@ import { type ReadPath, mcpAnswer } from "./mcp";
 import { passageHref } from "./md";
 import { renderAbout } from "./pages/about";
 import { renderAdmin } from "./pages/admin";
-import { articleFiguresHtml, citationMeta, renderArticle, renderPaper } from "./pages/article";
+import {
+  articleFiguresHtml,
+  citationMeta,
+  renderArticle,
+  renderPaper,
+  updatesMarkdown,
+} from "./pages/article";
 import { buildBlock, buildMarkdown } from "./pages/build";
 import { CAPACITY_DEMO_SLUG, renderCapacityDemo } from "./pages/capacity-demo";
 import { renderChanges } from "./pages/changes";
@@ -712,7 +719,7 @@ app.get("/news-sitemap.xml", () => {
     .filter((a) => a.date >= since)
     .map(
       (a) =>
-        `  <url><loc>https://canopticon.com/articles/${esc(a.slug)}</loc><news:news><news:publication><news:name>Canopticon</news:name><news:language>en</news:language></news:publication><news:publication_date>${a.date}</news:publication_date><news:title>${esc(a.title)}</news:title></news:news></url>`,
+        `  <url><loc>https://canopticon.com/articles/${esc(a.slug)}</loc><news:news><news:publication><news:name>Canopticon</news:name><news:language>en</news:language></news:publication><news:publication_date>${a.date}</news:publication_date><news:title>${esc(a.headline || a.title)}</news:title></news:news></url>`,
     )
     .join("\n");
   return new Response(
@@ -753,7 +760,7 @@ app.get("/sitemap.xml", () => {
     ...hubTopics().map((t): [string, string] => [`/topics/${t.slug}`, ""]),
     ["/tags", ""],
     ...allTags().map((t): [string, string] => [`/tags/${topicSlug(t.name)}`, ""]),
-    ...listedArticles().map((a): [string, string] => [`/articles/${a.slug}`, a.date]),
+    ...listedArticles().map((a): [string, string] => [`/articles/${a.slug}`, lastChanged(a)]),
     ...listedArticles()
       .filter((a) => a.sequence?.length)
       .map((a): [string, string] => [`/articles/${a.slug}/sequence`, a.date]),
@@ -1404,7 +1411,13 @@ app.get("/articles/:slug", async (c, next) => {
       return markdownTwin(
         { id: a.slug, title: a.title, kind: a.form, topic: a.topic, date: a.date, body: a.body },
         `/articles/${a.slug}`,
-        [...glanceMarkdown(a), ...sequenceMarkdown(a), ...evidenceMarkdown(a), ...buildMarkdown(a)],
+        [
+          ...updatesMarkdown(a),
+          ...glanceMarkdown(a),
+          ...sequenceMarkdown(a),
+          ...evidenceMarkdown(a),
+          ...buildMarkdown(a),
+        ],
       );
     }
     return html(renderArticle(a, { signedIn: signedIn(c) }));

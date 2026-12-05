@@ -279,7 +279,7 @@ export function cardFromItem(i: LibraryItem): CardData {
   else if (kind === "Theory") stat = i.stat ? `A theory · ${i.stat}` : "A theory, stated formally";
   else if (kind === "Concept") stat = "A name the research gave a pattern";
   else if (kind === "Open problem") stat = "An open problem";
-  return { pills, title: i.title, dek: i.dek, byline, stat };
+  return { pills, title: i.headline || i.title, dek: i.dek, byline, stat };
 }
 
 /** The card for a page with no row of its own: the record itself. */
