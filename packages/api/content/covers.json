@@ -2125,5 +2125,45 @@
    "cabinet",
    "the minister"
   ]
+ },
+ "theories/one-sided-scrutiny": {
+  "unit": "flow",
+  "subj": "one-sided scrutiny",
+  "nodes": [
+   "a party reverses",
+   "opponents object",
+   "supporters discount it",
+   "*called a return"
+  ]
+ },
+ "articles/three-immigration-reversals-checked": {
+  "unit": "bars",
+  "subj": "permanent resident admissions",
+  "rows": [
+   [
+    "2006",
+    251640,
+    "251,640",
+    false
+   ],
+   [
+    "2015",
+    271845,
+    "271,845",
+    false
+   ],
+   [
+    "2024",
+    483640,
+    "483,640",
+    true
+   ],
+   [
+    "2025",
+    393770,
+    "393,770",
+    false
+   ]
+  ]
  }
 }

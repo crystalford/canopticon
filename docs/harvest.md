@@ -161,7 +161,7 @@ ResearchGate paper), asymmetric rhetoric in television news (arXiv
 criticism of the switch backfires slightly). Canada, and own-side pressure on
 reversals, are untested.
 
-1. **Theory (working name: one-sided scrutiny).** Pressure on a reversal =
+1. **Done 2026-12-04** (the theory *One-sided scrutiny*). **Theory (working name: one-sided scrutiny).** Pressure on a reversal =
    opponent pressure + own-side pressure; own-side pressure is small, so a
    party describes its reversal as a repair (Trudeau, Kenney: employers and
    "bad actors") or a restoration (Poilievre: "the way it was run for the 30
@@ -172,7 +172,7 @@ reversals, are untested.
    evidence is asymmetric: Trudeau and Carney said "we didn't get the balance
    right" and "we didn't live up to our values"; no Poilievre or Harper-era
    acknowledgment found. Big. Name tabled until one lands. **Top pick.**
-2. **Checked piece: two reversals, one test.** Both parties' immigration
+2. **Done 2026-12-04** (the brief *Three immigration reversals, checked*). **Checked piece: two reversals, one test.** Both parties' immigration
    reversals side by side (Harper 2007 expansion and 2014 cap; Trudeau-era
    surge and 2024 caps; Poilievre 2022 "pro-immigration" to 2025 "more people
    leaving than coming"), each with the words used to acknowledge or reframe
