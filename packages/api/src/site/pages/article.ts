@@ -15,6 +15,7 @@ import {
   researchPrompt,
   theory as theoryBySlug,
 } from "../content/store";
+import { correctionsFor } from "../corrections";
 import {
   SERIES,
   SERIES_NAME,
@@ -339,7 +340,17 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   const withdrawn = a.withdrawn
     ? `<div class="withdrawn"><strong>Withdrawn draft.</strong> ${esc(a.withdrawn)}</div>`
     : "";
-  const col = `<article class="col prose">${withdrawn}${header}${body.html}${thread(extras.thread)}${emailPanel(topicOf(a))}${sources}</article>`;
+  // A corrected, replaced or retitled piece says so at the top and points to
+  // the ledger (corrections.ts); a withdrawn one already has its own line.
+  const corrected = a.withdrawn
+    ? ""
+    : correctionsFor(`/articles/${a.slug}`)
+        .map(
+          (c) =>
+            `<div class="corrnote"><strong>${esc(c.kind)} ${esc(longDate(c.date))}.</strong> ${esc(c.what)} <a href="/corrections" class="ulink">All corrections</a></div>`,
+        )
+        .join("");
+  const col = `<article class="col prose">${withdrawn}${corrected}${header}${body.html}${thread(extras.thread)}${emailPanel(topicOf(a))}${sources}</article>`;
   // The byline under the dek gives the date, length and sources; the side
   // column keeps only what the byline does not.
   const facts = `${
