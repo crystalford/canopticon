@@ -1186,6 +1186,35 @@ a.xl.term { border-bottom-color: var(--rule-2); }
 .ch-bars, .prose .ch-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .prose .ch-bars li { margin: 0; }
 .ch-bars li { display: grid; grid-template-columns: minmax(0, 40%) 1fr auto; gap: 12px; align-items: center; }
+/* A sequence (2026-12-05): the story as an ordered list of sourced facts. A
+   timeline is a rail of dates, one fact a line; a chain numbers its steps.
+   The last line (where it stands now) is in cobalt. On phones the date sits
+   above its line. */
+.seq { margin: 28px 0; padding: 20px 22px 16px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
+.prose .sq-t, .sq-t { margin: 0 0 16px; font-size: var(--t-md); font-weight: 600; line-height: 1.4; color: var(--ink); }
+.sq-l, .prose .sq-l { list-style: none; margin: 0; padding: 0; position: relative; }
+.sq-l li:not(:last-child)::after { content: ""; position: absolute; left: 138px; top: 18px; bottom: -8px; width: 2px; background: var(--hair); }
+.sq-l li, .prose .sq-l li { display: grid; grid-template-columns: 124px 1fr; gap: 28px; margin: 0; padding: 0 0 14px; position: relative; }
+.sq-l li::before { content: ""; position: absolute; left: 134px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--card); border: 2px solid var(--hint); box-sizing: border-box; }
+.sq-l li:last-child { padding-bottom: 0; }
+.sq-l li:last-child::before { background: var(--cobalt); border-color: var(--cobalt); }
+.sq-w { font-size: var(--t-sm); font-weight: 600; line-height: 1.5; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.sq-l li:last-child .sq-w { color: var(--cobalt); }
+.prose .sq-x, .sq-x { margin: 0; font-size: var(--t-read); line-height: 1.5; color: var(--body); }
+.sq-r { font-size: var(--t-xs); color: var(--hint); white-space: nowrap; }
+.prose .sq-a, .sq-a { margin: 14px 0 0; font-size: var(--t-sm); }
+.seq.chain .sq-l li { grid-template-columns: 32px 1fr; gap: 20px; }
+.seq.chain .sq-l li:not(:last-child)::after { left: 46px; }
+.seq.chain .sq-l li::before { left: 42px; }
+.seq.chain .sq-w { text-align: left; }
+.sq-page .seq { margin-top: 8px; }
+.sq-read { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0 8px; }
+@media (max-width: 640px) {
+  .sq-l li:not(:last-child)::after, .seq.chain .sq-l li:not(:last-child)::after { left: 4px; }
+  .sq-l li, .prose .sq-l li, .seq.chain .sq-l li { grid-template-columns: 1fr; gap: 2px; padding-left: 22px; }
+  .sq-l li::before, .seq.chain .sq-l li::before { left: 0; }
+  .sq-w { text-align: left; }
+}
 /* What it is good for (2026-11-29): outcomes grouped by verdict, each with how
    sure (four dots, GRADE's levels), the studies and what limits them; then the
    limits counted. Verdict colours: green works, pale green might, grey none,

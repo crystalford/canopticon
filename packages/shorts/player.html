@@ -36,7 +36,7 @@ svg { position:absolute; left:0; top:0; } svg text { font-family:Geist,sans-seri
 <body><div id="v"><div id="bg"></div><div id="cam">
   <div id="stage"></div></div><div id="fx"></div><div id="grade"></div>
   <div class="brand">canopticon</div><div class="kind" id="kind"></div><div class="rule"></div>
-  <div id="cap"></div><div id="ring" style="position:absolute;left:84px;bottom:70px;width:912px;height:90px"></div>
+  <div id="cap"></div><div id="src" style="position:absolute;left:84px;right:84px;bottom:186px;font-size:26px;font-weight:500;color:#7d818b"></div><div id="ring" style="position:absolute;left:84px;bottom:70px;width:912px;height:90px"></div>
 </div>
 <script>
 let SPEC = null;
@@ -110,6 +110,7 @@ function units(b) {
 }
 function setSpec(s) {
   SPEC = s; document.getElementById("kind").textContent = s.kind;
+  document.getElementById("src").textContent = s.source || "";
   let at = 0;
   for (const b of s.beats) {
     if (b.hold == null) b.hold = 0.9;
@@ -184,7 +185,7 @@ const draw = {
   title(b, t) {
     const a = ease((t - 0.1) / 0.7), at = timesFor(b, [b.words])[0], w = ease((t - at) / 0.7);
     const size = SPEC.title.length > 28 ? 112 : 136, perLine = Math.floor(912 / (size * 0.52)), lines = Math.ceil(SPEC.title.length / perLine);
-    return { html: `<div class="label" style="opacity:${a}">IN A FEW WORDS</div>
+    return { html: `<div class="label" style="opacity:${a}">${esc(b.label || "IN A FEW WORDS")}</div>
       <div class="title" style="opacity:${a};transform:translateY(${(1 - a) * 30}px);font-size:${size}px">${esc(SPEC.title)}</div>
       <div class="words" style="top:${330 + lines * size + 70}px;opacity:${w};transform:translateY(${(1 - w) * 24}px)">${esc(b.words)}</div>`, light: [420, 420], hits: [0.2, at] };
   },
@@ -263,6 +264,17 @@ const draw = {
     const html = ws.map((w, j) => { const q = ease((t - wordTime(b, Math.round((j / ws.length) * (words(b).length - 1)))) / 0.4); return `<span style="display:inline-block;margin-right:.24em;opacity:${0.2 + 0.8 * q}">${esc(w)}</span>`; }).join("");
     return { html: labelOf(b) + `<div style="position:absolute;left:120px;right:110px;top:380px;font-size:76px;font-weight:500;line-height:1.18;letter-spacing:-.02em">“${html}”</div>`, light: [540, 560], hits: [0.3] };
   },
+  // one line of a sequence: the date large in the shot's colour, then the sentence, each word arriving as it is said
+  event(b, t) {
+    const a = ease((t - 0.05) / 0.5), n = words(b).length;
+    const off = String(b.when).split(/\s+/).filter(Boolean).length;
+    const ws = String(b.text).split(" ");
+    const html = ws.map((w, j) => { const q = ease((t - wordTime(b, Math.min(n - 1, off + j))) / 0.35); return `<span style="display:inline-block;margin-right:.24em;opacity:${0.16 + 0.84 * q};filter:blur(${(1 - q) * 3}px)">${esc(w)}</span>`; }).join("");
+    const size = b.text.length > 95 ? 68 : b.text.length > 60 ? 76 : 86;
+    return { html: `<div class="label" style="opacity:${a}">${esc((b.label || "").toUpperCase())}</div>
+      <div style="position:absolute;left:84px;right:84px;top:290px;font-size:116px;font-weight:600;letter-spacing:-.035em;line-height:1;color:${A.c};text-shadow:0 0 34px rgba(${A.rgb},.5);opacity:${a};transform:translateY(${(1 - a) * 24}px)">${esc(b.when)}</div>
+      <div style="position:absolute;left:84px;right:96px;top:480px;font-size:${size}px;font-weight:500;line-height:1.16;letter-spacing:-.02em">${html}</div>`, light: [440, 420], hits: [0.1, wordTime(b, off)] };
+  },
   // the short version: each line of the formula arrives in turn, arrows drawn
   close(b, t) {
     const L = b.lines, n = L.length, at = L.map((_, j) => wordTime(b, Math.round((j / n) * (words(b).length - 1)))), gap = 250, y0 = 620 - (gap * (n - 1)) / 2 - 60;
@@ -294,7 +306,7 @@ function shot(i, t) {
     stage: `<div style="position:absolute;inset:0;${vars}transform:perspective(1800px) rotateX(${tilt}deg) rotateY(${0.6 * Math.sin(t * 0.35)}deg) scale(${1 + 0.03 * k + 0.08 * dq}) translateY(${-10 * k}px);transform-origin:50% 42%"><div class="layer" style="opacity:${aIn};filter:blur(${(1 - rack) * 9}px)">${out.html}</div>${out.keep || ""}</div>`,
     bg: `<div style="position:absolute;inset:0;transform:scale(${1 + 0.012 * k - 0.16 * dq}) translateY(${-6 * k}px)">${background(i, t, b, out.light || [540, 600], rack)}</div>`,
     fx: lens(i, t, out.light || [540, 600], pulseOf(t, out.hits)),
-    cap: caption(b, t), capA: Math.min(fadeIn(t), 1),
+    cap: b.nocap ? "" : caption(b, t), capA: Math.min(fadeIn(t), 1),
   };
 }
 function render(T) {

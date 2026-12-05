@@ -35,4 +35,21 @@ Needs Playwright's Chromium (already on the workspace image) and ffmpeg.
 being said, rack focus at each cut, blur dissolves, motion blur, bloom and
 grain in the render. No amber.
 
+## A sequence (2026-12-05)
+
+A piece's `sequence` (a timeline or a chain in its front matter, checked by the
+build) makes a video with no script: a title shot, then one shot per line, the
+date large and the sentence beneath it, spoken as written ("November 2024. The
+work stops…"), each word arriving as it is said. The last line is where things
+stand now, in green; the video loops from it to the first frame. The page it
+came from is named at the foot of every shot.
+
+```
+node packages/shorts/plan.mjs --sequence <slug> spec.json
+node packages/shorts/stills.mjs spec.json frames/
+node packages/shorts/render.mjs spec.json out.mp4
+```
+
+The same lines are served as JSON at `/articles/<slug>/sequence.json`.
+
 The pilot (the memory essay, nine moves, nine figures) was withdrawn from the site on 2026-11-28; no published piece carries a figure plan now, so `plan.mjs` has nothing to read until one does. Video work is paused.

@@ -30,6 +30,37 @@ chart:
   - bar: "2023|20"
   - bar: "2024|19"
   - bar: "2025|16.6"
+sequence_title: "The coal export ban, from promise to audit"
+sequence_kind: "timeline"
+sequence_after: "top"
+sequence:
+  - when: "November 2021"
+    what: "Canada promises to ban thermal coal exports \"from and through Canada by 2030\"."
+    refs: "1"
+  - when: "February 2024"
+    what: "The environment department turns from regulations to voluntary measures."
+    refs: "1"
+  - when: "November 2024"
+    what: "The work stops on an instruction \"from the political level\". No announcement."
+    refs: "1,2"
+  - when: "6 December 2024"
+    what: "The federal impact assessment agency lets the Vista coal mine's expansion past federal review."
+    refs: "5"
+  - when: "February 2025"
+    what: "B.C.'s premier offers the 2030 ban as leverage against US tariffs."
+    refs: "8"
+  - when: "August 2025"
+    what: "The decision to stop is written down, inside the government's spending review."
+    refs: "1"
+  - when: "July 2026"
+    what: "Alberta approves the Vista expansion: about 4.2 million tonnes of coal a year more."
+    refs: "7"
+  - when: "29 October 2026"
+    what: "The environment commissioner's audit makes the decision public."
+    refs: "1"
+  - when: "Now"
+    what: "Thermal coal shipped from Canada in 2025, 16.6 million tonnes, was still above 2021."
+    refs: "1"
 build:
   - move: "Opening|Work on the ban stopped in November 2024 on a verbal instruction, after lobbying by two coal terminals, with no announcement|1,2"
   - move: "Reframe|The promise had two halves: US coal shipped through British Columbia, 61% in 2025, and coal mined in Alberta|1"
@@ -42,7 +73,7 @@ build:
   - move: "So|The trade reason accounts for the coal passing through; nothing published accounts for the Canadian half|1,2,4"
 ---
 
-In November 2021, at the climate summit in Glasgow, the federal government announced a ban on "thermal coal exports from and through Canada by 2030" [1]. Thermal coal is the kind burned for electricity. Three years later the work on that ban stopped. The Commissioner of the Environment and Sustainable Development found that Environment and Climate Change Canada "did not produce evidence of an official direction to discontinue work on the ban in 2024", that it made no announcement and did not tell Global Affairs Canada, and that there had been registered lobbying by the two terminals that ship the coal, Westshore Terminals and Trigon Pacific Terminals [1]. The decision was written down only in August 2025, as part of the government's spending review [1].
+In November 2021, at the climate summit in Glasgow, the federal government announced a ban on "thermal coal exports from and through Canada by 2030" [1]. Thermal coal is the kind burned for electricity. By February 2024 the environment department had turned from regulations to voluntary measures, and in November 2024 the work on the ban stopped. The Commissioner of the Environment and Sustainable Development found that Environment and Climate Change Canada "did not produce evidence of an official direction to discontinue work on the ban in 2024", that it made no announcement and did not tell Global Affairs Canada, and that there had been registered lobbying by the two terminals that ship the coal, Westshore Terminals and Trigon Pacific Terminals [1]. The decision was written down only in August 2025, as part of the government's spending review [1].
 
 On 19 November the official who ran the work, Megan Nichols, an assistant deputy minister, told the Commons environment committee how it ended. "It was communicated to me via the deputy minister at the time," she said, "But then that was communicated to the deputy minister from the political level." Her branch was "told to reallocate our resources to other priorities" [2].
 

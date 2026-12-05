@@ -152,6 +152,24 @@ export interface Figures {
   evidence?: EvidenceRow[];
   evidence_title?: string;
   evidence_after?: string;
+  /** A sequence (2026-12-05): the story as an ordered list of sourced facts,
+   *  one line each. A `timeline` dates every line; a `chain` is cause to
+   *  effect, its lines numbered. Shown on the piece, on its own page
+   *  (/articles/<slug>/sequence) and read as written by the video tool. */
+  sequence?: SequenceStep[];
+  sequence_kind?: "timeline" | "chain";
+  sequence_title?: string;
+  /** "top" (the default): before the first section; else a section heading. */
+  sequence_after?: string;
+}
+
+/** One line of a sequence: when (a date, or empty in a chain), what happened
+ *  in one sentence, and the Sources numbers it rests on. Every number and
+ *  quotation in `what` is in the piece's text (the build checks). */
+export interface SequenceStep {
+  when: string;
+  what: string;
+  refs: string;
 }
 
 /** One outcome, rated twice: does it work for this, and how sure anyone can

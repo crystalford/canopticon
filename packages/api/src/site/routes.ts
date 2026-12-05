@@ -89,7 +89,7 @@ import { renderCorrections } from "./pages/corrections";
 import { renderDigestPreview } from "./pages/digest-preview";
 import { type DocView, renderDocument } from "./pages/document";
 import { evidence } from "./pages/evidence";
-import { evidenceMarkdown, withFigures } from "./pages/figure";
+import { evidenceMarkdown, sequenceMarkdown, withFigures } from "./pages/figure";
 import { consentWording, followTopics, renderFollow } from "./pages/follow";
 import { renderFront } from "./pages/front";
 import { glance, glanceMarkdown } from "./pages/glance";
@@ -118,6 +118,7 @@ import {
 } from "./pages/proposals";
 import { receiptLine, renderReadBoard } from "./pages/read";
 import { renderSearch } from "./pages/search";
+import { renderSequence, sequenceJson, sequenceTwin } from "./pages/sequence";
 import { renderShare } from "./pages/share";
 import { SHARE_DEMO_SLUG, renderShareDemo } from "./pages/share-demo";
 import { withSpoken } from "./pages/spoken";
@@ -753,6 +754,9 @@ app.get("/sitemap.xml", () => {
     ["/tags", ""],
     ...allTags().map((t): [string, string] => [`/tags/${topicSlug(t.name)}`, ""]),
     ...listedArticles().map((a): [string, string] => [`/articles/${a.slug}`, a.date]),
+    ...listedArticles()
+      .filter((a) => a.sequence?.length)
+      .map((a): [string, string] => [`/articles/${a.slug}/sequence`, a.date]),
     ...allPapers().map((p): [string, string] => [`/papers/${p.slug}`, p.revised ?? p.date]),
     // A theory's last change is its revision, not the day it was coined.
     ...allTheories().map((t): [string, string] => [`/theories/${t.slug}`, t.revised ?? t.date]),
@@ -1400,7 +1404,7 @@ app.get("/articles/:slug", async (c, next) => {
       return markdownTwin(
         { id: a.slug, title: a.title, kind: a.form, topic: a.topic, date: a.date, body: a.body },
         `/articles/${a.slug}`,
-        [...glanceMarkdown(a), ...evidenceMarkdown(a), ...buildMarkdown(a)],
+        [...glanceMarkdown(a), ...sequenceMarkdown(a), ...evidenceMarkdown(a), ...buildMarkdown(a)],
       );
     }
     return html(renderArticle(a, { signedIn: signedIn(c) }));
@@ -1655,6 +1659,32 @@ app.get("/embed/articles/:slug/:what{table-[0-9]+|chart}", (c, next) => {
       link: `<https://canopticon.com/articles/${a.slug}>; rel="canonical"`,
     },
   });
+});
+
+// A piece's sequence on its own page (2026-12-05, pages/sequence.ts), with its
+// Markdown twin and the JSON the video tool reads.
+app.get("/articles/:slug/:file{sequence(\\.md|\\.json)?}", (c, next) => {
+  const a = article(c.req.param("slug"));
+  if (!a || a.withdrawn || !a.sequence?.length) return next();
+  const file = c.req.param("file");
+  if (file.endsWith(".json"))
+    return new Response(`${JSON.stringify(sequenceJson(a), null, 1)}\n`, {
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "public, max-age=3600",
+        "access-control-allow-origin": "*",
+        link: `<https://canopticon.com/articles/${a.slug}/sequence>; rel="canonical"`,
+      },
+    });
+  if (file.endsWith(".md"))
+    return new Response(sequenceTwin(a), {
+      headers: {
+        "content-type": "text/markdown; charset=utf-8",
+        "cache-control": "public, max-age=3600",
+        link: `<https://canopticon.com/articles/${a.slug}/sequence>; rel="canonical"`,
+      },
+    });
+  return html(renderSequence(a, { signedIn: signedIn(c) }));
 });
 
 // A table in an essay or brief, as CSV (site/datasets.ts).

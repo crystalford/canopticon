@@ -88,7 +88,58 @@ function figures(at, piece, failures) {
   }
   out.figure_plan = figurePlan(at, piece, out, failures);
   out.evidence = evidenceGrid(at, piece, failures);
+  out.sequence = sequenceSteps(at, piece, failures);
   return out;
+}
+
+/** A sequence (2026-12-05): the story as an ordered list of facts, one line
+ *  each, every line with its source. A `timeline` dates each line; a `chain`
+ *  runs cause to effect and numbers them. A line can only say what the piece
+ *  says: its numbers and quotations must be in the piece's text, and its refs
+ *  in the piece's Sources (or `record`, for a piece based on the record). */
+export const SEQUENCE_KINDS = ["timeline", "chain"];
+function sequenceSteps(at, piece, failures) {
+  if (!Array.isArray(piece.sequence)) return undefined;
+  const kind = piece.sequence_kind ?? "timeline";
+  if (!SEQUENCE_KINDS.includes(kind))
+    failures.push(`${at}: sequence_kind must be one of ${SEQUENCE_KINDS.join(", ")}`);
+  if (!piece.sequence_title) failures.push(`${at}: a sequence needs sequence_title`);
+  if (piece.sequence.length < 3 || piece.sequence.length > 15)
+    failures.push(`${at}: a sequence has 3 to 15 lines`);
+  const text = String(piece.body).replace(/,(?=\d{3})/g, "");
+  const nSources = (String(piece.body).split(/^## Sources\s*$/m)[1] ?? "")
+    .split(/^## /m)[0]
+    .split("\n")
+    .filter((l) => /^\d+\.\s/.test(l)).length;
+  return piece.sequence.map((r, i) => {
+    const where = `${at}: sequence line ${i + 1}`;
+    const step = {
+      when: String(r.when ?? "").trim(),
+      what: String(r.what ?? "").trim(),
+      refs: String(r.refs ?? "").trim(),
+    };
+    if (!step.what) failures.push(`${where} needs what happened`);
+    if (step.what.length > 200) failures.push(`${where} is over 200 characters: one fact a line`);
+    if (kind === "timeline" && !step.when) failures.push(`${where} needs a date (when)`);
+    for (const n of step.what.replace(/,(?=\d{3})/g, "").match(/\d+(?:\.\d+)?/g) ?? [])
+      if (!text.includes(n)) failures.push(`${where}: ${n} is not in the piece's text`);
+    for (const q of step.what.match(/"([^"]+)"/g) ?? [])
+      if (!String(piece.body).includes(q.slice(1, -1)))
+        failures.push(`${where}: the quotation ${q} is not in the piece's text`);
+    const refs = step.refs
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (!refs.length) failures.push(`${where} needs its source (refs)`);
+    for (const ref of refs) {
+      if (ref === "record") {
+        if (!Array.isArray(piece.based_on) || !piece.based_on.length)
+          failures.push(`${where}: cites the record, but the piece is based on no document`);
+      } else if (!/^\d+$/.test(ref) || Number(ref) < 1 || Number(ref) > nSources)
+        failures.push(`${where}: ref ${ref} is not in its Sources`);
+    }
+    return step;
+  });
 }
 
 /** What it is good for (2026-11-29): one row per outcome tested, rated two
