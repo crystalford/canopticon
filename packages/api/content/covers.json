@@ -2388,5 +2388,36 @@
     true
    ]
   ]
+ },
+ "articles/after-the-exponential-time-hypothesis": {
+  "unit": "bars",
+  "subj": "arXiv abstracts naming the hypothesis",
+  "max": 79,
+  "rows": [
+   [
+    "2009",
+    2,
+    "2",
+    false
+   ],
+   [
+    "2014",
+    23,
+    "23",
+    false
+   ],
+   [
+    "2020",
+    65,
+    "65",
+    false
+   ],
+   [
+    "2026",
+    79,
+    "79",
+    true
+   ]
+  ]
  }
 }

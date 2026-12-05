@@ -191,3 +191,4 @@ add(A + 'ottawa-targets-follow-results', 'bars', subj='What happened to a target
 add(A + 'slopaganda-and-reach', 'bars', subj='AI fakes in the 2025 campaign, on X', max=10, rows=[('Share of images', 7.9, '7.9%', False), ('Share of views', 0.5, '0.5%', True), ('Harmful, views', 0.1, '0.1%', False)])
 add(A + 'ai-mathematics-was-it-open', 'bars', subj='Thirteen Erdős problems listed as open', max=13, rows=[('Already solved', 8, '8', True), ('New solutions', 5, '5', False)])
 add(A + 'coal-export-ban-and-the-vista-mine', 'bars', subj='Emissions in 2024, million tonnes', max=42, rows=[('Coal power in Canada', 14, '14', False), ('Shipped coal, burned abroad', 42, '42', True)])
+add(A + 'after-the-exponential-time-hypothesis', 'bars', subj='arXiv abstracts naming the hypothesis', max=79, rows=[('2009', 2, '2', False), ('2014', 23, '23', False), ('2020', 65, '65', False), ('2026', 79, '79', True)])
