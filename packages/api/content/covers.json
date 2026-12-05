@@ -2239,19 +2239,19 @@
   "max": 73,
   "rows": [
    [
-    "US H-1B approvals",
+    "US H-1B",
     73,
     "73%",
     false
    ],
    [
-    "Express Entry invitations",
+    "Express Entry",
     43.5,
     "43.5%",
     false
    ],
    [
-    "Economic immigrants",
+    "Economic class",
     30.2,
     "30.2%",
     true
