@@ -2350,5 +2350,24 @@
     false
    ]
   ]
+ },
+ "articles/ai-mathematics-was-it-open": {
+  "unit": "bars",
+  "subj": "Thirteen Erdős problems listed as open",
+  "max": 13,
+  "rows": [
+   [
+    "Already solved",
+    8,
+    "8",
+    true
+   ],
+   [
+    "New solutions",
+    5,
+    "5",
+    false
+   ]
+  ]
  }
 }
