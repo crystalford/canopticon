@@ -2369,5 +2369,24 @@
     false
    ]
   ]
+ },
+ "articles/coal-export-ban-and-the-vista-mine": {
+  "unit": "bars",
+  "subj": "Emissions in 2024, million tonnes",
+  "max": 42,
+  "rows": [
+   [
+    "Coal power in Canada",
+    14,
+    "14",
+    false
+   ],
+   [
+    "Shipped coal, burned abroad",
+    42,
+    "42",
+    true
+   ]
+  ]
  }
 }
