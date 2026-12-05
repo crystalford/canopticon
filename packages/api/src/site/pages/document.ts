@@ -7,6 +7,7 @@
 import { AUTHOR } from "../author";
 import type { AnsweredElsewhere, MeasuredElsewhere } from "../content/store";
 import { publicResearch } from "../content/store";
+import { correctionsFor } from "../corrections";
 import { cutTitle, esc, searchTitle, shell } from "../layout";
 import { type InlineLink, spliceLinks } from "../links";
 import { documentHtml, plain } from "../md";
@@ -211,7 +212,14 @@ export function renderDocument(
   ].join("");
 
   const cite = `Telford, C. (${d.date.slice(0, 4) || "n.d."}). ${d.title}. Canopticon research document. canopticon.com/p/${d.id}`;
-  const article = `<article class="dcol">${head}<div class="dbody" id="doc-body">${B.html}</div>${opts.evidence?.after ?? ""}${elsewhere(opts.related)}<div class="dcite"><div class="dcite-h">Cite this</div>${esc(cite)}</div></article>`;
+  // A replaced or corrected document says so above its text (corrections.ts).
+  const corrected = correctionsFor(`/p/${d.id}`)
+    .map(
+      (c) =>
+        `<div class="corrnote"><strong>${esc(c.kind)} ${esc(longDate(c.date))}.</strong> ${esc(c.what)} <a href="/corrections" class="ulink">All corrections</a></div>`,
+    )
+    .join("");
+  const article = `<article class="dcol">${head}${corrected}<div class="dbody" id="doc-body">${B.html}</div>${opts.evidence?.after ?? ""}${elsewhere(opts.related)}<div class="dcite"><div class="dcite-h">Cite this</div>${esc(cite)}</div></article>`;
 
   const toc =
     B.heads.length > 1

@@ -541,6 +541,14 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .thread-p pre { white-space: pre-wrap; font-size: var(--t-sm); line-height: 1.5; margin: 8px 0 0; padding: 12px; border-radius: 8px; background: var(--paper); }
 .thread-none { flex: none; font-size: var(--t-sm); color: var(--muted); }
 .withdrawn { margin: 0 0 18px; padding: 10px 14px; border-radius: 10px; background: var(--sand-wash); font-family: var(--sans); font-size: var(--t-sm); line-height: 1.5; color: #6b4e14; }
+/* The corrections ledger (corrections.ts): a quiet note on a corrected piece, and the /corrections list. */
+.corrnote { margin: 0 0 18px; padding: 10px 14px; border-left: 3px solid var(--cobalt-line); background: var(--blue-wash); border-radius: 0 10px 10px 0; font-family: var(--sans); font-size: var(--t-sm); line-height: 1.5; color: var(--ink); }
+.corrs { list-style: none; padding: 0; margin: 0 0 24px; }
+.corr { padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.corr p { margin: 0 0 6px; }
+.corr-h { font-family: var(--sans); font-size: var(--t-sm); color: var(--muted); }
+.corr-k { color: var(--cobalt-ink); font-weight: 600; }
+.corr-t { font-family: var(--sans); font-weight: 600; }
 .withdrawn strong { font-weight: 600; }
 
 /* ---- the article body --------------------------------------------------- */

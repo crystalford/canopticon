@@ -85,6 +85,7 @@ import { CAPACITY_DEMO_SLUG, renderCapacityDemo } from "./pages/capacity-demo";
 import { renderChanges } from "./pages/changes";
 import { renderChecked } from "./pages/checked";
 import { renderClaude } from "./pages/claude";
+import { renderCorrections } from "./pages/corrections";
 import { renderDigestPreview } from "./pages/digest-preview";
 import { type DocView, renderDocument } from "./pages/document";
 import { evidence } from "./pages/evidence";
@@ -747,6 +748,7 @@ app.get("/sitemap.xml", () => {
     ["/about", ""],
     ["/follow", ""],
     ["/privacy", ""],
+    ["/corrections", ""],
     ...hubTopics().map((t): [string, string] => [`/topics/${t.slug}`, ""]),
     ["/tags", ""],
     ...allTags().map((t): [string, string] => [`/tags/${topicSlug(t.name)}`, ""]),
@@ -979,6 +981,7 @@ app.get(
 // ---- follow ------------------------------------------------------------------
 
 app.get("/privacy", (c) => html(renderPrivacy({ signedIn: signedIn(c) })));
+app.get("/corrections", (c) => html(renderCorrections({ signedIn: signedIn(c) })));
 
 app.get("/follow", (c) => {
   const topic = c.req.query("topic");

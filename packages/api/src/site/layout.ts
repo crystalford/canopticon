@@ -234,6 +234,7 @@ function footer(): string {
     ["/about", "About"],
     ["/about#cite", "How to cite"],
     ...(SUPPORT_URL ? ([[esc(SUPPORT_URL), "Support the work"]] as Array<[string, string]>) : []),
+    ["/corrections", "Corrections"],
     ["/privacy", "Privacy"],
   ])}</nav><div class="ftr-bot"><span>Text and figures CC BY 4.0, Chris Telford</span><span><a href="/llms.txt">llms.txt</a> <a href="/about#use">canopticon.com/mcp</a></span></div></div></footer>`;
 }
