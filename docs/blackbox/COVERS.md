@@ -172,4 +172,4 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/everyone-is-the-greengrocer` | pairs | check the bill; the speech; a standing ovation; the refusal; 50 per cent tariffs |
 | `articles/same-ship-different-hands` | pairs | one course, two managers; Conservatives; 41.3%; Liberals; 43.8% |
 | `articles/ai-finds-flaws-in-hours` | bars | days from a flaw's disclosure to its first use; 2018–19; 63; 2020–early 2021; 44; 2021–22; 32; 2023; 5 |
-| `articles/india-cleared-on-a-trade-timetable` | bars | 800 study permits that rested on fraud; Temporary permit; 351; Asylum claimed; 110; Permanent residence; 105; Unknown, no status; 63 |
+| `articles/a-third-of-the-places` | bars | one country's share; US H-1B approvals; 73%; Express Entry invitations; 43.5%; Economic immigrants; 30.2%; Next country; 9.4% |

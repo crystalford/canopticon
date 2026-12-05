@@ -2233,33 +2233,33 @@
    ]
   ]
  },
- "articles/india-cleared-on-a-trade-timetable": {
+ "articles/a-third-of-the-places": {
   "unit": "bars",
-  "subj": "800 study permits that rested on fraud",
-  "max": 351,
+  "subj": "one country's share",
+  "max": 73,
   "rows": [
    [
-    "Temporary permit",
-    351,
-    "351",
+    "US H-1B approvals",
+    73,
+    "73%",
     false
    ],
    [
-    "Asylum claimed",
-    110,
-    "110",
+    "Express Entry invitations",
+    43.5,
+    "43.5%",
     false
    ],
    [
-    "Permanent residence",
-    105,
-    "105",
+    "Economic immigrants",
+    30.2,
+    "30.2%",
     true
    ],
    [
-    "Unknown, no status",
-    63,
-    "63",
+    "Next country",
+    9.4,
+    "9.4%",
     false
    ]
   ]
