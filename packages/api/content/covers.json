@@ -2294,5 +2294,36 @@
     false
    ]
   ]
+ },
+ "articles/ottawa-targets-follow-results": {
+  "unit": "bars",
+  "subj": "What happened to a target the next year",
+  "max": 20,
+  "rows": [
+   [
+    "Missed, then eased",
+    15.0,
+    "15.0%",
+    true
+   ],
+   [
+    "Missed, then raised",
+    6.5,
+    "6.5%",
+    false
+   ],
+   [
+    "Met, then raised",
+    16.5,
+    "16.5%",
+    false
+   ],
+   [
+    "Met, then eased",
+    4.9,
+    "4.9%",
+    false
+   ]
+  ]
  }
 }

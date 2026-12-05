@@ -91,6 +91,8 @@ The 2016 baseline is not published in the shelter study, but the department's re
 
 The department's own plans no longer aim there. Its plan for 2025-26 set the target for March 2026 as a "22%" increase from the 2016 baseline, "reflecting no change from 2023-24 chronic shelter use" [7]. Its plan for 2026-27, tabled in the spring, set the target for March 2027 as a "34% increase from 2016 baseline, reflecting no change from 2024-25 chronic shelter use" [7]. In each year the target was the latest result: the count rose, and the target rose with it. Neither plan mentions the 50% reduction or the 2030 promise [7]. Budget 2026 does not restate them either, in the sources found, and replaces them with the ten-year goal [1, 2].
 
+The department's 2025-26 results report, tabled in November after this brief, put the indicator at 46.3% above the 2016 baseline, against that year's target of 22% [16]. A later brief, [Ottawa's targets follow its results](/articles/ottawa-targets-follow-results), sets the case beside eight years of federal targets.
+
 ## Is the money the size the target was priced at?
 
 **Close in total, different in kind: the budget officer priced operations, and the budget pays for construction.**
@@ -128,3 +130,4 @@ The sixth national enumeration is being held in October and November 2026, and t
 13. Housing, Infrastructure and Communities Canada (2025). Everyone Counts 2024 highlights, part 1. https://housing-infrastructure.canada.ca/homelessness-sans-abri/reports-rapports/pit-counts-dp-2024-highlights-p1-eng.html
 14. Advisor.ca, from The Canadian Press (2026, 11 November). Budget 2026 shifts Liberal government's language on home construction targets. https://www.advisor.ca/economy/budget-2026/budget-2026-shifts-liberal-governments-language-on-home-construction-targets/
 15. Canadian Human Rights Commission (2026, 3 June). The Federal Housing Advocate's 2025-2026 annual report. https://www.chrc-ccdp.gc.ca/resources/publications/federal-housing-advocates-2025-2026-annual-report
+16. Housing, Infrastructure and Communities Canada (2026). 2025–26 Departmental Results Report. https://publications.gc.ca/collections/collection_2026/licc-hicc/T91-5-2026-eng.pdf
