@@ -190,3 +190,4 @@ add(A + 'defence-money-up-reserves-cut', 'bars', subj="where National Defence's 
 add(A + 'ottawa-targets-follow-results', 'bars', subj='What happened to a target the next year', max=20, rows=[('Missed, then eased', 15.0, '15.0%', True), ('Missed, then raised', 6.5, '6.5%', False), ('Met, then raised', 16.5, '16.5%', False), ('Met, then eased', 4.9, '4.9%', False)])
 add(A + 'slopaganda-and-reach', 'bars', subj='AI fakes in the 2025 campaign, on X', max=10, rows=[('Share of images', 7.9, '7.9%', False), ('Share of views', 0.5, '0.5%', True), ('Harmful, views', 0.1, '0.1%', False)])
 add(A + 'ai-mathematics-was-it-open', 'bars', subj='Thirteen Erdős problems listed as open', max=13, rows=[('Already solved', 8, '8', True), ('New solutions', 5, '5', False)])
+add(A + 'coal-export-ban-and-the-vista-mine', 'bars', subj='Emissions in 2024, million tonnes', max=42, rows=[('Coal power in Canada', 14, '14', False), ('Shipped coal, burned abroad', 42, '42', True)])
