@@ -2165,5 +2165,41 @@
     false
    ]
   ]
+ },
+ "articles/everyone-is-the-greengrocer": {
+  "unit": "pairs",
+  "subj": "check the bill",
+  "rows": [
+   [
+    "the speech",
+    "a standing ovation",
+    0.9,
+    false
+   ],
+   [
+    "the refusal",
+    "50 per cent tariffs",
+    0.9,
+    true
+   ]
+  ]
+ },
+ "articles/same-ship-different-hands": {
+  "unit": "pairs",
+  "subj": "one course, two managers",
+  "rows": [
+   [
+    "Conservatives",
+    "41.3%",
+    0.82,
+    false
+   ],
+   [
+    "Liberals",
+    "43.8%",
+    0.88,
+    true
+   ]
+  ]
  }
 }
