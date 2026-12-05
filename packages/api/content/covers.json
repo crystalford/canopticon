@@ -2325,5 +2325,30 @@
     false
    ]
   ]
+ },
+ "articles/slopaganda-and-reach": {
+  "unit": "bars",
+  "subj": "AI fakes in the 2025 campaign, on X",
+  "max": 10,
+  "rows": [
+   [
+    "Share of images",
+    7.9,
+    "7.9%",
+    false
+   ],
+   [
+    "Share of views",
+    0.5,
+    "0.5%",
+    true
+   ],
+   [
+    "Harmful, views",
+    0.1,
+    "0.1%",
+    false
+   ]
+  ]
  }
 }
