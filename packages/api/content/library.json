@@ -1,5 +1,14 @@
 [
  {
+  "kind": "Essay",
+  "topic": "Attention & feeds",
+  "date": "2026-12-05",
+  "dateLabel": "5 Dec",
+  "title": "Oxford defines slopaganda as AI propaganda that is widely distributed. In Canada's last election, the harmful kind drew 0.1% of the views",
+  "dek": "Oxford's word of the year names propaganda made with generative AI and \"widely distributed online\". The measurements of the 2025 Canadian election, and the operators' own record, show the making is cheap and the distribution is what decides. AI fakes were 7.9% of the election images posted on X and drew 0.5% of the views; the politically harmful ones drew 0.1%. Where AI propaganda has travelled, a large account carried it or an ad budget bought it, and Canada's new deepfake law reaches neither.",
+  "route": "/articles/slopaganda-and-reach"
+ },
+ {
   "kind": "Brief",
   "topic": "Canadian politics & power",
   "date": "2026-12-05",

@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-162 pieces: 44 flow, 34 bars, 20 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 handoff, 2 tracks, 1 intervals, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+163 pieces: 44 flow, 35 bars, 20 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 2 curve, 2 strips, 2 handoff, 2 tracks, 1 intervals, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -175,3 +175,4 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/a-third-of-the-places` | bars | one country's share; US H-1B; 73%; Express Entry; 43.5%; Economic class; 30.2%; Next country; 9.4% |
 | `articles/defence-money-up-reserves-cut` | bars | where National Defence's increase came from; Coast Guard; $4,089.2m; Capital projects; $1,836.9m; Infrastructure; $1,657.1m; Arctic radar; $1,155.7m |
 | `articles/ottawa-targets-follow-results` | bars | What happened to a target the next year; Missed, then eased; 15.0%; Missed, then raised; 6.5%; Met, then raised; 16.5%; Met, then eased; 4.9% |
+| `articles/slopaganda-and-reach` | bars | AI fakes in the 2025 campaign, on X; Share of images; 7.9%; Share of views; 0.5%; Harmful, views; 0.1% |
