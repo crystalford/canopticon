@@ -1,6 +1,15 @@
 [
  {
   "kind": "Essay",
+  "topic": "AI-directed development",
+  "date": "2026-12-05",
+  "dateLabel": "5 Dec",
+  "title": "A machine can now check a proof in a day. Whether the problem was still open is checked by hand",
+  "dek": "A proof of the Riemann hypothesis made with an AI model was certified by Lean's checkers the day after it was posted, and OpenAI has released 736 manuscripts from a model that was set about 4,000 problems. A proof checker settles whether the steps follow. It does not settle whether the problem was open, whose result it is, or what it means. In one study, 8 of 13 problems listed as open that an AI took on had already been solved, and OpenAI says it defers \"completely\" on precedence to mathematicians.",
+  "route": "/articles/ai-mathematics-was-it-open"
+ },
+ {
+  "kind": "Essay",
   "topic": "Attention & feeds",
   "date": "2026-12-05",
   "dateLabel": "5 Dec",
