@@ -182,3 +182,5 @@ add(A + 'section-107-referrals-checked', 'bars', subj='days from referral to a c
 add(A + 'building-canada-strong-act-who-decides', 'flow', subj='who decides under C-39', nodes=['Parliament', 'cabinet', 'the minister'])
 add(T + 'one-sided-scrutiny', 'flow', subj='one-sided scrutiny', nodes=['a party reverses', 'opponents object', 'supporters discount it', '*called a return'])
 add(A + 'three-immigration-reversals-checked', 'bars', subj='permanent resident admissions', rows=[('2006', 251640, '251,640', False), ('2015', 271845, '271,845', False), ('2024', 483640, '483,640', True), ('2025', 393770, '393,770', False)])
+add(A + 'everyone-is-the-greengrocer', 'pairs', subj='check the bill', rows=[('the speech', 'a standing ovation', .9, False), ('the refusal', '50 per cent tariffs', .9, True)])
+add(A + 'same-ship-different-hands', 'pairs', subj='one course, two managers', rows=[('Conservatives', '41.3%', .82, False), ('Liberals', '43.8%', .88, True)])

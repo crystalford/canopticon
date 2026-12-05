@@ -139,7 +139,7 @@ in moderation audits (statistical auditing of moderation exists, arXiv
 
 1. **Ledger done 2026-12-04** (`/corrections`); **the code is drafted in the "Who Canopticon is" doc, waiting on the author.** **Canopticon feature and identity: the code and the corrections ledger.** A written code of refusals, published as a page (no single-patron money, no exclusive leaks traded for control, primary records first, the other side in its own words, corrections public), on the model of Solzhenitsyn's itemized refusals and Fugazi's flyer terms; and a corrections ledger listing every correction and withdrawal with its date (the report's "self-correction cost" test; the site already has several: the withdrawn essays, the subsidy-ledger correction, the section 107 re-angle). New for the site; cheap. Top pick.
 2. **Method: draw the ledger.** Albini's 1993 balance sheet as a procedure: take one unit of revenue (an album, a subscription, a grant, a subsidy) and lay out who takes what, line by line, until the surplus is located. Joins *Pay on proof*, the subsidy ledger, the Stellantis brief. "Follow the money" is old; the line-item procedure as a paste-in method is new here. Cheap.
-3. **Essay (Chris's voice): the greengrocer's sign and the rebel sell.** Havel's quiet non-participation set against Heath and Potter's case that rebellion sells: where performed defiance feeds the market and where refusal to perform breaks the structure. An argument piece for the new voice. Medium.
+3. **Done 2026-12-04** (the essay *Everyone is the greengrocer now*). **Essay (Chris's voice): the greengrocer's sign and the rebel sell.** Havel's quiet non-participation set against Heath and Potter's case that rebellion sells: where performed defiance feeds the market and where refusal to perform breaks the structure. An argument piece for the new voice. Medium.
 4. **Theory or essay: the Condition 13 effect.** Obedience peaked (92.5%) when the subject only instructed someone else; dashboards and AI agents put operators in that seat. Already joined (Cummings's moral buffer and later work), so lower; an essay could still apply it to AI agents with the proximity gradient (Conditions 3, 4, 7, 14). Medium.
 5. **Essay: the hidden denominator in famous studies.** Asch's "75% yielded at least once" against 36.8% of answers; Milgram's 65% against a range of 2.5% to 92.5% across 24 variations. Joins the site's denominator pieces (GDP per person). Cheap; check what explainers already say.
 6. **Theory: capture by instalments.** Dependence accrues through small payments that ask nothing until one payer controls both source and distribution; the sharp test is the single patron of both. Joins absorbed support and the retired measure. Prior work: regulatory capture (Stigler 1971), recuperation (Debord), audience capture. Medium; search before naming.
@@ -183,7 +183,7 @@ reversals, are untested.
    and 138 to Poilievre, 23 March to 27 April) by outlet type and by whether
    each raised the leader's own past position. No study has done the outlet
    split. Big (CPAC transcripts); movable; a dataset of the site's own.
-4. **Argument essay (the author's voice): same ship, different hands.** 2025
+4. **Done 2026-12-04** (the essay *Same ship, different hands*). **Argument essay (the author's voice): same ship, different hands.** 2025
    as a choice of manager: the ballot question moved off the record and onto
    Trump (CES: 57.8% chose the Liberals on the US relationship), so the
    Liberal reversal was never tested directly. Stance his. Medium.
