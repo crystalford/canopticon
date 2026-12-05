@@ -1,4 +1,4 @@
-import type { EvidenceRow, Figures } from "../content/store";
+import type { EvidenceRow, Figures, SequenceStep } from "../content/store";
 import { esc } from "../layout";
 import { inline } from "../md";
 import { cycleSvg } from "./theory";
@@ -56,10 +56,79 @@ export function placeAfter(html: string, after: string | undefined, figure: stri
   return html.slice(0, p + 4) + figure + html.slice(p + 4);
 }
 
-/** An essay's or paper's figures, placed in its body: the loop first, then
- *  the chart, then what it is good for. */
+/** A sequence's refs as the reader sees them: "[1, 2]", "the record". */
+export function seqRefs(refs: string): string {
+  const r = refs
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const nums = r.filter((x) => /^\d+$/.test(x));
+  const parts = [
+    nums.length ? `[${nums.join(", ")}]` : "",
+    r.includes("record") ? "(the record)" : "",
+  ];
+  return parts.filter(Boolean).join(" ");
+}
+
+/** The label a line carries: its date, or its place in a chain. */
+export function seqWhen(f: Figures, s: SequenceStep, i: number): string {
+  return f.sequence_kind === "chain" ? s.when || String(i + 1) : s.when;
+}
+
+/** A sequence (2026-12-05): the story as an ordered list of sourced facts,
+ *  one line each, set as a rail of dates (a timeline) or numbered steps (a
+ *  chain). On the piece it links to its own page; on its own page it does not. */
+export function sequenceHtml(
+  f: Figures,
+  opts: { slug?: string | undefined; standalone?: boolean } = {},
+): string {
+  const steps = f.sequence ?? [];
+  if (!steps.length) return "";
+  const chain = f.sequence_kind === "chain";
+  const rows = steps
+    .map(
+      (s, i) =>
+        `<li><span class="sq-w">${esc(seqWhen(f, s, i))}</span><p class="sq-x">${inline(s.what)} <span class="sq-r">${esc(seqRefs(s.refs))}</span></p></li>`,
+    )
+    .join("");
+  const own =
+    opts.slug && !opts.standalone
+      ? `<p class="sq-a"><a href="/articles/${esc(opts.slug)}/sequence" class="ulink">This ${chain ? "chain" : "timeline"} on its own page</a></p>`
+      : "";
+  return `<figure class="seq${chain ? " chain" : ""}" id="sequence" aria-label="${esc(f.sequence_title ?? "Sequence")}">
+  ${opts.standalone ? "" : `<figcaption class="sq-t">${esc(f.sequence_title ?? "")}</figcaption>`}
+  <ol class="sq-l">${rows}</ol>${own}
+</figure>`;
+}
+
+/** The same, for a Markdown twin. */
+export function sequenceMarkdown(f: Figures): string[] {
+  const steps = f.sequence ?? [];
+  if (!steps.length) return [];
+  return [
+    `## ${f.sequence_title ?? "Sequence"}`,
+    "",
+    ...steps.map((s, i) => `- **${seqWhen(f, s, i)}.** ${s.what} ${seqRefs(s.refs)}`.trimEnd()),
+    "",
+  ];
+}
+
+/** An essay's or paper's figures, placed in its body: the sequence at the top
+ *  (or under the section it names), then the loop, then the chart, then what
+ *  it is good for. */
 export function withFigures(html: string, f: Figures): string {
   let out = html;
+  if (f.sequence?.length) {
+    const seq = sequenceHtml(f, { slug: (f as { slug?: string }).slug });
+    const want = (f.sequence_after ?? "top").trim().toLowerCase();
+    const first = out.search(/<h2\b/);
+    out =
+      want === "top"
+        ? first >= 0
+          ? out.slice(0, first) + seq + out.slice(first)
+          : seq + out
+        : placeAfter(out, f.sequence_after, seq);
+  }
   if (f.cycle?.length)
     out = placeAfter(out, f.cycle_after, cycleSvg(f.cycle, f.cycle_exit, f.cycle_cut));
   if (f.chart?.length) out = placeAfter(out, f.chart_after, chartHtml(f));

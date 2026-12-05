@@ -6,6 +6,7 @@
 // the video loops. Nothing is written here that the piece does not say.
 //
 //   node plan.mjs <slug> [out.json]
+//   node plan.mjs --sequence <slug> [out.json]   (a piece's sequence)
 //
 // Reads packages/api/src/site/content/store.gen.json, so run the content build
 // (`node packages/api/scripts/build-content.mjs`) first.
@@ -96,12 +97,62 @@ export function specFor(piece) {
   return { kind: piece.form ?? piece.kind, title: piece.title, slug: piece.slug, beats };
 }
 
+// A piece's sequence (2026-12-05): its title, then one shot per line, the date
+// and the sentence, spoken as written ("November 2024. The work stops…"). No
+// preamble and no closing summary: the last line is where it stands now, and
+// the video loops from there to the first frame.
+export function sequenceSpecFor(piece) {
+  const steps = piece.sequence ?? [];
+  if (!steps.length) throw new Error(`${piece.slug} has no sequence`);
+  const chain = piece.sequence_kind === "chain";
+  const when = (s, i) => (chain ? s.when || String(i + 1) : s.when);
+  const beats = [
+    {
+      type: "title",
+      dur: 2.6,
+      color: "gist",
+      word: chain ? "CHAIN" : "TIMELINE",
+      words: "",
+      label: `${chain ? "CHAIN" : "TIMELINE"}, ${steps.length} LINES`,
+      nocap: true,
+      say: `${piece.sequence_title}.`,
+      hold: 0.4,
+    },
+  ];
+  steps.forEach((s, i) => {
+    const last = i === steps.length - 1;
+    beats.push({
+      type: "event",
+      dur: 3,
+      move: i + 1,
+      role: when(s, i),
+      color: last ? "rebuild" : "gist",
+      word: chain ? String(i + 1) : String(when(s, i)).split(" ").pop(),
+      label: `${i + 1} of ${steps.length}`,
+      when: when(s, i),
+      text: s.what,
+      say: `${when(s, i)}. ${s.what}`,
+      nocap: true,
+      hold: last ? 2.4 : 0.6,
+    });
+  });
+  return {
+    kind: chain ? "Chain" : "Timeline",
+    title: piece.sequence_title,
+    slug: piece.slug,
+    source: `canopticon.com/articles/${piece.slug}/sequence`,
+    beats,
+  };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [slug, out] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const seq = args.includes("--sequence");
+  const [slug, out] = args.filter((a) => a !== "--sequence");
   const store = JSON.parse(readFileSync(STORE, "utf8"));
   const piece = store.articles?.[slug] ?? store.papers?.[slug];
   if (!piece) throw new Error(`no essay or paper called ${slug}`);
-  const spec = JSON.stringify(specFor(piece), null, 1);
+  const spec = JSON.stringify(seq ? sequenceSpecFor(piece) : specFor(piece), null, 1);
   if (out) writeFileSync(out, `${spec}\n`);
   else process.stdout.write(`${spec}\n`);
 }
