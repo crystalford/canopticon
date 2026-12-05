@@ -184,3 +184,4 @@ add(T + 'one-sided-scrutiny', 'flow', subj='one-sided scrutiny', nodes=['a party
 add(A + 'three-immigration-reversals-checked', 'bars', subj='permanent resident admissions', rows=[('2006', 251640, '251,640', False), ('2015', 271845, '271,845', False), ('2024', 483640, '483,640', True), ('2025', 393770, '393,770', False)])
 add(A + 'everyone-is-the-greengrocer', 'pairs', subj='check the bill', rows=[('the speech', 'a standing ovation', .9, False), ('the refusal', '50 per cent tariffs', .9, True)])
 add(A + 'same-ship-different-hands', 'pairs', subj='one course, two managers', rows=[('Conservatives', '41.3%', .82, False), ('Liberals', '43.8%', .88, True)])
+add(A + 'ai-finds-flaws-in-hours', 'bars', subj='days from a flaw\'s disclosure to its first use', max=63, rows=[('2018–19', 63, '63', False), ('2020–early 2021', 44, '44', False), ('2021–22', 32, '32', False), ('2023', 5, '5', True)])

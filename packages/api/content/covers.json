@@ -2201,5 +2201,36 @@
     true
    ]
   ]
+ },
+ "articles/ai-finds-flaws-in-hours": {
+  "unit": "bars",
+  "subj": "days from a flaw's disclosure to its first use",
+  "max": 63,
+  "rows": [
+   [
+    "2018–19",
+    63,
+    "63",
+    false
+   ],
+   [
+    "2020–early 2021",
+    44,
+    "44",
+    false
+   ],
+   [
+    "2021–22",
+    32,
+    "32",
+    false
+   ],
+   [
+    "2023",
+    5,
+    "5",
+    true
+   ]
+  ]
  }
 }
