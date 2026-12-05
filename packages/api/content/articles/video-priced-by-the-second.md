@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "AI-directed development"
 title: "Generated video is sold by the second, and each second costs more the longer the clip"
+headline: "Each second of generated video costs more the longer the clip"
 dek: "AI video models charge one rate per second of output. In an open model with full attention, attention took 85% of the time to make a 5-second 720p clip, and that part of the work grows with the clip's length, so each second of a 30-second clip takes about five times the compute of a second in a 5-second clip. A per-second price fits long clips only where attention is kept local or a long clip is built from short ones."
 date: "2026-12-03"
 news: true

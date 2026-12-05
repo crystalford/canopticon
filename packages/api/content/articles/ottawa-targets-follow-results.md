@@ -6,6 +6,7 @@ topic: "Canadian politics & power"
 tags: "Performance reporting, Homelessness"
 series: "checked"
 title: "Ottawa's targets follow its results. Chronic homelessness is 46% above the baseline, and the target has moved up behind it"
+headline: "Ottawa's targets follow its results"
 dek: "Ottawa promised in 2017 to halve chronic homelessness. The results tabled in November put it 46.3% above the 2016 baseline, against a target of no more than 22%, and the next target is 34%: each year's target is the latest result the department had. Across eight years and 4,903 federal performance indicators the same thing happens in both directions. After a missed target, the next one was eased 15.0% of the time and raised 6.5%; after a met target, it was raised 16.5% of the time and eased 4.9%."
 date: "2026-12-05"
 news: true

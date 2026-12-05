@@ -314,7 +314,7 @@ export function entryOfItem(r: LibraryItem): Entry {
     type,
     topic: r.topic,
     date: r.date,
-    title: r.title,
+    title: r.headline || r.title,
     sentence: handleOf(r.route, r.dek),
     facts,
     subject: {

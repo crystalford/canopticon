@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
 title: "Temporary residents under 5% by the end of 2027: after September's revision, the count has to fall three times as fast as in its record year"
+headline: "Canada's 5% temporary-resident goal needs triple its record decline"
 dek: "Ottawa's goal is to bring temporary residents below 5% of the population by the end of 2027, and the 2027-2029 levels plan tabled with the budget keeps it. In September, Statistics Canada revised the count up by about 240,000. On the revised figures, temporary residents were 6.7% of the population on 1 July 2026, and meeting the goal means about 690,000 fewer in eighteen months, against a fall of 154,614 in the record year to July 2026. Up to about 340,000 could come from people already here becoming permanent residents."
 news: true
 date: "2026-11-30"

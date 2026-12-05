@@ -92,7 +92,7 @@ export function followItems(): DigestItem[] {
         follow: (news ? "news" : a.form === "Brief" ? "research" : "essay") as FollowKind,
         label: news ? "News" : a.form,
         topic: topicOf(a),
-        title: a.title,
+        title: a.headline || a.title,
         summary: a.glance_sentence || a.dek,
         url: `${SITE}/articles/${a.slug}`,
         date: a.date,

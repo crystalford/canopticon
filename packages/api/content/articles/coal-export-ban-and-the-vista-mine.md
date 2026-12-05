@@ -5,6 +5,7 @@ form: "Brief"
 topic: "Canadian politics & power"
 tags: "Coal, Climate"
 title: "The coal export ban stopped quietly in November 2024. A month later, a thermal coal mine expansion was let past federal review"
+headline: "The coal ban stopped. A coal mine expansion then got no federal review"
 dek: "Canada promised in 2021 to ban thermal coal exports \"from and through Canada by 2030\". Work on the ban stopped in November 2024 on a verbal instruction, and on 6 December the expansion of Alberta's Vista mine, the kind of project a 2021 federal statement calls likely to cause unacceptable environmental effects, was let past federal review. Alberta approved it this July, adding about 4.2 million tonnes a year. The coal Canada ships was estimated to produce 42 million tonnes of emissions abroad in 2024, three times what is left of Canada's own coal power."
 date: "2026-12-05"
 news: true

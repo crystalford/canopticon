@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian politics & power"
 title: "Ottawa's back-to-work power, checked: Bill C-39 rules out the two referrals that settled in days"
+headline: "Bill C-39 rules out the two back-to-work referrals that settled fast"
 dek: "Bill C-39 lets the labour minister use section 107 only once a strike or lockout is underway. Of the ten referrals made from 2023 to 2025, the two made before work stopped reached a contract in 6 and 15 days. Those made during a stoppage took 185 to 703 days, and one has no contract on record. In both fast cases a deal had already been reached once and voted down, which may explain the speed better than the timing does."
 date: "2026-12-04"
 news: true

@@ -48,7 +48,7 @@ kind: "Article"
 form: ${q(form)}
 topic: ${q(topic)}
 title: ${q(title)}
-dek: "TODO: two or three sentences: the finding, then what it rests on."
+${news && title.length > 70 ? 'headline: "TODO: the headline in 70 characters or fewer: who, what changed, one number."\n' : ""}dek: "TODO: two or three sentences: the finding, then what it rests on."
 date: ${q(date)}
 ${news ? "news: true\n" : ""}${theory ? `theory: ${q(theory)}\n` : ""}thesis: "TODO: the argument in full, one paragraph."
 cite: ${q(`Telford, C. (${date.slice(0, 4)}). ${title}. Canopticon. canopticon.com/articles/${slug}`)}

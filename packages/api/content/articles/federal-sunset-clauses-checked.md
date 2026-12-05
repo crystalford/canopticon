@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian politics & power"
 title: "Federal sunset clauses, checked: the emergency powers lapsed, the ones something depended on were renewed"
+headline: "Federal sunset clauses, checked: which powers actually lapsed"
 dek: "Bill C-39 deletes the Building Canada Act's 2030 expiry date about eighteen months into its five years. Eight federal sunset clauses set beside it: the anti-terrorism powers lapsed twice, unused, and the pandemic and Ottawa-occupation powers ended on time or early, while the Bank Act's charter, the delay to medical assistance in dying for mental illness and now the Building Canada Act were renewed or kept. The ones that ended left the ordinary law in place; the ones kept had something built on them."
 date: "2026-12-04"
 news: true

@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Attention & feeds"
 title: "Rumble's monthly users, per person: about five identifiers for each American adult who uses it"
+headline: "Rumble counts about five identifiers per American adult who uses it"
 dek: "Rumble's last split of its monthly users put 52 million in the US and Canada, against about 10.9 million American adults who say they use it in Pew's survey: 4.8 counted users per surveyed user. Pinterest, which counts signed-in accounts, comes to about 1.1 on the same arithmetic. Rumble has since stopped publishing that split, dropped two engagement measures after they fell, and retired monthly users as a headline."
 date: "2026-12-03"
 news: true

@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
 title: "Ending homelessness in ten years: months before the budget, Ottawa's target for chronic homelessness was no further rise"
+headline: "Ottawa's last homelessness target was no further rise"
 dek: "Budget 2026 sets out nearly $30 billion over ten years to put Canada on a path to end homelessness, without saying what ending it means or how it will be counted. The last federal target, set in 2017, was to halve chronic homelessness by 2027-28. On the department's own measure chronic homelessness has risen 34% instead, and its plan for 2026-27, tabled in the spring, set the target at no further rise."
 news: true
 date: "2026-11-30"

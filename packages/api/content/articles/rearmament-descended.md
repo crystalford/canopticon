@@ -4,6 +4,7 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian politics & power"
 title: "Rearmament, descended: the shells stalled on metal parts, and the layers below them have few makers"
+headline: "Rearmament, descended: the shells stalled on metal parts"
 dek: "Canada has pledged 5% of GDP for defence by 2035 and put $1.4 billion into ammunition plants. Followed down its bill of materials, the build-up stalled in 2026 at a middle step, the metal shell bodies, while the layers beneath had one or a few makers: TNT made entirely overseas for the United States, imported nitrocellulose, two American rocket-motor makers and one American source of their oxidiser."
 date: "2026-12-01"
 news: true
