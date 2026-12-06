@@ -112,7 +112,14 @@ arrow has a sourced move behind it.
 3. Use the everyday word ("goal for the year", "made the goal easier"), or
    explain the word where it is used.
 4. When two facts seem to clash, the next sentence says why they do not.
-5. A heading says what its section found, in words a person would use aloud.
+5. A title or heading names its subject ("Ottawa's promise to end
+   homelessness", "What happened to the 2017 goal"), or states one simple fact
+   ("Ottawa promises to end homelessness in ten years"). It never carries a
+   finding. A finding takes several sentences to say; squeezed into one line it
+   needs vague words ("changed each year to match the results") that the reader
+   has to decode. The finding goes in full sentences in the top, under the
+   title. Settled with the author on 5 December: this was the fault behind most
+   of the titles, headings and short versions he rejected.
 6. How sure: no hedge where the evidence is strong, "probably" where it is
    moderate, "may" where it is low, "we don't know whether" where it is very
    low. A result near zero is "little or no difference". The same words
