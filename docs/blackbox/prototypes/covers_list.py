@@ -50,6 +50,8 @@ add(M + 'check-a-handoff', 'sum', subj='check a handoff', terms=['conclusion', '
 add(M + 'descend-the-bill-of-materials', 'tracks', subj='descend the bill of materials', a='a rising demand', b='one or two suppliers', gap='tier by tier')
 add(M + 'trim-and-fold-a-system', 'paths', subj='trim and fold a system', rows=['add → add → ~automate the clutter', 'skeleton → trim → fold → *automate what is left'])
 add(M + 'find-the-restock-gaps', 'strips', subj='find the restock gaps', a='routine', b='reminder', out='moved ahead of failure')
+add(M + 'zoom-a-piece-out', 'intervals', subj='zoom a piece out',
+    rows=[('the count', 24, False), ("Ottawa's battery bet", 62, False), ("Canada's car industry", 110, True)])
 
 # ---- essays and briefs ----
 add(A + 'what-ten-clean-checks-prove', 'pairs', subj='what ten clean checks prove', rows=[('ten clean checks', '25.9%', .259, False), ('200 clean checks', '1.5%', .015, True)])
