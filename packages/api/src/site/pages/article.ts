@@ -341,10 +341,10 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
 
   // Read next (pages/read-next.ts): the hand-picked pieces first, where an
   // article has them, then its closest relatives and the newest piece.
-  const next = readNext(
-    `/articles/${a.slug}`,
-    [...zoomRoutes(a), ...(extras.readNext ?? []).map((r) => r.route)],
-  );
+  const next = readNext(`/articles/${a.slug}`, [
+    ...zoomRoutes(a),
+    ...(extras.readNext ?? []).map((r) => r.route),
+  ]);
 
   const withdrawn = a.withdrawn
     ? `<div class="withdrawn"><strong>Withdrawn draft.</strong> ${esc(a.withdrawn)}</div>`
@@ -448,9 +448,7 @@ export function zoomHtml(a: Pick<Article, "zoom_in" | "zoom_out">): string {
   const link = (p: Article) =>
     `<a href="/articles/${esc(p.slug)}">${esc(p.headline ?? p.title)}</a>`;
   return [
-    out
-      ? `<div class="based zoom"><span class="based-l">Zoom out</span>${link(out)}</div>`
-      : "",
+    out ? `<div class="based zoom"><span class="based-l">Zoom out</span>${link(out)}</div>` : "",
     inner.length
       ? `<div class="based zoom"><span class="based-l">Zoom in</span>${inner.map(link).join("")}</div>`
       : "",

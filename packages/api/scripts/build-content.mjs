@@ -976,15 +976,21 @@ function build() {
         continue;
       }
       if (b.zoom_out !== a.slug)
-        failures.push(`articles/${a.slug}: zoom_in ${inner}, but ${inner} does not name it as zoom_out`);
+        failures.push(
+          `articles/${a.slug}: zoom_in ${inner}, but ${inner} does not name it as zoom_out`,
+        );
       if (!a.body.includes(`/articles/${inner}`))
-        failures.push(`articles/${a.slug}: zooms in to ${inner} but never cites /articles/${inner}`);
+        failures.push(
+          `articles/${a.slug}: zooms in to ${inner} but never cites /articles/${inner}`,
+        );
     }
     if (a.zoom_out) {
       const b = articles[a.zoom_out];
       if (!b) failures.push(`articles/${a.slug}: zoom_out ${a.zoom_out} is not an article`);
       else if (!(b.zoom_in ?? []).includes(a.slug))
-        failures.push(`articles/${a.slug}: zoom_out ${a.zoom_out}, but it does not name this piece in zoom_in`);
+        failures.push(
+          `articles/${a.slug}: zoom_out ${a.zoom_out}, but it does not name this piece in zoom_in`,
+        );
     }
   }
   for (const a of Object.values(articles))
