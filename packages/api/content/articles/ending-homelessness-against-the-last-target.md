@@ -3,132 +3,126 @@ slug: "ending-homelessness-against-the-last-target"
 kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
-title: "Ending homelessness in ten years: months before the budget, Ottawa's target for chronic homelessness was no further rise"
-headline: "Ottawa's last homelessness target was no further rise"
-dek: "Budget 2026 sets out nearly $30 billion over ten years to put Canada on a path to end homelessness, without saying what ending it means or how it will be counted. The last federal target, set in 2017, was to halve chronic homelessness by 2027-28. On the department's own measure chronic homelessness has risen 34% instead, and its plan for 2026-27, tabled in the spring, set the target at no further rise."
+tags: "Homelessness, Housing"
+title: "Ottawa's plan to end homelessness"
+dek: "What the ten-year plan pays for, what Ottawa's last program to build homes for homeless people delivered, and what Canada's own trial found a home does."
 news: true
-date: "2026-11-30"
-series: "checked"
-thesis: "The federal government's 2017 target was to cut chronic homelessness by 50% by 2027-28. On the measure its homelessness department reports to Parliament, shelter users experiencing chronic homelessness, the count rose instead: 7% above the 2016 baseline in 2021-22, 17% in 2022-23, 22% in 2023-24 and 34% in 2024-25. The department's plans for 2025-26 and 2026-27 each set the target at the latest result, 'reflecting no change', so the 50% reduction no longer appears as a target. Budget 2026 replaces it with a goal to end homelessness within ten years, with no definition or interim milestone in the sources found. Its money is mostly for building supportive and transitional housing, about 25,000 homes for $10 billion, while the Parliamentary Budget Officer had priced the 2017 target at $3.5 billion more a year in operating funding, the cost the budget leaves to the provinces. Reaching Home, the program the old target belonged to, is renewed at about its present size."
-cite: "Telford, C. (2026). Ending homelessness in ten years: months before the budget, Ottawa's target for chronic homelessness was no further rise. Canopticon. canopticon.com/articles/ending-homelessness-against-the-last-target"
-glance_words: "The target became no further rise."
-glance_formula: "2017 target: chronic homelessness −50% by 2027-28 || result on the department's measure: +34% by 2024-25 || 2026-27 target: no change from that || Budget 2026: end homelessness in ten years, no measure named"
-glance_sentence: "Ottawa's last homelessness target was to halve chronic homelessness by 2027-28; on its own measure the count rose 34%, its plan for 2026-27 aimed only to stop the rise, and Budget 2026 now promises to end homelessness within ten years without saying how that will be counted."
-glance_aloud: "Budget 2026 promises to put Canada on a path to end homelessness within ten years, with nearly thirty billion dollars. The last federal promise, from 2017, was to cut chronic homelessness in half by 2028. On the measure the federal homelessness department reports every year, chronic homelessness went up instead, by thirty-four per cent. In its plan for this year, tabled in the spring, the department's target was simply no further rise. The new goal doesn't say what ending homelessness means or how it will be measured. Most of the new money builds supportive housing, about twenty-five thousand homes. The budget officer had found that the old target needed three and a half billion dollars a year more to run supportive housing, and running it is left to the provinces."
-chart_title: "Shelter users experiencing chronic homelessness, by year"
-chart_unit: ""
-chart_prefix: ""
-chart_note: "Estimates from the National Shelter Study. The last bar is this brief's arithmetic: half of the 2016 baseline implied by the department's reported changes, the level the 2017 target set for 2027-28."
-chart_source: "Housing, Infrastructure and Communities Canada [4, 7]"
-chart_after: "Where did chronic homelessness go?"
-chart:
-  - bar: "2017|28900"
-  - bar: "2018|27289"
-  - bar: "2019|29927"
-  - bar: "2020|28004"
-  - bar: "2021|28631"
-  - bar: "2022|31476"
-  - bar: "2023|32660"
-  - bar: "2024|36058"
-  - bar: "Target, 2027-28|13450"
+date: "2026-12-06"
+theory: "the-retired-measure"
+follow_up: "2027-03-15"
+follow_up_note: "the 2027-28 departmental plan's chronic homelessness target, and the operating agreements with the provinces due before the spring economic update"
+thesis: "On 6 November 2026 Ottawa promised to end homelessness within ten years, with nearly $30 billion. It is the fourth federal homelessness promise since 2017; the first, to cut chronic homelessness in half by 2027-28, ended with chronic homelessness about 46% above its 2016 level and each year's goal set at the latest result. The plan pays to build about 25,000 supportive homes and leaves running them to the provinces, where the Parliamentary Budget Officer priced the cost of the 2017 goal at $3.5 billion more a year to run supportive housing. The last federal program to build homes quickly for homeless people, the Rapid Housing Initiative, finished about one approved home in seven within two years against a promise of one year, and the federal housing agency did not know who benefited. Canada's own randomized trial, At Home/Chez Soi, found that an apartment with a support team kept twice as many homeless people with serious mental illness housed and, for the highest-need, saved more than it cost, while their mental health and drug use improved no more than with the usual services."
+cite: "Telford, C. (2026). Ottawa's plan to end homelessness. Canopticon. canopticon.com/articles/ending-homelessness-against-the-last-target"
+glance_words: "Ottawa's plan to end homelessness"
+glance_formula: "Ottawa builds the homes || the provinces run them || the last program was years late || a home with support keeps people housed"
+glance_sentence: "Ottawa has promised to end homelessness within ten years; its plan pays to build 25,000 supportive homes that the provinces are to run."
+glance_aloud: "On 6 November, Ottawa promised to end homelessness within ten years. It will spend nearly 30 billion dollars. It is the fourth homelessness promise since 2017. The first was to cut chronic homelessness in half by 2027-28. Instead, it has risen to about 46 per cent above its 2016 level. Here are three things the new plan does not say, and what the record shows on each. First, who pays to run the new homes. The biggest part of the plan is 25,000 supportive homes. These are apartments with staff on site, and health and addiction care in the building. Ottawa will pay to build them. The provinces are to pay to run them. In 2024, the Parliamentary Budget Officer said halving chronic homelessness would cost about 3.5 billion dollars more a year, to run supportive housing. The agreements with the provinces are due by next spring. Second, whether the last building program worked. In 2020, Ottawa started the Rapid Housing Initiative. It promised each home within a year of signing. Two years later, about one in seven approved homes was finished. By March 2026, about three in four were built. In 2022, the Auditor General found the federal housing agency did not know who benefited from its programs. Third, whether a home is enough. Between 2009 and 2013, a Canadian study tested what a home does for homeless people with serious mental illness. Just over half were picked at random to get an apartment and a support team. In the last six months of the study, 62 per cent of them were housed the whole time. In the other group, it was 31 per cent. For the people with the highest needs, the program saved more than it cost, mostly in hospital and jail stays. Their mental health and drug use improved no more than in the other group."
 build:
-  - move: "Question|How does Budget 2026's promise to end homelessness compare with the last federal target, and with what happened to it?"
-  - move: "Evidence|The budget sets nearly $30 billion over ten years, $11.2 billion in the first four, mostly to build supportive and transitional housing, and names no definition or interim milestone|1,2,3"
-  - move: "Evidence|The 2017 target was to cut chronic homelessness by 50% by 2027-28, with an interim cut of 31% by March 2024|6,9"
-  - move: "Evidence|On the department's measure chronic homelessness rose 7%, 17%, 22% and then 34% above the 2016 baseline|4,7,8"
-  - move: "Evidence|The department's plans for 2025-26 and 2026-27 set the target at the latest result, no further rise|7,8"
-  - move: "Evidence|The budget officer priced the 2017 target at $3.5 billion more a year in operating funding; the budget pays for building and leaves operations to the provinces|2,6"
-  - move: "Evidence|Reaching Home is renewed at about $700 million a year with the veterans program, about what it spent in 2024-25|3,10,11"
-  - move: "Objection|The government says past efforts failed for lack of money and coordination, which the plan addresses; the 2025 count fell slightly|5,12"
-  - move: "Limit|The budget document itself was not opened; the department's measure covers shelter users in a sample of communities"
-  - move: "So|The promise is larger than the last one, and unlike the last one it names no number to check it by"
+  - move: "Question|What does the 2026 plan to end homelessness leave unsaid, and what does the record show on each point?"
+  - move: "Evidence|Four federal homelessness promises since 2017; chronic homelessness rose to 46.3% above its 2016 level and each year's goal was set at the latest result|1,4,5,6,7"
+  - move: "Evidence|The plan pays to build about 25,000 supportive homes and leaves running them to the provinces; the budget officer priced the 2017 goal at $3.5 billion more a year to run supportive housing|1,2,3,8,9,10,19"
+  - move: "Evidence|The Rapid Housing Initiative promised homes within a year of signing; 1,449 of 10,265 were finished two years in, and the federal housing agency did not know who benefited|11,12,13,14,15,16,17"
+  - move: "Evidence|In Canada's randomized trial, an apartment with a support team kept 62% housed against 31%, and for the highest-need saved more than it cost; mental health and drug use improved about the same in both groups|18"
+  - move: "Limit|The budget document itself was not opened; the trial enrolled people with serious mental illness in five cities, 2009 to 2013"
+  - move: "So|The plan builds homes; who runs them, who lives in them and what support they get decide whether the count falls, and none of the three is set out yet"
 ---
 
-On 5 November 2026 the federal budget set out a plan to "end homelessness within 10 years" [1]. It is the third federal homelessness goal in a decade. The National Housing Strategy of 2017 aimed to cut chronic homelessness in half by 2027-28, and the 2020 Speech from the Throne committed to "entirely eliminating chronic homelessness in Canada" [9]. This brief sets the new goal beside the last target, the federal government's own reports on how that target went, and what the money in the plan pays for. The budget document itself could not be opened for this brief; its figures come from the Prime Minister's release and the coverage. The brief does not judge whether the plan is good policy.
+On 6 November, Ottawa promised to end homelessness within ten years. It will spend nearly 30 billion dollars. It is the fourth homelessness promise since 2017. The first was to cut chronic homelessness in half by 2027-28. Instead, it has risen to about 46 per cent above its 2016 level. Here are three things the new plan does not say, and what the record shows on each.
 
-## What does the budget promise?
+First, who pays to run the new homes. The biggest part of the plan is 25,000 supportive homes. These are apartments with staff on site, and health and addiction care in the building. Ottawa will pay to build them. The provinces are to pay to run them. In 2024, the Parliamentary Budget Officer said halving chronic homelessness would cost about 3.5 billion dollars more a year, to run supportive housing. The agreements with the provinces are due by next spring.
 
-**Nearly $30 billion over ten years, most of it to build housing, and a goal with no stated measure.**
+Second, whether the last building program worked. In 2020, Ottawa started the Rapid Housing Initiative. It promised each home within a year of signing. Two years later, about one in seven approved homes was finished. By March 2026, about three in four were built. In 2022, the Auditor General found the federal housing agency did not know who benefited from its programs.
 
-The Prime Minister's release says "Budget 2026 sets Canada on a path to end homelessness within 10 years" and puts the plan at "nearly $30 billion" [1]. The Canadian Press reported $11.2 billion over four years starting in 2027-28 and $17.8 billion over the following six [2]. Daily Hive's breakdown gives the yearly totals as $2.36 billion, $3.62 billion, $2.62 billion and $2.62 billion, and the parts [3]:
+Third, whether a home is enough. Between 2009 and 2013, a Canadian study tested what a home does for homeless people with serious mental illness. Just over half were picked at random to get an apartment and a support team. In the last six months of the study, 62 per cent of them were housed the whole time. In the other group, it was 31 per cent. For the people with the highest needs, the program saved more than it cost, mostly in hospital and jail stays. Their mental health and drug use improved no more than in the other group.
 
-| Part | Amount | What it pays for |
+## The four promises, and the count
+
+| Year | The promise | Money attached |
+|---|---|---|
+| 2017-18 | Cut chronic homelessness in half by 2027-28 | $2.2 billion for homelessness over ten years [4] |
+| 2020 | Eliminate chronic homelessness (Speech from the Throne) | none stated [5] |
+| 2022 | Eliminate chronic homelessness by 2030 (budget) | none stated [5] |
+| 2026 | End homelessness within ten years | nearly $30 billion over ten years [1] |
+
+Chronic homelessness means being homeless for at least six months of the past year, or repeatedly over three years. The department reports it to Parliament as the change in shelter users experiencing chronic homelessness from a 2016 baseline [6][7].
+
+| Year | Chronic homelessness in shelters, compared with 2016 | The goal for that year |
+|---|---|---|
+| 2023-24 | 22% higher | |
+| 2024-25 | 34% higher | |
+| 2025-26 | 46.3% higher | no more than 22% higher |
+| 2026-27 | | no more than 34% higher |
+
+Each yearly goal was the latest result the department had when it wrote its plan: the 2026-27 plan's goal is "reflecting no change from 2024-25 chronic shelter use" [6][7]. The 2026 announcement does not mention the 2027-28 goal or the 2030 date [1].
+
+## The 25,000 homes, and who runs them
+
+| Part of the 2026 plan | Amount | What it pays for |
 |---|---|---|
 | Build Canada Homes | $10 billion | about 25,000 supportive and transitional homes [1] |
-| Integrated Supports Fund | $5 billion | health, addictions and support facilities, through Build Canada Homes |
-| Health Infrastructure Fund | $2 billion | community mental health and addictions facilities |
-| Reaching Home and the Veteran Homelessness Program | $6.5 billion | renewal, from 2028-29 |
-| Canada Housing Benefit | $5.5 billion | renewal for ten years, from 2028-29 |
+| Integrated Supports Fund | $5 billion | health, addiction and support facilities [3] |
+| Health Infrastructure Fund | $2 billion | community mental health and addiction facilities [3] |
+| Reaching Home and the Veteran Homelessness Program | $6.5 billion | renewal from 2028-29 [3] |
+| Canada Housing Benefit | $5.5 billion | renewal from 2028-29 [3] |
 
-Ottawa is to pay the capital cost of new supportive and transitional housing, and the provinces and territories the operations and services, under agreements to be signed before next year's spring economic update [2]. At $10 billion for about 25,000 homes, the building cost comes to about $400,000 a home (this brief's arithmetic).
+Ottawa pays to build. The provinces and territories pay to run the homes and the services, under agreements to be signed before next spring's economic update [2]. Manitoba, where the plan starts, has committed $84 million a year to support what Ottawa builds there [19].
 
-The release does not define ending homelessness, set a number to reach or name interim milestones. Its one line on measurement says communities "will be expected to provide more consistent and timely data to measure the scale of homelessness and track progress in reducing it" [1]. None of the coverage found for this brief reports a definition either [2, 3, 12].
+| What it costs to run supportive housing | Amount | Source |
+|---|---|---|
+| Extra yearly cost to halve chronic homelessness | $3.5 billion | Parliamentary Budget Officer, 2024 [8] |
+| One supportive home, a year | about $24,000 | the budget officer's figure, from Toronto's costs [8] |
+| A 50-home supportive building, a year | about $1.5 million | City of Ottawa auditor [9] |
+| 25,000 homes, a year | about $600 million to $750 million | this brief's arithmetic from the two rows above |
 
-## What was the last target?
+One of the first projects shows what the homes are. Next to Toronto Western Hospital, 80 apartments will have primary care, mental health and addiction services in the building. Build Canada Homes is putting in $25 million, about $310,000 a home, with money from the hospital's foundation and the City of Toronto. The announcement does not say who pays to run it [10].
 
-**Half as much chronic homelessness by 2027-28.**
+## The Rapid Housing Initiative
 
-The National Housing Strategy set the objective of "reducing chronic homelessness by 50% by 2027-28" [9]. Chronic homelessness is the long-term part of the problem: people homeless for at least six months of the past year, or repeatedly over three years [4]. The strategy's interim target was a 31% reduction by March 2024 [6]. The government later went further: the 2020 Throne Speech promised to eliminate chronic homelessness, and later announcements set 2030 as the year [6]. The fiscal year 2027-28 ends on 31 March 2028, sixteen months after this brief.
+| Date | What happened |
+|---|---|
+| October 2020 | $1 billion for up to 3,000 homes, each project to be finished within 12 months of signing [12] |
+| November 2022 | 1,449 of 10,265 approved homes finished [13] |
+| March 2024 | The program closed [11] |
+| March 2026 | 11,637 of 15,972 homes built, 3,832 under construction, $3.84 billion committed [11] |
 
-In 2022 the Auditor General found that the department running Reaching Home "did not know whether chronic homelessness and homelessness had increased or decreased since 2019", and that the target was unlikely to be met unless federal efforts were better aligned [8]. Since then the department has published counts every year.
+Of the 15,972 homes, 3,655 are listed as for people experiencing or at risk of homelessness [11]. In 2022 the Auditor General found that the federal housing agency "did not know who was benefiting from its initiatives" and did not measure changes in housing outcomes for the groups the strategy was meant to help [14].
 
-## Where did chronic homelessness go?
+Two city auditors looked at the work in their cities:
 
-**Up, on every federal measure, by about a third.**
+| City | What the auditor found |
+|---|---|
+| Winnipeg | 12 Rapid Housing projects, 191 homes, each due within a year or eighteen months. By June 2025, 8 were finished. The city could not check how many of the homes were occupied [17]. |
+| Toronto | The city's modular homes were paid from an earlier federal fund, the Affordable Housing Innovation Fund, on a similar deadline [16]. The builder, Horizon North and its affiliate NRB, was hired without competition within about 30 days because of that deadline. The budget was $52.3 million and the cost $85.4 million. By March 2023, 159 of 250 planned homes were open [15]. |
 
-The department reports one indicator for the target to Parliament: the percentage change, from a 2016 baseline, in shelter users experiencing chronic homelessness. Its plan for 2025-26 gives the results as "+7%" in 2021-22, "+17%" in 2022-23 and "+22%" in 2023-24 [7]. Its plan for 2026-27 puts the latest result at a 34% increase [7]. The yearly estimates behind the indicator are published in the National Shelter Study, and are drawn in the chart above.
+## What Canada's own trial found
 
-The estimate held between 27,289 and 29,927 from 2017 to 2021 (28,900, 27,289, 29,927, 28,004 and 28,631), then rose to 31,476 in 2022, 32,660 in 2023 and 36,058 in 2024. Over the same years the share of shelter users in chronic homelessness rose from 22.4% to 30.2% [4]. The 2024 estimate comes from 26 communities holding 46.4% of national shelter capacity [4].
+| | Apartment with a support team | Usual services |
+|---|---|---|
+| People in the study | 1,158 | 990 |
+| Housed the whole of the last six months | 62% | 31% |
+| Mental health and drug use | improved about the same in both groups | |
+| Cost, highest-need people | $19,582 a person a year; every $10 spent saved $21.72, mostly in hospital, jail and emergency stays | |
 
-The point-in-time counts point the same way. Over the six years to 2024, the number of people homeless on a single night in the communities counted throughout almost doubled [13]. In the 53 communities that took part in the last three counts, the share of people surveyed who were chronically homeless rose from 61% in 2018 to 71% in 2020-22 and 74% in 2024 [5]. The Parliamentary Budget Officer estimated in 2024 that the number of chronically homeless people "had increased by 38% relative to 2018" [6], and the Federal Housing Advocate reported that chronic homelessness had "surged by 22%" since the strategy began [15].
-
-The most recent count fell slightly. In the fall 2025 enumeration, over 65,000 people in 75 communities were homeless on the count night; in the 72 communities counted both years, the total was 2.6% lower than in 2023-24 and 59% higher than in 2020-22 [5]. The enumeration does not report chronic homelessness.
-
-## What happened to the target?
-
-**It became no further rise.**
-
-The 2016 baseline is not published in the shelter study, but the department's reported changes imply it: 31,476 in 2022 at 17% above it, and 36,058 in 2024 at 34% above it, both give about 26,900 (this brief's arithmetic, matching the budget officer's implied baseline [6]). Half of that is about 13,450, the level the 2017 target set for 2027-28. Reaching it from 2024's 36,058 would take a fall of about 63% between 2024 and 2027-28 (this brief's arithmetic).
-
-The department's own plans no longer aim there. Its plan for 2025-26 set the target for March 2026 as a "22%" increase from the 2016 baseline, "reflecting no change from 2023-24 chronic shelter use" [7]. Its plan for 2026-27, tabled in the spring, set the target for March 2027 as a "34% increase from 2016 baseline, reflecting no change from 2024-25 chronic shelter use" [7]. In each year the target was the latest result: the count rose, and the target rose with it. Neither plan mentions the 50% reduction or the 2030 promise [7]. Budget 2026 does not restate them either, in the sources found, and replaces them with the ten-year goal [1, 2].
-
-The department's 2025-26 results report, tabled in November after this brief, put the indicator at 46.3% above the 2016 baseline, against that year's target of 22% [16]. A later brief, [Ottawa's targets follow its results](/articles/ottawa-targets-follow-results), sets the case beside eight years of federal targets.
-
-## Is the money the size the target was priced at?
-
-**Close in total, different in kind: the budget officer priced operations, and the budget pays for construction.**
-
-In 2024 the budget officer estimated what halving chronic homelessness would cost. Reaching Home "would need to deliver 72,000 interventions per year, necessitating 144,413 units of supportive housing", and sustaining them would require "an additional $3.5 billion per year in operating funding" [6]. The unit cost came from Toronto's estimate of about $48 million a year to operate 2,000 units of supportive housing, about $24,000 a unit [6].
-
-Budget 2026 spends at about that rate, between $2.36 billion and $3.62 billion a year over its first four years [3]. Most of it builds rather than runs. The 25,000 homes in the plan are about a sixth of the units the budget officer counted (this brief's arithmetic), and operating them is the provinces' share. At the budget officer's $24,000 a unit, operating 25,000 homes would cost the provinces about $600 million a year once all are open (this brief's arithmetic). Manitoba, where the plan starts, has committed $84 million a year to support what Ottawa builds there [12].
-
-Reaching Home, the community program the 2017 target belonged to, was funded at $5 billion over nine years to 2027-28 [10] and is "scheduled to sunset in March 2028" [7]. The department's planned spending on housing and homelessness falls from $1,158.6 million in 2027-28 to $652.3 million in 2028-29 as the program winds down [7]. The budget fills that gap: $2.1 billion over three years from 2028-29 for Reaching Home and the Veteran Homelessness Program [3], about $700 million a year, against $727.9 million spent on Reaching Home alone in 2024-25 [11] (this brief's arithmetic). The renewal keeps the program at about its present size.
-
-## What does each side say?
-
-The government says earlier efforts failed for want of money and coordination, which the plan is built to fix. "Too often, these efforts have been inadequately resourced, poorly co-ordinated and not sustained," the Prime Minister said in Winnipeg [12]. Tim Richter of the Canadian Alliance to End Homelessness called the budget "the essential first step in ending homelessness", and Tim Tierney of the Federation of Canadian Municipalities said "the test now will be turning that commitment into safe homes", calling on the provinces to fund operations [2]. The NDP's Avi Lewis called the $11.2 billion a "good thing" [2].
-
-Critics point to the record of targets. The Conservative housing critic, Scott Aitchison, speaking of the government's home-building pledge, said "Canadians need homes they can afford, not more failed Liberal targets and broken promises" [14]. The budget officer said of the same budget's housing plan that "no specific targets or metrics for the pace of home building were provided" [14]. The Federal Housing Advocate wrote in 2025 that at the pace then measured "it would take over 1,000 years to eliminate homelessness and core housing need" [15].
-
-## What would show whether it is working?
-
-The sixth national enumeration is being held in October and November 2026, and the next full point-in-time count, with the survey that measures chronic homelessness, in October and November 2027 [5]. The department's next plan will set a new target for its chronic homelessness indicator, and the agreements with the provinces on operating costs are due before the spring economic update [2]. A definition of ending homelessness, a number to reach and dates along the way would let the ten-year goal be checked the way this brief has checked the last one.
+At Home/Chez Soi ran in Vancouver, Winnipeg, Toronto, Montréal and Moncton from 2009 to 2013, with 2,148 people with serious mental illness, assigned at random [18]. The usual-services count is this brief's arithmetic from the two totals.
 
 ## Sources
 
 1. Prime Minister of Canada (2026, 6 November). Prime Minister Carney launches plan to put Canada on a path to end homelessness. https://www.pm.gc.ca/en/news/news-releases/2026/11/06/prime-minister-carney-launches-plan-put-canada-path-end-homelessness
 2. The Canadian Press, via CP24 (2026, 5 November). Federal budget outlines plan to end homelessness within 10 years. https://www.cp24.com/news/canada/2026/11/05/federal-budget-outlines-plan-to-end-homelessness-within-10-years/
 3. Daily Hive (2026, November). Canada's federal plan to end homelessness in 10 years, Budget 2026. https://dailyhive.com/vancouver/canada-federal-plan-end-homelessness-10-years-2026-budget
-4. Housing, Infrastructure and Communities Canada (2025). Chronic homelessness among shelter users in Canada, 2017-2024. https://housing-infrastructure.canada.ca/homelessness-sans-abri/reports-rapports/chronic-homelessness-2017-2024-litinerance-chronique-eng.html
-5. Housing, Infrastructure and Communities Canada (2026). Everyone Counts 2025: results from the annual enumeration of homelessness; and Everyone Counts 2024 highlights, part 2. https://housing-infrastructure.canada.ca/homelessness-sans-abri/reports-rapports/everyone-counts-2025-tout-monde-compte-eng.html and https://housing-infrastructure.canada.ca/homelessness-sans-abri/reports-rapports/pit-counts-dp-2024-highlights-p2-eng.html
-6. Segel-Brown, B. (2024, 22 May). Federal spending to address homelessness. Office of the Parliamentary Budget Officer. https://www.pbo-dpb.ca/en/publications/RP-2425-005-S--federal-spending-address-homelessness
-7. Housing, Infrastructure and Communities Canada. 2025-26 Departmental Plan and 2026-27 Departmental Plan, indicator 1.2.1 and planned spending. https://housing-infrastructure.canada.ca/pub/dp-pm/2025-26/2025-dp-pm-02-eng.html and https://housing-infrastructure.canada.ca/pub/dp-pm/2026-27/2026-dp-pm-eng.html
-8. Office of the Auditor General of Canada (2022). Report 5: Chronic homelessness. https://www.canada.ca/en/auditor-general/our-work/audit-reports/parl-oag-202211-05-e.html
-9. Employment and Social Development Canada (2021, June). Question period note: eliminating chronic homelessness. https://search.open.canada.ca/qpnotes/record/esdc-edsc%2CHussen-June2021-003
-10. Housing, Infrastructure and Communities Canada (2025, September). Question period note: federal homelessness programming. https://search.open.canada.ca/qpnotes/record/infc%2CHICC-012026-00007
-11. Housing, Infrastructure and Communities Canada (2026, March). Briefing for the Standing Committee on Public Accounts. https://housing-infrastructure.canada.ca/pd-dp/parl/2026/03/pacp-cpcp/pacp-c-eng.html
-12. The Canadian Press, via Narcity (2026, 6 November). Carney in Winnipeg to pitch homelessness plan. https://www.narcity.com/carney-in-winnipeg-to-pitch-homelessness-plan
-13. Housing, Infrastructure and Communities Canada (2025). Everyone Counts 2024 highlights, part 1. https://housing-infrastructure.canada.ca/homelessness-sans-abri/reports-rapports/pit-counts-dp-2024-highlights-p1-eng.html
-14. Advisor.ca, from The Canadian Press (2026, 11 November). Budget 2026 shifts Liberal government's language on home construction targets. https://www.advisor.ca/economy/budget-2026/budget-2026-shifts-liberal-governments-language-on-home-construction-targets/
-15. Canadian Human Rights Commission (2026, 3 June). The Federal Housing Advocate's 2025-2026 annual report. https://www.chrc-ccdp.gc.ca/resources/publications/federal-housing-advocates-2025-2026-annual-report
-16. Housing, Infrastructure and Communities Canada (2026). 2025–26 Departmental Results Report. https://publications.gc.ca/collections/collection_2026/licc-hicc/T91-5-2026-eng.pdf
+4. Employment and Social Development Canada (2018, June). Reaching Home: Canada's Homelessness Strategy. https://www.canada.ca/en/employment-social-development/news/2018/06/reaching-home-canadas-homelessness-strategy.html
+5. Infrastructure Canada (2022, October). Question period note: eliminating chronic homelessness. https://search.open.canada.ca/qpnotes/record/infc%2CINFC-012023-HDI-0002
+6. Housing, Infrastructure and Communities Canada. 2025-26 Departmental Plan and 2026-27 Departmental Plan, indicator 1.2.1. https://housing-infrastructure.canada.ca/pub/dp-pm/2025-26/2025-dp-pm-02-eng.html and https://housing-infrastructure.canada.ca/pub/dp-pm/2026-27/2026-dp-pm-eng.html
+7. Housing, Infrastructure and Communities Canada (2026). 2025–26 Departmental Results Report. https://publications.gc.ca/collections/collection_2026/licc-hicc/T91-5-2026-eng.pdf
+8. Segel-Brown, B. (2024, 22 May). Federal spending to address homelessness. Office of the Parliamentary Budget Officer. https://www.pbo-dpb.ca/en/publications/RP-2425-005-S--federal-spending-address-homelessness
+9. Office of the Auditor General, City of Ottawa. Audit of supportive housing. https://www.oagottawa.ca/media/znpc1csx/document-1-oag-supportive-housing-audit.pdf
+10. Housing, Infrastructure and Communities Canada (2026, October). Build Canada Homes announces expanded partnership to advance supportive and transitional housing in Toronto. https://www.canada.ca/en/housing-infrastructure-communities/news/2026/10/build-canada-homes-announces-expanded-partnership-to-advance-supportive-and-transitional-housing-in-toronto.html
+11. Housing, Infrastructure and Communities Canada (2026). Progress on the National Housing Strategy, March 2026. https://housing-infrastructure.canada.ca/housing-logement/ptch-csd/reports-rapports/prog-nhs-mar-2026-mar-snl-eng.html
+12. Prime Minister of Canada (2020, 27 October). New Rapid Housing Initiative to create 3,000 new homes for Canadians. https://www.pm.gc.ca/en/news/news-releases/2020/10/27/new-rapid-housing-initiative-create-3000-new-homes-canadians
+13. The Canadian Press, via CTV News (2023, 29 January). Majority of affordable homes approved under federal program not yet constructed. https://www.ctvnews.ca/politics/majority-of-affordable-homes-approved-under-federal-program-not-yet-constructed-1.6250980
+14. Office of the Auditor General of Canada (2022). Report 5: Chronic homelessness. https://www.canada.ca/en/auditor-general/our-work/audit-reports/parl-oag-202211-05-e.html
+15. Auditor General of Toronto (2023). City of Toronto's Modular Housing Initiative: the need to balance fast delivery with stronger management of contracts and costs. https://www.toronto.ca/legdocs/mmis/2023/au/bgrd/backgroundfile-237804.pdf
+16. City of Toronto (2025, 29 January). Modular Housing Initiative: management status update on recommendations. https://www.toronto.ca/legdocs/mmis/2025/au/bgrd/backgroundfile-252846.pdf
+17. City of Winnipeg Audit Department (2025, September). Affordable Housing Initiatives: Rapid Housing Initiative audit. https://legacy.winnipeg.ca/audit/pdfs/Affordable-Housing-Initiatives-Rapid-Housing-Initiative-Audit.pdf
+18. Mental Health Commission of Canada (2014). National At Home/Chez Soi Final Report, executive summary. https://mentalhealthcommission.ca/wp-content/uploads/2021/09/At2520Home2520Final2520Report2520-2520Exec2520Summary2520-2520ENG_0.pdf
+19. The Canadian Press, via Narcity (2026, 6 November). Carney in Winnipeg to pitch homelessness plan. https://www.narcity.com/carney-in-winnipeg-to-pitch-homelessness-plan

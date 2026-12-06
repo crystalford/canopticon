@@ -61,7 +61,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/cochrane-insufficient-evidence-a-decade-on` | bars | insufficient evidence in 2013; answered; 3; partly answered; 5; still open |
 | `articles/which-open-questions-get-answered` | bars | which open medical questions get answered; questions about a drug; 50%; all other questions; 10% |
 | `articles/pay-on-proof` | pairs | pay on proof; Foxconn promise; nearly $3 billion; Foxconn paid; $37.4 million |
-| `articles/ending-homelessness-against-the-last-target` | bars | chronic homelessness among shelter users; 2018; 27,289; 2024; 36,058; target for 2027-28; about 13,450 |
+| `articles/ending-homelessness-against-the-last-target` | bars | Housed the whole of the last six months; With a support team; 62%; Usual services; 31% |
 | `articles/temporary-residents-five-per-cent-target` | bars | temporary residents; October 2024; 2,984,285; July 2026; 2,779,774; end of 2027; about 2,090,000 |
 | `articles/reach-outweighs-the-message` | pairs | reach outweighs the message; how many see it; 10 to 100 times; how much it moves them; 2 to 10 times |
 | `articles/west-coast-lng-nineteen-billion` | bars | the 50 million tonnes; operating; 14; committed; 19.1; awaiting a decision; 12; not yet scheduled; 5.2 |

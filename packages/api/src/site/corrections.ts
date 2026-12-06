@@ -24,6 +24,20 @@ export interface Correction {
 
 export const CORRECTIONS: Correction[] = [
   {
+    date: "2026-12-06",
+    kind: "Replaced",
+    title: "Ottawa's plan to end homelessness",
+    route: "/articles/ending-homelessness-against-the-last-target",
+    what: "Published on 30 November as \"Ending homelessness in ten years: months before the budget, Ottawa's target for chronic homelessness was no further rise.\" Rewritten around three questions the plan leaves open: who pays to run the new homes, what the last federal program to build homes for homeless people delivered, and what Canada's own trial found a home does. The earlier figures stand; the Rapid Housing Initiative, the city audits and the At Home/Chez Soi trial were added.",
+  },
+  {
+    date: "2026-12-06",
+    kind: "Retitled",
+    title: "Ottawa's yearly performance targets, 2018 to 2026",
+    route: "/articles/ottawa-targets-follow-results",
+    what: 'Published on 5 December as "Ottawa\'s targets follow its results. Chronic homelessness is 46% above the baseline, and the target has moved up behind it." The title overstated the finding: after a missed target, the next target stayed the same 78.5% of the time and was eased 15.0% of the time. Retitled, and the short version now says that most targets stay the same. The counts are unchanged.',
+  },
+  {
     date: "2026-12-04",
     kind: "Retitled",
     title:
