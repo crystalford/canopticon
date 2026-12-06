@@ -63,7 +63,7 @@ add(A + 'the-unowned-question', 'checklist', subj='the unowned question', items=
 add(A + 'ontario-gig-minimum-wage-against-driver-earnings', 'bars', subj="Ontario's gig minimum wage", max=35, rows=[('gross per engaged hour', 33.18, '$33.18', False), ("Ontario's floor", 17.60, '$17.60', True), ('net per hour logged in', 5.97, '$5.97', False)])
 add(A + 'sleep-apnea-and-gig-drivers', 'pairs', subj='sleep apnea and gig drivers', rows=[('truck drivers', 'screened', .9, False), ('gig drivers', 'no study', .1, True)])
 add(A + 'cochrane-insufficient-evidence-a-decade-on', 'bars', subj='insufficient evidence in 2013', max=10, rows=[('answered', 3, '3', True), ('partly answered', 5, '5', False), ('still open', 5, '5', False)])
-add(A + 'which-open-questions-get-answered', 'bars', subj='which open medical questions get answered', max=100, rows=[('questions about a drug', 50, '50%', True), ('all other questions', 10, '10%', False)])
+add(A + 'which-open-questions-get-answered', 'bars', subj='Questions answered', max=100, rows=[('Drug questions', 50, '50%', True), ('Other questions', 10, '10%', False)])
 add(A + 'pay-on-proof', 'pairs', subj='pay on proof', rows=[('Foxconn promise', 'nearly $3 billion', .95, False), ('Foxconn paid', '$37.4 million', .04, True)])
 add(A + 'ending-homelessness-against-the-last-target', 'bars', subj='Housed the whole of the last six months', max=70, rows=[('With a support team', 62, '62%', True), ('Usual services', 31, '31%', False)])
 add(A + 'temporary-residents-five-per-cent-target', 'bars', subj='temporary residents', max=3000000, rows=[('October 2024', 2984285, '2,984,285', False), ('July 2026', 2779774, '2,779,774', True), ('end of 2027', 2090000, 'about 2,090,000', False)])
