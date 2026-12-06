@@ -70,7 +70,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/the-cosign-problem` | pairs | the cosign problem; own side's values; 74%; other side's values; 9% |
 | `articles/four-years-of-growth-from-more-people` | bars | four years of growth; real gdp; 7.2%; population; 7.3% |
 | `articles/the-2024-subsidy-jump` | bars | the 2024 subsidy jump; january to march; $31.0 billion; april to june; $1.0 billion; july to september; $1.1 billion; october to december; $1.5 billion |
-| `articles/who-runs-on-public-money` | bars | Federal transfers to business, 2024; January to March; $31.0 billion; Other quarters; $3.6 billion |
+| `articles/who-runs-on-public-money` | bars | The battery deals; Promised; $30.7 billion; Paid; $1.26 billion |
 | `articles/temporary-support-checked` | bars | temporary support, checked; on schedule; 3; ended early; ran past; made permanent; 6 |
 | `articles/auto-subsidies-what-canada-gets-back` | pairs | paid before the plan changed; Northvolt; nothing; Ford; Stellantis; $222.4 million |
 | `articles/what-stellantis-owes-for-brampton` | bars | what Stellantis owes; Stellantis's offer; $24 million; paid to March 2025; $222.4 million; federal source; $831 million; Ontario's premier; $873 million |

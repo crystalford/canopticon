@@ -880,20 +880,20 @@
  },
  "articles/who-runs-on-public-money": {
   "unit": "bars",
-  "subj": "Federal transfers to business, 2024",
+  "subj": "The battery deals",
   "max": 35,
   "rows": [
    [
-    "January to March",
-    31.0,
-    "$31.0 billion",
-    true
+    "Promised",
+    30.7,
+    "$30.7 billion",
+    false
    ],
    [
-    "Other quarters",
-    3.6,
-    "$3.6 billion",
-    false
+    "Paid",
+    1.26,
+    "$1.26 billion",
+    true
    ]
   ]
  },
