@@ -25,6 +25,13 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-06",
+    kind: "Corrected",
+    title: "Ottawa's grants to business",
+    route: "/articles/who-runs-on-public-money",
+    what: "Added that Ontario agreed in July 2023 to pay a third of the per-battery incentives in the NextStar and Volkswagen agreements, so Ottawa's own share of their $27.7 billion would be about $18.5 billion; the piece had said only that Ontario's contracts covered part of the same plants. Added that Umicore says it drew nothing on its incentives, against $58 million listed as paid to it in the Public Accounts.",
+  },
+  {
+    date: "2026-12-06",
     kind: "Replaced",
     title: "Ottawa's grants to business",
     route: "/articles/who-runs-on-public-money",

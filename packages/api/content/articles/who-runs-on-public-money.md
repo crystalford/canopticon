@@ -90,7 +90,7 @@ The battery supply chain was promised about $30.7 billion, 39% of everything pro
 | PowerCo (Volkswagen), St. Thomas | $13.85 billion | $27 million | Start of production moved from 2027 to 2029, announced 24 September 2026 [5] | None sought |
 | Stellantis, Windsor and Brampton | $529 million | $222 million | Jeep Compass moved to Illinois; Ottawa declared a default [6] | Stellantis offered $24 million; the deadline is 12 December |
 | General Motors, CAMI and Oshawa | $259 million | $242 million | BrightDrop van production ended October 2025; an Oshawa shift cut [7] | Ottawa is seeking part of it [7] |
-| Umicore, Loyalist | $551 million | $58 million | Construction paused November 2024; customers served from Korea [8] | None sought |
+| Umicore, Loyalist | $551 million | $58 million (Umicore says it drew nothing [21]) | Construction paused November 2024; project suspended September 2026 [8] [21] | None sought |
 | Ultium CAM (GM and Posco), Bécancour | $148 million | $127 million | Expansion halted October 2025 [9] | None sought |
 | Ford, Oakville electric line | $295 million | none, per the grant record | Cancelled; $464.5 million went to a pickup truck deal in March 2026 [1] | Nothing to recover |
 | Lion Electric | $50 million | none found | Creditor protection, December 2024 [10] | Nothing to recover |
@@ -98,9 +98,11 @@ The battery supply chain was promised about $30.7 billion, 39% of everything pro
 
 NextStar's $588 million is $491 million for construction plus $97 million of per-battery payments. The per-battery payments are listed under "name withheld" (see below); in 2024-25 they match the $40.6 million the department told MPs it paid NextStar [12].
 
-About $522 million was paid to GM, Stellantis and Umicore before their plants stopped, defaulted or paused [3]. Nothing has been recovered so far.
+About $522 million was paid to GM, Stellantis and Umicore before their plants stopped, defaulted or paused [3]. Nothing has been recovered so far. Umicore's share is disputed: the Public Accounts list $42.8 million in 2023-24 and $14.8 million in 2024-25 paid to Umicore Canada under the Strategic Innovation Fund [3], and Umicore says it had not drawn on the government incentives when it suspended the project in September 2026 [21].
 
-For scale: Canada had about 15 million households at the 2021 Census [13]. The $1.26 billion paid so far is about $85 a household. The two per-battery agreements on Ottawa's list total $27.7 billion, about $1,800 a household if paid in full; Ontario's contracts cover part of the same plants.
+Ontario agreed in July 2023 to pay a third of the per-battery incentives in both the NextStar and Volkswagen agreements [22]. Of the $27.7 billion in those two agreements, Ottawa's own share would be about $18.5 billion.
+
+For scale: Canada had about 15 million households at the 2021 Census [13]. The $1.26 billion paid so far is about $85 a household. The two per-battery agreements on Ottawa's list total $27.7 billion, about $1,800 a household if paid in full, a third of it from Ontario [22].
 
 ## How the price was set
 
@@ -174,3 +176,5 @@ The grants list was downloaded whole on 6 December 2026, kept to for-profit reci
 18. CBC News (2025, 31 October). Billion-dollar government deals with Stellantis, NextStar for EV battery plant revealed. Read in a republished copy (Batteries News). https://batteriesnews.com/canada-billion-dollar-government-deals-with-stellantis-nextstar-for-ev-battery-plant-revealed/
 19. The Globe and Mail. Do companies keep their job creation promises after receiving government subsidies? https://www.theglobeandmail.com/business/article-do-companies-keep-their-job-creation-promises-after-receiving/
 20. Ground News (2026, 9 February). Feds, province call Stellantis sale of equity in Ontario manufacturing plant good news. https://ground.news/article/feds-province-call-stellantis-sale-of-equity-in-ontario-manufacturing-plant-good-news
+21. Napanee Today, from 88.7 myFM News (2026, 22 September). Umicore suspends $2.76B Loyalist battery project. https://www.napaneetoday.ca/2026/09/22/99733/
+22. Global News, from The Canadian Press (2023, 6 July). Allison Jones on Ontario sharing a third of the Stellantis and Volkswagen production incentives. https://globalnews.ca/news/9814834/ontario-pay-stellantis-vw-battery-plants/
