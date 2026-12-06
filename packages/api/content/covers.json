@@ -652,17 +652,17 @@
  },
  "articles/which-open-questions-get-answered": {
   "unit": "bars",
-  "subj": "which open medical questions get answered",
+  "subj": "Questions answered",
   "max": 100,
   "rows": [
    [
-    "questions about a drug",
+    "Drug questions",
     50,
     "50%",
     true
    ],
    [
-    "all other questions",
+    "Other questions",
     10,
     "10%",
     false

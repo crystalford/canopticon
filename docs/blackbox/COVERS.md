@@ -59,7 +59,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/ontario-gig-minimum-wage-against-driver-earnings` | bars | Ontario's gig minimum wage; gross per engaged hour; $33.18; Ontario's floor; $17.60; net per hour logged in; $5.97 |
 | `articles/sleep-apnea-and-gig-drivers` | pairs | sleep apnea and gig drivers; truck drivers; screened; gig drivers; no study |
 | `articles/cochrane-insufficient-evidence-a-decade-on` | bars | insufficient evidence in 2013; answered; 3; partly answered; 5; still open |
-| `articles/which-open-questions-get-answered` | bars | which open medical questions get answered; questions about a drug; 50%; all other questions; 10% |
+| `articles/which-open-questions-get-answered` | bars | Questions answered; Drug questions; 50%; Other questions; 10% |
 | `articles/pay-on-proof` | pairs | pay on proof; Foxconn promise; nearly $3 billion; Foxconn paid; $37.4 million |
 | `articles/ending-homelessness-against-the-last-target` | bars | Housed the whole of the last six months; With a support team; 62%; Usual services; 31% |
 | `articles/temporary-residents-five-per-cent-target` | bars | temporary residents; October 2024; 2,984,285; July 2026; 2,779,774; end of 2027; about 2,090,000 |

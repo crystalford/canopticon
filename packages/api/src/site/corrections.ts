@@ -26,6 +26,13 @@ export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-06",
     kind: "Replaced",
+    title: "Medical questions listed as open, a decade later",
+    route: "/articles/which-open-questions-get-answered",
+    what: 'Published on 30 November as "Which open medical questions get answered? Sixty-one, checked a decade on." Rewritten to lead with its points. Its explanation that drug questions get answered because someone can keep the return was replaced: counted, three of the ten answered drug questions were a company testing its own drug, and seven of the ten were settled by single trials of a few hundred people. The counts are unchanged.',
+  },
+  {
+    date: "2026-12-06",
+    kind: "Replaced",
     title: "Ottawa's plan to end homelessness",
     route: "/articles/ending-homelessness-against-the-last-target",
     what: "Published on 30 November as \"Ending homelessness in ten years: months before the budget, Ottawa's target for chronic homelessness was no further rise.\" Rewritten around three questions the plan leaves open: who pays to run the new homes, what the last federal program to build homes for homeless people delivered, and what Canada's own trial found a home does. The earlier figures stand; the Rapid Housing Initiative, the city audits and the At Home/Chez Soi trial were added.",
