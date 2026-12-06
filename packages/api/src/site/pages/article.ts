@@ -10,6 +10,7 @@ import { AUTHOR } from "../author";
 import type { Article, ArticleExtras, Paper } from "../content/store";
 import { lastChanged } from "../content/store";
 import {
+  article as articleBySlug,
   articleExtras,
   joinedTheories,
   paperVersions,
@@ -307,6 +308,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     buildBlock(a),
   ].join("");
   const header = [
+    zoomHtml(a),
     drawn
       ? `<div class="based"><span class="based-l">Theory</span><a href="/theories/${esc(drawn.slug)}">${esc(drawn.title)}</a></div>`
       : "",
@@ -339,10 +341,10 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
 
   // Read next (pages/read-next.ts): the hand-picked pieces first, where an
   // article has them, then its closest relatives and the newest piece.
-  const next = readNext(
-    `/articles/${a.slug}`,
-    (extras.readNext ?? []).map((r) => r.route),
-  );
+  const next = readNext(`/articles/${a.slug}`, [
+    ...zoomRoutes(a),
+    ...(extras.readNext ?? []).map((r) => r.route),
+  ]);
 
   const withdrawn = a.withdrawn
     ? `<div class="withdrawn"><strong>Withdrawn draft.</strong> ${esc(a.withdrawn)}</div>`
@@ -420,6 +422,49 @@ export function updatesHtml(a: Pick<Article, "updates">): string {
         `<p><strong>Update, <time datetime="${esc(u.date)}">${esc(longDate(u.date))}</time>.</strong> ${inline(u.text)}</p>`,
     )
     .join("")}</aside>`;
+}
+
+/** Zoom levels (2026-12-06): the piece one level out and the pieces one
+ *  level in, each a live article. */
+function zoomPieces(a: Pick<Article, "zoom_in" | "zoom_out">): {
+  out: Article | null;
+  inner: Article[];
+} {
+  return {
+    out: a.zoom_out ? articleBySlug(a.zoom_out) : null,
+    inner: (a.zoom_in ?? []).map((s) => articleBySlug(s)).filter((x): x is Article => !!x),
+  };
+}
+
+export function zoomRoutes(a: Pick<Article, "zoom_in" | "zoom_out">): string[] {
+  const { out, inner } = zoomPieces(a);
+  return [...(out ? [out] : []), ...inner].map((p) => `/articles/${p.slug}`);
+}
+
+/** The two lines above the text: "Zoom out" to the wider piece, "Zoom in" to
+ *  the narrower ones. */
+export function zoomHtml(a: Pick<Article, "zoom_in" | "zoom_out">): string {
+  const { out, inner } = zoomPieces(a);
+  const link = (p: Article) =>
+    `<a href="/articles/${esc(p.slug)}">${esc(p.headline ?? p.title)}</a>`;
+  return [
+    out ? `<div class="based zoom"><span class="based-l">Zoom out</span>${link(out)}</div>` : "",
+    inner.length
+      ? `<div class="based zoom"><span class="based-l">Zoom in</span>${inner.map(link).join("")}</div>`
+      : "",
+  ].join("");
+}
+
+/** The same, for the Markdown twin. */
+export function zoomMarkdown(a: Pick<Article, "zoom_in" | "zoom_out">): string[] {
+  const { out, inner } = zoomPieces(a);
+  const line = (p: Article) =>
+    `[${p.headline ?? p.title}](https://canopticon.com/articles/${p.slug})`;
+  const rows = [
+    ...(out ? [`- Zoom out: ${line(out)}`] : []),
+    ...inner.map((p) => `- Zoom in: ${line(p)}`),
+  ];
+  return rows.length ? [...rows, ""] : [];
 }
 
 /** The same, for the Markdown twin. */

@@ -83,3 +83,13 @@ describe("the front page", () => {
     expect(html.indexOf('id="k-h"')).toBeLessThan(html.indexOf('id="f-h"'));
   });
 });
+
+describe("the newest theory's cover", () => {
+  it("has no fixed backing, so no grey bands show beside it in either theme", async () => {
+    const { SITE_CSS: STYLES } = await import("../src/site/styles");
+    const rule = /\.ft-fig \{[^}]*\}/.exec(STYLES)?.[0] ?? "";
+    expect(rule).toContain("background: none");
+    expect(rule).toContain("align-self: center");
+    expect(rule).not.toMatch(/#[0-9a-f]{3,6}/i);
+  });
+});

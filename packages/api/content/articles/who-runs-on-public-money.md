@@ -7,6 +7,7 @@ tags: "Subsidies, Batteries"
 title: "Ottawa's grants to business"
 dek: "Every federal grant and contribution to a business since 2017, counted: who got the money, what the battery-plant deals have actually been paid, and what Ottawa does not publish."
 news: true
+zoom_out: "ottawas-battery-bet"
 date: "2026-12-06"
 follow_up: "2026-12-12"
 follow_up_note: "Stellantis's default deadline; then whether Ottawa says how the Volkswagen delay changes its per-battery payments"
