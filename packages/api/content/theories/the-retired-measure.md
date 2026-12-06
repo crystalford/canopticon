@@ -11,7 +11,7 @@ related:
   - route: /articles/rumble-users-per-person
     label: "Brief: Rumble's monthly users, per person (the measures Rumble stopped publishing)"
   - route: /articles/ending-homelessness-against-the-last-target
-    label: "Brief: Ending homelessness in ten years (a target rebased to the latest result)"
+    label: "Brief: Ottawa's plan to end homelessness (a target rebased to the latest result)"
   - route: /theories/the-cleared-target
     label: "Theory: The cleared target (the measure moves and the outcome does not)"
   - route: /papers/false-quiet
@@ -101,7 +101,7 @@ references:
   - text: "Rubin, D. B. (1976). Inference and missing data. *Biometrika*, 63(3), 581–592. doi:10.1093/biomet/63.3.581"
     url: "https://doi.org/10.1093/biomet/63.3.581"
     read: "secondary"
-  - text: "Telford, C. (2026). Ending homelessness in ten years: months before the budget, Ottawa's target for chronic homelessness was no further rise. Canopticon."
+  - text: "Telford, C. (2026). Ottawa's plan to end homelessness. Canopticon."
     url: "https://canopticon.com/articles/ending-homelessness-against-the-last-target"
     read: "full"
   - text: "Rumble (RUM Group, rumble.com): how big it is, how the numbers are built, and where the business went, December 2026. Research report, Canopticon."

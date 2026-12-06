@@ -689,25 +689,19 @@
  },
  "articles/ending-homelessness-against-the-last-target": {
   "unit": "bars",
-  "subj": "chronic homelessness among shelter users",
-  "max": 40000,
+  "subj": "Housed the whole of the last six months",
+  "max": 70,
   "rows": [
    [
-    "2018",
-    27289,
-    "27,289",
-    false
-   ],
-   [
-    "2024",
-    36058,
-    "36,058",
+    "With a support team",
+    62,
+    "62%",
     true
    ],
    [
-    "target for 2027-28",
-    13450,
-    "about 13,450",
+    "Usual services",
+    31,
+    "31%",
     false
    ]
   ]
