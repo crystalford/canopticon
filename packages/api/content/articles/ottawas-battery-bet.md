@@ -8,6 +8,8 @@ title: "Ottawa's battery bet"
 dek: "Ottawa and Ontario promised up to $28 billion for two battery plants in 2023, matched to a US tax credit, while also paying buyers' rebates and setting a sales mandate. The rebates were cut, the mandate paused and Chinese electric cars let in; about $520 million paid up front is lost, the per-battery payments are listed under a withheld name, and the Stellantis claim rests on terms the public can't read."
 date: "2026-12-06"
 news: true
+zoom_in: "who-runs-on-public-money"
+zoom_out: "canadas-car-industry-1965-to-2026"
 follow_up: "2026-12-12"
 follow_up_note: "Stellantis's default deadline; whether Ottawa sues, and whether the $831 million is itemized"
 based_on:

@@ -86,6 +86,7 @@ import {
   renderArticle,
   renderPaper,
   updatesMarkdown,
+  zoomMarkdown,
 } from "./pages/article";
 import { buildBlock, buildMarkdown } from "./pages/build";
 import { CAPACITY_DEMO_SLUG, renderCapacityDemo } from "./pages/capacity-demo";
@@ -1413,6 +1414,7 @@ app.get("/articles/:slug", async (c, next) => {
         `/articles/${a.slug}`,
         [
           ...updatesMarkdown(a),
+          ...zoomMarkdown(a),
           ...glanceMarkdown(a),
           ...sequenceMarkdown(a),
           ...evidenceMarkdown(a),

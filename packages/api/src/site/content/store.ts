@@ -239,6 +239,10 @@ export interface Article extends Glance, Figures {
    *  the ones due within two weeks or overdue (2026-12-01). */
   follow_up?: string;
   follow_up_note?: string;
+  /** Zoom levels (2026-12-06): the piece one level out, which cites this one,
+   *  and the pieces one level in, which this one cites. Build-checked both ways. */
+  zoom_out?: string;
+  zoom_in?: string[];
   /** How the essay is built (2026-11-27): its argument as a chain of moves,
    *  each "Role|what it says|refs", refs being Sources numbers or "record". */
   build?: { move: string }[];
