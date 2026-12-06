@@ -38,10 +38,18 @@ Under those, two faults:
 2. **Write it all down.** Everything found, organised and sourced. This is the
    research. It is kept, and it is not the article.
 3. **Ask what it shows.** List the points, however many there are (often two
-   or three). Then write one governing sentence that answers the reader's
-   question and covers every point. Show the author the governing sentence and
-   the points before anything is drafted: a few sentences are quicker to judge
-   than a draft.
+   or three). Then write the opening: what was looked at, said plainly ("Every
+   year, each federal department sets goals and later reports whether it met
+   them"). Show the author the opening and the points before anything is
+   drafted: a few sentences are quicker to judge than a draft.
+
+   Do not write one sentence that sums up every point. Squeezing three points
+   into one line makes it abstract: "Ottawa quietly makes some of its yearly
+   program goals smaller, and misses others year after year" packs two facts
+   into one sentence, stacks nouns ("yearly program goals"), adds a judgement
+   ("quietly") and says nothing specific. The research reports recommended a
+   single governing sentence; in practice it broke the sentence rules, and the
+   sentence rules win.
 4. **Test each point.** Does the evidence support it as worded? Does a reader
    already know it? Does the author care about it? Each point ends in one of
    three places: **publish**, **dig further** (more research, a new angle, a
@@ -58,15 +66,15 @@ Under those, two faults:
 8. **Read the top aloud** before it is approved. A phrase that fails aloud is
    changed in the page's text.
 
-A piece with no honest governing sentence is two pieces, a probe, or research.
 A piece with no point stays in the research section.
 
 ## The shape of a piece
 
 Every kind has the same three layers.
 
-**The top** is the governing sentence and the two or three points, each in one
-to three sentences. It is the text a reader takes away, and it is the text the
+**The top** is the opening and the two or three points. Each point starts
+with the specific case (who, what, the number) and gives the general finding
+after it, if at all. It is the text a reader takes away, and it is the text the
 author reads aloud, word for word, as his notes for a video. There is no
 separate script and no short version written afterwards: changing a text into
 another form is where qualifiers get lost. The top follows the sentence rules
@@ -79,8 +87,10 @@ below and these as well:
   records show"). No citation marks, links or "see the table".
 - No symbols, brackets, slashes or acronyms: "per cent", not "%".
 - Each point makes sense on its own. No repetition inside the top.
-- In the video, the governing sentence may be read again at the end, which also
-  loops it back to the start.
+- No adverbs that judge ("quietly", "simply", "merely"). Say what happened
+  and let the reader judge.
+- No nouns stacked in front of a noun ("yearly program goals"): say "the goals
+  each program sets for the year".
 
 **The body** holds each point with only the evidence it needs: a table where
 there are exact figures, a chart for a trend or a gap, a diagram only for a
@@ -169,7 +179,8 @@ Three Research-mode reports, 5 December 2026:
    not guarantee a good draft); diagrams help for processes and hurt when
    decorative; AI summaries overgeneralise (Peters and Chin-Yee 2025: about five
    times as often as expert human summaries). On one point or several, the
-   evidence favours one governing sentence above two or three points.
+   evidence favoured one governing sentence above two or three points; tried
+   and dropped (step 3).
 3. *One text for reading and speaking*: reading and listening give about the
    same understanding for literal content (46 studies), so the top can be
    spoken and the reasoning stays on the page; Cochrane keeps statistics out of
