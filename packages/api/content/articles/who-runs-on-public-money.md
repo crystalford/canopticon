@@ -10,12 +10,12 @@ news: true
 date: "2026-12-06"
 follow_up: "2026-12-12"
 follow_up_note: "Stellantis's default deadline; then whether Ottawa says how the Volkswagen delay changes its per-battery payments"
-thesis: "Of about $79 billion in grants and contributions Ottawa has promised to businesses since 2017, about $30.7 billion, 39%, went to the electric vehicle battery supply chain, and two per-battery agreements (NextStar and Volkswagen's PowerCo) hold 36% on their own; the rest is concentrated too, with the largest 1% of about 88,400 recipients holding 81%. The Public Accounts show about $1.26 billion paid to the battery deals by March 2026: Northvolt and Ford's electric line were never paid, and about $522 million went to GM, Stellantis and Umicore before their plants stopped, defaulted or paused, with nothing recovered. The per-battery payments, $97 million so far, are listed under \"name withheld\"; NextStar's per-battery contract does not require repayment of amounts paid, asks only \"commercially reasonable efforts\" on jobs where its construction deal required 2,500, and the plant's sale to LG for $100 came with no published conditions. The rates were set to match a US tax credit. On the author's reading, Ottawa took part in an auction against Washington and publishes what it promised the winners but not what the money bought."
+thesis: "Of about $79 billion in grants and contributions Ottawa has promised to businesses since 2017, about $30.7 billion, 39%, is for the electric vehicle battery supply chain, and two per-battery agreements (NextStar and Volkswagen's PowerCo) account for 36% on their own; the rest is concentrated too, with the largest 1% of about 88,400 recipients promised 81%. The Public Accounts show about $1.26 billion paid to the battery deals by March 2026: Northvolt and Ford's electric line were never paid, and about $522 million went to GM, Stellantis and Umicore before their plants stopped, defaulted or paused, with nothing recovered. The per-battery payments, $97 million so far, are listed under \"name withheld\"; NextStar's per-battery contract does not require repayment of amounts paid, asks only \"commercially reasonable efforts\" on jobs where its construction deal required 2,500, and the plant's sale to LG for $100 came with no published conditions. The rates were set to match a US tax credit. On the author's reading, Ottawa took part in an auction against Washington and publishes what it promised the winners but not what the money bought."
 cite: "Telford, C. (2026). Ottawa's grants to business. Canopticon. canopticon.com/articles/who-runs-on-public-money"
 glance_words: "Ottawa's grants to business"
-glance_formula: "the bet: four dollars in ten on batteries || the ledger: about $1.26 billion paid || the record: promises published, results withheld"
-glance_sentence: "Almost four of every ten dollars Ottawa has promised businesses since 2017 went to the battery supply chain, very little of it has been paid, and the record leaves out what the money bought."
-glance_aloud: "Ottawa publishes every grant and contribution it gives a business. I went through all of them since 2017. About 79 billion dollars has been promised. First, almost four of every ten of those dollars went to one industry. It is the supply chain for electric car batteries. Two battery plants hold more than a third of all the money on their own. Ottawa matched American subsidies to win them. Second, very little of it has been paid. Canada's Public Accounts show about 1.3 billion dollars paid to these deals by March 2026. Most of the money is paid for each battery made. So Northvolt's collapse and Ford's cancelled electric line cost Ottawa nothing. Where Ottawa paid up front, about 500 million dollars went to plants that later stopped, paused or defaulted. None of it has come back yet. Third, the public record shows the promises and leaves out the results. The per-battery payments are listed under \"name withheld.\" Once paid, they cannot be clawed back. The 15 billion dollar contract asks less on jobs than the 500 million dollar one. When the Windsor plant was sold for 100 dollars, no conditions were published. My view: Ottawa took part in an auction against Washington for battery plants. It publishes what it promised the winners, and almost nothing about what the money bought."
+glance_formula: "the bet: four promised dollars in ten for batteries || the ledger: about $1.26 billion paid || the record: promises published, results withheld"
+glance_sentence: "Almost four of every ten dollars Ottawa has promised businesses since 2017 are for the battery supply chain, very little of it has been paid, and the record leaves out what the money bought."
+glance_aloud: "Ottawa publishes every grant and contribution it gives a business. I went through all of them since 2017. About 79 billion dollars has been promised. First, almost four of every ten of those promised dollars are for one industry. It is the supply chain for electric car batteries. Two battery plants were promised more than a third of all the money on their own. Ottawa matched American subsidies to win them. Second, very little of the battery money has been paid. About 31 billion dollars was promised to battery deals. Canada's Public Accounts show about 1.3 billion dollars paid by March 2026. Most of the money is paid for each battery made. So Northvolt's collapse and Ford's cancelled electric line cost Ottawa nothing. Where Ottawa paid up front, about 500 million dollars went to plants that later stopped, paused or defaulted. None of it has come back yet. Third, the public record shows the promises and leaves out the results. The per-battery payments are listed under \"name withheld.\" Once paid, they cannot be clawed back. The 15 billion dollar contract asks less on jobs than the 500 million dollar one. When the Windsor plant was sold for 100 dollars, no conditions were published. My view: Ottawa took part in an auction against Washington for battery plants. It publishes what it promised the winners, and almost nothing about what the money bought."
 chart_title: "Paid to the battery deals by March 2026"
 chart_prefix: "$"
 chart_unit: " million"
@@ -31,8 +31,8 @@ chart:
   - bar: "PowerCo (Volkswagen)|27"
 build:
   - move: "Question|Who gets Ottawa's grants to business, what have the largest deals been paid, and what does the record leave out?"
-  - move: "Evidence|About $79 billion promised to about 88,400 businesses since 2017; the largest 1% hold 81%|1,2"
-  - move: "Evidence|The battery supply chain holds about $30.7 billion, 39%; two per-battery agreements hold 36%|1"
+  - move: "Evidence|About $79 billion promised to about 88,400 businesses since 2017; the largest 1% were promised 81%|1,2"
+  - move: "Evidence|The battery supply chain was promised about $30.7 billion, 39%; two per-battery agreements account for 36%|1"
   - move: "Evidence|About $1.26 billion paid by March 2026; about $522 million went to plants that stopped, defaulted or paused, and nothing has come back|3,6,7,8"
   - move: "Evidence|The rates were set to match a US tax credit, and Stellantis stopped building until Ottawa paid more|11,14,15,16"
   - move: "Evidence|Per-battery payments are listed under a withheld name, cannot be clawed back, carry a weaker jobs promise, and the plant's sale came with no published conditions|3,4,18,20"
@@ -42,9 +42,9 @@ build:
 
 Ottawa publishes every grant and contribution it gives a business. I went through all of them since 2017. About 79 billion dollars has been promised.
 
-First, almost four of every ten of those dollars went to one industry. It is the supply chain for electric car batteries. Two battery plants hold more than a third of all the money on their own. Ottawa matched American subsidies to win them.
+First, almost four of every ten of those promised dollars are for one industry. It is the supply chain for electric car batteries. Two battery plants were promised more than a third of all the money on their own. Ottawa matched American subsidies to win them.
 
-Second, very little of it has been paid. Canada's Public Accounts show about 1.3 billion dollars paid to these deals by March 2026. Most of the money is paid for each battery made. So Northvolt's collapse and Ford's cancelled electric line cost Ottawa nothing. Where Ottawa paid up front, about 500 million dollars went to plants that later stopped, paused or defaulted. None of it has come back yet.
+Second, very little of the battery money has been paid. About 31 billion dollars was promised to battery deals. Canada's Public Accounts show about 1.3 billion dollars paid by March 2026. Most of the money is paid for each battery made. So Northvolt's collapse and Ford's cancelled electric line cost Ottawa nothing. Where Ottawa paid up front, about 500 million dollars went to plants that later stopped, paused or defaulted. None of it has come back yet.
 
 Third, the public record shows the promises and leaves out the results. The per-battery payments are listed under "name withheld." Once paid, they cannot be clawed back. The 15 billion dollar contract asks less on jobs than the 500 million dollar one. When the Windsor plant was sold for 100 dollars, no conditions were published.
 
@@ -56,14 +56,14 @@ Ottawa's proactive disclosure lists every grant and contribution over $25,000, w
 
 | | Count |
 |---|---|
-| Businesses that received anything | about 88,400 |
+| Businesses promised anything | about 88,400 |
 | Most common award | Canada Summer Jobs, typically $4,200 for one student |
 | Typical award, all programs | $15,000 |
-| Share of businesses that received under $100,000 in total | 4 in 5, holding about 3% of the money |
-| Share held by the largest 1% of recipients | 81% (70% without the two battery plants) |
-| Share held by the ten largest recipients | 47% |
+| Share of businesses promised under $100,000 in total | 4 in 5, promised about 3% of the money between them |
+| Share promised to the largest 1% of recipients | 81% (70% without the two battery plants) |
+| Share promised to the ten largest recipients | 47% |
 
-GrantCompass, a commercial grant-finding service, counted the same records earlier this year and found the top 1% holding about 81 cents of every dollar [2]. My count agrees.
+GrantCompass, a commercial grant-finding service, counted the same records earlier this year and found the top 1% promised about 81 cents of every dollar [2]. My count agrees.
 
 | Largest recipients | Promised, all agreements | Main purpose |
 |---|---|---|
@@ -82,7 +82,7 @@ About $5 billion of the money listed as going to businesses passes through them 
 
 ## The battery deals, one by one
 
-The battery supply chain holds about $30.7 billion of the promised money, 39% of everything promised to businesses. The Public Accounts list what was actually paid to each company each year [3]. To March 2026, the payments to these deals come to about $1.26 billion.
+The battery supply chain was promised about $30.7 billion, 39% of everything promised to businesses. The Public Accounts list what was actually paid to each company each year [3]. To March 2026, the payments to these deals come to about $1.26 billion.
 
 | Deal | Promised by Ottawa | Paid to March 2026 | What happened | Money back |
 |---|---|---|---|---|
