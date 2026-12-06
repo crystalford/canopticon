@@ -118,6 +118,21 @@ arrow has a sourced move behind it.
    low. A result near zero is "little or no difference". The same words
    everywhere on the site.
 
+**The line the author keeps rejecting.** A fact, then a second sentence that
+comments on the first in abstract words instead of giving the next fact:
+
+| Rejected | Why | Written plainly |
+|---|---|---|
+| "Nothing in the promise says how anyone will know if it did." | "Nothing", "anyone", "it": no thing named; a question folded inside a sentence | "Its last goal, to cut chronic homelessness in half, was changed each year to match the results." |
+| "Ottawa quietly makes some of its yearly program goals smaller, and misses others year after year." | Two facts in one, stacked nouns, a judging adverb | "In 2017, Ottawa promised to cut chronic homelessness in half. It went up instead." |
+| "Few of the homes came back." / "Where rents fell, something else did it." | The fact held back for effect | Say what happened, with the number |
+
+The test for every title, heading and sentence in the top: does the second half
+name a new fact (who, what, a number), or does it comment on the first half?
+If it comments, replace it with the fact it is pointing at. Words to stop on:
+"nothing", "anyone", "no one knows", "how … will know", "what it means",
+"something else", and a pronoun with nothing named before it.
+
 Plain writing also shows errors. "When Ottawa misses a target, it often lowers
 it" turned out to be 15% of the time once it was said plainly.
 
