@@ -26,9 +26,9 @@ export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-06",
     kind: "Replaced",
-    title: "Canada's support for business",
+    title: "Ottawa's grants to business",
     route: "/articles/who-runs-on-public-money",
-    what: "Published on 30 November as \"Who runs on public money: Canada's business support by sector, and which of it pays a standing cost.\" Rewritten to lead with its points. It now opens on the First Nations settlement inside the 2024 total, and its battery-plant section records what has happened since the deals were signed: Northvolt cancelled, Volkswagen's start moved to 2029, and Stellantis's share of NextStar sold to LG Energy Solution. Its sections on clean-technology credits and Trans Mountain were dropped. The earlier figures stand.",
+    what: 'Published on 30 November as "Who runs on public money: Canada\'s business support by sector, and which of it pays a standing cost." Rewritten on 6 December, first as "Canada\'s support for business" (live for about an hour), then as this signed argument: a count of every federal grant and contribution to a business since 2017, what the battery-plant deals have been paid, and what Ottawa does not publish. The sector tour, the clean-technology credits and Trans Mountain were dropped; the 2024 settlement finding stays in the brief that made it.',
   },
   {
     date: "2026-12-06",
@@ -78,7 +78,7 @@ export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-01",
     kind: "Corrected",
-    title: "Canada's support for business",
+    title: "Ottawa's grants to business",
     route: "/articles/who-runs-on-public-money",
     what: "The brief gave $87.7 billion in federal and provincial business subsidies for 2024 without saying that about $23 billion of it was one payment: the settlement for First Nations children paid in early 2024. Its summary, thesis and first section now say so and link the brief that found it.",
   },
