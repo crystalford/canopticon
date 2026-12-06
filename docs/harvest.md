@@ -269,6 +269,62 @@ in force 1 January 2026; no designation found yet); the Statutes Repeal Act
 11. **Chart:** the party votes across the four divisions (the Conservative
     reversal); only as part of a larger piece.
 
+### Canada's battery bet, 2020–2026 (2026-12-06)
+
+The author's Research-mode report, asked for after he found *Ottawa's grants to
+business* "barely scratching the surface" (was the battery bet good, what was
+it for, Stellantis and Joly, debt, the tariff fight, foreign ownership,
+corruption, regulation). Published whole as
+`content/research/canada-ev-battery-bet-2020-2026.md` (34 sources, mostly news
+and aggregators; one clarification: "the brief" in its caveats named as the
+grants piece). Openness checks: The Hub's "Ottawa committed more than $36
+billion to saving the auto sector… Is it worth it?" (4 December 2026) counts
+commitments at face value, with no paid-versus-promised, no IRA motive, no
+contract clauses, no Ontario third and no storage cells; energy-storage.news
+(5 November 2025) reports NextStar's LFP storage line and says nothing on
+whether the per-battery payments cover it; nothing found on that question.
+
+1. **Signed essay, replacing or deepening *Ottawa's grants to business*.**
+   The point was keeping plants from the IRA, sold as climate policy; the
+   per-battery design protects the future money and not the ~$522 million
+   already paid and lost; Ottawa's own contracts excuse the companies (the
+   2023 Stellantis unviability amendment, no clawback of per-battery money,
+   "efforts" on jobs); nothing recovered; results, recipients and consent
+   conditions kept out of view. Joins the Public Accounts count already done.
+   Big. Points to be shown first.
+2. **Brief: are the per-battery payments now paying for grid batteries?**
+   NextStar added LFP storage cells (production from November 2025); the
+   per-battery payments since 2024-25 are "Name withheld"; nothing published
+   on eligibility. Needs the contract text CBC reported and ISED's answer.
+   Medium; may end as an open question.
+3. **Correction to the live grants piece.** Ontario reimburses a third of
+   the two per-battery agreements (net federal ~$18.5 billion of $27.7
+   billion; ~$21–22 billion of the $30.7 billion); ISED's "$700 million
+   contributed" to PowerCo against $27 million in the Public Accounts;
+   Umicore says it drew nothing against $58 million listed. Cheap; ledger
+   entry.
+4. **Update to the Stellantis brief on 12 December** (follow-up already
+   due): the default deadline, the $24 million offer against $831 million,
+   Joly's House figure, the 2023 amendment, the Roshel close on ~15 December.
+5. **Brief: who drew the black bars?** ISED told OGGO the redactions were
+   the company's; Stellantis wrote that ISED proposed every one; the
+   privilege question unresolved. Medium; needs committee records.
+6. **Join: the Auto Pact and the battery deals.** Production commitments
+   bought without ownership, twice (The Hub touches the pact; not the join).
+   Big; essay.
+7. **Checked piece: the PBO's 2023 break-even against what happened.** The
+   15- and 23-year estimates assumed schedules since missed (PowerCo 2029,
+   NextStar ~1,300 of 2,500 jobs). Medium; a section of 1.
+8. **New evidence for *The retired measure*.** Per-battery payments listed
+   as "Name withheld", and no plant-level job results. Cheap.
+9. **Proposal: a results register for business subsidies.** The five things
+   the grants piece says Ottawa should publish, as a rule with a demo; pairs
+   with *Pay on proof*. Medium.
+10. **Open question:** how the US 45X foreign-entity rules treat NextStar's
+    and PowerCo's sales. Needs US Treasury guidance.
+11. **News hooks:** 12 December (Stellantis deadline), ~15 December (Roshel
+    close), 1 January 2027 (the threatened 50% tariff).
+
 ### Earlier reports, threads named at the time (2026-12-03)
 
 - Rumble: identifiers per surveyed user (**done**: the Rumble users brief),
