@@ -320,6 +320,7 @@ whether the per-battery payments cover it; nothing found on that question.
 9. **Proposal: a results register for business subsidies.** The five things
    the grants piece says Ottawa should publish, as a rule with a demo; pairs
    with *Pay on proof*. Medium.
+9b. **Done 2026-12-06, one level out** (the signed essay *Canada's car industry, 1965 to 2026*: the Auto Pact's rule, money after 2001, the remission quotas and the Chinese ownership condition). **Next level in, logged from Gemini's review:** which idle Canadian plants Chery is looking at, and who the Canadian partners for a majority-owned joint venture would be, and whether those plants carry unrecovered subsidies. Needs reporting.
 10. **Open question:** how the US 45X foreign-entity rules treat NextStar's
     and PowerCo's sales. Needs US Treasury guidance.
 11. **News hooks:** 12 December (Stellantis deadline), ~15 December (Roshel

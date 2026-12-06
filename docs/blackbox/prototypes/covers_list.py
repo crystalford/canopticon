@@ -74,6 +74,7 @@ add(A + 'four-immigration-questions', 'checklist', subj='four immigration questi
 add(A + 'the-cosign-problem', 'pairs', subj='the cosign problem', rows=[("own side's values", '74%', .74, False), ("other side's values", '9%', .09, True)])
 add(A + 'four-years-of-growth-from-more-people', 'bars', subj='four years of growth', max=8, rows=[('real gdp', 7.2, '7.2%', False), ('population', 7.3, '7.3%', True)])
 add(A + 'the-2024-subsidy-jump', 'bars', subj='the 2024 subsidy jump', max=32, rows=[('january to march', 31.0, '$31.0 billion', True), ('april to june', 1.0, '$1.0 billion', False), ('july to september', 1.1, '$1.1 billion', False), ('october to december', 1.5, '$1.5 billion', False)])
+add(A + 'canadas-car-industry-1965-to-2026', 'bars', subj='Vehicles built in Canada', max=3.5, rows=[('1999', 3.1, '3.1 million', False), ('2025', 1.2, '1.2 million', True)])
 add(A + 'ottawas-battery-bet', 'bars', subj='Stellantis and Brampton', max=900, rows=[('could owe', 831, '$831 million', False), ('paid', 222, '$222 million', False), ('offered', 24, '$24 million', True)])
 add(A + 'who-runs-on-public-money', 'bars', subj='The battery deals', max=35, rows=[('Promised', 30.7, '$30.7 billion', False), ('Paid', 1.26, '$1.26 billion', True)])
 add(A + 'temporary-support-checked', 'bars', subj='temporary support, checked', max=7, rows=[('on schedule', 3, '3', False), ('ended early', 3, '3', False), ('ran past', 3, '3', False), ('made permanent', 6, '6', True)])
