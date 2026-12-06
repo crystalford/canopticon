@@ -284,7 +284,7 @@ contract clauses, no Ontario third and no storage cells; energy-storage.news
 (5 November 2025) reports NextStar's LFP storage line and says nothing on
 whether the per-battery payments cover it; nothing found on that question.
 
-1. **Signed essay, replacing or deepening *Ottawa's grants to business*.**
+1. **Done 2026-12-06** (the signed essay *Ottawa's battery bet*, its own address; the grants piece stays as the count). **Signed essay, replacing or deepening *Ottawa's grants to business*.**
    The point was keeping plants from the IRA, sold as climate policy; the
    per-battery design protects the future money and not the ~$522 million
    already paid and lost; Ottawa's own contracts excuse the companies (the
@@ -297,7 +297,7 @@ whether the per-battery payments cover it; nothing found on that question.
    per-battery payments since 2024-25 are "Name withheld"; nothing published
    on eligibility. Needs the contract text CBC reported and ISED's answer.
    Medium; may end as an open question.
-3. **Correction to the live grants piece.** Ontario reimburses a third of
+3. **Done 2026-12-06** (ledger: Corrected; ISED's PowerCo $700 million could not be confirmed and was left out). **Correction to the live grants piece.** Ontario reimburses a third of
    the two per-battery agreements (net federal ~$18.5 billion of $27.7
    billion; ~$21–22 billion of the $30.7 billion); ISED's "$700 million
    contributed" to PowerCo against $27 million in the Public Accounts;

@@ -878,6 +878,31 @@
    ]
   ]
  },
+ "articles/ottawas-battery-bet": {
+  "unit": "bars",
+  "subj": "Stellantis and Brampton",
+  "max": 900,
+  "rows": [
+   [
+    "could owe",
+    831,
+    "$831 million",
+    false
+   ],
+   [
+    "paid",
+    222,
+    "$222 million",
+    false
+   ],
+   [
+    "offered",
+    24,
+    "$24 million",
+    true
+   ]
+  ]
+ },
  "articles/who-runs-on-public-money": {
   "unit": "bars",
   "subj": "The battery deals",
