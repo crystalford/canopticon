@@ -513,6 +513,16 @@
    ]
   ]
  },
+ "articles/roshel-and-the-brampton-plant": {
+  "unit": "handoff",
+  "subj": "Roshel and the Brampton plant",
+  "from": "Stellantis",
+  "to": "Roshel",
+  "passed": [
+   "the building"
+  ],
+  "kept": "the claim"
+ },
  "articles/the-fit-anywhere-sentence": {
   "unit": "flow",
   "subj": "the fit-anywhere sentence",

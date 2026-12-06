@@ -55,6 +55,7 @@ add(M + 'zoom-a-piece-out', 'intervals', subj='zoom a piece out',
 
 # ---- essays and briefs ----
 add(A + 'what-ten-clean-checks-prove', 'pairs', subj='what ten clean checks prove', rows=[('ten clean checks', '25.9%', .259, False), ('200 clean checks', '1.5%', .015, True)])
+add(A + 'roshel-and-the-brampton-plant', 'handoff', subj='Roshel and the Brampton plant', **{'from': 'Stellantis'}, to='Roshel', passed=['the building'], kept='the claim')
 add(A + 'the-fit-anywhere-sentence', 'flow', subj='the fit-anywhere sentence', nodes=['a sentence', 'fits anywhere', 'cut it, or say the specific thing'])
 add(A + 'rumble-users-per-person', 'bars', subj='Rumble users, per person', max=5, rows=[('Rumble', 4.8, '4.8', True), ('Pinterest', 1.1, '1.1', False)])
 add(A + 'rearmament-descended', 'lists', subj='Rearmament, descended', lh='the shell', left=['*metal parts', 'TNT', 'nitrocellulose'], rh='the missile', right=['two motor makers', '*one US oxidiser source'])
