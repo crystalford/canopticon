@@ -880,25 +880,19 @@
  },
  "articles/who-runs-on-public-money": {
   "unit": "bars",
-  "subj": "who runs on public money",
-  "max": 36,
+  "subj": "Federal transfers to business, 2024",
+  "max": 35,
   "rows": [
    [
-    "production subsidies",
-    32.8,
-    "$32.8 billion",
+    "January to March",
+    31.0,
+    "$31.0 billion",
     true
    ],
    [
-    "lost corporate tax",
-    5.8,
-    "$5.8 billion",
-    false
-   ],
-   [
-    "construction support",
-    4.9,
-    "$4.9 billion",
+    "Other quarters",
+    3.6,
+    "$3.6 billion",
     false
    ]
   ]

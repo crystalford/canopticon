@@ -41,7 +41,7 @@ describe("corrections ledger", () => {
   it("renders every entry and is linked from the footer", () => {
     const html = renderCorrections();
     for (const c of CORRECTIONS) expect(html).toContain(esc(c.what));
-    expect(correctionsFor("/articles/who-runs-on-public-money").length).toBe(1);
+    expect(correctionsFor("/articles/who-runs-on-public-money").length).toBe(2);
     expect(html).toContain('<a href="/corrections"');
   });
 });

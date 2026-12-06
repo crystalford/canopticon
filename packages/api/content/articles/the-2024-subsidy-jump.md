@@ -37,7 +37,7 @@ build:
   - move: "So|A count of corporate subsidies built on capital transfers needs one-off payments taken out before it is read as a trend"
 ---
 
-In August 2026 the Fraser Institute reported that Canadian governments spent $87.7 billion on corporate subsidies in 2024, more than three times the 2015 level, and its release was headlined as a 142% increase since 2019 [1, 2]. The federal share rose from $16.0 billion in 2023 to $44.7 billion in 2024, in 2025 dollars [1]. The report does not say what drove the federal jump, and an earlier brief on this site, [Who runs on public money](/articles/who-runs-on-public-money), could not say either [9]. Statistics Canada's quarterly accounts do.
+In August 2026 the Fraser Institute reported that Canadian governments spent $87.7 billion on corporate subsidies in 2024, more than three times the 2015 level, and its release was headlined as a 142% increase since 2019 [1, 2]. The federal share rose from $16.0 billion in 2023 to $44.7 billion in 2024, in 2025 dollars [1]. The report does not say what drove the federal jump, and an earlier brief on this site, [Canada's support for business](/articles/who-runs-on-public-money), could not say either [9]. Statistics Canada's quarterly accounts do.
 
 ## What does the count include?
 
@@ -99,4 +99,4 @@ The placement of the settlement payment is inferred from the tables, not stated 
 6. Statistics Canada (2025, 27 March). Government finance statistics, fourth quarter 2024. https://www.statcan.gc.ca/o1/en/app/7951-government-finance-statistics-fourth-quarter-2024
 7. Settlement Implementation Committee (2025, 20 October). First Nations Child and Family Services, Jordan's Principle and Trout Class Settlement: annual report 2024. https://fnchildclaims.ca/wp-content/uploads/2026/02/FNCFSJP-Annual-Report-2024.pdf
 8. Indigenous Services Canada (2023, 24 October). Federal Court approves settlement agreement to compensate First Nations children and families. https://www.canada.ca/en/indigenous-services-canada/news/2023/10/federal-court-approves-settlement-agreement-to-compensate-first-nations-children-and-families.html
-9. Telford, C. (2026). Who runs on public money: Canada's business support by sector, and which of it pays a standing cost. Canopticon. https://canopticon.com/articles/who-runs-on-public-money
+9. Telford, C. (2026). Canada's support for business. Canopticon. https://canopticon.com/articles/who-runs-on-public-money
