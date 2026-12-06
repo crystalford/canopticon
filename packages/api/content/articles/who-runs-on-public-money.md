@@ -98,7 +98,7 @@ The battery supply chain was promised about $30.7 billion, 39% of everything pro
 
 NextStar's $588 million is $491 million for construction plus $97 million of per-battery payments. The per-battery payments are listed under "name withheld" (see below); in 2024-25 they match the $40.6 million the department told MPs it paid NextStar [12].
 
-So the losses are smaller than the promises suggest. The money paid ahead of production is where the losses are: about $522 million went to GM, Stellantis and Umicore before their plants stopped, defaulted or paused [3]. Nothing has been recovered so far.
+About $522 million was paid to GM, Stellantis and Umicore before their plants stopped, defaulted or paused [3]. Nothing has been recovered so far.
 
 For scale: Canada had about 15 million households at the 2021 Census [13]. The $1.26 billion paid so far is about $85 a household. The two per-battery agreements on Ottawa's list total $27.7 billion, about $1,800 a household if paid in full; Ontario's contracts cover part of the same plants.
 
@@ -115,9 +115,7 @@ The price of the battery deals was set by the United States. In August 2022 the 
 | February 2026 | Stellantis sells its half of NextStar to LG for $100 [4] |
 | September 2026 | Volkswagen moves its start to 2029 [5] |
 
-The companies chose the country. Ottawa matched the bid. When one partner wanted more, it stopped building until Ottawa paid more.
-
-The tie to US law runs through the contracts too. A plant that starts in 2029, as Volkswagen's now will, has one year at the full rate before the payments shrink. Either most of the $13.2 billion in per-battery payments to Volkswagen is never paid, or the deal is rewritten. Ottawa has not said which [5].
+The US credit also sets when Canada's payments end. A plant that starts in 2029, as Volkswagen's now will, has one year at the full rate before the payments shrink. Either most of the $13.2 billion in per-battery payments to Volkswagen is never paid, or the deal is rewritten. Ottawa has not said which [5].
 
 ## What Ottawa doesn't publish
 
@@ -148,7 +146,7 @@ Its second argument is the plants themselves. The agreements say they are meant 
 
 In 2023 the Parliamentary Budget Officer put the time for governments to earn back the per-battery payments at 15 years for Volkswagen and 23 years for NextStar, if each ran at full production on schedule, and called those estimates optimistic [11].
 
-Where the case falls short is the part I can check. Paying for output protects the public only if output is reported. Ottawa reports the promise and withholds the name on the payment.
+Paying for output protects the public only if the output and the payments are published. Ottawa publishes the promise and withholds the name on each payment.
 
 ## How it was counted
 
