@@ -26,6 +26,13 @@ export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-06",
     kind: "Replaced",
+    title: "Canada's support for business",
+    route: "/articles/who-runs-on-public-money",
+    what: "Published on 30 November as \"Who runs on public money: Canada's business support by sector, and which of it pays a standing cost.\" Rewritten to lead with its points. It now opens on the First Nations settlement inside the 2024 total, and its battery-plant section records what has happened since the deals were signed: Northvolt cancelled, Volkswagen's start moved to 2029, and Stellantis's share of NextStar sold to LG Energy Solution. Its sections on clean-technology credits and Trans Mountain were dropped. The earlier figures stand.",
+  },
+  {
+    date: "2026-12-06",
+    kind: "Replaced",
     title: "Medical questions listed as open, a decade later",
     route: "/articles/which-open-questions-get-answered",
     what: 'Published on 30 November as "Which open medical questions get answered? Sixty-one, checked a decade on." Rewritten to lead with its points. Its explanation that drug questions get answered because someone can keep the return was replaced: counted, three of the ten answered drug questions were a company testing its own drug, and seven of the ten were settled by single trials of a few hundred people. The counts are unchanged.',
@@ -71,8 +78,7 @@ export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-01",
     kind: "Corrected",
-    title:
-      "Who runs on public money: Canada's business support by sector, and which of it pays a standing cost",
+    title: "Canada's support for business",
     route: "/articles/who-runs-on-public-money",
     what: "The brief gave $87.7 billion in federal and provincial business subsidies for 2024 without saying that about $23 billion of it was one payment: the settlement for First Nations children paid in early 2024. Its summary, thesis and first section now say so and link the brief that found it.",
   },
