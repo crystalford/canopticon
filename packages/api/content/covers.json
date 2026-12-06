@@ -474,6 +474,27 @@
   "b": "reminder",
   "out": "moved ahead of failure"
  },
+ "methods/zoom-a-piece-out": {
+  "unit": "intervals",
+  "subj": "zoom a piece out",
+  "rows": [
+   [
+    "the count",
+    24,
+    false
+   ],
+   [
+    "Ottawa's battery bet",
+    62,
+    false
+   ],
+   [
+    "Canada's car industry",
+    110,
+    true
+   ]
+  ]
+ },
  "articles/what-ten-clean-checks-prove": {
   "unit": "pairs",
   "subj": "what ten clean checks prove",
