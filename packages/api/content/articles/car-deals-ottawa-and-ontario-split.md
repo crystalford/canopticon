@@ -16,7 +16,7 @@ cite: "Telford, C. (2026). The car deals Ottawa and Ontario split. Canopticon. c
 glance_words: "Who pays first on a shared car deal"
 glance_formula: "matched promises → Ottawa pays as costs are claimed || Ontario pays after targets are met → Ottawa holds the risk || Ford's trucks → $157 million booked the year the deal took effect"
 glance_sentence: "On the car deals they split, Ottawa pays its half years before Ontario, so it holds most of the money at risk when a plan changes."
-glance_aloud: "When Ottawa and Ontario split a car plant deal, Ottawa pays its half first. It paid Toyota all of its 110 million dollars in one year. Ontario took years to pay its share. So when a plan changes, Ottawa has more of its money out. At Stellantis, Ottawa has paid 222 million dollars. Ontario has paid 55 million, and says all of it went to Windsor."
+glance_aloud: "When Ottawa and Ontario split a car plant deal, Ottawa pays its half first. It paid Toyota all of its 110 million dollars in one year. Ontario paid 93 million over eight years. So when a plan changes, Ottawa has more of its money out. At Stellantis, Ottawa has paid 222 million dollars. Ontario has paid 55 million, and says all of it went to Windsor."
 build:
   - move: "Question|When Ottawa and Ontario split a car plant deal, who pays when, and what happens to that money when the plan changes?"
   - move: "Evidence|Toyota, GM and Stellantis: Ottawa paid most of its share up front, Ontario over years; Honda paid at about the same pace|1,2,3,6,7,8"
@@ -121,7 +121,7 @@ The table lists the ten companies that received the most from both governments f
 
 *Source: [1], [2], this piece's count, matching each company's names across the two records.*
 
-NextStar's federal figure leaves out Ottawa's per-battery payments, which the Public Accounts list as "Name withheld" [22]. Most of Vale's Ontario money came from the northern development ministry, which runs the province's electricity rebate for large northern industrial users; the payments come every year [2] [24].
+NextStar's federal figure is its construction contribution, up to $500 million, of which $490.8 million was paid by name; Ottawa's per-battery payments are listed in the Public Accounts as "Name withheld" [22]. Ontario's $611.4 million is more than its own $500 million construction commitment, so it probably includes Ontario's third of the per-battery payments, which Ontario lists under NextStar's name; its records do not split the two [21]. Most of Vale's Ontario money came from the northern development ministry, which runs the province's electricity rebate for large northern industrial users; the payments come every year [2] [24].
 
 ## What the records don't say
 
