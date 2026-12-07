@@ -25,6 +25,13 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
+    kind: "Retitled",
+    title: "Generated video: the price per second and the compute behind it",
+    route: "/articles/video-priced-by-the-second",
+    what: 'Was "Generated video is sold by the second, and each second costs more the longer the clip." Rewritten to the site\'s new writing standard: the title names the subject, the piece opens with its three points, and each point has its own section. The figures, quotations and sources are unchanged.',
+  },
+  {
+    date: "2026-12-07",
     kind: "Corrected",
     title: "Roshel and the Brampton plant",
     route: "/articles/roshel-and-the-brampton-plant",
