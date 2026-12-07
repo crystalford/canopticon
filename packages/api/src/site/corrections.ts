@@ -25,6 +25,13 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
+    kind: "Retitled",
+    title: "Ottawa's 5% goal for temporary residents",
+    route: "/articles/temporary-residents-five-per-cent-target",
+    what: 'Was "Temporary residents under 5% by the end of 2027: after September\'s revision, the count has to fall three times as fast as in its record year." Rewritten to the site\'s new writing standard: the title names the subject, the piece opens with its three points, and each point has its own section. The figures and sources are unchanged.',
+  },
+  {
+    date: "2026-12-07",
     kind: "Corrected",
     title: "Canada's ammunition plants and its own reserve, 2026",
     route: "/articles/rearmament-descended",
