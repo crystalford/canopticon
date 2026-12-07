@@ -49,8 +49,8 @@
   "topic": "AI-directed development",
   "date": "2026-12-05",
   "dateLabel": "5 Dec",
-  "title": "The exponential time hypothesis fell to an algorithm with no use in practice. What stood on it is being moved to a hypothesis from 1990",
-  "dek": "On 26 October OpenAI and Anthropic published algorithms, found by their models, that refute the exponential time hypothesis, a 1999 assumption named in 635 arXiv abstracts by that day. The algorithms have no use in practice: one bound beats exhaustive search only past 10 to the power 10,000 variables. Seven days later the lower bounds built on the hypothesis were shown to survive, with slightly weaker exponents, under a hypothesis from 1990. Within six weeks, problems it had ruled out had subexponential algorithms, and at least six more hardness hypotheses had been refuted.",
+  "title": "The exponential time hypothesis, 1999 to 2026",
+  "dek": "What happened after AI models disproved the exponential time hypothesis in October 2026, and to the work that rested on it. The algorithms have no practical use; the lower bounds built on the hypothesis were restated under a weaker one from 1990 within a week; problems it had ruled out are getting new algorithms; and at least six more standard assumptions fell in the same weeks.",
   "route": "/articles/after-the-exponential-time-hypothesis"
  },
  {

@@ -25,6 +25,13 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
+    kind: "Retitled",
+    title: "The exponential time hypothesis, 1999 to 2026",
+    route: "/articles/after-the-exponential-time-hypothesis",
+    what: 'Was "The exponential time hypothesis fell to an algorithm with no use in practice. What stood on it is being moved to a hypothesis from 1990." Retitled to name the subject, and the opening rewritten as the piece\'s four points, to the site\'s new writing standard. The body, figures and sources are unchanged.',
+  },
+  {
+    date: "2026-12-07",
     kind: "Corrected",
     title: "India's share of Canada's economic immigration",
     route: "/articles/a-third-of-the-places",
