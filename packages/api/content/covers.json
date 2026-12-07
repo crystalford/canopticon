@@ -513,6 +513,31 @@
    ]
   ]
  },
+ "articles/ontarios-payments-to-car-and-battery-makers": {
+  "unit": "bars",
+  "subj": "Ontario's payments to car and battery makers",
+  "max": 650,
+  "rows": [
+   [
+    "NextStar Energy",
+    611.4,
+    "$611.4m",
+    true
+   ],
+   [
+    "City of St. Thomas",
+    367.6,
+    "$367.6m",
+    false
+   ],
+   [
+    "General Motors of Canada",
+    178.2,
+    "$178.2m",
+    false
+   ]
+  ]
+ },
  "articles/roshel-and-the-brampton-plant": {
   "unit": "handoff",
   "subj": "Roshel and the Brampton plant",

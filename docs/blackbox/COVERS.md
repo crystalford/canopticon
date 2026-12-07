@@ -9,7 +9,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 - The build checks every word and figure on a cover against the piece's own file. A chart shows only figures written in the piece; a shape with no figures (two lines parting, a dip and return) carries no numbers.
 - `UNITS.md` describes each chart. Pieces not listed are drawn from their type: an essay's, paper's or theory's formula as a row of words, a method's as a checklist, a report's, question's, scene's or poem's own words set as its title, a term at its roots.
 
-170 pieces: 44 flow, 40 bars, 20 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 3 handoff, 2 intervals, 2 curve, 2 strips, 2 tracks, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
+171 pieces: 44 flow, 41 bars, 20 pairs, 17 paths, 14 sum, 8 checklist, 5 lists, 4 term, 3 handoff, 2 intervals, 2 curve, 2 strips, 2 tracks, 1 blocks, 1 numline, 1 slope, 1 range, 1 waffle, 1 steps, 1 quote.
 
 | Piece | Chart | What it shows |
 |---|---|---|
@@ -50,6 +50,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `methods/find-the-restock-gaps` | strips | find the restock gaps; routine; reminder; moved ahead of failure |
 | `methods/zoom-a-piece-out` | intervals | zoom a piece out; the count; Ottawa's battery bet; Canada's car industry |
 | `articles/what-ten-clean-checks-prove` | pairs | what ten clean checks prove; ten clean checks; 25.9%; 200 clean checks; 1.5% |
+| `articles/ontarios-payments-to-car-and-battery-makers` | bars | Ontario's payments to car and battery makers; NextStar Energy; $611.4m; City of St. Thomas; $367.6m; General Motors of Canada; $178.2m |
 | `articles/roshel-and-the-brampton-plant` | handoff | Roshel and the Brampton plant; Stellantis; Roshel; the building; the claim |
 | `articles/the-fit-anywhere-sentence` | flow | the fit-anywhere sentence; a sentence; fits anywhere; cut it, or say the specific thing |
 | `articles/rumble-users-per-person` | bars | Rumble users, per person; Rumble; 4.8; Pinterest; 1.1 |
