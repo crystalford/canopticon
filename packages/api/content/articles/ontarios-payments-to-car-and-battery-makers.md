@@ -9,7 +9,7 @@ title: "Ontario's payments to car and battery makers, 2020 to 2026"
 dek: "A count of every transfer payment Ontario's economic development ministry made from 2020-21 to 2025-26, from the province's own accounts. About half of the $2.8 billion paid since 2022 went to car and battery makers and the towns where their plants are built, led by $611 million to NextStar and $368 million to the city that bought the land for Volkswagen's delayed battery plant."
 date: "2026-12-07"
 news: true
-thesis: "Ontario's Public Accounts list every transfer payment by recipient. Counted for the Ministry of Economic Development, Job Creation and Trade, they show $2.8 billion paid from 2022-23 to 2025-26, about half of it to car makers, battery makers and the municipalities assembling land for their plants. NextStar received $611 million in two years, 38% of the ministry's payments in that time. The City of St. Thomas, which bought the farmland for Volkswagen's battery plant, received $368 million, while the plant's production moved from 2027 to 2029 and no payment to Volkswagen or PowerCo appears by name. GM received $178 million and Stellantis $55 million for plants of which CAMI and Brampton now stand idle, and no Ontario claim for that money was found. The records name who was paid but not the program or the terms; the province should publish both."
+thesis: "Ontario's Public Accounts list every transfer payment by recipient. Counted for the Ministry of Economic Development, Job Creation and Trade, they show $2.8 billion paid from 2022-23 to 2025-26, about half of it to car makers, battery makers and the municipalities assembling land for their plants. NextStar received $611 million in two years, 38% of the ministry's payments in that time. The City of St. Thomas, which bought the farmland for Volkswagen's battery plant, received $368 million, while the plant's production moved from 2027 to 2029 and no payment to Volkswagen or PowerCo appears by name. GM received $178 million for plants including CAMI, which now stands idle, and no Ontario claim for that money was found; Stellantis received $55 million, which the province says went to its Windsor plant. The records name who was paid but not the program or the terms; the province should publish both."
 cite: "Telford, C. (2026). Ontario's payments to car and battery makers, 2020 to 2026. Canopticon. canopticon.com/articles/ontarios-payments-to-car-and-battery-makers"
 glance_words: "Ontario's payments to car and battery makers"
 glance_formula: "Ontario's own accounts → $2.8 billion since 2022 || about half → car and battery makers and their plant sites || NextStar $611 million · St. Thomas $368 million"
@@ -20,7 +20,7 @@ build:
   - move: "Evidence|$2.8 billion paid from 2022-23 to 2025-26; about half to car and battery makers and their plant sites|1"
   - move: "Evidence|NextStar received $611 million in two years, 38% of the ministry's payments in that time|1,4,14"
   - move: "Evidence|The City of St. Thomas received $368 million; Volkswagen's plant moved to 2029; no payment to Volkswagen or PowerCo appears by name|1,5,6,7,8"
-  - move: "Evidence|GM received $178 million and Stellantis $55 million for plants now partly idle; no Ontario claim found|1,3,12"
+  - move: "Evidence|GM received $178 million for plants including the idle CAMI, with no Ontario claim found; Stellantis received $55 million, which Ontario says went to Windsor|1,3,12,16"
   - move: "Limit|The records name the recipient, not the program, and $267 million paid to Hydro One is unexplained|1,15"
   - move: "So|Ontario names who it pays, which Ottawa does not for per-battery payments, and should publish the program and terms too|2"
 chart_title: "Paid by Ontario's economic development ministry, 2022-23 to 2025-26"
@@ -43,7 +43,7 @@ First, battery plants now take the largest share of the ministry's money. Since 
 
 Second, the Volkswagen battery site has been paid for before it makes a battery. Ontario promised Volkswagen 500 million dollars, and hundreds of millions more for the area around the plant. Since 2022 the ministry has paid the City of St. Thomas 368 million dollars. The city bought the farmland for the plant. Volkswagen's battery company has moved the start of production from 2027 to 2029.
 
-Third, money went to the car makers whose plants now sit idle. The ministry paid GM 178 million dollars for its CAMI and Oshawa plants. CAMI stopped building in 2025. It paid Stellantis 55 million dollars toward Windsor and Brampton. Brampton has not built a car since 2023. Ottawa is trying to get its money back from Stellantis. In the coverage found, Ontario has not asked for its share.
+Third, money went to car makers whose plans have changed. The ministry paid GM 178 million dollars for its CAMI and Oshawa plants. CAMI stopped building in 2025. It paid Stellantis 55 million dollars. The province says all of it went to the Windsor plant and none to Brampton, which has not built a car since 2023. Ottawa is trying to get its money back from Stellantis.
 
 My view: Ontario's books are more open than Ottawa's. They name NextStar, where the federal accounts list its per-battery payments as "Name withheld" [2]. But they name only who was paid. For each of these payments, Ontario should publish the program, the agreement and what the company promised in return.
 
@@ -105,7 +105,7 @@ The Regional Municipality of Waterloo is buying 770 acres of farmland in Wilmot 
 
 Ontario and Ottawa each put up $259 million for GM's CAMI and Oshawa plants in 2022 [12]. The ministry paid GM $178.2 million from 2022-23 to 2025-26 [1]. GM stopped building its electric vans at CAMI in October 2025 [12]. Premier Doug Ford said then that "we'll take action" if needed [12].
 
-Ontario committed $513 million to Stellantis's Windsor and Brampton retooling [13]. The ministry paid FCA Canada $55.3 million, nearly all of it in 2023-24 and 2024-25 [1]. Brampton has not built a car since December 2023, and Stellantis agreed in November 2026 to sell it to Roshel [3]. Ottawa has sent Stellantis a notice of default over its federal money [3]. In the coverage found, Ontario has not announced a claim against either company.
+Ontario committed $513 million to Stellantis's Windsor and Brampton retooling [13]. The ministry paid FCA Canada $55.3 million, nearly all of it in 2023-24 and 2024-25 [1]. Brampton has not built a car since December 2023, and Stellantis agreed in November 2026 to sell it to Roshel [3]. Ottawa has sent Stellantis a notice of default over its federal money [3]. Global News reported that, according to the province, the $55 million "was for the re-tool of the Windsor plant" and none went to Brampton [16]. The schedule names no plant, so this cannot be checked from the records [1]. In the coverage found, Ontario has not announced a claim against GM.
 
 ## What the records don't say
 
@@ -131,3 +131,4 @@ Ontario committed $513 million to Stellantis's Windsor and Brampton retooling [1
 13. Telford, C. (2026). What does Stellantis owe for Brampton? Canopticon. https://canopticon.com/articles/what-stellantis-owes-for-brampton
 14. Telford, C. (2026). Ottawa's battery bet. Canopticon. https://canopticon.com/articles/ottawas-battery-bet
 15. Hydro One Networks. Application to the Ontario Energy Board for leave to construct the St. Thomas transmission line (accessed 6 December 2026). https://www.rds.oeb.ca/CMWebDrawer/Record/937029/File/document
+16. Bowden, O., D'Mello, C., Rana, U., & Maratta, A. S. (2026, 12 November). 'I'm fed up': Mélanie Joly says Stellantis must repay Ottawa, or it will sue. Global News. https://globalnews.ca/news/12147000/ford-feds-unifor-set-for-high-stakes-meeting-with-stellantis/

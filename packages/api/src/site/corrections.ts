@@ -24,6 +24,20 @@ export interface Correction {
 
 export const CORRECTIONS: Correction[] = [
   {
+    date: "2026-12-07",
+    kind: "Corrected",
+    title: "Roshel and the Brampton plant",
+    route: "/articles/roshel-and-the-brampton-plant",
+    what: "Added that Ontario says the $55 million it paid Stellantis was for retooling the Windsor plant and none went to Brampton, as Global News reported on 12 November; the piece had presented the money as Ontario's share of the Brampton claim and said Ontario had not announced a claim against either company.",
+  },
+  {
+    date: "2026-12-07",
+    kind: "Corrected",
+    title: "Ontario's payments to car and battery makers, 2020 to 2026",
+    route: "/articles/ontarios-payments-to-car-and-battery-makers",
+    what: "Added that Ontario says the $55 million it paid Stellantis was for retooling the Windsor plant and none went to Brampton, as Global News reported on 12 November; the piece had said the money went toward Windsor and Brampton and grouped it with GM's payments for plants that now stand idle.",
+  },
+  {
     date: "2026-12-06",
     kind: "Corrected",
     title: "Ottawa's grants to business",
