@@ -1,3 +1,5 @@
+> **7 Dec 2026: `docs/writing-process.md` comes first and wins.** The workspace's drafter reads it ahead of this file. It replaces, here: the standard's item 1 ("One sentence states the idea"), §6b's title rules (titles name a subject or state one simple fact, never a finding), §6c and §6d's article types (pieces are named by their job, with a top, a body and a reference layer), and any question-heading shape. What still holds here: quotations word for word, evidence as findings and reasoning, objections answered where they bite, no record-speak, the slop list, and revising beside the original.
+
 > **11 Oct 2026:** pages named Map, Compose and Essay were folded into Admin or replaced by the 28 published articles; references below are updated. Length rule: as long as the research warrants (no caps). Live examples: content/articles/*.md.
 
 # The Essay Contract — research → essay, exactly

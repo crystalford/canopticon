@@ -48,33 +48,39 @@ kind: "Article"
 form: ${q(form)}
 topic: ${q(topic)}
 title: ${q(title)}
-${news && title.length > 70 ? 'headline: "TODO: the headline in 70 characters or fewer: who, what changed, one number."\n' : ""}dek: "TODO: two or three sentences: the finding, then what it rests on."
+${news && title.length > 70 ? 'headline: "TODO: the headline in 70 characters or fewer: who, what changed, one number."\n' : ""}dek: "TODO: two or three plain sentences: what was looked at, then what it found."
 date: ${q(date)}
-${news ? "news: true\n" : ""}${theory ? `theory: ${q(theory)}\n` : ""}thesis: "TODO: the argument in full, one paragraph."
+${news ? "news: true\n" : ""}${theory ? `theory: ${q(theory)}\n` : ""}thesis: "TODO: the points in full, one paragraph."
 cite: ${q(`Telford, C. (${date.slice(0, 4)}). ${title}. Canopticon. canopticon.com/articles/${slug}`)}
-glance_words: "TODO: the answer to 'what's that?' in a few words"
-glance_formula: "TODO: a → b || c → d"
-glance_sentence: "TODO: the whole piece in one sentence"
-glance_aloud: "TODO: about thirty seconds to read out, plain and straight"
+glance_words: "TODO: what the piece is about, in a few plain words (a subject, never a finding)"
+glance_formula: "TODO: a → b || c → d (each arrow a sourced move)"
+glance_sentence: "TODO: the first point in one plain sentence"
+glance_aloud: "TODO: the top below, as written, if it reads aloud in about thirty seconds"
 build:
-  - move: "Question|TODO: the question the piece answers"
-  - move: "Evidence|TODO: what the first source shows|1"
-  - move: "Evidence|TODO: what the second source shows|2"
+  - move: "Question|TODO: the question a reader would ask"
+  - move: "Evidence|TODO: what carries the first point|1"
+  - move: "Evidence|TODO: what carries the second point|2"
   - move: "Limit|TODO: what the evidence does not show"
   - move: "So|TODO: what follows"
 ---
 
-TODO: the opening paragraph: what the piece is about and what it rests on.
+TODO: the opening, said plainly: what was looked at. This and the points below are the top, read aloud word for word (docs/writing-process.md): sentences under about 20 words, one rounded number per sentence, the source named in words first, no symbols or citation marks.
 
-## TODO: A question ending in a question mark?
+First, TODO: the first point, starting with the specific case: who, what, the number.
 
-**TODO: the answer, first.**
+Second, TODO: the second point, the same way.
 
-TODO: the paragraphs that support it, citing sources as [1].
+## TODO: A heading that names the first point's subject
 
-## What does this leave open?
+TODO: only the evidence the first point needs: a table for exact figures, a chart for a trend, sources cited as [1]. Counter-evidence goes beside the point it bears on.
 
-TODO: what the evidence does not settle.
+## TODO: A heading that names the second point's subject
+
+TODO: the same for the second point [2].
+
+## What the evidence does not show
+
+TODO: the limits, stated as conditions.
 
 ## Sources
 
