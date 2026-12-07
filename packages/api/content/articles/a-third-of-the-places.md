@@ -5,7 +5,7 @@ form: "Essay"
 topic: "Canadian politics & power"
 tags: "India, Immigration"
 title: "India's share of Canada's economic immigration"
-dek: "How much of Canada's economic immigration comes from India, and why, before Narendra Modi's visit on 11 December to close a trade deal. India supplied 30.2% of economic immigrants in 2025, India's government think tank treats emigration as an economic and geostrategic tool, and Ottawa changed its account of India's interference while it pursued the deal. I argue for a target that balances every country's share, no visa terms in trade deals, and the evidence published first."
+dek: "How much of Canada's economic immigration comes from India, and why, before Narendra Modi's visit on 11 December to close a trade deal. India supplied 30.2% of economic immigrants in 2025, India's government think tank treats emigration as an economic and geostrategic tool, and Ottawa changed its account of India's interference while it negotiated the deal, from homicides and coercion to no link found. I argue for a target that balances every country's share, no visa terms in trade deals, and the evidence published first."
 date: "2026-12-05"
 news: true
 follow_up: "2026-12-14"
@@ -30,21 +30,21 @@ chart:
 build:
   - move: "Claim|Canada should balance every country's share, keep visas out of trade deals, and publish why it cleared India"
   - move: "Evidence|India supplies 30.2% of economic immigrants against 9.4% from the next country, and 73% of US H-1B workers|1,2,3,4"
-  - move: "Evidence|India plans emigration as an economic and geostrategic instrument, with $137.67 billion in remittances and 28 mobility agreements|6,7,8,9,10"
+  - move: "Evidence|India plans emigration as an economic and geostrategic instrument, with $137.67 billion in remittances and 28 mobility agreements, and seeks predictable visas in the trade deal; Canada promises only to explore entry for business people|6,7,8,9,10,27,28"
   - move: "Evidence|Canada's rules built a market: job approvals sold while they were worth ranking points, and a student system that cannot investigate its flags|11,12,13,21,22,23"
-  - move: "Evidence|The RCMP tied Indian officials to coercion and violence, and Ottawa cleared India on the trade calendar without evidence|14,15,16,17,18,19,20"
+  - move: "Evidence|The RCMP tied Indian officials to coercion and violence, and Ottawa cleared India on the trade calendar without evidence, while asking a court to withhold evidence from the Nijjar trial|14,15,16,17,18,19,20,29,30,31"
   - move: "Limit|No investigator has found the migrants themselves to be part of a plan; they are the people most exposed|13,14,15"
   - move: "Objection|A ceiling uses nationality, Canada chose this through its own rules, and remittances are private earnings|5,25,26"
   - move: "So|A mosaic target across every country, no visa terms in trade deals, and the evidence published first|1,25"
 ---
 
-This piece looks at how much of Canada's economic immigration comes from one country, and why. Narendra Modi arrives on 11 December to close a trade deal that would make visas for Indian workers and students more predictable.
+This piece looks at how much of Canada's economic immigration comes from one country, and what Ottawa has said about that country while it negotiated a trade deal with it. India's prime minister, Narendra Modi, arrives on 11 December. The two governments aim to finish the deal this year.
 
 First, one country supplies almost a third of Canada's economic immigrants. Immigration Canada's figures show India supplied 30 per cent in 2025. The next country, Cameroon, supplied 9 per cent. The United States caps any one country at 7 per cent of its work-based green cards. Canada has no cap.
 
-Second, India plans its emigration. A working paper from India's government think tank calls it a tool for India's economy and its standing in the world. The paper says its views are its authors' own. Indians abroad sent home about 138 billion US dollars in 2024.
+Second, India plans its emigration, and it wants the trade deal to help. A working paper from India's government think tank calls emigration a tool for India's economy and its standing in the world. The paper says its views are its authors' own. In the trade talks, India is pushing for more predictable visas for its professionals and students. Canada's published aims promise only to explore easier entry for business people.
 
-Third, Ottawa changed its account of India's interference while it pursued the trade deal. In October 2024, the RCMP linked Indian officials to homicides and coercion in Canada. In February 2026, a senior official said that activity had stopped. That was the day before the Prime Minister left for India. No evidence for the change has been published.
+Third, Ottawa's account of India's interference changed while it negotiated. In October 2024, the RCMP linked Indian officials to homicides and coercion in Canada. In February 2026, the day before the Prime Minister left for India, a senior official said that activity had stopped. In July, the RCMP said its gang investigation had turned up nothing linking the Indian government to the killing of Hardeep Singh Nijjar. Ottawa has also asked a court to keep some evidence out of the Nijjar murder trial. No evidence for the change of account has been published.
 
 My view: no single country should supply as much of Canada's immigration as India now does. Canada should set a target for how many countries its intake draws from, with no country above 15 per cent. It should keep visa terms out of trade deals. And it should publish the evidence that India's interference stopped before any deal is signed. This is an argument about what two governments chose. The people who came are, on the evidence, the ones most exposed to both choices.
 
@@ -60,7 +60,7 @@ Canada calls itself a mosaic. A mosaic needs many pieces, and the intake has bee
 
 The concentration is more than the sum of individual choices. India plans it. A working paper published by NITI Aayog, the Indian government's policy think tank, in May 2026 calls international mobility "a pivotal instrument of economic transformation, demographic optimisation, and geostrategic positioning," and sets out to make India the "Global Skills Capital" [6]. It counts 18.5 million Indian migrants abroad, records $137.67 billion in remittances in 2024, 3.5% of India's GDP, and projects US$160 billion by 2029 [6]. (The paper says its views are its authors' and not the government's [6].) India's foreign minister said in June that India has signed 28 migration and mobility agreements with more than 26 countries [7]. Remittances from the United States, the United Kingdom, Singapore, Canada and Australia together made up more than half of the total in 2023-24 [8].
 
-India's High Commissioner to Canada put the logic plainly in January: Canada needs "at least about 100 million population," and "You need people to man your resources. … We have the capacity. We have the intellect. We have the talent" [9]. The trade deal is the next step: services access and more predictable visas for professionals and students [10].
+India's High Commissioner to Canada put the logic plainly in January: Canada needs "at least about 100 million population," and "You need people to man your resources. … We have the capacity. We have the intellect. We have the talent" [9]. India wants the trade deal to go further, with more predictable visas for professionals and students [10]. Canada's published negotiating objectives say only that it will "explore avenues to enhance transparency and facilitate the temporary movement of business persons" while "ensuring the integrity of the domestic labour market is maintained" [27]. The government's release announcing the visit does not mention visas [28].
 
 That is India's interest, and a government pursuing it is doing its job. Treating citizens as an export that earns remittances and influence is a policy choice, and Canada does not have to accept it as its own intake plan. The trouble is that Canada has been treating people as units too, counting headcount as growth [26]. The two plans fit together, which is why neither government has an incentive to stop.
 
@@ -81,11 +81,13 @@ Then the official account changed, on the trade calendar.
 | Date | What was said |
 |---|---|
 | October 2024 | RCMP: Indian diplomats and proxies linked to homicides, coercion and organized crime; six diplomats expelled [14][16] |
+| 24 December 2025 | The Attorney General asks the Federal Court to withhold some information from the Nijjar murder trial, saying disclosure "would be injurious to international relations and national security" [29] |
 | 13 January 2026 | A 2025 RCMP briefing, released under access to information, says the Bishnoi gang acted "on behalf of" the Indian government [16] |
 | 25 February 2026 | A senior official, the day before the prime minister left for India: "confident that that activity is not continuing"; no date given [17] |
 | 28 February 2026 | India's High Commissioner: "There never was a problem" [20] |
 | 19 March 2026 | RCMP commissioner: "no longer clandestine activities or transnational repression" linked to India [18] |
 | May 2026 | CSIS's public report cuts India from a two-page section to one paragraph [19] |
+| 7 July 2026 | The day the United States charged Lawrence Bishnoi and Goldy Brar with ordering Nijjar's killing, RCMP Deputy Commissioner Lisa Moreland: "nothing has come out today to link the Indian government" [30][31] |
 | 11–12 December 2026 | Modi's visit; the trade agreement is to be announced [10] |
 
 *From the sources below.*
@@ -130,3 +132,8 @@ A mosaic target: publish the effective number of source countries every year and
 24. Global Affairs Canada. "What We Heard: 2026 public consultations on the Canada–India Comprehensive Economic Partnership Agreement." 2026. https://international.canada.ca/en/global-affairs/consultations/trade/2025-12-15-india/report
 25. Telford, C. "A ceiling on any one country's share: a proposal for Canada's economic immigration." Canopticon, 30 November 2026. https://canopticon.com/proposals/a-ceiling-on-any-one-countrys-share
 26. Telford, C. "Headcount growth." Theory, Canopticon, 30 November 2026. https://canopticon.com/theories/headcount-growth
+27. Global Affairs Canada. "Canada's objectives for negotiations for a Canada-India Comprehensive Economic Partnership Agreement." https://www.international.gc.ca/trade-commerce/trade-agreements-accords-commerciaux/agr-acc/india-inde/cepa-apeg/negotiations.aspx?lang=eng
+28. Prime Minister of Canada. Release on the visit of Prime Minister Narendra Modi to Canada, 11–12 December 2026. 4 December 2026. https://www.pm.gc.ca/en/node/54738
+29. Bell, S. "Canada wants to withhold 'sensitive' information from trial over Sikh leader's killing." *Global News*, 19 February 2026. https://globalnews.ca/news/11671912/canada-sensitive-national-security-information-nijjar-trial-india/
+30. Padmanabhan, K. "No 'evidence' linking Indian govt to killing of Nijjar, says RCMP, 3 years after Trudeau accusations." *ThePrint*, 8 July 2026, reporting Moreland's remarks to CBC News. https://theprint.in/diplomacy/no-evidence-linking-indian-govt-to-killing-of-nijjar-says-rcmp-3-years-after-trudeau-accusations/2980674/
+31. Judd, A. "Bishnoi gang members charged with ordering hit on B.C. Sikh leader, U.S. announces arrests." *Global News*, 7 July 2026. https://globalnews.ca/news/11956792/gangster-lawrence-bishnoi-charged-ordering-bc-hardeep-singh-nijjar-hit-fbi-operation-hard-ball/
