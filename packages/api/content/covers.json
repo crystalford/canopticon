@@ -548,6 +548,24 @@
   ],
   "kept": "the claim"
  },
+ "articles/car-deals-ottawa-and-ontario-split": {
+  "unit": "pairs",
+  "subj": "The car deals Ottawa and Ontario split",
+  "rows": [
+   [
+    "Ottawa, first year",
+    "100%",
+    1.0,
+    true
+   ],
+   [
+    "Ontario, first year",
+    "36%",
+    0.36,
+    false
+   ]
+  ]
+ },
  "articles/the-fit-anywhere-sentence": {
   "unit": "flow",
   "subj": "the fit-anywhere sentence",

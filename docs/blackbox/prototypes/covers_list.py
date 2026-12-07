@@ -57,6 +57,7 @@ add(M + 'zoom-a-piece-out', 'intervals', subj='zoom a piece out',
 add(A + 'what-ten-clean-checks-prove', 'pairs', subj='what ten clean checks prove', rows=[('ten clean checks', '25.9%', .259, False), ('200 clean checks', '1.5%', .015, True)])
 add(A + 'ontarios-payments-to-car-and-battery-makers', 'bars', subj="Ontario's payments to car and battery makers", max=650, rows=[('NextStar Energy', 611.4, '$611.4m', True), ('City of St. Thomas', 367.6, '$367.6m', False), ('General Motors of Canada', 178.2, '$178.2m', False)])
 add(A + 'roshel-and-the-brampton-plant', 'handoff', subj='Roshel and the Brampton plant', **{'from': 'Stellantis'}, to='Roshel', passed=['the building'], kept='the claim')
+add(A + 'car-deals-ottawa-and-ontario-split', 'pairs', subj='The car deals Ottawa and Ontario split', rows=[('Ottawa, first year', '100%', 1.0, True), ('Ontario, first year', '36%', .36, False)])
 add(A + 'the-fit-anywhere-sentence', 'flow', subj='the fit-anywhere sentence', nodes=['a sentence', 'fits anywhere', 'cut it, or say the specific thing'])
 add(A + 'rumble-users-per-person', 'bars', subj='Rumble users, per person', max=5, rows=[('Rumble', 4.8, '4.8', True), ('Pinterest', 1.1, '1.1', False)])
 add(A + 'rearmament-descended', 'lists', subj='Rearmament, descended', lh='the shell', left=['*metal parts', 'TNT', 'nitrocellulose'], rh='the missile', right=['two motor makers', '*one US oxidiser source'])

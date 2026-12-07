@@ -41,7 +41,8 @@ describe("read next", () => {
     for (const i of readNextItems("/probes/fire-as-a-dialogue")) expect(i.type).toBe("probe");
     const items = readNextItems("/articles/pay-on-proof");
     const newest = [...items].sort((a, b) => b.date.localeCompare(a.date))[0];
-    expect(items[items.length - 1]?.route).toBe(newest?.route);
+    // Two pieces can share the newest date; the last card carries that date.
+    expect(items[items.length - 1]?.date).toBe(newest?.date);
   });
 
   it("never offers a piece twice or more than three", () => {
