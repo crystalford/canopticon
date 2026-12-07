@@ -1433,9 +1433,11 @@ function build() {
     // "one of a pair" note, curated read-next picks.
     articleExtras: readJson("article-extras.json"),
     prompts: readPrompts(),
-    // The essay contract, whole: the workspace's instructions to Claude are
-    // this file, so the page and the drafter cannot drift apart.
-    contract: readFileSync(join(ROOT, "..", "..", "docs", "blackbox", "ESSAY-CONTRACT.md"), "utf8"),
+    // The writing standard (docs/writing-process.md, 5 December 2026) and
+    // then the essay contract, whole: the workspace's instructions to Claude
+    // are these files, so the standard and the drafter cannot drift apart.
+    // Where they disagree, the writing standard wins; it comes first.
+    contract: `${readFileSync(join(ROOT, "..", "..", "docs", "writing-process.md"), "utf8")}\n\n---\n\n${readFileSync(join(ROOT, "..", "..", "docs", "blackbox", "ESSAY-CONTRACT.md"), "utf8")}`,
     verified: { quotes: checked },
     // Pieces whose quoted or cited documents changed since they were checked.
     stale: marks.stale,
