@@ -25,6 +25,13 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
+    kind: "Retitled",
+    title: "India's share of Canada's economic immigration",
+    route: "/articles/a-third-of-the-places",
+    what: 'Was "A third of the places from one country: India plans its emigration as an export, and Canada should stop letting that plan set its intake." Retitled to name the subject, and the opening rewritten as three points and the author\'s view, to the site\'s new writing standard. The body, figures and sources are unchanged.',
+  },
+  {
+    date: "2026-12-07",
     kind: "Corrected",
     title: "Roshel and the Brampton plant",
     route: "/articles/roshel-and-the-brampton-plant",
