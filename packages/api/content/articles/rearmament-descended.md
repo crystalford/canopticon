@@ -3,67 +3,50 @@ slug: "rearmament-descended"
 kind: "Article"
 form: "Brief"
 topic: "Canadian politics & power"
-title: "Rearmament, descended: the shells stalled on metal parts, and the layers below them have few makers"
-headline: "Rearmament, descended: the shells stalled on metal parts"
-dek: "Canada has pledged 5% of GDP for defence by 2035 and put $1.4 billion into ammunition plants. Followed down its bill of materials, the build-up stalled in 2026 at a middle step, the metal shell bodies, while the layers beneath had one or a few makers: TNT made entirely overseas for the United States, imported nitrocellulose, two American rocket-motor makers and one American source of their oxidiser."
+title: "The 2026 ammunition build-up, from shells down to their materials"
+dek: "The 2026 build-up of artillery shells and missiles, followed from the finished product down to what it is made of. The shell build-up stalled at the metal bodies, and the layers below have one or a few makers, several of them overseas. Canada put $1.4 billion into ammunition plants with no published targets or start dates."
 date: "2026-12-01"
 news: true
 theory: "the-buried-bottleneck"
-thesis: "Run down its bill of materials, the Western ammunition build-up of 2026 shows two things. The step that limited output was in the middle: the US Army reached 36,000 artillery shells a month in March 2026 against a goal of 100,000 by October 2025, and its inspector general named projectile metal parts as the limiting factor, with a new $469 million Texas plant producing none that met specification. The layers below have few makers. The United States made no TNT and relied entirely on overseas sources, chiefly Poland's Nitro-Chem, while a new plant in Kentucky is built; it imported high-grade nitrocellulose; the solid rocket motors in its missiles came from two companies, down from six in 1995, and their oxidiser, ammonium perchlorate, from one US source; and China produced 48% of the world's antimony and suspended, rather than ended, its ban on sales to the United States. Canada's $1.4 billion reaches three of these steps, shell bodies at Ingersoll, nitrocellulose and shell loading in Quebec, which makes its nitrocellulose plant the deepest step any of the announcements reach. When the metal-parts limit clears, the next limit is likely to sit in those deeper layers."
-cite: "Telford, C. (2026). Rearmament, descended: the shells stalled on metal parts, and the layers below them have few makers. Canopticon. canopticon.com/articles/rearmament-descended"
-glance_words: "Stalled in the middle, thin underneath."
-glance_formula: "shells → metal parts stalled (36,000 of 100,000 a month) || below → TNT from overseas, imported nitrocellulose || missiles → two motor makers → one US oxidiser source"
-glance_sentence: "The 2026 ammunition build-up stalled at the metal shell bodies, a middle step, while the layers below it, explosives, propellant chemicals and rocket-motor oxidiser, each had one or a few makers, and Canada's new plants reach down into one of them."
-glance_aloud: "Canada has pledged five per cent of GDP for defence. Follow the money down to what a shell is made of. In the United States, the shell build-up stalled this year at the metal bodies: thirty-six thousand a month against a goal of a hundred thousand. Look one layer lower and the makers thin out. The explosive inside came entirely from overseas. The chemical in the propellant was imported. The missiles' rocket motors came from two companies, and their key ingredient from one American source. Canada's new plants reach into one of those layers. When the metal problem clears, the next limit is down there."
+thesis: "Followed down from the finished product, the 2026 ammunition build-up shows three things. The US Army planned 100,000 artillery shells a month by October 2025 and made 36,000 in March 2026; its inspector general named the metal shell bodies as the limiting factor, with a $469 million Texas plant producing none to specification and IMT's plant in Ingersoll, Ontario, at about 10,000 of 15,000. Below the shell, the United States made no TNT and relied entirely on overseas sources, among them Poland's Nitro-Chem, and imported high-grade nitrocellulose; its missiles' solid rocket motors came from two makers, and their oxidiser, ammonium perchlorate, from one US source; China produced 48% of the world's antimony and suspended, rather than ended, its ban on sales to the United States. Canada put $1.4 billion into four ammunition plants in March 2026, with no published production targets or start dates; its nitrocellulose plant is the one that reaches into the layers below the shell."
+cite: "Telford, C. (2026). The 2026 ammunition build-up, from shells down to their materials. Canopticon. canopticon.com/articles/rearmament-descended"
+glance_words: "The 2026 ammunition build-up"
+glance_formula: "shells → the metal bodies stalled || below → TNT from overseas, imported nitrocellulose, one oxidiser source || Canada → $1.4 billion, no targets or dates"
+glance_sentence: "The 2026 shell build-up stalled at the metal bodies, and the layers below them have one or a few makers, several of them overseas."
+glance_aloud: "The US Army planned to make 100,000 artillery shells a month. In March it made 36,000. The hold-up was the metal shell bodies. Below them, the United States makes no TNT of its own, and one American plant makes a key rocket fuel ingredient. Canada put 1.4 billion dollars into ammunition plants, with no targets or start dates."
 chart_title: "US Army 155mm shells a month, in thousands"
 chart_unit: " thousand"
 chart_note: "The Army now aims for 140,000 a month by December 2027."
 chart_source: "US Department of Defense Inspector General, via Defense News and Breaking Defense [3, 4]"
-chart_after: "Where did the shell build-up stall?"
+chart_after: "The shell bodies"
 chart:
   - bar: "Goal for October 2025|100"
   - bar: "Projected without the Texas plant|71"
   - bar: "Produced, March 2026|36"
 build:
-  - move: "Question|Followed down its bill of materials, where does the ammunition build-up run out of makers?"
-  - move: "Evidence|Canada pledged 5% of GDP by 2035 and $1.4 billion for ammunition plants|1,2"
-  - move: "Evidence|The US Army reached 36,000 shells a month against 100,000, limited by metal parts|3,4"
+  - move: "Question|Followed down from the finished shell and missile, where does the 2026 ammunition build-up run short of makers?"
+  - move: "Evidence|The US Army reached 36,000 shells a month against 100,000, limited by the metal bodies; one plant is in Ingersoll, Ontario|3,4"
   - move: "Evidence|Below the shell, TNT came entirely from overseas and nitrocellulose was imported|5,6,7"
   - move: "Evidence|Missiles' motors came from two makers and their oxidiser from one US source|8"
   - move: "Evidence|China produced 48% of world antimony and suspended its US ban until January 2027|9,10"
-  - move: "Reasoning|The limit in 2026 sat in the middle; the layers below have one or a few makers"
-  - move: "Limit|The inspector general named only metal parts; the deeper layers have not been shown to bind"
-  - move: "So|Watch the deeper layers once the metal parts clear, and Canada's nitrocellulose plant as the deepest step it reaches"
+  - move: "Evidence|Canada pledged 5% of GDP by 2035 and $1.4 billion for four ammunition plants, with no targets or dates|1,2"
+  - move: "Limit|The inspector general named only the metal bodies; the deeper layers have not been shown to hold output back"
+  - move: "So|The next limit is likely in the layers below the shell, and Canada's nitrocellulose plant is the one step its money takes into them"
 ---
 
-Canada reached NATO's 2% target in 2026 and has pledged 5% of GDP by 2035: 3.5% on defence itself and 1.5% on related security investment [1]. In March 2026 Ottawa put $1.4 billion into domestic ammunition production [2]. This brief follows that build-up down its bill of materials with the method [Descend the bill of materials](/methods/descend-the-bill-of-materials), at the level of firms, plants and markets, and asks where the makers run out. Most of the figures are American, because the US programme is the most closely audited and Canadian plants sit inside it.
+This piece follows the 2026 build-up of artillery shells and missiles down from the finished product to what it is made of. The figures are mostly American, because Canadian plants are part of the American program.
 
-## What did Canada commit?
+First, the shell build-up stalled at the metal bodies. The US Army planned to make 100,000 artillery shells a month by October 2025. The Pentagon's inspector general found it made 36,000 in March 2026. A new plant in Texas, built with 469 million dollars of Army money, had made no bodies that passed inspection. A plant in Ingersoll, Ontario, was making about two thirds of its goal.
 
-**5% of GDP by 2035, and $1.4 billion for ammunition plants.**
+Second, the layers below the shell have one or a few makers. The US Army says the United States makes no TNT of its own. It relies on overseas suppliers, among them a company in Poland. The rocket motors in American missiles come from two companies. A key ingredient of their fuel comes from one American plant.
 
-The Prime Minister announced on 26 March 2026 that Canada had met the 2% target, after spending more than $63 billion in ten months, and restated the 2035 pledge [1]. The ammunition money, announced on 18 March 2026 through the Canadian Defence Industry Resilience Program, went to four projects [2]:
+Third, Canada put 1.4 billion dollars into four ammunition plants in March 2026. National Defence's announcement gave no production targets or start dates. One of the four will make nitrocellulose, a propellant ingredient the United States imports.
 
-- up to $305.4 million for IMT Precision to build a plant in Ingersoll, Ontario, making empty metal bodies for 155mm artillery shells;
-- $355.7 million for General Dynamics Ordnance and Tactical Systems to build a nitrocellulose facility in Quebec;
-- up to $57.9 million for Canada's first facility to load, assemble and pack the propellant charges for those shells;
-- up to $642 million for a facility to load, assemble and pack the shells themselves.
-
-The announcement gave no production targets or start dates [2].
-
-## Where did the shell build-up stall?
-
-**At the metal bodies, a middle step.**
+## The shell bodies
 
 The US Army set out to make 100,000 artillery shells a month by October 2025. By March 2026 it was making 36,000, according to the Department of Defense Inspector General [3]. The inspector general named projectile metal parts as "the limiting factor" [3]. A General Dynamics plant in Mesquite, Texas, built with $469 million of Army money, had produced no metal parts that met specification; the Scranton plant was making 15,000 a month against a goal of 35,000; IMT's plant in Ingersoll, Ontario, about 10,000 against 15,000; and the Wilkes-Barre plant 21,000 as planned [4]. Without the Texas plant, the inspector general projected 71,000 a month, 71% of the goal [4]. The Army now aims for 140,000 a month by December 2027 [3].
 
-## What lies below the shell?
-
-**Explosives and propellant chemicals with few makers, several of them overseas.**
-
-A shell body is filled with explosive and fired by a propellant charge. When the US Army contracted Repkon USA in November 2024 to build a TNT plant in Graham, Kentucky, with a ceiling of $435 million, it described the American TNT supply as "entirely reliant on overseas sources" [5]. One of those sources is Nitro-Chem of Bydgoszcz, Poland, which calls itself Europe's largest TNT producer; in April 2025 it signed to deliver 18,000 tonnes to an American buyer from 2027 to 2029, its largest American contract, and said it could meet it with its current plant [6].
-
-The propellant for American shells is made in part in Quebec: the Army has put more than half a billion dollars into a General Dynamics propellant plant near Montreal [7]. Its raw material, high-grade nitrocellulose, the United States could not yet make in sufficient quantity, and it imported it from France, the Czech Republic and South Korea [7]. Canada's $355.7 million nitrocellulose facility is aimed at that layer [2].
+## Below the shell and the missile
 
 | Product | Layer | Input | Makers | What was reported |
 |---|---|---|---|---|
@@ -74,27 +57,31 @@ The propellant for American shells is made in part in Quebec: the Army has put m
 | Missile | Motor fuel | Ammonium perchlorate | AMPAC, the only US source | A $100 million expansion [8] |
 | Several munitions | Metal | Antimony | China, 48% of world output | US ban suspended to 27 January 2027 [9, 10] |
 
-## What lies below the missiles?
+A shell body is filled with explosive and fired by a propellant charge. When the US Army contracted Repkon USA in November 2024 to build a TNT plant in Graham, Kentucky, with a ceiling of $435 million, it described the American TNT supply as "entirely reliant on overseas sources" [5]. One of those sources is Nitro-Chem of Bydgoszcz, Poland, which calls itself Europe's largest TNT producer; in April 2025 it signed to deliver 18,000 tonnes to an American buyer from 2027 to 2029, and said it could meet the order with its current plant [6].
 
-**Two motor makers and one American source of their oxidiser.**
+The propellant for American shells is made in part in Quebec: the Army has put more than half a billion dollars into a General Dynamics propellant plant near Montreal [7]. Its raw material, high-grade nitrocellulose, the United States could not yet make in sufficient quantity, and it imported it from France, the Czech Republic and South Korea [7].
 
-The solid rocket motors that drive most American missiles came from two companies in 2026, Northrop Grumman and L3Harris; the analytics firm Govini counted six in 1995 and two by 2017 [8]. New entrants, Anduril, Ursa Major and X-Bow, and a General Dynamics line for Lockheed Martin were working toward production [8]. One tier down, the oxidiser in those motors, ammonium perchlorate, had one American source, AMPAC, which Govini called a "single point of failure"; AMPAC announced a $100 million expansion [8]. Other inputs were narrow too: a second supplier of the motors' rubbery binder needed 18 months to two years to qualify, and some nozzles took 7 to 10 months to arrive [8]. Northrop Grumman said it had invested more than $1 billion in its motor plants and planned to double output over four years [8].
+The solid rocket motors that drive most American missiles came from two companies in 2026, Northrop Grumman and L3Harris; the analytics firm Govini counted six makers in 1995 [8]. New entrants, Anduril, Ursa Major and X-Bow, and a General Dynamics line for Lockheed Martin were working toward production [8]. The oxidiser in those motors, ammonium perchlorate, had one American source, AMPAC, which Govini called a "single point of failure"; AMPAC announced a $100 million expansion [8]. A second supplier of the motors' binder needed 18 months to two years to qualify [8]. Northrop Grumman said it had invested more than $1 billion in its motor plants and planned to double output over four years [8].
 
-## Where does China come in?
+At the mineral layer, China produced about 48% of the world's antimony, a metal used in ammunition and in night-vision equipment; the United States had mined none since 2001 and drew about 63% of its imports from China [9]. A planned American mine in Idaho was not expected to produce before 2028 [9]. China banned sales of antimony, gallium and germanium to the United States in December 2024, suspended the ban in November 2025 while keeping its licence requirements, and on 24 November 2026 extended the suspension to 27 January 2027 [10].
 
-**At the mineral layer, with a ban suspended rather than lifted.**
+## Canada's $1.4 billion
 
-China produced about 48% of the world's antimony, a metal used in ammunition and in infrared and night-vision equipment; the United States had mined none since 2001 and drew about 63% of its imports from China [9]. A planned American mine, Perpetua Resources' Stibnite project in Idaho, was not expected to produce before 2028 [9]. In December 2024 China banned sales of antimony, gallium and germanium to the United States, suspended the ban in November 2025 while keeping its licence requirements, and on 24 November 2026 extended the suspension to 27 January 2027 [10].
+Canada reached NATO's 2% target in 2026, after spending more than $63 billion in ten months, and has pledged 5% of GDP by 2035: 3.5% on defence itself and 1.5% on related security investment [1]. On 18 March 2026, through the Canadian Defence Industry Resilience Program, it announced $1.4 billion for four ammunition projects [2]:
 
-## What does the descent show?
+- up to $305.4 million for IMT Precision to build a plant in Ingersoll, Ontario, making empty metal bodies for 155mm artillery shells;
+- $355.7 million for General Dynamics Ordnance and Tactical Systems to build a nitrocellulose facility in Quebec;
+- up to $57.9 million for Canada's first facility to load, assemble and pack the propellant charges for those shells;
+- up to $642 million for a facility to load, assemble and pack the shells themselves.
 
-**The limit in 2026 sat in the middle; the layers below have one or a few makers.**
+The announcement gave no production targets or start dates [2]. Three of the four projects are at the shell itself. The nitrocellulose facility is the one that reaches into the layers below it.
 
-The audited limit was the metal bodies, a step above the chemicals that fill and fire them. Below that step, each branch narrows to one or a few makers, several of them outside North America: TNT from Poland and other overseas suppliers, nitrocellulose from three countries, one American source of rocket oxidiser, and a mineral layer in which China holds half the world's output under a ban that is suspended. The theory of [the buried bottleneck](/theories/the-buried-bottleneck) holds that relieving one limit moves it to the next narrowest; read through it, the deeper layers are where the build-up's next limit is likely to be (this brief's reading). Of the four Canadian projects, the nitrocellulose plant is the only one that reaches into those layers.
+## What the evidence does not show
 
-## What does this leave open?
-
-The inspector general named only metal parts as the limit; this brief has not shown that the explosive, propellant or oxidiser layers have yet held output back. Canada's plants have no published targets or dates. The figures are mostly American and from 2026, and the China suspension ends on 27 January 2027 unless extended again. The brief stays at the level of firms and markets and describes no technical detail of the products.
+- **Whether the deeper layers hold output back yet.** The inspector general named only the metal bodies [3]. The theory of [the buried bottleneck](/theories/the-buried-bottleneck) holds that relieving one limit moves it to the next narrowest, so the layers below are where the next limit is likely to be (this brief's reading).
+- **When Canada's plants will produce, and how much.** No targets or dates were published [2].
+- **Whether the figures carry over.** They are mostly American and from 2026, and China's suspension ends on 27 January 2027 unless extended again [10].
+- **How the products are made.** The brief stays at the level of firms, plants and markets, and describes no technical detail.
 
 ## Sources
 

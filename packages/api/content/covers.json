@@ -596,17 +596,17 @@
  },
  "articles/rearmament-descended": {
   "unit": "lists",
-  "subj": "Rearmament, descended",
+  "subj": "The 2026 ammunition build-up",
   "lh": "the shell",
   "left": [
-   "*metal parts",
+   "*metal bodies",
    "TNT",
    "nitrocellulose"
   ],
   "rh": "the missile",
   "right": [
-   "two motor makers",
-   "*one US oxidiser source"
+   "two companies",
+   "*one American source"
   ]
  },
  "articles/ai-data-centres-descended": {

@@ -25,6 +25,13 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
+    kind: "Retitled",
+    title: "The 2026 ammunition build-up, from shells down to their materials",
+    route: "/articles/rearmament-descended",
+    what: 'Was "Rearmament, descended: the shells stalled on metal parts, and the layers below them have few makers." Rewritten to the site\'s new writing standard: the title names the subject, the piece opens with its three points, and each point has its own section. The figures and sources are unchanged.',
+  },
+  {
+    date: "2026-12-07",
     kind: "Corrected",
     title: "The exponential time hypothesis, 1999 to 2026",
     route: "/articles/after-the-exponential-time-hypothesis",
