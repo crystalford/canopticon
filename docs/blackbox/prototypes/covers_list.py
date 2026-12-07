@@ -61,7 +61,7 @@ add(A + 'car-deals-ottawa-and-ontario-split', 'pairs', subj='The car deals Ottaw
 add(A + 'the-fit-anywhere-sentence', 'flow', subj='the fit-anywhere sentence', nodes=['a sentence', 'fits anywhere', 'cut it, or say the specific thing'])
 add(A + 'rumble-users-per-person', 'bars', subj='Rumble users, per person', max=5, rows=[('Rumble', 4.8, '4.8', True), ('Pinterest', 1.1, '1.1', False)])
 add(A + 'rearmament-descended', 'lists', subj='Rearmament, descended', lh='the shell', left=['*metal parts', 'TNT', 'nitrocellulose'], rh='the missile', right=['two motor makers', '*one US oxidiser source'])
-add(A + 'ai-data-centres-descended', 'lists', subj='AI data centres, descended', lh='the headline', left=['chips', 'turbines', 'transformers'], rh='a tier below', right=['*insulating film', '*turbine castings', '*transformer steel'])
+add(A + 'ai-data-centres-descended', 'lists', subj='The suppliers beneath AI data centres', lh='the build-out', left=['chips', 'turbines', 'transformers'], rh='a tier below', right=['*insulating film', '*turbine castings', '*transformer steel'])
 add(A + 'alcohol-blackouts-how-ethanol-blocks-memory-formation', 'tracks', subj='alcohol blackouts', a='awake', b='memory', gap='nothing stored')
 add(A + 'longevity-supplements-on-the-ladder', 'checklist', subj='longevity supplements', items=['cells', 'mouse lifespan', 'a marker in people', 'function in people', 'disease or death'], done=3, out='the top rung')
 add(A + 'the-unowned-question', 'checklist', subj='the unowned question', items=['a patent', 'a public mandate', 'a brand'], done=0, out='small trials or none')

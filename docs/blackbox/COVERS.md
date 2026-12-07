@@ -56,7 +56,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/the-fit-anywhere-sentence` | flow | the fit-anywhere sentence; a sentence; fits anywhere; cut it, or say the specific thing |
 | `articles/rumble-users-per-person` | bars | Rumble users, per person; Rumble; 4.8; Pinterest; 1.1 |
 | `articles/rearmament-descended` | lists | Rearmament, descended; the shell; metal parts; TNT; nitrocellulose; the missile; two motor makers; one US oxidiser source |
-| `articles/ai-data-centres-descended` | lists | AI data centres, descended; the headline; chips; turbines; transformers; a tier below; insulating film; turbine castings; transformer steel |
+| `articles/ai-data-centres-descended` | lists | The suppliers beneath AI data centres; the build-out; chips; turbines; transformers; a tier below; insulating film; turbine castings; transformer steel |
 | `articles/alcohol-blackouts-how-ethanol-blocks-memory-formation` | tracks | alcohol blackouts; awake; memory; nothing stored |
 | `articles/longevity-supplements-on-the-ladder` | checklist | longevity supplements; cells; mouse lifespan; a marker in people; function in people; disease or death; the top rung |
 | `articles/the-unowned-question` | checklist | the unowned question; a patent; a public mandate; a brand; small trials or none |
