@@ -25,6 +25,13 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
+    kind: "Retitled",
+    title: "Ottawa's back-to-work power, 2023 to 2026",
+    route: "/articles/section-107-referrals-checked",
+    what: 'Was "Ottawa\'s back-to-work power, checked: Bill C-39 rules out the two referrals that settled in days." Rewritten to the site\'s new writing standard: the title names the subject, the piece opens with its three points, and each point has its own section. The ten referrals, the day counts and the sources are unchanged.',
+  },
+  {
+    date: "2026-12-07",
     kind: "Corrected",
     title: "Roshel and the Brampton plant",
     route: "/articles/roshel-and-the-brampton-plant",
@@ -75,8 +82,7 @@ export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-04",
     kind: "Retitled",
-    title:
-      "Ottawa's back-to-work power, checked: Bill C-39 rules out the two referrals that settled in days",
+    title: "Ottawa's back-to-work power, 2023 to 2026",
     route: "/articles/section-107-referrals-checked",
     what: 'Published the same day as "Ten back-to-work referrals, checked: arbitrators set three contracts, the parties settled four, and no court has ruled." Retitled and rewritten to open on its main finding, with a note that the two fast cases are few and each had a deal reached and voted down first. The ten referrals, their outcomes and the sources are unchanged.',
   },
