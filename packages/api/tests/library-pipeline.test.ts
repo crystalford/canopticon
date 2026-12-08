@@ -157,42 +157,10 @@ async function admin(): Promise<string> {
   return res.text();
 }
 
-describe("processing, in Admin", () => {
-  it("lists what is queued, running and failed, each line addressable by the poller", async () => {
+describe("processing, retired from Admin (2026-12-08)", () => {
+  it("lists no processing queue and drives none", async () => {
     const html = await admin();
-    expect(html).toContain('aria-label="Processing"');
-    expect(html).toMatch(/data-proc-line="running-doc"[^>]*>Processing 2\//);
-    expect(html).toMatch(/data-proc-line="queued-doc"[^>]*>Queued 1\//);
-    expect(html).toMatch(/data-proc-line="failed-doc"[^>]*>Failed at/);
-    expect(html).toContain("model returned no JSON");
-  });
-
-  it("drives the queue only while something is waiting, and says so", async () => {
-    const html = await admin();
-    expect(html).toContain('data-proc-active="2"');
-    expect(html).toContain("2 to go · runs while this page is open");
-  });
-
-  it("offers Retry and Start over only on the failed document", async () => {
-    const html = await admin();
-    expect(html).toContain('action="/op/library/failed-doc/retry"');
-    expect(html).toContain('action="/op/library/failed-doc/reprocess"');
-    expect(html).not.toContain('action="/op/library/running-doc/retry"');
-    expect(html).not.toContain('action="/op/library/queued-doc/retry"');
-  });
-
-  it("shows a pipeline rename with a way back and a way to keep it", async () => {
-    const html = await admin();
-    expect(html).toContain("Renamed from &quot;done_doc_v3.md&quot;");
-    expect(html).toContain('action="/op/pieces/done-doc/title/revert"');
-    expect(html).toContain('action="/op/pieces/done-doc/title"');
-  });
-
-  it("has no Workbench: the old address goes to Admin", async () => {
-    const html = await admin();
-    expect(html).not.toContain('href="/admin/workbench"');
-    const res = await signedIn("/admin/workbench");
-    expect(res.status).toBe(301);
-    expect(res.headers.get("location")).toBe("/admin");
+    expect(html).not.toContain('aria-label="Processing"');
+    expect(html).not.toContain("data-proc-active");
   });
 });

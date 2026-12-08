@@ -16,12 +16,12 @@ import type { Draft } from "../../write/drafts";
 import { DEFAULT_ENGINE, ENGINES, type EngineId } from "../../write/engines";
 import { KIND_NAME, KIND_WHAT, START_KINDS, kindRulesJson } from "../../write/kind";
 import type { ReadBadge } from "../../write/read";
-import type { AdminModel, AdminPiece, ProcessingItem } from "../admin-data";
-import { allArticles, heldResearch, staleMarks, terms } from "../content/store";
+import type { AdminModel, AdminPiece } from "../admin-data";
+import { allArticles, staleMarks } from "../content/store";
 import { hubTopics } from "../data";
-import { type DigestModel, perReader } from "../digest-data";
 import { esc, shell } from "../layout";
 import { kindColours, shortDate } from "../theme";
+import { adminFrame } from "./admin-frame";
 
 const KIND_PAIR: Record<string, readonly [string, string]> = {
   research: kindColours("Research"),
@@ -168,39 +168,6 @@ function doneCard(p: AdminPiece, label: string, undo: string, r?: ReadBadge): st
   });
 }
 
-function heldCard(): string {
-  const held = heldResearch();
-  if (!held.length) return "";
-  return card({
-    kind: "personal",
-    kindLabel: "Personal",
-    status: "Held private",
-    statusPair: STATUS_PAIR.held,
-    when: "",
-    title: `${held.length} documents held private`,
-    note: `Stored with the record and never served: ${held
-      .map((d) => `<a href="/admin/review/${esc(d.id)}" class="ulink">${esc(d.title)}</a>`)
-      .join(
-        ", ",
-      )}. To publish one, move its file from <code>content/research-held/</code> to <code>content/research/</code>.`,
-  });
-}
-
-function namesCard(): string {
-  const pending = terms().filter((t) => /pending/.test(t.foot ?? ""));
-  if (!pending.length) return "";
-  return card({
-    kind: "concept",
-    kindLabel: "Concept",
-    status: "Name check",
-    statusPair: STATUS_PAIR.held,
-    when: "",
-    title: `${pending.length} ${pending.length === 1 ? "name needs" : "new names need"} a scholarly check`,
-    note: `${pending.map((t) => esc(t.title)).join(", ")} passed a web search; none has been searched in Google Scholar yet. The register is <code>docs/blackbox/TERMS.md</code>.`,
-    act: `<a href="/lexicon" class="btn">See them</a>`,
-  });
-}
-
 /** News pieces to come back to (2026-12-01): a `follow_up` date in an
  *  article's front matter, listed here from two weeks before it until done. */
 export function followUps(
@@ -218,25 +185,6 @@ export function followUps(
       overdue: String(a.follow_up) < today,
     }))
     .sort((x, y) => x.date.localeCompare(y.date));
-}
-
-function followUpCard(now?: Date): string {
-  const due = followUps(now);
-  if (!due.length) return "";
-  return card({
-    kind: "article",
-    kindLabel: "News",
-    status: due.some((d) => d.overdue) ? "Overdue" : "Coming up",
-    statusPair: due.some((d) => d.overdue) ? STATUS_PAIR.needs : STATUS_PAIR.held,
-    when: "",
-    title: `${due.length} news ${due.length === 1 ? "piece" : "pieces"} to follow up`,
-    note: due
-      .map(
-        (d) =>
-          `<a href="/articles/${esc(d.slug)}" class="ulink">${esc(d.title)}</a>: ${esc(shortDate(d.date))}${d.note ? `, ${esc(d.note)}` : ""}${d.overdue ? " (overdue)" : ""}`,
-      )
-      .join("<br>"),
-  });
 }
 
 /** Stale marks (2026-12-03): pieces whose quoted or cited documents changed
@@ -257,47 +205,6 @@ export function staleCard(marks = staleMarks()): string {
           `<a href="${esc(m.route)}" class="ulink">${esc(m.title)}</a>: ${m.docs.map((d) => esc(d.title)).join(", ")}`,
       )
       .join("<br>"),
-  });
-}
-
-/** The weekly email: what the next one would carry, who would get it, and
- *  what is missing before it can go. Sending is a button (standing rule 4). */
-export function digestCard(m: DigestModel | undefined): string {
-  if (!m) return "";
-  const readers = perReader(m).length;
-  const n = m.items.length;
-  const last = m.lastSentAt
-    ? `Last sent ${shortDate(m.lastSentAt.slice(0, 10))}.`
-    : "Not sent yet.";
-  const subs = `${m.subscribers.length} confirmed ${m.subscribers.length === 1 ? "subscriber" : "subscribers"}${m.pending ? `, ${m.pending} waiting to confirm` : ""}.`;
-  const status = m.blocked ? "Not set up" : n ? "Ready" : "Nothing new";
-  const pair = m.blocked ? STATUS_PAIR.held : n ? STATUS_PAIR.ready : STATUS_PAIR.done;
-  return card({
-    kind: "article",
-    kindLabel: "Email",
-    status,
-    statusPair: pair,
-    when: "",
-    title: n
-      ? `This week's email: ${n} new ${n === 1 ? "piece" : "pieces"} for ${readers} ${readers === 1 ? "reader" : "readers"}`
-      : "This week's email: nothing new since the last one",
-    note: `${subs} ${last}${m.blocked ? ` <span style="color:var(--brick)">Can't send yet: ${esc(m.blocked.replace(/ — .*$/, ""))}.</span>` : ""}`,
-    act: n ? `<a href="/admin/digest" class="btn sm primary">Preview</a>` : "",
-  });
-}
-
-/** Send it out: new pieces with a post ready, not yet marked as sent. */
-export function shareCard(open: number | undefined): string {
-  if (!open) return "";
-  return card({
-    kind: "article",
-    kindLabel: "Share",
-    status: "Ready",
-    statusPair: STATUS_PAIR.ready,
-    when: "",
-    title: `Send it out: ${open} new ${open === 1 ? "piece has" : "pieces have"} a post ready`,
-    note: "Each with a post written from its title and its one sentence, for Bluesky, Mastodon, X, LinkedIn, Reddit and Hacker News. Nothing is posted until you press a button.",
-    act: `<a href="/admin/share" class="btn sm primary">Open</a>`,
   });
 }
 
@@ -335,8 +242,6 @@ export interface DeskModel {
   monthCents?: number;
   /** Show decided is on. */
   decided?: boolean;
-  /** Documents the processing pipeline is on, has failed, or renamed. */
-  processing?: ProcessingItem[];
 }
 
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -412,34 +317,6 @@ function rowHtml(r: Row): string {
 
 const SHOWN = 8;
 
-/** Processing: what Publish queued, run here while the page is open (the
- *  browser is the scheduler; nothing runs unattended). Running and queued
- *  rows update in place (site.js presses /op/process/advance); a failed one
- *  offers Retry and Start over; a rename offers Put it back. */
-function processingGroup(items: ProcessingItem[]): string {
-  if (!items.length) return "";
-  const active = items.filter((i) => i.state === "queued" || i.state === "running").length;
-  const tone = (s: ProcessingItem["state"]) =>
-    s === "failed" ? " bad" : s === "renamed" ? " proj" : "";
-  const act = (i: ProcessingItem) =>
-    i.state === "failed"
-      ? `<span class="proc-act"><form method="post" action="/op/library/${esc(i.id)}/retry"><button type="submit" class="btn sm">Retry</button></form><form method="post" action="/op/library/${esc(i.id)}/reprocess"><button type="submit" class="btn sm quiet">Start over</button></form></span>`
-      : i.state === "renamed"
-        ? `<span class="proc-act"><form method="post" action="/op/pieces/${esc(i.id)}/title/revert"><button type="submit" class="btn sm">Put it back</button></form><form method="post" action="/op/pieces/${esc(i.id)}/title"><input type="hidden" name="title" value="${esc(i.title)}"><button type="submit" class="btn sm quiet">Keep</button></form></span>`
-        : "";
-  const rows = items
-    .map(
-      (i) =>
-        `<div class="desk-row proc-row"><span class="dot${tone(i.state)}" aria-hidden="true" data-proc-dot="${esc(i.id)}"></span><a class="desk-row-t" href="/p/${esc(i.slug)}">${esc(i.title)}</a><span class="desk-row-s${tone(i.state)}" data-proc-line="${esc(i.id)}" title="${esc(i.line)}">${esc(i.line)}</span>${act(i)}</div>`,
-    )
-    .join("");
-  return `<section class="desk-group" aria-label="Processing" data-proc-active="${active}"><h2 class="desk-gh">Processing <span>${items.length}</span></h2>${
-    active
-      ? `<p class="proc-note" data-proc-note>${active} to go · runs while this page is open</p>`
-      : ""
-  }${rows}</section>`;
-}
-
 function side(desk: DeskModel, reads: Map<string, ReadBadge>): string {
   const byDraft = new Map(
     [...reads.values()].filter((r) => r.draftId).map((r) => [r.draftId as string, r]),
@@ -461,7 +338,7 @@ function side(desk: DeskModel, reads: Map<string, ReadBadge>): string {
     open.length
       ? open.slice(0, SHOWN).map(rowHtml).join("")
       : '<div class="desk-none">Nothing under way. Type below to start.</div>'
-  }${fold(`${open.length - SHOWN} older`, open.slice(SHOWN))}${fold(`Done · ${done.length}`, done)}</section>${processingGroup(desk.processing ?? [])}`;
+  }${fold(`${open.length - SHOWN} older`, open.slice(SHOWN))}${fold(`Done · ${done.length}`, done)}</section>`;
   const chosen = desk.engine ?? DEFAULT_ENGINE;
   const engines = ENGINES.map(
     (e) =>
@@ -480,19 +357,12 @@ export function renderAdmin(
   f: AdminFlash = {},
   reads: Map<string, ReadBadge> = new Map(),
   desk: DeskModel = { drafts: [] },
-  digest?: DigestModel,
-  toShare?: number,
 ): string {
   const topics = hubTopics().map((t) => t.name);
   const cards = [
     ...model.waiting.map((p) => waitingCard(p, topics, reads.get(p.slug))),
     ...model.failed.map(failedCard),
-    followUpCard(),
     staleCard(),
-    digestCard(digest),
-    shareCard(toShare),
-    namesCard(),
-    heldCard(),
   ].filter(Boolean);
   const open = model.waiting.length + model.failed.length;
   const decided = [
@@ -503,7 +373,7 @@ export function renderAdmin(
   ];
   const on = !!desk.decided;
 
-  const top = `<div class="desk-top"><div><h1>Admin</h1><div class="desk-line"><strong>${open ? `${open} waiting` : "All clear"}</strong><span aria-hidden="true">·</span><a href="/admin/claude" class="${f.claude ? "on" : "off"}">${f.claude ? "Claude connected" : "Claude not connected"}</a><span aria-hidden="true">·</span><a href="/admin/share">Send it out</a><span aria-hidden="true">·</span><a href="/admin/clips">Clips</a>${
+  const top = `<div class="desk-top"><div><h1>Writing</h1><div class="desk-line"><strong>${open ? `${open} waiting` : "Nothing waiting"}</strong><span aria-hidden="true">·</span><a href="/admin/claude" class="${f.claude ? "on" : "off"}">${f.claude ? "Claude connected" : "Claude not connected"}</a>${
     desk.monthCents !== undefined
       ? `<span aria-hidden="true">·</span><span title="Conversations started this month, estimated at list prices">${dollars(desk.monthCents)} in conversations this month</span>`
       : ""
@@ -519,19 +389,23 @@ export function renderAdmin(
       : ""
   }`;
 
-  const pane = `<section class="desk-pane" aria-label="Waiting for you"><div class="desk-path"><code>/admin</code>waiting for you</div><div class="desk-sheet"><div class="desk-inner"><div class="q-head"><div><h2 class="q-h1">Waiting for you <span class="q-count${open ? "" : " clear"}">${open}</span></h2><p class="q-sub">Nothing here is on the site until you publish it.</p></div>${tools}</div>${flash(f)}${add}${queue}</div></div></section>`;
+  const pane = `<section class="desk-pane" aria-label="Waiting for you"><div class="desk-path"><code>/admin/write</code>waiting for you</div><div class="desk-sheet"><div class="desk-inner"><div class="q-head"><div><h2 class="q-h1">Waiting for you <span class="q-count${open ? "" : " clear"}">${open}</span></h2><p class="q-sub">Nothing here is on the site until you publish it.</p></div>${tools}</div>${flash(f)}${add}${queue}</div></div></section>`;
 
   return shell({
-    title: "Admin",
-    description: "Admin: what is in progress, and what is waiting for a decision.",
-    path: "/admin",
+    title: "Writing",
+    description: "Admin: conversations with Claude, and uploads waiting for a decision.",
+    path: "/admin/write",
     noindex: true,
     signedIn: true,
     waiting: open,
-    mainClass: "desk-main",
+    mainClass: "desk-main adm-page",
     app: true,
     // On a phone, the two halves are tabs (the page's script); without it
     // they stack.
-    body: `${top}<div class="desk-tabs" role="tablist" aria-label="Show" data-desk-tabs hidden><button type="button" role="tab" data-desk-tab="side" aria-selected="true">Your work</button><button type="button" role="tab" data-desk-tab="queue" aria-selected="false">Waiting <span class="q-count${open ? "" : " clear"}">${open}</span></button></div><div class="desk" data-desk>${side(desk, reads)}${pane}</div>`,
+    body: adminFrame(
+      "writing",
+      `${top}<div class="desk-tabs" role="tablist" aria-label="Show" data-desk-tabs hidden><button type="button" role="tab" data-desk-tab="side" aria-selected="true">Your work</button><button type="button" role="tab" data-desk-tab="queue" aria-selected="false">Waiting <span class="q-count${open ? "" : " clear"}">${open}</span></button></div><div class="desk" data-desk>${side(desk, reads)}${pane}</div>`,
+      { flush: true },
+    ),
   });
 }

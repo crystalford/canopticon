@@ -8,6 +8,7 @@ import { claudeRoute } from "../../write/agent";
 import { type TestResult, connectionSettings } from "../../write/connection";
 import { storedKeyHint } from "../../write/stored-key";
 import { esc, shell } from "../layout";
+import { adminFrame } from "./admin-frame";
 
 const ROUTE = {
   gateway: "Connected through Cloudflare's AI Gateway — billed to your Cloudflare account.",
@@ -55,7 +56,7 @@ export function renderClaude(
         }</div>`
       : `<div class="cl-result bad"><strong>The test failed.</strong> ${result.route ? `${result.route === "gateway" ? "Cloudflare's gateway" : "Anthropic"} answered: ` : ""}<code>${esc(result.error)}</code></div>`
     : "";
-  const body = `<div class="cl"><div class="d-head"><h1 class="d-h1">Claude</h1><span class="d-links"><a href="/admin" class="ulink">Back to Admin</a></span></div>
+  const body = `<div class="cl"><div class="d-head"><h1 class="d-h1">Claude</h1><span class="d-links"><a href="/admin/settings" class="ulink">‹ Settings</a></span></div>
 ${status}${note}${test}
 ${keyForm}
 <form method="post" action="/op/admin/claude-test" class="cl-test"><button type="submit" class="btn"${route ? "" : " disabled"}>Test the connection</button><span class="cl-note">One short call, a fraction of a cent. No searches.</span></form>
@@ -77,6 +78,8 @@ ${keyForm}
     path: "/admin/claude",
     signedIn: true,
     noindex: true,
-    body,
+    app: true,
+    mainClass: "adm-page",
+    body: adminFrame("settings", body),
   });
 }

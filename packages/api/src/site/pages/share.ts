@@ -9,6 +9,7 @@ import { type SharePiece, X_LIMIT, countedLength, intents, longPost, shortPost }
 import { CHANNELS, type Channel } from "../share-accounts";
 import { type ShareModel, openPieces, sentPieces } from "../share-data";
 import { shortDate } from "../theme";
+import { adminFrame } from "./admin-frame";
 
 /** Shown at once; the rest sit behind "Show all". */
 export const SHARE_PAGE = 12;
@@ -42,7 +43,8 @@ const CONNECT: Record<
   },
 };
 
-function accountsSection(m: ShareModel): string {
+/** The accounts posts can go to, shown on Settings. */
+export function accountsSection(m: Pick<ShareModel, "accounts">): string {
   const rows = CHANNELS.map(({ id, name }) => {
     const as = m.accounts[id];
     const c = CONNECT[id];
@@ -50,7 +52,7 @@ function accountsSection(m: ShareModel): string {
       return `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>${name}</strong> posts as <code>${esc(as)}</code></span><form method="post" action="/op/admin/share/disconnect"><input type="hidden" name="channel" value="${id}"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`;
     return `<li class="sh-acc"><span class="cl-mark" aria-hidden="true">–</span><details class="sh-con"><summary><strong>${name}</strong> is not connected. <span class="ulink">Connect it</span></summary><p class="cl-p">${c.how} The site tests it at once, stores it encrypted and never shows it again.</p><form method="post" action="/op/admin/share/connect" class="cl-keyform" autocomplete="off"><input type="hidden" name="channel" value="${id}"><label class="vh" for="sh-${id}-a">${c.a}</label><input id="sh-${id}-a" name="a" type="text" placeholder="${esc(c.aHint || c.a)}" required spellcheck="false" autocapitalize="off" autocomplete="off"><label class="vh" for="sh-${id}-b">${c.b}</label><input id="sh-${id}-b" name="b" type="password" placeholder="${esc(c.bHint || c.b)}" required spellcheck="false" autocomplete="off"><button type="submit" class="btn primary">Connect and test</button></form></details></li>`;
   }).join("");
-  return `<section class="cl-key" aria-labelledby="sh-acc-h"><h2 class="cl-h" id="sh-acc-h">Accounts</h2><ul class="sh-accs">${rows}</ul><p class="cl-note">X, LinkedIn, Threads, Reddit and Hacker News are opened with the piece filled in; you press their own Post button.</p></section>`;
+  return `<ul class="sh-accs">${rows}</ul><p class="cl-note">X, LinkedIn, Threads, Reddit and Hacker News are opened with the piece filled in; you press their own Post button.</p>`;
 }
 
 function pieceCard(p: SharePiece, m: ShareModel): string {
@@ -116,9 +118,9 @@ export function renderShare(
         )
         .join("")}</ul></details>`
     : "";
-  const body = `<div class="cl sh"><div class="d-head"><h1 class="d-h1">Send it out</h1><span class="d-links"><a href="/admin" class="ulink">Back to Admin</a></span></div>
+  const body = `<div class="cl sh"><div class="d-head"><h1 class="d-h1">Share</h1></div>
 <p class="cl-p">Each new piece with a post written from its title and its one sentence. Edit the post, then post it or open another site with it filled in. Nothing is posted until you press a button.</p>${note}
-${accountsSection(m)}
+<p class="cl-p">The Bluesky and Mastodon accounts are in <a href="/admin/settings" class="ulink">Settings</a>.</p>
 <div class="sh-head"><h2 class="cl-h">New pieces <span class="q-count${open.length ? "" : " clear"}">${open.length}</span></h2>${
     open.length > 1
       ? `<form method="post" action="/op/admin/share/done-all"><button type="submit" class="btn sm ghost" title="Folds every piece listed here under Marked as sent">Mark all ${open.length} as sent</button></form>`
@@ -131,6 +133,8 @@ ${list}${more}${sentList}</div>`;
     path: "/admin/share",
     signedIn: true,
     noindex: true,
-    body,
+    app: true,
+    mainClass: "adm-page",
+    body: adminFrame("share", body),
   });
 }

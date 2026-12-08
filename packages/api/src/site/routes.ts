@@ -25,7 +25,7 @@ import { checkReport, d1Sources, reportFile, reportProblems } from "../write/res
 import { sourceTexts, sourceTitles } from "../write/sources";
 import { loadStoredKey } from "../write/stored-key";
 import { getSecret } from "../write/stored-key";
-import { adminModel, processingModel, waitingCount } from "./admin-data";
+import { adminModel, waitingCount } from "./admin-data";
 import {
   allMethods,
   allPapers,
@@ -85,6 +85,7 @@ import { type ReadPath, mcpAnswer } from "./mcp";
 import { passageHref } from "./md";
 import { renderAbout } from "./pages/about";
 import { renderAdmin } from "./pages/admin";
+import { renderOverview } from "./pages/admin-overview";
 import {
   articleFiguresHtml,
   citationMeta,
@@ -134,6 +135,7 @@ import {
 import { receiptLine, renderReadBoard } from "./pages/read";
 import { renderSearch } from "./pages/search";
 import { renderSequence, sequenceJson, sequenceTwin } from "./pages/sequence";
+import { renderSettings } from "./pages/settings";
 import { renderShare } from "./pages/share";
 import { SHARE_DEMO_SLUG, renderShareDemo } from "./pages/share-demo";
 import { withSpoken } from "./pages/spoken";
@@ -144,7 +146,7 @@ import { renderTheory } from "./pages/theory";
 import { renderTags, renderTopic } from "./pages/topic";
 import { PREVIEW_FLAG, proposalCard, renderEmptyPreview, renderWorkspace } from "./pages/write";
 import { SITE_JS } from "./script";
-import { openPieces, shareModel } from "./share-data";
+import { shareModel } from "./share-data";
 import { SITE_CSS } from "./styles";
 import { shortDate, topicSlug } from "./theme";
 import { refreshUploads } from "./uploads";
@@ -352,16 +354,32 @@ const signIn = (path: string) =>
     links: [{ href: `/op/login?next=${encodeURIComponent(path)}`, label: "Sign in" }],
   });
 
+// Admin's Overview (2026-12-08): the day's clip, what is coming up, and what
+// ran. The desk that was here is Writing, at /admin/write.
 app.get("/admin", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin"), { status: 401 });
+  const { activity, latestClip } = await import("./admin-activity");
+  return html(
+    renderOverview({
+      clip: await latestClip(c.env),
+      activity: await activity(c.env),
+      xConnected: !!(await xKeys(c.env)),
+      flash: { done: c.req.query("done"), error: c.req.query("error") },
+    }),
+  );
+});
+
+// Writing: conversations with Claude, the composer, and uploads waiting.
+app.get("/admin/write", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/write"), { status: 401 });
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const model = userId
     ? await adminModel(c.env, userId)
     : { waiting: [], failed: [], kept: [], published: [] };
   // What each document's read found, on its card.
   const reads = userId ? await d1Reads(c.env, userId).latestAll() : new Map();
-  // The desk: conversations in progress (the list never reads their text),
-  // the composer's engine, and this month's spend at list prices.
+  // The conversations in progress (the list never reads their text), the
+  // composer's engine, and this month's spend at list prices.
   const drafts = userId
     ? await d1Drafts(c.env, userId)
         .list()
@@ -389,11 +407,27 @@ app.get("/admin", async (c) => {
         engine: userId ? await defaultEngine(c.env.DB, userId) : DEFAULT_ENGINE,
         monthCents,
         decided: c.req.query("decided") === "1",
-        processing: userId ? await processingModel(c.env, userId) : [],
       },
-      userId ? await digestModel(c.env, userId) : undefined,
-      openPieces(await shareModel(c.env)).length,
     ),
+  );
+});
+
+// Settings: every connection and key in one place.
+app.get("/admin/settings", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/settings"), { status: 401 });
+  const keys = await xKeys(c.env);
+  const who = keys ? await whoAmI(keys).catch(() => null) : null;
+  return html(
+    renderSettings({
+      claude: !!claudeRoute(c.env),
+      apify: (await apifyToken(c.env))
+        ? ((await getSecret(c.env, "apify_token")).hint ?? "set")
+        : null,
+      x: who?.ok ? who.handle : keys ? ((await getSecret(c.env, "x_keys")).hint ?? "set") : null,
+      accounts: (await shareModel(c.env)).accounts,
+      email: { key: !!c.env.RESEND_API_KEY, address: !!c.env.MAILING_ADDRESS },
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
   );
 });
 
@@ -433,11 +467,6 @@ app.get("/admin/claude", (c) =>
         renderClaude(c.env, undefined, { error: c.req.query("error"), done: c.req.query("done") }),
       )
     : html(signIn("/admin/claude"), { status: 401 }),
-);
-
-// The conversations list is Admin's left column now: one place, not two.
-app.get("/admin/write", (c) =>
-  signedIn(c) ? c.redirect("/admin", 302) : html(signIn("/admin/write"), { status: 401 }),
 );
 
 app.get("/admin/write/:id", async (c, next) => {

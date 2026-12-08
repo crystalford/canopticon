@@ -5,7 +5,6 @@
 
 import { OWN_UPLOADS_SQL } from "../../admin/runtime";
 import { purgeTypedGraphForPiece } from "../../graph/lib/digestion-typed";
-import { enqueueProcessing, ensureProcessingTable } from "../../graph/lib/processing";
 import { one, run } from "../../lib/d1";
 import { sendDigests } from "../../lib/email";
 import { pingIndexNow } from "../../lib/indexnow";
@@ -34,8 +33,9 @@ import { createAndExtract, mimeForName } from "./upload";
 
 const app = operatorApp();
 
-const back = (msg: string) => `/admin?done=${encodeURIComponent(msg)}`;
-const fail = (msg: string) => `/admin?error=${encodeURIComponent(msg)}`;
+// Desk actions land back on Writing, where their cards are (2026-12-08).
+const back = (msg: string) => `/admin/write?done=${encodeURIComponent(msg)}`;
+const fail = (msg: string) => `/admin/write?error=${encodeURIComponent(msg)}`;
 
 interface Owned {
   id: string;
@@ -106,9 +106,9 @@ app.post("/admin/:id/publish", async (c) => {
     [new Date().toISOString(), p.id],
   );
   await setStatus(c.env.DB, p.id, "published", pick);
-  // Now, and only now, the pipeline reads it and the engines hear of it.
-  await ensureProcessingTable(c.env);
-  await enqueueProcessing(c.env, userId, p.id);
+  // The old processing pipeline is retired (2026-12-08): nothing ran it
+  // unless Admin stayed open, and its model calls had been failing. The
+  // engines still hear of the new page.
   invalidateUploads();
   const ping = pingIndexNow(c.env, [`/p/${p.slug}`, "/library", "/sitemap.xml"]).catch(() => {});
   try {
@@ -212,7 +212,7 @@ app.post("/admin/link", async (c) => {
     },
   );
   return c.redirect(
-    p.duplicate ? "/admin?dedup=1" : `/admin?uploaded=${encodeURIComponent(p.pieceId)}`,
+    p.duplicate ? "/admin/write?dedup=1" : `/admin/write?uploaded=${encodeURIComponent(p.pieceId)}`,
   );
 });
 
@@ -297,6 +297,9 @@ app.post("/admin/claude-key/forget", async (c) => {
 
 const backToShare = (kind: "done" | "error", msg: string, anchor = "") =>
   `/admin/share?${kind}=${encodeURIComponent(msg)}${anchor ? `#${anchor}` : ""}`;
+// Accounts are connected on Settings (2026-12-08) and go back there.
+const toSettings = (kind: "done" | "error", msg: string) =>
+  `/admin/settings?${kind}=${encodeURIComponent(msg)}`;
 const anchorOf = (route: string) => route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
 const field = (form: Record<string, unknown>, name: string) =>
   typeof form[name] === "string" ? (form[name] as string) : "";
@@ -304,13 +307,13 @@ const field = (form: Record<string, unknown>, name: string) =>
 app.post("/admin/share/connect", async (c) => {
   const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
   const channel = field(form, "channel");
-  if (!isChannel(channel)) return c.redirect(backToShare("error", "Unknown account."), 303);
+  if (!isChannel(channel)) return c.redirect(toSettings("error", "Unknown account."), 303);
   const res =
     channel === "bluesky"
       ? await connectBluesky(c.env, field(form, "a"), field(form, "b"))
       : await connectMastodon(c.env, field(form, "a"), field(form, "b"));
   return c.redirect(
-    res.ok ? backToShare("done", `Connected as ${res.as}.`) : backToShare("error", res.reason),
+    res.ok ? toSettings("done", `Connected as ${res.as}.`) : toSettings("error", res.reason),
     303,
   );
 });
@@ -319,7 +322,7 @@ app.post("/admin/share/disconnect", async (c) => {
   const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
   const channel = field(form, "channel");
   if (isChannel(channel)) await disconnect(c.env, channel);
-  return c.redirect(backToShare("done", "Disconnected. The key is forgotten."), 303);
+  return c.redirect(toSettings("done", "Disconnected. The key is forgotten."), 303);
 });
 
 app.post("/admin/share/post", async (c) => {

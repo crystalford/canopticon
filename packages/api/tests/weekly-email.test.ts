@@ -23,7 +23,6 @@ import {
 import { type DigestModel, perReader } from "../src/site/digest-data";
 import { feedItems } from "../src/site/feeds";
 import { SUPPORT_URL } from "../src/site/layout";
-import { digestCard } from "../src/site/pages/admin";
 import { consentWording, feedAddress, renderFollow } from "../src/site/pages/follow";
 
 const env = { ANTHROPIC_API_KEY: "test", LOG_LEVEL: "error" } as never;
@@ -152,10 +151,6 @@ describe("the weekly email", () => {
     const r = perReader(m);
     expect(r).toHaveLength(1);
     expect(r[0]?.items.map((i) => i.url)).toEqual(["a"]);
-    expect(digestCard(m)).toContain("2 new pieces for 1 reader");
-    expect(digestCard({ ...m, blocked: "no RESEND_API_KEY — nothing was sent" })).toContain(
-      "Can't send yet: no RESEND_API_KEY",
-    );
   });
 });
 
