@@ -12,7 +12,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { catalog } from "../site/catalog";
 import { getSecret, loadStoredKey } from "../write/stored-key";
-import { type Word, captionLag, spokenAt } from "./align";
+import { type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import { type Candidate, type PastClip, judge } from "./judge";
 import {
@@ -521,8 +521,15 @@ async function whisperWords(env: Env, mp3: ArrayBuffer): Promise<Word[]> {
 
 /** Caption lines for the burn-in: the official words, moved by the lag,
  *  without bracketed marks or the Speaker's labels. */
-export function burnCues(cues: Cue[], from: number, to: number, lag: number, start: number) {
+export function burnCues(
+  cues: Cue[],
+  from: number,
+  to: number,
+  lag: number | number[],
+  start: number,
+) {
   const inside = cues.filter((c) => c.t >= from - 0.5 && c.t <= to + 0.5);
+  const lagOf = (i: number) => (Array.isArray(lag) ? (lag[i] ?? lag[lag.length - 1] ?? 0) : lag);
   return inside
     .map((c, i) => {
       const next = inside[i + 1];
@@ -532,8 +539,8 @@ export function burnCues(cues: Cue[], from: number, to: number, lag: number, sta
           .trim()
           .replace(/^(The Speaker|The Chair):\s*/i, ""),
       );
-      const t0 = c.t - lag - start;
-      const t1 = Math.min((next?.t ?? c.end + 1.5) - lag - start, t0 + 6);
+      const t0 = c.t - lagOf(i) - start;
+      const t1 = Math.min((next ? next.t - lagOf(i + 1) : c.end + 1.5 - lagOf(i)) - start, t0 + 6);
       return { t0: Math.max(0, t0), t1: Math.max(t0 + 0.6, t1), text };
     })
     .filter((c) => c.text);
@@ -572,6 +579,7 @@ export async function cutMoment(
     const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
     // ParlVU's live captions trail the speech; YouTube's are already timed.
     let lag = 0;
+    let lags: number[] | null = null;
     let first: number | null = null;
     let last: number | null = null;
     if (s.source === "parlvu") {
@@ -589,20 +597,11 @@ export async function cutMoment(
           words,
           from,
         ).lag;
-        const sentences = m.text.split(/(?<=[.?!])\s+/);
-        // The captions' first and last lines of the moment, found among the spoken words.
-        const firstCue = cues.find((c) => c.t >= m.start_s - 0.5);
-        const lastCue = [...cues].reverse().find((c) => c.t <= m.end_s + 0.5);
-        first = spokenAt(sentences[0] ?? "", words, from, firstCue?.t ?? m.start_s);
-        // The lag where the clip starts, for the burned captions.
-        if (first !== null && firstCue) lag = Math.max(0, Math.min(10, firstCue.t - first));
-        last = spokenAt(
-          sentences[sentences.length - 1] ?? "",
-          words,
-          from,
-          lastCue?.t ?? m.end_s,
-          true,
-        );
+        const inside = cues.filter((c) => c.t >= m.start_s - 0.5 && c.t <= m.end_s + 0.5);
+        if (words.length) lags = cueLags(inside, words, from, lag);
+        // The moment's first and last words, found among the spoken words.
+        first = spokenAt(m.text, words, from, inside[0]?.t ?? m.start_s);
+        last = spokenAt(m.text, words, from, inside[inside.length - 1]?.t ?? m.end_s, true);
       } else lag = 4.5;
     }
     // A second of air before the first word and after the last.
@@ -616,7 +615,7 @@ export async function cutMoment(
         url: media,
         start_s: start,
         duration_s: dur,
-        cues: burnCues(cues, m.start_s, m.end_s, lag, start),
+        cues: burnCues(cues, m.start_s, m.end_s, lags ?? lag, start),
       },
       f,
     );

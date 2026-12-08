@@ -1,7 +1,7 @@
 // The clipper (2026-12-08, src/clips/): ParlVU pages, turns and moments,
 // caption lag, CPAC titles, the daily pick's checks, and X's signing.
 import { describe, expect, it } from "vitest";
-import { captionLag, spokenAt } from "../src/clips/align";
+import { captionLag, cueLags, spokenAt } from "../src/clips/align";
 import { groupCues, isEnglish, parseFeed } from "../src/clips/cpac";
 import { clipTitle, setting } from "../src/clips/data";
 import { parsePick } from "../src/clips/judge";
@@ -213,6 +213,20 @@ describe("caption lag", () => {
       100 + 2.25 + 12 * 0.3,
     );
     expect(spokenAt("Nothing like this was said here", words, 100, 108)).toBeNull();
+  });
+
+  it("gives each caption line its own lag, filling the gaps between found lines", () => {
+    const said = "one two three four five six seven eight nine ten eleven twelve".split(" ");
+    const words = said.map((w, i) => ({ word: w, start: i, end: i + 0.5 }));
+    const cues = [
+      { t: 104, text: "one two three" },
+      { t: 108, text: "zzz qqq xxx" },
+      { t: 113, text: "seven eight nine" },
+    ];
+    const lags = cueLags(cues, words, 100, 4.5);
+    expect(lags[0]).toBeCloseTo(4);
+    expect(lags[2]).toBeCloseTo(7);
+    expect(lags[1]).toBeCloseTo(5.5);
   });
 
   it("moves the burned captions by the lag and strips marks", () => {

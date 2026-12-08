@@ -93,3 +93,53 @@ export function spokenAt(
   if (!end) return spoken[best.i]?.t0 ?? null;
   return spoken[Math.min(spoken.length - 1, best.i + want.length - 1)]?.t1 ?? null;
 }
+
+/** A lag for each caption line: the line's first words found among the spoken
+ *  words (in order, never earlier than the line before), and lines not found
+ *  given the lag of their nearest found neighbours. The captioner's delay
+ *  drifts within one answer, so one lag for a whole clip leaves the captions
+ *  seconds early or late at one end. */
+export function cueLags(
+  cues: Array<{ t: number; text: string }>,
+  words: Word[],
+  audioStart: number,
+  fallback: number,
+): number[] {
+  const spoken = words
+    .map((w) => ({ tok: toks(w.word)[0] ?? "", t: audioStart + w.start }))
+    .filter((w) => w.tok);
+  const found: Array<number | null> = [];
+  let from = 0;
+  for (const c of cues) {
+    const want = toks(c.text).slice(0, 3);
+    let lag: number | null = null;
+    if (want.length >= 2) {
+      for (let i = from; i + want.length <= spoken.length; i++) {
+        const at = spoken[i];
+        if (!at) continue;
+        const gap = c.t - at.t;
+        if (gap < -0.5) break;
+        if (gap > 12) continue;
+        let hit = 0;
+        for (let k = 0; k < want.length; k++) if (spoken[i + k]?.tok === want[k]) hit++;
+        if (hit === want.length || (want.length === 3 && hit === 2 && spoken[i]?.tok === want[0])) {
+          lag = gap;
+          from = i + 1;
+          break;
+        }
+      }
+    }
+    found.push(lag);
+  }
+  return found.map((l, i) => {
+    if (l !== null) return l;
+    let a = i - 1;
+    while (a >= 0 && found[a] === null) a--;
+    let b = i + 1;
+    while (b < found.length && found[b] === null) b++;
+    const la = a >= 0 ? found[a] : null;
+    const lb = b < found.length ? found[b] : null;
+    if (la != null && lb != null) return la + ((lb - la) * (i - a)) / (b - a);
+    return la ?? lb ?? fallback;
+  });
+}
