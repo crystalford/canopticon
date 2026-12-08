@@ -4,17 +4,17 @@ kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
 title: "Ottawa's 5% goal for temporary residents"
-dek: "Ottawa's goal of fewer than 5% temporary residents by the end of 2027, set against Statistics Canada's count. On the revised figures they were 6.7% of the population in July 2026, and reaching the goal means about 690,000 fewer in eighteen months, three times the fastest fall on record. In September the count was raised by about 240,000."
+dek: "Ottawa's goal of fewer than 5% temporary residents by the end of 2027, set against Statistics Canada's count and how that count goes down. The minister now expects 5.5% or less; arrivals are a third below plan; and the count removes people whose permits expire, on the assumption that they left, while about 1.4 million work permits were due to expire in 2026."
 news: true
 follow_up: "2026-12-17"
 follow_up_note: "Statistics Canada's estimate for 1 October 2026: add it as an update and check the pace against the 115,000 a quarter the goal needs."
 date: "2026-11-30"
-thesis: "The federal goal of fewer than 5% temporary residents by the end of 2027 now needs a much faster fall than any yet measured. Statistics Canada's September 2026 revision raised its count of non-permanent residents by 240,087 for 1 April 2026, after finding more permit extensions in immigration records. On the revised series, non-permanent residents numbered 2,779,774 on 1 July 2026, 6.7% of the population. At a population near 41.8 million, 5% is about 2,090,000, so the count must fall by about 690,000 in the eighteen months to the end of 2027, a pace about three times that of the year to July 2026, which saw the largest fall on record (154,614). The Parliamentary Budget Officer's February projection of just under 5% began from the older, lower figures. People becoming permanent residents leave the count without leaving the country, and the transitions announced with the budget could account for up to about 340,000 of the fall; the rest would have to come from departures, which no agency measures directly."
+thesis: "The federal goal of fewer than 5% temporary residents by the end of 2027 now needs a much faster fall than any yet measured. Statistics Canada's September 2026 revision raised its count of non-permanent residents by 240,087 for 1 April 2026, after finding more permit extensions in immigration records. On the revised series, non-permanent residents numbered 2,779,774 on 1 July 2026, 6.7% of the population. At a population near 41.8 million, 5% is about 2,090,000, so the count must fall by about 690,000 in the eighteen months to the end of 2027, a pace about three times that of the year to July 2026, which saw the largest fall on record (154,614). The Parliamentary Budget Officer's February projection of just under 5% began from the older, lower figures. People becoming permanent residents leave the count without leaving the country, and the transitions announced with the budget could account for up to about 340,000 of the fall; the rest would have to come from departures, which no agency measures directly. On 26 November 2026 the immigration minister told MPs to expect 5.5% or less at the end of 2027, and the deputy minister said 2026 temporary admissions were about a third below plan. Statistics Canada's method removes a permit holder whose permit expires with no extension, on the assumption the person has left; about 1.4 million work permits were due to expire in 2026, so the goal can be reached in the count through expiries and transitions without departures being measured."
 cite: "Telford, C. (2026). Ottawa's 5% goal for temporary residents. Canopticon. canopticon.com/articles/temporary-residents-five-per-cent-target"
 glance_words: "Ottawa's 5% goal for temporary residents"
-glance_formula: "1 July 2026: 2,779,774 temporary residents, 6.7% || goal: under 5% by end of 2027 → about 2,090,000 || needed: about 690,000 fewer in 18 months || record year: 154,614 fewer"
-glance_sentence: "On Statistics Canada's revised figures, getting temporary residents under 5% of the population by the end of 2027 means about 690,000 fewer in eighteen months, three times the pace of the largest fall on record."
-glance_aloud: "Ottawa wants temporary residents below five per cent of the population by the end of 2027. In July they were 6.7 per cent. Reaching the goal means about 690,000 fewer people in 18 months. The fastest fall on record was about 155,000 in a year. And in September, Statistics Canada raised its count by about 240,000."
+glance_formula: "goal: under 5% by end of 2027 → minister now expects 5.5% or less || arrivals a third below plan → the count still falls slowly || permit expires, no extension → removed from the count, assumed gone"
+glance_sentence: "Ottawa now expects to miss its goal of under 5% temporary residents by the end of 2027, and the count that will judge it removes people whose permits expire on the assumption that they left, while no agency counts who actually goes."
+glance_aloud: "Ottawa now expects to miss its own goal for temporary residents. The count is falling slowly even though arrivals were cut by a third, because it moves on who leaves and who becomes a permanent resident. And the count assumes people leave when their permits run out. About 1.4 million work permits were due to expire this year. No agency counts how many of those people actually go."
 chart_title: "Non-permanent residents in Canada, on Statistics Canada's revised figures"
 chart_unit: ""
 chart_prefix: ""
@@ -37,17 +37,19 @@ build:
   - move: "Evidence|Up to 200,000 transitions announced with the budget, and about 140,000 in a program's final year, leave the count without leaving the country|6"
   - move: "Evidence|Departures are assumed, not measured; new arrivals are well below target|8,6"
   - move: "Objection|The government cut arrivals by more than half and says the plan is on track; critics say it is not under control|6,8,9"
+  - move: "Evidence|The minister now projects 5.5% or less, with 2026 admissions about a third below plan|13,14"
+  - move: "Evidence|The count removes permit holders whose permits expire unextended, on the assumption they left; about 1.4 million work permits were due to expire in 2026|10,11,12"
   - move: "Limit|The next estimate, for 1 October 2026, is due in December; population and asylum flows will move the threshold"
   - move: "So|On the revised count, the goal needs a fall three times the record pace, up to about half of it by status change"
 ---
 
-This piece sets Ottawa's goal for temporary residents against Statistics Canada's latest count. Temporary residents are people here on work or study permits, their families, and asylum claimants. It does not judge whether the goal is the right one.
+This piece sets Ottawa's goal for temporary residents against Statistics Canada's count, and looks at how that count goes down. Temporary residents are people here on work or study permits, their families, and asylum claimants. It does not judge whether the goal is the right one.
 
-First, the count is well above the goal. Ottawa wants temporary residents below 5 per cent of the population by the end of 2027. Statistics Canada counted about 2.78 million in July 2026. That is 6.7 per cent.
+First, Ottawa now expects to miss its own goal. The goal is fewer than 5 per cent of the population by the end of 2027. On 26 November the immigration minister told MPs to expect 5.5 per cent or less. Statistics Canada counted 6.7 per cent in July. Reaching 5 per cent would take about 690,000 fewer people in 18 months. That is three times the fastest fall on record.
 
-Second, reaching the goal means a much faster fall than any yet measured. The count would have to drop by about 690,000 in 18 months. The largest drop on record was about 155,000 in a year. Up to about 340,000 could come from people already here becoming permanent residents. The rest would have to leave, and no agency counts departures directly.
+Second, the count is falling slowly even though arrivals were cut. New temporary residents in 2026 are about a third below plan, the deputy minister told the same committee. But the count moves on who leaves and who becomes a permanent resident. Up to about 340,000 people are to become permanent residents under the new plan. They will leave the count without leaving the country.
 
-Third, the count itself moved. In September, Statistics Canada raised its estimate by about 240,000, after finding more permit extensions. The budget officer's forecast that the goal would nearly be met was made with the old, lower count.
+Third, the count assumes people leave when their permits run out. Statistics Canada's guide says a holder whose permit expires with no extension is removed, on the assumption that the person has left. About 1.4 million work permits were due to expire in 2026, according to immigration department figures. No agency counts how many of those people actually go.
 
 ## The goal and the count
 
@@ -62,6 +64,18 @@ A temporary resident who becomes a permanent resident leaves the count without l
 New arrivals have already fallen. The levels plan's targets are 385,000 new temporary residents in 2026 and 370,000 in 2027 [3]; for 2025, the Canadian Press reported almost 324,000 arrivals against a target of almost 674,000 [6]. From January to June 2026, new student arrivals were 22,410, against 124,930 in the same months of 2024, and new worker arrivals 98,130, against 244,985 [8].
 
 Departures are the part least measured. Statistics Canada now estimates early departures from border entry and exit records [1]. Parisa Mahboubi, who chairs the C.D. Howe Institute's immigration targets council, said there is no good data on people with expired permits who leave: "it's just an assumption that people will leave when they have no status" [8].
+
+## How the count goes down
+
+Statistics Canada's technical guide sets out the rule. A permit holder whose permit expires with no extension found in the records is removed from the count: "The assumption underlying this approach is that PHs leave the country when their permit ends" [10]. If an extension turns up later, the person is added back for the gap [10]. Early departures are estimated from border entry and exit records [10]. The guide says nothing about permit holders who stay on without status [10].
+
+The rule has been criticised before. After the April 2025 election, economists told The Globe and Mail that Statistics Canada overestimates how many temporary residents leave; Henry Lotin said the estimates "assume expired temporary residents leave the country − that is a fiction" [11]. Statistics Canada answered that people renewing their permits stay in the count [11], and its September 2026 revision added more of them [1, 7]. In August, Mahboubi called departures "just an assumption" [8].
+
+What is new is how much now rests on the rule. Immigration department figures reported in January put the work permits expiring in 2026 at about 1.4 million, 55% of them by June, and the 2025 expiries at 1.49 million [12]. Each one that is not extended lowers the count, whether or not the person leaves. So do the transitions to permanent residence described above. Between them, the goal can be reached in the count without anyone being shown to have left.
+
+## The minister's projection
+
+On 26 November the immigration minister, Lena Metlege Diab, told the Commons immigration committee that temporary residents were expected to be 5.5% of the population or less at the end of 2027, above the goal, which she said "remains in place" [13]. The deputy minister, Ted Gallivan, said temporary admissions in 2026 would be about 100,000 below the levels plan, about 285,000: "We're roughly one-third down on temporary admissions in 2026" [13]. He linked the transitions to that shortfall: "That's part of why we're going to keep people that are already here" [13]. Asked for a current estimate, the minister said she did not have a more recent one [14].
 
 ## September's revision
 
@@ -92,3 +106,8 @@ Statistics Canada's estimate for 1 October 2026 is due in December. To stay on t
 7. Immigration.ca (2026, September). Canada revises non-permanent resident numbers up by 240,000. https://immigration.ca/canada-revises-non-permanent-resident-numbers-up-by-240000/
 8. The Canadian Press, via CP24 (2026, 30 August). Immigration board asks feds to better track temporary residents. https://cp24.com/news/canada/2026/08/30/immigration-board-asks-feds-to-better-track-temporary-residents
 9. The Hub (2026, 1 October). 300,000 missing people in Statistics Canada's population estimate reveals weaker economy than previously realized. https://thehub.ca/2026/10/01/300000-missing-people-in-statistics-canadas-population-estimate-reveals-weaker-economy-than-previously-realized/
+10. Statistics Canada (2026). Technical Guide on Demographic Estimates at Statistics Canada, chapter 7: non-permanent residents. https://www150.statcan.gc.ca/pub/91-528-x/2026001/chap7-eng.htm
+11. The Globe and Mail (2025). Carney's aim to cut immigration marred by undercounting of temporary migrants, economists warn. https://www.theglobeandmail.com/politics/article-mark-carney-immigration-policy-temporary-migrants-undercounted/
+12. Business Standard (2026, 15 January). Canada immigration: 1.4 million work permits expire in 2026, says IRCC. https://www.business-standard.com/immigration/canada-immigration-1-4-million-work-permits-expire-in-2026-says-ircc-126011500820_1.html; and WorkPermitCheck (2026, 14 January), citing IRCC data for 2025 and 2026. https://workpermitcheck.com/news/canada-temporary-resident-permit-expiry-crisis
+13. Baxter, D. (2026, 26 November). Temporary resident population could exceed 5% target at end of 2027: Diab. The Canadian Press, via CP24. https://www.cp24.com/news/canada/2026/11/27/temporary-resident-population-could-exceed-5-target-at-end-of-2027-diab/
+14. CTC News (2026, 27 November). Canada immigration plan may miss 5% temporary resident goal. https://ctcnews.ca/2026/11/27/canada-immigration-plan-may-miss-5-percent-target/
