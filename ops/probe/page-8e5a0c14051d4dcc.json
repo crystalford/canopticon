@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-08T22:51:31Z",
+  "run_id": "48180786221",
+  "method": "POST",
+  "path": "/v1/admin/clips/page?id=8e5a0c14051d4dcc&headline=The+government+House+leader+answers+the+Bloc+on+C-39&dek=Answering+a+Bloc+Qu%C3%A9b%C3%A9cois+question+on+Bill+C-39%2C+the+Building+Canada+Strong+Act%2C+the+government+House+leader+asked+whether+the+Bloc+is+speaking+to+real+people+and+said+Quebecers+want+projects+built.+The+answer+was+given+in+French%3B+the+English+video+carries+the+interpreter%27s+voice.&background=C-39+passed+the+House+169+to+153+on+3+December+and+is+before+the+Senate.+It+deletes+the+2030+end+date+in+the+Building+Canada+Act%2C+under+which+cabinet+can+speed+up+projects+it+names+as+being+in+the+national+interest%2C+and+moves+more+of+those+decisions+to+cabinet+and+ministers.&next=The+Senate+is+expected+to+vote+on+C-39+by+18+December.",
+  "status": 200,
+  "body": "{\n  \"line\": \"Changed headline, dek, background, next.\",\n  \"ok\": true\n}"
+}
