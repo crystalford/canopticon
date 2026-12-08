@@ -191,12 +191,19 @@ export async function runClipWatch(
   // 1a. ParlVU
   try {
     const events = await listToday(f);
-    for (const e of events)
+    for (const e of events) {
       await run(
         env.DB,
         "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'parlvu', ?, ?, ?)",
         [`parlvu:${e.id}`, e.title, ymd(e.date), eventUrl(e.id, e.date)],
       );
+      // The front page's status ("Not Started", "In Progress", "Adjourned"),
+      // so a meeting that has not begun is not opened.
+      await run(env.DB, "UPDATE clip_sources SET note = ? WHERE id = ? AND status = 'seen'", [
+        e.status,
+        `parlvu:${e.id}`,
+      ]);
+    }
     lines.push(`ParlVU lists ${events.length} events today.`);
   } catch (err) {
     lines.push(`ParlVU list failed: ${(err as Error).message}`);
@@ -235,7 +242,9 @@ export async function runClipWatch(
   const mps = await members(f);
   const waiting = await all<SourceRow>(
     env.DB,
-    "SELECT * FROM clip_sources WHERE source = 'parlvu' AND status = 'seen' ORDER BY day DESC, id LIMIT 8",
+    `SELECT * FROM clip_sources WHERE source = 'parlvu' AND status = 'seen'
+     AND COALESCE(note, '') NOT IN ('Not Started', 'Cancelled', 'Postponed')
+     ORDER BY CAST(substr(id, 8) AS INTEGER) DESC LIMIT 10`,
   );
   for (const s of waiting) {
     const id = s.id.slice("parlvu:".length);
