@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-08T21:53:58Z",
+  "run_id": "48170244609",
+  "method": "POST",
+  "path": "/v1/admin/clips/run?ids=46332",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"4 words from today's headlines; 593 from this site's pieces.\",\n    \"ParlVU lists 23 events today.\",\n    \"Read Question Period for HoC Sitting No. 181: 12 moments kept.\",\n    \"Read FINA Meeting No. 65: 12 moments kept.\",\n    \"Read OGGO Meeting No. 64: 12 moments kept.\",\n    \"CPAC skipped: no Apify token yet.\"\n  ]\n}"
+}
