@@ -26,6 +26,13 @@ export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
     kind: "Corrected",
+    title: "Ottawa's 5% goal for temporary residents",
+    route: "/articles/temporary-residents-five-per-cent-target",
+    what: "Was \"Temporary residents under 5% by the end of 2027: after September's revision, the count has to fall three times as fast as in its record year.\" Retitled to name the subject and rebuilt around three points: the immigration minister's 26 November projection of 5.5% or less; Statistics Canada's first estimates, which counted expiring permits as departures and overstated the fall by about 330,000 over three quarters against its revised series; and the flows into and out of the count, which show the record fall came from fewer arrivals. The earlier figures are kept.",
+  },
+  {
+    date: "2026-12-07",
+    kind: "Corrected",
     title: "Canada's ammunition plants and its own reserve, 2026",
     route: "/articles/rearmament-descended",
     what: "Was \"Rearmament, descended: the shells stalled on metal parts, and the layers below them have few makers.\" Corrected: the piece said the shell build-up stalled at the metal bodies; the inspector general's own table shows 46,000 bodies a month in March 2026 against 36,000 rounds filled, so the filling plants were the tighter limit that month, while officials named the bodies the limiting factor for the 100,000 goal. Rebuilt around Canada: the Ingersoll plant's share of US shell bodies, the Auditor General's October 2026 audit of Canada's own ammunition, and the four resilience agreements with what was paid on them by March 2026. The supply chain below the shell is kept as a table.",
