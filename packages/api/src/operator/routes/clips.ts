@@ -2,7 +2,7 @@
 // form POST that redirects back with what happened.
 
 import { clipById, clipTitle } from "../../clips/data";
-import { cutMoment, ottawaDay, pickToday, runClipWatch, spend, xKeys } from "../../clips/watch";
+import { cutMoment, ottawaDay, pickAndCut, runClipWatch, spend, xKeys } from "../../clips/watch";
 import { postVideo, whoAmI } from "../../clips/x";
 import { one, run } from "../../lib/d1";
 import { dropSecret, putSecret } from "../../write/stored-key";
@@ -33,10 +33,11 @@ app.post("/admin/clips/pick", async (c) => {
       back("error", "Today's clip is already chosen. Cut another from the candidates below."),
       303,
     );
-  const r = await pickToday(c.env, today);
-  if (!r.id) return c.redirect(back("error", r.line), 303);
-  const cut = await cutMoment(c.env, r.id);
-  return c.redirect(back(cut.ok ? "done" : "error", `${r.line} ${cut.line}`, `c-${r.id}`), 303);
+  const r = await pickAndCut(c.env, today);
+  return c.redirect(
+    back(r.ok ? "done" : "error", r.lines.join(" "), r.id ? `c-${r.id}` : undefined),
+    303,
+  );
 });
 
 app.post("/admin/clips/choose", async (c) => {

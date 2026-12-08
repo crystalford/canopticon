@@ -9,7 +9,7 @@
 // Party never adds or removes points. It is used once, at the end, so the
 // day's three are not all one side when the next-best moment is close.
 
-import type { Cue } from "./parlvu";
+import { type Cue, type Span, frenchShare } from "./parlvu";
 
 export interface Member {
   name: string;
@@ -304,7 +304,13 @@ export interface ScoreContext {
   qp: { from: number; to: number } | null;
   /** The recording's captions, for the room's reactions around a moment. */
   cues?: Cue[];
+  /** Where the floor spoke French (heard through the interpreter). */
+  french?: Span[];
 }
+
+/** A moment more than this share spoken in French is heard in the
+ *  interpreter's voice, not the speaker's: it is never a candidate. */
+export const MAX_FRENCH_SHARE = 0.2;
 
 /** Words that carry moral emotion (after Brady et al. 2017, whose dictionary
  *  found each such word raised retweets by about a fifth). A short list of
@@ -393,15 +399,6 @@ export function scoreWindow(
   if (heat.length) {
     score += 2.5 * heat.length;
     reasons.push(`The room reacts: ${heat.join(", ")}`);
-  }
-  if (
-    /voice of interpreter|interpretation\]/i.test(text) ||
-    (ctx.cues ?? []).some(
-      (c) => c.t >= start - 3 && c.t <= end && /voice of interpreter|interprète/i.test(c.text),
-    )
-  ) {
-    score -= 3;
-    reasons.push("Heard through the interpreter");
   }
   if (PROCEDURE.test(text)) {
     score -= 5;
@@ -514,7 +511,7 @@ export function findMoments(
     t.sentences.map((s) => ({ ...s, speaker: t.chair ? "The Speaker" : t.speaker })),
   );
   return out
-    .filter((m) => m.score > 0)
+    .filter((m) => m.score > 0 && frenchShare(ctx.french ?? [], m.start, m.end) <= MAX_FRENCH_SHARE)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((m) => ({

@@ -17,12 +17,16 @@ import {
 } from "../src/clips/moments";
 import {
   archivedStream,
+  frenchShare,
+  frenchSpans,
+  interpretedSpans,
   parseEventList,
   parseEventPage,
   recordingStart,
   toCues,
+  unionSpans,
 } from "../src/clips/parlvu";
-import { burnCues } from "../src/clips/watch";
+import { burnCues, floorStream, frenchWordShare } from "../src/clips/watch";
 import { oauthHeader } from "../src/clips/x";
 
 const HLS =
@@ -168,6 +172,74 @@ describe("turns and moments", () => {
     const t = recordTerms([{ route: "/a", title: "Ottawa's battery bet", tags: ["Stellantis"] }]);
     expect(t.map((x) => x.term)).toContain("Stellantis");
     expect(t.map((x) => x.term)).not.toContain("Ottawa");
+  });
+});
+
+describe("moments spoken in French", () => {
+  const cue = (t: number, text: string) => ({ t, end: t + 2, text });
+  // From 7 December's Question Period: the French captions mark an English
+  // speaker "(voix de l'interprète)", so a speaker without it spoke French,
+  // and the interpreter's mark can come without the dash.
+  const fr = [
+    cue(0, "fin d'une phrase."),
+    cue(10, "- (voix de l'interprète) Ce"),
+    cue(12, "matin un récidiviste à agresser"),
+    cue(40, "- Merci, Monsieur le Président."),
+    cue(42, "Moi, je me questionne ..."),
+    cue(70, "(voix de l'interprète) Grâce à"),
+    cue(80, "ce service d'hébergement"),
+  ];
+  it("reads French speech from the French captions", () => {
+    expect(frenchSpans(fr)).toEqual([{ from: 40, to: 70 }]);
+  });
+  it("reads it from the English captions' marks too", () => {
+    const en = [
+      cue(0, ">> Mr. Speaker, the price of food"),
+      cue(30, "[Speaking French]"),
+      cue(31, ">> Voice of Interpreter: The"),
+      cue(33, "honourable member?"),
+      cue(50, "[End of Interpretation]"),
+      cue(52, ">> Mr. Speaker, that is not true."),
+    ];
+    expect(interpretedSpans(en)).toEqual([{ from: 30, to: 50 }]);
+    // A next speaker with no mark ends it.
+    expect(interpretedSpans([...en.slice(0, 4), cue(60, ">> Thank you.")])).toEqual([
+      { from: 30, to: 60 },
+    ]);
+  });
+  it("joins the two, and measures a moment's share", () => {
+    const u = unionSpans([{ from: 40, to: 70 }], [{ from: 30, to: 50 }]);
+    expect(u).toEqual([{ from: 30, to: 70 }]);
+    expect(frenchShare(u, 0, 60)).toBeCloseTo(0.5);
+    expect(frenchShare(u, 80, 100)).toBe(0);
+  });
+  it("never offers a moment spoken in French", () => {
+    const rec = parseEventPage(PAGE, "46200");
+    const cues = "wait" in rec ? [] : rec.cues;
+    const ctx = { record: [], news: ["Brampton"] };
+    const all = findMoments(cues, ctx, membersFromXml(MPS));
+    expect(all.length).toBeGreaterThan(0);
+    const spans = all.map((m) => ({ from: m.start, to: m.end }));
+    expect(findMoments(cues, { ...ctx, french: spans }, membersFromXml(MPS))).toEqual([]);
+  });
+  it("hears the floor's own sound", () => {
+    expect(floorStream(HLS)).toBe(
+      HLS.replace("/pvvodhoc-en/", "/pvvodhoc-fl/").replace(
+        "audioindex=1&wowzalanguage=eng",
+        "audioindex=2",
+      ),
+    );
+    expect(floorStream("https://example.com/v.mp4")).toBeNull();
+    expect(
+      frenchWordShare(
+        "Est-ce que le Bloc parle au vrai monde? Parce que ce que les gens nous disent",
+      ),
+    ).toBeGreaterThan(0.3);
+    expect(
+      frenchWordShare(
+        "Over the past several weeks we have seen numerous home invasions across the country",
+      ),
+    ).toBeLessThan(0.1);
   });
 });
 
