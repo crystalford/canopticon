@@ -5,15 +5,36 @@
 
 import type { Env } from "../env";
 import { esc } from "../site/layout";
-import { type ClipRow, clipTitle, publicClips, setting } from "./data";
+import { type ClipRow, clipHeadline, dayWords, publicClips, setting } from "./data";
 
 export interface ClipCard {
   id: string;
   title: string;
-  quote: string | null;
+  /** The dek, else the quote in quotation marks. */
+  dek: string | null;
   where: string;
   day: string;
+  seconds: number | null;
   related: string[];
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Seconds as a clock: 41 → "0:41", 75 → "1:15". */
+export const runTime = (s: number) =>
+  `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+/** A list card: the still with its length, the headline, where and when,
+ *  then the dek (or the quote). */
+export function clipCardHtml(c: {
+  id: string;
+  title: string;
+  where: string;
+  day: string;
+  dek: string | null;
+  seconds: number | null;
+}): string {
+  return `<li class="clip-c"><a href="/clips/${esc(c.id)}" class="clip-a"><span class="clip-thumb"><img src="/clips/${esc(c.id)}.jpg" alt="" loading="lazy" width="320" height="180">${c.seconds ? `<span class="clip-dur">${runTime(c.seconds)}</span>` : ""}</span><span class="clip-t">${esc(c.title)}</span><span class="clip-m">${esc(cap(c.where))}, ${esc(dayWords(c.day))}</span>${c.dek ? `<span class="clip-q">${esc(c.dek)}</span>` : ""}</a></li>`;
 }
 
 const TTL_MS = 60_000;
@@ -27,10 +48,12 @@ export function toCard(r: ClipRow): ClipCard {
   } catch {}
   return {
     id: r.id,
-    title: clipTitle(r),
-    quote: r.quote,
+    title: clipHeadline(r),
+    dek: r.dek ?? (r.quote ? `“${r.quote}”` : null),
     where: setting(r),
     day: r.day,
+    seconds:
+      r.clip_start !== null && r.clip_end !== null ? Math.round(r.clip_end - r.clip_start) : null,
     related,
   };
 }
@@ -55,9 +78,7 @@ export function recentClips(n: number): ClipCard[] {
   return cards.slice(0, n);
 }
 
-function one(c: ClipCard): string {
-  return `<li class="clip-c"><a href="/clips/${esc(c.id)}" class="clip-a"><span class="clip-thumb"><img src="/clips/${esc(c.id)}.jpg" alt="" loading="lazy" width="320" height="180"></span><span class="clip-t">${esc(c.title)}</span>${c.quote ? `<span class="clip-q">“${esc(c.quote)}”</span>` : ""}</a></li>`;
-}
+const one = (c: ClipCard) => clipCardHtml(c);
 
 /** Under a piece: the clips that bear on it. */
 export function clipsBlock(route: string): string {

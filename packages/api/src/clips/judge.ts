@@ -58,6 +58,10 @@ export interface Pick {
   why: string;
   risk: string;
   context: string;
+  /** The clip's page: a headline naming the subject, a dek, background. */
+  headline: string;
+  dek: string;
+  background: string;
   /** The related pieces truly about what the clip says: the clip shows on
    *  their pages. Chosen from the candidate's list; none rather than a
    *  piece that only shares a word. */
@@ -85,7 +89,12 @@ Then set the clip: pick the first and last sentence (by number) so it runs about
 
 Write the post in plain words, the way a person would say it: who is speaking, in what setting, and the point of the moment in one or two short sentences. No hashtags, no emoji, no adjectives that judge, no "watch", "must-see" or questions asked only to draw replies. Quote the speaker only with their exact words from the sentences given. Under 240 characters.
 
-If the clip makes or rests on a factual claim and one of the related pieces bears on it, put one line in "context" saying what the record shows, plainly; otherwise leave it empty. Never state a fact that is not in the material given to you.`;
+If the clip makes or rests on a factual claim and one of the related pieces bears on it, put one line in "context" saying what the record shows, plainly; otherwise leave it empty. Never state a fact that is not in the material given to you.
+
+Then write the clip's page:
+- "headline": under 70 characters, naming who and the subject, the way a person would say it ("Poilievre asks about a man on release in Verdun", "Joly on what Stellantis owes"). It names the subject and never carries a verdict or a finding; no colon, no quotation.
+- "dek": one or two plain sentences saying who asked whom about what, and what the answer said, from the sentences given.
+- "background": two or three sentences a viewer needs to follow it (the bill, the deal, the event being argued about), drawn only from the sentences just before and after, today's headlines and the related pieces' titles. Leave it empty when that material gives nothing solid.`;
 
 const TOOL = {
   name: "choose_clip",
@@ -119,6 +128,9 @@ const TOOL = {
         description: "What could make this clip unfair or misleading, or 'none'.",
       },
       context: { type: "string" },
+      headline: { type: "string" },
+      dek: { type: "string" },
+      background: { type: "string" },
       related: {
         type: "array",
         items: { type: "integer" },
@@ -180,6 +192,11 @@ export function parsePick(input: unknown, cands: Candidate[]): Pick | string {
     why: String(p.why ?? ""),
     risk: String(p.risk ?? ""),
     context: String(p.context ?? ""),
+    headline: String(p.headline ?? "")
+      .trim()
+      .slice(0, 120),
+    dek: String(p.dek ?? "").trim(),
+    background: String(p.background ?? "").trim(),
     related: (Array.isArray((p as { related?: unknown }).related)
       ? ((p as { related: unknown[] }).related as unknown[])
       : []

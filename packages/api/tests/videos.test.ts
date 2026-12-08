@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { setClipCards } from "../src/clips/shelf";
 import app from "../src/index";
+import { renderClip } from "../src/site/pages/clips";
 
 const env = { LOG_LEVEL: "error" };
 const get = (path: string) => app.fetch(new Request(`http://test${path}`), env);
@@ -45,10 +46,11 @@ describe("videos", () => {
     setClipCards([
       {
         id: "601753632f514b2d",
-        title: "Minister of Industry",
-        quote: "$831 million is on the table.",
+        title: "Joly on what Stellantis owes",
+        dek: "“$831 million is on the table.”",
         where: "Question Period",
         day: "2026-12-08",
+        seconds: 41,
         related: ["/articles/ottawas-battery-bet"],
       },
     ]);
@@ -62,6 +64,79 @@ describe("videos", () => {
     expect(news).toContain('href="/clips/601753632f514b2d"');
     setClipCards([]);
     expect(await (await get("/news")).text()).not.toContain('class="clip-news"');
+  });
+
+  it("gives a clip its own page: headline, the exchange by speaker, background, the pieces, the facts", () => {
+    const html = renderClip({
+      id: "601753632f514b2d",
+      source_id: "parlvu:46332",
+      day: "2026-12-08",
+      start_s: 1500,
+      end_s: 1540,
+      speaker: "Minister of Industry",
+      party: "Liberal",
+      text: "Mr. Speaker, $831 million is on the table.",
+      quote: "$831 million is on the table.",
+      score: 5,
+      reasons: '["Question Period"]',
+      related: JSON.stringify([
+        { route: "/articles/ottawas-battery-bet", title: "Ottawa's battery bet" },
+      ]),
+      status: "cut",
+      post: null,
+      why: null,
+      risk: null,
+      context: null,
+      lag_s: 4.5,
+      clip_key: "clips/601753632f514b2d.mp4",
+      clip_bytes: 1,
+      clip_start: 1500,
+      clip_end: 1541,
+      public: 1,
+      x_id: null,
+      x_url: null,
+      x_views: null,
+      x_reposts: null,
+      x_replies: null,
+      x_likes: null,
+      error: null,
+      updated_at: null,
+      headline: "Joly on what Stellantis owes",
+      dek: "A Conservative asked what Ottawa will recover from Stellantis.",
+      background:
+        "Ottawa served Stellantis a notice of default on 12 November.\n\nThe deadline is 12 December.",
+      next: null,
+      turns: JSON.stringify([
+        {
+          speaker: "Kyle Seeback (Dufferin—Caledon)",
+          party: "Conservative",
+          text: "Will the minister get the money back?",
+        },
+        {
+          speaker: "Minister of Industry",
+          party: "Liberal",
+          text: "Mr. Speaker, $831 million is on the table.",
+          name: "Mélanie Joly",
+        },
+      ]),
+      source: "parlvu",
+      source_title: "Question Period for HoC Sitting No. 181",
+      page_url:
+        "https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/46332",
+      media_url: "https://x/archives/2026-12-08/HoC_13-59-57_VH.mp4",
+    });
+    const at = html.indexOf('<header class="rp-head">');
+    const head = html.slice(at, html.indexOf("</header>", at));
+    expect(head).toContain('<div class="kline"><b>Video</b>');
+    expect(head).toContain('<h1 class="h-display">Joly on what Stellantis owes</h1>');
+    expect(head).toContain('<p class="dek">A Conservative asked');
+    expect(html).toContain("<b>Kyle Seeback</b><span>Dufferin—Caledon, Conservative</span>");
+    expect(html).toContain("<b>Mélanie Joly</b><span>Minister of Industry, Liberal</span>");
+    expect(html).toContain("<h2>Background</h2><p>Ottawa served Stellantis");
+    expect(html).toContain('href="/articles/ottawas-battery-bet" class="ent"');
+    expect(html).toContain("8 December 2026, 2:24 pm");
+    expect(html).toContain("<dd>0:41</dd>");
+    expect(html).toContain("<title>Joly on what Stellantis owes");
   });
 
   it("sends the old address to it", async () => {

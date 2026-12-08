@@ -2,7 +2,15 @@
 // form POST that redirects back with what happened.
 
 import { clipById, clipTitle } from "../../clips/data";
-import { cutMoment, ottawaDay, pickAndCut, runClipWatch, spend, xKeys } from "../../clips/watch";
+import {
+  cutMoment,
+  ottawaDay,
+  pickAndCut,
+  runClipWatch,
+  setPage,
+  spend,
+  xKeys,
+} from "../../clips/watch";
 import { postVideo, whoAmI } from "../../clips/x";
 import { one, run } from "../../lib/d1";
 import { dropSecret, putSecret } from "../../write/stored-key";
@@ -78,6 +86,32 @@ app.post("/admin/clips/save", async (c) => {
     [text, id],
   );
   return c.redirect(back("done", "Saved the post.", `c-${id}`), 303);
+});
+
+// The clip's page: headline, dek, background, what happens next, and a name
+// for each speaker the captions give only as a role ("role = name" a line).
+app.post("/admin/clips/page", async (c) => {
+  const { id, body } = await idOf(c);
+  if (!id) return c.redirect(back("error", "No such clip."), 303);
+  const str = (k: string) => String(body[k] ?? "");
+  const names = Object.fromEntries(
+    str("names")
+      .split("\n")
+      .map((l) => l.split(" = "))
+      .filter((x) => x.length === 2 && x[0]?.trim())
+      .map(([k, v]) => [String(k).trim(), String(v).trim()]),
+  );
+  const r = await setPage(c.env, id, {
+    headline: str("headline"),
+    dek: str("dek"),
+    background: str("background"),
+    next: str("next"),
+    names,
+  });
+  return c.redirect(
+    back(r.ok ? "done" : "error", r.ok ? "Saved the page." : r.line, `c-${id}`),
+    303,
+  );
 });
 
 app.post("/admin/clips/post", async (c) => {

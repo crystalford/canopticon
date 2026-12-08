@@ -122,6 +122,37 @@ export function memberFor(riding: string, members: Map<string, Member>): Member 
   return score >= 0.72 ? best : null;
 }
 
+/** The ministry, from the Commons' own list (members/en/ministry/xml): each
+ *  minister and secretary of state with their title. */
+export function ministersFromXml(xml: string): Array<{ name: string; title: string }> {
+  const out: Array<{ name: string; title: string }> = [];
+  for (const m of xml.matchAll(/<Minister>([\s\S]*?)<\/Minister>/g)) {
+    const b = m[1] ?? "";
+    const tag = (n: string) => new RegExp(`<${n}>([^<]*)</${n}>`).exec(b)?.[1]?.trim() ?? "";
+    // A minister who has left carries an end date.
+    if (tag("ToDateTime")) continue;
+    const name = `${tag("PersonOfficialFirstName")} ${tag("PersonOfficialLastName")}`.trim();
+    if (name && tag("Title")) out.push({ name, title: tag("Title") });
+  }
+  return out;
+}
+
+/** The person holding a role as the Speaker announced it ("Minister of
+ *  Industry"): the title itself, else the one title it begins ("Minister of
+ *  Finance" for Finance and National Revenue). A role several people share
+ *  ("Secretary of State") names nobody. */
+export function ministerFor(
+  role: string,
+  ministers: ReadonlyArray<{ name: string; title: string }>,
+): string | null {
+  const want = norm(role);
+  if (!want) return null;
+  const exact = ministers.filter((m) => norm(m.title) === want);
+  if (exact.length === 1) return exact[0]?.name ?? null;
+  const starts = ministers.filter((m) => norm(m.title).startsWith(`${want} `));
+  return starts.length === 1 ? (starts[0]?.name ?? null) : null;
+}
+
 /** "The honourable member for X." and its kin, read from a chair line. */
 export function announced(
   text: string,

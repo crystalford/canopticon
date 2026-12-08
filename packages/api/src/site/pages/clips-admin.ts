@@ -4,7 +4,7 @@
 // recordings read; what was spent; the keys. Nothing posts until a button.
 
 import type { AdminClips, ClipRow } from "../../clips/data";
-import { clipTitle } from "../../clips/data";
+import { clipHeadline, clipTitle, speakerParts, turnsOf } from "../../clips/data";
 import { esc, shell } from "../layout";
 
 export interface ClipsAdminArgs {
@@ -56,11 +56,42 @@ ${stats}
 ${r.why ? `<p class="ca-p"><strong>Why this one.</strong> ${esc(r.why)}</p>` : ""}
 ${r.risk && !/^none\.?$/i.test(r.risk) ? `<p class="ca-p"><strong>Could mislead if.</strong> ${esc(r.risk)}</p>` : ""}
 ${r.context ? `<p class="ca-p"><strong>What the record shows.</strong> ${esc(r.context)}</p>` : ""}
+${pageForm(r)}
 <details class="sh-long"><summary>The words, and how it was found</summary><p class="ca-p">${esc(r.text)}</p><p class="ca-p">${esc(list(r.reasons).join("; "))}</p><p class="ca-p">${esc(r.source_title)}, ${mmss(r.start_s)} to ${mmss(r.end_s)} by the captions${r.lag_s !== null ? `; captions trailed the speech by ${r.lag_s.toFixed(1)} s` : ""}.</p></details>
 <form method="post" action="/op/admin/clips/recut" class="ca-trim"><input type="hidden" name="id" value="${r.id}"><label>Start <input type="number" name="from" value="0" step="0.5" size="4"> s</label><label>End <input type="number" name="to" value="0" step="0.5" size="4"> s</label><button type="submit" class="btn sm">Cut again</button><span class="ca-hint">Seconds to move each end; minus is earlier.</span></form>
 <form method="post" class="sh-done"><input type="hidden" name="id" value="${r.id}">${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>
 <form method="post" action="/op/admin/start" class="sh-done"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn sm ghost">Start a story from it</button></form>
 </article>`;
+}
+
+/** The clip's page, editable: what a reader sees around the video. */
+function pageForm(r: ClipRow): string {
+  const id = `p-${r.id}`;
+  const roles = [
+    ...new Set(
+      turnsOf(r)
+        .map((t) => t.speaker ?? "")
+        .filter((s) => s && !s.includes("(")),
+    ),
+  ];
+  const names = roles
+    .map((role) => {
+      const t = turnsOf(r).find((x) => x.speaker === role);
+      return `${role} = ${t?.name ?? ""}`;
+    })
+    .join("\n");
+  const who = turnsOf(r)
+    .map((t) => speakerParts(t).name)
+    .join(", ");
+  return `<details class="sh-long"><summary>The page: ${esc(clipHeadline(r))}</summary>
+<form method="post" action="/op/admin/clips/page" class="sh-f"><input type="hidden" name="id" value="${r.id}">
+<label for="${id}-h">Headline (names the subject, never a finding)</label><input id="${id}-h" name="headline" value="${esc(r.headline ?? "")}" maxlength="120" placeholder="${esc(clipTitle(r))}">
+<label for="${id}-d">Under the headline</label><textarea id="${id}-d" name="dek" rows="2">${esc(r.dek ?? "")}</textarea>
+<label for="${id}-b">Background (a blank line between paragraphs)</label><textarea id="${id}-b" name="background" rows="4">${esc(r.background ?? "")}</textarea>
+<label for="${id}-n">What happens next</label><textarea id="${id}-n" name="next" rows="2">${esc(r.next ?? "")}</textarea>
+${roles.length ? `<label for="${id}-s">Names for roles (role = name, one a line)</label><textarea id="${id}-s" name="names" rows="${roles.length}">${esc(names)}</textarea>` : ""}
+<p class="ca-hint">Speakers on the page: ${esc(who || "none stored yet")}.</p>
+<div class="sh-row"><button type="submit" class="btn sm">Save the page</button></div></form></details>`;
 }
 
 /** The first message of a workspace article about the clip. */

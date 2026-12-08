@@ -569,9 +569,29 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .clip-on .clip-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .clip-news { margin: 0 0 28px; }
 .clip-none, .clip-src { font-family: var(--sans); font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
-.clip-v { max-width: 960px; margin: 0 auto 28px; }
-.clip-v video, .ca-v { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; display: block; }
-.clip-words { font-size: var(--t-lg); line-height: 1.6; }
+.clip-thumb { position: relative; }
+.clip-dur { position: absolute; right: 8px; bottom: 8px; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,.72); color: #fff; font-family: var(--sans); font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.clip-m { font-family: var(--sans); font-size: var(--t-ui); color: var(--muted); margin-top: -4px; }
+/* One clip's page: the head as every reading page has it, the video the full
+   width of the page, then the exchange beside the facts. */
+.clip-page .rp-head .kline { margin-bottom: 14px; }
+.clip-page .rp-head .dek { margin-top: 14px; }
+.clip-v { margin: 32px 0 0; }
+.clip-v video, .ca-v { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #000; display: block; }
+.clip-v figcaption { margin-top: 10px; font-family: var(--sans); font-size: var(--t-ui); line-height: 1.5; color: var(--muted); }
+.clip-v figcaption a { color: var(--ink-2); }
+.clip-page > .rr { margin-top: 40px; }
+.clip-body > h2:first-child { margin-top: 0; }
+.clip-ex { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 22px; }
+.clip-ex .cx { padding-left: 18px; border-left: 2px solid var(--hair); }
+.clip-ex .cx:first-child { border-left-color: var(--ink); }
+.cx-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-family: var(--sans); margin-bottom: 6px; }
+.cx-who b { font-weight: 650; color: var(--ink); font-size: var(--t-md); }
+.cx-who span { font-size: var(--t-ui); color: var(--muted); }
+.clip-ex .cx p { margin: 0; }
+.clip-rec { padding: 14px 16px; border-radius: 12px; background: var(--ground); font-size: var(--t-md); }
+.clip-rel .ent-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin: 4px 0 8px; }
+.clip-page .rail .pfacts-a { margin-top: -8px; }
 .ca-c { margin: 0 0 22px; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
 .ca-v { margin: 10px 0 14px; max-width: 720px; }
 .ca-p, .ca-why, .ca-stats { font-size: var(--t-sm); line-height: 1.55; margin: 8px 0; }

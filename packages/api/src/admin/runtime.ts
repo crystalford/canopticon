@@ -2104,6 +2104,35 @@ app.post("/clips/related", async (c) => {
   );
 });
 
+// Write a clip's page by hand: ?id=&headline=&dek=&background=&next=
+// &names=Minister of Industry=Mélanie Joly|… (a field left out is kept).
+app.post("/clips/page", async (c) => {
+  const { setPage } = await import("../clips/watch.ts");
+  const q = (k: string) => c.req.query(k);
+  const names = Object.fromEntries(
+    (q("names") ?? "")
+      .split("|")
+      .map((x) => x.split("="))
+      .filter((x) => x.length === 2 && x[0])
+      .map(([k, v]) => [String(k).trim(), String(v)]),
+  );
+  return c.json(
+    await setPage(c.env, q("id") ?? "", {
+      headline: q("headline"),
+      dek: q("dek"),
+      background: q("background"),
+      next: q("next"),
+      names,
+    }),
+  );
+});
+
+// Read a clip's exchange again from its stored captions: ?id=
+app.post("/clips/turns", async (c) => {
+  const { refreshTurns } = await import("../clips/watch.ts");
+  return c.json(await refreshTurns(c.env, c.req.query("id") ?? ""));
+});
+
 app.post("/clips/cut", async (c) => {
   const { cutMoment } = await import("../clips/watch.ts");
   const id = c.req.query("id") ?? "";
