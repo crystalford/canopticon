@@ -16,12 +16,13 @@ import { type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import { type Candidate, type PastClip, judge } from "./judge";
 import {
+  type ExchangeTurn,
   type Member,
   type Moment,
+  exchangeOf,
   findMoments,
   headlineTerms,
   membersFromXml,
-  ministerFor,
   ministersFromXml,
   recordTerms,
   stripMarks,
@@ -108,29 +109,9 @@ export async function clipTurns(
   from: number,
   to: number,
   f: Fetch = fetch,
-): Promise<Array<{ speaker: string | null; party: string | null; text: string; name?: string }>> {
+): Promise<ExchangeTurn[]> {
   const [mem, min] = await Promise.all([members(f), ministers(f)]);
-  const out: Array<{ speaker: string | null; party: string | null; text: string; name?: string }> =
-    [];
-  for (const t of turnsOf(cues, mem)) {
-    if (t.chair || t.t1 <= from || t.t0 >= to) continue;
-    const text = stripMarks(
-      t.sentences
-        .filter((x) => x.t1 > from - 0.5 && x.t0 < to + 0.5)
-        .map((x) => x.text)
-        .join(" ")
-        .replace(/>>\s*/g, ""),
-    );
-    if (!text) continue;
-    const prev = out[out.length - 1];
-    if (prev && prev.speaker === t.speaker) {
-      prev.text = `${prev.text} ${text}`;
-      continue;
-    }
-    const role = t.speaker && !t.speaker.includes("(") ? ministerFor(t.speaker, min) : null;
-    out.push({ speaker: t.speaker, party: t.party, text, ...(role ? { name: role } : {}) });
-  }
-  return out;
+  return exchangeOf(turnsOf(cues, mem), from, to, mem, min);
 }
 
 async function members(f: Fetch): Promise<Map<string, Member>> {
