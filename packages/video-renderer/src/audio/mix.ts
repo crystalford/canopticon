@@ -19,7 +19,7 @@ import { mkdir, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Segment } from "@canopticon/shared/video/segment-schema";
-import { narrate } from "./narrator";
+import { narrate } from "./narrator.js";
 
 const MUSIC_BED_DIR = "/app/audio-beds"; // bundled in the Container image
 
