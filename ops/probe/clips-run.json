@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-08T14:54:32Z",
-  "run_id": "48086952788",
+  "requested_at": "2026-12-08T14:58:30Z",
+  "run_id": "48087753430",
   "method": "POST",
-  "path": "/v1/admin/clips/run?judge=1&ids=46327",
+  "path": "/v1/admin/clips/run?judge=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"9 words from today's headlines; 597 from this site's pieces.\",\n    \"ParlVU lists 20 events today.\",\n    \"CPAC skipped: no Apify token yet.\",\n    \"No moments to choose from today.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"31 words from today's headlines; 597 from this site's pieces.\",\n    \"ParlVU lists 20 events today.\",\n    \"Read Question Period for HoC Sitting No. 180: 12 moments kept.\",\n    \"CPAC skipped: no Apify token yet.\"\n  ]\n}"
 }
