@@ -589,8 +589,9 @@ export async function cutMoment(
         ).lag;
       } else lag = 4.5;
     }
-    const start = Math.max(0, m.start_s - lag - 0.4);
-    const end = m.end_s - lag + 0.9;
+    // A second of air before the first word and after the last.
+    const start = Math.max(0, m.start_s - lag - 1.1);
+    const end = m.end_s - lag + 1.2;
     const dur = Math.min(140, end - start);
     const res = await video(
       env,
