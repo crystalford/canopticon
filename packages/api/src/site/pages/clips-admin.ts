@@ -6,6 +6,7 @@
 import type { AdminClips, ClipRow } from "../../clips/data";
 import { clipHeadline, clipTitle, speakerParts, turnsOf } from "../../clips/data";
 import { esc, shell } from "../layout";
+import { adminFrame } from "./admin-frame";
 
 export interface ClipsAdminArgs {
   m: AdminClips;
@@ -106,14 +107,15 @@ function candidateRow(r: ClipRow): string {
   return `<li class="ca-cand"><div class="ca-cand-h"><strong>${esc(r.speaker ?? "Speaker not named")}</strong>${r.party ? `, ${esc(r.party)}` : ""}. ${esc(r.source_title)}, ${mmss(r.start_s)}, about ${Math.round(r.end_s - r.start_s)} s. Score ${r.score.toFixed(1)}.</div><p class="ca-p">“${esc(r.quote ?? r.text.slice(0, 200))}”</p><p class="ca-why">${esc(list(r.reasons).join("; "))}</p><form method="post" class="ca-row"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/choose">Cut this one</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form></li>`;
 }
 
-function keys(a: ClipsAdminArgs): string {
+/** The clipper's connections (Claude, Apify, X), shown on Settings. */
+export function clipConnections(a: Pick<ClipsAdminArgs, "claude" | "apify" | "x">): string {
   const apify = a.apify
     ? `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>Apify</strong> token ending ${esc(a.apify)}</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="apify_token"><button type="submit" class="btn sm ghost">Remove</button></form></li>`
     : `<li class="sh-acc"><span class="cl-mark" aria-hidden="true">–</span><details class="sh-con"><summary><strong>Apify</strong> is not connected, so CPAC is skipped. <span class="ulink">Connect it</span></summary><p class="cl-p">In Apify, open <strong>Settings → API &amp; Integrations</strong> and copy your personal API token. CPAC transcripts cost about half a cent to two and a half cents a video, and video about $0.008 a minute; the clipper stops for the day at $1.</p><form method="post" action="/op/admin/clips/keys/apify" class="cl-keyform" autocomplete="off"><input name="token" type="password" placeholder="apify_api_…" required spellcheck="false" autocomplete="off"><button type="submit" class="btn primary">Connect and test</button></form></details></li>`;
   const x = a.x
     ? `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>X</strong> posts as <code>@${esc(a.x)}</code></span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="x_keys"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`
     : `<li class="sh-acc"><span class="cl-mark" aria-hidden="true">–</span><details class="sh-con"><summary><strong>X</strong> is not connected, so clips are downloaded and posted by hand. <span class="ulink">Connect it</span></summary><p class="cl-p">At <strong>developer.x.com</strong>, create a project and an app, set the app's permissions to <strong>Read and write</strong>, buy a few dollars of API credit, then under <strong>Keys and tokens</strong> copy the API key and secret, and generate the access token and secret. A post costs about 1.5 cents.</p><form method="post" action="/op/admin/clips/keys/x" class="cl-keyform" autocomplete="off"><input name="apiKey" type="text" placeholder="API key" required spellcheck="false" autocomplete="off"><input name="apiSecret" type="password" placeholder="API key secret" required autocomplete="off"><input name="token" type="text" placeholder="Access token" required spellcheck="false" autocomplete="off"><input name="tokenSecret" type="password" placeholder="Access token secret" required autocomplete="off"><button type="submit" class="btn primary">Connect and test</button></form></details></li>`;
-  return `<section class="cl-key" aria-labelledby="ca-keys"><h2 class="cl-h" id="ca-keys">Connections</h2><ul class="sh-accs"><li class="sh-acc"><span class="cl-mark${a.claude ? " on" : ""}" aria-hidden="true">${a.claude ? "✓" : "–"}</span><span class="sh-acc-n"><strong>Claude</strong> ${a.claude ? "chooses the day's clip" : 'is not connected; connect it on <a href="/admin/claude" class="ulink">the Claude page</a>'}</span></li>${apify}${x}</ul></section>`;
+  return `<ul class="sh-accs"><li class="sh-acc"><span class="cl-mark${a.claude ? " on" : ""}" aria-hidden="true">${a.claude ? "✓" : "–"}</span><span class="sh-acc-n"><strong>Claude</strong> ${a.claude ? "chooses the day's clip" : 'is not connected; connect it on <a href="/admin/claude" class="ulink">the Claude page</a>'}</span></li>${apify}${x}</ul>`;
 }
 
 export function renderClipsAdmin(a: ClipsAdminArgs): string {
@@ -135,7 +137,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         )
         .join("")}</ul></details>`
     : "";
-  const body = `<div class="cl sh"><div class="d-head"><h1 class="d-h1">Clips</h1><span class="d-links"><a href="/videos" class="ulink">The public page</a> <a href="/admin" class="ulink">Back to Admin</a></span></div>
+  const body = `<div class="cl sh"><div class="d-head"><h1 class="d-h1">Clips</h1><span class="d-links"><a href="/videos" class="ulink">The public page</a></span></div>
 <p class="cl-p">One clip a day from ParlVU and CPAC. The schedule reads new recordings at 12:30, 4, 7:30 and 11:45 pm Ottawa time; the first check after 6 pm asks Claude to choose the day's clip, and it is cut and put on the site. Nothing is posted to X until you press a button.</p>
 <p class="cl-p">Spent today: ${(spent / 100).toLocaleString("en-CA", { style: "currency", currency: "USD" })}${m.spentToday.length ? ` (${m.spentToday.map((s) => `${s.what} ${(s.cents / 100).toFixed(2)}`).join(", ")})` : ""}. This month: ${(m.spentMonth / 100).toLocaleString("en-CA", { style: "currency", currency: "USD" })}. ${esc(week)}</p>${note}
 <div class="sh-row"><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn">Check for new recordings now</button></form><form method="post" action="/op/admin/clips/pick"><button type="submit" class="btn primary">Choose today's clip now</button></form></div>
@@ -145,13 +147,15 @@ ${m.chosen.length ? m.chosen.map((r) => chosenCard(r, a.x)).join("") : '<div cla
 <h2 class="cl-h">Other candidates <span class="q-count${m.candidates.length ? "" : " clear"}">${m.candidates.length}</span></h2>
 ${m.candidates.length ? `<ol class="ca-cands">${m.candidates.map(candidateRow).join("")}</ol>` : '<div class="d-clear">None since yesterday.</div>'}
 ${sources}
-${keys(a)}</div>`;
+<p class="cl-p">The keys for Claude, X and Apify are in <a href="/admin/settings" class="ulink">Settings</a>.</p></div>`;
   return shell({
     title: "Clips",
     description: "The clipper's desk.",
     path: "/admin/clips",
     signedIn: true,
     noindex: true,
-    body,
+    app: true,
+    mainClass: "adm-page",
+    body: adminFrame("clips", body),
   });
 }

@@ -1,0 +1,40 @@
+// Admin's frame (2026-12-08, the author's ask: "clean it up, sort of start
+// over… more professional, like a SaaS"). Every Admin page sits in one frame:
+// a side column of places on the left, the page on the right. Most of the
+// work is done from the chat and by the schedule, so Admin is mostly what ran
+// and what it made (Overview), with the tools a click away and every
+// connection in one place (Settings).
+
+import { esc } from "../layout";
+
+export type AdminPlace = "overview" | "writing" | "clips" | "email" | "share" | "settings";
+
+const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: string }> = [
+  { id: "overview", href: "/admin", name: "Overview", note: "What ran, and what it made" },
+  { id: "writing", href: "/admin/write", name: "Writing", note: "Conversations and uploads" },
+  { id: "clips", href: "/admin/clips", name: "Clips", note: "The day's clip from Parliament" },
+  { id: "email", href: "/admin/digest", name: "Email", note: "The weekly email" },
+  { id: "share", href: "/admin/share", name: "Share", note: "Posts for new pieces" },
+  { id: "settings", href: "/admin/settings", name: "Settings", note: "Connections and keys" },
+];
+
+export const ADMIN_PLACES = PLACES;
+
+/** The page inside the frame. `flush`: the page brings its own panes and
+ *  padding (Writing's two columns). */
+export function adminFrame(
+  current: AdminPlace,
+  body: string,
+  opts: { flush?: boolean } = {},
+): string {
+  const links = PLACES.map(
+    (p) =>
+      `<a href="${p.href}" class="adm-l${p.id === current ? " on" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${esc(p.name)}</a>`,
+  ).join("");
+  return `<div class="adm"><nav class="adm-nav" aria-label="Admin"><div class="adm-nav-h">Admin</div>${links}<div class="adm-nav-f"><a href="/" class="adm-l quiet">View the site</a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div></div>`;
+}
+
+/** A page's own head: its name and one quiet line. */
+export function adminHead(title: string, line = "", actions = ""): string {
+  return `<header class="adm-h"><div><h1>${esc(title)}</h1>${line ? `<p>${line}</p>` : ""}</div>${actions ? `<div class="adm-h-a">${actions}</div>` : ""}</header>`;
+}

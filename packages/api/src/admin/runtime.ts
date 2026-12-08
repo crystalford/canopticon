@@ -2128,6 +2128,25 @@ app.post("/clips/page", async (c) => {
 });
 
 // Read a clip's exchange again from its stored captions: ?id=
+// Retire the old processing pipeline (2026-12-08): every queued, running or
+// failed row is closed with a note. Publish no longer queues new ones.
+// Dry run unless ?execute=1.
+app.post("/processing/retire", async (c) => {
+  const rows = await all<{ status: string; n: number }>(
+    c.env.DB,
+    "SELECT status, COUNT(*) AS n FROM piece_processing WHERE status IN ('queued','running','failed') GROUP BY status",
+  ).catch(() => []);
+  if (c.req.query("execute") !== "1") return c.json({ would_close: rows });
+  await run(
+    c.env.DB,
+    `UPDATE piece_processing SET status = 'done', step = 'done',
+       error = COALESCE(error || ' / ', '') || 'Retired 2026-12-08: the old pipeline no longer runs.',
+       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+     WHERE status IN ('queued','running','failed')`,
+  );
+  return c.json({ closed: rows });
+});
+
 app.post("/clips/turns", async (c) => {
   const { refreshTurns } = await import("../clips/watch.ts");
   return c.json(await refreshTurns(c.env, c.req.query("id") ?? ""));

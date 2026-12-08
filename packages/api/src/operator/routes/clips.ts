@@ -21,6 +21,10 @@ const app = operatorApp();
 const back = (kind: "done" | "error", msg: string, anchor = "") =>
   `/admin/clips?${kind}=${encodeURIComponent(msg.slice(0, 400))}${anchor ? `#${anchor}` : ""}`;
 
+/** Keys are pasted on Settings (2026-12-08) and go back there. */
+const toSettings = (kind: "done" | "error", msg: string) =>
+  `/admin/settings?${kind}=${encodeURIComponent(msg.slice(0, 400))}`;
+
 const idOf = async (c: { req: { parseBody(): Promise<Record<string, unknown>> } }) => {
   const b = await c.req.parseBody();
   const id = String(b.id ?? "");
@@ -159,18 +163,18 @@ for (const [path, sql, msg] of [
 app.post("/admin/clips/keys/apify", async (c) => {
   const b = await c.req.parseBody();
   const token = String(b.token ?? "").trim();
-  if (!token) return c.redirect(back("error", "Paste the token."), 303);
+  if (!token) return c.redirect(toSettings("error", "Paste the token."), 303);
   const test = await fetch(
     `https://api.apify.com/v2/users/me?token=${encodeURIComponent(token)}`,
   ).catch(() => null);
   if (!test?.ok)
     return c.redirect(
-      back("error", `Apify did not accept that token (${test?.status ?? "no answer"}).`),
+      toSettings("error", `Apify did not accept that token (${test?.status ?? "no answer"}).`),
       303,
     );
   const saved = await putSecret(c.env, "apify_token", token, token.slice(-4));
   return c.redirect(
-    saved.ok ? back("done", "Apify is connected.") : back("error", saved.reason),
+    saved.ok ? toSettings("done", "Apify is connected.") : toSettings("error", saved.reason),
     303,
   );
 });
@@ -184,12 +188,14 @@ app.post("/admin/clips/keys/x", async (c) => {
     tokenSecret: String(b.tokenSecret ?? "").trim(),
   };
   if (!keys.apiKey || !keys.apiSecret || !keys.token || !keys.tokenSecret)
-    return c.redirect(back("error", "All four keys are needed."), 303);
+    return c.redirect(toSettings("error", "All four keys are needed."), 303);
   const who = await whoAmI(keys);
-  if (!who.ok) return c.redirect(back("error", who.reason), 303);
+  if (!who.ok) return c.redirect(toSettings("error", who.reason), 303);
   const saved = await putSecret(c.env, "x_keys", JSON.stringify(keys), `@${who.handle}`);
   return c.redirect(
-    saved.ok ? back("done", `X is connected as @${who.handle}.`) : back("error", saved.reason),
+    saved.ok
+      ? toSettings("done", `X is connected as @${who.handle}.`)
+      : toSettings("error", saved.reason),
     303,
   );
 });
@@ -198,7 +204,7 @@ app.post("/admin/clips/keys/drop", async (c) => {
   const b = await c.req.parseBody();
   const name = String(b.name ?? "");
   if (name === "apify_token" || name === "x_keys") await dropSecret(c.env, name);
-  return c.redirect(back("done", "Removed."), 303);
+  return c.redirect(toSettings("done", "Removed."), 303);
 });
 
 export default app;

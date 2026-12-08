@@ -10,8 +10,7 @@ import type { Env } from "../src/env";
 import app from "../src/index";
 import { fields } from "../src/site/content/store";
 import { HUB } from "../src/site/feeds";
-import { shareCard } from "../src/site/pages/admin";
-import { SHARE_PAGE, renderShare } from "../src/site/pages/share";
+import { SHARE_PAGE, accountsSection, renderShare } from "../src/site/pages/share";
 import { SITE_JS } from "../src/site/script";
 import {
   HN_TITLE,
@@ -362,7 +361,7 @@ describe("the page", () => {
     expect(fresh.length).toBeGreaterThan(0);
     const html = renderShare(model(), {}, { now });
     const first = fresh[0] as SharePiece;
-    expect(html).toContain("Send it out");
+    expect(html).toContain('<h1 class="d-h1">Share</h1>');
     expect(html).toContain(first.title.replace(/&/g, "&amp;").replace(/'/g, "&#39;").slice(0, 20));
     expect((html.match(/<article class="sh-p"/g) ?? []).length).toBe(
       Math.min(fresh.length, SHARE_PAGE),
@@ -371,7 +370,8 @@ describe("the page", () => {
       expect(html).toContain(`>${name}</a>`);
     // With no account connected there is nothing to post to from here.
     expect(html).not.toContain("Post to Bluesky");
-    expect(html).toContain("Connect and test");
+    // The accounts are connected on Settings now.
+    expect(html).toContain('href="/admin/settings"');
     expect(html).toContain('name="robots" content="noindex');
   });
 
@@ -396,7 +396,9 @@ describe("the page", () => {
       {},
       { now },
     );
-    expect(html).toContain("posts as <code>@chris.bsky.social</code>");
+    expect(accountsSection({ accounts: { bluesky: "@chris.bsky.social" } })).toContain(
+      "posts as <code>@chris.bsky.social</code>",
+    );
     expect(html).toContain("Post to Bluesky again");
     expect(html).toContain("Posted to Bluesky");
     expect(html).not.toContain("Post to Mastodon");
@@ -411,10 +413,6 @@ describe("the page", () => {
     expect(openPieces(m, now)).toHaveLength(fresh.length - 1);
     expect(sentPieces(m).map((p) => p.route)).toEqual([first.route]);
     expect(renderShare(m, {}, { now })).toContain("Put it back");
-    expect(shareCard(0)).toBe("");
-    expect(shareCard(undefined)).toBe("");
-    expect(shareCard(3)).toContain("3 new pieces have a post ready");
-    expect(shareCard(1)).toContain("1 new piece has a post ready");
   });
 
   it("keeps the count and the links in step with an edited post", () => {

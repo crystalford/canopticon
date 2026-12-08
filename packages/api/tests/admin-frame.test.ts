@@ -1,0 +1,96 @@
+// Admin, started over (2026-12-08): one frame with places down the left; an
+// Overview of what ran and what it made; every connection on Settings; the
+// desk at Writing; no processing queue.
+
+import { describe, expect, it } from "vitest";
+import { ADMIN_PLACES, adminFrame } from "../src/site/pages/admin-frame";
+import { renderOverview } from "../src/site/pages/admin-overview";
+import { renderSettings } from "../src/site/pages/settings";
+
+describe("Admin's frame", () => {
+  it("lists every place once and marks the current one", () => {
+    const html = adminFrame("clips", "<p>x</p>");
+    for (const p of ADMIN_PLACES) expect(html).toContain(`href="${p.href}"`);
+    expect(html).toContain('<a href="/admin/clips" class="adm-l on" aria-current="page"');
+    expect((html.match(/aria-current/g) ?? []).length).toBe(1);
+  });
+});
+
+describe("Overview", () => {
+  const clip = {
+    id: "601753632f514b2d",
+    day: "2026-12-08",
+    source: "parlvu",
+    source_title: "Question Period for HoC Sitting No. 181",
+    reasons: "[]",
+    speaker: "Mélanie Joly",
+    headline: "Joly on Stellantis and the Brampton jobs",
+    dek: "A Conservative asked what Ottawa will recover.",
+    clip_key: "clips/601753632f514b2d.mp4",
+    x_url: null,
+  } as never;
+
+  it("shows the day's clip, what is coming up and the log by day, newest first", () => {
+    const html = renderOverview({
+      clip,
+      xConnected: true,
+      now: new Date("2026-12-08T23:00:00Z"),
+      activity: [
+        {
+          at: "2026-12-08T22:41:00Z",
+          kind: "clip",
+          text: "Cut and put on the site: Joly",
+          href: "/clips/601753632f514b2d",
+        },
+        { at: "2026-12-07", kind: "publish", text: "Published A piece", href: "/articles/a" },
+      ],
+    });
+    expect(html).toContain("<h1>Overview</h1>");
+    expect(html).toContain("Joly on Stellantis and the Brampton jobs");
+    expect(html).toContain("Ready to post");
+    expect(html).toContain("Coming up");
+    expect(html.indexOf("8 December 2026")).toBeLessThan(html.indexOf("7 December 2026"));
+    expect(html).toContain("5:41 pm");
+    expect(html).not.toContain("Processing");
+  });
+
+  it("says so when nothing has run", () => {
+    const html = renderOverview({ clip: null, xConnected: false, activity: [] });
+    expect(html).toContain("No clip chosen yet");
+    expect(html).toContain("Nothing has run in the last two weeks.");
+  });
+});
+
+describe("Settings", () => {
+  it("holds every connection: Claude, X, Apify, Bluesky, Mastodon and email", () => {
+    const html = renderSettings({
+      claude: true,
+      apify: null,
+      x: null,
+      accounts: {},
+      email: { key: false, address: false },
+      flash: {},
+    });
+    expect(html).toContain('action="/op/admin/clips/keys/x"');
+    expect(html).toContain('action="/op/admin/clips/keys/apify"');
+    expect(html).toContain('href="/admin/claude"');
+    expect(html).toContain("Bluesky");
+    expect(html).toContain("Mastodon");
+    expect(html).toContain("the Resend key and a mailing address are missing");
+    expect(html).toContain('<a href="/admin/settings" class="adm-l on"');
+  });
+
+  it("says who X posts as once connected", () => {
+    const html = renderSettings({
+      claude: true,
+      apify: null,
+      x: "CANOPTIC0N",
+      accounts: {},
+      email: { key: true, address: true },
+      flash: { done: "X is connected as @CANOPTIC0N." },
+    });
+    expect(html).toContain("posts as <code>@CANOPTIC0N</code>");
+    expect(html).toContain("X is connected as @CANOPTIC0N.");
+    expect(html).toContain("sends through Resend");
+  });
+});

@@ -208,7 +208,7 @@ describe("the Admin page", () => {
         },
       ],
     });
-    const res = await app.fetch(await signedIn("/admin"), envWith(db));
+    const res = await app.fetch(await signedIn("/admin/write"), envWith(db));
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("From D1");
@@ -259,18 +259,18 @@ describe("Admin's buttons", () => {
     return { res, calls };
   };
 
-  it("Publish publishes, files it as chosen, and only then queues the pipeline", async () => {
+  it("Publish publishes and files it as chosen; the old pipeline is not queued", async () => {
     const { res, calls } = await post("/op/admin/p1/publish", {
       sorted_as: "paper",
       topic: "Housing",
     });
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toMatch(/^\/admin\?done=Published/);
+    expect(res.headers.get("location")).toMatch(/^\/admin\/write\?done=Published/);
     expect(calls.some((c) => /SET publication_status = 'published'/.test(c.sql))).toBe(true);
     const meta = calls.find((c) => /json_set/.test(c.sql));
     // "Housing" was a topic before the seven fields; it files under its field.
     expect(meta?.args).toEqual(["published", "paper", "was set by you", "Economy & markets", "p1"]);
-    expect(calls.some((c) => /piece_processing/i.test(c.sql))).toBe(true);
+    expect(calls.some((c) => /piece_processing/i.test(c.sql))).toBe(false);
   });
 
   it("ignores a topic the site has no hub for", async () => {
@@ -305,7 +305,7 @@ describe("Admin's buttons", () => {
       await signedIn("/op/admin/nope/publish", { method: "POST", body: new URLSearchParams({}) }),
       envWith(db),
     );
-    expect(res.headers.get("location")).toMatch(/^\/admin\?error=/);
+    expect(res.headers.get("location")).toMatch(/^\/admin\/write\?error=/);
     expect(calls.some((c) => /^UPDATE/i.test(c.sql.trim()))).toBe(false);
     // And the lookup itself is the own-uploads guard.
     expect(calls.find((c) => /FROM pieces\s+WHERE id = \?/.test(c.sql))?.sql).toContain(
@@ -355,8 +355,7 @@ describe("the desk's left column", () => {
     expect(html).toMatch(
       /<details class="desk-more"><summary>Done · 2<\/summary>[\s\S]*Saved one[\s\S]*Live one/,
     );
-    // No second list page, no projects on the desk.
-    expect(html).not.toContain('href="/admin/write"');
+    // No projects on the desk.
     expect(html).not.toContain("Projects");
   });
 
@@ -372,11 +371,13 @@ describe("the desk's left column", () => {
     expect(row.finished).toBe(false);
   });
 
-  it("keeps the conversations in one place: the old list page is Admin", async () => {
+  it("keeps the conversations on Writing, inside the Admin frame", async () => {
     const { db } = makeDb();
     const res = await app.fetch(await signedIn("/admin/write"), envWith(db));
-    expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/admin");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("data-desk");
+    expect(html).toContain('<a href="/admin/write" class="adm-l on" aria-current="page"');
   });
 
   it("has one composer that guesses the kind with the server's rules", () => {

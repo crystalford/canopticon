@@ -135,7 +135,7 @@ describe("attachAuthState — the one-site permission middleware", () => {
     // Library: operator sees the same paper page, plus the op-strip with the
     // bulk-extract actions. The operator strip only renders when the
     // operator is resolved (an operator row exists in the DB).
-    const lib = await app.fetch(await loggedInRequest("/admin"), envWithOp);
+    const lib = await app.fetch(await loggedInRequest("/admin/write"), envWithOp);
     expect(lib.status).toBe(200);
     const libHtml = await lib.text();
     // The working surface is Admin's desk now (the Workbench folded into it).
