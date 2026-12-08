@@ -26,6 +26,13 @@ export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
     kind: "Corrected",
+    title: "The exponential time hypothesis, 1999 to 2026",
+    route: "/articles/after-the-exponential-time-hypothesis",
+    what: 'Was "The exponential time hypothesis fell to an algorithm with no use in practice. What stood on it is being moved to a hypothesis from 1990." Retitled to name the subject, and the opening rewritten as three points that lead with the researchers affected. Corrected: the piece had said the hypothesis was "a reason to stop looking"; it now says the hypothesis decided where effort went, in the words of a researcher in the field, since problems that contradicted it waited behind it rather than being abandoned. Added: how each hypothesis in the table fell, and that the papers do not say when work on the new algorithms began. The arXiv year-by-year count moved to the method section; the figures are unchanged.',
+  },
+  {
+    date: "2026-12-07",
+    kind: "Corrected",
     title: "India's share of Canada's economic immigration",
     route: "/articles/a-third-of-the-places",
     what: "Retitled from \"A third of the places from one country: India plans its emigration as an export, and Canada should stop letting that plan set its intake,\" and the opening rewritten as three points and the author's view. Corrected: the opening had said the trade deal would make visas for Indian workers and students more predictable; that is what India asks for, and Canada's published objectives promise only to explore easier entry for business people. The body had said India plans the concentration; it now says India plans its emigration, and nothing published shows it planning Canada's intake. The 398 consultation submissions are now described as a letter-writing campaign, as the government's report says. Added: the December 2025 court application to withhold Nijjar trial information, the July 2026 RCMP remark and its scope, India's 2025 study-permit share, the trade-agreement permit route, the applicant pool, Cameroon, the Charter objection and the reasoning for 15%. A sentence about franchises was removed.",

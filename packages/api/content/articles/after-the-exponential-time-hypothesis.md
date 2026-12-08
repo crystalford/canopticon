@@ -4,18 +4,17 @@ kind: "Article"
 form: "Brief"
 topic: "AI-directed development"
 tags: "AI, Mathematics"
-title: "The exponential time hypothesis fell to an algorithm with no use in practice. What stood on it is being moved to a hypothesis from 1990"
-headline: "The exponential time hypothesis fell. 635 arXiv abstracts name it"
-dek: "On 26 October OpenAI and Anthropic published algorithms, found by their models, that refute the exponential time hypothesis, a 1999 assumption named in 635 arXiv abstracts by that day. The algorithms have no use in practice: one bound beats exhaustive search only past 10 to the power 10,000 variables. Seven days later the lower bounds built on the hypothesis were shown to survive, with slightly weaker exponents, under a hypothesis from 1990. Within six weeks, problems it had ruled out had subexponential algorithms, and at least six more hardness hypotheses had been refuted."
+title: "The exponential time hypothesis, 1999 to 2026"
+dek: "What happened after AI models disproved the exponential time hypothesis in October 2026, and to the work that rested on it. The algorithms have no practical use; the lower bounds built on the hypothesis were restated under a weaker one from 1990 within a week; problems it had ruled out are getting new algorithms; and at least six more standard assumptions fell in the same weeks."
 date: "2026-12-05"
 news: true
 theory: "the-open-seam"
-thesis: "The exponential time hypothesis, stated in 1999, said 3-SAT cannot be solved in subexponential time. On 26 October 2026 OpenAI and Anthropic each published an algorithm found by an internal model that does it, with no advantage at any size that could be written down. By this brief's count 635 arXiv abstracts had named the hypothesis by then, 517 of them as an assumption, and Anthropic's paper counted more than 800 papers with a result that depends on it. Six weeks of arXiv papers show what happened to that work. The reductions stand, and on 2 November the MIT Hardness Group showed that the lower-bound method survives under Stearns and Hunt's 1990 Satisfiability Hypothesis with slightly weaker exponents. Problems the hypothesis had ruled out are getting subexponential algorithms, Cluster Editing first, 25 days after the refutation. At least six more hardness hypotheses were refuted in the same weeks, one of them ten days after it had been offered as a replacement footing. On the brief's reading the hypothesis did two jobs: its job as a premise was handed to an older hypothesis within a week, and its job as a reason to stop looking ended with it."
-cite: "Telford, C. (2026). The exponential time hypothesis fell to an algorithm with no use in practice. What stood on it is being moved to a hypothesis from 1990. Canopticon. canopticon.com/articles/after-the-exponential-time-hypothesis"
-glance_words: "The premise fell; the proofs were moved."
-glance_formula: "635 abstracts → one unproven hypothesis || hypothesis refuted → lower bounds restated under a 1990 one || what it had ruled out → new algorithms"
+thesis: "The exponential time hypothesis, stated in 1999, said 3-SAT cannot be solved in subexponential time. On 26 October 2026 OpenAI and Anthropic each published an algorithm found by an internal model that does it, with no advantage at any size that could be written down. By this brief's count 635 arXiv abstracts had named the hypothesis by then, 517 of them as an assumption, and Anthropic's paper counted more than 800 papers with a result that depends on it. Six weeks of arXiv papers show what happened to that work. The reductions stand, and on 2 November the MIT Hardness Group showed that the lower-bound method survives under Stearns and Hunt's 1990 Satisfiability Hypothesis with slightly weaker exponents. Problems the hypothesis had ruled out are getting subexponential algorithms, Cluster Editing first, 25 days after the refutation. At least six more hardness hypotheses were refuted in the same weeks, one of them ten days after it had been offered as a replacement footing. On the brief's reading the hypothesis did two jobs: its job as a premise was handed to an older hypothesis within a week, and its job of deciding where effort went, holding some problems behind it, ended with it."
+cite: "Telford, C. (2026). The exponential time hypothesis, 1999 to 2026. Canopticon. canopticon.com/articles/after-the-exponential-time-hypothesis"
+glance_words: "The exponential time hypothesis, after it fell"
+glance_formula: "635 abstracts before October → one unproven hypothesis || hypothesis refuted → lower bounds restated under a 1990 one || what it had ruled out → new algorithms"
 glance_sentence: "An algorithm with no practical use refuted the exponential time hypothesis; the lower bounds built on it can be restated under a weaker hypothesis from 1990, and the problems it had ruled out are getting algorithms."
-glance_aloud: "For twenty-seven years, computer scientists assumed that one kind of logic puzzle, called 3-SAT, can't be solved much faster than by trying every answer. Hundreds of papers were built on that assumption. In October, models at OpenAI and Anthropic each found an algorithm that breaks it. The algorithm is useless in practice. It only wins on puzzles too large to ever write down. But the assumption is gone. Within a week, a group at MIT showed that most of the work built on it still holds under an older, weaker assumption from 1990. And problems the old assumption said were out of reach are now getting new algorithms."
+glance_aloud: "Since 1999, computer scientists assumed one kind of logic puzzle can only be solved slowly. In October, AI models found a faster way, faster only on paper. Within a week, researchers showed most of the work built on the old assumption still holds under a weaker one from 1990. Problems it had ruled out are being solved. And at least six more standard assumptions fell in the same weeks."
 chart_title: "arXiv abstracts naming the exponential time hypothesis, by year"
 chart_unit: ""
 chart_note: "By year of first submission. 2026 runs to 5 December; 64 of its 79 came before the refutations were published on 26 October."
@@ -81,16 +80,20 @@ build:
   - move: "Evidence|Problems the hypothesis had ruled out got subexponential algorithms within six weeks, Cluster Editing first|13,14,16"
   - move: "Evidence|At least six more hardness hypotheses were refuted, one of them ten days after it was offered as a replacement|19,24,20"
   - move: "Limit|Whether the formal statements match the papers is still a check for people, and no algorithm here is faster at a practical size|1,4"
-  - move: "So|The hypothesis's job as a premise was handed to an older one; its job as a reason to stop looking ended with it|13"
+  - move: "So|The hypothesis's job as a premise was handed to an older one; its job of deciding where effort went, holding some problems behind it, ended with it|13,19"
 ---
 
-On 26 October 2026 OpenAI and Anthropic each published an algorithm, found by one of their models, that counts the solutions of a 3-SAT formula in less than exponential time [1][2]. That refutes the exponential time hypothesis, which had said since 1999 that no such algorithm exists [6]. By this brief's count, 635 arXiv abstracts had named the hypothesis by that day, most of them to say what cannot be computed quickly unless it fails [5].
+In October, AI models at OpenAI and Anthropic disproved an assumption computer scientists had relied on since 1999. This piece follows what that did to the people and the work that rested on it.
 
-The algorithms have no use in practice. Anthropic's paper says that for formulas with five clauses per variable its bound beats trying every assignment only when there are more than 10 to the power 10,000 variables, and that trying every assignment is "already impractical for n = 100" [1].
+First, it looked as if years of work were lost. The field had assumed that a common kind of logic puzzle can only be solved slowly. Hundreds of papers used that assumption to show other problems were as hard as they looked. Daniel Lokshtanov of UC Santa Barbara told WIRED that about 50 of his papers had become "pointless" or needed another look. The faster method the models found works only on puzzles far too large ever to write down. One counterexample was still enough to make the assumption false.
 
-What changed is on paper, and it changed fast. Seven days after the announcement, a group at MIT showed that the method behind the hypothesis's lower bounds still works under a weaker hypothesis published in 1990, at the price of slightly weaker exponents [10]. Within six weeks, problems the hypothesis had ruled out had subexponential algorithms [13][16], and at least six more hardness hypotheses had been refuted [8][19][20][22]. One replacement footing lasted ten days [19][24].
+Second, most of that work survived. Within a week, a group at MIT showed that the results still hold under a weaker assumption from 1990, with slightly weaker numbers.
+
+Third, the assumption had also decided where effort went, and problems that waited behind it are now being tried. While it stood, a faster method for some problems would first have meant disproving the assumption itself. Nick Fischer, a researcher in the field, wrote that such assumptions "show us where to concentrate our efforts". One problem's best method had stood for more than ten years. It was beaten 25 days after the assumption fell. Thore Husfeldt, who had called a year-long project "all irrelevant", described the mood a few weeks later: "we just run around like overexcited bunnies". Fischer himself had moved some results onto a replacement assumption. Ten days later he proved the replacement wrong.
 
 ## What the hypothesis held up
+
+The assumption was a working rule. Computer scientists could not prove that certain problems take a long time to solve, so they assumed one of them did and worked out what followed.
 
 3-SAT asks whether a logical formula, built from clauses of up to three terms, can be made true. The obvious method tries every assignment of true and false, and the number of assignments doubles with each variable added. Faster methods were found over the decades, and every one still took time that grows exponentially with the number of variables [1]. In 1999 Russell Impagliazzo and Ramamohan Paturi proposed that this cannot be avoided: no algorithm solves 3-SAT in subexponential time [6][10].
 
@@ -98,11 +101,9 @@ Nobody could prove it, and assuming it turned out to be useful. A great many pro
 
 ## How much rested on it
 
-This brief counted from arXiv's public records [5]. The phrase "exponential time hypothesis" is in the abstract of 650 papers there, 635 of them submitted before 26 October. The first two are from 2009. The year 2020 had 65. This year had 64 before the announcement and has 79 with the 15 posted since. In 517 of the 635, the name follows "assuming", "under" or "unless" in the same sentence. The strong version is named in 223; it is refuted too, since it implies the weaker one [1]. And 492 are filed under arXiv's categories for algorithms and for computational complexity [5]. The count's rules and limits are in the last section.
+When the hypothesis fell, the people whose work rested on it said what the news meant to them. Daniel Lokshtanov of UC Santa Barbara told WIRED he would be "galactically wrong" if the result is confirmed, and that about 50 of his papers become "pointless" or need another look. Peter Jonsson of Linköping University called much of his work "dead". Thore Husfeldt of the IT University of Copenhagen said of a year-long project: "As far as I can tell, it's now all irrelevant" [4]. In 2019 Ryan Williams of MIT had put the chance that the hypothesis was true at 70%, and the chance for the strong version at 25% [1].
 
-Wider counts were made when the hypothesis fell. Anthropic's paper reports a literature search, run by Claude, that "found more than 800 papers that prove at least one result of their own only under ETH or under a hypothesis that implies it" [1]. The MIT group wrote of "the hundreds if not thousands of ETH-based lower bounds in the literature" [10].
-
-People whose work is in that count said what the news meant to them. Daniel Lokshtanov of UC Santa Barbara told WIRED he would be "galactically wrong" if the result is confirmed, and that about 50 of his papers become "pointless" or need another look. Peter Jonsson of Linköping University called much of his work "dead". Thore Husfeldt of the IT University of Copenhagen said of a year-long project: "As far as I can tell, it's now all irrelevant" [4]. In 2019 Ryan Williams of MIT had put the chance that the hypothesis was true at 70%, and the chance for the strong version at 25% [1].
+How much work rested on it can be counted roughly. By this brief's count, 635 abstracts on arXiv named the hypothesis before 26 October, most of them as an assumption [5]. Anthropic's paper reports a literature search, run by Claude, that "found more than 800 papers that prove at least one result of their own only under ETH or under a hypothesis that implies it" [1]. The MIT group wrote of "the hundreds if not thousands of ETH-based lower bounds in the literature" [10]. Neither count says how many results are now wrong: as the next sections show, most can be restated. How the arXiv count was made is at the end.
 
 ## An algorithm with no use in practice
 
@@ -110,7 +111,7 @@ Both algorithms count the satisfying assignments of a formula in time whose expo
 
 Neither result computes anything faster today. Anthropic's README says the result "is purely asymptotic and says nothing about solving formulas in practice" [1]. Two notes posted to arXiv within five days worked out the sizes. One, on OpenAI's proof, found that it "certifies no speed-up over brute force for any input of bounded density that could ever be written down" [9]. The other lowered the point at which Anthropic's algorithm overtakes the best earlier ones to about 2 to the power 8.6 billion variables, from 2 to the power 2.2 trillion [8]. OpenAI's paper adds that its result "does not imply that general NP problems admit subexponential time algorithms" [2], and Williams told TechCrunch that OpenAI had checked and was "reasonably confident" that no cryptographic system is broken [3].
 
-The proofs have been checked in two ways. Anthropic's is formalized in Lean, a proof checker, and its README is exact about where that stops: "Lean checks the proofs, but no machine checks that this file says what the paper says" [1]. Impagliazzo and Paturi helped interpret OpenAI's result, and Williams is organizing the field's response [3]. The reviewers' open letter says their involvement "should not be taken as certification of the claim" [4]. The arXiv papers that followed build on the algorithms and treat the hypothesis as refuted [10][13][16].
+Two kinds of check have begun, and neither is finished. Anthropic's is formalized in Lean, a proof checker, and its README is exact about where that stops: "Lean checks the proofs, but no machine checks that this file says what the paper says" [1]. Impagliazzo and Paturi helped interpret OpenAI's result, and Williams is organizing the field's response [3]. The reviewers' open letter says their involvement "should not be taken as certification of the claim" [4]. The arXiv papers that followed build on the algorithms and treat the hypothesis as refuted [10][13][16].
 
 ## The lower bounds were moved in a week
 
@@ -140,12 +141,12 @@ The exponential time hypothesis was one of a handful of standard assumptions, an
 
 | Hypothesis | Status | Source |
 |---|---|---|
-| 3SUM and APSP hypotheses | Refuted, 5 October | [18] |
-| Exponential time hypothesis (1999) | Refuted, 26 October | [1][2] |
+| 3SUM and APSP hypotheses | Refuted, 5 October, by a new algorithm an Anthropic model found | [18][22] |
+| Exponential time hypothesis (1999) | Refuted, 26 October, by new algorithms from models at OpenAI and Anthropic | [1][2] |
 | Strong exponential time hypothesis and Gap-ETH | Refuted with it, since each implies it | [1] |
 | k-SUM hypothesis, odd k | Refuted, 30 October | [22] |
 | Sparse Max-3-SAT hypothesis | Refuted, 30 October, as a consequence of the 3-SAT algorithms | [8] |
-| Hyperclique hypothesis | Refuted, 2 November; two more papers by 4 November | [19][21][23] |
+| Hyperclique hypothesis | Refuted, 2 November, by an algorithm its author credits "almost entirely" to AI; two more papers by 4 November | [19][21][23] |
 | k-AP hypothesis | Refuted, 2 November, through known reductions | [19] |
 | k-Clique conjecture | Refuted, 6 November | [20] |
 | Set Cover Conjecture (2016) | Refuted, 3 December, in two papers | [16][17] |
@@ -157,17 +158,19 @@ The table shows how short a replacement's life can be. On 23 October Nick Fische
 
 The refutations also share tools. A paper of 18 November builds on "a decomposition of an equality indicator function underlying, among others, the refutations of the Exponential Time Hypothesis by OpenAI and Anthropic, and of the k-Clique Conjecture" [25].
 
-The repairs now rest on the three hypotheses at the foot of the table. This brief found no paper on arXiv, up to 5 December, that claims to refute any of them [5]. Each is unproven, as the exponential time hypothesis was.
-
 ## What this leaves
-
-On this brief's reading, the hypothesis did two jobs. It was the premise of lower bounds, and that job was handed within a week to an older, weaker hypothesis, at the cost of an arbitrarily small amount in each exponent. It was also a reason to stop looking. A conjectured algorithm that contradicts a standard hypothesis is an unlikely place to spend a year, and Cluster Editing's fastest algorithm stood for more than a decade and was beaten 25 days after the hypothesis fell [13]. That second job ended with the hypothesis and has no replacement.
-
-This site's [theory of the open seam](/theories/the-open-seam) treats "open" as a label on a question that should be checked before the question is worked on. "Ruled out, unless the hypothesis fails" is a label of the same kind, and for 27 years it was attached to results across hundreds of papers. An earlier piece here looked at the label from the other side: [whether problems solved by machine were open in the first place](/articles/ai-mathematics-was-it-open).
 
 Two things are not settled by what has been published. Whether the formal statements say what the papers say is a check for people, and the reviewers have not certified the claim [1][4]. And whether any algorithm of this kind can be brought down to a size that matters is unknown: Anthropic's paper says its general approach "seems unlikely to yield any general improvement unless" the formula has more than ten million variables, however it is carried out [1].
 
+On this brief's reading, the hypothesis did two jobs. It was the premise of lower bounds, and that job was handed within a week to an older, weaker hypothesis, at the cost of an arbitrarily small amount in each exponent. It also decided where effort went. Fischer describes such hypotheses as marking "the current frontier of our algorithmic knowledge": if a problem cannot be solved faster without refuting one, "one should first try to refute that hypothesis" [19]. So a faster algorithm that contradicted the hypothesis waited behind it, as Cao and Chen's conjectured one for Cluster Editing did. That problem's fastest algorithm stood for more than a decade and was beaten 25 days after the hypothesis fell [13]. That second job, holding such problems behind the hypothesis, ended with it and has no replacement. When the work on the new algorithms began, before 26 October or after, the papers do not say; what they show is that each depends on the 3-SAT algorithms [13][14][16].
+
+This site's [theory of the open seam](/theories/the-open-seam) treats "open" as a label on a question that should be checked before the question is worked on. "Ruled out, unless the hypothesis fails" is a label of the same kind, and for 27 years it was attached to results across hundreds of papers. An earlier piece here looked at the label from the other side: [whether problems solved by machine were open in the first place](/articles/ai-mathematics-was-it-open).
+
+The repairs now rest on three hypotheses still standing: the Satisfiability Hypothesis of 1990, FPT ≠ W[1] and Orthogonal Vectors. This brief found no paper on arXiv, up to 5 December, that claims to refute any of them [5]. Each is unproven, as the exponential time hypothesis was.
+
 ## How the count was made
+
+The phrase "exponential time hypothesis" is in the abstract of 650 papers on arXiv, 635 of them submitted before 26 October. The first two are from 2009. The year 2020 had 65. This year had 64 before the announcement and has 79 with the 15 posted since. In 517 of the 635, the name follows "assuming", "under" or "unless" in the same sentence. The strong version is named in 223; it is refuted too, since it implies the weaker one [1]. And 492 are filed under arXiv's categories for algorithms and for computational complexity [5].
 
 The figures come from arXiv's public API, queried on 5 December 2026 for abstracts containing the phrase "exponential time hypothesis", with or without a hyphen [5]. Papers are dated by first submission. An abstract that uses only the abbreviation is not counted. Neither is a paper that uses the hypothesis in its body and leaves it out of its abstract, or a paper that is not on arXiv, so 650 is a floor. An abstract can name the hypothesis without depending on it, and a few of the 650 are about refuting variants of it. Anthropic's figure of more than 800 counts something else: papers with at least one result that holds only under the hypothesis or a stronger one [1].
 
