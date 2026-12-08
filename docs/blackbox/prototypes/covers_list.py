@@ -60,7 +60,7 @@ add(A + 'roshel-and-the-brampton-plant', 'handoff', subj='Roshel and the Brampto
 add(A + 'car-deals-ottawa-and-ontario-split', 'pairs', subj='The car deals Ottawa and Ontario split', rows=[('Ottawa, first year', '100%', 1.0, True), ('Ontario, first year', '36%', .36, False)])
 add(A + 'the-fit-anywhere-sentence', 'flow', subj='the fit-anywhere sentence', nodes=['a sentence', 'fits anywhere', 'cut it, or say the specific thing'])
 add(A + 'rumble-users-per-person', 'bars', subj='Rumble users, per person', max=5, rows=[('Rumble', 4.8, '4.8', True), ('Pinterest', 1.1, '1.1', False)])
-add(A + 'rearmament-descended', 'lists', subj='The 2026 ammunition build-up', lh='the shell', left=['*metal bodies', 'TNT', 'nitrocellulose'], rh='the missile', right=['two companies', '*one American source'])
+add(A + 'rearmament-descended', 'lists', subj='Canada\'s ammunition plants and its own reserve', lh='for the US Army', left=['Ingersoll', '*a fifth', 'shell bodies'], rh='for Canada', right=['$695 million', '*nothing received', 'no production target'])
 add(A + 'ai-data-centres-descended', 'lists', subj='AI data centres, descended', lh='the headline', left=['chips', 'turbines', 'transformers'], rh='a tier below', right=['*insulating film', '*turbine castings', '*transformer steel'])
 add(A + 'alcohol-blackouts-how-ethanol-blocks-memory-formation', 'tracks', subj='alcohol blackouts', a='awake', b='memory', gap='nothing stored')
 add(A + 'longevity-supplements-on-the-ladder', 'checklist', subj='longevity supplements', items=['cells', 'mouse lifespan', 'a marker in people', 'function in people', 'disease or death'], done=3, out='the top rung')

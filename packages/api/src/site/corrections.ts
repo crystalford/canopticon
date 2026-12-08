@@ -25,10 +25,10 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
-    kind: "Retitled",
-    title: "The 2026 ammunition build-up, from shells down to their materials",
+    kind: "Corrected",
+    title: "Canada's ammunition plants and its own reserve, 2026",
     route: "/articles/rearmament-descended",
-    what: 'Was "Rearmament, descended: the shells stalled on metal parts, and the layers below them have few makers." Rewritten to the site\'s new writing standard: the title names the subject, the piece opens with its three points, and each point has its own section. The figures and sources are unchanged.',
+    what: "Was \"Rearmament, descended: the shells stalled on metal parts, and the layers below them have few makers.\" Corrected: the piece said the shell build-up stalled at the metal bodies; the inspector general's own table shows 46,000 bodies a month in March 2026 against 36,000 rounds filled, so the filling plants were the tighter limit that month, while officials named the bodies the limiting factor for the 100,000 goal. Rebuilt around Canada: the Ingersoll plant's share of US shell bodies, the Auditor General's October 2026 audit of Canada's own ammunition, and the four resilience agreements with what was paid on them by March 2026. The supply chain below the shell is kept as a table.",
   },
   {
     date: "2026-12-07",

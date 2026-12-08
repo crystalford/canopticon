@@ -3,56 +3,109 @@ slug: "rearmament-descended"
 kind: "Article"
 form: "Brief"
 topic: "Canadian politics & power"
-title: "The 2026 ammunition build-up, from shells down to their materials"
-dek: "The 2026 build-up of artillery shells and missiles, followed from the finished product down to what it is made of. The shell build-up stalled at the metal bodies, and the layers below have one or a few makers, several of them overseas. Canada put $1.4 billion into ammunition plants with no published targets or start dates."
+title: "Canada's ammunition plants and its own reserve, 2026"
+dek: "Canada's part in the 2026 artillery shell build-up, set beside the armed forces' own ammunition. An Ontario plant makes about a fifth of the American army's shell bodies; the Auditor General found none of $695 million in reserve orders had arrived by March 2026; and the $1.4 billion for new plants came with no production target, with $79.4 million paid by March."
 date: "2026-12-01"
 news: true
 theory: "the-buried-bottleneck"
-thesis: "Followed down from the finished product, the 2026 ammunition build-up shows three things. The US Army planned 100,000 artillery shells a month by October 2025 and made 36,000 in March 2026; its inspector general named the metal shell bodies as the limiting factor, with a $469 million Texas plant producing none to specification and IMT's plant in Ingersoll, Ontario, at about 10,000 of 15,000. Below the shell, the United States made no TNT and relied entirely on overseas sources, among them Poland's Nitro-Chem, and imported high-grade nitrocellulose; its missiles' solid rocket motors came from two makers, and their oxidiser, ammonium perchlorate, from one US source; China produced 48% of the world's antimony and suspended, rather than ended, its ban on sales to the United States. Canada put $1.4 billion into four ammunition plants in March 2026, with no published production targets or start dates; its nitrocellulose plant is the one that reaches into the layers below the shell."
-cite: "Telford, C. (2026). The 2026 ammunition build-up, from shells down to their materials. Canopticon. canopticon.com/articles/rearmament-descended"
-glance_words: "The 2026 ammunition build-up"
-glance_formula: "shells → the metal bodies stalled || below → TNT from overseas, imported nitrocellulose, one oxidiser source || Canada → $1.4 billion, no targets or dates"
-glance_sentence: "The 2026 shell build-up stalled at the metal bodies, and the layers below them have one or a few makers, several of them overseas."
-glance_aloud: "The US Army planned to make 100,000 artillery shells a month. In March it made 36,000. The hold-up was the metal shell bodies. Below them, the United States makes no TNT of its own, and one American plant makes a key rocket fuel ingredient. Canada put 1.4 billion dollars into ammunition plants, with no targets or start dates."
-chart_title: "US Army 155mm shells a month, in thousands"
+thesis: "In March 2026 IMT's plant in Ingersoll, Ontario, made 10,000 of the US Army's 46,000 155mm shell bodies a month, about a fifth, having made none for it before 2022; the Army filled 36,000 rounds a month, so bodies were not the binding limit that month, though officials called them the limiting factor for the 100,000 goal because a $469 million Texas plant made none to specification. Canada's own strategic stockpile, restored with $9.2 billion over 13 years from 2024, had received nothing of $695 million committed by 31 March 2026, and two of four long-term supply agreements with Canadian companies had expired more than three years earlier, while regular-use stock stood at 131% of target. The four Canadian Defence Industry Resilience agreements announced as $1.4 billion run to 2039 and 2040; $79.4 million was paid on two of them in 2025-26; none of the public records sets a production quantity or date."
+cite: "Telford, C. (2026). Canada's ammunition plants and its own reserve, 2026. Canopticon. canopticon.com/articles/rearmament-descended"
+glance_words: "Canada's ammunition plants and its own reserve"
+glance_formula: "Ingersoll → a fifth of US Army shell bodies || Canada's reserve → $695 million ordered, nothing arrived by March || $1.4 billion → $79.4 million paid, no production target"
+glance_sentence: "An Ontario plant makes about a fifth of the American army's shell bodies, while none of the $695 million Canada ordered for its own war reserve had arrived by March 2026, and its $1.4 billion for new plants names no production target."
+glance_aloud: "One plant in Ontario makes about one in five of the American army's shell bodies. Canada's own war reserve is still waiting: none of the 695 million dollars it ordered had arrived by the end of March. And the 1.4 billion dollars for new plants comes with no production target."
+chart_title: "US Army 155mm shells, a month, in thousands, March 2026"
 chart_unit: " thousand"
-chart_note: "The Army now aims for 140,000 a month by December 2027."
-chart_source: "US Department of Defense Inspector General, via Defense News and Breaking Defense [3, 4]"
-chart_after: "The shell bodies"
+chart_note: "Bodies made by all four plants against rounds filled and packed. Ingersoll, Ontario, made 10,000 of the 46,000 bodies."
+chart_source: "US Department of Defense Inspector General [12]"
+chart_after: "One plant in five"
 chart:
   - bar: "Goal for October 2025|100"
-  - bar: "Projected without the Texas plant|71"
-  - bar: "Produced, March 2026|36"
+  - bar: "Shell bodies made|46"
+  - bar: "Rounds filled and packed|36"
+  - bar: "Bodies from Ingersoll, Ontario|10"
 build:
-  - move: "Question|Followed down from the finished shell and missile, where does the 2026 ammunition build-up run short of makers?"
-  - move: "Evidence|The US Army reached 36,000 shells a month against 100,000, limited by the metal bodies; one plant is in Ingersoll, Ontario|3,4"
-  - move: "Evidence|Below the shell, TNT came entirely from overseas and nitrocellulose was imported|5,6,7"
-  - move: "Evidence|Missiles' motors came from two makers and their oxidiser from one US source|8"
-  - move: "Evidence|China produced 48% of world antimony and suspended its US ban until January 2027|9,10"
-  - move: "Evidence|Canada pledged 5% of GDP by 2035 and $1.4 billion for four ammunition plants, with no targets or dates|1,2"
-  - move: "Limit|The inspector general named only the metal bodies; the deeper layers have not been shown to hold output back"
-  - move: "So|The next limit is likely in the layers below the shell, and Canada's nitrocellulose plant is the one step its money takes into them"
+  - move: "Question|What part does Canada play in the 2026 shell build-up, and how does its own ammunition stand?"
+  - move: "Evidence|IMT's Ingersoll plant made 10,000 of the US Army's 46,000 shell bodies a month in March 2026, none before 2022|12"
+  - move: "Limit|In March the Army filled only 36,000 rounds, so the bodies were not the binding limit that month; officials named them the limiting factor for the 100,000 goal|12"
+  - move: "Evidence|Canada's strategic stockpile had received nothing of $695 million committed by March 2026, and two of four supply agreements had lapsed|11"
+  - move: "Evidence|Regular-use stock stood at 131% of target while 56% was used|11"
+  - move: "Objection|National Defence accepted the findings and says it is making progress|15,16"
+  - move: "Evidence|The four resilience agreements run to 2039 and 2040; $79.4 million was paid by March; no production quantity is published|2,13,14,17"
+  - move: "So|Ottawa is paying for plants without saying what they will make, while its own war reserve waits"
 ---
+This piece looks at Canada's part in the 2026 build-up of artillery shells. It sets the plants Ottawa is paying for beside the state of the armed forces' own ammunition.
 
-This piece follows the 2026 build-up of artillery shells and missiles down from the finished product to what it is made of. The figures are mostly American, because Canadian plants are part of the American program.
+First, one plant in Ontario makes about one in five of the American army's shell bodies. The Pentagon's inspector general counted 10,000 a month from IMT's plant in Ingersoll in March 2026. Before 2022 it made none for the United States. In March, Ottawa signed a 305 million dollar agreement with IMT to build a new line there.
 
-First, the shell build-up stalled at the metal bodies. The US Army planned to make 100,000 artillery shells a month by October 2025. The Pentagon's inspector general found it made 36,000 in March 2026. A new plant in Texas, built with 469 million dollars of Army money, had made no bodies that passed inspection. A plant in Ingersoll, Ontario, was making about two thirds of its goal.
+Second, Canada's own war reserve of ammunition is still waiting. The Auditor General found that National Defence had ordered 695 million dollars of it from money set aside in 2024. None of it had arrived by the end of March 2026. Two of the four long-term supply agreements with Canadian makers had lapsed more than three years before.
 
-Second, the layers below the shell have one or a few makers. The US Army says the United States makes no TNT of its own. It relies on overseas suppliers, among them a company in Poland. The rocket motors in American missiles come from two companies. A key ingredient of their fuel comes from one American plant.
+Third, the 1.4 billion dollars for new plants comes with no published production target. The four agreements, signed in February and March, run to 2039 and 2040. The federal accounts show about 79 million dollars paid on them by the end of March. Neither the announcement nor the agreements' public records say how many shells the plants will make, or when.
 
-Third, Canada put 1.4 billion dollars into four ammunition plants in March 2026. National Defence's announcement gave no production targets or start dates. One of the four will make nitrocellulose, a propellant ingredient the United States imports.
+## One plant in five
 
-## The shell bodies
+The US Army set out to make 100,000 artillery shells a month by October 2025. In March 2026 it was making 36,000, according to the Department of Defense Inspector General's evaluation [12]. The shell bodies came from four plants [12]:
 
-The US Army set out to make 100,000 artillery shells a month by October 2025. By March 2026 it was making 36,000, according to the Department of Defense Inspector General [3]. The inspector general named projectile metal parts as "the limiting factor" [3]. A General Dynamics plant in Mesquite, Texas, built with $469 million of Army money, had produced no metal parts that met specification; the Scranton plant was making 15,000 a month against a goal of 35,000; IMT's plant in Ingersoll, Ontario, about 10,000 against 15,000; and the Wilkes-Barre plant 21,000 as planned [4]. Without the Texas plant, the inspector general projected 71,000 a month, 71% of the goal [4]. The Army now aims for 140,000 a month by December 2027 [3].
+| Plant | Bodies a month before 2022 | March 2026 | Planned by September 2026 |
+|---|---|---|---|
+| Scranton, Pennsylvania | 14,000 | 15,000 | 35,000 |
+| Wilkes-Barre, Pennsylvania | | 21,000 | 21,000 |
+| Ingersoll, Ontario (IMT) | 0 | 10,000 | 15,000 |
+| Mesquite, Texas | 0 | 0 | 30,000 |
+| Total | 14,000 | 46,000 | 101,000 |
 
-## Below the shell and the missile
+*Projectile metal parts for 155mm shells, from the inspector general's Figure 1 [12]. Before 2022, Scranton and Wilkes-Barre were counted together.*
+
+Ingersoll's 10,000 is about a fifth of the 46,000 (this piece's arithmetic). The plant belongs to IMT, which the inspector general describes as headquartered in Ohio with its shell-body plant in Ingersoll [12].
+
+The live version of this piece said the build-up stalled at the metal bodies. The inspector general's own table is more precise. In March 2026 the Army had more bodies than it could fill: it could load, assemble and pack 36,000 rounds a month, against 46,000 bodies [12]. Officials still called the metal parts "the limiting factor" for reaching 100,000, because the Mesquite plant, built with $469 million of Army money to supply 30,000 a month, had made none that met specification [12]. The Army expects to fill 140,000 rounds a month by December 2027 [12]. The United States drew down more than 3.6 million 155mm rounds over four years, more than 3 million of them sent to Ukraine [12].
+
+On 6 March 2026 Ottawa signed a contribution agreement with IMT for $305,419,314 to "establish a modern 155mm M795 Projectile Body Manufacturing capability" in Ingersoll, running to 31 December 2039 [13].
+
+## Canada's own reserve
+
+The Auditor General's October audit concluded that National Defence "did not manage its ammunition to meet its regular-use and strategic stockpile needs" [11]. Its main findings:
+
+| Finding | Figure |
+|---|---|
+| Money set aside in 2024 to restore the strategic stockpile | $9.2 billion over 13 years |
+| Committed by National Defence from that money | $695 million, with nothing received by 31 March 2026 |
+| Long-term supply agreements with Canadian companies | 4, of which 2 had expired more than three years earlier |
+| Regular contracts delivered late | 8 of 14 |
+| Time from contract to final delivery | almost 19 months on average, over 15 contracts |
+| Regular-use ammunition held | 131% of the target |
+| Regular-use ammunition used by the five large groups | 56% of what was assigned, on average |
+| Storage locations without the required annual count | 31%, holding $656 million of ammunition |
+
+*From the audit, paragraphs 4, 16, 27, 30, 43, 47 and 51 [11].*
+
+The audit does not name the companies whose agreements lapsed [11]. Twelve of the fifteen contracts it examined were placed through the Munitions Supply Program, which awards non-competitive contracts to Canadian suppliers [11].
+
+National Defence accepted the findings. The defence minister, David McGuinty, said: "The entire auditor general report on ammunition tells us that we have progress to make, and we're making it" [15]. At the public accounts committee on 19 November, the deputy minister, Christiane Fox, said of the missed counts: "Thirty-one percent is not enough. We recognize it. We accept it" [16]. Vice-Admiral Angus Topshee said a full reconciliation of the records "can take as long as two years" [16]. Conservative MPs said the report "confirms a serious lack of action" [15].
+
+## The $1.4 billion, and what has been paid
+
+Canada reached NATO's 2% target in 2026, after spending more than $63 billion in ten months, and has pledged 5% of GDP by 2035 [1]. On 18 March 2026 it announced $1.4 billion for four ammunition projects through the Canadian Defence Industry Resilience Program [2]. The federal disclosure records show four agreements, and the Public Accounts show what was paid on them in the year to 31 March 2026:
+
+| Recipient | Place | Purpose | Agreement | Term | Paid by 31 March 2026 |
+|---|---|---|---|---|---|
+| IMT Partnership | Ingersoll, Ontario | 155mm shell bodies | $305.4 million | 6 March 2026 to 31 December 2039 | $15.0 million |
+| General Dynamics OTS Canada | Repentigny, Quebec | Loading, assembling and packing shells | $642.0 million | 13 March 2026 to 1 January 2040 | $64.4 million |
+| General Dynamics OTS Canada Valleyfield | Salaberry-de-Valleyfield, Quebec | Nitrocellulose | $355.8 million | 4 February 2026 to 31 March 2040 | none listed |
+| General Dynamics OTS Canada Valleyfield | Salaberry-de-Valleyfield, Quebec | Loading and packing propellant charges | $57.9 million | 13 March 2026 to 18 January 2040 | none listed |
+
+*Agreements from the grants and contributions disclosure [13]; payments from the Public Accounts' transfer payments by recipient, 2025-26 [14].*
+
+That is $79.4 million paid within weeks of signing (this piece's arithmetic). The announcement gave no production targets or start dates [2], and the disclosure records give a purpose for each agreement and no quantity [13]. The Defence Industrial Strategy of February 2026 set targets for jobs, exports and the Canadian share of defence purchases, and none for ammunition output [17].
+
+## Below the shell
+
+The four agreements reach two layers of the shell: the body and its filling, and, through the Valleyfield nitrocellulose plant, one layer further down. The layers below have few makers.
 
 | Product | Layer | Input | Makers | What was reported |
 |---|---|---|---|---|
-| Artillery shell | Body | Projectile metal parts | Four plants, one producing none to specification | "The limiting factor"; 36,000 a month [3, 4] |
 | Artillery shell | Fill | TNT | No US production; Nitro-Chem in Poland among overseas suppliers | US plant under construction in Kentucky [5, 6] |
-| Artillery shell | Propellant | Nitrocellulose | Imported from France, the Czech Republic, South Korea | Canada funding a plant in Quebec [2, 7] |
+| Artillery shell | Propellant | Nitrocellulose | Imported by the United States from France, the Czech Republic, South Korea | Canada funding a plant in Quebec [7, 13] |
 | Missile | Motor | Solid rocket motors | Northrop Grumman and L3Harris | Down from six makers in 1995 [8] |
 | Missile | Motor fuel | Ammonium perchlorate | AMPAC, the only US source | A $100 million expansion [8] |
 | Several munitions | Metal | Antimony | China, 48% of world output | US ban suspended to 27 January 2027 [9, 10] |
@@ -65,23 +118,13 @@ The solid rocket motors that drive most American missiles came from two companie
 
 At the mineral layer, China produced about 48% of the world's antimony, a metal used in ammunition and in night-vision equipment; the United States had mined none since 2001 and drew about 63% of its imports from China [9]. A planned American mine in Idaho was not expected to produce before 2028 [9]. China banned sales of antimony, gallium and germanium to the United States in December 2024, suspended the ban in November 2025 while keeping its licence requirements, and on 24 November 2026 extended the suspension to 27 January 2027 [10].
 
-## Canada's $1.4 billion
-
-Canada reached NATO's 2% target in 2026, after spending more than $63 billion in ten months, and has pledged 5% of GDP by 2035: 3.5% on defence itself and 1.5% on related security investment [1]. On 18 March 2026, through the Canadian Defence Industry Resilience Program, it announced $1.4 billion for four ammunition projects [2]:
-
-- up to $305.4 million for IMT Precision to build a plant in Ingersoll, Ontario, making empty metal bodies for 155mm artillery shells;
-- $355.7 million for General Dynamics Ordnance and Tactical Systems to build a nitrocellulose facility in Quebec;
-- up to $57.9 million for Canada's first facility to load, assemble and pack the propellant charges for those shells;
-- up to $642 million for a facility to load, assemble and pack the shells themselves.
-
-The announcement gave no production targets or start dates [2]. Three of the four projects are at the shell itself. The nitrocellulose facility is the one that reaches into the layers below it.
-
 ## What the evidence does not show
 
-- **Whether the deeper layers hold output back yet.** The inspector general named only the metal bodies [3]. The theory of [the buried bottleneck](/theories/the-buried-bottleneck) holds that relieving one limit moves it to the next narrowest, so the layers below are where the next limit is likely to be (this brief's reading).
-- **When Canada's plants will produce, and how much.** No targets or dates were published [2].
-- **Whether the figures carry over.** They are mostly American and from 2026, and China's suspension ends on 27 January 2027 unless extended again [10].
-- **How the products are made.** The brief stays at the level of firms, plants and markets, and describes no technical detail.
+- **Where Ingersoll's new line will ship.** The current plant supplies the US Army [12]. The agreement's public record names the shell type and not the buyer [13].
+- **Which agreements lapsed.** The audit counts two expired long-term agreements without naming the companies [11].
+- **When the new plants will produce, and how much.** No targets or dates were published [2][13].
+- **Whether the layers below the shell hold output back yet.** The inspector general named only the metal parts [12].
+- **How the products are made.** The piece stays at the level of firms, plants and money, and describes no technical detail.
 
 ## Sources
 
@@ -95,3 +138,11 @@ The announcement gave no production targets or start dates [2]. Three of the fou
 8. Insinna, V. (2026). With the boom for solid rocket motors for missiles, a perilous crunch in the supply chain. *Breaking Defense*, 12 January 2026. https://breakingdefense.com/2026/01/with-the-boom-for-solid-rocket-motors-for-missiles-a-perilous-crunch-in-the-supply-chain/
 9. Baskaran, G., & Schwartz, M. China's antimony export restrictions: the impact on U.S. national security. Center for Strategic and International Studies. https://www.csis.org/analysis/chinas-antimony-export-restrictions-impact-us-national-security
 10. Reuters (2026). China extends suspension of ban on US-bound gallium, germanium, antimony exports. 24 November 2026, via Media Selangor. https://mediaselangor.com/en/2026/11/409016
+11. Office of the Auditor General of Canada (2026). Ammunition for the Canadian Armed Forces. Reports of the Auditor General of Canada, October 2026 (audit conclusion dated 16 October 2026). https://www.canada.ca/en/auditor-general/our-work/audit-reports/24-auditor-general-202610-ammunition-canadian-armed-forces.html
+12. US Department of Defense, Office of Inspector General (2026). Evaluation of the DoW's capability and capacity to produce 155-millimeter artillery ammunition (DODIG-2026-095), redacted. July 2026. https://www.oversight.gov/sites/default/files/documents/reports/2026-07/DOWIG-2026-095%20155-mm_Redacted_Secure.pdf
+13. Government of Canada. Grants and contributions disclosure, National Defence, Canadian Defence Industry Resilience Program: agreements 26-04-14001 to 26-04-14004. https://search.open.canada.ca/grants/?search_text=%22Canadian+Defence+Industry+Resilience%22
+14. Public Services and Procurement Canada. Detailed information on transfer payments, Public Accounts of Canada, 2025-26 (open data). https://open.canada.ca/data/dataset/69bdc3eb-e919-4854-bc52-a435a3e19092
+15. Duggan, K. (2026). Military overstocked on training ammo, left 'gaps' in combat munitions, audit says. The Canadian Press, via CP24, 29 October 2026. https://www.cp24.com/news/canada/2026/10/29/military-overstocked-on-training-ammo-left-gaps-in-combat-munitions-audit-says/
+16. The Hub (2026). Auditor general tells committee National Defence's answer on counting ammunition appears contradictory. 20 November 2026. https://thehub.ca/2026/11/20/auditor-general-tells-committee-national-defences-answer-on-counting-ammunition-appears-contradictory/
+17. Prime Minister of Canada (2026). Prime Minister Carney launches Canada's first Defence Industrial Strategy. 17 February 2026. https://www.pm.gc.ca/en/news/news-releases/2026/02/17/prime-minister-carney-launches-canadas-first-defence-industrial
+
