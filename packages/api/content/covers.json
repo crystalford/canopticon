@@ -784,24 +784,24 @@
  "articles/temporary-residents-five-per-cent-target": {
   "unit": "bars",
   "subj": "temporary residents",
-  "max": 3000000,
+  "max": 230000,
   "rows": [
    [
-    "October 2024",
-    2984285,
-    "2,984,285",
-    false
-   ],
-   [
-    "July 2026",
-    2779774,
-    "2,779,774",
+    "need",
+    215000,
+    "about 215,000",
     true
    ],
    [
-    "end of 2027",
-    2090000,
-    "about 2,090,000",
+    "highest",
+    183874,
+    "183,874",
+    false
+   ],
+   [
+    "latest",
+    138913,
+    "138,913",
     false
    ]
   ]

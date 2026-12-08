@@ -71,7 +71,7 @@ add(A + 'cochrane-insufficient-evidence-a-decade-on', 'bars', subj='insufficient
 add(A + 'which-open-questions-get-answered', 'bars', subj='Questions answered', max=100, rows=[('Drug questions', 50, '50%', True), ('Other questions', 10, '10%', False)])
 add(A + 'pay-on-proof', 'pairs', subj='pay on proof', rows=[('Foxconn promise', 'nearly $3 billion', .95, False), ('Foxconn paid', '$37.4 million', .04, True)])
 add(A + 'ending-homelessness-against-the-last-target', 'bars', subj='Housed the whole of the last six months', max=70, rows=[('With a support team', 62, '62%', True), ('Usual services', 31, '31%', False)])
-add(A + 'temporary-residents-five-per-cent-target', 'bars', subj='temporary residents', max=3000000, rows=[('October 2024', 2984285, '2,984,285', False), ('July 2026', 2779774, '2,779,774', True), ('end of 2027', 2090000, 'about 2,090,000', False)])
+add(A + 'temporary-residents-five-per-cent-target', 'bars', subj='temporary residents', max=230000, rows=[('need', 215000, 'about 215,000', True), ('highest', 183874, '183,874', False), ('latest', 138913, '138,913', False)])
 add(A + 'reach-outweighs-the-message', 'pairs', subj='reach outweighs the message', rows=[('how many see it', '10 to 100 times', .92, True), ('how much it moves them', '2 to 10 times', .22, False)])
 add(A + 'west-coast-lng-nineteen-billion', 'bars', subj='the 50 million tonnes', max=20, rows=[('operating', 14, '14', False), ('committed', 19.1, '19.1', True), ('awaiting a decision', 12, '12', False), ('not yet scheduled', 5.2, '5.2', False)])
 add(A + 'bank-of-canada-mandate-and-the-december-decision', 'pairs', subj='a 2.5% policy rate', rows=[('against total CPI', 'about −0.6% real', .2, True), ('against CPI-trim', 'about +0.7% real', .7, False)])

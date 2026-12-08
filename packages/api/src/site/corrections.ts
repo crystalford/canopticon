@@ -25,10 +25,10 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
-    kind: "Retitled",
+    kind: "Corrected",
     title: "Ottawa's 5% goal for temporary residents",
     route: "/articles/temporary-residents-five-per-cent-target",
-    what: "Was \"Temporary residents under 5% by the end of 2027: after September's revision, the count has to fall three times as fast as in its record year.\" Retitled to name the subject and rewritten around three points. Added: the immigration minister's 26 November projection of 5.5% or less at the end of 2027, admissions about a third below plan, and how Statistics Canada's count goes down (a permit holder whose permit expires with no extension is removed, on the assumption the person has left), with the 2026 expiry figures. The earlier figures are unchanged.",
+    what: "Was \"Temporary residents under 5% by the end of 2027: after September's revision, the count has to fall three times as fast as in its record year.\" Retitled to name the subject and rebuilt around three points: the immigration minister's 26 November projection of 5.5% or less; Statistics Canada's first estimates, which counted expiring permits as departures and overstated the fall by about 330,000 over three quarters against its revised series; and the flows into and out of the count, which show the record fall came from fewer arrivals. The earlier figures are kept.",
   },
   {
     date: "2026-12-07",
