@@ -7,6 +7,9 @@
 import { Hono } from "hono";
 import { OWN_UPLOADS_SQL } from "../admin/runtime";
 import type { AuthContext } from "../auth/middleware";
+import { adminClips, clipById, publicClips } from "../clips/data";
+import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
+import { whoAmI } from "../clips/x";
 import { one } from "../lib/d1";
 import { resolveOperatorId } from "../public/data";
 import { claudeRoute, transcript } from "../write/agent";
@@ -20,6 +23,7 @@ import { START_READ, d1Reads } from "../write/read";
 import { checkReport, d1Sources, reportFile, reportProblems } from "../write/research";
 import { sourceTexts, sourceTitles } from "../write/sources";
 import { loadStoredKey } from "../write/stored-key";
+import { getSecret } from "../write/stored-key";
 import { adminModel, processingModel, waitingCount } from "./admin-data";
 import {
   allMethods,
@@ -93,6 +97,8 @@ import { CAPACITY_DEMO_SLUG, renderCapacityDemo } from "./pages/capacity-demo";
 import { renderChanges } from "./pages/changes";
 import { renderChecked } from "./pages/checked";
 import { renderClaude } from "./pages/claude";
+import { renderClip, renderClips } from "./pages/clips";
+import { renderClipsAdmin } from "./pages/clips-admin";
 import { renderCorrections } from "./pages/corrections";
 import { renderDigestPreview } from "./pages/digest-preview";
 import { type DocView, renderDocument } from "./pages/document";
@@ -739,9 +745,12 @@ app.get("/news-sitemap.xml", () => {
 /** Every public page, from the same store the pages render from. Search
  *  result pages and filtered library views are left out on purpose: they
  *  would compete with the documents they list. */
-app.get("/sitemap.xml", () => {
+app.get("/sitemap.xml", async (c) => {
+  const clips = await publicClips(c.env, 500);
   const urls: Array<[string, string]> = [
     ["/", ""],
+    ["/clips", clips[0]?.day ?? ""],
+    ...clips.map((r): [string, string] => [`/clips/${r.id}`, r.day]),
     ["/library", ""],
     ["/theories", ""],
     ["/papers", ""],
@@ -994,6 +1003,84 @@ app.get(
 
 app.get("/privacy", (c) => html(renderPrivacy({ signedIn: signedIn(c) })));
 app.get("/corrections", (c) => html(renderCorrections({ signedIn: signedIn(c) })));
+
+// ---- clips (2026-12-08, src/clips/) -------------------------------------------
+
+/** An MP4 or JPEG from R2, with byte ranges so a video can seek. */
+async function fromR2(
+  bucket: R2Bucket,
+  key: string,
+  range: string | undefined,
+  type: string,
+): Promise<Response> {
+  const head = await bucket.head(key);
+  if (!head) return new Response("Not found", { status: 404 });
+  const size = head.size;
+  const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range) : null;
+  const base = {
+    "content-type": type,
+    "accept-ranges": "bytes",
+    "cache-control": "public, max-age=86400",
+  };
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+    let end = m[1] && m[2] ? Number(m[2]) : size - 1;
+    end = Math.min(end, size - 1);
+    if (start > end)
+      return new Response("", { status: 416, headers: { "content-range": `bytes */${size}` } });
+    start = Math.max(0, start);
+    const obj = await bucket.get(key, { range: { offset: start, length: end - start + 1 } });
+    if (!obj) return new Response("Not found", { status: 404 });
+    return new Response(obj.body, {
+      status: 206,
+      headers: {
+        ...base,
+        "content-range": `bytes ${start}-${end}/${size}`,
+        "content-length": String(end - start + 1),
+      },
+    });
+  }
+  const obj = await bucket.get(key);
+  if (!obj) return new Response("Not found", { status: 404 });
+  return new Response(obj.body, { headers: { ...base, "content-length": String(size) } });
+}
+
+app.get("/clips", async (c) =>
+  html(renderClips(await publicClips(c.env), { signedIn: signedIn(c) })),
+);
+
+app.get("/clips/:file", async (c) => {
+  const file = c.req.param("file");
+  const media = /^([a-f0-9]{16})\.(mp4|jpg)$/.exec(file);
+  const id = media ? (media[1] ?? "") : file;
+  const row = await clipById(c.env, id);
+  if (!row || !row.clip_key || (!row.public && !signedIn(c))) return c.notFound();
+  if (media)
+    return fromR2(
+      c.env.FILES,
+      media[2] === "mp4" ? row.clip_key : row.clip_key.replace(/\.mp4$/, ".jpg"),
+      c.req.header("range"),
+      media[2] === "mp4" ? "video/mp4" : "image/jpeg",
+    );
+  return html(renderClip(row, { signedIn: signedIn(c) }));
+});
+
+app.get("/admin/clips", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips"), { status: 401 });
+  const keys = await xKeys(c.env);
+  const who = keys ? await whoAmI(keys).catch(() => null) : null;
+  return html(
+    renderClipsAdmin({
+      m: await adminClips(c.env, ottawaDay()),
+      claude: !!claudeRoute(c.env),
+      apify: (await apifyToken(c.env))
+        ? ((await getSecret(c.env, "apify_token")).hint ?? "set")
+        : null,
+      x: who?.ok ? who.handle : null,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
 
 app.get("/follow", (c) => {
   const topic = c.req.query("topic");

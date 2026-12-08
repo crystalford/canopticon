@@ -1,0 +1,57 @@
+// POST /clip — server-to-server (2026-12-08, the clipper). The publication
+// Worker sends a source address, a start, a length and the caption cues; the
+// Container cuts the moment with ffmpeg (video-renderer/src/clip/cut.ts) and
+// the MP4 comes straight back in the response. This Worker keeps nothing: the
+// caller stores the clip in its own bucket.
+
+import { Hono } from "hono";
+import type { Env } from "../env";
+
+const app = new Hono<{ Bindings: Env }>();
+
+interface ContainerNamespaceLike {
+  get(id: DurableObjectId): { fetch(request: Request): Promise<Response> };
+  idFromName(name: string): DurableObjectId;
+}
+
+async function forward(
+  c: {
+    env: Env;
+    req: { header(n: string): string | undefined; text(): Promise<string> };
+    json: (b: unknown, s?: number) => Response;
+  },
+  path: string,
+): Promise<Response> {
+  if (!c.env.VIDEO_INTERNAL_TOKEN)
+    return c.json({ ok: false, error: "VIDEO_INTERNAL_TOKEN not configured" }, 503);
+  if (c.req.header("x-internal-token") !== c.env.VIDEO_INTERNAL_TOKEN)
+    return c.json({ ok: false, error: "unauthorized" }, 401);
+  const body = await c.req.text();
+  const ns = c.env.RENDER_CONTAINER as unknown as ContainerNamespaceLike;
+  // One instance name for clips, so a clip waits behind another clip and not
+  // behind a long render.
+  const stub = ns.get(ns.idFromName("clipper"));
+  try {
+    const res = await stub.fetch(
+      new Request(`https://render${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+      }),
+    );
+    const headers = new Headers();
+    for (const h of ["content-type", "x-walltime-ms", "x-est-cost-cents"]) {
+      const v = res.headers.get(h);
+      if (v) headers.set(h, v);
+    }
+    return new Response(res.body, { status: res.status, headers });
+  } catch (err) {
+    return c.json({ ok: false, error: (err as Error).message }, 502);
+  }
+}
+
+app.post("/clip", (c) => forward(c as never, "/clip"));
+app.post("/clip/audio", (c) => forward(c as never, "/audio"));
+app.post("/clip/frame", (c) => forward(c as never, "/frame"));
+
+export default app;

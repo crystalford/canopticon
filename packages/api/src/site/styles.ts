@@ -550,6 +550,29 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .corr-k { color: var(--cobalt-ink); font-weight: 600; }
 .corr-t { font-family: var(--sans); font-weight: 600; }
 .withdrawn strong { font-weight: 600; }
+/* Clips (pages/clips.ts, clips-admin.ts): one clip a day from Parliament. */
+.clip-grid { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+.clip-a { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); }
+.clip-thumb { display: block; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--ground); border: 1px solid var(--hair); }
+.clip-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.clip-t { font-family: var(--sans); font-weight: 600; font-size: var(--t-md); line-height: 1.3; }
+.clip-q { font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
+.clip-a:hover .clip-t { color: var(--cobalt); }
+.clip-none, .clip-src { font-family: var(--sans); font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
+.clip-v { max-width: 960px; margin: 0 auto 28px; }
+.clip-v video, .ca-v { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; display: block; }
+.clip-words { font-size: var(--t-lg); line-height: 1.6; }
+.ca-c { margin: 0 0 22px; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
+.ca-v { margin: 10px 0 14px; max-width: 720px; }
+.ca-p, .ca-why, .ca-stats { font-size: var(--t-sm); line-height: 1.55; margin: 8px 0; }
+.ca-why { color: var(--muted); }
+.ca-trim { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; font-size: var(--t-sm); }
+.ca-trim input { width: 5em; font: inherit; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.ca-hint { color: var(--muted); }
+.ca-cands { padding-left: 1.2em; }
+.ca-cand { margin: 0 0 16px; }
+.ca-cand-h { font-size: var(--t-sm); }
+.ca-row { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ---- the article body --------------------------------------------------- */
 

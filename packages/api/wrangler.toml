@@ -87,11 +87,20 @@ binding = "AI"
 # 2026-11-07 (settle steps in orchestrator_events at :30, :32, :34, :36; its
 # profile query reset D1 under load). An empty list is what removes it.
 # Re-enable with: crons = ["*/2 * * * *", "0 12 * * 1"] and CRON_ENABLED = "1".
+#
+# The clipper (2026-12-08, src/clips/watch.ts) is the one scheduled job, at the
+# author's request: it reads new ParlVU and CPAC recordings at 12:30, 4, 7:30
+# and 11:45 pm Ottawa time on weekdays (UTC below, Eastern Standard Time), and
+# the first check after 6 pm chooses the day's clip. Only these four schedules
+# exist; src/index.ts sends them to the clipper and nothing else, and the old
+# background sweep stays off (CRON_ENABLED is not set). CLIPS_ENABLED = "0"
+# stops it without a deploy of the schedule.
 [triggers]
-crons = []
+crons = ["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6"]
 
 [vars]
 LOG_LEVEL = "info"
+CLIPS_ENABLED = "1"
 # The AI Gateway Cloudflare's Web Search runs through (the workspace's
 # web_search on Workers AI). Create a gateway with exactly this name once:
 # Cloudflare dashboard → AI → AI Gateway → Create. Until it exists, search

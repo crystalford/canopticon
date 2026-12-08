@@ -1,0 +1,223 @@
+// The daily pick (2026-12-08). The plain rules in moments.ts narrow a day of
+// Parliament and CPAC to a short list; one Claude call reads that list with
+// its context and chooses the one clip most likely to be watched and shared
+// that also stands on its own without misleading anyone. It sets the clip's
+// first and last sentence, and writes the post. Nothing it writes is posted
+// without the author pressing a button, and the clip's words are always the
+// captions' own.
+//
+// What the rubric rests on, so it can be checked:
+//  - high-arousal emotion (anger, awe, anxiety) drives sharing: Berger and
+//    Milkman, "What makes online content viral?", J. Marketing Research, 2012;
+//  - each moral-emotional word raised retweets about 20%: Brady et al., PNAS 2017;
+//  - each word about the political out-group raised the odds of a share
+//    about 67%: Rathje, Van Bavel and van der Linden, PNAS 2021;
+//  - novelty helped false news spread: Vosoughi, Roy and Aral, Science 2018;
+//  - clip practice: the first three seconds decide whether people stay,
+//    15 to 45 seconds on X, captions because most watch muted, native upload.
+// Party never decides the pick: the instructions say so, and the page shows
+// the week's picks by party so a drift can be seen.
+
+import type { Env } from "../env";
+import { anthropicKey, claudeRoute } from "../write/agent";
+import { OPUS_PRICE } from "../write/engines";
+
+export const JUDGE_MODEL = "claude-opus-5-5";
+
+export interface Candidate {
+  id: string;
+  source: string;
+  sourceTitle: string;
+  day: string;
+  speaker: string | null;
+  party: string | null;
+  reasons: string[];
+  /** Sentences of the moment, numbered, with seconds from the moment's start. */
+  sentences: Array<{ n: number; at: number; text: string }>;
+  before: string;
+  after: string;
+  related: Array<{ route: string; title: string }>;
+}
+
+export interface PastClip {
+  day: string;
+  speaker: string | null;
+  quote: string;
+  views: number | null;
+  reposts: number | null;
+  replies: number | null;
+  likes: number | null;
+}
+
+export interface Pick {
+  id: string;
+  first: number;
+  last: number;
+  speaker: string;
+  post: string;
+  why: string;
+  risk: string;
+  context: string;
+  ranking: Array<{ id: string; score: number; note: string }>;
+}
+
+export const RUBRIC = `Score each candidate from 0 to 10 on how likely a short clip of it is to be watched to the end and shared on X today, then pick one. Weigh:
+1. The hook: its first sentence works on its own in the first three seconds, with no set-up needed.
+2. Heat: confrontation, a sharp question, a pointed answer or a dodge, the room reacting (applause, interjections, the Speaker calling for order). High-arousal moments (anger, alarm, awe) spread; calm explanation does not.
+3. Surprise: a figure or a fact people will not have heard, or a reversal.
+4. Stakes and timing: it touches what people are talking about today, or what this site has covered.
+5. It stands alone: a viewer who sees only this clip understands who is speaking and what about.
+6. Honesty: the clip, cut where you cut it, does not misrepresent what the speaker said or meant. A moment that needs the surrounding exchange to be fair either includes it or is not picked.
+Never prefer or avoid a moment because of the speaker's party. Over time the picks should show every party's best and worst moments alike.`;
+
+const SYSTEM = `You choose one clip a day from Canada's House of Commons, its committees and CPAC's coverage for Canopticon, an independent research publication. The clip is posted on X and on canopticon.com with captions taken word for word from the official closed captions.
+
+${RUBRIC}
+
+Then set the clip: pick the first and last sentence (by number) so it runs about 15 to 45 seconds (up to 60 for a question and its answer), opens on the hook, and ends on a complete thought.
+
+Write the post in plain words, the way a person would say it: who is speaking, in what setting, and the point of the moment in one or two short sentences. No hashtags, no emoji, no adjectives that judge, no "watch", "must-see" or questions asked only to draw replies. Quote the speaker only with their exact words from the sentences given. Under 240 characters.
+
+If the clip makes or rests on a factual claim and one of the related pieces bears on it, put one line in "context" saying what the record shows, plainly; otherwise leave it empty. Never state a fact that is not in the material given to you.`;
+
+const TOOL = {
+  name: "choose_clip",
+  description: "Record the scores for every candidate and the one clip chosen.",
+  input_schema: {
+    type: "object",
+    properties: {
+      ranking: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            score: { type: "number" },
+            note: { type: "string", description: "One short line: why this score." },
+          },
+          required: ["id", "score", "note"],
+        },
+      },
+      id: { type: "string", description: "The chosen candidate's id." },
+      first: { type: "integer", description: "Number of the clip's first sentence." },
+      last: { type: "integer", description: "Number of the clip's last sentence." },
+      speaker: {
+        type: "string",
+        description: "Who speaks, as the material names them; empty if unknown.",
+      },
+      post: { type: "string" },
+      why: { type: "string", description: "Two sentences: why this one over the rest." },
+      risk: {
+        type: "string",
+        description: "What could make this clip unfair or misleading, or 'none'.",
+      },
+      context: { type: "string" },
+    },
+    required: ["ranking", "id", "first", "last", "speaker", "post", "why", "risk", "context"],
+  },
+} as const;
+
+export function judgePrompt(cands: Candidate[], headlines: string[], past: PastClip[]): string {
+  const list = cands
+    .map(
+      (c) => `<candidate id="${c.id}">
+Source: ${c.sourceTitle} (${c.source}), ${c.day}
+Speaker: ${c.speaker ?? "not named in the captions"}${c.party ? ` (${c.party})` : ""}
+Signals found by rule: ${c.reasons.join("; ") || "none"}
+Just before: ${c.before || "(start)"}
+Sentences:
+${c.sentences.map((s) => `${s.n}. [${s.at.toFixed(0)}s] ${s.text}`).join("\n")}
+Just after: ${c.after || "(end)"}
+Related pieces on this site: ${c.related.map((r) => r.title).join("; ") || "none"}
+</candidate>`,
+    )
+    .join("\n\n");
+  const pastLines = past.length
+    ? past
+        .map(
+          (p) =>
+            `- ${p.day}, ${p.speaker ?? "unknown"}: "${p.quote.slice(0, 120)}", views ${p.views ?? "?"}, reposts ${p.reposts ?? "?"}, replies ${p.replies ?? "?"}, likes ${p.likes ?? "?"}`,
+        )
+        .join("\n")
+    : "None posted yet.";
+  return `Today's headlines in Canadian news:\n${
+    headlines
+      .slice(0, 25)
+      .map((h) => `- ${h}`)
+      .join("\n") || "- none found"
+  }\n\nHow earlier clips did on X:\n${pastLines}\n\nThe candidates:\n\n${list}\n\nScore every candidate and choose one with the choose_clip tool.`;
+}
+
+export function parsePick(input: unknown, cands: Candidate[]): Pick | string {
+  const p = input as Partial<Pick> | null;
+  if (!p || typeof p.id !== "string") return "no pick";
+  const c = cands.find((x) => x.id === p.id);
+  if (!c) return `picked an unknown id ${p.id}`;
+  const ns = c.sentences.map((s) => s.n);
+  const first = Number(p.first);
+  const last = Number(p.last);
+  if (!ns.includes(first) || !ns.includes(last) || last < first)
+    return "sentence numbers out of range";
+  return {
+    id: p.id,
+    first,
+    last,
+    speaker: String(p.speaker ?? ""),
+    post: String(p.post ?? "").trim(),
+    why: String(p.why ?? ""),
+    risk: String(p.risk ?? ""),
+    context: String(p.context ?? ""),
+    ranking: Array.isArray(p.ranking) ? p.ranking.slice(0, 40) : [],
+  };
+}
+
+type Fetch = typeof fetch;
+
+/** One Messages API call, through the AI Gateway when it is set up, else
+ *  with the Anthropic key. Returns the tool input and the cost in cents. */
+export async function judge(
+  env: Env,
+  cands: Candidate[],
+  headlines: string[],
+  past: PastClip[],
+  f: Fetch = fetch,
+): Promise<{ pick: Pick; cents: number } | { error: string }> {
+  const route = claudeRoute(env);
+  if (!route) return { error: "Claude is not connected (no gateway and no Anthropic key)" };
+  const url =
+    route === "gateway"
+      ? `https://gateway.ai.cloudflare.com/v1/${env.CLOUDFLARE_ACCOUNT_ID}/${env.AI_GATEWAY_ID}/anthropic/v1/messages`
+      : "https://api.anthropic.com/v1/messages";
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    "anthropic-version": "2023-06-01",
+  };
+  if (route === "gateway") headers["cf-aig-authorization"] = `Bearer ${env.CF_AIG_TOKEN}`;
+  else headers["x-api-key"] = anthropicKey(env) ?? "";
+  const res = await f(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model: JUDGE_MODEL,
+      max_tokens: 6000,
+      system: SYSTEM,
+      tools: [TOOL],
+      tool_choice: { type: "tool", name: TOOL.name },
+      messages: [{ role: "user", content: judgePrompt(cands, headlines, past) }],
+    }),
+  });
+  if (!res.ok)
+    return { error: `Claude answered ${res.status}: ${(await res.text()).slice(0, 300)}` };
+  const body = (await res.json()) as {
+    content?: Array<{ type: string; input?: unknown }>;
+    usage?: { input_tokens?: number; output_tokens?: number };
+  };
+  const use = body.content?.find((b) => b.type === "tool_use");
+  const pick = parsePick(use?.input, cands);
+  if (typeof pick === "string") return { error: pick };
+  const cents =
+    ((body.usage?.input_tokens ?? 0) * OPUS_PRICE.input +
+      (body.usage?.output_tokens ?? 0) * OPUS_PRICE.output) /
+    10_000;
+  return { pick, cents };
+}

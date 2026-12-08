@@ -16,6 +16,7 @@
 import { loadStoredKey } from "../write/stored-key";
 import adminRoutes from "./routes/admin";
 import { operatorApp } from "./routes/app";
+import clipRoutes from "./routes/clips";
 import exportRoutes from "./routes/export";
 import leadsRoutes from "./routes/leads";
 import processingRoutes from "./routes/processing";
@@ -72,6 +73,7 @@ app.route("/", processingRoutes);
 app.route("/", leadsRoutes);
 app.route("/", exportRoutes);
 app.route("/", adminRoutes);
+app.route("/", clipRoutes);
 app.route("/", writeRoutes);
 app.route("/", readRoutes);
 app.route("/", readingsRoutes);

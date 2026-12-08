@@ -28,6 +28,7 @@
 
 import { SegmentSchema } from "@canopticon/shared/video/segment-schema";
 import Fastify from "fastify";
+import { cutAudio, cutClip, grabFrame, validClip } from "./clip/cut";
 import { estimateContainerCostCents } from "./cost/meter";
 import { renderSegment } from "./render/orchestrator";
 import { transcribeVideoUrl } from "./sourcing/transcribe-video";
@@ -97,6 +98,60 @@ app.post("/transcribe", async (req, reply) => {
     return { ok: false, error: result.error ?? "unknown transcription failure" };
   }
   return result;
+});
+
+// POST /clip — one moment cut from a long recording, captions burned in
+// (clip/cut.ts). JSON in, MP4 binary out.
+app.post("/clip", async (req, reply) => {
+  const parsed = validClip(req.body);
+  if (typeof parsed === "string") {
+    reply.code(400);
+    return { ok: false, error: parsed };
+  }
+  req.log.info({ start: parsed.start_s, dur: parsed.duration_s }, "clip start");
+  const result = await cutClip(parsed);
+  if (!result.ok) {
+    reply.code(500);
+    return { ok: false, error: result.error };
+  }
+  reply
+    .code(200)
+    .header("content-type", "video/mp4")
+    .header("x-walltime-ms", String(result.ms))
+    .header("x-est-cost-cents", estimateContainerCostCents(result.ms).toFixed(4));
+  return result.mp4;
+});
+
+// POST /audio — { url, start_s, duration_s } → MP3 of that stretch.
+app.post("/audio", async (req, reply) => {
+  const b = req.body as { url?: unknown; start_s?: unknown; duration_s?: unknown };
+  if (typeof b?.url !== "string" || !/^https:\/\//.test(b.url)) {
+    reply.code(400);
+    return { ok: false, error: "url must be https" };
+  }
+  const r = await cutAudio(b.url, Number(b.start_s) || 0, Number(b.duration_s) || 60);
+  if (!r.ok) {
+    reply.code(500);
+    return { ok: false, error: r.error };
+  }
+  reply.code(200).header("content-type", "audio/mpeg");
+  return r.mp3;
+});
+
+// POST /frame — { url, at_s } → one JPEG frame.
+app.post("/frame", async (req, reply) => {
+  const b = req.body as { url?: unknown; at_s?: unknown };
+  if (typeof b?.url !== "string" || !/^https:\/\//.test(b.url)) {
+    reply.code(400);
+    return { ok: false, error: "url must be https" };
+  }
+  const r = await grabFrame(b.url, Number(b.at_s) || 0);
+  if (!r.ok) {
+    reply.code(500);
+    return { ok: false, error: r.error };
+  }
+  reply.code(200).header("content-type", "image/jpeg");
+  return r.jpg;
 });
 
 app.setErrorHandler((err: Error, _req, reply) => {

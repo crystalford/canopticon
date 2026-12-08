@@ -503,7 +503,7 @@ export function renderAdmin(
   ];
   const on = !!desk.decided;
 
-  const top = `<div class="desk-top"><div><h1>Admin</h1><div class="desk-line"><strong>${open ? `${open} waiting` : "All clear"}</strong><span aria-hidden="true">·</span><a href="/admin/claude" class="${f.claude ? "on" : "off"}">${f.claude ? "Claude connected" : "Claude not connected"}</a><span aria-hidden="true">·</span><a href="/admin/share">Send it out</a>${
+  const top = `<div class="desk-top"><div><h1>Admin</h1><div class="desk-line"><strong>${open ? `${open} waiting` : "All clear"}</strong><span aria-hidden="true">·</span><a href="/admin/claude" class="${f.claude ? "on" : "off"}">${f.claude ? "Claude connected" : "Claude not connected"}</a><span aria-hidden="true">·</span><a href="/admin/share">Send it out</a><span aria-hidden="true">·</span><a href="/admin/clips">Clips</a>${
     desk.monthCents !== undefined
       ? `<span aria-hidden="true">·</span><span title="Conversations started this month, estimated at list prices">${dollars(desk.monthCents)} in conversations this month</span>`
       : ""

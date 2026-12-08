@@ -297,10 +297,25 @@ import { all as dbAll } from "./lib/d1.ts";
 // alongside halving CHUNK_CONCURRENCY and the per-tick doc count below —
 // not a redesign, just less pressure per unit time. Revisit if ingest
 // throughput becomes the bottleneck instead.
+/** wrangler.toml's clipper schedules. */
+const CLIP_CRONS = new Set(["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6"]);
+
 const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, ctx) => {
   // Nothing runs unattended (CLAUDE.md rule 4). The schedule outlived its
   // commented-out config and ran every two minutes until 2026-11-07, so the
   // handler itself now refuses unless it is switched on deliberately.
+  // The clipper's schedules (wrangler.toml) go to the clipper and nowhere else.
+  if (CLIP_CRONS.has(controller.cron)) {
+    if (env.CLIPS_ENABLED === "1") {
+      const { runClipWatch } = await import("./clips/watch.ts");
+      ctx.waitUntil(
+        runClipWatch(env)
+          .then(() => undefined)
+          .catch(() => undefined),
+      );
+    }
+    return;
+  }
   if (env.CRON_ENABLED !== "1") return;
   const cron = controller.cron;
   if (cron === "0 12 * * 1") {

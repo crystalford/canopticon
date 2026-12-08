@@ -2027,6 +2027,53 @@ app.get("/desk", async (c) => {
   });
 });
 
+// The clipper (2026-12-08, src/clips/): run a check (and, with ?judge=1, the
+// day's pick) and say what happened; list the day; cut one moment again.
+app.post("/clips/run", async (c) => {
+  const { runClipWatch } = await import("../clips/watch.ts");
+  const r = await runClipWatch(c.env, { judgeNow: c.req.query("judge") === "1" });
+  return c.json({ ok: true, ...r });
+});
+app.get("/clips", async (c) => {
+  const { adminClips } = await import("../clips/data.ts");
+  const { ottawaDay } = await import("../clips/watch.ts");
+  const m = await adminClips(c.env, ottawaDay());
+  return c.json({
+    ok: true,
+    day: m.day,
+    spentToday: m.spentToday,
+    spentMonth: m.spentMonth,
+    sources: m.sources,
+    chosen: m.chosen.map((r) => ({
+      id: r.id,
+      status: r.status,
+      speaker: r.speaker,
+      post: r.post,
+      why: r.why,
+      risk: r.risk,
+      error: r.error,
+      lag: r.lag_s,
+      start: r.clip_start,
+      end: r.clip_end,
+      text: r.text,
+    })),
+    candidates: m.candidates.map((r) => ({
+      id: r.id,
+      score: r.score,
+      speaker: r.speaker,
+      party: r.party,
+      quote: r.quote,
+      reasons: r.reasons,
+      source: r.source_title,
+    })),
+  });
+});
+app.post("/clips/cut", async (c) => {
+  const { cutMoment } = await import("../clips/watch.ts");
+  const id = c.req.query("id") ?? "";
+  return c.json(await cutMoment(c.env, id));
+});
+
 // Tell search engines (IndexNow: Bing, Yandex, Seznam, Naver; Bing feeds
 // several answer engines) that pages changed. The Publish button does this for
 // uploads and workspace articles; pages that ship as files in content/ only

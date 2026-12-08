@@ -215,6 +215,7 @@ function footer(): string {
       ["/essays", "Essays"],
       ["/research", "Research"],
       ["/news", "News"],
+      ["/clips", "Clips"],
       ["/checked", "Checked"],
       ["/proposals", "Proposals"],
       ["/probes", "Probes"],

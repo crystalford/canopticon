@@ -1,0 +1,185 @@
+// Reading clips for the pages (2026-12-08): the public list at /clips, one
+// clip's page, and Admin's day.
+
+import type { Env } from "../env";
+import { all, one } from "../lib/d1";
+
+export interface ClipRow {
+  id: string;
+  source_id: string;
+  day: string;
+  start_s: number;
+  end_s: number;
+  speaker: string | null;
+  party: string | null;
+  text: string;
+  quote: string | null;
+  score: number;
+  reasons: string;
+  related: string;
+  status: string;
+  post: string | null;
+  why: string | null;
+  risk: string | null;
+  context: string | null;
+  lag_s: number | null;
+  clip_key: string | null;
+  clip_bytes: number | null;
+  clip_start: number | null;
+  clip_end: number | null;
+  public: number;
+  x_id: string | null;
+  x_url: string | null;
+  x_views: number | null;
+  x_reposts: number | null;
+  x_replies: number | null;
+  x_likes: number | null;
+  error: string | null;
+  updated_at: string | null;
+  // from the source
+  source: string;
+  source_title: string;
+  page_url: string | null;
+}
+
+const SELECT = `SELECT m.*, s.source AS source, s.title AS source_title, s.page_url AS page_url
+  FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id`;
+
+export async function publicClips(env: Env, limit = 60): Promise<ClipRow[]> {
+  return all<ClipRow>(
+    env.DB,
+    `${SELECT} WHERE m.public = 1 AND m.clip_key IS NOT NULL ORDER BY m.day DESC, m.updated_at DESC LIMIT ?`,
+    [limit],
+  ).catch(() => []);
+}
+
+export async function clipById(env: Env, id: string): Promise<ClipRow | null> {
+  if (!/^[a-f0-9]{16}$/.test(id)) return null;
+  return one<ClipRow>(env.DB, `${SELECT} WHERE m.id = ?`, [id]).catch(() => null);
+}
+
+export interface AdminClips {
+  today: string;
+  chosen: ClipRow[];
+  candidates: ClipRow[];
+  sources: Array<{
+    id: string;
+    source: string;
+    title: string;
+    day: string;
+    status: string;
+    note: string | null;
+  }>;
+  spentToday: Array<{ what: string; cents: number }>;
+  spentMonth: number;
+  day: { day: string; moment_id: string | null; note: string | null; ranking: string } | null;
+  week: Array<{ party: string | null; n: number }>;
+}
+
+export async function adminClips(env: Env, today: string): Promise<AdminClips> {
+  const since = new Date(Date.parse(`${today}T12:00:00Z`) - 86400_000).toISOString().slice(0, 10);
+  const [chosen, candidates, sources, spentToday, month, day, week] = await Promise.all([
+    all<ClipRow>(
+      env.DB,
+      `${SELECT} WHERE m.status IN ('chosen','cut','failed') OR m.x_id IS NOT NULL ORDER BY m.day DESC, m.updated_at DESC LIMIT 20`,
+    ),
+    all<ClipRow>(
+      env.DB,
+      `${SELECT} WHERE m.day >= ? AND m.status = 'found' ORDER BY m.score DESC LIMIT 25`,
+      [since],
+    ),
+    all<AdminClips["sources"][number]>(
+      env.DB,
+      "SELECT id, source, title, day, status, note FROM clip_sources WHERE day >= ? ORDER BY day DESC, seen_at DESC LIMIT 60",
+      [since],
+    ),
+    all<{ what: string; cents: number }>(
+      env.DB,
+      "SELECT what, SUM(cents) AS cents FROM clip_spend WHERE day = ? GROUP BY what",
+      [today],
+    ),
+    one<{ c: number }>(
+      env.DB,
+      "SELECT COALESCE(SUM(cents),0) AS c FROM clip_spend WHERE day >= ?",
+      [`${today.slice(0, 7)}-01`],
+    ),
+    one<AdminClips["day"] & object>(env.DB, "SELECT * FROM clip_days WHERE day = ?", [today]),
+    all<{ party: string | null; n: number }>(
+      env.DB,
+      "SELECT party, COUNT(*) AS n FROM clip_moments WHERE status IN ('cut') AND day >= date('now','-7 day') GROUP BY party",
+    ),
+  ]).catch(() => [[], [], [], [], null, null, []] as const);
+  return {
+    today,
+    chosen: chosen as ClipRow[],
+    candidates: candidates as ClipRow[],
+    sources: sources as AdminClips["sources"],
+    spentToday: spentToday as AdminClips["spentToday"],
+    spentMonth: (month as { c: number } | null)?.c ?? 0,
+    day: (day as AdminClips["day"]) ?? null,
+    week: week as AdminClips["week"],
+  };
+}
+
+const COMMITTEES: Record<string, string> = {
+  ACVA: "Veterans Affairs",
+  AGRI: "Agriculture",
+  CHPC: "Canadian Heritage",
+  CIIT: "International Trade",
+  CIMM: "Immigration",
+  ENVI: "Environment",
+  ETHI: "Ethics",
+  FAAE: "Foreign Affairs",
+  FEWO: "Status of Women",
+  FINA: "Finance",
+  FOPO: "Fisheries",
+  HESA: "Health",
+  HUMA: "Human Resources",
+  INAN: "Indigenous and Northern Affairs",
+  INDU: "Industry",
+  JUST: "Justice",
+  LANG: "Official Languages",
+  NDDN: "National Defence",
+  OGGO: "Government Operations",
+  PACP: "Public Accounts",
+  PROC: "Procedure and House Affairs",
+  RNNR: "Natural Resources",
+  SECU: "Public Safety",
+  SRSR: "Science and Research",
+  TRAN: "Transport",
+};
+
+const MONTHS =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
+export const dayWords = (d: string) =>
+  `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+
+/** Where it was said, in words. */
+export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">): string {
+  if (r.source === "cpac") return r.source_title.replace(/\s+[–-]\s+\w+ \d{1,2}, \d{4}$/, "");
+  if ((r.reasons ?? "").includes("Question Period")) return "Question Period";
+  if (/^HoC Sitting/i.test(r.source_title)) return "the House of Commons";
+  const code = /^([A-Z]{4})\b/.exec(r.source_title)?.[1];
+  return code && COMMITTEES[code] ? `the Commons ${COMMITTEES[code]} committee` : r.source_title;
+}
+
+/** A clip's title names who spoke, where and when. */
+export function clipTitle(r: ClipRow): string {
+  const who = r.speaker && !/^Member for/.test(r.speaker) ? r.speaker : (r.speaker ?? "");
+  const where = setting(r);
+  return `${who ? `${who}, ` : ""}${where}, ${dayWords(r.day)}`.replace(/^the /, "The ");
+}
+
+/** A moment's place in its full recording, for the "watch the whole thing"
+ *  link: ParlVU takes no time parameter, YouTube does. */
+export function sourceLink(r: ClipRow): { href: string; label: string } | null {
+  if (!r.page_url) return null;
+  if (r.source === "cpac")
+    return {
+      href: `${r.page_url}&t=${Math.floor(r.start_s)}s`,
+      label: "The full video on CPAC's YouTube channel",
+    };
+  return { href: r.page_url, label: "The full recording on ParlVU" };
+}
