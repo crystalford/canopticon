@@ -338,9 +338,11 @@ export async function runClipWatch(
   }
 
   // 2 and 3. The daily pick and its cut.
-  const done = await one<{ day: string }>(env.DB, "SELECT day FROM clip_days WHERE day = ?", [
-    today,
-  ]);
+  const done = await one<{ day: string }>(
+    env.DB,
+    "SELECT day FROM clip_days WHERE day = ? AND moment_id IS NOT NULL",
+    [today],
+  );
   let picked: string | undefined;
   if (!done && (opts.judgeNow || ottawaHour(now) >= JUDGE_HOUR)) {
     const r = await pickToday(env, today, f);
