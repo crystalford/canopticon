@@ -68,6 +68,9 @@ export const RUBRIC = `Score each candidate from 0 to 10 on how likely a short c
 4. Stakes and timing: it touches what people are talking about today, or what this site has covered.
 5. It stands alone: a viewer who sees only this clip understands who is speaking and what about.
 6. Honesty: the clip, cut where you cut it, does not misrepresent what the speaker said or meant. A moment that needs the surrounding exchange to be fair either includes it or is not picked.
+7. Their own voice: the clip must be heard in the speaker's own voice. Anything spoken in French reaches the English video only through the interpreter, flat and a few seconds behind; never pick a moment whose sentences carry "Voice of Interpreter" or "[Speaking French]", or that you can tell was spoken in French.
+8. Who: a party leader, a minister or an MP people know draws more viewers than one they don't. Weigh it, but a sharp moment from anyone beats a dull one from a leader.
+A calm answer about process, jurisdiction or what a bill technically does scores low however important the bill is.
 Never prefer or avoid a moment because of the speaker's party. Over time the picks should show every party's best and worst moments alike.`;
 
 const SYSTEM = `You choose one clip a day from Canada's House of Commons, its committees and CPAC's coverage for Canopticon, an independent research publication. The clip is posted on X and on canopticon.com with captions taken word for word from the official closed captions.

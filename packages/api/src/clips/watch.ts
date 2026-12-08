@@ -261,7 +261,12 @@ export async function runClipWatch(
     await env.FILES.put(key, JSON.stringify(rec.cues), {
       httpMetadata: { contentType: "application/json" },
     });
-    const kept = await keepMoments(env, s.id, rec.day, findMoments(rec.cues, ctx, mps));
+    const kept = await keepMoments(
+      env,
+      s.id,
+      rec.day,
+      findMoments(rec.cues, { ...ctx, french: rec.french }, mps),
+    );
     await run(
       env.DB,
       "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
@@ -345,10 +350,12 @@ export async function runClipWatch(
   );
   let picked: string | undefined;
   if (!done && (opts.judgeNow || ottawaHour(now) >= JUDGE_HOUR)) {
-    const r = await pickToday(env, today, f);
-    lines.push(r.line);
+    // The day's last check takes what there is; earlier ones wait for a
+    // fuller list (a recording archived late can hold the day's best).
+    const last = opts.judgeNow || ottawaHour(now) >= 23;
+    const r = await pickAndCut(env, today, f, last ? 1 : MIN_CANDIDATES);
+    lines.push(...r.lines);
     picked = r.id;
-    if (r.id) lines.push((await cutMoment(env, r.id, f)).line);
   }
 
   // 4. How posted clips did.
@@ -382,10 +389,35 @@ interface MomentRow {
 
 type Around = Array<{ t0: number; t1: number; text: string; speaker: string | null }>;
 
+/** The day's pick, cut. A pick heard through the interpreter is set aside
+ *  and the day chosen again from the rest, twice at most. */
+export async function pickAndCut(
+  env: Env,
+  today: string,
+  f: Fetch = fetch,
+  atLeast = 1,
+): Promise<{ lines: string[]; id?: string; ok: boolean }> {
+  const lines: string[] = [];
+  for (let tries = 0; tries < 3; tries++) {
+    const r = await pickToday(env, today, f, atLeast);
+    lines.push(r.line);
+    if (!r.id) return { lines, ok: false };
+    const cut = await cutMoment(env, r.id, f);
+    lines.push(cut.line);
+    if (!cut.french) return { lines, id: r.id, ok: cut.ok };
+    await run(env.DB, "DELETE FROM clip_days WHERE day = ?", [today]);
+  }
+  return { lines, ok: false };
+}
+
+/** Fewer candidates than this, and the pick waits for a later check. */
+export const MIN_CANDIDATES = 8;
+
 export async function pickToday(
   env: Env,
   today: string,
   f: Fetch = fetch,
+  atLeast = 1,
 ): Promise<{ line: string; id?: string }> {
   const since = ottawaDay(new Date(Date.parse(`${today}T12:00:00Z`) - 86400_000));
   const rows = await all<MomentRow & { title: string; source: string }>(
@@ -406,6 +438,8 @@ export async function pickToday(
     if (r.quote && chosen.some((c) => c.quote === r.quote)) continue;
     chosen.push(r);
   }
+  if (chosen.length && chosen.length < atLeast)
+    return { line: `Only ${chosen.length} candidates so far; the pick waits for a later check.` };
   if (!chosen.length) {
     await run(env.DB, "INSERT OR REPLACE INTO clip_days (day, note) VALUES (?, ?)", [
       today,
@@ -519,6 +553,52 @@ async function whisperWords(env: Env, mp3: ArrayBuffer): Promise<Word[]> {
   return out.words ?? [];
 }
 
+/** The same recording with the floor's own sound (each speaker in the
+ *  language they spoke), from the English stream's address. */
+export function floorStream(media: string): string | null {
+  if (!media.includes("/pvvodhoc-en/")) return null;
+  return media
+    .replace("/pvvodhoc-en/", "/pvvodhoc-fl/")
+    .replace(/audioindex=1&wowzalanguage=eng/, "audioindex=2");
+}
+
+const FRENCH_WORDS = new Set(
+  "le la les de des du et est que qui pour dans nous vous pas une un sur au aux ce cette il elle ils ont sont mais avec leur leurs je ne se son sa ses notre nos très monsieur président c'est qu'il".split(
+    " ",
+  ),
+);
+
+/** The share of a transcript's words that are common French words. */
+export function frenchWordShare(text: string): number {
+  const words = text.toLowerCase().match(/[a-zàâçéèêëîïôûùüÿœ']+/g) ?? [];
+  if (words.length < 6) return 0;
+  return words.filter((w) => FRENCH_WORDS.has(w)).length / words.length;
+}
+
+/** Whether a stretch of the floor's sound was spoken in French: Whisper
+ *  names the language, and the words it heard are counted too. Null when
+ *  the sound could not be read (the clip is not held up for that). */
+async function spokenFrench(
+  env: Env,
+  floor: string,
+  from: number,
+  dur: number,
+  f: Fetch,
+): Promise<boolean | null> {
+  const aud = await video(env, "/clip/audio", { url: floor, start_s: from, duration_s: dur }, f);
+  if (!aud.ok) return null;
+  const bytes = new Uint8Array(await aud.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const out = (await env.AI.run(
+    "@cf/openai/whisper-large-v3-turbo" as never,
+    { audio: btoa(bin) } as never,
+  )) as { text?: string; transcription_info?: { language?: string } };
+  const lang = out.transcription_info?.language;
+  return lang === "fr" || frenchWordShare(out.text ?? "") > 0.18;
+}
+
 /** Caption lines for the burn-in: the official words, moved by the lag,
  *  without bracketed marks or the Speaker's labels. */
 export function burnCues(
@@ -550,7 +630,7 @@ export async function cutMoment(
   env: Env,
   id: string,
   f: Fetch = fetch,
-): Promise<{ line: string; ok: boolean }> {
+): Promise<{ line: string; ok: boolean; french?: boolean }> {
   const m = await one<MomentRow>(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id]);
   if (!m) return { line: "No such moment.", ok: false };
   const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
@@ -583,6 +663,30 @@ export async function cutMoment(
     let first: number | null = null;
     let last: number | null = null;
     if (s.source === "parlvu") {
+      // Spoken in French, a moment is heard on the English video only in the
+      // interpreter's voice. The captions mark most of these; the floor's own
+      // sound settles the rest, each half on its own (members switch).
+      const floor = floorStream(media);
+      if (floor) {
+        const a = Math.max(0, m.start_s - 9);
+        const mid = (a + m.end_s - 2) / 2;
+        const halves = await Promise.all([
+          spokenFrench(env, floor, a, mid - a, f).catch(() => null),
+          spokenFrench(env, floor, mid, m.end_s - 2 - mid, f).catch(() => null),
+        ]);
+        if (halves.includes(true)) {
+          await run(
+            env.DB,
+            "UPDATE clip_moments SET status = 'interpreted', error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            ["Spoken in French: the English video carries the interpreter's voice.", id],
+          );
+          return {
+            line: "Not cut: it was spoken in French, so the English video carries the interpreter's voice.",
+            ok: false,
+            french: true,
+          };
+        }
+      }
       const from = Math.max(0, m.start_s - 14);
       const aud = await video(
         env,

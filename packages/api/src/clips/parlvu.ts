@@ -42,6 +42,14 @@ export interface Recording {
   /** The archived HD stream with English audio (the floor, interpreted). */
   media: string;
   cues: Cue[];
+  /** Spans (in seconds, like the cues) spoken in French on the floor, so
+   *  heard in English through the interpreter. */
+  french: Span[];
+}
+
+export interface Span {
+  from: number;
+  to: number;
 }
 
 const decode = (s: string) =>
@@ -166,11 +174,92 @@ export function parseEventPage(page: string, id: string): Recording | { wait: st
   if (!media) return { wait: "no archived recording yet" };
   const start = recordingStart(media);
   if (!start) return { wait: "recording start time not found in the stream address" };
-  const cc = jsonAfter(page, /\n\s*ccItems\s*:\s*/) as { en?: CcRow[] } | undefined;
+  const cc = jsonAfter(page, /\n\s*ccItems\s*:\s*/) as { en?: CcRow[]; fr?: CcRow[] } | undefined;
   const cues = toCues(cc?.en ?? [], start.day, start.s);
   if (cues.length < 20) return { wait: "no English captions" };
+  const fr = toCues(cc?.fr ?? [], start.day, start.s);
+  // Neither side's marks are complete (a captioner misses a speaker change
+  // now and then), so a span either one marks counts: a missed English
+  // moment costs a candidate; a missed French one costs the day's clip.
+  const french = unionSpans(fr.length >= 20 ? frenchSpans(fr) : [], interpretedSpans(cues));
   const title = /"TITLE":\{"id":"\d+","text":"([^"]*)"/.exec(page)?.[1] ?? `ParlVU ${id}`;
-  return { id, title: decode(title), day: start.day, media, cues };
+  return { id, title: decode(title), day: start.day, media, cues, french };
+}
+
+/** Where the floor spoke French, read from the French captions: each
+ *  speaker begins with "- ", and a speaker heard through the interpreter
+ *  begins "(voix de l'interprète)", so a speaker without it spoke French. */
+export function frenchSpans(fr: Cue[]): Span[] {
+  const VOIX = /\(\s*voix de l['’]interpr[eè]te\s*\)/i;
+  const segs: Array<{ t: number; french: boolean | null }> = [];
+  for (const c of fr) {
+    // A new speaker starts at "- ", and the interpreter's mark starts an
+    // English speaker even where the dash was missed.
+    const pieces = c.text.split(/(?:^|\s)-\s+(?=\S)|(?=\(\s*voix de l['’]interpr)/i);
+    pieces.forEach((p, i) => {
+      const text = p.trim();
+      if (!text) return;
+      const starts = i > 0 || /^-\s/.test(c.text) || VOIX.test(text.slice(0, 40));
+      if (!starts) {
+        // The first words on the page belong to a speaker who began earlier.
+        if (!segs.length) segs.push({ t: c.t, french: null });
+        return;
+      }
+      segs.push({ t: c.t, french: !VOIX.test(text.slice(0, 40)) });
+    });
+  }
+  const last = fr[fr.length - 1]?.end ?? 0;
+  return mergeSpans(
+    segs.map((s, i) => ({ s, to: segs[i + 1]?.t ?? last })).filter((x) => x.s.french === true),
+  );
+}
+
+/** The same from the English captions alone, when there are no French
+ *  ones: "[Speaking French]" or "Voice of Interpreter" starts a span, and
+ *  "[End of Interpretation]" or the next speaker not marked so ends it. */
+export function interpretedSpans(cues: Cue[]): Span[] {
+  const out: Array<{ s: { t: number }; to: number }> = [];
+  let from: number | null = null;
+  let lastMark = Number.NEGATIVE_INFINITY;
+  for (const c of cues) {
+    const mark = /speaking french|voice of interpreter/i.test(c.text);
+    if (mark) {
+      lastMark = c.t;
+      if (from === null) from = c.t;
+      continue;
+    }
+    const ends = /end of interpretation/i.test(c.text) || (/>>/.test(c.text) && c.t - lastMark > 4);
+    if (ends && from !== null) {
+      out.push({ s: { t: from }, to: c.t });
+      from = null;
+    }
+  }
+  if (from !== null) out.push({ s: { t: from }, to: cues[cues.length - 1]?.end ?? from });
+  return mergeSpans(out);
+}
+
+export function unionSpans(a: Span[], b: Span[]): Span[] {
+  return mergeSpans(
+    [...a, ...b].sort((x, y) => x.from - y.from).map((x) => ({ s: { t: x.from }, to: x.to })),
+  );
+}
+
+function mergeSpans(xs: Array<{ s: { t: number }; to: number }>): Span[] {
+  const out: Span[] = [];
+  for (const x of xs) {
+    const prev = out[out.length - 1];
+    if (prev && x.s.t - prev.to < 1) prev.to = Math.max(prev.to, x.to);
+    else out.push({ from: x.s.t, to: x.to });
+  }
+  return out;
+}
+
+/** How much of [start, end] the floor spent in French. */
+export function frenchShare(spans: Span[], start: number, end: number): number {
+  if (end <= start) return 0;
+  let n = 0;
+  for (const s of spans) n += Math.max(0, Math.min(end, s.to) - Math.max(start, s.from));
+  return n / (end - start);
 }
 
 export async function listToday(f: typeof fetch = fetch): Promise<ParlEvent[]> {
