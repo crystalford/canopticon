@@ -43,6 +43,11 @@ export interface ClipRow {
   background?: string | null;
   next?: string | null;
   turns?: string | null;
+  /** The 1080×1920 version (migration 0078). */
+  vertical_key?: string | null;
+  burn_cues?: string | null;
+  /** Where the vertical went through Buffer: JSON [{service, name, id}]. */
+  buffer_sent?: string | null;
   // from the source
   source: string;
   source_title: string;

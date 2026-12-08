@@ -2127,6 +2127,12 @@ app.post("/clips/page", async (c) => {
   );
 });
 
+// Make a clip's vertical version again: ?id=
+app.post("/clips/vertical", async (c) => {
+  const { cutVertical } = await import("../clips/watch.ts");
+  return c.json(await cutVertical(c.env, c.req.query("id") ?? ""));
+});
+
 // Read a clip's exchange again from its stored captions: ?id=
 // Retire the old processing pipeline (2026-12-08): every queued, running or
 // failed row is closed with a note. Publish no longer queues new ones.

@@ -1,6 +1,7 @@
 // The clipper's buttons (2026-12-08, /admin/clips). Every action is a plain
 // form POST that redirects back with what happened.
 
+import { bufferChannels, isShort, postInput, postToChannel } from "../../clips/buffer";
 import { clipById, clipTitle } from "../../clips/data";
 import {
   cutMoment,
@@ -13,7 +14,7 @@ import {
 } from "../../clips/watch";
 import { postVideo, whoAmI } from "../../clips/x";
 import { one, run } from "../../lib/d1";
-import { dropSecret, putSecret } from "../../write/stored-key";
+import { dropSecret, getSecret, putSecret } from "../../write/stored-key";
 import { operatorApp } from "./app";
 
 const app = operatorApp();
@@ -118,6 +119,42 @@ app.post("/admin/clips/page", async (c) => {
   );
 });
 
+// The vertical version to every short-video account connected in Buffer.
+app.post("/admin/clips/shorts", async (c) => {
+  const { id } = await idOf(c);
+  const r = id ? await clipById(c.env, id) : null;
+  if (!r?.vertical_key) return c.redirect(back("error", "That clip has no vertical version."), 303);
+  if (!r.public) return c.redirect(back("error", "Put the clip on the site first."), 303);
+  const token = (await getSecret(c.env, "buffer_token")).value;
+  if (!token) return c.redirect(back("error", "Buffer is not connected."), 303);
+  const list = await bufferChannels(token);
+  if (!list.ok) return c.redirect(back("error", `Buffer: ${list.reason}`, `c-${id}`), 303);
+  const shorts = list.channels.filter(isShort);
+  if (!shorts.length)
+    return c.redirect(
+      back("error", "No TikTok, YouTube or Instagram account in Buffer.", `c-${id}`),
+      303,
+    );
+  const url = `https://canopticon.com/clips/${id}-v.mp4`;
+  const text = (r.post ?? r.quote ?? "").trim();
+  const title = r.headline?.trim() || clipTitle(r);
+  const sent: Array<{ service: string; name: string; id: string }> = [];
+  const failed: string[] = [];
+  for (const ch of shorts) {
+    const res = await postToChannel(token, postInput(ch, text, url, title));
+    if (res.ok) sent.push({ service: ch.service, name: ch.name, id: res.id });
+    else failed.push(`${ch.service}: ${res.reason}`);
+  }
+  if (sent.length)
+    await run(c.env.DB, "UPDATE clip_moments SET buffer_sent = ? WHERE id = ?", [
+      JSON.stringify(sent),
+      id,
+    ]);
+  const msg =
+    `${sent.length ? `Sent to ${sent.map((s) => s.service).join(", ")}.` : ""}${failed.length ? ` Failed: ${failed.join("; ")}` : ""}`.trim();
+  return c.redirect(back(sent.length ? "done" : "error", msg, `c-${id}`), 303);
+});
+
 app.post("/admin/clips/post", async (c) => {
   const { id, body } = await idOf(c);
   const r = id ? await clipById(c.env, id) : null;
@@ -200,10 +237,36 @@ app.post("/admin/clips/keys/x", async (c) => {
   );
 });
 
+// Buffer (2026-12-08): the key is tested by listing the account's channels.
+app.post("/admin/clips/keys/buffer", async (c) => {
+  const b = await c.req.parseBody();
+  const token = String(b.token ?? "").trim();
+  if (!token) return c.redirect(toSettings("error", "Paste the key."), 303);
+  const test = await bufferChannels(token);
+  if (!test.ok) return c.redirect(toSettings("error", `Buffer: ${test.reason}`), 303);
+  const shorts = test.channels.filter(isShort);
+  const saved = await putSecret(
+    c.env,
+    "buffer_token",
+    token,
+    shorts.map((s) => `${s.service}:${s.name}`).join(", ") || token.slice(-4),
+  );
+  return c.redirect(
+    saved.ok
+      ? toSettings(
+          "done",
+          `Buffer is connected${shorts.length ? `: ${shorts.map((s) => s.service).join(", ")}` : ", but no TikTok, YouTube or Instagram account is connected in Buffer yet"}.`,
+        )
+      : toSettings("error", saved.reason),
+    303,
+  );
+});
+
 app.post("/admin/clips/keys/drop", async (c) => {
   const b = await c.req.parseBody();
   const name = String(b.name ?? "");
-  if (name === "apify_token" || name === "x_keys") await dropSecret(c.env, name);
+  if (name === "apify_token" || name === "x_keys" || name === "buffer_token")
+    await dropSecret(c.env, name);
   return c.redirect(toSettings("done", "Removed."), 303);
 });
 
