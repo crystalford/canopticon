@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-08T21:55:21Z",
+  "run_id": "48170436736",
+  "method": "POST",
+  "path": "/v1/admin/clips/stretch?source=parlvu:46332&from=3035&to=3086&post=Four%20days%20before%20the%20Stellantis%20deadline%2C%20Industry%20Minister%20M%C3%A9lanie%20Joly%20in%20Question%20Period%3A%20%22We%20will%20get%20to%20a%20deal.%20If%20not%2C%20we%27ll%20get%20our%20money%20back.%20%24831%20million%20is%20on%20the%20table.%22",
+  "status": 200,
+  "body": "{\n  \"line\": \"Cut 52 seconds (captions moved 2.1 s).\",\n  \"ok\": true,\n  \"id\": \"601753632f514b2d\"\n}"
+}
