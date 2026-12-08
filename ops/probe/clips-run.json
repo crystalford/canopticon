@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-08T14:58:30Z",
-  "run_id": "48087753430",
+  "requested_at": "2026-12-08T15:03:15Z",
+  "run_id": "48088727797",
   "method": "POST",
   "path": "/v1/admin/clips/run?judge=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"31 words from today's headlines; 597 from this site's pieces.\",\n    \"ParlVU lists 20 events today.\",\n    \"Read Question Period for HoC Sitting No. 180: 12 moments kept.\",\n    \"CPAC skipped: no Apify token yet.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"31 words from today's headlines; 597 from this site's pieces.\",\n    \"ParlVU lists 20 events today.\",\n    \"CPAC skipped: no Apify token yet.\",\n    \"The daily pick failed: Claude answered 400: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"invalid_request_error\\\",\\\"message\\\":\\\"tool_choice: type \\\\\\\"tool\\\\\\\" and \\\\\\\"any\\\\\\\" are not supported for this model.\\\"},\\\"request_id\\\":\\\"req_011ChpTmNCT2w8rGDQLFuJUc\\\"}\"\n  ]\n}"
 }
