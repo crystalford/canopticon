@@ -28,10 +28,10 @@
 
 import { SegmentSchema } from "@canopticon/shared/video/segment-schema";
 import Fastify from "fastify";
-import { cutAudio, cutClip, grabFrame, validClip } from "./clip/cut";
-import { estimateContainerCostCents } from "./cost/meter";
-import { renderSegment } from "./render/orchestrator";
-import { transcribeVideoUrl } from "./sourcing/transcribe-video";
+import { cutAudio, cutClip, grabFrame, validClip } from "./clip/cut.js";
+import { estimateContainerCostCents } from "./cost/meter.js";
+import { renderSegment } from "./render/orchestrator.js";
+import { transcribeVideoUrl } from "./sourcing/transcribe-video.js";
 
 const PORT = Number(process.env.PORT ?? 8080);
 

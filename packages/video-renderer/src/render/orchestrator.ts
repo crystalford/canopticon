@@ -17,10 +17,10 @@ import { join } from "node:path";
 import type { Beat, Segment } from "@canopticon/shared/video/segment-schema";
 import { bundle } from "@remotion/bundler";
 import { getCompositions, renderMedia } from "@remotion/renderer";
-import { detectBeats, snapToBeat } from "../audio/beats";
-import { mixSegmentAudio } from "../audio/mix";
-import { fetchAndTrimClip } from "../sourcing/fetch-clip";
-import { alignWords } from "../sourcing/whisperx";
+import { detectBeats, snapToBeat } from "../audio/beats.js";
+import { mixSegmentAudio } from "../audio/mix.js";
+import { fetchAndTrimClip } from "../sourcing/fetch-clip.js";
+import { alignWords } from "../sourcing/whisperx.js";
 
 export interface RenderResult {
   ok: boolean;
