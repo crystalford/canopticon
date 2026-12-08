@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-08T15:03:15Z",
-  "run_id": "48088727797",
+  "requested_at": "2026-12-08T15:07:29Z",
+  "run_id": "48089507101",
   "method": "POST",
   "path": "/v1/admin/clips/run?judge=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"31 words from today's headlines; 597 from this site's pieces.\",\n    \"ParlVU lists 20 events today.\",\n    \"CPAC skipped: no Apify token yet.\",\n    \"The daily pick failed: Claude answered 400: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"invalid_request_error\\\",\\\"message\\\":\\\"tool_choice: type \\\\\\\"tool\\\\\\\" and \\\\\\\"any\\\\\\\" are not supported for this model.\\\"},\\\"request_id\\\":\\\"req_011ChpTmNCT2w8rGDQLFuJUc\\\"}\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"9 words from today's headlines; 597 from this site's pieces.\",\n    \"ParlVU lists 20 events today.\",\n    \"CPAC skipped: no Apify token yet.\",\n    \"Chosen from 4: In Question Period, the Bloc called Bill C-39 part of an \\\"authoritarian drift in Ottawa.\\\" The Government House Leader answered that people want projects built, not \\\"this circular endless process,\\\" and asked what happened to the Bloc's \\\"big dreams.\\\"\",\n    \"Cutting failed: the cutter answered 530: error code: 1016\\n\"\n  ],\n  \"picked\": \"8e5a0c14051d4dcc\"\n}"
 }
