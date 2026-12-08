@@ -23,6 +23,7 @@ import {
   membersFromXml,
   recordTerms,
   stripMarks,
+  turnsOf,
 } from "./moments";
 import { type Cue, PARLVU, eventUrl, fetchRecording, listToday, peekTitle } from "./parlvu";
 import { type XKeys, metrics } from "./x";
@@ -388,6 +389,57 @@ interface MomentRow {
 }
 
 type Around = Array<{ t0: number; t1: number; text: string; speaker: string | null }>;
+
+/** A clip of a stretch the author chose by its caption times, from a
+ *  recording already read: made a moment, marked chosen and cut. For the
+ *  days when the finder missed the moment, or there are two worth cutting. */
+export async function cutStretch(
+  env: Env,
+  sourceId: string,
+  from: number,
+  to: number,
+  post: string | null,
+  f: Fetch = fetch,
+): Promise<{ line: string; ok: boolean; id?: string }> {
+  if (!(to > from) || to - from > 120)
+    return { line: "The stretch must be under two minutes, its end after its start.", ok: false };
+  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [sourceId]);
+  if (!s?.cues_key) return { line: "That recording has not been read yet.", ok: false };
+  const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
+  const turns = turnsOf(cues, await members(f)).filter((t) => !t.chair && t.t1 > from && t.t0 < to);
+  if (!turns.length) return { line: "No speech in that stretch.", ok: false };
+  const speakers = [...new Set(turns.map((t) => t.speaker).filter(Boolean))] as string[];
+  const parties = [...new Set(turns.map((t) => t.party).filter(Boolean))] as string[];
+  const text = turns
+    .flatMap((t) => t.sentences.filter((x) => x.t1 > from && x.t0 < to).map((x) => x.text))
+    .join(" ");
+  const quote = turns[0]?.sentences.find((x) => x.t1 > from)?.text ?? text.slice(0, 200);
+  const id = newId();
+  await run(
+    env.DB,
+    `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around, status, post)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, '[]', '[]', 'chosen', ?)`,
+    [
+      id,
+      sourceId,
+      s.day,
+      from,
+      to,
+      speakers.length === 1
+        ? (speakers[0] ?? null)
+        : speakers.length
+          ? speakers.join(" and ")
+          : null,
+      parties.length === 1 ? (parties[0] ?? null) : null,
+      text,
+      quote,
+      JSON.stringify(["Chosen by hand"]),
+      post ?? quote,
+    ],
+  );
+  const cut = await cutMoment(env, id, f);
+  return { line: cut.line, ok: cut.ok, id };
+}
 
 /** The day's pick, cut. A pick heard through the interpreter is set aside
  *  and the day chosen again from the rest, twice at most. */

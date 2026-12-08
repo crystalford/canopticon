@@ -128,10 +128,10 @@ export function announced(
   members: Map<string, Member>,
   prev: { speaker: string | null; party: string | null } | null,
 ): { speaker: string | null; party: string | null } | null {
-  const t = text.replace(
-    /^(The Speaker|The Chair|The Acting Speaker[^:]*|The Deputy Speaker):\s*/i,
-    "",
-  );
+  const t = text
+    .replace(/^(The Speaker|The Chair|The Acting Speaker[^:]*|The Deputy Speaker):\s*/i, "")
+    .replace(/^[:\s]+/, "")
+    .replace(/^the-(?=minister|member|parliamentary|secretary|leader)/i, "the honourable ");
   const m = /^(?:the )?(?:right )?hon(?:ou)?rable (.+?)[.!]?$/i.exec(t.trim());
   if (!m) return null;
   const who = (m[1] ?? "").trim();
@@ -143,7 +143,13 @@ export function announced(
     return mem ? { speaker: mem.name, party: mem.party } : { speaker: null, party: null };
   }
   if (/^member$/i.test(who) || /^minister$/i.test(who)) return prev;
-  if (/^(parliamentary secretary|secretary of state)$/i.test(who)) return prev;
+  // A parliamentary secretary or secretary of state is often not the
+  // minister who answered before: name the role, not a guess.
+  if (/^(parliamentary secretary|secretary of state)$/i.test(who))
+    return {
+      speaker: who.charAt(0).toUpperCase() + who.slice(1).toLowerCase(),
+      party: GOVERNMENT_PARTY,
+    };
   const cap = who.replace(/\b(of|the|and|for)\b/gi, (w) => w.toLowerCase());
   return { speaker: cap.charAt(0).toUpperCase() + cap.slice(1), party: null };
 }
@@ -217,6 +223,32 @@ export function turnsOf(cues: Cue[], members: Map<string, Member> = new Map()): 
         });
     }
     if (!sentences.length) continue;
+    // A stray ">>" with a captioner's label ("Answer: …") splits one speaker
+    // in two: join it back. Only on that label, since a turn whose
+    // announcement the captions missed is usually someone else.
+    const prev = turns[turns.length - 1];
+    const first = sentences[0];
+    if (
+      !lead.length &&
+      !next &&
+      prev &&
+      !prev.chair &&
+      first &&
+      first.t0 - prev.t1 < 4 &&
+      /^(Answer|Question|Response|Reply)\s*:/i.test(first.text)
+    ) {
+      const extra = sentences.map((x, i) =>
+        i === 0
+          ? { ...x, text: x.text.replace(/^(Answer|Question|Response|Reply)\s*:\s*/i, "") }
+          : x,
+      );
+      prev.sentences = [...prev.sentences, ...extra];
+      prev.text = join(prev.sentences);
+      prev.t1 = Math.max(prev.t1, r.t1);
+      continue;
+    }
+    if (sentences[0])
+      sentences[0] = { ...sentences[0], text: sentences[0].text.replace(/^[:\s]+/, "") };
     const text = join(sentences);
     const label = /^(The Speaker|The Chair|The Acting Speaker|The Deputy Speaker)\s*:/i.test(text);
     const words = text.split(" ").length;
@@ -225,7 +257,12 @@ export function turnsOf(cues: Cue[], members: Map<string, Member> = new Map()): 
     let party: string | null = null;
     if (!chair) {
       const named = /^([A-Z][\w.'’ -]{2,50}):\s/.exec(text);
-      if (named && !/^(The Speaker|The Chair)|interpret|translat/i.test(named[1] ?? ""))
+      if (
+        named &&
+        !/^(The Speaker|The Chair)|interpret|translat|^(answer|question|response|reply)$/i.test(
+          named[1] ?? "",
+        )
+      )
         speaker = named[1] ?? null;
       else if (next) {
         speaker = next.speaker;
@@ -392,7 +429,9 @@ export function scoreWindow(
   }
   const other = (text.match(OUT_GROUP) ?? []).length;
   if (other) {
-    score += Math.min(4, other);
+    // Capped low: an opposition question names the government by habit, so
+    // counting every mention would favour whoever is asking.
+    score += Math.min(2, other);
     reasons.push(`Names the other side ${other === 1 ? "once" : `${other} times`}`);
   }
   const heat = heatAround(ctx.cues, start, end);
@@ -548,7 +587,7 @@ export function pickDay<
 }
 
 const STOP = new Set(
-  "why how what when who where will about after again against also among another because before being between both canada canadas canadian canadians could does down each even every from have into last like made make many more most much must news only other over said same should some such than that their them then there these they this those through under until very what when where which while will with would year years your 2025 2026 2027 first second third update updates live watch video says said report reports new news ottawa federal government minister ministers province provinces week weeks today".split(
+  "why how what when who where will about after again against also among another because before being between both canada canadas canadian canadians could does down each even every from have into last like made make many more most much must news only other over said same should some such than that their them then there these they this those through under until very what when where which while will with would year years your 2025 2026 2027 first second third update updates live watch video says said report reports new news ottawa federal government minister ministers province provinces week weeks today liberal liberals conservative conservatives tory tories bloc ndp carney poilievre pierre mark prime leader parliament house commons".split(
     " ",
   ),
 );

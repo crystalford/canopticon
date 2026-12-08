@@ -2079,6 +2079,15 @@ app.get("/clips/health", async (c) => {
   );
   return c.json({ status: res.status, body: await res.text() });
 });
+// Cut a stretch chosen by caption times: ?source=parlvu:46332&from=3019&to=3086&post=
+app.post("/clips/stretch", async (c) => {
+  const { cutStretch } = await import("../clips/watch.ts");
+  const q = (k: string) => c.req.query(k) ?? "";
+  return c.json(
+    await cutStretch(c.env, q("source"), Number(q("from")), Number(q("to")), q("post") || null),
+  );
+});
+
 app.post("/clips/cut", async (c) => {
   const { cutMoment } = await import("../clips/watch.ts");
   const id = c.req.query("id") ?? "";
