@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-08T22:17:14Z",
+  "run_id": "48174657986",
+  "method": "POST",
+  "path": "/v1/admin/clips/related?id=601753632f514b2d&related=/articles/what-stellantis-owes-for-brampton,/articles/ottawas-battery-bet,/articles/roshel-and-the-brampton-plant,/articles/car-deals-ottawa-and-ontario-split",
+  "status": 200,
+  "body": "{\n  \"line\": \"4 related piece(s) set: What does Stellantis owe for Brampton? Ottawa's $831 million leans on a battery plant sold for $100; Ottawa's battery bet; Roshel and the Brampton plant; The car deals Ottawa and Ontario split\",\n  \"ok\": true\n}"
+}
