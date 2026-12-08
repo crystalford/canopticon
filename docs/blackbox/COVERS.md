@@ -55,7 +55,7 @@ So every cover stands on one light ground and names its subject plainly at the t
 | `articles/car-deals-ottawa-and-ontario-split` | pairs | The car deals Ottawa and Ontario split; Ottawa, first year; 100%; Ontario, first year; 36% |
 | `articles/the-fit-anywhere-sentence` | flow | the fit-anywhere sentence; a sentence; fits anywhere; cut it, or say the specific thing |
 | `articles/rumble-users-per-person` | bars | Rumble users, per person; Rumble; 4.8; Pinterest; 1.1 |
-| `articles/rearmament-descended` | lists | Rearmament, descended; the shell; metal parts; TNT; nitrocellulose; the missile; two motor makers; one US oxidiser source |
+| `articles/rearmament-descended` | lists | Canada's ammunition plants and its own reserve; for the US Army; Ingersoll; a fifth; shell bodies; for Canada; $695 million; nothing received; no production target |
 | `articles/ai-data-centres-descended` | lists | AI data centres, descended; the headline; chips; turbines; transformers; a tier below; insulating film; turbine castings; transformer steel |
 | `articles/alcohol-blackouts-how-ethanol-blocks-memory-formation` | tracks | alcohol blackouts; awake; memory; nothing stored |
 | `articles/longevity-supplements-on-the-ladder` | checklist | longevity supplements; cells; mouse lifespan; a marker in people; function in people; disease or death; the top rung |

@@ -596,17 +596,18 @@
  },
  "articles/rearmament-descended": {
   "unit": "lists",
-  "subj": "Rearmament, descended",
-  "lh": "the shell",
+  "subj": "Canada's ammunition plants and its own reserve",
+  "lh": "for the US Army",
   "left": [
-   "*metal parts",
-   "TNT",
-   "nitrocellulose"
+   "Ingersoll",
+   "*a fifth",
+   "shell bodies"
   ],
-  "rh": "the missile",
+  "rh": "for Canada",
   "right": [
-   "two motor makers",
-   "*one US oxidiser source"
+   "$695 million",
+   "*nothing received",
+   "no production target"
   ]
  },
  "articles/ai-data-centres-descended": {
