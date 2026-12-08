@@ -2069,6 +2069,16 @@ app.get("/clips", async (c) => {
     })),
   });
 });
+app.get("/clips/health", async (c) => {
+  if (!c.env.VIDEO || !c.env.VIDEO_INTERNAL_TOKEN)
+    return c.json({ ok: false, error: "no video binding or token" });
+  const res = await c.env.VIDEO.fetch(
+    new Request("https://video/clip/health", {
+      headers: { "x-internal-token": c.env.VIDEO_INTERNAL_TOKEN },
+    }),
+  );
+  return c.json({ status: res.status, body: await res.text() });
+});
 app.post("/clips/cut", async (c) => {
   const { cutMoment } = await import("../clips/watch.ts");
   const id = c.req.query("id") ?? "";
