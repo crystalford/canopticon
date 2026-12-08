@@ -25,10 +25,10 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
-    kind: "Retitled",
+    kind: "Corrected",
     title: "The exponential time hypothesis, 1999 to 2026",
     route: "/articles/after-the-exponential-time-hypothesis",
-    what: 'Was "The exponential time hypothesis fell to an algorithm with no use in practice. What stood on it is being moved to a hypothesis from 1990." Retitled to name the subject, and the opening rewritten as the piece\'s three points, to the site\'s new writing standard. The body, figures and sources are unchanged.',
+    what: 'Was "The exponential time hypothesis fell to an algorithm with no use in practice. What stood on it is being moved to a hypothesis from 1990." Retitled to name the subject, and the opening rewritten as three points that lead with the researchers affected. Corrected: the piece had said the hypothesis was "a reason to stop looking"; it now says the hypothesis decided where effort went, in the words of a researcher in the field, since problems that contradicted it waited behind it rather than being abandoned. Added: how each hypothesis in the table fell, and that the papers do not say when work on the new algorithms began. The arXiv year-by-year count moved to the method section; the figures are unchanged.',
   },
   {
     date: "2026-12-07",
