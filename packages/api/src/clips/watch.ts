@@ -12,7 +12,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { catalog } from "../site/catalog";
 import { getSecret, loadStoredKey } from "../write/stored-key";
-import { type Word, captionLag } from "./align";
+import { type Word, captionLag, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import { type Candidate, type PastClip, judge } from "./judge";
 import {
@@ -572,12 +572,14 @@ export async function cutMoment(
     const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
     // ParlVU's live captions trail the speech; YouTube's are already timed.
     let lag = 0;
+    let first: number | null = null;
+    let last: number | null = null;
     if (s.source === "parlvu") {
-      const from = Math.max(0, m.start_s - 12);
+      const from = Math.max(0, m.start_s - 14);
       const aud = await video(
         env,
         "/clip/audio",
-        { url: media, start_s: from, duration_s: m.end_s - from + 2 },
+        { url: media, start_s: from, duration_s: m.end_s - from + 3 },
         f,
       );
       if (aud.ok) {
@@ -587,11 +589,25 @@ export async function cutMoment(
           words,
           from,
         ).lag;
+        const sentences = m.text.split(/(?<=[.?!])\s+/);
+        // The captions' first and last lines of the moment, found among the spoken words.
+        const firstCue = cues.find((c) => c.t >= m.start_s - 0.5);
+        const lastCue = [...cues].reverse().find((c) => c.t <= m.end_s + 0.5);
+        first = spokenAt(sentences[0] ?? "", words, from, firstCue?.t ?? m.start_s);
+        // The lag where the clip starts, for the burned captions.
+        if (first !== null && firstCue) lag = Math.max(0, Math.min(10, firstCue.t - first));
+        last = spokenAt(
+          sentences[sentences.length - 1] ?? "",
+          words,
+          from,
+          lastCue?.t ?? m.end_s,
+          true,
+        );
       } else lag = 4.5;
     }
     // A second of air before the first word and after the last.
-    const start = Math.max(0, m.start_s - lag - 1.1);
-    const end = m.end_s - lag + 1.2;
+    const start = Math.max(0, (first ?? m.start_s - lag) - 1.1);
+    const end = (last ?? m.end_s - lag) + 1.2;
     const dur = Math.min(140, end - start);
     const res = await video(
       env,
