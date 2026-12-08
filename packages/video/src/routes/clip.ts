@@ -54,4 +54,27 @@ app.post("/clip", (c) => forward(c as never, "/clip"));
 app.post("/clip/audio", (c) => forward(c as never, "/audio"));
 app.post("/clip/frame", (c) => forward(c as never, "/frame"));
 
+/** Whether the cutter's container starts and answers, and if not, why. */
+app.get("/clip/health", async (c) => {
+  if (
+    c.req.header("x-internal-token") !== c.env.VIDEO_INTERNAL_TOKEN ||
+    !c.env.VIDEO_INTERNAL_TOKEN
+  )
+    return c.json({ ok: false, error: "unauthorized" }, 401);
+  const ns = c.env.RENDER_CONTAINER as unknown as ContainerNamespaceLike;
+  const stub = ns.get(ns.idFromName("clipper"));
+  const t0 = Date.now();
+  try {
+    const res = await stub.fetch(new Request("https://render/health"));
+    return c.json({
+      ok: res.ok,
+      status: res.status,
+      body: (await res.text()).slice(0, 600),
+      ms: Date.now() - t0,
+    });
+  } catch (err) {
+    return c.json({ ok: false, error: (err as Error).message, ms: Date.now() - t0 }, 502);
+  }
+});
+
 export default app;
