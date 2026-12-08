@@ -89,9 +89,7 @@ First, the assumption fell to an algorithm with no practical use. Since 1999, co
 
 Second, most of the work built on the assumption survived. By this piece's count, 635 paper summaries on arXiv had named it. Within a week, a group at MIT showed that the results built on it still hold under a weaker assumption from 1990, with slightly weaker numbers.
 
-Third, problems the old assumption had ruled out are now being solved. While it stood, looking for a fast method for them meant betting against it. One problem's best method had stood for more than ten years. It was beaten 25 days after the assumption fell.
-
-Fourth, other standard assumptions fell in the same weeks. At least six more were disproved. One researcher moved his results onto a replacement assumption. Ten days later he proved the replacement wrong himself.
+Third, the assumption had also told researchers which problems were not worth trying to speed up, and those problems are now being solved faster. While it stood, looking for a fast method for them meant betting against it. One problem's best method had stood for more than ten years. It was beaten 25 days after the assumption fell. At least six other standard assumptions were disproved in the same weeks. One researcher moved his results onto a replacement assumption. Ten days later he proved the replacement wrong himself.
 
 ## What the hypothesis held up
 
