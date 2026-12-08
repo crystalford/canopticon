@@ -3,13 +3,15 @@
 import { describe, expect, it } from "vitest";
 import { captionLag, cueLags, spokenAt } from "../src/clips/align";
 import { groupCues, isEnglish, parseFeed } from "../src/clips/cpac";
-import { clipTitle, setting } from "../src/clips/data";
+import { clipHeadline, clipTitle, clockOf, setting, speakerParts } from "../src/clips/data";
 import { parsePick } from "../src/clips/judge";
 import {
   figuresIn,
   findMoments,
   headlineTerms,
   membersFromXml,
+  ministerFor,
+  ministersFromXml,
   pickDay,
   questionPeriod,
   recordTerms,
@@ -451,6 +453,60 @@ describe("titles", () => {
     expect(clipTitle(row)).toBe(
       "Ziad Aboultaif, the Commons Government Operations committee, 8 December 2026",
     );
+  });
+});
+
+describe("the clip's page", () => {
+  const xml = `<ArrayOfMinister><Minister><PersonOfficialFirstName>Mélanie</PersonOfficialFirstName><PersonOfficialLastName>Joly</PersonOfficialLastName><Title>Minister of Industry</Title><ToDateTime xsi:nil="true" /></Minister><Minister><PersonOfficialFirstName>François-Philippe</PersonOfficialFirstName><PersonOfficialLastName>Champagne</PersonOfficialLastName><Title>Minister of Finance and National Revenue</Title><ToDateTime xsi:nil="true" /></Minister><Minister><PersonOfficialFirstName>Ruby</PersonOfficialFirstName><PersonOfficialLastName>Sahota</PersonOfficialLastName><Title>Secretary of State (Combatting Crime)</Title><ToDateTime xsi:nil="true" /></Minister><Minister><PersonOfficialFirstName>Wayne</PersonOfficialFirstName><PersonOfficialLastName>Long</PersonOfficialLastName><Title>Secretary of State (Canada Revenue Agency)</Title><ToDateTime xsi:nil="true" /></Minister><Minister><PersonOfficialFirstName>Old</PersonOfficialFirstName><PersonOfficialLastName>Hand</PersonOfficialLastName><Title>Minister of Transport</Title><ToDateTime>2025-05-13T00:00:00</ToDateTime></Minister></ArrayOfMinister>`;
+  const min = ministersFromXml(xml);
+  it("names a minister the Speaker gave only by role, and no one for a shared role", () => {
+    expect(min).toHaveLength(4);
+    expect(ministerFor("Minister of Industry", min)).toBe("Mélanie Joly");
+    expect(ministerFor("Minister of Finance", min)).toBe("François-Philippe Champagne");
+    expect(ministerFor("Secretary of State", min)).toBeNull();
+    expect(ministerFor("Minister of Transport", min)).toBeNull();
+  });
+  it("shows a speaker's name, then what else is known", () => {
+    expect(
+      speakerParts({
+        speaker: "Pierre Poilievre (Battle River—Crowfoot)",
+        party: "Conservative",
+        text: "x",
+      }),
+    ).toEqual({ name: "Pierre Poilievre", about: "Battle River—Crowfoot, Conservative" });
+    expect(
+      speakerParts({
+        speaker: "Minister of Industry",
+        party: "Liberal",
+        text: "x",
+        name: "Mélanie Joly",
+      }),
+    ).toEqual({ name: "Mélanie Joly", about: "Minister of Industry, Liberal" });
+  });
+  it("drops an honorific from the name", () => {
+    expect(speakerParts({ speaker: "Hon. Pierre Poilievre", party: null, text: "x" }).name).toBe(
+      "Pierre Poilievre",
+    );
+  });
+  it("keeps the written headline, else who, where and when, and finds the clock time", () => {
+    const row = {
+      speaker: "Mélanie Joly",
+      source: "parlvu",
+      source_title: "Question Period for HoC Sitting No. 181",
+      reasons: "[]",
+      day: "2026-12-08",
+    } as never;
+    expect(clipHeadline(row)).toBe("Mélanie Joly, Question Period, 8 December 2026");
+    expect(
+      clipHeadline({ ...(row as object), headline: "Joly on what Stellantis owes" } as never),
+    ).toBe("Joly on what Stellantis owes");
+    expect(
+      clockOf({
+        source: "parlvu",
+        clip_start: 1500,
+        media_url: "https://x/archives/2026-12-08/HoC_13-59-57_VH.mp4/playlist.m3u8",
+      }),
+    ).toBe("2:24 pm");
   });
 });
 

@@ -1,11 +1,29 @@
 // /clips and /clips/<id> (2026-12-08): one clip a day from Parliament and
 // CPAC, chosen by the clipper (src/clips/), with the words as captioned, who
 // said them, where and when, a link to the full recording, and the pieces on
-// this site that bear on it. House video is reproduced under the Speaker's
+// this site that bear on it. The page (2026-12-08, second pass, the author
+// found the first one odd at the top and thin): a headline naming the
+// subject, a dek, the video, the exchange turn by turn with who spoke, the
+// background, what happens next, the pieces it bears on as cards, and the
+// facts in the side column. House video is reproduced under the Speaker's
 // permission: accurate, not presented as official.
 
-import { type ClipRow, clipTitle, dayWords, setting, sourceLink } from "../../clips/data";
+import {
+  type ClipRow,
+  type ClipTurn,
+  clipHeadline,
+  clockOf,
+  dayWords,
+  setting,
+  sourceLink,
+  speakerParts,
+  turnsOf,
+} from "../../clips/data";
+import { clipCardHtml, runTime } from "../../clips/shelf";
+import { catalog } from "../catalog";
 import { esc, pageHead, shell } from "../layout";
+import { entryGrid } from "./entry";
+import { kindLine } from "./head";
 
 const SPEAKER_NOTE =
   "House of Commons proceedings, reproduced under the Speaker's permission. This is not an official record; the official record is Hansard.";
@@ -18,18 +36,44 @@ const related = (r: ClipRow) => {
   }
 };
 
-function card(r: ClipRow): string {
-  return `<li class="clip-c"><a href="/clips/${r.id}" class="clip-a"><span class="clip-thumb"><img src="/clips/${r.id}.jpg" alt="" loading="lazy" width="320" height="180"></span><span class="clip-t">${esc(clipTitle(r))}</span>${r.quote ? `<span class="clip-q">“${esc(r.quote)}”</span>` : ""}</a></li>`;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const lengthOf = (r: ClipRow) =>
+  r.clip_start !== null && r.clip_end !== null ? Math.round(r.clip_end - r.clip_start) : null;
+
+/** Plain paragraphs, split on blank lines. */
+const paras = (t: string) =>
+  t
+    .split(/\n\s*\n/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => `<p>${esc(x)}</p>`)
+    .join("");
+
+/** The turns, or one turn made from the moment where none were stored. */
+function exchange(r: ClipRow): ClipTurn[] {
+  const t = turnsOf(r);
+  return t.length ? t : [{ speaker: r.speaker, party: r.party, text: r.text }];
 }
+
+const cardOf = (r: ClipRow) =>
+  clipCardHtml({
+    id: r.id,
+    title: clipHeadline(r),
+    where: setting(r),
+    day: r.day,
+    dek: r.dek ?? (r.quote ? `“${r.quote}”` : null),
+    seconds: lengthOf(r),
+  });
 
 export function renderClips(rows: ClipRow[], opts: { signedIn?: boolean } = {}): string {
   const body = `${pageHead({
     title: "Videos",
     label: "Videos",
-    dek: "Clips from the House of Commons, its committees and CPAC's coverage, with the words as captioned and a link to the full recording.",
+    dek: "Clips from the House of Commons, its committees and CPAC's coverage, with who spoke, the words as captioned, the background and a link to the full recording.",
   })}<div class="col-wide">${
     rows.length
-      ? `<div class="sec-h"><h2>From Parliament</h2></div><ul class="clip-grid">${rows.map(card).join("")}</ul>`
+      ? `<div class="sec-h"><h2>From Parliament</h2></div><ul class="clip-grid">${rows.map(cardOf).join("")}</ul>`
       : '<p class="clip-none">The first clip will appear here after the next sitting day.</p>'
   }<p class="clip-src">${esc(SPEAKER_NOTE)}</p></div>`;
   return shell({
@@ -44,37 +88,81 @@ export function renderClips(rows: ClipRow[], opts: { signedIn?: boolean } = {}):
 }
 
 export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): string {
-  const title = clipTitle(r);
+  const title = clipHeadline(r);
   const src = sourceLink(r);
   const rel = related(r);
-  const dur =
-    r.clip_start !== null && r.clip_end !== null ? Math.round(r.clip_end - r.clip_start) : null;
+  const dur = lengthOf(r);
+  const turns = exchange(r);
+  const where = setting(r);
+  const clock = clockOf(r);
+  const house = r.source !== "cpac";
+  const dek = r.dek ?? (r.quote ? `“${r.quote}”` : "");
   const ld = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: title,
-    description: r.quote ?? r.text.slice(0, 200),
+    description: r.dek ?? r.quote ?? r.text.slice(0, 200),
     uploadDate: r.day,
     contentUrl: `https://canopticon.com/clips/${r.id}.mp4`,
     thumbnailUrl: `https://canopticon.com/clips/${r.id}.jpg`,
     ...(dur ? { duration: `PT${dur}S` } : {}),
-    transcript: r.text,
+    transcript: turns.map((t) => `${speakerParts(t).name}: ${t.text}`).join("\n"),
     publisher: { "@type": "Organization", name: "Canopticon", url: "https://canopticon.com" },
   };
-  const body = `<article class="rpage clip-page"><header class="rp-head"><p class="kline"><a href="/videos">Videos</a>, ${esc(setting(r))}</p><h1 class="h-display">${esc(title)}</h1></header>
-<div class="clip-v"><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4"></video></div>
-<div class="col prose">
-<h2>What was said</h2>
-<p class="clip-words">${esc(r.text)}</p>
-${r.context ? `<h2>What the record shows</h2><p>${esc(r.context)}</p>` : ""}
-${rel.length ? `<h2>On this site</h2><ul>${rel.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}
+
+  // The pieces it bears on, as the site's own cards where the catalog has them.
+  const items = new Map(catalog({ signedIn: false }).map((i) => [i.route, i]));
+  const cards = rel.flatMap((x) => {
+    const e = items.get(x.route)?.entry;
+    return e ? [e] : [];
+  });
+  const loose = rel.filter((x) => !items.get(x.route)?.entry);
+
+  const ex = turns
+    .map((t) => {
+      const p = speakerParts(t);
+      return `<li class="cx"><div class="cx-who"><b>${esc(p.name)}</b>${p.about ? `<span>${esc(p.about)}</span>` : ""}</div><p>${esc(t.text)}</p></li>`;
+    })
+    .join("");
+  const names = [...new Set(turns.map((t) => speakerParts(t).name))];
+
+  const facts = [
+    [
+      "Where",
+      house && /^Question Period$/.test(where) ? "Question Period, House of Commons" : cap(where),
+    ],
+    ["When", `${dayWords(r.day)}${clock ? `, ${clock}` : ""}`],
+    ...(dur ? [["Length", `${runTime(dur)}`]] : []),
+    [names.length > 1 ? "Speakers" : "Speaker", names.join("; ")],
+    ["Captions", house ? "The House's closed captions" : "CPAC's captions"],
+  ]
+    .map(([k, v]) => `<div class="pf-stack"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
+    .join("");
+
+  const background =
+    r.background || r.context
+      ? `<h2>Background</h2>${r.background ? paras(r.background) : ""}${r.context ? `<p class="clip-rec"><strong>What the record shows.</strong> ${esc(r.context)}</p>` : ""}`
+      : "";
+
+  const body = `<article class="rpage clip-page"><header class="rp-head">${kindLine(
+    "Video",
+    { href: "/videos", name: house ? "From Parliament" : "From CPAC" },
+    cap(where),
+  )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>
+<figure class="clip-v"><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4"></video><figcaption>${esc(cap(where))}, ${esc(dayWords(r.day))}${clock ? `, ${esc(clock)}` : ""}${dur ? `. ${runTime(dur)}` : ""}.${src ? ` <a href="${esc(src.href)}" rel="noopener">${esc(src.label)}</a>.` : ""}</figcaption></figure>
+<div class="rr"><div class="col prose clip-body">
+<h2>The exchange</h2>
+<ol class="clip-ex">${ex}</ol>
+${background}
+${r.next ? `<h2>What happens next</h2>${paras(r.next)}` : ""}
+${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}
 <h2>Source</h2>
-<p>${esc(r.source === "cpac" ? r.source_title : `${r.source_title}, ${dayWords(r.day)}`)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
-<p class="clip-src">${r.source === "cpac" ? "Video from CPAC, shown for news reporting with the source named. Captions are CPAC's own, word for word." : `${esc(SPEAKER_NOTE)} Captions are the House's closed captions, word for word.`}</p>
-</div></article>`;
+<p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
+<p class="clip-src">${house ? `${esc(SPEAKER_NOTE)} The words above are the House's closed captions, word for word; the captions in the video are timed to the speech.` : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
+</div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div></article>`;
   return shell({
     title,
-    description: r.quote ? `“${r.quote}”` : title,
+    description: r.dek ?? (r.quote ? `“${r.quote}”` : title),
     path: `/clips/${r.id}`,
     nav: "videos",
     ogType: "article",

@@ -21,6 +21,8 @@ import {
   findMoments,
   headlineTerms,
   membersFromXml,
+  ministerFor,
+  ministersFromXml,
   recordTerms,
   stripMarks,
   turnsOf,
@@ -87,6 +89,48 @@ export async function xKeys(env: Env): Promise<XKeys | null> {
   } catch {
     return null;
   }
+}
+
+async function ministers(f: Fetch): Promise<Array<{ name: string; title: string }>> {
+  try {
+    const res = await f("https://www.ourcommons.ca/members/en/ministry/xml");
+    return res.ok ? ministersFromXml(await res.text()) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The exchange inside a clip, turn by turn: who spoke (a minister named from
+ *  the Commons' ministry list when the Speaker gave only the role), their
+ *  party, and their words as captioned, marks taken out. */
+export async function clipTurns(
+  cues: Cue[],
+  from: number,
+  to: number,
+  f: Fetch = fetch,
+): Promise<Array<{ speaker: string | null; party: string | null; text: string; name?: string }>> {
+  const [mem, min] = await Promise.all([members(f), ministers(f)]);
+  const out: Array<{ speaker: string | null; party: string | null; text: string; name?: string }> =
+    [];
+  for (const t of turnsOf(cues, mem)) {
+    if (t.chair || t.t1 <= from || t.t0 >= to) continue;
+    const text = stripMarks(
+      t.sentences
+        .filter((x) => x.t1 > from - 0.5 && x.t0 < to + 0.5)
+        .map((x) => x.text)
+        .join(" ")
+        .replace(/>>\s*/g, ""),
+    );
+    if (!text) continue;
+    const prev = out[out.length - 1];
+    if (prev && prev.speaker === t.speaker) {
+      prev.text = `${prev.text} ${text}`;
+      continue;
+    }
+    const role = t.speaker && !t.speaker.includes("(") ? ministerFor(t.speaker, min) : null;
+    out.push({ speaker: t.speaker, party: t.party, text, ...(role ? { name: role } : {}) });
+  }
+  return out;
 }
 
 async function members(f: Fetch): Promise<Map<string, Member>> {
@@ -401,6 +445,76 @@ export function relatedOf(routes: string[]): Array<{ route: string; title: strin
 }
 
 /** Set a clip's related pieces by hand (the pages it shows on). */
+/** A clip's page, written or corrected by hand: any of headline, dek,
+ *  background and next (an empty string clears one; a missing one is left),
+ *  and names for speakers the captions give only as a role. */
+export async function setPage(
+  env: Env,
+  id: string,
+  page: {
+    headline?: string | undefined;
+    dek?: string | undefined;
+    background?: string | undefined;
+    next?: string | undefined;
+    names?: Record<string, string> | undefined;
+  },
+): Promise<{ line: string; ok: boolean }> {
+  const row = await one<{ turns: string | null }>(
+    env.DB,
+    "SELECT turns FROM clip_moments WHERE id = ?",
+    [id],
+  );
+  if (!row) return { line: "No such clip.", ok: false };
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  for (const k of ["headline", "dek", "background", "next"] as const) {
+    const v = page[k];
+    if (v === undefined) continue;
+    sets.push(`${k} = ?`);
+    vals.push(v.trim() ? v.trim().slice(0, k === "headline" ? 120 : 3000) : null);
+  }
+  if (page.names && Object.keys(page.names).length) {
+    const turns = JSON.parse(row.turns || "[]") as Array<{
+      speaker: string | null;
+      name?: string | undefined;
+    }>;
+    for (const t of turns) {
+      const n = t.speaker ? page.names[t.speaker] : undefined;
+      if (n !== undefined) {
+        t.name = n.trim() || undefined;
+      }
+    }
+    sets.push("turns = ?");
+    vals.push(JSON.stringify(turns));
+  }
+  if (!sets.length) return { line: "Nothing to change.", ok: false };
+  await run(
+    env.DB,
+    `UPDATE clip_moments SET ${sets.join(", ")}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+    [...vals, id],
+  );
+  return { line: `Changed ${sets.map((s) => s.split(" ")[0]).join(", ")}.`, ok: true };
+}
+
+/** The exchange read again from the stored captions, without cutting again. */
+export async function refreshTurns(
+  env: Env,
+  id: string,
+  f: Fetch = fetch,
+): Promise<{ line: string; ok: boolean }> {
+  const m = await one<MomentRow>(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id]);
+  if (!m) return { line: "No such clip.", ok: false };
+  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
+  if (!s?.cues_key) return { line: "Its recording has no captions stored.", ok: false };
+  const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
+  const turns = await clipTurns(cues, m.start_s, m.end_s, f);
+  await run(env.DB, "UPDATE clip_moments SET turns = ? WHERE id = ?", [JSON.stringify(turns), id]);
+  return {
+    line: `${turns.length} turn(s): ${turns.map((t) => t.name ?? t.speaker ?? "unnamed").join("; ")}`,
+    ok: true,
+  };
+}
+
 export async function setRelated(
   env: Env,
   id: string,
@@ -583,7 +697,7 @@ export async function pickToday(
   await run(
     env.DB,
     `UPDATE clip_moments SET status = 'chosen', start_s = ?, end_s = ?, speaker = COALESCE(NULLIF(?, ''), speaker), post = ?, why = ?, risk = ?, context = ?,
-     related = ?, text = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+     related = ?, headline = NULLIF(?, ''), dek = NULLIF(?, ''), background = NULLIF(?, ''), text = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
     [
       a.t0,
       b.t1,
@@ -593,6 +707,9 @@ export async function pickToday(
       pick.risk,
       pick.context,
       JSON.stringify(pick.related),
+      pick.headline,
+      pick.dek,
+      pick.background,
       around
         .slice(pick.first - 1, pick.last)
         .map((s) => s.text)
@@ -822,8 +939,16 @@ export async function cutMoment(
     await run(
       env.DB,
       `UPDATE clip_moments SET status = 'cut', public = 1, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, lag_s = ?,
-       error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-      [key, mp4.byteLength, start, start + dur, lag, id],
+       turns = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [
+        key,
+        mp4.byteLength,
+        start,
+        start + dur,
+        lag,
+        JSON.stringify(await clipTurns(cues, m.start_s, m.end_s, f).catch(() => [])),
+        id,
+      ],
     );
     return {
       line: `Cut ${dur.toFixed(0)} seconds (captions moved ${lag.toFixed(1)} s).`,

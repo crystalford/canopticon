@@ -36,13 +36,21 @@ export interface ClipRow {
   x_likes: number | null;
   error: string | null;
   updated_at: string | null;
+  /** The page (migration 0077): a headline naming the subject, a dek, the
+   *  background, what happens next, and the exchange as JSON turns. */
+  headline?: string | null;
+  dek?: string | null;
+  background?: string | null;
+  next?: string | null;
+  turns?: string | null;
   // from the source
   source: string;
   source_title: string;
   page_url: string | null;
+  media_url?: string | null;
 }
 
-const SELECT = `SELECT m.*, s.source AS source, s.title AS source_title, s.page_url AS page_url
+const SELECT = `SELECT m.*, s.source AS source, s.title AS source_title, s.page_url AS page_url, s.media_url AS media_url
   FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id`;
 
 export async function publicClips(env: Env, limit = 60): Promise<ClipRow[]> {
@@ -172,6 +180,58 @@ export function clipTitle(r: ClipRow): string {
   const who = (r.speaker ?? "").replace(/\s*\([^)]*\)\s*$/, "");
   const where = setting(r);
   return `${who ? `${who}, ` : ""}${where}, ${dayWords(r.day)}`.replace(/^the /, "The ");
+}
+
+/** The headline a page and a card carry: the written one, else who, where
+ *  and when. */
+export const clipHeadline = (r: ClipRow): string => r.headline?.trim() || clipTitle(r);
+
+/** One speaker's part of the exchange, as stored at the cut. `name` is set
+ *  by hand where the captions give only a role ("Minister of Industry"). */
+export interface ClipTurn {
+  speaker: string | null;
+  party: string | null;
+  text: string;
+  name?: string | null;
+}
+
+export function turnsOf(r: Pick<ClipRow, "turns">): ClipTurn[] {
+  try {
+    const t = JSON.parse(r.turns || "[]") as ClipTurn[];
+    return Array.isArray(t)
+      ? t.filter((x) => x && typeof x.text === "string" && x.text.trim())
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** A turn's speaker in two parts: the name, and what else is known (role,
+ *  riding, party). "Pierre Poilievre (Battle River—Crowfoot)" gives the name
+ *  and the riding; "Minister of Industry" with a name set by hand gives the
+ *  name and the role. */
+export function speakerParts(t: ClipTurn): { name: string; about: string } {
+  const raw = (t.speaker ?? "").trim();
+  const riding = /\(([^)]*)\)\s*$/.exec(raw)?.[1] ?? "";
+  // Honorifics belong to the record, not the name a reader scans for.
+  const bare = raw
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/^(?:the\s+)?(?:right\s+)?(?:hon\.?|honourable)\s+/i, "");
+  const name = t.name?.trim() || bare || "Speaker not named in the captions";
+  const role = t.name?.trim() && bare && bare !== t.name.trim() ? bare : "";
+  return { name, about: [role, riding, t.party ?? ""].filter(Boolean).join(", ") };
+}
+
+/** Ottawa clock time the clip starts, from the recording's start clock in
+ *  its file name (ParlVU only). */
+export function clockOf(r: Pick<ClipRow, "media_url" | "clip_start" | "source">): string | null {
+  if (r.source !== "parlvu" || !r.media_url || r.clip_start === null) return null;
+  const m = /_(\d{2})-(\d{2})-(\d{2})_V[HL]\.mp4/.exec(decodeURIComponent(r.media_url));
+  if (!m) return null;
+  const s = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + r.clip_start;
+  const h = Math.floor(s / 3600) % 24;
+  const min = Math.floor((s % 3600) / 60);
+  return `${h % 12 || 12}:${String(min).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
 
 /** A moment's place in its full recording, for the "watch the whole thing"
