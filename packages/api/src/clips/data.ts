@@ -217,8 +217,14 @@ export function speakerParts(t: ClipTurn): { name: string; about: string } {
   const bare = raw
     .replace(/\s*\([^)]*\)\s*$/, "")
     .replace(/^(?:the\s+)?(?:right\s+)?(?:hon\.?|honourable)\s+/i, "");
-  const name = t.name?.trim() || bare || "Speaker not named in the captions";
-  const role = t.name?.trim() && bare && bare !== t.name.trim() ? bare : "";
+  // A role keeps its capitals whatever the captioner typed ("Government
+  // house Leader").
+  const titled = bare.replace(
+    /\b(government|house|leader|minister|secretary|state|parliamentary|speaker)\b/gi,
+    (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(),
+  );
+  const name = t.name?.trim() || titled || "Speaker not named in the captions";
+  const role = t.name?.trim() && titled && titled !== t.name.trim() ? titled : "";
   return { name, about: [role, riding, t.party ?? ""].filter(Boolean).join(", ") };
 }
 

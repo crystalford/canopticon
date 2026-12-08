@@ -14,6 +14,8 @@ import { type Cue, type Span, frenchShare } from "./parlvu";
 export interface Member {
   name: string;
   party: string;
+  /** The riding as the Commons writes it. */
+  riding?: string;
 }
 
 export interface Turn {
@@ -79,6 +81,7 @@ export function membersFromXml(xml: string): Map<string, Member> {
     out.set(norm(riding), {
       name: `${tag("PersonOfficialFirstName")} ${tag("PersonOfficialLastName")}`.trim(),
       party: tag("CaucusShortName"),
+      riding,
     });
   }
   return out;
@@ -151,6 +154,67 @@ export function ministerFor(
   if (exact.length === 1) return exact[0]?.name ?? null;
   const starts = ministers.filter((m) => norm(m.title).startsWith(`${want} `));
   return starts.length === 1 ? (starts[0]?.name ?? null) : null;
+}
+
+/** One speaker's part of a clip, for its page. */
+export interface ExchangeTurn {
+  speaker: string | null;
+  party: string | null;
+  text: string;
+  name?: string;
+}
+
+const HONORIFIC = /^(?:the\s+)?(?:right\s+)?(?:hon\.?|honourable)\s+/i;
+
+/** The exchange inside a clip, turn by turn, for its page: the captions'
+ *  turns between from and to, marks and the on-screen label ("Hon. Pierre
+ *  Poilievre:") or the Speaker's introduction taken off the words; a member
+ *  named without a riding found in the members list for riding and party; a
+ *  minister the Speaker named only by role named from the ministry. */
+export function exchangeOf(
+  turns: Turn[],
+  from: number,
+  to: number,
+  members: Map<string, Member>,
+  ministers: ReadonlyArray<{ name: string; title: string }>,
+): ExchangeTurn[] {
+  const byName = new Map([...members.values()].map((m) => [norm(m.name), m]));
+  const out: ExchangeTurn[] = [];
+  for (const t of turns) {
+    if (t.chair || t.t1 <= from || t.t0 >= to) continue;
+    let text = stripMarks(
+      t.sentences
+        .filter((x) => x.t1 > from - 0.5 && x.t0 < to + 0.5)
+        .map((x) => x.text)
+        .join(" ")
+        .replace(/>>\s*/g, ""),
+    )
+      .replace(/^(?:the\s+)?(?:right\s+)?honourable\s[^.:?!]{2,80}[.:]\s+/i, "")
+      .trim();
+    // The on-screen label, only where it names this speaker: "And that's
+    // exactly the problem: …" is speech.
+    const label = /^([^:?!]{2,60}):\s+/.exec(text)?.[1];
+    const who = norm((t.speaker ?? "").replace(/\s*\([^)]*\)\s*$/, "").replace(HONORIFIC, ""));
+    if (label && who && norm(label).endsWith(who)) text = text.slice(label.length + 1).trim();
+    if (!text) continue;
+    const prev = out[out.length - 1];
+    if (prev && prev.speaker === t.speaker) {
+      prev.text = `${prev.text} ${text}`;
+      continue;
+    }
+    let speaker = t.speaker;
+    let party = t.party;
+    let name: string | null = null;
+    if (speaker && !speaker.includes("(")) {
+      const m = byName.get(norm(speaker.replace(HONORIFIC, "")));
+      if (m) {
+        speaker = m.riding ? `${m.name} (${m.riding})` : m.name;
+        party = party ?? m.party;
+      } else name = ministerFor(speaker, ministers);
+    }
+    out.push({ speaker, party, text, ...(name ? { name } : {}) });
+  }
+  return out;
 }
 
 /** "The honourable member for X." and its kin, read from a chair line. */

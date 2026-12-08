@@ -6,6 +6,7 @@ import { groupCues, isEnglish, parseFeed } from "../src/clips/cpac";
 import { clipHeadline, clipTitle, clockOf, setting, speakerParts } from "../src/clips/data";
 import { parsePick } from "../src/clips/judge";
 import {
+  exchangeOf,
   figuresIn,
   findMoments,
   headlineTerms,
@@ -482,6 +483,58 @@ describe("the clip's page", () => {
         name: "Mélanie Joly",
       }),
     ).toEqual({ name: "Mélanie Joly", about: "Minister of Industry, Liberal" });
+  });
+  it("takes the label and the Speaker's introduction off the words, and finds a member's riding", () => {
+    const turn = (speaker: string | null, party: string | null, text: string, t0: number) => ({
+      t0,
+      t1: t0 + 10,
+      text,
+      speaker,
+      party,
+      chair: false,
+      sentences: [{ t0, t1: t0 + 10, text }],
+    });
+    const members = new Map([
+      ["x", { name: "Pierre Poilievre", party: "Conservative", riding: "Battle River—Crowfoot" }],
+    ]);
+    const ex = exchangeOf(
+      [
+        turn(
+          "Hon. Pierre Poilievre",
+          null,
+          "Hon. Pierre Poilievre: Mr. Speaker, change the law.",
+          0,
+        ),
+        turn(
+          "Government house Leader",
+          "Liberal",
+          "The Honourable government house Leader. Sometimes I ask.",
+          20,
+        ),
+        turn(
+          "Kyle Seeback (Dufferin—Caledon)",
+          "Conservative",
+          "And that's exactly the problem: she failed.",
+          40,
+        ),
+      ],
+      0,
+      60,
+      members,
+      min,
+    );
+    expect(ex[0]).toEqual({
+      speaker: "Pierre Poilievre (Battle River—Crowfoot)",
+      party: "Conservative",
+      text: "Mr. Speaker, change the law.",
+    });
+    expect(ex[1]?.text).toBe("Sometimes I ask.");
+    expect(ex[2]?.text).toBe("And that's exactly the problem: she failed.");
+  });
+  it("keeps a role's capitals", () => {
+    expect(
+      speakerParts({ speaker: "Government house Leader", party: "Liberal", text: "x" }).name,
+    ).toBe("Government House Leader");
   });
   it("drops an honorific from the name", () => {
     expect(speakerParts({ speaker: "Hon. Pierre Poilievre", party: null, text: "x" }).name).toBe(
