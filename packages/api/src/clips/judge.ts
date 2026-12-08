@@ -202,7 +202,8 @@ export async function judge(
       max_tokens: 6000,
       system: SYSTEM,
       tools: [TOOL],
-      tool_choice: { type: "tool", name: TOOL.name },
+      // This model takes no forced tool choice; the prompt asks for the tool.
+      tool_choice: { type: "auto" },
       messages: [{ role: "user", content: judgePrompt(cands, headlines, past) }],
     }),
   });
