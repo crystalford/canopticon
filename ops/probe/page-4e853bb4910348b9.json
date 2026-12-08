@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-08T22:51:06Z",
+  "run_id": "48180708338",
+  "method": "POST",
+  "path": "/v1/admin/clips/page?id=4e853bb4910348b9&headline=Poilievre+on+statutory+release&dek=Pierre+Poilievre+came+back+to+the+public+safety+minister+on+a+case+he+had+raised%3A+a+75-year-old+woman%2C+and+a+man+the+minister+said+had+been+out+on+statutory+release.+If+the+law+released+him%2C+Poilievre+asked%2C+why+not+change+the+law%3F&background=Statutory+release+is+the+point%2C+two-thirds+of+the+way+through+a+federal+sentence%2C+when+most+prisoners+must+be+let+out+under+supervision+unless+the+Parole+Board+orders+them+held.+It+is+set+by+the+Corrections+and+Conditional+Release+Act.%0A%0AIn+the+answer+just+before+this+clip%2C+Public+Safety+Minister+Gary+Anandasangaree+said+the+man%27s+release+had+been+suspended+and+he+was+back+in+custody+facing+new+charges%2C+and+pointed+to+the+government%27s+bail+and+sentencing+bill%2C+C-22%2C+which+is+before+the+Senate.",
+  "status": 200,
+  "body": "{\n  \"line\": \"Changed headline, dek, background.\",\n  \"ok\": true\n}"
+}
