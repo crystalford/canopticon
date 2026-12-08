@@ -98,6 +98,8 @@ export interface Env {
   // missing" pattern as BRAVE_SEARCH_API_KEY above) and /videos shows an
   // honest empty state instead of erroring.
   VIDEO_BASE?: string;
+  /** The video Worker by service binding (wrangler.toml), for the clipper. */
+  VIDEO?: Fetcher;
   // Server-to-server auth for POST {VIDEO_BASE}/segments/from-reading.
   // Same value as the video Worker's VIDEO_INTERNAL_TOKEN secret — set
   // with `wrangler secret put VIDEO_INTERNAL_TOKEN` on BOTH Workers.

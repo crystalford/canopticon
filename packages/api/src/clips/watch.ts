@@ -397,7 +397,7 @@ export async function pickToday(
   const chosen: typeof rows = [];
   for (const r of rows) {
     if (chosen.length >= 25) break;
-    if (chosen.filter((c) => c.source_id === r.source_id).length >= 4) continue;
+    if (chosen.filter((c) => c.source_id === r.source_id).length >= 10) continue;
     if (
       chosen.some((c) => c.source_id === r.source_id && r.start_s < c.end_s && c.start_s < r.end_s)
     )
@@ -497,13 +497,15 @@ export async function pickToday(
 }
 
 async function video(env: Env, path: string, body: unknown, f: Fetch): Promise<Response> {
-  if (!env.VIDEO_BASE || !env.VIDEO_INTERNAL_TOKEN)
-    throw new Error("the video Worker is not configured");
-  return f(`${env.VIDEO_BASE}${path}`, {
+  if (!env.VIDEO_INTERNAL_TOKEN) throw new Error("the video Worker's token is not set");
+  const init = {
     method: "POST",
     headers: { "content-type": "application/json", "x-internal-token": env.VIDEO_INTERNAL_TOKEN },
     body: JSON.stringify(body),
-  });
+  };
+  if (env.VIDEO) return env.VIDEO.fetch(new Request(`https://video${path}`, init));
+  if (!env.VIDEO_BASE) throw new Error("the video Worker is not configured");
+  return f(`${env.VIDEO_BASE}${path}`, init);
 }
 
 /** Whisper's word timings for an MP3 (Workers AI). */

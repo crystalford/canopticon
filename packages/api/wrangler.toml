@@ -95,6 +95,13 @@ binding = "AI"
 # exist; src/index.ts sends them to the clipper and nothing else, and the old
 # background sweep stays off (CRON_ENABLED is not set). CLIPS_ENABLED = "0"
 # stops it without a deploy of the schedule.
+# The video Worker (canopticon-video), reached directly: video.canopticon.com
+# has no DNS record (found 2026-12-08, the clipper's first cut answered 1016),
+# and a service binding needs none.
+[[services]]
+binding = "VIDEO"
+service = "canopticon-video"
+
 [triggers]
 crons = ["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6"]
 
