@@ -60,3 +60,36 @@ export function captionLag(
     gaps.length % 2 ? (gaps[mid] ?? DEFAULT_LAG) : ((gaps[mid - 1] ?? 0) + (gaps[mid] ?? 0)) / 2;
   return { lag: Math.round(lag * 100) / 100, matches: gaps.length };
 }
+
+/** When the words of `text` begin (or, with `end`, finish) in Whisper's
+ *  timings, searching around the caption time minus the usual lag. Needs three
+ *  of the first (or last) five words in order; null when not found. Used to
+ *  start a clip on its first spoken word, since the lag drifts within a
+ *  sitting (3 to 7 seconds). */
+export function spokenAt(
+  text: string,
+  words: Word[],
+  audioStart: number,
+  captionT: number,
+  end = false,
+): number | null {
+  const all = toks(text);
+  const want = end ? all.slice(-5) : all.slice(0, 5);
+  if (want.length < 3) return null;
+  const spoken = words
+    .map((w) => ({ tok: toks(w.word)[0] ?? "", t0: audioStart + w.start, t1: audioStart + w.end }))
+    .filter((w) => w.tok);
+  let best: { i: number; hit: number } | null = null;
+  for (let i = 0; i + want.length <= spoken.length + 1; i++) {
+    const at = spoken[i];
+    if (!at) continue;
+    const gap = captionT - at.t0;
+    if (gap < -1 || gap > 14) continue;
+    let hit = 0;
+    for (let k = 0; k < want.length; k++) if (spoken[i + k]?.tok === want[k]) hit++;
+    if (hit >= 3 && (!best || hit > best.hit)) best = { i, hit };
+  }
+  if (!best) return null;
+  if (!end) return spoken[best.i]?.t0 ?? null;
+  return spoken[Math.min(spoken.length - 1, best.i + want.length - 1)]?.t1 ?? null;
+}

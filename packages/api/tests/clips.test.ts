@@ -1,7 +1,7 @@
 // The clipper (2026-12-08, src/clips/): ParlVU pages, turns and moments,
 // caption lag, CPAC titles, the daily pick's checks, and X's signing.
 import { describe, expect, it } from "vitest";
-import { captionLag } from "../src/clips/align";
+import { captionLag, spokenAt } from "../src/clips/align";
 import { groupCues, isEnglish, parseFeed } from "../src/clips/cpac";
 import { clipTitle, setting } from "../src/clips/data";
 import { parsePick } from "../src/clips/judge";
@@ -199,6 +199,20 @@ describe("caption lag", () => {
     expect(r.matches).toBe(3);
     expect(r.lag).toBeCloseTo(4.5, 0);
     expect(captionLag(cues, [], 90)).toEqual({ lag: 4.5, matches: 0 });
+  });
+
+  it("finds where a sentence starts and ends among the spoken words", () => {
+    const said = "sometimes i have to ask myself is the bloc speaking to real people".split(" ");
+    const words = said.map((w, i) => ({ word: ` ${w}`, start: 2 + i * 0.3, end: 2.25 + i * 0.3 }));
+    // Whisper heard "blood cubic" for "Bloc"; three of five words still match.
+    words[8] = { word: " blood", start: 4.4, end: 4.65 };
+    expect(
+      spokenAt("Sometimes I have to ask myself, is the Bloc speaking?", words, 100, 108),
+    ).toBeCloseTo(102);
+    expect(spokenAt("Is the Bloc speaking to real people?", words, 100, 110, true)).toBeCloseTo(
+      100 + 2.25 + 12 * 0.3,
+    );
+    expect(spokenAt("Nothing like this was said here", words, 100, 108)).toBeNull();
   });
 
   it("moves the burned captions by the lag and strips marks", () => {
