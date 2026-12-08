@@ -84,6 +84,44 @@ export function membersFromXml(xml: string): Map<string, Member> {
   return out;
 }
 
+const bigrams = (s: string) => {
+  const t = s.replace(/ /g, "");
+  const out = new Map<string, number>();
+  for (let i = 0; i < t.length - 1; i++)
+    out.set(t.slice(i, i + 2), (out.get(t.slice(i, i + 2)) ?? 0) + 1);
+  return out;
+};
+const dice = (a: string, b: string) => {
+  const x = bigrams(a);
+  const y = bigrams(b);
+  let both = 0;
+  let total = 0;
+  for (const [k, n] of x) both += Math.min(n, y.get(k) ?? 0);
+  for (const n of x.values()) total += n;
+  for (const n of y.values()) total += n;
+  return total ? (2 * both) / total : 0;
+};
+
+/** The member for a riding as captioned. Live captions misspell ridings
+ *  ("Edmonton Greece Bah" for Edmonton Griesbach), so the nearest riding name
+ *  is taken when it is close enough and starts with the same word. */
+export function memberFor(riding: string, members: Map<string, Member>): Member | null {
+  const want = norm(riding);
+  const exact = members.get(want);
+  if (exact) return exact;
+  let best: Member | null = null;
+  let score = 0;
+  for (const [name, m] of members) {
+    if (name.split(" ")[0] !== want.split(" ")[0]) continue;
+    const d = dice(name, want);
+    if (d > score) {
+      score = d;
+      best = m;
+    }
+  }
+  return score >= 0.72 ? best : null;
+}
+
 /** "The honourable member for X." and its kin, read from a chair line. */
 export function announced(
   text: string,
@@ -97,12 +135,12 @@ export function announced(
   const m = /^(?:the )?(?:right )?hon(?:ou)?rable (.+?)[.!]?$/i.exec(t.trim());
   if (!m) return null;
   const who = (m[1] ?? "").trim();
-  const forM = /^member for (.+)$/i.exec(who);
+  const forM = /^member (?:for|from) (.+)$/i.exec(who);
   if (forM) {
-    const mem = members.get(norm(forM[1] ?? ""));
-    return mem
-      ? { speaker: mem.name, party: mem.party }
-      : { speaker: `Member for ${forM[1]}`, party: null };
+    const mem = memberFor(forM[1] ?? "", members);
+    // A riding the captions garbled beyond matching names nobody: a wrong
+    // name on a clip is worse than none.
+    return mem ? { speaker: mem.name, party: mem.party } : { speaker: null, party: null };
   }
   if (/^member$/i.test(who) || /^minister$/i.test(who)) return prev;
   if (/^(parliamentary secretary|secretary of state)$/i.test(who)) return prev;
@@ -187,7 +225,8 @@ export function turnsOf(cues: Cue[], members: Map<string, Member> = new Map()): 
     let party: string | null = null;
     if (!chair) {
       const named = /^([A-Z][\w.'’ -]{2,50}):\s/.exec(text);
-      if (named && !/^(The Speaker|The Chair)/.test(named[1] ?? "")) speaker = named[1] ?? null;
+      if (named && !/^(The Speaker|The Chair)|interpret|translat/i.test(named[1] ?? ""))
+        speaker = named[1] ?? null;
       else if (next) {
         speaker = next.speaker;
         party = next.party;
