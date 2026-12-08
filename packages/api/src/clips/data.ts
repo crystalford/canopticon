@@ -159,7 +159,8 @@ export const dayWords = (d: string) =>
 /** Where it was said, in words. */
 export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">): string {
   if (r.source === "cpac") return r.source_title.replace(/\s+[–-]\s+\w+ \d{1,2}, \d{4}$/, "");
-  if ((r.reasons ?? "").includes("Question Period")) return "Question Period";
+  if ((r.reasons ?? "").includes("Question Period") || /^Question Period/i.test(r.source_title))
+    return "Question Period";
   if (/^HoC Sitting/i.test(r.source_title)) return "the House of Commons";
   const code = /^([A-Z]{4})\b/.exec(r.source_title)?.[1];
   return code && COMMITTEES[code] ? `the Commons ${COMMITTEES[code]} committee` : r.source_title;
