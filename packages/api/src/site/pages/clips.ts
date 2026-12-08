@@ -24,20 +24,20 @@ function card(r: ClipRow): string {
 
 export function renderClips(rows: ClipRow[], opts: { signedIn?: boolean } = {}): string {
   const body = `${pageHead({
-    title: "Clips",
-    label: "News",
-    dek: "One clip a day from the House of Commons, its committees and CPAC's coverage, with the words as captioned and a link to the full recording.",
+    title: "Videos",
+    label: "Videos",
+    dek: "Clips from the House of Commons, its committees and CPAC's coverage, with the words as captioned and a link to the full recording.",
   })}<div class="col-wide">${
     rows.length
-      ? `<ul class="clip-grid">${rows.map(card).join("")}</ul>`
+      ? `<div class="sec-h"><h2>From Parliament</h2></div><ul class="clip-grid">${rows.map(card).join("")}</ul>`
       : '<p class="clip-none">The first clip will appear here after the next sitting day.</p>'
   }<p class="clip-src">${esc(SPEAKER_NOTE)}</p></div>`;
   return shell({
-    title: "Clips from Parliament",
+    title: "Videos",
     description:
-      "One clip a day from the House of Commons, its committees and CPAC, with the words as captioned.",
-    path: "/clips",
-    nav: "news",
+      "Clips from the House of Commons, its committees and CPAC, with the words as captioned and a link to the full recording.",
+    path: "/videos",
+    nav: "videos",
     signedIn: opts.signedIn ?? false,
     body,
   });
@@ -61,7 +61,7 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
     transcript: r.text,
     publisher: { "@type": "Organization", name: "Canopticon", url: "https://canopticon.com" },
   };
-  const body = `<article class="rpage clip-page"><header class="rp-head"><p class="kline"><a href="/clips">Clips</a>, ${esc(setting(r))}</p><h1 class="h-display">${esc(title)}</h1></header>
+  const body = `<article class="rpage clip-page"><header class="rp-head"><p class="kline"><a href="/videos">Videos</a>, ${esc(setting(r))}</p><h1 class="h-display">${esc(title)}</h1></header>
 <div class="clip-v"><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4"></video></div>
 <div class="col prose">
 <h2>What was said</h2>
@@ -76,7 +76,7 @@ ${rel.length ? `<h2>On this site</h2><ul>${rel.map((x) => `<li><a href="${esc(x.
     title,
     description: r.quote ? `“${r.quote}”` : title,
     path: `/clips/${r.id}`,
-    nav: "news",
+    nav: "videos",
     ogType: "article",
     signedIn: opts.signedIn ?? false,
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>

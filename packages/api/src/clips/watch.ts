@@ -390,6 +390,34 @@ interface MomentRow {
 
 type Around = Array<{ t0: number; t1: number; text: string; speaker: string | null }>;
 
+/** Site pieces by address, for a clip's related list set by hand. Unknown
+ *  addresses are dropped. */
+export function relatedOf(routes: string[]): Array<{ route: string; title: string }> {
+  const byRoute = new Map(catalog().map((i) => [i.route, i.title]));
+  return routes
+    .map((r) => r.trim())
+    .filter((r) => byRoute.has(r))
+    .map((r) => ({ route: r, title: byRoute.get(r) ?? r }));
+}
+
+/** Set a clip's related pieces by hand (the pages it shows on). */
+export async function setRelated(
+  env: Env,
+  id: string,
+  routes: string[],
+): Promise<{ line: string; ok: boolean }> {
+  const rel = relatedOf(routes);
+  await run(
+    env.DB,
+    "UPDATE clip_moments SET related = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(rel), id],
+  );
+  return {
+    line: `${rel.length} related piece(s) set: ${rel.map((x) => x.title).join("; ")}`,
+    ok: true,
+  };
+}
+
 /** A clip of a stretch the author chose by its caption times, from a
  *  recording already read: made a moment, marked chosen and cut. For the
  *  days when the finder missed the moment, or there are two worth cutting. */
@@ -400,6 +428,7 @@ export async function cutStretch(
   to: number,
   post: string | null,
   f: Fetch = fetch,
+  routes: string[] = [],
 ): Promise<{ line: string; ok: boolean; id?: string }> {
   if (!(to > from) || to - from > 120)
     return { line: "The stretch must be under two minutes, its end after its start.", ok: false };
@@ -418,7 +447,7 @@ export async function cutStretch(
   await run(
     env.DB,
     `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around, status, post)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, '[]', '[]', 'chosen', ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, '[]', 'chosen', ?)`,
     [
       id,
       sourceId,
@@ -434,6 +463,7 @@ export async function cutStretch(
       text,
       quote,
       JSON.stringify(["Chosen by hand"]),
+      JSON.stringify(relatedOf(routes)),
       post ?? quote,
     ],
   );
@@ -553,7 +583,7 @@ export async function pickToday(
   await run(
     env.DB,
     `UPDATE clip_moments SET status = 'chosen', start_s = ?, end_s = ?, speaker = COALESCE(NULLIF(?, ''), speaker), post = ?, why = ?, risk = ?, context = ?,
-     text = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+     related = ?, text = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
     [
       a.t0,
       b.t1,
@@ -562,6 +592,7 @@ export async function pickToday(
       pick.why,
       pick.risk,
       pick.context,
+      JSON.stringify(pick.related),
       around
         .slice(pick.first - 1, pick.last)
         .map((s) => s.text)

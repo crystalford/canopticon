@@ -58,6 +58,10 @@ export interface Pick {
   why: string;
   risk: string;
   context: string;
+  /** The related pieces truly about what the clip says: the clip shows on
+   *  their pages. Chosen from the candidate's list; none rather than a
+   *  piece that only shares a word. */
+  related: Array<{ route: string; title: string }>;
   ranking: Array<{ id: string; score: number; note: string }>;
 }
 
@@ -115,6 +119,12 @@ const TOOL = {
         description: "What could make this clip unfair or misleading, or 'none'.",
       },
       context: { type: "string" },
+      related: {
+        type: "array",
+        items: { type: "integer" },
+        description:
+          "Numbers of the chosen candidate's related pieces that are about what the clip says; the clip will show on their pages. Leave out any that only share a word with it.",
+      },
     },
     required: ["ranking", "id", "first", "last", "speaker", "post", "why", "risk", "context"],
   },
@@ -131,7 +141,7 @@ Just before: ${c.before || "(start)"}
 Sentences:
 ${c.sentences.map((s) => `${s.n}. [${s.at.toFixed(0)}s] ${s.text}`).join("\n")}
 Just after: ${c.after || "(end)"}
-Related pieces on this site: ${c.related.map((r) => r.title).join("; ") || "none"}
+Related pieces on this site: ${c.related.map((r, i) => `[${i + 1}] ${r.title}`).join("; ") || "none"}
 </candidate>`,
     )
     .join("\n\n");
@@ -170,6 +180,12 @@ export function parsePick(input: unknown, cands: Candidate[]): Pick | string {
     why: String(p.why ?? ""),
     risk: String(p.risk ?? ""),
     context: String(p.context ?? ""),
+    related: (Array.isArray((p as { related?: unknown }).related)
+      ? ((p as { related: unknown[] }).related as unknown[])
+      : []
+    )
+      .map((n) => c.related[Number(n) - 1])
+      .filter((r): r is { route: string; title: string } => !!r),
     ranking: Array.isArray(p.ranking) ? p.ranking.slice(0, 40) : [],
   };
 }
