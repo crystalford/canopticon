@@ -31,6 +31,47 @@ Under those, two faults:
    cryptic ("Few of the homes came back"), chosen for rhythm, or carried by a
    figure of speech ("fell to", "leans on").
 
+## These rules are defaults
+
+Added 7 December 2026, on the author's word that some of these rules had
+become limiting. Each rule below was written to fix a fault that had happened.
+None is a law. Break one on purpose, knowing which fault it guarded against, and
+say in the skeleton why it was broken. The test is the piece: if keeping the
+rule makes it worse, the rule loses.
+
+**What each kind of piece keeps.** News stories, checks and research reports
+keep the strict rules: points first, each starting with the specific case;
+plain sentences; titles that name the subject; the top read aloud. Signed
+essays, theories and probes have licence on register, shape and the aphorism.
+
+**What the licence covers:**
+
+- **A McLuhan frame, used to find something.** McLuhan's register is not the
+  default, because readers find it hard going. But where his frame (figure and
+  ground, the anti-environment, the probe, feedforward) shows something in the
+  material that the plain account misses, use it to probe, then check what it
+  shows against the evidence like any other claim. The frame earns its place by
+  producing a finding (the worked case: the exponential time hypothesis read as
+  ground, and every assumption of a field falling at once whatever its age). A
+  quotation pasted on top of a finished account does not.
+- **The aphorism.** The rule against "a second sentence that comments on the
+  first" is for news and checks. In an essay or probe, a sentence that states a
+  perception may be the point, if the evidence beside it carries it.
+- **Shape.** The three layers are the default. An essay may follow the shape of
+  its idea instead (a mosaic of fragments, a sequence, a juxtaposition), as long
+  as a reader can still find what it claims and what each claim rests on.
+- **Titles.** A signed essay's title may carry its idea, if it says it plainly.
+
+**Rules that stay hard everywhere:** say the specific thing, with names and
+numbers; never claim more than the evidence carries; quotations word for word
+and checked at their source; counter-evidence beside the point it bears on; no
+slogan built as "not X but Y".
+
+**Signs a rule is limiting a piece:** every piece starts to look the same
+(the fault that started this file); the voice reads like a clerk's ("this
+brief's reading" in every paragraph); a true and interesting perception is cut
+because it does not fit a slot; the author says it reads like processed data.
+
 ## The process
 
 1. **Gather.** Start from the question a reader would ask. Find the sources and
