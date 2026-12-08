@@ -24,7 +24,7 @@ import {
   recordTerms,
   stripMarks,
 } from "./moments";
-import { type Cue, PARLVU, eventUrl, fetchRecording, listToday } from "./parlvu";
+import { type Cue, PARLVU, eventUrl, fetchRecording, listToday, peekTitle } from "./parlvu";
 import { type XKeys, metrics } from "./x";
 
 export const APIFY_DAILY_CENTS = 100;
@@ -177,7 +177,7 @@ export interface WatchReport {
 /** Steps 1 to 4. `judgeNow` runs the daily pick whatever the hour. */
 export async function runClipWatch(
   env: Env,
-  opts: { judgeNow?: boolean; f?: Fetch; now?: Date } = {},
+  opts: { judgeNow?: boolean; f?: Fetch; now?: Date; ids?: string[] } = {},
 ): Promise<WatchReport> {
   const f = opts.f ?? fetch;
   const now = opts.now ?? new Date();
@@ -201,6 +201,37 @@ export async function runClipWatch(
   } catch (err) {
     lines.push(`ParlVU list failed: ${(err as Error).message}`);
   }
+  // Question Period gets its own recording ("Question Period for HoC Sitting
+  // No. 180"), archived soon after it ends, while the full sitting is archived
+  // only when the House rises. It is not always on the front page, so look at
+  // the next few event numbers too.
+  const max = await one<{ n: number }>(
+    env.DB,
+    "SELECT MAX(CAST(substr(id, 8) AS INTEGER)) AS n FROM clip_sources WHERE source = 'parlvu'",
+  );
+  if (max?.n) {
+    for (let n = max.n + 1; n <= max.n + 10; n++) {
+      const title = await peekTitle(String(n), f).catch(() => null);
+      if (title)
+        await run(
+          env.DB,
+          "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'parlvu', ?, ?, ?)",
+          [`parlvu:${n}`, title, today, eventUrl(String(n))],
+        );
+    }
+  }
+  for (const id of opts.ids ?? [])
+    if (/^\d+$/.test(id))
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'parlvu', ?, ?, ?)",
+        [
+          `parlvu:${id}`,
+          (await peekTitle(id, f).catch(() => null)) ?? `ParlVU ${id}`,
+          today,
+          eventUrl(id),
+        ],
+      );
   const mps = await members(f);
   const waiting = await all<SourceRow>(
     env.DB,
@@ -360,6 +391,8 @@ export async function pickToday(
       chosen.some((c) => c.source_id === r.source_id && r.start_s < c.end_s && c.start_s < r.end_s)
     )
       continue;
+    // The same words from the full sitting and from its Question Period recording.
+    if (r.quote && chosen.some((c) => c.quote === r.quote)) continue;
     chosen.push(r);
   }
   if (!chosen.length) {

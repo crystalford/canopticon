@@ -2031,7 +2031,8 @@ app.get("/desk", async (c) => {
 // day's pick) and say what happened; list the day; cut one moment again.
 app.post("/clips/run", async (c) => {
   const { runClipWatch } = await import("../clips/watch.ts");
-  const r = await runClipWatch(c.env, { judgeNow: c.req.query("judge") === "1" });
+  const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean);
+  const r = await runClipWatch(c.env, { judgeNow: c.req.query("judge") === "1", ids });
   return c.json({ ok: true, ...r });
 });
 app.get("/clips", async (c) => {

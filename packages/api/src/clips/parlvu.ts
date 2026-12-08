@@ -174,7 +174,7 @@ export function parseEventPage(page: string, id: string): Recording | { wait: st
 }
 
 export async function listToday(f: typeof fetch = fetch): Promise<ParlEvent[]> {
-  const res = await f(`${PARLVU}/Harmony/en/`, { headers: { "user-agent": UA } });
+  const res = await get(`${PARLVU}/Harmony/en/`, f);
   if (!res.ok) throw new Error(`ParlVU answered ${res.status}`);
   return parseEventList(await res.text());
 }
@@ -183,9 +183,41 @@ export async function fetchRecording(
   id: string,
   f: typeof fetch = fetch,
 ): Promise<Recording | { wait: string }> {
-  const res = await f(eventUrl(id), { headers: { "user-agent": UA } });
+  const res = await get(eventUrl(id), f);
   if (!res.ok) return { wait: `ParlVU answered ${res.status}` };
   return parseEventPage(await res.text(), id);
 }
 
 export const UA = "Mozilla/5.0 (compatible; CanopticonClipper/1.0; +https://canopticon.com/about)";
+
+/** An event's title without reading its whole page (pages run to several
+ *  megabytes; the title is near the top). Null when there is no event. */
+export async function peekTitle(id: string, f: typeof fetch = fetch): Promise<string | null> {
+  const res = await get(eventUrl(id), f);
+  if (!res.ok || !res.body) return null;
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let seen = "";
+  try {
+    while (seen.length < 900_000) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      seen += dec.decode(value, { stream: true });
+      const m = /"TITLE":\{"id":"\d+","text":"([^"]*)"/.exec(seen);
+      if (m) return decode(m[1] ?? "");
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  return null;
+}
+
+/** ParlVU answers 503 now and then; try twice more, a few seconds apart. */
+async function get(url: string, f: typeof fetch): Promise<Response> {
+  let res = await f(url, { headers: { "user-agent": UA } });
+  for (let i = 0; i < 2 && (res.status === 503 || res.status === 502 || res.status === 429); i++) {
+    await new Promise((r) => setTimeout(r, 2500 * (i + 1)));
+    res = await f(url, { headers: { "user-agent": UA } });
+  }
+  return res;
+}
