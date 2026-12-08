@@ -1,0 +1,226 @@
+// Posting a clip to X (2026-12-08). Only by the author's button (standing
+// rule: nothing posts without a person). The four keys come from his own X
+// developer app ("Keys and tokens": API key and secret, access token and
+// secret, with read and write permission), pasted in Admin and stored
+// encrypted; requests are signed with OAuth 1.0a, which X's v2 endpoints take
+// for a user's own posts and needs no sign-in redirect.
+//
+// Flow: initialize an upload, append the MP4 in 4 MB pieces, finalize, wait
+// for X to finish processing, then create the post with the media attached.
+// X charges per request on its pay-per-use plan; a post with a link costs
+// more and X shows linked posts to fewer people, so the post carries no link.
+
+export interface XKeys {
+  apiKey: string;
+  apiSecret: string;
+  token: string;
+  tokenSecret: string;
+}
+
+export const X_API = "https://api.x.com";
+
+const enc = (s: string) =>
+  encodeURIComponent(s).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
+async function hmacSha1(key: string, data: string): Promise<string> {
+  const k = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(key),
+    { name: "HMAC", hash: "SHA-1" },
+    false,
+    ["sign"],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(data)));
+  return btoa(String.fromCharCode(...sig));
+}
+
+/** The OAuth 1.0a Authorization header. Only query parameters are signed:
+ *  JSON and multipart bodies are not part of the signature base. */
+export async function oauthHeader(
+  keys: XKeys,
+  method: string,
+  url: string,
+  nonce = crypto.randomUUID().replace(/-/g, ""),
+  timestamp = Math.floor(Date.now() / 1000).toString(),
+): Promise<string> {
+  const u = new URL(url);
+  const oauth: Record<string, string> = {
+    oauth_consumer_key: keys.apiKey,
+    oauth_nonce: nonce,
+    oauth_signature_method: "HMAC-SHA1",
+    oauth_timestamp: timestamp,
+    oauth_token: keys.token,
+    oauth_version: "1.0",
+  };
+  const params: Array<[string, string]> = [...Object.entries(oauth), ...u.searchParams.entries()];
+  const paramStr = params
+    .map(([k, v]) => [enc(k), enc(v)] as const)
+    .sort((a, b) => (a[0] === b[0] ? (a[1] < b[1] ? -1 : 1) : a[0] < b[0] ? -1 : 1))
+    .map(([k, v]) => `${k}=${v}`)
+    .join("&");
+  const base = `${method.toUpperCase()}&${enc(`${u.origin}${u.pathname}`)}&${enc(paramStr)}`;
+  const sig = await hmacSha1(`${enc(keys.apiSecret)}&${enc(keys.tokenSecret)}`, base);
+  return `OAuth ${Object.entries({ ...oauth, oauth_signature: sig })
+    .map(([k, v]) => `${enc(k)}="${enc(v)}"`)
+    .join(", ")}`;
+}
+
+type Fetch = typeof fetch;
+
+async function call(
+  keys: XKeys,
+  method: string,
+  url: string,
+  init: { body?: BodyInit; json?: unknown } = {},
+  f: Fetch = fetch,
+): Promise<Response> {
+  const headers: Record<string, string> = { authorization: await oauthHeader(keys, method, url) };
+  let body = init.body;
+  if (init.json !== undefined) {
+    headers["content-type"] = "application/json";
+    body = JSON.stringify(init.json);
+  }
+  return f(url, { method, headers, ...(body !== undefined ? { body } : {}) });
+}
+
+/** Whose account the keys post as, or why they do not work. */
+export async function whoAmI(
+  keys: XKeys,
+  f: Fetch = fetch,
+): Promise<{ ok: true; handle: string } | { ok: false; reason: string }> {
+  const res = await call(keys, "GET", `${X_API}/2/users/me`, {}, f);
+  if (!res.ok)
+    return { ok: false, reason: `X answered ${res.status}: ${(await res.text()).slice(0, 200)}` };
+  const j = (await res.json()) as { data?: { username?: string } };
+  return j.data?.username
+    ? { ok: true, handle: j.data.username }
+    : { ok: false, reason: "X did not say whose keys these are" };
+}
+
+const CHUNK = 4 * 1024 * 1024;
+
+export async function postVideo(
+  keys: XKeys,
+  mp4: ArrayBuffer,
+  text: string,
+  f: Fetch = fetch,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<{ ok: true; url: string; id: string } | { ok: false; reason: string }> {
+  const init = await call(
+    keys,
+    "POST",
+    `${X_API}/2/media/upload/initialize`,
+    {
+      json: { media_type: "video/mp4", total_bytes: mp4.byteLength, media_category: "tweet_video" },
+    },
+    f,
+  );
+  if (!init.ok)
+    return {
+      ok: false,
+      reason: `upload start: X answered ${init.status}: ${(await init.text()).slice(0, 200)}`,
+    };
+  const mediaId = ((await init.json()) as { data?: { id?: string } }).data?.id;
+  if (!mediaId) return { ok: false, reason: "upload start: no media id" };
+  for (let i = 0; i * CHUNK < mp4.byteLength; i++) {
+    const form = new FormData();
+    form.append("segment_index", String(i));
+    form.append("media", new Blob([mp4.slice(i * CHUNK, (i + 1) * CHUNK)], { type: "video/mp4" }));
+    const r = await call(
+      keys,
+      "POST",
+      `${X_API}/2/media/upload/${mediaId}/append`,
+      { body: form },
+      f,
+    );
+    if (!r.ok)
+      return {
+        ok: false,
+        reason: `upload part ${i}: X answered ${r.status}: ${(await r.text()).slice(0, 200)}`,
+      };
+  }
+  const fin = await call(keys, "POST", `${X_API}/2/media/upload/${mediaId}/finalize`, {}, f);
+  if (!fin.ok)
+    return {
+      ok: false,
+      reason: `upload finish: X answered ${fin.status}: ${(await fin.text()).slice(0, 200)}`,
+    };
+  let info = (
+    (await fin.json()) as {
+      data?: { processing_info?: { state?: string; check_after_secs?: number } };
+    }
+  ).data?.processing_info;
+  for (let tries = 0; info && info.state !== "succeeded" && tries < 30; tries++) {
+    if (info.state === "failed") return { ok: false, reason: "X could not process the video" };
+    await wait(Math.max(1, info.check_after_secs ?? 2) * 1000);
+    const st = await call(
+      keys,
+      "GET",
+      `${X_API}/2/media/upload?command=STATUS&media_id=${mediaId}`,
+      {},
+      f,
+    );
+    if (!st.ok) return { ok: false, reason: `processing check: X answered ${st.status}` };
+    info = (
+      (await st.json()) as {
+        data?: { processing_info?: { state?: string; check_after_secs?: number } };
+      }
+    ).data?.processing_info;
+  }
+  const post = await call(
+    keys,
+    "POST",
+    `${X_API}/2/tweets`,
+    { json: { text, media: { media_ids: [mediaId] } } },
+    f,
+  );
+  if (!post.ok)
+    return {
+      ok: false,
+      reason: `post: X answered ${post.status}: ${(await post.text()).slice(0, 200)}`,
+    };
+  const id = ((await post.json()) as { data?: { id?: string } }).data?.id;
+  if (!id) return { ok: false, reason: "post: no id came back" };
+  return { ok: true, id, url: `https://x.com/i/status/${id}` };
+}
+
+/** Views, reposts, replies and likes of posts already made, for learning
+ *  which picks worked. Impressions come with the owner's own keys. */
+export async function metrics(
+  keys: XKeys,
+  ids: string[],
+  f: Fetch = fetch,
+): Promise<Map<string, { views: number | null; reposts: number; replies: number; likes: number }>> {
+  const out = new Map<
+    string,
+    { views: number | null; reposts: number; replies: number; likes: number }
+  >();
+  if (!ids.length) return out;
+  const url = `${X_API}/2/tweets?ids=${ids.slice(0, 100).join(",")}&tweet.fields=public_metrics,non_public_metrics`;
+  const res = await call(keys, "GET", url, {}, f);
+  if (!res.ok) return out;
+  const j = (await res.json()) as {
+    data?: Array<{
+      id: string;
+      public_metrics?: {
+        retweet_count?: number;
+        reply_count?: number;
+        like_count?: number;
+        impression_count?: number;
+      };
+      non_public_metrics?: { impression_count?: number };
+    }>;
+  };
+  for (const t of j.data ?? []) {
+    out.set(t.id, {
+      views: t.non_public_metrics?.impression_count ?? t.public_metrics?.impression_count ?? null,
+      reposts: t.public_metrics?.retweet_count ?? 0,
+      replies: t.public_metrics?.reply_count ?? 0,
+      likes: t.public_metrics?.like_count ?? 0,
+    });
+  }
+  return out;
+}
