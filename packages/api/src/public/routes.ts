@@ -407,6 +407,7 @@ function sectionsWithDocuments(
 // RETIRED ROOMS — redirected, never rendered.
 //
 // A sweep on 2026-09-23 found /watchlist and /videos still resolving as pages
+// (/videos is a live page again since 2026-12-08, src/site/routes.ts)
 // describing parts of the product that no longer exist. On 2026-09-24 the rest
 // of the graph era went the same way (docs/the-record.md §9): topic hubs,
 // subject pages, the arrangement pages, records, briefs, activity, the
@@ -415,7 +416,6 @@ function sectionsWithDocuments(
 // the world must still land somewhere useful, so each goes to the live surface
 // that does its job now: subject-shaped URLs go to search for that subject.
 app.get("/watchlist", (c) => c.redirect("/admin", 301));
-app.get("/videos", (c) => c.redirect("/", 301));
 app.get("/activity", (c) => c.redirect("/", 301));
 app.get("/instruments", (c) => c.redirect("/", 301));
 app.get("/topics", (c) => c.redirect("/research", 301));

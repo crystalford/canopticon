@@ -2084,7 +2084,23 @@ app.post("/clips/stretch", async (c) => {
   const { cutStretch } = await import("../clips/watch.ts");
   const q = (k: string) => c.req.query(k) ?? "";
   return c.json(
-    await cutStretch(c.env, q("source"), Number(q("from")), Number(q("to")), q("post") || null),
+    await cutStretch(
+      c.env,
+      q("source"),
+      Number(q("from")),
+      Number(q("to")),
+      q("post") || null,
+      fetch,
+      q("related").split(",").filter(Boolean),
+    ),
+  );
+});
+
+// Set a clip's related pieces by hand: ?id=&related=/articles/a,/articles/b
+app.post("/clips/related", async (c) => {
+  const { setRelated } = await import("../clips/watch.ts");
+  return c.json(
+    await setRelated(c.env, c.req.query("id") ?? "", (c.req.query("related") ?? "").split(",")),
   );
 });
 

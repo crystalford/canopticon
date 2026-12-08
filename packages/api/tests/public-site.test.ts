@@ -172,7 +172,6 @@ describe("retired rooms redirect to the surface that does their job", () => {
     "/writing": "/essays",
     "/ideas": "/lexicon",
     "/watchlist": "/admin",
-    "/videos": "/",
   })) {
     it(`${from} → ${to}`, async () => {
       const res = await app.fetch(new Request(`http://test${from}`), env);

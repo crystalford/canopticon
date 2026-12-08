@@ -32,6 +32,7 @@ export interface ShellArgs {
     | "probes"
     | "proposals"
     | "news"
+    | "videos"
     | "open"
     | "about"
     | "follow"
@@ -170,7 +171,7 @@ function libraryMenu(nav: ShellArgs["nav"]): string {
     .map((f) => `<a href="/topics/${topicSlug(f.name)}">${esc(f.name)}</a>`)
     .join("");
   const col = COLLECTION_LIST.map((c) => `<a href="${c.path}">${esc(c.name)}</a>`).join("");
-  return `<details class="nav-lib"><summary${nav && IN_MENU.has(nav) ? ' aria-current="page"' : ""}>Library</summary><div class="nav-p" role="group" aria-label="Library"><div class="nm-c"><span class="nm-h">Sections</span>${sec}</div><div class="nm-c"><span class="nm-h">Fields</span>${fld}</div><div class="nm-c"><span class="nm-h">Collections</span>${col}<span class="nm-h">Also</span><a href="/questions">Open questions</a><a href="/tags">All tags</a></div><div class="nm-c"><span class="nm-h">Everything</span><a href="/library"${nav === "library" ? ' aria-current="page"' : ""}>The whole Library</a><a href="/search">Search</a><a href="/follow">Follow by email</a></div></div></details>`;
+  return `<details class="nav-lib"><summary${nav && IN_MENU.has(nav) ? ' aria-current="page"' : ""}>Library</summary><div class="nav-p" role="group" aria-label="Library"><div class="nm-c"><span class="nm-h">Sections</span>${sec}</div><div class="nm-c"><span class="nm-h">Fields</span>${fld}</div><div class="nm-c"><span class="nm-h">Collections</span>${col}<span class="nm-h">Also</span><a href="/videos"${nav === "videos" ? ' aria-current="page"' : ""}>Videos</a><a href="/questions">Open questions</a><a href="/tags">All tags</a></div><div class="nm-c"><span class="nm-h">Everything</span><a href="/library"${nav === "library" ? ' aria-current="page"' : ""}>The whole Library</a><a href="/search">Search</a><a href="/follow">Follow by email</a></div></div></details>`;
 }
 
 function header(a: ShellArgs): string {
@@ -184,7 +185,7 @@ function header(a: ShellArgs): string {
   // Follow sits in the top bar on every page (2026-12-02): the signup is the
   // site's one ask. The author's own pages show Admin there instead.
   const follow = a.signedIn ? "" : `<a href="/follow" class="hd-follow"${cur("follow")}>Follow</a>`;
-  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">${markThemed(22)}<span class="wm-w">canopticon</span></a><nav aria-label="Primary" class="nav"><a href="/theories"${cur("theories")}>Theories</a><a href="/essays"${cur("essays")}>Essays</a><a href="/research"${cur("research")}>Research</a><a href="/methods"${cur("methods")}>Methods</a><a href="/news"${cur("news")}>News</a>${libraryMenu(a.nav)}</nav><a href="/search" class="hd-search"${cur("search")}>Search</a>${follow}<button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
+  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">${markThemed(22)}<span class="wm-w">canopticon</span></a><nav aria-label="Primary" class="nav"><a href="/theories"${cur("theories")}>Theories</a><a href="/essays"${cur("essays")}>Essays</a><a href="/research"${cur("research")}>Research</a><a href="/methods" class="nav-m"${cur("methods")}>Methods</a><a href="/news"${cur("news")}>News</a><a href="/videos"${cur("videos")}>Videos</a>${libraryMenu(a.nav)}</nav><a href="/search" class="hd-search"${cur("search")}>Search</a>${follow}<button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
     a.progress ? '<div class="rp"><div id="read-progress"></div></div>' : ""
   }</div>`;
 }
@@ -215,7 +216,7 @@ function footer(): string {
       ["/essays", "Essays"],
       ["/research", "Research"],
       ["/news", "News"],
-      ["/clips", "Clips"],
+      ["/videos", "Videos"],
       ["/checked", "Checked"],
       ["/proposals", "Proposals"],
       ["/probes", "Probes"],

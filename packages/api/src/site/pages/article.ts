@@ -6,6 +6,7 @@
 // the author's own and is underlined to say so. A paper is entirely the
 // author's work — no underlines — and sits in the McLuhan series.
 
+import { clipsBlock } from "../../clips/shelf";
 import { AUTHOR } from "../author";
 import type { Article, ArticleExtras, Paper } from "../content/store";
 import { lastChanged } from "../content/store";
@@ -359,7 +360,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
             `<div class="corrnote"><strong>${esc(c.kind)} ${esc(longDate(c.date))}.</strong> ${esc(c.what)} <a href="/corrections" class="ulink">All corrections</a></div>`,
         )
         .join("");
-  const col = `<article class="col prose">${withdrawn}${corrected}${header}${body.html}${thread(extras.thread)}${emailPanel(topicOf(a))}${sources}</article>`;
+  const col = `<article class="col prose">${withdrawn}${corrected}${header}${body.html}${clipsBlock(`/articles/${a.slug}`)}${thread(extras.thread)}${emailPanel(topicOf(a))}${sources}</article>`;
   // The byline under the dek gives the date, length and sources; the side
   // column keeps only what the byline does not.
   const facts = `${

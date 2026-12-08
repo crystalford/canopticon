@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import { OWN_UPLOADS_SQL } from "../admin/runtime";
 import type { AuthContext } from "../auth/middleware";
 import { adminClips, clipById, publicClips } from "../clips/data";
+import { refreshClips } from "../clips/shelf";
 import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
 import { whoAmI } from "../clips/x";
 import { one } from "../lib/d1";
@@ -157,6 +158,8 @@ app.use("*", async (c, next) => {
     // ?fresh=1 (the link after a publish) reads D1 now rather than within
     // the minute, so the author never lands on a 404 for a new page.
     await refreshUploads(c.env, signedIn(c) && c.req.query("fresh") === "1");
+    // Clips show on the pieces they bear on and on News (clips/shelf.ts).
+    await refreshClips(c.env).catch(() => {});
     // The Admin pill carries its count on every page, as the prototype does.
     if (signedIn(c)) {
       const userId = await resolveOperatorId(c.env.DB).catch(() => null);
@@ -749,7 +752,7 @@ app.get("/sitemap.xml", async (c) => {
   const clips = await publicClips(c.env, 500);
   const urls: Array<[string, string]> = [
     ["/", ""],
-    ["/clips", clips[0]?.day ?? ""],
+    ["/videos", clips[0]?.day ?? ""],
     ...clips.map((r): [string, string] => [`/clips/${r.id}`, r.day]),
     ["/library", ""],
     ["/theories", ""],
@@ -1045,9 +1048,12 @@ async function fromR2(
   return new Response(obj.body, { headers: { ...base, "content-length": String(size) } });
 }
 
-app.get("/clips", async (c) =>
+// Videos (2026-12-08, the author's ask: its own place in the top bar). The
+// clips are its first shelf; /clips, the address they started at, comes here.
+app.get("/videos", async (c) =>
   html(renderClips(await publicClips(c.env), { signedIn: signedIn(c) })),
 );
+app.get("/clips", (c) => c.redirect("/videos", 301));
 
 app.get("/clips/:file", async (c) => {
   const file = c.req.param("file");

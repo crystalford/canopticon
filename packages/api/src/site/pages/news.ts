@@ -3,6 +3,7 @@
 // first. Each piece is still an essay or a brief and keeps its own address;
 // this page gathers the ones whose front matter says `news: true`.
 
+import { newsClips } from "../../clips/shelf";
 import { newsArticles } from "../content/store";
 import { libraryRowForRoute } from "../data";
 import { followLinks, trailTo } from "../types";
@@ -30,6 +31,7 @@ export function renderNews(query: ListQuery = {}, opts: { signedIn?: boolean } =
       trail: trailTo({ collection: "news" }),
       follow: followLinks("news"),
       fixed: { collection: "news" },
+      headAfter: newsClips(),
       facets: ["type", "field", "tag"],
       layout: "bar",
       view: "cards",

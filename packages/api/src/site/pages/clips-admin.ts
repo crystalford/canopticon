@@ -104,7 +104,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         )
         .join("")}</ul></details>`
     : "";
-  const body = `<div class="cl sh"><div class="d-head"><h1 class="d-h1">Clips</h1><span class="d-links"><a href="/clips" class="ulink">The public page</a> <a href="/admin" class="ulink">Back to Admin</a></span></div>
+  const body = `<div class="cl sh"><div class="d-head"><h1 class="d-h1">Clips</h1><span class="d-links"><a href="/videos" class="ulink">The public page</a> <a href="/admin" class="ulink">Back to Admin</a></span></div>
 <p class="cl-p">One clip a day from ParlVU and CPAC. The schedule reads new recordings at 12:30, 4, 7:30 and 11:45 pm Ottawa time; the first check after 6 pm asks Claude to choose the day's clip, and it is cut and put on the site. Nothing is posted to X until you press a button.</p>
 <p class="cl-p">Spent today: ${(spent / 100).toLocaleString("en-CA", { style: "currency", currency: "USD" })}${m.spentToday.length ? ` (${m.spentToday.map((s) => `${s.what} ${(s.cents / 100).toFixed(2)}`).join(", ")})` : ""}. This month: ${(m.spentMonth / 100).toLocaleString("en-CA", { style: "currency", currency: "USD" })}. ${esc(week)}</p>${note}
 <div class="sh-row"><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn">Check for new recordings now</button></form><form method="post" action="/op/admin/clips/pick"><button type="submit" class="btn primary">Choose today's clip now</button></form></div>

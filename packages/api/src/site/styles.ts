@@ -322,6 +322,12 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 }
 @media (max-width: 430px) {
   .hd-in .nav { gap: 12px; font-size: var(--t-sm); }
+  /* Seven items do not fit a phone's width (Videos joined the bar
+     2026-12-08); Methods stays one tap away in the Library menu. */
+  .hd-in .nav .nav-m { display: none; }
+}
+@media (max-width: 370px) {
+  .hd-in .nav { gap: 8px; }
 }
 /* Search looks like what it opens: a quiet field with a magnifier. */
 .hd-search { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; height: 34px; min-width: 180px; padding: 0 12px 0 10px; border: 1px solid var(--hair); border-radius: 10px; background: var(--card); font-size: var(--t-ui); font-weight: 500; color: var(--muted); white-space: nowrap; }
@@ -558,6 +564,10 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .clip-t { font-family: var(--sans); font-weight: 600; font-size: var(--t-md); line-height: 1.3; }
 .clip-q { font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
 .clip-a:hover .clip-t { color: var(--cobalt); }
+.clip-on { margin: 36px 0 8px; }
+.clip-on h2 { margin-bottom: 14px; }
+.clip-on .clip-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.clip-news { margin: 0 0 28px; }
 .clip-none, .clip-src { font-family: var(--sans); font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
 .clip-v { max-width: 960px; margin: 0 auto 28px; }
 .clip-v video, .ca-v { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; display: block; }
