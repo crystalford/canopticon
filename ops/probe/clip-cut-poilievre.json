@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-08T21:56:32Z",
+  "run_id": "48170684124",
+  "method": "POST",
+  "path": "/v1/admin/clips/stretch?source=parlvu:46332&from=1298&to=1337&post=Pierre%20Poilievre%20in%20Question%20Period%2C%20on%20a%2075-year-old%20woman%20attacked%20by%20a%20man%20out%20on%20statutory%20release%3A%20%22If%20the%20law%20is%20the%20problem%2C%20why%20won%27t%20the%20Liberals%20do%20the%20obvious%20thing%20and%20change%20the%20law%3F%22",
+  "status": 200,
+  "body": "{\n  \"line\": \"Cut 35 seconds (captions moved 2.9 s).\",\n  \"ok\": true,\n  \"id\": \"4e853bb4910348b9\"\n}"
+}
