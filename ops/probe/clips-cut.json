@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-08T15:34:03Z",
-  "run_id": "48095024161",
+  "requested_at": "2026-12-08T15:41:04Z",
+  "run_id": "48096450082",
   "method": "POST",
   "path": "/v1/admin/clips/cut?id=8e5a0c14051d4dcc",
   "status": 200,
-  "body": "{\n  \"line\": \"Cut 36 seconds (captions moved 4.5 s).\",\n  \"ok\": true\n}"
+  "body": "{\n  \"line\": \"Cut 37 seconds (captions moved 4.5 s).\",\n  \"ok\": true\n}"
 }
