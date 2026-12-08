@@ -25,10 +25,10 @@ export interface Correction {
 export const CORRECTIONS: Correction[] = [
   {
     date: "2026-12-07",
-    kind: "Retitled",
+    kind: "Corrected",
     title: "India's share of Canada's economic immigration",
     route: "/articles/a-third-of-the-places",
-    what: 'Was "A third of the places from one country: India plans its emigration as an export, and Canada should stop letting that plan set its intake." Retitled to name the subject, and the opening rewritten as three points and the author\'s view, to the site\'s new writing standard. The body, figures and sources are unchanged.',
+    what: 'Retitled from "A third of the places from one country: India plans its emigration as an export, and Canada should stop letting that plan set its intake," and the opening rewritten as three points and the author\'s view. Corrected: the opening had said the trade deal would make visas for Indian workers and students more predictable; that is what India asks for, and Canada\'s published objectives promise only to explore easier entry for business people. The body had said India plans the concentration; it now says India plans its emigration, and nothing published shows it planning Canada\'s intake. The 398 consultation submissions are now described as a letter-writing campaign, as the government\'s report says. Added: the December 2025 court application to withhold Nijjar trial information, the July 2026 RCMP remark and its scope, India\'s 2025 study-permit share, the trade-agreement permit route, the applicant pool, Cameroon, the Charter objection and the reasoning for 15%. A sentence about franchises was removed.',
   },
   {
     date: "2026-12-07",
