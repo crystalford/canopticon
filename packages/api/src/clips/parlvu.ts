@@ -221,17 +221,34 @@ export function interpretedSpans(cues: Cue[]): Span[] {
   const out: Array<{ s: { t: number }; to: number }> = [];
   let from: number | null = null;
   let lastMark = Number.NEGATIVE_INFINITY;
+  // A mark inside the Speaker's own line ("The Speaker: [Speaking French]
+  // (Voice of Interpreter): The Honourable Minister.") is the Speaker's
+  // French, and ends with the next speaker however soon they start.
+  let chairMark = false;
+  let lastChair = Number.NEGATIVE_INFINITY;
   for (const c of cues) {
+    if (/the speaker\s*:|the chair\s*:/i.test(c.text)) lastChair = c.t;
     const mark = /speaking french|voice of interpreter/i.test(c.text);
+    const opens = />>/.test(c.text);
+    const chairLine = opens
+      ? /^\s*>>\s*the (speaker|chair)\s*:/i.test(c.text.slice(c.text.lastIndexOf(">>")))
+      : c.t - lastChair < 3;
     if (mark) {
+      if (opens && !chairLine && from !== null && chairMark) {
+        // A new speaker heard through the interpreter, after the Speaker's.
+        chairMark = false;
+      }
       lastMark = c.t;
       if (from === null) from = c.t;
+      if (chairLine) chairMark = true;
       continue;
     }
-    const ends = /end of interpretation/i.test(c.text) || (/>>/.test(c.text) && c.t - lastMark > 4);
+    const ends =
+      /end of interpretation/i.test(c.text) || (opens && (chairMark || c.t - lastMark > 4));
     if (ends && from !== null) {
       out.push({ s: { t: from }, to: c.t });
       from = null;
+      chairMark = false;
     }
   }
   if (from !== null) out.push({ s: { t: from }, to: cues[cues.length - 1]?.end ?? from });

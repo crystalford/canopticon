@@ -207,6 +207,27 @@ describe("moments spoken in French", () => {
       { from: 30, to: 60 },
     ]);
   });
+  it("ends the Speaker's French at the next speaker", () => {
+    // 8 December: the Speaker introduced the industry minister in French
+    // and she answered in English four seconds later.
+    const en = [
+      cue(
+        0,
+        ">> The Speaker: [ Speaking French ] (Voice of Interpreter): The Honourable Minister of Industry.",
+      ),
+      cue(4, ">> Mr. Speaker, that was really not helpful."),
+      cue(
+        30,
+        ">> The Speaker: [ Speaking French ] (Voice of Interpreter): The Honourable Member for Saint-Jean.",
+      ),
+      cue(37, ">> (Voice of Interpreter): Mr. Speaker, after C-39"),
+      cue(70, ">> The Speaker: The Honourable Minister."),
+    ];
+    expect(interpretedSpans(en)).toEqual([
+      { from: 0, to: 4 },
+      { from: 30, to: 70 },
+    ]);
+  });
   it("joins the two, and measures a moment's share", () => {
     const u = unionSpans([{ from: 40, to: 70 }], [{ from: 30, to: 50 }]);
     expect(u).toEqual([{ from: 30, to: 70 }]);
@@ -240,6 +261,32 @@ describe("moments spoken in French", () => {
         "Over the past several weeks we have seen numerous home invasions across the country",
       ),
     ).toBeLessThan(0.1);
+  });
+});
+
+describe("the House's own marks", () => {
+  const cue = (t: number, text: string) => ({ t, end: t + 3, text });
+  it("joins a speaker split by a captioner's label, and nothing else", () => {
+    const turns = turnsOf([
+      cue(0, ">> The Speaker: The Honourable Minister of Industry."),
+      cue(2, ">> Yes, Mr. Speaker, the threat is American tariffs."),
+      cue(12, ">> Answer: And again I hear the heckling. $831 million is on the table."),
+      cue(22, ">> Mr. Speaker, fact: 2,000 jobs were protected."),
+    ]).filter((t) => !t.chair);
+    expect(turns).toHaveLength(2);
+    expect(turns[0]?.speaker).toBe("Minister of Industry");
+    expect(turns[0]?.text).toMatch(/tariffs\. And again I hear the heckling\. \$831 million/);
+    expect(turns[1]?.speaker).toBeNull();
+  });
+  it("names a secretary of state by the role, never the last speaker", () => {
+    const turns = turnsOf([
+      cue(0, ">> The Speaker: The Honourable Leader of the Opposition."),
+      cue(2, ">> Hon. Pierre Poilievre: Mr. Speaker, why won't they act?"),
+      cue(12, ">> The Speaker: The Honourable Secretary of State."),
+      cue(14, ">> Despite what the Leader of the Opposition says, it does."),
+    ]).filter((t) => !t.chair);
+    expect(turns[1]?.speaker).toBe("Secretary of state");
+    expect(turns[1]?.party).toBe("Liberal");
   });
 });
 
