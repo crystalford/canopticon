@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-08T22:51:49Z",
+  "run_id": "48180833011",
+  "method": "POST",
+  "path": "/v1/admin/clips/related?id=8e5a0c14051d4dcc&related=/articles/building-canada-strong-act-who-decides,/articles/federal-sunset-clauses-checked",
+  "status": 200,
+  "body": "{\n  \"line\": \"2 related piece(s) set: What the Building Canada Strong Act really changes is who decides; Federal sunset clauses, checked: the emergency powers lapsed, the ones something depended on were renewed\",\n  \"ok\": true\n}"
+}
