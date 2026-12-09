@@ -171,7 +171,7 @@ function dayHtml(d: string, rows: ClipRow[]): string {
   // The lead: the best-ranked clip or exchange, House Question Period first
   // among equals, no longer than three minutes.
   const leadOf = kept
-    .filter((k) => !isLong(k.r) && (lengthOf(k.r) ?? 0) <= 180)
+    .filter((k) => !isLong(k.r) && Boolean(k.r.headline?.trim()) && (lengthOf(k.r) ?? 0) <= 180)
     .sort(
       (a, b) =>
         (rank.get(b.r.id) ?? 0) - (rank.get(a.r.id) ?? 0) ||
