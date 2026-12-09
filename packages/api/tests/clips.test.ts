@@ -617,3 +617,22 @@ describe("X signing", () => {
     expect(h).toContain(`oauth_signature="${encodeURIComponent("hCtSmYh+iHYCEqBWrE7C7hYmtUk=")}"`);
   });
 });
+
+describe("receipt cards", () => {
+  it("checks the cards and times each to be read", async () => {
+    const { cardsOf } = await import("../src/clips/watch");
+    const got = cardsOf(
+      JSON.stringify([
+        {
+          kicker: "The record",
+          quote: "Up to $529 million for both plants.",
+          who: "ISED, December 2025",
+        },
+      ]),
+    );
+    expect(got?.[0]?.seconds).toBeGreaterThanOrEqual(4);
+    expect(cardsOf("[]")).toBeNull();
+    expect(cardsOf([{ quote: "", who: "x" }])).toBeNull();
+    expect(cardsOf("not json")).toBeNull();
+  });
+});

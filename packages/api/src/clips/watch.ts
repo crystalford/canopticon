@@ -1369,6 +1369,149 @@ export async function planAcross(
 }
 
 /** The next planned cuts, best first, newest day first. */
+/** A receipt card (2026-12-09): what the record says, set after a clip. */
+export interface ReceiptCard {
+  kicker?: string;
+  quote: string;
+  who: string;
+  seconds: number;
+}
+
+/** Cards as stored or sent, checked as the cutter checks them; null when
+ *  there are none or they do not hold up. */
+export function cardsOf(raw: unknown): ReceiptCard[] | null {
+  let list: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(list) || !list.length || list.length > 3) return null;
+  const out: ReceiptCard[] = [];
+  for (const c of list as Array<Partial<ReceiptCard>>) {
+    const quote = String(c?.quote ?? "").trim();
+    const who = String(c?.who ?? "").trim();
+    const kicker = String(c?.kicker ?? "").trim();
+    // About three words a second to read, and never under four seconds.
+    const seconds = Math.min(
+      12,
+      Math.max(4, Number(c?.seconds) || Math.round(quote.split(/\s+/).length / 3 + 2)),
+    );
+    if (!quote || quote.length > 300 || !who || who.length > 140) return null;
+    out.push({ quote, who, seconds, ...(kicker ? { kicker: kicker.slice(0, 60) } : {}) });
+  }
+  return out;
+}
+
+/** A receipt (2026-12-09, the author's pick for what the story file's
+ *  contradictions are worth): a clip already made, or a stretch of it by
+ *  caption times, cut again with cards after it saying what the record
+ *  shows. Stored as a new cut beside the first, filed under the same story. */
+export async function makeReceipt(
+  env: Env,
+  opts: {
+    from: string;
+    start?: number;
+    end?: number;
+    cards: unknown;
+    headline?: string;
+    dek?: string;
+    post?: string;
+  },
+  f: Fetch = fetch,
+): Promise<{ ok: boolean; line: string; id?: string }> {
+  const cards = cardsOf(opts.cards);
+  if (!cards)
+    return { ok: false, line: "The cards do not hold up: 1 to 3, each with quote and who." };
+  const m = await one<
+    MomentRow & {
+      segments: string | null;
+      kind: string | null;
+      dek: string | null;
+      story: string | null;
+    }
+  >(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [opts.from]);
+  if (!m) return { ok: false, line: "No such clip." };
+  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
+  if (!s?.cues_key) return { ok: false, line: "Its recording has not been read." };
+  const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
+  let segs: PlannedSegment[];
+  try {
+    segs = JSON.parse(m.segments || "[]") as PlannedSegment[];
+  } catch {
+    segs = [];
+  }
+  if (opts.start !== undefined && opts.end !== undefined) {
+    const inside = cues.filter((c) => c.t >= (opts.start ?? 0) - 0.5 && c.t <= (opts.end ?? 0));
+    const clean = (t: string) => t.replace(/>>\s*/g, "").replace(/^[^:]{1,60}:\s*/, "");
+    const firstCue = inside[0];
+    const lastCue = inside[inside.length - 1];
+    if (!firstCue || !lastCue) return { ok: false, line: "No captions in that stretch." };
+    segs = [
+      {
+        from: firstCue.t,
+        to: lastCue.end,
+        first: 1,
+        last: inside.length,
+        firstText: clean(firstCue.text),
+        lastText: clean(lastCue.text),
+        speaker: segs[0]?.speaker ?? m.speaker,
+        party: segs[0]?.party ?? m.party,
+      },
+    ];
+  }
+  if (!segs.length)
+    segs = [
+      {
+        from: m.start_s,
+        to: m.end_s,
+        first: 1,
+        last: 1,
+        firstText: m.quote ?? "",
+        lastText: "",
+        speaker: m.speaker,
+        party: m.party,
+      },
+    ];
+  const id = newId();
+  const text = cues
+    .filter((c) => segs.some((g) => c.t >= g.from - 0.5 && c.t <= g.to))
+    .map((c) => c.text.replace(/>>\s*/g, ""))
+    .join(" ")
+    .slice(0, 20000);
+  await run(
+    env.DB,
+    `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
+     status, kind, segments, headline, dek, background, post, story, cards)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', 'clip', ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      m.source_id,
+      m.day,
+      Math.min(...segs.map((g) => g.from)),
+      Math.max(...segs.map((g) => g.to)),
+      m.speaker,
+      m.party,
+      text || m.text,
+      m.quote,
+      m.score,
+      JSON.stringify(["A receipt: the clip, then what the record shows"]),
+      m.related,
+      JSON.stringify(segs),
+      opts.headline ?? m.headline ?? null,
+      opts.dek ?? m.dek ?? null,
+      (m as { background?: string | null }).background ?? null,
+      opts.post ?? null,
+      m.story ?? null,
+      JSON.stringify(cards),
+    ],
+  );
+  const cut = await cutPlanned(env, id, f);
+  return { ...cut, id };
+}
+
 export async function cutNextPlanned(
   env: Env,
   n: number,
@@ -1398,9 +1541,16 @@ export async function cutPlanned(
   nudge: { from?: number; to?: number } = {},
 ): Promise<{ ok: boolean; line: string }> {
   const m = await one<
-    MomentRow & { segments: string | null; kind: string | null; headline: string | null }
+    MomentRow & {
+      segments: string | null;
+      kind: string | null;
+      headline: string | null;
+      cards?: string | null;
+    }
   >(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id]);
   if (!m?.segments) return { ok: false, line: "That is not a planned cut." };
+  const cards = cardsOf(m.cards);
+  const cardSeconds = (cards ?? []).reduce((n, c) => n + c.seconds, 0);
   const s = await sourceRow(env, m.source_id, f);
   if (!s?.cues_key || !s.media_url) return { ok: false, line: "Its recording has not been read." };
   // A cut joined across recordings names each stretch's own recording.
@@ -1500,7 +1650,8 @@ export async function cutPlanned(
         layout: "wide",
         source,
         ...(m.headline ? { title: m.headline } : {}),
-        ...(endCardFits(at) ? { end_card: true } : {}),
+        ...(cards ? { cards } : {}),
+        ...(endCardFits(at + cardSeconds) ? { end_card: true } : {}),
       },
       f,
     );

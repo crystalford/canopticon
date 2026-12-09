@@ -130,3 +130,28 @@ describe("the clip cutter", () => {
     expect(ev).toContain("}canopticon");
   });
 });
+
+describe("receipt cards", () => {
+  it("holds the last frame for the cards and the end card, and draws each card in turn", async () => {
+    const { buildAss, heldFor, multiArgs, validMulti } = await import("../src/clip/cut");
+    const req = validMulti({
+      url: "https://x/a.m3u8",
+      segments: [{ start_s: 10, duration_s: 20 }],
+      cues: [],
+      layout: "wide",
+      end_card: true,
+      cards: [{ kicker: "The record", quote: "Up to $529 million.", who: "ISED", seconds: 5 }],
+    });
+    if (typeof req === "string") throw new Error(req);
+    expect(heldFor(req)).toBe(7.5);
+    expect(multiArgs(req, "o.mp4", "c.ass").join(" ")).toContain("stop_duration=7.5");
+    const ass = buildAss([], { duration: 20, endCard: true, cards: req.cards ?? [] });
+    expect(ass).toContain("Up to $529 million.");
+    // The card from 20 s, the end card after it.
+    expect(ass).toMatch(/Dialogue: 5,0:00:20\.00,0:00:25\.00,Card/);
+    expect(ass).toMatch(/Dialogue: 5,0:00:25\.00,.*canopticon\.com/);
+    expect(validMulti({ ...req, cards: [{ quote: "x", who: "y", seconds: 1 }] })).toMatch(
+      /3 to 12/,
+    );
+  });
+});
