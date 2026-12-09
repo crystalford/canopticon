@@ -276,3 +276,43 @@ describe("videos", () => {
     expect(firstSentence("One sentence only")).toBe("One sentence only");
   });
 });
+
+describe("receipts on Videos and the clip page", () => {
+  it("never folds a receipt into another cut, and shows its cards as words", async () => {
+    const { foldRepeats, renderClip } = await import("../src/site/pages/clips");
+    const base = {
+      source_id: "parlvu:1",
+      clip_start: 100,
+      clip_end: 170,
+      kind: "clip",
+      segments: null,
+    } as never as import("../src/clips/data").ClipRow;
+    const a = { ...base, id: "a" } as import("../src/clips/data").ClipRow;
+    const b = {
+      ...base,
+      id: "b",
+      cards: JSON.stringify([
+        { kicker: "The agreement", quote: "Up to $529 million.", who: "ISED" },
+      ]),
+    } as import("../src/clips/data").ClipRow;
+    const folded = foldRepeats(
+      [a, b],
+      new Map([
+        ["a", 2],
+        ["b", 1],
+      ]),
+    );
+    expect(folded.map((x) => x.r.id).sort()).toEqual(["a", "b"]);
+    const html = renderClip({
+      ...b,
+      day: "2026-12-08",
+      source: "parlvu",
+      source_title: "Question Period",
+      text: "x",
+      reasons: "[]",
+      related: "[]",
+    } as never);
+    expect(html).toContain("What the record shows");
+    expect(html).toContain("Up to $529 million.");
+  });
+});

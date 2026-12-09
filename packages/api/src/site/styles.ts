@@ -766,6 +766,7 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .clip-also a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 760px) { .clip-lead { grid-template-columns: 1fr; gap: 14px; } }
 /* Story files (2026-12-09): one record per running story. */
+.clip-rec-who { color: var(--muted); font-size: var(--t-sm); }
 .clip-file { font-family: var(--sans); font-size: var(--t-sm); color: var(--ink-2); }
 .sf-next { display: flex; gap: 18px; align-items: baseline; margin: 4px 0 28px; padding: 14px 18px; border: 1px solid var(--hair); border-left: 3px solid var(--cobalt); border-radius: 12px; font-family: var(--sans); }
 .sf-next p { margin: 0; font-size: var(--t-ui); line-height: 1.5; color: var(--ink-2); }

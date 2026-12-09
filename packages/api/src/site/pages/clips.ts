@@ -130,13 +130,15 @@ export function foldRepeats(
   const order = [...rows].sort((a, b) => (rank.get(b.id) ?? 0) - (rank.get(a.id) ?? 0));
   const kept: Array<{ r: ClipRow; also: ClipRow[] }> = [];
   for (const r of order) {
+    // A receipt (a clip with cards) is its own card, never folded away.
     const home =
-      isLong(r) || r.clip_start === null || r.clip_end === null
+      isLong(r) || r.cards || r.clip_start === null || r.clip_end === null
         ? undefined
         : kept.find((k) => {
             const o = k.r;
             if (
               isLong(o) ||
+              o.cards ||
               o.source_id !== r.source_id ||
               o.clip_start === null ||
               o.clip_end === null
@@ -276,6 +278,22 @@ export function renderClips(
   });
 }
 
+/** A receipt's cards, as words under the exchange (2026-12-09). */
+function recordCards(r: ClipRow): string {
+  let cards: Array<{ kicker?: string; quote?: string; who?: string }> = [];
+  try {
+    cards = JSON.parse(r.cards || "[]");
+  } catch {}
+  const ok = cards.filter((c) => c.quote && c.who);
+  if (!ok.length) return "";
+  return `<h2>What the record shows</h2>${ok
+    .map(
+      (c) =>
+        `<p>${c.kicker ? `<strong>${esc(c.kicker)}.</strong> ` : ""}${esc(c.quote ?? "")} <span class="clip-rec-who">${esc(c.who ?? "")}.</span></p>`,
+    )
+    .join("")}`;
+}
+
 export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): string {
   const title = clipHeadline(r);
   const src = sourceLink(r);
@@ -364,6 +382,7 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
 <div class="rr"><div class="col prose clip-body">
 <h2>The exchange</h2>
 <ol class="clip-ex">${ex}</ol>
+${recordCards(r)}
 ${background}
 ${r.next ? `<h2>What happens next</h2>${paras(r.next)}` : ""}
 ${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href="/files/${esc(fileOfStory(r.story)?.slug ?? "")}" class="ulink">${esc(fileOfStory(r.story)?.title ?? "")}</a>, with what each side has said and the figures.</p>` : ""}
