@@ -380,4 +380,19 @@ describe("graphics on a cut", () => {
     expect(overlayAt(cues, "money back. $831 million")).toBe(10);
     expect(overlayAt(cues, "nothing like this")).toBeNull();
   });
+
+  it("finds a cut's graphics again on the joined timeline for the vertical", async () => {
+    const { overlaysFor } = await import("../src/clips/watch");
+    const ov = { at: "on the table", kind: "number" as const, title: "x", items: [], source: "s" };
+    const got = overlaysFor(
+      [{ duration_s: 20 }, { duration_s: 30, overlays: [ov as never] }],
+      [
+        { t0: 5, t1: 8, text: "$831 million is on the table," },
+        { t0: 24, t1: 27, text: "$831 million is on the table," },
+      ],
+    );
+    expect(got).toHaveLength(1);
+    expect(got[0]?.t0).toBe(24);
+    expect(got[0]?.t1).toBe(31);
+  });
 });

@@ -29,14 +29,20 @@ describe("the clip cutter", () => {
     expect(assTime(3723.456)).toBe("1:02:03.46");
     const ass = buildAss([{ t0: 0, t1: 2, text: "Hello {there}" }]);
     expect(ass).toContain("Style: Cap,Geist,");
-    expect(ass).toContain("Dialogue: 0,0:00:00.00,0:00:02.00,Cap,,0,0,0,,Hello there");
+    expect(ass).toContain("Dialogue: 0,0:00:00.00,0:00:02.00,Cap,,0,0,0,,{");
+    expect(ass).toContain("}Hello there");
+    // Plain white, no hard outline: a faint soft glow (2026-12-09, the author's ask).
+    expect(ass).toContain(
+      "Style: Cap,Geist,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,",
+    );
+    expect(ass).toContain("\\3a&H40&\\blur14\\shad0}Hello there");
   });
   it("re-encodes to 720p H.264 and AAC with the captions burned in", () => {
     const a = ffmpegArgs({ url: "https://x", start_s: 5, duration_s: 20 }, "/o.mp4", "/c.ass");
     expect(a.join(" ")).toContain("scale=-2:720,setsar=1,subtitles=/c.ass");
     expect(a).toContain("libx264");
   });
-  it("cuts a vertical version: the video across the middle on a blurred copy, headline and mark above, captions below", () => {
+  it("cuts a vertical version: the video across the middle on a blurred copy, the headline above, captions below, no logo", () => {
     const v = validClip({
       url: "https://x/a.m3u8",
       start_s: 1,
@@ -53,9 +59,15 @@ describe("the clip cutter", () => {
     expect(a).toContain("-map [v]");
     const ass = buildVerticalAss([{ t0: 0, t1: 2, text: "Hello" }], "Joly on Stellantis", 20);
     expect(ass).toContain("PlayResY: 1920");
-    expect(ass).toContain(",Head,,0,0,0,,Joly on Stellantis");
-    expect(ass).toContain(",Cap,,0,0,0,,Hello");
-    expect(ass).toContain("canopticon");
+    expect(ass).toContain("}Joly on Stellantis");
+    expect(ass).toContain("}Hello");
+    expect(ass).not.toContain("canopticon");
+    // With the sign-off: the frame held, the logo at the end.
+    const held = ffmpegArgs({ ...v, end_card: true }, "/o.mp4", "/c.ass").join(" ");
+    expect(held).toContain("tpad=stop_mode=clone:stop_duration=1.6,split");
+    expect(held).toContain("apad=pad_dur=1.6");
+    const ended = buildVerticalAss([], "Joly on Stellantis", 20, "", { endCard: true });
+    expect(ended).toMatch(/Dialogue: 6,0:00:20\.00,.*\}canopticon/);
     expect(validClip({ url: "https://x/a.m3u8", start_s: 1, duration_s: 20 })).toMatchObject({
       layout: "wide",
     });
@@ -143,13 +155,15 @@ describe("receipt cards", () => {
       cards: [{ kicker: "The record", quote: "Up to $529 million.", who: "ISED", seconds: 5 }],
     });
     if (typeof req === "string") throw new Error(req);
-    expect(heldFor(req)).toBe(7.5);
-    expect(multiArgs(req, "o.mp4", "c.ass").join(" ")).toContain("stop_duration=7.5");
+    expect(heldFor(req)).toBe(6.6);
+    expect(multiArgs(req, "o.mp4", "c.ass").join(" ")).toContain("stop_duration=6.6");
     const ass = buildAss([], { duration: 20, endCard: true, cards: req.cards ?? [] });
     expect(ass).toContain("Up to $529 million.");
     // The card from 20 s, the end card after it.
     expect(ass).toMatch(/Dialogue: 8,0:00:20\.00,0:00:25\.00,Look/);
-    expect(ass).toMatch(/Dialogue: 6,0:00:25\.00,.*canopticon\.com/);
+    // The sign-off: the logo alone, no address.
+    expect(ass).toMatch(/Dialogue: 6,0:00:25\.00,.*\}canopticon$/m);
+    expect(ass).not.toContain("canopticon.com");
     // One wash under the card and the end card together, from the clip's end.
     expect(ass.match(/1c&HFFF5F1&\\1a&H12&/g)?.length).toBe(1);
     expect(validMulti({ ...req, cards: [{ quote: "x", who: "y", seconds: 1 }] })).toMatch(
@@ -159,7 +173,7 @@ describe("receipt cards", () => {
 });
 
 describe("graphics while someone speaks", () => {
-  it("draws bars to scale in a panel, the spoken one in blue, for the wide cut only", async () => {
+  it("draws bars to scale on a card, the spoken one in cobalt, on the wide and the vertical cut", async () => {
     const { buildAss, validMulti } = await import("../src/clip/cut");
     const base = {
       url: "https://x/a.m3u8",
@@ -190,7 +204,13 @@ describe("graphics while someone speaks", () => {
     expect(ass).toMatch(/Dialogue: 7,0:00:05\.00,0:00:12\.00/);
     const vertical = validMulti({ ...base, layout: "vertical" });
     if (typeof vertical === "string") throw new Error(vertical);
-    expect(vertical.overlays).toBeUndefined();
+    expect(vertical.overlays?.length).toBe(1);
+    const { buildVerticalAss } = await import("../src/clip/cut");
+    const v = buildVerticalAss([], "Title", 30, "", { overlays: vertical.overlays ?? [] });
+    expect(v).toContain("$831M");
+    // The headline steps aside while the graphic shows.
+    expect(v).toMatch(/Dialogue: 1,0:00:00\.00,0:00:04\.85,Look/);
+    expect(v).toMatch(/Dialogue: 1,0:00:12\.10,0:00:30\.00,Look/);
   });
 });
 
@@ -209,7 +229,7 @@ describe("the look (2026-12-09)", () => {
     expect(plain).not.toContain(glyph.slice(0, 20));
     const ended = buildAss([], { duration: 10, endCard: true });
     expect(ended).toContain("}canopticon");
-    expect(ended).toContain("canopticon.com");
+    expect(ended).not.toContain("canopticon.com");
   });
   it("wraps text by Geist's own widths and sizes the card to it", async () => {
     const { textWidth, wrapText, hookEvents } = await import("../src/clip/look");
@@ -222,5 +242,36 @@ describe("the look (2026-12-09)", () => {
       3.5,
     );
     expect(hook.filter((e) => e.includes("\\b700")).length).toBe(2);
+  });
+});
+
+describe("captions (2026-12-09)", () => {
+  it("sets a long caption as two lines of about equal width, a short one as one", async () => {
+    const { captionLines, textWidth } = await import("../src/clip/look");
+    expect(captionLines("She failed.", 44, 600, 1040)).toEqual(["She failed."]);
+    const two = captionLines(
+      "We will not let workers in Brampton pay for a deal that Stellantis walked away from.",
+      44,
+      600,
+      1040,
+    );
+    expect(two).toHaveLength(2);
+    const [a, b] = two.map((l) => textWidth(l, 44, 600));
+    expect(Math.abs((a ?? 0) - (b ?? 0))).toBeLessThan(200);
+  });
+  it("never shows two caption lines at once", async () => {
+    const { buildAss } = await import("../src/clip/cut");
+    const ass = buildAss([
+      { t0: 0, t1: 5, text: "one" },
+      { t0: 3, t1: 8, text: "two" },
+      { t0: 7, t1: 9, text: "three" },
+    ]);
+    const spans = [...ass.matchAll(/Dialogue: 0,(\S+?),(\S+?),Cap/g)].map((m) => [m[1], m[2]]);
+    const sec = (t: string) => {
+      const [h, m, s2] = t.split(":").map(Number);
+      return (h ?? 0) * 3600 + (m ?? 0) * 60 + (s2 ?? 0);
+    };
+    for (let i = 1; i < spans.length; i++)
+      expect(sec(spans[i]?.[0] ?? "")).toBeGreaterThanOrEqual(sec(spans[i - 1]?.[1] ?? ""));
   });
 });

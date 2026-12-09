@@ -15,6 +15,10 @@ import { join } from "node:path";
 import { C_PATH, DOT, assDrawing, assText, assTime, circle } from "./ass.js";
 import {
   LOOK_STYLE,
+  TALL,
+  captionLines,
+  captionTags,
+  clampLines,
   endEvents,
   hookEvents,
   overlayEvents as lookOverlay,
@@ -51,7 +55,7 @@ export interface ClipRequest {
 }
 
 /** How long the end card holds (2026-12-09). */
-export const END_CARD_S = 2.5;
+export const END_CARD_S = 1.6;
 
 /** A receipt card (2026-12-09): after the clip, the last frame held and
  *  darkened under what the record says, with who said it and when, so a
@@ -128,6 +132,7 @@ export function validClip(body: unknown): ClipRequest | string {
     layout,
     ...(title ? { title } : {}),
     ...(source ? { source } : {}),
+    ...(b.end_card === true ? { end_card: true } : {}),
   };
 }
 
@@ -279,7 +284,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,Geist,46,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,3.2,0,2,90,90,205,1
+Style: Cap,Geist,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,60,60,205,1
 Style: Src,Geist,16,&H30FFFFFF,&H00FFFFFF,&H00101010,&H90000000,0,0,0,0,100,100,0,0,1,0,1,9,44,44,32,1
 ${LOOK_STYLE}
 
@@ -291,7 +296,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   const held = opts.endCard || cards.length > 0;
   const end = Math.max(1, held ? total : total + 1);
   const lines = tidyCues(cues).map(
-    (c) => `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`,
+    (c) =>
+      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags()}}${captionLines(assText(c.text), 44, 600, 1040).join("\\N")}`,
   );
   // Top right: the House's crest sits top left in ParlVU's picture.
   const src = opts.source
@@ -317,14 +323,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 /** Where the video sits in the vertical frame: 1080 wide, 608 tall. */
 export const VERTICAL = { w: 1080, h: 1920, videoY: 600, videoH: 608 } as const;
 
-/** The vertical layout's ASS: the headline above the video, the captions
- *  large below it, and the mark (the white "c." and the wordmark) at
- *  the foot. Drawn by libass, so the container needs only Inter. */
+/** The vertical layout's ASS (2026-12-09, the site's look): the source and
+ *  the headline above the video, in Geist, resting on it; the captions large
+ *  below it. A graphic takes the headline's place while it shows, as a white
+ *  card resting on the video. After the clip, on a wash over the held frame,
+ *  the receipt cards and the sign-off with the logo. No logo before that. */
 export function buildVerticalAss(
   cues: Cue[],
   title: string,
   duration: number,
   source = "",
+  opts: { endCard?: boolean; cards?: Card[]; overlays?: Overlay[] } = {},
 ): string {
   const { w, videoY, videoH } = VERTICAL;
   const capTop = videoY + videoH + 70;
@@ -337,24 +346,83 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Head,Inter,60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,-1,0,1,0,0,8,90,90,${videoY - 236},1
-Style: Cap,Inter,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,0,3,8,80,80,${capTop},1
-Style: Mark,Inter,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,-1,0,1,0,0,7,0,0,0,1
-Style: Src,Inter,30,&H40FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,9,60,60,${videoY + videoH + 16},1
+Style: Cap,Geist,60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,8,60,60,${capTop},1
+${LOOK_STYLE}
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
-  const end = assTime(duration + 1);
+  const cards = opts.cards ?? [];
+  const overlays = (opts.overlays ?? []).filter((o) => o.t0 < duration);
   const ev: string[] = [];
-  if (title) ev.push(`Dialogue: 0,${assTime(0)},${end},Head,,0,0,0,,${assText(title)}`);
   for (const c of tidyCues(cues))
-    ev.push(`Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`);
-  if (source) ev.push(`Dialogue: 0,${assTime(0)},${end},Src,,0,0,0,,Source: ${assText(source)}`);
-  // The mark and the wordmark, centred together above the headline (the
-  // platforms put their own buttons and captions over the foot of the frame).
-  ev.push(...markEvents(Math.round(w / 2), 220, 64, 0, duration + 1, "Mark", "centre"));
+    ev.push(
+      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags(1.36)}}${captionLines(assText(c.text), 60, 600, 940).join("\\N")}`,
+    );
+  // The headline and the source over the video, except while a graphic shows.
+  const shown: Array<[number, number]> = [];
+  let from = 0;
+  for (const o of [...overlays].sort((a, b) => a.t0 - b.t0)) {
+    if (o.t0 - 0.15 > from + 0.5) shown.push([from, o.t0 - 0.15]);
+    from = Math.max(from, o.t1 + 0.1);
+  }
+  if (duration > from + 0.5) shown.push([from, duration]);
+  for (const [a, b] of shown) ev.push(...verticalHeadEvents(title, source, a, b, a === 0));
+  for (const o of overlays)
+    ev.push(
+      ...lookOverlay(o, {
+        x: 54,
+        // Resting on the video's top edge, overlapping it a little: the
+        // card is drawn larger than on the wide frame so it reads on a phone.
+        y: videoY + 40,
+        w: w - 108,
+        k: 1.65,
+        bottom: true,
+        from: "below",
+      }),
+    );
+  // After the clip: the receipt cards, then the sign-off, on one wash.
+  let at = duration;
+  const held = opts.endCard || cards.length > 0;
+  for (const c of cards) {
+    ev.push(...receiptEvents(at, c, TALL));
+    at += c.seconds;
+  }
+  if (opts.endCard) ev.push(...endEvents(at, END_CARD_S + 0.5, TALL));
+  if (held) ev.push(...washEvents(duration, at + (opts.endCard ? END_CARD_S + 0.5 : 0.5), TALL));
   return `${head}${ev.join("\n")}\n`;
+}
+
+/** The source, small, then the headline in white, the block resting just
+ *  above the video, from a to b. */
+function verticalHeadEvents(
+  title: string,
+  source: string,
+  a: number,
+  b: number,
+  first: boolean,
+): string[] {
+  const { w, videoY } = VERTICAL;
+  const fade = `\\fad(${first ? 0 : 260},220)`;
+  const size = 60;
+  const lh = 70;
+  const max = w - 140;
+  const lines = title ? clampLines(captionLines(title, size, 700, max), 4, size, 700, max) : [];
+  const out: string[] = [];
+  const shadow = "\\bord0\\shad0\\blur0";
+  let y = videoY - 44 - lines.length * lh;
+  if (source) {
+    out.push(
+      `Dialogue: 1,${assTime(a)},${assTime(b)},Look,,0,0,0,,{\\an1\\pos(70,${y - 14})${fade}\\fnGeist\\fs30\\b500\\1c&HFFFFFF&\\1a&H50&${shadow}}${assText(source)}`,
+    );
+  }
+  for (const l of lines) {
+    out.push(
+      `Dialogue: 1,${assTime(a)},${assTime(b)},Look,,0,0,0,,{\\an7\\pos(70,${y})${fade}\\fnGeist\\fs${size}\\b700\\1c&HFFFFFF&${shadow}\\fsp-0.6}${assText(l)}`,
+    );
+    y += lh;
+  }
+  return out;
 }
 
 export function ffmpegArgs(req: ClipRequest, out: string, assPath: string | null): string[] {
@@ -433,9 +501,11 @@ const ENCODE = [
  *  video itself crosses the middle, and the ASS draws the rest. */
 export function verticalArgs(req: ClipRequest, out: string, assPath: string | null): string[] {
   const { w, h, videoY } = VERTICAL;
+  const held = req.end_card ? END_CARD_S : 0;
   const graph = [
-    `[0:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg]`,
-    `[0:v]scale=${w}:-2,setsar=1[fg]`,
+    `[0:v]${held ? `tpad=stop_mode=clone:stop_duration=${held}` : "null"},split[s1][s2]`,
+    `[s1]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg]`,
+    `[s2]scale=${w}:-2,setsar=1[fg]`,
     `[bg][fg]overlay=0:${videoY}${assPath ? `,subtitles=${assPath}` : ""},setsar=1[v]`,
   ].join(";");
   return [
@@ -455,6 +525,7 @@ export function verticalArgs(req: ClipRequest, out: string, assPath: string | nu
     "[v]",
     "-map",
     "0:a:0?",
+    ...(held ? ["-af", `apad=pad_dur=${held}`] : []),
     ...ENCODE,
     out,
   ];
@@ -508,17 +579,17 @@ export function validMulti(body: unknown): MultiRequest | string {
   const source = typeof b.source === "string" ? b.source.trim().slice(0, 60) : "";
   const cards = validCards(b.cards);
   if (typeof cards === "string") return cards;
-  const overlays = b.layout === "vertical" ? [] : validOverlays(b.overlays, total);
+  const overlays = validOverlays(b.overlays, total);
   return {
     url: b.url,
-    ...(cards && b.layout !== "vertical" ? { cards } : {}),
+    ...(cards ? { cards } : {}),
     ...(overlays.length ? { overlays } : {}),
     segments,
     cues,
     layout: b.layout === "vertical" ? "vertical" : "wide",
     ...(title ? { title } : {}),
     ...(source ? { source } : {}),
-    ...(b.end_card === true && b.layout !== "vertical" ? { end_card: true } : {}),
+    ...(b.end_card === true ? { end_card: true } : {}),
   };
 }
 
@@ -543,12 +614,12 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
   const joined = `${req.segments.map((_, i) => `[v${i}][a${i}]`).join("")}concat=n=${n}:v=1:a=1[cv][ca]`;
   const subs = assPath ? `,subtitles=${assPath}` : "";
   const { w, h, videoY } = VERTICAL;
+  const hold = heldFor(req) ? `tpad=stop_mode=clone:stop_duration=${heldFor(req)}` : "null";
   const out_ =
     req.layout === "vertical"
-      ? `[cv]split[c1][c2];[c1]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg];[c2]scale=${w}:-2,setsar=1[fg];[bg][fg]overlay=0:${videoY}${subs},setsar=1[v]`
-      : `[cv]${heldFor(req) ? `tpad=stop_mode=clone:stop_duration=${heldFor(req)}` : "null"}${subs}[v]`;
-  const audio =
-    heldFor(req) && req.layout !== "vertical" ? `;[ca]apad=pad_dur=${heldFor(req)}[ca2]` : "";
+      ? `[cv]${hold},split[c1][c2];[c1]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg];[c2]scale=${w}:-2,setsar=1[fg];[bg][fg]overlay=0:${videoY}${subs},setsar=1[v]`
+      : `[cv]${hold}${subs}[v]`;
+  const audio = heldFor(req) ? `;[ca]apad=pad_dur=${heldFor(req)}[ca2]` : "";
   return [
     "-hide_banner",
     "-loglevel",
@@ -577,7 +648,11 @@ export async function cutMulti(
     await writeFile(
       assPath,
       req.layout === "vertical"
-        ? buildVerticalAss(req.cues, req.title ?? "", total, req.source ?? "")
+        ? buildVerticalAss(req.cues, req.title ?? "", total, req.source ?? "", {
+            ...(req.end_card ? { endCard: true } : {}),
+            ...(req.cards ? { cards: req.cards } : {}),
+            ...(req.overlays ? { overlays: req.overlays } : {}),
+          })
         : buildAss(req.cues, {
             duration: total,
             ...(req.source ? { source: req.source } : {}),
@@ -608,7 +683,9 @@ export async function cutClip(
       assPath = join(dir, "c.ass");
       await writeFile(
         assPath,
-        buildVerticalAss(req.cues ?? [], req.title ?? "", req.duration_s, req.source ?? ""),
+        buildVerticalAss(req.cues ?? [], req.title ?? "", req.duration_s, req.source ?? "", {
+          ...(req.end_card ? { endCard: true } : {}),
+        }),
         "utf8",
       );
     } else {
