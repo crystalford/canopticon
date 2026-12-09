@@ -55,9 +55,14 @@ function chosenCard(r: ClipRow, xHandle: string | null, buffer = false): string 
   try {
     sentTo = JSON.parse(r.buffer_sent || "[]") as typeof sentTo;
   } catch {}
-  const who = turnsOf(r)
-    .map((t) => speakerParts(t).name)
-    .join(" and ");
+  // Who speaks, each name once, in the order they first speak.
+  const who = [
+    ...new Set(
+      turnsOf(r)
+        .map((t) => speakerParts(t).name)
+        .filter((n) => !/^Speaker not named/.test(n)),
+    ),
+  ].join(", ");
   const long = r.clip_start !== null && r.clip_end !== null && r.clip_end - r.clip_start > 140;
   const xAct = long
     ? '<span class="adm-k">Longer than 2:20, the most X takes from an ordinary account</span>'
