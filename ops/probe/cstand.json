@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T19:15:27Z",
+  "run_id": "48383130843",
+  "method": "POST",
+  "path": "/v1/admin/clips/commentary/stand-in?cid=835318a431054695&takes=%5B%7B%22clip_at%22%3A%200%2C%20%22from%22%3A%202%2C%20%22to%22%3A%207%7D%2C%20%7B%22clip_at%22%3A%2039.39%2C%20%22from%22%3A%2040%2C%20%22to%22%3A%2047%7D%5D",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"out\": \"3049708eac574a8b\",\n  \"line\": \"Made: 82 seconds, 2 takes, wide and vertical. It is off the site until you put it on.\"\n}"
+}
