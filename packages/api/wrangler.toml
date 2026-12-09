@@ -105,6 +105,12 @@ binding = "AI"
 binding = "VIDEO"
 service = "canopticon-video"
 
+# CPU per request or schedule (2026-12-08): reading a sitting's page (2 to
+# 3 MB) and its captions takes real CPU, and the default 30 s ran out when
+# the clipper first read the Senate. Five minutes is the most Workers allow.
+[limits]
+cpu_ms = 300000
+
 [triggers]
 crons = ["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6", "*/30 * * * *"]
 

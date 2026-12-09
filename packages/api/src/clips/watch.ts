@@ -336,7 +336,9 @@ export async function runClipWatch(
     env.DB,
     `SELECT * FROM clip_sources WHERE source IN ('parlvu', 'senvu') AND status = 'seen'
      AND COALESCE(note, '') NOT IN ('Not Started', 'Cancelled', 'Postponed')
-     ORDER BY seen_at DESC LIMIT 14`,
+     ORDER BY CASE WHEN title LIKE 'Question Period%' THEN 0 WHEN title LIKE 'Senate sitting%' THEN 1
+       WHEN title LIKE 'HoC Sitting%' THEN 3 ELSE 2 END, seen_at DESC LIMIT ?`,
+    [READS_PER_CHECK],
   );
   for (const s of waiting) {
     const ch = chamberOf(s.source) ?? "commons";
@@ -754,6 +756,12 @@ export async function alignStretch(
   const end = Math.max(start + 3, (last ?? seg.to - endLag + 0.6) + 1.2);
   return { start, end, lags, lag, found: (first !== null ? 1 : 0) + (last !== null ? 1 : 0) };
 }
+
+/** Recordings read a check, at most: Question Period first, then Senate
+ *  sittings, then committees, the full House sitting last. Each is a page of
+ *  2 to 3 MB; the rest wait for the next check (a recording not archived
+ *  after three days is skipped). */
+export const READS_PER_CHECK = 6;
 
 /** The chambers the clipper reads. */
 export const CHAMBERS: readonly Chamber[] = ["commons", "senate"];
