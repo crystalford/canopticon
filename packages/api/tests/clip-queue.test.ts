@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { X_SLOTS, nextSlots, ottawaAt, ottawaClock, slotWords } from "../src/clips/queue";
+import { nextSlots, ottawaAt, ottawaClock, slotWords } from "../src/clips/queue";
 import { X_SCOPES, authorizeUrl, pkce } from "../src/clips/x";
 
 describe("posting slots", () => {
@@ -9,21 +9,17 @@ describe("posting slots", () => {
     expect(ottawaClock(new Date("2026-12-09T22:30:00Z"))).toBe("2026-12-09 17:30");
   });
 
-  it("gives the next free weekday and weekend slots, skipping taken and past ones", () => {
-    // Tuesday 8 December, 9:20 pm in Ottawa.
-    const now = new Date("2026-12-09T02:20:00Z");
-    const s = nextSlots(now, ["2026-12-09T14:00:00.000Z"], 6).map((d) => ottawaClock(d));
-    expect(s).toEqual([
-      "2026-12-09 11:30",
-      "2026-12-09 13:00",
-      "2026-12-09 17:30",
-      "2026-12-10 09:00",
-      "2026-12-10 11:30",
-      "2026-12-10 13:00",
-    ]);
-    // Saturday 12 December has the weekend's slots.
-    const sat = nextSlots(new Date("2026-12-12T05:00:00Z"), [], X_SLOTS.weekend.length);
-    expect(sat.map((d) => ottawaClock(d).slice(11))).toEqual([...X_SLOTS.weekend]);
+  it("gives times today only: soon, an hour apart, four a day, none after 11 pm", () => {
+    // Wednesday 9 December, 4:12 pm in Ottawa, one clip posted at 3:40 pm.
+    const now = new Date("2026-12-09T21:12:00Z");
+    const s = nextSlots(now, ["2026-12-09T20:40:00.000Z"], 6).map((d) => ottawaClock(d));
+    expect(s).toEqual(["2026-12-09 16:40", "2026-12-09 17:40", "2026-12-09 18:40"]);
+    // 10:30 pm: one time left before 11.
+    const late = nextSlots(new Date("2026-12-10T03:30:00Z"), [], 4).map((d) => ottawaClock(d));
+    expect(late).toEqual(["2026-12-09 22:35"]);
+    // Yesterday's posts do not count against today.
+    const fresh = nextSlots(new Date("2026-12-09T14:00:00Z"), ["2026-12-08T22:00:00.000Z"], 1);
+    expect(ottawaClock(fresh[0] as Date)).toBe("2026-12-09 09:05");
     expect(slotWords("2026-12-09T14:00:00.000Z")).toBe("Wed 9:00 am");
   });
 });

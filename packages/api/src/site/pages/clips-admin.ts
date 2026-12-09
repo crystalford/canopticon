@@ -19,7 +19,16 @@ import {
   turnsOf,
 } from "../../clips/data";
 import { KIND_WORDS } from "../../clips/editor";
-import { HELD, SHORTS_PER_DAY, X_MAX_S, X_SLOTS, slotWords } from "../../clips/queue";
+import {
+  HELD,
+  POST_FROM,
+  POST_UNTIL,
+  SHORTS_PER_DAY,
+  X_GAP_MIN,
+  X_MAX_S,
+  X_PER_DAY,
+  slotWords,
+} from "../../clips/queue";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 
@@ -169,10 +178,10 @@ function autopilotCard(a: ClipsAdminArgs): string {
   ];
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div><h2>Autopilot is ${on ? "on" : "off"}</h2><p class="adm-q">${
     on
-      ? `Each check puts the best fresh clips into the next free X times and the best ${SHORTS_PER_DAY} of each day into Buffer's schedule. Hold anything you don't want out.`
+      ? `Clips go out the day they happen, as soon as they are cut: each check gives today's best the next free times on X and sends today's best ${SHORTS_PER_DAY} shorts to Buffer. Anything left at midnight comes off the queue. Hold anything you don't want out.`
       : "Nothing is queued unless you queue it. Turned on, it picks the best clips of each day and spaces them out."
   }</p></div>${toggle}</div>
-<div class="ap-b"><div><h3>Next on X</h3>${next}</div><div class="ap-r"><h3>How it posts</h3><ul class="ap-l"><li>X: the wide video, at most ${X_SLOTS.weekday.length} a weekday (${X_SLOTS.weekday.map(clock).join(", ")}) and ${X_SLOTS.weekend.length} a weekend day.</li><li>TikTok, YouTube Shorts and Instagram: the vertical video, ${SHORTS_PER_DAY} a day, at the times set in Buffer.</li><li>The site: every cut, wide.</li>${conn.map((c) => `<li>${c}</li>`).join("")}</ul></div></div></section>`;
+<div class="ap-b"><div><h3>Next on X</h3>${next}</div><div class="ap-r"><h3>How it posts</h3><ul class="ap-l"><li>X: the wide video, the same day, ${X_PER_DAY} a day at most, ${X_GAP_MIN} minutes apart, between ${clock(POST_FROM)} and ${clock(POST_UNTIL)}.</li><li>TikTok, YouTube Shorts and Instagram: the vertical video, the same day, ${SHORTS_PER_DAY} a day, sent to Buffer to post at once.</li><li>The site: every cut, wide.</li>${conn.map((c) => `<li>${c}</li>`).join("")}</ul></div></div></section>`;
 }
 
 const clock = (hhmm: string) => {
