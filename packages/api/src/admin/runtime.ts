@@ -2235,7 +2235,7 @@ app.post("/clips/commentary/notes", async (c) => {
   const r = await startCommentary(c.env, c.req.query("id") ?? "");
   if (!r.ok) return c.json(r);
   const row = await commentaryById(c.env, r.id);
-  return c.json({ ...r, beats: JSON.parse(row?.beats ?? "[]") });
+  return c.json({ ...r, token: row?.token, beats: JSON.parse(row?.beats ?? "[]") });
 });
 app.post("/clips/commentary/stand-in", async (c) => {
   const { commentaryById, renderCommentary } = await import("../clips/commentary.ts");
@@ -2261,7 +2261,23 @@ app.post("/clips/commentary/stand-in", async (c) => {
   )
     .bind(key, JSON.stringify(takes), r.id)
     .run();
-  return c.json(await renderCommentary(c.env, r.id));
+  return c.json({ ...(await renderCommentary(c.env, r.id)), token: r.token });
+});
+// Undo a stand-in test: its video dismissed, the commentary back to its notes.
+app.post("/clips/commentary/reset", async (c) => {
+  const { commentaryById } = await import("../clips/commentary.ts");
+  const r = await commentaryById(c.env, c.req.query("cid") ?? "");
+  if (!r) return c.json({ ok: false, line: "No such commentary." });
+  if (r.out_id)
+    await c.env.DB.prepare("UPDATE clip_moments SET status = 'dismissed', public = 0 WHERE id = ?")
+      .bind(r.out_id)
+      .run();
+  await c.env.DB.prepare(
+    "UPDATE clip_commentaries SET status = 'draft', out_id = NULL, takes = NULL, rec_key = NULL, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+  )
+    .bind(r.id)
+    .run();
+  return c.json({ ok: true, line: "Back to its notes; the test video is dismissed." });
 });
 
 app.post("/clips/receipt", async (c) => {

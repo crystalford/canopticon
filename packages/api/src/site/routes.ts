@@ -1110,7 +1110,8 @@ app.get("/clips", (c) => c.redirect("/videos", 301));
 
 // A commentary's recording and its clip's cuts, at unlisted addresses the
 // cutter reads (2026-12-09): /clips/rec/<token>.mp4|webm, and
-// /clips/rec/<token>/wide.mp4 and tall.mp4.
+// /clips/rec/<token>/wide.mp4 and tall.mp4; the result, unlisted, at
+// out.mp4 and out-v.mp4.
 app.get("/clips/rec/:file", async (c) => {
   const m = /^([a-f0-9]{48})\.(mp4|webm)$/.exec(c.req.param("file"));
   if (!m) return c.notFound();
@@ -1125,15 +1126,17 @@ app.get("/clips/rec/:file", async (c) => {
 app.get("/clips/rec/:token/:which", async (c) => {
   const token = c.req.param("token");
   const which = c.req.param("which");
-  if (!/^[a-f0-9]{48}$/.test(token) || (which !== "wide.mp4" && which !== "tall.mp4"))
-    return c.notFound();
-  const rec = await one<{ clip_id: string }>(
+  const ok = ["wide.mp4", "tall.mp4", "out.mp4", "out-v.mp4"];
+  if (!/^[a-f0-9]{48}$/.test(token) || !ok.includes(which)) return c.notFound();
+  const rec = await one<{ clip_id: string; out_id: string | null }>(
     c.env.DB,
-    "SELECT clip_id FROM clip_commentaries WHERE token = ?",
+    "SELECT clip_id, out_id FROM clip_commentaries WHERE token = ?",
     [token],
   ).catch(() => null);
-  const row = rec ? await clipById(c.env, rec.clip_id) : null;
-  const key = which === "wide.mp4" ? row?.clip_key : row?.vertical_key;
+  // out.mp4 and out-v.mp4: the commentary as made, before it is on the site.
+  const out = which.startsWith("out");
+  const row = rec ? await clipById(c.env, out ? (rec.out_id ?? "") : rec.clip_id) : null;
+  const key = which === "wide.mp4" || which === "out.mp4" ? row?.clip_key : row?.vertical_key;
   if (!key) return c.notFound();
   return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
 });
