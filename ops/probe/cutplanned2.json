@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T01:56:29Z",
+  "run_id": "48207251651",
+  "method": "POST",
+  "path": "/v1/admin/clips/cut-planned?n=4",
+  "status": 200,
+  "body": "{\n  \"lines\": [\n    \"Scott Reid's rhyming statement against the Alto train: Cut 74 seconds in 1 stretch. Found 1 of 2 ends in the speech. Vertical version made.\",\n    \"Guglielmin and the Liberals on self-defence and minimum sentences: Cut 79 seconds in 1 stretch. Found 2 of 2 ends in the speech. Vertical version made.\",\n    \"Poilievre and a Liberal secretary of state on Bill C-16: Cut 79 seconds in 1 stretch. Found 1 of 2 ends in the speech. Vertical version made.\",\n    \"Conservative questions on home invasions and bail, 8 December: Cut 552 seconds in 6 stretches. Found 7 of 12 ends in the speech.\"\n  ]\n}"
+}
