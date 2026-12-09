@@ -45,6 +45,8 @@ export interface ScriptLine {
   french: boolean;
   /** Index of its turn, so a cut can be extended within one speaker. */
   turn: number;
+  /** Said in Statements by Members, before Question Period. */
+  statement?: boolean;
 }
 
 /** The session as the editor reads it: every sentence spoken outside the
@@ -55,6 +57,7 @@ export function sessionScript(
   interpreted: Span[],
   window: { from: number; to: number } | null = null,
   nameOf: (speaker: string) => string | null = () => null,
+  statementsBefore: number | null = null,
 ): ScriptLine[] {
   const out: ScriptLine[] = [];
   turns.forEach((t, ti) => {
@@ -77,6 +80,7 @@ export function sessionScript(
         text,
         french: frenchShare(interpreted, s.t0, s.t1) > 0.5,
         turn: ti,
+        ...(statementsBefore !== null && t.t0 < statementsBefore ? { statement: true } : {}),
       });
     }
   });
@@ -97,13 +101,23 @@ export function scriptText(lines: ScriptLine[]): string {
     if (l.turn !== turn) {
       turn = l.turn;
       out.push(
-        `\n— ${clock(l.t0 - base)} ${l.speaker ?? "Speaker not named"}${l.party ? ` (${l.party})` : ""}`,
+        `\n— ${clock(l.t0 - base)} ${l.speaker ?? "Speaker not named"}${l.party ? ` (${l.party})` : ""}${l.statement ? " [Members' statement]" : ""}`,
       );
     }
     out.push(`${l.n}${l.french ? " [FR]" : ""}. ${l.text}`);
   }
   return out.join("\n").trim();
 }
+
+/** How worth posting a cut is (2026-12-09: a Member's statement poem had
+ *  come out above real exchanges). Used by the editor and by rescoring. */
+export const POST_SCORE_RULES = `Score each cut from 1 to 10 for how worth posting it is to people who follow Canadian politics for substance (it decides what goes out on X and TikTok, and in what order; under 5 is not posted automatically):
+- 9 to 10: the day's top story with a real clash or admission: a party leader or minister pressed on money, a bill, a scandal or a broken promise, with an answer, a dodge or a figure people will repeat.
+- 7 to 8: a sharp exchange on a live issue, or a minister or official giving a figure or an admission that matters.
+- 5 to 6: a solid exchange on a real issue that stands alone but is unlikely to travel far.
+- 3 to 4: routine back-and-forth, talking points traded, process answers, or a light moment with little at stake.
+- 1 to 2: Members' statements that are tributes, jokes, poems, holiday greetings or party cheerleading; procedure; anything that needs context it does not carry.
+What raises a score: something real is at stake (money, a law, a public service, a scandal), a known name, a direct question met by an answer or a dodge, a figure people have not heard, and it stands alone from its first seconds. What lowers it: no claim, nothing at stake, gloating about polls or the other side with nothing behind it, a stunt. Never raise or lower a score because of the speaker's party.`;
 
 /** The editor's instructions for one setting ("Question Period in Canada's
  *  House of Commons", a Senate sitting, a committee meeting). */
@@ -126,6 +140,8 @@ Where each stretch starts and ends (give sentence numbers):
 How to choose, for the clips:
 ${RUBRIC}
 
+${POST_SCORE_RULES}
+
 For every cut, write:
 - "headline": under 70 characters, naming who and the subject, the way a person would say it ("Poilievre presses Carney on Stellantis", "Every question on the Stellantis plant, 8 December"). It names the subject and never carries a verdict or a finding; no colon, no quotation.
 - "story": the running subject it belongs to, one to four words, the way a newsroom would file it ("Stellantis", "Bail and repeat offenders", "Bill C-39", "Alto high-speed rail"). Cuts on the same subject take the same words; reuse a name from the stories already running when it fits.
@@ -135,6 +151,7 @@ For every cut, write:
 - "why": one line, why this cut.
 - "risk": what could make it unfair or misleading as cut, or "none".
 - "related": numbers of this site's pieces that are about what the cut says (it will show on their pages); none rather than one that only shares a word.
+- "score": the posting score, 1 to 10, by the rules above; "score_why": one short line saying what it rests on ("Leader pressing the PM on the rate hike, a direct dodge").
 - "lead": true for the session's one or two biggest moments only (a party leader in a sharp exchange, the day's top story, a figure or admission people will talk about): these are posted within minutes. Most cuts are false; a dull day has none.
 - "shorts": true when it works as a short vertical video for TikTok and YouTube Shorts: it makes sense with no context, the first three seconds hold attention, and it runs about a minute and a half or less.
 
@@ -176,6 +193,11 @@ export const PLAN_TOOL = {
             why: { type: "string" },
             risk: { type: "string" },
             related: { type: "array", items: { type: "integer" } },
+            score: {
+              type: "integer",
+              description: "How worth posting it is, 1 to 10, by the scoring rules.",
+            },
+            score_why: { type: "string", description: "One short line: what the score rests on." },
             lead: {
               type: "boolean",
               description:
@@ -217,7 +239,7 @@ export const PLAN_TOOL = {
               },
             },
           },
-          required: ["kind", "segments", "headline", "dek", "post", "why", "risk"],
+          required: ["kind", "segments", "headline", "dek", "post", "why", "risk", "score"],
         },
       },
     },
@@ -254,7 +276,11 @@ ${pieces.map((p, i) => `[${i + 1}] ${p.title}`).join("\n") || "none"}
 Stories already running (reuse a name when a cut is on the same subject):
 ${stories.join("; ") || "none yet"}
 
-The session: ${title}, ${day}. Times are minutes and seconds from the first sentence.
+The session: ${title}, ${day}. Times are minutes and seconds from the first sentence.${
+    lines.some((l) => l.statement)
+      ? "\nTurns marked [Members' statement] come before Question Period: one-minute statements members read with no answer, often tributes, jokes, poems or party set pieces. Score them low unless one says something with real stakes."
+      : ""
+  }
 
 ${scriptText(lines)}${figs}
 
@@ -337,6 +363,9 @@ export interface PlannedCut {
   lead: boolean;
   /** Fit for short vertical video. */
   shorts: boolean;
+  /** How worth posting it is, 1 to 10 (null when the editor gave none). */
+  score: number | null;
+  scoreWhy: string;
 }
 
 /** Most lead cuts a session may have. */
@@ -490,9 +519,19 @@ export function parsePlan(
       seconds,
       lead: r.lead === true && items.filter((i) => i.lead).length < MAX_LEADS && kind !== "thread",
       shorts: r.shorts === true && kind !== "thread" && seconds <= SHORTS_MAX_S,
+      score: postScore(r.score),
+      scoreWhy: String(r.score_why ?? "")
+        .trim()
+        .slice(0, 200),
     });
   }
   return { items, dropped };
+}
+
+/** A posting score as given: a whole number from 1 to 10, else null. */
+export function postScore(v: unknown): number | null {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 1 && n <= 10 ? n : null;
 }
 
 const words = (t: string) =>

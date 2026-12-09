@@ -56,6 +56,9 @@ export interface ClipRow {
   lead?: number | null;
   /** Fit for short vertical video. */
   shorts_fit?: number | null;
+  /** How worth posting it is, 1 to 10, and why (2026-12-09). */
+  post_score?: number | null;
+  post_why?: string | null;
   /** A planned cut's stretches (editor.ts), JSON. */
   segments?: string | null;
   /** Where the vertical went through Buffer: JSON [{service, name, id}]. */

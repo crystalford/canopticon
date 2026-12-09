@@ -2163,6 +2163,20 @@ app.post("/clips/stories", async (c) => {
   return c.json(await fileStories(c.env, fetch, Number(c.req.query("days") ?? 7) || 7));
 });
 
+// Score recent cuts for posting (?days=2; &all=1 scores again those that
+// already have one).
+app.post("/clips/rescore", async (c) => {
+  const { rescoreClips } = await import("../clips/watch.ts");
+  return c.json(
+    await rescoreClips(
+      c.env,
+      fetch,
+      Number(c.req.query("days") ?? 2) || 2,
+      c.req.query("all") === "1",
+    ),
+  );
+});
+
 // Join cuts across recordings now (?force=1 runs it again the same day).
 app.post("/clips/across", async (c) => {
   const { planAcross } = await import("../clips/watch.ts");
