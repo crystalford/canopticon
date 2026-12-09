@@ -110,9 +110,10 @@ crons = ["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6", "*/30 
 
 [vars]
 LOG_LEVEL = "info"
-# Paused 2026-12-08 at the author's word until his X keys are in; set to "1"
-# to start the four checks again.
-CLIPS_ENABLED = "0"
+# On since 2026-12-08, once the author had connected X and Buffer; "0" pauses
+# the four checks (the half-hourly posting check runs either way, and posts
+# only what was queued).
+CLIPS_ENABLED = "1"
 # The AI Gateway Cloudflare's Web Search runs through (the workspace's
 # web_search on Workers AI). Create a gateway with exactly this name once:
 # Cloudflare dashboard → AI → AI Gateway → Create. Until it exists, search
