@@ -397,15 +397,14 @@ export function exchangesFor(
     const q = live[i];
     if (!q || !who.test(q.speaker ?? "")) continue;
     let to = q.t1;
-    for (let j = i + 1; j < live.length; j++) {
-      const a = live[j];
-      if (!a || who.test(a.speaker ?? "")) break;
-      const government = a.party === GOVERNMENT_PARTY || GOVERNMENT_ROLE.test(a.speaker ?? "");
-      if (!government) break;
+    // One answer per question: the next speaker, when it is the government.
+    const a = live[i + 1];
+    if (
+      a &&
+      !who.test(a.speaker ?? "") &&
+      (a.party === GOVERNMENT_PARTY || GOVERNMENT_ROLE.test(a.speaker ?? ""))
+    )
       to = Math.min(a.t1, a.t0 + maxAnswer);
-      // One answer per question.
-      break;
-    }
     const last = out[out.length - 1];
     if (last && q.t0 - last.to < 12) last.to = Math.max(last.to, to);
     else out.push({ from: q.t0, to });
