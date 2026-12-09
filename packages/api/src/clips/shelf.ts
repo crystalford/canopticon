@@ -16,6 +16,8 @@ export interface ClipCard {
   day: string;
   seconds: number | null;
   related: string[];
+  /** The story it is filed under (2026-12-09), which puts it in a story file. */
+  story?: string | null;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -65,6 +67,7 @@ export function toCard(r: ClipRow): ClipCard {
     seconds:
       r.clip_start !== null && r.clip_end !== null ? Math.round(r.clip_end - r.clip_start) : null,
     related,
+    story: r.story ?? null,
   };
 }
 
@@ -82,6 +85,12 @@ export function setClipCards(list: ClipCard[]): void {
 
 export function clipsFor(route: string): ClipCard[] {
   return cards.filter((c) => c.related.includes(route));
+}
+
+/** The clips filed under one story, newest first (the cache's order). */
+export function clipsOfStory(story: string): ClipCard[] {
+  const k = story.trim().toLowerCase();
+  return cards.filter((c) => (c.story ?? "").trim().toLowerCase() === k);
 }
 
 export function recentClips(n: number): ClipCard[] {

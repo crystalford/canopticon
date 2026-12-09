@@ -28,6 +28,7 @@ import { loadStoredKey } from "../write/stored-key";
 import { getSecret } from "../write/stored-key";
 import { adminModel, waitingCount } from "./admin-data";
 import {
+  allFiles,
   allMethods,
   allPapers,
   allProbes,
@@ -59,6 +60,7 @@ import {
   shownRead,
   spokenCards,
   staticPage,
+  storyFile,
   subjectLinks,
   term,
   theory,
@@ -107,6 +109,7 @@ import { renderDigestPreview } from "./pages/digest-preview";
 import { type DocView, renderDocument } from "./pages/document";
 import { evidence } from "./pages/evidence";
 import { evidenceMarkdown, sequenceMarkdown, withFigures } from "./pages/figure";
+import { fileMarkdown, filesMarkdown, renderFile, renderFiles } from "./pages/files";
 import { consentWording, followTopics, renderFollow } from "./pages/follow";
 import { renderFront } from "./pages/front";
 import { glance, glanceMarkdown } from "./pages/glance";
@@ -795,6 +798,8 @@ app.get("/sitemap.xml", async (c) => {
     ["/proposals", ""],
     ["/news", ""],
     ["/checked", ""],
+    ["/files", ""],
+    ...allFiles().map((f): [string, string] => [`/files/${f.slug}`, f.updated]),
     ["/probes", ""],
     ["/questions", ""],
     ["/about", ""],
@@ -1731,6 +1736,18 @@ app.get("/news", (c) =>
     ),
   ),
 );
+
+// ---- story files (2026-12-09): one record per running story ------------------
+app.get("/files", (c) => html(renderFiles({ signedIn: signedIn(c) })));
+app.get("/files.md", () => new Response(filesMarkdown(), { headers: mdHeaders }));
+app.get("/files/:slug", (c, next) => {
+  const raw = c.req.param("slug");
+  const md = raw.endsWith(".md");
+  const f = storyFile(md ? raw.slice(0, -3) : raw);
+  if (!f) return next();
+  if (md) return new Response(fileMarkdown(f), { headers: mdHeaders });
+  return html(renderFile(f, { signedIn: signedIn(c) }));
+});
 
 // ---- proposals (2026-11-30): ideas argued, some with a demo ------------------
 app.get("/proposals", (c) =>

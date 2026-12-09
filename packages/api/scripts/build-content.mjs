@@ -614,6 +614,148 @@ function checkablePieces(articles, theories) {
   ];
 }
 
+/** Story files (content/files/<slug>.md, 2026-12-09, the author's idea: one
+ *  record per running story that grows as we cover it: what each side said,
+ *  the figures, the dates, the clips, the pieces, and where two statements do
+ *  not fit together). Every quotation is taken from a piece on this site,
+ *  checked word for word against that piece's text, with the piece's own
+ *  numbered source; or from a clip, whose words are its captions. A
+ *  contradiction names two real statements or figures and starts as "check":
+ *  only the author's "shown" puts it on the public page. */
+export const FILE_STATUSES = ["check", "shown", "dropped"];
+function storyFiles(articles, research, failures) {
+  const out = {};
+  const dir = join(CONTENT, "files");
+  if (!existsSync(dir)) return out;
+  const plainText = (s) => s.replace(/\*\*|\*|`/g, "");
+  const sourceLines = (body) => {
+    const block = (body.split(/^## Sources\s*$/m)[1] ?? "").split(/^## /m)[0] ?? "";
+    const m = new Map();
+    for (const line of block.split("\n")) {
+      const x = /^(\d+)\.\s+(.*)$/.exec(line.trim());
+      if (x) m.set(Number(x[1]), x[2]);
+    }
+    return m;
+  };
+  // A ref is a Sources number or several ("1, 2"), or "arithmetic" for the
+  // piece's own sum. Returns the source lines, or null when one is missing.
+  const refsOf = (piece, ref) => {
+    const r = String(ref ?? "").trim();
+    if (!r) return [];
+    if (r === "arithmetic") return ["The piece's own arithmetic"];
+    const lines = sourceLines(piece.body);
+    const got = r.split(",").map((n) => lines.get(Number(n.trim())));
+    return got.every(Boolean) ? got : null;
+  };
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".md"))) {
+    const at = `files/${f}`;
+    const { meta, body } = parseFrontMatter(readFileSync(join(dir, f), "utf8"));
+    const slug = String(meta.slug ?? f.slice(0, -3));
+    const fail = (m) => failures.push(`${at}: ${m}`);
+    for (const k of ["title", "dek", "story", "topic", "opened", "updated"])
+      if (!meta[k]) fail(`needs ${k}`);
+    for (const k of ["opened", "updated", "next_date"])
+      if (meta[k] && !/^\d{4}-\d{2}-\d{2}$/.test(String(meta[k]))) fail(`${k} must be YYYY-MM-DD`);
+    if (meta.next_date && !meta.next_what) fail("next_date needs next_what");
+    if (!body.trim()) fail("needs a short opening under the front matter");
+    const list = (v) =>
+      String(v ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+    const pieces = list(meta.pieces);
+    for (const p of pieces) if (!articles[p]) fail(`piece ${p} does not exist`);
+    const docs = list(meta.research);
+    for (const d of docs)
+      if (!research[d] || research[d].visibility !== "public")
+        fail(`research ${d} is not a public document`);
+    const ids = new Set();
+    const own = (id, what) => {
+      if (!id) fail(`a ${what} needs an id`);
+      else if (ids.has(id)) fail(`id ${id} is used twice`);
+      else ids.add(id);
+    };
+    const statements = (Array.isArray(meta.statements) ? meta.statements : []).map((s) => {
+      own(s.id, "statement");
+      for (const k of ["who", "when", "said"]) if (!s[k]) fail(`statement ${s.id} needs ${k}`);
+      const out = { ...s, ref: s.ref === undefined ? undefined : String(s.ref), sources: [] };
+      if (s.piece) {
+        const a = articles[s.piece];
+        if (!a) fail(`statement ${s.id}: piece ${s.piece} does not exist`);
+        else {
+          if (!plainText(a.body).includes(String(s.said)))
+            fail(`statement ${s.id}: its words are not in ${s.piece}`);
+          const src = refsOf(a, s.ref);
+          if (!src || !src.length) fail(`statement ${s.id}: source ${s.ref} is not in ${s.piece}`);
+          else out.sources = src;
+          out.pieceTitle = a.headline ?? a.title;
+        }
+      } else if (s.clip) {
+        if (!/^[0-9a-f]{16}$/.test(String(s.clip))) fail(`statement ${s.id}: clip id is malformed`);
+      } else fail(`statement ${s.id} needs a piece (with ref) or a clip`);
+      return out;
+    });
+    if (statements.length < 3) fail("needs at least three statements");
+    const figures = (Array.isArray(meta.figures) ? meta.figures : []).map((g) => {
+      own(g.id, "figure");
+      for (const k of ["figure", "what", "piece"]) if (!g[k]) fail(`figure ${g.id} needs ${k}`);
+      const a = articles[g.piece];
+      const out = { ...g, figure: String(g.figure), ref: String(g.ref ?? ""), sources: [] };
+      if (a) {
+        if (!plainText(a.body.split(/^## Sources\s*$/m)[0]).includes(out.figure))
+          fail(`figure ${g.id}: ${out.figure} is not in ${g.piece}`);
+        const src = refsOf(a, g.ref);
+        if (!src || !src.length) fail(`figure ${g.id}: source ${g.ref} is not in ${g.piece}`);
+        else out.sources = src;
+        out.pieceTitle = a.headline ?? a.title;
+      } else if (g.piece) fail(`figure ${g.id}: piece ${g.piece} does not exist`);
+      return out;
+    });
+    const timeline = (Array.isArray(meta.timeline) ? meta.timeline : []).map((t) => {
+      if (!t.when || !t.what) fail("a timeline line needs when and what");
+      if (t.piece && !articles[t.piece]) fail(`timeline: piece ${t.piece} does not exist`);
+      return { ...t, when: String(t.when), what: String(t.what) };
+    });
+    const known = new Set([...statements.map((s) => s.id), ...figures.map((g) => g.id)]);
+    const contradictions = (Array.isArray(meta.contradictions) ? meta.contradictions : []).map(
+      (c) => {
+        own(c.id, "contradiction");
+        for (const k of ["title", "a", "b", "status", "note"])
+          if (!c[k]) fail(`contradiction ${c.id} needs ${k}`);
+        for (const k of ["a", "b"])
+          if (c[k] && !known.has(c[k])) fail(`contradiction ${c.id}: ${c[k]} is not in the file`);
+        if (c.a && c.a === c.b) fail(`contradiction ${c.id} sets a statement against itself`);
+        if (c.status && !FILE_STATUSES.includes(c.status))
+          fail(`contradiction ${c.id}: status must be ${FILE_STATUSES.join(", ")}`);
+        return c;
+      },
+    );
+    const open = (Array.isArray(meta.open) ? meta.open : []).map((o) => String(o.question ?? ""));
+    if (open.some((q) => !q)) fail("an open line needs a question");
+    out[slug] = {
+      slug,
+      kind: "File",
+      title: String(meta.title ?? slug),
+      dek: String(meta.dek ?? ""),
+      story: String(meta.story ?? ""),
+      topic: String(meta.topic ?? ""),
+      opened: String(meta.opened ?? ""),
+      updated: String(meta.updated ?? ""),
+      next_date: meta.next_date ? String(meta.next_date) : undefined,
+      next_what: meta.next_what ? String(meta.next_what) : undefined,
+      pieces,
+      research: docs,
+      statements,
+      figures,
+      timeline,
+      contradictions,
+      open,
+      body,
+    };
+  }
+  return out;
+}
+
 function build() {
   const research = {};
   for (const [dir, visibility] of [
@@ -900,6 +1042,8 @@ function build() {
     if (!/^## .*objection/im.test(prose)) failures.push(`${at}: needs a section on the objections`);
     proposals[slug] = { ...meta, slug, kind: "Proposal", body };
   }
+
+  const files = storyFiles(articles, research, failures);
 
   for (const a of Object.values(articles))
     if (a.news !== undefined && ![true, false, "true", "false"].includes(a.news))
@@ -1426,6 +1570,7 @@ function build() {
     methods,
     probes,
     proposals,
+    files,
     covers,
     pages,
     // Per-article details the hand-built prototype pages carry and the

@@ -344,6 +344,66 @@ export interface Method {
   body: string;
 }
 
+/** A story file (2026-12-09, content/files/<slug>.md): one record per running
+ *  story, growing as it is covered. Statements are quoted from pieces on this
+ *  site (checked word for word at build, with the piece's numbered source) or
+ *  from clips; a contradiction sets two of them, or a statement and a figure,
+ *  side by side, and shows publicly only once the author marks it "shown".
+ *  Served at /files/<slug>. */
+export interface FileStatement {
+  id: string;
+  who: string;
+  role?: string;
+  when: string;
+  /** Words leading into the quotation, when it needs them to be understood. */
+  about?: string;
+  said: string;
+  piece?: string;
+  pieceTitle?: string;
+  ref?: string;
+  clip?: string;
+  /** The full text of the piece's Sources line(s) the ref names. */
+  sources: string[];
+}
+export interface FileFigure {
+  id: string;
+  figure: string;
+  what: string;
+  piece: string;
+  pieceTitle?: string;
+  ref: string;
+  sources: string[];
+}
+export interface FileContradiction {
+  id: string;
+  title: string;
+  a: string;
+  b: string;
+  status: "check" | "shown" | "dropped";
+  note: string;
+}
+export interface StoryFile {
+  slug: string;
+  kind: "File";
+  title: string;
+  dek: string;
+  /** The clips' story name (clip_moments.story) that files a clip here. */
+  story: string;
+  topic: string;
+  opened: string;
+  updated: string;
+  next_date?: string;
+  next_what?: string;
+  pieces: string[];
+  research: string[];
+  statements: FileStatement[];
+  figures: FileFigure[];
+  timeline: Array<{ when: string; what: string; piece?: string }>;
+  contradictions: FileContradiction[];
+  open: string[];
+  body: string;
+}
+
 /** A proposal (2026-11-30): an idea for how something could be done
  *  differently, explored, argued from sources and, where it helps, shown as a
  *  working demo. Served at /proposals/<slug>; the demo, when there is one, at
@@ -482,6 +542,8 @@ interface Store {
   methods?: Record<string, Method>;
   probes?: Record<string, Probe>;
   proposals?: Record<string, Proposal>;
+  /** content/files/: story files (2026-12-09). */
+  files?: Record<string, StoryFile>;
   /** content/covers.json: each listed piece's cover (unit, ground, ink and
    *  the unit's own words), keyed by its address without the slash. */
   covers?: Record<string, Record<string, unknown>>;
@@ -659,6 +721,29 @@ export function allProposals(): Proposal[] {
     (x, y) =>
       (y.revised ?? y.date).localeCompare(x.revised ?? x.date) || x.title.localeCompare(y.title),
   );
+}
+
+export function storyFile(slug: string): StoryFile | null {
+  return STORE.files?.[slug] ?? null;
+}
+
+/** Every story file, most recently updated first. */
+export function allFiles(): StoryFile[] {
+  return Object.values(STORE.files ?? {}).sort(
+    (x, y) => y.updated.localeCompare(x.updated) || x.title.localeCompare(y.title),
+  );
+}
+
+/** The files a piece belongs to (it is listed in their pieces). */
+export function filesOfPiece(slug: string): StoryFile[] {
+  return allFiles().filter((f) => f.pieces.includes(slug));
+}
+
+/** The file whose story a clip is filed under, if any. */
+export function fileOfStory(story: string | null | undefined): StoryFile | null {
+  if (!story) return null;
+  const k = story.trim().toLowerCase();
+  return allFiles().find((f) => f.story.trim().toLowerCase() === k) ?? null;
 }
 
 /** The methods built from one theory. */
