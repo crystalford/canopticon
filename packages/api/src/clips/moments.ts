@@ -190,6 +190,7 @@ export function exchangeOf(
         .replace(/>>\s*/g, ""),
     )
       .replace(/^(?:the\s+)?(?:right\s+)?honourable\s[^.:?!]{2,80}[.:]\s+/i, "")
+      .replace(/^[\s:;,]+/, "")
       .trim();
     // The on-screen label, only where it names this speaker: "And that's
     // exactly the problem: …" is speech.
@@ -202,7 +203,7 @@ export function exchangeOf(
       prev.text = `${prev.text} ${text}`;
       continue;
     }
-    let speaker = t.speaker;
+    let speaker = t.speaker?.replace(/[\s?.!,:;]+$/, "") ?? null;
     let party = t.party;
     let name: string | null = null;
     if (speaker && !speaker.includes("(")) {
