@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T02:07:43Z",
+  "run_id": "48209030836",
+  "method": "POST",
+  "path": "/v1/admin/clips/cut-planned?n=4",
+  "status": 200,
+  "body": "{\n  \"lines\": [\n    \"Calkins and a Liberal secretary of state on repeat offenders: Cut 77 seconds in 1 stretch. Found 1 of 2 ends in the speech. Vertical version made.\",\n    \"Vincent Ho and Anandasangaree on home invasions and Bill C-22: Cut 79 seconds in 1 stretch. Found 0 of 2 ends in the speech. Vertical version made.\",\n    \"Conservatives ask about Diana Fox Carney's appointment: Cut 136 seconds in 1 stretch. Found 2 of 2 ends in the speech. Vertical version made.\"\n  ]\n}"
+}
