@@ -50,6 +50,8 @@ export interface ClipRow {
   kind?: string | null;
   /** The running subject (2026-12-09), for grouping on the Videos page. */
   story?: string | null;
+  /** A receipt's cards (2026-12-09), as JSON: kicker, quote, who, seconds. */
+  cards?: string | null;
   /** A planned cut's stretches (editor.ts), JSON. */
   segments?: string | null;
   /** Where the vertical went through Buffer: JSON [{service, name, id}]. */
