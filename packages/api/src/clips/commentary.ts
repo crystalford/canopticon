@@ -22,7 +22,7 @@ import { article, fileOfStory } from "../site/content/store";
 import type { Word } from "./align";
 import { type ClipRow, clipById } from "./data";
 import { callClaude } from "./judge";
-import { newId, ottawaDay, spend, video, whisperWords } from "./watch";
+import { newId, ottawaDay, overlaysFor, spend, video, whisperWords } from "./watch";
 
 type Fetch = typeof fetch;
 
@@ -58,8 +58,44 @@ export interface CommentaryRow {
   out_id: string | null;
   error: string | null;
   cents: number;
+  plays?: string | null;
+  style?: string | null;
   created_at: string;
   updated_at: string | null;
+}
+
+/** When the clip started playing: where it stood, and when, in the camera
+ *  recording. The recording runs the whole session, so this places his face
+ *  beside any stretch of the clip. */
+export interface Play {
+  clip_at: number;
+  from: number;
+}
+
+/** The layout: while the clip plays, the clip alone or with the camera in a
+ *  corner box; while he talks, him full screen or split beside the clip,
+ *  frozen where it stopped. */
+export interface Style {
+  play: "clip" | "corner";
+  talk: "full" | "split";
+}
+
+export const DEFAULT_STYLE: Style = { play: "clip", talk: "full" };
+
+export function styleOf(raw: unknown): Style {
+  let v: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      v = JSON.parse(raw);
+    } catch {
+      v = null;
+    }
+  }
+  const o = (v ?? {}) as Partial<Style>;
+  return {
+    play: o.play === "corner" ? "corner" : "clip",
+    talk: o.talk === "split" ? "split" : "full",
+  };
 }
 
 export const MAX_BEATS = 4;
@@ -86,6 +122,8 @@ const parse = <T>(s: string | null | undefined, fallback: T): T => {
 
 export const beatsOf = (r: Pick<CommentaryRow, "beats">): Beat[] => parse<Beat[]>(r.beats, []);
 export const takesOf = (r: Pick<CommentaryRow, "takes">): Take[] => parse<Take[]>(r.takes, []);
+export const playsOf = (r: Pick<CommentaryRow, "plays">): Play[] =>
+  parse<Play[]>(r.plays ?? null, []);
 
 /** The clip's length, as cut (its sign-off and cards come after this). */
 export const clipLength = (c: Pick<ClipRow, "clip_start" | "clip_end">): number =>
@@ -358,11 +396,43 @@ export function cleanTakes(raw: unknown, length: number): Take[] {
     .slice(0, 12);
 }
 
+/** The plays, as the page noted them, checked and in order. */
+export function cleanPlays(raw: unknown, length: number): Play[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as Array<Partial<Play>>)
+    .map((p) => ({
+      clip_at: Math.max(0, Math.min(length, Number(p?.clip_at))),
+      from: Math.max(0, Number(p?.from)),
+    }))
+    .filter((p) => Number.isFinite(p.clip_at) && Number.isFinite(p.from))
+    .sort((a, b) => a.from - b.from)
+    .slice(0, 40);
+}
+
+/** Where the camera recording stood at a moment of the clip: from the last
+ *  time the clip started playing at or before it. */
+export function camAt(plays: Play[], at: number): number | null {
+  let best: Play | null = null;
+  for (const p of plays) if (p.clip_at <= at + 0.25 && (!best || p.from > best.from)) best = p;
+  return best ? Math.max(0, best.from + (at - best.clip_at)) : null;
+}
+
+/** Keep a layout for the next time the video is made. */
+export async function saveStyle(env: Env, id: string, style: Style): Promise<void> {
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET style = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(style), id],
+  );
+}
+
 /** The recording is whole: close the upload and keep the takes. */
 export async function finishUpload(
   env: Env,
   id: string,
   takesRaw: unknown,
+  playsRaw: unknown = [],
+  styleRaw: unknown = null,
 ): Promise<{ ok: boolean; line: string }> {
   const r = await commentaryById(env, id);
   if (!r?.rec_key || !r.upload_id || r.status !== "recording")
@@ -376,8 +446,13 @@ export async function finishUpload(
   await env.FILES.resumeMultipartUpload(r.rec_key, r.upload_id).complete(parts);
   await run(
     env.DB,
-    "UPDATE clip_commentaries SET status = 'recorded', takes = ?, upload_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-    [JSON.stringify(takes), id],
+    "UPDATE clip_commentaries SET status = 'recorded', takes = ?, plays = ?, style = ?, upload_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [
+      JSON.stringify(takes),
+      JSON.stringify(cleanPlays(playsRaw, clipLength(c))),
+      JSON.stringify(styleOf(styleRaw)),
+      id,
+    ],
   );
   return { ok: true, line: `Recorded ${takes.length} ${takes.length === 1 ? "take" : "takes"}.` };
 }
@@ -425,6 +500,18 @@ export interface Part {
   from: number;
   to: number;
   cues?: Cue[];
+  cam?: { url: string; from: number };
+  hide?: Array<[number, number]>;
+  still?: { url: string; at: number };
+}
+
+/** How a layout dresses the pieces: the plays (for the camera box), the
+ *  stretches of the clip the box keeps clear of, and the clip to freeze. */
+export interface Dress {
+  style: Style;
+  plays: Play[];
+  hide: Array<[number, number]>;
+  stillUrl: string;
 }
 
 /** The clip cut at each take, his takes between, in clip order. */
@@ -434,6 +521,7 @@ export function partsFor(
   clipUrl: string,
   recUrl: string,
   cuesOf: (i: number) => Cue[],
+  dress?: Dress,
 ): Part[] {
   const sorted = takes
     .map((t, i) => ({ ...t, i }))
@@ -442,19 +530,38 @@ export function partsFor(
   let at = 0;
   for (const t of sorted) {
     const cut = Math.max(at, Math.min(t.clip_at, length));
-    if (cut > at + 0.3) parts.push({ kind: "clip", url: clipUrl, from: at, to: cut });
+    if (cut > at + 0.3) parts.push(clipPart(at, cut));
     at = cut;
     const cues = cuesOf(t.i);
+    const still =
+      dress?.style.talk === "split"
+        ? { url: dress.stillUrl, at: Math.max(0, Math.min(cut, length) - 0.05) }
+        : null;
     parts.push({
       kind: "me",
       url: recUrl,
       from: t.from,
       to: t.to,
       ...(cues.length ? { cues } : {}),
+      ...(still ? { still } : {}),
     });
   }
-  if (length > at + 0.3) parts.push({ kind: "clip", url: clipUrl, from: at, to: length });
+  if (length > at + 0.3) parts.push(clipPart(at, length));
   return parts;
+
+  function clipPart(from: number, to: number): Part {
+    const camFrom = dress?.style.play === "corner" ? camAt(dress.plays, from) : null;
+    if (!dress || camFrom === null) return { kind: "clip", url: clipUrl, from, to };
+    const hide = dress.hide.filter(([a, b]) => b > from && a < to);
+    return {
+      kind: "clip",
+      url: clipUrl,
+      from,
+      to,
+      cam: { url: recUrl, from: camFrom },
+      ...(hide.length ? { hide } : {}),
+    };
+  }
 }
 
 const partsLength = (parts: Part[]) => parts.reduce((n, p) => n + (p.to - p.from), 0);
@@ -503,13 +610,24 @@ export async function renderCommentary(
       cues.push(wordCues(words.filter((w) => w.start < t.to - t.from)));
     }
     const length = clipLength(c);
-    const wide = partsFor(
-      takes,
-      length,
-      `${SITE}/clips/rec/${r.token}/wide.mp4`,
-      recUrl,
-      (i) => cues[i] ?? [],
-    );
+    const wideUrl = `${SITE}/clips/rec/${r.token}/wide.mp4`;
+    const style = styleOf(r.style);
+    const plays = playsOf(r);
+    // The corner box keeps clear of the headline card on the wide frame and
+    // of the graphs on the vertical.
+    const dress = (hide: Array<[number, number]>): Dress => ({
+      style,
+      plays,
+      hide,
+      stillUrl: wideUrl,
+    });
+    let graphs: Array<[number, number]> = [];
+    try {
+      graphs = overlaysFor(JSON.parse(c.segments || "[]"), clipCues(c)).map(
+        (o) => [o.t0 - 0.2, o.t1 + 0.3] as [number, number],
+      );
+    } catch {}
+    const wide = partsFor(takes, length, wideUrl, recUrl, (i) => cues[i] ?? [], dress([[0, 3.8]]));
     const res = await video(
       env,
       "/clip/commentary",
@@ -529,6 +647,7 @@ export async function renderCommentary(
         `${SITE}/clips/rec/${r.token}/tall.mp4`,
         recUrl,
         (i) => cues[i] ?? [],
+        dress(graphs),
       );
       const v = await video(
         env,

@@ -9,7 +9,9 @@ import {
   putPart,
   renderCommentary,
   saveNotes,
+  saveStyle,
   startCommentary,
+  styleOf,
   writeNotes,
 } from "../../clips/commentary";
 import { autoQueue, holdX, postToX, queueForX, sendShorts, setAutopilot } from "../../clips/queue";
@@ -103,6 +105,20 @@ app.post("/admin/clips/commentary/render", async (c) => {
   return c.redirect(recPage(r.clip_id, cid, m.ok ? "done" : "error", m.line), 303);
 });
 
+// The layout: kept for the next time; "Make it again" makes the video again
+// in it from the same recording.
+app.post("/admin/clips/commentary/style", async (c) => {
+  const b = await c.req.parseBody();
+  const cid = cidOk(b.cid);
+  const r = cid ? await commentaryById(c.env, cid) : null;
+  if (!r) return c.redirect(back("error", "No such commentary."), 303);
+  await saveStyle(c.env, cid, styleOf({ play: b.play, talk: b.talk }));
+  if (String(b.again ?? "") !== "1" || !["done", "failed"].includes(r.status))
+    return c.redirect(recPage(r.clip_id, cid, "done", "Layout kept."), 303);
+  const m = await renderCommentary(c.env, cid);
+  return c.redirect(recPage(r.clip_id, cid, m.ok ? "done" : "error", m.line), 303);
+});
+
 app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/begin", async (c) => {
   const b = (await c.req.json().catch(() => ({}))) as { mime?: string };
   return c.json(await beginUpload(c.env, c.req.param("cid"), String(b.mime ?? "")));
@@ -116,8 +132,12 @@ app.put("/admin/clips/commentary/:cid{[a-f0-9]{16}}/part/:n{[0-9]{1,4}}", async 
 
 app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/finish", async (c) => {
   const cid = c.req.param("cid");
-  const b = (await c.req.json().catch(() => ({}))) as { takes?: unknown };
-  const f = await finishUpload(c.env, cid, b.takes);
+  const b = (await c.req.json().catch(() => ({}))) as {
+    takes?: unknown;
+    plays?: unknown;
+    style?: unknown;
+  };
+  const f = await finishUpload(c.env, cid, b.takes, b.plays, b.style);
   if (!f.ok) return c.json(f);
   const m = await renderCommentary(c.env, cid);
   return c.json({

@@ -28,6 +28,14 @@ export interface CommentaryPart {
   to: number;
   /** A take's own captions, from its start. */
   cues?: Array<{ t0: number; t1: number; text: string }>;
+  /** A clip piece: the camera at the same moment (the recording runs the
+   *  whole session), shown in a corner box. */
+  cam?: { url: string; from: number };
+  /** A clip piece: stretches, in the clip's own seconds, with no corner box
+   *  (the headline card on the wide frame, a graph on the vertical). */
+  hide?: Array<[number, number]>;
+  /** A take: the clip frozen where it stopped, beside him (split screen). */
+  still?: { url: string; at: number };
 }
 
 export interface CommentaryRequest {
@@ -63,7 +71,38 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
           }))
           .filter((c) => c.t1 > c.t0)
       : [];
-    out.push({ kind: p.kind, url: p.url, from, to, ...(cues.length ? { cues } : {}) });
+    const cam =
+      p.kind === "clip" &&
+      p.cam &&
+      typeof p.cam.url === "string" &&
+      /^https:\/\//.test(p.cam.url) &&
+      Number(p.cam.from) >= 0
+        ? { url: p.cam.url, from: Number(p.cam.from) }
+        : null;
+    const hide = Array.isArray(p.hide)
+      ? p.hide
+          .filter((h) => Array.isArray(h) && Number(h[1]) > Number(h[0]))
+          .map((h) => [Number(h[0]), Number(h[1])] as [number, number])
+          .slice(0, 12)
+      : [];
+    const still =
+      p.kind === "me" &&
+      p.still &&
+      typeof p.still.url === "string" &&
+      /^https:\/\//.test(p.still.url) &&
+      Number(p.still.at) >= 0
+        ? { url: p.still.url, at: Number(p.still.at) }
+        : null;
+    out.push({
+      kind: p.kind,
+      url: p.url,
+      from,
+      to,
+      ...(cues.length ? { cues } : {}),
+      ...(cam ? { cam } : {}),
+      ...(cam && hide.length ? { hide } : {}),
+      ...(still ? { still } : {}),
+    });
   }
   if (total > MAX_COMMENTARY_S) return `the parts add up to more than ${MAX_COMMENTARY_S} seconds`;
   return {
@@ -91,6 +130,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,Geist,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,60,60,${marginV},1
+Style: CapR,Geist,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,${SPLIT_W + 40},40,${marginV},1
 ${LOOK_STYLE}
 
 [Events]
@@ -100,10 +140,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   let at = 0;
   for (const p of req.parts) {
     const dur = p.to - p.from;
+    // Split on the wide frame: his captions on his half, the right.
+    const right = p.kind === "me" && p.still && !tall;
     if (p.kind === "me")
       for (const c of p.cues ?? [])
         ev.push(
-          `Dialogue: 0,${assTime(at + c.t0)},${assTime(at + Math.min(c.t1, dur))},Cap,,0,0,0,,{${captionTags(tall ? 1.36 : 1)}}${captionLines(assText(c.text), size, 600, tall ? 940 : 1040).join("\\N")}`,
+          `Dialogue: 0,${assTime(at + c.t0)},${assTime(at + Math.min(c.t1, dur))},${right ? "CapR" : "Cap"},,0,0,0,,{${captionTags(tall ? 1.36 : 1)}}${captionLines(assText(c.text), size, 600, tall ? 940 : right ? 560 : 1040).join("\\N")}`,
         );
     at += dur;
   }
@@ -114,36 +156,120 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   return `${head}${ev.join("\n")}\n`;
 }
 
-/** Each piece fitted to the frame: the clip's own cut scaled; a take cropped
- *  around the face (a little above the middle) to fill it. */
-function partVideo(p: CommentaryPart, i: number, tall: boolean): string {
+/** The wide frame splits in two halves of this width. */
+export const SPLIT_W = 640;
+
+/** The corner box: where it sits and how big, by frame. On the wide frame,
+ *  top left (the source line is top right, the graphs on the right, the
+ *  captions low); on the vertical, inside the video's top right corner,
+ *  over the room behind the speaker (the headline sits above the video and
+ *  the captions below it; a graph card hides it). */
+export const PIP = {
+  wide: { x: 28, y: 28, w: 192, h: 240, border: 4, r: 16 },
+  vertical: { x: 1080 - 36 - 184, y: 600 + 24, w: 184, h: 230, border: 5, r: 18 },
+} as const;
+
+/** Crop to a w:h frame around the face (a little above the middle). */
+const faceCrop = (w: number, h: number) =>
+  `crop='if(gt(a,${w}/${h}),ih*${w}/${h},iw)':'if(gt(a,${w}/${h}),ih,iw*${h}/${w})':(iw-ow)/2:(ih-oh)*0.35`;
+
+/** Rounded corners as an alpha mask, for geq on a yuva frame. */
+const roundMask = (r: number) =>
+  `if(gt(abs(X-W/2),W/2-${r})*gt(abs(Y-H/2),H/2-${r})*gt(hypot(abs(X-W/2)-(W/2-${r}),abs(Y-H/2)-(H/2-${r})),${r}),0,255)`;
+
+/** The windows, in the piece's own seconds, as an overlay enable. */
+export function shownExpr(p: CommentaryPart): string | null {
+  const ws = (p.hide ?? [])
+    .map(([a, b]) => [Math.max(0, a - p.from), Math.min(p.to - p.from, b - p.from)] as const)
+    .filter(([a, b]) => b > a + 0.05);
+  if (!ws.length) return null;
+  return `not(${ws.map(([a, b]) => `between(t,${a.toFixed(2)},${b.toFixed(2)})`).join("+")})`;
+}
+
+/** The ffmpeg inputs for the pieces, and for each piece the index of its own
+ *  input and of its camera box or frozen clip, if it has one. */
+export function commentaryInputs(req: CommentaryRequest): {
+  args: string[];
+  idx: Array<{ main: number; extra: number | null }>;
+} {
+  const args: string[] = [];
+  const idx: Array<{ main: number; extra: number | null }> = [];
+  let n = 0;
+  const add = (ss: number, t: number, url: string) => {
+    args.push("-ss", ss.toFixed(2), "-t", t.toFixed(2), "-i", url);
+    return n++;
+  };
+  for (const p of req.parts) {
+    const dur = p.to - p.from;
+    const main = add(p.from, dur, p.url);
+    const extra = p.cam
+      ? add(p.cam.from, dur, p.cam.url)
+      : p.still
+        ? add(p.still.at, 1, p.still.url)
+        : null;
+    idx.push({ main, extra });
+  }
+  return { args, idx };
+}
+
+/** Each piece fitted to the frame: the clip's own cut scaled, with the
+ *  camera in a corner box if asked; a take cropped around the face to fill
+ *  it, or, split, beside the clip frozen where it stopped. */
+export function partVideo(
+  p: CommentaryPart,
+  i: number,
+  tall: boolean,
+  main: number,
+  extra: number | null,
+): string {
   const [w, h] = tall ? [1080, 1920] : [1280, 720];
-  const fit =
-    p.kind === "clip"
-      ? `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2`
-      : `crop='if(gt(a,${w}/${h}),ih*${w}/${h},iw)':'if(gt(a,${w}/${h}),ih,iw*${h}/${w})':(iw-ow)/2:(ih-oh)*0.35,scale=${w}:${h}`;
-  return `[${i}:v:0]${fit},setsar=1,fps=30,format=yuv420p[v${i}]`;
+  const dur = (p.to - p.from).toFixed(2);
+  const tail = "setsar=1,fps=30,format=yuv420p";
+  if (p.kind === "clip") {
+    const fit = `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2`;
+    if (extra === null) return `[${main}:v:0]${fit},${tail}[v${i}]`;
+    const b = tall ? PIP.vertical : PIP.wide;
+    const shown = shownExpr(p);
+    return (
+      `[${main}:v:0]${fit},${tail}[b${i}];` +
+      `[${extra}:v:0]${faceCrop(b.w, b.h)},scale=${b.w}:${b.h},setsar=1,fps=30,` +
+      `pad=${b.w + 2 * b.border}:${b.h + 2 * b.border}:${b.border}:${b.border}:white,format=yuva420p,` +
+      `geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='${roundMask(b.r)}'[p${i}];` +
+      `[b${i}][p${i}]overlay=${b.x}:${b.y}:eof_action=repeat${shown ? `:enable='${shown}'` : ""},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p[v${i}]`
+    );
+  }
+  if (extra === null) return `[${main}:v:0]${faceCrop(w, h)},scale=${w}:${h},${tail}[v${i}]`;
+  // Split: the clip frozen on one half (fitted over a blurred copy of
+  // itself), him on the other; left and right on the wide frame, top and
+  // bottom on the vertical.
+  const [hw, hh] = tall ? [w, h / 2] : [SPLIT_W, h];
+  return (
+    `[${extra}:v:0]trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
+    `[s${i}a]scale=${hw}:${hh}:force_original_aspect_ratio=increase,crop=${hw}:${hh},boxblur=30:2,eq=brightness=-0.3:saturation=0.7[sb${i}];` +
+    `[s${i}b]scale=${hw}:-2[sf${i}];` +
+    `[sb${i}][sf${i}]overlay=0:(H-h)/2,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[st${i}];` +
+    `[${main}:v:0]${faceCrop(hw, hh)},scale=${hw}:${hh},${tail}[me${i}];` +
+    `[st${i}][me${i}]${tall ? "vstack" : "hstack"}=inputs=2,${tail}[v${i}]`
+  );
 }
 
 /** Each piece's sound at one loudness, with a short fade at each cut. */
-function partAudio(p: CommentaryPart, i: number): string {
+function partAudio(p: CommentaryPart, i: number, main: number): string {
   const dur = p.to - p.from;
   const voice = p.kind === "me" ? "highpass=f=80," : "";
-  return `[${i}:a:0]${voice}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st=${Math.max(0, dur - 0.08).toFixed(2)}:d=0.08[a${i}]`;
+  return `[${main}:a:0]${voice}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st=${Math.max(0, dur - 0.08).toFixed(2)}:d=0.08[a${i}]`;
 }
 
 export function commentaryArgs(req: CommentaryRequest, out: string, assPath: string): string[] {
   const tall = req.layout === "vertical";
-  const inputs = req.parts.flatMap((p) => [
-    "-ss",
-    p.from.toFixed(2),
-    "-t",
-    (p.to - p.from).toFixed(2),
-    "-i",
-    p.url,
-  ]);
+  const { args: inputs, idx } = commentaryInputs(req);
   const n = req.parts.length;
-  const each = req.parts.map((p, i) => `${partVideo(p, i, tall)};${partAudio(p, i)}`).join(";");
+  const each = req.parts
+    .map((p, i) => {
+      const at = idx[i] ?? { main: i, extra: null };
+      return `${partVideo(p, i, tall, at.main, at.extra)};${partAudio(p, i, at.main)}`;
+    })
+    .join(";");
   const joined = `${req.parts.map((_, i) => `[v${i}][a${i}]`).join("")}concat=n=${n}:v=1:a=1[cv][ca]`;
   const held = req.end_card ? END_CARD_S : 0;
   const video = `[cv]${held ? `tpad=stop_mode=clone:stop_duration=${held},` : ""}subtitles=${assPath}[v]`;
