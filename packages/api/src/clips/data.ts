@@ -182,7 +182,9 @@ export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">)
 /** A clip's title names who spoke, where and when. */
 export function clipTitle(r: ClipRow): string {
   // A party in brackets belongs to the record, not the title.
-  const who = (r.speaker ?? "").replace(/\s*\([^)]*\)\s*$/, "");
+  const who = (r.speaker ?? "")
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/^(?:the\s+)?(?:right\s+)?(?:hon\.?|honourable)\s+/i, "");
   const where = setting(r);
   return `${who ? `${who}, ` : ""}${where}, ${dayWords(r.day)}`.replace(/^the /, "The ");
 }
