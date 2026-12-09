@@ -817,7 +817,7 @@ export async function fileStories(
     env,
     {
       system:
-        'You file Parliament video clips under running stories, the way a newsroom files them: one to four words naming the subject ("Stellantis", "Bail and repeat offenders", "Bill C-39", "Alto high-speed rail"). Clips on the same subject take exactly the same words. A clip on a subject no other clip shares still gets its own name. Use the file_stories tool.',
+        'You file Parliament video clips under running stories, the way a newsroom files them: one to four words naming the subject ("Stellantis", "Bail and repeat offenders", "Bill C-39", "Alto high-speed rail"). Clips on the same subject take exactly the same words. A clip on a subject no other clip shares still gets its own name; a clip whose subject cannot be told from what is given gets an empty story. Use the file_stories tool.',
       tool: {
         name: "file_stories",
         description: "The story for each clip, by number.",
@@ -1531,6 +1531,7 @@ export async function setPage(
     background?: string | undefined;
     next?: string | undefined;
     post?: string | undefined;
+    story?: string | undefined;
     names?: Record<string, string> | undefined;
   },
 ): Promise<{ line: string; ok: boolean }> {
@@ -1542,7 +1543,7 @@ export async function setPage(
   if (!row) return { line: "No such clip.", ok: false };
   const sets: string[] = [];
   const vals: unknown[] = [];
-  for (const k of ["headline", "dek", "background", "next", "post"] as const) {
+  for (const k of ["headline", "dek", "background", "next", "post", "story"] as const) {
     const v = page[k];
     if (v === undefined) continue;
     sets.push(`${k} = ?`);

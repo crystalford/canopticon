@@ -2129,6 +2129,7 @@ app.post("/clips/page", async (c) => {
       background: q("background"),
       next: q("next"),
       post: q("post"),
+      story: q("story"),
       names,
     }),
   );
