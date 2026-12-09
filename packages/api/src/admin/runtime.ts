@@ -2127,6 +2127,18 @@ app.post("/clips/page", async (c) => {
   );
 });
 
+// Cut a recording's supercut: ?source=parlvu:46332[&force=1]
+app.post("/clips/supercut", async (c) => {
+  const { cutSupercut, SUPERCUT_MEMBERS } = await import("../clips/watch.ts");
+  const m = SUPERCUT_MEMBERS[0];
+  if (!m) return c.json({ ok: false, line: "No member listed." });
+  return c.json(
+    await cutSupercut(c.env, c.req.query("source") ?? "", m, fetch, {
+      force: c.req.query("force") === "1",
+    }),
+  );
+});
+
 // Make a clip's vertical version again: ?id=
 app.post("/clips/vertical", async (c) => {
   const { cutVertical } = await import("../clips/watch.ts");

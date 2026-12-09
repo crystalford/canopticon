@@ -58,13 +58,16 @@ function chosenCard(r: ClipRow, xHandle: string | null, buffer = false): string 
   const who = turnsOf(r)
     .map((t) => speakerParts(t).name)
     .join(" and ");
-  const xAct = r.x_url
-    ? `<a href="${esc(r.x_url)}" class="btn sm" rel="noopener">See it on X</a>`
-    : xHandle && r.clip_key
-      ? `<button type="submit" class="btn sm primary" formaction="/op/admin/clips/post">Post to X</button>`
-      : r.clip_key
-        ? `<a href="https://x.com/intent/post?text=${encodeURIComponent(post)}" class="btn sm" target="_blank" rel="noopener" data-intent="https://x.com/intent/post?text=">Open X with the post</a>`
-        : "";
+  const long = r.clip_start !== null && r.clip_end !== null && r.clip_end - r.clip_start > 140;
+  const xAct = long
+    ? '<span class="adm-k">Longer than 2:20, the most X takes from an ordinary account</span>'
+    : r.x_url
+      ? `<a href="${esc(r.x_url)}" class="btn sm" rel="noopener">See it on X</a>`
+      : xHandle && r.clip_key
+        ? `<button type="submit" class="btn sm primary" formaction="/op/admin/clips/post">Post to X</button>`
+        : r.clip_key
+          ? `<a href="https://x.com/intent/post?text=${encodeURIComponent(post)}" class="btn sm" target="_blank" rel="noopener" data-intent="https://x.com/intent/post?text=">Open X with the post</a>`
+          : "";
   const shortsAct = !r.vertical_key
     ? ""
     : sentTo.length

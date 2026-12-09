@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { assTime, buildAss, buildVerticalAss, ffmpegArgs, validClip } from "../src/clip/cut";
+import {
+  assTime,
+  buildAss,
+  buildVerticalAss,
+  ffmpegArgs,
+  multiArgs,
+  validClip,
+  validMulti,
+} from "../src/clip/cut";
 
 describe("the clip cutter", () => {
   it("checks what it is asked to cut", () => {
@@ -48,5 +56,33 @@ describe("the clip cutter", () => {
     expect(validClip({ url: "https://x/a.m3u8", start_s: 1, duration_s: 20 })).toMatchObject({
       layout: "wide",
     });
+  });
+  it("joins several stretches of one recording into one video", () => {
+    expect(validMulti({ url: "https://x", segments: [] })).toMatch(/segments/);
+    expect(
+      validMulti({
+        url: "https://x",
+        segments: [
+          { start_s: 0, duration_s: 600 },
+          { start_s: 700, duration_s: 400 },
+        ],
+      }),
+    ).toMatch(/300|900/);
+    const m = validMulti({
+      url: "https://x/a.m3u8",
+      segments: [
+        { start_s: 10, duration_s: 60 },
+        { start_s: 200, duration_s: 45 },
+      ],
+      cues: [{ t0: 61, t1: 64, text: "b" }],
+    });
+    expect(typeof m).toBe("object");
+    if (typeof m !== "object") return;
+    const a = multiArgs(m, "/o.mp4", "/c.ass").join(" ");
+    expect(a).toContain(
+      "-ss 10.00 -t 60.00 -i https://x/a.m3u8 -ss 200.00 -t 45.00 -i https://x/a.m3u8",
+    );
+    expect(a).toContain("[v0][a0][v1][a1]concat=n=2:v=1:a=1[cv][ca]");
+    expect(a).toContain("[cv]null,subtitles=/c.ass[v]");
   });
 });

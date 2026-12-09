@@ -20,10 +20,12 @@ import {
   type Member,
   type Moment,
   exchangeOf,
+  exchangesFor,
   findMoments,
   headlineTerms,
   membersFromXml,
   ministersFromXml,
+  questionPeriod,
   recordTerms,
   stripMarks,
   turnsOf,
@@ -299,6 +301,15 @@ export async function runClipWatch(
       [rec.media, key, rec.title, `${rec.cues.length} caption lines, ${kept} moments kept`, s.id],
     );
     lines.push(`Read ${rec.title}: ${kept} moments kept.`);
+    // After every Question Period, each listed member's exchanges, joined.
+    if (/^Question Period/i.test(rec.title))
+      for (const m of SUPERCUT_MEMBERS) {
+        const r = await cutSupercut(env, s.id, m, f).catch((e: Error) => ({
+          ok: false,
+          line: e.message,
+        }));
+        lines.push(r.line);
+      }
   }
 
   // 1b. CPAC, through Apify
@@ -426,6 +437,151 @@ export function relatedOf(routes: string[]): Array<{ route: string; title: strin
 }
 
 /** Set a clip's related pieces by hand (the pages it shows on). */
+/** Whose exchanges are cut into a supercut after every Question Period
+ *  (2026-12-08, the author's ask: the Opposition leader's questions and the
+ *  answers, Carney's when he rises). Matched against the captions' speaker. */
+export const SUPERCUT_MEMBERS: ReadonlyArray<{ name: string; match: RegExp; party: string }> = [
+  { name: "Pierre Poilievre", match: /Poilievre/i, party: "Conservative" },
+];
+
+const SHORT_MONTHS =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
+const dayLong = (d: string) =>
+  `${Number(d.slice(8, 10))} ${SHORT_MONTHS[Number(d.slice(5, 7)) - 1]}`;
+
+/** Every exchange one member had in a recording's Question Period, cut back to
+ *  back into one video with the captions timed to the speech (each stretch's
+ *  caption lag measured on its own words), kept like a clip (kind
+ *  'supercut'). Once per recording and member unless `force`. */
+export async function cutSupercut(
+  env: Env,
+  sourceId: string,
+  member: (typeof SUPERCUT_MEMBERS)[number],
+  f: Fetch = fetch,
+  opts: { force?: boolean } = {},
+): Promise<{ ok: boolean; line: string; id?: string }> {
+  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [sourceId]);
+  if (!s?.cues_key || !s.media_url) return { ok: false, line: "That recording has not been read." };
+  const had = await one<{ id: string }>(
+    env.DB,
+    "SELECT id FROM clip_moments WHERE source_id = ? AND kind = 'supercut' AND speaker = ?",
+    [sourceId, member.name],
+  ).catch(() => null);
+  if (had && !opts.force) return { ok: true, line: `Already cut: ${member.name}.`, id: had.id };
+  const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
+  const turns = turnsOf(cues, await members(f));
+  const window = /^Question Period/i.test(s.title) ? null : questionPeriod(cues);
+  const stretches = exchangesFor(turns, member.match, window).slice(0, 16);
+  if (!stretches.length) return { ok: false, line: `${member.name} did not speak in it.` };
+  const segments: Array<{ start_s: number; duration_s: number }> = [];
+  const burned: Array<{ t0: number; t1: number; text: string }> = [];
+  let at = 0;
+  for (const x of stretches) {
+    // Each stretch's own lag: its first three minutes of sound against its
+    // caption lines.
+    const from = Math.max(0, x.from - 12);
+    let lag = 4.5;
+    let lags: number[] | null = null;
+    const aud = await video(
+      env,
+      "/clip/audio",
+      { url: s.media_url, start_s: from, duration_s: Math.min(178, x.to - from + 3) },
+      f,
+    ).catch(() => null);
+    if (aud?.ok) {
+      const words = await whisperWords(env, await aud.arrayBuffer()).catch(() => [] as Word[]);
+      const inside = cues.filter((c) => c.t >= x.from - 0.5 && c.t <= x.to + 0.5);
+      if (words.length) {
+        lag = captionLag(inside, words, from).lag;
+        lags = cueLags(inside, words, from, lag);
+      }
+    }
+    const start = Math.max(0, x.from - lag - 0.8);
+    const end = x.to - lag + 1.2;
+    const dur = Math.max(3, Math.min(300, end - start));
+    for (const c of burnCues(cues, x.from, x.to, lags ?? lag, start))
+      if (c.t0 < dur) burned.push({ t0: c.t0 + at, t1: Math.min(c.t1, dur) + at, text: c.text });
+    segments.push({ start_s: start, duration_s: dur });
+    at += dur;
+  }
+  if (at > 900) return { ok: false, line: "The exchanges add up to more than 15 minutes." };
+  const res = await video(
+    env,
+    "/clip/multi",
+    { url: s.media_url, segments, cues: burned, layout: "wide" },
+    f,
+  );
+  if (!res.ok)
+    return {
+      ok: false,
+      line: `the cutter answered ${res.status}: ${(await res.text()).slice(0, 200)}`,
+    };
+  const id = had?.id ?? newId();
+  const key = `clips/${id}.mp4`;
+  const mp4 = await res.arrayBuffer();
+  await env.FILES.put(key, mp4, { httpMetadata: { contentType: "video/mp4" } });
+  const first = segments[0] as { start_s: number; duration_s: number };
+  const frame = await video(
+    env,
+    "/clip/frame",
+    { url: s.media_url, at_s: first.start_s + Math.min(10, first.duration_s / 2) },
+    f,
+  ).catch(() => null);
+  if (frame?.ok)
+    await env.FILES.put(`clips/${id}.jpg`, await frame.arrayBuffer(), {
+      httpMetadata: { contentType: "image/jpeg" },
+    });
+  const exchange = (
+    await Promise.all(stretches.map((x) => clipTurns(cues, x.from, x.to, f).catch(() => [])))
+  ).flat();
+  const text = exchange.map((t) => t.text).join(" ");
+  const minutes = Math.max(1, Math.round(at / 60));
+  const headline = `Every ${member.name.split(" ").slice(-1)[0]} exchange in Question Period, ${dayLong(s.day)}`;
+  const dek = `Each question ${member.name} asked and the answer he got, back to back: ${stretches.length} ${stretches.length === 1 ? "exchange" : "exchanges"}, about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+  const row = [
+    sourceId,
+    s.day,
+    stretches[0]?.from ?? 0,
+    stretches[stretches.length - 1]?.to ?? 0,
+    member.name,
+    member.party,
+    text.slice(0, 20000),
+    (exchange[0]?.text ?? "").slice(0, 200),
+    JSON.stringify(["Supercut: every exchange"]),
+    key,
+    mp4.byteLength,
+    first.start_s,
+    first.start_s + at,
+    JSON.stringify(exchange),
+    JSON.stringify(burned),
+    headline,
+    dek,
+  ];
+  if (had)
+    await run(
+      env.DB,
+      `UPDATE clip_moments SET source_id = ?, day = ?, start_s = ?, end_s = ?, speaker = ?, party = ?, text = ?, quote = ?, reasons = ?,
+       clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, turns = ?, burn_cues = ?, headline = ?, dek = ?, status = 'cut', public = 1,
+       error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [...row, id],
+    );
+  else
+    await run(
+      env.DB,
+      `INSERT INTO clip_moments (source_id, day, start_s, end_s, speaker, party, text, quote, reasons, clip_key, clip_bytes, clip_start, clip_end,
+       turns, burn_cues, headline, dek, id, score, related, around, status, public, kind)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '[]', '[]', 'cut', 1, 'supercut')`,
+      [...row, id],
+    );
+  return {
+    ok: true,
+    id,
+    line: `Supercut of ${member.name}: ${stretches.length} exchanges, ${Math.round(at)} s.`,
+  };
+}
+
 /** The vertical version (2026-12-08): the same stretch and the same timed
  *  captions, laid out 1080×1920 with the headline above, kept at
  *  clips/<id>-v.mp4. Made at the cut, and again by hand. */
