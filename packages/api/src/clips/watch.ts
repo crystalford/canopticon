@@ -12,6 +12,14 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { catalog } from "../site/catalog";
 import { getSecret, loadStoredKey, putSecret } from "../write/stored-key";
+import {
+  ACROSS_SYSTEM,
+  ACROSS_TOOL,
+  type AcrossItem,
+  acrossPrompt,
+  parseAcross,
+  sourcesLine,
+} from "./across";
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import {
@@ -390,7 +398,17 @@ export async function runClipWatch(
     }
   }
 
-  // 1c. The editor's planned cuts, a few each check (a check has about
+  // 1c. In the evening, once a day, the pass that joins cuts across
+  // recordings (the House, the Senate, committees, earlier days).
+  if (ottawaHour(now) >= ACROSS_HOUR) {
+    const r = await planAcross(env, f, { now }).catch((e: Error) => ({
+      ok: false,
+      lines: [`Joining across recordings failed: ${e.message}`],
+    }));
+    lines.push(...r.lines);
+  }
+
+  // 1d. The editor's planned cuts, a few each check (a check has about
   // fifteen minutes, and a cut takes one to three).
   lines.push(...(await cutNextPlanned(env, CUTS_PER_CHECK, f)).lines);
 
@@ -948,6 +966,141 @@ async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number)
   );
 }
 
+/** The pass across recordings runs at the first check from 7 pm, Ottawa. */
+export const ACROSS_HOUR = 19;
+
+/** How many days back the pass across recordings looks. */
+export const ACROSS_DAYS = 3;
+
+/** The pass across recordings (src/clips/across.ts): the cuts planned or made
+ *  over the last few days, read as a list, and joined where one story runs
+ *  through more than one recording. Once a day (a row in clip_spend marks
+ *  it) unless forced. */
+export async function planAcross(
+  env: Env,
+  f: Fetch = fetch,
+  opts: { force?: boolean; now?: Date } = {},
+): Promise<{ ok: boolean; lines: string[] }> {
+  const now = opts.now ?? new Date();
+  const today = ottawaDay(now);
+  if (!opts.force && (await spentToday(env, "claude-across")) > 0)
+    return { ok: true, lines: ["Already joined across recordings today."] };
+  const since = ottawaDay(new Date(now.getTime() - (ACROSS_DAYS - 1) * 86400_000));
+  const rows = await all<{
+    id: string;
+    kind: string | null;
+    day: string;
+    source_id: string;
+    title: string;
+    source: string;
+    headline: string | null;
+    dek: string | null;
+    related: string | null;
+    segments: string;
+  }>(
+    env.DB,
+    `SELECT m.id, m.kind, m.day, m.source_id, s.title, s.source, m.headline, m.dek, m.related, m.segments
+     FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
+     WHERE m.day >= ? AND m.day <= ? AND m.status IN ('cut', 'planned') AND m.segments IS NOT NULL
+       AND COALESCE(m.kind, 'clip') IN ('clip', 'exchange', 'thread')
+     ORDER BY m.day DESC, m.score DESC LIMIT 60`,
+    [since, today],
+  ).catch(() => []);
+  const items: AcrossItem[] = [];
+  for (const r of rows) {
+    let segs: Array<PlannedSegment & { source?: string }> = [];
+    try {
+      segs = JSON.parse(r.segments);
+    } catch {}
+    // A cut already joined across recordings is not offered again.
+    if (!segs.length || segs.some((g) => g.source && g.source !== r.source_id)) continue;
+    let related: string[] = [];
+    try {
+      related = JSON.parse(r.related || "[]");
+    } catch {}
+    items.push({
+      id: r.id,
+      kind: r.kind ?? "clip",
+      day: r.day,
+      source: r.source_id,
+      setting: settingOf(r.source, r.title),
+      headline: r.headline ?? "",
+      dek: r.dek ?? "",
+      related,
+      stretches: segs.map((g) => ({
+        from: g.from,
+        to: g.to,
+        first: g.first,
+        last: g.last,
+        firstText: g.firstText,
+        lastText: g.lastText,
+        speaker: g.speaker,
+        party: g.party,
+      })),
+    });
+  }
+  if (new Set(items.map((it) => it.source)).size < 2 || !items.some((it) => it.day === today))
+    return { ok: true, lines: ["Nothing to join across recordings yet."] };
+  await loadStoredKey(env, true);
+  const res = await callClaude(
+    env,
+    {
+      system: ACROSS_SYSTEM,
+      tool: ACROSS_TOOL,
+      user: acrossPrompt(items, await headlines(f)),
+      maxTokens: 8000,
+    },
+    f,
+  );
+  if ("error" in res)
+    return { ok: false, lines: [`Joining across recordings failed: ${res.error}`] };
+  await spend(env, "claude-across", Math.max(0.01, res.cents));
+  const plan = parseAcross(res.input, items);
+  for (const [i, t] of plan.threads.entries()) {
+    const first = t.segments[0];
+    if (!first) continue;
+    const speakers = [...new Set(t.segments.map((g) => g.speaker).filter(Boolean))];
+    await run(
+      env.DB,
+      `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
+       status, kind, segments, headline, dek, background, post, why, risk)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', 'thread', ?, ?, ?, NULLIF(?, ''), ?, ?, ?)`,
+      [
+        newId(),
+        first.source,
+        today,
+        first.from,
+        first.to,
+        speakers.length === 1 ? first.speaker : null,
+        speakers.length === 1 ? first.party : null,
+        t.segments
+          .map((g) => `${g.speaker ?? ""}: ${g.firstText} … ${g.lastText}`)
+          .join("\n")
+          .slice(0, 20000),
+        first.firstText.slice(0, 200),
+        // Ranked just under the day's best single-recording cuts.
+        50 - i,
+        JSON.stringify([`Joined across recordings: ${t.why}`]),
+        JSON.stringify(t.related),
+        JSON.stringify(t.segments),
+        t.headline,
+        t.dek,
+        t.background,
+        t.post,
+        t.why,
+        t.risk,
+      ],
+    );
+  }
+  return {
+    ok: true,
+    lines: [
+      `Joined across recordings: ${plan.threads.length} planned (${res.cents.toFixed(1)} cents).${plan.threads.map((t) => ` ${t.headline}.`).join("")}`,
+      ...plan.dropped.map((d) => `Not joined: ${d}`),
+    ],
+  };
+}
+
 /** The next planned cuts, best first, newest day first. */
 export async function cutNextPlanned(
   env: Env,
@@ -983,6 +1136,21 @@ export async function cutPlanned(
   if (!m?.segments) return { ok: false, line: "That is not a planned cut." };
   const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
   if (!s?.cues_key || !s.media_url) return { ok: false, line: "Its recording has not been read." };
+  // A cut joined across recordings names each stretch's own recording.
+  const recs = new Map<string, { s: SourceRow; cues: Cue[] }>();
+  const recOf = async (id: string) => {
+    const got = recs.get(id);
+    if (got) return got;
+    const row =
+      id === s.id
+        ? s
+        : await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [id]);
+    if (!row?.cues_key || !row.media_url) throw new Error(`recording ${id} has not been read`);
+    const cues = JSON.parse((await (await env.FILES.get(row.cues_key))?.text()) ?? "[]") as Cue[];
+    const r = { s: row, cues };
+    recs.set(id, r);
+    return r;
+  };
   const fail = async (why: string) => {
     await run(
       env.DB,
@@ -993,9 +1161,8 @@ export async function cutPlanned(
   };
   try {
     const segs = JSON.parse(m.segments) as Array<
-      PlannedSegment & { start_s?: number; duration_s?: number }
+      PlannedSegment & { start_s?: number; duration_s?: number; source?: string }
     >;
-    const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
     // A single stretch spoken in French slips past the captions now and
     // then; the floor's own sound settles it, as for a clip.
     if (segs.length === 1 && chamberOf(s.source)) {
@@ -1018,14 +1185,18 @@ export async function cutPlanned(
         }
       }
     }
-    const segments: Array<{ start_s: number; duration_s: number }> = [];
+    const segments: Array<{ start_s: number; duration_s: number; url: string }> = [];
     const burned: Array<{ t0: number; t1: number; text: string }> = [];
+    const names: string[] = [];
     let at = 0;
     let found = 0;
     for (let i = 0; i < segs.length; i++) {
-      const g = segs[i] as PlannedSegment;
-      const a = chamberOf(s.source)
-        ? await alignStretch(env, s.media_url, cues, g, f)
+      const g = segs[i] as PlannedSegment & { source?: string };
+      const { s: gs, cues: gc } = await recOf(g.source ?? s.id);
+      const media = gs.media_url as string;
+      names.push(sourceName(gs.source));
+      const a = chamberOf(gs.source)
+        ? await alignStretch(env, media, gc, g, f)
         : {
             start: Math.max(0, g.from - 1),
             end: g.to + 1.2,
@@ -1041,9 +1212,9 @@ export async function cutPlanned(
       const start = Math.max(0, a.start + pad0);
       const end = Math.max(start + 3, a.end + pad1);
       const dur = Math.max(3, Math.min(300, end - start));
-      for (const c of burnCues(cues, g.from, g.to, a.lags.length ? a.lags : a.lag, start))
+      for (const c of burnCues(gc, g.from, g.to, a.lags.length ? a.lags : a.lag, start))
         if (c.t0 < dur) burned.push({ t0: c.t0 + at, t1: Math.min(c.t1, dur) + at, text: c.text });
-      segments.push({ start_s: start, duration_s: dur });
+      segments.push({ start_s: start, duration_s: dur, url: media });
       segs[i] = {
         ...g,
         start_s: start,
@@ -1054,7 +1225,7 @@ export async function cutPlanned(
       at += dur;
     }
     if (at > 900) return fail("the stretches add up to more than 15 minutes");
-    const source = sourceName(s.source);
+    const source = sourcesLine(names);
     const res = await video(
       env,
       "/clip/multi",
@@ -1066,11 +1237,11 @@ export async function cutPlanned(
     const key = `clips/${id}.mp4`;
     const mp4 = await res.arrayBuffer();
     await env.FILES.put(key, mp4, { httpMetadata: { contentType: "video/mp4" } });
-    const first = segments[0] as { start_s: number; duration_s: number };
+    const first = segments[0] as { start_s: number; duration_s: number; url: string };
     const frame = await video(
       env,
       "/clip/frame",
-      { url: s.media_url, at_s: first.start_s + first.duration_s * 0.4 },
+      { url: first.url, at_s: first.start_s + first.duration_s * 0.4 },
       f,
     ).catch(() => null);
     if (frame?.ok)
@@ -1078,7 +1249,11 @@ export async function cutPlanned(
         httpMetadata: { contentType: "image/jpeg" },
       });
     const turns = (
-      await Promise.all(segs.map((g) => clipTurns(cues, g.from, g.to, f).catch(() => [])))
+      await Promise.all(
+        segs.map(async (g) =>
+          clipTurns((await recOf(g.source ?? s.id)).cues, g.from, g.to, f).catch(() => []),
+        ),
+      )
     ).flat();
     await run(
       env.DB,
@@ -1147,13 +1322,37 @@ export async function cutVertical(
     cues = JSON.parse(m.burn_cues || "[]") as unknown[];
   } catch {}
   // A planned cut's stretches, as cut; a clip is one stretch.
-  let cutSegs: Array<{ start_s: number; duration_s: number }> = [];
+  let cutSegs: Array<{ start_s: number; duration_s: number; url: string }> = [];
+  const names: string[] = [];
   try {
-    cutSegs = (JSON.parse(m.segments || "[]") as Array<{ start_s?: number; duration_s?: number }>)
-      .filter((g) => typeof g.start_s === "number" && typeof g.duration_s === "number")
-      .map((g) => ({ start_s: g.start_s as number, duration_s: g.duration_s as number }));
-  } catch {}
-  const source = sourceName(s.source);
+    const raw = (
+      JSON.parse(m.segments || "[]") as Array<{
+        start_s?: number;
+        duration_s?: number;
+        source?: string;
+      }>
+    ).filter((g) => typeof g.start_s === "number" && typeof g.duration_s === "number");
+    const rows = new Map<string, SourceRow | null>([[s.id, s]]);
+    for (const g of raw) {
+      const sid = g.source ?? s.id;
+      if (!rows.has(sid))
+        rows.set(
+          sid,
+          await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [sid]),
+        );
+      const row = rows.get(sid);
+      if (!row?.media_url) continue;
+      names.push(sourceName(row.source));
+      cutSegs.push({
+        start_s: g.start_s as number,
+        duration_s: g.duration_s as number,
+        url: row.media_url,
+      });
+    }
+  } catch {
+    cutSegs = [];
+  }
+  const source = cutSegs.length ? sourcesLine(names) : sourceName(s.source);
   const res = cutSegs.length
     ? await video(
         env,

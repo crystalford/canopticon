@@ -307,12 +307,13 @@ export function verticalArgs(req: ClipRequest, out: string, assPath: string | nu
   ];
 }
 
-/** A supercut (2026-12-08): several stretches of one recording, back to
- *  back, cut and joined in one encode, with one caption file on the joined
- *  timeline. */
+/** A supercut (2026-12-08): several stretches, back to back, cut and joined
+ *  in one encode, with one caption file on the joined timeline. A stretch may
+ *  name its own recording (`url`), so one cut can join the House and the
+ *  Senate; without one it is cut from `url`. */
 export interface MultiRequest {
   url: string;
-  segments: Array<{ start_s: number; duration_s: number }>;
+  segments: Array<{ start_s: number; duration_s: number; url?: string }>;
   cues: Cue[];
   layout: "wide" | "vertical";
   title?: string;
@@ -328,9 +329,12 @@ export function validMulti(body: unknown): MultiRequest | string {
   const segs = Array.isArray(b.segments) ? b.segments : [];
   if (!segs.length || segs.length > MAX_SEGMENTS)
     return `segments must hold 1 to ${MAX_SEGMENTS} stretches`;
+  if (segs.some((x) => x?.url !== undefined && !/^https:\/\//.test(String(x.url))))
+    return "a stretch's url must be https";
   const segments = segs.map((x) => ({
     start_s: Number(x?.start_s),
     duration_s: Number(x?.duration_s),
+    ...(typeof x?.url === "string" && x.url !== b.url ? { url: x.url } : {}),
   }));
   if (segments.some((x) => !(x.start_s >= 0) || !(x.duration_s >= 2) || x.duration_s > 300))
     return "each stretch needs a start and a length of 2 to 300 seconds";
@@ -363,13 +367,15 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
     "-t",
     x.duration_s.toFixed(2),
     "-i",
-    req.url,
+    x.url ?? req.url,
   ]);
   const n = req.segments.length;
+  // Every stretch is fitted to 1280×720, so recordings of different sizes
+  // can be joined.
   const each = req.segments
     .map(
       (_, i) =>
-        `[${i}:v:0]scale=-2:720,setsar=1,fps=30,format=yuv420p[v${i}];[${i}:a:0]aresample=44100,aformat=channel_layouts=stereo[a${i}]`,
+        `[${i}:v:0]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v${i}];[${i}:a:0]aresample=44100,aformat=channel_layouts=stereo[a${i}]`,
     )
     .join(";");
   const joined = `${req.segments.map((_, i) => `[v${i}][a${i}]`).join("")}concat=n=${n}:v=1:a=1[cv][ca]`;
