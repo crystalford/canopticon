@@ -751,6 +751,7 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .corr-t { font-family: var(--sans); font-weight: 600; }
 .withdrawn strong { font-weight: 600; }
 /* Clips (pages/clips.ts, clips-admin.ts): one clip a day from Parliament. */
+.clip-rooms { margin: 0 0 8px; }
 .clip-grid { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .clip-a { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); }
 .clip-thumb { display: block; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--ground); border: 1px solid var(--hair); }

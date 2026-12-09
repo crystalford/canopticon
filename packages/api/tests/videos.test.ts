@@ -2,9 +2,10 @@
 // from Parliament are its first shelf; /clips, where they started, redirects.
 
 import { describe, expect, it } from "vitest";
+import type { ClipRow } from "../src/clips/data";
 import { setClipCards } from "../src/clips/shelf";
 import app from "../src/index";
-import { renderClip } from "../src/site/pages/clips";
+import { renderClip, renderClips } from "../src/site/pages/clips";
 
 const env = { LOG_LEVEL: "error" };
 const get = (path: string) => app.fetch(new Request(`http://test${path}`), env);
@@ -143,5 +144,94 @@ describe("videos", () => {
     const res = await get("/clips");
     expect(res.status).toBe(301);
     expect(res.headers.get("location")).toBe("/videos");
+  });
+
+  it("lists videos newest first, a shelf a day, and narrows them by room", () => {
+    const base = {
+      start_s: 0,
+      end_s: 30,
+      speaker: null,
+      party: null,
+      text: "t",
+      quote: null,
+      score: 1,
+      reasons: "[]",
+      related: "[]",
+      status: "cut",
+      post: null,
+      why: null,
+      risk: null,
+      context: null,
+      lag_s: null,
+      clip_key: "k",
+      clip_bytes: 1,
+      clip_end: 30,
+      public: 1,
+      x_id: null,
+      x_url: null,
+      x_views: null,
+      x_reposts: null,
+      x_replies: null,
+      x_likes: null,
+      error: null,
+      updated_at: null,
+      dek: null,
+      background: null,
+      next: null,
+      turns: null,
+      page_url: null,
+    };
+    const clip = (id: string, over: Partial<ClipRow>) => ({ ...base, id, ...over }) as ClipRow;
+    const house = {
+      source: "parlvu",
+      source_id: "parlvu:1",
+      source_title: "Question Period for HoC Sitting No. 181",
+      media_url: "https://x/HoC_13-59-57_VH.mp4",
+    };
+    const senate = {
+      source: "senvu",
+      source_id: "senvu:2",
+      source_title: "Senate sitting 111",
+      media_url: "https://x/SoC_14-00-00_VH.mp4",
+    };
+    const rows = [
+      clip("a000000000000001", {
+        ...house,
+        day: "2026-12-08",
+        clip_start: 100,
+        headline: "Early house",
+      }),
+      clip("a000000000000002", {
+        ...senate,
+        day: "2026-12-08",
+        clip_start: 3000,
+        headline: "Late senate",
+      }),
+      clip("a000000000000003", {
+        ...house,
+        day: "2026-12-07",
+        clip_start: 5000,
+        headline: "Yesterday",
+      }),
+      clip("a000000000000004", {
+        ...house,
+        day: "2026-12-08",
+        clip_start: 200,
+        headline: "Joined",
+        segments: JSON.stringify([{ source: "parlvu:1" }, { source: "senvu:2" }]),
+      }),
+    ];
+    const html = renderClips(rows);
+    expect(html).not.toContain("From Parliament");
+    const order = ["Late senate", "Joined", "Early house", "Yesterday"].map((t) => html.indexOf(t));
+    expect(order.every((n, i) => n > 0 && (i === 0 || n > (order[i - 1] as number)))).toBe(true);
+    expect(html).toContain("<h2>Tuesday, 8 December 2026</h2>");
+    expect(html).toContain("<h2>Monday, 7 December 2026</h2>");
+    expect(html).toContain('href="/videos?in=senate">Senate <span class="n">2</span>');
+    const sen = renderClips(rows, { room: "senate" });
+    expect(sen).toContain("Late senate");
+    expect(sen).toContain("Joined");
+    expect(sen).not.toContain("Yesterday");
+    expect(sen).toContain('name="robots" content="noindex');
   });
 });
