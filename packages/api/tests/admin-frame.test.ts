@@ -67,6 +67,7 @@ describe("Settings", () => {
       claude: true,
       apify: null,
       x: null,
+      buffer: null,
       accounts: {},
       email: { key: false, address: false },
       flash: {},
@@ -77,6 +78,7 @@ describe("Settings", () => {
     expect(html).toContain("Bluesky");
     expect(html).toContain("Mastodon");
     expect(html).toContain("the Resend key and a mailing address are missing");
+    expect(html).toContain('action="/op/admin/clips/keys/buffer"');
     expect(html).toContain('<a href="/admin/settings" class="adm-l on"');
   });
 
@@ -85,6 +87,7 @@ describe("Settings", () => {
       claude: true,
       apify: null,
       x: "CANOPTIC0N",
+      buffer: "tiktok:canopticon, youtube:Canopticon",
       accounts: {},
       email: { key: true, address: true },
       flash: { done: "X is connected as @CANOPTIC0N." },
@@ -92,5 +95,48 @@ describe("Settings", () => {
     expect(html).toContain("posts as <code>@CANOPTIC0N</code>");
     expect(html).toContain("X is connected as @CANOPTIC0N.");
     expect(html).toContain("sends through Resend");
+    expect(html).toContain("Buffer</strong> is connected: tiktok:canopticon, youtube:Canopticon");
+  });
+});
+
+describe("Buffer", () => {
+  it("shares the vertical now, with a title and category for YouTube", async () => {
+    const { postInput, isShort } = await import("../src/clips/buffer");
+    const yt = { id: "c1", name: "Canopticon", service: "youtube" };
+    const input = postInput(
+      yt,
+      "Joly on Stellantis.",
+      "https://canopticon.com/clips/a-v.mp4",
+      "Joly on Stellantis",
+    );
+    expect(input).toMatchObject({
+      channelId: "c1",
+      mode: "shareNow",
+      schedulingType: "automatic",
+      assets: [{ video: { url: "https://canopticon.com/clips/a-v.mp4" } }],
+      metadata: { youtube: { title: "Joly on Stellantis", categoryId: "25", madeForKids: false } },
+    });
+    expect(isShort({ id: "x", name: "x", service: "twitter" })).toBe(false);
+    expect(isShort({ id: "t", name: "t", service: "tiktok" })).toBe(true);
+  });
+
+  it("reads the channels through the account's organization", async () => {
+    const { bufferChannels } = await import("../src/clips/buffer");
+    const calls: string[] = [];
+    const f = (async (_u: string, init: RequestInit) => {
+      const q = String(JSON.parse(String(init.body)).query);
+      calls.push(q);
+      const data = q.includes("account")
+        ? { account: { organizations: [{ id: "org1" }] } }
+        : { channels: [{ id: "c1", name: "canopticon", displayName: null, service: "TIKTOK" }] };
+      return new Response(JSON.stringify({ data }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await bufferChannels("k", f);
+    expect(r).toEqual({
+      ok: true,
+      org: "org1",
+      channels: [{ id: "c1", name: "canopticon", service: "tiktok" }],
+    });
+    expect(calls).toHaveLength(2);
   });
 });

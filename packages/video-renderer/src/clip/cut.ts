@@ -26,6 +26,12 @@ export interface ClipRequest {
   start_s: number;
   duration_s: number;
   cues?: Cue[];
+  /** "vertical" (2026-12-08): 1080×1920 for TikTok, Shorts and Reels: the
+   *  video across the middle on a blurred copy of itself, the headline
+   *  above, the captions large below, the mark at the foot. */
+  layout?: "wide" | "vertical";
+  /** The headline shown above the video in the vertical layout. */
+  title?: string;
 }
 
 export const MAX_CLIP_S = 140; // X's limit for an ordinary account.
@@ -46,7 +52,9 @@ export function validClip(body: unknown): ClipRequest | string {
         .map((c) => ({ t0: Math.max(0, c.t0), t1: Math.min(dur, c.t1), text: c.text }))
         .filter((c) => c.t1 > c.t0)
     : [];
-  return { url: b.url, start_s: start, duration_s: dur, cues };
+  const layout = b.layout === "vertical" ? "vertical" : "wide";
+  const title = typeof b.title === "string" ? b.title.trim().slice(0, 140) : "";
+  return { url: b.url, start_s: start, duration_s: dur, cues, layout, ...(title ? { title } : {}) };
 }
 
 const pad = (n: number, w = 2) => String(Math.floor(n)).padStart(w, "0");
@@ -85,7 +93,60 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   return `${head}${lines}\n`;
 }
 
+/** Where the video sits in the vertical frame: 1080 wide, 608 tall. */
+export const VERTICAL = { w: 1080, h: 1920, videoY: 600, videoH: 608 } as const;
+
+/** The vertical layout's ASS: the headline above the video, the captions
+ *  large below it, and the mark (a white tile with "c." and the wordmark) at
+ *  the foot. Drawn by libass, so the container needs only Inter. */
+export function buildVerticalAss(cues: Cue[], title: string, duration: number): string {
+  const { w, videoY, videoH } = VERTICAL;
+  const capTop = videoY + videoH + 70;
+  const head = `[Script Info]
+ScriptType: v4.00+
+PlayResX: ${w}
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Head,Inter,60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,-1,0,1,0,0,8,90,90,${videoY - 236},1
+Style: Cap,Inter,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,0,3,8,80,80,${capTop},1
+Style: Mark,Inter,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,-1,0,1,0,0,7,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+`;
+  const end = assTime(duration + 1);
+  const ev: string[] = [];
+  if (title) ev.push(`Dialogue: 0,${assTime(0)},${end},Head,,0,0,0,,${assText(title)}`);
+  for (const c of cues)
+    ev.push(`Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`);
+  // The mark: a 64px white tile with rounded corners, "c." on it, then the
+  // wordmark, centred together above the headline (the platforms put their
+  // own buttons and captions over the foot of the frame).
+  const tile = 64;
+  const r = 14;
+  const markW = tile + 16 + 236;
+  const x = Math.round((w - markW) / 2);
+  const y = 220;
+  const k = r * 0.45;
+  const path = `m ${r} 0 l ${tile - r} 0 b ${tile - k} 0 ${tile} ${k} ${tile} ${r} l ${tile} ${tile - r} b ${tile} ${tile - k} ${tile - k} ${tile} ${tile - r} ${tile} l ${r} ${tile} b ${k} ${tile} 0 ${tile - k} 0 ${tile - r} l 0 ${r} b 0 ${k} ${k} 0 ${r} 0`;
+  ev.push(
+    `Dialogue: 1,${assTime(0)},${end},Mark,,0,0,0,,{\\pos(${x},${y})\\p1\\c&HFFFFFF&}${path}{\\p0}`,
+  );
+  ev.push(
+    `Dialogue: 2,${assTime(0)},${end},Mark,,0,0,0,,{\\pos(${x + 9},${y - 2})\\fnInter Black\\fs52\\c&H0F0C0B&}c.`,
+  );
+  ev.push(
+    `Dialogue: 2,${assTime(0)},${end},Mark,,0,0,0,,{\\pos(${x + tile + 16},${y + 4})\\fs46}canopticon`,
+  );
+  return `${head}${ev.join("\n")}\n`;
+}
+
 export function ffmpegArgs(req: ClipRequest, out: string, assPath: string | null): string[] {
+  if (req.layout === "vertical") return verticalArgs(req, out, assPath);
   const vf = ["scale=-2:720", "setsar=1"];
   if (assPath) vf.push(`subtitles=${assPath}`);
   return [
@@ -129,6 +190,60 @@ export function ffmpegArgs(req: ClipRequest, out: string, assPath: string | null
   ];
 }
 
+const ENCODE = [
+  "-c:v",
+  "libx264",
+  "-preset",
+  "veryfast",
+  "-crf",
+  "21",
+  "-profile:v",
+  "high",
+  "-pix_fmt",
+  "yuv420p",
+  "-r",
+  "30",
+  "-c:a",
+  "aac",
+  "-b:a",
+  "128k",
+  "-ar",
+  "44100",
+  "-movflags",
+  "+faststart",
+];
+
+/** The vertical frame: a blurred, darkened copy of the video fills it, the
+ *  video itself crosses the middle, and the ASS draws the rest. */
+export function verticalArgs(req: ClipRequest, out: string, assPath: string | null): string[] {
+  const { w, h, videoY } = VERTICAL;
+  const graph = [
+    `[0:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg]`,
+    `[0:v]scale=${w}:-2,setsar=1[fg]`,
+    `[bg][fg]overlay=0:${videoY}${assPath ? `,subtitles=${assPath}` : ""},setsar=1[v]`,
+  ].join(";");
+  return [
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-y",
+    "-ss",
+    req.start_s.toFixed(2),
+    "-i",
+    req.url,
+    "-t",
+    req.duration_s.toFixed(2),
+    "-filter_complex",
+    graph,
+    "-map",
+    "[v]",
+    "-map",
+    "0:a:0?",
+    ...ENCODE,
+    out,
+  ];
+}
+
 export async function cutClip(
   req: ClipRequest,
 ): Promise<{ ok: true; mp4: Buffer; ms: number } | { ok: false; error: string }> {
@@ -136,7 +251,14 @@ export async function cutClip(
   const started = Date.now();
   try {
     let assPath: string | null = null;
-    if (req.cues?.length) {
+    if (req.layout === "vertical") {
+      assPath = join(dir, "c.ass");
+      await writeFile(
+        assPath,
+        buildVerticalAss(req.cues ?? [], req.title ?? "", req.duration_s),
+        "utf8",
+      );
+    } else if (req.cues?.length) {
       assPath = join(dir, "c.ass");
       await writeFile(assPath, buildAss(req.cues), "utf8");
     }

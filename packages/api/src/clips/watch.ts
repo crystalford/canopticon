@@ -426,6 +426,57 @@ export function relatedOf(routes: string[]): Array<{ route: string; title: strin
 }
 
 /** Set a clip's related pieces by hand (the pages it shows on). */
+/** The vertical version (2026-12-08): the same stretch and the same timed
+ *  captions, laid out 1080×1920 with the headline above, kept at
+ *  clips/<id>-v.mp4. Made at the cut, and again by hand. */
+export async function cutVertical(
+  env: Env,
+  id: string,
+  f: Fetch = fetch,
+): Promise<{ ok: boolean; line: string }> {
+  const m = await one<{
+    clip_start: number | null;
+    clip_end: number | null;
+    burn_cues: string | null;
+    headline: string | null;
+    source_id: string;
+    speaker: string | null;
+    day: string;
+  }>(
+    env.DB,
+    "SELECT clip_start, clip_end, burn_cues, headline, source_id, speaker, day FROM clip_moments WHERE id = ?",
+    [id],
+  );
+  if (!m || m.clip_start === null || m.clip_end === null)
+    return { ok: false, line: "That clip has not been cut." };
+  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
+  if (!s?.media_url) return { ok: false, line: "Its recording has no address." };
+  let cues: unknown[] = [];
+  try {
+    cues = JSON.parse(m.burn_cues || "[]") as unknown[];
+  } catch {}
+  const res = await video(
+    env,
+    "/clip",
+    {
+      url: s.media_url,
+      start_s: m.clip_start,
+      duration_s: m.clip_end - m.clip_start,
+      cues,
+      layout: "vertical",
+      title: m.headline ?? "",
+    },
+    f,
+  );
+  if (!res.ok) return { ok: false, line: `the cutter answered ${res.status}` };
+  const key = `clips/${id}-v.mp4`;
+  await env.FILES.put(key, await res.arrayBuffer(), {
+    httpMetadata: { contentType: "video/mp4" },
+  });
+  await run(env.DB, "UPDATE clip_moments SET vertical_key = ? WHERE id = ?", [key, id]);
+  return { ok: true, line: "Vertical version made." };
+}
+
 /** A clip's page, written or corrected by hand: any of headline, dek,
  *  background and next (an empty string clears one; a missing one is left),
  *  and names for speakers the captions give only as a role. */
@@ -893,6 +944,7 @@ export async function cutMoment(
     const start = Math.max(0, (first ?? m.start_s - lag) - 1.1);
     const end = (last ?? m.end_s - lag) + 1.2;
     const dur = Math.min(140, end - start);
+    const burned = burnCues(cues, m.start_s, m.end_s, lags ?? lag, start);
     const res = await video(
       env,
       "/clip",
@@ -900,7 +952,7 @@ export async function cutMoment(
         url: media,
         start_s: start,
         duration_s: dur,
-        cues: burnCues(cues, m.start_s, m.end_s, lags ?? lag, start),
+        cues: burned,
       },
       f,
     );
@@ -920,7 +972,7 @@ export async function cutMoment(
     await run(
       env.DB,
       `UPDATE clip_moments SET status = 'cut', public = 1, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, lag_s = ?,
-       turns = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+       turns = ?, burn_cues = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [
         key,
         mp4.byteLength,
@@ -928,11 +980,15 @@ export async function cutMoment(
         start + dur,
         lag,
         JSON.stringify(await clipTurns(cues, m.start_s, m.end_s, f).catch(() => [])),
+        JSON.stringify(burned),
         id,
       ],
     );
+    // The vertical version for TikTok, Shorts and Reels; a failure here
+    // leaves the clip itself cut and on the site.
+    const v = await cutVertical(env, id, f).catch((e: Error) => ({ ok: false, line: e.message }));
     return {
-      line: `Cut ${dur.toFixed(0)} seconds (captions moved ${lag.toFixed(1)} s).`,
+      line: `Cut ${dur.toFixed(0)} seconds (captions moved ${lag.toFixed(1)} s).${v.ok ? " Vertical version made." : ` No vertical version: ${v.line}`}`,
       ok: true,
     };
   } catch (err) {

@@ -424,6 +424,7 @@ app.get("/admin/settings", async (c) => {
         ? ((await getSecret(c.env, "apify_token")).hint ?? "set")
         : null,
       x: who?.ok ? who.handle : keys ? ((await getSecret(c.env, "x_keys")).hint ?? "set") : null,
+      buffer: (await getSecret(c.env, "buffer_token")).hint,
       accounts: (await shareModel(c.env)).accounts,
       email: { key: !!c.env.RESEND_API_KEY, address: !!c.env.MAILING_ADDRESS },
       flash: { error: c.req.query("error"), done: c.req.query("done") },
@@ -1086,17 +1087,25 @@ app.get("/clips", (c) => c.redirect("/videos", 301));
 
 app.get("/clips/:file", async (c) => {
   const file = c.req.param("file");
-  const media = /^([a-f0-9]{16})\.(mp4|jpg)$/.exec(file);
+  // <id>.mp4, <id>.jpg, and the vertical version <id>-v.mp4 (2026-12-08).
+  const media = /^([a-f0-9]{16})(-v)?\.(mp4|jpg)$/.exec(file);
   const id = media ? (media[1] ?? "") : file;
   const row = await clipById(c.env, id);
   if (!row || !row.clip_key || (!row.public && !signedIn(c))) return c.notFound();
-  if (media)
+  if (media) {
+    const vertical = media[2] === "-v";
+    if (vertical && (media[3] !== "mp4" || !row.vertical_key)) return c.notFound();
     return fromR2(
       c.env.FILES,
-      media[2] === "mp4" ? row.clip_key : row.clip_key.replace(/\.mp4$/, ".jpg"),
+      vertical
+        ? (row.vertical_key as string)
+        : media[3] === "mp4"
+          ? row.clip_key
+          : row.clip_key.replace(/\.mp4$/, ".jpg"),
       c.req.header("range"),
-      media[2] === "mp4" ? "video/mp4" : "image/jpeg",
+      media[3] === "mp4" ? "video/mp4" : "image/jpeg",
     );
+  }
   return html(renderClip(row, { signedIn: signedIn(c) }));
 });
 
@@ -1112,6 +1121,7 @@ app.get("/admin/clips", async (c) => {
         ? ((await getSecret(c.env, "apify_token")).hint ?? "set")
         : null,
       x: who?.ok ? who.handle : null,
+      buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

@@ -13,6 +13,8 @@ export interface ClipsAdminArgs {
   claude: boolean;
   apify: string | null;
   x: string | null;
+  /** Buffer is connected (Settings). */
+  buffer?: boolean;
   flash: { error?: string | undefined; done?: string | undefined };
 }
 
@@ -27,7 +29,7 @@ const list = (s: string | null | undefined): string[] => {
 const mmss = (s: number) =>
   `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:` : ""}${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-function chosenCard(r: ClipRow, xHandle: string | null): string {
+function chosenCard(r: ClipRow, xHandle: string | null, buffer = false): string {
   const id = `c-${r.id}`;
   const post = r.post ?? r.quote ?? "";
   const video = r.clip_key
@@ -40,6 +42,21 @@ function chosenCard(r: ClipRow, xHandle: string | null): string {
       : r.clip_key
         ? `<a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm primary">Download</a><a href="https://x.com/intent/post?text=${encodeURIComponent(post)}" class="btn sm" target="_blank" rel="noopener" data-intent="https://x.com/intent/post?text=">Open X with the post</a>`
         : "";
+  let sentTo: Array<{ service: string }> = [];
+  try {
+    sentTo = JSON.parse(r.buffer_sent || "[]") as typeof sentTo;
+  } catch {}
+  const tall = r.vertical_key
+    ? `<div class="sh-row"><a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="btn sm">Download the vertical version</a>${
+        sentTo.length
+          ? `<span class="cl-note">Sent through Buffer to ${esc(sentTo.map((s) => s.service).join(", "))}.</span>`
+          : buffer && r.public
+            ? `<form method="post" action="/op/admin/clips/shorts"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm primary">Send to TikTok, YouTube and Instagram</button></form>`
+            : buffer
+              ? ""
+              : '<span class="cl-note">Connect Buffer in <a href="/admin/settings" class="ulink">Settings</a> to send it to TikTok, YouTube and Instagram.</span>'
+      }</div>`
+    : "";
   const stats =
     r.x_id && (r.x_views !== null || r.x_reposts !== null)
       ? `<p class="ca-stats">On X: ${r.x_views ?? "?"} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>`
@@ -53,7 +70,7 @@ ${r.error ? `<div class="cl-result bad">${esc(r.error)}</div>` : ""}
 <div class="sh-l"><label for="${id}-t">The post</label><span class="sh-c" data-count-out>${post.length} of 280</span></div>
 <textarea id="${id}-t" name="text" rows="4" spellcheck="true" data-count>${esc(post)}</textarea>
 <div class="sh-row"><button type="submit" class="btn sm">Save the post</button>${xBtn}<button type="button" class="btn sm" data-copy-target="${id}-t">Copy</button></div></form>
-${stats}
+${tall}${stats}
 ${r.why ? `<p class="ca-p"><strong>Why this one.</strong> ${esc(r.why)}</p>` : ""}
 ${r.risk && !/^none\.?$/i.test(r.risk) ? `<p class="ca-p"><strong>Could mislead if.</strong> ${esc(r.risk)}</p>` : ""}
 ${r.context ? `<p class="ca-p"><strong>What the record shows.</strong> ${esc(r.context)}</p>` : ""}
@@ -143,7 +160,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
 <div class="sh-row"><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn">Check for new recordings now</button></form><form method="post" action="/op/admin/clips/pick"><button type="submit" class="btn primary">Choose today's clip now</button></form></div>
 ${m.day ? `<p class="cl-p">${esc(m.day.note ?? "")}</p>` : ""}
 <h2 class="cl-h">Chosen clips</h2>
-${m.chosen.length ? m.chosen.map((r) => chosenCard(r, a.x)).join("") : '<div class="d-clear">No clip chosen yet.</div>'}
+${m.chosen.length ? m.chosen.map((r) => chosenCard(r, a.x, a.buffer)).join("") : '<div class="d-clear">No clip chosen yet.</div>'}
 <h2 class="cl-h">Other candidates <span class="q-count${m.candidates.length ? "" : " clear"}">${m.candidates.length}</span></h2>
 ${m.candidates.length ? `<ol class="ca-cands">${m.candidates.map(candidateRow).join("")}</ol>` : '<div class="d-clear">None since yesterday.</div>'}
 ${sources}
