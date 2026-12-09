@@ -2283,7 +2283,7 @@ app.post("/clips/commentary/reset", async (c) => {
       .bind(r.out_id)
       .run();
   await c.env.DB.prepare(
-    "UPDATE clip_commentaries SET status = 'draft', out_id = NULL, takes = NULL, rec_key = NULL, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    "UPDATE clip_commentaries SET status = 'draft', out_id = NULL, takes = NULL, plays = NULL, style = NULL, rec_key = NULL, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
   )
     .bind(r.id)
     .run();
