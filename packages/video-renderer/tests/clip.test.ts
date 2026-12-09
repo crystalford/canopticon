@@ -155,3 +155,37 @@ describe("receipt cards", () => {
     );
   });
 });
+
+describe("graphics while someone speaks", () => {
+  it("draws bars to scale in a panel, the spoken one in blue, for the wide cut only", async () => {
+    const { buildAss, validMulti } = await import("../src/clip/cut");
+    const base = {
+      url: "https://x/a.m3u8",
+      segments: [{ start_s: 0, duration_s: 30 }],
+      cues: [],
+      overlays: [
+        {
+          t0: 5,
+          t1: 12,
+          kind: "bars",
+          title: "Ottawa's money",
+          items: [
+            { label: "The whole agreement", value: 529, text: "$529M" },
+            { label: "Federal source's figure", value: 831, text: "$831M", hot: true },
+          ],
+          source: "Source: canopticon.com/files/stellantis",
+        },
+      ],
+    };
+    const wide = validMulti({ ...base, layout: "wide" });
+    if (typeof wide === "string") throw new Error(wide);
+    expect(wide.overlays?.length).toBe(1);
+    const ass = buildAss([], { duration: 30, overlays: wide.overlays ?? [] });
+    expect(ass).toContain("$831M");
+    expect(ass).toContain("&HFF7D4C&");
+    expect(ass).toMatch(/Dialogue: 7,0:00:05\.00,0:00:12\.00/);
+    const vertical = validMulti({ ...base, layout: "vertical" });
+    if (typeof vertical === "string") throw new Error(vertical);
+    expect(vertical.overlays).toBeUndefined();
+  });
+});

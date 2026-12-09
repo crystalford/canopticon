@@ -141,6 +141,98 @@ export function assTime(s: number): string {
 const assText = (t: string) =>
   t.replace(/\s+/g, " ").trim().replace(/\\/g, "\\\\").replace(/[{}]/g, "");
 
+/** An on-screen graphic while someone is speaking (2026-12-09, the author:
+ *  "while the speaker's talking, a graph comes up"): a few bars or one big
+ *  number, in a panel on the right third so the speaker stays in view, timed
+ *  by the caller to the words it answers. Wide layout only. */
+export interface Overlay {
+  t0: number;
+  t1: number;
+  kind: "bars" | "number";
+  title?: string;
+  /** Bars: two to four, drawn to scale; number: the first only. */
+  items: Array<{ label: string; value: number; text: string; hot?: boolean }>;
+  source?: string;
+}
+
+export function validOverlays(raw: unknown, total: number): Overlay[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Overlay[] = [];
+  for (const o of raw.slice(0, 4) as Array<Partial<Overlay>>) {
+    const t0 = Number(o?.t0);
+    const t1 = Math.min(total, Number(o?.t1));
+    if (!(t0 >= 0) || !(t1 > t0 + 1)) continue;
+    const kind = o?.kind === "number" ? "number" : "bars";
+    const items = (Array.isArray(o?.items) ? o.items : [])
+      .filter((x) => x && typeof x.text === "string" && Number.isFinite(Number(x.value)))
+      .slice(0, 4)
+      .map((x) => ({
+        label: String(x.label ?? "").slice(0, 34),
+        value: Math.max(0, Number(x.value)),
+        text: String(x.text).slice(0, 18),
+        ...(x.hot ? { hot: true } : {}),
+      }));
+    if (!items.length || (kind === "bars" && items.length < 2)) continue;
+    out.push({
+      t0,
+      t1,
+      kind,
+      items,
+      ...(o?.title ? { title: String(o.title).slice(0, 44) } : {}),
+      ...(o?.source ? { source: String(o.source).slice(0, 70) } : {}),
+    });
+  }
+  return out;
+}
+
+const OV = { x: 812, y: 96, w: 428 };
+const ROW = 54;
+
+/** One overlay's events: a dark panel, a title, then the bars growing from
+ *  the left (the one being spoken about in blue) or the number large. */
+export function overlayEvents(o: Overlay): string[] {
+  const on = (layer: number, extra = "") =>
+    `Dialogue: ${layer},${assTime(o.t0)},${assTime(o.t1)},Card,,0,0,0,,{\\fad(250,250)${extra}}`;
+  const rect = (w: number, h: number) => `m 0 0 l ${w} 0 l ${w} ${h} l 0 ${h}`;
+  const lines: string[] = [];
+  const rows = o.kind === "bars" ? o.items.length : 1;
+  const h = o.kind === "bars" ? 56 + rows * ROW + (o.source ? 26 : 0) : 190 + (o.source ? 26 : 0);
+  lines.push(
+    `${on(6, `\\an7\\pos(${OV.x},${OV.y})\\bord0\\shad0\\1c&H0B0C0F&\\1a&H30&\\p1`)}${rect(OV.w, h)}{\\p0}`,
+  );
+  if (o.title)
+    lines.push(
+      `${on(7, `\\an7\\pos(${OV.x + 24},${OV.y + 18})\\fs22\\b0\\c&HB8B0A8&`)}${assText(o.title)}`,
+    );
+  if (o.kind === "number") {
+    const it = o.items[0];
+    if (it) {
+      lines.push(
+        `${on(7, `\\an7\\pos(${OV.x + 24},${OV.y + 50})\\fs68\\b1\\c&HFFFFFF&`)}${assText(it.text)}`,
+        `${on(7, `\\an7\\pos(${OV.x + 24},${OV.y + 130})\\fs24\\b0\\c&HE6E6E6&\\q0`)}${assText(it.label)}`,
+      );
+    }
+  } else {
+    const max = Math.max(...o.items.map((x) => x.value), 1);
+    const barMax = OV.w - 48 - 128;
+    o.items.forEach((it, i) => {
+      const y = OV.y + 52 + i * ROW;
+      const w = Math.max(4, Math.round((it.value / max) * barMax));
+      const color = it.hot ? "&HFF7D4C&" : "&HA8A09A&";
+      lines.push(
+        `${on(7, `\\an7\\pos(${OV.x + 24},${y})\\fs20\\b0\\c&HD8D8D8&`)}${assText(it.label)}`,
+        `${on(7, `\\an7\\pos(${OV.x + 24},${y + 25})\\bord0\\shad0\\1c${color}\\fscx0\\t(${120 + i * 90},${520 + i * 90},\\fscx100)\\p1`)}${rect(w, 18)}{\\p0}`,
+        `${on(7, `\\an7\\pos(${OV.x + 24 + w + 12},${y + 19})\\fs24\\b1\\c&HFFFFFF&`)}${assText(it.text)}`,
+      );
+    });
+  }
+  if (o.source)
+    lines.push(
+      `${on(7, `\\an1\\pos(${OV.x + 24},${OV.y + h - 10})\\fs15\\b0\\c&H9A9490&`)}${assText(o.source)}`,
+    );
+  return lines;
+}
+
 /** Caption lines tidied before they are drawn (2026-12-08, the author found
  *  lines starting with a comma and lines stacking): the on-screen speaker
  *  label and stray marks off the front, a leading comma or full stop gone,
@@ -295,6 +387,7 @@ export function buildAss(
     title?: string;
     endCard?: boolean;
     cards?: Card[];
+    overlays?: Overlay[];
   } = {},
 ): string {
   const head = `[Script Info]
@@ -341,7 +434,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     cardLines.push(...cardEvents(at, c));
     at += c.seconds;
   }
-  return `${head}${[...lines, ...brand, ...src, ...hook, ...cardLines, ...(opts.endCard ? endCardEvents(at) : [])].join("\n")}\n`;
+  const ovl = (opts.overlays ?? []).flatMap(overlayEvents);
+  return `${head}${[...lines, ...brand, ...src, ...hook, ...ovl, ...cardLines, ...(opts.endCard ? endCardEvents(at) : [])].join("\n")}\n`;
 }
 
 /** Where the video sits in the vertical frame: 1080 wide, 608 tall. */
@@ -503,6 +597,7 @@ export interface MultiRequest {
   source?: string;
   end_card?: boolean;
   cards?: Card[];
+  overlays?: Overlay[];
 }
 
 export const MAX_MULTI_S = 900;
@@ -537,9 +632,11 @@ export function validMulti(body: unknown): MultiRequest | string {
   const source = typeof b.source === "string" ? b.source.trim().slice(0, 60) : "";
   const cards = validCards(b.cards);
   if (typeof cards === "string") return cards;
+  const overlays = b.layout === "vertical" ? [] : validOverlays(b.overlays, total);
   return {
     url: b.url,
     ...(cards && b.layout !== "vertical" ? { cards } : {}),
+    ...(overlays.length ? { overlays } : {}),
     segments,
     cues,
     layout: b.layout === "vertical" ? "vertical" : "wide",
@@ -611,6 +708,7 @@ export async function cutMulti(
             ...(req.title ? { title: req.title } : {}),
             ...(req.end_card ? { endCard: true } : {}),
             ...(req.cards ? { cards: req.cards } : {}),
+            ...(req.overlays ? { overlays: req.overlays } : {}),
           }),
       "utf8",
     );
