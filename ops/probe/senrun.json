@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-09T03:25:46Z",
-  "run_id": "48220521531",
+  "requested_at": "2026-12-09T03:40:53Z",
+  "run_id": "48221317707",
   "method": "POST",
   "path": "/v1/admin/clips/run?ids=senvu:15870",
-  "status": 503,
-  "body": "error code: 1102"
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"3 words from today's headlines; 593 from this site's pieces.\",\n    \"ParlVU lists 23 events today.\",\n    \"Senate ParlVU lists 24 events today.\",\n    \"Read Senate sitting no. 111: 12 moments kept.\",\n    \"The editor read 241 sentences of Senate sitting no. 111 and planned 8 cuts (4 clips, 4 exchanges) for 15.4 cents. Set aside: Senate bill would let veterans get service dogs funded: 157 s, outside 12 to 150 s for a clip.\",\n    \"Read AGFO meeting no. 56: 12 moments kept.\",\n    \"The editor read 435 sentences of AGFO meeting no. 56 and planned 6 cuts (3 clips, 2 exchanges, 1 thread) for 15.2 cents.\",\n    \"Read CHPC Meeting No. 59: 12 moments kept.\",\n    \"Yonah Martin presses Moreau on crime and bail reform: Cut 163 seconds in 1 stretch. Found 1 of 2 ends in the speech. Vertical version made.\",\n    \"Moreau tells Conservatives they have no lessons to give on safety: Cut 55 seconds in 1 stretch. Found 1 of 2 ends in the speech. Vertical version made.\",\n    \"Senator Muggli presses Agriculture Canada on food for the North: Cut 92 seconds in 1 stretch. Found 2 of 2 ends in the speech. Vertical version made.\",\n    \"CPAC skipped: no Apify token yet.\",\n    \"No posted clips to read back.\"\n  ]\n}"
 }
