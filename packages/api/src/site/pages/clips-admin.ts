@@ -181,7 +181,6 @@ function standing(r: ClipRow): string {
         ? '<span class="adm-tag ok">On the site</span>'
         : '<span class="adm-tag">Off the site</span>',
     );
-  const len = length(r);
   if (r.x_id)
     tags.push(
       `<span class="adm-tag ok">On X${r.x_views !== null ? `, ${r.x_views} views` : ""}</span>`,
