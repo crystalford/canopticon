@@ -2156,6 +2156,12 @@ app.post("/clips/plan", async (c) => {
   );
 });
 
+// File the clips already cut under stories, once (2026-12-09).
+app.post("/clips/stories", async (c) => {
+  const { fileStories } = await import("../clips/watch.ts");
+  return c.json(await fileStories(c.env, fetch, Number(c.req.query("days") ?? 7) || 7));
+});
+
 // Join cuts across recordings now (?force=1 runs it again the same day).
 app.post("/clips/across", async (c) => {
   const { planAcross } = await import("../clips/watch.ts");

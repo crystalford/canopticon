@@ -128,6 +128,7 @@ ${RUBRIC}
 
 For every cut, write:
 - "headline": under 70 characters, naming who and the subject, the way a person would say it ("Poilievre presses Carney on Stellantis", "Every question on the Stellantis plant, 8 December"). It names the subject and never carries a verdict or a finding; no colon, no quotation.
+- "story": the running subject it belongs to, one to four words, the way a newsroom would file it ("Stellantis", "Bail and repeat offenders", "Bill C-39", "Alto high-speed rail"). Cuts on the same subject take the same words; reuse a name from the stories already running when it fits.
 - "dek": one or two plain sentences: who asked whom about what, and what the answer said, from the transcript.
 - "post": the words posted with it on X, plain, the way a person would say it: who, where, the point. Quote only exact words from the transcript. No hashtags, emoji, judging adjectives, "watch" or questions asked to draw replies. Under 240 characters.
 - "background": two or three sentences a viewer needs to follow it (the bill, the deal, the event being argued about), drawn only from the transcript, today's headlines and the titles of this site's pieces given below. Empty when that gives nothing solid. Never state a fact that is not in the material given.
@@ -166,6 +167,7 @@ export const PLAN_TOOL = {
               },
             },
             headline: { type: "string" },
+            story: { type: "string" },
             dek: { type: "string" },
             post: { type: "string" },
             background: { type: "string" },
@@ -187,6 +189,7 @@ export function editorPrompt(
   lines: ScriptLine[],
   headlines: string[],
   pieces: Array<{ route: string; title: string }>,
+  stories: string[] = [],
 ): string {
   return `Today's headlines in Canadian news:
 ${
@@ -198,6 +201,9 @@ ${
 
 This site's pieces that share words with the session (number, title):
 ${pieces.map((p, i) => `[${i + 1}] ${p.title}`).join("\n") || "none"}
+
+Stories already running (reuse a name when a cut is on the same subject):
+${stories.join("; ") || "none yet"}
 
 The session: ${title}, ${day}. Times are minutes and seconds from the first sentence.
 
@@ -223,6 +229,8 @@ export interface PlannedCut {
   kind: CutKind;
   segments: PlannedSegment[];
   headline: string;
+  /** The running subject, for grouping on the Videos page. */
+  story: string;
   dek: string;
   post: string;
   background: string;
@@ -235,6 +243,15 @@ export interface PlannedCut {
 }
 
 const ENDS = /[.?!…]["”’)]?$/;
+
+/** A story's name as given: trimmed, one line, at most 40 characters. */
+export function storyName(v: unknown): string {
+  return String(v ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/[.:;]+$/, "")
+    .trim()
+    .slice(0, 40);
+}
 
 /** Checks the plan against the transcript: sentence numbers that exist, in
  *  order, no French, each kind within its length, a stretch that ends on a
@@ -351,6 +368,7 @@ export function parsePlan(
       kind,
       segments: segs,
       headline,
+      story: storyName(r.story),
       dek: String(r.dek ?? "").trim(),
       post: String(r.post ?? "").trim(),
       background: String(r.background ?? "").trim(),

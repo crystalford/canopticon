@@ -7,7 +7,7 @@
 // transcript, so it costs one small call a day. Pure parts here; the call and
 // the rows are in watch.ts (planAcross).
 
-import type { PlannedSegment } from "./editor.ts";
+import { type PlannedSegment, storyName } from "./editor.ts";
 
 /** A cut already planned or made, offered to the pass. */
 export interface AcrossItem {
@@ -18,6 +18,7 @@ export interface AcrossItem {
   setting: string;
   headline: string;
   dek: string;
+  story?: string;
   related: string[];
   stretches: PlannedSegment[];
 }
@@ -27,6 +28,7 @@ export type AcrossSegment = PlannedSegment & { source: string };
 
 export interface AcrossThread {
   headline: string;
+  story: string;
   dek: string;
   post: string;
   background: string;
@@ -56,6 +58,7 @@ Rules:
 
 For every joined cut, write:
 - "headline": under 70 characters, naming the subject the way a person would say it ("Bail reform in the House and the Senate, 8 December", "Stellantis in Question Period, 4 and 8 December"). It names the subject and never carries a verdict or a finding; no colon, no quotation.
+- "story": the running subject, one to four words, the same words the cuts it joins were filed under where they have one.
 - "dek": one or two plain sentences: which rooms and days, who, and what is shown.
 - "post": the words posted with it, plain, the way a person would say it. Quote only exact words given below. No hashtags, emoji, judging adjectives, "watch" or questions asked to draw replies. Under 240 characters.
 - "background": two or three sentences a viewer needs, drawn only from what is given below. Empty when that gives nothing solid.
@@ -86,6 +89,7 @@ export const ACROSS_TOOL = {
               },
             },
             headline: { type: "string" },
+            story: { type: "string" },
             dek: { type: "string" },
             post: { type: "string" },
             background: { type: "string" },
@@ -113,7 +117,7 @@ export function acrossPrompt(items: AcrossItem[], headlines: string[]): string {
             `   stretch ${j + 1} (${mmss(secs(g))}) ${g.speaker ?? "Speaker not named"}${g.party ? ` (${g.party})` : ""}: "${cut(g.firstText, 160)}" … "${cut(g.lastText, 160)}"`,
         )
         .join("\n");
-      return `[${i + 1}] ${it.day}, ${it.setting}, ${it.kind}: ${it.headline}\n   ${it.dek}\n${parts}`;
+      return `[${i + 1}] ${it.day}, ${it.setting}, ${it.kind}${it.story ? ` (story: ${it.story})` : ""}: ${it.headline}\n   ${it.dek}\n${parts}`;
     })
     .join("\n\n");
   return `Today's headlines in Canadian news:
@@ -184,6 +188,7 @@ export function parseAcross(
     const related = [...new Set(items_.flatMap((it) => it.related))].slice(0, 4);
     threads.push({
       headline,
+      story: storyName(t.story),
       dek: str(t.dek).slice(0, 600),
       post: str(t.post).slice(0, 280),
       background: str(t.background).slice(0, 1200),
