@@ -12,6 +12,17 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { C_PATH, DOT, assDrawing, assText, assTime, circle } from "./ass.js";
+import {
+  LOOK_STYLE,
+  endEvents,
+  hookEvents,
+  overlayEvents as lookOverlay,
+  receiptEvents,
+  washEvents,
+} from "./look.js";
+
+export { assDrawing, assTime };
 
 export interface Cue {
   /** Seconds from the start of the clip. */
@@ -81,19 +92,11 @@ export function validCards(raw: unknown): Card[] | string | null {
 export const heldFor = (r: { cards?: Card[]; end_card?: boolean }) =>
   (r.cards ?? []).reduce((n, c) => n + c.seconds, 0) + (r.end_card ? END_CARD_S : 0);
 
-/** A card's events from t: a near-black panel over the held frame, the
- *  kicker, the words large and wrapped, who and when under them. */
+/** A card's events from t (2026-12-09, the site's look): a white card on the
+ *  wash with the kicker in cobalt, the words large and who under them, the
+ *  mark in its corner. The wash itself is drawn once by buildAss. */
 export function cardEvents(t: number, c: Card): string[] {
-  const t1 = t + c.seconds;
-  const on = (layer: number) => `Dialogue: ${layer},${assTime(t)},${assTime(t1)},Card,,0,0,0,,`;
-  return [
-    `${on(4)}{\\an7\\pos(0,0)\\fad(200,0)\\bord0\\shad0\\1c&H0B0C0F&\\1a&H18&\\p1}m 0 0 l 1280 0 l 1280 720 l 0 720{\\p0}`,
-    ...(c.kicker
-      ? [`${on(5)}{\\an8\\pos(640,150)\\fad(200,0)\\fs26\\b0\\c&HB8B0A8&}${assText(c.kicker)}`]
-      : []),
-    `${on(5)}{\\an5\\pos(640,340)\\fad(200,0)\\q0}${assText(c.quote)}`,
-    `${on(5)}{\\an8\\pos(640,${c.quote.length > 150 ? 560 : 520})\\fad(200,0)\\fs26\\b0\\c&HD8D8D8&}${assText(c.who)}`,
-  ];
+  return receiptEvents(t, c);
 }
 
 export const MAX_CLIP_S = 140; // X's limit for an ordinary account.
@@ -127,19 +130,6 @@ export function validClip(body: unknown): ClipRequest | string {
     ...(source ? { source } : {}),
   };
 }
-
-const pad = (n: number, w = 2) => String(Math.floor(n)).padStart(w, "0");
-/** ASS time: h:mm:ss.cc */
-export function assTime(s: number): string {
-  const cs = Math.round(Math.max(0, s) * 100);
-  const h = Math.floor(cs / 360000);
-  const m = Math.floor((cs % 360000) / 6000);
-  const sec = Math.floor((cs % 6000) / 100);
-  return `${h}:${pad(m)}:${pad(sec)}.${pad(cs % 100)}`;
-}
-
-const assText = (t: string) =>
-  t.replace(/\s+/g, " ").trim().replace(/\\/g, "\\\\").replace(/[{}]/g, "");
 
 /** An on-screen graphic while someone is speaking (2026-12-09, the author:
  *  "while the speaker's talking, a graph comes up"): a few bars or one big
@@ -185,52 +175,9 @@ export function validOverlays(raw: unknown, total: number): Overlay[] {
   return out;
 }
 
-const OV = { x: 812, y: 96, w: 428 };
-const ROW = 54;
-
-/** One overlay's events: a dark panel, a title, then the bars growing from
- *  the left (the one being spoken about in blue) or the number large. */
+/** One overlay's events: a white card on the right third (look.ts). */
 export function overlayEvents(o: Overlay): string[] {
-  const on = (layer: number, extra = "") =>
-    `Dialogue: ${layer},${assTime(o.t0)},${assTime(o.t1)},Card,,0,0,0,,{\\fad(250,250)${extra}}`;
-  const rect = (w: number, h: number) => `m 0 0 l ${w} 0 l ${w} ${h} l 0 ${h}`;
-  const lines: string[] = [];
-  const rows = o.kind === "bars" ? o.items.length : 1;
-  const h = o.kind === "bars" ? 56 + rows * ROW + (o.source ? 26 : 0) : 190 + (o.source ? 26 : 0);
-  lines.push(
-    `${on(6, `\\an7\\pos(${OV.x},${OV.y})\\bord0\\shad0\\1c&H0B0C0F&\\1a&H30&\\p1`)}${rect(OV.w, h)}{\\p0}`,
-  );
-  if (o.title)
-    lines.push(
-      `${on(7, `\\an7\\pos(${OV.x + 24},${OV.y + 18})\\fs22\\b0\\c&HB8B0A8&`)}${assText(o.title)}`,
-    );
-  if (o.kind === "number") {
-    const it = o.items[0];
-    if (it) {
-      lines.push(
-        `${on(7, `\\an7\\pos(${OV.x + 24},${OV.y + 50})\\fs68\\b1\\c&HFFFFFF&`)}${assText(it.text)}`,
-        `${on(7, `\\an7\\pos(${OV.x + 24},${OV.y + 130})\\fs24\\b0\\c&HE6E6E6&\\q0`)}${assText(it.label)}`,
-      );
-    }
-  } else {
-    const max = Math.max(...o.items.map((x) => x.value), 1);
-    const barMax = OV.w - 48 - 128;
-    o.items.forEach((it, i) => {
-      const y = OV.y + 52 + i * ROW;
-      const w = Math.max(4, Math.round((it.value / max) * barMax));
-      const color = it.hot ? "&HFF7D4C&" : "&HA8A09A&";
-      lines.push(
-        `${on(7, `\\an7\\pos(${OV.x + 24},${y})\\fs20\\b0\\c&HD8D8D8&`)}${assText(it.label)}`,
-        `${on(7, `\\an7\\pos(${OV.x + 24},${y + 25})\\bord0\\shad0\\1c${color}\\fscx0\\t(${120 + i * 90},${520 + i * 90},\\fscx100)\\p1`)}${rect(w, 18)}{\\p0}`,
-        `${on(7, `\\an7\\pos(${OV.x + 24 + w + 12},${y + 19})\\fs24\\b1\\c&HFFFFFF&`)}${assText(it.text)}`,
-      );
-    });
-  }
-  if (o.source)
-    lines.push(
-      `${on(7, `\\an1\\pos(${OV.x + 24},${OV.y + h - 10})\\fs15\\b0\\c&H9A9490&`)}${assText(o.source)}`,
-    );
-  return lines;
+  return lookOverlay(o);
 }
 
 /** Caption lines tidied before they are drawn (2026-12-08, the author found
@@ -261,67 +208,6 @@ export function tidyCues(cues: Cue[]): Cue[] {
     if (next && c.t1 > next.t0 - 0.04) c.t1 = Math.max(c.t0 + 0.3, next.t0 - 0.04);
   }
   return out.filter((c) => c.t1 > c.t0);
-}
-
-// The logomark's c, from the site's own drawing (api/src/site/mark.ts) on its
-// 64-unit box: drawn as a vector so it needs no font and stays crisp.
-const C_PATH =
-  "M26.59 45.54Q22.37 45.54 19.23 43.86Q16.08 42.18 14.33 39.13Q12.58 36.08 12.58 32Q12.58 27.92 14.33 24.9Q16.08 21.87 19.23 20.17Q22.37 18.46 26.59 18.46Q30.34 18.46 33.31 19.78Q36.29 21.1 38.14 23.53Q39.99 25.95 40.32 29.36L30.77 29.74Q30.48 27.44 29.38 26.31Q28.27 25.18 26.59 25.18Q24.43 25.18 23.28 26.96Q22.13 28.74 22.13 32Q22.13 35.31 23.28 37.09Q24.43 38.86 26.59 38.86Q28.32 38.86 29.45 37.74Q30.58 36.61 30.77 34.16L40.32 34.45Q40.03 37.86 38.23 40.35Q36.43 42.85 33.46 44.19Q30.48 45.54 26.59 45.54Z";
-const DOT = { cx: 46.62, cy: 40.45, r: 4.8 };
-
-/** An SVG path of M, L, Q and Z, as an ASS drawing scaled by k (libass has
- *  cubic curves only, so each quadratic is raised to a cubic). */
-export function assDrawing(d: string, k: number): string {
-  const n = (v: number) => (Math.round(v * k * 100) / 100).toString();
-  const toks = d.match(/[MLQZ]|-?\d*\.?\d+/g) ?? [];
-  const out: string[] = [];
-  let i = 0;
-  let x = 0;
-  let y = 0;
-  let sx = 0;
-  let sy = 0;
-  while (i < toks.length) {
-    const c = toks[i++];
-    if (c === "M" || c === "L") {
-      x = Number(toks[i++]);
-      y = Number(toks[i++]);
-      if (c === "M") {
-        sx = x;
-        sy = y;
-      }
-      out.push(`${c === "M" ? "m" : "l"} ${n(x)} ${n(y)}`);
-    } else if (c === "Q") {
-      const qx = Number(toks[i++]);
-      const qy = Number(toks[i++]);
-      const ex = Number(toks[i++]);
-      const ey = Number(toks[i++]);
-      const c1x = x + (2 / 3) * (qx - x);
-      const c1y = y + (2 / 3) * (qy - y);
-      const c2x = ex + (2 / 3) * (qx - ex);
-      const c2y = ey + (2 / 3) * (qy - ey);
-      out.push(`b ${n(c1x)} ${n(c1y)} ${n(c2x)} ${n(c2y)} ${n(ex)} ${n(ey)}`);
-      x = ex;
-      y = ey;
-    } else if (c === "Z") {
-      out.push(`l ${n(sx)} ${n(sy)}`);
-      x = sx;
-      y = sy;
-    }
-  }
-  return out.join(" ");
-}
-
-/** A circle as four cubic curves. */
-function circle(cx: number, cy: number, r: number, k: number): string {
-  const n = (v: number) => (Math.round(v * k * 100) / 100).toString();
-  const m = r * 0.5523;
-  return [
-    `m ${n(cx + r)} ${n(cy)}`,
-    `b ${n(cx + r)} ${n(cy + m)} ${n(cx + m)} ${n(cy + r)} ${n(cx)} ${n(cy + r)}`,
-    `b ${n(cx - m)} ${n(cy + r)} ${n(cx - r)} ${n(cy + m)} ${n(cx - r)} ${n(cy)}`,
-    `b ${n(cx - r)} ${n(cy - m)} ${n(cx - m)} ${n(cy - r)} ${n(cx)} ${n(cy - r)}`,
-    `b ${n(cx + m)} ${n(cy - r)} ${n(cx + r)} ${n(cy - m)} ${n(cx + r)} ${n(cy)}`,
-  ].join(" ");
 }
 
 /** The wordmark's width in Inter Bold, per unit of font size (measured). */
@@ -360,25 +246,19 @@ export function markEvents(
 /** How long the headline stays at the start of a wide clip. */
 export const HOOK_S = 3.5;
 
-/** The end card on a 1280×720 frame from t (the held last frame, darkened):
- *  the mark, then where the full exchange is. */
+/** The end card on a 1280×720 frame from t: the logomark and canopticon.com
+ *  on the wash over the held last frame (look.ts). The wash is drawn by
+ *  buildAss, under the cards and the end card together. */
 export function endCardEvents(t: number): string[] {
-  const t1 = t + END_CARD_S + 0.5;
-  const on = (layer: number, style: string) =>
-    `Dialogue: ${layer},${assTime(t)},${assTime(t1)},${style},,0,0,0,,`;
-  return [
-    `${on(4, "End")}{\\an7\\pos(0,0)\\fad(250,0)\\bord0\\shad0\\1c&H0B0C0F&\\1a&H20&\\p1}m 0 0 l 1280 0 l 1280 720 l 0 720{\\p0}`,
-    ...markEvents(640, 270, 52, t, t1, "End", "centre").map((e) =>
-      e.replace("Dialogue: 2,", "Dialogue: 5,").replace("}", "\\fad(250,0)}"),
-    ),
-    `${on(5, "End")}{\\an5\\pos(640,388)\\fad(250,0)\\c&HE6E6E6&}The full exchange and its background`,
-    `${on(5, "End")}{\\an5\\pos(640,440)\\fad(250,0)\\b1\\fs44}canopticon.com`,
-  ];
+  return endEvents(t, END_CARD_S + 0.5);
 }
 
-/** An ASS file for 1280×720: white type with a dark outline, set above
- *  ParlVU's lower-third band (MarginV from the bottom); the mark, the
- *  wordmark and the source under them top right, small, the whole way. */
+/** An ASS file for 1280×720 (2026-12-09, the site's look): the captions in
+ *  white Geist with a dark outline, set above ParlVU's lower-third band; the
+ *  source alone, small, top right (no logo over the footage: the author
+ *  wanted it only at the end); the headline on a white card for the first
+ *  seconds; graphics on white cards; and after the clip, on a soft wash over
+ *  the held last frame, the receipt cards and the end card with the logo. */
 export function buildAss(
   cues: Cue[],
   opts: {
@@ -399,43 +279,39 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,Inter,46,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,3.2,0,2,90,90,205,1
-Style: Brand,Inter,24,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,-0.5,0,1,0,0,7,0,0,0,1
-Style: Src,Inter,15,&H40FFFFFF,&H00FFFFFF,&H00101010,&HA0000000,0,0,0,0,100,100,0,0,1,0,1,9,40,40,70,1
-Style: Hook,Inter,40,&H00FFFFFF,&H00FFFFFF,&H30101010,&H00000000,1,0,0,0,100,100,-0.4,0,3,14,0,7,54,420,44,1
-Style: End,Inter,30,&H00FFFFFF,&H00FFFFFF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1
-Style: Card,Inter,42,&H00FFFFFF,&H00FFFFFF,&H00101010,&H00000000,1,0,0,0,100,100,-0.3,0,1,0,0,5,150,150,0,1
+Style: Cap,Geist,46,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,3.2,0,2,90,90,205,1
+Style: Src,Geist,16,&H30FFFFFF,&H00FFFFFF,&H00101010,&H90000000,0,0,0,0,100,100,0,0,1,0,1,9,44,44,32,1
+${LOOK_STYLE}
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
   const total = opts.duration ?? Math.max(0, ...cues.map((c) => c.t1));
   const cards = opts.cards ?? [];
-  const end = Math.max(1, opts.endCard || cards.length ? total : total + 1);
+  const held = opts.endCard || cards.length > 0;
+  const end = Math.max(1, held ? total : total + 1);
   const lines = tidyCues(cues).map(
     (c) => `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`,
   );
   // Top right: the House's crest sits top left in ParlVU's picture.
-  const brand = opts.duration ? markEvents(1240, 30, 34, 0, end, "Brand", "right") : [];
   const src = opts.source
     ? [`Dialogue: 0,${assTime(0)},${assTime(end)},Src,,0,0,0,,Source: ${assText(opts.source)}`]
     : [];
   // The headline over the first seconds (2026-12-09): X plays a clip muted,
   // and its first frame decides whether anyone stops.
-  const hook = opts.title
-    ? [
-        `Dialogue: 3,${assTime(0)},${assTime(Math.min(HOOK_S, Math.max(1, total - 0.5)))},Hook,,0,0,0,,{\\fad(0,350)}${assText(opts.title)}`,
-      ]
-    : [];
-  // Receipt cards follow the clip, one after another, then the end card.
+  const hook = opts.title ? hookEvents(opts.title, Math.min(HOOK_S, Math.max(1, total - 0.5))) : [];
+  // Receipt cards follow the clip, one after another, then the end card,
+  // all on one wash over the held frame.
   const cardLines: string[] = [];
   let at = total;
   for (const c of cards) {
     cardLines.push(...cardEvents(at, c));
     at += c.seconds;
   }
+  const endLines = opts.endCard ? endCardEvents(at) : [];
+  const wash = held ? washEvents(total, at + (opts.endCard ? END_CARD_S + 0.5 : 0.5)) : [];
   const ovl = (opts.overlays ?? []).flatMap(overlayEvents);
-  return `${head}${[...lines, ...brand, ...src, ...hook, ...ovl, ...cardLines, ...(opts.endCard ? endCardEvents(at) : [])].join("\n")}\n`;
+  return `${head}${[...lines, ...src, ...hook, ...ovl, ...wash, ...cardLines, ...endLines].join("\n")}\n`;
 }
 
 /** Where the video sits in the vertical frame: 1080 wide, 608 tall. */

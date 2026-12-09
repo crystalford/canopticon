@@ -28,7 +28,7 @@ describe("the clip cutter", () => {
   it("writes captions as ASS, in the font the image has", () => {
     expect(assTime(3723.456)).toBe("1:02:03.46");
     const ass = buildAss([{ t0: 0, t1: 2, text: "Hello {there}" }]);
-    expect(ass).toContain("Style: Cap,Inter,");
+    expect(ass).toContain("Style: Cap,Geist,");
     expect(ass).toContain("Dialogue: 0,0:00:00.00,0:00:02.00,Cap,,0,0,0,,Hello there");
   });
   it("re-encodes to 720p H.264 and AAC with the captions burned in", () => {
@@ -113,12 +113,12 @@ describe("the clip cutter", () => {
     expect(t.map((c) => c.text)).toEqual(["and that's the problem.", "She failed."]);
     expect(t[0]?.t1).toBeLessThan(3);
   });
-  it("draws the mark and the source on the wide clip", () => {
+  it("draws the source, and no mark, over the wide clip", () => {
     const ass = buildAss([{ t0: 0, t1: 2, text: "Hello" }], {
       duration: 20,
       source: "House of Commons",
     });
-    expect(ass).toContain("canopticon");
+    expect(ass).not.toContain("canopticon");
     expect(ass).toContain("Source: House of Commons");
   });
   it("draws the mark from its outlines in white, with no outline", () => {
@@ -148,8 +148,10 @@ describe("receipt cards", () => {
     const ass = buildAss([], { duration: 20, endCard: true, cards: req.cards ?? [] });
     expect(ass).toContain("Up to $529 million.");
     // The card from 20 s, the end card after it.
-    expect(ass).toMatch(/Dialogue: 5,0:00:20\.00,0:00:25\.00,Card/);
-    expect(ass).toMatch(/Dialogue: 5,0:00:25\.00,.*canopticon\.com/);
+    expect(ass).toMatch(/Dialogue: 8,0:00:20\.00,0:00:25\.00,Look/);
+    expect(ass).toMatch(/Dialogue: 6,0:00:25\.00,.*canopticon\.com/);
+    // One wash under the card and the end card together, from the clip's end.
+    expect(ass.match(/1c&HFFF5F1&\\1a&H12&/g)?.length).toBe(1);
     expect(validMulti({ ...req, cards: [{ quote: "x", who: "y", seconds: 1 }] })).toMatch(
       /3 to 12/,
     );
@@ -182,10 +184,43 @@ describe("graphics while someone speaks", () => {
     expect(wide.overlays?.length).toBe(1);
     const ass = buildAss([], { duration: 30, overlays: wide.overlays ?? [] });
     expect(ass).toContain("$831M");
-    expect(ass).toContain("&HFF7D4C&");
+    // The spoken one in the site's cobalt, on a white card.
+    expect(ass).toContain("&HD6502B&");
+    expect(ass).toContain("\\1c&HFFFFFF&");
     expect(ass).toMatch(/Dialogue: 7,0:00:05\.00,0:00:12\.00/);
     const vertical = validMulti({ ...base, layout: "vertical" });
     if (typeof vertical === "string") throw new Error(vertical);
     expect(vertical.overlays).toBeUndefined();
+  });
+});
+
+describe("the look (2026-12-09)", () => {
+  it("puts no logo over the footage: the source alone, the mark only in graphics and at the end", async () => {
+    const { buildAss } = await import("../src/clip/cut");
+    const { markGlyph } = await import("../src/clip/ass");
+    const glyph = markGlyph(30).slice(0, 40);
+    const plain = buildAss([{ t0: 0, t1: 10, text: "Hi" }], {
+      duration: 10,
+      source: "House of Commons",
+      title: "Joly on Stellantis",
+    });
+    expect(plain).toContain("Source: House of Commons");
+    expect(plain).not.toContain("}canopticon");
+    expect(plain).not.toContain(glyph.slice(0, 20));
+    const ended = buildAss([], { duration: 10, endCard: true });
+    expect(ended).toContain("}canopticon");
+    expect(ended).toContain("canopticon.com");
+  });
+  it("wraps text by Geist's own widths and sizes the card to it", async () => {
+    const { textWidth, wrapText, hookEvents } = await import("../src/clip/look");
+    expect(textWidth("canopticon", 40, 700)).toBeGreaterThan(textWidth("canopticon", 40, 500));
+    const lines = wrapText("one two three four five six seven eight nine ten", 34, 700, 200);
+    expect(lines.length).toBeGreaterThan(1);
+    for (const l of lines) expect(textWidth(l, 34, 700)).toBeLessThanOrEqual(200);
+    const hook = hookEvents(
+      "A headline that runs long enough to need a second line on the card",
+      3.5,
+    );
+    expect(hook.filter((e) => e.includes("\\b700")).length).toBe(2);
   });
 });

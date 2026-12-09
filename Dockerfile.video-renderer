@@ -104,6 +104,14 @@ RUN pip3 install --break-system-packages --no-cache-dir --upgrade pip \
     whisperx==3.* \
     librosa==0.10.*
 
+# Geist (2026-12-09): the face of the site, used for everything the clip
+# cutter draws over the footage (packages/video-renderer/src/clip/look.ts).
+# Vendored with its licence (SIL OFL 1.1) in packages/video-renderer/fonts.
+# Copied after the heavy layers above so a font change never rebuilds them;
+# fontconfig finds a new directory on its own, fc-cache only saves the scan.
+COPY packages/video-renderer/fonts/*.ttf /usr/share/fonts/truetype/geist/
+RUN (command -v fc-cache >/dev/null && fc-cache -f) || true
+
 WORKDIR /app
 
 # Install pnpm via corepack so we use the same package manager as the
