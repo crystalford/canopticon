@@ -1345,10 +1345,23 @@ async function video(env: Env, path: string, body: unknown, f: Fetch): Promise<R
     headers: { "content-type": "application/json", "x-internal-token": env.VIDEO_INTERNAL_TOKEN },
     body: JSON.stringify(body),
   };
-  if (env.VIDEO) return env.VIDEO.fetch(new Request(`https://video${path}`, init));
-  if (!env.VIDEO_BASE) throw new Error("the video Worker is not configured");
-  return f(`${env.VIDEO_BASE}${path}`, init);
+  const once = (): Promise<Response> => {
+    if (env.VIDEO) return env.VIDEO.fetch(new Request(`https://video${path}`, init));
+    if (!env.VIDEO_BASE) throw new Error("the video Worker is not configured");
+    return f(`${env.VIDEO_BASE}${path}`, init);
+  };
+  // The container drops now and then ("Container suddenly disconnected, try
+  // again", seen on the editor's first run); every call here is safe to
+  // repeat, so a server error is tried once more after a pause.
+  const res = await once();
+  if (res.status < 500) return res;
+  await res.body?.cancel().catch(() => {});
+  await new Promise((r) => setTimeout(r, VIDEO_RETRY_MS));
+  return once();
 }
+
+/** The pause before a call the container dropped is tried again. */
+const VIDEO_RETRY_MS = 4000;
 
 /** Whisper's word timings for an MP3 (Workers AI). */
 async function whisperWords(env: Env, mp3: ArrayBuffer): Promise<Word[]> {
