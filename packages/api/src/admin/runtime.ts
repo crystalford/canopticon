@@ -2227,6 +2227,43 @@ app.get("/clips/un", async (c) => {
 // caption times (&start=&end=), cut again with cards after it saying what the
 // record shows (&cards=<JSON list of {kicker, quote, who, seconds}>), with
 // its own &headline=, &dek= and &post=.
+// Commentary from the probe (2026-12-09): write the notes for a clip
+// (?id=), and, to test the whole path without a camera, stand the clip's own
+// video in for a recording (?cid=&takes=[{clip_at,from,to}]) and make it.
+app.post("/clips/commentary/notes", async (c) => {
+  const { startCommentary, commentaryById } = await import("../clips/commentary.ts");
+  const r = await startCommentary(c.env, c.req.query("id") ?? "");
+  if (!r.ok) return c.json(r);
+  const row = await commentaryById(c.env, r.id);
+  return c.json({ ...r, beats: JSON.parse(row?.beats ?? "[]") });
+});
+app.post("/clips/commentary/stand-in", async (c) => {
+  const { commentaryById, renderCommentary } = await import("../clips/commentary.ts");
+  const { clipById } = await import("../clips/data.ts");
+  const r = await commentaryById(c.env, c.req.query("cid") ?? "");
+  if (!r) return c.json({ ok: false, line: "No such commentary." });
+  const clip = await clipById(c.env, r.clip_id);
+  if (!clip?.clip_key) return c.json({ ok: false, line: "Its clip has no video." });
+  const obj = await c.env.FILES.get(clip.clip_key);
+  if (!obj) return c.json({ ok: false, line: "The clip's file is missing." });
+  const key = `commentary/${r.id}/stand-in.mp4`;
+  await c.env.FILES.put(key, await obj.arrayBuffer(), {
+    httpMetadata: { contentType: "video/mp4" },
+  });
+  let takes: unknown = [];
+  try {
+    takes = JSON.parse(c.req.query("takes") ?? "[]");
+  } catch {
+    return c.json({ ok: false, line: "takes is not JSON" }, 400);
+  }
+  await c.env.DB.prepare(
+    "UPDATE clip_commentaries SET status = 'recorded', rec_key = ?, rec_mime = 'video/mp4', takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+  )
+    .bind(key, JSON.stringify(takes), r.id)
+    .run();
+  return c.json(await renderCommentary(c.env, r.id));
+});
+
 app.post("/clips/receipt", async (c) => {
   const { makeReceipt } = await import("../clips/watch.ts");
   const q = (k: string) => c.req.query(k);

@@ -28,6 +28,7 @@
 
 import { SegmentSchema } from "@canopticon/shared/video/segment-schema";
 import Fastify from "fastify";
+import { cutCommentary, validCommentary } from "./clip/commentary.js";
 import { cutAudio, cutClip, cutMulti, grabFrame, validClip, validMulti } from "./clip/cut.js";
 import { estimateContainerCostCents } from "./cost/meter.js";
 import { renderSegment } from "./render/orchestrator.js";
@@ -132,6 +133,28 @@ app.post("/multi", async (req, reply) => {
   }
   req.log.info({ segments: parsed.segments.length, layout: parsed.layout }, "multi start");
   const result = await cutMulti(parsed);
+  if (!result.ok) {
+    reply.code(500);
+    return { ok: false, error: result.error };
+  }
+  reply
+    .code(200)
+    .header("content-type", "video/mp4")
+    .header("x-walltime-ms", String(result.ms))
+    .header("x-est-cost-cents", estimateContainerCostCents(result.ms).toFixed(4));
+  return result.mp4;
+});
+
+// POST /commentary — the clip's pieces and the author's takes joined, his
+// words captioned, the sign-off at the end (clip/commentary.ts).
+app.post("/commentary", async (req, reply) => {
+  const parsed = validCommentary(req.body);
+  if (typeof parsed === "string") {
+    reply.code(400);
+    return { ok: false, error: parsed };
+  }
+  req.log.info({ parts: parsed.parts.length, layout: parsed.layout }, "commentary start");
+  const result = await cutCommentary(parsed);
   if (!result.ok) {
     reply.code(500);
     return { ok: false, error: result.error };

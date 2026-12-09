@@ -310,9 +310,11 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
   // Every half hour: the queued clip whose slot has come, and autopilot.
   if (controller.cron === POST_CRON) {
     const { autoQueue, postDue } = await import("./clips/queue.ts");
+    const { renderWaiting } = await import("./clips/commentary.ts");
     ctx.waitUntil(
       autoQueue(env)
         .then(() => postDue(env))
+        .then(() => renderWaiting(env))
         .then(() => undefined)
         .catch(() => undefined),
     );
