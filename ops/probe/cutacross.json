@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T04:15:33Z",
+  "run_id": "48226801099",
+  "method": "POST",
+  "path": "/v1/admin/clips/cut-planned?n=1",
+  "status": 200,
+  "body": "{\n  \"lines\": [\n    \"Crime and bail bills in the House and the Senate, 8 December: Cut 321 seconds in 3 stretches. Found 2 of 6 ends in the speech.\"\n  ]\n}"
+}
