@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T11:47:26Z",
+  "run_id": "48294908703",
+  "method": "POST",
+  "path": "/v1/admin/clips/stories",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Filed 25 of 25 clips under stories (3.0 cents).\"\n}"
+}
