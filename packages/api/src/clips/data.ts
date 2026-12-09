@@ -190,9 +190,38 @@ const MONTHS =
 export const dayWords = (d: string) =>
   `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
 
+const SENATE_COMMITTEES: Record<string, string> = {
+  AEFA: "Foreign Affairs and International Trade",
+  AGFO: "Agriculture and Forestry",
+  AOVS: "Audit and Oversight",
+  APPA: "Indigenous Peoples",
+  ARCT: "Arctic",
+  BANC: "Banking, Commerce and the Economy",
+  CIBA: "Internal Economy",
+  CONF: "Ethics and Conflict of Interest",
+  ENEV: "Energy, the Environment and Natural Resources",
+  LCJC: "Legal and Constitutional Affairs",
+  NFFN: "National Finance",
+  OLLO: "Official Languages",
+  POFO: "Fisheries and Oceans",
+  RIDR: "Human Rights",
+  RPRD: "Rules, Procedures and the Rights of Parliament",
+  SECD: "National Security, Defence and Veterans Affairs",
+  SOCI: "Social Affairs, Science and Technology",
+  TRCM: "Transport and Communications",
+  VEAC: "Veterans Affairs",
+};
+
 /** Where it was said, in words. */
 export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">): string {
   if (r.source === "cpac") return r.source_title.replace(/\s+[–-]\s+\w+ \d{1,2}, \d{4}$/, "");
+  if (r.source === "senvu") {
+    if (/^Senate sitting/i.test(r.source_title)) return "the Senate";
+    const code = /^([A-Z]{4})\b/.exec(r.source_title)?.[1];
+    return code && SENATE_COMMITTEES[code]
+      ? `the Senate ${SENATE_COMMITTEES[code]} committee`
+      : "a Senate committee";
+  }
   if ((r.reasons ?? "").includes("Question Period") || /^Question Period/i.test(r.source_title))
     return "Question Period";
   if (/^HoC Sitting/i.test(r.source_title)) return "the House of Commons";
@@ -259,7 +288,8 @@ export function speakerParts(t: ClipTurn): { name: string; about: string } {
 /** Ottawa clock time the clip starts, from the recording's start clock in
  *  its file name (ParlVU only). */
 export function clockOf(r: Pick<ClipRow, "media_url" | "clip_start" | "source">): string | null {
-  if (r.source !== "parlvu" || !r.media_url || r.clip_start === null) return null;
+  if ((r.source !== "parlvu" && r.source !== "senvu") || !r.media_url || r.clip_start === null)
+    return null;
   const m = /_(\d{2})-(\d{2})-(\d{2})_V[HL]\.mp4/.exec(decodeURIComponent(r.media_url));
   if (!m) return null;
   const s = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + r.clip_start;
@@ -277,5 +307,9 @@ export function sourceLink(r: ClipRow): { href: string; label: string } | null {
       href: `${r.page_url}&t=${Math.floor(r.start_s)}s`,
       label: "The full video on CPAC's YouTube channel",
     };
-  return { href: r.page_url, label: "The full recording on ParlVU" };
+  return {
+    href: r.page_url,
+    label:
+      r.source === "senvu" ? "The full recording on Senate ParlVU" : "The full recording on ParlVU",
+  };
 }

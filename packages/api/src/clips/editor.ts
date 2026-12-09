@@ -105,7 +105,11 @@ export function scriptText(lines: ScriptLine[]): string {
   return out.join("\n").trim();
 }
 
-export const EDITOR_SYSTEM = `You are the video editor for Canopticon, an independent research publication. You have the full transcript of one sitting of Canada's House of Commons Question Period, sentence by sentence, from the official closed captions. Plan every cut worth making from it today. There is no fixed number: a dull day may give two, a heated one ten or more. Make none that is not worth watching.
+/** The editor's instructions for one setting ("Question Period in Canada's
+ *  House of Commons", a Senate sitting, a committee meeting). */
+export const editorSystem = (
+  setting: string,
+) => `You are the video editor for Canopticon, an independent research publication. You have the transcript of ${setting}, sentence by sentence, from the official closed captions (a long sitting is given only around its likeliest moments, so numbers may jump in time). Plan every cut worth making from it today. There is no fixed number: a dull day may give two, a heated one ten or more. Make none that is not worth watching.
 
 Three kinds of cut:
 - "clip": one stretch, for X and for vertical shorts. Aim for about a minute; anything from 20 to 120 seconds is fine when the moment needs it. A sharp question with the answer it got, a pointed answer, a dodge, a figure people have not heard.
@@ -131,7 +135,9 @@ For every cut, write:
 - "risk": what could make it unfair or misleading as cut, or "none".
 - "related": numbers of this site's pieces that are about what the cut says (it will show on their pages); none rather than one that only shares a word.
 
-List the cuts best first. Never prefer or avoid a moment because of the speaker's party. Use the plan_cuts tool.`;
+In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party. Use the plan_cuts tool.`;
+
+export const EDITOR_SYSTEM = editorSystem("Question Period in Canada's House of Commons");
 
 export const PLAN_TOOL = {
   name: "plan_cuts",
@@ -279,6 +285,12 @@ export function parsePlan(
       }
       if (!b) break;
       const span = lines.slice(first - 1, last);
+      // A long sitting is read in windows; a stretch may not run across the
+      // time the editor did not read.
+      if (span.some((l, k) => k > 0 && l.t0 - (span[k - 1] as ScriptLine).t1 > 25)) {
+        bad = "it runs across a part of the sitting that was not read";
+        break;
+      }
       if (span.some((l) => l.french)) {
         bad = "it includes French heard through the interpreter";
         break;

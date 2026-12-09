@@ -276,12 +276,12 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
     ? `<ul class="cd-src">${m.sources
         .map(
           (s) =>
-            `<li><span>${esc(s.title)}</span><span class="adm-k">${esc(s.source === "parlvu" ? "ParlVU" : "CPAC")}, ${esc(s.day)}</span><span class="adm-tag${s.status === "read" ? " ok" : s.status === "failed" ? " bad" : ""}">${esc(s.status)}</span></li>`,
+            `<li><span>${esc(s.title)}</span><span class="adm-k">${esc(s.source === "parlvu" ? "ParlVU" : s.source === "senvu" ? "Senate ParlVU" : "CPAC")}, ${esc(s.day)}</span><span class="adm-tag${s.status === "read" ? " ok" : s.status === "failed" ? " bad" : ""}">${esc(s.status)}</span></li>`,
         )
         .join("")}</ul>`
     : '<p class="adm-q">None since yesterday.</p>';
   const actions = `<a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form><form method="post" action="/op/admin/clips/plan"><button type="submit" class="btn sm">Plan the latest Question Period again</button></form>`;
-  const body = `${adminHead("Clips", "Claude reads each Question Period and cuts what is worth watching: clips of about a minute, whole exchanges, and threads that follow one subject.", actions)}${note}
+  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting and the committees a rule picks out, and cuts what is worth watching: clips of about a minute, whole exchanges, and threads that follow one subject.", actions)}${note}
 ${autopilotCard(a)}
 ${stats}
 ${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}

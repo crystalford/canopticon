@@ -27,6 +27,8 @@ import { kindLine } from "./head";
 
 const SPEAKER_NOTE =
   "House of Commons proceedings, reproduced under the Speaker's permission. This is not an official record; the official record is Hansard.";
+const SENATE_NOTE =
+  "Senate of Canada proceedings, reproduced under the Senate's permission. This is not an official record; the official record is the Debates of the Senate and the committees' transcripts.";
 
 const related = (r: ClipRow) => {
   try {
@@ -70,7 +72,7 @@ export function renderClips(rows: ClipRow[], opts: { signedIn?: boolean } = {}):
   const body = `${pageHead({
     title: "Videos",
     label: "Videos",
-    dek: "Clips from the House of Commons, its committees and CPAC's coverage, with who spoke, the words as captioned, the background and a link to the full recording.",
+    dek: "Clips from the House of Commons, the Senate and their committees, with who spoke, the words as captioned, the background and a link to the full recording.",
   })}<div class="col-wide">${
     rows.length
       ? `<div class="sec-h"><h2>From Parliament</h2></div><ul class="clip-grid">${rows.map(cardOf).join("")}</ul>`
@@ -79,7 +81,7 @@ export function renderClips(rows: ClipRow[], opts: { signedIn?: boolean } = {}):
   return shell({
     title: "Videos",
     description:
-      "Clips from the House of Commons, its committees and CPAC, with the words as captioned and a link to the full recording.",
+      "Clips from the House of Commons, the Senate and their committees, with the words as captioned and a link to the full recording.",
     path: "/videos",
     nav: "videos",
     signedIn: opts.signedIn ?? false,
@@ -134,7 +136,14 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
     ["When", `${dayWords(r.day)}${clock ? `, ${clock}` : ""}`],
     ...(dur ? [["Length", `${runTime(dur)}`]] : []),
     [names.length > 1 ? "Speakers" : "Speaker", names.join("; ")],
-    ["Captions", house ? "The House's closed captions" : "CPAC's captions"],
+    [
+      "Captions",
+      r.source === "senvu"
+        ? "The Senate's closed captions"
+        : house
+          ? "The House's closed captions"
+          : "CPAC's captions",
+    ],
   ]
     .map(([k, v]) => `<div class="pf-stack"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
     .join("");
@@ -158,7 +167,7 @@ ${r.next ? `<h2>What happens next</h2>${paras(r.next)}` : ""}
 ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}
 <h2>Source</h2>
 <p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
-<p class="clip-src">${house ? `${esc(SPEAKER_NOTE)} The words above are the House's closed captions, word for word; the captions in the video are timed to the speech.` : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
+<p class="clip-src">${house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
 </div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div></article>`;
   return shell({
     title,
