@@ -64,10 +64,10 @@ export interface ClipRow {
 const SELECT = `SELECT m.*, s.source AS source, s.title AS source_title, s.page_url AS page_url, s.media_url AS media_url
   FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id`;
 
-export async function publicClips(env: Env, limit = 60): Promise<ClipRow[]> {
+export async function publicClips(env: Env, limit = 150): Promise<ClipRow[]> {
   return all<ClipRow>(
     env.DB,
-    `${SELECT} WHERE m.public = 1 AND m.clip_key IS NOT NULL ORDER BY m.day DESC, m.score DESC LIMIT ?`,
+    `${SELECT} WHERE m.public = 1 AND m.clip_key IS NOT NULL ORDER BY m.day DESC, m.created_at DESC LIMIT ?`,
     [limit],
   ).catch(() => []);
 }
@@ -287,12 +287,44 @@ export function speakerParts(t: ClipTurn): { name: string; about: string } {
 
 /** Ottawa clock time the clip starts, from the recording's start clock in
  *  its file name (ParlVU only). */
-export function clockOf(r: Pick<ClipRow, "media_url" | "clip_start" | "source">): string | null {
+/** When a clip begins, in seconds after midnight Ottawa time, from its
+ *  recording's file name (ParlVU and Senate ParlVU only). */
+export function startsAt(r: Pick<ClipRow, "media_url" | "clip_start" | "source">): number | null {
   if ((r.source !== "parlvu" && r.source !== "senvu") || !r.media_url || r.clip_start === null)
     return null;
   const m = /_(\d{2})-(\d{2})-(\d{2})_V[HL]\.mp4/.exec(decodeURIComponent(r.media_url));
   if (!m) return null;
-  const s = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + r.clip_start;
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + r.clip_start;
+}
+
+/** Where a clip comes from, for the Videos page's filter: the House floor,
+ *  the Senate floor, a committee of either, or CPAC. A cut joined across
+ *  recordings belongs to every room it draws from. */
+export type Room = "house" | "senate" | "committees" | "cpac";
+
+const roomOfSource = (source: string, title: string): Room => {
+  if (source === "cpac") return "cpac";
+  if (source === "senvu") return /^Senate sitting/i.test(title) ? "senate" : "committees";
+  return /^(?:Question Period|HoC Sitting)/i.test(title) ? "house" : "committees";
+};
+
+export function roomsOf(
+  r: Pick<ClipRow, "source" | "source_title" | "segments" | "source_id">,
+): Room[] {
+  const rooms = new Set<Room>([roomOfSource(r.source, r.source_title)]);
+  try {
+    for (const g of JSON.parse(r.segments || "[]") as Array<{ source?: string }>) {
+      if (!g.source || g.source === r.source_id) continue;
+      // A joined stretch from the other chamber: its own room by prefix.
+      rooms.add(g.source.startsWith("senvu:") ? "senate" : "house");
+    }
+  } catch {}
+  return [...rooms];
+}
+
+export function clockOf(r: Pick<ClipRow, "media_url" | "clip_start" | "source">): string | null {
+  const s = startsAt(r);
+  if (s === null) return null;
   const h = Math.floor(s / 3600) % 24;
   const min = Math.floor((s % 3600) / 60);
   return `${h % 12 || 12}:${String(min).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;

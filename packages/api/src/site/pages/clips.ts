@@ -11,12 +11,15 @@
 import {
   type ClipRow,
   type ClipTurn,
+  type Room,
   clipHeadline,
   clockOf,
   dayWords,
+  roomsOf,
   setting,
   sourceLink,
   speakerParts,
+  startsAt,
   turnsOf,
 } from "../../clips/data";
 import { clipCardHtml, runTime } from "../../clips/shelf";
@@ -68,16 +71,79 @@ const cardOf = (r: ClipRow) =>
     seconds: lengthOf(r),
   });
 
-export function renderClips(rows: ClipRow[], opts: { signedIn?: boolean } = {}): string {
+/** The rooms the Videos page can be narrowed to, in this order. */
+export const ROOMS: Array<{ id: Room; name: string }> = [
+  { id: "house", name: "House of Commons" },
+  { id: "senate", name: "Senate" },
+  { id: "committees", name: "Committees" },
+  { id: "cpac", name: "CPAC" },
+];
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const dayHeading = (d: string) =>
+  `${WEEKDAYS[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${dayWords(d)}`;
+
+/** Newest first: the latest day, and in a day the latest moment (by the
+ *  recording's clock where it is known, else the order they were made). */
+export function newestFirst(rows: ClipRow[]): ClipRow[] {
+  return rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => {
+      if (a.r.day !== b.r.day) return a.r.day < b.r.day ? 1 : -1;
+      const ta = startsAt(a.r);
+      const tb = startsAt(b.r);
+      if (ta !== null && tb !== null && ta !== tb) return tb - ta;
+      return a.i - b.i;
+    })
+    .map((x) => x.r);
+}
+
+/** The Videos page (2026-12-09, the author: it said "From Parliament" though
+ *  the Senate and committees had joined, and was not newest first): a filter
+ *  by room, then one shelf a day, newest first. */
+export function renderClips(
+  rows: ClipRow[],
+  opts: { signedIn?: boolean; room?: string | undefined } = {},
+): string {
+  const counts = new Map<Room, number>();
+  for (const r of rows) for (const x of roomsOf(r)) counts.set(x, (counts.get(x) ?? 0) + 1);
+  const room = ROOMS.find((x) => x.id === opts.room && counts.get(x.id))?.id;
+  const shown = newestFirst(room ? rows.filter((r) => roomsOf(r).includes(room)) : rows);
+  const rooms = ROOMS.filter((x) => counts.get(x.id));
+  const filter =
+    rooms.length > 1
+      ? `<nav class="seg clip-rooms" aria-label="Where it was said"><a href="/videos"${room ? "" : ' aria-current="true"'}>All <span class="n">${rows.length}</span></a>${rooms
+          .map(
+            (x) =>
+              `<a href="/videos?in=${x.id}"${room === x.id ? ' aria-current="true"' : ""}>${esc(x.name)} <span class="n">${counts.get(x.id)}</span></a>`,
+          )
+          .join("")}</nav>`
+      : "";
+  const days = [...new Set(shown.map((r) => r.day))];
+  const shelves = days
+    .map(
+      (d) =>
+        `<div class="sec-h"><h2>${esc(dayHeading(d))}</h2></div><ul class="clip-grid">${shown
+          .filter((r) => r.day === d)
+          .map(cardOf)
+          .join("")}</ul>`,
+    )
+    .join("");
+  const notes = [
+    ...(rows.some((r) => r.source === "parlvu") ? [SPEAKER_NOTE] : []),
+    ...(rows.some((r) => r.source === "senvu" || roomsOf(r).includes("senate"))
+      ? [SENATE_NOTE]
+      : []),
+  ];
   const body = `${pageHead({
     title: "Videos",
     label: "Videos",
     dek: "Clips from the House of Commons, the Senate and their committees, with who spoke, the words as captioned, the background and a link to the full recording.",
-  })}<div class="col-wide">${
+  })}<div class="col-wide">${filter}${
     rows.length
-      ? `<div class="sec-h"><h2>From Parliament</h2></div><ul class="clip-grid">${rows.map(cardOf).join("")}</ul>`
+      ? shelves
       : '<p class="clip-none">The first clip will appear here after the next sitting day.</p>'
-  }<p class="clip-src">${esc(SPEAKER_NOTE)}</p></div>`;
+  }${(notes.length ? notes : [SPEAKER_NOTE]).map((n) => `<p class="clip-src">${esc(n)}</p>`).join("")}</div>`;
   return shell({
     title: "Videos",
     description:
@@ -85,6 +151,7 @@ export function renderClips(rows: ClipRow[], opts: { signedIn?: boolean } = {}):
     path: "/videos",
     nav: "videos",
     signedIn: opts.signedIn ?? false,
+    noindex: Boolean(opts.room),
     body,
   });
 }

@@ -1082,7 +1082,12 @@ async function fromR2(
 // Videos (2026-12-08, the author's ask: its own place in the top bar). The
 // clips are its first shelf; /clips, the address they started at, comes here.
 app.get("/videos", async (c) =>
-  html(renderClips(await publicClips(c.env), { signedIn: signedIn(c) })),
+  html(
+    renderClips(await publicClips(c.env), {
+      signedIn: signedIn(c),
+      room: c.req.query("in"),
+    }),
+  ),
 );
 app.get("/clips", (c) => c.redirect("/videos", 301));
 
