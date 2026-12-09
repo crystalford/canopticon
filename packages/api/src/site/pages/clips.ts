@@ -61,16 +61,6 @@ function exchange(r: ClipRow): ClipTurn[] {
   return t.length ? t : [{ speaker: r.speaker, party: r.party, text: r.text }];
 }
 
-const cardOf = (r: ClipRow) =>
-  clipCardHtml({
-    id: r.id,
-    title: clipHeadline(r),
-    where: setting(r),
-    day: r.day,
-    dek: r.dek ?? (r.quote ? `“${r.quote}”` : null),
-    seconds: lengthOf(r),
-  });
-
 /** The rooms the Videos page can be narrowed to, in this order. */
 export const ROOMS: Array<{ id: Room; name: string }> = [
   { id: "house", name: "House of Commons" },
