@@ -439,6 +439,7 @@ button.is-busy { opacity: 0.7; }
 .ap-how summary { cursor: pointer; font-weight: 600; }
 .ap-how ol { margin: 10px 0 0; padding-left: 20px; line-height: 1.55; color: var(--ink-2); }
 .ap-how .ap-lim { margin-top: 12px; padding-top: 0; border-top: 0; }
+.cq-plan { margin: 6px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
 .cq-sum { margin: 14px 2px 0; font-size: var(--t-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
 .cq-sub { margin: 18px 0 8px; font-size: var(--t-ui); font-weight: 600; }
 .cq-replan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 4px; }

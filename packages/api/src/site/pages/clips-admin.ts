@@ -27,10 +27,12 @@ import {
   LEAD_GAP_MIN,
   LEAD_SHORT_GAP_MIN,
   LIMITS,
+  type LanePlace,
   POST_FROM,
   POST_UNTIL,
   X_GAP_MIN,
   X_MAX_S,
+  type lineUp,
   type nextUp,
   shortsGapMin,
   slotWords,
@@ -55,6 +57,41 @@ export interface ClipsAdminArgs {
   commentary?: CommentaryRow[];
   /** What is running in the background (cutting, checks, planning). */
   jobs?: Job[];
+  /** Each lane's line, in autopilot's order, with when each should go. */
+  line?: Awaited<ReturnType<typeof lineUp>> | undefined;
+}
+
+/** When a clip in a lane goes, in words: "next, about 7:00 pm". */
+function placeWords(p: LanePlace | undefined): string | null {
+  if (!p) return null;
+  const n =
+    p.pos === 1 ? "next" : `${p.pos}${p.pos === 2 ? "nd" : p.pos === 3 ? "rd" : "th"} in line`;
+  return p.at ? `${n}, about ${slotWords(p.at).replace(/^\S+ /, "")}` : `${n}, tomorrow or later`;
+}
+
+/** Where a cut is headed on X and on TikTok and Shorts, in one plain line,
+ *  so it is clear what autopilot will do with it and when. */
+function headed(r: ClipRow, a: ClipsAdminArgs): string {
+  if (!r.clip_key || r.status !== "cut") return "";
+  const len = length(r);
+  const off = !a.autopilot;
+  let x = "";
+  if (r.x_id || r.x_queue_at) x = "";
+  else if (len !== null && len > X_MAX_S) x = "too long (X takes up to 2:20)";
+  else if (!r.public) x = "not posted while it is off the site";
+  else if (!a.x) x = "X is not connected";
+  else if (off) x = "waiting for autopilot to be turned on";
+  else x = placeWords(a.line?.x.get(r.id)) ?? "not going out (older than three days)";
+  const sent = bufferOf(r);
+  let sh = "";
+  if (sent.length) sh = "";
+  else if (!r.vertical_key)
+    sh = len !== null && len > 180 ? "too long for a vertical video" : "no vertical version yet";
+  else if (!a.buffer) sh = "Buffer is not connected";
+  else if (off) sh = "waiting for autopilot to be turned on";
+  else sh = placeWords(a.line?.shorts.get(r.id)) ?? "not going out (older than three days)";
+  const parts = [x ? `X: ${x}.` : "", sh ? `TikTok and Shorts: ${sh}.` : ""].filter(Boolean);
+  return parts.length ? `<p class="cq-plan">${esc(parts.join(" "))}</p>` : "";
 }
 
 const clockOf = (s: number) =>
@@ -126,6 +163,12 @@ const bufferOf = (r: ClipRow): Array<{ service: string; name?: string; queued?: 
   }
 };
 
+const SERVICE: Record<string, string> = {
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  instagram: "Instagram",
+};
+
 /** Where a cut stands, as short tags: the site, X, the shorts. */
 function standing(r: ClipRow): string {
   const tags: string[] = [];
@@ -138,23 +181,22 @@ function standing(r: ClipRow): string {
         ? '<span class="adm-tag ok">On the site</span>'
         : '<span class="adm-tag">Off the site</span>',
     );
-  const len = length(r);
   if (r.x_id)
     tags.push(
       `<span class="adm-tag ok">On X${r.x_views !== null ? `, ${r.x_views} views` : ""}</span>`,
     );
   else if (r.x_queue_at === HELD) tags.push('<span class="adm-tag">Held from X</span>');
   else if (r.x_queue_at)
-    tags.push(`<span class="adm-tag q">X ${esc(slotWords(r.x_queue_at))}</span>`);
-  else if (r.clip_key && len !== null && len > X_MAX_S)
-    tags.push('<span class="adm-k">Too long for X</span>');
+    tags.push(`<span class="adm-tag q">X at ${esc(slotWords(r.x_queue_at))}</span>`);
   const sent = bufferOf(r);
   if (sent.some((b) => b.service === "failed"))
     tags.push('<span class="adm-tag bad">Buffer failed</span>');
-  else if (sent.length)
+  else if (sent.length) {
+    const names = [...new Set(sent.map((b) => SERVICE[b.service] ?? b.service))].join(", ");
     tags.push(
-      `<span class="adm-tag ${sent.some((b) => b.queued) ? "q" : "ok"}">${sent.some((b) => b.queued) ? "In Buffer's schedule" : "Sent to Buffer"}</span>`,
+      `<span class="adm-tag ${sent.some((b) => b.queued) ? "q" : "ok"}">${sent.some((b) => b.queued) ? `In Buffer's schedule for ${esc(names)}` : `Sent to ${esc(names)}`}</span>`,
     );
+  }
   return tags.join("");
 }
 
@@ -164,7 +206,8 @@ const thumb = (r: ClipRow, cutting = false) =>
     : `<span>${cutting || r.status === "cutting" ? "Being cut" : r.status === "planned" ? "Not cut yet" : "No video"}</span>`;
 
 /** One cut on the desk: a short row that opens its own page. */
-function row(r: ClipRow, rank: number, jobs: Job[] = []): string {
+function row(r: ClipRow, rank: number, a: ClipsAdminArgs): string {
+  const jobs = a.jobs ?? [];
   const job = jobFor(jobs, r.id);
   const len = length(r);
   const n = stretches(r);
@@ -188,7 +231,7 @@ function row(r: ClipRow, rank: number, jobs: Job[] = []): string {
         : r.status === "failed"
           ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/retry">Try again</button></form><a href="${href}" class="btn sm ghost">Open</a>`
           : `<a href="${href}" class="btn sm">Open</a>`;
-  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
+  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${headed(r, a)}${r.status === "planned" && !job ? '<p class="cq-plan">Waiting to be cut. Each half-hourly check cuts the next three, best first.</p>' : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
 }
 
 /** The desk's top: whether autopilot is on, what goes out next in each
@@ -349,7 +392,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
             y.score - x.score,
         );
       const cutN = inDay.filter((r) => r.clip_key).length;
-      const body = `<ol class="cq-list">${inDay.map((r, k) => row(r, k + 1, a.jobs)).join("")}</ol>`;
+      const body = `<ol class="cq-list">${inDay.map((r, k) => row(r, k + 1, a)).join("")}</ol>`;
       const label = `${esc(dayWords(d))} <span class="adm-k">${cutN} cut${inDay.length > cutN ? `, ${inDay.length - cutN} not yet` : ""}</span>`;
       return i < 2
         ? `<section class="cq-day"><h2 class="adm-sec">${label}</h2>${body}</section>`
