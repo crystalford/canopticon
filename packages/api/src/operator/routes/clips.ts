@@ -1,29 +1,40 @@
 // The clipper's buttons (2026-12-08, /admin/clips). Every action is a plain
 // form POST that redirects back with what happened.
 
-import { bufferChannels, isShort, postInput, postToChannel } from "../../clips/buffer";
-import { clipById, clipTitle } from "../../clips/data";
+import { bufferChannels, isShort } from "../../clips/buffer";
+import { autoQueue, holdX, postToX, queueForX, sendShorts, setAutopilot } from "../../clips/queue";
 import {
   cutMoment,
   cutNextPlanned,
   cutPlanned,
+  cutVertical,
   ottawaDay,
   pickAndCut,
   planSession,
   runClipWatch,
   setPage,
-  spend,
-  xKeys,
 } from "../../clips/watch";
-import { postVideo, whoAmI } from "../../clips/x";
+import { authorizeUrl, pkce, tokenRequest, whoAmI } from "../../clips/x";
 import { one, run } from "../../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../../write/stored-key";
 import { operatorApp } from "./app";
 
 const app = operatorApp();
 
-const back = (kind: "done" | "error", msg: string, anchor = "") =>
-  `/admin/clips?${kind}=${encodeURIComponent(msg.slice(0, 400))}${anchor ? `#${anchor}` : ""}`;
+/** Back to the desk, or, for an action on one clip (anchor "c-<id>"), to that
+ *  clip's own page, where its buttons now live. */
+const back = (kind: "done" | "error", msg: string, anchor = "") => {
+  const q = `${kind}=${encodeURIComponent(msg.slice(0, 400))}`;
+  const one = /^c-([a-f0-9]{16})$/.exec(anchor)?.[1];
+  return one ? `/admin/clips/${one}?${q}` : `/admin/clips?${q}${anchor ? `#${anchor}` : ""}`;
+};
+
+/** Where a form asked to go back to: a clip's page or the desk. */
+const backTo = (body: Record<string, unknown>, kind: "done" | "error", msg: string) => {
+  const to = String(body.back ?? "");
+  const q = `${kind}=${encodeURIComponent(msg.slice(0, 400))}`;
+  return /^\/admin\/clips\/[a-f0-9]{16}$/.test(to) ? `${to}?${q}` : `/admin/clips?${q}`;
+};
 
 /** Keys are pasted on Settings (2026-12-08) and go back there. */
 const toSettings = (kind: "done" | "error", msg: string) =>
@@ -96,8 +107,12 @@ app.post("/admin/clips/choose", async (c) => {
 app.post("/admin/clips/recut", async (c) => {
   const { id, body } = await idOf(c);
   if (!id) return c.redirect(back("error", "No such clip."), 303);
-  const from = Number(body.from) || 0;
-  const to = Number(body.to) || 0;
+  // The page's buttons send "nudge" as "from,to" in seconds.
+  const [nf, nt] = String(body.nudge ?? "")
+    .split(",")
+    .map((x) => Number(x) || 0);
+  const from = Math.max(-30, Math.min(30, nf ?? (Number(body.from) || 0)));
+  const to = Math.max(-30, Math.min(30, nt ?? (Number(body.to) || 0)));
   // A planned cut moves its first start and last end in the cut itself.
   const planned = await one<{ segments: string | null }>(
     c.env.DB,
@@ -160,59 +175,71 @@ app.post("/admin/clips/page", async (c) => {
 // The vertical version to every short-video account connected in Buffer.
 app.post("/admin/clips/shorts", async (c) => {
   const { id } = await idOf(c);
-  const r = id ? await clipById(c.env, id) : null;
-  if (!r?.vertical_key) return c.redirect(back("error", "That clip has no vertical version."), 303);
-  if (!r.public) return c.redirect(back("error", "Put the clip on the site first."), 303);
-  const token = (await getSecret(c.env, "buffer_token")).value;
-  if (!token) return c.redirect(back("error", "Buffer is not connected."), 303);
-  const list = await bufferChannels(token);
-  if (!list.ok) return c.redirect(back("error", `Buffer: ${list.reason}`, `c-${id}`), 303);
-  const shorts = list.channels.filter(isShort);
-  if (!shorts.length)
-    return c.redirect(
-      back("error", "No TikTok, YouTube or Instagram account in Buffer.", `c-${id}`),
-      303,
-    );
-  const url = `https://canopticon.com/clips/${id}-v.mp4`;
-  const text = (r.post ?? r.quote ?? "").trim();
-  const title = r.headline?.trim() || clipTitle(r);
-  const sent: Array<{ service: string; name: string; id: string }> = [];
-  const failed: string[] = [];
-  for (const ch of shorts) {
-    const res = await postToChannel(token, postInput(ch, text, url, title));
-    if (res.ok) sent.push({ service: ch.service, name: ch.name, id: res.id });
-    else failed.push(`${ch.service}: ${res.reason}`);
-  }
-  if (sent.length)
-    await run(c.env.DB, "UPDATE clip_moments SET buffer_sent = ? WHERE id = ?", [
-      JSON.stringify(sent),
-      id,
-    ]);
-  const msg =
-    `${sent.length ? `Sent to ${sent.map((s) => s.service).join(", ")}.` : ""}${failed.length ? ` Failed: ${failed.join("; ")}` : ""}`.trim();
-  return c.redirect(back(sent.length ? "done" : "error", msg, `c-${id}`), 303);
+  const r = await sendShorts(c.env, id, "queue");
+  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+});
+
+app.post("/admin/clips/shorts-now", async (c) => {
+  const { id } = await idOf(c);
+  const r = await sendShorts(c.env, id, "now");
+  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
 });
 
 app.post("/admin/clips/post", async (c) => {
   const { id, body } = await idOf(c);
-  const r = id ? await clipById(c.env, id) : null;
-  if (!r?.clip_key) return c.redirect(back("error", "That clip has no video yet."), 303);
-  if (r.x_id) return c.redirect(back("error", "That clip is already on X."), 303);
-  const keys = await xKeys(c.env);
-  if (!keys) return c.redirect(back("error", "X is not connected."), 303);
-  const text = String(body.text ?? r.post ?? "").trim();
-  if (text) await run(c.env.DB, "UPDATE clip_moments SET post = ? WHERE id = ?", [text, id]);
-  const mp4 = await c.env.FILES.get(r.clip_key);
-  if (!mp4) return c.redirect(back("error", "The video file is missing."), 303);
-  const res = await postVideo(keys, await mp4.arrayBuffer(), text || clipTitle(r));
-  if (!res.ok) return c.redirect(back("error", `X: ${res.reason}`, `c-${id}`), 303);
-  await spend(c.env, "x-post", 1.5);
-  await run(
-    c.env.DB,
-    "UPDATE clip_moments SET x_id = ?, x_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-    [res.id, res.url, id],
+  const text = String(body.text ?? "").trim();
+  const r = await postToX(c.env, id, text || undefined);
+  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+});
+
+app.post("/admin/clips/queue", async (c) => {
+  const { id, body } = await idOf(c);
+  const text = String(body.text ?? "").trim();
+  if (id && text) await run(c.env.DB, "UPDATE clip_moments SET post = ? WHERE id = ?", [text, id]);
+  const r = await queueForX(c.env, [id]);
+  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+});
+
+app.post("/admin/clips/hold", async (c) => {
+  const { id, body } = await idOf(c);
+  if (id) await holdX(c.env, id);
+  return c.redirect(
+    backTo(body, "done", "Held: it will not go out on X unless you queue it."),
+    303,
   );
-  return c.redirect(back("done", "Posted to X.", `c-${id}`), 303);
+});
+
+app.post("/admin/clips/autopilot", async (c) => {
+  const b = await c.req.parseBody();
+  const on = String(b.on ?? "") === "1";
+  await setAutopilot(c.env, on);
+  const lines = on ? await autoQueue(c.env) : [];
+  return c.redirect(
+    back(
+      "done",
+      on
+        ? `Autopilot is on. ${lines.join(" ") || "Nothing to queue right now."}`
+        : "Autopilot is off. What is already queued still goes out; hold anything you want kept back.",
+    ),
+    303,
+  );
+});
+
+app.post("/admin/clips/retry", async (c) => {
+  const { id } = await idOf(c);
+  const seg = await one<{ segments: string | null }>(
+    c.env.DB,
+    "SELECT segments FROM clip_moments WHERE id = ?",
+    [id],
+  );
+  const r = seg?.segments ? await cutPlanned(c.env, id) : await cutMoment(c.env, id);
+  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+});
+
+app.post("/admin/clips/vertical", async (c) => {
+  const { id } = await idOf(c);
+  const r = await cutVertical(c.env, id);
+  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
 });
 
 for (const [path, sql, msg] of [
@@ -229,9 +256,9 @@ for (const [path, sql, msg] of [
   ],
 ] as const) {
   app.post(`/admin/clips/${path}`, async (c) => {
-    const { id } = await idOf(c);
+    const { id, body } = await idOf(c);
     if (id) await run(c.env.DB, sql, [id]);
-    return c.redirect(back("done", msg), 303);
+    return c.redirect(backTo(path === "dismiss" ? {} : body, "done", msg), 303);
   });
 }
 
@@ -300,11 +327,92 @@ app.post("/admin/clips/keys/buffer", async (c) => {
   );
 });
 
+/** Where X sends the author back after he approves: registered as the
+ *  app's callback address in X's developer console. */
+export const X_CALLBACK = "https://canopticon.com/op/admin/clips/x/callback";
+
+// Connect X by OAuth 2.0: keep the app's Client ID and Secret with a one-time
+// state and PKCE verifier, then send the author to X to approve.
+app.post("/admin/clips/x/start", async (c) => {
+  const b = await c.req.parseBody();
+  const clientId = String(b.clientId ?? "").trim();
+  const clientSecret = String(b.clientSecret ?? "").trim();
+  if (!clientId || !clientSecret)
+    return c.redirect(
+      toSettings("error", "Both the Client ID and the Client Secret are needed."),
+      303,
+    );
+  const { verifier, challenge } = await pkce();
+  const state = crypto.randomUUID().replace(/-/g, "");
+  const saved = await putSecret(
+    c.env,
+    "x_oauth_pending",
+    JSON.stringify({ clientId, clientSecret, verifier, state, at: Date.now() }),
+    "pending",
+  );
+  if (!saved.ok) return c.redirect(toSettings("error", saved.reason), 303);
+  return c.redirect(authorizeUrl({ clientId, redirect: X_CALLBACK, state, challenge }), 303);
+});
+
+app.get("/admin/clips/x/callback", async (c) => {
+  const pending = (await getSecret(c.env, "x_oauth_pending")).value;
+  if (c.req.query("error"))
+    return c.redirect(
+      toSettings("error", `X said: ${c.req.query("error_description") ?? c.req.query("error")}`),
+      303,
+    );
+  if (!pending) return c.redirect(toSettings("error", "Start again from Connect X."), 303);
+  const p = JSON.parse(pending) as {
+    clientId: string;
+    clientSecret: string;
+    verifier: string;
+    state: string;
+    at: number;
+  };
+  if (c.req.query("state") !== p.state || Date.now() - p.at > 15 * 60_000)
+    return c.redirect(
+      toSettings("error", "That approval does not match or is too old. Start again."),
+      303,
+    );
+  const t = await tokenRequest(p, {
+    grant_type: "authorization_code",
+    code: c.req.query("code") ?? "",
+    redirect_uri: X_CALLBACK,
+    code_verifier: p.verifier,
+  });
+  await dropSecret(c.env, "x_oauth_pending");
+  if (!t.ok) return c.redirect(toSettings("error", `X: ${t.reason}`), 303);
+  const who = await whoAmI({ bearer: t.access });
+  const handle = who.ok ? `@${who.handle}` : "connected";
+  const saved = await putSecret(
+    c.env,
+    "x_oauth2",
+    JSON.stringify({
+      clientId: p.clientId,
+      clientSecret: p.clientSecret,
+      access: t.access,
+      refresh: t.refresh,
+      expires: t.expires,
+    }),
+    handle,
+  );
+  if (saved.ok) await dropSecret(c.env, "x_keys");
+  return c.redirect(
+    saved.ok
+      ? toSettings("done", `X is connected${who.ok ? ` as @${who.handle}` : ""}.`)
+      : toSettings("error", saved.reason),
+    303,
+  );
+});
+
 app.post("/admin/clips/keys/drop", async (c) => {
   const b = await c.req.parseBody();
   const name = String(b.name ?? "");
-  if (name === "apify_token" || name === "x_keys" || name === "buffer_token")
-    await dropSecret(c.env, name);
+  if (name === "x_keys") {
+    // Disconnecting X drops both ways in.
+    await dropSecret(c.env, "x_keys");
+    await dropSecret(c.env, "x_oauth2");
+  } else if (name === "apify_token" || name === "buffer_token") await dropSecret(c.env, name);
   return c.redirect(toSettings("done", "Removed."), 303);
 });
 

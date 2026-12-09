@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import { OWN_UPLOADS_SQL } from "../admin/runtime";
 import type { AuthContext } from "../auth/middleware";
 import { adminClips, clipById, publicClips } from "../clips/data";
+import { autopilotOn } from "../clips/queue";
 import { refreshClips } from "../clips/shelf";
 import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
 import { whoAmI } from "../clips/x";
@@ -100,7 +101,7 @@ import { renderChanges } from "./pages/changes";
 import { renderChecked } from "./pages/checked";
 import { renderClaude } from "./pages/claude";
 import { renderClip, renderClips } from "./pages/clips";
-import { renderClipsAdmin } from "./pages/clips-admin";
+import { renderClipAdmin, renderClipsAdmin } from "./pages/clips-admin";
 import { renderCorrections } from "./pages/corrections";
 import { renderDigestPreview } from "./pages/digest-preview";
 import { type DocView, renderDocument } from "./pages/document";
@@ -1120,6 +1121,24 @@ app.get("/admin/clips", async (c) => {
       apify: (await apifyToken(c.env))
         ? ((await getSecret(c.env, "apify_token")).hint ?? "set")
         : null,
+      x: who?.ok ? who.handle : null,
+      buffer: !!(await getSecret(c.env, "buffer_token")).hint,
+      autopilot: await autopilotOn(c.env),
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
+app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const row = await clipById(c.env, c.req.param("id"));
+  if (!row) return c.redirect("/admin/clips?error=No%20such%20clip.", 302);
+  const keys = await xKeys(c.env);
+  const who = keys ? await whoAmI(keys).catch(() => null) : null;
+  return html(
+    renderClipAdmin(row, {
+      claude: !!claudeRoute(c.env),
+      apify: null,
       x: who?.ok ? who.handle : null,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       flash: { error: c.req.query("error"), done: c.req.query("done") },

@@ -94,7 +94,10 @@ binding = "AI"
 # the first check after 6 pm chooses the day's clip. Only these four schedules
 # exist; src/index.ts sends them to the clipper and nothing else, and the old
 # background sweep stays off (CRON_ENABLED is not set). CLIPS_ENABLED = "0"
-# stops it without a deploy of the schedule.
+# stops it without a deploy of the schedule. The fifth, every half hour, posts
+# the one clip whose X slot has come (src/clips/queue.ts) and lets autopilot
+# fill the next slots when it is switched on in Admin; with nothing queued it
+# is one query.
 # The video Worker (canopticon-video), reached directly: video.canopticon.com
 # has no DNS record (found 2026-12-08, the clipper's first cut answered 1016),
 # and a service binding needs none.
@@ -103,7 +106,7 @@ binding = "VIDEO"
 service = "canopticon-video"
 
 [triggers]
-crons = ["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6"]
+crons = ["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6", "*/30 * * * *"]
 
 [vars]
 LOG_LEVEL = "info"
