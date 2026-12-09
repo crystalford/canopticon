@@ -360,3 +360,53 @@ describe("commentary (2026-12-09)", () => {
     expect(commentaryArgs(tall, "/o.mp4", "/c.ass").join(" ")).toContain("vstack=inputs=2");
   });
 });
+
+describe("captions set as subtitles (2026-12-09)", () => {
+  it("joins the live captioner's lines into whole phrases of one or two lines", async () => {
+    const { tidyCues, WIDE_FIT, buildAss } = await import("../src/clip/cut");
+    const { phraseCues, subtitleLines } = await import("../src/clip/subtitles");
+    const lines = [
+      "Increased interest rates are the",
+      "result of Liberal inflation that",
+      "forced the Bank to respond today.",
+      ">> Rt. Hon. Mark Carney:",
+      "Mr. Speaker, the Grinch is back.",
+    ];
+    let t = 0;
+    const cues = lines.map((text) => {
+      const c = { t0: t, t1: t + text.length / 14, text };
+      t = c.t1 + 0.02;
+      return c;
+    });
+    const out = phraseCues(tidyCues(cues), WIDE_FIT);
+    expect(out.map((c) => subtitleLines(c.text, WIDE_FIT))).toEqual([
+      ["Increased interest rates are", "the result of Liberal inflation"],
+      ["that forced the Bank to respond today."],
+      ["Mr. Speaker, the Grinch is back."],
+    ]);
+    // One caption at a time, each up at least 20 frames.
+    for (let i = 0; i < out.length; i++) {
+      const c = out[i];
+      if (!c) continue;
+      expect(c.t1 - c.t0).toBeGreaterThanOrEqual(0.8);
+      const next = out[i + 1];
+      if (next) expect(c.t1).toBeLessThan(next.t0);
+    }
+    // The speaker's label never shows.
+    expect(buildAss(cues, { duration: t })).not.toContain("Carney");
+  });
+
+  it("breaks two lines bottom-heavy, at punctuation or before a conjunction, never inside a name", async () => {
+    const { WIDE_FIT } = await import("../src/clip/cut");
+    const { subtitleLines } = await import("../src/clip/subtitles");
+    expect(subtitleLines("That means less gifts for kids.", WIDE_FIT)).toEqual([
+      "That means less gifts for kids.",
+    ]);
+    expect(
+      subtitleLines("Is that the Prime Minister's Christmas present to Canadians?", WIDE_FIT),
+    ).toEqual(["Is that the Prime Minister's", "Christmas present to Canadians?"]);
+    const lines =
+      subtitleLines("What the governor of the Bank of Canada said today", WIDE_FIT) ?? [];
+    expect(lines.join("|")).not.toMatch(/Bank\|of|Bank of\|Canada/);
+  });
+});

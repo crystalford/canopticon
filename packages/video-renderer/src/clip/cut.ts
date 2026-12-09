@@ -13,6 +13,11 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { C_PATH, DOT, assDrawing, assText, assTime, circle } from "./ass.js";
+import { type Fit, phraseCues, subtitleLines } from "./subtitles.js";
+
+/** The captions' fit on each frame (Geist SemiBold, 44 wide, 60 tall). */
+export const WIDE_FIT: Fit = { size: 44, weight: 600, px: 1040 };
+export const TALL_FIT: Fit = { size: 60, weight: 600, px: 940 };
 import {
   LOOK_STYLE,
   TALL,
@@ -190,21 +195,27 @@ export function overlayEvents(o: Overlay): string[] {
  *  label and stray marks off the front, a leading comma or full stop gone,
  *  no space before punctuation, and each line ended before the next begins,
  *  so two never show at once. The words themselves are left as captioned. */
-export function tidyCues(cues: Cue[]): Cue[] {
+export function tidyCues(cues: Cue[]): Array<Cue & { brk?: boolean }> {
   const out = cues
-    .map((c) => ({
-      ...c,
-      text: c.text
-        .replace(/>>/g, " ")
-        .replace(
-          /^\s*(?:(?:the\s+)?(?:right\s+)?(?:hon\.?|honourable)\s+[^:]{2,60}|voice of interpreter|the speaker|the chair):\s*/i,
-          "",
+    .map((c) => {
+      let brk = c.text.includes(">>");
+      const text = c.text
+        // A label after a turn mark: ">> Rt. Hon. Mark Carney: Mr. Speaker…"
+        .replace(/>>\s*([^:>]{2,120}):\s*/g, (_m, lab: string) =>
+          isLabel(lab, true) ? " " : ` ${lab}: `,
         )
+        .replace(/>>/g, " ")
+        .replace(/^\s*([^:]{2,120}):\s*/, (m, lab: string) => {
+          if (!isLabel(lab, false)) return m;
+          brk = true;
+          return "";
+        })
         .replace(/^[\s,.;:—–-]+/, "")
         .replace(/\s+([,.;:?!])/g, "$1")
         .replace(/\s+/g, " ")
-        .trim(),
-    }))
+        .trim();
+      return { ...c, text, ...(brk ? { brk } : {}) };
+    })
     .filter((c) => c.text && /[a-z0-9$]/i.test(c.text))
     .sort((a, b) => a.t0 - b.t0);
   for (let i = 0; i < out.length; i++) {
@@ -213,6 +224,28 @@ export function tidyCues(cues: Cue[]): Cue[] {
     if (next && c.t1 > next.t0 - 0.04) c.t1 = Math.max(c.t0 + 0.3, next.t0 - 0.04);
   }
   return out.filter((c) => c.t1 > c.t0);
+}
+
+/** Words a speaker's label opens with in the captions (the House, the
+ *  Senate, the Fed's transcript and the UN's turns). */
+const TITLES =
+  /^(?:the\s+)?(?:rt\.?|right|hon\.?|honourable|senator|chairman|chair|speaker|president|representative|minister|mr\.?|mrs\.?|ms\.?|dr\.?|voice)\b/i;
+
+/** Whether text before a colon is a speaker's label: a few words, each a
+ *  name or title (capitalised, or "of", "the" and the like, or a role in
+ *  brackets), opening with a title unless it follows a turn mark. */
+export function isLabel(lab: string, afterTurn: boolean): boolean {
+  const s = lab.trim();
+  if (!afterTurn && !TITLES.test(s)) return false;
+  const words = s
+    .replace(/\([^)]*\)/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length || words.length > 8) return false;
+  return words.every(
+    (w) => /^[A-Z(]/.test(w) || /^(of|the|de|du|la|le|for|and|in|on|des|et|van|von)$/.test(w),
+  );
 }
 
 /** The wordmark's width in Inter Bold, per unit of font size (measured). */
@@ -295,9 +328,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   const cards = opts.cards ?? [];
   const held = opts.endCard || cards.length > 0;
   const end = Math.max(1, held ? total : total + 1);
-  const lines = tidyCues(cues).map(
+  const lines = phraseCues(tidyCues(cues), WIDE_FIT).map(
     (c) =>
-      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags()}}${captionLines(assText(c.text), 44, 600, 1040).join("\\N")}`,
+      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags()}}${(subtitleLines(c.text, WIDE_FIT) ?? captionLines(c.text, 44, 600, 1040)).map(assText).join("\\N")}`,
   );
   // Top right: the House's crest sits top left in ParlVU's picture.
   const src = opts.source
@@ -355,9 +388,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   const cards = opts.cards ?? [];
   const overlays = (opts.overlays ?? []).filter((o) => o.t0 < duration);
   const ev: string[] = [];
-  for (const c of tidyCues(cues))
+  for (const c of phraseCues(tidyCues(cues), TALL_FIT))
     ev.push(
-      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags(1.36)}}${captionLines(assText(c.text), 60, 600, 940).join("\\N")}`,
+      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags(1.36)}}${(subtitleLines(c.text, TALL_FIT) ?? captionLines(c.text, 60, 600, 940)).map(assText).join("\\N")}`,
     );
   // The headline and the source over the video, except while a graphic shows.
   const shown: Array<[number, number]> = [];
