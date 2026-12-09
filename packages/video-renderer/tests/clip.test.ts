@@ -31,11 +31,11 @@ describe("the clip cutter", () => {
     expect(ass).toContain("Style: Cap,Geist,");
     expect(ass).toContain("Dialogue: 0,0:00:00.00,0:00:02.00,Cap,,0,0,0,,{");
     expect(ass).toContain("}Hello there");
-    // Plain white, no outline, no shadow (2026-12-09, the author's ask).
+    // Plain white, no hard outline: a faint soft glow (2026-12-09, the author's ask).
     expect(ass).toContain(
       "Style: Cap,Geist,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,",
     );
-    expect(ass).toContain("\\bord0\\shad0}Hello there");
+    expect(ass).toContain("\\3a&H40&\\blur14\\shad0}Hello there");
   });
   it("re-encodes to 720p H.264 and AAC with the captions burned in", () => {
     const a = ffmpegArgs({ url: "https://x", start_s: 5, duration_s: 20 }, "/o.mp4", "/c.ass");

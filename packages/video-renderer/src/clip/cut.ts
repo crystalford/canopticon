@@ -357,7 +357,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   const ev: string[] = [];
   for (const c of tidyCues(cues))
     ev.push(
-      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags()}}${captionLines(assText(c.text), 60, 600, 940).join("\\N")}`,
+      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags(1.36)}}${captionLines(assText(c.text), 60, 600, 940).join("\\N")}`,
     );
   // The headline and the source over the video, except while a graphic shows.
   const shown: Array<[number, number]> = [];

@@ -551,5 +551,8 @@ export function captionLines(text: string, size: number, weight: Weight, max: nu
 }
 
 /** The tags a caption line opens with: Geist SemiBold in white, a quick fade
- *  in, and nothing around the letters. */
-export const captionTags = (fadeMs = 90) => `\\fad(${fadeMs},0)\\fnGeist\\b600\\bord0\\shad0`;
+ *  in, and a faint soft glow behind the letters (the author's choice over a
+ *  black outline: it keeps a word readable over a white shirt without an
+ *  edge you can see). k scales it with the type. */
+export const captionTags = (k = 1, fadeMs = 90) =>
+  `\\fad(${fadeMs},0)\\fnGeist\\b600\\bord${Math.round(6 * k)}\\3c&H000000&\\3a&H40&\\blur${Math.round(14 * k)}\\shad0`;
