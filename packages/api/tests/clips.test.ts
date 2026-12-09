@@ -7,6 +7,7 @@ import { clipHeadline, clipTitle, clockOf, setting, speakerParts } from "../src/
 import { parsePick } from "../src/clips/judge";
 import {
   exchangeOf,
+  exchangesFor,
   figuresIn,
   findMoments,
   headlineTerms,
@@ -560,6 +561,42 @@ describe("the clip's page", () => {
         media_url: "https://x/archives/2026-12-08/HoC_13-59-57_VH.mp4/playlist.m3u8",
       }),
     ).toBe("2:24 pm");
+  });
+});
+
+describe("the supercut", () => {
+  const t = (speaker: string, party: string | null, t0: number, t1: number, chair = false) => ({
+    t0,
+    t1,
+    text: "x",
+    speaker,
+    party,
+    chair,
+    sentences: [],
+  });
+  it("takes each question with the answer after it, and joins a supplementary to its question", () => {
+    const turns = [
+      t("The Speaker", null, 0, 5, true),
+      t("Pierre Poilievre (Battle River—Crowfoot)", "Conservative", 5, 40),
+      t("Right Hon. Prime Minister", "Liberal", 41, 75),
+      t("Pierre Poilievre (Battle River—Crowfoot)", "Conservative", 80, 110),
+      t("Minister of Finance", "Liberal", 111, 140),
+      t("Andrew Scheer (Regina—Qu'Appelle)", "Conservative", 150, 180),
+      t("Minister of Health", "Liberal", 181, 210),
+      t("Pierre Poilievre (Battle River—Crowfoot)", "Conservative", 400, 430),
+      t("Yves-François Blanchet (Beloeil—Chambly)", "Bloc Québécois", 431, 460),
+    ];
+    expect(exchangesFor(turns, /Poilievre/i, null)).toEqual([
+      { from: 5, to: 140 },
+      { from: 400, to: 430 },
+    ]);
+  });
+  it("keeps to Question Period when given its window", () => {
+    const turns = [
+      t("Pierre Poilievre", "Conservative", 5, 40),
+      t("Prime Minister", "Liberal", 41, 70),
+    ];
+    expect(exchangesFor(turns, /Poilievre/i, { from: 100, to: 3000 })).toEqual([]);
   });
 });
 

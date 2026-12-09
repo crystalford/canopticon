@@ -46,6 +46,8 @@ export interface ClipRow {
   /** The 1080×1920 version (migration 0078). */
   vertical_key?: string | null;
   burn_cues?: string | null;
+  /** 'clip', or 'supercut' for a member's exchanges joined (migration 0079). */
+  kind?: string | null;
   /** Where the vertical went through Buffer: JSON [{service, name, id}]. */
   buffer_sent?: string | null;
   // from the source

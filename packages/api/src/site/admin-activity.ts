@@ -163,7 +163,7 @@ export async function latestClip(env: Env): Promise<ClipRow | null> {
     env.DB,
     `SELECT m.*, s.source AS source, s.title AS source_title, s.page_url AS page_url, s.media_url AS media_url
        FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
-      WHERE m.status IN ('chosen','cut') OR m.x_id IS NOT NULL
+      WHERE (m.status IN ('chosen','cut') OR m.x_id IS NOT NULL) AND COALESCE(m.kind, 'clip') = 'clip'
       ORDER BY m.day DESC, m.updated_at DESC LIMIT 1`,
   ).catch(() => null);
 }

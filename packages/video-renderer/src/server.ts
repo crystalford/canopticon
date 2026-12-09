@@ -28,7 +28,7 @@
 
 import { SegmentSchema } from "@canopticon/shared/video/segment-schema";
 import Fastify from "fastify";
-import { cutAudio, cutClip, grabFrame, validClip } from "./clip/cut.js";
+import { cutAudio, cutClip, cutMulti, grabFrame, validClip, validMulti } from "./clip/cut.js";
 import { estimateContainerCostCents } from "./cost/meter.js";
 import { renderSegment } from "./render/orchestrator.js";
 import { transcribeVideoUrl } from "./sourcing/transcribe-video.js";
@@ -110,6 +110,28 @@ app.post("/clip", async (req, reply) => {
   }
   req.log.info({ start: parsed.start_s, dur: parsed.duration_s }, "clip start");
   const result = await cutClip(parsed);
+  if (!result.ok) {
+    reply.code(500);
+    return { ok: false, error: result.error };
+  }
+  reply
+    .code(200)
+    .header("content-type", "video/mp4")
+    .header("x-walltime-ms", String(result.ms))
+    .header("x-est-cost-cents", estimateContainerCostCents(result.ms).toFixed(4));
+  return result.mp4;
+});
+
+// POST /multi — several stretches of one recording joined into one video
+// (a supercut), captions on the joined timeline. JSON in, MP4 out.
+app.post("/multi", async (req, reply) => {
+  const parsed = validMulti(req.body);
+  if (typeof parsed === "string") {
+    reply.code(400);
+    return { ok: false, error: parsed };
+  }
+  req.log.info({ segments: parsed.segments.length, layout: parsed.layout }, "multi start");
+  const result = await cutMulti(parsed);
   if (!result.ok) {
     reply.code(500);
     return { ok: false, error: result.error };

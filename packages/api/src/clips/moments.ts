@@ -379,6 +379,40 @@ export const GOVERNMENT_PARTY = "Liberal";
 export const GOVERNMENT_ROLE =
   /\b(prime minister|minister|government house leader|parliamentary secretary|secretary of state)\b/i;
 
+/** A supercut's stretches (2026-12-08, the author's ask: everything the
+ *  Opposition leader said in Question Period, with the answers he got, back
+ *  to back). Each turn by the member starts a stretch, which runs through
+ *  the government's answer that follows; stretches closer than 12 seconds
+ *  join, so a question and its supplementary read as one exchange. */
+export function exchangesFor(
+  turns: Turn[],
+  who: RegExp,
+  window: { from: number; to: number } | null,
+  maxAnswer = 75,
+): Array<{ from: number; to: number }> {
+  const inWindow = (t: Turn) => !window || (t.t0 >= window.from - 5 && t.t0 <= window.to);
+  const live = turns.filter((t) => !t.chair && inWindow(t));
+  const out: Array<{ from: number; to: number }> = [];
+  for (let i = 0; i < live.length; i++) {
+    const q = live[i];
+    if (!q || !who.test(q.speaker ?? "")) continue;
+    let to = q.t1;
+    for (let j = i + 1; j < live.length; j++) {
+      const a = live[j];
+      if (!a || who.test(a.speaker ?? "")) break;
+      const government = a.party === GOVERNMENT_PARTY || GOVERNMENT_ROLE.test(a.speaker ?? "");
+      if (!government) break;
+      to = Math.min(a.t1, a.t0 + maxAnswer);
+      // One answer per question.
+      break;
+    }
+    const last = out[out.length - 1];
+    if (last && q.t0 - last.to < 12) last.to = Math.max(last.to, to);
+    else out.push({ from: q.t0, to });
+  }
+  return out;
+}
+
 /** Sentences with times, from the caption lines that make them. */
 export function sentencesOf(parts: Cue[]): Sentence[] {
   const out: Sentence[] = [];
