@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T11:13:26Z",
+  "run_id": "48288782415",
+  "method": "POST",
+  "path": "/v1/admin/clips/cut-planned?id=4fd1634ed8154db8",
+  "status": 200,
+  "body": "{\n  \"ok\": false,\n  \"line\": \"Cutting failed: the cutter answered 503: There is no Container instance available at this time.\\nThis is likely because you have reached your max concurrent instance count (set in wrangler config) or are you currently provisioning the Contain\"\n}"
+}
