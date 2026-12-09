@@ -752,6 +752,19 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .withdrawn strong { font-weight: 600; }
 /* Clips (pages/clips.ts, clips-admin.ts): one clip a day from Parliament. */
 .clip-rooms { margin: 0 0 8px; }
+.clip-day + .clip-day { margin-top: 56px; }
+.clip-lead { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 28px; align-items: start; margin: 8px 0 36px; }
+.clip-lead video { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #000; display: block; }
+.clip-lead-t { display: flex; flex-direction: column; gap: 10px; }
+.clip-lead-t h3 { margin: 0; font-family: var(--sans); font-size: var(--t-xl); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+.clip-lead-t h3 a { color: var(--ink); }
+.clip-lead-t h3 a:hover { color: var(--cobalt); }
+.clip-lead-t p { margin: 0; font-family: var(--sans); font-size: var(--t-ui); line-height: 1.55; color: var(--ink-2); }
+.clip-lead-more { font-family: var(--sans); font-size: var(--t-sm); font-weight: 600; color: var(--cobalt); }
+.clip-story h3 { margin: 28px 0 12px; font-family: var(--sans); font-size: var(--t-md); font-weight: 700; }
+.clip-also { display: block; margin-top: 6px; font-family: var(--sans); font-size: var(--t-xs); color: var(--muted); }
+.clip-also a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 760px) { .clip-lead { grid-template-columns: 1fr; gap: 14px; } }
 .clip-grid { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .clip-a { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); }
 .clip-thumb { display: block; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--ground); border: 1px solid var(--hair); }

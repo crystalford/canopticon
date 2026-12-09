@@ -30,6 +30,7 @@ import {
   editorSystem,
   parsePlan,
   sessionScript,
+  storyName,
 } from "./editor";
 import { type Candidate, type PastClip, callClaude, judge } from "./judge";
 import {
@@ -537,6 +538,7 @@ interface MomentRow {
   clip_end: number | null;
   public: number;
   x_id: string | null;
+  headline?: string | null;
 }
 
 type Around = Array<{ t0: number; t1: number; text: string; speaker: string | null }>;
@@ -625,7 +627,14 @@ export async function cutSupercut(
   const res = await video(
     env,
     "/clip/multi",
-    { url: s.media_url, segments, cues: burned, layout: "wide", source: "House of Commons" },
+    {
+      url: s.media_url,
+      segments,
+      cues: burned,
+      layout: "wide",
+      source: "House of Commons",
+      ...(endCardFits(at) ? { end_card: true } : {}),
+    },
     f,
   );
   if (!res.ok)
@@ -641,7 +650,7 @@ export async function cutSupercut(
   const frame = await video(
     env,
     "/clip/frame",
-    { url: s.media_url, at_s: first.start_s + Math.min(10, first.duration_s / 2) },
+    { url: s.media_url, at_s: posterAt(first.start_s, first.duration_s) },
     f,
   ).catch(() => null);
   if (frame?.ok)
@@ -775,6 +784,91 @@ export async function alignStretch(
   return { start, end, lags, lag, found: (first !== null ? 1 : 0) + (last !== null ? 1 : 0) };
 }
 
+/** The stories clips were filed under in the last week, most used first. */
+export async function runningStories(env: Env): Promise<string[]> {
+  const rows = await all<{ story: string }>(
+    env.DB,
+    `SELECT story FROM clip_moments WHERE story IS NOT NULL AND story != ''
+     AND day >= date('now', '-7 days') GROUP BY story ORDER BY COUNT(*) DESC LIMIT 30`,
+    [],
+  ).catch(() => []);
+  return rows.map((r) => r.story);
+}
+
+/** File the clips already cut under stories (2026-12-09, once, for the clips
+ *  made before the editor named one): one small Claude call over their
+ *  headlines and deks. Only clips with no story are touched. */
+export async function fileStories(
+  env: Env,
+  f: Fetch = fetch,
+  days = 7,
+): Promise<{ ok: boolean; line: string }> {
+  const rows = await all<{ id: string; headline: string | null; dek: string | null; day: string }>(
+    env.DB,
+    `SELECT id, headline, dek, day FROM clip_moments
+     WHERE public = 1 AND clip_key IS NOT NULL AND (story IS NULL OR story = '')
+       AND day >= date('now', ?) ORDER BY day DESC LIMIT 80`,
+    [`-${days} days`],
+  ).catch(() => []);
+  if (!rows.length) return { ok: true, line: "Every clip already has a story." };
+  await loadStoredKey(env, true);
+  const running = await runningStories(env);
+  const res = await callClaude(
+    env,
+    {
+      system:
+        'You file Parliament video clips under running stories, the way a newsroom files them: one to four words naming the subject ("Stellantis", "Bail and repeat offenders", "Bill C-39", "Alto high-speed rail"). Clips on the same subject take exactly the same words. A clip on a subject no other clip shares still gets its own name. Use the file_stories tool.',
+      tool: {
+        name: "file_stories",
+        description: "The story for each clip, by number.",
+        input_schema: {
+          type: "object",
+          properties: {
+            items: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: { n: { type: "integer" }, story: { type: "string" } },
+                required: ["n", "story"],
+              },
+            },
+          },
+          required: ["items"],
+        },
+      },
+      user: `Stories already running: ${running.join("; ") || "none yet"}\n\nThe clips (number, day, headline, what it shows):\n${rows
+        .map((r, i) => `[${i + 1}] ${r.day}: ${r.headline ?? ""}. ${r.dek ?? ""}`)
+        .join("\n")}`,
+      maxTokens: 4000,
+    },
+    f,
+  );
+  if ("error" in res) return { ok: false, line: `Filing stories failed: ${res.error}` };
+  await spend(env, "claude-stories", Math.max(0.01, res.cents));
+  const items = (res.input as { items?: Array<{ n: number; story: string }> })?.items ?? [];
+  let n = 0;
+  for (const it of items) {
+    const row = rows[Number(it.n) - 1];
+    const story = storyName(it.story);
+    if (!row || !story) continue;
+    await run(env.DB, "UPDATE clip_moments SET story = ? WHERE id = ?", [story, row.id]);
+    n++;
+  }
+  return {
+    ok: true,
+    line: `Filed ${n} of ${rows.length} clips under stories (${res.cents.toFixed(1)} cents).`,
+  };
+}
+
+/** The poster frame (2026-12-09, the author: a still of MPs applauding):
+ *  four seconds after the first word, where the camera is on the speaker and
+ *  the broadcast's name band is up. */
+export const posterAt = (start: number, dur: number) => start + Math.min(4, dur * 0.25);
+
+/** The end card holds for 2.5 s; X takes 140 s at most, so a longer clip
+ *  goes without one (it is too long for X anyway once the card is added). */
+export const endCardFits = (seconds: number) => seconds + 2.5 <= 140;
+
 /** Recordings read a check, at most: Question Period first, then Senate
  *  sittings, then committees, the full House sitting last. Each is a page of
  *  2 to 3 MB; the rest wait for the next check (a recording not archived
@@ -905,7 +999,14 @@ export async function planSession(
     {
       system: editorSystem(settingOf(s.source, s.title)),
       tool: PLAN_TOOL,
-      user: editorPrompt(s.title, dayLong(s.day), script, await headlines(f), pieces),
+      user: editorPrompt(
+        s.title,
+        dayLong(s.day),
+        script,
+        await headlines(f),
+        pieces,
+        await runningStories(env),
+      ),
       maxTokens: 16000,
     },
     f,
@@ -939,8 +1040,8 @@ async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number)
   await run(
     env.DB,
     `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
-     status, kind, segments, headline, dek, background, post, why, risk)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?)`,
+     status, kind, segments, headline, dek, background, post, why, risk, story)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''))`,
     [
       newId(),
       s.id,
@@ -962,6 +1063,7 @@ async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number)
       it.post,
       it.why,
       it.risk,
+      it.story,
     ],
   );
 }
@@ -995,11 +1097,12 @@ export async function planAcross(
     source: string;
     headline: string | null;
     dek: string | null;
+    story: string | null;
     related: string | null;
     segments: string;
   }>(
     env.DB,
-    `SELECT m.id, m.kind, m.day, m.source_id, s.title, s.source, m.headline, m.dek, m.related, m.segments
+    `SELECT m.id, m.kind, m.day, m.source_id, s.title, s.source, m.headline, m.dek, m.story, m.related, m.segments
      FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
      WHERE m.day >= ? AND m.day <= ? AND m.status IN ('cut', 'planned') AND m.segments IS NOT NULL
        AND COALESCE(m.kind, 'clip') IN ('clip', 'exchange', 'thread')
@@ -1026,6 +1129,7 @@ export async function planAcross(
       setting: settingOf(r.source, r.title),
       headline: r.headline ?? "",
       dek: r.dek ?? "",
+      ...(r.story ? { story: r.story } : {}),
       related,
       stretches: segs.map((g) => ({
         from: g.from,
@@ -1063,8 +1167,8 @@ export async function planAcross(
     await run(
       env.DB,
       `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
-       status, kind, segments, headline, dek, background, post, why, risk)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', 'thread', ?, ?, ?, NULLIF(?, ''), ?, ?, ?)`,
+       status, kind, segments, headline, dek, background, post, why, risk, story)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', 'thread', ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''))`,
       [
         newId(),
         first.source,
@@ -1089,6 +1193,7 @@ export async function planAcross(
         t.post,
         t.why,
         t.risk,
+        t.story,
       ],
     );
   }
@@ -1229,7 +1334,15 @@ export async function cutPlanned(
     const res = await video(
       env,
       "/clip/multi",
-      { url: s.media_url, segments, cues: burned, layout: "wide", source },
+      {
+        url: s.media_url,
+        segments,
+        cues: burned,
+        layout: "wide",
+        source,
+        ...(m.headline ? { title: m.headline } : {}),
+        ...(endCardFits(at) ? { end_card: true } : {}),
+      },
       f,
     );
     if (!res.ok)
@@ -1241,7 +1354,7 @@ export async function cutPlanned(
     const frame = await video(
       env,
       "/clip/frame",
-      { url: first.url, at_s: first.start_s + first.duration_s * 0.4 },
+      { url: first.url, at_s: posterAt(first.start_s, first.duration_s) },
       f,
     ).catch(() => null);
     if (frame?.ok)
@@ -1386,16 +1499,15 @@ export async function cutVertical(
   await env.FILES.put(key, await res.arrayBuffer(), {
     httpMetadata: { contentType: "video/mp4" },
   });
-  // The poster again, four tenths of the way in (older clips took it two
-  // seconds in, often the wide shot of the House).
+  // The poster again, on the speaker (posterAt).
   const frame = await video(
     env,
     "/clip/frame",
     {
       url: s.media_url,
       at_s: cutSegs[0]
-        ? cutSegs[0].start_s + cutSegs[0].duration_s * 0.4
-        : m.clip_start + (m.clip_end - m.clip_start) * 0.4,
+        ? posterAt(cutSegs[0].start_s, cutSegs[0].duration_s)
+        : posterAt(m.clip_start, m.clip_end - m.clip_start),
     },
     f,
   ).catch(() => null);
@@ -1900,6 +2012,8 @@ export async function cutMoment(
         duration_s: dur,
         cues: burned,
         source: sourceName(s.source),
+        ...(m.headline ? { title: m.headline } : {}),
+        ...(endCardFits(dur) ? { end_card: true } : {}),
       },
       f,
     );
@@ -1908,11 +2022,13 @@ export async function cutMoment(
     const mp4 = await res.arrayBuffer();
     const key = `clips/${id}.mp4`;
     await env.FILES.put(key, mp4, { httpMetadata: { contentType: "video/mp4" } });
-    // The poster: a frame four tenths of the way in, where the camera is on
-    // the speaker (two seconds in, it was often the wide shot of the House).
-    const frame = await video(env, "/clip/frame", { url: media, at_s: start + dur * 0.4 }, f).catch(
-      () => null,
-    );
+    // The poster: on the speaker, with the name band up (posterAt).
+    const frame = await video(
+      env,
+      "/clip/frame",
+      { url: media, at_s: posterAt(start, dur) },
+      f,
+    ).catch(() => null);
     if (frame?.ok)
       await env.FILES.put(`clips/${id}.jpg`, await frame.arrayBuffer(), {
         httpMetadata: { contentType: "image/jpeg" },

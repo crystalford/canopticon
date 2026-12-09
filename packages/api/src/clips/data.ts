@@ -48,6 +48,8 @@ export interface ClipRow {
   burn_cues?: string | null;
   /** 'clip', or 'supercut' for a member's exchanges joined (migration 0079). */
   kind?: string | null;
+  /** The running subject (2026-12-09), for grouping on the Videos page. */
+  story?: string | null;
   /** A planned cut's stretches (editor.ts), JSON. */
   segments?: string | null;
   /** Where the vertical went through Buffer: JSON [{service, name, id}]. */

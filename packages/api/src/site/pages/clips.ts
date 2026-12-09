@@ -98,9 +98,133 @@ export function newestFirst(rows: ClipRow[]): ClipRow[] {
     .map((x) => x.r);
 }
 
+/** The first sentence of a dek, for a card (the clip's page has it whole). */
+export function firstSentence(t: string): string {
+  const m =
+    /^(.+?(?<!\b(?:Mr|Mrs|Ms|Dr|Sen|Hon|St|No|vs))[.?!]["”’)]?)\s+(?=["“‘(]?[A-Z0-9$])/.exec(t);
+  return (m?.[1] ?? t).trim();
+}
+
+const isLong = (r: ClipRow) => r.kind === "thread" || r.kind === "supercut";
+
+/** How highly a cut was ranked within its own recording, 0 to 1: the
+ *  editor numbers a recording's cuts best first, and the scale differs
+ *  between recordings, so each is read against its recording's best. */
+function rankWithin(rows: ClipRow[]): Map<string, number> {
+  // Threads and supercuts are ranked on their own scale (a joined cut is
+  // given 50), so they do not set a recording's best.
+  const best = new Map<string, number>();
+  for (const r of rows)
+    if (!isLong(r)) best.set(r.source_id, Math.max(best.get(r.source_id) ?? 0, r.score));
+  return new Map(
+    rows.map((r) => {
+      const top = best.get(r.source_id) ?? 0;
+      return [r.id, top > 0 ? Math.min(1, r.score / top) : 0];
+    }),
+  );
+}
+
+/** Cuts of the same exchange (2026-12-09: Poilievre's statutory-release
+ *  exchange was on the page three times): two clips or exchanges from one
+ *  recording that share most of their length. The better-ranked one keeps
+ *  the card; the others are linked under it. */
+export function foldRepeats(
+  rows: ClipRow[],
+  rank: Map<string, number>,
+): Array<{ r: ClipRow; also: ClipRow[] }> {
+  const order = [...rows].sort((a, b) => (rank.get(b.id) ?? 0) - (rank.get(a.id) ?? 0));
+  const kept: Array<{ r: ClipRow; also: ClipRow[] }> = [];
+  for (const r of order) {
+    const home =
+      isLong(r) || r.clip_start === null || r.clip_end === null
+        ? undefined
+        : kept.find((k) => {
+            const o = k.r;
+            if (
+              isLong(o) ||
+              o.source_id !== r.source_id ||
+              o.clip_start === null ||
+              o.clip_end === null
+            )
+              return false;
+            const shared =
+              Math.min(o.clip_end, r.clip_end as number) -
+              Math.max(o.clip_start, r.clip_start as number);
+            const shorter = Math.min(
+              o.clip_end - o.clip_start,
+              (r.clip_end as number) - (r.clip_start as number),
+            );
+            return shorter > 0 && shared / shorter >= 0.6;
+          });
+    if (home) home.also.push(r);
+    else kept.push({ r, also: [] });
+  }
+  return kept;
+}
+
+const cardOfKept = (k: { r: ClipRow; also: ClipRow[] }) =>
+  clipCardHtml({
+    id: k.r.id,
+    title: clipHeadline(k.r),
+    where: setting(k.r),
+    day: k.r.day,
+    dek: k.r.dek ? firstSentence(k.r.dek) : k.r.quote ? `“${k.r.quote}”` : null,
+    seconds: lengthOf(k.r),
+    also: k.also.map((a) => ({ id: a.id, seconds: lengthOf(a) })),
+  });
+
+/** One day: its best clip large, then the rest by story (2026-12-09, the
+ *  author's pick: lead with the best, group by subject, each exchange once). */
+function dayHtml(d: string, rows: ClipRow[]): string {
+  const rank = rankWithin(rows);
+  const kept = foldRepeats(rows, rank);
+  // The lead: the best-ranked clip or exchange, House Question Period first
+  // among equals, no longer than three minutes.
+  const leadOf = kept
+    .filter((k) => !isLong(k.r) && (lengthOf(k.r) ?? 0) <= 180)
+    .sort(
+      (a, b) =>
+        (rank.get(b.r.id) ?? 0) - (rank.get(a.r.id) ?? 0) ||
+        Number(roomsOf(b.r).includes("house")) - Number(roomsOf(a.r).includes("house")),
+    )[0];
+  const rest = kept.filter((k) => k !== leadOf);
+  const groups = new Map<string, Array<{ r: ClipRow; also: ClipRow[] }>>();
+  for (const k of rest) {
+    const name = k.r.story?.trim() || "";
+    groups.set(name, [...(groups.get(name) ?? []), k]);
+  }
+  const top = (ks: Array<{ r: ClipRow }>) => Math.max(...ks.map((k) => rank.get(k.r.id) ?? 0));
+  const named = [...groups.entries()]
+    .filter(([n]) => n)
+    .sort((a, b) => b[1].length - a[1].length || top(b[1]) - top(a[1]));
+  const loose = groups.get("") ?? [];
+  const shelf = (name: string, ks: Array<{ r: ClipRow; also: ClipRow[] }>) =>
+    `<div class="clip-story"><h3>${esc(name)}</h3><ul class="clip-grid">${ks
+      .sort((a, b) => (rank.get(b.r.id) ?? 0) - (rank.get(a.r.id) ?? 0))
+      .map(cardOfKept)
+      .join("")}</ul></div>`;
+  const lead = leadOf
+    ? (() => {
+        const r = leadOf.r;
+        const len = lengthOf(r);
+        return `<article class="clip-lead"><video controls playsinline preload="none" poster="/clips/${esc(r.id)}.jpg" src="/clips/${esc(r.id)}.mp4"></video><div class="clip-lead-t"><span class="clip-m">${esc(cap(setting(r)))}${len ? `, ${runTime(len)}` : ""}${r.story ? ` · ${esc(r.story)}` : ""}</span><h3><a href="/clips/${esc(r.id)}">${esc(clipHeadline(r))}</a></h3>${r.dek ? `<p>${esc(r.dek)}</p>` : ""}<a class="clip-lead-more" href="/clips/${esc(r.id)}">The exchange, word for word, and the background</a>${
+          leadOf.also.length
+            ? `<span class="clip-also">Also cut: ${leadOf.also.map((a) => `<a href="/clips/${esc(a.id)}">${lengthOf(a) ? runTime(lengthOf(a) as number) : "another length"}</a>`).join(", ")}</span>`
+            : ""
+        }</div></article>`;
+      })()
+    : "";
+  return `<section class="clip-day"><div class="sec-h"><h2>${esc(dayHeading(d))}</h2></div>${lead}${named
+    .map(([n, ks]) => shelf(n, ks))
+    .join(
+      "",
+    )}${loose.length ? shelf(named.length ? "More from the day" : "The day's clips", loose) : ""}</section>`;
+}
+
 /** The Videos page (2026-12-09, the author: it said "From Parliament" though
  *  the Senate and committees had joined, and was not newest first): a filter
- *  by room, then one shelf a day, newest first. */
+ *  by room, then each day, newest first: its best clip large, the rest by
+ *  story, each exchange once. */
 export function renderClips(
   rows: ClipRow[],
   opts: { signedIn?: boolean; room?: string | undefined } = {},
@@ -120,13 +244,12 @@ export function renderClips(
           .join("")}</nav>`
       : "";
   const days = [...new Set(shown.map((r) => r.day))];
-  const shelves = days
-    .map(
-      (d) =>
-        `<div class="sec-h"><h2>${esc(dayHeading(d))}</h2></div><ul class="clip-grid">${shown
-          .filter((r) => r.day === d)
-          .map(cardOf)
-          .join("")}</ul>`,
+  const body_ = days
+    .map((d) =>
+      dayHtml(
+        d,
+        shown.filter((r) => r.day === d),
+      ),
     )
     .join("");
   const notes = [
@@ -141,7 +264,7 @@ export function renderClips(
     dek: "Clips from the House of Commons, the Senate and their committees, with who spoke, the words as captioned, the background and a link to the full recording.",
   })}<div class="col-wide">${filter}${
     rows.length
-      ? shelves
+      ? body_
       : '<p class="clip-none">The first clip will appear here after the next sitting day.</p>'
   }${(notes.length ? notes : [SPEAKER_NOTE]).map((n) => `<p class="clip-src">${esc(n)}</p>`).join("")}</div>`;
   return shell({

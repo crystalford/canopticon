@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { ClipRow } from "../src/clips/data";
 import { setClipCards } from "../src/clips/shelf";
 import app from "../src/index";
-import { renderClip, renderClips } from "../src/site/pages/clips";
+import { firstSentence, renderClip, renderClips } from "../src/site/pages/clips";
 
 const env = { LOG_LEVEL: "error" };
 const get = (path: string) => app.fetch(new Request(`http://test${path}`), env);
@@ -146,7 +146,7 @@ describe("videos", () => {
     expect(res.headers.get("location")).toBe("/videos");
   });
 
-  it("lists videos newest first, a shelf a day, and narrows them by room", () => {
+  it("lists videos by day, the best one large, the rest by story, each exchange once", () => {
     const base = {
       start_s: 0,
       end_s: 30,
@@ -154,7 +154,6 @@ describe("videos", () => {
       party: null,
       text: "t",
       quote: null,
-      score: 1,
       reasons: "[]",
       related: "[]",
       status: "cut",
@@ -165,7 +164,6 @@ describe("videos", () => {
       lag_s: null,
       clip_key: "k",
       clip_bytes: 1,
-      clip_end: 30,
       public: 1,
       x_id: null,
       x_url: null,
@@ -175,13 +173,13 @@ describe("videos", () => {
       x_likes: null,
       error: null,
       updated_at: null,
-      dek: null,
       background: null,
       next: null,
       turns: null,
       page_url: null,
     };
-    const clip = (id: string, over: Partial<ClipRow>) => ({ ...base, id, ...over }) as ClipRow;
+    const clip = (id: string, over: Partial<ClipRow>) =>
+      ({ ...base, dek: "First sentence. Second sentence.", ...over, id }) as ClipRow;
     const house = {
       source: "parlvu",
       source_id: "parlvu:1",
@@ -198,40 +196,83 @@ describe("videos", () => {
       clip("a000000000000001", {
         ...house,
         day: "2026-12-08",
+        score: 3,
         clip_start: 100,
-        headline: "Early house",
+        clip_end: 160,
+        headline: "Best house",
+        story: "Stellantis",
       }),
       clip("a000000000000002", {
-        ...senate,
+        ...house,
         day: "2026-12-08",
-        clip_start: 3000,
-        headline: "Late senate",
+        score: 2,
+        clip_start: 110,
+        clip_end: 150,
+        headline: "Same exchange shorter",
+        story: "Stellantis",
       }),
       clip("a000000000000003", {
         ...house,
-        day: "2026-12-07",
-        clip_start: 5000,
-        headline: "Yesterday",
+        day: "2026-12-08",
+        score: 1,
+        clip_start: 900,
+        clip_end: 960,
+        headline: "Another Stellantis",
+        story: "Stellantis",
       }),
       clip("a000000000000004", {
+        ...senate,
+        day: "2026-12-08",
+        score: 2,
+        clip_start: 3000,
+        clip_end: 3060,
+        headline: "Senate bail",
+        story: "Bail",
+      }),
+      clip("a000000000000005", {
+        ...house,
+        day: "2026-12-07",
+        score: 1,
+        clip_start: 5000,
+        clip_end: 5040,
+        headline: "Yesterday",
+      }),
+      clip("a000000000000006", {
         ...house,
         day: "2026-12-08",
+        score: 50,
         clip_start: 200,
+        clip_end: 500,
         headline: "Joined",
+        kind: "thread",
+        story: "Bail",
         segments: JSON.stringify([{ source: "parlvu:1" }, { source: "senvu:2" }]),
       }),
     ];
     const html = renderClips(rows);
     expect(html).not.toContain("From Parliament");
-    const order = ["Late senate", "Joined", "Early house", "Yesterday"].map((t) => html.indexOf(t));
-    expect(order.every((n, i) => n > 0 && (i === 0 || n > (order[i - 1] as number)))).toBe(true);
     expect(html).toContain("<h2>Tuesday, 8 December 2026</h2>");
-    expect(html).toContain("<h2>Monday, 7 December 2026</h2>");
+    expect(html.indexOf("Tuesday, 8 December")).toBeLessThan(html.indexOf("Monday, 7 December"));
+    const lead = html.slice(html.indexOf('class="clip-lead"'), html.indexOf("</article>"));
+    expect(lead).toContain("Best house");
+    expect(lead).toContain('src="/clips/a000000000000001.mp4"');
+    expect(lead).toContain('Also cut: <a href="/clips/a000000000000002">0:40</a>');
+    expect(html).not.toContain(">Same exchange shorter<");
+    expect(html).toContain("<h3>Stellantis</h3>");
+    expect(html).toContain("<h3>Bail</h3>");
+    expect(html).toContain('<span class="clip-q">First sentence.</span>');
     expect(html).toContain('href="/videos?in=senate">Senate <span class="n">2</span>');
     const sen = renderClips(rows, { room: "senate" });
-    expect(sen).toContain("Late senate");
+    expect(sen).toContain("Senate bail");
     expect(sen).toContain("Joined");
     expect(sen).not.toContain("Yesterday");
     expect(sen).toContain('name="robots" content="noindex');
+  });
+
+  it("cuts a dek to its first sentence without breaking on titles", () => {
+    expect(firstSentence("Sen. Muggli asked Mr. Smith about food. He answered.")).toBe(
+      "Sen. Muggli asked Mr. Smith about food.",
+    );
+    expect(firstSentence("One sentence only")).toBe("One sentence only");
   });
 });

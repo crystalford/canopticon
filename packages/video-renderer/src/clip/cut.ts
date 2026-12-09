@@ -34,7 +34,13 @@ export interface ClipRequest {
   title?: string;
   /** Who the footage is from, shown small ("House of Commons"). */
   source?: string;
+  /** The wide layout's end card (2026-12-09): the last frame held for
+   *  END_CARD_S, darkened, with where to find the full exchange. */
+  end_card?: boolean;
 }
+
+/** How long the end card holds (2026-12-09). */
+export const END_CARD_S = 2.5;
 
 export const MAX_CLIP_S = 140; // X's limit for an ordinary account.
 
@@ -205,10 +211,32 @@ export function markEvents(
   ];
 }
 
+/** How long the headline stays at the start of a wide clip. */
+export const HOOK_S = 3.5;
+
+/** The end card on a 1280×720 frame from t (the held last frame, darkened):
+ *  the mark, then where the full exchange is. */
+export function endCardEvents(t: number): string[] {
+  const t1 = t + END_CARD_S + 0.5;
+  const on = (layer: number, style: string) =>
+    `Dialogue: ${layer},${assTime(t)},${assTime(t1)},${style},,0,0,0,,`;
+  return [
+    `${on(4, "End")}{\\an7\\pos(0,0)\\fad(250,0)\\bord0\\shad0\\1c&H0B0C0F&\\1a&H20&\\p1}m 0 0 l 1280 0 l 1280 720 l 0 720{\\p0}`,
+    ...markEvents(640, 270, 52, t, t1, "End", "centre").map((e) =>
+      e.replace("Dialogue: 2,", "Dialogue: 5,").replace("}", "\\fad(250,0)}"),
+    ),
+    `${on(5, "End")}{\\an5\\pos(640,388)\\fad(250,0)\\c&HE6E6E6&}The full exchange and its background`,
+    `${on(5, "End")}{\\an5\\pos(640,440)\\fad(250,0)\\b1\\fs44}canopticon.com`,
+  ];
+}
+
 /** An ASS file for 1280×720: white type with a dark outline, set above
  *  ParlVU's lower-third band (MarginV from the bottom); the mark, the
  *  wordmark and the source under them top right, small, the whole way. */
-export function buildAss(cues: Cue[], opts: { source?: string; duration?: number } = {}): string {
+export function buildAss(
+  cues: Cue[],
+  opts: { source?: string; duration?: number; title?: string; endCard?: boolean } = {},
+): string {
   const head = `[Script Info]
 ScriptType: v4.00+
 PlayResX: 1280
@@ -221,11 +249,14 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: Cap,Inter,46,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,3.2,0,2,90,90,205,1
 Style: Brand,Inter,24,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,-0.5,0,1,0,0,7,0,0,0,1
 Style: Src,Inter,15,&H40FFFFFF,&H00FFFFFF,&H00101010,&HA0000000,0,0,0,0,100,100,0,0,1,0,1,9,40,40,70,1
+Style: Hook,Inter,40,&H00FFFFFF,&H00FFFFFF,&H30101010,&H00000000,1,0,0,0,100,100,-0.4,0,3,14,0,7,54,420,44,1
+Style: End,Inter,30,&H00FFFFFF,&H00FFFFFF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
-  const end = Math.max(1, (opts.duration ?? Math.max(0, ...cues.map((c) => c.t1))) + 1);
+  const total = opts.duration ?? Math.max(0, ...cues.map((c) => c.t1));
+  const end = Math.max(1, opts.endCard ? total : total + 1);
   const lines = tidyCues(cues).map(
     (c) => `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`,
   );
@@ -234,7 +265,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   const src = opts.source
     ? [`Dialogue: 0,${assTime(0)},${assTime(end)},Src,,0,0,0,,Source: ${assText(opts.source)}`]
     : [];
-  return `${head}${[...lines, ...brand, ...src].join("\n")}\n`;
+  // The headline over the first seconds (2026-12-09): X plays a clip muted,
+  // and its first frame decides whether anyone stops.
+  const hook = opts.title
+    ? [
+        `Dialogue: 3,${assTime(0)},${assTime(Math.min(HOOK_S, Math.max(1, total - 0.5)))},Hook,,0,0,0,,{\\fad(0,350)}${assText(opts.title)}`,
+      ]
+    : [];
+  return `${head}${[...lines, ...brand, ...src, ...hook, ...(opts.endCard ? endCardEvents(total) : [])].join("\n")}\n`;
 }
 
 /** Where the video sits in the vertical frame: 1080 wide, 608 tall. */
@@ -283,6 +321,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 export function ffmpegArgs(req: ClipRequest, out: string, assPath: string | null): string[] {
   if (req.layout === "vertical") return verticalArgs(req, out, assPath);
   const vf = ["scale=-2:720", "setsar=1"];
+  // The end card holds the last frame (and silence) past the cut.
+  if (req.end_card) vf.push(`tpad=stop_mode=clone:stop_duration=${END_CARD_S}`);
   if (assPath) vf.push(`subtitles=${assPath}`);
   return [
     "-hide_banner",
@@ -291,16 +331,18 @@ export function ffmpegArgs(req: ClipRequest, out: string, assPath: string | null
     "-y",
     "-ss",
     req.start_s.toFixed(2),
-    "-i",
-    req.url,
+    // The length limits what is read, so the held frame can run past it.
     "-t",
     req.duration_s.toFixed(2),
+    "-i",
+    req.url,
     "-map",
     "0:v:0",
     "-map",
     "0:a:0?",
     "-vf",
     vf.join(","),
+    ...(req.end_card ? ["-af", `apad=pad_dur=${END_CARD_S}`] : []),
     "-c:v",
     "libx264",
     "-preset",
@@ -390,6 +432,7 @@ export interface MultiRequest {
   layout: "wide" | "vertical";
   title?: string;
   source?: string;
+  end_card?: boolean;
 }
 
 export const MAX_MULTI_S = 900;
@@ -429,6 +472,7 @@ export function validMulti(body: unknown): MultiRequest | string {
     layout: b.layout === "vertical" ? "vertical" : "wide",
     ...(title ? { title } : {}),
     ...(source ? { source } : {}),
+    ...(b.end_card === true && b.layout !== "vertical" ? { end_card: true } : {}),
   };
 }
 
@@ -456,7 +500,9 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
   const out_ =
     req.layout === "vertical"
       ? `[cv]split[c1][c2];[c1]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg];[c2]scale=${w}:-2,setsar=1[fg];[bg][fg]overlay=0:${videoY}${subs},setsar=1[v]`
-      : `[cv]null${subs}[v]`;
+      : `[cv]${req.end_card ? `tpad=stop_mode=clone:stop_duration=${END_CARD_S}` : "null"}${subs}[v]`;
+  const audio =
+    req.end_card && req.layout !== "vertical" ? `;[ca]apad=pad_dur=${END_CARD_S}[ca2]` : "";
   return [
     "-hide_banner",
     "-loglevel",
@@ -464,11 +510,11 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
     "-y",
     ...inputs,
     "-filter_complex",
-    `${each};${joined};${out_}`,
+    `${each};${joined};${out_}${audio}`,
     "-map",
     "[v]",
     "-map",
-    "[ca]",
+    audio ? "[ca2]" : "[ca]",
     ...ENCODE,
     out,
   ];
@@ -486,7 +532,12 @@ export async function cutMulti(
       assPath,
       req.layout === "vertical"
         ? buildVerticalAss(req.cues, req.title ?? "", total, req.source ?? "")
-        : buildAss(req.cues, { duration: total, ...(req.source ? { source: req.source } : {}) }),
+        : buildAss(req.cues, {
+            duration: total,
+            ...(req.source ? { source: req.source } : {}),
+            ...(req.title ? { title: req.title } : {}),
+            ...(req.end_card ? { endCard: true } : {}),
+          }),
       "utf8",
     );
     const out = join(dir, "multi.mp4");
@@ -519,6 +570,8 @@ export async function cutClip(
         buildAss(req.cues ?? [], {
           duration: req.duration_s,
           ...(req.source ? { source: req.source } : {}),
+          ...(req.title ? { title: req.title } : {}),
+          ...(req.end_card ? { endCard: true } : {}),
         }),
         "utf8",
       );

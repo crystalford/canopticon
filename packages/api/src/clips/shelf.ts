@@ -33,8 +33,18 @@ export function clipCardHtml(c: {
   day: string;
   dek: string | null;
   seconds: number | null;
+  /** Other cuts of the same exchange (2026-12-09), linked under the card. */
+  also?: Array<{ id: string; seconds: number | null }>;
 }): string {
-  return `<li class="clip-c"><a href="/clips/${esc(c.id)}" class="clip-a"><span class="clip-thumb"><img src="/clips/${esc(c.id)}.jpg" alt="" loading="lazy" width="320" height="180">${c.seconds ? `<span class="clip-dur">${runTime(c.seconds)}</span>` : ""}</span><span class="clip-t">${esc(c.title)}</span><span class="clip-m">${esc(cap(c.where))}, ${esc(dayWords(c.day))}</span>${c.dek ? `<span class="clip-q">${esc(c.dek)}</span>` : ""}</a></li>`;
+  const also = c.also?.length
+    ? `<span class="clip-also">Also cut: ${c.also
+        .map(
+          (a) =>
+            `<a href="/clips/${esc(a.id)}">${a.seconds ? runTime(a.seconds) : "another length"}</a>`,
+        )
+        .join(", ")}</span>`
+    : "";
+  return `<li class="clip-c"><a href="/clips/${esc(c.id)}" class="clip-a"><span class="clip-thumb"><img src="/clips/${esc(c.id)}.jpg" alt="" loading="lazy" width="320" height="180">${c.seconds ? `<span class="clip-dur">${runTime(c.seconds)}</span>` : ""}</span><span class="clip-t">${esc(c.title)}</span><span class="clip-m">${esc(cap(c.where))}, ${esc(dayWords(c.day))}</span>${c.dek ? `<span class="clip-q">${esc(c.dek)}</span>` : ""}</a>${also}</li>`;
 }
 
 const TTL_MS = 60_000;
