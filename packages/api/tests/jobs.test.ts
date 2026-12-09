@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barShare, EXPECT_S, jobFor, jobView } from "../src/clips/jobs";
+import { EXPECT_S, barShare, jobFor, jobView } from "../src/clips/jobs";
 import { renderClipAdmin } from "../src/site/pages/clips-admin";
 import { SITE_JS } from "../src/site/script";
 
@@ -76,5 +76,14 @@ describe("background jobs", () => {
   it("keeps the page script valid", () => {
     expect(() => new Function(SITE_JS)).not.toThrow();
     expect(SITE_JS).toContain("/op/admin/jobs");
+  });
+});
+
+describe("the vertical's date", () => {
+  it("puts the day beside the room", async () => {
+    const { withDate } = await import("../src/clips/watch");
+    expect(withDate("House of Commons", "2026-12-09")).toBe("House of Commons, 9 December 2026");
+    expect(withDate("", "2026-12-09")).toBe("9 December 2026");
+    expect(withDate("Senate of Canada", null)).toBe("Senate of Canada");
   });
 });

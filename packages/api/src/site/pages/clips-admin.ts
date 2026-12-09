@@ -57,7 +57,8 @@ export interface ClipsAdminArgs {
   jobs?: Job[];
 }
 
-const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+const clockOf = (s: number) =>
+  `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
 
 /** A bar for a job on one clip; the page's script keeps it moving. */
 function jobBar(j: Job): string {
