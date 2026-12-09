@@ -309,8 +309,13 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
   // handler itself now refuses unless it is switched on deliberately.
   // The clipper's schedules (wrangler.toml) go to the clipper and nowhere else.
   // Every half hour: the queued clip whose slot has come, and autopilot.
-  if (controller.cron === POST_CRON) {
+  // The half-hourly name is still accepted: a changed schedule reaches every
+  // edge a while after the deploy, and the 6:30 pm check of 9 December came
+  // in under the old name and was ignored.
+  if (controller.cron === POST_CRON || controller.cron === "*/30 * * * *") {
     const { runJobs } = await import("./clips/jobs.ts");
+    const { beat } = await import("./clips/queue.ts");
+    ctx.waitUntil(beat(env, controller.cron).catch(() => undefined));
     ctx.waitUntil(runJobs(env).catch(() => undefined));
     if (new Date(controller.scheduledTime).getUTCMinutes() % 30 !== 0) return;
     const { autoQueue, claim, inWatchWindow, postDue, release } = await import("./clips/queue.ts");
