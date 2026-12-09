@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T03:55:39Z",
+  "run_id": "48224542719",
+  "method": "POST",
+  "path": "/v1/admin/clips/page?id=27ccf45723374552&post=The%20Prime%20Minister%20put%20%241.6%20billion%20into%20Cohere%2C%20an%20AI%20company.",
+  "status": 200,
+  "body": "{\n  \"line\": \"Changed post.\",\n  \"ok\": true\n}"
+}
