@@ -5,6 +5,7 @@ import {
   buildVerticalAss,
   ffmpegArgs,
   multiArgs,
+  tidyCues,
   validClip,
   validMulti,
 } from "../src/clip/cut";
@@ -84,5 +85,22 @@ describe("the clip cutter", () => {
     );
     expect(a).toContain("[v0][a0][v1][a1]concat=n=2:v=1:a=1[cv][ca]");
     expect(a).toContain("[cv]null,subtitles=/c.ass[v]");
+  });
+  it("tidies caption lines: no label, no leading comma, no line over the next", () => {
+    const t = tidyCues([
+      { t0: 0, t1: 5, text: ">> Hon. Pierre Poilievre: , and that's the problem ." },
+      { t0: 3, t1: 8, text: "She failed." },
+      { t0: 9, t1: 10, text: " , " },
+    ]);
+    expect(t.map((c) => c.text)).toEqual(["and that's the problem.", "She failed."]);
+    expect(t[0]?.t1).toBeLessThan(3);
+  });
+  it("draws the mark and the source on the wide clip", () => {
+    const ass = buildAss([{ t0: 0, t1: 2, text: "Hello" }], {
+      duration: 20,
+      source: "House of Commons",
+    });
+    expect(ass).toContain("canopticon");
+    expect(ass).toContain("Source: House of Commons");
   });
 });

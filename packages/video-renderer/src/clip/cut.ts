@@ -32,6 +32,8 @@ export interface ClipRequest {
   layout?: "wide" | "vertical";
   /** The headline shown above the video in the vertical layout. */
   title?: string;
+  /** Who the footage is from, shown small ("House of Commons"). */
+  source?: string;
 }
 
 export const MAX_CLIP_S = 140; // X's limit for an ordinary account.
@@ -54,7 +56,16 @@ export function validClip(body: unknown): ClipRequest | string {
     : [];
   const layout = b.layout === "vertical" ? "vertical" : "wide";
   const title = typeof b.title === "string" ? b.title.trim().slice(0, 140) : "";
-  return { url: b.url, start_s: start, duration_s: dur, cues, layout, ...(title ? { title } : {}) };
+  const source = typeof b.source === "string" ? b.source.trim().slice(0, 60) : "";
+  return {
+    url: b.url,
+    start_s: start,
+    duration_s: dur,
+    cues,
+    layout,
+    ...(title ? { title } : {}),
+    ...(source ? { source } : {}),
+  };
 }
 
 const pad = (n: number, w = 2) => String(Math.floor(n)).padStart(w, "0");
@@ -70,9 +81,61 @@ export function assTime(s: number): string {
 const assText = (t: string) =>
   t.replace(/\s+/g, " ").trim().replace(/\\/g, "\\\\").replace(/[{}]/g, "");
 
+/** Caption lines tidied before they are drawn (2026-12-08, the author found
+ *  lines starting with a comma and lines stacking): the on-screen speaker
+ *  label and stray marks off the front, a leading comma or full stop gone,
+ *  no space before punctuation, and each line ended before the next begins,
+ *  so two never show at once. The words themselves are left as captioned. */
+export function tidyCues(cues: Cue[]): Cue[] {
+  const out = cues
+    .map((c) => ({
+      ...c,
+      text: c.text
+        .replace(/>>/g, " ")
+        .replace(
+          /^\s*(?:(?:the\s+)?(?:right\s+)?(?:hon\.?|honourable)\s+[^:]{2,60}|voice of interpreter|the speaker|the chair):\s*/i,
+          "",
+        )
+        .replace(/^[\s,.;:—–-]+/, "")
+        .replace(/\s+([,.;:?!])/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim(),
+    }))
+    .filter((c) => c.text && /[a-z0-9$]/i.test(c.text))
+    .sort((a, b) => a.t0 - b.t0);
+  for (let i = 0; i < out.length; i++) {
+    const c = out[i] as Cue;
+    const next = out[i + 1];
+    if (next && c.t1 > next.t0 - 0.04) c.t1 = Math.max(c.t0 + 0.3, next.t0 - 0.04);
+  }
+  return out.filter((c) => c.t1 > c.t0);
+}
+
+/** The mark (a rounded white tile with "c.") and the wordmark at (x, y),
+ *  scaled to a tile `tile` units high, as ASS events from t0 to t1. */
+function markEvents(
+  x: number,
+  y: number,
+  tile: number,
+  t0: number,
+  t1: number,
+  style: string,
+): string[] {
+  const r = tile * 0.22;
+  const k = r * 0.45;
+  const path = `m ${r} 0 l ${tile - r} 0 b ${tile - k} 0 ${tile} ${k} ${tile} ${r} l ${tile} ${tile - r} b ${tile} ${tile - k} ${tile - k} ${tile} ${tile - r} ${tile} l ${r} ${tile} b ${k} ${tile} 0 ${tile - k} 0 ${tile - r} l 0 ${r} b 0 ${k} ${k} 0 ${r} 0`;
+  const fs = Math.round(tile * 0.8);
+  return [
+    `Dialogue: 1,${assTime(t0)},${assTime(t1)},${style},,0,0,0,,{\\an7\\pos(${x},${y})\\p1\\c&HFFFFFF&}${path}{\\p0}`,
+    `Dialogue: 2,${assTime(t0)},${assTime(t1)},${style},,0,0,0,,{\\an7\\pos(${x + Math.round(tile * 0.14)},${y - Math.round(tile * 0.03)})\\fnInter Black\\fs${fs}\\c&H0F0C0B&}c.`,
+    `Dialogue: 2,${assTime(t0)},${assTime(t1)},${style},,0,0,0,,{\\an7\\pos(${x + tile + Math.round(tile * 0.25)},${y + Math.round(tile * 0.06)})\\fs${Math.round(tile * 0.72)}}canopticon`,
+  ];
+}
+
 /** An ASS file for 1280×720: white type with a dark outline, set above
- *  ParlVU's lower-third band (MarginV from the bottom). */
-export function buildAss(cues: Cue[]): string {
+ *  ParlVU's lower-third band (MarginV from the bottom); the mark and the
+ *  wordmark top left and the source top right, small, the whole way. */
+export function buildAss(cues: Cue[], opts: { source?: string; duration?: number } = {}): string {
   const head = `[Script Info]
 ScriptType: v4.00+
 PlayResX: 1280
@@ -83,14 +146,21 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,Inter,46,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,3.2,0,2,90,90,205,1
+Style: Brand,Inter,24,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,-0.5,0,1,1.6,0,7,0,0,0,1
+Style: Src,Inter,20,&H33FFFFFF,&H00FFFFFF,&H00101010,&H80000000,0,0,0,0,100,100,0,0,1,1.4,0,9,36,36,34,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
-  const lines = cues
-    .map((c) => `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`)
-    .join("\n");
-  return `${head}${lines}\n`;
+  const end = Math.max(1, (opts.duration ?? Math.max(0, ...cues.map((c) => c.t1))) + 1);
+  const lines = tidyCues(cues).map(
+    (c) => `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`,
+  );
+  const brand = opts.duration ? markEvents(36, 30, 32, 0, end, "Brand") : [];
+  const src = opts.source
+    ? [`Dialogue: 0,${assTime(0)},${assTime(end)},Src,,0,0,0,,Source: ${assText(opts.source)}`]
+    : [];
+  return `${head}${[...lines, ...brand, ...src].join("\n")}\n`;
 }
 
 /** Where the video sits in the vertical frame: 1080 wide, 608 tall. */
@@ -99,7 +169,12 @@ export const VERTICAL = { w: 1080, h: 1920, videoY: 600, videoH: 608 } as const;
 /** The vertical layout's ASS: the headline above the video, the captions
  *  large below it, and the mark (a white tile with "c." and the wordmark) at
  *  the foot. Drawn by libass, so the container needs only Inter. */
-export function buildVerticalAss(cues: Cue[], title: string, duration: number): string {
+export function buildVerticalAss(
+  cues: Cue[],
+  title: string,
+  duration: number,
+  source = "",
+): string {
   const { w, videoY, videoH } = VERTICAL;
   const capTop = videoY + videoH + 70;
   const head = `[Script Info]
@@ -114,6 +189,7 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: Head,Inter,60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,-1,0,1,0,0,8,90,90,${videoY - 236},1
 Style: Cap,Inter,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,0,3,8,80,80,${capTop},1
 Style: Mark,Inter,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,-1,0,1,0,0,7,0,0,0,1
+Style: Src,Inter,30,&H40FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,9,60,60,${videoY + videoH + 16},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -121,27 +197,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   const end = assTime(duration + 1);
   const ev: string[] = [];
   if (title) ev.push(`Dialogue: 0,${assTime(0)},${end},Head,,0,0,0,,${assText(title)}`);
-  for (const c of cues)
+  for (const c of tidyCues(cues))
     ev.push(`Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`);
-  // The mark: a 64px white tile with rounded corners, "c." on it, then the
-  // wordmark, centred together above the headline (the platforms put their
-  // own buttons and captions over the foot of the frame).
+  if (source) ev.push(`Dialogue: 0,${assTime(0)},${end},Src,,0,0,0,,Source: ${assText(source)}`);
+  // The mark and the wordmark, centred together above the headline (the
+  // platforms put their own buttons and captions over the foot of the frame).
   const tile = 64;
-  const r = 14;
   const markW = tile + 16 + 236;
-  const x = Math.round((w - markW) / 2);
-  const y = 220;
-  const k = r * 0.45;
-  const path = `m ${r} 0 l ${tile - r} 0 b ${tile - k} 0 ${tile} ${k} ${tile} ${r} l ${tile} ${tile - r} b ${tile} ${tile - k} ${tile - k} ${tile} ${tile - r} ${tile} l ${r} ${tile} b ${k} ${tile} 0 ${tile - k} 0 ${tile - r} l 0 ${r} b 0 ${k} ${k} 0 ${r} 0`;
-  ev.push(
-    `Dialogue: 1,${assTime(0)},${end},Mark,,0,0,0,,{\\pos(${x},${y})\\p1\\c&HFFFFFF&}${path}{\\p0}`,
-  );
-  ev.push(
-    `Dialogue: 2,${assTime(0)},${end},Mark,,0,0,0,,{\\pos(${x + 9},${y - 2})\\fnInter Black\\fs52\\c&H0F0C0B&}c.`,
-  );
-  ev.push(
-    `Dialogue: 2,${assTime(0)},${end},Mark,,0,0,0,,{\\pos(${x + tile + 16},${y + 4})\\fs46}canopticon`,
-  );
+  ev.push(...markEvents(Math.round((w - markW) / 2), 220, tile, 0, duration + 1, "Mark"));
   return `${head}${ev.join("\n")}\n`;
 }
 
@@ -253,6 +316,7 @@ export interface MultiRequest {
   cues: Cue[];
   layout: "wide" | "vertical";
   title?: string;
+  source?: string;
 }
 
 export const MAX_MULTI_S = 900;
@@ -281,12 +345,14 @@ export function validMulti(body: unknown): MultiRequest | string {
         .filter((c) => c.t1 > c.t0)
     : [];
   const title = typeof b.title === "string" ? b.title.trim().slice(0, 140) : "";
+  const source = typeof b.source === "string" ? b.source.trim().slice(0, 60) : "";
   return {
     url: b.url,
     segments,
     cues,
     layout: b.layout === "vertical" ? "vertical" : "wide",
     ...(title ? { title } : {}),
+    ...(source ? { source } : {}),
   };
 }
 
@@ -341,8 +407,8 @@ export async function cutMulti(
     await writeFile(
       assPath,
       req.layout === "vertical"
-        ? buildVerticalAss(req.cues, req.title ?? "", total)
-        : buildAss(req.cues),
+        ? buildVerticalAss(req.cues, req.title ?? "", total, req.source ?? "")
+        : buildAss(req.cues, { duration: total, ...(req.source ? { source: req.source } : {}) }),
       "utf8",
     );
     const out = join(dir, "multi.mp4");
@@ -365,12 +431,19 @@ export async function cutClip(
       assPath = join(dir, "c.ass");
       await writeFile(
         assPath,
-        buildVerticalAss(req.cues ?? [], req.title ?? "", req.duration_s),
+        buildVerticalAss(req.cues ?? [], req.title ?? "", req.duration_s, req.source ?? ""),
         "utf8",
       );
-    } else if (req.cues?.length) {
+    } else {
       assPath = join(dir, "c.ass");
-      await writeFile(assPath, buildAss(req.cues), "utf8");
+      await writeFile(
+        assPath,
+        buildAss(req.cues ?? [], {
+          duration: req.duration_s,
+          ...(req.source ? { source: req.source } : {}),
+        }),
+        "utf8",
+      );
     }
     const out = join(dir, "clip.mp4");
     const err = await run("ffmpeg", ffmpegArgs(req, out, assPath));

@@ -524,7 +524,7 @@ export async function cutSupercut(
   const res = await video(
     env,
     "/clip/multi",
-    { url: s.media_url, segments, cues: burned, layout: "wide" },
+    { url: s.media_url, segments, cues: burned, layout: "wide", source: "House of Commons" },
     f,
   );
   if (!res.ok)
@@ -555,6 +555,7 @@ export async function cutSupercut(
   const headline = `Every ${member.name.split(" ").slice(-1)[0]} exchange in Question Period, ${dayLong(s.day)}`;
   const asked = exchange.filter((t) => member.match.test(t.speaker ?? "")).length;
   const dek = `Each question ${member.name} asked in English and the answer he got, back to back: ${asked} ${asked === 1 ? "question" : "questions"}, about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+  const post = `Every question ${member.name} asked in Question Period on ${dayLong(s.day)}, and the answer he got, back to back.`;
   const row = [
     sourceId,
     s.day,
@@ -573,12 +574,13 @@ export async function cutSupercut(
     JSON.stringify(burned),
     headline,
     dek,
+    post,
   ];
   if (had)
     await run(
       env.DB,
       `UPDATE clip_moments SET source_id = ?, day = ?, start_s = ?, end_s = ?, speaker = ?, party = ?, text = ?, quote = ?, reasons = ?,
-       clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, turns = ?, burn_cues = ?, headline = ?, dek = ?, status = 'cut', public = 1,
+       clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, turns = ?, burn_cues = ?, headline = ?, dek = ?, post = ?, status = 'cut', public = 1,
        error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [...row, id],
     );
@@ -586,8 +588,8 @@ export async function cutSupercut(
     await run(
       env.DB,
       `INSERT INTO clip_moments (source_id, day, start_s, end_s, speaker, party, text, quote, reasons, clip_key, clip_bytes, clip_start, clip_end,
-       turns, burn_cues, headline, dek, id, score, related, around, status, public, kind)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '[]', '[]', 'cut', 1, 'supercut')`,
+       turns, burn_cues, headline, dek, post, id, score, related, around, status, public, kind)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '[]', '[]', 'cut', 1, 'supercut')`,
       [...row, id],
     );
   return {
@@ -636,6 +638,7 @@ export async function cutVertical(
       cues,
       layout: "vertical",
       title: m.headline ?? "",
+      source: s.source === "cpac" ? "CPAC" : "House of Commons",
     },
     f,
   );
@@ -1136,6 +1139,7 @@ export async function cutMoment(
         start_s: start,
         duration_s: dur,
         cues: burned,
+        source: s.source === "cpac" ? "CPAC" : "House of Commons",
       },
       f,
     );
