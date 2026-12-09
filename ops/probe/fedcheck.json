@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T12:53:28Z",
+  "run_id": "48306315402",
+  "method": "GET",
+  "path": "/v1/admin/clips/fed?date=20261028",
+  "status": 200,
+  "body": "{\n  \"listed\": [\n    {\n      \"date\": \"20261028\",\n      \"url\": \"https://www.federalreserve.gov/monetarypolicy/fomcpresconf20261028.htm\"\n    },\n    {\n      \"date\": \"20260916\",\n      \"url\": \"https://www.federalreserve.gov/monetarypolicy/fomcpresconf20260916.htm\"\n    },\n    {\n      \"date\": \"20260729\",\n      \"url\": \"https://www.federalreserve.gov/monetarypolicy/fomcpresconf20260729.htm\"\n    },\n    {\n      \"date\": \"20260617\",\n      \"url\": \"https://www.federalreserve.gov/monetarypolicy/fomcpresconf20260617.htm\"\n    }\n  ],\n  \"date\": \"20261028\",\n  \"title\": \"FOMC Press Conference October 28, 2026\",\n  \"cues\": 753,\n  \"first\": [\n    {\n      \"t\": 10.066,\n      \"end\": 14.236,\n      \"text\": \">> Chairman Warsh:\"\n    },\n    {\n      \"t\": 14.236,\n      \"end\": 17.586,\n      \"text\": \"Good day. This morning, the FOMC decided\"\n    },\n    {\n      \"t\": 17.586,\n      \"end\": 21.116,\n      \"text\": \"to maintain the target rate for the federal funds rate at 3\"\n    },\n    {\n      \"t\": 21.116,\n      \"end\": 25.636,\n      \"text\": \"to 4 percent, in support of the Federal Reserve's dual mandate.\"\n    }\n  ],\n  \"stream\": \"https://manifest.prod.boltdns.net/manifest/v1/hls/v4/clear/66043936001/5453d611-fdb2-4718-82df-5329d8f474c3/10s/master.m\"\n}"
+}
