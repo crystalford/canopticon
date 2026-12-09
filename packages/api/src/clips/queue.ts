@@ -3,17 +3,20 @@
 // figures that out for me", without logging in to press post, and never
 // twenty clips at once).
 //
-// Same day only (2026-12-09, the author: "we can't really be posting
-// yesterday's video the next day"): with autopilot on, a clip goes out on X
-// and as a short only on the Ottawa day it was recorded, and as soon as it
-// is cut. Each check gives today's best clips not yet out the next free
-// times today: the first a few minutes away, then one an hour (X_GAP_MIN),
-// four a day at most (X_PER_DAY, counting posts made by hand), none before
-// 7 am or after 11 pm. A clip still queued when its day is over comes off
-// the queue (it can still be posted by hand). The best two shorts of the day
-// go to Buffer to post at once, an hour apart, one a check. Anything queued
-// can be held (it is then never queued again) or posted at once by hand.
-// Autopilot off, nothing is queued but by a button.
+// Two lanes (2026-12-09, the author: the big clips out right away, the rest
+// on a steady schedule, and not only on the day they happen; "how many clips
+// should I be posting a day"). With autopilot on, each check and each
+// half-hourly run posts at most one clip to X and sends at most one short to
+// Buffer, and only when its lane allows:
+// - the lead lane: a clip the editor marked as one of the session's one or
+//   two biggest moments, recorded today, goes out 20 minutes after the last
+//   post on X (30 for shorts), so within a check of being cut;
+// - the steady lane: everything else, best first, today before yesterday,
+//   an hour apart on X and spread across the day for shorts, up to the
+//   day's limits (set on the Clips page) and only between 7 am and 11 pm.
+// A clip stays in the line for three days (KEEP_DAYS). A clip queued by hand
+// for a time goes out at that time (postDue); a held clip never goes out by
+// itself. Autopilot off, nothing goes out but by a button.
 
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
@@ -23,16 +26,27 @@ import { clipById, clipTitle } from "./data";
 import { spend, xKeys } from "./watch";
 import { postVideo } from "./x";
 
-/** Clips on X a day, at most, and the time between them. */
-export const X_PER_DAY = 4;
+/** Clips on X a day, at most (the default; set on the Clips page), and the
+ *  time between them: the steady lane and the lead lane. */
+export const X_PER_DAY = 6;
 export const X_GAP_MIN = 60;
+export const LEAD_GAP_MIN = 20;
 /** The Ottawa hours clips may go out in. */
 export const POST_FROM = "07:00";
 export const POST_UNTIL = "23:00";
 
-/** Shorts sent to Buffer a day, at most, an hour apart. */
-export const SHORTS_PER_DAY = 2;
+/** Shorts sent to Buffer a day, at most (the default; set on the Clips page);
+ *  a lead short goes 30 minutes after the last, the rest spread over the
+ *  posting hours. */
+export const SHORTS_PER_DAY = 8;
 export const SHORTS_GAP_MIN = 60;
+export const LEAD_SHORT_GAP_MIN = 30;
+
+/** How many Ottawa days a clip stays in the line, today included. */
+export const KEEP_DAYS = 3;
+
+/** The day limits the author can set, and their bounds. */
+export const LIMITS = { x: { min: 0, max: 20 }, shorts: { min: 0, max: 30 } } as const;
 
 /** A clip taken off the queue by hand: never queued again by autopilot. */
 export const HELD = "held";
@@ -76,13 +90,18 @@ export const ottawaDay = (d: Date) => ottawaClock(d).slice(0, 10);
  *  hour after the last one taken or posted today), then one an hour, within
  *  today's posting hours and under the day's cap. `used` is the times
  *  already queued or posted today. */
-export function nextSlots(now: Date, used: Iterable<string>, n: number): Date[] {
+export function nextSlots(
+  now: Date,
+  used: Iterable<string>,
+  n: number,
+  cap: number = X_PER_DAY,
+): Date[] {
   const today = ottawaDay(now);
   const times = [...used]
     .map((t) => new Date(t))
     .filter((d) => !Number.isNaN(d.getTime()) && ottawaDay(d) === today)
     .map((d) => d.getTime());
-  const room = Math.max(0, X_PER_DAY - times.length);
+  const room = Math.max(0, cap - times.length);
   const gap = X_GAP_MIN * 60_000;
   const from = ottawaAt(today, POST_FROM).getTime();
   const until = ottawaAt(today, POST_UNTIL).getTime();
@@ -146,11 +165,12 @@ export async function queueForX(
       ok: false,
       line: "Nothing to queue: each is posted, queued, off the site or too long for X.",
     };
-  const slots = nextSlots(now, await taken(env), fit.length);
+  const cap = (await postingLimits(env)).x;
+  const slots = nextSlots(now, await taken(env), fit.length, cap);
   if (!slots.length)
     return {
       ok: false,
-      line: `No time left today (${X_PER_DAY} a day, ${POST_FROM} to ${POST_UNTIL}). Post it now by hand if it should go out.`,
+      line: `No time left today (${cap} a day, ${POST_FROM} to ${POST_UNTIL}). Post it now by hand if it should go out.`,
     };
   const lines: string[] = [];
   for (let i = 0; i < fit.length; i++) {
@@ -183,10 +203,128 @@ export async function setAutopilot(env: Env, on: boolean): Promise<void> {
   else await dropSecret(env, "clips_autopilot");
 }
 
-/** Autopilot's pass (each check, and after each batch of cuts): yesterday's
- *  clips come off the queue; today's best not yet out get the next free
- *  times today on X; and one of today's best shorts goes to Buffer to post
- *  at once, when the last went out an hour ago or more. */
+/** The day limits: X and shorts, from the Clips page, else the defaults. */
+export async function postingLimits(env: Env): Promise<{ x: number; shorts: number }> {
+  const read = async (name: string, dflt: number, max: number) => {
+    const v = Number((await getSecret(env, name).catch(() => ({ value: null }))).value);
+    return Number.isInteger(v) && v >= 0 && v <= max ? v : dflt;
+  };
+  return {
+    x: await read("clips_x_per_day", X_PER_DAY, LIMITS.x.max),
+    shorts: await read("clips_shorts_per_day", SHORTS_PER_DAY, LIMITS.shorts.max),
+  };
+}
+
+export async function setPostingLimits(
+  env: Env,
+  x: number,
+  shorts: number,
+): Promise<{ x: number; shorts: number }> {
+  const clamp = (n: number, lo: number, hi: number) =>
+    Math.max(lo, Math.min(hi, Math.round(Number.isFinite(n) ? n : lo)));
+  const out = {
+    x: clamp(x, LIMITS.x.min, LIMITS.x.max),
+    shorts: clamp(shorts, LIMITS.shorts.min, LIMITS.shorts.max),
+  };
+  await putSecret(env, "clips_x_per_day", String(out.x), String(out.x));
+  await putSecret(env, "clips_shorts_per_day", String(out.shorts), String(out.shorts));
+  return out;
+}
+
+/** The steady lane's spacing for shorts: the posting hours shared out by the
+ *  day's limit, never closer than an hour. */
+export function shortsGapMin(cap: number): number {
+  const [h0, m0] = POST_FROM.split(":").map(Number) as [number, number];
+  const [h1, m1] = POST_UNTIL.split(":").map(Number) as [number, number];
+  const window = h1 * 60 + m1 - (h0 * 60 + m0);
+  return Math.max(SHORTS_GAP_MIN, Math.floor(window / Math.max(1, cap)));
+}
+
+/** Whether a lane may post now: inside the posting hours, under the day's
+ *  limit, and long enough after the last post. */
+export function mayPost(
+  now: Date,
+  o: { postedToday: number; cap: number; last: number | null; gapMin: number },
+): boolean {
+  const today = ottawaDay(now);
+  const t = now.getTime();
+  if (t < ottawaAt(today, POST_FROM).getTime() || t > ottawaAt(today, POST_UNTIL).getTime())
+    return false;
+  if (o.postedToday >= o.cap) return false;
+  return o.last === null || t - o.last >= o.gapMin * 60_000;
+}
+
+/** The first Ottawa day still in the line. */
+export const oldestDay = (now: Date) =>
+  ottawaDay(new Date(now.getTime() - (KEEP_DAYS - 1) * 86400_000));
+
+export interface LaneClip {
+  id: string;
+  day: string;
+  lead: number;
+  headline: string | null;
+}
+
+/** The next clip for X: today's leads, then the rest, newest day first,
+ *  best first. Not posted, queued by hand, held or too long for X. */
+export async function nextForX(env: Env, now: Date): Promise<LaneClip | null> {
+  return one<LaneClip>(
+    env.DB,
+    `SELECT id, day, lead, headline FROM clip_moments
+     WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
+       AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
+     ORDER BY (day = ? AND lead = 1) DESC, day DESC, lead DESC, score DESC LIMIT 1`,
+    [oldestDay(now), X_MAX_S, ottawaDay(now)],
+  ).catch(() => null);
+}
+
+/** The next short: today's leads, then the clips the editor marked as fit
+ *  for short video, then any of a minute and a half or less; newest first. */
+export async function nextShort(env: Env, now: Date): Promise<LaneClip | null> {
+  return one<LaneClip>(
+    env.DB,
+    `SELECT id, day, lead, headline FROM clip_moments
+     WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
+       AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
+       AND (shorts_fit = 1 OR lead = 1 OR clip_end - clip_start <= 90)
+     ORDER BY (day = ? AND lead = 1) DESC, shorts_fit DESC, day DESC, score DESC LIMIT 1`,
+    [oldestDay(now), HELD, ottawaDay(now)],
+  ).catch(() => null);
+}
+
+/** Posts on X so far today, and the time of the last one. */
+async function xToday(env: Env, now: Date): Promise<{ n: number; last: number | null }> {
+  const since = ottawaAt(ottawaDay(now), "00:00").toISOString();
+  const rows = await all<{ t: string }>(
+    env.DB,
+    "SELECT x_posted_at AS t FROM clip_moments WHERE x_posted_at > ?",
+    [new Date(now.getTime() - 36 * 3600_000).toISOString()],
+  ).catch(() => []);
+  const times = rows.map((r) => r.t).filter(Boolean);
+  const last = times.length ? Math.max(...times.map((t) => Date.parse(t))) : null;
+  return { n: times.filter((t) => t >= since).length, last };
+}
+
+/** Shorts sent so far today, and the time of the last one. */
+async function shortsToday(env: Env, now: Date): Promise<{ n: number; last: number | null }> {
+  const since = Date.parse(ottawaAt(ottawaDay(now), "00:00").toISOString());
+  const rows = await all<{ buffer_sent: string }>(
+    env.DB,
+    "SELECT buffer_sent FROM clip_moments WHERE buffer_sent IS NOT NULL AND day >= ?",
+    [ottawaDay(new Date(now.getTime() - 14 * 86400_000))],
+  ).catch(() => []);
+  const times = rows
+    .filter((r) => !r.buffer_sent.includes('"failed"'))
+    .map((r) => shortTimes(r.buffer_sent))
+    .filter((t) => t.length)
+    .map((t) => Math.min(...t));
+  const last = times.length ? Math.max(...times) : null;
+  return { n: times.filter((t) => t >= since).length, last };
+}
+
+/** Autopilot's pass (each check and each half-hourly run): clips queued by
+ *  hand more than KEEP_DAYS ago come off the queue; then at most one clip
+ *  to X and one short to Buffer, each when its lane allows. */
 export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
   if (!(await autopilotOn(env))) return [];
   const lines: string[] = [];
@@ -194,53 +332,141 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
   const stale = await run(
     env.DB,
     "UPDATE clip_moments SET x_queue_at = NULL WHERE x_queue_at LIKE '20%' AND x_id IS NULL AND day < ?",
-    [today],
+    [oldestDay(now)],
   ).catch(() => null);
   const dropped = (stale as { meta?: { changes?: number } } | null)?.meta?.changes ?? 0;
   if (dropped)
-    lines.push(`Autopilot: ${dropped} clip(s) from an earlier day taken off the X queue.`);
-  const free = nextSlots(now, await taken(env), X_PER_DAY);
-  if (free.length) {
-    const ids = (
-      await all<{ id: string }>(
-        env.DB,
-        `SELECT id FROM clip_moments WHERE day = ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
-         AND COALESCE(kind, 'clip') != 'supercut' AND clip_end - clip_start <= ? ORDER BY score DESC LIMIT ?`,
-        [today, X_MAX_S, free.length],
-      ).catch(() => [])
-    ).map((r) => r.id);
-    if (ids.length) lines.push(`Autopilot: ${(await queueForX(env, ids, now)).line}`);
+    lines.push(`Autopilot: ${dropped} clip(s) older than ${KEEP_DAYS} days taken off the X queue.`);
+  const caps = await postingLimits(env);
+
+  // X.
+  if (await xKeys(env)) {
+    const c = await nextForX(env, now);
+    if (c) {
+      const lead = c.lead === 1 && c.day === today;
+      const sofar = await xToday(env, now);
+      if (
+        mayPost(now, {
+          postedToday: sofar.n,
+          cap: caps.x,
+          last: sofar.last,
+          gapMin: lead ? LEAD_GAP_MIN : X_GAP_MIN,
+        }) &&
+        (await claim(env, "lane:x", 10))
+      ) {
+        const r = await postToX(env, c.id);
+        if (!r.ok)
+          await run(env.DB, "UPDATE clip_moments SET x_queue_at = ?, error = ? WHERE id = ?", [
+            HELD,
+            `Autopilot could not post it to X: ${r.line}`,
+            c.id,
+          ]);
+        lines.push(`Autopilot, X${lead ? " (lead)" : ""}: ${c.headline ?? c.id}: ${r.line}`);
+      }
+    }
   }
+
+  // Shorts.
   if ((await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value) {
-    const sent = await all<{ buffer_sent: string }>(
-      env.DB,
-      "SELECT buffer_sent FROM clip_moments WHERE day = ? AND buffer_sent IS NOT NULL",
-      [today],
-    ).catch(() => []);
-    const times = sent.flatMap((r) => shortTimes(r.buffer_sent));
-    const recent = times.some((t) => now.getTime() - t < SHORTS_GAP_MIN * 60_000);
-    const count = sent.filter((r) => !r.buffer_sent.includes('"failed"')).length;
-    if (count < SHORTS_PER_DAY && !recent) {
-      const next = await one<{ id: string }>(
-        env.DB,
-        `SELECT id FROM clip_moments WHERE day = ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
-         AND COALESCE(x_queue_at, '') != ? ORDER BY score DESC LIMIT 1`,
-        [today, HELD],
-      ).catch(() => null);
-      if (next) {
-        const r = await sendShorts(env, next.id, "now");
+    const c = await nextShort(env, now);
+    if (c) {
+      const lead = c.lead === 1 && c.day === today;
+      const sofar = await shortsToday(env, now);
+      if (
+        mayPost(now, {
+          postedToday: sofar.n,
+          cap: caps.shorts,
+          last: sofar.last,
+          gapMin: lead ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts),
+        }) &&
+        (await claim(env, "lane:shorts", 10))
+      ) {
+        const r = await sendShorts(env, c.id, "now");
         // A failure is kept, so the same clip is not offered to Buffer
         // every half hour.
         if (!r.ok)
           await run(env.DB, "UPDATE clip_moments SET buffer_sent = ? WHERE id = ?", [
             JSON.stringify([{ service: "failed", name: r.line, id: "", at: now.toISOString() }]),
-            next.id,
+            c.id,
           ]);
-        lines.push(`Autopilot, shorts: ${r.line}`);
+        lines.push(`Autopilot, shorts${lead ? " (lead)" : ""}: ${c.headline ?? c.id}: ${r.line}`);
       }
     }
   }
   return lines;
+}
+
+/** What goes out next, for the Clips page: the next clip in each lane and
+ *  the earliest time it may go. */
+export async function nextUp(
+  env: Env,
+  now = new Date(),
+): Promise<{
+  caps: { x: number; shorts: number };
+  x: { clip: LaneClip | null; at: string | null; today: number };
+  shorts: { clip: LaneClip | null; at: string | null; today: number };
+}> {
+  const caps = await postingLimits(env);
+  const today = ottawaDay(now);
+  const when = (o: { n: number; last: number | null }, cap: number, gap: number): string | null => {
+    if (o.n >= cap) return null;
+    const from = ottawaAt(today, POST_FROM).getTime();
+    const until = ottawaAt(today, POST_UNTIL).getTime();
+    const at = Math.max(now.getTime(), from, o.last === null ? 0 : o.last + gap * 60_000);
+    return at <= until ? new Date(at).toISOString() : null;
+  };
+  const [xc, sc, xs, ss] = await Promise.all([
+    nextForX(env, now),
+    nextShort(env, now),
+    xToday(env, now),
+    shortsToday(env, now),
+  ]);
+  const xLead = xc?.lead === 1 && xc.day === today;
+  const sLead = sc?.lead === 1 && sc.day === today;
+  return {
+    caps,
+    x: {
+      clip: xc,
+      at: xc ? when(xs, caps.x, xLead ? LEAD_GAP_MIN : X_GAP_MIN) : null,
+      today: xs.n,
+    },
+    shorts: {
+      clip: sc,
+      at: sc ? when(ss, caps.shorts, sLead ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts)) : null,
+      today: ss.n,
+    },
+  };
+}
+
+/** A lock for `minutes`, so two runs never do the same thing at once: true
+ *  when this run holds it. */
+export async function claim(env: Env, name: string, minutes: number): Promise<boolean> {
+  const now = new Date();
+  const until = new Date(now.getTime() + minutes * 60_000).toISOString();
+  const r = await run(
+    env.DB,
+    `INSERT INTO clip_locks (name, until) VALUES (?, ?)
+     ON CONFLICT(name) DO UPDATE SET until = excluded.until WHERE clip_locks.until < ?`,
+    [name, until, now.toISOString()],
+  ).catch(() => null);
+  return ((r as { meta?: { changes?: number } } | null)?.meta?.changes ?? 0) > 0;
+}
+
+export async function release(env: Env, name: string): Promise<void> {
+  await run(env.DB, "DELETE FROM clip_locks WHERE name = ?", [name]).catch(() => null);
+}
+
+/** The afternoon window on sitting days when the clipper looks every half
+ *  hour (Question Period ends about 3 pm and is archived soon after): Monday
+ *  to Friday, 1:30 to 8:00 pm, Ottawa time. */
+export function inWatchWindow(now: Date): boolean {
+  const day = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    weekday: "short",
+  }).format(now);
+  if (day === "Sat" || day === "Sun") return false;
+  const hm = ottawaClock(now).slice(11);
+  return hm >= "13:30" && hm <= "20:00";
 }
 
 /** When a clip's shorts went out, from its buffer_sent record. */
@@ -252,18 +478,6 @@ export function shortTimes(raw: string): number[] {
   } catch {
     return [];
   }
-}
-
-/** The best of a day not yet posted or queued, best first. */
-export async function topOfDay(env: Env, day: string, n: number): Promise<string[]> {
-  return (
-    await all<{ id: string }>(
-      env.DB,
-      `SELECT id FROM clip_moments WHERE day = ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
-       AND COALESCE(kind, 'clip') != 'supercut' AND clip_end - clip_start <= ? ORDER BY score DESC LIMIT ?`,
-      [day, X_MAX_S, n],
-    ).catch(() => [])
-  ).map((r) => r.id);
 }
 
 /** One clip to X now: the wide video and its caption. */
@@ -301,7 +515,7 @@ export async function postDue(env: Env, now = new Date()): Promise<string> {
   const due = await one<{ id: string }>(
     env.DB,
     "SELECT id FROM clip_moments WHERE x_queue_at LIKE '20%' AND x_queue_at <= ? AND x_id IS NULL AND public = 1 AND day >= ? ORDER BY x_queue_at LIMIT 1",
-    [now.toISOString(), ottawaDay(now)],
+    [now.toISOString(), oldestDay(now)],
   ).catch(() => null);
   if (!due) return "Nothing due.";
   if (!(await xKeys(env))) return "A clip is due but X is not connected; it waits.";

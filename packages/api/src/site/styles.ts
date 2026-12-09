@@ -303,6 +303,17 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .adm-h-a form { display: contents; }
 .adm-flash { margin: 0 0 20px; padding: 10px 14px; border-radius: 10px; background: var(--tint); font-size: var(--t-ui); color: var(--ink); }
 .adm-flash.bad { color: var(--brick); }
+/* A long admin action in progress (site.js): a moving bar at the top and a
+   note with the time so far, until the next page arrives. */
+.busy { position: fixed; inset: 0 0 auto 0; z-index: 2000; pointer-events: none; }
+.busy-bar { height: 3px; background: var(--rule); overflow: hidden; }
+.busy-bar span { display: block; height: 100%; width: 30%; background: var(--cobalt); animation: busy-slide 1.4s ease-in-out infinite; }
+@keyframes busy-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+.busy-note { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; align-items: baseline; width: min(560px, calc(100% - 32px)); padding: 14px 18px; border-radius: 12px; background: #0f1217; color: #fafafa; border: 1px solid var(--rule); font-size: var(--t-ui); pointer-events: auto; }
+.busy-note small { grid-column: 1 / -1; opacity: 0.75; }
+.busy-t { font-variant-numeric: tabular-nums; }
+button.is-busy { opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { .busy-bar span { animation: none; width: 100%; opacity: 0.6; } }
 .adm-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; margin-bottom: 20px; align-items: start; }
 .adm-more { margin-top: 12px; }
 .adm-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -397,6 +408,19 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .ap-q a:hover { color: var(--cobalt); }
 .ap-q form { display: contents; }
 .ap-l { margin: 0; padding-left: 18px; font-size: var(--t-sm); line-height: 1.55; color: var(--ink-2); }
+.ap-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hair); }
+.ap-lane h3 { margin: 0 0 2px; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.ap-lane p { margin: 4px 0 0; font-size: var(--t-ui); }
+.ap-lane a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.ap-lane a:hover { color: var(--cobalt); }
+.ap > h3 { margin: 18px 0 8px; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.ap-lim { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 18px 0 10px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
+.ap-lim label { display: grid; gap: 4px; color: var(--muted); }
+.ap-lim input { width: 90px; }
+.ap-how { margin-top: 10px; font-size: var(--t-ui); }
+.ap-how summary { cursor: pointer; font-weight: 600; }
+.ap-how ol { margin: 10px 0 0; padding-left: 20px; line-height: 1.55; color: var(--ink-2); }
+.ap-how li + li { margin-top: 6px; }
 .ap-l li + li { margin-top: 4px; }
 .cq-day { margin-top: 8px; }
 details.cq-day > summary { cursor: pointer; list-style: none; }

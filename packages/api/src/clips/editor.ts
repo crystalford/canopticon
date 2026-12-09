@@ -135,6 +135,8 @@ For every cut, write:
 - "why": one line, why this cut.
 - "risk": what could make it unfair or misleading as cut, or "none".
 - "related": numbers of this site's pieces that are about what the cut says (it will show on their pages); none rather than one that only shares a word.
+- "lead": true for the session's one or two biggest moments only (a party leader in a sharp exchange, the day's top story, a figure or admission people will talk about): these are posted within minutes. Most cuts are false; a dull day has none.
+- "shorts": true when it works as a short vertical video for TikTok and YouTube Shorts: it makes sense with no context, the first three seconds hold attention, and it runs about a minute and a half or less.
 
 In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party. Use the plan_cuts tool.`;
 
@@ -174,6 +176,15 @@ export const PLAN_TOOL = {
             why: { type: "string" },
             risk: { type: "string" },
             related: { type: "array", items: { type: "integer" } },
+            lead: {
+              type: "boolean",
+              description:
+                "One of the session's one or two biggest moments, posted within minutes.",
+            },
+            shorts: {
+              type: "boolean",
+              description: "Works as a short vertical video with no context, 90 seconds or less.",
+            },
             overlays: {
               type: "array",
               description:
@@ -322,7 +333,16 @@ export interface PlannedCut {
   /** The words of every stretch, in order. */
   text: string;
   seconds: number;
+  /** One of the session's one or two biggest moments: posted first. */
+  lead: boolean;
+  /** Fit for short vertical video. */
+  shorts: boolean;
 }
+
+/** Most lead cuts a session may have. */
+export const MAX_LEADS = 2;
+/** Longest cut marked fit for shorts. */
+export const SHORTS_MAX_S = 100;
 
 const ENDS = /[.?!…]["”’)]?$/;
 
@@ -468,6 +488,8 @@ export function parsePlan(
       related: [...new Map(related.map((p) => [p.route, p])).values()],
       text,
       seconds,
+      lead: r.lead === true && items.filter((i) => i.lead).length < MAX_LEADS && kind !== "thread",
+      shorts: r.shorts === true && kind !== "thread" && seconds <= SHORTS_MAX_S,
     });
   }
   return { items, dropped };

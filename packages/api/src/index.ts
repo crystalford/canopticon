@@ -309,24 +309,43 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
   // The clipper's schedules (wrangler.toml) go to the clipper and nowhere else.
   // Every half hour: the queued clip whose slot has come, and autopilot.
   if (controller.cron === POST_CRON) {
-    const { autoQueue, postDue } = await import("./clips/queue.ts");
+    const { autoQueue, claim, inWatchWindow, postDue, release } = await import("./clips/queue.ts");
     const { renderWaiting } = await import("./clips/commentary.ts");
+    const { cutNextPlanned, runClipWatch, CUTS_PER_CHECK } = await import("./clips/watch.ts");
     ctx.waitUntil(
-      autoQueue(env)
-        .then(() => postDue(env))
-        .then(() => renderWaiting(env))
-        .then(() => undefined)
-        .catch(() => undefined),
+      (async () => {
+        // On sitting-day afternoons, a full check every half hour; otherwise
+        // the planned cuts still waiting, three a run. One at a time.
+        if (env.CLIPS_ENABLED === "1" && (await claim(env, "watch", 25))) {
+          try {
+            if (inWatchWindow(new Date())) await runClipWatch(env);
+            else {
+              await cutNextPlanned(env, CUTS_PER_CHECK);
+              await autoQueue(env);
+            }
+          } finally {
+            await release(env, "watch");
+          }
+        } else await autoQueue(env);
+        await postDue(env);
+        await renderWaiting(env);
+      })().catch(() => undefined),
     );
     return;
   }
   if (CLIP_CRONS.has(controller.cron)) {
     if (env.CLIPS_ENABLED === "1") {
       const { runClipWatch } = await import("./clips/watch.ts");
+      const { claim, release } = await import("./clips/queue.ts");
       ctx.waitUntil(
-        runClipWatch(env)
-          .then(() => undefined)
-          .catch(() => undefined),
+        (async () => {
+          if (!(await claim(env, "watch", 25))) return;
+          try {
+            await runClipWatch(env);
+          } finally {
+            await release(env, "watch");
+          }
+        })().catch(() => undefined),
       );
     }
     return;

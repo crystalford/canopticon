@@ -856,5 +856,54 @@ export const SITE_JS = `(function () {
     demo.addEventListener("submit", function (e) { e.preventDefault(); redraw(); });
   }
 
+  // ---- admin: long actions say what is happening (2026-12-09) -------------
+  // Cutting a clip, planning a session or making a video holds the request
+  // for minutes; the page shows what is being done, a moving bar and the
+  // time so far, until the next page arrives.
+  var WAIT = [
+    ["/clips/cut-planned", "Cutting the clip", "usually 1 to 3 minutes"],
+    ["/clips/retry", "Cutting the clip again", "usually 1 to 3 minutes"],
+    ["/clips/recut", "Cutting the clip again", "usually 1 to 3 minutes"],
+    ["/clips/choose", "Cutting the clip", "usually 1 to 3 minutes"],
+    ["/clips/vertical", "Making the vertical version", "usually 1 to 2 minutes"],
+    ["/clips/check", "Checking for new recordings, reading and cutting", "can take several minutes"],
+    ["/clips/plan", "The editor is reading the session and planning the cuts", "usually 1 to 3 minutes"],
+    ["/clips/post", "Posting to X", "usually under a minute"],
+    ["/clips/shorts-now", "Sending to TikTok, YouTube and Instagram", "usually under a minute"],
+    ["/clips/shorts", "Adding to Buffer", "usually under a minute"],
+    ["/commentary/render", "Making the video", "usually 2 to 5 minutes"],
+    ["/commentary/style", "Making the video again", "usually 2 to 5 minutes"],
+    ["/commentary/rewrite", "Claude is writing the notes", "usually under a minute"],
+    ["/commentary/new", "Claude is writing the notes", "usually under a minute"]
+  ];
+  d.addEventListener("submit", function (e) {
+    var f = e.target;
+    if (!f || !f.getAttribute || e.defaultPrevented) return;
+    var by = e.submitter || null;
+    var act = (by && by.getAttribute("formaction")) || f.getAttribute("action") || "";
+    if (act.indexOf("/commentary/style") >= 0 && !(by && by.name === "again")) return;
+    var w = null;
+    for (var i = 0; i < WAIT.length; i++) if (act.indexOf(WAIT[i][0]) >= 0) { w = WAIT[i]; break; }
+    if (!w) return;
+    var t0 = Date.now();
+    var box = d.createElement("div");
+    box.className = "busy";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    box.innerHTML = '<div class="busy-bar"><span></span></div><div class="busy-note"><strong></strong><span class="busy-t">0:00</span><small></small></div>';
+    box.querySelector("strong").textContent = w[1];
+    box.querySelector("small").textContent = w[2] + ". Keep this page open; it moves on by itself when it is done.";
+    d.body.appendChild(box);
+    var tEl = box.querySelector(".busy-t");
+    setInterval(function () {
+      var s = Math.floor((Date.now() - t0) / 1000);
+      tEl.textContent = Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
+    }, 1000);
+    if (by) { by.classList.add("is-busy"); by.setAttribute("aria-busy", "true"); }
+    setTimeout(function () {
+      f.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+    }, 0);
+  });
+
 })();
 `;
