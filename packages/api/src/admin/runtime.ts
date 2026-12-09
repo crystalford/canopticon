@@ -2360,6 +2360,10 @@ app.get("/clips/tick", async (c) => {
   const { lineUp, nextUp } = await import("../clips/queue.ts");
   const line = await lineUp(c.env).catch(() => null);
   return c.json({
+    scores: await all(
+      c.env.DB,
+      "SELECT id, day, kind, post_score, post_why, headline FROM clip_moments WHERE post_score IS NOT NULL AND day >= date('now', '-2 days') ORDER BY day DESC, post_score DESC LIMIT 60",
+    ).catch(() => []),
     locks: await all(c.env.DB, "SELECT name, until FROM clip_locks").catch(() => []),
     jobs: await all(
       c.env.DB,
