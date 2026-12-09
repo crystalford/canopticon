@@ -2050,6 +2050,7 @@ app.get("/clips", async (c) => {
       kind: r.kind,
       headline: r.headline,
       xQueue: r.x_queue_at,
+      segments: r.segments,
       xUrl: r.x_url,
       buffer: r.buffer_sent,
       status: r.status,
