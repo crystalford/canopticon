@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T00:29:57Z",
+  "run_id": "48196052486",
+  "method": "POST",
+  "path": "/v1/admin/clips/supercut?source=parlvu:46332",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"id\": \"39929f3d161d4bf6\",\n  \"line\": \"Supercut of Pierre Poilievre: 4 exchanges, 383 s.\"\n}"
+}
