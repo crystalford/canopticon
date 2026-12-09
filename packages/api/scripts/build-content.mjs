@@ -699,6 +699,9 @@ function storyFiles(articles, research, failures) {
     const figures = (Array.isArray(meta.figures) ? meta.figures : []).map((g) => {
       own(g.id, "figure");
       for (const k of ["figure", "what", "piece"]) if (!g[k]) fail(`figure ${g.id} needs ${k}`);
+      // A short label for a graphic in a video (2026-12-09), 34 characters at most.
+      if (g.label !== undefined && (typeof g.label !== "string" || g.label.length > 34))
+        fail(`figure ${g.id}: label must be 34 characters or fewer`);
       const a = articles[g.piece];
       const out = { ...g, figure: String(g.figure), ref: String(g.ref ?? ""), sources: [] };
       if (a) {

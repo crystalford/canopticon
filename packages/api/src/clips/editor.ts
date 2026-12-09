@@ -174,6 +174,37 @@ export const PLAN_TOOL = {
             why: { type: "string" },
             risk: { type: "string" },
             related: { type: "array", items: { type: "integer" } },
+            overlays: {
+              type: "array",
+              description:
+                "Graphics shown while a stretch is spoken, from the figures on the record only; none when nothing fits.",
+              items: {
+                type: "object",
+                properties: {
+                  stretch: { type: "integer", description: "Which stretch, 1 for the first." },
+                  at: {
+                    type: "string",
+                    description:
+                      "Three to eight words copied exactly from a sentence in that stretch, where the graphic appears.",
+                  },
+                  kind: { type: "string", enum: ["bars", "number"] },
+                  figures: {
+                    type: "array",
+                    items: { type: "string" },
+                    description: "Figure ids (F1, F2…): one for a number, two to four for bars.",
+                  },
+                  spoken: {
+                    type: "string",
+                    description: "The figure id the speaker is talking about, drawn in blue.",
+                  },
+                  title: {
+                    type: "string",
+                    description: "What the graphic shows, under 44 characters.",
+                  },
+                },
+                required: ["stretch", "at", "kind", "figures", "title"],
+              },
+            },
           },
           required: ["kind", "segments", "headline", "dek", "post", "why", "risk"],
         },
@@ -190,7 +221,14 @@ export function editorPrompt(
   headlines: string[],
   pieces: Array<{ route: string; title: string }>,
   stories: string[] = [],
+  figures: EditorFigure[] = [],
 ): string {
+  const figs = figures.length
+    ? `\n\nFigures on the record, for graphics (id, story, figure, what it is):
+${figures.map((f) => `${f.id} [${f.story}] ${f.figure}: ${f.what}`).join("\n")}
+
+Graphics: where a speaker states a figure or makes a claim that one of these figures answers, you may add an overlay to that cut: "number" for one figure, or "bars" for two to four figures of the same kind (dollars with dollars) set side by side, with "spoken" naming the one being talked about. Place it at the words where it is said ("at", copied exactly). Use only these figures, only on a cut about the same story, at most two a cut, and none rather than one that does not fit what is being said. The title says plainly what is shown ("Ottawa's money and Stellantis").`
+    : "";
   return `Today's headlines in Canadian news:
 ${
   headlines
@@ -207,12 +245,56 @@ ${stories.join("; ") || "none yet"}
 
 The session: ${title}, ${day}. Times are minutes and seconds from the first sentence.
 
-${scriptText(lines)}
+${scriptText(lines)}${figs}
 
 Plan the cuts with the plan_cuts tool.`;
 }
 
+/** A graphic on screen while a stretch is spoken (2026-12-09): figures from
+ *  the story files only, resolved at planning, timed at the cut to the words
+ *  in `at`. */
+export interface SegmentOverlay {
+  at: string;
+  kind: "bars" | "number";
+  title: string;
+  items: Array<{ label: string; value: number; text: string; hot?: boolean }>;
+  source: string;
+}
+
+/** A figure the editor may put on screen: from a story file, checked at
+ *  build against its piece. */
+export interface EditorFigure {
+  id: string;
+  file: string;
+  story: string;
+  figure: string;
+  label: string;
+  what: string;
+}
+
+/** "$529 million" → 529e6 in dollars, shown "$529M"; "$1.2 billion" →
+ *  "$1.2B"; "$100"; "4,475" (a count); "12.5%". Null when it is not a figure. */
+export function figureValue(
+  fig: string,
+): { value: number; unit: "$" | "n" | "%"; text: string } | null {
+  const m = /^\s*(\$)?\s*([\d,]+(?:\.\d+)?)\s*(million|billion|thousand|%)?\s*$/i.exec(fig);
+  if (!m) return null;
+  const n = Number((m[2] ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(n)) return null;
+  const scale = (m[3] ?? "").toLowerCase();
+  if (scale === "%") return { value: n, unit: "%", text: `${m[2]}%` };
+  const mult =
+    scale === "billion" ? 1e9 : scale === "million" ? 1e6 : scale === "thousand" ? 1e3 : 1;
+  const suffix =
+    scale === "billion" ? "B" : scale === "million" ? "M" : scale === "thousand" ? "K" : "";
+  return m[1]
+    ? { value: n * mult, unit: "$", text: `$${m[2]}${suffix}` }
+    : { value: n * mult, unit: "n", text: `${m[2]}${suffix}` };
+}
+
 export interface PlannedSegment {
+  /** Graphics shown while it is spoken. */
+  overlays?: SegmentOverlay[];
   /** Caption times of its first and last sentence. */
   from: number;
   to: number;
@@ -261,6 +343,7 @@ export function parsePlan(
   input: unknown,
   lines: ScriptLine[],
   pieces: Array<{ route: string; title: string }>,
+  figures: EditorFigure[] = [],
 ): { items: PlannedCut[]; dropped: string[] } {
   const raw = (input as { items?: unknown } | null)?.items;
   const items: PlannedCut[] = [];
@@ -361,6 +444,14 @@ export function parsePlan(
           .join(" "),
       )
       .join(" … ");
+    for (const o of Array.isArray(r.overlays) ? r.overlays.slice(0, 2) : []) {
+      const ov = overlayOf(o, segs, lines, figures);
+      if (typeof ov === "string") dropped.push(`${name}: graphic left out: ${ov}`);
+      else {
+        const seg = segs[ov.index] as PlannedSegment;
+        seg.overlays = [...(seg.overlays ?? []), ov.overlay];
+      }
+    }
     const related = (Array.isArray(r.related) ? r.related : [])
       .map((n) => pieces[Number(n) - 1])
       .filter((p): p is { route: string; title: string } => Boolean(p));
@@ -380,6 +471,66 @@ export function parsePlan(
     });
   }
   return { items, dropped };
+}
+
+const words = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^a-z0-9$.%' ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** One graphic the editor asked for, checked: a real stretch, words found
+ *  in it, known figures of one kind. */
+export function overlayOf(
+  o: unknown,
+  segs: PlannedSegment[],
+  lines: ScriptLine[],
+  figures: EditorFigure[],
+): { index: number; overlay: SegmentOverlay } | string {
+  const x = (o ?? {}) as Record<string, unknown>;
+  const index = Number(x.stretch) - 1;
+  const seg = segs[index];
+  if (!seg) return "no such stretch";
+  const said = lines
+    .slice(seg.first - 1, seg.last)
+    .map((l) => words(l.text))
+    .join(" ");
+  const at = String(x.at ?? "").trim();
+  if (at.split(/\s+/).length < 2 || !said.includes(words(at)))
+    return "its words are not in the stretch";
+  const kind = x.kind === "number" ? "number" : "bars";
+  const ids = (Array.isArray(x.figures) ? x.figures : []).map(String);
+  const picked = ids.map((id) => figures.find((f) => f.id === id));
+  if (!picked.length || picked.some((f) => !f)) return "a figure is not on the record";
+  const vals = (picked as EditorFigure[]).map((f) => ({ f, v: figureValue(f.figure) }));
+  if (vals.some((y) => !y.v)) return "a figure has no value to draw";
+  if (kind === "bars" && (vals.length < 2 || vals.length > 4))
+    return "bars need two to four figures";
+  if (kind === "number" && vals.length !== 1) return "a number shows one figure";
+  if (new Set(vals.map((y) => y.v?.unit)).size > 1) return "the figures are not of one kind";
+  const files = [...new Set(vals.map((y) => y.f.file))];
+  const spoken = String(x.spoken ?? "");
+  const items = vals
+    .map((y) => ({
+      label: y.f.label,
+      value: y.v?.value ?? 0,
+      text: y.v?.text ?? y.f.figure,
+      ...(y.f.id === spoken ? { hot: true } : {}),
+    }))
+    .sort((a, b) => a.value - b.value);
+  return {
+    index,
+    overlay: {
+      at,
+      kind,
+      title: String(x.title ?? "")
+        .trim()
+        .slice(0, 44),
+      items,
+      source: `Source: ${files.map((f) => `canopticon.com/files/${f}`).join(", ")}`,
+    },
+  };
 }
 
 /** A cut kind in words, for Admin and the page. */

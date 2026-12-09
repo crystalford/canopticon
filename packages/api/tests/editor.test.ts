@@ -254,3 +254,130 @@ describe("reading long sittings", () => {
     expect(await planWorthy(env as never, "x", "INDU No. 45", "2026-12-08")).toBe(false);
   });
 });
+
+describe("graphics on a cut", () => {
+  it("reads a figure's value and kind", async () => {
+    const { figureValue } = await import("../src/clips/editor");
+    expect(figureValue("$529 million")).toEqual({ value: 529e6, unit: "$", text: "$529M" });
+    expect(figureValue("$1.2 billion")?.text).toBe("$1.2B");
+    expect(figureValue("$100")).toEqual({ value: 100, unit: "$", text: "$100" });
+    expect(figureValue("4,475")).toEqual({ value: 4475, unit: "n", text: "4,475" });
+    expect(figureValue("about half")).toBeNull();
+  });
+
+  it("keeps a graphic only with real words, known figures and one kind", async () => {
+    const { overlayOf } = await import("../src/clips/editor");
+    const lines = [
+      {
+        n: 1,
+        t0: 0,
+        t1: 4,
+        speaker: "Joly",
+        party: null,
+        text: "If not, we'll get our money back.",
+        french: false,
+        turn: 1,
+      },
+      {
+        n: 2,
+        t0: 4,
+        t1: 8,
+        speaker: "Joly",
+        party: null,
+        text: "$831 million is on the table, Mr. Speaker.",
+        french: false,
+        turn: 1,
+      },
+    ];
+    const segs = [
+      {
+        from: 0,
+        to: 8,
+        first: 1,
+        last: 2,
+        firstText: "",
+        lastText: "",
+        speaker: "Joly",
+        party: null,
+      },
+    ];
+    const figures = [
+      {
+        id: "F1",
+        file: "stellantis",
+        story: "Stellantis",
+        figure: "$529 million",
+        label: "The whole agreement",
+        what: "x",
+      },
+      {
+        id: "F2",
+        file: "stellantis",
+        story: "Stellantis",
+        figure: "$831 million",
+        label: "Federal source's figure",
+        what: "x",
+      },
+      {
+        id: "F3",
+        file: "stellantis",
+        story: "Stellantis",
+        figure: "4,475",
+        label: "Jobs it must keep",
+        what: "x",
+      },
+    ];
+    const ok = overlayOf(
+      {
+        stretch: 1,
+        at: "$831 million is on the table",
+        kind: "bars",
+        figures: ["F2", "F1"],
+        spoken: "F2",
+        title: "Ottawa's money",
+      },
+      segs,
+      lines,
+      figures,
+    );
+    if (typeof ok === "string") throw new Error(ok);
+    expect(ok.overlay.items.map((i) => i.text)).toEqual(["$529M", "$831M"]);
+    expect(ok.overlay.items[1]?.hot).toBe(true);
+    expect(ok.overlay.source).toBe("Source: canopticon.com/files/stellantis");
+    expect(
+      overlayOf(
+        { stretch: 1, at: "a billion dollars", kind: "number", figures: ["F1"], title: "x" },
+        segs,
+        lines,
+        figures,
+      ),
+    ).toMatch(/words/);
+    expect(
+      overlayOf(
+        { stretch: 1, at: "on the table", kind: "number", figures: ["F9"], title: "x" },
+        segs,
+        lines,
+        figures,
+      ),
+    ).toMatch(/record/);
+    expect(
+      overlayOf(
+        { stretch: 1, at: "on the table", kind: "bars", figures: ["F1", "F3"], title: "x" },
+        segs,
+        lines,
+        figures,
+      ),
+    ).toMatch(/one kind/);
+  });
+
+  it("times a graphic to the caption line carrying its words", async () => {
+    const { overlayAt } = await import("../src/clips/watch");
+    const cues = [
+      { t0: 10, text: "If not, we'll get our money back." },
+      { t0: 13.5, text: "$831 million is on the table," },
+    ];
+    expect(overlayAt(cues, "$831 million is on the table")).toBe(13.5);
+    expect(overlayAt(cues, "money back. $831 million")).toBe(10);
+    expect(overlayAt(cues, "nothing like this")).toBeNull();
+  });
+});

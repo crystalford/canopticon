@@ -209,61 +209,73 @@ statements:
 figures:
   - id: agreement
     figure: "$529 million"
+    label: "The whole agreement"
     what: "Ottawa's commitment in May 2022 toward retooling Brampton and Windsor"
     piece: what-stellantis-owes-for-brampton
     ref: 1
   - id: paid
     figure: "$222.4 million"
+    label: "Paid by March 2025"
     what: "Federal payments under that agreement to 31 March 2025, both plants together"
     piece: what-stellantis-owes-for-brampton
     ref: "1, 2"
   - id: ontario-paid
     figure: "$55 million"
+    label: "Ontario paid, for Windsor"
     what: "Ontario's payments, which the province says went to Windsor"
     piece: what-stellantis-owes-for-brampton
     ref: "3, 7"
   - id: offer
     figure: "$24 million"
+    label: "Stellantis's offer"
     what: "What Stellantis has offered to return"
     piece: what-stellantis-owes-for-brampton
     ref: 5
   - id: source-831
     figure: "$831 million"
+    label: "Federal source's figure"
     what: "What a senior federal source says Stellantis would owe"
     piece: what-stellantis-owes-for-brampton
     ref: 4
   - id: ford-873
     figure: "$873 million"
+    label: "Ontario premier's figure"
     what: "What Ontario's premier says Stellantis owes Ottawa, roughly"
     piece: what-stellantis-owes-for-brampton
     ref: 4
   - id: nextstar-paid
     figure: "$531.4 million"
+    label: "Paid to NextStar"
     what: "Federal payments to NextStar Energy, the Windsor battery plant"
     piece: what-stellantis-owes-for-brampton
     ref: 2
   - id: all-published
     figure: "$753.8 million"
+    label: "All published payments"
     what: "Every published federal payment to Stellantis and NextStar together"
     piece: what-stellantis-owes-for-brampton
     ref: "arithmetic"
   - id: stake-100
     figure: "$100"
+    label: "NextStar stake sold for"
     what: "What LG Energy Solution paid for Stellantis's stake in NextStar, February 2026"
     piece: what-stellantis-owes-for-brampton
     ref: "17, 18"
   - id: jobs
     figure: "4,475"
+    label: "Jobs it must keep"
     what: "Average full-time jobs in Canada the agreement requires over 12 years"
     piece: what-stellantis-owes-for-brampton
     ref: 9
   - id: idle
     figure: "$135 million"
+    label: "Idle plant, a year"
     what: "What keeping the Brampton plant idle costs Stellantis a year, according to Ontario's premier"
     piece: what-stellantis-owes-for-brampton
     ref: 6
   - id: army
     figure: "$4.9 billion"
+    label: "Army vehicle contract"
     what: "The army vehicle contract Roshel is a finalist for"
     piece: what-stellantis-owes-for-brampton
     ref: 10

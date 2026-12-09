@@ -11,6 +11,7 @@
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { catalog } from "../site/catalog";
+import { allFiles } from "../site/content/store";
 import { getSecret, loadStoredKey, putSecret } from "../write/stored-key";
 import {
   ACROSS_SYSTEM,
@@ -23,11 +24,14 @@ import {
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import {
+  type EditorFigure,
   PLAN_TOOL,
   type PlannedCut,
   type PlannedSegment,
+  type SegmentOverlay,
   editorPrompt,
   editorSystem,
+  figureValue,
   parsePlan,
   sessionScript,
   storyName,
@@ -1110,6 +1114,24 @@ export const CUTS_PER_CHECK = 3;
 /** UN Security Council meetings read and planned a day, at most. */
 export const UN_PER_DAY = 2;
 
+/** The figures the editor may draw on screen (2026-12-09): every story
+ *  file's figures that carry a short label and a value, numbered F1, F2… */
+export function editorFigures(): EditorFigure[] {
+  const out: EditorFigure[] = [];
+  for (const file of allFiles())
+    for (const g of file.figures)
+      if (g.label && figureValue(g.figure))
+        out.push({
+          id: `F${out.length + 1}`,
+          file: file.slug,
+          story: file.story,
+          figure: g.figure,
+          label: g.label,
+          what: g.what,
+        });
+  return out;
+}
+
 /** The editor (editor.ts): one Claude call reads a Question Period whole and
  *  plans every cut worth making; each is stored as 'planned' with its
  *  stretches, cut later a few at a time. Once per recording unless `force`,
@@ -1168,6 +1190,7 @@ export async function planSession(
         await headlines(f),
         pieces,
         await runningStories(env),
+        editorFigures(),
       ),
       maxTokens: 16000,
     },
@@ -1175,7 +1198,7 @@ export async function planSession(
   );
   if ("error" in res) return { ok: false, lines: [`The editor failed: ${res.error}`] };
   await spend(env, "claude", res.cents);
-  const plan = parsePlan(res.input, script, pieces);
+  const plan = parsePlan(res.input, script, pieces, editorFigures());
   if (opts.force)
     await run(
       env.DB,
@@ -1369,6 +1392,32 @@ export async function planAcross(
 }
 
 /** The next planned cuts, best first, newest day first. */
+/** How long a graphic stays on screen, at most. */
+export const OVERLAY_S = 7;
+
+const plainWords = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^a-z0-9$.%' ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** When a graphic's words are on screen: the first caption line carrying
+ *  its first three words (captions wrap, so the rest may be on the next). */
+export function overlayAt(cues: Array<{ t0: number; text: string }>, words: string): number | null {
+  const head = plainWords(words).split(" ").slice(0, 3).join(" ");
+  if (!head) return null;
+  const hit = cues.find((c) => plainWords(c.text).includes(head));
+  if (hit) return hit.t0;
+  // Across two lines.
+  for (let i = 0; i + 1 < cues.length; i++) {
+    const a = cues[i];
+    const b = cues[i + 1];
+    if (a && b && plainWords(`${a.text} ${b.text}`).includes(head)) return a.t0;
+  }
+  return null;
+}
+
 /** A receipt card (2026-12-09): what the record says, set after a clip. */
 export interface ReceiptCard {
   kicker?: string;
@@ -1601,6 +1650,7 @@ export async function cutPlanned(
     }
     const segments: Array<{ start_s: number; duration_s: number; url: string }> = [];
     const burned: Array<{ t0: number; t1: number; text: string }> = [];
+    const overlays: Array<Omit<SegmentOverlay, "at"> & { t0: number; t1: number }> = [];
     const names: string[] = [];
     let at = 0;
     let found = 0;
@@ -1626,8 +1676,17 @@ export async function cutPlanned(
       const start = Math.max(0, a.start + pad0);
       const end = Math.max(start + 3, a.end + pad1);
       const dur = Math.max(3, Math.min(300, end - start));
+      const mine: Array<{ t0: number; t1: number; text: string }> = [];
       for (const c of burnCues(gc, g.from, g.to, a.lags.length ? a.lags : a.lag, start))
-        if (c.t0 < dur) burned.push({ t0: c.t0 + at, t1: Math.min(c.t1, dur) + at, text: c.text });
+        if (c.t0 < dur) mine.push({ t0: c.t0 + at, t1: Math.min(c.t1, dur) + at, text: c.text });
+      burned.push(...mine);
+      // Graphics land on the caption line that carries their words.
+      for (const ov of (g as PlannedSegment).overlays ?? []) {
+        const t0 = overlayAt(mine, ov.at);
+        if (t0 === null) continue;
+        const { at: _words, ...rest } = ov;
+        overlays.push({ ...rest, t0, t1: Math.min(t0 + OVERLAY_S, at + dur - 0.3) });
+      }
       segments.push({ start_s: start, duration_s: dur, url: media });
       segs[i] = {
         ...g,
@@ -1651,6 +1710,7 @@ export async function cutPlanned(
         source,
         ...(m.headline ? { title: m.headline } : {}),
         ...(cards ? { cards } : {}),
+        ...(overlays.length ? { overlays } : {}),
         ...(endCardFits(at + cardSeconds) ? { end_card: true } : {}),
       },
       f,

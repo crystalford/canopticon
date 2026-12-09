@@ -368,6 +368,8 @@ export interface FileStatement {
 export interface FileFigure {
   id: string;
   figure: string;
+  /** A short label for a graphic in a video, 34 characters at most. */
+  label?: string;
   what: string;
   piece: string;
   pieceTitle?: string;
