@@ -2198,6 +2198,31 @@ app.get("/clips/fed", async (c) => {
   }
 });
 
+// UN Security Council meetings as the Worker sees them (2026-12-09),
+// read-only: the newest meetings listed, and one read (?entry=1_…, else the
+// newest): its title, turns found and stream.
+app.get("/clips/un", async (c) => {
+  const { fetchMeeting, listMeetings } = await import("../clips/un.ts");
+  try {
+    const list = await listMeetings();
+    const a = list.find((x) => x.entry === c.req.query("entry")) ?? list[0];
+    if (!a) return c.json({ listed: [] });
+    const rec = await fetchMeeting(a, fetch);
+    if ("wait" in rec) return c.json({ listed: list.slice(0, 6), entry: a.entry, wait: rec.wait });
+    const turns = rec.cues.filter((x) => x.text.includes(">>")).length;
+    return c.json({
+      listed: list.slice(0, 6),
+      entry: a.entry,
+      title: rec.title,
+      cues: rec.cues.length,
+      turnMarks: turns,
+      stream: rec.media,
+    });
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 500);
+  }
+});
+
 // Cut one planned cut (?id=) or the next n (?n=, default 1).
 app.post("/clips/cut-planned", async (c) => {
   const { cutPlanned, cutNextPlanned } = await import("../clips/watch.ts");

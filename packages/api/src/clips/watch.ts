@@ -65,6 +65,7 @@ import {
   markedFrench,
   peekTitle,
 } from "./parlvu";
+import { UNTV, fetchMeeting, listMeetings } from "./un";
 import { type XKeys, type XOAuth2, metrics, tokenRequest } from "./x";
 
 export const APIFY_DAILY_CENTS = 100;
@@ -341,6 +342,16 @@ export async function runClipWatch(
       );
       continue;
     }
+    // "un:1_5oysfcw4" is a UN Security Council meeting, by its Kaltura entry.
+    const un = /^un:(1_[a-z0-9]+)$/.exec(id);
+    if (un) {
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'un', 'Security Council meeting', ?, ?)",
+        [id, today, `${UNTV}/en/asset/k${(un[1] ?? "").slice(2, 4)}/k${(un[1] ?? "").slice(2)}`],
+      );
+      continue;
+    }
     // "46327" is the House's; "senvu:15870" the Senate's.
     const m = /^(?:(parlvu|senvu):)?(\d+)$/.exec(id);
     if (!m) continue;
@@ -469,6 +480,69 @@ export async function runClipWatch(
     }
   } catch (err) {
     lines.push(`The Fed failed: ${(err as Error).message}`);
+  }
+
+  // 1b''. The UN Security Council (2026-12-09), from UN Web TV: the meetings
+  // of the last two days, one read a check and at most UN_PER_DAY planned a
+  // day, since a meeting runs two or three hours.
+  try {
+    const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
+    for (const a of (await listMeetings(f)).filter((x) => x.day >= since))
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'un', ?, ?, ?)",
+        [`un:${a.entry}`, a.title, a.day, a.url],
+      );
+    const read = await one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'un' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+    );
+    const next =
+      (read?.n ?? 0) < UN_PER_DAY
+        ? await one<SourceRow>(
+            env.DB,
+            "SELECT * FROM clip_sources WHERE source = 'un' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 1",
+          )
+        : null;
+    if (next) {
+      const rec = await fetchMeeting(
+        { entry: next.id.slice(3), title: next.title, day: next.day },
+        f,
+      ).catch((e: Error) => ({ wait: e.message }));
+      if ("wait" in rec) {
+        lines.push(`UN ${next.title}: ${rec.wait}.`);
+        if (next.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
+          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+            rec.wait,
+            next.id,
+          ]);
+      } else {
+        const key = `clips/cues/${next.id.replace(":", "-")}.json`;
+        await env.FILES.put(key, JSON.stringify(rec.cues), {
+          httpMetadata: { contentType: "application/json" },
+        });
+        const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
+        await run(
+          env.DB,
+          "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+          [
+            rec.media,
+            key,
+            rec.title,
+            `${rec.cues.length} caption lines, ${kept} moments kept`,
+            next.id,
+          ],
+        );
+        lines.push(`Read UN ${rec.title}: ${kept} moments kept.`);
+        const plan = await planSession(env, next.id, f).catch((e: Error) => ({
+          ok: false,
+          lines: [`Planning failed: ${e.message}`],
+        }));
+        lines.push(...plan.lines);
+      }
+    }
+  } catch (err) {
+    lines.push(`UN Web TV failed: ${(err as Error).message}`);
   }
 
   // 1c. In the evening, once a day, the pass that joins cuts across
@@ -967,7 +1041,7 @@ export async function planWorthy(
   title: string,
   today: string,
 ): Promise<boolean> {
-  if (sourceId.startsWith("fed:")) return true;
+  if (sourceId.startsWith("fed:") || sourceId.startsWith("un:")) return true;
   if (/^Question Period/i.test(title) || /^Senate sitting/i.test(title)) return true;
   if (/^HoC Sitting/i.test(title)) return false;
   const hits = await one<{ n: number }>(
@@ -1006,6 +1080,8 @@ export function narrowScript<T extends { t0: number; t1: number }>(
 
 /** Where a recording was made, in words, for the editor. */
 export function settingOf(source: string, title: string): string {
+  if (source === "un")
+    return `a meeting of the United Nations Security Council (${title}): the President gives the floor to briefers and then to each member's representative in turn; speeches in other languages are heard through the UN's English interpretation, and the transcript is made by machine, so names and words can be misheard`;
   if (source === "fed")
     return "a press conference by the Chair of the US Federal Reserve after the Federal Open Market Committee's interest-rate decision: an opening statement, then reporters' questions called on by the Fed's spokesperson";
   if (source === "senvu")
@@ -1024,10 +1100,15 @@ export const sourceName = (source: string) =>
       ? "Senate of Canada"
       : source === "fed"
         ? "Federal Reserve"
-        : "House of Commons";
+        : source === "un"
+          ? "UN Web TV"
+          : "House of Commons";
 
 /** Cuts the editor plans after each check, at most. */
 export const CUTS_PER_CHECK = 3;
+
+/** UN Security Council meetings read and planned a day, at most. */
+export const UN_PER_DAY = 2;
 
 /** The editor (editor.ts): one Claude call reads a Question Period whole and
  *  plans every cut worth making; each is stored as 'planned' with its
