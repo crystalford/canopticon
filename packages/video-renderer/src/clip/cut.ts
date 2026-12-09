@@ -16,13 +16,14 @@ import { C_PATH, DOT, assDrawing, assText, assTime, circle } from "./ass.js";
 import {
   LOOK_STYLE,
   TALL,
+  captionLines,
+  captionTags,
   clampLines,
   endEvents,
   hookEvents,
   overlayEvents as lookOverlay,
   receiptEvents,
   washEvents,
-  wrapText,
 } from "./look.js";
 
 export { assDrawing, assTime };
@@ -283,7 +284,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,Geist,46,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,3.2,0,2,90,90,205,1
+Style: Cap,Geist,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,60,60,205,1
 Style: Src,Geist,16,&H30FFFFFF,&H00FFFFFF,&H00101010,&H90000000,0,0,0,0,100,100,0,0,1,0,1,9,44,44,32,1
 ${LOOK_STYLE}
 
@@ -295,7 +296,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   const held = opts.endCard || cards.length > 0;
   const end = Math.max(1, held ? total : total + 1);
   const lines = tidyCues(cues).map(
-    (c) => `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`,
+    (c) =>
+      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags()}}${captionLines(assText(c.text), 44, 600, 1040).join("\\N")}`,
   );
   // Top right: the House's crest sits top left in ParlVU's picture.
   const src = opts.source
@@ -344,7 +346,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,Geist,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,0,3,8,80,80,${capTop},1
+Style: Cap,Geist,60,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,8,60,60,${capTop},1
 ${LOOK_STYLE}
 
 [Events]
@@ -354,7 +356,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   const overlays = (opts.overlays ?? []).filter((o) => o.t0 < duration);
   const ev: string[] = [];
   for (const c of tidyCues(cues))
-    ev.push(`Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`);
+    ev.push(
+      `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags()}}${captionLines(assText(c.text), 60, 600, 940).join("\\N")}`,
+    );
   // The headline and the source over the video, except while a graphic shows.
   const shown: Array<[number, number]> = [];
   let from = 0;
@@ -403,7 +407,7 @@ function verticalHeadEvents(
   const size = 60;
   const lh = 70;
   const max = w - 140;
-  const lines = title ? clampLines(wrapText(title, size, 700, max), 4, size, 700, max) : [];
+  const lines = title ? clampLines(captionLines(title, size, 700, max), 4, size, 700, max) : [];
   const out: string[] = [];
   const shadow = "\\bord0\\shad0\\blur0";
   let y = videoY - 44 - lines.length * lh;

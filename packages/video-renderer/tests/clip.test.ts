@@ -29,7 +29,13 @@ describe("the clip cutter", () => {
     expect(assTime(3723.456)).toBe("1:02:03.46");
     const ass = buildAss([{ t0: 0, t1: 2, text: "Hello {there}" }]);
     expect(ass).toContain("Style: Cap,Geist,");
-    expect(ass).toContain("Dialogue: 0,0:00:00.00,0:00:02.00,Cap,,0,0,0,,Hello there");
+    expect(ass).toContain("Dialogue: 0,0:00:00.00,0:00:02.00,Cap,,0,0,0,,{");
+    expect(ass).toContain("}Hello there");
+    // Plain white, no outline, no shadow (2026-12-09, the author's ask).
+    expect(ass).toContain(
+      "Style: Cap,Geist,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,",
+    );
+    expect(ass).toContain("\\bord0\\shad0}Hello there");
   });
   it("re-encodes to 720p H.264 and AAC with the captions burned in", () => {
     const a = ffmpegArgs({ url: "https://x", start_s: 5, duration_s: 20 }, "/o.mp4", "/c.ass");
@@ -54,7 +60,7 @@ describe("the clip cutter", () => {
     const ass = buildVerticalAss([{ t0: 0, t1: 2, text: "Hello" }], "Joly on Stellantis", 20);
     expect(ass).toContain("PlayResY: 1920");
     expect(ass).toContain("}Joly on Stellantis");
-    expect(ass).toContain(",Cap,,0,0,0,,Hello");
+    expect(ass).toContain("}Hello");
     expect(ass).not.toContain("canopticon");
     // With the sign-off: the frame held, the logo at the end.
     const held = ffmpegArgs({ ...v, end_card: true }, "/o.mp4", "/c.ass").join(" ");
@@ -236,5 +242,36 @@ describe("the look (2026-12-09)", () => {
       3.5,
     );
     expect(hook.filter((e) => e.includes("\\b700")).length).toBe(2);
+  });
+});
+
+describe("captions (2026-12-09)", () => {
+  it("sets a long caption as two lines of about equal width, a short one as one", async () => {
+    const { captionLines, textWidth } = await import("../src/clip/look");
+    expect(captionLines("She failed.", 44, 600, 1040)).toEqual(["She failed."]);
+    const two = captionLines(
+      "We will not let workers in Brampton pay for a deal that Stellantis walked away from.",
+      44,
+      600,
+      1040,
+    );
+    expect(two).toHaveLength(2);
+    const [a, b] = two.map((l) => textWidth(l, 44, 600));
+    expect(Math.abs((a ?? 0) - (b ?? 0))).toBeLessThan(200);
+  });
+  it("never shows two caption lines at once", async () => {
+    const { buildAss } = await import("../src/clip/cut");
+    const ass = buildAss([
+      { t0: 0, t1: 5, text: "one" },
+      { t0: 3, t1: 8, text: "two" },
+      { t0: 7, t1: 9, text: "three" },
+    ]);
+    const spans = [...ass.matchAll(/Dialogue: 0,(\S+?),(\S+?),Cap/g)].map((m) => [m[1], m[2]]);
+    const sec = (t: string) => {
+      const [h, m, s2] = t.split(":").map(Number);
+      return (h ?? 0) * 3600 + (m ?? 0) * 60 + (s2 ?? 0);
+    };
+    for (let i = 1; i < spans.length; i++)
+      expect(sec(spans[i]?.[0] ?? "")).toBeGreaterThanOrEqual(sec(spans[i - 1]?.[1] ?? ""));
   });
 });

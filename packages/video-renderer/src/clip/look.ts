@@ -478,7 +478,7 @@ export function endEvents(t: number, seconds: number, f: Frame = WIDE): string[]
 export function hookEvents(title: string, t1: number): string[] {
   const size = 34;
   const max = 640;
-  const lines = clampLines(wrapText(title, size, 700, max), 3, size, 700, max);
+  const lines = clampLines(captionLines(title, size, 700, max), 3, size, 700, max);
   const lh = 42;
   const padX = 24;
   const padY = 17;
@@ -512,3 +512,44 @@ export function hookEvents(title: string, t1: number): string[] {
   });
   return out;
 }
+
+// --- Captions ----------------------------------------------------------------
+
+/** A caption line set for the screen (2026-12-09, the author: plain white,
+ *  no black outline, the site's face): one line when it fits, else two
+ *  lines of about equal width, so a caption never ends in one stray word. */
+export function captionLines(text: string, size: number, weight: Weight, max: number): string[] {
+  const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const width = (a: number, b: number) => textWidth(words.slice(a, b).join(" "), size, weight);
+  const n = words.length;
+  if (width(0, n) <= max) return [words.join(" ")];
+  // Two lines, then three, each split where the widest line is narrowest.
+  let best: number[] | null = null;
+  let bestW = Number.POSITIVE_INFINITY;
+  for (let i = 1; i < n; i++) {
+    const w = Math.max(width(0, i), width(i, n));
+    if (w < bestW) {
+      bestW = w;
+      best = [i];
+    }
+  }
+  if (bestW > max) {
+    bestW = Number.POSITIVE_INFINITY;
+    for (let i = 1; i < n - 1; i++)
+      for (let j = i + 1; j < n; j++) {
+        const w = Math.max(width(0, i), width(i, j), width(j, n));
+        if (w < bestW) {
+          bestW = w;
+          best = [i, j];
+        }
+      }
+  }
+  if (!best || bestW > max) return wrapText(text, size, weight, max);
+  const cuts = [0, ...best, n];
+  return cuts.slice(1).map((c, k) => words.slice(cuts[k], c).join(" "));
+}
+
+/** The tags a caption line opens with: Geist SemiBold in white, a quick fade
+ *  in, and nothing around the letters. */
+export const captionTags = (fadeMs = 90) => `\\fad(${fadeMs},0)\\fnGeist\\b600\\bord0\\shad0`;
