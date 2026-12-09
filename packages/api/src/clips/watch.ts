@@ -12,9 +12,18 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { catalog } from "../site/catalog";
 import { getSecret, loadStoredKey } from "../write/stored-key";
-import { type Word, captionLag, cueLags, spokenAt } from "./align";
+import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
-import { type Candidate, type PastClip, judge } from "./judge";
+import {
+  EDITOR_SYSTEM,
+  PLAN_TOOL,
+  type PlannedCut,
+  type PlannedSegment,
+  editorPrompt,
+  parsePlan,
+  sessionScript,
+} from "./editor";
+import { type Candidate, type PastClip, callClaude, judge } from "./judge";
 import {
   type ExchangeTurn,
   type Member,
@@ -23,7 +32,9 @@ import {
   exchangesFor,
   findMoments,
   headlineTerms,
+  matchTerms,
   membersFromXml,
+  ministerFor,
   ministersFromXml,
   questionPeriod,
   recordTerms,
@@ -311,7 +322,13 @@ export async function runClipWatch(
     );
     lines.push(`Read ${rec.title}: ${kept} moments kept.`);
     // After every Question Period, each listed member's exchanges, joined.
-    if (/^Question Period/i.test(rec.title))
+    if (/^Question Period/i.test(rec.title)) {
+      // The editor reads the whole session and plans the day's cuts.
+      const plan = await planSession(env, s.id, f).catch((e: Error) => ({
+        ok: false,
+        lines: [`Planning failed: ${e.message}`],
+      }));
+      lines.push(...plan.lines);
       for (const m of SUPERCUT_MEMBERS) {
         const r = await cutSupercut(env, s.id, m, f).catch((e: Error) => ({
           ok: false,
@@ -319,7 +336,12 @@ export async function runClipWatch(
         }));
         lines.push(r.line);
       }
+    }
   }
+
+  // 1c. The editor's planned cuts, a few each check (a check has about
+  // fifteen minutes, and a cut takes one to three).
+  lines.push(...(await cutNextPlanned(env, CUTS_PER_CHECK, f)).lines);
 
   // 1b. CPAC, through Apify
   const token = await apifyToken(env);
@@ -395,7 +417,14 @@ export async function runClipWatch(
     [today],
   );
   let picked: string | undefined;
-  if (!done && (opts.judgeNow || ottawaHour(now) >= JUDGE_HOUR)) {
+  // A day the editor planned is the editor's: the single pick is for days
+  // with no Question Period read.
+  const planned = await one<{ n: number }>(
+    env.DB,
+    "SELECT COUNT(*) AS n FROM clip_moments WHERE day >= ? AND segments IS NOT NULL",
+    [ottawaDay(new Date(now.getTime() - 86400_000))],
+  ).catch(() => null);
+  if (!done && !planned?.n && (opts.judgeNow || ottawaHour(now) >= JUDGE_HOUR)) {
     // The day's last check takes what there is; earlier ones wait for a
     // fuller list (a recording archived late can hold the day's best).
     const last = opts.judgeNow || ottawaHour(now) >= 23;
@@ -493,29 +522,24 @@ export async function cutSupercut(
   const burned: Array<{ t0: number; t1: number; text: string }> = [];
   let at = 0;
   for (const x of stretches) {
-    // Each stretch's own lag: its first three minutes of sound against its
-    // caption lines.
-    const from = Math.max(0, x.from - 12);
-    let lag = 4.5;
-    let lags: number[] | null = null;
-    const aud = await video(
+    // Each stretch found in the speech: its first and last words heard, its
+    // caption lines timed to them.
+    const inside = cues.filter((c) => c.t >= x.from - 0.5 && c.t <= x.to + 0.5);
+    const a = await alignStretch(
       env,
-      "/clip/audio",
-      { url: s.media_url, start_s: from, duration_s: Math.min(178, x.to - from + 3) },
+      s.media_url,
+      cues,
+      {
+        from: x.from,
+        to: x.to,
+        firstText: stripMarks(inside[0]?.text ?? "").replace(/>>/g, " "),
+        lastText: stripMarks(inside[inside.length - 1]?.text ?? "").replace(/>>/g, " "),
+      },
       f,
-    ).catch(() => null);
-    if (aud?.ok) {
-      const words = await whisperWords(env, await aud.arrayBuffer()).catch(() => [] as Word[]);
-      const inside = cues.filter((c) => c.t >= x.from - 0.5 && c.t <= x.to + 0.5);
-      if (words.length) {
-        lag = captionLag(inside, words, from).lag;
-        lags = cueLags(inside, words, from, lag);
-      }
-    }
-    const start = Math.max(0, x.from - lag - 0.8);
-    const end = x.to - lag + 1.2;
-    const dur = Math.max(3, Math.min(300, end - start));
-    for (const c of burnCues(cues, x.from, x.to, lags ?? lag, start))
+    );
+    const start = a.start;
+    const dur = Math.max(3, Math.min(300, a.end - start));
+    for (const c of burnCues(cues, x.from, x.to, a.lags.length ? a.lags : a.lag, start))
       if (c.t0 < dur) burned.push({ t0: c.t0 + at, t1: Math.min(c.t1, dur) + at, text: c.text });
     segments.push({ start_s: start, duration_s: dur });
     at += dur;
@@ -599,6 +623,338 @@ export async function cutSupercut(
   };
 }
 
+/** Where one stretch truly starts and ends in the sound, and how far each
+ *  of its caption lines trails the speech. The first and last sentences are
+ *  found among Whisper's words (`spokenAt`), so a cut opens on the first
+ *  spoken word and closes after the last, not on caption times, which trail
+ *  by 3 to 9 seconds and drift. A stretch longer than one Whisper call is
+ *  heard at its head and at its tail. */
+export async function alignStretch(
+  env: Env,
+  media: string,
+  cues: Cue[],
+  seg: { from: number; to: number; firstText?: string; lastText?: string },
+  f: Fetch,
+): Promise<{ start: number; end: number; lags: number[]; lag: number; found: number }> {
+  const inside = cues.filter((c) => c.t >= seg.from - 0.5 && c.t <= seg.to + 0.5);
+  const headFrom = Math.max(0, seg.from - 14);
+  const headDur = Math.min(178, seg.to - headFrom + 3);
+  const hear = async (from: number, dur: number): Promise<Word[]> => {
+    const aud = await video(
+      env,
+      "/clip/audio",
+      { url: media, start_s: from, duration_s: dur },
+      f,
+    ).catch(() => null);
+    if (!aud?.ok) return [];
+    return whisperWords(env, await aud.arrayBuffer()).catch(() => [] as Word[]);
+  };
+  const head = await hear(headFrom, headDur);
+  let lag = DEFAULT_LAG;
+  const lags = inside.map(() => lag);
+  let first: number | null = null;
+  let last: number | null = null;
+  if (head.length) {
+    const headCues = inside.filter((c) => c.t <= headFrom + headDur);
+    lag = captionLag(headCues, head, headFrom).lag;
+    const hl = cueLags(headCues, head, headFrom, lag);
+    for (let i = 0; i < inside.length; i++) lags[i] = i < hl.length ? (hl[i] ?? lag) : lag;
+    first = spokenAt(
+      seg.firstText ?? inside.map((c) => c.text).join(" "),
+      head,
+      headFrom,
+      inside[0]?.t ?? seg.from,
+    );
+  }
+  const lastCueT = inside[inside.length - 1]?.t ?? seg.to;
+  const lastText = seg.lastText ?? inside.map((c) => c.text).join(" ");
+  if (seg.to + 3 <= headFrom + headDur) {
+    if (head.length) last = spokenAt(lastText, head, headFrom, lastCueT, true);
+  } else {
+    // The tail: the last eighty seconds or so of speech, which the captions
+    // show a few seconds later.
+    const tailFrom = Math.max(seg.from, seg.to - 80);
+    const tail = await hear(tailFrom, seg.to + 3 - tailFrom);
+    if (tail.length) {
+      const k = inside.findIndex((c) => c.t >= tailFrom + 8);
+      if (k >= 0) {
+        const tailCues = inside.slice(k);
+        const tl = cueLags(tailCues, tail, tailFrom, captionLag(tailCues, tail, tailFrom).lag);
+        for (let i = 0; i < tl.length; i++) if (tl[i] !== undefined) lags[k + i] = tl[i] as number;
+      }
+      last = spokenAt(lastText, tail, tailFrom, lastCueT, true);
+    }
+  }
+  const endLag = lags[lags.length - 1] ?? lag;
+  // A second of air before the first word and after the last.
+  const start = Math.max(0, (first ?? seg.from - lag) - 1.1);
+  const end = Math.max(start + 3, (last ?? seg.to - endLag + 0.6) + 1.2);
+  return { start, end, lags, lag, found: (first !== null ? 1 : 0) + (last !== null ? 1 : 0) };
+}
+
+/** Cuts the editor plans after each check, at most. */
+export const CUTS_PER_CHECK = 3;
+
+/** The editor (editor.ts): one Claude call reads a Question Period whole and
+ *  plans every cut worth making; each is stored as 'planned' with its
+ *  stretches, cut later a few at a time. Once per recording unless `force`,
+ *  which replaces the cuts not yet made. */
+export async function planSession(
+  env: Env,
+  sourceId: string,
+  f: Fetch = fetch,
+  opts: { force?: boolean } = {},
+): Promise<{ ok: boolean; lines: string[] }> {
+  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [sourceId]);
+  if (!s?.cues_key) return { ok: false, lines: ["That recording has not been read."] };
+  const had = await one<{ n: number }>(
+    env.DB,
+    "SELECT COUNT(*) AS n FROM clip_moments WHERE source_id = ? AND segments IS NOT NULL",
+    [sourceId],
+  );
+  if (had?.n && !opts.force)
+    return { ok: true, lines: [`Already planned: ${had.n} cuts from ${s.title}.`] };
+  const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
+  const mins = await ministers(f).catch(() => []);
+  const turns = turnsOf(cues, await members(f));
+  const window = /^Question Period/i.test(s.title) ? null : questionPeriod(cues);
+  const script = sessionScript(turns, interpretedSpans(cues), window, (who) => {
+    if (who.includes("(")) return null;
+    const name = ministerFor(who, mins);
+    return name ? `${name}, ${who}` : null;
+  });
+  if (script.length < 10) return { ok: false, lines: [`Too little was said in ${s.title}.`] };
+  const routes = new Map<string, string>();
+  for (const t of matchTerms(script.map((l) => l.text).join(" "), recordContext()))
+    for (const r of t.routes) routes.set(r.route, r.title);
+  const pieces = [...routes].slice(0, 30).map(([route, title]) => ({ route, title }));
+  await loadStoredKey(env, true);
+  const res = await callClaude(
+    env,
+    {
+      system: EDITOR_SYSTEM,
+      tool: PLAN_TOOL,
+      user: editorPrompt(s.title, dayLong(s.day), script, await headlines(f), pieces),
+      maxTokens: 16000,
+    },
+    f,
+  );
+  if ("error" in res) return { ok: false, lines: [`The editor failed: ${res.error}`] };
+  await spend(env, "claude", res.cents);
+  const plan = parsePlan(res.input, script, pieces);
+  if (opts.force)
+    await run(
+      env.DB,
+      "DELETE FROM clip_moments WHERE source_id = ? AND segments IS NOT NULL AND status = 'planned'",
+      [sourceId],
+    );
+  let rank = plan.items.length;
+  for (const it of plan.items) await keepPlanned(env, s, it, rank--);
+  const counts = (["clip", "exchange", "thread"] as const)
+    .map((k) => [k, plan.items.filter((i) => i.kind === k).length] as const)
+    .filter(([, n]) => n)
+    .map(([k, n]) => `${n} ${k}${n === 1 ? "" : "s"}`);
+  return {
+    ok: true,
+    lines: [
+      `The editor read ${script.length} sentences of ${s.title} and planned ${plan.items.length} cuts${counts.length ? ` (${counts.join(", ")})` : ""} for ${res.cents.toFixed(1)} cents.${plan.dropped.length ? ` Set aside: ${plan.dropped.join("; ")}.` : ""}`,
+    ],
+  };
+}
+
+async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number): Promise<void> {
+  const first = it.segments[0] as PlannedSegment;
+  const speakers = [...new Set(it.segments.map((x) => x.speaker).filter(Boolean))];
+  await run(
+    env.DB,
+    `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
+     status, kind, segments, headline, dek, background, post, why, risk)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?)`,
+    [
+      newId(),
+      s.id,
+      s.day,
+      Math.min(...it.segments.map((x) => x.from)),
+      Math.max(...it.segments.map((x) => x.to)),
+      it.kind === "thread" && speakers.length > 1 ? null : first.speaker,
+      it.kind === "thread" && speakers.length > 1 ? null : first.party,
+      it.text.slice(0, 20000),
+      first.firstText.slice(0, 200),
+      rank,
+      JSON.stringify([`Planned by the editor: ${it.why}`]),
+      JSON.stringify(it.related),
+      it.kind,
+      JSON.stringify(it.segments),
+      it.headline,
+      it.dek,
+      it.background,
+      it.post,
+      it.why,
+      it.risk,
+    ],
+  );
+}
+
+/** The next planned cuts, best first, newest day first. */
+export async function cutNextPlanned(
+  env: Env,
+  n: number,
+  f: Fetch = fetch,
+): Promise<{ lines: string[] }> {
+  const rows = await all<{ id: string; headline: string | null }>(
+    env.DB,
+    `SELECT id, headline FROM clip_moments WHERE status = 'planned' AND segments IS NOT NULL
+     ORDER BY day DESC, score DESC LIMIT ?`,
+    [n],
+  ).catch(() => []);
+  const lines: string[] = [];
+  for (const r of rows) {
+    const c = await cutPlanned(env, r.id, f).catch((e: Error) => ({ ok: false, line: e.message }));
+    lines.push(`${r.headline ?? r.id}: ${c.line}`);
+  }
+  return { lines };
+}
+
+/** One planned cut: each stretch found in the speech, the captions timed to
+ *  it, joined into one video (and a vertical one when it is three minutes or
+ *  less). `nudge` moves the first start and the last end by seconds. */
+export async function cutPlanned(
+  env: Env,
+  id: string,
+  f: Fetch = fetch,
+  nudge: { from?: number; to?: number } = {},
+): Promise<{ ok: boolean; line: string }> {
+  const m = await one<
+    MomentRow & { segments: string | null; kind: string | null; headline: string | null }
+  >(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id]);
+  if (!m?.segments) return { ok: false, line: "That is not a planned cut." };
+  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
+  if (!s?.cues_key || !s.media_url) return { ok: false, line: "Its recording has not been read." };
+  const fail = async (why: string) => {
+    await run(
+      env.DB,
+      "UPDATE clip_moments SET status = 'failed', error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [why, id],
+    );
+    return { ok: false, line: `Cutting failed: ${why}` };
+  };
+  try {
+    const segs = JSON.parse(m.segments) as Array<
+      PlannedSegment & { start_s?: number; duration_s?: number }
+    >;
+    const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
+    // A single stretch spoken in French slips past the captions now and
+    // then; the floor's own sound settles it, as for a clip.
+    if (segs.length === 1 && s.source === "parlvu") {
+      const floor = floorStream(s.media_url);
+      const g = segs[0] as PlannedSegment;
+      if (floor) {
+        const a = Math.max(0, g.from - 9);
+        const mid = (a + g.to - 2) / 2;
+        const halves = await Promise.all([
+          spokenFrench(env, floor, a, Math.min(60, mid - a), f).catch(() => null),
+          spokenFrench(env, floor, mid, Math.min(60, g.to - 2 - mid), f).catch(() => null),
+        ]);
+        if (halves.includes(true)) {
+          await run(
+            env.DB,
+            "UPDATE clip_moments SET status = 'interpreted', error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            ["Spoken in French: the English video carries the interpreter's voice.", id],
+          );
+          return { ok: false, line: "Not cut: spoken in French." };
+        }
+      }
+    }
+    const segments: Array<{ start_s: number; duration_s: number }> = [];
+    const burned: Array<{ t0: number; t1: number; text: string }> = [];
+    let at = 0;
+    let found = 0;
+    for (let i = 0; i < segs.length; i++) {
+      const g = segs[i] as PlannedSegment;
+      const a =
+        s.source === "parlvu"
+          ? await alignStretch(env, s.media_url, cues, g, f)
+          : {
+              start: Math.max(0, g.from - 1),
+              end: g.to + 1.2,
+              lags: [] as number[],
+              lag: 0,
+              found: 0,
+            };
+      found += a.found;
+      let start = a.start;
+      let end = a.end;
+      if (i === 0 && nudge.from) start = Math.max(0, start + nudge.from);
+      if (i === segs.length - 1 && nudge.to) end = Math.max(start + 3, end + nudge.to);
+      const dur = Math.max(3, Math.min(300, end - start));
+      for (const c of burnCues(cues, g.from, g.to, a.lags.length ? a.lags : a.lag, start))
+        if (c.t0 < dur) burned.push({ t0: c.t0 + at, t1: Math.min(c.t1, dur) + at, text: c.text });
+      segments.push({ start_s: start, duration_s: dur });
+      segs[i] = { ...g, start_s: start, duration_s: dur };
+      at += dur;
+    }
+    if (at > 900) return fail("the stretches add up to more than 15 minutes");
+    const source = s.source === "cpac" ? "CPAC" : "House of Commons";
+    const res = await video(
+      env,
+      "/clip/multi",
+      { url: s.media_url, segments, cues: burned, layout: "wide", source },
+      f,
+    );
+    if (!res.ok)
+      return fail(`the cutter answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const key = `clips/${id}.mp4`;
+    const mp4 = await res.arrayBuffer();
+    await env.FILES.put(key, mp4, { httpMetadata: { contentType: "video/mp4" } });
+    const first = segments[0] as { start_s: number; duration_s: number };
+    const frame = await video(
+      env,
+      "/clip/frame",
+      { url: s.media_url, at_s: first.start_s + first.duration_s * 0.4 },
+      f,
+    ).catch(() => null);
+    if (frame?.ok)
+      await env.FILES.put(`clips/${id}.jpg`, await frame.arrayBuffer(), {
+        httpMetadata: { contentType: "image/jpeg" },
+      });
+    const turns = (
+      await Promise.all(segs.map((g) => clipTurns(cues, g.from, g.to, f).catch(() => [])))
+    ).flat();
+    await run(
+      env.DB,
+      `UPDATE clip_moments SET status = 'cut', public = 1, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?,
+       segments = ?, turns = ?, burn_cues = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [
+        key,
+        mp4.byteLength,
+        first.start_s,
+        first.start_s + at,
+        JSON.stringify(segs),
+        JSON.stringify(turns),
+        JSON.stringify(burned),
+        id,
+      ],
+    );
+    let v = "";
+    if (at <= VERTICAL_MAX_S) {
+      const r = await cutVertical(env, id, f).catch((e: Error) => ({ ok: false, line: e.message }));
+      v = r.ok ? " Vertical version made." : ` No vertical version: ${r.line}`;
+    }
+    const sure =
+      s.source === "parlvu" ? ` Found ${found} of ${segs.length * 2} ends in the speech.` : "";
+    return {
+      ok: true,
+      line: `Cut ${Math.round(at)} seconds in ${segs.length} ${segs.length === 1 ? "stretch" : "stretches"}.${sure}${v}`,
+    };
+  } catch (err) {
+    return fail((err as Error).message);
+  }
+}
+
+/** Verticals are made for cuts this long or shorter (YouTube Shorts take
+ *  three minutes). */
+export const VERTICAL_MAX_S = 180;
+
 /** The vertical version (2026-12-08): the same stretch and the same timed
  *  captions, laid out 1080×1920 with the headline above, kept at
  *  clips/<id>-v.mp4. Made at the cut, and again by hand. */
@@ -615,9 +971,10 @@ export async function cutVertical(
     source_id: string;
     speaker: string | null;
     day: string;
+    segments: string | null;
   }>(
     env.DB,
-    "SELECT clip_start, clip_end, burn_cues, headline, source_id, speaker, day FROM clip_moments WHERE id = ?",
+    "SELECT clip_start, clip_end, burn_cues, headline, source_id, speaker, day, segments FROM clip_moments WHERE id = ?",
     [id],
   );
   if (!m || m.clip_start === null || m.clip_end === null)
@@ -628,20 +985,42 @@ export async function cutVertical(
   try {
     cues = JSON.parse(m.burn_cues || "[]") as unknown[];
   } catch {}
-  const res = await video(
-    env,
-    "/clip",
-    {
-      url: s.media_url,
-      start_s: m.clip_start,
-      duration_s: m.clip_end - m.clip_start,
-      cues,
-      layout: "vertical",
-      title: m.headline ?? "",
-      source: s.source === "cpac" ? "CPAC" : "House of Commons",
-    },
-    f,
-  );
+  // A planned cut's stretches, as cut; a clip is one stretch.
+  let cutSegs: Array<{ start_s: number; duration_s: number }> = [];
+  try {
+    cutSegs = (JSON.parse(m.segments || "[]") as Array<{ start_s?: number; duration_s?: number }>)
+      .filter((g) => typeof g.start_s === "number" && typeof g.duration_s === "number")
+      .map((g) => ({ start_s: g.start_s as number, duration_s: g.duration_s as number }));
+  } catch {}
+  const source = s.source === "cpac" ? "CPAC" : "House of Commons";
+  const res = cutSegs.length
+    ? await video(
+        env,
+        "/clip/multi",
+        {
+          url: s.media_url,
+          segments: cutSegs,
+          cues,
+          layout: "vertical",
+          title: m.headline ?? "",
+          source,
+        },
+        f,
+      )
+    : await video(
+        env,
+        "/clip",
+        {
+          url: s.media_url,
+          start_s: m.clip_start,
+          duration_s: m.clip_end - m.clip_start,
+          cues,
+          layout: "vertical",
+          title: m.headline ?? "",
+          source,
+        },
+        f,
+      );
   if (!res.ok) return { ok: false, line: `the cutter answered ${res.status}` };
   const key = `clips/${id}-v.mp4`;
   await env.FILES.put(key, await res.arrayBuffer(), {
@@ -652,7 +1031,12 @@ export async function cutVertical(
   const frame = await video(
     env,
     "/clip/frame",
-    { url: s.media_url, at_s: m.clip_start + (m.clip_end - m.clip_start) * 0.4 },
+    {
+      url: s.media_url,
+      at_s: cutSegs[0]
+        ? cutSegs[0].start_s + cutSegs[0].duration_s * 0.4
+        : m.clip_start + (m.clip_end - m.clip_start) * 0.4,
+    },
     f,
   ).catch(() => null);
   if (frame?.ok)

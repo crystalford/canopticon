@@ -2139,6 +2139,24 @@ app.post("/clips/supercut", async (c) => {
   );
 });
 
+// The editor: plan a read recording's cuts, ?source=parlvu:46332[&force=1]
+app.post("/clips/plan", async (c) => {
+  const { planSession } = await import("../clips/watch.ts");
+  return c.json(
+    await planSession(c.env, c.req.query("source") ?? "", fetch, {
+      force: c.req.query("force") === "1",
+    }),
+  );
+});
+
+// Cut one planned cut (?id=) or the next n (?n=, default 1).
+app.post("/clips/cut-planned", async (c) => {
+  const { cutPlanned, cutNextPlanned } = await import("../clips/watch.ts");
+  const id = c.req.query("id");
+  if (id) return c.json(await cutPlanned(c.env, id));
+  return c.json(await cutNextPlanned(c.env, Math.min(4, Number(c.req.query("n")) || 1)));
+});
+
 // Make a clip's vertical version again: ?id=
 app.post("/clips/vertical", async (c) => {
   const { cutVertical } = await import("../clips/watch.ts");

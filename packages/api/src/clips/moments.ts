@@ -58,8 +58,8 @@ export interface Moment {
 }
 
 export const MIN_S = 15;
-export const MAX_S = 60;
-export const EXCHANGE_MAX_S = 100;
+export const MAX_S = 90;
+export const EXCHANGE_MAX_S = 140;
 
 const norm = (s: string) =>
   s

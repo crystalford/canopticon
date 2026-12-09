@@ -48,6 +48,8 @@ export interface ClipRow {
   burn_cues?: string | null;
   /** 'clip', or 'supercut' for a member's exchanges joined (migration 0079). */
   kind?: string | null;
+  /** A planned cut's stretches (editor.ts), JSON. */
+  segments?: string | null;
   /** Where the vertical went through Buffer: JSON [{service, name, id}]. */
   buffer_sent?: string | null;
   // from the source
@@ -76,6 +78,8 @@ export async function clipById(env: Env, id: string): Promise<ClipRow | null> {
 export interface AdminClips {
   today: string;
   chosen: ClipRow[];
+  /** The editor's cuts not made yet, best first. */
+  planned: ClipRow[];
   candidates: ClipRow[];
   sources: Array<{
     id: string;
@@ -93,10 +97,14 @@ export interface AdminClips {
 
 export async function adminClips(env: Env, today: string): Promise<AdminClips> {
   const since = new Date(Date.parse(`${today}T12:00:00Z`) - 86400_000).toISOString().slice(0, 10);
-  const [chosen, candidates, sources, spentToday, month, day, week] = await Promise.all([
+  const [chosen, planned, candidates, sources, spentToday, month, day, week] = await Promise.all([
     all<ClipRow>(
       env.DB,
-      `${SELECT} WHERE m.status IN ('chosen','cut','failed') OR m.x_id IS NOT NULL ORDER BY m.day DESC, m.updated_at DESC LIMIT 20`,
+      `${SELECT} WHERE m.status IN ('chosen','cut','failed') OR m.x_id IS NOT NULL ORDER BY m.day DESC, m.updated_at DESC LIMIT 30`,
+    ),
+    all<ClipRow>(
+      env.DB,
+      `${SELECT} WHERE m.status = 'planned' ORDER BY m.day DESC, m.score DESC LIMIT 30`,
     ),
     all<ClipRow>(
       env.DB,
@@ -123,10 +131,11 @@ export async function adminClips(env: Env, today: string): Promise<AdminClips> {
       env.DB,
       "SELECT party, COUNT(*) AS n FROM clip_moments WHERE status IN ('cut') AND day >= date('now','-7 day') GROUP BY party",
     ),
-  ]).catch(() => [[], [], [], [], null, null, []] as const);
+  ]).catch(() => [[], [], [], [], [], null, null, []] as const);
   return {
     today,
     chosen: chosen as ClipRow[],
+    planned: planned as ClipRow[],
     candidates: candidates as ClipRow[],
     sources: sources as AdminClips["sources"],
     spentToday: spentToday as AdminClips["spentToday"],

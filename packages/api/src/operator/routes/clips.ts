@@ -5,8 +5,11 @@ import { bufferChannels, isShort, postInput, postToChannel } from "../../clips/b
 import { clipById, clipTitle } from "../../clips/data";
 import {
   cutMoment,
+  cutNextPlanned,
+  cutPlanned,
   ottawaDay,
   pickAndCut,
+  planSession,
   runClipWatch,
   setPage,
   spend,
@@ -53,6 +56,31 @@ app.post("/admin/clips/pick", async (c) => {
   );
 });
 
+// The editor, by hand: plan the newest Question Period read (again, for the
+// cuts not made yet), and cut planned cuts.
+app.post("/admin/clips/plan", async (c) => {
+  const s = await one<{ id: string }>(
+    c.env.DB,
+    "SELECT id FROM clip_sources WHERE status = 'read' AND title LIKE 'Question Period%' ORDER BY read_at DESC LIMIT 1",
+  );
+  if (!s) return c.redirect(back("error", "No Question Period has been read yet."), 303);
+  const r = await planSession(c.env, s.id, fetch, { force: true }).catch((e: Error) => ({
+    ok: false,
+    lines: [e.message],
+  }));
+  return c.redirect(back(r.ok ? "done" : "error", r.lines.join(" ")), 303);
+});
+
+app.post("/admin/clips/cut-planned", async (c) => {
+  const { id } = await idOf(c);
+  if (id) {
+    const r = await cutPlanned(c.env, id);
+    return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+  }
+  const r = await cutNextPlanned(c.env, 3);
+  return c.redirect(back("done", r.lines.join(" ") || "Nothing planned to cut."), 303);
+});
+
 app.post("/admin/clips/choose", async (c) => {
   const { id } = await idOf(c);
   if (!id) return c.redirect(back("error", "No such moment."), 303);
@@ -70,6 +98,16 @@ app.post("/admin/clips/recut", async (c) => {
   if (!id) return c.redirect(back("error", "No such clip."), 303);
   const from = Number(body.from) || 0;
   const to = Number(body.to) || 0;
+  // A planned cut moves its first start and last end in the cut itself.
+  const planned = await one<{ segments: string | null }>(
+    c.env.DB,
+    "SELECT segments FROM clip_moments WHERE id = ?",
+    [id],
+  );
+  if (planned?.segments) {
+    const r = await cutPlanned(c.env, id, fetch, { from, to });
+    return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+  }
   await run(
     c.env.DB,
     "UPDATE clip_moments SET start_s = start_s + ?, end_s = end_s + ? WHERE id = ?",

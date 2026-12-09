@@ -1,7 +1,8 @@
-// /admin/clips (2026-12-08): the clipper's desk. Today's chosen clip with its
-// video, the post Claude wrote (editable), why it was chosen and what could
-// make it unfair; the other candidates, any of which can be cut instead; the
-// recordings read; what was spent; the keys. Nothing posts until a button.
+// /admin/clips (2026-12-08): the clipper's desk. The editor's planned cuts
+// not made yet; every cut with its video, the post (editable), why it was cut
+// and what could make it unfair; the moments found by rule, any of which can
+// be cut by hand; the recordings read; what was spent. Nothing posts until a
+// button.
 
 import type { AdminClips, ClipRow } from "../../clips/data";
 import {
@@ -12,6 +13,7 @@ import {
   speakerParts,
   turnsOf,
 } from "../../clips/data";
+import { KIND_WORDS } from "../../clips/editor";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 
@@ -40,6 +42,22 @@ const STATUS: Record<string, string> = {
   failed: "Cutting failed",
   chosen: "Chosen, not cut yet",
   interpreted: "Set aside: spoken in French",
+};
+
+/** A length as a reader says it: "52 s", "4:50". */
+const span = (sec: number) => {
+  const n = Math.round(sec);
+  return n < 90 ? `${n} s` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+};
+
+/** How many stretches a cut joins. */
+const stretches = (r: ClipRow): number => {
+  try {
+    const a = JSON.parse(r.segments || "[]") as unknown[];
+    return Array.isArray(a) ? a.length : 0;
+  } catch {
+    return 0;
+  }
 };
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -91,7 +109,7 @@ function chosenCard(r: ClipRow, xHandle: string | null, buffer = false): string 
       ? `<div class="cc-note"><div class="cc-note-k">${esc(label)}</div><p>${esc(text)}</p></div>`
       : "";
   const notes = [
-    note("Why Claude chose it", r.why),
+    note(r.segments ? "Why the editor cut it" : "Why Claude chose it", r.why),
     note("Could mislead if", r.risk),
     note("What the record shows", r.context),
   ].join("");
@@ -99,7 +117,7 @@ function chosenCard(r: ClipRow, xHandle: string | null, buffer = false): string 
     ? `<div class="cc-files"><a href="/clips/${r.id}" class="ulink">The page</a><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="ulink">Wide video</a>${r.vertical_key ? `<a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="ulink">Vertical video</a>` : ""}</div>`
     : "";
   return `<article class="adm-card cc" id="${id}">
-<div class="cc-top"><div class="cc-media">${video}</div><div class="cc-info"><div class="cc-tags"><span class="adm-tag${r.public && r.clip_key ? " ok" : r.status === "failed" ? " bad" : ""}">${esc(status)}</span><span class="adm-k">${esc(dayWords(r.day))}${r.clip_start !== null && r.clip_end !== null ? `, ${Math.round(r.clip_end - r.clip_start)} s` : ""}</span></div>
+<div class="cc-top"><div class="cc-media">${video}</div><div class="cc-info"><div class="cc-tags"><span class="adm-tag${r.public && r.clip_key ? " ok" : r.status === "failed" ? " bad" : ""}">${esc(status)}</span><span class="adm-tag">${esc(KIND_WORDS[r.kind ?? "clip"] ?? "Clip")}</span><span class="adm-k">${esc(dayWords(r.day))}${r.clip_start !== null && r.clip_end !== null ? `, ${span(r.clip_end - r.clip_start)}` : ""}${stretches(r) > 1 ? `, ${stretches(r)} stretches` : ""}</span></div>
 <h3 class="cc-h">${r.clip_key ? `<a href="/clips/${r.id}">${esc(clipHeadline(r))}</a>` : esc(clipHeadline(r))}</h3>
 ${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}
 ${who ? `<p class="adm-k">${esc(who)}</p>` : ""}
@@ -160,6 +178,19 @@ function candidateRow(r: ClipRow): string {
   return `<li class="cd"><div class="cd-main"><div class="cd-h"><strong>${esc(r.speaker?.replace(/\s*\([^)]*\)\s*$/, "") ?? "Speaker not named")}</strong>${r.party ? `<span class="adm-k">${esc(r.party)}</span>` : ""}<span class="adm-k">${esc(setting(r).replace(/^the /, "The "))}, ${mmss(r.start_s)}, about ${Math.round(r.end_s - r.start_s)} s</span></div><p class="cd-q">“${esc(r.quote ?? r.text.slice(0, 200))}”</p><p class="cd-why">${esc(list(r.reasons).join("; "))}</p></div><div class="cd-side"><span class="cd-score" title="Score by rule">${r.score.toFixed(1)}</span><form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/choose">Cut this one</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form></div></li>`;
 }
 
+/** A cut the editor planned and has not made yet. */
+function plannedRow(r: ClipRow): string {
+  const n = stretches(r);
+  let secs = 0;
+  try {
+    secs = (JSON.parse(r.segments || "[]") as Array<{ from: number; to: number }>).reduce(
+      (t, g) => t + (g.to - g.from),
+      0,
+    );
+  } catch {}
+  return `<li class="cd"><div class="cd-main"><div class="cd-h"><span class="adm-tag">${esc(KIND_WORDS[r.kind ?? "clip"] ?? "Clip")}</span><strong>${esc(clipHeadline(r))}</strong><span class="adm-k">about ${span(secs)}${n > 1 ? `, ${n} stretches` : ""}</span></div>${r.dek ? `<p class="cd-q">${esc(r.dek)}</p>` : ""}${r.why ? `<p class="cd-why">${esc(r.why)}</p>` : ""}${r.risk && !/^none\.?$/i.test(r.risk) ? `<p class="cd-why">Could mislead if: ${esc(r.risk)}</p>` : ""}</div><div class="cd-side"><form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/cut-planned">Cut it now</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form></div></li>`;
+}
+
 /** The clipper's connections (Claude, Apify, X), shown on Settings. */
 export function clipConnections(a: Pick<ClipsAdminArgs, "claude" | "apify" | "x">): string {
   const apify = a.apify
@@ -168,7 +199,7 @@ export function clipConnections(a: Pick<ClipsAdminArgs, "claude" | "apify" | "x"
   const x = a.x
     ? `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>X</strong> posts as <code>@${esc(a.x)}</code></span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="x_keys"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`
     : `<li class="sh-acc"><span class="cl-mark" aria-hidden="true">–</span><details class="sh-con"><summary><strong>X</strong> is not connected, so clips are downloaded and posted by hand. <span class="ulink">Connect it</span></summary><p class="cl-p">At <strong>developer.x.com</strong>, create a project and an app, set the app's permissions to <strong>Read and write</strong>, buy a few dollars of API credit, then under <strong>Keys and tokens</strong> copy the API key and secret, and generate the access token and secret. A post costs about 1.5 cents.</p><form method="post" action="/op/admin/clips/keys/x" class="cl-keyform" autocomplete="off"><input name="apiKey" type="text" placeholder="API key" required spellcheck="false" autocomplete="off"><input name="apiSecret" type="password" placeholder="API key secret" required autocomplete="off"><input name="token" type="text" placeholder="Access token" required spellcheck="false" autocomplete="off"><input name="tokenSecret" type="password" placeholder="Access token secret" required autocomplete="off"><button type="submit" class="btn primary">Connect and test</button></form></details></li>`;
-  return `<ul class="sh-accs"><li class="sh-acc"><span class="cl-mark${a.claude ? " on" : ""}" aria-hidden="true">${a.claude ? "✓" : "–"}</span><span class="sh-acc-n"><strong>Claude</strong> ${a.claude ? "chooses the day's clip" : 'is not connected; connect it on <a href="/admin/claude" class="ulink">the Claude page</a>'}</span></li>${apify}${x}</ul>`;
+  return `<ul class="sh-accs"><li class="sh-acc"><span class="cl-mark${a.claude ? " on" : ""}" aria-hidden="true">${a.claude ? "✓" : "–"}</span><span class="sh-acc-n"><strong>Claude</strong> ${a.claude ? "reads each Question Period and plans the cuts" : 'is not connected; connect it on <a href="/admin/claude" class="ulink">the Claude page</a>'}</span></li>${apify}${x}</ul>`;
 }
 
 export function renderClipsAdmin(a: ClipsAdminArgs): string {
@@ -191,13 +222,18 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         )
         .join("")}</ul></section>`
     : "";
-  const actions = `<a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form><form method="post" action="/op/admin/clips/pick"><button type="submit" class="btn sm primary">Choose today's clip</button></form>`;
-  const body = `${adminHead("Clips", "One clip a day from Parliament: read at 12:30, 4, 7:30 and 11:45 pm, chosen by Claude after 6 pm, cut and put on the site. Nothing posts until you press a button.", actions)}${note}
+  const actions = `<a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form><form method="post" action="/op/admin/clips/plan"><button type="submit" class="btn sm primary">Plan the latest Question Period</button></form>`;
+  const planned = m.planned.length
+    ? `<h2 class="adm-sec">Planned, not cut yet <span class="adm-k">${m.planned.length}</span></h2>
+<section class="adm-card cd-card"><ol class="cd-list">${m.planned.map(plannedRow).join("")}</ol><form method="post" action="/op/admin/clips/cut-planned" class="cc-acts"><span class="cc-gap"></span><button type="submit" class="btn sm">Cut the next three</button></form></section>`
+    : "";
+  const body = `${adminHead("Clips", "After each Question Period, Claude reads the whole session and plans every cut worth making: clips of about a minute, whole exchanges, and threads that follow one subject through the session. Each check cuts a few and puts them on the site. Nothing posts until you press a button.", actions)}${note}
 ${stats}
-${m.day?.note ? `<p class="adm-q cc-last">Last pick: ${esc(m.day.note)}</p>` : ""}
-<h2 class="adm-sec">Chosen clips</h2>
-${m.chosen.length ? m.chosen.map((r) => chosenCard(r, a.x, a.buffer)).join("") : '<section class="adm-card"><p class="adm-q">No clip chosen yet.</p></section>'}
-<h2 class="adm-sec">Other candidates <span class="adm-k">${m.candidates.length}</span></h2>
+${m.day?.note ? `<p class="adm-q cc-last">Last single pick: ${esc(m.day.note)}</p>` : ""}
+${planned}
+<h2 class="adm-sec">Cut</h2>
+${m.chosen.length ? m.chosen.map((r) => chosenCard(r, a.x, a.buffer)).join("") : '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}
+<h2 class="adm-sec">Moments found by rule <span class="adm-k">${m.candidates.length}</span></h2>
 ${m.candidates.length ? `<section class="adm-card cd-card"><ol class="cd-list">${m.candidates.map(candidateRow).join("")}</ol></section>` : '<section class="adm-card"><p class="adm-q">None since yesterday.</p></section>'}
 ${sources}`;
   return shell({
