@@ -418,3 +418,46 @@ describe("graphics on a cut", () => {
     expect(got[0]?.t1).toBe(31);
   });
 });
+
+describe("the posting score", () => {
+  it("takes a whole number from 1 to 10, else none", async () => {
+    const { postScore, POST_SCORE_RULES, EDITOR_SYSTEM, PLAN_TOOL } = await import(
+      "../src/clips/editor"
+    );
+    expect(postScore(8)).toBe(8);
+    expect(postScore("3")).toBe(3);
+    expect(postScore(7.6)).toBe(8);
+    expect(postScore(0)).toBeNull();
+    expect(postScore(11)).toBeNull();
+    expect(postScore("high")).toBeNull();
+    expect(EDITOR_SYSTEM).toContain(POST_SCORE_RULES);
+    expect(POST_SCORE_RULES).toMatch(/poems/);
+    const item = PLAN_TOOL.input_schema.properties.items.items;
+    expect(item.required).toContain("score");
+  });
+
+  it("marks Members' statements before Question Period", async () => {
+    const { sessionScript, scriptText } = await import("../src/clips/editor");
+    const turn = (t0: number, speaker: string, text: string) => ({
+      t0,
+      t1: t0 + 5,
+      text,
+      speaker,
+      party: null,
+      chair: false,
+      sentences: [{ t0, t1: t0 + 5, text }],
+    });
+    const lines = sessionScript(
+      [turn(10, "Darren Fisher", "Two weeks to Christmas."), turn(100, "Pierre Poilievre", "Why?")],
+      [],
+      null,
+      () => null,
+      50,
+    );
+    expect(lines[0]?.statement).toBe(true);
+    expect(lines[1]?.statement).toBeUndefined();
+    const text = scriptText(lines);
+    expect(text).toContain("Darren Fisher [Members' statement]");
+    expect(text).not.toContain("Pierre Poilievre [Members' statement]");
+  });
+});

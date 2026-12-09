@@ -26,6 +26,7 @@ import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "
 import {
   type EditorFigure,
   PLAN_TOOL,
+  POST_SCORE_RULES,
   type PlannedCut,
   type PlannedSegment,
   type SegmentOverlay,
@@ -33,6 +34,7 @@ import {
   editorSystem,
   figureValue,
   parsePlan,
+  postScore,
   sessionScript,
   storyName,
 } from "./editor";
@@ -948,6 +950,96 @@ export async function runningStories(env: Env): Promise<string[]> {
 /** File the clips already cut under stories (2026-12-09, once, for the clips
  *  made before the editor named one): one small Claude call over their
  *  headlines and deks. Only clips with no story are touched. */
+/** Score the cuts of the last few days for posting, by the editor's
+ *  scoring rules, in one small Claude call (2026-12-09: cuts planned before
+ *  the score existed, and joined cuts, which carry none). Never re-cuts. */
+export async function rescoreClips(
+  env: Env,
+  f: Fetch = fetch,
+  days = 2,
+  all_ = false,
+): Promise<{ ok: boolean; line: string }> {
+  const rows = await all<{
+    id: string;
+    day: string;
+    kind: string | null;
+    headline: string | null;
+    dek: string | null;
+    why: string | null;
+    speaker: string | null;
+    start_s: number;
+    end_s: number;
+    clip_start: number | null;
+    clip_end: number | null;
+  }>(
+    env.DB,
+    `SELECT id, day, kind, headline, dek, why, speaker, start_s, end_s, clip_start, clip_end FROM clip_moments
+     WHERE status IN ('cut', 'planned', 'cutting') AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
+       AND day >= date('now', ?) ${all_ ? "" : "AND post_score IS NULL"} ORDER BY day DESC LIMIT 80`,
+    [`-${days} days`],
+  ).catch(() => []);
+  if (!rows.length) return { ok: true, line: "Every recent cut already has a score." };
+  await loadStoredKey(env, true);
+  const res = await callClaude(
+    env,
+    {
+      system: `You score Parliament video clips for posting on X and TikTok for Canopticon, an independent research publication.\n\n${POST_SCORE_RULES}\n\nA clip from before Question Period (Statements by Members) is a one-minute statement with no answer. Use the score_clips tool.`,
+      tool: {
+        name: "score_clips",
+        description: "The posting score for each clip, by number.",
+        input_schema: {
+          type: "object",
+          properties: {
+            items: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  n: { type: "integer" },
+                  score: { type: "integer" },
+                  why: { type: "string" },
+                },
+                required: ["n", "score", "why"],
+              },
+            },
+          },
+          required: ["items"],
+        },
+      },
+      user: `The clips (number, day, kind, length, who, headline, what it shows, why it was cut):\n${rows
+        .map((r, i) => {
+          const len = Math.round((r.clip_end ?? r.end_s) - (r.clip_start ?? r.start_s));
+          return `[${i + 1}] ${r.day}, ${r.kind ?? "clip"}, ${len} s, ${r.speaker ?? "several"}: ${r.headline ?? ""}. ${r.dek ?? ""} (Why: ${r.why ?? "not given"})`;
+        })
+        .join("\n")}`,
+      maxTokens: 6000,
+    },
+    f,
+  );
+  if ("error" in res) return { ok: false, line: `Scoring failed: ${res.error}` };
+  await spend(env, "claude-scores", Math.max(0.01, res.cents));
+  const items =
+    (res.input as { items?: Array<{ n: number; score: number; why: string }> })?.items ?? [];
+  let n = 0;
+  for (const it of items) {
+    const row = rows[Number(it.n) - 1];
+    const score = postScore(it.score);
+    if (!row || score === null) continue;
+    await run(env.DB, "UPDATE clip_moments SET post_score = ?, post_why = ? WHERE id = ?", [
+      score,
+      String(it.why ?? "")
+        .trim()
+        .slice(0, 200) || null,
+      row.id,
+    ]);
+    n++;
+  }
+  return {
+    ok: true,
+    line: `Scored ${n} of ${rows.length} cuts (${res.cents.toFixed(1)} cents).`,
+  };
+}
+
 export async function fileStories(
   env: Env,
   f: Fetch = fetch,
@@ -1154,12 +1246,21 @@ export async function planSession(
   const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
   const mins = await ministers(f).catch(() => []);
   const turns = turnsOf(cues, await members(f));
-  const window = /^Question Period/i.test(s.title) ? null : questionPeriod(cues);
-  const full = sessionScript(turns, markedFrench(cues), window, (who) => {
-    if (who.includes("(")) return null;
-    const name = ministerFor(who, mins);
-    return name ? `${name}, ${who}` : null;
-  });
+  const isQp = /^Question Period/i.test(s.title);
+  const window = isQp ? null : questionPeriod(cues);
+  // Statements by Members come before "Oral questions" in a Question Period
+  // recording: marked, so the editor scores them for what they are.
+  const full = sessionScript(
+    turns,
+    markedFrench(cues),
+    window,
+    (who) => {
+      if (who.includes("(")) return null;
+      const name = ministerFor(who, mins);
+      return name ? `${name}, ${who}` : null;
+    },
+    isQp ? (questionPeriod(cues)?.from ?? null) : null,
+  );
   // A long sitting is read only around what the plain rules kept.
   const kept = await all<{ start_s: number; end_s: number }>(
     env.DB,
@@ -1225,8 +1326,8 @@ async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number)
   await run(
     env.DB,
     `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
-     status, kind, segments, headline, dek, background, post, why, risk, story, lead, shorts_fit)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?)`,
+     status, kind, segments, headline, dek, background, post, why, risk, story, lead, shorts_fit, post_score, post_why)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''))`,
     [
       newId(),
       s.id,
@@ -1251,6 +1352,8 @@ async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number)
       it.story,
       it.lead ? 1 : 0,
       it.shorts ? 1 : 0,
+      it.score,
+      it.scoreWhy,
     ],
   );
 }

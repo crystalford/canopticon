@@ -28,6 +28,7 @@ import {
   LEAD_SHORT_GAP_MIN,
   LIMITS,
   type LanePlace,
+  MIN_POST_SCORE,
   POST_FROM,
   POST_UNTIL,
   X_GAP_MIN,
@@ -69,14 +70,22 @@ function placeWords(p: LanePlace | undefined): string | null {
   return p.at ? `${n}, about ${slotWords(p.at).replace(/^\S+ /, "")}` : `${n}, tomorrow or later`;
 }
 
+/** The posting score and what it rests on. */
+function scoreLine(r: ClipRow): string {
+  if (r.post_score == null) return "";
+  return `<p class="cq-plan"><span class="cq-score${r.post_score < MIN_POST_SCORE ? " low" : ""}">${r.post_score} of 10</span>${r.post_why ? ` ${esc(r.post_why)}` : ""}</p>`;
+}
+
 /** Where a cut is headed on X and on TikTok and Shorts, in one plain line,
  *  so it is clear what autopilot will do with it and when. */
 function headed(r: ClipRow, a: ClipsAdminArgs): string {
   if (!r.clip_key || r.status !== "cut") return "";
   const len = length(r);
   const off = !a.autopilot;
+  const low = (r.post_score ?? MIN_POST_SCORE) < MIN_POST_SCORE;
   let x = "";
   if (r.x_id || r.x_queue_at) x = "";
+  else if (low) x = "not posted automatically (a low score; post it by hand if you want it)";
   else if (len !== null && len > X_MAX_S) x = "too long (X takes up to 2:20)";
   else if (!r.public) x = "not posted while it is off the site";
   else if (!a.x) x = "X is not connected";
@@ -85,13 +94,14 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
   const sent = bufferOf(r);
   let sh = "";
   if (sent.length) sh = "";
+  else if (low) sh = "not posted automatically (a low score)";
   else if (!r.vertical_key)
     sh = len !== null && len > 180 ? "too long for a vertical video" : "no vertical version yet";
   else if (!a.buffer) sh = "Buffer is not connected";
   else if (off) sh = "waiting for autopilot to be turned on";
   else sh = placeWords(a.line?.shorts.get(r.id)) ?? "not going out (older than three days)";
   const parts = [x ? `X: ${x}.` : "", sh ? `TikTok and Shorts: ${sh}.` : ""].filter(Boolean);
-  return parts.length ? `<p class="cq-plan">${esc(parts.join(" "))}</p>` : "";
+  return `${scoreLine(r)}${parts.length ? `<p class="cq-plan">${esc(parts.join(" "))}</p>` : ""}`;
 }
 
 const clockOf = (s: number) =>
@@ -290,9 +300,9 @@ function autopilotCard(a: ClipsAdminArgs): string {
   ];
   const how = `<ol class="ap-steps">
 <li><strong>Finding.</strong> On weekdays the clipper looks for new recordings at 12:30, every half hour from 1:30 to 8:00 pm, and at 11:45 pm: House Question Period, the Senate, committees, the Federal Reserve and the UN.</li>
-<li><strong>Planning.</strong> For each Question Period and Senate sitting (and up to three committees a day that touch this site's subjects or the day's news), Claude reads the whole transcript and plans every cut worth making: clips of about a minute, whole question-and-answer exchanges, and threads on one subject. It marks the one or two lead clips (the biggest moments) and the clips that suit TikTok. It reads the words only; it does not watch the video.</li>
+<li><strong>Planning.</strong> For each Question Period and Senate sitting (and up to three committees a day that touch this site's subjects or the day's news), Claude reads the whole transcript and plans every cut worth making: clips of about a minute, whole question-and-answer exchanges, and threads on one subject. It gives each cut a posting score from 1 to 10 (what is at stake, who is speaking, whether there is a real clash, whether it stands alone; Members' statements, jokes and poems score low) and marks the one or two lead clips (the biggest moments). It reads the words only; it does not watch the video.</li>
 <li><strong>Cutting.</strong> Each run cuts three planned clips, today's leads first, then the rest, best first, until the list is done. "Cut it now" cuts one at once.</li>
-<li><strong>Posting.</strong> A lead clip goes out ${LEAD_GAP_MIN} minutes after the last post on X (${LEAD_SHORT_GAP_MIN} for shorts), so within half an hour of being cut. Everything else goes out at a steady pace: X every ${X_GAP_MIN} minutes, shorts about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, between ${clock(POST_FROM)} and ${clock(POST_UNTIL)}, up to the limits above. Today's clips go before yesterday's; a clip waits up to ${KEEP_DAYS} days.</li>
+<li><strong>Posting.</strong> A lead clip goes out ${LEAD_GAP_MIN} minutes after the last post on X (${LEAD_SHORT_GAP_MIN} for shorts), so within half an hour of being cut. Everything else goes out at a steady pace, highest score first, and a cut scored under 5 is left for you to post by hand: X every ${X_GAP_MIN} minutes, shorts about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, between ${clock(POST_FROM)} and ${clock(POST_UNTIL)}, up to the limits above. Today's clips go before yesterday's; a clip waits up to ${KEEP_DAYS} days.</li>
 <li><strong>The site</strong> gets every cut, wide, as soon as it is cut. Hold a clip to keep it off X and the shorts.</li>
 </ol>`;
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div><h2>Autopilot is ${on ? "on" : "off"}</h2><p class="adm-q">${
@@ -471,6 +481,12 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
         ? '<a href="/admin/settings" class="ulink">Connect Buffer</a>'
         : `${sent.some((b) => b.service === "failed") ? `<span class="adm-tag bad">${esc(sent[0]?.name ?? "Buffer failed")}</span>` : ""}<button type="submit" class="btn sm" formaction="/op/admin/clips/shorts">Add to Buffer's schedule</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/shorts-now">Post now</button>`;
   const notes = [
+    [
+      "Posting score",
+      r.post_score != null
+        ? `${r.post_score} of 10.${r.post_why ? ` ${r.post_why}` : ""}${r.post_score < MIN_POST_SCORE ? " Under 5, so autopilot leaves it; post it by hand if you want it out." : ""}`
+        : null,
+    ],
     ["Why it was cut", r.why],
     ["Could mislead if", r.risk],
     ["What the record shows", r.context],
