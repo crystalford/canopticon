@@ -10,7 +10,7 @@ import type { AuthContext } from "../auth/middleware";
 import { commentariesOf, commentaryById } from "../clips/commentary";
 import { adminClips, clipById, publicClips } from "../clips/data";
 import { jobsNow } from "../clips/jobs";
-import { autopilotOn, nextUp } from "../clips/queue";
+import { autopilotOn, nextUp, xHandle } from "../clips/queue";
 import { refreshClips } from "../clips/shelf";
 import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
 import { whoAmI } from "../clips/x";
@@ -1168,8 +1168,7 @@ app.get("/clips/:file", async (c) => {
 
 app.get("/admin/clips", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips"), { status: 401 });
-  const keys = await xKeys(c.env);
-  const who = keys ? await whoAmI(keys).catch(() => null) : null;
+  const handle = await xHandle(c.env);
   return html(
     renderClipsAdmin({
       m: await adminClips(c.env, ottawaDay()),
@@ -1177,7 +1176,7 @@ app.get("/admin/clips", async (c) => {
       apify: (await apifyToken(c.env))
         ? ((await getSecret(c.env, "apify_token")).hint ?? "set")
         : null,
-      x: who?.ok ? who.handle : null,
+      x: handle,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       autopilot: await autopilotOn(c.env),
       next: await nextUp(c.env).catch(() => undefined),
@@ -1200,13 +1199,12 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const row = await clipById(c.env, c.req.param("id"));
   if (!row) return c.redirect("/admin/clips?error=No%20such%20clip.", 302);
-  const keys = await xKeys(c.env);
-  const who = keys ? await whoAmI(keys).catch(() => null) : null;
+  const handle = await xHandle(c.env);
   return html(
     renderClipAdmin(row, {
       claude: !!claudeRoute(c.env),
       apify: null,
-      x: who?.ok ? who.handle : null,
+      x: handle,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),
