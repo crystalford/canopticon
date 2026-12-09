@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T23:37:32Z",
+  "run_id": "48432193774",
+  "method": "POST",
+  "path": "/v1/admin/clips/tick",
+  "status": 200,
+  "body": "{\n  \"due\": \"Posted to X.\",\n  \"auto\": []\n}"
+}
