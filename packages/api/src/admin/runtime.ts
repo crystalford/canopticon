@@ -2169,6 +2169,35 @@ app.post("/clips/across", async (c) => {
   return c.json(await planAcross(c.env, fetch, { force: c.req.query("force") === "1" }));
 });
 
+// The Fed's press conferences as the Worker sees them (2026-12-09), read-only:
+// the newest on the calendar, whether its video and transcript are posted,
+// and a fresh stream address. ?date=YYYYMMDD checks one by its date.
+app.get("/clips/fed", async (c) => {
+  const { fetchPressConference, listPressConferences, playable, FED } = await import(
+    "../clips/fed.ts"
+  );
+  try {
+    const list = await listPressConferences();
+    const date = c.req.query("date") ?? list[0]?.date ?? "";
+    const rec = await fetchPressConference(
+      { date, url: `${FED}/monetarypolicy/fomcpresconf${date}.htm` },
+      fetch,
+    );
+    if ("wait" in rec) return c.json({ listed: list.slice(0, 4), date, wait: rec.wait });
+    const stream = await playable(rec.media);
+    return c.json({
+      listed: list.slice(0, 4),
+      date,
+      title: rec.title,
+      cues: rec.cues.length,
+      first: rec.cues.slice(0, 4),
+      stream: stream.slice(0, 120),
+    });
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 500);
+  }
+});
+
 // Cut one planned cut (?id=) or the next n (?n=, default 1).
 app.post("/clips/cut-planned", async (c) => {
   const { cutPlanned, cutNextPlanned } = await import("../clips/watch.ts");

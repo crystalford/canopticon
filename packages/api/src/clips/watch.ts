@@ -32,6 +32,7 @@ import {
   sessionScript,
   storyName,
 } from "./editor";
+import { FED, fetchPressConference, listPressConferences, playable } from "./fed";
 import { type Candidate, type PastClip, callClaude, judge } from "./judge";
 import {
   type ExchangeTurn,
@@ -258,6 +259,14 @@ interface SourceRow {
   status: string;
 }
 
+/** A recording's row, its media address made playable now (the Fed's
+ *  addresses are signed for a few hours and are asked for afresh). */
+async function sourceRow(env: Env, id: string, f: Fetch): Promise<SourceRow | null> {
+  const row = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [id]);
+  if (row?.media_url) row.media_url = await playable(row.media_url, f);
+  return row;
+}
+
 export interface WatchReport {
   lines: string[];
   picked?: string;
@@ -322,6 +331,16 @@ export async function runClipWatch(
     }
   }
   for (const id of opts.ids ?? []) {
+    // "fed:20261028" is a Federal Reserve press conference, by its date.
+    const fd = /^fed:(\d{8})$/.exec(id);
+    if (fd) {
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'fed', 'FOMC press conference', ?, ?)",
+        [id, ymd(fd[1] ?? ""), `${FED}/monetarypolicy/fomcpresconf${fd[1]}.htm`],
+      );
+      continue;
+    }
     // "46327" is the House's; "senvu:15870" the Senate's.
     const m = /^(?:(parlvu|senvu):)?(\d+)$/.exec(id);
     if (!m) continue;
@@ -397,6 +416,59 @@ export async function runClipWatch(
         lines.push(r.line);
       }
     }
+  }
+
+  // 1b'. The US Federal Reserve's press conferences (2026-12-09): listed from
+  // its calendar, read once the video and its transcript are posted (about
+  // an hour and a half after the press conference ends), then planned like a
+  // Question Period.
+  try {
+    const recent = (await listPressConferences(f)).filter(
+      (pc) =>
+        ymd(pc.date) >= ottawaDay(new Date(now.getTime() - 3 * 86400_000)) && ymd(pc.date) <= today,
+    );
+    for (const pc of recent)
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'fed', ?, ?, ?)",
+        [`fed:${pc.date}`, "FOMC press conference", ymd(pc.date), pc.url],
+      );
+    const fedWaiting = await all<SourceRow & { page_url: string }>(
+      env.DB,
+      "SELECT * FROM clip_sources WHERE source = 'fed' AND status = 'seen' ORDER BY day DESC LIMIT 2",
+    );
+    for (const s of fedWaiting) {
+      const rec = await fetchPressConference({ date: s.id.slice(4), url: s.page_url }, f).catch(
+        (e: Error) => ({ wait: e.message }),
+      );
+      if ("wait" in rec) {
+        lines.push(`The Fed's press conference of ${s.day}: ${rec.wait}.`);
+        if (s.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
+          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+            rec.wait,
+            s.id,
+          ]);
+        continue;
+      }
+      const key = `clips/cues/${s.id.replace(":", "-")}.json`;
+      await env.FILES.put(key, JSON.stringify(rec.cues), {
+        httpMetadata: { contentType: "application/json" },
+      });
+      const kept = await keepMoments(env, s.id, rec.day, findMoments(rec.cues, ctx, mps));
+      await run(
+        env.DB,
+        "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+        [rec.media, key, rec.title, `${rec.cues.length} caption lines, ${kept} moments kept`, s.id],
+      );
+      lines.push(`Read ${rec.title}: ${kept} moments kept.`);
+      const plan = await planSession(env, s.id, f).catch((e: Error) => ({
+        ok: false,
+        lines: [`Planning failed: ${e.message}`],
+      }));
+      lines.push(...plan.lines);
+    }
+  } catch (err) {
+    lines.push(`The Fed failed: ${(err as Error).message}`);
   }
 
   // 1c. In the evening, once a day, the pass that joins cuts across
@@ -895,6 +967,7 @@ export async function planWorthy(
   title: string,
   today: string,
 ): Promise<boolean> {
+  if (sourceId.startsWith("fed:")) return true;
   if (/^Question Period/i.test(title) || /^Senate sitting/i.test(title)) return true;
   if (/^HoC Sitting/i.test(title)) return false;
   const hits = await one<{ n: number }>(
@@ -933,6 +1006,8 @@ export function narrowScript<T extends { t0: number; t1: number }>(
 
 /** Where a recording was made, in words, for the editor. */
 export function settingOf(source: string, title: string): string {
+  if (source === "fed")
+    return "a press conference by the Chair of the US Federal Reserve after the Federal Open Market Committee's interest-rate decision: an opening statement, then reporters' questions called on by the Fed's spokesperson";
   if (source === "senvu")
     return /^Senate sitting/i.test(title)
       ? "a sitting of the Senate of Canada (Senators' statements, the Senate's own Question Period with the Government Representative, and debate)"
@@ -943,7 +1018,13 @@ export function settingOf(source: string, title: string): string {
 
 /** The name burned into the video's corner as its source. */
 export const sourceName = (source: string) =>
-  source === "cpac" ? "CPAC" : source === "senvu" ? "Senate of Canada" : "House of Commons";
+  source === "cpac"
+    ? "CPAC"
+    : source === "senvu"
+      ? "Senate of Canada"
+      : source === "fed"
+        ? "Federal Reserve"
+        : "House of Commons";
 
 /** Cuts the editor plans after each check, at most. */
 export const CUTS_PER_CHECK = 3;
@@ -1239,17 +1320,14 @@ export async function cutPlanned(
     MomentRow & { segments: string | null; kind: string | null; headline: string | null }
   >(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id]);
   if (!m?.segments) return { ok: false, line: "That is not a planned cut." };
-  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
+  const s = await sourceRow(env, m.source_id, f);
   if (!s?.cues_key || !s.media_url) return { ok: false, line: "Its recording has not been read." };
   // A cut joined across recordings names each stretch's own recording.
   const recs = new Map<string, { s: SourceRow; cues: Cue[] }>();
   const recOf = async (id: string) => {
     const got = recs.get(id);
     if (got) return got;
-    const row =
-      id === s.id
-        ? s
-        : await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [id]);
+    const row = id === s.id ? s : await sourceRow(env, id, f);
     if (!row?.cues_key || !row.media_url) throw new Error(`recording ${id} has not been read`);
     const cues = JSON.parse((await (await env.FILES.get(row.cues_key))?.text()) ?? "[]") as Cue[];
     const r = { s: row, cues };
@@ -1428,7 +1506,7 @@ export async function cutVertical(
   );
   if (!m || m.clip_start === null || m.clip_end === null)
     return { ok: false, line: "That clip has not been cut." };
-  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
+  const s = await sourceRow(env, m.source_id, f);
   if (!s?.media_url) return { ok: false, line: "Its recording has no address." };
   let cues: unknown[] = [];
   try {
@@ -1448,11 +1526,7 @@ export async function cutVertical(
     const rows = new Map<string, SourceRow | null>([[s.id, s]]);
     for (const g of raw) {
       const sid = g.source ?? s.id;
-      if (!rows.has(sid))
-        rows.set(
-          sid,
-          await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [sid]),
-        );
+      if (!rows.has(sid)) rows.set(sid, await sourceRow(env, sid, f));
       const row = rows.get(sid);
       if (!row?.media_url) continue;
       names.push(sourceName(row.source));
@@ -1580,7 +1654,7 @@ export async function refreshTurns(
 ): Promise<{ line: string; ok: boolean }> {
   const m = await one<MomentRow>(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id]);
   if (!m) return { line: "No such clip.", ok: false };
-  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
+  const s = await sourceRow(env, m.source_id, f);
   if (!s?.cues_key) return { line: "Its recording has no captions stored.", ok: false };
   const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
   const turns = await clipTurns(cues, m.start_s, m.end_s, f);
