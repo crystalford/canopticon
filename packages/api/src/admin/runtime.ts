@@ -2251,15 +2251,25 @@ app.post("/clips/commentary/stand-in", async (c) => {
     httpMetadata: { contentType: "video/mp4" },
   });
   let takes: unknown = [];
+  let plays: unknown = [];
   try {
     takes = JSON.parse(c.req.query("takes") ?? "[]");
+    plays = JSON.parse(c.req.query("plays") ?? "[]");
   } catch {
-    return c.json({ ok: false, line: "takes is not JSON" }, 400);
+    return c.json({ ok: false, line: "takes or plays is not JSON" }, 400);
   }
+  // &style={"play":"corner","talk":"split"} tries a layout.
+  const { styleOf } = await import("../clips/commentary.ts");
   await c.env.DB.prepare(
-    "UPDATE clip_commentaries SET status = 'recorded', rec_key = ?, rec_mime = 'video/mp4', takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    "UPDATE clip_commentaries SET status = 'recorded', rec_key = ?, rec_mime = 'video/mp4', takes = ?, plays = ?, style = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
   )
-    .bind(key, JSON.stringify(takes), r.id)
+    .bind(
+      key,
+      JSON.stringify(takes),
+      JSON.stringify(plays),
+      JSON.stringify(styleOf(c.req.query("style") ?? null)),
+      r.id,
+    )
     .run();
   return c.json({ ...(await renderCommentary(c.env, r.id)), token: r.token });
 });

@@ -306,4 +306,57 @@ describe("commentary (2026-12-09)", () => {
     expect(ass).toContain("}canopticon");
     expect(validCommentary({ layout: "wide", parts: [] })).toMatch(/1 to 24/);
   });
+  it("puts the camera in a corner box while the clip plays, hidden where asked, and splits a take beside the frozen clip", async () => {
+    const { validCommentary, commentaryArgs, commentaryAss, shownExpr } = await import(
+      "../src/clip/commentary"
+    );
+    const req = validCommentary({
+      layout: "wide",
+      parts: [
+        {
+          kind: "me",
+          url: "https://c/rec.mp4",
+          from: 1,
+          to: 5,
+          still: { url: "https://c/wide.mp4", at: 0 },
+          cues: [{ t0: 0, t1: 2, text: "Hello" }],
+        },
+        {
+          kind: "clip",
+          url: "https://c/wide.mp4",
+          from: 2,
+          to: 10,
+          cam: { url: "https://c/rec.mp4", from: 6 },
+          hide: [[0, 3.7]],
+        },
+        // A camera box on a take, or a still on a clip, is dropped.
+        {
+          kind: "clip",
+          url: "https://c/wide.mp4",
+          from: 10,
+          to: 12,
+          still: { url: "https://c/x.mp4", at: 1 },
+        },
+      ],
+    });
+    if (typeof req === "string") throw new Error(req);
+    expect(req.parts[2]?.still).toBeUndefined();
+    const a = commentaryArgs(req, "/o.mp4", "/c.ass").join(" ");
+    // Inputs: the take, the frozen clip, the clip, its camera, the last clip.
+    expect(a).toContain(
+      "-ss 1.00 -t 4.00 -i https://c/rec.mp4 -ss 0.00 -t 1.00 -i https://c/wide.mp4",
+    );
+    expect(a).toContain("-ss 6.00 -t 8.00 -i https://c/rec.mp4");
+    expect(a).toContain("hstack=inputs=2");
+    expect(a).toContain("loop=loop=-1:size=1");
+    expect(a).toContain("overlay=28:28:eof_action=repeat:enable='not(between(t,0.00,1.70))'");
+    expect(a).toContain("[2:a:0]");
+    expect(a).not.toContain("[1:a:0]");
+    expect(shownExpr({ kind: "clip", url: "x", from: 5, to: 9, hide: [[0, 3.7]] })).toBeNull();
+    // His captions sit on his half.
+    expect(commentaryAss(req)).toMatch(/Dialogue: 0,0:00:00\.00,0:00:02\.00,CapR,/);
+    const tall = validCommentary({ ...req, layout: "vertical" });
+    if (typeof tall === "string") throw new Error(tall);
+    expect(commentaryArgs(tall, "/o.mp4", "/c.ass").join(" ")).toContain("vstack=inputs=2");
+  });
 });

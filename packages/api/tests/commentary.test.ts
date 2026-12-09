@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cleanTakes, parseBeats, partsFor, wordCues } from "../src/clips/commentary";
+import {
+  camAt,
+  cleanPlays,
+  cleanTakes,
+  parseBeats,
+  partsFor,
+  styleOf,
+  wordCues,
+} from "../src/clips/commentary";
 import { RECORD_JS, renderRecord } from "../src/site/pages/commentary";
 
 const cues = [
@@ -101,5 +109,60 @@ describe("the recording page", () => {
     expect(html).toContain("It&#39;s the plant&#39;s deal.");
     expect(html).toContain('<script defer src="/record.js"></script>');
     expect(RECORD_JS).toContain("MediaRecorder");
+    expect(html).toContain('name="play" value="clip" checked');
+    expect(html).toContain('name="talk" value="full" checked');
+    expect(html).not.toContain("Make it again this way");
+    // The recorder is valid script.
+    expect(() => new Function(RECORD_JS)).not.toThrow();
+  });
+
+  it("dresses the pieces for a layout: the camera beside the clip, the clip frozen beside him", () => {
+    expect(styleOf(null)).toEqual({ play: "clip", talk: "full" });
+    expect(styleOf('{"play":"corner","talk":"split"}')).toEqual({ play: "corner", talk: "split" });
+    expect(styleOf({ play: "x" })).toEqual({ play: "clip", talk: "full" });
+    const plays = cleanPlays(
+      [
+        { clip_at: 0, from: 6 },
+        { clip_at: 20, from: 40 },
+        { clip_at: "x", from: 1 },
+      ],
+      60,
+    );
+    expect(plays).toEqual([
+      { clip_at: 0, from: 6 },
+      { clip_at: 20, from: 40 },
+    ]);
+    expect(camAt(plays, 0)).toBe(6);
+    expect(camAt(plays, 20)).toBe(40);
+    expect(camAt(plays, 30)).toBe(50);
+    expect(camAt([], 3)).toBeNull();
+    const takes = [
+      { clip_at: 0, from: 1, to: 5 },
+      { clip_at: 20, from: 26, to: 39 },
+    ];
+    const parts = partsFor(takes, 60, "https://c/w.mp4", "https://c/r.mp4", () => [], {
+      style: { play: "corner", talk: "split" },
+      plays,
+      hide: [
+        [0, 3.8],
+        [45, 52],
+      ],
+      stillUrl: "https://c/w.mp4",
+    });
+    expect(parts.map((p) => p.kind)).toEqual(["me", "clip", "me", "clip"]);
+    expect(parts[0]?.still).toEqual({ url: "https://c/w.mp4", at: 0 });
+    expect(parts[1]?.cam).toEqual({ url: "https://c/r.mp4", from: 6 });
+    expect(parts[1]?.hide).toEqual([[0, 3.8]]);
+    expect(parts[2]?.still?.at).toBeCloseTo(19.95);
+    expect(parts[3]?.cam).toEqual({ url: "https://c/r.mp4", from: 40 });
+    expect(parts[3]?.hide).toEqual([[45, 52]]);
+    // The default layout dresses nothing.
+    const plain = partsFor(takes, 60, "w", "r", () => [], {
+      style: { play: "clip", talk: "full" },
+      plays,
+      hide: [],
+      stillUrl: "w",
+    });
+    expect(plain.some((p) => p.cam || p.still)).toBe(false);
   });
 });

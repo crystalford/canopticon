@@ -4,7 +4,7 @@
 // The recording itself runs in /record.js (RECORD_JS below).
 
 import type { CommentaryRow } from "../../clips/commentary";
-import { PART_BYTES, beatsOf, clipLength } from "../../clips/commentary";
+import { PART_BYTES, beatsOf, clipLength, styleOf } from "../../clips/commentary";
 import { type ClipRow, clipHeadline } from "../../clips/data";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
@@ -53,6 +53,15 @@ export function renderRecord(
         : r.status === "recorded" || r.status === "rendering"
           ? `<p class="rc-made">The video is being made. It takes a few minutes; this page shows it when it is ready (reload).</p>`
           : "";
+  const style = styleOf(r.style);
+  const radio = (name: string, value: string, on: boolean, label: string, hint: string) =>
+    `<label class="rc-opt"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}><span><b>${label}</b><span class="adm-k">${hint}</span></span></label>`;
+  const again = r.status === "done" || r.status === "failed";
+  const layout = `<form method="post" action="/op/admin/clips/commentary/style" class="rc-layout" data-style><input type="hidden" name="cid" value="${r.id}">
+<fieldset><legend>While the clip plays</legend>${radio("play", "clip", style.play === "clip", "The clip alone", "Full screen.")}${radio("play", "corner", style.play === "corner", "You in a corner", "Your camera in a small box over the clip.")}</fieldset>
+<fieldset><legend>While you talk</legend>${radio("talk", "full", style.talk === "full", "You, full screen", "The clip waits.")}${radio("talk", "split", style.talk === "split", "Split screen", "You beside the clip, stopped where you paused it.")}</fieldset>
+<div class="cc-acts"><button type="submit" class="btn sm">Keep this layout</button>${again ? `<button type="submit" name="again" value="1" class="btn sm primary">Make it again this way</button>` : ""}</div>
+<p class="adm-q">${again ? "Making it again uses the same recording; nothing is recorded twice. It takes a few minutes." : "You can change it after recording and make the video again from the same recording."}</p></form>`;
   const data = JSON.stringify({
     cid: r.id,
     clip: c.id,
@@ -66,6 +75,7 @@ export function renderRecord(
   )}${note}${out}
 <section class="adm-card rc-notes"><h2>What to say</h2><p class="adm-q">The clip stops at each of these and shows the words at the top of the screen. Change anything. You can also stop anywhere and talk freely.</p>
 <form method="post" action="/op/admin/clips/commentary/notes"><input type="hidden" name="cid" value="${r.id}"><ol class="rc-beats">${rows}${blank}</ol><div class="cc-acts"><button type="submit" class="btn sm primary">Save the notes</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/commentary/rewrite">Write them again</button></div></form></section>
+<section class="adm-card rc-look"><h2>How it looks</h2>${layout}</section>
 <section class="adm-card rc-rec" id="rec"><h2>Record</h2><p class="adm-q">Use earbuds or keep the clip muted: once the microphone is on, a phone plays sound very quietly. Hold the phone upright at eye level.</p>
 <div class="rc-stage" data-rec="${esc(data)}">
 <div class="rc-prompt" data-prompt hidden></div>
@@ -90,6 +100,12 @@ export function renderRecord(
 .rc-at input{width:90px}
 .rc-beat textarea{width:100%;font:inherit;font-size:var(--t-body,16px);line-height:1.45}
 .rc-made{margin:0 0 16px}
+.rc-layout fieldset{border:0;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.rc-layout legend{font-weight:600;margin-bottom:6px}
+.rc-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--rule,#e3e6ec);border-radius:10px;cursor:pointer}
+.rc-opt:has(input:checked){border-color:var(--cobalt,#2b50d6);background:var(--wash,#f1f5ff)}
+.rc-opt span span{display:block}
+@media (min-width:640px){.rc-layout fieldset{grid-template-columns:1fr 1fr}.rc-layout legend{grid-column:1/-1}}
 .rc-stage{position:relative;display:grid;gap:10px}
 .rc-clip{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9}
 .rc-cam{position:absolute;right:10px;bottom:118px;width:28%;max-width:180px;border-radius:10px;transform:scaleX(-1);border:2px solid #fff;background:#000}
@@ -141,10 +157,11 @@ const $=s=>stage.querySelector(s);
 const clip=$("[data-clip]"),cam=$("[data-cam]"),prompt=$("[data-prompt]"),state=$("[data-state]"),up=$("[data-up]"),msg=$("[data-msg]");
 const btn=a=>$('[data-act="'+a+'"]');
 const show=(...as)=>{["camera","start","pause","resume","finish","exit"].forEach(a=>{btn(a).hidden=!as.includes(a)})};
-let stream=null,rec=null,t0=0,takes=[],take=null,beats=(cfg.beats||[]).slice().sort((a,b)=>a.at-b.at),next=0,raf=0,lock=null;
+let stream=null,rec=null,t0=0,takes=[],plays=[],take=null,beats=(cfg.beats||[]).slice().sort((a,b)=>a.at-b.at),next=0,raf=0,lock=null;
 let pending=new Blob(),partNo=0,queue=Promise.resolve(),sent=0,failed=false,mime="";
 const now=()=>(performance.now()-t0)/1000;
 const say=(text,label)=>{if(!text){prompt.hidden=true;prompt.textContent="";return}prompt.hidden=false;prompt.innerHTML="";const k=document.createElement("span");k.className="rc-p-k";k.textContent=label||"Say";prompt.append(k,document.createTextNode(text))};
+const styleNow=()=>{const f=document.querySelector("[data-style]");const v=n=>{const i=f&&f.querySelector('input[name="'+n+'"]:checked');return i?i.value:""};return{play:v("play"),talk:v("talk")}};
 const mb=n=>(n/1048576).toFixed(1)+" MB";
 const post=(path,body)=>fetch("/op/admin/clips/commentary/"+cfg.cid+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json());
 function sendPart(blob){partNo+=1;const n=partNo;queue=queue.then(async()=>{for(let i=0;i<4;i++){try{const r=await fetch("/op/admin/clips/commentary/"+cfg.cid+"/part/"+n,{method:"PUT",body:blob});const j=await r.json();if(j.ok){sent+=blob.size;up.textContent="Uploaded "+mb(sent);return}msg.textContent=j.line||"A part was refused."}catch(e){msg.textContent="Upload trouble, trying again."}await new Promise(r=>setTimeout(r,1500*(i+1)))}failed=true;msg.textContent="A part of the recording could not be uploaded. Keep this page open and try again."})}
@@ -156,17 +173,18 @@ function endTake(){if(!take)return;take.to=now();takes.push(take);take=null}
 function watch(){const b=beats[next];if(b&&clip.currentTime>=b.at-0.05){next+=1;startTake(b.say,"Say");return}raf=requestAnimationFrame(watch)}
 async function start(){mime=pickMime();try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:2500000}:{})}catch(e){msg.textContent="Recording is not supported here: "+e.message;return}mime=rec.mimeType||mime||"video/mp4";const b=await post("/begin",{mime});if(!b.ok){msg.textContent=b.line;return}
 rec.ondataavailable=e=>{if(e.data&&e.data.size){pending=new Blob([pending,e.data],{type:mime});drain(false)}};
-rec.start(2000);t0=performance.now();takes=[];next=0;stage.classList.add("live");btn("exit").hidden=false;state.classList.add("on");
+rec.start(2000);t0=performance.now();takes=[];plays=[];next=0;stage.classList.add("live");btn("exit").hidden=false;state.classList.add("on");
 try{lock=await navigator.wakeLock.request("screen")}catch(e){}
 clip.currentTime=0;
 if(beats[0]&&beats[0].at<=0.05){next=1;startTake(beats[0].say,"First, before the clip")}else play()}
 function play(){endTake();say("");clip.play().catch(()=>{});state.textContent="Clip playing";show("pause","finish");raf=requestAnimationFrame(watch)}
+clip.addEventListener("playing",()=>{if(rec&&rec.state==="recording")plays.push({clip_at:clip.currentTime,from:now()})});
 clip.addEventListener("ended",()=>{cancelAnimationFrame(raf);const b=beats[next];if(b){next=beats.length;startTake(b.say,"After the clip")}else{say("The clip has ended. Add a last word, or finish.","");show("pause","finish");btn("pause").textContent="Add a last word"}});
 async function finish(){cancelAnimationFrame(raf);clip.pause();endTake();show();state.textContent="Finishing";state.classList.remove("on");
 await new Promise(r=>{rec.onstop=r;rec.stop()});drain(true);await queue;stream.getTracks().forEach(t=>t.stop());if(lock)lock.release().catch(()=>{});
 if(failed){msg.textContent="Some of the recording did not upload. It was not kept.";return}
 say("");msg.textContent="Uploaded. Making the video, which takes a few minutes. You can leave this page; it carries on.";state.textContent="Making the video";
-const f=await post("/finish",{takes}).catch(()=>({ok:false,line:"The connection dropped. The video will be made at the next check."}));
+const f=await post("/finish",{takes,plays,style:styleNow()}).catch(()=>({ok:false,line:"The connection dropped. The video will be made at the next check."}));
 msg.textContent=f.line||"";if(f.out){const a=document.createElement("a");a.href="/admin/clips/"+f.out;a.className="btn primary";a.textContent="Watch it";btn("exit").before(a)}btn("exit").hidden=false}
 btn("camera").onclick=camera;btn("start").onclick=start;btn("pause").onclick=()=>{if(clip.ended){startTake("","Last word")}else startTake("","Talk freely")};btn("resume").onclick=()=>{if(clip.ended){endTake();say("");show("pause","finish")}else play()};btn("finish").onclick=finish;btn("exit").onclick=()=>stage.classList.remove("live");
 clip.addEventListener("click",()=>{if(rec&&rec.state==="recording"&&!take&&!clip.paused)startTake("","Talk freely")});
