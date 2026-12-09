@@ -553,7 +553,8 @@ export async function cutSupercut(
   const text = exchange.map((t) => t.text).join(" ");
   const minutes = Math.max(1, Math.round(at / 60));
   const headline = `Every ${member.name.split(" ").slice(-1)[0]} exchange in Question Period, ${dayLong(s.day)}`;
-  const dek = `Each question ${member.name} asked and the answer he got, back to back: ${stretches.length} ${stretches.length === 1 ? "exchange" : "exchanges"}, about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+  const asked = exchange.filter((t) => member.match.test(t.speaker ?? "")).length;
+  const dek = `Each question ${member.name} asked in English and the answer he got, back to back: ${asked} ${asked === 1 ? "question" : "questions"}, about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
   const row = [
     sourceId,
     s.day,
@@ -592,7 +593,7 @@ export async function cutSupercut(
   return {
     ok: true,
     id,
-    line: `Supercut of ${member.name}: ${stretches.length} exchanges, ${Math.round(at)} s.`,
+    line: `Supercut of ${member.name}: ${asked} questions in ${stretches.length} stretches, ${Math.round(at)} s.`,
   };
 }
 
