@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T00:24:43Z",
+  "run_id": "48195493512",
+  "method": "POST",
+  "path": "/v1/admin/clips/cut?id=601753632f514b2d",
+  "status": 200,
+  "body": "{\n  \"line\": \"Cut 52 seconds (captions moved 2.1 s). Vertical version made.\",\n  \"ok\": true\n}"
+}
