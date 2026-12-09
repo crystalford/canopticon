@@ -31,7 +31,7 @@ export function adminFrame(
     (p) =>
       `<a href="${p.href}" class="adm-l${p.id === current ? " on" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${esc(p.name)}</a>`,
   ).join("");
-  return `<div class="adm"><nav class="adm-nav" aria-label="Admin"><div class="adm-nav-h">Admin</div>${links}<div class="adm-nav-f"><a href="/" class="adm-l quiet">View the site</a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div><aside class="jobs" data-jobs hidden aria-live="polite" aria-label="Working in the background"></aside></div>`;
+  return `<div class="adm"><nav class="adm-nav" aria-label="Admin"><div class="adm-nav-h">Admin</div>${links}<aside class="jobs" data-jobs hidden aria-live="polite" aria-label="Working in the background"></aside><div class="adm-nav-f"><a href="/" class="adm-l quiet">View the site</a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div></div>`;
 }
 
 /** A page's own head: its name and one quiet line. */

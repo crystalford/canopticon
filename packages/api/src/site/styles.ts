@@ -409,7 +409,15 @@ button.is-busy { opacity: 0.7; }
 .ap-q form { display: contents; }
 .ap-l { margin: 0; padding-left: 18px; font-size: var(--t-sm); line-height: 1.55; color: var(--ink-2); }
 .ap-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hair); }
-.ap-lane h3 { margin: 0 0 2px; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.ap-lane h3 { margin: 0 0 8px; font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
+.ap-lane h3 .adm-k { margin-left: 6px; font-weight: 400; }
+.ap-sched { list-style: none; margin: 0; padding: 0; }
+.ap-sched li { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
+.ap-sched li:first-child { border-top: 0; }
+.ap-sched time { color: var(--cobalt-ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ap-sched form { margin: 0; }
+.ap-steps { margin: 12px 0 0; padding-left: 18px; line-height: 1.55; color: var(--ink-2); }
+.ap-steps li + li { margin-top: 6px; }
 .ap-lane p { margin: 4px 0 0; font-size: var(--t-ui); }
 .ap-lane a { color: var(--ink); font-weight: 600; text-decoration: none; }
 .ap-lane a:hover { color: var(--cobalt); }
@@ -419,7 +427,10 @@ button.is-busy { opacity: 0.7; }
 .ap-lim input { width: 90px; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
 .ap-lim input:focus { outline: var(--halo); border-color: var(--cobalt); }
 /* Background jobs: the tray on every Admin page, and bars beside a clip. */
-.jobs { position: fixed; right: 20px; bottom: 20px; z-index: 1500; width: min(360px, calc(100% - 32px)); padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line, var(--rule)); font-size: var(--t-sm); }
+/* In the Admin side column, above "View the site", so it covers nothing;
+   on a phone, where that column is a row of tabs, it floats at the foot. */
+.jobs { margin: auto 0 0; padding: 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--hair); font-size: var(--t-sm); }
+.jobs + .adm-nav-f { margin-top: 12px; }
 .jobs[hidden] { display: none; }
 .jobs-h { margin-bottom: 6px; font-weight: 600; color: var(--muted); }
 .job + .job { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair); }
@@ -518,6 +529,7 @@ details.cq-day > summary::-webkit-details-marker { display: none; }
   .adm { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .adm-nav { flex-direction: row; gap: 4px; padding: 8px 12px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--hair); }
   .adm-nav-h, .adm-nav-f { display: none; }
+  .adm-nav .jobs { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 1500; margin: 0; background: var(--card); border-color: var(--rule); }
   .adm-l { white-space: nowrap; }
   .adm-body { padding: 22px 16px 56px; }
   .adm-grid, .adm-clip-b { grid-template-columns: minmax(0, 1fr); }

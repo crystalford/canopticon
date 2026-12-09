@@ -24,8 +24,6 @@ import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import {
   HELD,
   KEEP_DAYS,
-  LEAD_GAP_MIN,
-  LEAD_SHORT_GAP_MIN,
   LIMITS,
   type LanePlace,
   MIN_POST_SCORE,
@@ -244,74 +242,68 @@ function row(r: ClipRow, rank: number, a: ClipsAdminArgs): string {
   return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${headed(r, a)}${r.status === "planned" && !job ? '<p class="cq-plan">Waiting to be cut. Each half-hourly check cuts the next three, best first.</p>' : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
 }
 
-/** The desk's top: whether autopilot is on, what goes out next in each
- *  lane, the day's limits, and how the whole thing works, in plain words. */
+/** A time on the schedule: "8:00 pm" today, "Thu 7:00 am" another day. */
+function whenWords(iso: string, now = new Date()): string {
+  const w = slotWords(iso);
+  return slotWords(now.toISOString()).slice(0, 3) === w.slice(0, 3) ? w.replace(/^\S+ /, "") : w;
+}
+
+/** The desk's top (2026-12-09, third pass): whether autopilot is on, and
+ *  each lane's coming posts as a short schedule (the same times the rows
+ *  below give), with the limits and how it works folded away. */
 function autopilotCard(a: ClipsAdminArgs): string {
   const on = !!a.autopilot;
   const toggle = `<form method="post" action="/op/admin/clips/autopilot"><input type="hidden" name="on" value="${on ? "0" : "1"}"><button type="submit" class="btn sm${on ? " ghost" : " primary"}">${on ? "Turn autopilot off" : "Turn autopilot on"}</button></form>`;
   const n = a.next;
   const caps = n?.caps ?? { x: 6, shorts: 8 };
-  const lane = (
-    label: string,
-    l:
-      | {
-          clip: { id: string; headline: string | null; lead: number } | null;
-          at: string | null;
-          today: number;
-        }
-      | undefined,
-    cap: number,
-  ) => {
-    const clip = l?.clip;
-    const when = !on
-      ? "when autopilot is on"
-      : !clip
-        ? ""
-        : l?.at
-          ? new Date(l.at).getTime() <= Date.now() + 60_000
-            ? "at the next check (within half an hour)"
-            : `at the first check after ${slotWords(l.at)}`
-          : (l?.today ?? 0) >= cap
-            ? "tomorrow (today's limit is reached)"
-            : "tomorrow morning";
-    return `<div class="ap-lane"><h3>${label}</h3><p class="adm-k">${l?.today ?? 0} of ${cap} today</p>${
-      clip
-        ? `<p><a href="/admin/clips/${clip.id}">${esc(clip.headline ?? clip.id)}</a>${clip.lead ? ' <span class="adm-k">(lead)</span>' : ""}</p><p class="adm-k">Goes out ${esc(when)}.</p>`
-        : `<p class="adm-k">Nothing waiting.</p>`
-    }</div>`;
+  type Slot = { id: string; headline: string; at: string | null; hand?: boolean };
+  const fromLine = (m: Map<string, LanePlace> | undefined): Slot[] =>
+    [...(m?.entries() ?? [])]
+      .sort((x, y) => x[1].pos - y[1].pos)
+      .map(([id, p]) => ({ id, headline: p.headline ?? "A clip", at: p.at }));
+  const hand: Slot[] = a.m.queue.map((r) => ({
+    id: r.id,
+    headline: clipHeadline(r),
+    at: r.x_queue_at ?? null,
+    hand: true,
+  }));
+  const byTime = (x: Slot, y: Slot) =>
+    x.at === null ? (y.at === null ? 0 : 1) : y.at === null ? -1 : x.at.localeCompare(y.at);
+  const lane = (name: string, today: number, cap: number, slots: Slot[], connected: boolean) => {
+    const shown = slots.slice(0, 4);
+    const more = slots.length - shown.length;
+    const body = !connected
+      ? '<p class="adm-k">Not connected (<a href="/admin/settings" class="ulink">Settings</a>).</p>'
+      : !on && !slots.some((s) => s.hand)
+        ? '<p class="adm-k">Nothing goes out while autopilot is off.</p>'
+        : !shown.length
+          ? '<p class="adm-k">Nothing waiting.</p>'
+          : `<ol class="ap-sched">${shown
+              .map(
+                (s) =>
+                  `<li><time>${s.at ? esc(whenWords(s.at)) : "Later"}</time><a href="/admin/clips/${s.id}">${esc(s.headline)}</a>${s.hand ? `<form method="post" action="/op/admin/clips/hold"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>` : ""}</li>`,
+              )
+              .join("")}</ol>${more > 0 ? `<p class="adm-k">and ${more} more waiting</p>` : ""}`;
+    return `<div class="ap-lane"><h3>${name} <span class="adm-k">${today} of ${cap} today</span></h3>${body}</div>`;
   };
-  const queue = a.m.queue;
-  const byHand = queue.length
-    ? `<h3>Queued by hand</h3><ol class="ap-q">${queue
-        .map(
-          (r) =>
-            `<li><time>${esc(slotWords(r.x_queue_at ?? ""))}</time><a href="/admin/clips/${r.id}">${esc(clipHeadline(r))}</a><form method="post" action="/op/admin/clips/hold"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm ghost">Hold</button></form></li>`,
-        )
-        .join("")}</ol>`
-    : "";
-  const limits = `<form method="post" action="/op/admin/clips/limits" class="ap-lim"><label>X a day <input type="number" name="x" min="${LIMITS.x.min}" max="${LIMITS.x.max}" value="${caps.x}" inputmode="numeric"></label><label>TikTok, Shorts and Instagram a day <input type="number" name="shorts" min="${LIMITS.shorts.min}" max="${LIMITS.shorts.max}" value="${caps.shorts}" inputmode="numeric"></label><button type="submit" class="btn sm">Save limits</button></form>`;
+  const xSlots = [...hand, ...(on ? fromLine(a.line?.x) : [])].sort(byTime);
+  const shortSlots = on ? fromLine(a.line?.shorts) : [];
+  const limits = `<form method="post" action="/op/admin/clips/limits" class="ap-lim"><label>Posts a day on X <input type="number" name="x" min="${LIMITS.x.min}" max="${LIMITS.x.max}" value="${caps.x}" inputmode="numeric"></label><label>Posts a day on TikTok, Shorts and Instagram <input type="number" name="shorts" min="${LIMITS.shorts.min}" max="${LIMITS.shorts.max}" value="${caps.shorts}" inputmode="numeric"></label><button type="submit" class="btn sm">Save</button></form>`;
+  const how = `<ul class="ap-steps">
+<li><strong>Finding.</strong> Weekdays, every half hour from 1:30 to 8 pm, and at 12:30 and 11:45 pm: Question Period, the Senate, committees, the Federal Reserve and the UN.</li>
+<li><strong>Choosing.</strong> Claude reads each session's transcript, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
+<li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
+<li><strong>Posting.</strong> The biggest go out within half an hour. The rest go in score order: X every ${X_GAP_MIN} minutes, TikTok about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only. Everything is on the site once it is cut.</li>
+</ul>`;
   const conn = [
-    a.x
-      ? `X posts as <strong>@${esc(a.x)}</strong>.`
-      : 'X is not connected, so nothing goes to X (<a href="/admin/settings" class="ulink">Settings</a>).',
-    a.buffer
-      ? "Buffer is connected for TikTok, YouTube and Instagram."
-      : 'Buffer is not connected (<a href="/admin/settings" class="ulink">Settings</a>).',
-  ];
-  const how = `<ol class="ap-steps">
-<li><strong>Finding.</strong> On weekdays the clipper looks for new recordings at 12:30, every half hour from 1:30 to 8:00 pm, and at 11:45 pm: House Question Period, the Senate, committees, the Federal Reserve and the UN.</li>
-<li><strong>Planning.</strong> For each Question Period and Senate sitting (and up to three committees a day that touch this site's subjects or the day's news), Claude reads the whole transcript and plans every cut worth making: clips of about a minute, whole question-and-answer exchanges, and threads on one subject. It gives each cut a posting score from 1 to 10 (what is at stake, who is speaking, whether there is a real clash, whether it stands alone; Members' statements, jokes and poems score low) and marks the one or two lead clips (the biggest moments). It reads the words only; it does not watch the video.</li>
-<li><strong>Cutting.</strong> Each run cuts three planned clips, today's leads first, then the rest, best first, until the list is done. "Cut it now" cuts one at once.</li>
-<li><strong>Posting.</strong> A lead clip goes out ${LEAD_GAP_MIN} minutes after the last post on X (${LEAD_SHORT_GAP_MIN} for shorts), so within half an hour of being cut. Everything else goes out at a steady pace, highest score first, and a cut scored under 5 is left for you to post by hand: X every ${X_GAP_MIN} minutes, shorts about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, between ${clock(POST_FROM)} and ${clock(POST_UNTIL)}, up to the limits above. Today's clips go before yesterday's; a clip waits up to ${KEEP_DAYS} days.</li>
-<li><strong>The site</strong> gets every cut, wide, as soon as it is cut. Hold a clip to keep it off X and the shorts.</li>
-</ol>`;
+    a.x ? `X posts as <strong>@${esc(a.x)}</strong>.` : "X is not connected.",
+    a.buffer ? "Buffer posts to TikTok, YouTube and Instagram." : "Buffer is not connected.",
+  ].join(" ");
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div><h2>Autopilot is ${on ? "on" : "off"}</h2><p class="adm-q">${
-    on
-      ? "The biggest clips go out within half an hour of being cut; the rest go out at a steady pace through the day, best and newest first."
-      : "Nothing goes out unless you post it. Turned on, it posts the biggest clips at once and the rest at a steady pace."
+    on ? "What goes out next, and when." : "Nothing goes out unless you post it or queue it."
   }</p></div>${toggle}</div>
-<div class="ap-lanes">${lane("Next on X", n?.x, caps.x)}${lane("Next on TikTok, Shorts and Instagram", n?.shorts, caps.shorts)}</div>
-${byHand}<details class="ap-how"><summary>Limits and how it works</summary>${limits}<p class="adm-k">${conn.join(" ")}</p>${how}</details></section>`;
+<div class="ap-lanes">${lane("X", n?.x.today ?? 0, caps.x, xSlots, !!a.x)}${lane("TikTok, Shorts and Instagram", n?.shorts.today ?? 0, caps.shorts, shortSlots, !!a.buffer)}</div>
+<details class="ap-how"><summary>Limits and how it works</summary>${limits}<p class="adm-k">${conn}</p>${how}</details></section>`;
 }
 
 const clock = (hhmm: string) => {

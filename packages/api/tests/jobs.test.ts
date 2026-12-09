@@ -119,8 +119,8 @@ describe("where each cut is headed", () => {
       buffer: true,
       autopilot: true,
       line: {
-        x: new Map([[cut.id, { pos: 1, at }]]),
-        shorts: new Map([[cut.id, { pos: 2, at: null }]]),
+        x: new Map([[cut.id, { pos: 1, at, headline: "A" }]]),
+        shorts: new Map([[cut.id, { pos: 2, at: null, headline: "A" }]]),
       },
       flash: {},
     });
