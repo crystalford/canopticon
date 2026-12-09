@@ -1,0 +1,302 @@
+// Background jobs for long Admin actions (2026-12-09, the author: pressing
+// Cut sat on a loading page; "I should be able to leave the page").
+//
+// A button files a job and returns at once. The every-minute check
+// (src/index.ts) runs what is queued, one at a time, and writes how far each
+// has got (a stage and a share done) so any Admin page can show a moving bar
+// while it runs, and the result when it ends. Nothing here calls a model
+// that the action itself did not already call.
+
+import type { Env } from "../env";
+import { all, one, run } from "../lib/d1";
+import { renderCommentary } from "./commentary";
+import { claim, release } from "./queue";
+import {
+  cutMoment,
+  cutNextPlanned,
+  cutPlanned,
+  cutVertical,
+  newId,
+  pickAndCut,
+  planSession,
+  runClipWatch,
+} from "./watch";
+
+type Fetch = typeof fetch;
+
+export type JobKind =
+  | "cut"
+  | "choose"
+  | "vertical"
+  | "cut-next"
+  | "check"
+  | "plan"
+  | "pick"
+  | "commentary";
+
+export interface Job {
+  id: string;
+  kind: JobKind;
+  target: string | null;
+  label: string;
+  args: string | null;
+  status: "queued" | "running" | "done" | "failed";
+  stage: string | null;
+  pct: number;
+  expect_s: number;
+  line: string | null;
+  page: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+/** How long each kind usually takes, for the bar while it runs. */
+export const EXPECT_S: Record<JobKind, number> = {
+  cut: 150,
+  choose: 120,
+  vertical: 90,
+  "cut-next": 420,
+  check: 300,
+  plan: 120,
+  pick: 240,
+  commentary: 200,
+};
+
+/** The first stage each kind shows once it starts. */
+const FIRST_STAGE: Record<JobKind, string> = {
+  cut: "Finding where it starts and ends",
+  choose: "Finding where it starts and ends",
+  vertical: "Making the vertical version",
+  "cut-next": "Cutting the next planned clips",
+  check: "Reading the new recordings",
+  plan: "Claude is reading the session",
+  pick: "Choosing the day's clip",
+  commentary: "Making the commentary video",
+};
+
+/** A job the minute check has not finished after this long was stopped. */
+const STALE_MIN = 20;
+
+/** File a job. The same action on the same thing, still waiting or running,
+ *  is not filed twice. */
+export async function enqueue(
+  env: Env,
+  kind: JobKind,
+  target: string | null,
+  label: string,
+  opts: { args?: Record<string, unknown>; page?: string | undefined; expect?: number } = {},
+): Promise<{ id: string; already: boolean }> {
+  const open = await one<{ id: string }>(
+    env.DB,
+    "SELECT id FROM admin_jobs WHERE kind = ? AND COALESCE(target, '') = ? AND status IN ('queued', 'running') LIMIT 1",
+    [kind, target ?? ""],
+  ).catch(() => null);
+  if (open) return { id: open.id, already: true };
+  const id = newId();
+  await run(
+    env.DB,
+    "INSERT INTO admin_jobs (id, kind, target, label, args, expect_s, page) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [
+      id,
+      kind,
+      target,
+      label.slice(0, 200),
+      opts.args ? JSON.stringify(opts.args) : null,
+      Math.round(opts.expect ?? EXPECT_S[kind]),
+      opts.page ?? null,
+    ],
+  );
+  return { id, already: false };
+}
+
+/** What Admin shows: everything waiting or running, and what ended in the
+ *  last quarter of an hour. */
+export async function jobsNow(env: Env): Promise<Job[]> {
+  return all<Job>(
+    env.DB,
+    `SELECT * FROM admin_jobs WHERE status IN ('queued', 'running')
+       OR finished_at > datetime('now', '-15 minutes')
+     ORDER BY CASE status WHEN 'running' THEN 0 WHEN 'queued' THEN 1 ELSE 2 END, created_at DESC LIMIT 12`,
+  ).catch(() => []);
+}
+
+/** The open job on one thing (a clip being cut), for its row and page. */
+export function jobFor(jobs: Job[], target: string): Job | undefined {
+  return jobs.find((j) => j.target === target && (j.status === "queued" || j.status === "running"));
+}
+
+/** The job, as the page's script reads it. */
+export function jobView(j: Job, now = Date.now()) {
+  const t = (s: string | null) => (s ? Date.parse(`${s.replace(" ", "T")}Z`) : null);
+  const started = t(j.started_at);
+  const ended = t(j.finished_at);
+  return {
+    id: j.id,
+    kind: j.kind,
+    target: j.target,
+    label: j.label,
+    status: j.status,
+    stage: j.stage,
+    pct: j.pct,
+    expect: j.expect_s,
+    line: j.line,
+    page: j.page,
+    elapsed: started ? Math.max(0, Math.round(((ended ?? now) - started) / 1000)) : 0,
+  };
+}
+
+/** The share of the bar to fill: the stage reached, or the time so far
+ *  against the usual time, whichever is further, never full until done. */
+export function barShare(j: { status: string; pct: number; elapsed: number; expect: number }) {
+  if (j.status === "done" || j.status === "failed") return 100;
+  if (j.status === "queued") return 2;
+  const byTime = (j.elapsed / Math.max(1, j.expect)) * 100;
+  return Math.round(Math.min(95, Math.max(j.pct, byTime, 4)));
+}
+
+/** Say how far a job has got. */
+export type Stage = (stage: string, pct: number) => Promise<void>;
+
+const stageFor =
+  (env: Env, id: string): Stage =>
+  async (stage, pct) => {
+    await run(env.DB, "UPDATE admin_jobs SET stage = ?, pct = ? WHERE id = ?", [
+      stage.slice(0, 120),
+      Math.max(0, Math.min(99, Math.round(pct))),
+      id,
+    ]).catch(() => null);
+  };
+
+/** Run what is queued, oldest first, until nothing is left or the time is
+ *  spent. One runner at a time. */
+export async function runJobs(
+  env: Env,
+  budgetMs = 12 * 60_000,
+  f: Fetch = fetch,
+): Promise<string[]> {
+  await run(
+    env.DB,
+    `UPDATE admin_jobs SET status = 'failed', finished_at = CURRENT_TIMESTAMP,
+       line = 'It stopped before it finished. Press the button again.'
+     WHERE status = 'running' AND started_at < datetime('now', '-${STALE_MIN} minutes')`,
+  ).catch(() => null);
+  const waiting = await one(
+    env.DB,
+    "SELECT id FROM admin_jobs WHERE status = 'queued' LIMIT 1",
+  ).catch(() => null);
+  if (!waiting) return [];
+  if (!(await claim(env, "jobs", 14))) return [];
+  const t0 = Date.now();
+  const lines: string[] = [];
+  try {
+    while (Date.now() - t0 < budgetMs) {
+      const j = await one<Job>(
+        env.DB,
+        "SELECT * FROM admin_jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1",
+      );
+      if (!j) break;
+      const got = await run(
+        env.DB,
+        "UPDATE admin_jobs SET status = 'running', started_at = CURRENT_TIMESTAMP, stage = ?, pct = 3 WHERE id = ? AND status = 'queued'",
+        [FIRST_STAGE[j.kind] ?? "Working", j.id],
+      );
+      if (!((got as { meta?: { changes?: number } }).meta?.changes ?? 0)) continue;
+      const r = await runOne(env, j, stageFor(env, j.id), f).catch((e: Error) => ({
+        ok: false,
+        line: e.message,
+      }));
+      await run(
+        env.DB,
+        "UPDATE admin_jobs SET status = ?, line = ?, pct = 100, finished_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [r.ok ? "done" : "failed", r.line.slice(0, 600), j.id],
+      );
+      lines.push(`${j.label}: ${r.line}`);
+    }
+  } finally {
+    await release(env, "jobs");
+  }
+  return lines;
+}
+
+/** Mark a clip as being cut while its job runs, and put it back if the cut
+ *  ended without a status of its own. */
+async function asCutting<T>(env: Env, id: string, work: () => Promise<T>): Promise<T> {
+  const before = await one<{ status: string }>(
+    env.DB,
+    "SELECT status FROM clip_moments WHERE id = ?",
+    [id],
+  );
+  await run(
+    env.DB,
+    "UPDATE clip_moments SET status = 'cutting', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [id],
+  );
+  try {
+    return await work();
+  } finally {
+    await run(env.DB, "UPDATE clip_moments SET status = ? WHERE id = ? AND status = 'cutting'", [
+      before?.status === "cutting" ? "planned" : (before?.status ?? "planned"),
+      id,
+    ]).catch(() => null);
+  }
+}
+
+async function runOne(
+  env: Env,
+  j: Job,
+  stage: Stage,
+  f: Fetch,
+): Promise<{ ok: boolean; line: string }> {
+  const id = j.target ?? "";
+  switch (j.kind) {
+    case "cut": {
+      const m = await one<{ segments: string | null }>(
+        env.DB,
+        "SELECT segments FROM clip_moments WHERE id = ?",
+        [id],
+      );
+      if (!m) return { ok: false, line: "That clip is gone." };
+      return asCutting(env, id, () =>
+        m.segments ? cutPlanned(env, id, f, {}, stage) : cutMoment(env, id, f),
+      );
+    }
+    case "choose": {
+      await run(
+        env.DB,
+        "UPDATE clip_moments SET status = 'chosen', post = COALESCE(post, quote), updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [id],
+      );
+      return asCutting(env, id, () => cutMoment(env, id, f));
+    }
+    case "vertical":
+      return cutVertical(env, id, f);
+    case "cut-next": {
+      const r = await cutNextPlanned(env, 3, f);
+      return { ok: true, line: r.lines.join(" ") || "Nothing planned to cut." };
+    }
+    case "check": {
+      if (!(await claim(env, "watch", 25)))
+        return { ok: false, line: "A check was already running; its results show when it ends." };
+      try {
+        const r = await runClipWatch(env, { f });
+        return { ok: true, line: r.lines.join(" ") || "Nothing new." };
+      } finally {
+        await release(env, "watch");
+      }
+    }
+    case "plan": {
+      const r = await planSession(env, id, f, { force: true });
+      return { ok: r.ok, line: r.lines.join(" ") };
+    }
+    case "pick": {
+      const r = await pickAndCut(env, id, f);
+      return { ok: r.ok, line: r.lines.join(" ") };
+    }
+    case "commentary": {
+      const r = await renderCommentary(env, id, f);
+      return { ok: r.ok, line: r.line };
+    }
+  }
+  return { ok: false, line: "Unknown job." };
+}

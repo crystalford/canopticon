@@ -1632,6 +1632,7 @@ export async function cutPlanned(
   id: string,
   f: Fetch = fetch,
   nudge: { from?: number; to?: number } = {},
+  stage: (stage: string, pct: number) => Promise<void> = async () => undefined,
 ): Promise<{ ok: boolean; line: string }> {
   const m = await one<
     MomentRow & {
@@ -1698,6 +1699,12 @@ export async function cutPlanned(
     const names: string[] = [];
     let at = 0;
     let found = 0;
+    await stage(
+      segs.length > 1
+        ? `Finding where each of ${segs.length} stretches starts and ends`
+        : "Finding where it starts and ends",
+      5,
+    );
     for (let i = 0; i < segs.length; i++) {
       const g = segs[i] as PlannedSegment & { source?: string };
       const { s: gs, cues: gc } = await recOf(g.source ?? s.id);
@@ -1742,6 +1749,7 @@ export async function cutPlanned(
       at += dur;
     }
     if (at > 900) return fail("the stretches add up to more than 15 minutes");
+    await stage("Cutting the video", 25);
     const source = sourcesLine(names);
     const res = await video(
       env,
@@ -1799,6 +1807,7 @@ export async function cutPlanned(
     );
     let v = "";
     if (at <= VERTICAL_MAX_S) {
+      await stage("Making the vertical version", 70);
       const r = await cutVertical(env, id, f).catch((e: Error) => ({ ok: false, line: e.message }));
       v = r.ok ? " Vertical version made." : ` No vertical version: ${r.line}`;
     }
@@ -1812,6 +1821,21 @@ export async function cutPlanned(
   } catch (err) {
     return fail((err as Error).message);
   }
+}
+
+const MONTH_NAMES =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
+
+/** "House of Commons, 9 December 2026": the vertical's line above the
+ *  headline. A day it cannot read leaves the room alone. */
+export function withDate(source: string, day: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? "");
+  const month = m ? MONTH_NAMES[Number(m[2]) - 1] : undefined;
+  if (!m || !month) return source;
+  const date = `${Number(m[3])} ${month} ${m[1]}`;
+  return source ? `${source}, ${date}` : date;
 }
 
 /** Verticals are made for cuts this long or shorter (YouTube Shorts take
@@ -1876,7 +1900,9 @@ export async function cutVertical(
   } catch {
     cutSegs = [];
   }
-  const source = cutSegs.length ? sourcesLine(names) : sourceName(s.source);
+  // The date rides beside the room (2026-12-09, the author: on TikTok, so a
+  // viewer sees at once that the video is current).
+  const source = withDate(cutSegs.length ? sourcesLine(names) : sourceName(s.source), m.day);
   // The same graphics and receipt cards as the wide cut, and the sign-off
   // (2026-12-09: the vertical gets the site's look too).
   let overlays: ReturnType<typeof overlaysFor> = [];

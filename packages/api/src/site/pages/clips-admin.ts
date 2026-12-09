@@ -20,6 +20,7 @@ import {
   turnsOf,
 } from "../../clips/data";
 import { KIND_WORDS } from "../../clips/editor";
+import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import {
   HELD,
   KEEP_DAYS,
@@ -52,6 +53,21 @@ export interface ClipsAdminArgs {
   flash: { error?: string | undefined; done?: string | undefined };
   /** The commentaries recorded on this clip (a clip's own page). */
   commentary?: CommentaryRow[];
+  /** What is running in the background (cutting, checks, planning). */
+  jobs?: Job[];
+}
+
+const clockOf = (s: number) =>
+  `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+
+/** A bar for a job on one clip; the page's script keeps it moving. */
+function jobBar(j: Job): string {
+  const v = jobView(j);
+  const said =
+    j.status === "queued"
+      ? "Waiting to start, within a minute"
+      : `${j.stage ?? "Working"}. ${clockOf(v.elapsed)} of about ${clockOf(v.expect)}`;
+  return `<div class="jrow" data-job-for="${esc(j.target ?? "")}"><div class="jbar"><span style="width:${barShare(v)}%"></span></div><span class="job-n">${esc(said)}</span></div>`;
 }
 
 const list = (s: string | null | undefined): string[] => {
@@ -142,13 +158,14 @@ function standing(r: ClipRow): string {
   return tags.join("");
 }
 
-const thumb = (r: ClipRow) =>
+const thumb = (r: ClipRow, cutting = false) =>
   r.clip_key
     ? `<img src="/clips/${r.id}.jpg?v=${encodeURIComponent(r.updated_at ?? "")}" alt="" loading="lazy">`
-    : `<span>${r.status === "planned" ? "Not cut yet" : r.status === "cutting" ? "Being cut" : "No video"}</span>`;
+    : `<span>${cutting || r.status === "cutting" ? "Being cut" : r.status === "planned" ? "Not cut yet" : "No video"}</span>`;
 
 /** One cut on the desk: a short row that opens its own page. */
-function row(r: ClipRow, rank: number): string {
+function row(r: ClipRow, rank: number, jobs: Job[] = []): string {
+  const job = jobFor(jobs, r.id);
   const len = length(r);
   const n = stretches(r);
   const facts = [
@@ -162,15 +179,16 @@ function row(r: ClipRow, rank: number): string {
     r.shorts_fit ? "fit for TikTok" : "",
   ].filter(Boolean);
   const href = `/admin/clips/${r.id}`;
-  const side =
-    r.status === "cutting"
+  const side = job
+    ? jobBar(job)
+    : r.status === "cutting"
       ? `<span class="adm-k">Being cut now</span>`
       : r.status === "planned"
         ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/cut-planned">Cut it now</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>`
         : r.status === "failed"
           ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/retry">Try again</button></form><a href="${href}" class="btn sm ghost">Open</a>`
           : `<a href="${href}" class="btn sm">Open</a>`;
-  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r)}</a><div class="cq-m"><div class="cq-tags">${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
+  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
 }
 
 /** The desk's top: whether autopilot is on, what goes out next in each
@@ -333,7 +351,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
             y.score - x.score,
         );
       const cutN = inDay.filter((r) => r.clip_key).length;
-      const body = `<ol class="cq-list">${inDay.map((r, k) => row(r, k + 1)).join("")}</ol>`;
+      const body = `<ol class="cq-list">${inDay.map((r, k) => row(r, k + 1, a.jobs)).join("")}</ol>`;
       const label = `${esc(dayWords(d))} <span class="adm-k">${cutN} cut${inDay.length > cutN ? `, ${inDay.length - cutN} not yet` : ""}</span>`;
       return i < 2
         ? `<section class="cq-day"><h2 class="adm-sec">${label}</h2>${body}</section>`
@@ -379,13 +397,20 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
   const n = stretches(r);
   const back = `<input type="hidden" name="back" value="/admin/clips/${r.id}">`;
   const hid = `<input type="hidden" name="id" value="${r.id}">${back}`;
-  const videos = r.clip_key
-    ? `<div class="cqd-v"><figure><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}.mp4?v=${v}"></video><figcaption>Wide: the site and X. <a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="ulink">Download</a></figcaption></figure>${
-        r.vertical_key
-          ? `<figure class="vert"><video controls playsinline preload="metadata" src="/clips/${r.id}-v.mp4?v=${v}"></video><figcaption>Vertical: TikTok, YouTube Shorts, Instagram. <a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="ulink">Download</a></figcaption></figure>`
-          : `<figure class="vert none"><div>${len !== null && len > 180 ? "No vertical: longer than three minutes" : "No vertical version yet"}</div>${len !== null && len <= 180 ? `<form method="post" action="/op/admin/clips/vertical">${hid}<button type="submit" class="btn sm">Make it</button></form>` : ""}</figure>`
-      }</div>`
-    : `<div class="cc-novid">${r.status === "planned" ? `Not cut yet <form method="post" action="/op/admin/clips/cut-planned">${hid}<button type="submit" class="btn sm">Cut it now</button></form>` : "No video"}</div>`;
+  const job = jobFor(a.jobs ?? [], r.id);
+  const working = job
+    ? `<div class="cc-novid cc-job"><strong>${job.kind === "vertical" ? "Making the vertical version" : r.clip_key ? "Cutting it again" : "Being cut"}</strong>${jobBar(job)}<p class="adm-k">You can leave this page. It shows here when it is done.</p></div>`
+    : "";
+  const videos =
+    working && (!r.clip_key || job?.kind !== "vertical")
+      ? working
+      : r.clip_key
+        ? `<div class="cqd-v"><figure><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}.mp4?v=${v}"></video><figcaption>Wide: the site and X. <a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="ulink">Download</a></figcaption></figure>${
+            r.vertical_key
+              ? `<figure class="vert"><video controls playsinline preload="metadata" src="/clips/${r.id}-v.mp4?v=${v}"></video><figcaption>Vertical: TikTok, YouTube Shorts, Instagram. <a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="ulink">Download</a></figcaption></figure>`
+              : `<figure class="vert none"><div>${len !== null && len > 180 ? "No vertical: longer than three minutes" : job?.kind === "vertical" ? "Making the vertical version" : "No vertical version yet"}</div>${job?.kind === "vertical" ? jobBar(job) : len !== null && len <= 180 ? `<form method="post" action="/op/admin/clips/vertical">${hid}<button type="submit" class="btn sm">Make it</button></form>` : ""}</figure>`
+          }</div>`
+        : `<div class="cc-novid">${r.status === "planned" ? `Not cut yet <form method="post" action="/op/admin/clips/cut-planned">${hid}<button type="submit" class="btn sm">Cut it now</button></form>` : r.status === "failed" ? `Cutting failed${r.error ? `: ${esc(r.error)}` : ""} <form method="post" action="/op/admin/clips/retry">${hid}<button type="submit" class="btn sm">Try again</button></form>` : "No video"}</div>`;
   const caption = r.post ?? r.quote ?? "";
   const xLine = r.x_id
     ? `<a href="${esc(r.x_url ?? "#")}" class="btn sm" rel="noopener">See it on X</a>${r.x_views !== null ? `<span class="adm-k">${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes</span>` : ""}`
@@ -413,12 +438,6 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
         `<div class="cc-note"><div class="cc-note-k">${esc(k ?? "")}</div><p>${esc(t ?? "")}</p></div>`,
     )
     .join("");
-  const nudge = (label: string, from: number, to: number) =>
-    `<button type="submit" class="btn sm" name="nudge" value="${from},${to}">${label}</button>`;
-  const trim = r.clip_key
-    ? `<section class="adm-card"><h2>Where it starts and ends</h2><p class="adm-q">It runs ${len !== null ? span(len) : "?"}${n > 1 ? ` in ${n} stretches; these move the first start and the last end` : ""}. Each button cuts it again, a minute or two.</p>
-<form method="post" action="/op/admin/clips/recut" class="cqd-trim">${hid}<div><span class="adm-k">Start</span>${nudge("2 s earlier", -2, 0)}${nudge("1 s earlier", -1, 0)}${nudge("1 s later", 1, 0)}${nudge("2 s later", 2, 0)}</div><div><span class="adm-k">End</span>${nudge("2 s earlier", 0, -2)}${nudge("1 s earlier", 0, -1)}${nudge("1 s later", 0, 1)}${nudge("3 s later", 0, 3)}</div><div>${nudge("Cut it again as it is", 0, 0)}</div></form></section>`
-    : "";
   const words = turnsOf(r).length
     ? `<ol class="cqd-ex">${turnsOf(r)
         .map((t) => {
@@ -445,7 +464,6 @@ ${commentaryCard(r, a.commentary ?? [])}
 <div class="cqd-dest"><span class="cqd-k">X</span><div class="cc-acts">${xLine}</div></div>
 <div class="cqd-dest"><span class="cqd-k">Shorts</span><div class="cc-acts">${shortsLine}</div></div></form></section>
 ${notes ? `<div class="cc-notes">${notes}</div>` : ""}
-${trim}
 <section class="adm-card"><h2>The words</h2>${words}<p class="adm-k">${esc(r.source_title)}, ${mmss(r.start_s)} to ${mmss(r.end_s)} by the captions.</p></section>
 <div class="cc-more">${pageForm(r)}
 <details class="sh-long"><summary>More</summary><div class="cc-acts"><form method="post">${hid}${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form><form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn sm ghost">Start a story from it</button></form></div></details></div>`;

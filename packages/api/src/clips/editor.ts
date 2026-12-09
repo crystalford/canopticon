@@ -113,7 +113,7 @@ export const editorSystem = (
 
 Three kinds of cut:
 - "clip": one stretch, for X and for vertical shorts. Aim for about a minute; anything from 20 to 120 seconds is fine when the moment needs it. A sharp question with the answer it got, a pointed answer, a dodge, a figure people have not heard.
-- "exchange": a whole back-and-forth, so nothing is taken out of context: the question, the answer, the supplementary questions and their answers. One or more stretches in the order spoken, up to about four minutes.
+- "exchange": a whole back-and-forth, so nothing is taken out of context: the question, the answer, the supplementary questions and their answers. One or more stretches in the order spoken, up to about four minutes. Long is fine: two- to four-minute exchanges do well when they hold attention, so never shorten a good exchange to make it fit a minute, and never trim out the answer.
 - "thread": everything said on one subject across the session, from different members (every exchange about Stellantis, say, or about a bill), 2 to 12 stretches, up to about ten minutes. Order them to tell it clearly, usually as spoken. A thread is for a longer video, or to sit under an essay on the subject; make one only when three or more exchanges in the session share a subject.
 A clip may also sit inside an exchange or a thread; cut both when both are worth it. Never make the same cut twice.
 

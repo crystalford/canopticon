@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { EXPECT_S, barShare, jobFor, jobView } from "../src/clips/jobs";
+import { renderClipAdmin } from "../src/site/pages/clips-admin";
+import { SITE_JS } from "../src/site/script";
+
+const job = {
+  id: "j1",
+  kind: "cut",
+  target: "480cc455a1d6433a",
+  label: "Cutting: a clip",
+  args: null,
+  status: "running",
+  stage: "Cutting the video",
+  pct: 25,
+  expect_s: 150,
+  line: null,
+  page: "/admin/clips/480cc455a1d6433a",
+  created_at: "2026-12-09 23:00:00",
+  started_at: "2026-12-09 23:00:10",
+  finished_at: null,
+} as const;
+
+const clip = {
+  id: "480cc455a1d6433a",
+  day: "2026-12-09",
+  kind: "exchange",
+  status: "planned",
+  score: 9,
+  headline: "Poilievre presses Carney on home invasions",
+  source_title: "Question Period for HoC Sitting No. 182",
+  source_id: "parlvu:46336",
+  start_s: 1700,
+  end_s: 1880,
+  text: "Words",
+  segments: JSON.stringify([{ from: 1700, to: 1880 }]),
+  public: 0,
+  clip_key: null,
+};
+
+describe("background jobs", () => {
+  it("fills the bar by stage or by time, never full until done", () => {
+    expect(barShare({ status: "queued", pct: 0, elapsed: 0, expect: 150 })).toBe(2);
+    expect(barShare({ status: "running", pct: 25, elapsed: 15, expect: 150 })).toBe(25);
+    expect(barShare({ status: "running", pct: 25, elapsed: 120, expect: 150 })).toBe(80);
+    expect(barShare({ status: "running", pct: 25, elapsed: 900, expect: 150 })).toBe(95);
+    expect(barShare({ status: "done", pct: 100, elapsed: 160, expect: 150 })).toBe(100);
+  });
+
+  it("times a running job from its start", () => {
+    const v = jobView(job as never, Date.parse("2026-12-09T23:01:10Z"));
+    expect(v.elapsed).toBe(60);
+    expect(v.expect).toBe(150);
+  });
+
+  it("finds the open job on a clip, not a finished one", () => {
+    expect(jobFor([job as never], clip.id)?.id).toBe("j1");
+    expect(jobFor([{ ...job, status: "done" } as never], clip.id)).toBeUndefined();
+    expect(Object.keys(EXPECT_S)).toContain("commentary");
+  });
+
+  it("shows a clip being cut with its bar, and no trim buttons", () => {
+    const html = renderClipAdmin(clip as never, {
+      claude: true,
+      apify: null,
+      x: null,
+      flash: {},
+      jobs: [job as never],
+    });
+    expect(html).toContain(`data-job-for="${clip.id}"`);
+    expect(html).toContain("You can leave this page");
+    expect(html).not.toContain("Where it starts and ends");
+    expect(html).not.toContain("Cut it again as it is");
+    expect(html).toContain("data-jobs");
+  });
+
+  it("keeps the page script valid", () => {
+    expect(() => new Function(SITE_JS)).not.toThrow();
+    expect(SITE_JS).toContain("/op/admin/jobs");
+  });
+});
+
+describe("the vertical's date", () => {
+  it("puts the day beside the room", async () => {
+    const { withDate } = await import("../src/clips/watch");
+    expect(withDate("House of Commons", "2026-12-09")).toBe("House of Commons, 9 December 2026");
+    expect(withDate("", "2026-12-09")).toBe("9 December 2026");
+    expect(withDate("Senate of Canada", null)).toBe("Senate of Canada");
+  });
+});

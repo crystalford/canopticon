@@ -7,13 +7,13 @@ import {
   commentaryById,
   finishUpload,
   putPart,
-  renderCommentary,
   saveNotes,
   saveStyle,
   startCommentary,
   styleOf,
   writeNotes,
 } from "../../clips/commentary";
+import { barShare, enqueue, jobView, jobsNow } from "../../clips/jobs";
 import {
   autoQueue,
   holdX,
@@ -23,17 +23,7 @@ import {
   setAutopilot,
   setPostingLimits,
 } from "../../clips/queue";
-import {
-  cutMoment,
-  cutNextPlanned,
-  cutPlanned,
-  cutVertical,
-  ottawaDay,
-  pickAndCut,
-  planSession,
-  runClipWatch,
-  setPage,
-} from "../../clips/watch";
+import { ottawaDay, setPage } from "../../clips/watch";
 import { authorizeUrl, pkce, tokenRequest, whoAmI } from "../../clips/x";
 import { one, run } from "../../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../../write/stored-key";
@@ -69,6 +59,9 @@ const idOf = async (c: { req: { parseBody(): Promise<Record<string, unknown>> } 
 // Commentary (2026-12-09): notes, the recording in parts, the video.
 const recPage = (clip: string, cid: string, kind: "done" | "error", msg: string) =>
   `/admin/clips/${clip}/record/${cid}?${kind}=${encodeURIComponent(msg.slice(0, 400))}`;
+/** Said after a job is filed. */
+const LEAVE = " You can leave this page; it shows here when it is done.";
+
 const cidOk = (v: unknown) => (/^[a-f0-9]{16}$/.test(String(v ?? "")) ? String(v) : "");
 
 app.post("/admin/clips/commentary/new", async (c) => {
@@ -109,8 +102,10 @@ app.post("/admin/clips/commentary/render", async (c) => {
   const cid = cidOk(b.cid);
   const r = cid ? await commentaryById(c.env, cid) : null;
   if (!r) return c.redirect(back("error", "No such commentary."), 303);
-  const m = await renderCommentary(c.env, cid);
-  return c.redirect(recPage(r.clip_id, cid, m.ok ? "done" : "error", m.line), 303);
+  await enqueue(c.env, "commentary", cid, "Making the commentary video", {
+    page: `/admin/clips/${r.clip_id}/record/${cid}`,
+  });
+  return c.redirect(recPage(r.clip_id, cid, "done", `Making the video.${LEAVE}`), 303);
 });
 
 // The layout: kept for the next time; "Make it again" makes the video again
@@ -123,8 +118,10 @@ app.post("/admin/clips/commentary/style", async (c) => {
   await saveStyle(c.env, cid, styleOf({ play: b.play, talk: b.talk }));
   if (String(b.again ?? "") !== "1" || !["done", "failed"].includes(r.status))
     return c.redirect(recPage(r.clip_id, cid, "done", "Layout kept."), 303);
-  const m = await renderCommentary(c.env, cid);
-  return c.redirect(recPage(r.clip_id, cid, m.ok ? "done" : "error", m.line), 303);
+  await enqueue(c.env, "commentary", cid, "Making the commentary video again", {
+    page: `/admin/clips/${r.clip_id}/record/${cid}`,
+  });
+  return c.redirect(recPage(r.clip_id, cid, "done", `Making it again this way.${LEAVE}`), 303);
 });
 
 app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/begin", async (c) => {
@@ -147,17 +144,24 @@ app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/finish", async (c) => {
   };
   const f = await finishUpload(c.env, cid, b.takes, b.plays, b.style);
   if (!f.ok) return c.json(f);
-  const m = await renderCommentary(c.env, cid);
+  const r = await commentaryById(c.env, cid);
+  await enqueue(c.env, "commentary", cid, "Making the commentary video", {
+    page: r ? `/admin/clips/${r.clip_id}/record/${cid}` : undefined,
+  });
   return c.json({
-    ok: m.ok,
-    line: m.ok ? m.line : `${f.line} The video failed: ${m.line}`,
-    out: m.out,
+    ok: true,
+    line: `${f.line} The video is being made now, a few minutes. You can close this page; it shows on the clip's Admin page when it is done.`,
   });
 });
 
 app.post("/admin/clips/check", async (c) => {
-  const r = await runClipWatch(c.env).catch((e: Error) => ({ lines: [`Failed: ${e.message}`] }));
-  return c.redirect(back("done", r.lines.join(" ")), 303);
+  const j = await enqueue(c.env, "check", null, "Checking for new recordings", {
+    page: "/admin/clips",
+  });
+  return c.redirect(
+    back("done", j.already ? "A check is already under way." : `Checking for recordings.${LEAVE}`),
+    303,
+  );
 });
 
 app.post("/admin/clips/pick", async (c) => {
@@ -169,76 +173,51 @@ app.post("/admin/clips/pick", async (c) => {
       back("error", "Today's clip is already chosen. Cut another from the candidates below."),
       303,
     );
-  const r = await pickAndCut(c.env, today);
-  return c.redirect(
-    back(r.ok ? "done" : "error", r.lines.join(" "), r.id ? `c-${r.id}` : undefined),
-    303,
-  );
+  await enqueue(c.env, "pick", today, "Choosing and cutting the day's clip", {
+    page: "/admin/clips",
+  });
+  return c.redirect(back("done", `Choosing the day's clip.${LEAVE}`), 303);
 });
 
 // The editor, by hand: plan the newest Question Period read (again, for the
 // cuts not made yet), and cut planned cuts.
 app.post("/admin/clips/plan", async (c) => {
-  const s = await one<{ id: string }>(
+  const s = await one<{ id: string; title: string }>(
     c.env.DB,
-    "SELECT id FROM clip_sources WHERE status = 'read' AND title LIKE 'Question Period%' ORDER BY read_at DESC LIMIT 1",
+    "SELECT id, title FROM clip_sources WHERE status = 'read' AND title LIKE 'Question Period%' ORDER BY read_at DESC LIMIT 1",
   );
   if (!s) return c.redirect(back("error", "No Question Period has been read yet."), 303);
-  const r = await planSession(c.env, s.id, fetch, { force: true }).catch((e: Error) => ({
-    ok: false,
-    lines: [e.message],
-  }));
-  return c.redirect(back(r.ok ? "done" : "error", r.lines.join(" ")), 303);
+  await enqueue(c.env, "plan", s.id, `Planning ${s.title}`, { page: "/admin/clips" });
+  return c.redirect(back("done", `Claude is planning the cuts.${LEAVE}`), 303);
 });
 
 app.post("/admin/clips/cut-planned", async (c) => {
-  const { id } = await idOf(c);
+  const { id, body } = await idOf(c);
   if (id) {
-    const r = await cutPlanned(c.env, id);
-    return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+    const r = await one<{ headline: string | null }>(
+      c.env.DB,
+      "SELECT headline FROM clip_moments WHERE id = ?",
+      [id],
+    );
+    if (!r) return c.redirect(back("error", "No such clip."), 303);
+    await enqueue(c.env, "cut", id, `Cutting: ${r.headline ?? "a clip"}`, {
+      page: `/admin/clips/${id}`,
+    });
+    return c.redirect(backTo(body, "done", `Cutting it.${LEAVE}`), 303);
   }
-  const r = await cutNextPlanned(c.env, 3);
-  return c.redirect(back("done", r.lines.join(" ") || "Nothing planned to cut."), 303);
+  await enqueue(c.env, "cut-next", null, "Cutting the next three planned clips", {
+    page: "/admin/clips",
+  });
+  return c.redirect(back("done", `Cutting the next three.${LEAVE}`), 303);
 });
 
 app.post("/admin/clips/choose", async (c) => {
   const { id } = await idOf(c);
   if (!id) return c.redirect(back("error", "No such moment."), 303);
-  await run(
-    c.env.DB,
-    "UPDATE clip_moments SET status = 'chosen', post = COALESCE(post, quote), updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-    [id],
-  );
-  const cut = await cutMoment(c.env, id);
-  return c.redirect(back(cut.ok ? "done" : "error", cut.line, `c-${id}`), 303);
-});
-
-app.post("/admin/clips/recut", async (c) => {
-  const { id, body } = await idOf(c);
-  if (!id) return c.redirect(back("error", "No such clip."), 303);
-  // The page's buttons send "nudge" as "from,to" in seconds.
-  const [nf, nt] = String(body.nudge ?? "")
-    .split(",")
-    .map((x) => Number(x) || 0);
-  const from = Math.max(-30, Math.min(30, nf ?? (Number(body.from) || 0)));
-  const to = Math.max(-30, Math.min(30, nt ?? (Number(body.to) || 0)));
-  // A planned cut moves its first start and last end in the cut itself.
-  const planned = await one<{ segments: string | null }>(
-    c.env.DB,
-    "SELECT segments FROM clip_moments WHERE id = ?",
-    [id],
-  );
-  if (planned?.segments) {
-    const r = await cutPlanned(c.env, id, fetch, { from, to });
-    return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
-  }
-  await run(
-    c.env.DB,
-    "UPDATE clip_moments SET start_s = start_s + ?, end_s = end_s + ? WHERE id = ?",
-    [from, to, id],
-  );
-  const cut = await cutMoment(c.env, id);
-  return c.redirect(back(cut.ok ? "done" : "error", cut.line, `c-${id}`), 303);
+  await enqueue(c.env, "choose", id, "Cutting a moment found by rule", {
+    page: `/admin/clips/${id}`,
+  });
+  return c.redirect(back("done", `Cutting it.${LEAVE}`), 303);
 });
 
 app.post("/admin/clips/save", async (c) => {
@@ -347,20 +326,29 @@ app.post("/admin/clips/autopilot", async (c) => {
 });
 
 app.post("/admin/clips/retry", async (c) => {
-  const { id } = await idOf(c);
-  const seg = await one<{ segments: string | null }>(
-    c.env.DB,
-    "SELECT segments FROM clip_moments WHERE id = ?",
-    [id],
-  );
-  const r = seg?.segments ? await cutPlanned(c.env, id) : await cutMoment(c.env, id);
-  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+  const { id, body } = await idOf(c);
+  if (!id) return c.redirect(back("error", "No such clip."), 303);
+  await enqueue(c.env, "cut", id, "Cutting it again", { page: `/admin/clips/${id}` });
+  return c.redirect(backTo(body, "done", `Cutting it again.${LEAVE}`), 303);
 });
 
 app.post("/admin/clips/vertical", async (c) => {
-  const { id } = await idOf(c);
-  const r = await cutVertical(c.env, id);
-  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+  const { id, body } = await idOf(c);
+  if (!id) return c.redirect(back("error", "No such clip."), 303);
+  await enqueue(c.env, "vertical", id, "Making the vertical version", {
+    page: `/admin/clips/${id}`,
+  });
+  return c.redirect(backTo(body, "done", `Making the vertical version.${LEAVE}`), 303);
+});
+
+// What is running in the background, for the bar on every Admin page.
+app.get("/admin/jobs", async (c) => {
+  const now = Date.now();
+  const jobs = (await jobsNow(c.env)).map((j) => {
+    const v = jobView(j, now);
+    return { ...v, share: barShare(v) };
+  });
+  return c.json({ jobs }, 200, { "cache-control": "no-store" });
 });
 
 for (const [path, sql, msg] of [

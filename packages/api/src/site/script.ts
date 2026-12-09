@@ -860,19 +860,12 @@ export const SITE_JS = `(function () {
   // Cutting a clip, planning a session or making a video holds the request
   // for minutes; the page shows what is being done, a moving bar and the
   // time so far, until the next page arrives.
+  // Quick actions that still wait for their answer. Cutting, checking,
+  // planning and making videos run in the background (the jobs tray below).
   var WAIT = [
-    ["/clips/cut-planned", "Cutting the clip", "usually 1 to 3 minutes"],
-    ["/clips/retry", "Cutting the clip again", "usually 1 to 3 minutes"],
-    ["/clips/recut", "Cutting the clip again", "usually 1 to 3 minutes"],
-    ["/clips/choose", "Cutting the clip", "usually 1 to 3 minutes"],
-    ["/clips/vertical", "Making the vertical version", "usually 1 to 2 minutes"],
-    ["/clips/check", "Checking for new recordings, reading and cutting", "can take several minutes"],
-    ["/clips/plan", "The editor is reading the session and planning the cuts", "usually 1 to 3 minutes"],
     ["/clips/post", "Posting to X", "usually under a minute"],
     ["/clips/shorts-now", "Sending to TikTok, YouTube and Instagram", "usually under a minute"],
     ["/clips/shorts", "Adding to Buffer", "usually under a minute"],
-    ["/commentary/render", "Making the video", "usually 2 to 5 minutes"],
-    ["/commentary/style", "Making the video again", "usually 2 to 5 minutes"],
     ["/commentary/rewrite", "Claude is writing the notes", "usually under a minute"],
     ["/commentary/new", "Claude is writing the notes", "usually under a minute"]
   ];
@@ -881,7 +874,6 @@ export const SITE_JS = `(function () {
     if (!f || !f.getAttribute || e.defaultPrevented) return;
     var by = e.submitter || null;
     var act = (by && by.getAttribute("formaction")) || f.getAttribute("action") || "";
-    if (act.indexOf("/commentary/style") >= 0 && !(by && by.name === "again")) return;
     var w = null;
     for (var i = 0; i < WAIT.length; i++) if (act.indexOf(WAIT[i][0]) >= 0) { w = WAIT[i]; break; }
     if (!w) return;
@@ -892,7 +884,7 @@ export const SITE_JS = `(function () {
     box.setAttribute("aria-live", "polite");
     box.innerHTML = '<div class="busy-bar"><span></span></div><div class="busy-note"><strong></strong><span class="busy-t">0:00</span><small></small></div>';
     box.querySelector("strong").textContent = w[1];
-    box.querySelector("small").textContent = w[2] + ". Keep this page open; it moves on by itself when it is done.";
+    box.querySelector("small").textContent = w[2] + ".";
     d.body.appendChild(box);
     var tEl = box.querySelector(".busy-t");
     setInterval(function () {
@@ -904,6 +896,115 @@ export const SITE_JS = `(function () {
       f.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
     }, 0);
   });
+
+  // Background jobs (2026-12-09): every Admin page shows what is being cut,
+  // checked or made, with a bar, and keeps it current while anything runs.
+  // When a job on this page ends, the page reloads itself, unless something
+  // is being typed.
+  var tray = d.querySelector("[data-jobs]");
+  if (tray) {
+    var dirty = false;
+    d.addEventListener("input", function () { dirty = true; });
+    var seen = {};
+    var jobs = [];
+    var lastAt = Date.now();
+    var clock = function (s) {
+      s = Math.max(0, Math.round(s));
+      return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
+    };
+    var shareOf = function (j, extra) {
+      if (j.status === "done" || j.status === "failed") return 100;
+      if (j.status === "queued") return 2;
+      var t = ((j.elapsed + extra) / Math.max(1, j.expect)) * 100;
+      return Math.round(Math.min(95, Math.max(j.pct, t, 4)));
+    };
+    var said = function (j, extra) {
+      if (j.status === "queued") return "Waiting to start, within a minute";
+      if (j.status === "running") return (j.stage || "Working") + ". " + clock(j.elapsed + extra) + " of about " + clock(j.expect);
+      return j.line || (j.status === "done" ? "Done." : "It did not work.");
+    };
+    var paint = function () {
+      var extra = (Date.now() - lastAt) / 1000;
+      var open = jobs.filter(function (j) { return j.status === "queued" || j.status === "running"; });
+      var shown = open.concat(jobs.filter(function (j) { return j.status !== "queued" && j.status !== "running"; }).slice(0, 3));
+      tray.hidden = !shown.length;
+      tray.innerHTML = "";
+      if (shown.length) {
+        var h = d.createElement("div");
+        h.className = "jobs-h";
+        h.textContent = open.length ? (open.length === 1 ? "Working on 1 thing" : "Working on " + open.length + " things") : "Finished";
+        tray.appendChild(h);
+      }
+      shown.forEach(function (j) {
+        var li = d.createElement("div");
+        li.className = "job " + j.status;
+        var t = d.createElement("div");
+        t.className = "job-t";
+        t.textContent = j.label;
+        var bar = d.createElement("div");
+        bar.className = "jbar";
+        var fill = d.createElement("span");
+        fill.style.width = shareOf(j, j.status === "running" ? extra : 0) + "%";
+        bar.appendChild(fill);
+        var n = d.createElement("div");
+        n.className = "job-n";
+        n.textContent = said(j, j.status === "running" ? extra : 0);
+        li.appendChild(t);
+        li.appendChild(bar);
+        li.appendChild(n);
+        if (j.page && j.page !== location.pathname && (j.status === "done" || j.status === "failed")) {
+          var a = d.createElement("a");
+          a.href = j.page;
+          a.className = "ulink";
+          a.textContent = "Open";
+          li.appendChild(a);
+        }
+        tray.appendChild(li);
+      });
+      // Bars beside the thing itself (a clip's row or page).
+      d.querySelectorAll("[data-job-for]").forEach(function (el) {
+        var j = jobs.filter(function (x) { return x.target === el.getAttribute("data-job-for"); })[0];
+        if (!j) return;
+        var f = el.querySelector(".jbar span");
+        if (f) f.style.width = shareOf(j, j.status === "running" ? extra : 0) + "%";
+        var w = el.querySelector(".job-n");
+        if (w) w.textContent = said(j, j.status === "running" ? extra : 0);
+      });
+    };
+    var timer = null;
+    var poll = function () {
+      fetch("/op/admin/jobs", { credentials: "same-origin", cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : { jobs: [] }; })
+        .then(function (o) {
+          jobs = o.jobs || [];
+          lastAt = Date.now();
+          var reload = false;
+          jobs.forEach(function (j) {
+            var was = seen[j.id];
+            var ended = j.status === "done" || j.status === "failed";
+            if (was && was !== "done" && was !== "failed" && ended) {
+              var here = location.pathname;
+              if (j.page === here || here === "/admin/clips" || (j.target && here.indexOf(j.target) >= 0)) reload = true;
+            }
+            seen[j.id] = j.status;
+          });
+          paint();
+          var active = jobs.some(function (j) { return j.status === "queued" || j.status === "running"; });
+          var playing = Array.prototype.some.call(d.querySelectorAll("video"), function (v) { return !v.paused; });
+          if (reload && !dirty && !playing) {
+            setTimeout(function () { location.reload(); }, 1500);
+            return;
+          }
+          clearTimeout(timer);
+          timer = setTimeout(poll, active ? 3000 : 30000);
+        })
+        .catch(function () { clearTimeout(timer); timer = setTimeout(poll, 10000); });
+    };
+    setInterval(function () {
+      if (jobs.some(function (j) { return j.status === "running"; })) paint();
+    }, 1000);
+    poll();
+  }
 
 })();
 `;

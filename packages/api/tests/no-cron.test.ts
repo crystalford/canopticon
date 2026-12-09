@@ -48,10 +48,10 @@ describe("the scheduled handler", () => {
     expect(waits).toEqual([]);
   });
 
-  it("deploys the clipper's four schedules and the half-hourly posting check, no others", () => {
+  it("deploys the clipper's four schedules and the every-minute jobs and posting check, no others", () => {
     const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
     const line = /^\[triggers\]\ncrons = (\[.*\])$/m.exec(toml)?.[1];
-    expect(JSON.parse(line ?? "null")).toEqual([...CLIP, "*/30 * * * *"]);
+    expect(JSON.parse(line ?? "null")).toEqual([...CLIP, "* * * * *"]);
     const index = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
     for (const c of CLIP) expect(index).toContain(`"${c}"`);
   });
