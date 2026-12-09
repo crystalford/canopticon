@@ -416,7 +416,25 @@ button.is-busy { opacity: 0.7; }
 .ap > h3 { margin: 18px 0 8px; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
 .ap-lim { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 18px 0 10px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
 .ap-lim label { display: grid; gap: 4px; color: var(--muted); }
-.ap-lim input { width: 90px; }
+.ap-lim input { width: 90px; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
+.ap-lim input:focus { outline: var(--halo); border-color: var(--cobalt); }
+/* Background jobs: the tray on every Admin page, and bars beside a clip. */
+.jobs { position: fixed; right: 20px; bottom: 20px; z-index: 1500; width: min(360px, calc(100% - 32px)); padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line, var(--rule)); font-size: var(--t-sm); }
+.jobs[hidden] { display: none; }
+.jobs-h { margin-bottom: 6px; font-weight: 600; color: var(--muted); }
+.job + .job { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair); }
+.job-t { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-n { display: block; margin-top: 4px; color: var(--muted); line-height: 1.4; }
+.job.failed .job-n { color: var(--brick, #b3261e); }
+.job .ulink { display: inline-block; margin-top: 4px; }
+.jbar { height: 6px; margin-top: 6px; border-radius: 99px; background: var(--rule); overflow: hidden; }
+.jbar span { display: block; height: 100%; border-radius: 99px; background: var(--cobalt); transition: width 0.9s linear; }
+.job.done .jbar span { background: var(--green, #1f7a4d); }
+.job.failed .jbar span { background: var(--brick, #b3261e); }
+.jrow { min-width: 180px; max-width: 260px; font-size: var(--t-sm); }
+.cc-job { background: var(--card); border: 1px solid var(--hair); display: grid; align-content: center; justify-items: stretch; gap: 6px; padding: 24px min(12%, 80px); color: var(--ink); text-align: left; }
+.cc-job .jrow { max-width: none; }
+@media (prefers-reduced-motion: reduce) { .jbar span { transition: none; } }
 .ap-how { margin-top: 10px; font-size: var(--t-ui); }
 .ap-how summary { cursor: pointer; font-weight: 600; }
 .ap-how ol { margin: 10px 0 0; padding-left: 20px; line-height: 1.55; color: var(--ink-2); }

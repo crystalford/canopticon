@@ -9,6 +9,7 @@ import { OWN_UPLOADS_SQL } from "../admin/runtime";
 import type { AuthContext } from "../auth/middleware";
 import { commentariesOf, commentaryById } from "../clips/commentary";
 import { adminClips, clipById, publicClips } from "../clips/data";
+import { jobsNow } from "../clips/jobs";
 import { autopilotOn, nextUp } from "../clips/queue";
 import { refreshClips } from "../clips/shelf";
 import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
@@ -1180,6 +1181,7 @@ app.get("/admin/clips", async (c) => {
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       autopilot: await autopilotOn(c.env),
       next: await nextUp(c.env).catch(() => undefined),
+      jobs: await jobsNow(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
@@ -1208,6 +1210,7 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),
+      jobs: await jobsNow(c.env),
     }),
   );
 });

@@ -1632,6 +1632,7 @@ export async function cutPlanned(
   id: string,
   f: Fetch = fetch,
   nudge: { from?: number; to?: number } = {},
+  stage: (stage: string, pct: number) => Promise<void> = async () => undefined,
 ): Promise<{ ok: boolean; line: string }> {
   const m = await one<
     MomentRow & {
@@ -1698,6 +1699,12 @@ export async function cutPlanned(
     const names: string[] = [];
     let at = 0;
     let found = 0;
+    await stage(
+      segs.length > 1
+        ? `Finding where each of ${segs.length} stretches starts and ends`
+        : "Finding where it starts and ends",
+      5,
+    );
     for (let i = 0; i < segs.length; i++) {
       const g = segs[i] as PlannedSegment & { source?: string };
       const { s: gs, cues: gc } = await recOf(g.source ?? s.id);
@@ -1742,6 +1749,7 @@ export async function cutPlanned(
       at += dur;
     }
     if (at > 900) return fail("the stretches add up to more than 15 minutes");
+    await stage("Cutting the video", 25);
     const source = sourcesLine(names);
     const res = await video(
       env,
@@ -1799,6 +1807,7 @@ export async function cutPlanned(
     );
     let v = "";
     if (at <= VERTICAL_MAX_S) {
+      await stage("Making the vertical version", 70);
       const r = await cutVertical(env, id, f).catch((e: Error) => ({ ok: false, line: e.message }));
       v = r.ok ? " Vertical version made." : ` No vertical version: ${r.line}`;
     }

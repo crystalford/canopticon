@@ -111,8 +111,11 @@ service = "canopticon-video"
 [limits]
 cpu_ms = 300000
 
+# The last is every minute (2026-12-09): it runs Admin's background jobs
+# (cutting, checks, planning) when one is waiting, which costs one small read
+# when none is; on the hour and half hour it is also the posting check.
 [triggers]
-crons = ["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6", "*/30 * * * *"]
+crons = ["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6", "* * * * *"]
 
 [vars]
 LOG_LEVEL = "info"
