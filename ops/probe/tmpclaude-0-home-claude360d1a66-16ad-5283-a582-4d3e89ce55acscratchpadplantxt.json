@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T01:14:03Z",
+  "run_id": "48202814521",
+  "method": "POST",
+  "path": "/v1/admin/clips/plan?source=parlvu:46332&force=1",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 630 sentences of Question Period for HoC Sitting No. 181 and planned 14 cuts (10 clips, 3 exchanges, 1 thread) for 29.5 cents.\"\n  ]\n}"
+}
