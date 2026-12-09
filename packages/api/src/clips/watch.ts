@@ -1015,9 +1015,9 @@ export async function fileStories(
  *  the broadcast's name band is up. */
 export const posterAt = (start: number, dur: number) => start + Math.min(4, dur * 0.25);
 
-/** The end card holds for 2.5 s; X takes 140 s at most, so a longer clip
+/** The sign-off holds for 1.6 s (2026-12-09, was 2.5); X takes 140 s at most, so a longer clip
  *  goes without one (it is too long for X anyway once the card is added). */
-export const endCardFits = (seconds: number) => seconds + 2.5 <= 140;
+export const endCardFits = (seconds: number) => seconds + 1.6 <= 140;
 
 /** Recordings read a check, at most: Question Period first, then Senate
  *  sittings, then committees, the full House sitting last. Each is a page of
@@ -1428,6 +1428,28 @@ export interface ReceiptCard {
 
 /** Cards as stored or sent, checked as the cutter checks them; null when
  *  there are none or they do not hold up. */
+/** A planned cut's graphics on the joined timeline, found again from its
+ *  stored stretches and burned captions (for the vertical version). */
+export function overlaysFor(
+  segs: Array<{ duration_s?: number; overlays?: SegmentOverlay[] }>,
+  burned: Array<{ t0: number; t1: number; text: string }>,
+): Array<Omit<SegmentOverlay, "at"> & { t0: number; t1: number }> {
+  const out: Array<Omit<SegmentOverlay, "at"> & { t0: number; t1: number }> = [];
+  let at = 0;
+  for (const g of segs) {
+    const dur = typeof g.duration_s === "number" ? g.duration_s : 0;
+    const mine = burned.filter((c) => c.t0 >= at - 0.01 && c.t0 < at + dur);
+    for (const ov of g.overlays ?? []) {
+      const t0 = overlayAt(mine, ov.at);
+      if (t0 === null) continue;
+      const { at: _words, ...rest } = ov;
+      out.push({ ...rest, t0, t1: Math.min(t0 + OVERLAY_S, at + dur - 0.3) });
+    }
+    at += dur;
+  }
+  return out;
+}
+
 export function cardsOf(raw: unknown): ReceiptCard[] | null {
   let list: unknown = raw;
   if (typeof raw === "string") {
@@ -1791,9 +1813,10 @@ export async function cutVertical(
     speaker: string | null;
     day: string;
     segments: string | null;
+    cards: string | null;
   }>(
     env.DB,
-    "SELECT clip_start, clip_end, burn_cues, headline, source_id, speaker, day, segments FROM clip_moments WHERE id = ?",
+    "SELECT clip_start, clip_end, burn_cues, headline, source_id, speaker, day, segments, cards FROM clip_moments WHERE id = ?",
     [id],
   );
   if (!m || m.clip_start === null || m.clip_end === null)
@@ -1832,6 +1855,16 @@ export async function cutVertical(
     cutSegs = [];
   }
   const source = cutSegs.length ? sourcesLine(names) : sourceName(s.source);
+  // The same graphics and receipt cards as the wide cut, and the sign-off
+  // (2026-12-09: the vertical gets the site's look too).
+  let overlays: ReturnType<typeof overlaysFor> = [];
+  try {
+    overlays = overlaysFor(
+      JSON.parse(m.segments || "[]") as PlannedSegment[],
+      cues as Array<{ t0: number; t1: number; text: string }>,
+    );
+  } catch {}
+  const cards = cardsOf(m.cards);
   const res = cutSegs.length
     ? await video(
         env,
@@ -1843,6 +1876,9 @@ export async function cutVertical(
           layout: "vertical",
           title: m.headline ?? "",
           source,
+          end_card: true,
+          ...(cards ? { cards } : {}),
+          ...(overlays.length ? { overlays } : {}),
         },
         f,
       )
@@ -1857,6 +1893,7 @@ export async function cutVertical(
           layout: "vertical",
           title: m.headline ?? "",
           source,
+          end_card: true,
         },
         f,
       );

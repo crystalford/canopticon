@@ -48,7 +48,7 @@ export function wrapText(s: string, size: number, weight: Weight, max: number): 
 }
 
 /** At most n lines; the last ends with an ellipsis when words were left out. */
-function clampLines(lines: string[], n: number, size: number, weight: Weight, max: number) {
+export function clampLines(lines: string[], n: number, size: number, weight: Weight, max: number) {
   if (lines.length <= n) return lines;
   const out = lines.slice(0, n);
   let last = `${out[n - 1]}…`;
@@ -109,14 +109,15 @@ function cardBase(
   t1: number,
   fade: string,
   layer: number,
+  k = 1,
 ): string[] {
-  const edge = 6;
+  const edge = Math.round(6 * k);
   return [
     line(
       layer,
       t0,
       t1,
-      `\\an7${at(x, y + 10)}${fade}\\blur14${shapeTags("&H000000&", "A8")}`,
+      `\\an7${at(x, y + 10 * k)}${fade}\\blur${Math.round(14 * k)}${shapeTags("&H000000&", "A8")}`,
       `${rrect(w, h, radius)}{\\p0}`,
     ),
     line(
@@ -136,25 +137,50 @@ function cardBase(
   ];
 }
 
-/** The logomark in ink, its box of `size` with its top left at (x, y). */
-function markLine(
+/** The logo: the mark and the wordmark side by side in one colour, the mark's
+ *  box `m` tall. x is its left edge, or its right edge with anchor "right",
+ *  or its centre with "centre"; y is the top of the mark's box. */
+export function lockupWidth(m: number): number {
+  return Math.round(m * 0.92 + textWidth("canopticon", Math.round(m * 0.62), 700) - m * 0.19);
+}
+function lockup(
   layer: number,
   t0: number,
   t1: number,
   at: Place,
   x: number,
   y: number,
-  size: number,
+  m: number,
+  colour: string,
   fade: string,
-): string {
-  return line(
-    layer,
-    t0,
-    t1,
-    `\\an7${at(x, y)}${fade}${shapeTags(LOOK.ink)}`,
-    `${markGlyph(size)}{\\p0}`,
-  );
+  anchor: "left" | "right" | "centre" = "left",
+): string[] {
+  const fs = Math.round(m * 0.62);
+  const width = lockupWidth(m);
+  // The c starts a fifth of the way into its box.
+  const visLeft = anchor === "right" ? x - width : anchor === "centre" ? x - width / 2 : x;
+  const box = visLeft - m * 0.19;
+  return [
+    line(layer, t0, t1, `\\an7${at(box, y)}${fade}${shapeTags(colour)}`, `${markGlyph(m)}{\\p0}`),
+    line(
+      layer,
+      t0,
+      t1,
+      `\\an7${at(box + m * 0.92, y + m * 0.15)}${fade}${textTags(fs, 700, colour)}\\fsp${(-m / 120).toFixed(2)}`,
+      "canopticon",
+    ),
+  ];
 }
+
+/** A frame to draw on: its size, and k, how much larger than the wide frame's
+ *  sizes everything is drawn (1 on 1280×720). */
+export interface Frame {
+  W: number;
+  H: number;
+  k: number;
+}
+export const WIDE: Frame = { W: 1280, H: 720, k: 1 };
+export const TALL: Frame = { W: 1080, H: 1920, k: 1.5 };
 
 // --- The graphic while someone speaks --------------------------------------
 
@@ -168,163 +194,230 @@ export interface OverlayLike {
   source?: string;
 }
 
-/** The overlay card's place: the right third, under the source line. */
+/** Where a graphic's card goes: its top left (or bottom, with `bottom`),
+ *  its width, and the scale. */
+export interface CardBox {
+  x: number;
+  y: number;
+  w: number;
+  k: number;
+  /** y is the card's bottom edge, so a card of any height rests on it. */
+  bottom?: boolean;
+  /** Which way it slides in. */
+  from?: "right" | "below";
+}
+
+/** The wide frame's graphic: the right third, under the source line. */
 export const OVERLAY_CARD = { right: 1236, top: 84, w: 440, pad: 26 } as const;
-const ROW = 60;
+const WIDE_BOX: CardBox = {
+  x: OVERLAY_CARD.right - OVERLAY_CARD.w,
+  y: OVERLAY_CARD.top,
+  w: OVERLAY_CARD.w,
+  k: 1,
+};
 const IN_MS = 300;
 
-/** One graphic: a white card that slides in from the right, its title, then
- *  bars that grow along pale tracks (the one being spoken about in cobalt,
- *  in a soft band) with their figures, or one figure large; the source and
- *  the mark at its foot. */
-export function overlayEvents(o: OverlayLike): string[] {
-  const { right, top, w, pad } = OVERLAY_CARD;
-  const x = right - w;
-  const y = top;
+/** One graphic: a white card that slides in, its title, then bars that grow
+ *  along pale tracks (the one being spoken about in cobalt, in a soft band)
+ *  with their figures, or one figure large; the source and the logo at its
+ *  foot, as a news graphic is signed. */
+export function overlayEvents(o: OverlayLike, box: CardBox = WIDE_BOX): string[] {
+  const { k, w } = box;
+  const S = (v: number) => Math.round(v * k);
+  const pad = S(26);
   const inner = w - pad * 2;
-  const at = sliding(22, 0, IN_MS);
   const fade = `\\fad(${IN_MS},240)`;
-  const body: string[] = [];
-  const add = (layer: number, tags: string, text: string) =>
-    body.push(line(layer, o.t0, o.t1, tags, text));
-  let cy = pad - 2;
+  // Laid out first at (0, 0), then placed once the height is known.
+  type Item = { layer: number; dx: number; dy: number; tags: string; body: string };
+  const items: Item[] = [];
+  const put = (layer: number, dx: number, dy: number, tags: string, body: string) =>
+    items.push({ layer, dx, dy, tags, body });
+  let cy = pad - S(2);
   if (o.title) {
-    for (const t of clampLines(wrapText(o.title, 22, 600, inner), 2, 22, 600, inner)) {
-      add(10, `\\an7${at(x + pad, y + cy)}${fade}${textTags(22, 600, LOOK.ink)}`, assText(t));
-      cy += 28;
+    const ts = S(22);
+    for (const t of clampLines(wrapText(o.title, ts, 600, inner), 2, ts, 600, inner)) {
+      put(10, pad, cy, `${fade}${textTags(ts, 600, LOOK.ink)}`, assText(t));
+      cy += S(28);
     }
-    cy += 14;
+    cy += S(14);
   }
   if (o.kind === "number") {
     const it = o.items[0];
     if (it) {
-      const size = textWidth(it.text, 76, 900) > inner ? 60 : 76;
-      add(
+      const size = textWidth(it.text, S(76), 900) > inner ? S(60) : S(76);
+      put(
         10,
-        `\\an7${at(x + pad, y + cy)}\\fad(${IN_MS + 120},240)${textTags(size, 900, LOOK.point)}`,
+        pad,
+        cy,
+        `\\fad(${IN_MS + 120},240)${textTags(size, 900, LOOK.point)}`,
         assText(it.text),
       );
       cy += Math.round(size * 1.02);
-      for (const t of clampLines(wrapText(it.label, 21, 500, inner), 3, 21, 500, inner)) {
-        add(10, `\\an7${at(x + pad, y + cy)}${fade}${textTags(21, 500, LOOK.ink)}`, assText(t));
-        cy += 27;
+      const ls = S(21);
+      for (const t of clampLines(wrapText(it.label, ls, 500, inner), 3, ls, 500, inner)) {
+        put(10, pad, cy, `${fade}${textTags(ls, 500, LOOK.ink)}`, assText(t));
+        cy += S(27);
       }
     }
   } else {
+    const ROW = S(60);
     const max = Math.max(...o.items.map((it) => it.value), 1);
-    const valueW = Math.max(...o.items.map((it) => textWidth(it.text, 22, 700))) + 16;
+    const vs = S(22);
+    const valueW = Math.max(...o.items.map((it) => textWidth(it.text, vs, 700))) + S(16);
     const trackW = inner - valueW;
+    const th = S(12);
     const grow = 560;
     o.items.forEach((it, i) => {
       const top0 = cy + i * ROW;
       const hot = !!it.hot;
       if (hot)
-        add(
+        put(
           9,
-          `\\an7${at(x + pad - 12, y + top0 - 8)}${fade}${shapeTags(LOOK.band)}`,
-          `${rrect(inner + 24, ROW - 6, 12)}{\\p0}`,
+          pad - S(12),
+          top0 - S(8),
+          `${fade}${shapeTags(LOOK.band)}`,
+          `${rrect(inner + S(24), ROW - S(6), S(12))}{\\p0}`,
         );
-      add(
+      put(
         10,
-        `\\an7${at(x + pad, y + top0)}${fade}${textTags(18, hot ? 600 : 500, hot ? LOOK.point : LOOK.muted)}`,
+        pad,
+        top0,
+        `${fade}${textTags(S(18), hot ? 600 : 500, hot ? LOOK.point : LOOK.muted)}`,
         assText(it.label),
       );
-      const ty = top0 + 29;
-      add(
+      const ty = top0 + S(29);
+      put(
         10,
-        `\\an7${at(x + pad, y + ty)}${fade}${shapeTags(hot ? LOOK.card : LOOK.pale)}`,
-        `${rrect(trackW, 12, 6)}{\\p0}`,
+        pad,
+        ty,
+        `${fade}${shapeTags(hot ? LOOK.card : LOOK.pale)}`,
+        `${rrect(trackW, th, th / 2)}{\\p0}`,
       );
-      const bw = Math.max(12, (it.value / max) * trackW);
+      const bw = Math.max(th, (it.value / max) * trackW);
       const t1 = IN_MS + 60 + i * 120;
-      // The bar grows by its clip, so its rounded ends stay round.
-      const cx0 = Math.round(x + pad);
-      const cl = (wd: number) =>
-        `\\clip(${cx0},${Math.round(y + ty - 2)},${Math.round(cx0 + wd)},${Math.round(y + ty + 14)})`;
-      add(
+      put(
         11,
-        `\\an7${at(x + pad, y + ty)}\\fad(0,240)${cl(0)}\\t(${t1},${t1 + grow},0.45,${cl(bw)})${shapeTags(hot ? LOOK.point : LOOK.soft)}`,
-        `${rrect(bw, 12, 6)}{\\p0}`,
+        pad,
+        ty,
+        `\\fad(0,240)CLIP${t1},${t1 + grow},${bw}CLIP${shapeTags(hot ? LOOK.point : LOOK.soft)}`,
+        `${rrect(bw, th, th / 2)}{\\p0}`,
       );
-      add(
+      put(
         11,
-        `\\an6${at(x + pad + inner, y + ty + 6)}\\fad(0,240)\\alpha&HFF&\\t(${t1 + grow - 160},${t1 + grow + 120},\\alpha&H00&)${textTags(22, 700, hot ? LOOK.point : LOOK.ink)}`,
-        assText(it.text),
+        pad + inner,
+        ty + th / 2,
+        `\\fad(0,240)\\alpha&HFF&\\t(${t1 + grow - 160},${t1 + grow + 120},\\alpha&H00&)${textTags(vs, 700, hot ? LOOK.point : LOOK.ink)}`,
+        `AN6${assText(it.text)}`,
       );
     });
-    cy += o.items.length * ROW - 4;
+    cy += o.items.length * ROW - S(4);
   }
-  cy += 12;
-  const markSize = 30;
+  cy += S(14);
+  // The foot: the source on the left, the logo on the right.
+  const m = S(24);
+  const logoW = lockupWidth(m);
   if (o.source) {
-    const max = inner - markSize;
-    let s = o.source;
-    while (textWidth(s, 14, 500) > max && s.length > 8) s = `${s.slice(0, -2)}…`;
-    add(10, `\\an7${at(x + pad, y + cy + 6)}${fade}${textTags(14, 500, LOOK.muted)}`, assText(s));
+    const ss = S(14);
+    const max = inner - logoW - S(16);
+    let src = o.source;
+    while (textWidth(src, ss, 500) > max && src.length > 8) src = `${src.slice(0, -2)}…`;
+    put(10, pad, cy + S(5), `${fade}${textTags(ss, 500, LOOK.muted)}`, assText(src));
   }
-  // The mark's c and full stop fill roughly the middle of its 64-unit box.
-  body.push(
-    markLine(10, o.t0, o.t1, at, x + w - pad - markSize * 0.82, y + cy - 2, markSize, fade),
+  const footY = cy;
+  cy += S(24);
+  const h = cy + pad - S(6);
+  const x = box.x;
+  const y = box.bottom ? box.y - h : box.y;
+  const at = box.from === "below" ? sliding(0, S(24), IN_MS) : sliding(S(22), 0, IN_MS);
+  const out = cardBase(at, x, y, w, h, S(18), o.t0, o.t1, fade, 6, k);
+  for (const it of items) {
+    let tags = it.tags;
+    let body = it.body;
+    let an = "\\an7";
+    if (body.startsWith("AN6")) {
+      body = body.slice(3);
+      an = "\\an6";
+    }
+    // The bar grows by its clip, so its rounded ends stay round.
+    tags = tags.replace(/CLIP(\d+),(\d+),([\d.]+)CLIP/, (_m, a, b, bw) => {
+      const cx0 = Math.round(x + it.dx);
+      const cl = (wd: number) =>
+        `\\clip(${cx0},${Math.round(y + it.dy - 2)},${Math.round(cx0 + wd)},${Math.round(y + it.dy + S(14))})`;
+      return `${cl(0)}\\t(${a},${b},0.45,${cl(Number(bw))})`;
+    });
+    out.push(line(it.layer, o.t0, o.t1, `${an}${at(x + it.dx, y + it.dy)}${tags}`, body));
+  }
+  out.push(
+    ...lockup(10, o.t0, o.t1, at, x + w - pad, y + footY - S(1), m, LOOK.ink, fade, "right"),
   );
-  cy += 26;
-  const h = cy + pad - 4;
-  return [...cardBase(at, x, y, w, h, 18, o.t0, o.t1, fade, 6), ...body];
+  return out;
 }
 
-// --- The held frame: the wash, the receipt cards, the end card -------------
+// --- The held frame: the wash, the receipt cards, the sign-off -------------
 
 /** The held last frame under a soft wash, from t0 to t1: what the receipt
- *  cards and the end card stand on. */
-export function washEvents(t0: number, t1: number): string[] {
+ *  cards and the sign-off stand on. */
+export function washEvents(t0: number, t1: number, f: Frame = WIDE): string[] {
   return [
     line(
       4,
       t0,
       t1,
       `\\an7\\pos(0,0)\\fad(320,0)${shapeTags(LOOK.wash, "12")}`,
-      "m 0 0 l 1280 0 l 1280 720 l 0 720{\\p0}",
+      `m 0 0 l ${f.W} 0 l ${f.W} ${f.H} l 0 ${f.H}{\\p0}`,
     ),
   ];
 }
 
 /** A receipt card (see Card in cut.ts): what the record says, on a white
- *  card centred on the wash, rising into place. */
+ *  card centred on the wash, rising into place, signed with the logo. */
 export function receiptEvents(
   t: number,
   card: { kicker?: string; quote: string; who: string; seconds: number },
+  f: Frame = WIDE,
 ): string[] {
+  const { k } = f;
+  const S = (v: number) => Math.round(v * k);
   const t1 = t + card.seconds;
-  const w = 1000;
-  const pad = 56;
+  const w = f.W === 1280 ? 1000 : f.W - S(56);
+  const pad = S(52);
   const inner = w - pad * 2;
-  let size = 40;
+  let size = S(40);
   let lines = wrapText(card.quote, size, 600, inner);
-  if (lines.length > 5) {
-    size = 33;
-    lines = clampLines(wrapText(card.quote, size, 600, inner), 7, size, 600, inner);
+  if (lines.length > (f.H > f.W ? 8 : 5)) {
+    size = S(33);
+    lines = clampLines(
+      wrapText(card.quote, size, 600, inner),
+      f.H > f.W ? 11 : 7,
+      size,
+      600,
+      inner,
+    );
   }
   const lh = Math.round(size * 1.28);
-  const who = clampLines(wrapText(card.who, 22, 500, inner - 50), 2, 22, 500, inner - 50);
-  let h = pad - 4;
-  if (card.kicker) h += 40;
-  h += lines.length * lh + 22 + who.length * 29 + pad - 8;
-  const x = (1280 - w) / 2;
-  const y = Math.round((720 - h) / 2);
-  const at = sliding(0, 16, 320);
+  const ws = S(21);
+  const who = clampLines(wrapText(card.who, ws, 500, inner), 3, ws, 500, inner);
+  const m = S(26);
+  let h = pad - S(4);
+  if (card.kicker) h += S(40);
+  h += lines.length * lh + S(20) + who.length * S(28) + S(26) + m + pad - S(20);
+  const x = (f.W - w) / 2;
+  const y = Math.round((f.H - h) / 2);
+  const at = sliding(0, S(16), 320);
   const fade = "\\fad(320,180)";
-  const out = cardBase(at, x, y, w, h, 22, t, t1, fade, 5);
-  let cy = pad - 4;
+  const out = cardBase(at, x, y, w, h, S(22), t, t1, fade, 5, k);
+  let cy = pad - S(4);
   if (card.kicker) {
     out.push(
       line(
         8,
         t,
         t1,
-        `\\an7${at(x + pad, y + cy)}${fade}${textTags(22, 600, LOOK.point)}`,
+        `\\an7${at(x + pad, y + cy)}${fade}${textTags(S(22), 600, LOOK.point)}`,
         assText(card.kicker),
       ),
     );
-    cy += 40;
+    cy += S(40);
   }
   for (const l of lines) {
     out.push(
@@ -338,54 +431,43 @@ export function receiptEvents(
     );
     cy += lh;
   }
-  cy += 22;
+  cy += S(20);
   for (const l of who) {
     out.push(
       line(
         8,
         t,
         t1,
-        `\\an7${at(x + pad, y + cy)}${fade}${textTags(22, 500, LOOK.muted)}`,
+        `\\an7${at(x + pad, y + cy)}${fade}${textTags(ws, 500, LOOK.muted)}`,
         assText(l),
       ),
     );
-    cy += 29;
+    cy += S(28);
   }
-  out.push(markLine(8, t, t1, at, x + w - pad - 30, y + h - pad + 6, 38, fade));
+  cy += S(26);
+  // A hairline, then the logo, as the foot of the card.
+  out.push(
+    line(
+      8,
+      t,
+      t1,
+      `\\an7${at(x + pad, y + cy - S(14))}${fade}${shapeTags(LOOK.pale)}`,
+      `m 0 0 l ${inner} 0 l ${inner} ${Math.max(1, S(1.5))} l 0 ${Math.max(1, S(1.5))}{\\p0}`,
+    ),
+  );
+  out.push(...lockup(8, t, t1, at, x + pad, y + cy, m, LOOK.ink, fade));
   return out;
 }
 
-/** The end card from t, for `seconds`, on the wash: the logomark and the
- *  wordmark in ink, then where the full exchange is. The one place the logo
- *  appears in a clip. */
-export function endEvents(t: number, seconds: number): string[] {
+/** The sign-off from t, for `seconds`, on the wash: the logo alone, in ink,
+ *  settling into place. A signature at the end, the way a news clip ends,
+ *  with nothing asked of the viewer. */
+export function endEvents(t: number, seconds: number, f: Frame = WIDE): string[] {
   const t1 = t + seconds;
-  const fade = "\\fad(300,0)";
-  const size = 84;
-  const fs = Math.round(size * 0.62);
-  const gap = Math.round(size * 0.92);
-  const width = gap + textWidth("canopticon", fs, 700);
-  const left = Math.round(640 - width / 2);
-  const top = 248;
-  const at = sliding(0, 12, 360);
-  return [
-    markLine(6, t, t1, at, left, top, size, fade),
-    line(
-      6,
-      t,
-      t1,
-      `\\an7${at(left + gap, top + Math.round(size * 0.12))}${fade}${textTags(fs, 700, LOOK.ink)}\\fsp-0.5`,
-      "canopticon",
-    ),
-    line(
-      6,
-      t,
-      t1,
-      `\\an8${at(640, 370)}${fade}${textTags(26, 500, LOOK.muted)}`,
-      "The full exchange and its background",
-    ),
-    line(6, t, t1, `\\an8${at(640, 410)}${fade}${textTags(40, 700, LOOK.point)}`, "canopticon.com"),
-  ];
+  const m = Math.round(84 * f.k);
+  const fade = "\\fad(280,0)";
+  const at = sliding(0, Math.round(10 * f.k), 420);
+  return lockup(6, t, t1, at, f.W / 2, Math.round(f.H / 2 - m / 2), m, LOOK.ink, fade, "centre");
 }
 
 // --- The headline at the start ---------------------------------------------
@@ -399,10 +481,10 @@ export function hookEvents(title: string, t1: number): string[] {
   const lines = clampLines(wrapText(title, size, 700, max), 3, size, 700, max);
   const lh = 42;
   const padX = 24;
-  const padY = 16;
+  const padY = 17;
   const rule = 5;
   const textW = Math.max(...lines.map((l) => textWidth(l, size, 700)));
-  const w = Math.round(rule + 14 + textW + padX);
+  const w = Math.round(rule + 16 + textW + padX);
   const h = lines.length * lh + padY * 2 - 4;
   const x = 40;
   const y = 36;
@@ -413,8 +495,8 @@ export function hookEvents(title: string, t1: number): string[] {
       5,
       0,
       t1,
-      `\\an7${still(x + 14, y + 14)}${fade}${shapeTags(LOOK.point)}`,
-      `${rrect(rule, h - 28, rule / 2)}{\\p0}`,
+      `\\an7${still(x + 16, y + 16)}${fade}${shapeTags(LOOK.point)}`,
+      `${rrect(rule, h - 32, rule / 2)}{\\p0}`,
     ),
   );
   lines.forEach((l, i) => {
@@ -423,7 +505,7 @@ export function hookEvents(title: string, t1: number): string[] {
         5,
         0,
         t1,
-        `\\an7${still(x + 14 + rule + 14, y + padY + i * lh)}${fade}${textTags(size, 700, LOOK.ink)}`,
+        `\\an7${still(x + 16 + rule + 16, y + padY + i * lh)}${fade}${textTags(size, 700, LOOK.ink)}`,
         assText(l),
       ),
     );
