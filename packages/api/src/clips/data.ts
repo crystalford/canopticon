@@ -217,6 +217,7 @@ const SENATE_COMMITTEES: Record<string, string> = {
 /** Where it was said, in words. */
 export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">): string {
   if (r.source === "cpac") return r.source_title.replace(/\s+[–-]\s+\w+ \d{1,2}, \d{4}$/, "");
+  if (r.source === "fed") return "the US Federal Reserve's press conference";
   if (r.source === "senvu") {
     if (/^Senate sitting/i.test(r.source_title)) return "the Senate";
     const code = /^([A-Z]{4})\b/.exec(r.source_title)?.[1];
@@ -302,10 +303,11 @@ export function startsAt(r: Pick<ClipRow, "media_url" | "clip_start" | "source">
 /** Where a clip comes from, for the Videos page's filter: the House floor,
  *  the Senate floor, a committee of either, or CPAC. A cut joined across
  *  recordings belongs to every room it draws from. */
-export type Room = "house" | "senate" | "committees" | "cpac";
+export type Room = "house" | "senate" | "committees" | "cpac" | "fed";
 
 const roomOfSource = (source: string, title: string): Room => {
   if (source === "cpac") return "cpac";
+  if (source === "fed") return "fed";
   if (source === "senvu") return /^Senate sitting/i.test(title) ? "senate" : "committees";
   return /^(?:Question Period|HoC Sitting)/i.test(title) ? "house" : "committees";
 };
@@ -318,7 +320,9 @@ export function roomsOf(
     for (const g of JSON.parse(r.segments || "[]") as Array<{ source?: string }>) {
       if (!g.source || g.source === r.source_id) continue;
       // A joined stretch from the other chamber: its own room by prefix.
-      rooms.add(g.source.startsWith("senvu:") ? "senate" : "house");
+      rooms.add(
+        g.source.startsWith("senvu:") ? "senate" : g.source.startsWith("fed:") ? "fed" : "house",
+      );
     }
   } catch {}
   return [...rooms];
@@ -341,6 +345,8 @@ export function sourceLink(r: ClipRow): { href: string; label: string } | null {
       href: `${r.page_url}&t=${Math.floor(r.start_s)}s`,
       label: "The full video on CPAC's YouTube channel",
     };
+  if (r.source === "fed")
+    return { href: r.page_url, label: "The full press conference on the Federal Reserve's site" };
   return {
     href: r.page_url,
     label:
