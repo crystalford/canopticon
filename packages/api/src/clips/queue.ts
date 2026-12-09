@@ -206,7 +206,10 @@ export async function setAutopilot(env: Env, on: boolean): Promise<void> {
 /** The day limits: X and shorts, from the Clips page, else the defaults. */
 export async function postingLimits(env: Env): Promise<{ x: number; shorts: number }> {
   const read = async (name: string, dflt: number, max: number) => {
-    const v = Number((await getSecret(env, name).catch(() => ({ value: null }))).value);
+    const raw = (await getSecret(env, name).catch(() => ({ value: null }))).value;
+    // Nothing saved yet: the default. (Number(null) is 0, which read as "post nothing".)
+    if (raw == null || raw.trim() === "") return dflt;
+    const v = Number(raw);
     return Number.isInteger(v) && v >= 0 && v <= max ? v : dflt;
   };
   return {
