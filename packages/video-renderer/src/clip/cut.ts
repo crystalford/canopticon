@@ -111,30 +111,103 @@ export function tidyCues(cues: Cue[]): Cue[] {
   return out.filter((c) => c.t1 > c.t0);
 }
 
-/** The mark (a rounded white tile with "c.") and the wordmark at (x, y),
- *  scaled to a tile `tile` units high, as ASS events from t0 to t1. */
-function markEvents(
+// The logomark's c, from the site's own drawing (api/src/site/mark.ts) on its
+// 64-unit box: drawn as a vector so it needs no font and stays crisp.
+const C_PATH =
+  "M26.59 45.54Q22.37 45.54 19.23 43.86Q16.08 42.18 14.33 39.13Q12.58 36.08 12.58 32Q12.58 27.92 14.33 24.9Q16.08 21.87 19.23 20.17Q22.37 18.46 26.59 18.46Q30.34 18.46 33.31 19.78Q36.29 21.1 38.14 23.53Q39.99 25.95 40.32 29.36L30.77 29.74Q30.48 27.44 29.38 26.31Q28.27 25.18 26.59 25.18Q24.43 25.18 23.28 26.96Q22.13 28.74 22.13 32Q22.13 35.31 23.28 37.09Q24.43 38.86 26.59 38.86Q28.32 38.86 29.45 37.74Q30.58 36.61 30.77 34.16L40.32 34.45Q40.03 37.86 38.23 40.35Q36.43 42.85 33.46 44.19Q30.48 45.54 26.59 45.54Z";
+const DOT = { cx: 46.62, cy: 40.45, r: 4.8 };
+
+/** An SVG path of M, L, Q and Z, as an ASS drawing scaled by k (libass has
+ *  cubic curves only, so each quadratic is raised to a cubic). */
+export function assDrawing(d: string, k: number): string {
+  const n = (v: number) => (Math.round(v * k * 100) / 100).toString();
+  const toks = d.match(/[MLQZ]|-?\d*\.?\d+/g) ?? [];
+  const out: string[] = [];
+  let i = 0;
+  let x = 0;
+  let y = 0;
+  let sx = 0;
+  let sy = 0;
+  while (i < toks.length) {
+    const c = toks[i++];
+    if (c === "M" || c === "L") {
+      x = Number(toks[i++]);
+      y = Number(toks[i++]);
+      if (c === "M") {
+        sx = x;
+        sy = y;
+      }
+      out.push(`${c === "M" ? "m" : "l"} ${n(x)} ${n(y)}`);
+    } else if (c === "Q") {
+      const qx = Number(toks[i++]);
+      const qy = Number(toks[i++]);
+      const ex = Number(toks[i++]);
+      const ey = Number(toks[i++]);
+      const c1x = x + (2 / 3) * (qx - x);
+      const c1y = y + (2 / 3) * (qy - y);
+      const c2x = ex + (2 / 3) * (qx - ex);
+      const c2y = ey + (2 / 3) * (qy - ey);
+      out.push(`b ${n(c1x)} ${n(c1y)} ${n(c2x)} ${n(c2y)} ${n(ex)} ${n(ey)}`);
+      x = ex;
+      y = ey;
+    } else if (c === "Z") {
+      out.push(`l ${n(sx)} ${n(sy)}`);
+      x = sx;
+      y = sy;
+    }
+  }
+  return out.join(" ");
+}
+
+/** A circle as four cubic curves. */
+function circle(cx: number, cy: number, r: number, k: number): string {
+  const n = (v: number) => (Math.round(v * k * 100) / 100).toString();
+  const m = r * 0.5523;
+  return [
+    `m ${n(cx + r)} ${n(cy)}`,
+    `b ${n(cx + r)} ${n(cy + m)} ${n(cx + m)} ${n(cy + r)} ${n(cx)} ${n(cy + r)}`,
+    `b ${n(cx - m)} ${n(cy + r)} ${n(cx - r)} ${n(cy + m)} ${n(cx - r)} ${n(cy)}`,
+    `b ${n(cx - r)} ${n(cy - m)} ${n(cx - m)} ${n(cy - r)} ${n(cx)} ${n(cy - r)}`,
+    `b ${n(cx + m)} ${n(cy - r)} ${n(cx + r)} ${n(cy - m)} ${n(cx + r)} ${n(cy)}`,
+  ].join(" ");
+}
+
+/** The wordmark's width in Inter Bold, per unit of font size (measured). */
+const WORD_W = 5.51;
+
+/** The mark (2026-12-09, the author: "lets not make an outline just make it
+ *  white"): the c and the full stop in white, drawn from the site's own
+ *  outlines, then the wordmark in white, with no tile and no outline, only a
+ *  soft shadow so it reads on a bright wall. `size` is the mark's box. With
+ *  `anchor` "right", x is the right edge of the whole lockup. */
+export function markEvents(
   x: number,
   y: number,
-  tile: number,
+  size: number,
   t0: number,
   t1: number,
   style: string,
+  anchor: "left" | "right" | "centre" = "left",
 ): string[] {
-  const r = tile * 0.22;
-  const k = r * 0.45;
-  const path = `m ${r} 0 l ${tile - r} 0 b ${tile - k} 0 ${tile} ${k} ${tile} ${r} l ${tile} ${tile - r} b ${tile} ${tile - k} ${tile - k} ${tile} ${tile - r} ${tile} l ${r} ${tile} b ${k} ${tile} 0 ${tile - k} 0 ${tile - r} l 0 ${r} b 0 ${k} ${k} 0 ${r} 0`;
-  const fs = Math.round(tile * 0.8);
+  const k = size / 64;
+  const fs = Math.round(size * 0.62);
+  const gap = Math.round(size * 0.92);
+  const width = gap + WORD_W * fs;
+  const left = Math.round(anchor === "right" ? x - width : anchor === "centre" ? x - width / 2 : x);
+  // A drawing's box starts at its origin, so a zero-length line at (0, 0)
+  // keeps the mark where its 64-unit box says.
+  const glyph = `m 0 0 l 0 0 ${assDrawing(C_PATH, k)} ${circle(DOT.cx, DOT.cy, DOT.r, k)}`;
+  const shadow = `\\bord0\\shad${Math.max(1, Math.round(size / 24))}\\4c&H000000&\\4a&H90&\\blur${(size / 24).toFixed(1)}`;
+  const on = `Dialogue: 2,${assTime(t0)},${assTime(t1)},${style},,0,0,0,,`;
   return [
-    `Dialogue: 1,${assTime(t0)},${assTime(t1)},${style},,0,0,0,,{\\an7\\pos(${x},${y})\\p1\\c&HFFFFFF&}${path}{\\p0}`,
-    `Dialogue: 2,${assTime(t0)},${assTime(t1)},${style},,0,0,0,,{\\an7\\pos(${x + Math.round(tile * 0.14)},${y - Math.round(tile * 0.03)})\\fnInter Black\\fs${fs}\\c&H0F0C0B&}c.`,
-    `Dialogue: 2,${assTime(t0)},${assTime(t1)},${style},,0,0,0,,{\\an7\\pos(${x + tile + Math.round(tile * 0.25)},${y + Math.round(tile * 0.06)})\\fs${Math.round(tile * 0.72)}}canopticon`,
+    `${on}{\\an7\\pos(${left},${y})${shadow}\\c&HFFFFFF&\\p1}${glyph}{\\p0}`,
+    `${on}{\\an7\\pos(${left + gap},${y + Math.round(size * 0.16)})${shadow}\\fsp0\\fs${fs}\\c&HFFFFFF&}canopticon`,
   ];
 }
 
 /** An ASS file for 1280×720: white type with a dark outline, set above
- *  ParlVU's lower-third band (MarginV from the bottom); the mark and the
- *  wordmark top left and the source top right, small, the whole way. */
+ *  ParlVU's lower-third band (MarginV from the bottom); the mark, the
+ *  wordmark and the source under them top right, small, the whole way. */
 export function buildAss(cues: Cue[], opts: { source?: string; duration?: number } = {}): string {
   const head = `[Script Info]
 ScriptType: v4.00+
@@ -146,8 +219,8 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,Inter,46,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,3.2,0,2,90,90,205,1
-Style: Brand,Inter,24,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,-0.5,0,1,1.6,0,7,0,0,0,1
-Style: Src,Inter,20,&H33FFFFFF,&H00FFFFFF,&H00101010,&H80000000,0,0,0,0,100,100,0,0,1,1.4,0,9,36,36,34,1
+Style: Brand,Inter,24,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,-0.5,0,1,0,0,7,0,0,0,1
+Style: Src,Inter,15,&H40FFFFFF,&H00FFFFFF,&H00101010,&HA0000000,0,0,0,0,100,100,0,0,1,0,1,9,40,40,70,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -156,7 +229,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   const lines = tidyCues(cues).map(
     (c) => `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`,
   );
-  const brand = opts.duration ? markEvents(36, 30, 32, 0, end, "Brand") : [];
+  // Top right: the House's crest sits top left in ParlVU's picture.
+  const brand = opts.duration ? markEvents(1240, 30, 34, 0, end, "Brand", "right") : [];
   const src = opts.source
     ? [`Dialogue: 0,${assTime(0)},${assTime(end)},Src,,0,0,0,,Source: ${assText(opts.source)}`]
     : [];
@@ -167,7 +241,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 export const VERTICAL = { w: 1080, h: 1920, videoY: 600, videoH: 608 } as const;
 
 /** The vertical layout's ASS: the headline above the video, the captions
- *  large below it, and the mark (a white tile with "c." and the wordmark) at
+ *  large below it, and the mark (the white "c." and the wordmark) at
  *  the foot. Drawn by libass, so the container needs only Inter. */
 export function buildVerticalAss(
   cues: Cue[],
@@ -202,9 +276,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   if (source) ev.push(`Dialogue: 0,${assTime(0)},${end},Src,,0,0,0,,Source: ${assText(source)}`);
   // The mark and the wordmark, centred together above the headline (the
   // platforms put their own buttons and captions over the foot of the frame).
-  const tile = 64;
-  const markW = tile + 16 + 236;
-  ev.push(...markEvents(Math.round((w - markW) / 2), 220, tile, 0, duration + 1, "Mark"));
+  ev.push(...markEvents(Math.round(w / 2), 220, 64, 0, duration + 1, "Mark", "centre"));
   return `${head}${ev.join("\n")}\n`;
 }
 

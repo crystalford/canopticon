@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  assDrawing,
   assTime,
   buildAss,
   buildVerticalAss,
   ffmpegArgs,
+  markEvents,
   multiArgs,
   tidyCues,
   validClip,
@@ -118,5 +120,13 @@ describe("the clip cutter", () => {
     });
     expect(ass).toContain("canopticon");
     expect(ass).toContain("Source: House of Commons");
+  });
+  it("draws the mark from its outlines in white, with no outline", () => {
+    expect(assDrawing("M0 0Q3 0 3 3L0 3Z", 2)).toBe("m 0 0 b 4 0 6 2 6 6 l 0 6 l 0 0");
+    const ev = markEvents(1240, 30, 32, 0, 5, "Brand", "right").join("\n");
+    expect(ev).toContain("\\bord0");
+    expect(ev).toContain("\\p1}m 0 0 l 0 0 m ");
+    expect(ev).not.toContain("Inter Black");
+    expect(ev).toContain("}canopticon");
   });
 });
