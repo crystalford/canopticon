@@ -52,6 +52,8 @@ export interface ClipRow {
   segments?: string | null;
   /** Where the vertical went through Buffer: JSON [{service, name, id}]. */
   buffer_sent?: string | null;
+  /** When it goes out on X (UTC ISO), or 'held' (migration 0081). */
+  x_queue_at?: string | null;
   // from the source
   source: string;
   source_title: string;
@@ -65,7 +67,7 @@ const SELECT = `SELECT m.*, s.source AS source, s.title AS source_title, s.page_
 export async function publicClips(env: Env, limit = 60): Promise<ClipRow[]> {
   return all<ClipRow>(
     env.DB,
-    `${SELECT} WHERE m.public = 1 AND m.clip_key IS NOT NULL ORDER BY m.day DESC, m.updated_at DESC LIMIT ?`,
+    `${SELECT} WHERE m.public = 1 AND m.clip_key IS NOT NULL ORDER BY m.day DESC, m.score DESC LIMIT ?`,
     [limit],
   ).catch(() => []);
 }
@@ -80,6 +82,8 @@ export interface AdminClips {
   chosen: ClipRow[];
   /** The editor's cuts not made yet, best first. */
   planned: ClipRow[];
+  /** Queued for X, soonest first. */
+  queue: ClipRow[];
   candidates: ClipRow[];
   sources: Array<{
     id: string;
@@ -97,45 +101,51 @@ export interface AdminClips {
 
 export async function adminClips(env: Env, today: string): Promise<AdminClips> {
   const since = new Date(Date.parse(`${today}T12:00:00Z`) - 86400_000).toISOString().slice(0, 10);
-  const [chosen, planned, candidates, sources, spentToday, month, day, week] = await Promise.all([
-    all<ClipRow>(
-      env.DB,
-      `${SELECT} WHERE m.status IN ('chosen','cut','failed') OR m.x_id IS NOT NULL ORDER BY m.day DESC, m.updated_at DESC LIMIT 30`,
-    ),
-    all<ClipRow>(
-      env.DB,
-      `${SELECT} WHERE m.status = 'planned' ORDER BY m.day DESC, m.score DESC LIMIT 30`,
-    ),
-    all<ClipRow>(
-      env.DB,
-      `${SELECT} WHERE m.day >= ? AND m.status = 'found' ORDER BY m.score DESC LIMIT 25`,
-      [since],
-    ),
-    all<AdminClips["sources"][number]>(
-      env.DB,
-      "SELECT id, source, title, day, status, note FROM clip_sources WHERE day >= ? ORDER BY day DESC, seen_at DESC LIMIT 60",
-      [since],
-    ),
-    all<{ what: string; cents: number }>(
-      env.DB,
-      "SELECT what, SUM(cents) AS cents FROM clip_spend WHERE day = ? GROUP BY what",
-      [today],
-    ),
-    one<{ c: number }>(
-      env.DB,
-      "SELECT COALESCE(SUM(cents),0) AS c FROM clip_spend WHERE day >= ?",
-      [`${today.slice(0, 7)}-01`],
-    ),
-    one<AdminClips["day"] & object>(env.DB, "SELECT * FROM clip_days WHERE day = ?", [today]),
-    all<{ party: string | null; n: number }>(
-      env.DB,
-      "SELECT party, COUNT(*) AS n FROM clip_moments WHERE status IN ('cut') AND day >= date('now','-7 day') GROUP BY party",
-    ),
-  ]).catch(() => [[], [], [], [], [], null, null, []] as const);
+  const [chosen, planned, queue, candidates, sources, spentToday, month, day, week] =
+    await Promise.all([
+      all<ClipRow>(
+        env.DB,
+        `${SELECT} WHERE m.status IN ('chosen','cut','failed','interpreted') OR m.x_id IS NOT NULL ORDER BY m.day DESC, m.score DESC LIMIT 60`,
+      ),
+      all<ClipRow>(
+        env.DB,
+        `${SELECT} WHERE m.status = 'planned' ORDER BY m.day DESC, m.score DESC LIMIT 30`,
+      ),
+      all<ClipRow>(
+        env.DB,
+        `${SELECT} WHERE m.x_queue_at LIKE '20%' AND m.x_id IS NULL ORDER BY m.x_queue_at LIMIT 20`,
+      ),
+      all<ClipRow>(
+        env.DB,
+        `${SELECT} WHERE m.day >= ? AND m.status = 'found' ORDER BY m.score DESC LIMIT 25`,
+        [since],
+      ),
+      all<AdminClips["sources"][number]>(
+        env.DB,
+        "SELECT id, source, title, day, status, note FROM clip_sources WHERE day >= ? ORDER BY day DESC, seen_at DESC LIMIT 60",
+        [since],
+      ),
+      all<{ what: string; cents: number }>(
+        env.DB,
+        "SELECT what, SUM(cents) AS cents FROM clip_spend WHERE day = ? GROUP BY what",
+        [today],
+      ),
+      one<{ c: number }>(
+        env.DB,
+        "SELECT COALESCE(SUM(cents),0) AS c FROM clip_spend WHERE day >= ?",
+        [`${today.slice(0, 7)}-01`],
+      ),
+      one<AdminClips["day"] & object>(env.DB, "SELECT * FROM clip_days WHERE day = ?", [today]),
+      all<{ party: string | null; n: number }>(
+        env.DB,
+        "SELECT party, COUNT(*) AS n FROM clip_moments WHERE status IN ('cut') AND day >= date('now','-7 day') GROUP BY party",
+      ),
+    ]).catch(() => [[], [], [], [], [], [], null, null, []] as const);
   return {
     today,
     chosen: chosen as ClipRow[],
     planned: planned as ClipRow[],
+    queue: queue as ClipRow[],
     candidates: candidates as ClipRow[],
     sources: sources as AdminClips["sources"],
     spentToday: spentToday as AdminClips["spentToday"],

@@ -11,7 +11,7 @@
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { catalog } from "../site/catalog";
-import { getSecret, loadStoredKey } from "../write/stored-key";
+import { getSecret, loadStoredKey, putSecret } from "../write/stored-key";
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import {
@@ -51,7 +51,7 @@ import {
   listToday,
   peekTitle,
 } from "./parlvu";
-import { type XKeys, metrics } from "./x";
+import { type XKeys, type XOAuth2, metrics, tokenRequest } from "./x";
 
 export const APIFY_DAILY_CENTS = 100;
 export const CPAC_DAILY_TRANSCRIPTS = 12;
@@ -103,11 +103,39 @@ export async function apifyToken(env: Env): Promise<string | null> {
   return (await getSecret(env, "apify_token")).value;
 }
 
-export async function xKeys(env: Env): Promise<XKeys | null> {
+/** How the clipper is let into X: an OAuth 2.0 token (refreshed here when
+ *  it is about to run out, and kept again, since X hands out a new refresh
+ *  token each time), else an older app's four keys. */
+export async function xKeys(env: Env, f: Fetch = fetch): Promise<XKeys | null> {
+  const o = (await getSecret(env, "x_oauth2")).value;
+  if (o) {
+    try {
+      const t = JSON.parse(o) as XOAuth2;
+      if (t.expires > Date.now() + 120_000) return { bearer: t.access };
+      if (!t.refresh) return null;
+      const r = await tokenRequest(t, { grant_type: "refresh_token", refresh_token: t.refresh }, f);
+      if (!r.ok) return null;
+      const hint = (await getSecret(env, "x_oauth2")).hint ?? "connected";
+      await putSecret(
+        env,
+        "x_oauth2",
+        JSON.stringify({ ...t, ...r, refresh: r.refresh || t.refresh }),
+        hint,
+      );
+      return { bearer: r.access };
+    } catch {
+      return null;
+    }
+  }
   const v = (await getSecret(env, "x_keys")).value;
   if (!v) return null;
   try {
-    const k = JSON.parse(v) as XKeys;
+    const k = JSON.parse(v) as {
+      apiKey: string;
+      apiSecret: string;
+      token: string;
+      tokenSecret: string;
+    };
     return k.apiKey && k.apiSecret && k.token && k.tokenSecret ? k : null;
   } catch {
     return null;
@@ -431,6 +459,14 @@ export async function runClipWatch(
     const r = await pickAndCut(env, today, f, last ? 1 : MIN_CANDIDATES);
     lines.push(...r.lines);
     picked = r.id;
+  }
+
+  // 3b. Autopilot: the best fresh clips into the free posting slots.
+  try {
+    const { autoQueue } = await import("./queue");
+    lines.push(...(await autoQueue(env, now)));
+  } catch (err) {
+    lines.push(`Autopilot failed: ${(err as Error).message}`);
   }
 
   // 4. How posted clips did.
@@ -888,15 +924,23 @@ export async function cutPlanned(
               found: 0,
             };
       found += a.found;
-      let start = a.start;
-      let end = a.end;
-      if (i === 0 && nudge.from) start = Math.max(0, start + nudge.from);
-      if (i === segs.length - 1 && nudge.to) end = Math.max(start + 3, end + nudge.to);
+      // Moves by hand add up across cuts: kept on the first and last stretch.
+      const gg = g as PlannedSegment & { pad0?: number; pad1?: number };
+      const pad0 = i === 0 ? (gg.pad0 ?? 0) + (nudge.from ?? 0) : 0;
+      const pad1 = i === segs.length - 1 ? (gg.pad1 ?? 0) + (nudge.to ?? 0) : 0;
+      const start = Math.max(0, a.start + pad0);
+      const end = Math.max(start + 3, a.end + pad1);
       const dur = Math.max(3, Math.min(300, end - start));
       for (const c of burnCues(cues, g.from, g.to, a.lags.length ? a.lags : a.lag, start))
         if (c.t0 < dur) burned.push({ t0: c.t0 + at, t1: Math.min(c.t1, dur) + at, text: c.text });
       segments.push({ start_s: start, duration_s: dur });
-      segs[i] = { ...g, start_s: start, duration_s: dur };
+      segs[i] = {
+        ...g,
+        start_s: start,
+        duration_s: dur,
+        ...(pad0 ? { pad0 } : {}),
+        ...(pad1 ? { pad1 } : {}),
+      };
       at += dur;
     }
     if (at > 900) return fail("the stretches add up to more than 15 minutes");

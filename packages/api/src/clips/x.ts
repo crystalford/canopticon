@@ -1,23 +1,103 @@
-// Posting a clip to X (2026-12-08). Only by the author's button (standing
-// rule: nothing posts without a person). The four keys come from his own X
-// developer app ("Keys and tokens": API key and secret, access token and
-// secret, with read and write permission), pasted in Admin and stored
-// encrypted; requests are signed with OAuth 1.0a, which X's v2 endpoints take
-// for a user's own posts and needs no sign-in redirect.
+// Posting a clip to X (2026-12-08). Two ways to be let in:
+//  - OAuth 2.0 (apps made since X turned off OAuth 1.0a for new apps; it
+//    retires OAuth 1.0a for all on 31 March 2027): the author pastes his app's
+//    Client ID and Secret on Settings, approves on X, and the access token and
+//    its refresh token are kept encrypted ("x_oauth2"), refreshed when spent;
+//  - OAuth 1.0a, the four keys of an older app ("x_keys").
+// Clips go out by the author's button or the queue he approved (queue.ts).
 //
 // Flow: initialize an upload, append the MP4 in 4 MB pieces, finalize, wait
 // for X to finish processing, then create the post with the media attached.
 // X charges per request on its pay-per-use plan; a post with a link costs
 // more and X shows linked posts to fewer people, so the post carries no link.
 
-export interface XKeys {
-  apiKey: string;
-  apiSecret: string;
-  token: string;
-  tokenSecret: string;
+/** An older app's four keys (OAuth 1.0a), or a user access token (OAuth 2.0). */
+export type XKeys =
+  | { apiKey: string; apiSecret: string; token: string; tokenSecret: string }
+  | { bearer: string };
+
+/** What OAuth 2.0 keeps: the app's client and the user's tokens. */
+export interface XOAuth2 {
+  clientId: string;
+  clientSecret: string;
+  access: string;
+  refresh: string;
+  /** Milliseconds since 1970 when the access token stops working. */
+  expires: number;
+}
+
+/** What the clipper asks X to let it do: post, upload video, read its own
+ *  posts' numbers, and keep going without asking again. */
+export const X_SCOPES = "tweet.read tweet.write users.read media.write offline.access";
+
+const b64url = (b: Uint8Array) =>
+  btoa(String.fromCharCode(...b))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+/** A PKCE verifier and its S256 challenge. */
+export async function pkce(): Promise<{ verifier: string; challenge: string }> {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const hash = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
+  );
+  return { verifier, challenge: b64url(hash) };
+}
+
+export function authorizeUrl(a: {
+  clientId: string;
+  redirect: string;
+  state: string;
+  challenge: string;
+}): string {
+  const q = new URLSearchParams({
+    response_type: "code",
+    client_id: a.clientId,
+    redirect_uri: a.redirect,
+    scope: X_SCOPES,
+    state: a.state,
+    code_challenge: a.challenge,
+    code_challenge_method: "S256",
+  });
+  return `https://x.com/i/oauth2/authorize?${q}`;
+}
+
+/** Trade an approval's code, or a refresh token, for tokens. */
+export async function tokenRequest(
+  client: { clientId: string; clientSecret: string },
+  form: Record<string, string>,
+  f: Fetch = fetch,
+): Promise<
+  { ok: true; access: string; refresh: string; expires: number } | { ok: false; reason: string }
+> {
+  const res = await f(`${X_API}/2/oauth2/token`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      authorization: `Basic ${btoa(`${client.clientId}:${client.clientSecret}`)}`,
+    },
+    body: new URLSearchParams({ ...form, client_id: client.clientId }),
+  });
+  if (!res.ok)
+    return { ok: false, reason: `X answered ${res.status}: ${(await res.text()).slice(0, 200)}` };
+  const j = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+  };
+  if (!j.access_token) return { ok: false, reason: "X gave no access token" };
+  return {
+    ok: true,
+    access: j.access_token,
+    refresh: j.refresh_token ?? "",
+    expires: Date.now() + (j.expires_in ?? 7200) * 1000,
+  };
 }
 
 export const X_API = "https://api.x.com";
+
+type Fetch = typeof fetch;
 
 const enc = (s: string) =>
   encodeURIComponent(s).replace(
@@ -40,7 +120,7 @@ async function hmacSha1(key: string, data: string): Promise<string> {
 /** The OAuth 1.0a Authorization header. Only query parameters are signed:
  *  JSON and multipart bodies are not part of the signature base. */
 export async function oauthHeader(
-  keys: XKeys,
+  keys: { apiKey: string; apiSecret: string; token: string; tokenSecret: string },
   method: string,
   url: string,
   nonce = crypto.randomUUID().replace(/-/g, ""),
@@ -68,8 +148,6 @@ export async function oauthHeader(
     .join(", ")}`;
 }
 
-type Fetch = typeof fetch;
-
 async function call(
   keys: XKeys,
   method: string,
@@ -77,7 +155,10 @@ async function call(
   init: { body?: BodyInit; json?: unknown } = {},
   f: Fetch = fetch,
 ): Promise<Response> {
-  const headers: Record<string, string> = { authorization: await oauthHeader(keys, method, url) };
+  const headers: Record<string, string> = {
+    authorization:
+      "bearer" in keys ? `Bearer ${keys.bearer}` : await oauthHeader(keys, method, url),
+  };
   let body = init.body;
   if (init.json !== undefined) {
     headers["content-type"] = "application/json";

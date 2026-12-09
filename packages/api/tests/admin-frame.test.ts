@@ -72,7 +72,7 @@ describe("Settings", () => {
       email: { key: false, address: false },
       flash: {},
     });
-    expect(html).toContain('action="/op/admin/clips/keys/x"');
+    expect(html).toContain('action="/op/admin/clips/x/start"');
     expect(html).toContain('action="/op/admin/clips/keys/apify"');
     expect(html).toContain('href="/admin/claude"');
     expect(html).toContain("Bluesky");
