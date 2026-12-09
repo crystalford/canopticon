@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T03:56:55Z",
+  "run_id": "48224673964",
+  "method": "POST",
+  "path": "/v1/admin/clips/queue?shorts=601753632f514b2d&when=queue",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Added to Buffer's schedule for youtube, tiktok.\"\n}"
+}
