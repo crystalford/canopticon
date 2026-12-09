@@ -204,6 +204,16 @@ export async function setAutopilot(env: Env, on: boolean): Promise<void> {
 }
 
 /** The day limits: X and shorts, from the Clips page, else the defaults. */
+/** The X account's name, as stored when X was connected (no call to X:
+ *  the Clips pages had asked X on every load). Null when not connected. */
+export async function xHandle(env: Env): Promise<string | null> {
+  for (const name of ["x_oauth2", "x_keys"]) {
+    const h = (await getSecret(env, name).catch(() => ({ hint: null }))).hint;
+    if (h) return h.startsWith("@") ? h.slice(1) : h;
+  }
+  return null;
+}
+
 export async function postingLimits(env: Env): Promise<{ x: number; shorts: number }> {
   const read = async (name: string, dflt: number, max: number) => {
     const raw = (await getSecret(env, name).catch(() => ({ value: null }))).value;

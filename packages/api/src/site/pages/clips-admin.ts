@@ -245,20 +245,20 @@ function autopilotCard(a: ClipsAdminArgs): string {
       ? "Buffer is connected for TikTok, YouTube and Instagram."
       : 'Buffer is not connected (<a href="/admin/settings" class="ulink">Settings</a>).',
   ];
-  const how = `<details class="ap-how"><summary>How it works</summary><ol>
+  const how = `<ol class="ap-steps">
 <li><strong>Finding.</strong> On weekdays the clipper looks for new recordings at 12:30, every half hour from 1:30 to 8:00 pm, and at 11:45 pm: House Question Period, the Senate, committees, the Federal Reserve and the UN.</li>
 <li><strong>Planning.</strong> For each Question Period and Senate sitting (and up to three committees a day that touch this site's subjects or the day's news), Claude reads the whole transcript and plans every cut worth making: clips of about a minute, whole question-and-answer exchanges, and threads on one subject. It marks the one or two lead clips (the biggest moments) and the clips that suit TikTok. It reads the words only; it does not watch the video.</li>
 <li><strong>Cutting.</strong> Each run cuts three planned clips, today's leads first, then the rest, best first, until the list is done. "Cut it now" cuts one at once.</li>
 <li><strong>Posting.</strong> A lead clip goes out ${LEAD_GAP_MIN} minutes after the last post on X (${LEAD_SHORT_GAP_MIN} for shorts), so within half an hour of being cut. Everything else goes out at a steady pace: X every ${X_GAP_MIN} minutes, shorts about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, between ${clock(POST_FROM)} and ${clock(POST_UNTIL)}, up to the limits above. Today's clips go before yesterday's; a clip waits up to ${KEEP_DAYS} days.</li>
 <li><strong>The site</strong> gets every cut, wide, as soon as it is cut. Hold a clip to keep it off X and the shorts.</li>
-</ol></details>`;
+</ol>`;
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div><h2>Autopilot is ${on ? "on" : "off"}</h2><p class="adm-q">${
     on
       ? "The biggest clips go out within half an hour of being cut; the rest go out at a steady pace through the day, best and newest first."
       : "Nothing goes out unless you post it. Turned on, it posts the biggest clips at once and the rest at a steady pace."
   }</p></div>${toggle}</div>
 <div class="ap-lanes">${lane("Next on X", n?.x, caps.x)}${lane("Next on TikTok, Shorts and Instagram", n?.shorts, caps.shorts)}</div>
-${byHand}${limits}<p class="adm-k">${conn.join(" ")}</p>${how}</section>`;
+${byHand}<details class="ap-how"><summary>Limits and how it works</summary>${limits}<p class="adm-k">${conn.join(" ")}</p>${how}</details></section>`;
 }
 
 const clock = (hhmm: string) => {
@@ -335,9 +335,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
       : "";
   const spent = m.spentToday.reduce((s, x) => s + x.cents, 0);
   const cut = m.week.reduce((n, w) => n + w.n, 0);
-  const stat = (k: string, v: string, sub = "") =>
-    `<div class="adm-stat"><div class="adm-stat-k">${esc(k)}</div><div class="adm-stat-v">${esc(v)}</div>${sub ? `<div class="adm-stat-s">${esc(sub)}</div>` : ""}</div>`;
-  const stats = `<div class="adm-stats">${stat("Spent today", money(spent), m.spentToday.map((s) => `${s.what} ${money(s.cents)}`).join(", "))}${stat("This month", money(m.spentMonth))}${stat("Cut this week", String(cut))}${stat("Waiting to post", String(m.queue.length), "on X")}</div>`;
+  const stats = `<p class="cq-sum" title="${esc(m.spentToday.map((s) => `${s.what} ${money(s.cents)}`).join(", "))}">${cut} cut this week. Spent ${money(spent)} today, ${money(m.spentMonth)} this month.</p>`;
   // The day's cuts and planned cuts, best first, a group a day.
   const rows = [...m.planned, ...m.chosen];
   const days = [...new Set(rows.map((r) => r.day))].sort().reverse();
@@ -366,13 +364,15 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         )
         .join("")}</ul>`
     : '<p class="adm-q">None since yesterday.</p>';
-  const actions = `<a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form><form method="post" action="/op/admin/clips/plan"><button type="submit" class="btn sm">Plan the latest Question Period again</button></form>`;
+  const actions = `<a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form>`;
   const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting and the committees a rule picks out, and cuts what is worth watching: clips of about a minute, whole exchanges, and threads that follow one subject.", actions)}${note}
 ${autopilotCard(a)}
 ${stats}
 ${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}
-<details class="adm-card cq-fold"><summary><h2>Moments found by rule <span class="adm-k">${m.candidates.length}</span></h2></summary>${m.candidates.length ? `<ol class="cd-list">${m.candidates.map(candidateRow).join("")}</ol>` : '<p class="adm-q">None since yesterday.</p>'}</details>
-<details class="adm-card cq-fold"><summary><h2>Recordings since yesterday <span class="adm-k">${m.sources.length}</span></h2></summary>${sources}</details>`;
+<details class="adm-card cq-fold"><summary><h2>Behind the scenes</h2></summary>
+<h3 class="cq-sub">Recordings read since yesterday <span class="adm-k">${m.sources.length}</span></h3>${sources}
+<form method="post" action="/op/admin/clips/plan" class="cq-replan"><button type="submit" class="btn sm">Plan the latest Question Period again</button><span class="adm-k">Claude reads it again and replans the cuts not made yet.</span></form>
+<h3 class="cq-sub">Moments found by rule <span class="adm-k">${m.candidates.length}</span></h3><p class="adm-k">The older way of finding clips, by rules alone. Cut one if Claude's plan missed it.</p>${m.candidates.length ? `<ol class="cd-list">${m.candidates.map(candidateRow).join("")}</ol>` : '<p class="adm-q">None since yesterday.</p>'}</details>`;
   return shell({
     title: "Clips",
     description: "The clipper's desk.",
