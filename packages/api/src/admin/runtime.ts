@@ -2338,6 +2338,31 @@ app.post("/clips/queue", async (c) => {
   return c.json(await queueForX(c.env, (c.req.query("ids") ?? "").split(",").filter(Boolean)));
 });
 
+// The schedule's heartbeat and the posting step: GET says when the
+// every-minute schedule last ran, the locks held and the latest jobs; POST
+// runs the posting step now (clips due on X, then autopilot's lanes).
+app.get("/clips/tick", async (c) => {
+  const { all } = await import("../lib/d1.ts");
+  const { lineUp, nextUp } = await import("../clips/queue.ts");
+  const line = await lineUp(c.env).catch(() => null);
+  return c.json({
+    locks: await all(c.env.DB, "SELECT name, until FROM clip_locks").catch(() => []),
+    jobs: await all(
+      c.env.DB,
+      "SELECT id, kind, label, status, stage, line, created_at, started_at, finished_at FROM admin_jobs ORDER BY created_at DESC LIMIT 8",
+    ).catch(() => []),
+    next: await nextUp(c.env).catch((e: Error) => e.message),
+    line: line ? { x: Object.fromEntries(line.x), shorts: Object.fromEntries(line.shorts) } : null,
+  });
+});
+
+app.post("/clips/tick", async (c) => {
+  const { autoQueue, postDue } = await import("../clips/queue.ts");
+  const due = await postDue(c.env).catch((e: Error) => e.message);
+  const auto = await autoQueue(c.env).catch((e: Error) => [e.message]);
+  return c.json({ due, auto });
+});
+
 // Make a clip's vertical version again: ?id=
 app.post("/clips/vertical", async (c) => {
   const { cutVertical } = await import("../clips/watch.ts");

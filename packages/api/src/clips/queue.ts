@@ -525,6 +525,16 @@ export async function lineUp(
   };
 }
 
+/** The schedule's heartbeat: when it last ran, under which name (read by
+ *  the probe's /clips/tick). */
+export async function beat(env: Env, cron: string): Promise<void> {
+  await run(
+    env.DB,
+    "INSERT INTO clip_locks (name, until) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET until = excluded.until",
+    [`beat:${cron}`, new Date().toISOString()],
+  ).catch(() => null);
+}
+
 /** A lock for `minutes`, so two runs never do the same thing at once: true
  *  when this run holds it. */
 export async function claim(env: Env, name: string, minutes: number): Promise<boolean> {
