@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T13:00:29Z",
+  "run_id": "48307520235",
+  "method": "GET",
+  "path": "/v1/admin/clips/un",
+  "status": 200,
+  "body": "{\n  \"listed\": [\n    {\n      \"entry\": \"1_5oysfcw4\",\n      \"title\": \"Peace and security in Africa - Security Council, 10286th meeting\",\n      \"day\": \"2026-12-08\",\n      \"url\": \"https://webtv.un.org/en/asset/k15/k15oysfcw4\"\n    },\n    {\n      \"entry\": \"1_qjzscdpz\",\n      \"title\": \"Non-proliferation - Security Council, 10284th meeting\",\n      \"day\": \"2026-12-07\",\n      \"url\": \"https://webtv.un.org/en/asset/k1q/k1qjzscdpz\"\n    },\n    {\n      \"entry\": \"1_itncapuz\",\n      \"title\": \"Myanmar - Security Council, 10283rd meeting\",\n      \"day\": \"2026-12-07\",\n      \"url\": \"https://webtv.un.org/en/asset/k1i/k1itncapuz\"\n    },\n    {\n      \"entry\": \"1_armlub04\",\n      \"title\": \"Protection of civilians in armed conflict - Security Council, 10284th meeting\",\n      \"day\": \"2026-12-07\",\n      \"url\": \"https://webtv.un.org/en/asset/k1a/k1armlub04\"\n    }\n  ],\n  \"entry\": \"1_5oysfcw4\",\n  \"title\": \"Peace and security in Africa - Security Council, 10286th meeting\",\n  \"cues\": 1956,\n  \"turnMarks\": 39,\n  \"stream\": \"https://cdnapisec.kaltura.com/p/2503451/sp/250345100/playManifest/entryId/1_amm4dsci/format/applehttp/protocol/https/a.m3u8\"\n}"
+}
