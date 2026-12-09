@@ -24,6 +24,7 @@ import {
 } from "../../clips/data";
 import { clipCardHtml, runTime } from "../../clips/shelf";
 import { catalog } from "../catalog";
+import { fileOfStory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { entryGrid } from "./entry";
 import { kindLine } from "./head";
@@ -344,6 +345,7 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
 <ol class="clip-ex">${ex}</ol>
 ${background}
 ${r.next ? `<h2>What happens next</h2>${paras(r.next)}` : ""}
+${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href="/files/${esc(fileOfStory(r.story)?.slug ?? "")}" class="ulink">${esc(fileOfStory(r.story)?.title ?? "")}</a>, with what each side has said and the figures.</p>` : ""}
 ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}
 <h2>Source</h2>
 <p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>

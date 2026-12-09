@@ -765,6 +765,50 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .clip-also { display: block; margin-top: 6px; font-family: var(--sans); font-size: var(--t-xs); color: var(--muted); }
 .clip-also a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 760px) { .clip-lead { grid-template-columns: 1fr; gap: 14px; } }
+/* Story files (2026-12-09): one record per running story. */
+.clip-file { font-family: var(--sans); font-size: var(--t-sm); color: var(--ink-2); }
+.sf-next { display: flex; gap: 18px; align-items: baseline; margin: 4px 0 28px; padding: 14px 18px; border: 1px solid var(--hair); border-left: 3px solid var(--cobalt); border-radius: 12px; font-family: var(--sans); }
+.sf-next p { margin: 0; font-size: var(--t-ui); line-height: 1.5; color: var(--ink-2); }
+.sf-next .sf-next-d { flex: none; font-weight: 700; color: var(--ink); }
+.sf-body section + section { margin-top: 8px; }
+.sf-body h3 { font-family: var(--sans); font-size: var(--t-md); font-weight: 700; margin: 26px 0 10px; }
+.prose .sfs-list { list-style: none; padding: 0; margin: 0; }
+.prose .sfs { margin: 0; }
+.prose .sfs p, .prose .sfc-side p { margin-top: 0; }
+.prose .sfs-q { margin-bottom: 4px; }
+.prose .sfs-m, .prose .sfs-src { margin-bottom: 0; }
+.prose .sfs-src { margin-top: 4px; }
+.sfs { padding: 12px 0; border-top: 1px solid var(--hair); }
+.sfs:first-child { border-top: 0; padding-top: 2px; }
+.sfs-q { margin: 0 0 6px; line-height: 1.5; }
+.sfs-ab { color: var(--muted); }
+.sfs-m { margin: 0; font-family: var(--sans); font-size: var(--t-sm); color: var(--ink-2); }
+.sfs-src { margin: 4px 0 0; font-family: var(--sans); font-size: var(--t-xs); line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.sfs-src a { color: var(--muted); }
+.sfs-in { display: block; }
+.sfc { margin: 18px 0 28px; }
+.sfc h3 { margin-top: 0; }
+.sfc-st { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--muted); font-size: var(--t-xs); font-weight: 600; color: var(--muted); vertical-align: middle; }
+.sfc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sfc-side { padding: 14px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--ground); }
+.sfc-num { margin: 0 0 4px; font-family: var(--sans); font-size: var(--t-xl); font-weight: 700; }
+.sfc-pair + .sfc-why { margin: 14px 0 0; }
+.sfc-note { font-family: var(--sans); font-size: var(--t-sm); color: var(--muted); }
+@media (max-width: 640px) { .sfc-pair { grid-template-columns: 1fr; } }
+.sf-fig td { vertical-align: top; }
+.sf-fig .num { white-space: nowrap; font-weight: 600; }
+.sf-src { font-size: var(--t-xs); color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .sf-fig thead { display: none; } .sf-fig, .sf-fig tbody, .sf-fig tr, .sf-fig td { display: block; width: auto; } .sf-fig tr { padding: 10px 0; border-top: 1px solid var(--hair); } .sf-fig td { border: 0; padding: 2px 0; } }
+.sf-toc ul { list-style: none; padding: 0; margin: 0; font-family: var(--sans); font-size: var(--t-sm); }
+.sf-toc li { padding: 4px 0; }
+.sf-toc a { color: var(--ink-2); text-decoration: none; }
+.sf-toc a:hover { color: var(--cobalt); }
+.sf-list { list-style: none; padding: 0; margin: 0 0 40px; }
+.sf-a { display: flex; flex-direction: column; gap: 6px; padding: 18px 0; border-top: 1px solid var(--hair); text-decoration: none; color: var(--ink); }
+.sf-t { font-family: var(--sans); font-size: var(--t-lg); font-weight: 700; }
+.sf-a:hover .sf-t { color: var(--cobalt); }
+.sf-d { line-height: 1.5; color: var(--ink-2); }
+.sf-m { font-family: var(--sans); font-size: var(--t-sm); color: var(--muted); }
 .clip-grid { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .clip-a { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); }
 .clip-thumb { display: block; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--ground); border: 1px solid var(--hair); }

@@ -9,7 +9,7 @@
 import { clipsBlock } from "../../clips/shelf";
 import { AUTHOR } from "../author";
 import type { Article, ArticleExtras, Paper } from "../content/store";
-import { lastChanged } from "../content/store";
+import { filesOfPiece, lastChanged } from "../content/store";
 import {
   article as articleBySlug,
   articleExtras,
@@ -310,6 +310,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   ].join("");
   const header = [
     zoomHtml(a),
+    fileLinesHtml(a.slug),
     drawn
       ? `<div class="based"><span class="based-l">Theory</span><a href="/theories/${esc(drawn.slug)}">${esc(drawn.title)}</a></div>`
       : "",
@@ -444,6 +445,16 @@ export function zoomRoutes(a: Pick<Article, "zoom_in" | "zoom_out">): string[] {
 
 /** The two lines above the text: "Zoom out" to the wider piece, "Zoom in" to
  *  the narrower ones. */
+/** A piece in a story file (2026-12-09) says so, above the text. */
+export function fileLinesHtml(slug: string): string {
+  const files = filesOfPiece(slug);
+  return files.length
+    ? `<div class="based zoom"><span class="based-l">In the file</span>${files
+        .map((f) => `<a href="/files/${esc(f.slug)}">${esc(f.title)}</a>`)
+        .join("")}</div>`
+    : "";
+}
+
 export function zoomHtml(a: Pick<Article, "zoom_in" | "zoom_out">): string {
   const { out, inner } = zoomPieces(a);
   const link = (p: Article) =>

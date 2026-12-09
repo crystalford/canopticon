@@ -171,7 +171,7 @@ function libraryMenu(nav: ShellArgs["nav"]): string {
     .map((f) => `<a href="/topics/${topicSlug(f.name)}">${esc(f.name)}</a>`)
     .join("");
   const col = COLLECTION_LIST.map((c) => `<a href="${c.path}">${esc(c.name)}</a>`).join("");
-  return `<details class="nav-lib"><summary${nav && IN_MENU.has(nav) ? ' aria-current="page"' : ""}>Library</summary><div class="nav-p" role="group" aria-label="Library"><div class="nm-c"><span class="nm-h">Sections</span>${sec}</div><div class="nm-c"><span class="nm-h">Fields</span>${fld}</div><div class="nm-c"><span class="nm-h">Collections</span>${col}<span class="nm-h">Also</span><a href="/videos"${nav === "videos" ? ' aria-current="page"' : ""}>Videos</a><a href="/questions">Open questions</a><a href="/tags">All tags</a></div><div class="nm-c"><span class="nm-h">Everything</span><a href="/library"${nav === "library" ? ' aria-current="page"' : ""}>The whole Library</a><a href="/search">Search</a><a href="/follow">Follow by email</a></div></div></details>`;
+  return `<details class="nav-lib"><summary${nav && IN_MENU.has(nav) ? ' aria-current="page"' : ""}>Library</summary><div class="nav-p" role="group" aria-label="Library"><div class="nm-c"><span class="nm-h">Sections</span>${sec}</div><div class="nm-c"><span class="nm-h">Fields</span>${fld}</div><div class="nm-c"><span class="nm-h">Collections</span>${col}<span class="nm-h">Also</span><a href="/videos"${nav === "videos" ? ' aria-current="page"' : ""}>Videos</a><a href="/files">Story files</a><a href="/questions">Open questions</a><a href="/tags">All tags</a></div><div class="nm-c"><span class="nm-h">Everything</span><a href="/library"${nav === "library" ? ' aria-current="page"' : ""}>The whole Library</a><a href="/search">Search</a><a href="/follow">Follow by email</a></div></div></details>`;
 }
 
 function header(a: ShellArgs): string {
@@ -217,6 +217,7 @@ function footer(): string {
       ["/research", "Research"],
       ["/news", "News"],
       ["/videos", "Videos"],
+      ["/files", "Story files"],
       ["/checked", "Checked"],
       ["/proposals", "Proposals"],
       ["/probes", "Probes"],
