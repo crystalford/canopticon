@@ -2155,6 +2155,12 @@ app.post("/clips/plan", async (c) => {
   );
 });
 
+// Join cuts across recordings now (?force=1 runs it again the same day).
+app.post("/clips/across", async (c) => {
+  const { planAcross } = await import("../clips/watch.ts");
+  return c.json(await planAcross(c.env, fetch, { force: c.req.query("force") === "1" }));
+});
+
 // Cut one planned cut (?id=) or the next n (?n=, default 1).
 app.post("/clips/cut-planned", async (c) => {
   const { cutPlanned, cutNextPlanned } = await import("../clips/watch.ts");

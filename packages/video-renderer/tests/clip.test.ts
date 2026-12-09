@@ -86,6 +86,22 @@ describe("the clip cutter", () => {
     expect(a).toContain("[v0][a0][v1][a1]concat=n=2:v=1:a=1[cv][ca]");
     expect(a).toContain("[cv]null,subtitles=/c.ass[v]");
   });
+  it("joins stretches of different recordings, each fitted to 1280×720", () => {
+    expect(
+      validMulti({ url: "https://x", segments: [{ start_s: 0, duration_s: 9, url: "http://y" }] }),
+    ).toMatch(/https/);
+    const m = validMulti({
+      url: "https://house/a.m3u8",
+      segments: [
+        { start_s: 10, duration_s: 30 },
+        { start_s: 50, duration_s: 20, url: "https://senate/b.m3u8" },
+      ],
+    });
+    if (typeof m !== "object") throw new Error(m);
+    const a = multiArgs(m, "/o.mp4", null).join(" ");
+    expect(a).toContain("-i https://house/a.m3u8 -ss 50.00 -t 20.00 -i https://senate/b.m3u8");
+    expect(a).toContain("scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720");
+  });
   it("tidies caption lines: no label, no leading comma, no line over the next", () => {
     const t = tidyCues([
       { t0: 0, t1: 5, text: ">> Hon. Pierre Poilievre: , and that's the problem ." },
