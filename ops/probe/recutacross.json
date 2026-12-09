@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T04:24:24Z",
+  "run_id": "48227933443",
+  "method": "POST",
+  "path": "/v1/admin/clips/cut-planned?id=65328b9e9a0b4339",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Cut 321 seconds in 3 stretches. Found 2 of 6 ends in the speech.\"\n}"
+}
