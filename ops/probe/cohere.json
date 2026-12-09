@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T11:52:06Z",
+  "run_id": "48295715663",
+  "method": "POST",
+  "path": "/v1/admin/clips/page?id=27ccf45723374552&headline=The%20%241.6%20billion%20for%20Cohere%2C%20raised%20in%20Question%20Period&story=Cohere&dek=An%20MP%20asks%20why%20Cohere%2C%20an%20AI%20company%20he%20says%20is%20worth%20over%20%2436%20billion%2C%20needed%20%241.6%20billion%20of%20public%20money%2C%20and%20lists%20contracts%20and%20investments%20he%20ties%20to%20people%20close%20to%20the%20Liberals.",
+  "status": 200,
+  "body": "{\n  \"line\": \"Changed headline, dek, story.\",\n  \"ok\": true\n}"
+}
