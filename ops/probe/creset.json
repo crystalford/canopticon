@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T19:23:31Z",
+  "run_id": "48385295124",
+  "method": "POST",
+  "path": "/v1/admin/clips/commentary/reset?cid=835318a431054695",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Back to its notes; the test video is dismissed.\"\n}"
+}
