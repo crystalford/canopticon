@@ -96,10 +96,10 @@ describe("the new-piece command", () => {
 describe("follow-ups", () => {
   it("lists news pieces whose follow-up date is within two weeks or past", () => {
     const due = followUps(new Date("2026-12-01T12:00:00Z"));
-    expect(due.map((d) => d.slug)).toContain("bank-of-canada-mandate-and-the-december-decision");
+    expect(due.map((d) => d.slug)).toContain("what-stellantis-owes-for-brampton");
     expect(due.every((d) => d.date <= "2026-12-15")).toBe(true);
     const later = followUps(new Date("2026-12-20T12:00:00Z"));
-    const bank = later.find((d) => d.slug === "bank-of-canada-mandate-and-the-december-decision");
-    expect(bank?.overdue).toBe(true);
+    const due12 = later.find((d) => d.slug === "what-stellantis-owes-for-brampton");
+    expect(due12?.overdue).toBe(true);
   });
 });

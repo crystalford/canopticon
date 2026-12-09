@@ -5,17 +5,20 @@ form: "Brief"
 topic: "Canadian economy & policy"
 title: "Is the Bank of Canada's 2.5% rate tight or loose? It depends on which inflation counts, and the new mandate changed that"
 headline: "Is the Bank of Canada's 2.5% rate tight or loose?"
-dek: "The Bank of Canada decides on 9 December whether to raise its policy rate again. Whether 2.5% is high or low depends on the inflation figure set against it: 3.1% headline inflation makes the real rate negative, and core inflation near 2% puts it inside the Bank's own neutral range. The renewed mandate of 5 November, and the Governor's speech explaining it, moved the emphasis toward total inflation. Coverage said the mandate dropped employment; the text keeps the phrase but drops the Bank's commitment to seek it."
+dek: "The Bank of Canada raised its policy rate from 2.5% to 2.75% on 9 December. Before it did, whether 2.5% was high or low depends on the inflation figure set against it: 3.1% headline inflation makes the real rate negative, and core inflation near 2% puts it inside the Bank's own neutral range. The renewed mandate of 5 November, and the Governor's speech explaining it, moved the emphasis toward total inflation. Coverage said the mandate dropped employment; the text keeps the phrase but drops the Bank's commitment to seek it."
 news: true
 date: "2026-11-30"
-follow_up: "2026-12-09"
-follow_up_note: "the Bank of Canada rate decision"
+follow_up: "2027-01-27"
+follow_up_note: "the next rate decision, with a new Monetary Policy Report"
+updates:
+  - date: "2026-12-09"
+    text: "The Bank raised its policy rate by a quarter point to 2.75% on 9 December, its second increase in a row [15]. Governor Tiff Macklem said \"inflation is too high\" and that growth of 2.4% over the first three quarters meant \"less slack in the economy than we thought\" [16]. He put 2.75% in the middle of the neutral range, the midpoint this brief worked out, and dropped October's hint of further increases [16, 17]. A new section below sets the new rate against each inflation figure. The next decision is on 27 January 2027."
 thesis: "Whether the Bank of Canada's 2.5% policy rate is restrictive or stimulative depends on which inflation measure it is compared with. Against the Bank's estimated neutral range of 2.25% to 3.25%, 2.5% sits in the lower part. Against total CPI inflation of 3.1% in October, the real policy rate is about minus 0.6%, below any neutral estimate, which is the reading behind calls for further hikes. Against CPI-trim at 1.8% or CPI-median at 2.0%, the real rate is about plus 0.5% to 0.7%, inside the neutral range. The renewed framework for 2027 to 2031 keeps the 2% target, and the Governor said on 24 November that the target applies to total CPI, with core measures an input to the outlook. The joint statement keeps the phrase maximum sustainable employment once, as something price stability supports, but drops the 2021 commitment to use the flexibility of the 1% to 3% range to actively seek it, and drops climate change. Those changes come as gasoline prices are up 30.9% in a year and hiring has fallen for three months."
 cite: "Telford, C. (2026). Is the Bank of Canada's 2.5% rate tight or loose? It depends on which inflation counts, and the new mandate changed that. Canopticon. canopticon.com/articles/bank-of-canada-mandate-and-the-december-decision"
 glance_words: "Tight or loose depends on the inflation you count."
 glance_formula: "2.5% − headline 3.1% → real rate about −0.6% → loose || 2.5% − core 1.8% to 2.0% → about +0.5% to +0.7% → neutral || new mandate → total CPI is the target, employment no longer actively sought"
 glance_sentence: "The Bank of Canada's 2.5% rate is loose against headline inflation of 3.1% and roughly neutral against core inflation near 2%, and its renewed mandate leans toward the headline figure while dropping its 2021 commitment to seek maximum employment."
-glance_aloud: "Is the Bank of Canada's rate of two and a half per cent high or low? It depends what you compare it with. Headline inflation is three point one per cent, so after inflation the rate is below zero, which is loose. Core inflation is about two per cent, so the rate is a bit above it, which the Bank's own estimates call neutral. In November the Bank renewed its mandate, and the Governor said the target is headline inflation, with core as a guide. The new mandate also drops the 2021 promise to actively seek maximum employment. The Bank decides on December ninth."
+glance_aloud: "Is the Bank of Canada's rate of two and a half per cent high or low? It depends what you compare it with. Headline inflation is three point one per cent, so after inflation the rate is below zero, which is loose. Core inflation is about two per cent, so the rate is a bit above it, which the Bank's own estimates call neutral. In November the Bank renewed its mandate, and the Governor said the target is headline inflation, with core as a guide. The new mandate also drops the 2021 promise to actively seek maximum employment. On December ninth the Bank raised the rate to two and three quarters per cent, the middle of its neutral range."
 chart_title: "Inflation in October 2026, by measure (12-month change, %)"
 chart_unit: "%"
 chart_note: "The Bank of Canada's policy rate is 2.5%. A measure above it makes the real policy rate negative; one below it makes it positive."
@@ -37,10 +40,11 @@ build:
   - move: "Evidence|Coverage reported the employment reference as absent|3"
   - move: "Evidence|Economists split: Rosenberg and Holt for hikes, ATB for a pause|9,11,12"
   - move: "Limit|CPIX's October value was not found, and the brief gives no view on the decision"
+  - move: "Evidence|On 9 December the Bank raised the rate to 2.75%, the middle of its neutral range, saying inflation is too high|15,16"
   - move: "So|Read any claim about tight or loose with the inflation measure it uses"
 ---
 
-The Bank of Canada raised its policy rate to 2.5% on 28 October, its first increase in three years, to "reduce the risk that continuing high energy prices spread broadly" [5]. It decides again on 9 December. Third-quarter growth came in at 2.2% annualized on 30 November, and some economists said that gave the Bank a "green light" for another increase [9, 10]. Whether 2.5% is already high or still low depends on the inflation figure it is measured against, and the framework the Bank and the government renewed on 5 November changed which figure is emphasised [1, 4].
+The Bank of Canada raised its policy rate to 2.5% on 28 October, its first increase in three years, to "reduce the risk that continuing high energy prices spread broadly" [5]. It raised it again on 9 December, to 2.75% [15]. Third-quarter growth came in at 2.2% annualized on 30 November, and some economists said that gave the Bank a "green light" for another increase [9, 10]. Whether 2.5% was already high or still low depended on the inflation figure it is measured against, and the framework the Bank and the government renewed on 5 November changed which figure is emphasised [1, 4].
 
 ## Where does 2.5% sit against the Bank's own neutral estimate?
 
@@ -90,6 +94,14 @@ Markets were roughly split on a December increase in mid-November [11]. The Bank
 
 This brief gives no view on the decision. The CPIX measure the Bank now emphasises is published by the Bank, and its October value was not found for this brief; the real-rate figures are simple subtractions and leave out the expectations that a fuller estimate would use.
 
+## What did the Bank decide?
+
+**It raised the rate to 2.75%, the middle of its neutral range, and said inflation is too high.**
+
+On 9 December the Bank raised its policy rate by 25 basis points to 2.75% [15]. Governor Tiff Macklem said "First, inflation is too high", and that lower energy prices had eased some pressure but "costs have been building and we don't want them to feed through to consumer prices more broadly" [16, 18]. Growth of 2.4% over the first three quarters, well above earlier estimates, "suggests there is less slack in the economy than we thought", and "the stimulus the bank put in place at the outset of the trade conflict is no longer needed" [16]. He placed the new rate at the middle of the neutral range: "A policy interest rate in the middle of the neutral zone positions monetary policy well to manage the risks ahead" [16, 17]. The statement dropped October's suggestion that further increases might be needed [17].
+
+Against October's figures, 2.75% gives a real rate of about minus 0.35% on total CPI, and about plus 0.75% to 0.95% on CPI-median and CPI-trim (this brief's arithmetic). The first is still below the real neutral band of about 0.25% to 1.25%; the second is inside it. The next decision, with a new Monetary Policy Report, is on 27 January 2027 [16].
+
 ## Sources
 
 1. Government of Canada and Bank of Canada (2026, 5 November). Joint statement of the Government of Canada and the Bank of Canada on the renewal of the monetary policy framework, 2026. https://www.bankofcanada.ca/2026/11/joint-statement-of-the-government-of-canada-and-the-bank-of-canada-on-the-renewal-of-the-monetary-policy-framework-2026
@@ -106,3 +118,7 @@ This brief gives no view on the decision. The CPIX measure the Bank now emphasis
 12. Parsons, M. (2026, 16 November). Breathing room. ATB Financial, The Twenty-Four. https://www.atb.com/company/insights/the-twenty-four/consumer-price-index-october-2026/
 13. Desjardins Economic Studies (2026, 16 November). Canada: CPI, October 2026. https://www.desjardins.com/en/savings-investment/economic-studies/canada-cpi-16-november-2026.html
 14. Statistics Canada (2026, 6 November). Labour Force Survey, October 2026. The Daily. https://www150.statcan.gc.ca/daily-quotidien/261106/dq261106a-eng.htm
+15. Bank of Canada (2026, 9 December). Bank of Canada raises the policy rate by 25 basis points to 2¾%. https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/
+16. The Canadian Press (2026, 9 December). Bank of Canada raises key interest rate for second time in a row. Via CP24. https://www.cp24.com/news/canada/2026/12/09/bank-of-canada-raises-key-interest-rate-for-second-time-in-a-row/
+17. Reuters (2026, 9 December). Bank of Canada hikes rates, says it is well placed to manage risks. Via BNN Bloomberg. https://www.bnnbloomberg.ca/business/economics/2026/12/09/bank-of-canada-hikes-rates-says-it-is-well-placed-to-manage-risks/
+18. The Canadian Press (2026, 9 December). Bank of Canada raises key rate to 2.75% as governor warns of higher prices. Via the Lethbridge Herald. https://lethbridgeherald.com/news/national-news/2026/12/09/bank-of-canada-raises-key-rate-to-2-75-as-governor-warns-of-higher-prices/
