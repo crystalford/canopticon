@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-09T01:24:21Z",
-  "run_id": "48203131350",
+  "requested_at": "2026-12-09T01:37:54Z",
+  "run_id": "48205202764",
   "method": "POST",
-  "path": "/v1/admin/clips/cut-planned?n=3",
+  "path": "/v1/admin/clips/cut-planned?n=4",
   "status": 200,
-  "body": "{\n  \"lines\": [\n    \"Poilievre presses Anandasangaree on early release of repeat offender: Cut 73 seconds in 1 stretch. Found 1 of 2 ends in the speech. Vertical version made.\",\n    \"Caputo and Fraser on mandatory minimums for home invasions: Cut 79 seconds in 1 stretch. Found 2 of 2 ends in the speech. Vertical version made.\",\n    \"Poilievre and Anandasangaree on a repeat offender's release: Cut 155 seconds in 1 stretch. Found 1 of 2 ends in the speech. Vertical version made.\"\n  ]\n}"
+  "body": "{\n  \"lines\": [\n    \"Caputo presses Fraser on home invasion sentences: Cutting failed: the cutter answered 500: Container suddenly disconnected, try again\",\n    \"Seeback presses Joly on Stellantis and Brampton auto jobs: Cut 70 seconds in 1 stretch. Found 2 of 2 ends in the speech. Vertical version made.\",\n    \"Harb Gill and Joly on Stellantis Windsor shutdowns: Cut 62 seconds in 1 stretch. Found 2 of 2 ends in the speech. Vertical version made.\",\n    \"Leah Gazan asks the government to withdraw Bill C-39: Cut 79 seconds in 1 stretch. Found 2 of 2 ends in the speech. Vertical version made.\"\n  ]\n}"
 }
