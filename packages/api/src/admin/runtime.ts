@@ -2223,6 +2223,35 @@ app.get("/clips/un", async (c) => {
   }
 });
 
+// A receipt (2026-12-09): a clip (?from=<clip id>), or a stretch of it by
+// caption times (&start=&end=), cut again with cards after it saying what the
+// record shows (&cards=<JSON list of {kicker, quote, who, seconds}>), with
+// its own &headline=, &dek= and &post=.
+app.post("/clips/receipt", async (c) => {
+  const { makeReceipt } = await import("../clips/watch.ts");
+  const q = (k: string) => c.req.query(k);
+  const num = (k: string) => (q(k) !== undefined && q(k) !== "" ? Number(q(k)) : undefined);
+  let cards: unknown = null;
+  try {
+    cards = JSON.parse(q("cards") ?? "null");
+  } catch {
+    return c.json({ ok: false, line: "cards is not JSON" }, 400);
+  }
+  const start = num("start");
+  const end = num("end");
+  return c.json(
+    await makeReceipt(c.env, {
+      from: q("from") ?? "",
+      ...(start !== undefined ? { start } : {}),
+      ...(end !== undefined ? { end } : {}),
+      cards,
+      ...(q("headline") ? { headline: q("headline") as string } : {}),
+      ...(q("dek") ? { dek: q("dek") as string } : {}),
+      ...(q("post") ? { post: q("post") as string } : {}),
+    }),
+  );
+});
+
 // Cut one planned cut (?id=) or the next n (?n=, default 1).
 app.post("/clips/cut-planned", async (c) => {
   const { cutPlanned, cutNextPlanned } = await import("../clips/watch.ts");

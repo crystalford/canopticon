@@ -42,6 +42,60 @@ export interface ClipRequest {
 /** How long the end card holds (2026-12-09). */
 export const END_CARD_S = 2.5;
 
+/** A receipt card (2026-12-09): after the clip, the last frame held and
+ *  darkened under what the record says, with who said it and when, so a
+ *  clip can be set beside the statement it does not fit. Wide layout only. */
+export interface Card {
+  /** A short line above, "The record". */
+  kicker?: string;
+  /** What the record says, in a sentence; words quoted from it carry their
+   *  own quotation marks. */
+  quote: string;
+  /** Who and when, "ISED, briefing for a Commons committee, December 2025". */
+  who: string;
+  seconds: number;
+}
+
+export const MAX_CARDS = 3;
+
+/** Cards as a request carries them, checked; null when there are none. */
+export function validCards(raw: unknown): Card[] | string | null {
+  if (raw === undefined || raw === null) return null;
+  if (!Array.isArray(raw) || raw.length > MAX_CARDS)
+    return `cards must be a list of 1 to ${MAX_CARDS}`;
+  const out: Card[] = [];
+  for (const c of raw as Array<Partial<Card>>) {
+    const quote = typeof c?.quote === "string" ? c.quote.trim() : "";
+    const who = typeof c?.who === "string" ? c.who.trim() : "";
+    const seconds = Number(c?.seconds);
+    if (!quote || quote.length > 300) return "a card's quote must be 1 to 300 characters";
+    if (!who || who.length > 140) return "a card's who must be 1 to 140 characters";
+    if (!(seconds >= 3 && seconds <= 12)) return "a card holds for 3 to 12 seconds";
+    const kicker = typeof c?.kicker === "string" ? c.kicker.trim().slice(0, 60) : "";
+    out.push({ quote, who, seconds, ...(kicker ? { kicker } : {}) });
+  }
+  return out.length ? out : null;
+}
+
+/** How long the last frame is held past the cut: the cards, then the end card. */
+export const heldFor = (r: { cards?: Card[]; end_card?: boolean }) =>
+  (r.cards ?? []).reduce((n, c) => n + c.seconds, 0) + (r.end_card ? END_CARD_S : 0);
+
+/** A card's events from t: a near-black panel over the held frame, the
+ *  kicker, the words large and wrapped, who and when under them. */
+export function cardEvents(t: number, c: Card): string[] {
+  const t1 = t + c.seconds;
+  const on = (layer: number) => `Dialogue: ${layer},${assTime(t)},${assTime(t1)},Card,,0,0,0,,`;
+  return [
+    `${on(4)}{\\an7\\pos(0,0)\\fad(200,0)\\bord0\\shad0\\1c&H0B0C0F&\\1a&H18&\\p1}m 0 0 l 1280 0 l 1280 720 l 0 720{\\p0}`,
+    ...(c.kicker
+      ? [`${on(5)}{\\an8\\pos(640,150)\\fad(200,0)\\fs26\\b0\\c&HB8B0A8&}${assText(c.kicker)}`]
+      : []),
+    `${on(5)}{\\an5\\pos(640,340)\\fad(200,0)\\q0}${assText(c.quote)}`,
+    `${on(5)}{\\an8\\pos(640,${c.quote.length > 150 ? 560 : 520})\\fad(200,0)\\fs26\\b0\\c&HD8D8D8&}${assText(c.who)}`,
+  ];
+}
+
 export const MAX_CLIP_S = 140; // X's limit for an ordinary account.
 
 export function validClip(body: unknown): ClipRequest | string {
@@ -235,7 +289,13 @@ export function endCardEvents(t: number): string[] {
  *  wordmark and the source under them top right, small, the whole way. */
 export function buildAss(
   cues: Cue[],
-  opts: { source?: string; duration?: number; title?: string; endCard?: boolean } = {},
+  opts: {
+    source?: string;
+    duration?: number;
+    title?: string;
+    endCard?: boolean;
+    cards?: Card[];
+  } = {},
 ): string {
   const head = `[Script Info]
 ScriptType: v4.00+
@@ -251,12 +311,14 @@ Style: Brand,Inter,24,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,10
 Style: Src,Inter,15,&H40FFFFFF,&H00FFFFFF,&H00101010,&HA0000000,0,0,0,0,100,100,0,0,1,0,1,9,40,40,70,1
 Style: Hook,Inter,40,&H00FFFFFF,&H00FFFFFF,&H30101010,&H00000000,1,0,0,0,100,100,-0.4,0,3,14,0,7,54,420,44,1
 Style: End,Inter,30,&H00FFFFFF,&H00FFFFFF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1
+Style: Card,Inter,42,&H00FFFFFF,&H00FFFFFF,&H00101010,&H00000000,1,0,0,0,100,100,-0.3,0,1,0,0,5,150,150,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
   const total = opts.duration ?? Math.max(0, ...cues.map((c) => c.t1));
-  const end = Math.max(1, opts.endCard ? total : total + 1);
+  const cards = opts.cards ?? [];
+  const end = Math.max(1, opts.endCard || cards.length ? total : total + 1);
   const lines = tidyCues(cues).map(
     (c) => `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,${assText(c.text)}`,
   );
@@ -272,7 +334,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         `Dialogue: 3,${assTime(0)},${assTime(Math.min(HOOK_S, Math.max(1, total - 0.5)))},Hook,,0,0,0,,{\\fad(0,350)}${assText(opts.title)}`,
       ]
     : [];
-  return `${head}${[...lines, ...brand, ...src, ...hook, ...(opts.endCard ? endCardEvents(total) : [])].join("\n")}\n`;
+  // Receipt cards follow the clip, one after another, then the end card.
+  const cardLines: string[] = [];
+  let at = total;
+  for (const c of cards) {
+    cardLines.push(...cardEvents(at, c));
+    at += c.seconds;
+  }
+  return `${head}${[...lines, ...brand, ...src, ...hook, ...cardLines, ...(opts.endCard ? endCardEvents(at) : [])].join("\n")}\n`;
 }
 
 /** Where the video sits in the vertical frame: 1080 wide, 608 tall. */
@@ -433,6 +502,7 @@ export interface MultiRequest {
   title?: string;
   source?: string;
   end_card?: boolean;
+  cards?: Card[];
 }
 
 export const MAX_MULTI_S = 900;
@@ -465,8 +535,11 @@ export function validMulti(body: unknown): MultiRequest | string {
     : [];
   const title = typeof b.title === "string" ? b.title.trim().slice(0, 140) : "";
   const source = typeof b.source === "string" ? b.source.trim().slice(0, 60) : "";
+  const cards = validCards(b.cards);
+  if (typeof cards === "string") return cards;
   return {
     url: b.url,
+    ...(cards && b.layout !== "vertical" ? { cards } : {}),
     segments,
     cues,
     layout: b.layout === "vertical" ? "vertical" : "wide",
@@ -500,9 +573,9 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
   const out_ =
     req.layout === "vertical"
       ? `[cv]split[c1][c2];[c1]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg];[c2]scale=${w}:-2,setsar=1[fg];[bg][fg]overlay=0:${videoY}${subs},setsar=1[v]`
-      : `[cv]${req.end_card ? `tpad=stop_mode=clone:stop_duration=${END_CARD_S}` : "null"}${subs}[v]`;
+      : `[cv]${heldFor(req) ? `tpad=stop_mode=clone:stop_duration=${heldFor(req)}` : "null"}${subs}[v]`;
   const audio =
-    req.end_card && req.layout !== "vertical" ? `;[ca]apad=pad_dur=${END_CARD_S}[ca2]` : "";
+    heldFor(req) && req.layout !== "vertical" ? `;[ca]apad=pad_dur=${heldFor(req)}[ca2]` : "";
   return [
     "-hide_banner",
     "-loglevel",
@@ -537,6 +610,7 @@ export async function cutMulti(
             ...(req.source ? { source: req.source } : {}),
             ...(req.title ? { title: req.title } : {}),
             ...(req.end_card ? { endCard: true } : {}),
+            ...(req.cards ? { cards: req.cards } : {}),
           }),
       "utf8",
     );
