@@ -54,6 +54,7 @@ app.post("/clip", (c) => forward(c as never, "/clip"));
 app.post("/clip/audio", (c) => forward(c as never, "/audio"));
 app.post("/clip/frame", (c) => forward(c as never, "/frame"));
 app.post("/clip/multi", (c) => forward(c as never, "/multi"));
+app.post("/clip/commentary", (c) => forward(c as never, "/commentary"));
 
 /** Whether the cutter's container starts and answers, and if not, why. */
 app.get("/clip/health", async (c) => {

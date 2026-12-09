@@ -710,7 +710,7 @@ export async function cutClip(
   }
 }
 
-function run(cmd: string, args: string[]): Promise<string | null> {
+export function run(cmd: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => {
     const child = spawn(cmd, args, { stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";

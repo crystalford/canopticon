@@ -7,6 +7,7 @@
 import { Hono } from "hono";
 import { OWN_UPLOADS_SQL } from "../admin/runtime";
 import type { AuthContext } from "../auth/middleware";
+import { commentariesOf, commentaryById } from "../clips/commentary";
 import { adminClips, clipById, publicClips } from "../clips/data";
 import { autopilotOn } from "../clips/queue";
 import { refreshClips } from "../clips/shelf";
@@ -104,6 +105,7 @@ import { renderChecked } from "./pages/checked";
 import { renderClaude } from "./pages/claude";
 import { renderClip, renderClips } from "./pages/clips";
 import { renderClipAdmin, renderClipsAdmin } from "./pages/clips-admin";
+import { RECORD_JS, renderRecord } from "./pages/commentary";
 import { renderCorrections } from "./pages/corrections";
 import { renderDigestPreview } from "./pages/digest-preview";
 import { type DocView, renderDocument } from "./pages/document";
@@ -209,6 +211,16 @@ app.get(
     }),
 );
 
+app.get(
+  "/record.js",
+  () =>
+    new Response(RECORD_JS, {
+      headers: {
+        "content-type": "text/javascript; charset=utf-8",
+        "cache-control": "no-cache",
+      },
+    }),
+);
 app.get(
   "/site.js",
   () =>
@@ -1096,6 +1108,36 @@ app.get("/videos", async (c) =>
 );
 app.get("/clips", (c) => c.redirect("/videos", 301));
 
+// A commentary's recording and its clip's cuts, at unlisted addresses the
+// cutter reads (2026-12-09): /clips/rec/<token>.mp4|webm, and
+// /clips/rec/<token>/wide.mp4 and tall.mp4.
+app.get("/clips/rec/:file", async (c) => {
+  const m = /^([a-f0-9]{48})\.(mp4|webm)$/.exec(c.req.param("file"));
+  if (!m) return c.notFound();
+  const rec = await one<{ rec_key: string | null; rec_mime: string | null; status: string }>(
+    c.env.DB,
+    "SELECT rec_key, rec_mime, status FROM clip_commentaries WHERE token = ?",
+    [m[1]],
+  ).catch(() => null);
+  if (!rec?.rec_key || rec.status === "recording") return c.notFound();
+  return fromR2(c.env.FILES, rec.rec_key, c.req.header("range"), rec.rec_mime ?? "video/mp4");
+});
+app.get("/clips/rec/:token/:which", async (c) => {
+  const token = c.req.param("token");
+  const which = c.req.param("which");
+  if (!/^[a-f0-9]{48}$/.test(token) || (which !== "wide.mp4" && which !== "tall.mp4"))
+    return c.notFound();
+  const rec = await one<{ clip_id: string }>(
+    c.env.DB,
+    "SELECT clip_id FROM clip_commentaries WHERE token = ?",
+    [token],
+  ).catch(() => null);
+  const row = rec ? await clipById(c.env, rec.clip_id) : null;
+  const key = which === "wide.mp4" ? row?.clip_key : row?.vertical_key;
+  if (!key) return c.notFound();
+  return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
+});
+
 app.get("/clips/:file", async (c) => {
   const file = c.req.param("file");
   // <id>.mp4, <id>.jpg, and the vertical version <id>-v.mp4 (2026-12-08).
@@ -1139,6 +1181,15 @@ app.get("/admin/clips", async (c) => {
   );
 });
 
+app.get("/admin/clips/:id{[a-f0-9]{16}}/record/:cid{[a-f0-9]{16}}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const row = await clipById(c.env, c.req.param("id"));
+  const rec = await commentaryById(c.env, c.req.param("cid"));
+  if (!row || !rec || rec.clip_id !== row.id)
+    return c.redirect("/admin/clips?error=No%20such%20commentary.", 302);
+  return html(renderRecord(row, rec, { error: c.req.query("error"), done: c.req.query("done") }));
+});
+
 app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const row = await clipById(c.env, c.req.param("id"));
@@ -1152,6 +1203,7 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       x: who?.ok ? who.handle : null,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
+      commentary: await commentariesOf(c.env, row.id),
     }),
   );
 });

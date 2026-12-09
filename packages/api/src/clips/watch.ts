@@ -98,7 +98,7 @@ export const ottawaHour = (d = new Date()) =>
 
 const ymd = (yyyymmdd: string) =>
   `${yyyymmdd.slice(0, 4)}-${yyyymmdd.slice(4, 6)}-${yyyymmdd.slice(6, 8)}`;
-const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+export const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 
 export async function spend(env: Env, what: string, cents: number): Promise<void> {
   await run(env.DB, "INSERT INTO clip_spend (id, day, what, cents) VALUES (?, ?, ?, ?)", [
@@ -2209,7 +2209,12 @@ export async function pickToday(
   return { line: `Chosen from ${cands.length}: ${pick.post}`, id: pick.id };
 }
 
-async function video(env: Env, path: string, body: unknown, f: Fetch): Promise<Response> {
+export async function video(
+  env: Env,
+  path: string,
+  body: unknown,
+  f: Fetch = fetch,
+): Promise<Response> {
   if (!env.VIDEO_INTERNAL_TOKEN) throw new Error("the video Worker's token is not set");
   const init = {
     method: "POST",
@@ -2235,7 +2240,7 @@ async function video(env: Env, path: string, body: unknown, f: Fetch): Promise<R
 const VIDEO_RETRY_MS = 4000;
 
 /** Whisper's word timings for an MP3 (Workers AI). */
-async function whisperWords(env: Env, mp3: ArrayBuffer): Promise<Word[]> {
+export async function whisperWords(env: Env, mp3: ArrayBuffer): Promise<Word[]> {
   const out = (await env.AI.run(
     "@cf/openai/whisper" as never,
     { audio: [...new Uint8Array(mp3)] } as never,

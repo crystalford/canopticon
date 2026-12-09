@@ -9,6 +9,7 @@
 //    the caption that goes with it everywhere, posting, trimming by buttons
 //    ("start 2 s earlier"), the page a reader sees, and the words.
 
+import type { CommentaryRow } from "../../clips/commentary";
 import type { AdminClips, ClipRow } from "../../clips/data";
 import {
   clipHeadline,
@@ -31,6 +32,7 @@ import {
 } from "../../clips/queue";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
+import { commentaryCard } from "./commentary";
 
 export interface ClipsAdminArgs {
   m: AdminClips;
@@ -42,6 +44,8 @@ export interface ClipsAdminArgs {
   /** Autopilot queues the best clips for posting by itself. */
   autopilot?: boolean;
   flash: { error?: string | undefined; done?: string | undefined };
+  /** The commentaries recorded on this clip (a clip's own page). */
+  commentary?: CommentaryRow[];
 }
 
 const list = (s: string | null | undefined): string[] => {
@@ -377,7 +381,9 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
   ].filter(Boolean);
   const body = `<p class="cqd-back"><a href="/admin/clips" class="ulink">‹ Clips</a></p>
 <div class="cqd-h"><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div><h1>${esc(clipHeadline(r))}</h1>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key ? `<p class="cqd-links"><a href="/clips/${r.id}" class="ulink">The clip's page on the site</a></p>` : ""}</div>${note}
+${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn sm primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
 ${videos}
+${commentaryCard(r, a.commentary ?? [])}
 <section class="adm-card cqd-post"><h2>The caption</h2><p class="adm-q">Goes with the video on X, TikTok, YouTube and Instagram. Say what happened, plainly.</p>
 <form method="post" action="/op/admin/clips/save" data-share>${hid}<div class="sh-l"><label for="cap-${r.id}" class="adm-k">Caption</label><span class="sh-c" data-count-out>${caption.length} of 280</span></div><textarea id="cap-${r.id}" name="text" rows="3" spellcheck="true" data-count>${esc(caption)}</textarea>
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>

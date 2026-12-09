@@ -275,3 +275,35 @@ describe("captions (2026-12-09)", () => {
       expect(sec(spans[i]?.[0] ?? "")).toBeGreaterThanOrEqual(sec(spans[i - 1]?.[1] ?? ""));
   });
 });
+
+describe("commentary (2026-12-09)", () => {
+  it("joins the clip's pieces and his takes, his takes cropped to fill, his words captioned, the sign-off last", async () => {
+    const { validCommentary, commentaryArgs, commentaryAss } = await import(
+      "../src/clip/commentary"
+    );
+    const req = validCommentary({
+      layout: "wide",
+      end_card: true,
+      parts: [
+        {
+          kind: "me",
+          url: "https://c/rec.mp4",
+          from: 1,
+          to: 5,
+          cues: [{ t0: 0, t1: 2, text: "Hello" }],
+        },
+        { kind: "clip", url: "https://c/wide.mp4", from: 0, to: 8 },
+      ],
+    });
+    if (typeof req === "string") throw new Error(req);
+    const a = commentaryArgs(req, "/o.mp4", "/c.ass").join(" ");
+    expect(a).toContain("-ss 1.00 -t 4.00 -i https://c/rec.mp4");
+    expect(a).toContain("crop=");
+    expect(a).toContain("concat=n=2:v=1:a=1");
+    expect(a).toContain("tpad=stop_mode=clone:stop_duration=1.6");
+    const ass = commentaryAss(req);
+    expect(ass).toMatch(/Dialogue: 0,0:00:00\.00,0:00:02\.00,Cap,.*\}Hello/);
+    expect(ass).toContain("}canopticon");
+    expect(validCommentary({ layout: "wide", parts: [] })).toMatch(/1 to 24/);
+  });
+});

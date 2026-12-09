@@ -2,6 +2,16 @@
 // form POST that redirects back with what happened.
 
 import { bufferChannels, isShort } from "../../clips/buffer";
+import {
+  beginUpload,
+  commentaryById,
+  finishUpload,
+  putPart,
+  renderCommentary,
+  saveNotes,
+  startCommentary,
+  writeNotes,
+} from "../../clips/commentary";
 import { autoQueue, holdX, postToX, queueForX, sendShorts, setAutopilot } from "../../clips/queue";
 import {
   cutMoment,
@@ -45,6 +55,77 @@ const idOf = async (c: { req: { parseBody(): Promise<Record<string, unknown>> } 
   const id = String(b.id ?? "");
   return { id: /^[a-f0-9]{16}$/.test(id) ? id : "", body: b };
 };
+
+// Commentary (2026-12-09): notes, the recording in parts, the video.
+const recPage = (clip: string, cid: string, kind: "done" | "error", msg: string) =>
+  `/admin/clips/${clip}/record/${cid}?${kind}=${encodeURIComponent(msg.slice(0, 400))}`;
+const cidOk = (v: unknown) => (/^[a-f0-9]{16}$/.test(String(v ?? "")) ? String(v) : "");
+
+app.post("/admin/clips/commentary/new", async (c) => {
+  const { id } = await idOf(c);
+  if (!id) return c.redirect(back("error", "No clip."), 303);
+  const r = await startCommentary(c.env, id);
+  if (!r.ok) return c.redirect(back("error", r.line, `c-${id}`), 303);
+  return c.redirect(recPage(id, r.id, "done", r.line), 303);
+});
+
+app.post("/admin/clips/commentary/notes", async (c) => {
+  const b = await c.req.parseBody({ all: true });
+  const cid = cidOk(b.cid);
+  const r = cid ? await commentaryById(c.env, cid) : null;
+  if (!r) return c.redirect(back("error", "No such commentary."), 303);
+  const list = (v: unknown) => (Array.isArray(v) ? v : v === undefined ? [] : [v]).map(String);
+  const ats = list(b.at);
+  const says = list(b.say);
+  await saveNotes(
+    c.env,
+    cid,
+    says.map((say, i) => ({ at: Number.parseFloat(ats[i] ?? ""), say })),
+  );
+  return c.redirect(recPage(r.clip_id, cid, "done", "Notes saved."), 303);
+});
+
+app.post("/admin/clips/commentary/rewrite", async (c) => {
+  const b = await c.req.parseBody();
+  const cid = cidOk(b.cid);
+  const r = cid ? await commentaryById(c.env, cid) : null;
+  if (!r) return c.redirect(back("error", "No such commentary."), 303);
+  const w = await writeNotes(c.env, cid);
+  return c.redirect(recPage(r.clip_id, cid, w.ok ? "done" : "error", w.line), 303);
+});
+
+app.post("/admin/clips/commentary/render", async (c) => {
+  const b = await c.req.parseBody();
+  const cid = cidOk(b.cid);
+  const r = cid ? await commentaryById(c.env, cid) : null;
+  if (!r) return c.redirect(back("error", "No such commentary."), 303);
+  const m = await renderCommentary(c.env, cid);
+  return c.redirect(recPage(r.clip_id, cid, m.ok ? "done" : "error", m.line), 303);
+});
+
+app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/begin", async (c) => {
+  const b = (await c.req.json().catch(() => ({}))) as { mime?: string };
+  return c.json(await beginUpload(c.env, c.req.param("cid"), String(b.mime ?? "")));
+});
+
+app.put("/admin/clips/commentary/:cid{[a-f0-9]{16}}/part/:n{[0-9]{1,4}}", async (c) => {
+  const body = await c.req.arrayBuffer();
+  if (!body.byteLength) return c.json({ ok: false, line: "An empty part." });
+  return c.json(await putPart(c.env, c.req.param("cid"), Number(c.req.param("n")), body));
+});
+
+app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/finish", async (c) => {
+  const cid = c.req.param("cid");
+  const b = (await c.req.json().catch(() => ({}))) as { takes?: unknown };
+  const f = await finishUpload(c.env, cid, b.takes);
+  if (!f.ok) return c.json(f);
+  const m = await renderCommentary(c.env, cid);
+  return c.json({
+    ok: m.ok,
+    line: m.ok ? m.line : `${f.line} The video failed: ${m.line}`,
+    out: m.out,
+  });
+});
 
 app.post("/admin/clips/check", async (c) => {
   const r = await runClipWatch(c.env).catch((e: Error) => ({ lines: [`Failed: ${e.message}`] }));
