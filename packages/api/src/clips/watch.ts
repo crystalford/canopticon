@@ -473,6 +473,18 @@ export async function cutVertical(
   await env.FILES.put(key, await res.arrayBuffer(), {
     httpMetadata: { contentType: "video/mp4" },
   });
+  // The poster again, four tenths of the way in (older clips took it two
+  // seconds in, often the wide shot of the House).
+  const frame = await video(
+    env,
+    "/clip/frame",
+    { url: s.media_url, at_s: m.clip_start + (m.clip_end - m.clip_start) * 0.4 },
+    f,
+  ).catch(() => null);
+  if (frame?.ok)
+    await env.FILES.put(`clips/${id}.jpg`, await frame.arrayBuffer(), {
+      httpMetadata: { contentType: "image/jpeg" },
+    });
   await run(env.DB, "UPDATE clip_moments SET vertical_key = ? WHERE id = ?", [key, id]);
   return { ok: true, line: "Vertical version made." };
 }
@@ -961,8 +973,9 @@ export async function cutMoment(
     const mp4 = await res.arrayBuffer();
     const key = `clips/${id}.mp4`;
     await env.FILES.put(key, mp4, { httpMetadata: { contentType: "video/mp4" } });
-    // The poster: a frame two seconds in, for the page and its share card.
-    const frame = await video(env, "/clip/frame", { url: media, at_s: start + 2 }, f).catch(
+    // The poster: a frame four tenths of the way in, where the camera is on
+    // the speaker (two seconds in, it was often the wide shot of the House).
+    const frame = await video(env, "/clip/frame", { url: media, at_s: start + dur * 0.4 }, f).catch(
       () => null,
     );
     if (frame?.ok)

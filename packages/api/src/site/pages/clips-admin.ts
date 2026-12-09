@@ -4,9 +4,16 @@
 // recordings read; what was spent; the keys. Nothing posts until a button.
 
 import type { AdminClips, ClipRow } from "../../clips/data";
-import { clipHeadline, clipTitle, speakerParts, turnsOf } from "../../clips/data";
+import {
+  clipHeadline,
+  clipTitle,
+  dayWords,
+  setting,
+  speakerParts,
+  turnsOf,
+} from "../../clips/data";
 import { esc, shell } from "../layout";
-import { adminFrame } from "./admin-frame";
+import { adminFrame, adminHead } from "./admin-frame";
 
 export interface ClipsAdminArgs {
   m: AdminClips;
@@ -29,56 +36,77 @@ const list = (s: string | null | undefined): string[] => {
 const mmss = (s: number) =>
   `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:` : ""}${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+const STATUS: Record<string, string> = {
+  failed: "Cutting failed",
+  chosen: "Chosen, not cut yet",
+  interpreted: "Set aside: spoken in French",
+};
+
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
 function chosenCard(r: ClipRow, xHandle: string | null, buffer = false): string {
   const id = `c-${r.id}`;
   const post = r.post ?? r.quote ?? "";
+  const status = STATUS[r.status] ?? (r.public ? "On the site" : "Off the site");
   const video = r.clip_key
     ? `<video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4" class="ca-v"></video>`
-    : "";
-  const xBtn = r.x_url
-    ? `<a href="${esc(r.x_url)}" class="btn sm" rel="noopener">See it on X</a>`
-    : xHandle && r.clip_key
-      ? `<button type="submit" class="btn sm primary" formaction="/op/admin/clips/post">Post to X as @${esc(xHandle)}</button>`
-      : r.clip_key
-        ? `<a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm primary">Download</a><a href="https://x.com/intent/post?text=${encodeURIComponent(post)}" class="btn sm" target="_blank" rel="noopener" data-intent="https://x.com/intent/post?text=">Open X with the post</a>`
-        : "";
+    : '<div class="cc-novid">Not cut yet</div>';
   let sentTo: Array<{ service: string }> = [];
   try {
     sentTo = JSON.parse(r.buffer_sent || "[]") as typeof sentTo;
   } catch {}
-  const tall = r.vertical_key
-    ? `<div class="sh-row"><a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="btn sm">Download the vertical version</a>${
-        sentTo.length
-          ? `<span class="cl-note">Sent through Buffer to ${esc(sentTo.map((s) => s.service).join(", "))}.</span>`
-          : buffer && r.public
-            ? `<form method="post" action="/op/admin/clips/shorts"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm primary">Send to TikTok, YouTube and Instagram</button></form>`
-            : buffer
-              ? ""
-              : '<span class="cl-note">Connect Buffer in <a href="/admin/settings" class="ulink">Settings</a> to send it to TikTok, YouTube and Instagram.</span>'
-      }</div>`
-    : "";
+  const who = turnsOf(r)
+    .map((t) => speakerParts(t).name)
+    .join(" and ");
+  const xAct = r.x_url
+    ? `<a href="${esc(r.x_url)}" class="btn sm" rel="noopener">See it on X</a>`
+    : xHandle && r.clip_key
+      ? `<button type="submit" class="btn sm primary" formaction="/op/admin/clips/post">Post to X</button>`
+      : r.clip_key
+        ? `<a href="https://x.com/intent/post?text=${encodeURIComponent(post)}" class="btn sm" target="_blank" rel="noopener" data-intent="https://x.com/intent/post?text=">Open X with the post</a>`
+        : "";
+  const shortsAct = !r.vertical_key
+    ? ""
+    : sentTo.length
+      ? `<span class="adm-tag ok">Sent to ${esc(sentTo.map((s) => s.service).join(", "))}</span>`
+      : buffer && r.public
+        ? `<form method="post" action="/op/admin/clips/shorts"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm primary">Send to TikTok, YouTube, Instagram</button></form>`
+        : buffer
+          ? ""
+          : '<a href="/admin/settings" class="btn sm ghost">Connect Buffer for TikTok and YouTube</a>';
   const stats =
     r.x_id && (r.x_views !== null || r.x_reposts !== null)
-      ? `<p class="ca-stats">On X: ${r.x_views ?? "?"} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>`
+      ? `<div class="cc-stats"><span><b>${r.x_views ?? "?"}</b> views</span><span><b>${r.x_reposts ?? 0}</b> reposts</span><span><b>${r.x_replies ?? 0}</b> replies</span><span><b>${r.x_likes ?? 0}</b> likes</span></div>`
       : "";
-  return `<article class="ca-c" id="${id}">
-<div class="sh-k">${esc(r.status === "failed" ? "Cutting failed" : r.status === "chosen" ? "Chosen, not cut yet" : r.public ? "On the site" : "Off the site")}, ${esc(r.day)}</div>
-<h3 class="sh-t">${r.clip_key ? `<a href="/clips/${r.id}">${esc(clipTitle(r))}</a>` : esc(clipTitle(r))}</h3>
-${video}
-${r.error ? `<div class="cl-result bad">${esc(r.error)}</div>` : ""}
-<form method="post" action="/op/admin/clips/save" class="sh-f" data-share><input type="hidden" name="id" value="${r.id}">
+  const note = (label: string, text: string | null | undefined) =>
+    text && !/^none\.?$/i.test(text)
+      ? `<div class="cc-note"><div class="cc-note-k">${esc(label)}</div><p>${esc(text)}</p></div>`
+      : "";
+  const notes = [
+    note("Why Claude chose it", r.why),
+    note("Could mislead if", r.risk),
+    note("What the record shows", r.context),
+  ].join("");
+  const files = r.clip_key
+    ? `<div class="cc-files"><a href="/clips/${r.id}" class="ulink">The page</a><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="ulink">Wide video</a>${r.vertical_key ? `<a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="ulink">Vertical video</a>` : ""}</div>`
+    : "";
+  return `<article class="adm-card cc" id="${id}">
+<div class="cc-top"><div class="cc-media">${video}</div><div class="cc-info"><div class="cc-tags"><span class="adm-tag${r.public && r.clip_key ? " ok" : r.status === "failed" ? " bad" : ""}">${esc(status)}</span><span class="adm-k">${esc(dayWords(r.day))}${r.clip_start !== null && r.clip_end !== null ? `, ${Math.round(r.clip_end - r.clip_start)} s` : ""}</span></div>
+<h3 class="cc-h">${r.clip_key ? `<a href="/clips/${r.id}">${esc(clipHeadline(r))}</a>` : esc(clipHeadline(r))}</h3>
+${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}
+${who ? `<p class="adm-k">${esc(who)}</p>` : ""}
+${files}${stats}</div></div>
+${r.error ? `<div class="adm-flash bad">${esc(r.error)}</div>` : ""}
+<form method="post" action="/op/admin/clips/save" class="cc-post" data-share><input type="hidden" name="id" value="${r.id}">
 <div class="sh-l"><label for="${id}-t">The post</label><span class="sh-c" data-count-out>${post.length} of 280</span></div>
-<textarea id="${id}-t" name="text" rows="4" spellcheck="true" data-count>${esc(post)}</textarea>
-<div class="sh-row"><button type="submit" class="btn sm">Save the post</button>${xBtn}<button type="button" class="btn sm" data-copy-target="${id}-t">Copy</button></div></form>
-${tall}${stats}
-${r.why ? `<p class="ca-p"><strong>Why this one.</strong> ${esc(r.why)}</p>` : ""}
-${r.risk && !/^none\.?$/i.test(r.risk) ? `<p class="ca-p"><strong>Could mislead if.</strong> ${esc(r.risk)}</p>` : ""}
-${r.context ? `<p class="ca-p"><strong>What the record shows.</strong> ${esc(r.context)}</p>` : ""}
-${pageForm(r)}
+<textarea id="${id}-t" name="text" rows="3" spellcheck="true" data-count>${esc(post)}</textarea>
+<div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm" data-copy-target="${id}-t">Copy</button><span class="cc-gap"></span>${xAct}</div></form>
+${shortsAct ? `<div class="cc-acts cc-shorts"><span class="adm-k">Shorts</span><span class="cc-gap"></span>${shortsAct}</div>` : ""}
+${notes ? `<div class="cc-notes">${notes}</div>` : ""}
+<div class="cc-more">${pageForm(r)}
+<details class="sh-long"><summary>Trim</summary><form method="post" action="/op/admin/clips/recut" class="ca-trim"><input type="hidden" name="id" value="${r.id}"><label>Start <input type="number" name="from" value="0" step="0.5" size="4"> s</label><label>End <input type="number" name="to" value="0" step="0.5" size="4"> s</label><button type="submit" class="btn sm">Cut again</button><span class="ca-hint">Seconds to move each end; minus is earlier.</span></form></details>
 <details class="sh-long"><summary>The words, and how it was found</summary><p class="ca-p">${esc(r.text)}</p><p class="ca-p">${esc(list(r.reasons).join("; "))}</p><p class="ca-p">${esc(r.source_title)}, ${mmss(r.start_s)} to ${mmss(r.end_s)} by the captions${r.lag_s !== null ? `; captions trailed the speech by ${r.lag_s.toFixed(1)} s` : ""}.</p></details>
-<form method="post" action="/op/admin/clips/recut" class="ca-trim"><input type="hidden" name="id" value="${r.id}"><label>Start <input type="number" name="from" value="0" step="0.5" size="4"> s</label><label>End <input type="number" name="to" value="0" step="0.5" size="4"> s</label><button type="submit" class="btn sm">Cut again</button><span class="ca-hint">Seconds to move each end; minus is earlier.</span></form>
-<form method="post" class="sh-done"><input type="hidden" name="id" value="${r.id}">${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>
-<form method="post" action="/op/admin/start" class="sh-done"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn sm ghost">Start a story from it</button></form>
+<details class="sh-long"><summary>More</summary><div class="cc-acts"><form method="post"><input type="hidden" name="id" value="${r.id}">${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form><form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn sm ghost">Start a story from it</button></form></div></details></div>
 </article>`;
 }
 
@@ -101,7 +129,7 @@ function pageForm(r: ClipRow): string {
   const who = turnsOf(r)
     .map((t) => speakerParts(t).name)
     .join(", ");
-  return `<details class="sh-long"><summary>The page: ${esc(clipHeadline(r))}</summary>
+  return `<details class="sh-long"><summary>Edit the page</summary>
 <form method="post" action="/op/admin/clips/page" class="sh-f"><input type="hidden" name="id" value="${r.id}">
 <label for="${id}-h">Headline (names the subject, never a finding)</label><input id="${id}-h" name="headline" value="${esc(r.headline ?? "")}" maxlength="120" placeholder="${esc(clipTitle(r))}">
 <label for="${id}-d">Under the headline</label><textarea id="${id}-d" name="dek" rows="2">${esc(r.dek ?? "")}</textarea>
@@ -121,7 +149,7 @@ export function storySeed(r: ClipRow): string {
 }
 
 function candidateRow(r: ClipRow): string {
-  return `<li class="ca-cand"><div class="ca-cand-h"><strong>${esc(r.speaker ?? "Speaker not named")}</strong>${r.party ? `, ${esc(r.party)}` : ""}. ${esc(r.source_title)}, ${mmss(r.start_s)}, about ${Math.round(r.end_s - r.start_s)} s. Score ${r.score.toFixed(1)}.</div><p class="ca-p">“${esc(r.quote ?? r.text.slice(0, 200))}”</p><p class="ca-why">${esc(list(r.reasons).join("; "))}</p><form method="post" class="ca-row"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/choose">Cut this one</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form></li>`;
+  return `<li class="cd"><div class="cd-main"><div class="cd-h"><strong>${esc(r.speaker?.replace(/\s*\([^)]*\)\s*$/, "") ?? "Speaker not named")}</strong>${r.party ? `<span class="adm-k">${esc(r.party)}</span>` : ""}<span class="adm-k">${esc(setting(r).replace(/^the /, "The "))}, ${mmss(r.start_s)}, about ${Math.round(r.end_s - r.start_s)} s</span></div><p class="cd-q">“${esc(r.quote ?? r.text.slice(0, 200))}”</p><p class="cd-why">${esc(list(r.reasons).join("; "))}</p></div><div class="cd-side"><span class="cd-score" title="Score by rule">${r.score.toFixed(1)}</span><form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/choose">Cut this one</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form></div></li>`;
 }
 
 /** The clipper's connections (Claude, Apify, X), shown on Settings. */
@@ -138,33 +166,32 @@ export function clipConnections(a: Pick<ClipsAdminArgs, "claude" | "apify" | "x"
 export function renderClipsAdmin(a: ClipsAdminArgs): string {
   const { m } = a;
   const note = a.flash.error
-    ? `<div class="cl-result bad">${esc(a.flash.error)}</div>`
+    ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
     : a.flash.done
-      ? `<div class="cl-result ok">${esc(a.flash.done)}</div>`
+      ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
   const spent = m.spentToday.reduce((s, x) => s + x.cents, 0);
-  const week = m.week.length
-    ? `Cut in the last week, by party of the first speaker: ${m.week.map((w) => `${w.party ?? "not named"} ${w.n}`).join(", ")}.`
-    : "";
+  const cut = m.week.reduce((n, w) => n + w.n, 0);
+  const stat = (k: string, v: string, sub = "") =>
+    `<div class="adm-stat"><div class="adm-stat-k">${esc(k)}</div><div class="adm-stat-v">${esc(v)}</div>${sub ? `<div class="adm-stat-s">${esc(sub)}</div>` : ""}</div>`;
+  const stats = `<div class="adm-stats">${stat("Spent today", money(spent), m.spentToday.map((s) => `${s.what} ${money(s.cents)}`).join(", "))}${stat("This month", money(m.spentMonth))}${stat("Cut this week", String(cut), m.week.map((w) => `${w.party ?? "not named"} ${w.n}`).join(", "))}${stat("Recordings read", String(m.sources.filter((s) => s.status === "read").length), "since yesterday")}</div>`;
   const sources = m.sources.length
-    ? `<details class="sh-sent"><summary>Recordings since yesterday <span class="q-count clear">${m.sources.length}</span></summary><ul class="sh-sent-l">${m.sources
+    ? `<section class="adm-card"><h2>Recordings since yesterday</h2><ul class="cd-src">${m.sources
         .map(
           (s) =>
-            `<li>${esc(s.title)} (${esc(s.source === "parlvu" ? "ParlVU" : "CPAC")}, ${esc(s.day)}): ${esc(s.status)}${s.note ? `, ${esc(s.note)}` : ""}</li>`,
+            `<li><span>${esc(s.title)}</span><span class="adm-k">${esc(s.source === "parlvu" ? "ParlVU" : "CPAC")}, ${esc(s.day)}</span><span class="adm-tag${s.status === "read" ? " ok" : s.status === "failed" ? " bad" : ""}">${esc(s.status)}</span></li>`,
         )
-        .join("")}</ul></details>`
+        .join("")}</ul></section>`
     : "";
-  const body = `<div class="cl sh"><div class="d-head"><h1 class="d-h1">Clips</h1><span class="d-links"><a href="/videos" class="ulink">The public page</a></span></div>
-<p class="cl-p">One clip a day from ParlVU and CPAC. The schedule reads new recordings at 12:30, 4, 7:30 and 11:45 pm Ottawa time; the first check after 6 pm asks Claude to choose the day's clip, and it is cut and put on the site. Nothing is posted to X until you press a button.</p>
-<p class="cl-p">Spent today: ${(spent / 100).toLocaleString("en-CA", { style: "currency", currency: "USD" })}${m.spentToday.length ? ` (${m.spentToday.map((s) => `${s.what} ${(s.cents / 100).toFixed(2)}`).join(", ")})` : ""}. This month: ${(m.spentMonth / 100).toLocaleString("en-CA", { style: "currency", currency: "USD" })}. ${esc(week)}</p>${note}
-<div class="sh-row"><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn">Check for new recordings now</button></form><form method="post" action="/op/admin/clips/pick"><button type="submit" class="btn primary">Choose today's clip now</button></form></div>
-${m.day ? `<p class="cl-p">${esc(m.day.note ?? "")}</p>` : ""}
-<h2 class="cl-h">Chosen clips</h2>
-${m.chosen.length ? m.chosen.map((r) => chosenCard(r, a.x, a.buffer)).join("") : '<div class="d-clear">No clip chosen yet.</div>'}
-<h2 class="cl-h">Other candidates <span class="q-count${m.candidates.length ? "" : " clear"}">${m.candidates.length}</span></h2>
-${m.candidates.length ? `<ol class="ca-cands">${m.candidates.map(candidateRow).join("")}</ol>` : '<div class="d-clear">None since yesterday.</div>'}
-${sources}
-<p class="cl-p">The keys for Claude, X and Apify are in <a href="/admin/settings" class="ulink">Settings</a>.</p></div>`;
+  const actions = `<a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form><form method="post" action="/op/admin/clips/pick"><button type="submit" class="btn sm primary">Choose today's clip</button></form>`;
+  const body = `${adminHead("Clips", "One clip a day from Parliament: read at 12:30, 4, 7:30 and 11:45 pm, chosen by Claude after 6 pm, cut and put on the site. Nothing posts until you press a button.", actions)}${note}
+${stats}
+${m.day?.note ? `<p class="adm-q cc-last">Last pick: ${esc(m.day.note)}</p>` : ""}
+<h2 class="adm-sec">Chosen clips</h2>
+${m.chosen.length ? m.chosen.map((r) => chosenCard(r, a.x, a.buffer)).join("") : '<section class="adm-card"><p class="adm-q">No clip chosen yet.</p></section>'}
+<h2 class="adm-sec">Other candidates <span class="adm-k">${m.candidates.length}</span></h2>
+${m.candidates.length ? `<section class="adm-card cd-card"><ol class="cd-list">${m.candidates.map(candidateRow).join("")}</ol></section>` : '<section class="adm-card"><p class="adm-q">None since yesterday.</p></section>'}
+${sources}`;
   return shell({
     title: "Clips",
     description: "The clipper's desk.",
