@@ -22,12 +22,16 @@ import {
 import { KIND_WORDS } from "../../clips/editor";
 import {
   HELD,
+  KEEP_DAYS,
+  LEAD_GAP_MIN,
+  LEAD_SHORT_GAP_MIN,
+  LIMITS,
   POST_FROM,
   POST_UNTIL,
-  SHORTS_PER_DAY,
   X_GAP_MIN,
   X_MAX_S,
-  X_PER_DAY,
+  type nextUp,
+  shortsGapMin,
   slotWords,
 } from "../../clips/queue";
 import { esc, shell } from "../layout";
@@ -41,8 +45,10 @@ export interface ClipsAdminArgs {
   x: string | null;
   /** Buffer is connected (Settings). */
   buffer?: boolean;
-  /** Autopilot queues the best clips for posting by itself. */
+  /** Autopilot posts the best clips by itself. */
   autopilot?: boolean;
+  /** What goes out next in each lane, and today's counts against the limits. */
+  next?: Awaited<ReturnType<typeof nextUp>> | undefined;
   flash: { error?: string | undefined; done?: string | undefined };
   /** The commentaries recorded on this clip (a clip's own page). */
   commentary?: CommentaryRow[];
@@ -139,53 +145,102 @@ function standing(r: ClipRow): string {
 const thumb = (r: ClipRow) =>
   r.clip_key
     ? `<img src="/clips/${r.id}.jpg?v=${encodeURIComponent(r.updated_at ?? "")}" alt="" loading="lazy">`
-    : `<span>${r.status === "planned" ? "Not cut yet" : "No video"}</span>`;
+    : `<span>${r.status === "planned" ? "Not cut yet" : r.status === "cutting" ? "Being cut" : "No video"}</span>`;
 
 /** One cut on the desk: a short row that opens its own page. */
 function row(r: ClipRow, rank: number): string {
   const len = length(r);
   const n = stretches(r);
   const facts = [
-    r.status === "planned" ? `about ${span(plannedLength(r))}` : len !== null ? span(len) : "",
+    r.status === "planned" || r.status === "cutting"
+      ? `about ${span(plannedLength(r))}`
+      : len !== null
+        ? span(len)
+        : "",
     n > 1 ? `${n} stretches` : "",
+    r.lead ? "lead: goes out first" : "",
+    r.shorts_fit ? "fit for TikTok" : "",
   ].filter(Boolean);
   const href = `/admin/clips/${r.id}`;
   const side =
-    r.status === "planned"
-      ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/cut-planned">Cut it now</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>`
-      : r.status === "failed"
-        ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/retry">Try again</button></form><a href="${href}" class="btn sm ghost">Open</a>`
-        : `<a href="${href}" class="btn sm">Open</a>`;
+    r.status === "cutting"
+      ? `<span class="adm-k">Being cut now</span>`
+      : r.status === "planned"
+        ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/cut-planned">Cut it now</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>`
+        : r.status === "failed"
+          ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/retry">Try again</button></form><a href="${href}" class="btn sm ghost">Open</a>`
+          : `<a href="${href}" class="btn sm">Open</a>`;
   return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r)}</a><div class="cq-m"><div class="cq-tags">${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
 }
 
-/** The desk's top: whether autopilot is on and what goes out next. */
+/** The desk's top: whether autopilot is on, what goes out next in each
+ *  lane, the day's limits, and how the whole thing works, in plain words. */
 function autopilotCard(a: ClipsAdminArgs): string {
   const on = !!a.autopilot;
   const toggle = `<form method="post" action="/op/admin/clips/autopilot"><input type="hidden" name="on" value="${on ? "0" : "1"}"><button type="submit" class="btn sm${on ? " ghost" : " primary"}">${on ? "Turn autopilot off" : "Turn autopilot on"}</button></form>`;
+  const n = a.next;
+  const caps = n?.caps ?? { x: 6, shorts: 8 };
+  const lane = (
+    label: string,
+    l:
+      | {
+          clip: { id: string; headline: string | null; lead: number } | null;
+          at: string | null;
+          today: number;
+        }
+      | undefined,
+    cap: number,
+  ) => {
+    const clip = l?.clip;
+    const when = !on
+      ? "when autopilot is on"
+      : !clip
+        ? ""
+        : l?.at
+          ? new Date(l.at).getTime() <= Date.now() + 60_000
+            ? "at the next check (within half an hour)"
+            : `at the first check after ${slotWords(l.at)}`
+          : (l?.today ?? 0) >= cap
+            ? "tomorrow (today's limit is reached)"
+            : "tomorrow morning";
+    return `<div class="ap-lane"><h3>${label}</h3><p class="adm-k">${l?.today ?? 0} of ${cap} today</p>${
+      clip
+        ? `<p><a href="/admin/clips/${clip.id}">${esc(clip.headline ?? clip.id)}</a>${clip.lead ? ' <span class="adm-k">(lead)</span>' : ""}</p><p class="adm-k">Goes out ${esc(when)}.</p>`
+        : `<p class="adm-k">Nothing waiting.</p>`
+    }</div>`;
+  };
   const queue = a.m.queue;
-  const next = queue.length
-    ? `<ol class="ap-q">${queue
+  const byHand = queue.length
+    ? `<h3>Queued by hand</h3><ol class="ap-q">${queue
         .map(
           (r) =>
             `<li><time>${esc(slotWords(r.x_queue_at ?? ""))}</time><a href="/admin/clips/${r.id}">${esc(clipHeadline(r))}</a><form method="post" action="/op/admin/clips/hold"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm ghost">Hold</button></form></li>`,
         )
         .join("")}</ol>`
-    : `<p class="adm-q">Nothing waiting to go out on X.</p>`;
+    : "";
+  const limits = `<form method="post" action="/op/admin/clips/limits" class="ap-lim"><label>X a day <input type="number" name="x" min="${LIMITS.x.min}" max="${LIMITS.x.max}" value="${caps.x}" inputmode="numeric"></label><label>TikTok, Shorts and Instagram a day <input type="number" name="shorts" min="${LIMITS.shorts.min}" max="${LIMITS.shorts.max}" value="${caps.shorts}" inputmode="numeric"></label><button type="submit" class="btn sm">Save limits</button></form>`;
   const conn = [
     a.x
-      ? `X posts as <strong>@${esc(a.x)}</strong>`
-      : 'X is not connected, so queued clips wait (<a href="/admin/settings" class="ulink">Settings</a>)',
+      ? `X posts as <strong>@${esc(a.x)}</strong>.`
+      : 'X is not connected, so nothing goes to X (<a href="/admin/settings" class="ulink">Settings</a>).',
     a.buffer
-      ? "Buffer is connected for TikTok, YouTube and Instagram"
-      : 'Buffer is not connected (<a href="/admin/settings" class="ulink">Settings</a>)',
+      ? "Buffer is connected for TikTok, YouTube and Instagram."
+      : 'Buffer is not connected (<a href="/admin/settings" class="ulink">Settings</a>).',
   ];
+  const how = `<details class="ap-how"><summary>How it works</summary><ol>
+<li><strong>Finding.</strong> On weekdays the clipper looks for new recordings at 12:30, every half hour from 1:30 to 8:00 pm, and at 11:45 pm: House Question Period, the Senate, committees, the Federal Reserve and the UN.</li>
+<li><strong>Planning.</strong> For each Question Period and Senate sitting (and up to three committees a day that touch this site's subjects or the day's news), Claude reads the whole transcript and plans every cut worth making: clips of about a minute, whole question-and-answer exchanges, and threads on one subject. It marks the one or two lead clips (the biggest moments) and the clips that suit TikTok. It reads the words only; it does not watch the video.</li>
+<li><strong>Cutting.</strong> Each run cuts three planned clips, today's leads first, then the rest, best first, until the list is done. "Cut it now" cuts one at once.</li>
+<li><strong>Posting.</strong> A lead clip goes out ${LEAD_GAP_MIN} minutes after the last post on X (${LEAD_SHORT_GAP_MIN} for shorts), so within half an hour of being cut. Everything else goes out at a steady pace: X every ${X_GAP_MIN} minutes, shorts about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, between ${clock(POST_FROM)} and ${clock(POST_UNTIL)}, up to the limits above. Today's clips go before yesterday's; a clip waits up to ${KEEP_DAYS} days.</li>
+<li><strong>The site</strong> gets every cut, wide, as soon as it is cut. Hold a clip to keep it off X and the shorts.</li>
+</ol></details>`;
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div><h2>Autopilot is ${on ? "on" : "off"}</h2><p class="adm-q">${
     on
-      ? `Clips go out the day they happen, as soon as they are cut: each check gives today's best the next free times on X and sends today's best ${SHORTS_PER_DAY} shorts to Buffer. Anything left at midnight comes off the queue. Hold anything you don't want out.`
-      : "Nothing is queued unless you queue it. Turned on, it picks the best clips of each day and spaces them out."
+      ? "The biggest clips go out within half an hour of being cut; the rest go out at a steady pace through the day, best and newest first."
+      : "Nothing goes out unless you post it. Turned on, it posts the biggest clips at once and the rest at a steady pace."
   }</p></div>${toggle}</div>
-<div class="ap-b"><div><h3>Next on X</h3>${next}</div><div class="ap-r"><h3>How it posts</h3><ul class="ap-l"><li>X: the wide video, the same day, ${X_PER_DAY} a day at most, ${X_GAP_MIN} minutes apart, between ${clock(POST_FROM)} and ${clock(POST_UNTIL)}.</li><li>TikTok, YouTube Shorts and Instagram: the vertical video, the same day, ${SHORTS_PER_DAY} a day, sent to Buffer to post at once.</li><li>The site: every cut, wide.</li>${conn.map((c) => `<li>${c}</li>`).join("")}</ul></div></div></section>`;
+<div class="ap-lanes">${lane("Next on X", n?.x, caps.x)}${lane("Next on TikTok, Shorts and Instagram", n?.shorts, caps.shorts)}</div>
+${byHand}${limits}<p class="adm-k">${conn.join(" ")}</p>${how}</section>`;
 }
 
 const clock = (hhmm: string) => {

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { nextSlots, ottawaAt, ottawaClock, slotWords } from "../src/clips/queue";
+import {
+  inWatchWindow,
+  mayPost,
+  nextSlots,
+  ottawaAt,
+  ottawaClock,
+  shortsGapMin,
+  slotWords,
+} from "../src/clips/queue";
 import { X_SCOPES, authorizeUrl, pkce } from "../src/clips/x";
 
 describe("posting slots", () => {
@@ -12,7 +20,7 @@ describe("posting slots", () => {
   it("gives times today only: soon, an hour apart, four a day, none after 11 pm", () => {
     // Wednesday 9 December, 4:12 pm in Ottawa, one clip posted at 3:40 pm.
     const now = new Date("2026-12-09T21:12:00Z");
-    const s = nextSlots(now, ["2026-12-09T20:40:00.000Z"], 6).map((d) => ottawaClock(d));
+    const s = nextSlots(now, ["2026-12-09T20:40:00.000Z"], 6, 4).map((d) => ottawaClock(d));
     expect(s).toEqual(["2026-12-09 16:40", "2026-12-09 17:40", "2026-12-09 18:40"]);
     // 10:30 pm: one time left before 11.
     const late = nextSlots(new Date("2026-12-10T03:30:00Z"), [], 4).map((d) => ottawaClock(d));
@@ -21,6 +29,33 @@ describe("posting slots", () => {
     const fresh = nextSlots(new Date("2026-12-09T14:00:00Z"), ["2026-12-08T22:00:00.000Z"], 1);
     expect(ottawaClock(fresh[0] as Date)).toBe("2026-12-09 09:05");
     expect(slotWords("2026-12-09T14:00:00.000Z")).toBe("Wed 9:00 am");
+  });
+});
+
+describe("two lanes (2026-12-09)", () => {
+  it("lets a lane post inside the hours, under the limit, after its gap", () => {
+    const now = new Date("2026-12-09T22:00:00Z"); // 5 pm in Ottawa
+    const ago = (min: number) => now.getTime() - min * 60_000;
+    expect(mayPost(now, { postedToday: 2, cap: 6, last: ago(61), gapMin: 60 })).toBe(true);
+    expect(mayPost(now, { postedToday: 2, cap: 6, last: ago(30), gapMin: 60 })).toBe(false);
+    // A lead waits only 20 minutes.
+    expect(mayPost(now, { postedToday: 2, cap: 6, last: ago(30), gapMin: 20 })).toBe(true);
+    expect(mayPost(now, { postedToday: 6, cap: 6, last: null, gapMin: 20 })).toBe(false);
+    // Not before 7 am or after 11 pm.
+    const early = new Date("2026-12-09T11:30:00Z");
+    expect(mayPost(early, { postedToday: 0, cap: 6, last: null, gapMin: 60 })).toBe(false);
+  });
+
+  it("spreads shorts over the posting hours, never closer than an hour", () => {
+    expect(shortsGapMin(8)).toBe(120);
+    expect(shortsGapMin(30)).toBe(60);
+    expect(shortsGapMin(0)).toBe(960);
+  });
+
+  it("looks every half hour on weekday afternoons only", () => {
+    expect(inWatchWindow(new Date("2026-12-09T20:30:00Z"))).toBe(true); // Wed 3:30 pm
+    expect(inWatchWindow(new Date("2026-12-09T17:00:00Z"))).toBe(false); // Wed noon
+    expect(inWatchWindow(new Date("2026-12-12T20:30:00Z"))).toBe(false); // Sat
   });
 });
 

@@ -1225,8 +1225,8 @@ async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number)
   await run(
     env.DB,
     `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
-     status, kind, segments, headline, dek, background, post, why, risk, story)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''))`,
+     status, kind, segments, headline, dek, background, post, why, risk, story, lead, shorts_fit)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?)`,
     [
       newId(),
       s.id,
@@ -1249,6 +1249,8 @@ async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number)
       it.why,
       it.risk,
       it.story,
+      it.lead ? 1 : 0,
+      it.shorts ? 1 : 0,
     ],
   );
 }
@@ -1587,16 +1589,36 @@ export async function cutNextPlanned(
   env: Env,
   n: number,
   f: Fetch = fetch,
+  now = new Date(),
 ): Promise<{ lines: string[] }> {
+  // A cut a run claimed and never finished (the run was stopped) goes back.
+  await run(
+    env.DB,
+    "UPDATE clip_moments SET status = 'planned' WHERE status = 'cutting' AND updated_at < datetime('now', '-40 minutes')",
+  ).catch(() => null);
+  // Today's leads first, then the rest, newest day first, best first; a plan
+  // older than the posting line (three days) is left.
   const rows = await all<{ id: string; headline: string | null }>(
     env.DB,
-    `SELECT id, headline FROM clip_moments WHERE status = 'planned' AND segments IS NOT NULL
-     ORDER BY day DESC, score DESC LIMIT ?`,
-    [n],
+    `SELECT id, headline FROM clip_moments WHERE status = 'planned' AND segments IS NOT NULL AND day >= ?
+     ORDER BY day DESC, lead DESC, score DESC LIMIT ?`,
+    [ottawaDay(new Date(now.getTime() - 2 * 86400_000)), n],
   ).catch(() => []);
   const lines: string[] = [];
   for (const r of rows) {
+    // Claimed, so a run started meanwhile does not cut it too.
+    const got = await run(
+      env.DB,
+      "UPDATE clip_moments SET status = 'cutting', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'planned'",
+      [r.id],
+    ).catch(() => null);
+    if (!((got as { meta?: { changes?: number } } | null)?.meta?.changes ?? 0)) continue;
     const c = await cutPlanned(env, r.id, f).catch((e: Error) => ({ ok: false, line: e.message }));
+    await run(
+      env.DB,
+      "UPDATE clip_moments SET status = 'planned' WHERE id = ? AND status = 'cutting'",
+      [r.id],
+    ).catch(() => null);
     lines.push(`${r.headline ?? r.id}: ${c.line}`);
   }
   return { lines };

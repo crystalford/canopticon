@@ -14,7 +14,15 @@ import {
   styleOf,
   writeNotes,
 } from "../../clips/commentary";
-import { autoQueue, holdX, postToX, queueForX, sendShorts, setAutopilot } from "../../clips/queue";
+import {
+  autoQueue,
+  holdX,
+  postToX,
+  queueForX,
+  sendShorts,
+  setAutopilot,
+  setPostingLimits,
+} from "../../clips/queue";
 import {
   cutMoment,
   cutNextPlanned,
@@ -310,6 +318,18 @@ app.post("/admin/clips/hold", async (c) => {
   );
 });
 
+app.post("/admin/clips/limits", async (c) => {
+  const b = await c.req.parseBody();
+  const l = await setPostingLimits(c.env, Number(b.x), Number(b.shorts));
+  return c.redirect(
+    back(
+      "done",
+      `Limits saved: ${l.x} a day on X, ${l.shorts} a day on TikTok, Shorts and Instagram.`,
+    ),
+    303,
+  );
+});
+
 app.post("/admin/clips/autopilot", async (c) => {
   const b = await c.req.parseBody();
   const on = String(b.on ?? "") === "1";
@@ -319,7 +339,7 @@ app.post("/admin/clips/autopilot", async (c) => {
     back(
       "done",
       on
-        ? `Autopilot is on. ${lines.join(" ") || "Nothing to queue right now."}`
+        ? `Autopilot is on. ${lines.join(" ") || "Nothing goes out this minute; the next check posts what is due."}`
         : "Autopilot is off. What is already queued still goes out; hold anything you want kept back.",
     ),
     303,

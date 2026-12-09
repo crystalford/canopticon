@@ -109,6 +109,28 @@ describe("the editor's transcript", () => {
     expect(items[0]?.segments[0]?.lastText).toBe("we will get it back.");
     expect(items[0]?.related).toEqual(pieces);
     expect(items[0]?.seconds).toBe(44);
+    expect(items[0]?.lead).toBe(false);
+    expect(items[0]?.shorts).toBe(false);
+  });
+
+  it("keeps at most two leads, and marks shorts only on short cuts", () => {
+    const cut = (first: number, last: number, extra: Record<string, unknown>) => ({
+      kind: "clip",
+      segments: [{ first, last }],
+      headline: `Cut ${first}`,
+      dek: "d",
+      post: "p",
+      why: "w",
+      risk: "none",
+      ...extra,
+    });
+    const { items } = parsePlan(
+      { items: [cut(1, 4, { lead: true, shorts: true }), cut(6, 6, { lead: true })] },
+      lines,
+      pieces,
+    );
+    expect(items.map((i) => i.lead)).toEqual(items.map(() => true));
+    expect(items[0]?.shorts).toBe(true);
   });
 
   it("drops French, a cut made twice, overlaps and a kind out of its length", () => {

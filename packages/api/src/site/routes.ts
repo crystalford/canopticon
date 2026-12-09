@@ -9,7 +9,7 @@ import { OWN_UPLOADS_SQL } from "../admin/runtime";
 import type { AuthContext } from "../auth/middleware";
 import { commentariesOf, commentaryById } from "../clips/commentary";
 import { adminClips, clipById, publicClips } from "../clips/data";
-import { autopilotOn } from "../clips/queue";
+import { autopilotOn, nextUp } from "../clips/queue";
 import { refreshClips } from "../clips/shelf";
 import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
 import { whoAmI } from "../clips/x";
@@ -1179,6 +1179,7 @@ app.get("/admin/clips", async (c) => {
       x: who?.ok ? who.handle : null,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       autopilot: await autopilotOn(c.env),
+      next: await nextUp(c.env).catch(() => undefined),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
