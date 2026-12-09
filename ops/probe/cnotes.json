@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T19:12:11Z",
+  "run_id": "48382973992",
+  "method": "POST",
+  "path": "/v1/admin/clips/commentary/notes?id=a1dc64e112d04d48",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"id\": \"835318a431054695\",\n  \"line\": \"Notes written: 3 pauses (4.8 cents).\",\n  \"beats\": [\n    {\n      \"at\": 39.39,\n      \"say\": \"The record shows Ottawa served Stellantis a notice of default on 12 November 2026. It gave the company 30 days to respond.\"\n    },\n    {\n      \"at\": 46.65,\n      \"say\": \"Stellantis's own release on the Roshel sale cited its FaSTLAne 2030 strategy. Its stated goal is about 80% capacity utilization across North America by 2030. Ontario's economy minister, Vic Fedeli, says Stellantis pointed to tariffs and greenhouse gas costs.\"\n    },\n    {\n      \"at\": 70.18,\n      \"say\": \"The $831 million figure comes from a senior federal source, reported by CBC on 21 November. The Privy Council Office says federal payments under the 2022 agreement reached $222.4 million by March 2025. Stellantis has offered to return $24 million.\"\n    }\n  ]\n}"
+}
