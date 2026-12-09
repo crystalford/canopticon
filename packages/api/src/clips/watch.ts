@@ -666,10 +666,16 @@ export async function alignStretch(
       inside[0]?.t ?? seg.from,
     );
   }
-  const lastCueT = inside[inside.length - 1]?.t ?? seg.to;
+  // The last words reach the screen toward the end of their caption line, so
+  // they are looked for against the line's end, not its start (with the
+  // start, a long line put the words "before" the caption and none matched).
+  const lastCueT = inside[inside.length - 1]?.end ?? seg.to;
+  const lastCueStart = inside[inside.length - 1]?.t ?? seg.to;
   const lastText = seg.lastText ?? inside.map((c) => c.text).join(" ");
+  const findLast = (w: Word[], from: number) =>
+    spokenAt(lastText, w, from, lastCueT, true) ?? spokenAt(lastText, w, from, lastCueStart, true);
   if (seg.to + 3 <= headFrom + headDur) {
-    if (head.length) last = spokenAt(lastText, head, headFrom, lastCueT, true);
+    if (head.length) last = findLast(head, headFrom);
   } else {
     // The tail: the last eighty seconds or so of speech, which the captions
     // show a few seconds later.
@@ -682,7 +688,7 @@ export async function alignStretch(
         const tl = cueLags(tailCues, tail, tailFrom, captionLag(tailCues, tail, tailFrom).lag);
         for (let i = 0; i < tl.length; i++) if (tl[i] !== undefined) lags[k + i] = tl[i] as number;
       }
-      last = spokenAt(lastText, tail, tailFrom, lastCueT, true);
+      last = findLast(tail, tailFrom);
     }
   }
   const endLag = lags[lags.length - 1] ?? lag;
@@ -1507,7 +1513,7 @@ export async function cutMoment(
         if (words.length) lags = cueLags(inside, words, from, lag);
         // The moment's first and last words, found among the spoken words.
         first = spokenAt(m.text, words, from, inside[0]?.t ?? m.start_s);
-        last = spokenAt(m.text, words, from, inside[inside.length - 1]?.t ?? m.end_s, true);
+        last = spokenAt(m.text, words, from, inside[inside.length - 1]?.end ?? m.end_s, true);
       } else lag = 4.5;
     }
     // A second of air before the first word and after the last.
