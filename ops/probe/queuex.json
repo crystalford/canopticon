@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T03:56:08Z",
+  "run_id": "48224598674",
+  "method": "POST",
+  "path": "/v1/admin/clips/queue?ids=601753632f514b2d,4fd1634ed8154db8,f5c9b9133ab14b79,bcfc238e49904862",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Queued for X. Wed 9:00 am: Joly on Stellantis and the Brampton jobs; Wed 11:30 am: Leah Gazan asks the government to withdraw Bill C-39; Wed 1:00 pm: Harb Gill and Joly on Stellantis Windsor shutdowns; Wed 5:30 pm: Scott Reid's rhyming statement against the Alto train.\"\n}"
+}
