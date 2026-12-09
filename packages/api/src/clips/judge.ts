@@ -85,7 +85,7 @@ const SYSTEM = `You choose one clip a day from Canada's House of Commons, its co
 
 ${RUBRIC}
 
-Then set the clip: pick the first and last sentence (by number) so it runs about 15 to 45 seconds (up to 60 for a question and its answer), opens on the hook, and ends on a complete thought.
+Then set the clip: pick the first and last sentence (by number) so it runs about 20 to 90 seconds, near a minute where the moment allows (longer for a question and its full answer), opens on the hook, and ends on a complete thought: never mid-sentence or before the point lands.
 
 Write the post in plain words, the way a person would say it: who is speaking, in what setting, and the point of the moment in one or two short sentences. No hashtags, no emoji, no adjectives that judge, no "watch", "must-see" or questions asked only to draw replies. Quote the speaker only with their exact words from the sentences given. Under 240 characters.
 
@@ -210,14 +210,13 @@ export function parsePick(input: unknown, cands: Candidate[]): Pick | string {
 type Fetch = typeof fetch;
 
 /** One Messages API call, through the AI Gateway when it is set up, else
- *  with the Anthropic key. Returns the tool input and the cost in cents. */
-export async function judge(
+ *  with the Anthropic key: the tool's input and the cost in cents. Shared by
+ *  the daily pick and the editor (editor.ts). */
+export async function callClaude(
   env: Env,
-  cands: Candidate[],
-  headlines: string[],
-  past: PastClip[],
+  args: { system: string; tool: unknown; user: string; maxTokens: number },
   f: Fetch = fetch,
-): Promise<{ pick: Pick; cents: number } | { error: string }> {
+): Promise<{ input: unknown; cents: number } | { error: string }> {
   const route = claudeRoute(env);
   if (!route) return { error: "Claude is not connected (no gateway and no Anthropic key)" };
   const url =
@@ -235,12 +234,12 @@ export async function judge(
     headers,
     body: JSON.stringify({
       model: JUDGE_MODEL,
-      max_tokens: 6000,
-      system: SYSTEM,
-      tools: [TOOL],
+      max_tokens: args.maxTokens,
+      system: args.system,
+      tools: [args.tool],
       // This model takes no forced tool choice; the prompt asks for the tool.
       tool_choice: { type: "auto" },
-      messages: [{ role: "user", content: judgePrompt(cands, headlines, past) }],
+      messages: [{ role: "user", content: args.user }],
     }),
   });
   if (!res.ok)
@@ -250,11 +249,28 @@ export async function judge(
     usage?: { input_tokens?: number; output_tokens?: number };
   };
   const use = body.content?.find((b) => b.type === "tool_use");
-  const pick = parsePick(use?.input, cands);
-  if (typeof pick === "string") return { error: pick };
   const cents =
     ((body.usage?.input_tokens ?? 0) * OPUS_PRICE.input +
       (body.usage?.output_tokens ?? 0) * OPUS_PRICE.output) /
     10_000;
-  return { pick, cents };
+  if (!use) return { error: "Claude answered without using the tool" };
+  return { input: use.input, cents };
+}
+
+export async function judge(
+  env: Env,
+  cands: Candidate[],
+  headlines: string[],
+  past: PastClip[],
+  f: Fetch = fetch,
+): Promise<{ pick: Pick; cents: number } | { error: string }> {
+  const r = await callClaude(
+    env,
+    { system: SYSTEM, tool: TOOL, user: judgePrompt(cands, headlines, past), maxTokens: 6000 },
+    f,
+  );
+  if ("error" in r) return r;
+  const pick = parsePick(r.input, cands);
+  if (typeof pick === "string") return { error: pick };
+  return { pick, cents: r.cents };
 }
