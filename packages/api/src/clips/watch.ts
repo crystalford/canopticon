@@ -1219,6 +1219,7 @@ export async function setPage(
     dek?: string | undefined;
     background?: string | undefined;
     next?: string | undefined;
+    post?: string | undefined;
     names?: Record<string, string> | undefined;
   },
 ): Promise<{ line: string; ok: boolean }> {
@@ -1230,7 +1231,7 @@ export async function setPage(
   if (!row) return { line: "No such clip.", ok: false };
   const sets: string[] = [];
   const vals: unknown[] = [];
-  for (const k of ["headline", "dek", "background", "next"] as const) {
+  for (const k of ["headline", "dek", "background", "next", "post"] as const) {
     const v = page[k];
     if (v === undefined) continue;
     sets.push(`${k} = ?`);

@@ -2047,6 +2047,11 @@ app.get("/clips", async (c) => {
     sources: m.sources,
     chosen: m.chosen.map((r) => ({
       id: r.id,
+      kind: r.kind,
+      headline: r.headline,
+      xQueue: r.x_queue_at,
+      xUrl: r.x_url,
+      buffer: r.buffer_sent,
       status: r.status,
       speaker: r.speaker,
       post: r.post,
@@ -2122,6 +2127,7 @@ app.post("/clips/page", async (c) => {
       dek: q("dek"),
       background: q("background"),
       next: q("next"),
+      post: q("post"),
       names,
     }),
   );
@@ -2155,6 +2161,21 @@ app.post("/clips/cut-planned", async (c) => {
   const id = c.req.query("id");
   if (id) return c.json(await cutPlanned(c.env, id));
   return c.json(await cutNextPlanned(c.env, Math.min(4, Number(c.req.query("n")) || 1)));
+});
+
+// Queue clips for X in the order given (?ids=a,b), hold one (?hold=id), or
+// send one's vertical to Buffer (?shorts=id&when=queue|now).
+app.post("/clips/queue", async (c) => {
+  const { queueForX, holdX, sendShorts } = await import("../clips/queue.ts");
+  const hold = c.req.query("hold");
+  if (hold) {
+    await holdX(c.env, hold);
+    return c.json({ ok: true, line: "Held." });
+  }
+  const shorts = c.req.query("shorts");
+  if (shorts)
+    return c.json(await sendShorts(c.env, shorts, c.req.query("when") === "now" ? "now" : "queue"));
+  return c.json(await queueForX(c.env, (c.req.query("ids") ?? "").split(",").filter(Boolean)));
 });
 
 // Make a clip's vertical version again: ?id=
