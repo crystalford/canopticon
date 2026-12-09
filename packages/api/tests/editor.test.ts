@@ -158,3 +158,99 @@ describe("the editor's transcript", () => {
     expect(dropped.join("\n")).toMatch(/Past the end: sentence numbers/);
   });
 });
+
+import { setting } from "../src/clips/data";
+import { turnsOf as captionTurns } from "../src/clips/moments";
+import { chamberOf, markSenateTurns, markedFrench, senateFrenchSpans } from "../src/clips/parlvu";
+import { narrowScript, planWorthy, settingOf, sourceName } from "../src/clips/watch";
+
+describe("the Senate", () => {
+  // Lines as the Senate's captions give them (Senate ParlVU, 8 December 2026).
+  const raw = [
+    "Hon. Tony Loffreda:",
+    "Honourable senators,",
+    "I rise today to bring your",
+    "attention to its mission.",
+    "(French follows -",
+    "Interpretation).",
+    "The Hon. the Speaker:  I wish",
+    "to draw the attention of senators.",
+    "Hon. Kim Pate:   Senator",
+    "Moreau, yesterday new polling revealed",
+    "Canadians want a public inquiry.",
+    "(Following French - ENGLISH).",
+    "Senator Moreau:  Thank you for",
+    "your question.",
+    "Hon. Senators:  Agreed.",
+  ].map((text, i) => ({ t: i * 3, end: i * 3 + 3, text }));
+
+  it("marks each named speaker as a new turn and finds them", () => {
+    const cues = markSenateTurns(raw);
+    expect(cues.filter((c) => c.text.startsWith(">>")).length).toBe(5);
+    const turns = captionTurns(cues);
+    const named = turns.filter((t) => !t.chair).map((t) => t.speaker);
+    expect(named).toEqual(["Hon. Tony Loffreda", "Hon. Kim Pate", "Senator Moreau"]);
+    expect(turns.find((t) => t.text.startsWith("The Hon. the Speaker"))?.chair).toBe(true);
+    expect(turns.find((t) => t.text.startsWith("Hon. Senators"))?.chair).toBe(true);
+  });
+
+  it("reads the Senate's French marks", () => {
+    expect(senateFrenchSpans(raw)).toEqual([{ from: 12, to: 33 }]);
+    expect(markedFrench(raw)).toEqual([{ from: 12, to: 33 }]);
+  });
+
+  it("names the place and the source", () => {
+    expect(chamberOf("senvu")).toBe("senate");
+    expect(chamberOf("cpac")).toBe(null);
+    expect(sourceName("senvu")).toBe("Senate of Canada");
+    expect(settingOf("senvu", "Senate sitting no. 111")).toMatch(/sitting of the Senate/);
+    expect(settingOf("parlvu", "INDU No. 45")).toMatch(/House of Commons committee/);
+    const r = { source: "senvu", source_title: "BANC meeting no. 59", reasons: "[]" };
+    expect(setting(r)).toBe("the Senate Banking, Commerce and the Economy committee");
+    expect(setting({ ...r, source_title: "Senate sitting no. 111" })).toBe("the Senate");
+  });
+});
+
+describe("reading long sittings", () => {
+  it("keeps a long transcript to the windows around kept moments", () => {
+    const lines = Array.from({ length: 2000 }, (_, i) => ({ t0: i * 5, t1: i * 5 + 4 }));
+    const got = narrowScript(lines, [{ start: 1000, end: 1060 }]);
+    expect(got[0]?.t0).toBe(910);
+    expect(got[got.length - 1]?.t0).toBe(1150);
+    expect(narrowScript(lines.slice(0, 50), [])).toHaveLength(50);
+  });
+
+  it("drops a stretch that runs across what was not read", () => {
+    const lines = [
+      { n: 1, t0: 0, t1: 8, speaker: "A", party: null, text: "One point.", french: false, turn: 0 },
+      {
+        n: 2,
+        t0: 8,
+        t1: 16,
+        speaker: "A",
+        party: null,
+        text: "Two points.",
+        french: false,
+        turn: 0,
+      },
+      { n: 3, t0: 400, t1: 408, speaker: "A", party: null, text: "Later.", french: false, turn: 0 },
+    ];
+    const { items, dropped } = parsePlan(
+      { items: [{ kind: "clip", segments: [{ first: 1, last: 3 }], headline: "Gap" }] },
+      lines,
+      [],
+    );
+    expect(items).toEqual([]);
+    expect(dropped[0]).toMatch(/not read/);
+  });
+
+  it("asks the editor to read Question Period and Senate sittings always", async () => {
+    const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => ({ n: 0 }) }) }) } };
+    expect(
+      await planWorthy(env as never, "x", "Question Period for HoC Sitting No. 181", "2026-12-08"),
+    ).toBe(true);
+    expect(await planWorthy(env as never, "x", "Senate sitting no. 111", "2026-12-08")).toBe(true);
+    expect(await planWorthy(env as never, "x", "HoC Sitting No. 181", "2026-12-08")).toBe(false);
+    expect(await planWorthy(env as never, "x", "INDU No. 45", "2026-12-08")).toBe(false);
+  });
+});

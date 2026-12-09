@@ -15,11 +15,11 @@ import { getSecret, loadStoredKey, putSecret } from "../write/stored-key";
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import {
-  EDITOR_SYSTEM,
   PLAN_TOOL,
   type PlannedCut,
   type PlannedSegment,
   editorPrompt,
+  editorSystem,
   parsePlan,
   sessionScript,
 } from "./editor";
@@ -42,13 +42,17 @@ import {
   turnsOf,
 } from "./moments";
 import {
+  type Chamber,
   type Cue,
   PARLVU,
+  SOURCE_OF,
+  chamberOf,
   eventUrl,
   fetchRecording,
   frenchShare,
   interpretedSpans,
   listToday,
+  markedFrench,
   peekTitle,
 } from "./parlvu";
 import { type XKeys, type XOAuth2, metrics, tokenRequest } from "./x";
@@ -264,25 +268,30 @@ export async function runClipWatch(
     `${ctx.news.length} words from today's headlines; ${ctx.record.length} from this site's pieces.`,
   );
 
-  // 1a. ParlVU
-  try {
-    const events = await listToday(f);
-    for (const e of events) {
-      await run(
-        env.DB,
-        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'parlvu', ?, ?, ?)",
-        [`parlvu:${e.id}`, e.title, ymd(e.date), eventUrl(e.id, e.date)],
-      );
-      // The front page's status ("Not Started", "In Progress", "Adjourned"),
-      // so a meeting that has not begun is not opened.
-      await run(env.DB, "UPDATE clip_sources SET note = ? WHERE id = ? AND status = 'seen'", [
-        e.status,
-        `parlvu:${e.id}`,
-      ]);
+  // 1a. ParlVU, for the House and (since 2026-12-08) the Senate: the same
+  // platform, each with its own site and its own event numbers.
+  for (const ch of CHAMBERS) {
+    const src = SOURCE_OF[ch];
+    const name = ch === "senate" ? "Senate ParlVU" : "ParlVU";
+    try {
+      const events = await listToday(f, ch);
+      for (const e of events) {
+        await run(
+          env.DB,
+          "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, ?, ?, ?, ?)",
+          [`${src}:${e.id}`, src, e.title, ymd(e.date), eventUrl(e.id, e.date, ch)],
+        );
+        // The front page's status ("Not Started", "In Progress", "Adjourned"),
+        // so a meeting that has not begun is not opened.
+        await run(env.DB, "UPDATE clip_sources SET note = ? WHERE id = ? AND status = 'seen'", [
+          e.status,
+          `${src}:${e.id}`,
+        ]);
+      }
+      lines.push(`${name} lists ${events.length} events today.`);
+    } catch (err) {
+      lines.push(`${name} list failed: ${(err as Error).message}`);
     }
-    lines.push(`ParlVU lists ${events.length} events today.`);
-  } catch (err) {
-    lines.push(`ParlVU list failed: ${(err as Error).message}`);
   }
   // Question Period gets its own recording ("Question Period for HoC Sitting
   // No. 180"), archived soon after it ends, while the full sitting is archived
@@ -303,28 +312,36 @@ export async function runClipWatch(
         );
     }
   }
-  for (const id of opts.ids ?? [])
-    if (/^\d+$/.test(id))
-      await run(
-        env.DB,
-        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'parlvu', ?, ?, ?)",
-        [
-          `parlvu:${id}`,
-          (await peekTitle(id, f).catch(() => null)) ?? `ParlVU ${id}`,
-          today,
-          eventUrl(id),
-        ],
-      );
+  for (const id of opts.ids ?? []) {
+    // "46327" is the House's; "senvu:15870" the Senate's.
+    const m = /^(?:(parlvu|senvu):)?(\d+)$/.exec(id);
+    if (!m) continue;
+    const src = m[1] ?? "parlvu";
+    const ch = chamberOf(src) ?? "commons";
+    const num = m[2] ?? "";
+    await run(
+      env.DB,
+      "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, ?, ?, ?, ?)",
+      [
+        `${src}:${num}`,
+        src,
+        (await peekTitle(num, f, ch).catch(() => null)) ?? `ParlVU ${num}`,
+        today,
+        eventUrl(num, undefined, ch),
+      ],
+    );
+  }
   const mps = await members(f);
   const waiting = await all<SourceRow>(
     env.DB,
-    `SELECT * FROM clip_sources WHERE source = 'parlvu' AND status = 'seen'
+    `SELECT * FROM clip_sources WHERE source IN ('parlvu', 'senvu') AND status = 'seen'
      AND COALESCE(note, '') NOT IN ('Not Started', 'Cancelled', 'Postponed')
-     ORDER BY CAST(substr(id, 8) AS INTEGER) DESC LIMIT 10`,
+     ORDER BY seen_at DESC LIMIT 14`,
   );
   for (const s of waiting) {
-    const id = s.id.slice("parlvu:".length);
-    const rec = await fetchRecording(id, f).catch((e: Error) => ({ wait: e.message }));
+    const ch = chamberOf(s.source) ?? "commons";
+    const id = s.id.slice(s.id.indexOf(":") + 1);
+    const rec = await fetchRecording(id, f, ch).catch((e: Error) => ({ wait: e.message }));
     if ("wait" in rec) {
       if (s.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
         await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
@@ -350,13 +367,17 @@ export async function runClipWatch(
     );
     lines.push(`Read ${rec.title}: ${kept} moments kept.`);
     // After every Question Period, each listed member's exchanges, joined.
-    if (/^Question Period/i.test(rec.title)) {
-      // The editor reads the whole session and plans the day's cuts.
+    // The editor reads a session and plans its cuts: every Question Period
+    // and Senate sitting, and the committees a rule picks (planWorthy).
+    const worth = await planWorthy(env, s.id, rec.title, today).catch(() => null);
+    if (worth) {
       const plan = await planSession(env, s.id, f).catch((e: Error) => ({
         ok: false,
         lines: [`Planning failed: ${e.message}`],
       }));
       lines.push(...plan.lines);
+    }
+    if (/^Question Period/i.test(rec.title)) {
       for (const m of SUPERCUT_MEMBERS) {
         const r = await cutSupercut(env, s.id, m, f).catch((e: Error) => ({
           ok: false,
@@ -734,6 +755,76 @@ export async function alignStretch(
   return { start, end, lags, lag, found: (first !== null ? 1 : 0) + (last !== null ? 1 : 0) };
 }
 
+/** The chambers the clipper reads. */
+export const CHAMBERS: readonly Chamber[] = ["commons", "senate"];
+
+/** Committees the editor plans a day, at most (each plan is about 20 to 40
+ *  cents). */
+export const COMMITTEE_PLANS_PER_DAY = 3;
+
+/** Whether the editor should read a recording: every Question Period and
+ *  Senate sitting; a committee only when at least two of the moments the
+ *  plain rules kept touch this site's subjects or today's headlines, and
+ *  only the first few a day. The full House sitting is left out: its
+ *  Question Period has its own recording. The rule keeps the reading small:
+ *  a source is read cheaply by rules first, and a model reads only what the
+ *  rules say is worth it. */
+export async function planWorthy(
+  env: Env,
+  sourceId: string,
+  title: string,
+  today: string,
+): Promise<boolean> {
+  if (/^Question Period/i.test(title) || /^Senate sitting/i.test(title)) return true;
+  if (/^HoC Sitting/i.test(title)) return false;
+  const hits = await one<{ n: number }>(
+    env.DB,
+    `SELECT COUNT(*) AS n FROM clip_moments WHERE source_id = ? AND status = 'found'
+     AND (reasons LIKE '%Covered on this site%' OR reasons LIKE '%In today''s news%')`,
+    [sourceId],
+  );
+  if ((hits?.n ?? 0) < 2) return false;
+  const planned = await one<{ n: number }>(
+    env.DB,
+    `SELECT COUNT(DISTINCT m.source_id) AS n FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
+     WHERE m.segments IS NOT NULL AND s.day = ? AND s.title NOT LIKE 'Question Period%' AND s.title NOT LIKE 'Senate sitting%'`,
+    [today],
+  );
+  return (planned?.n ?? 0) < COMMITTEE_PLANS_PER_DAY;
+}
+
+/** The longest transcript the editor reads whole, in sentences (about 25,000
+ *  words, a Question Period and then some). A longer one (a Senate sitting
+ *  runs five hours) is cut down to the windows around the moments the plain
+ *  rules kept, ninety seconds either side. */
+export const SCRIPT_MAX = 900;
+
+export function narrowScript<T extends { t0: number; t1: number }>(
+  lines: T[],
+  around: Array<{ start: number; end: number }>,
+  pad = 90,
+): T[] {
+  if (lines.length <= SCRIPT_MAX || !around.length) return lines.slice(0, SCRIPT_MAX);
+  const keep = lines.filter((l) =>
+    around.some((w) => l.t1 >= w.start - pad && l.t0 <= w.end + pad),
+  );
+  return keep.slice(0, SCRIPT_MAX);
+}
+
+/** Where a recording was made, in words, for the editor. */
+export function settingOf(source: string, title: string): string {
+  if (source === "senvu")
+    return /^Senate sitting/i.test(title)
+      ? "a sitting of the Senate of Canada (Senators' statements, the Senate's own Question Period with the Government Representative, and debate)"
+      : `a meeting of a Senate of Canada committee (${title}), senators questioning witnesses`;
+  if (/^Question Period/i.test(title)) return "Question Period in Canada's House of Commons";
+  return `a meeting of a House of Commons committee (${title}), members questioning witnesses`;
+}
+
+/** The name burned into the video's corner as its source. */
+export const sourceName = (source: string) =>
+  source === "cpac" ? "CPAC" : source === "senvu" ? "Senate of Canada" : "House of Commons";
+
 /** Cuts the editor plans after each check, at most. */
 export const CUTS_PER_CHECK = 3;
 
@@ -760,11 +851,23 @@ export async function planSession(
   const mins = await ministers(f).catch(() => []);
   const turns = turnsOf(cues, await members(f));
   const window = /^Question Period/i.test(s.title) ? null : questionPeriod(cues);
-  const script = sessionScript(turns, interpretedSpans(cues), window, (who) => {
+  const full = sessionScript(turns, markedFrench(cues), window, (who) => {
     if (who.includes("(")) return null;
     const name = ministerFor(who, mins);
     return name ? `${name}, ${who}` : null;
   });
+  // A long sitting is read only around what the plain rules kept.
+  const kept = await all<{ start_s: number; end_s: number }>(
+    env.DB,
+    "SELECT start_s, end_s FROM clip_moments WHERE source_id = ? AND segments IS NULL ORDER BY score DESC LIMIT 16",
+    [sourceId],
+  ).catch(() => []);
+  const narrowed = narrowScript(
+    full,
+    kept.map((k) => ({ start: k.start_s, end: k.end_s })),
+  );
+  // Numbered afresh, so the editor's sentence numbers index what it read.
+  const script = narrowed.map((l, i) => ({ ...l, n: i + 1 }));
   if (script.length < 10) return { ok: false, lines: [`Too little was said in ${s.title}.`] };
   const routes = new Map<string, string>();
   for (const t of matchTerms(script.map((l) => l.text).join(" "), recordContext()))
@@ -774,7 +877,7 @@ export async function planSession(
   const res = await callClaude(
     env,
     {
-      system: EDITOR_SYSTEM,
+      system: editorSystem(settingOf(s.source, s.title)),
       tool: PLAN_TOOL,
       user: editorPrompt(s.title, dayLong(s.day), script, await headlines(f), pieces),
       maxTokens: 16000,
@@ -887,7 +990,7 @@ export async function cutPlanned(
     const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
     // A single stretch spoken in French slips past the captions now and
     // then; the floor's own sound settles it, as for a clip.
-    if (segs.length === 1 && s.source === "parlvu") {
+    if (segs.length === 1 && chamberOf(s.source)) {
       const floor = floorStream(s.media_url);
       const g = segs[0] as PlannedSegment;
       if (floor) {
@@ -913,16 +1016,15 @@ export async function cutPlanned(
     let found = 0;
     for (let i = 0; i < segs.length; i++) {
       const g = segs[i] as PlannedSegment;
-      const a =
-        s.source === "parlvu"
-          ? await alignStretch(env, s.media_url, cues, g, f)
-          : {
-              start: Math.max(0, g.from - 1),
-              end: g.to + 1.2,
-              lags: [] as number[],
-              lag: 0,
-              found: 0,
-            };
+      const a = chamberOf(s.source)
+        ? await alignStretch(env, s.media_url, cues, g, f)
+        : {
+            start: Math.max(0, g.from - 1),
+            end: g.to + 1.2,
+            lags: [] as number[],
+            lag: 0,
+            found: 0,
+          };
       found += a.found;
       // Moves by hand add up across cuts: kept on the first and last stretch.
       const gg = g as PlannedSegment & { pad0?: number; pad1?: number };
@@ -944,7 +1046,7 @@ export async function cutPlanned(
       at += dur;
     }
     if (at > 900) return fail("the stretches add up to more than 15 minutes");
-    const source = s.source === "cpac" ? "CPAC" : "House of Commons";
+    const source = sourceName(s.source);
     const res = await video(
       env,
       "/clip/multi",
@@ -990,8 +1092,9 @@ export async function cutPlanned(
       const r = await cutVertical(env, id, f).catch((e: Error) => ({ ok: false, line: e.message }));
       v = r.ok ? " Vertical version made." : ` No vertical version: ${r.line}`;
     }
-    const sure =
-      s.source === "parlvu" ? ` Found ${found} of ${segs.length * 2} ends in the speech.` : "";
+    const sure = chamberOf(s.source)
+      ? ` Found ${found} of ${segs.length * 2} ends in the speech.`
+      : "";
     return {
       ok: true,
       line: `Cut ${Math.round(at)} seconds in ${segs.length} ${segs.length === 1 ? "stretch" : "stretches"}.${sure}${v}`,
@@ -1042,7 +1145,7 @@ export async function cutVertical(
       .filter((g) => typeof g.start_s === "number" && typeof g.duration_s === "number")
       .map((g) => ({ start_s: g.start_s as number, duration_s: g.duration_s as number }));
   } catch {}
-  const source = s.source === "cpac" ? "CPAC" : "House of Commons";
+  const source = sourceName(s.source);
   const res = cutSegs.length
     ? await video(
         env,
@@ -1300,7 +1403,7 @@ export async function pickToday(
     const base = around[0]?.t0 ?? r.start_s;
     return {
       id: r.id,
-      source: r.source === "parlvu" ? "ParlVU" : "CPAC",
+      source: r.source === "parlvu" ? "ParlVU" : r.source === "senvu" ? "Senate ParlVU" : "CPAC",
       sourceTitle: r.title,
       day: r.day,
       speaker: r.speaker,
@@ -1421,9 +1524,11 @@ async function whisperWords(env: Env, mp3: ArrayBuffer): Promise<Word[]> {
 /** The same recording with the floor's own sound (each speaker in the
  *  language they spoke), from the English stream's address. */
 export function floorStream(media: string): string | null {
-  if (!media.includes("/pvvodhoc-en/")) return null;
+  // The House's streams are pvvodhoc-*, the Senate's pvvodsoc-*.
+  const m = /\/pvvod(hoc|soc)-en\//.exec(media);
+  if (!m) return null;
   return media
-    .replace("/pvvodhoc-en/", "/pvvodhoc-fl/")
+    .replace(`/pvvod${m[1]}-en/`, `/pvvod${m[1]}-fl/`)
     .replace(/audioindex=1&wowzalanguage=eng/, "audioindex=2");
 }
 
@@ -1527,7 +1632,7 @@ export async function cutMoment(
     let lags: number[] | null = null;
     let first: number | null = null;
     let last: number | null = null;
-    if (s.source === "parlvu") {
+    if (chamberOf(s.source)) {
       // Spoken in French, a moment is heard on the English video only in the
       // interpreter's voice. The captions mark most of these; the floor's own
       // sound settles the rest, each half on its own (members switch).
@@ -1586,7 +1691,7 @@ export async function cutMoment(
         start_s: start,
         duration_s: dur,
         cues: burned,
-        source: s.source === "cpac" ? "CPAC" : "House of Commons",
+        source: sourceName(s.source),
       },
       f,
     );

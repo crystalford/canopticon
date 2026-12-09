@@ -285,7 +285,7 @@ export function turnsOf(cues: Cue[], members: Map<string, Member> = new Map()): 
       const s = sentences[0];
       if (!s) break;
       const bare = s.text.replace(
-        /^(The Speaker|The Chair|The Acting Speaker[^:]*|The Deputy Speaker):\s*/i,
+        /^(The Speaker|The Chair|The Acting Speaker[^:]*|The Deputy Speaker|The Hon\. the (?:Acting )?Speaker[^:]*|The (?:Acting |Deputy )Chair):\s*/i,
         "",
       );
       type Who = { speaker: string | null; party: string | null } | null;
@@ -346,7 +346,10 @@ export function turnsOf(cues: Cue[], members: Map<string, Member> = new Map()): 
     if (sentences[0])
       sentences[0] = { ...sentences[0], text: sentences[0].text.replace(/^[:\s]+/, "") };
     const text = join(sentences);
-    const label = /^(The Speaker|The Chair|The Acting Speaker|The Deputy Speaker)\s*:/i.test(text);
+    const label =
+      /^(The Speaker|The Chair|The Acting Speaker|The Deputy Speaker|The Hon\. the (?:Acting )?Speaker[^:]*|The (?:Acting |Deputy )Chair|Some Hon\. Senators|Hon\. Senators|An Hon\. Senator|Some Hon\. Members|An Hon\. Member)\s*:/i.test(
+        text,
+      );
     const words = text.split(" ").length;
     const chair = (label && words <= 30) || /^order[.,!]?\s*(order[.!]?)?$/i.test(text);
     let speaker: string | null = null;
@@ -355,7 +358,7 @@ export function turnsOf(cues: Cue[], members: Map<string, Member> = new Map()): 
       const named = /^([A-Z][\w.'’ -]{2,50}):\s/.exec(text);
       if (
         named &&
-        !/^(The Speaker|The Chair)|interpret|translat|^(answer|question|response|reply)$/i.test(
+        !/^(The Speaker|The Chair|The Hon\. the|The (Acting|Deputy) Chair)|interpret|translat|^(answer|question|response|reply)$/i.test(
           named[1] ?? "",
         )
       )

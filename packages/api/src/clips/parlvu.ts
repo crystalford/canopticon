@@ -17,6 +17,21 @@
 // (ourcommons.ca/en/important-notices).
 
 export const PARLVU = "https://parlvu.parl.gc.ca";
+/** The Senate's own video site (2026-12-08): the same platform, the same
+ *  pages, archived streams and closed captions. Its captions name each
+ *  speaker at the start of a line ("Hon. Tony Loffreda:", "Senator Burey:",
+ *  "The Chair:") with no ">>", and mark French with "(French follows -
+ *  Interpretation)" until "(Following French)". The Senate's permission to
+ *  reproduce its proceedings has the House's terms: accurate, not presented
+ *  as official, not for financial gain (sencanada.ca/en/intellectual-property). */
+export const SENVU = "https://senparlvu.parl.gc.ca";
+
+export type Chamber = "commons" | "senate";
+export const HOST: Record<Chamber, string> = { commons: PARLVU, senate: SENVU };
+/** The clip_sources.source for each chamber, and back. */
+export const SOURCE_OF: Record<Chamber, string> = { commons: "parlvu", senate: "senvu" };
+export const chamberOf = (source: string): Chamber | null =>
+  source === "parlvu" ? "commons" : source === "senvu" ? "senate" : null;
 
 export interface ParlEvent {
   id: string;
@@ -77,8 +92,8 @@ export function parseEventList(html: string): ParlEvent[] {
   return out;
 }
 
-export const eventUrl = (id: string, date = "20260101") =>
-  `${PARLVU}/Harmony/en/PowerBrowser/PowerBrowserV2/${date}/-1/${id}`;
+export const eventUrl = (id: string, date = "20260101", chamber: Chamber = "commons") =>
+  `${HOST[chamber]}/Harmony/en/PowerBrowser/PowerBrowserV2/${date}/-1/${id}`;
 
 /** Seconds since midnight for "HH:MM:SS(.fff)". */
 const clock = (hms: string): number => {
@@ -168,20 +183,59 @@ export function toCues(rows: CcRow[], day: string, startS: number): Cue[] {
 
 /** Everything the clipper needs from one event page, or the reason it can't
  *  be used yet. */
-export function parseEventPage(page: string, id: string): Recording | { wait: string } {
+/** A Senate caption line that names its speaker ("Hon. Tony Loffreda:",
+ *  "Senator Burey:  Sharon…", "The Chair:", "Hon. Senators:  Agreed.") gets
+ *  the ">>" the House's captioners put before a new speaker, so one reader
+ *  splits both chambers into turns. */
+export function markSenateTurns(cues: Cue[]): Cue[] {
+  const LABEL =
+    /^(?:The Hon\. the (?:Acting )?Speaker(?: pro tempore)?|The (?:Acting |Deputy )?Chair|Hon\. [A-Z][^:]{1,60}|Some Hon\. Senators|Hon\. Senators|An Hon\. Senator|Senator [A-Z][^:]{1,40}|[A-Z][\w.'’-]+(?: [A-Za-z][\w.'’()-]*){0,6})\s*:(?:\s|$)/;
+  return cues.map((c) =>
+    LABEL.test(c.text) && !/^(note|re|nb)\s*:/i.test(c.text) ? { ...c, text: `>> ${c.text}` } : c,
+  );
+}
+
+/** French on the Senate floor, as its captions mark it. */
+export function senateFrenchSpans(cues: Cue[]): Span[] {
+  const out: Array<{ s: { t: number }; to: number }> = [];
+  let from: number | null = null;
+  for (const c of cues) {
+    if (/french follows/i.test(c.text)) {
+      if (from === null) from = c.t;
+    } else if (/following french/i.test(c.text) && from !== null) {
+      out.push({ s: { t: from }, to: c.t });
+      from = null;
+    }
+  }
+  if (from !== null) out.push({ s: { t: from }, to: cues[cues.length - 1]?.end ?? from });
+  return mergeSpans(out);
+}
+
+/** Every span either chamber's English captions mark as French. */
+export const markedFrench = (cues: Cue[]): Span[] =>
+  unionSpans(interpretedSpans(cues), senateFrenchSpans(cues));
+
+export function parseEventPage(
+  page: string,
+  id: string,
+  chamber: Chamber = "commons",
+): Recording | { wait: string } {
   const streams = jsonAfter(page, /var availableStreams\s*=\s*/) as StreamRow[] | undefined;
   const media = streams ? archivedStream(streams) : null;
   if (!media) return { wait: "no archived recording yet" };
   const start = recordingStart(media);
   if (!start) return { wait: "recording start time not found in the stream address" };
   const cc = jsonAfter(page, /\n\s*ccItems\s*:\s*/) as { en?: CcRow[]; fr?: CcRow[] } | undefined;
-  const cues = toCues(cc?.en ?? [], start.day, start.s);
+  const raw = toCues(cc?.en ?? [], start.day, start.s);
+  const cues = chamber === "senate" ? markSenateTurns(raw) : raw;
   if (cues.length < 20) return { wait: "no English captions" };
-  const fr = toCues(cc?.fr ?? [], start.day, start.s);
+  // The Senate's French captions are marked differently; its English ones
+  // say where the French is.
+  const fr = chamber === "senate" ? [] : toCues(cc?.fr ?? [], start.day, start.s);
   // Neither side's marks are complete (a captioner misses a speaker change
   // now and then), so a span either one marks counts: a missed English
   // moment costs a candidate; a missed French one costs the day's clip.
-  const french = unionSpans(fr.length >= 20 ? frenchSpans(fr) : [], interpretedSpans(cues));
+  const french = unionSpans(fr.length >= 20 ? frenchSpans(fr) : [], markedFrench(cues));
   const title = /"TITLE":\{"id":"\d+","text":"([^"]*)"/.exec(page)?.[1] ?? `ParlVU ${id}`;
   return { id, title: decode(title), day: start.day, media, cues, french };
 }
@@ -279,27 +333,36 @@ export function frenchShare(spans: Span[], start: number, end: number): number {
   return n / (end - start);
 }
 
-export async function listToday(f: typeof fetch = fetch): Promise<ParlEvent[]> {
-  const res = await get(`${PARLVU}/Harmony/en/`, f);
-  if (!res.ok) throw new Error(`ParlVU answered ${res.status}`);
+export async function listToday(
+  f: typeof fetch = fetch,
+  chamber: Chamber = "commons",
+): Promise<ParlEvent[]> {
+  const res = await get(`${HOST[chamber]}/Harmony/en/`, f);
+  if (!res.ok)
+    throw new Error(`${chamber === "senate" ? "Senate ParlVU" : "ParlVU"} answered ${res.status}`);
   return parseEventList(await res.text());
 }
 
 export async function fetchRecording(
   id: string,
   f: typeof fetch = fetch,
+  chamber: Chamber = "commons",
 ): Promise<Recording | { wait: string }> {
-  const res = await get(eventUrl(id), f);
+  const res = await get(eventUrl(id, undefined, chamber), f);
   if (!res.ok) return { wait: `ParlVU answered ${res.status}` };
-  return parseEventPage(await res.text(), id);
+  return parseEventPage(await res.text(), id, chamber);
 }
 
 export const UA = "Mozilla/5.0 (compatible; CanopticonClipper/1.0; +https://canopticon.com/about)";
 
 /** An event's title without reading its whole page (pages run to several
  *  megabytes; the title is near the top). Null when there is no event. */
-export async function peekTitle(id: string, f: typeof fetch = fetch): Promise<string | null> {
-  const res = await get(eventUrl(id), f);
+export async function peekTitle(
+  id: string,
+  f: typeof fetch = fetch,
+  chamber: Chamber = "commons",
+): Promise<string | null> {
+  const res = await get(eventUrl(id, undefined, chamber), f);
   if (!res.ok || !res.body) return null;
   const reader = res.body.getReader();
   const dec = new TextDecoder();
