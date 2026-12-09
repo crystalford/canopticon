@@ -465,6 +465,7 @@ export interface LanePlace {
   pos: number;
   /** When it should go out (at the half-hourly check), or null: not today. */
   at: string | null;
+  headline: string | null;
 }
 
 /** Every clip waiting in each lane, in the order autopilot takes them, with
@@ -521,13 +522,28 @@ export async function lineUp(
           left--;
         } else left = 0;
       }
-      out.set(c.id, { pos: i + 1, at: at === null ? null : new Date(at).toISOString() });
+      out.set(c.id, {
+        pos: i + 1,
+        at: at === null ? null : new Date(at).toISOString(),
+        headline: c.headline,
+      });
     });
     return out;
   };
+  // Clips queued by hand for later today go out at the check after their
+  // time and count against the day's limit, so autopilot's times follow them.
+  const hand = await all<{ t: string }>(
+    env.DB,
+    "SELECT x_queue_at AS t FROM clip_moments WHERE x_queue_at LIKE '20%' AND x_id IS NULL AND x_queue_at <= ? ORDER BY x_queue_at",
+    [new Date(until).toISOString()],
+  ).catch(() => []);
+  const xByHand = hand.reduce(
+    (o, r) => ({ n: o.n + 1, last: Math.max(o.last ?? 0, check(Date.parse(r.t))) }),
+    xo,
+  );
   const isLead = (c: LaneClip) => c.lead === 1 && c.day === today;
   return {
-    x: plan(xs, xo, caps.x, (c) => (isLead(c) ? LEAD_GAP_MIN : X_GAP_MIN)),
+    x: plan(xs, xByHand, caps.x, (c) => (isLead(c) ? LEAD_GAP_MIN : X_GAP_MIN)),
     shorts: plan(ss, so, caps.shorts, (c) =>
       isLead(c) ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts),
     ),
