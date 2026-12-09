@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-09T04:12:55Z",
+  "run_id": "48226689516",
+  "method": "POST",
+  "path": "/v1/admin/clips/across",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"Joined across recordings: 1 planned (8.8 cents). Crime and bail bills in the House and the Senate, 8 December.\"\n  ]\n}"
+}
