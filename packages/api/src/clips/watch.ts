@@ -30,7 +30,16 @@ import {
   stripMarks,
   turnsOf,
 } from "./moments";
-import { type Cue, PARLVU, eventUrl, fetchRecording, listToday, peekTitle } from "./parlvu";
+import {
+  type Cue,
+  PARLVU,
+  eventUrl,
+  fetchRecording,
+  frenchShare,
+  interpretedSpans,
+  listToday,
+  peekTitle,
+} from "./parlvu";
 import { type XKeys, metrics } from "./x";
 
 export const APIFY_DAILY_CENTS = 100;
@@ -473,7 +482,12 @@ export async function cutSupercut(
   const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
   const turns = turnsOf(cues, await members(f));
   const window = /^Question Period/i.test(s.title) ? null : questionPeriod(cues);
-  const stretches = exchangesFor(turns, member.match, window).slice(0, 16);
+  // A stretch spoken mostly in French reaches the English video through the
+  // interpreter; it is left out, as a French moment is for a clip.
+  const interpreted = interpretedSpans(cues);
+  const stretches = exchangesFor(turns, member.match, window)
+    .filter((x) => frenchShare(interpreted, x.from, x.to) <= 0.5)
+    .slice(0, 16);
   if (!stretches.length) return { ok: false, line: `${member.name} did not speak in it.` };
   const segments: Array<{ start_s: number; duration_s: number }> = [];
   const burned: Array<{ t0: number; t1: number; text: string }> = [];
