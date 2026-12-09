@@ -87,3 +87,46 @@ describe("the vertical's date", () => {
     expect(withDate("Senate of Canada", null)).toBe("Senate of Canada");
   });
 });
+
+describe("where each cut is headed", () => {
+  it("says when a cut goes to X and to TikTok, or why it does not", async () => {
+    const { renderClipsAdmin } = await import("../src/site/pages/clips-admin");
+    const cut = {
+      ...clip,
+      status: "cut",
+      clip_key: "clips/a.mp4",
+      vertical_key: "clips/a-v.mp4",
+      clip_start: 0,
+      clip_end: 100,
+      public: 1,
+    };
+    const long = { ...cut, id: "6c7a73cd0a364877", clip_end: 240, vertical_key: null };
+    const at = "2026-12-10T00:00:00.000Z";
+    const html = renderClipsAdmin({
+      m: {
+        chosen: [cut, long],
+        planned: [],
+        queue: [],
+        candidates: [],
+        sources: [],
+        spentToday: [],
+        spentMonth: 0,
+        week: [],
+      } as never,
+      claude: true,
+      apify: null,
+      x: "thecanopticon",
+      buffer: true,
+      autopilot: true,
+      line: {
+        x: new Map([[cut.id, { pos: 1, at }]]),
+        shorts: new Map([[cut.id, { pos: 2, at: null }]]),
+      },
+      flash: {},
+    });
+    expect(html).toContain("X: next, about 7:00 pm.");
+    expect(html).toContain("TikTok and Shorts: 2nd in line, tomorrow or later.");
+    expect(html).toContain("X: too long (X takes up to 2:20).");
+    expect(html).toContain("too long for a vertical video");
+  });
+});

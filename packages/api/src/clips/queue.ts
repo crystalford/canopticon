@@ -291,16 +291,17 @@ export async function nextForX(env: Env, now: Date): Promise<LaneClip | null> {
   ).catch(() => null);
 }
 
-/** The next short: today's leads, then the clips the editor marked as fit
- *  for short video, then any of a minute and a half or less; newest first. */
+/** The next short: today's leads, then the newest day's clips, the ones the
+ *  editor marked as fit for short video first. Any clip with a vertical
+ *  version (three minutes or less) can go: the author's longer videos do
+ *  well on TikTok (2026-12-09). */
 export async function nextShort(env: Env, now: Date): Promise<LaneClip | null> {
   return one<LaneClip>(
     env.DB,
     `SELECT id, day, lead, headline FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
        AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
-       AND (shorts_fit = 1 OR lead = 1 OR clip_end - clip_start <= 90)
-     ORDER BY (day = ? AND lead = 1) DESC, shorts_fit DESC, day DESC, score DESC LIMIT 1`,
+     ORDER BY (day = ? AND lead = 1) DESC, day DESC, shorts_fit DESC, score DESC LIMIT 1`,
     [oldestDay(now), HELD, ottawaDay(now)],
   ).catch(() => null);
 }
@@ -448,6 +449,79 @@ export async function nextUp(
       at: sc ? when(ss, caps.shorts, sLead ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts)) : null,
       today: ss.n,
     },
+  };
+}
+
+/** Where one clip stands in a lane, for its row on the Clips page. */
+export interface LanePlace {
+  /** 1 = next. */
+  pos: number;
+  /** When it should go out (at the half-hourly check), or null: not today. */
+  at: string | null;
+}
+
+/** Every clip waiting in each lane, in the order autopilot takes them, with
+ *  the time each should go out: the lane's next free time, then one gap
+ *  apart, each at the half-hourly check after it, up to the day's limit;
+ *  the rest go tomorrow or later. An estimate: new cuts can come ahead. */
+export async function lineUp(
+  env: Env,
+  now = new Date(),
+): Promise<{ x: Map<string, LanePlace>; shorts: Map<string, LanePlace> }> {
+  const caps = await postingLimits(env);
+  const today = ottawaDay(now);
+  const [xs, ss, xo, so] = await Promise.all([
+    all<LaneClip>(
+      env.DB,
+      `SELECT id, day, lead, headline FROM clip_moments
+       WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
+         AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
+       ORDER BY (day = ? AND lead = 1) DESC, day DESC, lead DESC, score DESC LIMIT 40`,
+      [oldestDay(now), X_MAX_S, today],
+    ).catch(() => []),
+    all<LaneClip>(
+      env.DB,
+      `SELECT id, day, lead, headline FROM clip_moments
+       WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
+         AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
+       ORDER BY (day = ? AND lead = 1) DESC, day DESC, shorts_fit DESC, score DESC LIMIT 40`,
+      [oldestDay(now), HELD, today],
+    ).catch(() => []),
+    xToday(env, now),
+    shortsToday(env, now),
+  ]);
+  const until = ottawaAt(today, POST_UNTIL).getTime();
+  const from = ottawaAt(today, POST_FROM).getTime();
+  const check = (t: number) => Math.ceil(t / 1_800_000) * 1_800_000;
+  const plan = (
+    clips: LaneClip[],
+    sofar: { n: number; last: number | null },
+    cap: number,
+    gap: (c: LaneClip) => number,
+  ) => {
+    const out = new Map<string, LanePlace>();
+    let left = Math.max(0, cap - sofar.n);
+    let last = sofar.last;
+    clips.forEach((c, i) => {
+      let at: number | null = null;
+      if (left > 0) {
+        const t = check(Math.max(now.getTime(), from, last === null ? 0 : last + gap(c) * 60_000));
+        if (t <= until) {
+          at = t;
+          last = t;
+          left--;
+        } else left = 0;
+      }
+      out.set(c.id, { pos: i + 1, at: at === null ? null : new Date(at).toISOString() });
+    });
+    return out;
+  };
+  const isLead = (c: LaneClip) => c.lead === 1 && c.day === today;
+  return {
+    x: plan(xs, xo, caps.x, (c) => (isLead(c) ? LEAD_GAP_MIN : X_GAP_MIN)),
+    shorts: plan(ss, so, caps.shorts, (c) =>
+      isLead(c) ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts),
+    ),
   };
 }
 
