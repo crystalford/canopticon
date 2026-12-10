@@ -152,7 +152,7 @@ For every cut, write:
 - "risk": what could make it unfair or misleading as cut, or "none".
 - "related": numbers of this site's pieces that are about what the cut says (it will show on their pages); none rather than one that only shares a word.
 - "score": the posting score, 1 to 10, by the rules above; "score_why": one short line saying what it rests on ("Leader pressing the PM on the rate hike, a direct dodge").
-- "lead": true for the session's one or two biggest moments only (a party leader in a sharp exchange, the day's top story, a figure or admission people will talk about): these are posted within minutes. Most cuts are false; a dull day has none.
+- "lead": true only for a moment that would lead the national news tonight (a party leader in a sharp exchange on the day's top story, a figure or admission people will talk about), never just the best of a quiet session: these are posted within minutes, and only when scored 8 or more. Most sessions have none; committees and Senate sittings rarely do.
 - "shorts": true when it works as a short vertical video for TikTok and YouTube Shorts: it makes sense with no context, the first three seconds hold attention, and it runs about a minute and a half or less.
 
 In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party. Use the plan_cuts tool.`;

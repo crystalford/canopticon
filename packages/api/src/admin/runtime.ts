@@ -2362,7 +2362,7 @@ app.get("/clips/tick", async (c) => {
   return c.json({
     scores: await all(
       c.env.DB,
-      "SELECT id, day, kind, post_score, post_why, headline FROM clip_moments WHERE post_score IS NOT NULL AND day >= date('now', '-2 days') ORDER BY day DESC, post_score DESC LIMIT 60",
+      "SELECT id, day, kind, lead, post_score, post_why, headline, buffer_sent FROM clip_moments WHERE post_score IS NOT NULL AND day >= date('now', '-2 days') ORDER BY day DESC, post_score DESC LIMIT 60",
     ).catch(() => []),
     locks: await all(c.env.DB, "SELECT name, until FROM clip_locks").catch(() => []),
     jobs: await all(

@@ -24,6 +24,7 @@ import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import {
   HELD,
   KEEP_DAYS,
+  LEAD_MIN_SCORE,
   LIMITS,
   type LanePlace,
   MIN_POST_SCORE,
@@ -226,7 +227,7 @@ function row(r: ClipRow, rank: number, a: ClipsAdminArgs): string {
         ? span(len)
         : "",
     n > 1 ? `${n} stretches` : "",
-    r.lead ? "lead: goes out first" : "",
+    r.lead && (r.post_score ?? 0) >= LEAD_MIN_SCORE ? "lead: goes out first" : "",
     r.shorts_fit ? "fit for TikTok" : "",
   ].filter(Boolean);
   const href = `/admin/clips/${r.id}`;
