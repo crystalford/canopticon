@@ -136,14 +136,13 @@ export function renderRecord(
 
 /** The commentary list on a clip's Admin page. */
 export function commentaryCard(c: ClipRow, list: CommentaryRow[]): string {
-  if (!c.clip_key || c.kind === "commentary") return "";
-  const rows = list
-    .map(
-      (r) =>
-        `<li><a href="/admin/clips/${c.id}/record/${r.id}" class="ulink">${esc(STATUS[r.status] ?? r.status)}</a>${r.out_id ? ` · <a href="/admin/clips/${r.out_id}" class="ulink">the video</a>` : ""} <span class="adm-k">${esc((r.updated_at ?? r.created_at).slice(0, 16))}</span></li>`,
-    )
-    .join("");
-  return `<section class="adm-card"><h2>Commentary</h2><p class="adm-q">Pause the clip and talk to camera. Claude writes what to say at each pause first, from the clip, its background and the story file; you can change it.</p>${rows ? `<ul class="rc-list">${rows}</ul>` : ""}<form method="post" action="/op/admin/clips/commentary/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn sm primary">Record commentary</button></form></section>`;
+  if (!c.clip_key || c.kind === "commentary" || c.kind === "package") return "";
+  const row = (r: CommentaryRow) => {
+    const pkg = r.kind === "package";
+    return `<li><a href="/admin/clips/${c.id}/${pkg ? "package" : "record"}/${r.id}" class="ulink">${pkg ? "News package: " : ""}${esc(STATUS[r.status] ?? r.status)}</a>${r.out_id ? ` · <a href="/admin/clips/${r.out_id}" class="ulink">the video</a>` : ""} <span class="adm-k">${esc((r.updated_at ?? r.created_at).slice(0, 16))}</span></li>`;
+  };
+  const rows = list.map(row).join("");
+  return `<section class="adm-card"><h2>Your voice and face</h2><p class="adm-q"><b>Commentary</b>: pause the clip and talk to camera; Claude writes what to say at each pause first. <b>News package</b>: you read a short script to camera; your face opens and closes it, and in between your voice runs over footage of the story, receipt cards from the story file and a soundbite or two. Claude writes the script first; you can change it.</p>${rows ? `<ul class="rc-list">${rows}</ul>` : ""}<div class="cc-acts"><form method="post" action="/op/admin/clips/commentary/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn sm primary">Record commentary</button></form><form method="post" action="/op/admin/clips/package/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn sm primary">Make a news package</button></form></div></section>`;
 }
 
 /** The recorder (served at /record.js). It records the camera for the whole

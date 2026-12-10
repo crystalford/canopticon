@@ -17,12 +17,15 @@ import {
   captionLines,
   captionTags,
   endEvents,
+  receiptEvents,
   washEvents,
 } from "./look.js";
 
 export interface CommentaryPart {
-  /** "clip": a stretch of the cut clip; "me": a take from the camera. */
-  kind: "clip" | "me";
+  /** "clip": a stretch of the cut clip; "me": a take from the camera;
+   *  "over": footage under his voice (2026-12-09, the news package): the
+   *  picture from `url`, the sound from `voice`. */
+  kind: "clip" | "me" | "over";
   url: string;
   from: number;
   to: number;
@@ -36,6 +39,10 @@ export interface CommentaryPart {
   hide?: Array<[number, number]>;
   /** A take: the clip frozen where it stopped, beside him (split screen). */
   still?: { url: string; at: number };
+  /** Footage under his voice: where his voice comes from. */
+  voice?: { url: string; from: number };
+  /** A take or footage: a receipt card on the wash over it, for its length. */
+  card?: { kicker?: string; quote: string; who: string };
 }
 
 export interface CommentaryRequest {
@@ -53,7 +60,8 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
   const out: CommentaryPart[] = [];
   let total = 0;
   for (const p of parts as Array<Partial<CommentaryPart>>) {
-    if (p?.kind !== "clip" && p?.kind !== "me") return "a part is a clip or a take";
+    if (p?.kind !== "clip" && p?.kind !== "me" && p?.kind !== "over")
+      return "a part is a clip, a take or footage under his voice";
     if (typeof p.url !== "string" || !/^https:\/\//.test(p.url))
       return "a part's url must be https";
     const from = Number(p.from);
@@ -93,11 +101,36 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
       Number(p.still.at) >= 0
         ? { url: p.still.url, at: Number(p.still.at) }
         : null;
+    const voice =
+      p.kind === "over" &&
+      p.voice &&
+      typeof p.voice.url === "string" &&
+      /^https:\/\//.test(p.voice.url) &&
+      Number(p.voice.from) >= 0
+        ? { url: p.voice.url, from: Number(p.voice.from) }
+        : null;
+    if (p.kind === "over" && !voice) return "footage under his voice needs the voice";
+    const card =
+      p.kind !== "clip" &&
+      p.card &&
+      typeof p.card.quote === "string" &&
+      p.card.quote.trim() &&
+      typeof p.card.who === "string"
+        ? {
+            quote: p.card.quote.trim().slice(0, 300),
+            who: p.card.who.trim().slice(0, 140),
+            ...(typeof p.card.kicker === "string" && p.card.kicker.trim()
+              ? { kicker: p.card.kicker.trim().slice(0, 60) }
+              : {}),
+          }
+        : null;
     out.push({
       kind: p.kind,
       url: p.url,
       from,
       to,
+      ...(voice ? { voice } : {}),
+      ...(card ? { card } : {}),
       ...(cues.length ? { cues } : {}),
       ...(cam ? { cam } : {}),
       ...(cam && hide.length ? { hide } : {}),
@@ -142,7 +175,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     const dur = p.to - p.from;
     // Split on the wide frame: his captions on his half, the right.
     const right = p.kind === "me" && p.still && !tall;
-    if (p.kind === "me")
+    if (p.card) {
+      ev.push(...washEvents(at, at + dur, f));
+      ev.push(...receiptEvents(at, { ...p.card, seconds: dur }, f));
+    }
+    if (p.kind !== "clip" && !p.card)
       for (const c of p.cues ?? [])
         ev.push(
           `Dialogue: 0,${assTime(at + c.t0)},${assTime(at + Math.min(c.t1, dur))},${right ? "CapR" : "Cap"},,0,0,0,,{${captionTags(tall ? 1.36 : 1)}}${captionLines(assText(c.text), size, 600, tall ? 940 : right ? 560 : 1040).join("\\N")}`,
@@ -202,11 +239,13 @@ export function commentaryInputs(req: CommentaryRequest): {
   for (const p of req.parts) {
     const dur = p.to - p.from;
     const main = add(p.from, dur, p.url);
-    const extra = p.cam
-      ? add(p.cam.from, dur, p.cam.url)
-      : p.still
-        ? add(p.still.at, 1, p.still.url)
-        : null;
+    const extra = p.voice
+      ? add(p.voice.from, dur, p.voice.url)
+      : p.cam
+        ? add(p.cam.from, dur, p.cam.url)
+        : p.still
+          ? add(p.still.at, 1, p.still.url)
+          : null;
     idx.push({ main, extra });
   }
   return { args, idx };
@@ -225,6 +264,18 @@ export function partVideo(
   const [w, h] = tall ? [1080, 1920] : [1280, 720];
   const dur = (p.to - p.from).toFixed(2);
   const tail = "setsar=1,fps=30,format=yuv420p";
+  if (p.kind === "over") {
+    // Footage under his voice: fitted on the wide frame; on the vertical,
+    // across the middle over a blurred, darkened copy of itself.
+    if (!tall)
+      return `[${main}:v:0]scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,${tail}[v${i}]`;
+    return (
+      `[${main}:v:0]split[o${i}a][o${i}b];` +
+      `[o${i}a]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=30:2,eq=brightness=-0.3:saturation=0.7[ob${i}];` +
+      `[o${i}b]scale=${w}:-2[of${i}];` +
+      `[ob${i}][of${i}]overlay=0:(H-h)/2,${tail}[v${i}]`
+    );
+  }
   if (p.kind === "clip") {
     const fit = `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2`;
     if (extra === null) return `[${main}:v:0]${fit},${tail}[v${i}]`;
@@ -254,10 +305,11 @@ export function partVideo(
 }
 
 /** Each piece's sound at one loudness, with a short fade at each cut. */
-function partAudio(p: CommentaryPart, i: number, main: number): string {
+function partAudio(p: CommentaryPart, i: number, main: number, extra: number | null): string {
   const dur = p.to - p.from;
-  const voice = p.kind === "me" ? "highpass=f=80," : "";
-  return `[${main}:a:0]${voice}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st=${Math.max(0, dur - 0.08).toFixed(2)}:d=0.08[a${i}]`;
+  const voice = p.kind === "clip" ? "" : "highpass=f=80,";
+  const from = p.kind === "over" && extra !== null ? extra : main;
+  return `[${from}:a:0]${voice}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st=${Math.max(0, dur - 0.08).toFixed(2)}:d=0.08[a${i}]`;
 }
 
 export function commentaryArgs(req: CommentaryRequest, out: string, assPath: string): string[] {
@@ -267,7 +319,7 @@ export function commentaryArgs(req: CommentaryRequest, out: string, assPath: str
   const each = req.parts
     .map((p, i) => {
       const at = idx[i] ?? { main: i, extra: null };
-      return `${partVideo(p, i, tall, at.main, at.extra)};${partAudio(p, i, at.main)}`;
+      return `${partVideo(p, i, tall, at.main, at.extra)};${partAudio(p, i, at.main, at.extra)}`;
     })
     .join(";");
   const joined = `${req.parts.map((_, i) => `[v${i}][a${i}]`).join("")}concat=n=${n}:v=1:a=1[cv][ca]`;
