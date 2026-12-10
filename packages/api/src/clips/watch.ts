@@ -2030,8 +2030,9 @@ export async function planWeek(
   const now = opts.now ?? new Date();
   const today = ottawaDay(now);
   // A test is kept apart from the week's own row, and never posted.
-  const monday = opts.test ? `test-${W.mondayOf(today)}` : W.mondayOf(today);
-  if (!opts.force && (await W.weekRow(env, monday)))
+  const monday = W.mondayOf(today);
+  const key = opts.test ? `test-${monday}` : monday;
+  if (!opts.force && (await W.weekRow(env, key)))
     return { ok: true, lines: ["This week in Parliament is already arranged."] };
   const items = await W.weekItems(env, monday, today, settingOf);
   if (items.length < W.WEEK_MIN_STORIES)
@@ -2055,7 +2056,7 @@ export async function planWeek(
   const segs = W.weekSegments(plan);
   const first = segs[0];
   if (!first) return { ok: false, lines: ["This week in Parliament: no stretches."] };
-  const span = W.weekSpan(W.mondayOf(today), today);
+  const span = W.weekSpan(monday, today);
   const routes = [...new Set(plan.stories.flatMap((s) => s.related))];
   const related = relatedOf(routes).slice(0, 4);
   const titles = new Map(relatedOf(routes).map((r) => [r.route, r.title]));
@@ -2088,7 +2089,7 @@ export async function planWeek(
     ],
   );
   await W.saveWeek(env, {
-    week: monday,
+    week: key,
     span,
     clipId: id,
     plan,
