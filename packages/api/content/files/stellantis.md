@@ -4,7 +4,7 @@ dek: "What Ottawa paid Stellantis, what it says it is owed, and what each side h
 story: "Stellantis"
 topic: "Canadian economy & policy"
 opened: "2026-11-30"
-updated: "2026-12-09"
+updated: "2026-12-10"
 pieces: "what-stellantis-owes-for-brampton, roshel-and-the-brampton-plant, car-deals-ottawa-and-ontario-split, auto-subsidies-what-canada-gets-back, ontarios-payments-to-car-and-battery-makers, ottawas-battery-bet, pay-on-proof"
 research: "stellantis-brampton-contract-and-clawback"
 next_date: "2026-12-12"
@@ -292,6 +292,9 @@ timeline:
   - when: "October 2025"
     what: "Stellantis moves the next Jeep Compass to Belvidere, Illinois. Ottawa cuts its tariff-free import quota by half."
     piece: what-stellantis-owes-for-brampton
+  - when: "February 2026"
+    what: "Joly says of GM's Ingersoll plant, which will not resume electric van production: \"I told them that we would be getting our money back.\" She says the same of Stellantis in December."
+    piece: auto-subsidies-what-canada-gets-back
   - when: "6 February 2026"
     what: "Stellantis sells its stake in NextStar Energy to LG Energy Solution for $100."
     piece: what-stellantis-owes-for-brampton
@@ -323,37 +326,37 @@ contradictions:
     title: "No production, no funding, but $222.4 million paid"
     a: joly-no-production
     b: paid
-    status: check
+    status: shown
     note: "In February Joly said that where there was no production there was no funding. That is true of per-vehicle and per-battery incentives. Ottawa's payments to Stellantis reimbursed retooling costs before any new vehicle was built, and Brampton never built one."
   - id: the-831
     title: "$831 million needs NextStar, which Ottawa says is not in the dispute"
     a: joly-qp-831
     b: ised-nextstar
-    status: check
+    status: shown
     note: "$831 million is more than the whole $529 million agreement. Every published federal payment to Stellantis and NextStar together comes to $753.8 million, so any route to $831 million counts NextStar money. A year earlier the department told MPs that NextStar's agreements were not part of the dispute."
   - id: tariffs-or-capacity
     title: "Tariffs to officials, capacity to investors"
     a: fedeli-tariffs
     b: stellantis-6k
-    status: check
+    status: shown
     note: "Ontario's minister says Stellantis kept pointing to tariffs and emission costs, the case that would make the plant commercially unviable under the contract's exception. The release Stellantis filed with US regulators gives a capacity target for 2030 as the reason and does not mention tariffs."
   - id: joly-tariffs
     title: "The minister names tariffs as the threat"
     a: joly-qp-tariffs
     b: joly-breach
-    status: check
+    status: dropped
     note: "Ottawa's case is that Stellantis is in breach and that the unviability exception does not apply. In the House, asked about the jobs, Joly named American tariffs as the threat. The exception covers a closure caused by circumstances beyond the company's reasonable control."
   - id: money-back
     title: "Getting the money back"
     a: joly-qp-831
     b: joly-gm
-    status: check
+    status: dropped
     note: "Joly said the same of GM's Ingersoll plant in February and later spoke of recovering some of the money. The Stellantis clause that sets what a default requires the company to repay is redacted, and no court recovery of a paid auto subsidy in Canada was found."
   - id: no-part
     title: "No part in the talks, or intensively part"
     a: joly-office-no-part
     b: ctv-sources
-    status: check
+    status: shown
     note: "Joly's office says she had no part in negotiating the sale. CTV, citing three unnamed sources, reported that Ottawa was actively and intensively part of the talks. The two can both be true only if Ottawa took part without the minister."
 open:
   - question: "What does section 14.3 of the amendment require Stellantis to repay on default? It is redacted."
