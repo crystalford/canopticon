@@ -271,6 +271,11 @@ export function mayPost(
  *  a cut with no score counts as this. */
 export const MIN_POST_SCORE = 5;
 const SCORE = `COALESCE(post_score, ${MIN_POST_SCORE})`;
+/** A lead goes out first only when it scored this high (2026-12-09: every
+ *  session marks its own one or two leads, so a Senate committee's best
+ *  moment, scored 6, had jumped ahead of the House's 7s on TikTok). */
+export const LEAD_MIN_SCORE = 8;
+const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
 
 /** The first Ottawa day still in the line. */
 export const oldestDay = (now: Date) =>
@@ -288,11 +293,11 @@ export interface LaneClip {
 export async function nextForX(env: Env, now: Date): Promise<LaneClip | null> {
   return one<LaneClip>(
     env.DB,
-    `SELECT id, day, lead, headline FROM clip_moments
+    `SELECT id, day, ${BIG} AS lead, headline FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
        AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
      AND ${SCORE} >= ${MIN_POST_SCORE}
-     ORDER BY (day = ? AND lead = 1) DESC, day DESC, ${SCORE} DESC, lead DESC, score DESC LIMIT 1`,
+     ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 1`,
     [oldestDay(now), X_MAX_S, ottawaDay(now)],
   ).catch(() => null);
 }
@@ -304,11 +309,11 @@ export async function nextForX(env: Env, now: Date): Promise<LaneClip | null> {
 export async function nextShort(env: Env, now: Date): Promise<LaneClip | null> {
   return one<LaneClip>(
     env.DB,
-    `SELECT id, day, lead, headline FROM clip_moments
+    `SELECT id, day, ${BIG} AS lead, headline FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
        AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
      AND ${SCORE} >= ${MIN_POST_SCORE}
-     ORDER BY (day = ? AND lead = 1) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 1`,
+     ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 1`,
     [oldestDay(now), HELD, ottawaDay(now)],
   ).catch(() => null);
 }
@@ -481,20 +486,20 @@ export async function lineUp(
   const [xs, ss, xo, so] = await Promise.all([
     all<LaneClip>(
       env.DB,
-      `SELECT id, day, lead, headline FROM clip_moments
+      `SELECT id, day, ${BIG} AS lead, headline FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
        AND ${SCORE} >= ${MIN_POST_SCORE}
-     ORDER BY (day = ? AND lead = 1) DESC, day DESC, ${SCORE} DESC, lead DESC, score DESC LIMIT 40`,
+     ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 40`,
       [oldestDay(now), X_MAX_S, today],
     ).catch(() => []),
     all<LaneClip>(
       env.DB,
-      `SELECT id, day, lead, headline FROM clip_moments
+      `SELECT id, day, ${BIG} AS lead, headline FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
          AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
        AND ${SCORE} >= ${MIN_POST_SCORE}
-     ORDER BY (day = ? AND lead = 1) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 40`,
+     ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 40`,
       [oldestDay(now), HELD, today],
     ).catch(() => []),
     xToday(env, now),

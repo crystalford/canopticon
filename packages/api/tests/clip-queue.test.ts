@@ -91,3 +91,15 @@ describe("day limits", () => {
     expect(l.x).toBeGreaterThan(0);
   });
 });
+
+describe("leads", () => {
+  it("go first only when scored high", async () => {
+    const { LEAD_MIN_SCORE } = await import("../src/clips/queue");
+    const src = (await import("node:fs")).readFileSync(
+      new URL("../src/clips/queue.ts", import.meta.url),
+      "utf8",
+    );
+    expect(LEAD_MIN_SCORE).toBe(8);
+    expect(src).not.toMatch(/ORDER BY \(day = \? AND lead = 1\)/);
+  });
+});
