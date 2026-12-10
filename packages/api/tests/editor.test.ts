@@ -312,6 +312,23 @@ describe("graphics on a cut", () => {
     expect(figureValue("$100")).toEqual({ value: 100, unit: "$", text: "$100" });
     expect(figureValue("4,475")).toEqual({ value: 4475, unit: "n", text: "4,475" });
     expect(figureValue("about half")).toBeNull();
+    expect(figureValue("122 GW")).toEqual({ value: 122, unit: "gw", text: "122 GW" });
+    expect(figureValue("8.9×")).toEqual({ value: 8.9, unit: "×", text: "8.9×" });
+    expect(figureValue("$12 days")).toBeNull();
+  });
+
+  it("offers the bars of a touched piece's chart, credited to the piece", async () => {
+    const { editorFigures } = await import("../src/clips/watch");
+    const { allArticles } = await import("../src/site/content/store");
+    const charted = allArticles().find((a) => a.chart?.length && !a.withdrawn);
+    if (!charted) throw new Error("no piece with a chart");
+    const none = editorFigures();
+    expect(none.every((f) => f.id.startsWith("F"))).toBe(true);
+    const some = editorFigures([`/articles/${charted.slug}`, "/theories/x"]);
+    const bars = some.filter((f) => f.id.startsWith("C"));
+    expect(bars.length).toBeGreaterThan(0);
+    expect(bars.every((f) => f.source === `articles/${charted.slug}`)).toBe(true);
+    expect(bars.every((f) => f.label.length <= 34)).toBe(true);
   });
 
   it("keeps a graphic only with real words, known figures and one kind", async () => {
@@ -417,6 +434,35 @@ describe("graphics on a cut", () => {
         figures,
       ),
     ).toMatch(/one kind/);
+    const mixed = [
+      ...figures.map((f) => ({ ...f, group: "file:stellantis" })),
+      {
+        id: "C1",
+        file: "a-piece",
+        story: "piece: A piece",
+        figure: "$222 million",
+        label: "Paid",
+        what: "x",
+        group: "chart:a-piece",
+        source: "articles/a-piece",
+      },
+    ];
+    expect(
+      overlayOf(
+        { stretch: 1, at: "on the table", kind: "bars", figures: ["F1", "C1"], title: "x" },
+        segs,
+        lines,
+        mixed,
+      ),
+    ).toMatch(/more than one/);
+    const chart = overlayOf(
+      { stretch: 1, at: "on the table", kind: "number", figures: ["C1"], title: "x" },
+      segs,
+      lines,
+      mixed,
+    );
+    if (typeof chart === "string") throw new Error(chart);
+    expect(chart.overlay.source).toBe("Source: canopticon.com/articles/a-piece");
   });
 
   it("times a graphic to the caption line carrying its words", async () => {

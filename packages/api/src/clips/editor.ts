@@ -269,7 +269,7 @@ export function editorPrompt(
     ? `\n\nFigures on the record, for graphics (id, story, figure, what it is):
 ${figures.map((f) => `${f.id} [${f.story}] ${f.figure}: ${f.what}`).join("\n")}
 
-Graphics: where a speaker states a figure or makes a claim that one of these figures answers, you may add an overlay to that cut: "number" for one figure, or "bars" for two to four figures of the same kind (dollars with dollars) set side by side, with "spoken" naming the one being talked about. Place it at the words where it is said ("at", copied exactly). Use only these figures, only on a cut about the same story, at most two a cut, and none rather than one that does not fit what is being said. The title says plainly what is shown ("Ottawa's money and Stellantis").`
+Graphics: where a speaker states a figure or makes a claim that one of these figures answers, you may add an overlay to that cut: "number" for one figure, or "bars" for two to four figures of the same kind (dollars with dollars) set side by side, with "spoken" naming the one being talked about. Place it at the words where it is said ("at", copied exactly). Use only these figures, only on a cut about the same story or the same subject as the piece a chart comes from, at most two a cut, and none rather than one that does not fit what is being said. The figures in one graphic come from one story file (F) or one piece's chart (C), never a mix. The title says plainly what is shown ("Ottawa's money and Stellantis").`
     : "";
   return `Today's headlines in Canadian news:
 ${
@@ -307,8 +307,10 @@ export interface SegmentOverlay {
   source: string;
 }
 
-/** A figure the editor may put on screen: from a story file, checked at
- *  build against its piece. */
+/** A figure the editor may put on screen: from a story file, or a bar of a
+ *  published piece's chart (2026-12-09), both checked at build against the
+ *  piece's text. Figures in one graphic come from one `group` (a file or a
+ *  chart); `source` is the page it is credited to. */
 export interface EditorFigure {
   id: string;
   file: string;
@@ -316,25 +318,33 @@ export interface EditorFigure {
   figure: string;
   label: string;
   what: string;
+  group?: string;
+  source?: string;
 }
 
 /** "$529 million" → 529e6 in dollars, shown "$529M"; "$1.2 billion" →
- *  "$1.2B"; "$100"; "4,475" (a count); "12.5%". Null when it is not a figure. */
-export function figureValue(
-  fig: string,
-): { value: number; unit: "$" | "n" | "%"; text: string } | null {
-  const m = /^\s*(\$)?\s*([\d,]+(?:\.\d+)?)\s*(million|billion|thousand|%)?\s*$/i.exec(fig);
+ *  "$1.2B"; "$100"; "4,475" (a count); "12.5%"; "122 GW" and "8.9×" (a count
+ *  of that unit, compared only with the same unit). Null when it is not a
+ *  figure. */
+export function figureValue(fig: string): { value: number; unit: string; text: string } | null {
+  const m =
+    /^\s*(\$)?\s*([\d,]+(?:\.\d+)?)\s*(million|billion|thousand|%|×)?\s*([A-Za-z][A-Za-z/]{0,11})?\s*$/i.exec(
+      fig,
+    );
   if (!m) return null;
   const n = Number((m[2] ?? "").replace(/,/g, ""));
   if (!Number.isFinite(n)) return null;
   const scale = (m[3] ?? "").toLowerCase();
-  if (scale === "%") return { value: n, unit: "%", text: `${m[2]}%` };
+  const word = m[4] ?? "";
+  if (scale === "%" || scale === "×")
+    return word ? null : { value: n, unit: scale, text: `${m[2]}${scale}` };
   const mult =
     scale === "billion" ? 1e9 : scale === "million" ? 1e6 : scale === "thousand" ? 1e3 : 1;
   const suffix =
     scale === "billion" ? "B" : scale === "million" ? "M" : scale === "thousand" ? "K" : "";
-  return m[1]
-    ? { value: n * mult, unit: "$", text: `$${m[2]}${suffix}` }
+  if (m[1]) return word ? null : { value: n * mult, unit: "$", text: `$${m[2]}${suffix}` };
+  return word
+    ? { value: n * mult, unit: word.toLowerCase(), text: `${m[2]}${suffix} ${word}` }
     : { value: n * mult, unit: "n", text: `${m[2]}${suffix}` };
 }
 
@@ -585,7 +595,9 @@ export function overlayOf(
     return "bars need two to four figures";
   if (kind === "number" && vals.length !== 1) return "a number shows one figure";
   if (new Set(vals.map((y) => y.v?.unit)).size > 1) return "the figures are not of one kind";
-  const files = [...new Set(vals.map((y) => y.f.file))];
+  if (new Set(vals.map((y) => y.f.group ?? y.f.file)).size > 1)
+    return "the figures come from more than one file or chart";
+  const sources = [...new Set(vals.map((y) => y.f.source ?? `files/${y.f.file}`))];
   const spoken = String(x.spoken ?? "");
   const items = vals
     .map((y) => ({
@@ -604,7 +616,7 @@ export function overlayOf(
         .trim()
         .slice(0, 44),
       items,
-      source: `Source: ${files.map((f) => `canopticon.com/files/${f}`).join(", ")}`,
+      source: `Source: ${sources.map((f) => `canopticon.com/${f}`).join(", ")}`,
     },
   };
 }

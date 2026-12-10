@@ -11,7 +11,7 @@
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { catalog } from "../site/catalog";
-import { allFiles } from "../site/content/store";
+import { allFiles, article } from "../site/content/store";
 import { getSecret, loadStoredKey, putSecret } from "../write/stored-key";
 import {
   ACROSS_SYSTEM,
@@ -1680,8 +1680,12 @@ export async function keepTranscribed(
 export const DVIDS_PER_DAY = 2;
 
 /** The figures the editor may draw on screen (2026-12-09): every story
- *  file's figures that carry a short label and a value, numbered F1, F2… */
-export function editorFigures(): EditorFigure[] {
+ *  file's figures that carry a short label and a value, numbered F1, F2…,
+ *  then the bars of the charts in the published pieces this session touches
+ *  (`routes`), numbered C1, C2… A chart's values are written in its piece's
+ *  text (the build checks), and its labels are kept only when short enough
+ *  to draw. */
+export function editorFigures(routes: string[] = []): EditorFigure[] {
   const out: EditorFigure[] = [];
   for (const file of allFiles())
     for (const g of file.figures)
@@ -1693,7 +1697,31 @@ export function editorFigures(): EditorFigure[] {
           figure: g.figure,
           label: g.label,
           what: g.what,
+          group: `file:${file.slug}`,
+          source: `files/${file.slug}`,
         });
+  let c = 0;
+  for (const route of routes) {
+    const slug = /^\/articles\/([a-z0-9-]+)$/.exec(route)?.[1];
+    const a = slug ? article(slug) : null;
+    if (!a?.chart?.length || !slug) continue;
+    const name = (a.headline || a.title).slice(0, 80);
+    for (const bar of a.chart) {
+      const [label = "", value = ""] = bar.split("|").map((x) => x.trim());
+      const figure = `${a.chart_prefix ?? ""}${value}${a.chart_unit ?? ""}`;
+      if (!label || label.length > 34 || !figureValue(figure)) continue;
+      out.push({
+        id: `C${++c}`,
+        file: slug,
+        story: `piece: ${name}`,
+        figure,
+        label,
+        what: `${a.chart_title ?? "chart"}: ${label}`,
+        group: `chart:${slug}`,
+        source: `articles/${slug}`,
+      });
+    }
+  }
   return out;
 }
 
@@ -1751,6 +1779,7 @@ export async function planSession(
   for (const t of matchTerms(script.map((l) => l.text).join(" "), recordContext()))
     for (const r of t.routes) routes.set(r.route, r.title);
   const pieces = [...routes].slice(0, 30).map(([route, title]) => ({ route, title }));
+  const figures = editorFigures(pieces.map((p) => p.route));
   await loadStoredKey(env, true);
   const res = await callClaude(
     env,
@@ -1764,7 +1793,7 @@ export async function planSession(
         await headlines(f),
         pieces,
         await runningStories(env),
-        editorFigures(),
+        figures,
       ),
       maxTokens: 16000,
     },
@@ -1772,7 +1801,7 @@ export async function planSession(
   );
   if ("error" in res) return { ok: false, lines: [`The editor failed: ${res.error}`] };
   await spend(env, "claude", res.cents);
-  const plan = parsePlan(res.input, script, pieces, editorFigures(), !isHouse(s.source, s.title));
+  const plan = parsePlan(res.input, script, pieces, figures, !isHouse(s.source, s.title));
   if (opts.force)
     await run(
       env.DB,
