@@ -436,7 +436,9 @@ app.post("/admin/clips/substack", async (c) => {
 
 app.post("/admin/clips/shorts-now", async (c) => {
   const { id } = await idOf(c);
-  const r = await sendShorts(c.env, id, "now");
+  // ?to=youtube sends to that one network (2026-12-10).
+  const to = c.req.query("to") ?? "";
+  const r = await sendShorts(c.env, id, "now", /^[a-z]{3,12}$/.test(to) ? { only: to } : {});
   return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
 });
 
