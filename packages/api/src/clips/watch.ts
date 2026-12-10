@@ -2757,18 +2757,37 @@ export async function video(
   // The container drops now and then ("Container suddenly disconnected, try
   // again", seen on the editor's first run); every call here is safe to
   // repeat, so a server error is tried once more after a pause.
+  const t0 = Date.now();
+  const timed = async (r: Response) => {
+    await spend(env, "container", containerCents((Date.now() - t0) / 1000)).catch(() => {});
+    return r;
+  };
   const res = await once();
-  if (res.status < 500) return res;
+  if (res.status < 500) return timed(res);
   await res.body?.cancel().catch(() => {});
   await new Promise((r) => setTimeout(r, VIDEO_RETRY_MS));
-  return once();
+  return timed(await once());
 }
+
+/** The container's cost for a call, at most (2026-12-09, Cloudflare's
+ *  published rates for a standard-4: 12 GiB at $0.0000025 a GiB-second,
+ *  20 GB at $0.00000007 a GB-second, and 4 vCPU at $0.00002 a vCPU-second
+ *  if all four are busy, as they are while ffmpeg encodes). Time the
+ *  container stays awake between calls is not counted. */
+export const CONTAINER_CENTS_PER_S = (12 * 0.0000025 + 20 * 0.00000007 + 4 * 0.00002) * 100;
+export const containerCents = (seconds: number) => Math.max(0, seconds) * CONTAINER_CENTS_PER_S;
+
+/** Whisper's price on Workers AI, both models: $0.0005 an audio minute. */
+export const WHISPER_CENTS_PER_MIN = 0.05;
+/** An MP3 from the container's /clip/audio is 32 kb/s: 4,000 bytes a second. */
+export const whisperCents = (mp3Bytes: number) => (mp3Bytes / 4000 / 60) * WHISPER_CENTS_PER_MIN;
 
 /** The pause before a call the container dropped is tried again. */
 const VIDEO_RETRY_MS = 4000;
 
 /** Whisper's word timings for an MP3 (Workers AI). */
 export async function whisperWords(env: Env, mp3: ArrayBuffer): Promise<Word[]> {
+  await spend(env, "whisper", whisperCents(mp3.byteLength)).catch(() => {});
   const out = (await env.AI.run(
     "@cf/openai/whisper" as never,
     { audio: [...new Uint8Array(mp3)] } as never,
@@ -2815,6 +2834,7 @@ async function spokenFrench(
   const aud = await video(env, "/clip/audio", { url: floor, start_s: from, duration_s: dur }, f);
   if (!aud.ok) return null;
   const bytes = new Uint8Array(await aud.arrayBuffer());
+  await spend(env, "whisper", whisperCents(bytes.length)).catch(() => {});
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000)
     bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

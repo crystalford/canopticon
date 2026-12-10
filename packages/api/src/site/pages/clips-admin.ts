@@ -180,6 +180,29 @@ const plannedLength = (r: ClipRow): number => {
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
+/** The day's spending by what it paid for, in words (2026-12-09: Whisper
+ *  and the container are estimated from Cloudflare's published rates; the
+ *  container's is an upper figure for the time it worked). */
+export function spendParts(rows: Array<{ what: string; cents: number }>): string {
+  const groups: Array<[string, (w: string) => boolean]> = [
+    ["Claude", (w) => w.startsWith("claude")],
+    ["Whisper", (w) => w === "whisper"],
+    ["cutting video, at most", (w) => w === "container"],
+    ["Apify", (w) => w.startsWith("apify")],
+    ["X", (w) => w.startsWith("x-")],
+  ];
+  const out: string[] = [];
+  for (const [name, test] of groups) {
+    const c = rows.filter((r) => test(r.what)).reduce((n, r) => n + r.cents, 0);
+    if (c > 0) out.push(`${name} ${money(c)}`);
+  }
+  const rest = rows
+    .filter((r) => !groups.some(([, t]) => t(r.what)))
+    .reduce((n, r) => n + r.cents, 0);
+  if (rest > 0) out.push(`other ${money(rest)}`);
+  return out.join(", ");
+}
+
 const kindTag = (r: ClipRow) =>
   `<span class="adm-tag">${esc(KIND_WORDS[r.kind ?? "clip"] ?? "Clip")}</span>`;
 
@@ -431,7 +454,8 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
       : "";
   const spent = m.spentToday.reduce((s, x) => s + x.cents, 0);
   const cut = m.week.reduce((n, w) => n + w.n, 0);
-  const stats = `<p class="cq-sum" title="${esc(m.spentToday.map((s) => `${s.what} ${money(s.cents)}`).join(", "))}">${cut} cut this week. Spent ${money(spent)} today, ${money(m.spentMonth)} this month.</p>`;
+  const parts = spendParts(m.spentToday);
+  const stats = `<p class="cq-sum">${cut} cut this week. Spent ${money(spent)} today${parts ? ` (${esc(parts)})` : ""}, ${money(m.spentMonth)} this month.</p>`;
   // The day's cuts and planned cuts, best first, a group a day.
   const rows = [...m.planned, ...m.chosen];
   const days = [...new Set(rows.map((r) => r.day))].sort().reverse();
