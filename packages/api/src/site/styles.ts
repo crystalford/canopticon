@@ -303,6 +303,15 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .adm-h-a form { display: contents; }
 .adm-flash { margin: 0 0 20px; padding: 10px 14px; border: 1px solid var(--green-line); border-radius: 10px; background: var(--green-bg); font-size: var(--t-ui); color: var(--green-ink); }
 .adm-flash.bad { border-color: var(--brick); background: var(--red-wash); color: var(--brick); }
+.fl-form { display: flex; gap: 8px; margin: 0 0 18px; }
+.fl-form input { flex: 1 1 auto; min-width: 0; padding: 8px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.fl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.fl-hit { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--hair); }
+.fl-hit:first-child { border-top: 0; }
+.fl-text { margin: 0; font-size: var(--t-body); line-height: 1.5; grid-column: 1; }
+.fl-hit .adm-k { margin: 0; grid-column: 1; }
+.fl-cut { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; }
+@media (max-width: 640px) { .fl-hit { grid-template-columns: 1fr; } .fl-cut { grid-column: 1; grid-row: auto; } }
 /* A long admin action in progress (site.js): a moving bar at the top and a
    note with the time so far, until the next page arrives. */
 .busy { position: fixed; inset: 0 0 auto 0; z-index: 2000; pointer-events: none; }

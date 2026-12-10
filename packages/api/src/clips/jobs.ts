@@ -15,6 +15,7 @@ import {
   cutMoment,
   cutNextPlanned,
   cutPlanned,
+  cutStretch,
   cutVertical,
   newId,
   pickAndCut,
@@ -32,7 +33,8 @@ export type JobKind =
   | "check"
   | "plan"
   | "pick"
-  | "commentary";
+  | "commentary"
+  | "stretch";
 
 export interface Job {
   id: string;
@@ -61,6 +63,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   plan: 120,
   pick: 240,
   commentary: 200,
+  stretch: 150,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -73,6 +76,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   plan: "Claude is reading the session",
   pick: "Choosing the day's clip",
   commentary: "Making the commentary video",
+  stretch: "Finding where it starts and ends",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -295,6 +299,19 @@ async function runOne(
     }
     case "commentary": {
       const r = await renderCommentary(env, id, f);
+      return { ok: r.ok, line: r.line };
+    }
+    case "stretch": {
+      // A stretch found in the footage library, cut as a clip of its own.
+      const a = JSON.parse(j.args || "{}") as { source?: string; from?: number; to?: number };
+      const r = await cutStretch(
+        env,
+        String(a.source ?? ""),
+        Number(a.from),
+        Number(a.to),
+        null,
+        f,
+      );
       return { ok: r.ok, line: r.line };
     }
   }

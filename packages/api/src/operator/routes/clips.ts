@@ -154,6 +154,32 @@ app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/finish", async (c) => {
   });
 });
 
+// A stretch found in the footage library, cut as a clip of its own.
+app.post("/admin/clips/library/cut", async (c) => {
+  const b = await c.req.parseBody();
+  const source = String(b.source ?? "");
+  const from = Number(b.from);
+  const to = Number(b.to);
+  const q = String(b.q ?? "").slice(0, 200);
+  const page = `/admin/clips/library?q=${encodeURIComponent(q)}`;
+  if (!/^[a-z]+:[\w-]+$/.test(source) || !(to > from) || to - from > 120)
+    return c.redirect(`${page}&error=${encodeURIComponent("That stretch cannot be cut.")}`, 303);
+  const j = await enqueue(
+    c.env,
+    "stretch",
+    `${source}@${Math.round(from)}`,
+    "Cutting a stretch from the library",
+    {
+      args: { source, from, to },
+      page: "/admin/clips",
+    },
+  );
+  return c.redirect(
+    `${page}&done=${encodeURIComponent(j.already ? "That stretch is already being cut." : `Cutting it. It shows on the Clips page when it is done.${LEAVE}`)}`,
+    303,
+  );
+});
+
 app.post("/admin/clips/check", async (c) => {
   const j = await enqueue(c.env, "check", null, "Checking for new recordings", {
     page: "/admin/clips",

@@ -48,6 +48,7 @@ import {
 } from "./eu";
 import { FED, fetchPressConference, listPressConferences, playable } from "./fed";
 import { type Candidate, type PastClip, callClaude, judge } from "./judge";
+import { indexFootage } from "./library";
 import {
   type ExchangeTurn,
   type Member,
@@ -446,10 +447,7 @@ export async function runClipWatch(
         ]);
       continue;
     }
-    const key = `clips/cues/${s.id.replace(":", "-")}.json`;
-    await env.FILES.put(key, JSON.stringify(rec.cues), {
-      httpMetadata: { contentType: "application/json" },
-    });
+    const key = await storeCues(env, s.id, rec.cues, mps);
     const kept = await keepMoments(
       env,
       s.id,
@@ -516,10 +514,7 @@ export async function runClipWatch(
           ]);
         continue;
       }
-      const key = `clips/cues/${s.id.replace(":", "-")}.json`;
-      await env.FILES.put(key, JSON.stringify(rec.cues), {
-        httpMetadata: { contentType: "application/json" },
-      });
+      const key = await storeCues(env, s.id, rec.cues, mps);
       const kept = await keepMoments(env, s.id, rec.day, findMoments(rec.cues, ctx, mps));
       await run(
         env.DB,
@@ -572,10 +567,7 @@ export async function runClipWatch(
             next.id,
           ]);
       } else {
-        const key = `clips/cues/${next.id.replace(":", "-")}.json`;
-        await env.FILES.put(key, JSON.stringify(rec.cues), {
-          httpMetadata: { contentType: "application/json" },
-        });
+        const key = await storeCues(env, next.id, rec.cues, mps);
         const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
         await run(
           env.DB,
@@ -635,10 +627,7 @@ export async function runClipWatch(
             next.id,
           ]);
       } else {
-        const key = `clips/cues/${next.id.replace(":", "-")}.json`;
-        await env.FILES.put(key, JSON.stringify(rec.cues), {
-          httpMetadata: { contentType: "application/json" },
-        });
+        const key = await storeCues(env, next.id, rec.cues, mps);
         const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
         await run(
           env.DB,
@@ -710,10 +699,7 @@ export async function runClipWatch(
           continue;
         }
         const day = datelineDay(story.dateline) ?? next.day;
-        const key = `clips/cues/${next.id.replace(":", "-")}.json`;
-        await env.FILES.put(key, JSON.stringify(cues), {
-          httpMetadata: { contentType: "application/json" },
-        });
+        const key = await storeCues(env, next.id, cues, mps);
         const kept = await keepMoments(env, next.id, day, findMoments(cues, ctx, mps));
         await run(
           env.DB,
@@ -879,10 +865,7 @@ export async function runClipWatch(
             continue;
           }
           const grouped = groupCues(cues);
-          const key = `clips/cues/${s.id.replace(":", "-")}.json`;
-          await env.FILES.put(key, JSON.stringify(grouped), {
-            httpMetadata: { contentType: "application/json" },
-          });
+          const key = await storeCues(env, s.id, grouped, mps);
           const kept = await keepMoments(env, s.id, s.day, findMoments(grouped, ctx, mps, 4));
           await run(
             env.DB,
@@ -1490,6 +1473,48 @@ export const CUTS_PER_CHECK = 3;
 /** UN Security Council meetings read and planned a day, at most. */
 export const UN_PER_DAY = 2;
 
+/** A recording's lines kept in R2 and put in the footage library; the
+ *  key they are kept under. The library is best effort: a failure there
+ *  never stops a recording being read. */
+export async function storeCues(
+  env: Env,
+  sourceId: string,
+  cues: Cue[],
+  mps?: Map<string, Member>,
+): Promise<string> {
+  const key = `clips/cues/${sourceId.replace(":", "-")}.json`;
+  await env.FILES.put(key, JSON.stringify(cues), {
+    httpMetadata: { contentType: "application/json" },
+  });
+  await indexFootage(env, sourceId, cues, mps).catch(() => 0);
+  return key;
+}
+
+/** Recordings read before the library existed, put in it, a few at a time. */
+export async function backfillFootage(env: Env, n: number, f: Fetch = fetch): Promise<string[]> {
+  const rows = await all<{ id: string; cues_key: string }>(
+    env.DB,
+    "SELECT id, cues_key FROM clip_sources WHERE cues_key IS NOT NULL AND id NOT IN (SELECT DISTINCT source_id FROM footage) ORDER BY day DESC LIMIT ?",
+    [n],
+  );
+  const mps = await members(f).catch(() => new Map<string, Member>());
+  const lines: string[] = [];
+  for (const r of rows) {
+    const obj = await env.FILES.get(r.cues_key);
+    if (!obj) {
+      lines.push(`${r.id}: no lines kept.`);
+      continue;
+    }
+    const cues = (await obj.json()) as Cue[];
+    const k = await indexFootage(env, r.id, cues, mps).catch((e: Error) => {
+      lines.push(`${r.id}: ${e.message}`);
+      return -1;
+    });
+    if (k >= 0) lines.push(`${r.id}: ${k} sentences.`);
+  }
+  return lines;
+}
+
 /** UNifeed stories read and planned a day, at most. */
 export const UNIFEED_PER_DAY = 2;
 
@@ -1563,10 +1588,7 @@ export async function keepTranscribed(
     ]);
     return ["too little said in English, set aside."];
   }
-  const key = `clips/cues/${next.id.replace(":", "-")}.json`;
-  await env.FILES.put(key, JSON.stringify(rec.cues), {
-    httpMetadata: { contentType: "application/json" },
-  });
+  const key = await storeCues(env, next.id, rec.cues, rec.mps);
   const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, rec.ctx, rec.mps));
   await run(
     env.DB,

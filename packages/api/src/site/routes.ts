@@ -10,6 +10,7 @@ import type { AuthContext } from "../auth/middleware";
 import { commentariesOf, commentaryById } from "../clips/commentary";
 import { adminClips, clipById, publicClips } from "../clips/data";
 import { jobsNow } from "../clips/jobs";
+import { librarySize, searchFootage } from "../clips/library";
 import { autopilotOn, lineUp, nextUp, xHandle } from "../clips/queue";
 import { refreshClips } from "../clips/shelf";
 import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
@@ -106,6 +107,7 @@ import { renderChecked } from "./pages/checked";
 import { renderClaude } from "./pages/claude";
 import { renderClip, renderClips } from "./pages/clips";
 import { renderClipAdmin, renderClipsAdmin } from "./pages/clips-admin";
+import { renderFootageLibrary } from "./pages/clips-library";
 import { RECORD_JS, renderRecord } from "./pages/commentary";
 import { renderCorrections } from "./pages/corrections";
 import { renderDigestPreview } from "./pages/digest-preview";
@@ -1182,6 +1184,19 @@ app.get("/admin/clips", async (c) => {
       next: await nextUp(c.env).catch(() => undefined),
       line: await lineUp(c.env).catch(() => undefined),
       jobs: await jobsNow(c.env),
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
+app.get("/admin/clips/library", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/library"), { status: 401 });
+  const q = (c.req.query("q") ?? "").slice(0, 200);
+  return html(
+    renderFootageLibrary({
+      q,
+      hits: q ? await searchFootage(c.env, q).catch(() => []) : [],
+      size: await librarySize(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

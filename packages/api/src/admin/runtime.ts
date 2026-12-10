@@ -2239,6 +2239,27 @@ app.get("/clips/dvids", async (c) => {
   }
 });
 
+// The footage library (2026-12-09): fill it from recordings read before it
+// existed, a few at a time, and search it.
+app.post("/clips/library/backfill", async (c) => {
+  const { backfillFootage } = await import("../clips/watch.ts");
+  const n = Math.min(40, Math.max(1, Number(c.req.query("n") ?? 15)));
+  try {
+    return c.json({ lines: await backfillFootage(c.env, n) });
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 500);
+  }
+});
+
+app.get("/clips/library", async (c) => {
+  const { librarySize, searchFootage } = await import("../clips/library.ts");
+  const q = c.req.query("q") ?? "";
+  return c.json({
+    size: await librarySize(c.env),
+    hits: q ? await searchFootage(c.env, q, 10) : [],
+  });
+});
+
 app.get("/clips/eu", async (c) => {
   const { fetchVideo, listVideos } = await import("../clips/eu.ts");
   try {
