@@ -2284,6 +2284,22 @@ app.get("/clips/library", async (c) => {
   });
 });
 
+// One recording's lines in order (2026-12-10, for research from a press
+// conference): ?source=cpac:…&from=&to= (seconds), at most 600 lines.
+app.get("/clips/footage", async (c) => {
+  const source = c.req.query("source") ?? "";
+  const from = Number(c.req.query("from") ?? 0) || 0;
+  const to = Number(c.req.query("to") ?? 1e9) || 1e9;
+  const rows = await c.env.DB.prepare(
+    "SELECT t, t_end, speaker, text FROM footage WHERE source_id = ? AND t >= ? AND t <= ? ORDER BY t LIMIT 600",
+  )
+    .bind(source, from, to)
+    .all()
+    .then((r) => r.results ?? [])
+    .catch((e: Error) => [{ error: e.message }]);
+  return c.json({ source, lines: rows });
+});
+
 // Hansard (2026-12-10): read sittings into the archive (?session=451&from=1&n=10;
 // without from, after the last read) and search it (?q=&name=&before=).
 app.post("/clips/hansard/read", async (c) => {
