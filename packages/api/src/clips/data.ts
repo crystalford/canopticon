@@ -464,6 +464,13 @@ export function roomsOf(
   return [...rooms];
 }
 
+/** YouTube Shorts and Instagram take a vertical of three minutes at most;
+ *  TikTok takes longer ones (VERTICAL_MAX_S in watch.ts). */
+export const SHORT_FORM_MAX_S = 180;
+
+/** Verticals are made for cuts this long or shorter (2026-12-10: TikTok
+ *  takes ten minutes, and the author's longer TikToks do well). */
+export const VERTICAL_MAX_S = 600;
 /** A post names CPAC when its video is CPAC's (the news-reporting terms the
  *  author chose for it: the source named on screen and in every post). */
 export function credited(post: string, r: Pick<ClipRow, "source" | "segments">): string {

@@ -28,7 +28,7 @@ import {
   isWorthy as cpacWorthy,
   listEpisodes as listCpacEpisodes,
 } from "./cpacweb";
-import { isHouse } from "./data";
+import { SHORT_FORM_MAX_S, VERTICAL_MAX_S, isHouse } from "./data";
 import { DVIDS, fetchVideo, listVideos } from "./dvids";
 import {
   type EditorFigure,
@@ -2740,10 +2740,16 @@ export async function cutPlanned(
       ],
     );
     let v = "";
-    if (at <= VERTICAL_MAX_S) {
+    if (at <= SHORT_FORM_MAX_S) {
       await stage("Making the vertical version", 70);
       const r = await cutVertical(env, id, f).catch((e: Error) => ({ ok: false, line: e.message }));
       v = r.ok ? " Vertical version made." : ` No vertical version: ${r.line}`;
+    } else if (at <= VERTICAL_MAX_S) {
+      // A long vertical (for TikTok) takes minutes to make, so it runs as
+      // its own job rather than inside this one.
+      const { enqueue } = await import("./jobs");
+      await enqueue(env, "vertical", id, "Make the vertical version").catch(() => null);
+      v = " The vertical version is being made on its own.";
     }
     const sure = chamberOf(s.source)
       ? ` Found ${found} of ${segs.length * 2} ends in the speech.`
@@ -2772,9 +2778,8 @@ export function withDate(source: string, day: string | null | undefined): string
   return source ? `${source}, ${date}` : date;
 }
 
-/** Verticals are made for cuts this long or shorter (YouTube Shorts take
- *  three minutes). */
-export const VERTICAL_MAX_S = 180;
+/** Verticals are made for cuts up to VERTICAL_MAX_S (data.ts). */
+export { VERTICAL_MAX_S };
 
 /** The vertical version (2026-12-08): the same stretch and the same timed
  *  captions, laid out 1080×1920 with the headline above, kept at
