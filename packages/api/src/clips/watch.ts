@@ -67,6 +67,7 @@ import {
   stripMarks,
   turnsOf,
 } from "./moments";
+import { fetchVideo as fetchNasaVideo, listVideos as listNasaVideos } from "./nasa";
 import {
   type Chamber,
   type Cue,
@@ -375,6 +376,16 @@ export async function runClipWatch(
         env.DB,
         "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'dvids', 'Pentagon video', ?, ?)",
         [id, today, `${DVIDS}/video/${dv[1]}`],
+      );
+      continue;
+    }
+    // "nasa:<nasa_id>" is a NASA video, by its library id.
+    const ns = /^nasa:([\w.-]{6,200})$/.exec(id);
+    if (ns) {
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'nasa', 'NASA video', ?, ?)",
+        [id, today, `https://images.nasa.gov/details/${ns[1]}`],
       );
       continue;
     }
@@ -800,6 +811,64 @@ export async function runClipWatch(
     }
   } catch (err) {
     lines.push(`European Commission failed: ${(err as Error).message}`);
+  }
+
+  // 1b (NASA, 2026-12-09): news conferences and briefings from NASA's
+  // library, with their own captions. Each new one is read into the footage
+  // library (no Whisper: the captions come with it), two a check at most;
+  // the editor plans one only when its title or description touches this
+  // site's subjects or today's headlines, under the bar outside the House.
+  try {
+    const since = ottawaDay(new Date(now.getTime() - 21 * 86400_000));
+    for (const v of (await listNasaVideos(f)).filter((x) => x.day >= since))
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, 'nasa', ?, ?, ?, ?)",
+        [`nasa:${v.id}`, v.title, v.day, `https://images.nasa.gov/details/${v.id}`, v.description],
+      );
+    const waiting = await all<SourceRow>(
+      env.DB,
+      "SELECT * FROM clip_sources WHERE source = 'nasa' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 2",
+    );
+    for (const next of waiting) {
+      const rec = await fetchNasaVideo(
+        { id: next.id.slice(5), title: next.title, day: next.day },
+        f,
+      ).catch((e: Error) => ({ wait: e.message }));
+      if ("wait" in rec) {
+        await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+          rec.wait,
+          next.id,
+        ]);
+        lines.push(`NASA ${next.title}: ${rec.wait}.`);
+        continue;
+      }
+      const key = await storeCues(env, next.id, rec.cues, mps);
+      const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
+      const touches = storyTouches(`${next.title} ${next.note ?? ""}`, ctx);
+      await run(
+        env.DB,
+        "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+        [
+          rec.media,
+          key,
+          `${rec.cues.length} caption lines${touches.length ? `; touches ${touches.slice(0, 4).join(", ")}` : "; in the library only"}`,
+          next.id,
+        ],
+      );
+      lines.push(
+        `Read NASA ${rec.title}: ${kept} moments kept${touches.length ? "" : ", in the library only"}.`,
+      );
+      if (touches.length) {
+        const plan = await planSession(env, next.id, f).catch((e: Error) => ({
+          ok: false,
+          lines: [`Planning failed: ${e.message}`],
+        }));
+        lines.push(...plan.lines);
+      }
+    }
+  } catch (err) {
+    lines.push(`NASA failed: ${(err as Error).message}`);
   }
 
   // 1c. In the evening, once a day, the pass that joins cuts across
@@ -1390,7 +1459,8 @@ export async function planWorthy(
     sourceId.startsWith("un:") ||
     sourceId.startsWith("dvids:") ||
     sourceId.startsWith("unifeed:") ||
-    sourceId.startsWith("eu:")
+    sourceId.startsWith("eu:") ||
+    sourceId.startsWith("nasa:")
   )
     return true;
   if (/^Question Period/i.test(title) || /^Senate sitting/i.test(title)) return true;
@@ -1433,6 +1503,8 @@ export function narrowScript<T extends { t0: number; t1: number }>(
 export function settingOf(source: string, title: string): string {
   if (source === "un")
     return `a meeting of the United Nations Security Council (${title}): the President gives the floor to briefers and then to each member's representative in turn; speeches in other languages are heard through the UN's English interpretation, and the transcript is made by machine, so names and words can be misheard`;
+  if (source === "nasa")
+    return `a NASA news conference or briefing (${title}): officials, scientists and astronauts, then reporters' questions; the captions name no speakers, so work out who is speaking from what is said and leave a speaker unnamed rather than guess`;
   if (source === "eu")
     return `a press conference or press statement at the European Commission (${title}): a Commissioner's statement, then journalists' questions; it is in several languages and only English speech was transcribed (by machine, so names and words can be misheard), so a jump in time is speech in another language left out. Name the Commissioner from the title when it is plainly them speaking; leave journalists unnamed. A cut is an answer or a statement that stands on its own`;
   if (source === "unifeed")
@@ -1465,7 +1537,9 @@ export const sourceName = (source: string) =>
               ? "United Nations"
               : source === "eu"
                 ? "European Commission (© European Union, CC BY 4.0)"
-                : "House of Commons";
+                : source === "nasa"
+                  ? "NASA"
+                  : "House of Commons";
 
 /** Cuts the editor plans after each check, at most. */
 export const CUTS_PER_CHECK = 3;

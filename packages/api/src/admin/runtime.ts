@@ -2260,6 +2260,25 @@ app.get("/clips/library", async (c) => {
   });
 });
 
+app.get("/clips/nasa", async (c) => {
+  const { fetchVideo, listVideos } = await import("../clips/nasa.ts");
+  try {
+    const list = await listVideos();
+    const it = list.find((x) => x.id === c.req.query("id")) ?? list[0];
+    if (!it) return c.json({ listed: [] });
+    const rec = await fetchVideo(it, fetch);
+    return c.json({
+      listed: list.slice(0, 10),
+      id: it.id,
+      ...("wait" in rec
+        ? { wait: rec.wait }
+        : { media: rec.media, cues: rec.cues.length, first: rec.cues.slice(0, 3) }),
+    });
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 500);
+  }
+});
+
 app.get("/clips/eu", async (c) => {
   const { fetchVideo, listVideos } = await import("../clips/eu.ts");
   try {
