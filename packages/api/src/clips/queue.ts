@@ -23,6 +23,7 @@ import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
 import { clipById, clipTitle } from "./data";
+import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
 import { spend, xKeys } from "./watch";
 import { postVideo } from "./x";
 
@@ -268,7 +269,9 @@ export function mayPost(
 }
 
 /** Under this posting score a cut is not posted automatically (2026-12-09);
- *  a cut with no score counts as this. */
+ *  a cut with no score is not posted automatically either (it had counted
+ *  as 5, and twenty unscored cuts, a rhyming statement among them, sat in
+ *  both queues). */
 export const MIN_POST_SCORE = 5;
 const SCORE = `COALESCE(post_score, ${MIN_POST_SCORE})`;
 /** A lead goes out first only when it scored this high (2026-12-09: every
@@ -289,34 +292,102 @@ export interface LaneClip {
   post_score?: number | null;
 }
 
-/** The next clip for X: today's leads, then the rest, newest day first,
- *  best first. Not posted, queued by hand, held or too long for X. */
-export async function nextForX(env: Env, now: Date): Promise<LaneClip | null> {
-  return one<LaneClip>(
-    env.DB,
-    `SELECT id, day, ${BIG} AS lead, headline FROM clip_moments
-     WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
-       AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
-     AND ${SCORE} >= ${MIN_POST_SCORE}
-     ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 1`,
-    [oldestDay(now), X_MAX_S, ottawaDay(now)],
-  ).catch(() => null);
+type LaneRow = LaneClip & {
+  story: string | null;
+  source_id: string;
+  start_s: number;
+  end_s: number;
+  segments: string | null;
+};
+type Lane = LaneClip & LaneCand;
+
+const LANE_COLS = `id, day, ${BIG} AS lead, headline, post_score, story, source_id, start_s, end_s, segments`;
+const asCand = (r: LaneRow): Lane => ({
+  id: r.id,
+  day: r.day,
+  lead: r.lead,
+  headline: r.headline,
+  post_score: r.post_score ?? null,
+  story: r.story,
+  spans: spansOf(r),
+});
+const sinceDay = (now: Date) => ottawaDay(new Date(now.getTime() - (KEEP_DAYS + 1) * 86400_000));
+
+/** X's waiting cuts in its order (today's leads, then the newest day, best
+ *  first; not posted, queued by hand, held or too long for X), and what
+ *  went out on X or is queued there by hand. */
+async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePast[] }> {
+  const [rows, done] = await Promise.all([
+    all<LaneRow>(
+      env.DB,
+      `SELECT ${LANE_COLS} FROM clip_moments
+       WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
+         AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
+         AND post_score >= ${MIN_POST_SCORE}
+       ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
+      [oldestDay(now), X_MAX_S, ottawaDay(now)],
+    ).catch(() => []),
+    all<LaneRow & { t: string | null }>(
+      env.DB,
+      `SELECT ${LANE_COLS}, COALESCE(x_posted_at, x_queue_at) AS t FROM clip_moments
+       WHERE day >= ? AND (x_id IS NOT NULL OR x_queue_at LIKE '20%')`,
+      [sinceDay(now)],
+    ).catch(() => []),
+  ]);
+  return {
+    cands: rows.map(asCand),
+    past: done.map((r) => ({ story: r.story, spans: spansOf(r), at: r.t ? Date.parse(r.t) : 0 })),
+  };
 }
 
-/** The next short: today's leads, then the newest day's clips, the ones the
- *  editor marked as fit for short video first. Any clip with a vertical
- *  version (three minutes or less) can go: the author's longer videos do
- *  well on TikTok (2026-12-09). */
+/** The shorts lane's waiting cuts (today's leads, then the newest day, best
+ *  first, those marked fit for short video first; any cut with a vertical
+ *  version can go: the author's longer videos do well on TikTok), and what
+ *  went to Buffer. */
+async function shortsLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePast[] }> {
+  const [rows, done] = await Promise.all([
+    all<LaneRow>(
+      env.DB,
+      `SELECT ${LANE_COLS} FROM clip_moments
+       WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
+         AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
+         AND post_score >= ${MIN_POST_SCORE}
+       ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 60`,
+      [oldestDay(now), HELD, ottawaDay(now)],
+    ).catch(() => []),
+    all<LaneRow & { buffer_sent: string }>(
+      env.DB,
+      `SELECT ${LANE_COLS}, buffer_sent FROM clip_moments
+       WHERE day >= ? AND buffer_sent IS NOT NULL AND buffer_sent NOT LIKE '%"failed"%'`,
+      [sinceDay(now)],
+    ).catch(() => []),
+  ]);
+  return {
+    cands: rows.map(asCand),
+    past: done.map((r) => {
+      const t = shortTimes(r.buffer_sent);
+      return { story: r.story, spans: spansOf(r), at: t.length ? Math.min(...t) : 0 };
+    }),
+  };
+}
+
+const dayStartOf = (now: Date) => ottawaAt(ottawaDay(now), "00:00").getTime();
+
+/** The first cut a lane may post now, after the spread rules. */
+function firstSpread(l: { cands: Lane[]; past: LanePast[] }, now: Date): LaneClip | null {
+  const { order, later } = arrange(l.cands, l.past, dayStartOf(now), 1);
+  const c = order.find((x) => !later.has(x.id));
+  return c ? { id: c.id, day: c.day, lead: c.lead, headline: c.headline } : null;
+}
+
+/** The next clip for X. */
+export async function nextForX(env: Env, now: Date): Promise<LaneClip | null> {
+  return firstSpread(await xLane(env, now), now);
+}
+
+/** The next short. */
 export async function nextShort(env: Env, now: Date): Promise<LaneClip | null> {
-  return one<LaneClip>(
-    env.DB,
-    `SELECT id, day, ${BIG} AS lead, headline FROM clip_moments
-     WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
-       AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
-     AND ${SCORE} >= ${MIN_POST_SCORE}
-     ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 1`,
-    [oldestDay(now), HELD, ottawaDay(now)],
-  ).catch(() => null);
+  return firstSpread(await shortsLane(env, now), now);
 }
 
 /** Posts on X so far today, and the time of the last one. */
@@ -486,25 +557,9 @@ export async function lineUp(
 ): Promise<{ x: Map<string, LanePlace>; shorts: Map<string, LanePlace> }> {
   const caps = await postingLimits(env);
   const today = ottawaDay(now);
-  const [xs, ss, xo, so] = await Promise.all([
-    all<LaneClip>(
-      env.DB,
-      `SELECT id, day, ${BIG} AS lead, headline, post_score FROM clip_moments
-       WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
-         AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
-       AND ${SCORE} >= ${MIN_POST_SCORE}
-     ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 40`,
-      [oldestDay(now), X_MAX_S, today],
-    ).catch(() => []),
-    all<LaneClip>(
-      env.DB,
-      `SELECT id, day, ${BIG} AS lead, headline, post_score FROM clip_moments
-       WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
-         AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
-       AND ${SCORE} >= ${MIN_POST_SCORE}
-     ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 40`,
-      [oldestDay(now), HELD, today],
-    ).catch(() => []),
+  const [xl, sl, xo, so] = await Promise.all([
+    xLane(env, now),
+    shortsLane(env, now),
     xToday(env, now),
     shortsToday(env, now),
   ]);
@@ -512,7 +567,7 @@ export async function lineUp(
   const from = ottawaAt(today, POST_FROM).getTime();
   const check = (t: number) => Math.ceil(t / 1_800_000) * 1_800_000;
   const plan = (
-    clips: LaneClip[],
+    lane: { cands: Lane[]; past: LanePast[] },
     sofar: { n: number; last: number | null },
     cap: number,
     gap: (c: LaneClip) => number,
@@ -520,9 +575,10 @@ export async function lineUp(
     const out = new Map<string, LanePlace>();
     let left = Math.max(0, cap - sofar.n);
     let last = sofar.last;
+    const { order: clips, later } = arrange(lane.cands, lane.past, dayStartOf(now), left);
     clips.forEach((c, i) => {
       let at: number | null = null;
-      if (left > 0) {
+      if (left > 0 && !later.has(c.id)) {
         const t = check(Math.max(now.getTime(), from, last === null ? 0 : last + gap(c) * 60_000));
         if (t <= until) {
           at = t;
@@ -552,8 +608,8 @@ export async function lineUp(
   );
   const isLead = (c: LaneClip) => c.lead === 1 && c.day === today;
   return {
-    x: plan(xs, xByHand, caps.x, (c) => (isLead(c) ? LEAD_GAP_MIN : X_GAP_MIN)),
-    shorts: plan(ss, so, caps.shorts, (c) =>
+    x: plan(xl, xByHand, caps.x, (c) => (isLead(c) ? LEAD_GAP_MIN : X_GAP_MIN)),
+    shorts: plan(sl, so, caps.shorts, (c) =>
       isLead(c) ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts),
     ),
   };
