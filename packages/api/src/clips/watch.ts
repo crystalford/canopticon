@@ -40,6 +40,12 @@ import {
   sessionScript,
   storyName,
 } from "./editor";
+import {
+  EU_PAGE,
+  englishWordShare,
+  fetchVideo as fetchEuVideo,
+  listVideos as listEuVideos,
+} from "./eu";
 import { FED, fetchPressConference, listPressConferences, playable } from "./fed";
 import { type Candidate, type PastClip, callClaude, judge } from "./judge";
 import {
@@ -276,6 +282,7 @@ interface SourceRow {
   media_url: string | null;
   cues_key: string | null;
   status: string;
+  note?: string | null;
 }
 
 /** A recording's row, its media address made playable now (the Fed's
@@ -367,6 +374,16 @@ export async function runClipWatch(
         env.DB,
         "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'dvids', 'Pentagon video', ?, ?)",
         [id, today, `${DVIDS}/video/${dv[1]}`],
+      );
+      continue;
+    }
+    // "eu:I-299254" is a European Commission video, by its reference.
+    const eu = /^eu:(I-\d{5,8})$/.exec(id);
+    if (eu) {
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'eu', 'European Commission press conference', ?, ?)",
+        [id, today, `${EU_PAGE}/${eu[1]}`],
       );
       continue;
     }
@@ -723,6 +740,80 @@ export async function runClipWatch(
     }
   } catch (err) {
     lines.push(`UNifeed failed: ${(err as Error).message}`);
+  }
+
+  // 1b (the European Commission, 2026-12-09): press conferences and press
+  // statements from its Audiovisual Service, CC BY 4.0. Held to the bar for
+  // everything outside the House: read only when listed as the European
+  // Union's under CC BY and its title or summary touches this site's
+  // subjects or today's headlines; at most EU_PER_DAY a day; transcribed
+  // with Whisper, English speech only, the first EU_MAX_S seconds.
+  try {
+    const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
+    const listed = (await listEuVideos(f)).filter((v) => v.day >= since);
+    for (const v of listed)
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, 'eu', ?, ?, ?, ?)",
+        [`eu:${v.reference}`, v.title, v.day, `${EU_PAGE}/${v.reference}`, v.summary.slice(0, 400)],
+      );
+    const read = await one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'eu' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+    );
+    if ((read?.n ?? 0) < EU_PER_DAY) {
+      const open = new Set(listed.filter((v) => v.open).map((v) => `eu:${v.reference}`));
+      const waiting = await all<SourceRow>(
+        env.DB,
+        "SELECT * FROM clip_sources WHERE source = 'eu' AND status = 'seen' AND day >= ? ORDER BY day DESC, seen_at DESC LIMIT 6",
+        [since],
+      );
+      for (const next of waiting) {
+        const touches = storyTouches(`${next.title} ${next.note ?? ""}`, ctx);
+        const why = !open.has(next.id)
+          ? "Not listed as the European Union's under CC BY"
+          : touches.length
+            ? null
+            : "Touches nothing on this site or in today's headlines";
+        if (why) {
+          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+            why,
+            next.id,
+          ]);
+          continue;
+        }
+        const vid = await fetchEuVideo(next.id.slice(3), f).catch(() => null);
+        if (!vid?.media) {
+          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+            "No video file with the room's sound",
+            next.id,
+          ]);
+          continue;
+        }
+        const ws = await transcribeWhole(
+          env,
+          vid.media,
+          Math.min(vid.seconds || EU_MAX_S, EU_MAX_S),
+          f,
+          (text) => englishWordShare(text) >= 0.2,
+        );
+        const cues = wordsToCues(ws);
+        const r = await keepTranscribed(env, next, {
+          media: vid.media,
+          title: vid.title || next.title,
+          day: next.day,
+          cues,
+          note: `${cues.length} lines transcribed (English only); touches ${touches.slice(0, 4).join(", ")}`,
+          ctx,
+          mps,
+          f,
+        });
+        lines.push(`European Commission ${next.title}: ${r.join(" ")}`);
+        if (cues.length >= 8) break;
+      }
+    }
+  } catch (err) {
+    lines.push(`European Commission failed: ${(err as Error).message}`);
   }
 
   // 1c. In the evening, once a day, the pass that joins cuts across
@@ -1315,7 +1406,8 @@ export async function planWorthy(
     sourceId.startsWith("fed:") ||
     sourceId.startsWith("un:") ||
     sourceId.startsWith("dvids:") ||
-    sourceId.startsWith("unifeed:")
+    sourceId.startsWith("unifeed:") ||
+    sourceId.startsWith("eu:")
   )
     return true;
   if (/^Question Period/i.test(title) || /^Senate sitting/i.test(title)) return true;
@@ -1358,6 +1450,8 @@ export function narrowScript<T extends { t0: number; t1: number }>(
 export function settingOf(source: string, title: string): string {
   if (source === "un")
     return `a meeting of the United Nations Security Council (${title}): the President gives the floor to briefers and then to each member's representative in turn; speeches in other languages are heard through the UN's English interpretation, and the transcript is made by machine, so names and words can be misheard`;
+  if (source === "eu")
+    return `a press conference or press statement at the European Commission (${title}): a Commissioner's statement, then journalists' questions; it is in several languages and only English speech was transcribed (by machine, so names and words can be misheard), so a jump in time is speech in another language left out. Name the Commissioner from the title when it is plainly them speaking; leave journalists unnamed. A cut is an answer or a statement that stands on its own`;
   if (source === "unifeed")
     return `a UNifeed story (${title}): a short news package edited by the United Nations, soundbites from officials between pictures; the words were transcribed by machine from the sound, so names and words can be misheard, and speakers are named where UNifeed's shotlist names them. A cut is usually one soundbite, whole`;
   if (source === "dvids")
@@ -1386,7 +1480,9 @@ export const sourceName = (source: string) =>
             ? "US Department of War"
             : source === "unifeed"
               ? "United Nations"
-              : "House of Commons";
+              : source === "eu"
+                ? "European Commission (© European Union, CC BY 4.0)"
+                : "House of Commons";
 
 /** Cuts the editor plans after each check, at most. */
 export const CUTS_PER_CHECK = 3;
@@ -1415,6 +1511,7 @@ export async function transcribeWhole(
   media: string,
   seconds: number,
   f: Fetch,
+  keep: (text: string) => boolean = () => true,
 ): Promise<Word[]> {
   const out: Word[] = [];
   const STEP = 170;
@@ -1429,10 +1526,58 @@ export async function transcribeWhole(
     ).catch(() => null);
     if (!aud?.ok) continue;
     const ws = await whisperWords(env, await aud.arrayBuffer()).catch(() => [] as Word[]);
+    if (!keep(ws.map((w) => w.word).join(" "))) continue;
     for (const w of ws)
       if (w.start < dur) out.push({ ...w, start: w.start + from, end: w.end + from });
   }
   return out;
+}
+
+/** European Commission press conferences read and planned a day, at most. */
+export const EU_PER_DAY = 2;
+/** Only so much of a long press conference is transcribed: the opening
+ *  statement and the first questions. */
+export const EU_MAX_S = 1800;
+
+/** A transcribed recording kept and planned: its lines stored, its moments
+ *  kept, the source marked read, and the editor run. Too little said, and
+ *  the source is set aside. */
+export async function keepTranscribed(
+  env: Env,
+  next: SourceRow,
+  rec: {
+    media: string;
+    title: string;
+    day: string;
+    cues: Cue[];
+    note: string;
+    ctx: Parameters<typeof findMoments>[1];
+    mps: Parameters<typeof findMoments>[2];
+    f: Fetch;
+  },
+): Promise<string[]> {
+  if (rec.cues.length < 8) {
+    await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+      "Too little was said in English to transcribe",
+      next.id,
+    ]);
+    return ["too little said in English, set aside."];
+  }
+  const key = `clips/cues/${next.id.replace(":", "-")}.json`;
+  await env.FILES.put(key, JSON.stringify(rec.cues), {
+    httpMetadata: { contentType: "application/json" },
+  });
+  const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, rec.ctx, rec.mps));
+  await run(
+    env.DB,
+    "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, day = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+    [rec.media, key, rec.title, rec.day, rec.note, next.id],
+  );
+  const plan = await planSession(env, next.id, rec.f).catch((e: Error) => ({
+    ok: false,
+    lines: [`Planning failed: ${e.message}`],
+  }));
+  return [`${kept} moments kept.`, ...plan.lines];
 }
 
 /** Pentagon videos read and planned a day, at most. */
