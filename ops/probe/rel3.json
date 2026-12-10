@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T23:55:43Z",
+  "run_id": "48676958021",
+  "method": "POST",
+  "path": "/v1/admin/clips/related?id=aa44a683a5f24f32&related=/articles/canadas-foreign-spy-service",
+  "status": 200,
+  "body": "{\n  \"line\": \"1 related piece(s) set: Canada's foreign spy service\",\n  \"ok\": true\n}"
+}
