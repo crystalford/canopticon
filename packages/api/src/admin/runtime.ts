@@ -2075,6 +2075,24 @@ app.get("/clips", async (c) => {
     })),
   });
 });
+// What autopilot and hand posting sent out in the last few days, with each
+// cut's scores and room (read-only).
+app.get("/clips/sent", async (c) => {
+  const { HOUSE_SQL } = await import("../clips/data.ts");
+  const days = Math.min(Number(c.req.query("days") ?? 3) || 3, 14);
+  const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
+  const rows = await all(
+    c.env.DB,
+    `SELECT m.id, m.day, m.kind, m.headline, m.post_score, m.post_why, m.lead, m.shorts_fit, m.score,
+            m.story, m.buffer_sent, m.x_posted_at, m.x_queue_at, s.title AS source,
+            CASE WHEN ${HOUSE_SQL.replace("source_id", "m.source_id")} THEN 1 ELSE 0 END AS house
+     FROM clip_moments m LEFT JOIN clip_sources s ON s.id = m.source_id
+     WHERE m.day >= ? AND (m.buffer_sent IS NOT NULL OR m.x_posted_at IS NOT NULL)
+     ORDER BY m.day DESC, m.post_score DESC`,
+    [since],
+  ).catch((e) => [{ error: String(e) }]);
+  return c.json({ ok: true, since, rows });
+});
 app.get("/clips/health", async (c) => {
   if (!c.env.VIDEO || !c.env.VIDEO_INTERNAL_TOKEN)
     return c.json({ ok: false, error: "no video binding or token" });
