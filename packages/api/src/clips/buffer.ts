@@ -60,17 +60,29 @@ export async function bufferChannels(
     f,
   );
   if (!acc.ok) return acc;
-  const org = acc.data.account.organizations[0]?.id;
+  // Every organization on the account (2026-12-10: a newly connected Threads
+  // channel did not show when only the first was read).
+  const orgs = acc.data.account.organizations.map((o) => o.id).filter(Boolean);
+  const org = orgs[0];
   if (!org) return { ok: false, reason: "The Buffer account has no organization." };
-  const ch = await gql<{
-    channels: Array<{ id: string; name: string; displayName: string | null; service: string }>;
-  }>(
-    token,
-    "query Channels($org: OrganizationId!) { channels(input: { organizationId: $org }) { id name displayName service } }",
-    { org },
-    f,
-  );
-  if (!ch.ok) return ch;
+  const found: Array<{ id: string; name: string; displayName: string | null; service: string }> =
+    [];
+  for (const o of orgs) {
+    const ch = await gql<{
+      channels: Array<{ id: string; name: string; displayName: string | null; service: string }>;
+    }>(
+      token,
+      "query Channels($org: OrganizationId!) { channels(input: { organizationId: $org }) { id name displayName service } }",
+      { org: o },
+      f,
+    );
+    if (!ch.ok) {
+      if (o === org) return ch;
+      continue;
+    }
+    found.push(...ch.data.channels);
+  }
+  const ch = { data: { channels: found } };
   return {
     ok: true,
     org,
