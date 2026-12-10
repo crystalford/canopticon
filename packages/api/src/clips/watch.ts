@@ -1465,7 +1465,7 @@ export const CHAMBERS: readonly Chamber[] = ["commons", "senate"];
 
 /** Committees the editor plans a day, at most (each plan is about 20 to 40
  *  cents). */
-export const COMMITTEE_PLANS_PER_DAY = 3;
+export const COMMITTEE_PLANS_PER_DAY = 2;
 
 /** Whether the editor should read a recording: every Question Period and
  *  Senate sitting; a committee only when at least two of the moments the

@@ -36,8 +36,8 @@ export const MAX_ITEMS = 14;
  *  cuts, and none it scores under OUTSIDE_PLAN_MIN (2026-12-09, the author:
  *  a very high bar for the Senate and the other sources, and no resources
  *  spent cutting what will not be posted). */
-export const OUTSIDE_MAX_ITEMS = 4;
-export const OUTSIDE_PLAN_MIN = 6;
+export const OUTSIDE_MAX_ITEMS = 3;
+export const OUTSIDE_PLAN_MIN = 7;
 /** Said to the editor for every session outside the House. */
 export const OUTSIDE_BAR = `This session is not the House of Commons' Question Period, so hold it to a much higher bar than a Question Period: plan at most ${OUTSIDE_MAX_ITEMS} cuts, and only moments that would stand beside the best of a day's House exchanges (real stakes, a figure people have not heard, an admission, a sharp clash). Most of these sessions give one or two such moments, and many give none: then plan none. Score as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut, and one under 8 will not be posted automatically.`;
 

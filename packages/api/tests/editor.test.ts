@@ -147,11 +147,11 @@ describe("the editor's transcript", () => {
       risk: "none",
       score,
     });
-    const input = { items: [cut(1, 4, 8), cut(7, 10, 5)] };
+    const input = { items: [cut(1, 4, 8), cut(7, 10, 6)] };
     expect(parsePlan(input, lines, pieces).items).toHaveLength(2);
     const outside = parsePlan(input, lines, pieces, [], true);
     expect(outside.items.map((i) => i.score)).toEqual([8]);
-    expect(outside.dropped.join(" ")).toContain("scored under 6");
+    expect(outside.dropped.join(" ")).toContain("scored under 7");
     expect(editorSystem("a Senate sitting", true)).toContain(OUTSIDE_BAR);
     expect(EDITOR_SYSTEM).not.toContain(OUTSIDE_BAR);
     expect(isHouse("parlvu", "Question Period for HoC Sitting No. 180")).toBe(true);
