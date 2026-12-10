@@ -60,7 +60,7 @@ export function renderFootageLibrary(a: {
     ? a.hits.length
       ? `<ol class="fl-list">${a.hits.map((h) => hitRow(h, a.q)).join("")}</ol>`
       : `<p class="adm-q">Nothing said matches “${esc(a.q)}”. Try fewer words, or one name.</p>`
-    : `<p class="adm-q">Search by a name, a subject or words someone said. Every recording the clipper reads is here: the House, the Senate, committees, the Fed, the UN, the European Commission, the Pentagon and CPAC.</p>`;
+    : `<p class="adm-q">Search by a name, a subject or words someone said. Every recording the clipper reads is here: the House, the Senate, committees, the Fed, the UN, the European Commission, the Pentagon, NASA and CPAC.</p>`;
   const body = `${adminHead(
     "Footage library",
     `${a.size.lines.toLocaleString("en-CA")} sentences from ${a.size.recordings.toLocaleString("en-CA")} recordings, each with who said it and when.`,
