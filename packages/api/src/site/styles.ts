@@ -315,6 +315,16 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .sd .sd-c li { margin: 4px 0; }
 .sd-fold { margin: 16px 0; }
 .sd-fold > summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.up-l { list-style: none; margin: 12px 0 0; padding: 0; }
+.up-r { border-top: 1px solid var(--line); padding: 12px 0; }
+.up-h { display: flex; gap: 12px; align-items: flex-start; }
+.up-n { min-width: 26px; height: 26px; border-radius: 13px; background: var(--tint); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-small); font-weight: 600; }
+.up-h p { margin: 2px 0 0; }
+.up-d { margin: 8px 0 0 38px; }
+.up-d > summary { cursor: pointer; font-size: var(--t-small); }
+.up-d label { display: block; margin-top: 10px; }
+.up-d .st-input, .up-d .st-text { width: 100%; }
+.up-r > .cc-acts { margin-left: 38px; }
 .sd-brief { white-space: pre-wrap; font-family: var(--mono); font-size: var(--t-small); line-height: 1.5; margin: 0; }
 .wk .wk-v { width: 100%; max-width: 720px; border-radius: 12px; background: #000; display: block; margin: 12px 0 6px; }
 .wk-s { margin: 14px 0; padding-left: 20px; }

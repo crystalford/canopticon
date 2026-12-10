@@ -543,7 +543,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         )
         .join("")}</ul>`
     : '<p class="adm-q">None since yesterday.</p>';
-  const actions = `<a href="/admin/clips/stories" class="btn sm ghost">Stories to write</a><a href="/admin/clips/week" class="btn sm ghost">This week</a><a href="/admin/clips/library" class="btn sm ghost">Footage library</a><a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form>`;
+  const actions = `<a href="/admin/clips/uploads" class="btn sm ghost">To upload by hand</a><a href="/admin/clips/stories" class="btn sm ghost">Stories to write</a><a href="/admin/clips/week" class="btn sm ghost">This week</a><a href="/admin/clips/library" class="btn sm ghost">Footage library</a><a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form>`;
   const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting and the committees a rule picks out, and cuts what is worth watching: clips of about a minute, whole exchanges, and threads that follow one subject.", actions)}${note}
 ${m.todayWork ? todayCard(m.todayWork, m.today) : ""}
 ${autopilotCard(a)}

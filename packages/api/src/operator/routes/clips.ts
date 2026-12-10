@@ -285,6 +285,23 @@ app.post("/admin/clips/stories/mark", async (c) => {
   );
 });
 
+// A clip uploaded to YouTube by hand (2026-12-10), or not after all.
+app.post("/admin/clips/uploaded", async (c) => {
+  const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  const id = String(form.id ?? "");
+  if (!/^[a-f0-9]{16}$/.test(id)) return c.redirect("/admin/clips/uploads", 303);
+  const undo = form.undo === "1";
+  await c.env.DB.prepare(
+    `UPDATE clip_moments SET youtube_manual_at = ${undo ? "NULL" : "CURRENT_TIMESTAMP"} WHERE id = ?`,
+  )
+    .bind(id)
+    .run();
+  return c.redirect(
+    `/admin/clips/uploads?done=${encodeURIComponent(undo ? "Marked as not uploaded." : "Marked as uploaded to YouTube.")}`,
+    303,
+  );
+});
+
 // This week in Parliament, arranged now (2026-12-10).
 app.post("/admin/clips/week", async (c) => {
   const j = await enqueue(c.env, "week", "week", "Arranging this week in Parliament", {

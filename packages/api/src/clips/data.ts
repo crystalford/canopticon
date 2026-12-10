@@ -64,6 +64,7 @@ export interface ClipRow {
   timing_why?: string | null;
   /** A planned cut's stretches (editor.ts), JSON. */
   segments?: string | null;
+  youtube_manual_at?: string | null;
   /** Where the vertical went through Buffer: JSON [{service, name, id}]. */
   buffer_sent?: string | null;
   /** Substack Note (migration 0093): {"id","piece","at"} or {"failed"}. */
@@ -85,6 +86,18 @@ export async function publicClips(env: Env, limit = 150): Promise<ClipRow[]> {
     env.DB,
     `${SELECT} WHERE m.public = 1 AND m.clip_key IS NOT NULL ORDER BY m.day DESC, m.created_at DESC LIMIT ?`,
     [limit],
+  ).catch(() => []);
+}
+
+/** Cuts on the site from the last `days` days, for uploading by hand
+ *  (2026-12-10): best first by quality plus timing, then newest. */
+export async function uploadClips(env: Env, since: string): Promise<ClipRow[]> {
+  return all<ClipRow>(
+    env.DB,
+    `${SELECT} WHERE m.public = 1 AND m.clip_key IS NOT NULL AND m.status = 'cut' AND m.day >= ?
+     ORDER BY (COALESCE(m.post_score, 0) + COALESCE(m.post_timing, 0)) DESC, m.day DESC, m.created_at DESC
+     LIMIT 200`,
+    [since],
   ).catch(() => []);
 }
 
