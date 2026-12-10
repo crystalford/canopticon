@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T11:46:23Z",
+  "run_id": "48538730564",
+  "method": "POST",
+  "path": "/v1/admin/clips/week?test=1",
+  "status": 200,
+  "body": "{\n  \"ok\": false,\n  \"lines\": [\n    \"This week in Parliament: only 0 cuts this week.\"\n  ]\n}"
+}
