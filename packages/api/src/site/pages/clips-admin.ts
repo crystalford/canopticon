@@ -192,7 +192,7 @@ function standing(r: ClipRow): string {
     );
   if (r.x_id)
     tags.push(
-      `<span class="adm-tag ok">On X${r.x_views !== null ? `, ${r.x_views} views` : ""}</span>`,
+      `<span class="adm-tag ok">On X${r.x_views != null ? `, ${r.x_views} views` : ""}</span>`,
     );
   else if (r.x_queue_at === HELD) tags.push('<span class="adm-tag">Held from X</span>');
   else if (r.x_queue_at)
@@ -249,43 +249,72 @@ function whenWords(iso: string, now = new Date()): string {
   return slotWords(now.toISOString()).slice(0, 3) === w.slice(0, 3) ? w.replace(/^\S+ /, "") : w;
 }
 
-/** The desk's top (2026-12-09, third pass): whether autopilot is on, and
- *  each lane's coming posts as a short schedule (the same times the rows
- *  below give), with the limits and how it works folded away. */
-function autopilotCard(a: ClipsAdminArgs): string {
+/** The desk's top (2026-12-09, fourth pass): a status line, then each lane
+ *  as a panel with today's posts against its limit and what goes out today,
+ *  in order, with its time and score; the rest rolled into one line. The
+ *  limits and how it works fold away at the foot. */
+function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const on = !!a.autopilot;
-  const toggle = `<form method="post" action="/op/admin/clips/autopilot"><input type="hidden" name="on" value="${on ? "0" : "1"}"><button type="submit" class="btn sm${on ? " ghost" : " primary"}">${on ? "Turn autopilot off" : "Turn autopilot on"}</button></form>`;
+  const toggle = `<form method="post" action="/op/admin/clips/autopilot"><input type="hidden" name="on" value="${on ? "0" : "1"}"><button type="submit" class="btn sm${on ? " ghost" : " primary"}">${on ? "Pause autopilot" : "Turn autopilot on"}</button></form>`;
   const n = a.next;
   const caps = n?.caps ?? { x: 6, shorts: 8 };
-  type Slot = { id: string; headline: string; at: string | null; hand?: boolean };
+  // A time already past goes at the next half-hourly check.
+  const nextCheck = new Date(Math.ceil(now.getTime() / 1_800_000) * 1_800_000).toISOString();
+  type Slot = {
+    id: string;
+    headline: string;
+    at: string | null;
+    score: number | null;
+    hand?: boolean;
+  };
   const fromLine = (m: Map<string, LanePlace> | undefined): Slot[] =>
     [...(m?.entries() ?? [])]
       .sort((x, y) => x[1].pos - y[1].pos)
-      .map(([id, p]) => ({ id, headline: p.headline ?? "A clip", at: p.at }));
+      .map(([id, p]) => ({
+        id,
+        headline: p.headline ?? "A clip",
+        at: p.at,
+        score: p.score ?? null,
+      }));
   const hand: Slot[] = a.m.queue.map((r) => ({
     id: r.id,
     headline: clipHeadline(r),
-    at: r.x_queue_at ?? null,
+    at: r.x_queue_at ? (r.x_queue_at < nextCheck ? nextCheck : r.x_queue_at) : null,
+    score: r.post_score ?? null,
     hand: true,
   }));
   const byTime = (x: Slot, y: Slot) =>
     x.at === null ? (y.at === null ? 0 : 1) : y.at === null ? -1 : x.at.localeCompare(y.at);
+  const row = (s: Slot) =>
+    `<li><time datetime="${esc(s.at ?? "")}">${esc(whenWords(s.at ?? nextCheck, now))}</time><a href="/admin/clips/${s.id}" class="ap-t">${esc(s.headline)}</a><span class="ap-side">${
+      s.score == null ? "" : `<span class="ap-sc" title="Posting score">${s.score}</span>`
+    }${
+      s.hand
+        ? `<form method="post" action="/op/admin/clips/hold"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>`
+        : ""
+    }</span></li>`;
   const lane = (name: string, today: number, cap: number, slots: Slot[], connected: boolean) => {
-    const shown = slots.slice(0, 4);
-    const more = slots.length - shown.length;
+    const dated = slots.filter((s) => s.at !== null);
+    const shown = dated.slice(0, 5);
+    const rest = slots.length - shown.length;
+    const share = cap > 0 ? Math.min(100, Math.round((today / cap) * 100)) : 0;
+    const empty = (t: string) => `<p class="ap-empty">${t}</p>`;
     const body = !connected
-      ? '<p class="adm-k">Not connected (<a href="/admin/settings" class="ulink">Settings</a>).</p>'
-      : !on && !slots.some((s) => s.hand)
-        ? '<p class="adm-k">Nothing goes out while autopilot is off.</p>'
-        : !shown.length
-          ? '<p class="adm-k">Nothing waiting.</p>'
-          : `<ol class="ap-sched">${shown
-              .map(
-                (s) =>
-                  `<li><time>${s.at ? esc(whenWords(s.at)) : "Later"}</time><a href="/admin/clips/${s.id}">${esc(s.headline)}</a>${s.hand ? `<form method="post" action="/op/admin/clips/hold"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>` : ""}</li>`,
-              )
-              .join("")}</ol>${more > 0 ? `<p class="adm-k">and ${more} more waiting</p>` : ""}`;
-    return `<div class="ap-lane"><h3>${name} <span class="adm-k">${today} of ${cap} today</span></h3>${body}</div>`;
+      ? empty('Not connected. <a href="/admin/settings" class="ulink">Connect it in Settings</a>.')
+      : !on && !slots.length
+        ? empty("Paused. Nothing goes out unless you queue it.")
+        : !slots.length
+          ? empty("Nothing waiting. New cuts join as they are made.")
+          : `${
+              shown.length
+                ? `<ol class="ap-sched">${shown.map(row).join("")}</ol>`
+                : empty(today >= cap ? "Today's limit is reached." : "Nothing more goes out today.")
+            }${
+              rest > 0
+                ? `<p class="ap-more">${shown.length ? "Then " : ""}${rest} more ${rest === 1 ? "waits" : "wait"} for tomorrow or later.</p>`
+                : ""
+            }`;
+    return `<div class="ap-lane"><div class="ap-lh"><h3>${name}</h3><span class="ap-meter" title="${today} posted today, limit ${cap}"><span>${today} of ${cap} today</span><span class="ap-track"><i style="width:${share}%"></i></span></span></div>${body}</div>`;
   };
   const xSlots = [...hand, ...(on ? fromLine(a.line?.x) : [])].sort(byTime);
   const shortSlots = on ? fromLine(a.line?.shorts) : [];
@@ -300,9 +329,10 @@ function autopilotCard(a: ClipsAdminArgs): string {
     a.x ? `X posts as <strong>@${esc(a.x)}</strong>.` : "X is not connected.",
     a.buffer ? "Buffer posts to TikTok, YouTube and Instagram." : "Buffer is not connected.",
   ].join(" ");
-  return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div><h2>Autopilot is ${on ? "on" : "off"}</h2><p class="adm-q">${
-    on ? "What goes out next, and when." : "Nothing goes out unless you post it or queue it."
-  }</p></div>${toggle}</div>
+  const sub = on
+    ? `Posts the best cuts by itself, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}. Cuts scored under ${MIN_POST_SCORE} stay on the site.`
+    : "Paused. Nothing goes out unless you post it or queue it.";
+  return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>Autopilot is ${on ? "on" : "paused"}</h2><p>${sub}</p></div></div>${toggle}</div>
 <div class="ap-lanes">${lane("X", n?.x.today ?? 0, caps.x, xSlots, !!a.x)}${lane("TikTok, Shorts and Instagram", n?.shorts.today ?? 0, caps.shorts, shortSlots, !!a.buffer)}</div>
 <details class="ap-how"><summary>Limits and how it works</summary>${limits}<p class="adm-k">${conn}</p>${how}</details></section>`;
 }
@@ -459,7 +489,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
         : `<div class="cc-novid">${r.status === "planned" ? `Not cut yet <form method="post" action="/op/admin/clips/cut-planned">${hid}<button type="submit" class="btn sm">Cut it now</button></form>` : r.status === "failed" ? `Cutting failed${r.error ? `: ${esc(r.error)}` : ""} <form method="post" action="/op/admin/clips/retry">${hid}<button type="submit" class="btn sm">Try again</button></form>` : "No video"}</div>`;
   const caption = r.post ?? r.quote ?? "";
   const xLine = r.x_id
-    ? `<a href="${esc(r.x_url ?? "#")}" class="btn sm" rel="noopener">See it on X</a>${r.x_views !== null ? `<span class="adm-k">${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes</span>` : ""}`
+    ? `<a href="${esc(r.x_url ?? "#")}" class="btn sm" rel="noopener">See it on X</a>${r.x_views != null ? `<span class="adm-k">${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes</span>` : ""}`
     : len !== null && len > X_MAX_S
       ? '<span class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</span>'
       : !r.clip_key || !r.public

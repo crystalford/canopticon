@@ -286,6 +286,7 @@ export interface LaneClip {
   day: string;
   lead: number;
   headline: string | null;
+  post_score?: number | null;
 }
 
 /** The next clip for X: today's leads, then the rest, newest day first,
@@ -471,6 +472,8 @@ export interface LanePlace {
   /** When it should go out (at the half-hourly check), or null: not today. */
   at: string | null;
   headline: string | null;
+  /** The editor's posting score, 1 to 10, when it gave one. */
+  score?: number | null;
 }
 
 /** Every clip waiting in each lane, in the order autopilot takes them, with
@@ -486,7 +489,7 @@ export async function lineUp(
   const [xs, ss, xo, so] = await Promise.all([
     all<LaneClip>(
       env.DB,
-      `SELECT id, day, ${BIG} AS lead, headline FROM clip_moments
+      `SELECT id, day, ${BIG} AS lead, headline, post_score FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
        AND ${SCORE} >= ${MIN_POST_SCORE}
@@ -495,7 +498,7 @@ export async function lineUp(
     ).catch(() => []),
     all<LaneClip>(
       env.DB,
-      `SELECT id, day, ${BIG} AS lead, headline FROM clip_moments
+      `SELECT id, day, ${BIG} AS lead, headline, post_score FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
          AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
        AND ${SCORE} >= ${MIN_POST_SCORE}
@@ -531,6 +534,7 @@ export async function lineUp(
         pos: i + 1,
         at: at === null ? null : new Date(at).toISOString(),
         headline: c.headline,
+        score: c.post_score ?? null,
       });
     });
     return out;
