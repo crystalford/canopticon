@@ -10,7 +10,7 @@
 //    ("start 2 s earlier"), the page a reader sees, and the words.
 
 import type { CommentaryRow } from "../../clips/commentary";
-import type { AdminClips, ClipRow } from "../../clips/data";
+import type { AdminClips, ClipRow, TodayWork } from "../../clips/data";
 import {
   clipHeadline,
   clipTitle,
@@ -453,6 +453,52 @@ export function clipConnections(a: Pick<ClipsAdminArgs, "claude" | "apify" | "x"
   return `<ul class="sh-accs"><li class="sh-acc"><span class="cl-mark${a.claude ? " on" : ""}" aria-hidden="true">${a.claude ? "✓" : "–"}</span><span class="sh-acc-n"><strong>Claude</strong> ${a.claude ? "reads each Question Period and plans the cuts" : 'is not connected; connect it on <a href="/admin/claude" class="ulink">the Claude page</a>'}</span></li>${apify}${x}</ul>`;
 }
 
+const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
+/** Where a recording came from, for the Today card ("the Senate Banking committee"). */
+function placeOf(r: TodayWork["read"][number]): string {
+  return setting({ source: r.source, source_title: r.title, reasons: "" });
+}
+
+/** "the Senate, the UN Security Council (2) and NASA" */
+function placesList(rows: TodayWork["read"]): string {
+  const n = new Map<string, number>();
+  for (const r of rows) n.set(placeOf(r), (n.get(placeOf(r)) ?? 0) + 1);
+  const words = [...n].map(([p, k]) => (k > 1 ? `${p} (${k})` : p));
+  return words.length > 1
+    ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`
+    : (words[0] ?? "");
+}
+
+/** What happened today, whatever day it was recorded: the lists below go by
+ *  the day a recording was made, so a night's cutting of yesterday's
+ *  Question Period sits under yesterday (the author, 2026-12-10: "I find it
+ *  hard to see what exactly was clipped today"). */
+export function todayCard(t: TodayWork, today: string): string {
+  const lines: string[] = [];
+  if (t.cut.length) {
+    const byDay = new Map<string, number>();
+    for (const c of t.cut) byDay.set(c.day, (byDay.get(c.day) ?? 0) + 1);
+    const parts = [...byDay]
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([d, k]) => `${k} recorded ${d === today ? "today" : `on ${dayWords(d)}`}`);
+    lines.push(
+      `<strong>${t.cut.length} cut${t.cut.length === 1 ? "" : "s"} made today</strong> (${esc(parts.join(", "))}).`,
+    );
+  } else lines.push("<strong>Nothing cut today.</strong>");
+  if (t.planned) lines.push(`${t.planned} more planned today, waiting to be cut.`);
+  const done = t.read.filter((r) => r.status === "read");
+  const set = t.read.filter((r) => r.status !== "read");
+  lines.push(done.length ? `Read today: ${esc(placesList(done))}.` : "No recording read today.");
+  if (set.length) lines.push(`Set aside: ${esc(placesList(set))}.`);
+  if (t.waiting)
+    lines.push(
+      `${t.waiting} more seen and not read yet. A sitting is posted when it ends, so these are read at a later check.`,
+    );
+  if (!t.house) lines.push("No Question Period today.");
+  return `<section class="adm-card cq-today"><h2 class="adm-sec">Today <span class="adm-k">${esc(dayWords(today))}</span></h2>${lines.map((l) => `<p class="cq-sum">${capital(l)}</p>`).join("")}</section>`;
+}
+
 export function renderClipsAdmin(a: ClipsAdminArgs): string {
   const { m } = a;
   const note = a.flash.error
@@ -494,6 +540,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
     : '<p class="adm-q">None since yesterday.</p>';
   const actions = `<a href="/admin/clips/stories" class="btn sm ghost">Stories to write</a><a href="/admin/clips/week" class="btn sm ghost">This week</a><a href="/admin/clips/library" class="btn sm ghost">Footage library</a><a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form>`;
   const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting and the committees a rule picks out, and cuts what is worth watching: clips of about a minute, whole exchanges, and threads that follow one subject.", actions)}${note}
+${m.todayWork ? todayCard(m.todayWork, m.today) : ""}
 ${autopilotCard(a)}
 ${stats}
 ${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}

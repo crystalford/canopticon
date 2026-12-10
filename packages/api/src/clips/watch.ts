@@ -1185,7 +1185,7 @@ export async function cutSupercut(
     await run(
       env.DB,
       `UPDATE clip_moments SET source_id = ?, day = ?, start_s = ?, end_s = ?, speaker = ?, party = ?, text = ?, quote = ?, reasons = ?,
-       clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, turns = ?, burn_cues = ?, headline = ?, dek = ?, post = ?, status = 'cut', public = 1,
+       clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, turns = ?, burn_cues = ?, headline = ?, dek = ?, post = ?, status = 'cut', cut_at = CURRENT_TIMESTAMP, public = 1,
        error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [...row, id],
     );
@@ -2525,7 +2525,7 @@ export async function cutPlanned(
     ).flat();
     await run(
       env.DB,
-      `UPDATE clip_moments SET status = 'cut', public = 1, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?,
+      `UPDATE clip_moments SET status = 'cut', cut_at = CURRENT_TIMESTAMP, public = 1, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?,
        segments = ?, turns = ?, burn_cues = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [
         key,
@@ -3256,7 +3256,7 @@ export async function cutMoment(
       });
     await run(
       env.DB,
-      `UPDATE clip_moments SET status = 'cut', public = 1, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, lag_s = ?,
+      `UPDATE clip_moments SET status = 'cut', cut_at = CURRENT_TIMESTAMP, public = 1, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, lag_s = ?,
        turns = ?, burn_cues = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [
         key,

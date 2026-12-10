@@ -110,6 +110,84 @@ export interface AdminClips {
   spentMonth: number;
   day: { day: string; moment_id: string | null; note: string | null; ranking: string } | null;
   week: Array<{ party: string | null; n: number }>;
+  /** What happened today, whatever day it was recorded. */
+  todayWork: TodayWork;
+}
+
+/** The day's work by when it happened (the lists below go by the day a
+ *  recording was made, so a night's cutting of yesterday's Question Period
+ *  sits under yesterday). */
+export interface TodayWork {
+  /** Recordings read, skipped or failed today. */
+  read: Array<{ title: string; source: string; status: string; note: string | null }>;
+  /** Recordings seen today and not read yet (not started, or waiting their turn). */
+  waiting: number;
+  /** Cuts made today, with the day each was recorded. */
+  cut: Array<{ day: string; kind: string }>;
+  /** Cuts planned today and not made yet. */
+  planned: number;
+  /** Whether a House Question Period was recorded today. */
+  house: boolean;
+}
+
+/** Ottawa's midnight starting `day`, as SQLite's CURRENT_TIMESTAMP writes
+ *  times ("2026-12-10 05:00:00", UTC). */
+export function ottawaMidnightSql(day: string): string {
+  for (const off of [5, 4]) {
+    const d = new Date(Date.parse(`${day}T00:00:00Z`) + off * 3600_000);
+    const clock = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Toronto",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hour12: false,
+    }).format(d);
+    if (clock.startsWith(day) && /\b(00|24)\b/.test(clock.slice(10)))
+      return d.toISOString().slice(0, 19).replace("T", " ");
+  }
+  return `${day} 05:00:00`;
+}
+
+async function todayWork(env: Env, today: string): Promise<TodayWork> {
+  const since = ottawaMidnightSql(today);
+  const [read, waiting, cut, planned, house] = await Promise.all([
+    all<TodayWork["read"][number]>(
+      env.DB,
+      `SELECT title, source, status, note FROM clip_sources
+       WHERE read_at >= ? OR (status IN ('skipped', 'failed') AND seen_at >= ?)
+       ORDER BY COALESCE(read_at, seen_at) DESC LIMIT 40`,
+      [since, since],
+    ),
+    one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE status = 'seen' AND seen_at >= ?",
+      [since],
+    ),
+    all<TodayWork["cut"][number]>(
+      env.DB,
+      `SELECT day, kind FROM clip_moments
+       WHERE status = 'cut' AND COALESCE(cut_at, created_at) >= ? ORDER BY day DESC`,
+      [since],
+    ),
+    one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM clip_moments WHERE status IN ('planned', 'cutting') AND created_at >= ?",
+      [since],
+    ),
+    one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'parlvu' AND title LIKE 'Question Period%' AND day = ?",
+      [today],
+    ),
+  ]);
+  return {
+    read,
+    waiting: waiting?.n ?? 0,
+    cut,
+    planned: planned?.n ?? 0,
+    house: (house?.n ?? 0) > 0,
+  };
 }
 
 export async function adminClips(env: Env, today: string): Promise<AdminClips> {
@@ -165,6 +243,9 @@ export async function adminClips(env: Env, today: string): Promise<AdminClips> {
     spentMonth: (month as { c: number } | null)?.c ?? 0,
     day: (day as AdminClips["day"]) ?? null,
     week: week as AdminClips["week"],
+    todayWork: await todayWork(env, today).catch(
+      (): TodayWork => ({ read: [], waiting: 0, cut: [], planned: 0, house: false }),
+    ),
   };
 }
 
