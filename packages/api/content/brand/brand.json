@@ -1,0 +1,224 @@
+{
+  "note": "The brand book (2026-12-10, the author's ask): every line, mark, banner, cover style and clip look made to show what Canopticon is, dated, so the style can be seen growing. When a session makes brand imagery or new marketing words, add the files to content/brand/files and an entry or a line here. Status of a line: in use (on the site now), on banners, tried, dropped.",
+  "lines": [
+    {
+      "date": "2026-12-08",
+      "text": "An instrument for seeing what you live inside.",
+      "where": "X header and YouTube banner A",
+      "status": "on banners"
+    },
+    {
+      "date": "2026-12-08",
+      "text": "What surrounds you is the hardest thing to see.",
+      "where": "X header and YouTube banner B",
+      "status": "on banners"
+    },
+    {
+      "date": "2026-12-08",
+      "text": "The watchtower, turned around.",
+      "where": "X header and YouTube banner C",
+      "status": "on banners"
+    },
+    {
+      "date": "2026-12-08",
+      "text": "Everything is on the record. Almost no one reads the record.",
+      "where": "The light X header, with the covers",
+      "status": "on banners"
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Independent research on health, the economy, media and how people learn.",
+      "where": "The front page's headline and About's heading",
+      "status": "in use",
+      "note": "Subjects first: the author's choice after the three-part line did not sell it."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "By Chris Telford. Each piece works one question through the studies and the figures, names the pattern behind it, and leaves a method you can use.",
+      "where": "Under the front page's headline",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-01",
+      "text": "An independent research publication by Chris Telford: patterns given names, checked against the record, and turned into methods anyone can run.",
+      "where": "The site line, 1 to 2 December",
+      "status": "dropped",
+      "note": "The author: \"it doesn't sound good\"."
+    },
+    {
+      "date": "2026-11-29",
+      "text": "Knowledge into understanding",
+      "where": "A front page headline in the redesign",
+      "status": "dropped",
+      "note": "Rejected with any drawing-first framing: the drawings are one feature, not the site's core."
+    },
+    {
+      "date": "2026-11-22",
+      "text": "An independent research publication by Chris Telford",
+      "where": "The footer, feeds, llms.txt and share descriptions",
+      "status": "in use",
+      "note": "Chosen over \"a notebook\": answer engines repeat a site's own description of itself."
+    },
+    {
+      "date": "2026-11-24",
+      "text": "A research record you can check: every quote traceable to its source.",
+      "where": "The old trust line",
+      "status": "dropped",
+      "note": "The author found sentences about the site's own checking read like advertising its plumbing."
+    }
+  ],
+  "entries": [
+    {
+      "date": "2026-12-09",
+      "kind": "Clips",
+      "title": "Clips in the site's look",
+      "note": "Everything drawn over a clip is in Geist, as the covers: white rounded cards with a thin wash edge, the point in cobalt, the headline as a white card with a cobalt rule for its first seconds, graphics signed with their source and the logo. Plain white captions set as subtitles. The sign-off is the logo alone, with no address and no ask.",
+      "live": "clips"
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "Clips",
+      "title": "Clips, the first look",
+      "note": "A dark box for the headline, a dark panel for graphics and an end card with the address. Replaced the same day by the site's look.",
+      "files": [
+        {
+          "file": "clip-look-1-headline.jpg",
+          "label": "Headline box"
+        },
+        {
+          "file": "clip-look-1-graphic.jpg",
+          "label": "Graphic panel"
+        },
+        {
+          "file": "clip-look-1-end-card.jpg",
+          "label": "End card, with the address"
+        },
+        {
+          "file": "clip-look-1-vertical.jpg",
+          "label": "Vertical, the headline above"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "Banner",
+      "title": "X header: on the record",
+      "note": "Light, with the site's covers drifting behind the line.",
+      "files": [
+        {
+          "file": "x-header-record-1500x500.png",
+          "label": "X header, 1500 × 500"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "Banner",
+      "title": "X headers: three lines",
+      "note": "The three lines on deep blue, centred under the logo and set to the left beside it.",
+      "files": [
+        {
+          "file": "x-header-a-1500x500.png",
+          "label": "A, centred"
+        },
+        {
+          "file": "x-header-b-1500x500.png",
+          "label": "B, centred"
+        },
+        {
+          "file": "x-header-c-1500x500.png",
+          "label": "C, centred"
+        },
+        {
+          "file": "x-header-left-a-1500x500.png",
+          "label": "A, beside the logo"
+        },
+        {
+          "file": "x-header-left-b-1500x500.png",
+          "label": "B, beside the logo"
+        },
+        {
+          "file": "x-header-left-c-1500x500.png",
+          "label": "C, beside the logo"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "Banner",
+      "title": "YouTube banners",
+      "note": "The same three lines, set inside YouTube's safe area for every screen.",
+      "files": [
+        {
+          "file": "youtube-banner-a-2560x1440.png",
+          "label": "A, 2560 × 1440"
+        },
+        {
+          "file": "youtube-banner-b-2560x1440.png",
+          "label": "B, 2560 × 1440"
+        },
+        {
+          "file": "youtube-banner-c-2560x1440.png",
+          "label": "C, 2560 × 1440"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "Logo",
+      "title": "Logo files for profiles",
+      "note": "The mark in black and in white on its rounded tile, and on a square for profile pictures that crop to a circle.",
+      "files": [
+        {
+          "file": "canopticon-logo-black.svg",
+          "label": "Black, SVG"
+        },
+        {
+          "file": "canopticon-logo-white.svg",
+          "label": "White, SVG"
+        },
+        {
+          "file": "canopticon-logo-black-square.svg",
+          "label": "Square, SVG"
+        },
+        {
+          "file": "canopticon-logo-black-1024.png",
+          "label": "Black, PNG"
+        },
+        {
+          "file": "canopticon-logo-white-1024.png",
+          "label": "White, PNG"
+        },
+        {
+          "file": "canopticon-logo-black-square-1024.png",
+          "label": "Square, PNG"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "kind": "Covers",
+      "title": "Covers: a white card on a soft wash",
+      "note": "The fourth pass, the author's choice after type-as-image read as goofy and flat grey charts as too muted. The subject is the card's heading; charts in soft grey on pale tracks with the point in cobalt; four washes, blue, violet, teal and rose, fixed by a piece's address.",
+      "live": "covers"
+    },
+    {
+      "date": "2026-11-29",
+      "kind": "Logo",
+      "title": "The logomark: the full stop",
+      "note": "A Geist Black c and a round full stop in one colour on a rounded tile, black and white only. The wordmark is unchanged.",
+      "files": [
+        {
+          "file": "logomark-2026-11-29.svg",
+          "label": "The mark, SVG"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28",
+      "kind": "Site",
+      "title": "Clean light by default, dark by choice",
+      "note": "The author found the paper palette scrappy and asked for sleek and professional: cool neutrals on near-white, Geist headings, rounded cards, cobalt for what can be pressed."
+    }
+  ]
+}

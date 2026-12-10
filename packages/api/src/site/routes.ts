@@ -1196,6 +1196,49 @@ app.get("/clips/:file", async (c) => {
   return html(renderClip(row, { signedIn: signedIn(c) }));
 });
 
+// The brand book (2026-12-10): the mark, the words and everything made.
+app.get("/admin/brand", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/brand"), { status: 401 });
+  const { renderBrand } = await import("./pages/brand");
+  const { brandBook } = await import("./content/store");
+  const { allEntries } = await import("./data");
+  const clips = await publicClips(c.env, 12).catch(() => []);
+  return html(
+    renderBrand(brandBook(), {
+      covers: allEntries().slice(0, 3),
+      clips: clips
+        .filter((r) => r.clip_key)
+        .slice(0, 4)
+        .map((r) => ({ id: r.id, headline: r.headline ?? "" })),
+    }),
+  );
+});
+
+// A brand file, copied to R2 on deploy from content/brand/files.
+app.get("/admin/brand/files/:name", async (c) => {
+  if (!signedIn(c)) return c.text("Sign in first.", 401);
+  const name = c.req.param("name");
+  if (!/^[\w.-]{1,120}$/.test(name)) return c.text("No such file.", 404);
+  const obj = await c.env.FILES.get(`brand/${name}`);
+  if (!obj) return c.text("Not uploaded yet: it goes to storage on the next deploy.", 404);
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  const type =
+    ext === "svg"
+      ? "image/svg+xml"
+      : ext === "png"
+        ? "image/png"
+        : ext === "jpg" || ext === "jpeg"
+          ? "image/jpeg"
+          : ext === "mp4"
+            ? "video/mp4"
+            : ext === "webp"
+              ? "image/webp"
+              : "application/octet-stream";
+  return new Response(obj.body, {
+    headers: { "content-type": type, "cache-control": "private, max-age=3600" },
+  });
+});
+
 app.get("/admin/clips", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips"), { status: 401 });
   const handle = await xHandle(c.env);

@@ -192,6 +192,21 @@ jobs:
         working-directory: packages/api
         run: pnpm exec wrangler deploy
 
+      # The brand book's files (content/brand/files, 2026-12-10) are served
+      # from R2 at brand/<name>: copy the ones this push added or changed.
+      # Never fails the deploy.
+      - name: Copy new brand files to storage
+        continue-on-error: true
+        working-directory: packages/api
+        run: |
+          CHANGED="$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- content/brand/files 2>/dev/null || true)"
+          if [ -z "$CHANGED" ]; then echo "No brand file changed."; exit 0; fi
+          echo "$CHANGED" | while read -r f; do
+            [ -f "$f" ] || continue
+            name="$(basename "$f")"
+            pnpm exec wrangler r2 object put "canopticon-files/brand/$name" --file "$f" --remote && echo "Copied $name"
+          done
+
       # Pages that ship as files (theories, papers, articles, methods, proposals,
       # probes, research documents) change only on deploy, so nothing else tells
       # search engines about them. Map the content files this push changed to

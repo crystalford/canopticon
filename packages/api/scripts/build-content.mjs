@@ -614,6 +614,43 @@ function checkablePieces(articles, theories) {
   ];
 }
 
+/** The brand book (content/brand/brand.json, 2026-12-10): the lines, marks,
+ *  banners, cover styles and clip looks made to show what Canopticon is.
+ *  Every file named must be in content/brand/files; dates are real; a line's
+ *  status and an entry's kind come from fixed lists. */
+const BRAND_KINDS = ["Logo", "Banner", "Covers", "Clips", "Site", "Ad", "Video"];
+const LINE_STATUS = ["in use", "on banners", "tried", "dropped"];
+function brandBook(failures) {
+  const path = join(CONTENT, "brand", "brand.json");
+  if (!existsSync(path)) return { lines: [], entries: [] };
+  const book = JSON.parse(readFileSync(path, "utf8"));
+  const dir = join(CONTENT, "brand", "files");
+  const have = new Set(existsSync(dir) ? readdirSync(dir) : []);
+  const day = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d ?? "") && !Number.isNaN(Date.parse(d));
+  for (const [i, l] of (book.lines ?? []).entries()) {
+    if (!day(l.date)) failures.push(`brand line ${i + 1}: a date YYYY-MM-DD`);
+    if (!String(l.text ?? "").trim()) failures.push(`brand line ${i + 1}: no text`);
+    if (!LINE_STATUS.includes(l.status))
+      failures.push(`brand line ${i + 1}: status must be one of ${LINE_STATUS.join(", ")}`);
+  }
+  for (const [i, e] of (book.entries ?? []).entries()) {
+    const at = `brand entry ${i + 1} (${e.title ?? "untitled"})`;
+    if (!day(e.date)) failures.push(`${at}: a date YYYY-MM-DD`);
+    if (!BRAND_KINDS.includes(e.kind))
+      failures.push(`${at}: kind must be one of ${BRAND_KINDS.join(", ")}`);
+    if (!String(e.title ?? "").trim()) failures.push(`${at}: no title`);
+    for (const f of e.files ?? [])
+      if (!have.has(f.file)) failures.push(`${at}: ${f.file} is not in content/brand/files`);
+    if (e.live !== undefined && !["covers", "clips"].includes(e.live))
+      failures.push(`${at}: live must be covers or clips`);
+  }
+  const byDate = (a, b) => b.date.localeCompare(a.date);
+  return {
+    lines: [...(book.lines ?? [])].sort(byDate),
+    entries: [...(book.entries ?? [])].sort(byDate),
+  };
+}
+
 /** Story files (content/files/<slug>.md, 2026-12-09, the author's idea: one
  *  record per running story that grows as we cover it: what each side said,
  *  the figures, the dates, the clips, the pieces, and where two statements do
@@ -1047,6 +1084,7 @@ function build() {
   }
 
   const files = storyFiles(articles, research, failures);
+  const brand = brandBook(failures);
 
   for (const a of Object.values(articles))
     if (a.news !== undefined && ![true, false, "true", "false"].includes(a.news))
@@ -1574,6 +1612,7 @@ function build() {
     probes,
     proposals,
     files,
+    brand,
     covers,
     pages,
     // Per-article details the hand-built prototype pages carry and the
