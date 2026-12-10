@@ -2351,7 +2351,12 @@ app.post("/clips/thennow", async (c) => {
 
 // A clip off the site (?id=).
 app.post("/clips/hide", async (c) => {
-  await c.env.DB.prepare("UPDATE clip_moments SET public = 0 WHERE id = ?")
+  // &dismiss=1 also takes it off Admin's lists (status dismissed).
+  await c.env.DB.prepare(
+    c.req.query("dismiss")
+      ? "UPDATE clip_moments SET public = 0, status = 'dismissed', updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+      : "UPDATE clip_moments SET public = 0 WHERE id = ?",
+  )
     .bind(c.req.query("id") ?? "")
     .run();
   return c.json({ ok: true });
