@@ -55,7 +55,7 @@ export function hansardLink(h: Pick<HansardHit, "sitting" | "item_id">): string 
 /** "[battery] plants" → the matched words in bold. */
 const marked = (snippet: string) => esc(snippet).replace(/\[([^\]]*)\]/g, "<b>$1</b>");
 
-function hansardRow(h: HansardHit): string {
+function hansardRow(h: HansardHit, q: string): string {
   const who = `${esc(h.name)}${h.detail ? `, ${esc(h.detail)}` : ""}${h.party ? ` (${esc(h.party)})` : ""}`;
   const fr =
     h.lang === "FR" ? " Spoken in French; the words are Hansard's English translation." : "";
@@ -63,7 +63,11 @@ function hansardRow(h: HansardHit): string {
   return `<li class="fl-hit fl-han"><p class="fl-text">${marked(h.snippet)}</p><p class="adm-k">${who}. ${esc(h.subject || "Oral questions")}, ${esc(dayWords(h.day))}.${at}${fr} <a href="${esc(hansardLink(h))}" rel="noopener" class="ulink">Hansard</a></p><details class="fl-more"><summary>All of it</summary>${h.text
     .split("\n")
     .map((p) => `<p>${esc(p)}</p>`)
-    .join("")}</details></li>`;
+    .join("")}</details>${
+    h.lang === "FR"
+      ? ""
+      : `<form method="post" action="/op/admin/clips/library/hansard" class="fl-cut"><input type="hidden" name="item" value="${esc(h.item_id)}"><input type="hidden" name="q" value="${esc(q)}"><button type="submit" class="btn sm">Find the video</button></form>`
+  }</li>`;
 }
 
 export function renderFootageLibrary(a: {
@@ -88,7 +92,7 @@ export function renderFootageLibrary(a: {
   const hs = a.hansardSize;
   const hansardResults = a.q
     ? (a.hansard ?? []).length
-      ? `<ol class="fl-list">${(a.hansard ?? []).map(hansardRow).join("")}</ol>`
+      ? `<ol class="fl-list">${(a.hansard ?? []).map((h) => hansardRow(h, a.q)).join("")}</ol>`
       : `<p class="adm-q">Nothing in Question Period matches “${esc(a.q)}”${a.name ? ` from ${esc(a.name)}` : ""}. Try fewer words.</p>`
     : `<p class="adm-q">Search everything said in Question Period${hs?.items ? `, ${dayWords(hs.first)} to ${dayWords(hs.last)}` : ""}, by words, subject or member. Each answer links to its page in Hansard.</p>`;
   const results = inH

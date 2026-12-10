@@ -219,6 +219,24 @@ app.post("/admin/clips/library/cut", async (c) => {
   );
 });
 
+// A Hansard answer, cut from its video (2026-12-10).
+app.post("/admin/clips/library/hansard", async (c) => {
+  const b = await c.req.parseBody();
+  const item = String(b.item ?? "");
+  const q = String(b.q ?? "").slice(0, 200);
+  const page = `/admin/clips/library?in=hansard&q=${encodeURIComponent(q)}`;
+  if (!/^\d+$/.test(item))
+    return c.redirect(`${page}&error=${encodeURIComponent("That answer cannot be found.")}`, 303);
+  const j = await enqueue(c.env, "hansard", item, "Finding a Hansard answer's video", {
+    args: { item },
+    page: "/admin/clips",
+  });
+  return c.redirect(
+    `${page}&done=${encodeURIComponent(j.already ? "That one is already being found." : `Finding it on ParlVU and cutting it. It shows on the Clips page when it is done.${LEAVE}`)}`,
+    303,
+  );
+});
+
 app.post("/admin/clips/check", async (c) => {
   const j = await enqueue(c.env, "check", null, "Checking for new recordings", {
     page: "/admin/clips",

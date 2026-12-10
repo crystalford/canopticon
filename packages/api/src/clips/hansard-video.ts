@@ -13,12 +13,12 @@ import { all, one, run } from "../lib/d1";
 import { type HansardHit, hansardUrl } from "./hansard";
 import {
   type Cue,
-  eventUrl,
-  fetchRecording,
   HOST,
   type ParlEvent,
-  recordingStart,
   UA,
+  eventUrl,
+  fetchRecording,
+  recordingStart,
 } from "./parlvu";
 
 type Fetch = typeof fetch;
@@ -31,7 +31,12 @@ export async function listDay(day: string, f: Fetch = fetch): Promise<ParlEvent[
   if (!res.ok) throw new Error(`ParlVU's list answered ${res.status}`);
   const data = (await res.json()) as {
     Weeks?: Array<{
-      ContentEntityDatas?: Array<{ Id?: number; Title?: string; ScheduledStart?: string; EntityStatusDesc?: string }>;
+      ContentEntityDatas?: Array<{
+        Id?: number;
+        Title?: string;
+        ScheduledStart?: string;
+        EntityStatusDesc?: string;
+      }>;
     }>;
   };
   const out: ParlEvent[] = [];
@@ -56,7 +61,11 @@ export function questionPeriodEvent(events: ParlEvent[], sitting: number): ParlE
 /** True when a recording's captions are written in capitals (ParlVU's
  *  older ones). */
 export function isCaps(cues: Cue[]): boolean {
-  const letters = cues.slice(0, 400).map((c) => c.text).join(" ").replace(/[^A-Za-z]/g, "");
+  const letters = cues
+    .slice(0, 400)
+    .map((c) => c.text)
+    .join(" ")
+    .replace(/[^A-Za-z]/g, "");
   if (letters.length < 200) return false;
   const upper = letters.replace(/[^A-Z]/g, "").length;
   return upper / letters.length > 0.8;
@@ -64,26 +73,94 @@ export function isCaps(cues: Cue[]): boolean {
 
 /** Words always capitalised in the House, whatever the record says. */
 const ALWAYS = [
-  "Canada", "Canadian", "Canadians", "Ottawa", "Quebec", "Québec", "Ontario", "Alberta", "Manitoba",
-  "Saskatchewan", "Nova", "Scotia", "Brunswick", "Newfoundland", "Labrador", "Yukon", "Nunavut",
-  "Toronto", "Montreal", "Vancouver", "Liberal", "Liberals", "Conservative", "Conservatives",
-  "NDP", "Bloc", "Québécois", "Speaker", "Minister", "Parliament", "House", "Senate", "Government",
-  "Prime", "Opposition", "American", "Americans", "China", "India", "Ukraine", "Russia", "January",
-  "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
-  "December", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "COVID", "CBC", "RCMP", "CRA",
-  "GST", "HST", "CPP", "EI",
+  "Canada",
+  "Canadian",
+  "Canadians",
+  "Ottawa",
+  "Quebec",
+  "Québec",
+  "Ontario",
+  "Alberta",
+  "Manitoba",
+  "Saskatchewan",
+  "Nova",
+  "Scotia",
+  "Brunswick",
+  "Newfoundland",
+  "Labrador",
+  "Yukon",
+  "Nunavut",
+  "Toronto",
+  "Montreal",
+  "Vancouver",
+  "Liberal",
+  "Liberals",
+  "Conservative",
+  "Conservatives",
+  "NDP",
+  "Bloc",
+  "Québécois",
+  "Parliament",
+  "House",
+  "Senate",
+  "Speaker",
+  "American",
+  "Americans",
+  "China",
+  "India",
+  "Ukraine",
+  "Russia",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "COVID",
+  "CBC",
+  "RCMP",
+  "CRA",
+  "GST",
+  "HST",
+  "CPP",
+  "EI",
 ];
 
 /** Words the record capitalises in mid-sentence (names, places, parties),
- *  as it spells them, plus the House's usual ones. */
-export function lexiconOf(texts: string[]): Map<string, string> {
-  const lex = new Map<string, string>();
-  for (const w of ALWAYS) lex.set(w.toLowerCase(), w);
+ *  as it spells them: a word counts when the record writes it capitalised
+ *  at least twice as often as not ("Trudeau", "Ukraine"; not "Safety",
+ *  which is capitalised only in a minister's title). Speakers' names, and
+ *  the House's usual words, always count. */
+export function lexiconOf(texts: string[], names: string[] = []): Map<string, string> {
+  const upper = new Map<string, { form: string; n: number }>();
+  const lower = new Map<string, number>();
   for (const t of texts)
-    for (const m of t.matchAll(/(?<=[\p{L}\p{N},;:] )([\p{Lu}][\p{L}'’.-]*)/gu)) {
-      const w = (m[1] ?? "").replace(/[.’']+$/, "");
-      if (w.length > 1) lex.set(w.toLowerCase(), w);
+    for (const m of t.matchAll(/(?<=[\p{L}\p{N},;:] )([\p{L}][\p{L}'’-]*)/gu)) {
+      const w = (m[1] ?? "").replace(/['’]+$/, "");
+      if (w.length < 2) continue;
+      const k = w.toLowerCase();
+      if (/^\p{Lu}/u.test(w)) {
+        const u = upper.get(k);
+        upper.set(k, { form: u?.form ?? w, n: (u?.n ?? 0) + 1 });
+      } else lower.set(k, (lower.get(k) ?? 0) + 1);
     }
+  const lex = new Map<string, string>();
+  for (const [k, u] of upper) if (u.n >= 2 * (lower.get(k) ?? 0)) lex.set(k, u.form);
+  for (const n of names)
+    for (const w of n.match(/[\p{L}][\p{L}'’-]*/gu) ?? [])
+      if (/^\p{Lu}/u.test(w)) lex.set(w.toLowerCase(), w);
+  for (const w of ALWAYS) lex.set(w.toLowerCase(), w);
   return lex;
 }
 
@@ -190,7 +267,10 @@ export function locateIntervention(
   const head = [...new Set(all.slice(0, 14))];
   const tail = [...new Set(all.slice(-12))];
   const [hh, mm] = item.clock.split(":").map(Number);
-  const marked = item.clock && Number.isFinite(hh) && Number.isFinite(mm) ? (hh ?? 0) * 3600 + (mm ?? 0) * 60 - startS : null;
+  const marked =
+    item.clock && Number.isFinite(hh) && Number.isFinite(mm)
+      ? (hh ?? 0) * 3600 + (mm ?? 0) * 60 - startS
+      : null;
   // A clock mark comes a few minutes before what follows it.
   const lo = marked === null ? 0 : marked - 120;
   const hi = marked === null ? Number.POSITIVE_INFINITY : marked + 900;
@@ -222,7 +302,9 @@ export async function readArchive(
 ): Promise<{ sourceId: string; startS: number; cues: Cue[] } | { error: string }> {
   const { storeCues } = await import("./watch");
   const sourceId = `parlvu:${eventId}`;
-  const rec = await fetchRecording(eventId, f, "commons").catch((e: Error) => ({ wait: e.message }));
+  const rec = await fetchRecording(eventId, f, "commons").catch((e: Error) => ({
+    wait: e.message,
+  }));
   if ("wait" in rec) return { error: `ParlVU: ${rec.wait}` };
   const start = recordingStart(rec.media);
   const cues = isCaps(rec.cues) ? recase(rec.cues, lex) : rec.cues;
@@ -238,7 +320,9 @@ export async function readArchive(
 }
 
 const MONTHS =
-  "January February March April May June July August September October November December".split(" ");
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
 const dayWords = (d: string) => {
   const [y, m, dd] = d.split("-").map(Number);
   return y && m && dd ? `${dd} ${MONTHS[m - 1]} ${y}` : d;
@@ -258,21 +342,41 @@ export async function videoForHansard(
   );
   if (!h) return { ok: false, line: "That answer is not in the archive." };
   if (h.lang === "FR")
-    return { ok: false, line: "It was spoken in French; only the interpreter's English can be heard." };
+    return {
+      ok: false,
+      line: "It was spoken in French; only the interpreter's English can be heard.",
+    };
   const sitting = Number(h.sitting.split(":")[1]);
   const events = await listDay(h.day, f);
   const ev = questionPeriodEvent(events, sitting);
-  if (!ev) return { ok: false, line: `ParlVU lists no recording of sitting ${sitting} on ${dayWords(h.day)}.` };
+  if (!ev)
+    return {
+      ok: false,
+      line: `ParlVU lists no recording of sitting ${sitting} on ${dayWords(h.day)}.`,
+    };
   const sourceId = `parlvu:${ev.id}`;
   // The record's own spelling, for captions written in capitals.
-  const texts = await all<{ text: string }>(env.DB, "SELECT text FROM hansard WHERE sitting = ?", [h.sitting]);
-  const lex = lexiconOf(texts.map((x) => x.text));
-  const have = await one<SourceLite>(env.DB, "SELECT id, cues_key FROM clip_sources WHERE id = ?", [sourceId]);
+  const texts = await all<{ text: string; name: string }>(
+    env.DB,
+    "SELECT text, name FROM hansard WHERE sitting = ?",
+    [h.sitting],
+  );
+  const lex = lexiconOf(
+    texts.map((x) => x.text),
+    texts.map((x) => x.name),
+  );
+  const have = await one<SourceLite>(env.DB, "SELECT id, cues_key FROM clip_sources WHERE id = ?", [
+    sourceId,
+  ]);
   let cues: Cue[];
   let startS: number;
   if (have?.cues_key) {
     cues = JSON.parse((await (await env.FILES.get(have.cues_key))?.text()) ?? "[]") as Cue[];
-    const media = await one<{ media_url: string }>(env.DB, "SELECT media_url FROM clip_sources WHERE id = ?", [sourceId]);
+    const media = await one<{ media_url: string }>(
+      env.DB,
+      "SELECT media_url FROM clip_sources WHERE id = ?",
+      [sourceId],
+    );
     startS = recordingStart(media?.media_url ?? "")?.s ?? 0;
   } else {
     const r = await readArchive(env, ev.id, h.day, lex, f);

@@ -34,7 +34,8 @@ export type JobKind =
   | "plan"
   | "pick"
   | "commentary"
-  | "stretch";
+  | "stretch"
+  | "hansard";
 
 export interface Job {
   id: string;
@@ -64,6 +65,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   pick: 240,
   commentary: 200,
   stretch: 150,
+  hansard: 240,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -77,6 +79,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   pick: "Choosing the day's clip",
   commentary: "Making the commentary video",
   stretch: "Finding where it starts and ends",
+  hansard: "Finding the recording on ParlVU",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -312,6 +315,13 @@ async function runOne(
         null,
         f,
       );
+      return { ok: r.ok, line: r.line };
+    }
+    case "hansard": {
+      // A Hansard answer found in its video and cut (2026-12-10).
+      const { videoForHansard } = await import("./hansard-video");
+      const a = JSON.parse(j.args || "{}") as { item?: string };
+      const r = await videoForHansard(env, String(a.item ?? ""), f);
       return { ok: r.ok, line: r.line };
     }
   }
