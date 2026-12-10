@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T23:04:35Z",
+  "run_id": "48668184261",
+  "method": "POST",
+  "path": "/v1/admin/clips/vertical?id=aa44a683a5f24f32",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Vertical version made.\"\n}"
+}
