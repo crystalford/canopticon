@@ -1236,6 +1236,33 @@ app.get("/admin/clips/week", async (c) => {
   );
 });
 
+app.get("/admin/clips/stories", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
+  const { deskStories } = await import("../clips/desk");
+  const { renderStoryDesk } = await import("./pages/story-desk");
+  const stories = await deskStories(c.env).catch(() => []);
+  return html(
+    renderStoryDesk({
+      stories,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
+app.get("/admin/clips/stories/brief", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
+  const { briefFor } = await import("../clips/desk");
+  const { renderStoryBrief } = await import("./pages/story-desk");
+  const story = c.req.query("story") ?? "";
+  const made = await briefFor(c.env, story, "article").catch(() => null);
+  if (!made)
+    return c.redirect(
+      "/admin/clips/stories?error=That%20story%20is%20no%20longer%20on%20the%20desk.",
+      303,
+    );
+  return html(renderStoryBrief(made.story.story, made.brief));
+});
+
 app.get("/admin/clips/library", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/library"), { status: 401 });
   const q = (c.req.query("q") ?? "").slice(0, 200);

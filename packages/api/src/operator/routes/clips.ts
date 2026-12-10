@@ -27,6 +27,8 @@ import {
 import { ottawaDay, setPage } from "../../clips/watch";
 import { authorizeUrl, pkce, tokenRequest, whoAmI } from "../../clips/x";
 import { one, run } from "../../lib/d1";
+import { resolveOperatorId } from "../../public/data";
+import { d1Drafts } from "../../write/drafts";
 import { dropSecret, getSecret, putSecret } from "../../write/stored-key";
 import { operatorApp } from "./app";
 
@@ -233,6 +235,40 @@ app.post("/admin/clips/library/hansard", async (c) => {
   });
   return c.redirect(
     `${page}&done=${encodeURIComponent(j.already ? "That one is already being found." : `Finding it on ParlVU and cutting it. It shows on the Clips page when it is done.${LEAVE}`)}`,
+    303,
+  );
+});
+
+// The story desk (2026-12-10): a story starts a writing conversation seeded
+// with what the clipper holds on it; pressed again, it opens that one.
+app.post("/admin/clips/stories/write", async (c) => {
+  const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  const story = String(form.story ?? "").trim();
+  const mode = form.mode === "research" ? "research" : "article";
+  const back = (m: string) =>
+    c.redirect(`/admin/clips/stories?error=${encodeURIComponent(m)}`, 303);
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  if (!userId) return back("Sign in again.");
+  const { briefFor, markStory } = await import("../../clips/desk");
+  const made = await briefFor(c.env, story, mode).catch(() => null);
+  if (!made) return back("That story is no longer on the desk.");
+  const drafts = d1Drafts(c.env, userId);
+  if (made.story.draftId && (await drafts.get(made.story.draftId).catch(() => null)))
+    return c.redirect(`/admin/write/${made.story.draftId}`, 303);
+  const draft = await drafts.create(mode);
+  await drafts.save(draft.id, { meta: { ...draft.meta, seed: made.brief } });
+  await markStory(c.env, made.story.story, "drafting", draft.id);
+  return c.redirect(`/admin/write/${draft.id}?start=1`, 303);
+});
+
+app.post("/admin/clips/stories/mark", async (c) => {
+  const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  const story = String(form.story ?? "").trim();
+  const status = form.status === "aside" ? "aside" : "open";
+  const { markStory } = await import("../../clips/desk");
+  if (story) await markStory(c.env, story, status);
+  return c.redirect(
+    `/admin/clips/stories?done=${encodeURIComponent(status === "aside" ? `Set aside: ${story}.` : `Back on the desk: ${story}.`)}`,
     303,
   );
 });
