@@ -466,8 +466,10 @@ export function roomsOf(
 
 /** A post names CPAC when its video is CPAC's (the news-reporting terms the
  *  author chose for it: the source named on screen and in every post). */
-export function credited(post: string, r: Pick<ClipRow, "source">): string {
-  if (r.source !== "cpac" || /\bCPAC\b/.test(post)) return post;
+export function credited(post: string, r: Pick<ClipRow, "source" | "segments">): string {
+  // A cut joined across recordings credits CPAC when any part is CPAC's.
+  const fromCpac = r.source === "cpac" || /"source":"cpac:/.test(r.segments ?? "");
+  if (!fromCpac || /\bCPAC\b/.test(post)) return post;
   return post ? `${post}\n\nVideo: CPAC` : "Video: CPAC";
 }
 
