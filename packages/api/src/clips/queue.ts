@@ -776,7 +776,10 @@ export const YOUTUBE_MIN_SCORE = 7;
 
 /** YouTube posts sent today (Ottawa day), from what Buffer accepted. */
 export async function youtubeToday(env: Env, now = new Date()): Promise<number> {
-  const since = ottawaAt(ottawaDay(now), "00:00").getTime();
+  // A rolling 24 hours, not the calendar day (2026-12-10: Buffer refused
+  // three posts on 10 December because three had gone out the evening
+  // before, and the posts it refused stayed in its queue as failed).
+  const since = now.getTime() - 24 * 3600_000;
   const rows = await all<{ buffer_sent: string }>(
     env.DB,
     "SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%\"youtube\"%' AND day >= ?",
@@ -803,7 +806,7 @@ export function shortsChannels<T extends { service: string }>(
       : "") +
     (fits.some((ch) => ch.service === "youtube") && shorts.length < fits.length
       ? o.ytFull
-        ? ` YouTube left out: today's ${YOUTUBE_PER_DAY} are used.`
+        ? ` YouTube left out: ${YOUTUBE_PER_DAY} went out in the last 24 hours.`
         : ` YouTube left out: it takes only cuts scored ${YOUTUBE_MIN_SCORE} or more.`
       : "");
   return { shorts, note };

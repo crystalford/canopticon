@@ -151,6 +151,6 @@ describe("long verticals", () => {
     expect(long.note).toContain("over three minutes");
     const short = shortsChannels(chans, { long: false, ytFull: true, ytLow: false });
     expect(short.shorts.map((c) => c.service)).toEqual(["tiktok", "instagram"]);
-    expect(short.note).toContain("today's 3 are used");
+    expect(short.note).toContain("3 went out in the last 24 hours");
   });
 });
