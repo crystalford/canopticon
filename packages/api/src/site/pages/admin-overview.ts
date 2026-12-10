@@ -1,9 +1,12 @@
-// Admin's Overview (2026-12-08): the day's clip, what is coming up, and the
-// log of what ran. Nothing here asks for a decision; the decisions live on
-// their own pages (Clips, Email, Share), a click away in the side column.
+// Admin's Overview (2026-12-08), made the home screen (2026-12-10, the
+// author: "bring it together… I'm gonna be using it"): the automation's state
+// in a strip, what waits on a decision with a way to act on each, what goes
+// out next, the day's best clips, then what is coming up and what ran.
 
 import { type ClipRow, clipHeadline, dayWords, setting } from "../../clips/data";
+import { type LanePlace, slotWords } from "../../clips/queue";
 import type { ActivityItem } from "../admin-activity";
+import type { Home } from "../admin-home";
 import { esc, shell } from "../layout";
 import { followUps } from "./admin";
 import { adminFrame, adminHead } from "./admin-frame";
@@ -29,31 +32,12 @@ const KIND_WORD: Record<ActivityItem["kind"], string> = {
   share: "Shared",
 };
 
-function todayClip(r: ClipRow | null, xConnected: boolean): string {
-  if (!r)
-    return `<section class="adm-card adm-clip"><h2>Today's clip</h2><p class="adm-q">No clip chosen yet. The clipper picks one each sitting day after 6 pm.</p></section>`;
-  const state = r.x_url
-    ? "Posted to X"
-    : r.clip_key
-      ? xConnected
-        ? "Ready to post"
-        : "On the site; X is not connected"
-      : "Chosen, not cut yet";
-  const thumb = r.clip_key
-    ? `<a href="/clips/${r.id}" class="adm-clip-i"><img src="/clips/${r.id}.jpg" alt="" width="320" height="180"></a>`
-    : "";
-  const go = r.x_url
-    ? `<a href="${esc(r.x_url)}" class="btn sm" rel="noopener">See it on X</a>`
-    : `<a href="/admin/clips#c-${r.id}" class="btn sm primary">${xConnected && r.clip_key ? "Post it" : "Open in Clips"}</a>`;
-  return `<section class="adm-card adm-clip"><h2>Today's clip</h2><div class="adm-clip-b">${thumb}<div><div class="adm-k">${esc(setting(r).replace(/^the /, "The "))}, ${esc(dayWords(r.day))}</div><h3><a href="/clips/${r.id}">${esc(clipHeadline(r))}</a></h3>${r.dek ? `<p class="adm-q">${esc(r.dek)}</p>` : ""}<div class="adm-row"><span class="adm-tag${r.x_url ? " ok" : ""}">${esc(state)}</span>${go}</div></div></div></section>`;
-}
-
 const SHORT = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const shortDay = (d: string) => `${Number(d.slice(8, 10))} ${SHORT[Number(d.slice(5, 7)) - 1]}`;
 const UP_SHOWN = 6;
 
 function comingUp(now?: Date): string {
-  const due = followUps(now);
+  const due = followUps(now).filter((d) => !d.overdue);
   const rows = due.length
     ? due
         .slice(0, UP_SHOWN)
@@ -76,30 +60,198 @@ function log(items: ActivityItem[]): string {
     const d = dayOf(i.at);
     byDay.set(d, [...(byDay.get(d) ?? []), i]);
   }
-  const days = [...byDay.entries()]
-    .map(
-      ([d, list]) =>
-        `<li class="adm-day"><h3>${esc(dayWords(d))}</h3><ul>${list
-          .map((i) => {
-            const t = i.href
-              ? `<a href="${esc(i.href)}"${/^https?:/.test(i.href) ? ' rel="noopener"' : ""}>${esc(i.text)}</a>`
-              : esc(i.text);
-            return `<li class="adm-ev k-${i.kind}"><span class="adm-ev-k">${esc(KIND_WORD[i.kind])}</span><span class="adm-ev-t">${t}</span><time>${esc(clockOf(i.at))}</time></li>`;
-          })
-          .join("")}</ul></li>`,
-    )
+  const entries = [...byDay.entries()];
+  const dayHtml = (list: Array<[string, ActivityItem[]]>) =>
+    list
+      .map(
+        ([d, list]) =>
+          `<li class="adm-day"><h3>${esc(dayWords(d))}</h3><ul>${list
+            .map((i) => {
+              const t = i.href
+                ? `<a href="${esc(i.href)}"${/^https?:/.test(i.href) ? ' rel="noopener"' : ""}>${esc(i.text)}</a>`
+                : esc(i.text);
+              return `<li class="adm-ev k-${i.kind}"><span class="adm-ev-k">${esc(KIND_WORD[i.kind])}</span><span class="adm-ev-t">${t}</span><time>${esc(clockOf(i.at))}</time></li>`;
+            })
+            .join("")}</ul></li>`,
+      )
+      .join("");
+  const shown = dayHtml(entries.slice(0, 3));
+  const rest = entries.slice(3);
+  return `<section class="adm-card"><h2>Activity</h2><ol class="adm-log">${shown}</ol>${rest.length ? `<details class="hm-fold"><summary>Earlier (${rest.length} day${rest.length === 1 ? "" : "s"})</summary><ol class="adm-log">${dayHtml(rest)}</ol></details>` : ""}</section>`;
+}
+
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+/** "8:00 pm" today, "Fri 7:00 am" another day. */
+function when(iso: string | null, now: Date): string {
+  if (!iso) return "later";
+  const w = slotWords(iso);
+  return slotWords(now.toISOString()).slice(0, 3) === w.slice(0, 3) ? w.replace(/^\S+ /, "") : w;
+}
+
+function strip(h: Home, waiting: number): string {
+  const tile = (label: string, value: string, sub: string, href: string, tone = "") =>
+    `<a href="${href}" class="hm-t${tone ? ` ${tone}` : ""}"><span class="hm-tk">${esc(label)}</span><span class="hm-tv">${value}</span><span class="hm-ts">${esc(sub)}</span></a>`;
+  const caps = h.next?.caps;
+  const xs = h.next ? `${h.next.x.today}<small> of ${caps?.x ?? "?"}</small>` : "?";
+  const ss = h.next ? `${h.next.shorts.today}<small> of ${caps?.shorts ?? "?"}</small>` : "?";
+  return `<div class="hm-strip">${[
+    tile(
+      "Autopilot",
+      `<i class="hm-dot${h.autopilot ? " on" : ""}"></i>${h.autopilot ? "On" : "Paused"}`,
+      h.autopilot ? "Posting 7 am to 11 pm" : "Nothing posts by itself",
+      "/admin/clips",
+      h.autopilot ? "" : "warn",
+    ),
+    tile(
+      "Cut today",
+      String(h.work?.cut.length ?? 0),
+      `${h.work?.planned ?? 0} waiting to be cut`,
+      "/admin/clips",
+    ),
+    tile(
+      "Posted to X",
+      xs,
+      h.x ? `@${h.x.replace(/^@/, "")}` : "Not connected",
+      "/admin/clips",
+      h.x ? "" : "warn",
+    ),
+    tile(
+      "TikTok and Shorts",
+      ss,
+      h.buffer ? "Through Buffer" : "Buffer not connected",
+      "/admin/clips",
+      h.buffer ? "" : "warn",
+    ),
+    tile("Spent today", money(h.spentCents), `${money(h.monthCents)} this month`, "/admin/clips"),
+    tile(
+      "Uploads waiting",
+      String(waiting),
+      waiting ? "To read and publish" : "Nothing waiting",
+      "/admin/write",
+    ),
+  ].join("")}</div>`;
+}
+
+function needsYou(h: Home, waiting: number, now: Date): string {
+  const rows: string[] = [];
+  const row = (n: number | string, text: string, detail: string, action: string) =>
+    rows.push(
+      `<li class="hm-need"><span class="hm-n">${esc(String(n))}</span><div><b>${esc(text)}</b>${detail ? `<p>${detail}</p>` : ""}</div><div class="hm-act">${action}</div></li>`,
+    );
+  const link = (href: string, label: string, primary = false) =>
+    `<a href="${href}" class="btn sm${primary ? " primary" : ""}">${esc(label)}</a>`;
+  if (!h.autopilot)
+    row(
+      "!",
+      "Autopilot is paused",
+      "Cuts are made but nothing posts unless you send it.",
+      `<form method="post" action="/op/admin/clips/autopilot"><input type="hidden" name="on" value="1"><button type="submit" class="btn sm primary">Turn it on</button></form>`,
+    );
+  const overdue = followUps(now).filter((d) => d.overdue);
+  if (overdue.length)
+    row(
+      overdue.length,
+      `${overdue.length === 1 ? "Follow-up" : "Follow-ups"} past due`,
+      overdue
+        .slice(0, 3)
+        .map(
+          (d) =>
+            `<a href="/articles/${esc(d.slug)}" class="ulink">${esc(d.title)}</a> <span class="adm-k">(${esc(dayWords(d.date))}${d.note ? `: ${esc(d.note)}` : ""})</span>`,
+        )
+        .join("<br>"),
+      "",
+    );
+  if (h.stale.length)
+    row(
+      h.stale.length,
+      `${h.stale.length === 1 ? "Piece" : "Pieces"} to re-check against changed sources`,
+      h.stale
+        .slice(0, 3)
+        .map((m) => `<a href="${esc(m.route)}" class="ulink">${esc(m.title)}</a>`)
+        .join(", "),
+      link("/admin/write", "Open Writing"),
+    );
+  if (h.stories.length)
+    row(
+      h.stories.length,
+      `${h.stories.length === 1 ? "Story" : "Stories"} with strong clips and no piece`,
+      h.stories
+        .slice(0, 3)
+        .map(
+          (s) =>
+            `${esc(s.story)} <span class="adm-k">(${s.clips} clip${s.clips === 1 ? "" : "s"}, best ${s.best})</span>`,
+        )
+        .join(", "),
+      link("/admin/clips/stories", "See the stories", true),
+    );
+  if (h.toUpload)
+    row(
+      h.toUpload,
+      `${h.toUpload === 1 ? "Clip" : "Clips"} scored 7 or more not on YouTube yet`,
+      "Buffer posts three a day there; the rest are ranked for uploading by hand.",
+      link("/admin/clips/uploads", "To upload"),
+    );
+  if (waiting)
+    row(
+      waiting,
+      `${waiting === 1 ? "Upload" : "Uploads"} waiting to publish`,
+      "",
+      link("/admin/write", "Open Writing"),
+    );
+  if (!h.x || !h.buffer)
+    row(
+      "!",
+      `${[!h.x ? "X" : "", !h.buffer ? "Buffer" : ""].filter(Boolean).join(" and ")} not connected`,
+      "Clips cannot post there until it is.",
+      link("/admin/settings", "Settings"),
+    );
+  return `<section class="adm-card hm-needs"><h2>Needs you</h2>${rows.length ? `<ol class="hm-need-l">${rows.join("")}</ol>` : '<p class="adm-q">Nothing waits on you. The schedule is doing the rest.</p>'}</section>`;
+}
+
+function goingOut(h: Home, now: Date): string {
+  const lane = (name: string, m: Map<string, LanePlace> | undefined, connected: boolean) => {
+    const slots = [...(m?.entries() ?? [])]
+      .filter(([, p]) => p.at)
+      .sort((x, y) => x[1].pos - y[1].pos)
+      .slice(0, 3);
+    const body = !connected
+      ? '<p class="adm-q">Not connected.</p>'
+      : !h.autopilot
+        ? '<p class="adm-q">Paused.</p>'
+        : slots.length
+          ? `<ol class="hm-sched">${slots
+              .map(
+                ([id, p]) =>
+                  `<li><time>${esc(when(p.at, now))}</time><a href="/admin/clips/${esc(id)}">${esc(p.headline ?? "A clip")}</a>${p.score != null ? `<span class="ap-sc">${p.score}</span>` : ""}</li>`,
+              )
+              .join("")}</ol>`
+          : '<p class="adm-q">Nothing more today.</p>';
+    return `<div class="hm-lane"><h3>${esc(name)}</h3>${body}</div>`;
+  };
+  return `<section class="adm-card"><h2>Going out next <a href="/admin/clips" class="hm-h-a">Clips</a></h2>${lane("X", h.line?.x, Boolean(h.x))}${lane("TikTok, YouTube and Instagram", h.line?.shorts, h.buffer)}</section>`;
+}
+
+function bestClips(list: ClipRow[]): string {
+  if (!list.length)
+    return `<section class="adm-card"><h2>Best clips, last two days</h2><p class="adm-q">Nothing cut in the last two days. The House sits again on 25 January; press conferences and the Senate are read as they come.</p></section>`;
+  const cards = list
+    .map((r) => {
+      const score = (r.post_score ?? 0) + (r.post_timing ?? 0);
+      return `<a href="/admin/clips/${r.id}" class="hm-clip"><img src="/clips/${r.id}.jpg" alt="" width="320" height="180" loading="lazy"><span class="hm-clip-m"><span class="adm-k">${esc(setting(r).replace(/^the /, "The "))}, ${esc(dayWords(r.day))}</span><b>${esc(clipHeadline(r))}</b><span class="hm-clip-s"><span class="ap-sc">${score}</span>${r.x_id ? '<span class="adm-tag ok">X</span>' : ""}${r.buffer_sent ? '<span class="adm-tag ok">Buffer</span>' : ""}</span></span></a>`;
+    })
     .join("");
-  return `<section class="adm-card"><h2>Activity</h2><ol class="adm-log">${days}</ol></section>`;
+  return `<section class="adm-card"><h2>Best clips, last two days <a href="/admin/clips" class="hm-h-a">All cuts</a></h2><div class="hm-clips">${cards}</div></section>`;
 }
 
 export function renderOverview(a: {
-  clip: ClipRow | null;
-  activity: ActivityItem[];
-  xConnected: boolean;
+  home: Home;
+  waiting: number;
   flash?: { done?: string | undefined; error?: string | undefined };
   now?: Date;
 }): string {
-  const today = (a.now ?? new Date()).toLocaleDateString("en-CA", {
+  const now = a.now ?? new Date();
+  const today = now.toLocaleDateString("en-CA", {
     timeZone: TORONTO,
     weekday: "long",
     day: "numeric",
@@ -110,10 +262,10 @@ export function renderOverview(a: {
     : a.flash?.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const body = `${adminHead("Overview", esc(today))}${flash}<div class="adm-grid"><div class="adm-col">${todayClip(a.clip, a.xConnected)}${log(a.activity)}</div><div class="adm-col">${comingUp(a.now)}</div></div>`;
+  const body = `${adminHead("Overview", esc(today))}${flash}${strip(a.home, a.waiting)}<div class="adm-grid"><div class="adm-col">${needsYou(a.home, a.waiting, now)}${bestClips(a.home.best)}${log(a.home.activity)}</div><div class="adm-col">${goingOut(a.home, now)}${comingUp(now)}</div></div>`;
   return shell({
     title: "Admin",
-    description: "Admin: what ran, and what it made.",
+    description: "Admin: what needs you, what goes out next, and what ran.",
     path: "/admin",
     noindex: true,
     signedIn: true,

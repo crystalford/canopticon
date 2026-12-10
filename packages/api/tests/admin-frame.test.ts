@@ -3,6 +3,7 @@
 // desk at Writing; no processing queue.
 
 import { describe, expect, it } from "vitest";
+import type { Home } from "../src/site/admin-home";
 import { ADMIN_PLACES, adminFrame } from "../src/site/pages/admin-frame";
 import { renderOverview } from "../src/site/pages/admin-overview";
 import { renderSettings } from "../src/site/pages/settings";
@@ -30,33 +31,67 @@ describe("Overview", () => {
     x_url: null,
   } as never;
 
-  it("shows the day's clip, what is coming up and the log by day, newest first", () => {
+  const home = (o: Partial<Home> = {}): Home => ({
+    today: "2026-12-08",
+    autopilot: true,
+    x: "canoptics",
+    buffer: true,
+    next: null,
+    line: null,
+    spentCents: 123,
+    monthCents: 4567,
+    work: null,
+    best: [clip],
+    stories: [],
+    toUpload: 0,
+    stale: [],
+    activity: [],
+    ...o,
+  });
+
+  it("shows the status strip, the best clips, what is coming up and the log by day, newest first", () => {
     const html = renderOverview({
-      clip,
-      xConnected: true,
+      home: home({
+        activity: [
+          {
+            at: "2026-12-08T22:41:00Z",
+            kind: "clip",
+            text: "Cut and put on the site: Joly",
+            href: "/clips/601753632f514b2d",
+          },
+          { at: "2026-12-07", kind: "publish", text: "Published A piece", href: "/articles/a" },
+        ],
+      }),
+      waiting: 0,
       now: new Date("2026-12-08T23:00:00Z"),
-      activity: [
-        {
-          at: "2026-12-08T22:41:00Z",
-          kind: "clip",
-          text: "Cut and put on the site: Joly",
-          href: "/clips/601753632f514b2d",
-        },
-        { at: "2026-12-07", kind: "publish", text: "Published A piece", href: "/articles/a" },
-      ],
     });
     expect(html).toContain("<h1>Overview</h1>");
     expect(html).toContain("Joly on Stellantis and the Brampton jobs");
-    expect(html).toContain("Ready to post");
+    expect(html).toContain("$1.23");
+    expect(html).toContain("Nothing waits on you");
     expect(html).toContain("Coming up");
     expect(html.indexOf("8 December 2026")).toBeLessThan(html.indexOf("7 December 2026"));
     expect(html).toContain("5:41 pm");
-    expect(html).not.toContain("Processing");
   });
 
-  it("says so when nothing has run", () => {
-    const html = renderOverview({ clip: null, xConnected: false, activity: [] });
-    expect(html).toContain("No clip chosen yet");
+  it("lists what needs a decision, with a way to act on each", () => {
+    const html = renderOverview({
+      home: home({
+        autopilot: false,
+        buffer: false,
+        best: [],
+        toUpload: 4,
+        stories: [{ story: "Bail reform", clips: 3, best: 8 }],
+        activity: [],
+      }),
+      waiting: 2,
+    });
+    expect(html).toContain("Autopilot is paused");
+    expect(html).toContain("Turn it on");
+    expect(html).toContain("Bail reform");
+    expect(html).toContain('href="/admin/clips/uploads"');
+    expect(html).toContain("Buffer not connected");
+    expect(html).toContain("Uploads waiting to publish");
     expect(html).toContain("Nothing has run in the last two weeks.");
   });
 });

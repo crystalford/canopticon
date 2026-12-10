@@ -315,6 +315,43 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .sd .sd-c li { margin: 4px 0; }
 .sd-fold { margin: 16px 0; }
 .sd-fold > summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.hm-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.hm-t { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); text-decoration: none; color: inherit; transition: border-color .15s; }
+.hm-t:hover { border-color: var(--cobalt-line); }
+.hm-t.warn { border-color: var(--clay-line); background: var(--clay-wash); }
+.hm-tk { font-size: var(--t-sm); color: var(--muted); }
+.hm-tv { display: flex; align-items: center; gap: 8px; font-size: var(--t-xl); font-weight: 650; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hm-tv small { font-size: var(--t-ui); font-weight: 500; color: var(--muted); }
+.hm-ts { font-size: var(--t-xs); color: var(--muted); }
+.hm-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.hm-dot.on { background: var(--green); box-shadow: 0 0 0 3px var(--green-wash); }
+.hm-h-a { margin-left: auto; font-size: var(--t-sm); font-weight: 500; color: var(--cobalt); text-decoration: none; }
+.adm-card > h2:has(.hm-h-a) { display: flex; align-items: baseline; }
+.hm-need-l { list-style: none; margin: 0; padding: 0; }
+.hm-need { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--hair); }
+.hm-need:first-child { border-top: 0; padding-top: 0; }
+.hm-n { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; background: var(--cobalt-soft); color: var(--cobalt-ink); font-weight: 650; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.hm-need b { font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
+.hm-need p { margin: 4px 0 0; font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
+.hm-act { display: flex; gap: 6px; }
+.hm-act form { display: contents; }
+.hm-lane + .hm-lane { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.hm-lane h3 { margin: 0 0 8px; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.hm-sched { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hm-sched li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; font-size: var(--t-ui); line-height: 1.35; }
+.hm-sched time { font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.hm-sched a { color: var(--ink); text-decoration: none; }
+.hm-sched a:hover { color: var(--cobalt); }
+.hm-clips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.hm-clip { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; }
+.hm-clip img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--hair); background: var(--tint); }
+.hm-clip-m { display: flex; flex-direction: column; gap: 3px; }
+.hm-clip b { font-size: var(--t-ui); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.hm-clip:hover b { color: var(--cobalt); }
+.hm-clip-s { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.hm-fold { margin-top: 14px; }
+.hm-fold > summary { cursor: pointer; font-size: var(--t-sm); color: var(--muted); }
+@media (max-width: 640px) { .hm-need { grid-template-columns: 34px minmax(0, 1fr); } .hm-act { grid-column: 2; } .hm-clips { grid-template-columns: minmax(0, 1fr); } }
 .ctabs { display: flex; flex-wrap: wrap; gap: 4px; margin: -8px 0 20px; border-bottom: 1px solid var(--hair); }
 .ctab { padding: 8px 12px; font-size: var(--t-ui); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .ctab:hover { color: var(--ink); }
