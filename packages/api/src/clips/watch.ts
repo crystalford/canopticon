@@ -871,6 +871,16 @@ export async function runClipWatch(
     lines.push(`NASA failed: ${(err as Error).message}`);
   }
 
+  // 1b. Hansard (2026-12-10): the current session's records not read yet,
+  // a few a check; each sitting's is posted some hours after the House rises.
+  try {
+    const { catchUpHansard } = await import("./hansard");
+    const h = await catchUpHansard(env, f);
+    if (h.read) lines.push(`Hansard: read ${h.read} sitting(s), ${h.items} questions and answers.`);
+  } catch (err) {
+    lines.push(`Hansard failed: ${(err as Error).message}`);
+  }
+
   // 1c. In the evening, once a day, the pass that joins cuts across
   // recordings (the House, the Senate, committees, earlier days).
   if (ottawaHour(now) >= ACROSS_HOUR) {

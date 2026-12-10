@@ -2260,6 +2260,34 @@ app.get("/clips/library", async (c) => {
   });
 });
 
+// Hansard (2026-12-10): read sittings into the archive (?session=451&from=1&n=10;
+// without from, after the last read) and search it (?q=&name=&before=).
+app.post("/clips/hansard/read", async (c) => {
+  const { readHansard, CURRENT_SESSION } = await import("../clips/hansard.ts");
+  const session = c.req.query("session") ?? CURRENT_SESSION;
+  const from = c.req.query("from") ? Number(c.req.query("from")) : undefined;
+  const n = Math.min(40, Math.max(1, Number(c.req.query("n") ?? 10)));
+  try {
+    return c.json(await readHansard(c.env, session, { from, n }));
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 500);
+  }
+});
+app.get("/clips/hansard", async (c) => {
+  const { hansardSize, searchHansard } = await import("../clips/hansard.ts");
+  const q = c.req.query("q") ?? "";
+  return c.json({
+    size: await hansardSize(c.env),
+    hits: q
+      ? await searchHansard(c.env, q, {
+          name: c.req.query("name"),
+          before: c.req.query("before"),
+          limit: 10,
+        })
+      : [],
+  });
+});
+
 app.get("/clips/nasa", async (c) => {
   const { fetchVideo, listVideos } = await import("../clips/nasa.ts");
   try {
