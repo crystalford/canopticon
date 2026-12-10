@@ -15,6 +15,7 @@ import {
   clipHeadline,
   clipTitle,
   dayWords,
+  isHouse,
   setting,
   speakerParts,
   turnsOf,
@@ -28,6 +29,7 @@ import {
   LIMITS,
   type LanePlace,
   MIN_POST_SCORE,
+  OUTSIDE_MIN_SCORE,
   POST_FROM,
   POST_UNTIL,
   X_GAP_MIN,
@@ -86,6 +88,8 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
   const len = length(r);
   const off = !a.autopilot;
   const low = (r.post_score ?? MIN_POST_SCORE) < MIN_POST_SCORE;
+  const outside = !isHouse(r.source, r.source_title);
+  const outsideWords = `not posted automatically (outside the House it takes ${OUTSIDE_MIN_SCORE} or more; post it by hand if you want it)`;
   let x = "";
   if (r.x_id || r.x_queue_at) x = "";
   else if (low) x = "not posted automatically (a low score; post it by hand if you want it)";
@@ -96,9 +100,11 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
   else
     x =
       placeWords(a.line?.x.get(r.id)) ??
-      ((r.post_score ?? 0) < X_MIN_SCORE
-        ? `not posted automatically (X takes ${X_MIN_SCORE} or more; post it by hand if you want it)`
-        : "not going out (older than three days)");
+      (outside && (r.post_score ?? 0) < OUTSIDE_MIN_SCORE
+        ? outsideWords
+        : (r.post_score ?? 0) < X_MIN_SCORE
+          ? `not posted automatically (X takes ${X_MIN_SCORE} or more; post it by hand if you want it)`
+          : "not going out (older than three days)");
   const sent = bufferOf(r);
   let sh = "";
   if (sent.length) sh = "";
@@ -107,7 +113,12 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
     sh = len !== null && len > 180 ? "too long for a vertical video" : "no vertical version yet";
   else if (!a.buffer) sh = "Buffer is not connected";
   else if (off) sh = "waiting for autopilot to be turned on";
-  else sh = placeWords(a.line?.shorts.get(r.id)) ?? "not going out (older than three days)";
+  else
+    sh =
+      placeWords(a.line?.shorts.get(r.id)) ??
+      (outside && (r.post_score ?? 0) < OUTSIDE_MIN_SCORE
+        ? outsideWords
+        : "not going out (older than three days)");
   const parts = [x ? `X: ${x}.` : "", sh ? `TikTok and Shorts: ${sh}.` : ""].filter(Boolean);
   return `${scoreLine(r)}${parts.length ? `<p class="cq-plan">${esc(parts.join(" "))}</p>` : ""}`;
 }
@@ -332,7 +343,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
 <li><strong>Finding.</strong> Weekdays, every half hour from 1:30 to 8 pm, and at 12:30 and 11:45 pm: Question Period, the Senate, committees, the Federal Reserve and the UN.</li>
 <li><strong>Choosing.</strong> Claude reads each session's transcript, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> The biggest go out within half an hour. The rest go in score order: X every ${X_GAP_MIN} minutes, TikTok about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only; X takes ${X_MIN_SCORE} or more, YouTube the day's ${YOUTUBE_PER_DAY} best scored ${YOUTUBE_MIN_SCORE} or more. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day on each, never two in a row. Everything is on the site once it is cut.</li>
+<li><strong>Posting.</strong> The biggest go out within half an hour. The rest go in score order: X every ${X_GAP_MIN} minutes, TikTok about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only; X takes ${X_MIN_SCORE} or more, anything from outside the House (the Senate, committees, the Fed, the UN, the Pentagon) ${OUTSIDE_MIN_SCORE} or more, YouTube the day's ${YOUTUBE_PER_DAY} best scored ${YOUTUBE_MIN_SCORE} or more. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day on each, never two in a row. Everything is on the site once it is cut.</li>
 </ul>`;
   const conn = [
     a.x ? `X posts as <strong>@${esc(a.x)}</strong>.` : "X is not connected.",
