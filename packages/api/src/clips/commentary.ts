@@ -60,6 +60,10 @@ export interface CommentaryRow {
   cents: number;
   plays?: string | null;
   style?: string | null;
+  /** "commentary", or "package" (a news package, see package.ts). */
+  kind?: string | null;
+  script?: string | null;
+  plan?: string | null;
   created_at: string;
   updated_at: string | null;
 }
@@ -577,6 +581,10 @@ export async function renderCommentary(
   if (!r?.rec_key) return { ok: false, line: "Nothing recorded." };
   if (r.status === "draft" || r.status === "recording")
     return { ok: false, line: "It has not been recorded yet." };
+  if (r.kind === "package") {
+    const { renderPackage } = await import("./package");
+    return renderPackage(env, id, f);
+  }
   const c = await clipById(env, r.clip_id);
   if (!c?.clip_key) return { ok: false, line: "Its clip has no video." };
   const fail = async (line: string) => {

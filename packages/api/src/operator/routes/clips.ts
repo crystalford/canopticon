@@ -14,6 +14,7 @@ import {
   writeNotes,
 } from "../../clips/commentary";
 import { barShare, enqueue, jobView, jobsNow } from "../../clips/jobs";
+import { finishPackage, saveScript, startPackage } from "../../clips/package";
 import {
   autoQueue,
   holdX,
@@ -151,6 +152,44 @@ app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/finish", async (c) => {
   return c.json({
     ok: true,
     line: `${f.line} The video is being made now, a few minutes. You can close this page; it shows on the clip's Admin page when it is done.`,
+  });
+});
+
+// The news package (2026-12-09): start one around a clip (Claude writes the
+// script), save his edits, and finish the recording (the video is made in
+// the background, as a commentary's is).
+app.post("/admin/clips/package/new", async (c) => {
+  const { id } = await idOf(c);
+  if (!id) return c.redirect(back("error", "No clip."), 303);
+  const r = await startPackage(c.env, id);
+  if (!r.ok) return c.redirect(back("error", r.line, `c-${id}`), 303);
+  return c.redirect(`/admin/clips/${id}/package/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
+});
+
+app.post("/admin/clips/package/script", async (c) => {
+  const b = await c.req.parseBody();
+  const cid = cidOk(b.cid);
+  const r = cid ? await commentaryById(c.env, cid) : null;
+  if (!r || r.kind !== "package") return c.redirect(back("error", "No such package."), 303);
+  await saveScript(c.env, cid, String(b.script ?? ""), String(b.title ?? ""));
+  return c.redirect(
+    `/admin/clips/${r.clip_id}/package/${cid}?done=${encodeURIComponent("Script saved.")}`,
+    303,
+  );
+});
+
+app.post("/admin/clips/package/:cid{[a-f0-9]{16}}/finish", async (c) => {
+  const cid = c.req.param("cid");
+  const b = (await c.req.json().catch(() => ({}))) as { seconds?: number };
+  const f = await finishPackage(c.env, cid, Number(b.seconds));
+  if (!f.ok) return c.json(f);
+  const r = await commentaryById(c.env, cid);
+  await enqueue(c.env, "commentary", cid, "Making the news package", {
+    page: r ? `/admin/clips/${r.clip_id}/package/${cid}` : undefined,
+  });
+  return c.json({
+    ok: true,
+    line: `${f.line} The package is being made now, a few minutes. You can close this page; it shows on the clip's Admin page when it is done.`,
   });
 });
 

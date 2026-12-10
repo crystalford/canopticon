@@ -132,6 +132,7 @@ import {
 } from "./pages/methods";
 import { renderNews } from "./pages/news";
 import { renderNotFound, renderNotice } from "./pages/notice";
+import { PACKAGE_JS, renderPackage as renderPackagePage } from "./pages/package";
 import { renderPapers } from "./pages/papers";
 import { renderPrivacy } from "./pages/privacy";
 import { probeMarkdown, probesMarkdown, renderProbe, renderProbes } from "./pages/probes";
@@ -214,6 +215,16 @@ app.get(
     }),
 );
 
+app.get(
+  "/package.js",
+  () =>
+    new Response(PACKAGE_JS, {
+      headers: {
+        "content-type": "text/javascript; charset=utf-8",
+        "cache-control": "no-cache",
+      },
+    }),
+);
 app.get(
   "/record.js",
   () =>
@@ -1126,6 +1137,23 @@ app.get("/clips/rec/:file", async (c) => {
   if (!rec?.rec_key || rec.status === "recording") return c.notFound();
   return fromR2(c.env.FILES, rec.rec_key, c.req.header("range"), rec.rec_mime ?? "video/mp4");
 });
+// A news package's soundbites, from any clip, at the package's unlisted
+// address (2026-12-09): /clips/rec/<token>/clip/<id>.mp4 or <id>-v.mp4.
+app.get("/clips/rec/:token/clip/:file", async (c) => {
+  const token = c.req.param("token");
+  const m = /^([a-f0-9]{16})(-v)?\.mp4$/.exec(c.req.param("file"));
+  if (!/^[a-f0-9]{48}$/.test(token) || !m) return c.notFound();
+  const rec = await one<{ kind: string | null }>(
+    c.env.DB,
+    "SELECT kind FROM clip_commentaries WHERE token = ?",
+    [token],
+  ).catch(() => null);
+  if (rec?.kind !== "package") return c.notFound();
+  const row = await clipById(c.env, m[1] ?? "");
+  const key = m[2] ? row?.vertical_key : row?.clip_key;
+  if (!key) return c.notFound();
+  return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
+});
 app.get("/clips/rec/:token/:which", async (c) => {
   const token = c.req.param("token");
   const which = c.req.param("which");
@@ -1199,6 +1227,17 @@ app.get("/admin/clips/library", async (c) => {
       size: await librarySize(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
+  );
+});
+
+app.get("/admin/clips/:id{[a-f0-9]{16}}/package/:cid{[a-f0-9]{16}}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const row = await clipById(c.env, c.req.param("id"));
+  const rec = await commentaryById(c.env, c.req.param("cid"));
+  if (!row || !rec || rec.clip_id !== row.id || rec.kind !== "package")
+    return c.redirect("/admin/clips?error=No%20such%20package.", 302);
+  return html(
+    renderPackagePage(row, rec, { error: c.req.query("error"), done: c.req.query("done") }),
   );
 });
 

@@ -277,6 +277,56 @@ describe("captions (2026-12-09)", () => {
 });
 
 describe("commentary (2026-12-09)", () => {
+  it("lays footage under his voice and a receipt card over his recording (the news package)", async () => {
+    const { validCommentary, commentaryArgs, commentaryAss } = await import(
+      "../src/clip/commentary"
+    );
+    const req = validCommentary({
+      layout: "vertical",
+      parts: [
+        {
+          kind: "me",
+          url: "https://c/rec.mp4",
+          from: 0,
+          to: 4,
+          cues: [{ t0: 0, t1: 2, text: "Tonight" }],
+        },
+        {
+          kind: "over",
+          url: "https://c/house.m3u8",
+          from: 100,
+          to: 106,
+          voice: { url: "https://c/rec.mp4", from: 4 },
+          cues: [{ t0: 0, t1: 3, text: "In the House" }],
+        },
+        {
+          kind: "me",
+          url: "https://c/rec.mp4",
+          from: 10,
+          to: 15,
+          card: { kicker: "The record", quote: "No funds disbursed.", who: "ISED, 2026" },
+        },
+      ],
+    });
+    if (typeof req === "string") throw new Error(req);
+    const a = commentaryArgs(req, "/o.mp4", "/c.ass").join(" ");
+    expect(a).toContain(
+      "-ss 100.00 -t 6.00 -i https://c/house.m3u8 -ss 4.00 -t 6.00 -i https://c/rec.mp4",
+    );
+    // The footage's picture, his voice's sound.
+    expect(a).toContain("[1:v:0]split[o1a][o1b]");
+    expect(a).toContain("[2:a:0]highpass=f=80");
+    const ass = commentaryAss(req);
+    expect(ass).toContain("}In the House");
+    expect(ass).toContain("No funds disbursed.");
+    expect(
+      validCommentary({
+        layout: "wide",
+        parts: [{ kind: "over", url: "https://c/x.mp4", from: 0, to: 4 }],
+      }),
+    ).toMatch(/needs the voice/);
+  });
+
   it("joins the clip's pieces and his takes, his takes cropped to fill, his words captioned, the sign-off last", async () => {
     const { validCommentary, commentaryArgs, commentaryAss } = await import(
       "../src/clip/commentary"
