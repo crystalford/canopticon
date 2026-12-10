@@ -141,3 +141,16 @@ describe("X, one a day", () => {
     );
   });
 });
+
+describe("long verticals", () => {
+  const chans = [{ service: "tiktok" }, { service: "youtube" }, { service: "instagram" }];
+  it("sends a cut over three minutes to TikTok only, and says why", async () => {
+    const { shortsChannels } = await import("../src/clips/queue");
+    const long = shortsChannels(chans, { long: true, ytFull: false, ytLow: false });
+    expect(long.shorts.map((c) => c.service)).toEqual(["tiktok"]);
+    expect(long.note).toContain("over three minutes");
+    const short = shortsChannels(chans, { long: false, ytFull: true, ytLow: false });
+    expect(short.shorts.map((c) => c.service)).toEqual(["tiktok", "instagram"]);
+    expect(short.note).toContain("today's 3 are used");
+  });
+});

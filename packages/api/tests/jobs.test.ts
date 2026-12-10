@@ -100,7 +100,7 @@ describe("where each cut is headed", () => {
       clip_end: 100,
       public: 1,
     };
-    const long = { ...cut, id: "6c7a73cd0a364877", clip_end: 240, vertical_key: null };
+    const long = { ...cut, id: "6c7a73cd0a364877", clip_end: 700, vertical_key: null };
     const at = "2026-12-10T00:00:00.000Z";
     const html = renderClipsAdmin({
       m: {

@@ -22,7 +22,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
-import { HOUSE_SQL, clipById, clipTitle, credited } from "./data";
+import { HOUSE_SQL, SHORT_FORM_MAX_S, clipById, clipTitle, credited } from "./data";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
 import { spend, xKeys } from "./watch";
 import { postVideo } from "./x";
@@ -788,6 +788,27 @@ export async function youtubeToday(env: Env, now = new Date()): Promise<number> 
   );
 }
 
+/** Which short-video channels take a cut, and why any are left out: over
+ *  three minutes only TikTok (2026-12-10); YouTube only while today's three
+ *  are not used and, from autopilot, for a cut scored high enough. */
+export function shortsChannels<T extends { service: string }>(
+  all_: T[],
+  o: { long: boolean; ytFull: boolean; ytLow: boolean },
+): { shorts: T[]; note: string } {
+  const fits = o.long ? all_.filter((ch) => ch.service === "tiktok") : all_;
+  const shorts = fits.filter((ch) => ch.service !== "youtube" || (!o.ytFull && !o.ytLow));
+  const note =
+    (o.long && fits.length < all_.length
+      ? " YouTube and Instagram left out: over three minutes, so TikTok only."
+      : "") +
+    (fits.some((ch) => ch.service === "youtube") && shorts.length < fits.length
+      ? o.ytFull
+        ? ` YouTube left out: today's ${YOUTUBE_PER_DAY} are used.`
+        : ` YouTube left out: it takes only cuts scored ${YOUTUBE_MIN_SCORE} or more.`
+      : "");
+  return { shorts, note };
+}
+
 /** How many YouTube sends in these `buffer_sent` records were at or after `since`. */
 export function countYoutube(records: string[], since: number): number {
   let n = 0;
@@ -820,13 +841,11 @@ export async function sendShorts(
   // for a cut scored YOUTUBE_MIN_SCORE or more.
   const ytFull = (await youtubeToday(env)) >= YOUTUBE_PER_DAY;
   const ytLow = !!opts.auto && (r.post_score ?? 0) + (r.post_timing ?? 0) < YOUTUBE_MIN_SCORE;
-  const shorts = all_.filter((ch) => ch.service !== "youtube" || (!ytFull && !ytLow));
-  const ytNote =
-    all_.some((ch) => ch.service === "youtube") && shorts.length < all_.length
-      ? ytFull
-        ? ` YouTube left out: today's ${YOUTUBE_PER_DAY} are used.`
-        : ` YouTube left out: it takes only cuts scored ${YOUTUBE_MIN_SCORE} or more.`
-      : "";
+  const { shorts, note: ytNote } = shortsChannels(all_, {
+    long: (r.clip_end ?? 0) - (r.clip_start ?? 0) > SHORT_FORM_MAX_S,
+    ytFull,
+    ytLow,
+  });
   if (!shorts.length) return { ok: false, line: ytNote.trim() };
   const url = `https://canopticon.com/clips/${id}-v.mp4`;
   const text = credited((r.post ?? r.quote ?? "").trim(), r);
