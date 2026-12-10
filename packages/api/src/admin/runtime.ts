@@ -2201,6 +2201,12 @@ app.post("/clips/across", async (c) => {
   return c.json(await planAcross(c.env, fetch, { force: c.req.query("force") === "1" }));
 });
 
+// Today's who said what now (?force=1 runs it again the same day).
+app.post("/clips/roundup", async (c) => {
+  const { planRoundup } = await import("../clips/watch.ts");
+  return c.json(await planRoundup(c.env, fetch, { force: c.req.query("force") === "1" }));
+});
+
 // The Fed's press conferences as the Worker sees them (2026-12-09), read-only:
 // the newest on the calendar, whether its video and transcript are posted,
 // and a fresh stream address. ?date=YYYYMMDD checks one by its date.

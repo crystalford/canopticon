@@ -87,6 +87,7 @@ import {
   markedFrench,
   peekTitle,
 } from "./parlvu";
+import { ROUNDUP_SYSTEM, ROUNDUP_TOOL, parseRoundup, roundupPrompt } from "./roundup";
 import { type Timing, timingFor } from "./timing";
 import { UNTV, fetchMeeting, listMeetings } from "./un";
 import {
@@ -961,6 +962,12 @@ export async function runClipWatch(
       lines: [`Joining across recordings failed: ${e.message}`],
     }));
     lines.push(...r.lines);
+    // Then today's who said what, across every source.
+    const w = await planRoundup(env, f, { now }).catch((e: Error) => ({
+      ok: false,
+      lines: [`Who said what today failed: ${e.message}`],
+    }));
+    lines.push(...w.lines);
     // And one "said then, said now" from the day's strongest clip.
     const { autoThenNow } = await import("./then-now");
     lines.push(
@@ -1998,20 +2005,13 @@ export const ACROSS_HOUR = 19;
 /** How many days back the pass across recordings looks. */
 export const ACROSS_DAYS = 3;
 
-/** The pass across recordings (src/clips/across.ts): the cuts planned or made
- *  over the last few days, read as a list, and joined where one story runs
- *  through more than one recording. Once a day (a row in clip_spend marks
- *  it) unless forced. */
-export async function planAcross(
+/** The cuts planned or made from `since` to `today`, as the passes that
+ *  join recordings read them; a cut already joined is left out. */
+async function joinableItems(
   env: Env,
-  f: Fetch = fetch,
-  opts: { force?: boolean; now?: Date } = {},
-): Promise<{ ok: boolean; lines: string[] }> {
-  const now = opts.now ?? new Date();
-  const today = ottawaDay(now);
-  if (!opts.force && (await spentToday(env, "claude-across")) > 0)
-    return { ok: true, lines: ["Already joined across recordings today."] };
-  const since = ottawaDay(new Date(now.getTime() - (ACROSS_DAYS - 1) * 86400_000));
+  since: string,
+  today: string,
+): Promise<Array<AcrossItem & { title: string }>> {
   const rows = await all<{
     id: string;
     kind: string | null;
@@ -2033,7 +2033,7 @@ export async function planAcross(
      ORDER BY m.day DESC, m.score DESC LIMIT 60`,
     [since, today],
   ).catch(() => []);
-  const items: AcrossItem[] = [];
+  const items: Array<AcrossItem & { title: string }> = [];
   for (const r of rows) {
     let segs: Array<PlannedSegment & { source?: string }> = [];
     try {
@@ -2051,6 +2051,7 @@ export async function planAcross(
       day: r.day,
       source: r.source_id,
       setting: settingOf(r.source, r.title),
+      title: r.title,
       headline: r.headline ?? "",
       dek: r.dek ?? "",
       ...(r.story ? { story: r.story } : {}),
@@ -2067,6 +2068,24 @@ export async function planAcross(
       })),
     });
   }
+  return items;
+}
+
+/** The pass across recordings (src/clips/across.ts): the cuts planned or made
+ *  over the last few days, read as a list, and joined where one story runs
+ *  through more than one recording. Once a day (a row in clip_spend marks
+ *  it) unless forced. */
+export async function planAcross(
+  env: Env,
+  f: Fetch = fetch,
+  opts: { force?: boolean; now?: Date } = {},
+): Promise<{ ok: boolean; lines: string[] }> {
+  const now = opts.now ?? new Date();
+  const today = ottawaDay(now);
+  if (!opts.force && (await spentToday(env, "claude-across")) > 0)
+    return { ok: true, lines: ["Already joined across recordings today."] };
+  const since = ottawaDay(new Date(now.getTime() - (ACROSS_DAYS - 1) * 86400_000));
+  const items = await joinableItems(env, since, today);
   if (new Set(items.map((it) => it.source)).size < 2 || !items.some((it) => it.day === today))
     return { ok: true, lines: ["Nothing to join across recordings yet."] };
   await loadStoredKey(env, true);
@@ -2127,6 +2146,82 @@ export async function planAcross(
       `Joined across recordings: ${plan.threads.length} planned (${res.cents.toFixed(1)} cents).${plan.threads.map((t) => ` ${t.headline}.`).join("")}`,
       ...plan.dropped.map((d) => `Not joined: ${d}`),
     ],
+  };
+}
+
+/** Who said what today (src/clips/roundup.ts): today's cuts from every
+ *  source, read as a list, and one subject that two or more people spoke to
+ *  put back to back, each part opening on a card with the speaker's name.
+ *  Once a day from ACROSS_HOUR (a row in clip_spend marks it) unless forced;
+ *  filed as a planned thread. */
+export async function planRoundup(
+  env: Env,
+  f: Fetch = fetch,
+  opts: { force?: boolean; now?: Date } = {},
+): Promise<{ ok: boolean; lines: string[] }> {
+  const now = opts.now ?? new Date();
+  const today = ottawaDay(now);
+  if (!opts.force && (await spentToday(env, "claude-roundup")) > 0)
+    return { ok: true, lines: ["Already made today's who said what."] };
+  const items = (await joinableItems(env, today, today)).filter((it) => it.day === today);
+  if (new Set(items.map((it) => it.source)).size < 2)
+    return { ok: true, lines: ["Who said what today: fewer than two recordings cut today."] };
+  await loadStoredKey(env, true);
+  const res = await callClaude(
+    env,
+    {
+      system: ROUNDUP_SYSTEM,
+      tool: ROUNDUP_TOOL,
+      user: roundupPrompt(items, await headlines(f)),
+      maxTokens: 6000,
+    },
+    f,
+  );
+  if ("error" in res) return { ok: false, lines: [`Who said what today failed: ${res.error}`] };
+  await spend(env, "claude-roundup", Math.max(0.01, res.cents));
+  const { roundup: t, dropped } = parseRoundup(res.input, items);
+  const cost = `${res.cents.toFixed(1)} cents`;
+  if (!t)
+    return {
+      ok: true,
+      lines: [
+        `Who said what today: nothing two people spoke to (${cost}).`,
+        ...dropped.map((d) => `Not made: ${d}`),
+      ],
+    };
+  const first = t.segments[0];
+  if (!first) return { ok: true, lines: ["Who said what today: no parts."] };
+  await run(
+    env.DB,
+    `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
+     status, kind, segments, headline, dek, background, post, why, risk, story)
+     VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?, 49, ?, ?, '[]', 'planned', 'thread', ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''))`,
+    [
+      newId(),
+      first.source,
+      today,
+      first.from,
+      first.to,
+      t.segments
+        .map((g) => `${g.chapter}: ${g.firstText} … ${g.lastText}`)
+        .join("\n")
+        .slice(0, 20000),
+      first.firstText.slice(0, 200),
+      JSON.stringify([`Who said what today: ${t.why}`]),
+      JSON.stringify(t.related),
+      JSON.stringify(t.segments),
+      t.headline,
+      t.dek,
+      t.background,
+      t.post,
+      t.why,
+      t.risk,
+      t.story,
+    ],
+  );
+  return {
+    ok: true,
+    lines: [`Who said what today: ${t.headline}, ${t.segments.length} people (${cost}).`],
   };
 }
 
