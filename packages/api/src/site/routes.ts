@@ -1279,6 +1279,19 @@ app.get("/admin/clips/week", async (c) => {
   );
 });
 
+app.get("/admin/clips/uploads", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/uploads"), { status: 401 });
+  const { uploadClips } = await import("../clips/data");
+  const { renderUploads, UPLOAD_DAYS } = await import("./pages/clips-uploads");
+  const since = new Date(Date.now() - UPLOAD_DAYS * 86400_000).toISOString().slice(0, 10);
+  return html(
+    renderUploads({
+      rows: await uploadClips(c.env, since),
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
 app.get("/admin/clips/stories", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
   const { deskStories } = await import("../clips/desk");
