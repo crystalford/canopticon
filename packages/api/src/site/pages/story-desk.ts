@@ -6,6 +6,7 @@
 import { DESK_DAYS, DESK_MIN_SCORE, type DeskStory } from "../../clips/desk";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
 
 const dayWords = (d: string) => {
   const t = new Date(`${d}T12:00:00Z`);
@@ -66,8 +67,7 @@ export function renderStoryDesk(a: {
   const body = `${adminHead(
     "Stories to write",
     `The running stories in the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more, those with nothing written on them first. Each button starts a conversation in Writing with the exchanges, the background, the story file, the pieces already written and what was said in the House about it before.`,
-    `<a href="/admin/clips" class="btn sm ghost">Back to Clips</a>`,
-  )}${note}${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`;
+  )}${clipsTabs("stories")}${note}${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`;
   return shell({
     title: "Stories to write",
     description: "The clipper's stories with no piece behind them.",

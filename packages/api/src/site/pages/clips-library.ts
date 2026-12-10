@@ -8,6 +8,7 @@ export { hansardLink };
 import { type FootageHit, stretchFor } from "../../clips/library";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
 
 const clock = (s: number) => {
   const h = Math.floor(s / 3600);
@@ -102,11 +103,7 @@ export function renderFootageLibrary(a: {
       ? `${hs.items.toLocaleString("en-CA")} questions and answers from ${hs.sittings.toLocaleString("en-CA")} sittings of the House, each with who said it, the subject and the day.`
       : "Hansard's Question Period has not been read in yet."
     : `${a.size.lines.toLocaleString("en-CA")} sentences from ${a.size.recordings.toLocaleString("en-CA")} recordings, each with who said it and when.`;
-  const body = `${adminHead(
-    "Footage library",
-    sub,
-    '<a href="/admin/clips" class="btn sm ghost">Back to Clips</a>',
-  )}${note}
+  const body = `${adminHead("Footage library", sub)}${clipsTabs("library")}${note}
 <section class="adm-card">${tabs}${form}${results}</section>`;
   return shell({
     title: "Footage library",

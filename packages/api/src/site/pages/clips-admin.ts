@@ -47,6 +47,7 @@ import {
 import { STORY_PER_DAY } from "../../clips/spread";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
 import { commentaryCard } from "./commentary";
 
 export interface ClipsAdminArgs {
@@ -460,8 +461,6 @@ export function clipConnections(a: Pick<ClipsAdminArgs, "claude" | "apify" | "x"
   return `<ul class="sh-accs"><li class="sh-acc"><span class="cl-mark${a.claude ? " on" : ""}" aria-hidden="true">${a.claude ? "✓" : "–"}</span><span class="sh-acc-n"><strong>Claude</strong> ${a.claude ? "reads each Question Period and plans the cuts" : 'is not connected; connect it on <a href="/admin/claude" class="ulink">the Claude page</a>'}</span></li>${apify}${x}</ul>`;
 }
 
-const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-
 /** Where a recording came from, for the Today card ("the Senate Banking committee"). */
 function placeOf(r: TodayWork["read"][number]): string {
   return setting({ source: r.source, source_title: r.title, reasons: "" });
@@ -482,28 +481,34 @@ function placesList(rows: TodayWork["read"]): string {
  *  Question Period sits under yesterday (the author, 2026-12-10: "I find it
  *  hard to see what exactly was clipped today"). */
 export function todayCard(t: TodayWork, today: string): string {
-  const lines: string[] = [];
-  if (t.cut.length) {
-    const byDay = new Map<string, number>();
-    for (const c of t.cut) byDay.set(c.day, (byDay.get(c.day) ?? 0) + 1);
-    const parts = [...byDay]
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([d, k]) => `${k} recorded ${d === today ? "today" : `on ${dayWords(d)}`}`);
-    lines.push(
-      `<strong>${t.cut.length} cut${t.cut.length === 1 ? "" : "s"} made today</strong> (${esc(parts.join(", "))}).`,
-    );
-  } else lines.push("<strong>Nothing cut today.</strong>");
-  if (t.planned) lines.push(`${t.planned} more planned today, waiting to be cut.`);
+  // A few numbers in tiles (2026-12-10, the author found the card a wall of
+  // text); the lists behind them are folded underneath.
+  const byDay = new Map<string, number>();
+  for (const c of t.cut) byDay.set(c.day, (byDay.get(c.day) ?? 0) + 1);
+  const recorded = [...byDay]
+    .sort((x, y) => y[0].localeCompare(x[0]))
+    .map(([d, k]) => `${k} recorded ${d === today ? "today" : `on ${dayWords(d)}`}`);
   const done = t.read.filter((r) => r.status === "read");
   const set = t.read.filter((r) => r.status !== "read");
-  lines.push(done.length ? `Read today: ${esc(placesList(done))}.` : "No recording read today.");
-  if (set.length) lines.push(`Set aside: ${esc(placesList(set))}.`);
+  const tile = (n: number, label: string) =>
+    `<div class="cq-tile"><b>${n}</b><span>${esc(label)}</span></div>`;
+  const tiles = [
+    tile(t.cut.length, t.cut.length === 1 ? "cut made" : "cuts made"),
+    tile(t.planned, "waiting to be cut"),
+    tile(done.length, done.length === 1 ? "recording read" : "recordings read"),
+    tile(set.length, "set aside"),
+    tile(t.waiting, "seen, not read yet"),
+  ].join("");
+  const more: string[] = [];
+  if (recorded.length) more.push(`<p><b>Cuts made today:</b> ${esc(recorded.join(", "))}.</p>`);
+  if (done.length) more.push(`<p><b>Read:</b> ${esc(placesList(done))}.</p>`);
+  if (set.length) more.push(`<p><b>Set aside:</b> ${esc(placesList(set))}.</p>`);
   if (t.waiting)
-    lines.push(
-      `${t.waiting} more seen and not read yet. A sitting is posted when it ends, so these are read at a later check.`,
+    more.push(
+      "<p>A sitting is posted when it ends, so recordings seen and not read yet are read at a later check.</p>",
     );
-  if (!t.house) lines.push("No Question Period today.");
-  return `<section class="adm-card cq-today"><h2 class="adm-sec">Today <span class="adm-k">${esc(dayWords(today))}</span></h2>${lines.map((l) => `<p class="cq-sum">${capital(l)}</p>`).join("")}</section>`;
+  const qp = t.house ? "" : '<span class="adm-k">No Question Period today.</span>';
+  return `<section class="adm-card cq-today"><h2 class="adm-sec">Today <span class="adm-k">${esc(dayWords(today))}</span> ${qp}</h2><div class="cq-tiles">${tiles}</div>${more.length ? `<details class="cq-more"><summary>What was read and cut</summary>${more.join("")}</details>` : ""}</section>`;
 }
 
 export function renderClipsAdmin(a: ClipsAdminArgs): string {
@@ -545,8 +550,8 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         )
         .join("")}</ul>`
     : '<p class="adm-q">None since yesterday.</p>';
-  const actions = `<a href="/admin/clips/uploads" class="btn sm ghost">To upload by hand</a><a href="/admin/clips/stories" class="btn sm ghost">Stories to write</a><a href="/admin/clips/week" class="btn sm ghost">This week</a><a href="/admin/clips/library" class="btn sm ghost">Footage library</a><a href="/videos" class="btn sm ghost">The public page</a><form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form>`;
-  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting and the committees a rule picks out, and cuts what is worth watching: clips of about a minute, whole exchanges, and threads that follow one subject.", actions)}${note}
+  const actions = `<form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form>`;
+  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting and the committees a rule picks out, and cuts what is worth watching: clips of about a minute, whole exchanges, and threads that follow one subject.", actions)}${clipsTabs("today")}${note}
 ${m.todayWork ? todayCard(m.todayWork, m.today) : ""}
 ${autopilotCard(a)}
 ${stats}
