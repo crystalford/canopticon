@@ -46,6 +46,7 @@ import {
   type ExchangeTurn,
   type Member,
   type Moment,
+  type Term,
   exchangeOf,
   exchangesFor,
   findMoments,
@@ -74,6 +75,15 @@ import {
   peekTitle,
 } from "./parlvu";
 import { UNTV, fetchMeeting, listMeetings } from "./un";
+import {
+  assetUrl,
+  datelineDay,
+  fetchStory,
+  listStories,
+  speakerStarts,
+  usable,
+  wordsToCues,
+} from "./unifeed";
 import { type XKeys, type XOAuth2, metrics, tokenRequest } from "./x";
 
 export const APIFY_DAILY_CENTS = 100;
@@ -360,6 +370,16 @@ export async function runClipWatch(
       );
       continue;
     }
+    // "unifeed:d3701648" is a UNifeed story, by its asset number.
+    const uf = /^unifeed:(d\d{5,9})$/.exec(id);
+    if (uf) {
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'unifeed', 'UNifeed story', ?, ?)",
+        [id, today, assetUrl(uf[1] ?? "")],
+      );
+      continue;
+    }
     // "un:1_5oysfcw4" is a UN Security Council meeting, by its Kaltura entry.
     const un = /^un:(1_[a-z0-9]+)$/.exec(id);
     if (un) {
@@ -624,6 +644,85 @@ export async function runClipWatch(
     }
   } catch (err) {
     lines.push(`DVIDS failed: ${(err as Error).message}`);
+  }
+
+  // 1b (UNifeed, 2026-12-09): the UN's free news footage. Held to the bar
+  // for everything outside the House: a story is read only when it has no
+  // restrictions, an English soundbite, and a shotlist that touches this
+  // site's subjects or today's headlines; at most UNIFEED_PER_DAY a day. It
+  // has no timed captions, so the story is transcribed with Whisper.
+  try {
+    for (const it of await listStories(f))
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'unifeed', ?, ?, ?)",
+        [`unifeed:${it.id}`, it.title, today, assetUrl(it.id)],
+      );
+    const read = await one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'unifeed' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+    );
+    if ((read?.n ?? 0) < UNIFEED_PER_DAY) {
+      const waiting = await all<SourceRow>(
+        env.DB,
+        "SELECT * FROM clip_sources WHERE source = 'unifeed' AND status = 'seen' AND day >= ? ORDER BY seen_at DESC LIMIT 4",
+        [ottawaDay(new Date(now.getTime() - 2 * 86400_000))],
+      );
+      for (const next of waiting) {
+        const story = await fetchStory(next.id.slice(8), f).catch(() => null);
+        if (!story) continue;
+        const touches = storyTouches(story.text, ctx);
+        const why =
+          usable(story) ??
+          (touches.length ? null : "Touches nothing on this site or in today's headlines");
+        if (why) {
+          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+            why,
+            next.id,
+          ]);
+          continue;
+        }
+        const seconds = Math.min(story.seconds ?? 600, 900);
+        const ws = await transcribeWhole(env, story.media ?? "", seconds, f);
+        const cues = wordsToCues(ws, speakerStarts(ws, story.soundbites));
+        if (cues.length < 8) {
+          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+            "Too little was said to transcribe",
+            next.id,
+          ]);
+          continue;
+        }
+        const day = datelineDay(story.dateline) ?? next.day;
+        const key = `clips/cues/${next.id.replace(":", "-")}.json`;
+        await env.FILES.put(key, JSON.stringify(cues), {
+          httpMetadata: { contentType: "application/json" },
+        });
+        const kept = await keepMoments(env, next.id, day, findMoments(cues, ctx, mps));
+        await run(
+          env.DB,
+          "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, day = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+          [
+            story.media,
+            key,
+            story.title || next.title,
+            day,
+            `${cues.length} lines transcribed; touches ${touches.slice(0, 4).join(", ")}`,
+            next.id,
+          ],
+        );
+        lines.push(
+          `Read UNifeed ${story.title}: ${kept} moments kept (touches ${touches.slice(0, 3).join(", ")}).`,
+        );
+        const plan = await planSession(env, next.id, f).catch((e: Error) => ({
+          ok: false,
+          lines: [`Planning failed: ${e.message}`],
+        }));
+        lines.push(...plan.lines);
+        break;
+      }
+    }
+  } catch (err) {
+    lines.push(`UNifeed failed: ${(err as Error).message}`);
   }
 
   // 1c. In the evening, once a day, the pass that joins cuts across
@@ -1212,7 +1311,12 @@ export async function planWorthy(
   title: string,
   today: string,
 ): Promise<boolean> {
-  if (sourceId.startsWith("fed:") || sourceId.startsWith("un:") || sourceId.startsWith("dvids:"))
+  if (
+    sourceId.startsWith("fed:") ||
+    sourceId.startsWith("un:") ||
+    sourceId.startsWith("dvids:") ||
+    sourceId.startsWith("unifeed:")
+  )
     return true;
   if (/^Question Period/i.test(title) || /^Senate sitting/i.test(title)) return true;
   if (/^HoC Sitting/i.test(title)) return false;
@@ -1254,6 +1358,8 @@ export function narrowScript<T extends { t0: number; t1: number }>(
 export function settingOf(source: string, title: string): string {
   if (source === "un")
     return `a meeting of the United Nations Security Council (${title}): the President gives the floor to briefers and then to each member's representative in turn; speeches in other languages are heard through the UN's English interpretation, and the transcript is made by machine, so names and words can be misheard`;
+  if (source === "unifeed")
+    return `a UNifeed story (${title}): a short news package edited by the United Nations, soundbites from officials between pictures; the words were transcribed by machine from the sound, so names and words can be misheard, and speakers are named where UNifeed's shotlist names them. A cut is usually one soundbite, whole`;
   if (source === "dvids")
     return `a video from the US Department of War (the Pentagon), posted on DVIDS (${title}): a press briefing, a speech or testimony; the captions are made by machine and name no speakers, so work out who is speaking from what is said, and leave a speaker unnamed rather than guess`;
   if (source === "fed")
@@ -1278,13 +1384,56 @@ export const sourceName = (source: string) =>
           ? "UN Web TV"
           : source === "dvids"
             ? "US Department of War"
-            : "House of Commons";
+            : source === "unifeed"
+              ? "United Nations"
+              : "House of Commons";
 
 /** Cuts the editor plans after each check, at most. */
 export const CUTS_PER_CHECK = 3;
 
 /** UN Security Council meetings read and planned a day, at most. */
 export const UN_PER_DAY = 2;
+
+/** UNifeed stories read and planned a day, at most. */
+export const UNIFEED_PER_DAY = 2;
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The site's subjects and today's headline words a text names. */
+export function storyTouches(text: string, ctx: { record: Term[]; news: string[] }): string[] {
+  const named = matchTerms(text, ctx.record).map((t) => t.term);
+  const news = ctx.news.filter((w) =>
+    new RegExp(`(^|[^A-Za-z0-9])${escapeRe(w)}([^A-Za-z0-9]|$)`).test(text),
+  );
+  return [...new Set([...named, ...news])];
+}
+
+/** A whole recording through Whisper, in stretches of under three minutes,
+ *  as words in the recording's own seconds. */
+export async function transcribeWhole(
+  env: Env,
+  media: string,
+  seconds: number,
+  f: Fetch,
+): Promise<Word[]> {
+  const out: Word[] = [];
+  const STEP = 170;
+  for (let from = 0; from < seconds; from += STEP) {
+    const dur = Math.min(STEP, seconds - from);
+    if (dur < 1) break;
+    const aud = await video(
+      env,
+      "/clip/audio",
+      { url: media, start_s: from, duration_s: dur },
+      f,
+    ).catch(() => null);
+    if (!aud?.ok) continue;
+    const ws = await whisperWords(env, await aud.arrayBuffer()).catch(() => [] as Word[]);
+    for (const w of ws)
+      if (w.start < dur) out.push({ ...w, start: w.start + from, end: w.end + from });
+  }
+  return out;
+}
 
 /** Pentagon videos read and planned a day, at most. */
 export const DVIDS_PER_DAY = 2;
