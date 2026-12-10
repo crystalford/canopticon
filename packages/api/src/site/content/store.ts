@@ -546,6 +546,7 @@ interface Store {
   proposals?: Record<string, Proposal>;
   /** content/files/: story files (2026-12-09). */
   files?: Record<string, StoryFile>;
+  brand?: BrandBook;
   /** content/covers.json: each listed piece's cover (unit, ground, ink and
    *  the unit's own words), keyed by its address without the slash. */
   covers?: Record<string, Record<string, unknown>>;
@@ -730,6 +731,31 @@ export function storyFile(slug: string): StoryFile | null {
 }
 
 /** Every story file, most recently updated first. */
+/** The brand book (content/brand/brand.json): lines and dated entries. */
+export interface BrandLine {
+  date: string;
+  text: string;
+  where?: string;
+  status: "in use" | "on banners" | "tried" | "dropped";
+  note?: string;
+}
+export interface BrandEntry {
+  date: string;
+  kind: string;
+  title: string;
+  note?: string;
+  files?: Array<{ file: string; label?: string }>;
+  live?: "covers" | "clips";
+}
+export interface BrandBook {
+  lines: BrandLine[];
+  entries: BrandEntry[];
+}
+
+export function brandBook(): BrandBook {
+  return STORE.brand ?? { lines: [], entries: [] };
+}
+
 export function allFiles(): StoryFile[] {
   return Object.values(STORE.files ?? {}).sort(
     (x, y) => y.updated.localeCompare(x.updated) || x.title.localeCompare(y.title),

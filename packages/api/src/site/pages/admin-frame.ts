@@ -7,7 +7,14 @@
 
 import { esc } from "../layout";
 
-export type AdminPlace = "overview" | "writing" | "clips" | "email" | "share" | "settings";
+export type AdminPlace =
+  | "overview"
+  | "writing"
+  | "clips"
+  | "email"
+  | "share"
+  | "brand"
+  | "settings";
 
 const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: string }> = [
   { id: "overview", href: "/admin", name: "Overview", note: "What ran, and what it made" },
@@ -15,6 +22,12 @@ const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: 
   { id: "clips", href: "/admin/clips", name: "Clips", note: "The day's clip from Parliament" },
   { id: "email", href: "/admin/digest", name: "Email", note: "The weekly email" },
   { id: "share", href: "/admin/share", name: "Share", note: "Posts for new pieces" },
+  {
+    id: "brand",
+    href: "/admin/brand",
+    name: "Brand",
+    note: "The mark, the words and everything made",
+  },
   { id: "settings", href: "/admin/settings", name: "Settings", note: "Connections and keys" },
 ];
 
