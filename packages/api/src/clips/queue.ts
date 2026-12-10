@@ -278,7 +278,10 @@ export function mayPost(
  *  as 5, and twenty unscored cuts, a rhyming statement among them, sat in
  *  both queues). */
 export const MIN_POST_SCORE = 5;
-const SCORE = `COALESCE(post_score, ${MIN_POST_SCORE})`;
+/** The posting score the lanes go by: the editor's, plus the timing points
+ *  (src/clips/timing.ts) for a subject in today's news nobody has quoted. */
+const SCORE = `(COALESCE(post_score, ${MIN_POST_SCORE}) + COALESCE(post_timing, 0))`;
+const WITH_TIMING = "(post_score + COALESCE(post_timing, 0))";
 /** A lead goes out first only when it scored this high (2026-12-09: every
  *  session marks its own one or two leads, so a Senate committee's best
  *  moment, scored 6, had jumped ahead of the House's 7s on TikTok). */
@@ -292,7 +295,7 @@ export const X_MIN_SCORE = 7;
  *  score (2026-12-09, the author: "a very high bar there as well"). */
 export const OUTSIDE_MIN_SCORE = 8;
 const barSql = (house: number) =>
-  `post_score >= CASE WHEN ${HOUSE_SQL} THEN ${house} ELSE ${OUTSIDE_MIN_SCORE} END`;
+  `${WITH_TIMING} >= CASE WHEN ${HOUSE_SQL} THEN ${house} ELSE ${OUTSIDE_MIN_SCORE} END`;
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
 
 /** The first Ottawa day still in the line. */
@@ -316,7 +319,7 @@ type LaneRow = LaneClip & {
 };
 type Lane = LaneClip & LaneCand;
 
-const LANE_COLS = `id, day, ${BIG} AS lead, headline, post_score, story, source_id, start_s, end_s, segments`;
+const LANE_COLS = `id, day, ${BIG} AS lead, headline, ${WITH_TIMING} AS post_score, story, source_id, start_s, end_s, segments`;
 const asCand = (r: LaneRow): Lane => ({
   id: r.id,
   day: r.day,
@@ -816,7 +819,7 @@ export async function sendShorts(
   // YouTube only while today's three are not used, and from autopilot only
   // for a cut scored YOUTUBE_MIN_SCORE or more.
   const ytFull = (await youtubeToday(env)) >= YOUTUBE_PER_DAY;
-  const ytLow = !!opts.auto && (r.post_score ?? 0) < YOUTUBE_MIN_SCORE;
+  const ytLow = !!opts.auto && (r.post_score ?? 0) + (r.post_timing ?? 0) < YOUTUBE_MIN_SCORE;
   const shorts = all_.filter((ch) => ch.service !== "youtube" || (!ytFull && !ytLow));
   const ytNote =
     all_.some((ch) => ch.service === "youtube") && shorts.length < all_.length

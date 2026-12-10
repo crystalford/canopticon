@@ -87,6 +87,7 @@ import {
   markedFrench,
   peekTitle,
 } from "./parlvu";
+import { type Timing, timingFor } from "./timing";
 import { UNTV, fetchMeeting, listMeetings } from "./un";
 import {
   assetUrl,
@@ -1887,6 +1888,7 @@ export async function planSession(
   const pieces = [...routes].slice(0, 30).map(([route, title]) => ({ route, title }));
   const figures = editorFigures(pieces.map((p) => p.route));
   await loadStoredKey(env, true);
+  const heads = await headlines(f);
   const res = await callClaude(
     env,
     {
@@ -1896,7 +1898,7 @@ export async function planSession(
         s.title,
         dayLong(s.day),
         script,
-        await headlines(f),
+        heads,
         pieces,
         await runningStories(env),
         figures,
@@ -1914,8 +1916,23 @@ export async function planSession(
       "DELETE FROM clip_moments WHERE source_id = ? AND segments IS NOT NULL AND status = 'planned'",
       [sourceId],
     );
+  // Timing (src/clips/timing.ts): only for what was recorded today or
+  // yesterday, when the news it is checked against is the same news.
+  const fresh = s.day >= ottawaDay(new Date(Date.now() - 86400_000));
+  const timings = fresh
+    ? await Promise.all(
+        plan.items.map((it) =>
+          timingFor(
+            { headline: it.headline, story: it.story, speaker: it.segments[0]?.speaker ?? null },
+            heads,
+            f,
+          ).catch(() => null),
+        ),
+      )
+    : plan.items.map(() => null);
   let rank = plan.items.length;
-  for (const it of plan.items) await keepPlanned(env, s, it, rank--);
+  for (const [i, it] of plan.items.entries())
+    await keepPlanned(env, s, it, rank--, timings[i] ?? null);
   const counts = (["clip", "exchange", "thread"] as const)
     .map((k) => [k, plan.items.filter((i) => i.kind === k).length] as const)
     .filter(([, n]) => n)
@@ -1928,14 +1945,21 @@ export async function planSession(
   };
 }
 
-async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number): Promise<void> {
+async function keepPlanned(
+  env: Env,
+  s: SourceRow,
+  it: PlannedCut,
+  rank: number,
+  timing: Timing | null = null,
+): Promise<void> {
   const first = it.segments[0] as PlannedSegment;
   const speakers = [...new Set(it.segments.map((x) => x.speaker).filter(Boolean))];
   await run(
     env.DB,
     `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
-     status, kind, segments, headline, dek, background, post, why, risk, story, lead, shorts_fit, post_score, post_why)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''))`,
+     status, kind, segments, headline, dek, background, post, why, risk, story, lead, shorts_fit, post_score, post_why,
+     post_timing, timing_why)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?)`,
     [
       newId(),
       s.id,
@@ -1962,6 +1986,8 @@ async function keepPlanned(env: Env, s: SourceRow, it: PlannedCut, rank: number)
       it.shorts ? 1 : 0,
       it.score,
       it.scoreWhy,
+      timing?.points ?? null,
+      timing?.why ?? null,
     ],
   );
 }
