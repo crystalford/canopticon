@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-10T10:49:15Z",
-  "run_id": "48528910798",
+  "requested_at": "2026-12-10T10:49:45Z",
+  "run_id": "48529032448",
   "method": "POST",
-  "path": "/v1/admin/clips/hansard/read?session=431&from=1&n=40",
+  "path": "/v1/admin/clips/hansard/read?session=431&from=41&n=40",
   "status": 200,
-  "body": "{\n  \"read\": 40,\n  \"items\": 2701,\n  \"last\": 40,\n  \"stopped\": \"batch done\"\n}"
+  "body": "{\n  \"read\": 5,\n  \"items\": 161,\n  \"last\": 45,\n  \"stopped\": \"no more records\"\n}"
 }
