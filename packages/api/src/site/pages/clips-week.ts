@@ -31,7 +31,7 @@ export function renderWeekPage(a: {
         ? `<ol class="wk-s">${plan.stories.map((s) => `<li><strong>${esc(s.heading)}</strong> <span class="adm-k">${s.segments.length} stretch${s.segments.length === 1 ? "" : "es"}</span><p>${esc(s.summary)}</p></li>`).join("")}</ol>`
         : "";
       const id = `wk-${esc(w.week)}`;
-      return `<section class="adm-card wk"><h2 class="sec-h">This week in Parliament, ${esc(w.span)}</h2>${plan?.intro ? `<p>${esc(plan.intro)}</p>` : ""}${video}${stories}<details class="wk-post"${i === 0 ? " open" : ""}><summary>The post for Substack</summary><p class="adm-k">Copy it into a new Substack post. The links point to each story's clip and the pieces behind it.</p><textarea id="${id}" rows="18" readonly>${esc(w.post)}</textarea><div class="cc-acts"><button type="button" class="btn sm" data-copy-target="${id}">Copy</button></div></details></section>`;
+      return `<section class="adm-card wk"><h2 class="sec-h">This week in Parliament, ${esc(w.span)}${w.week.startsWith("test-") ? " (a test, off the site)" : ""}</h2>${plan?.intro ? `<p>${esc(plan.intro)}</p>` : ""}${video}${stories}<details class="wk-post"${i === 0 ? " open" : ""}><summary>The post for Substack</summary><p class="adm-k">Copy it into a new Substack post. The links point to each story's clip and the pieces behind it.</p><textarea id="${id}" rows="18" readonly>${esc(w.post)}</textarea><div class="cc-acts"><button type="button" class="btn sm" data-copy-target="${id}">Copy</button></div></details></section>`;
     })
     .join("");
   const body = `${adminHead(

@@ -2298,6 +2298,31 @@ app.get("/clips/substack", async (c) => {
   });
 });
 
+// The story desk as the page sees it: each story, its counts and pieces.
+app.get("/clips/stories", async (c) => {
+  const { deskStories } = await import("../clips/desk");
+  const s = await deskStories(c.env);
+  return c.json(
+    s.map((x) => ({
+      story: x.story,
+      clips: x.clips.length,
+      unwritten: x.unwritten.length,
+      best: x.best,
+      span: `${x.first} to ${x.last}`,
+      pieces: x.pieces.map((p) => p.slug),
+      file: x.file?.slug ?? null,
+      status: x.status,
+    })),
+  );
+});
+
+// A story's brief as it would be sent (?story=).
+app.get("/clips/stories/brief", async (c) => {
+  const { briefFor } = await import("../clips/desk");
+  const made = await briefFor(c.env, c.req.query("story") ?? "", "article");
+  return c.json(made ? { story: made.story.story, brief: made.brief } : { ok: false });
+});
+
 // A clip off the site (?id=).
 app.post("/clips/hide", async (c) => {
   await c.env.DB.prepare("UPDATE clip_moments SET public = 0 WHERE id = ?")
