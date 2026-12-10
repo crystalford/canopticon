@@ -22,7 +22,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
-import { HOUSE_SQL, clipById, clipTitle } from "./data";
+import { HOUSE_SQL, clipById, clipTitle, credited } from "./data";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
 import { spend, xKeys } from "./watch";
 import { postVideo } from "./x";
@@ -730,7 +730,7 @@ export async function postToX(
   if (text) await run(env.DB, "UPDATE clip_moments SET post = ? WHERE id = ?", [caption, id]);
   const mp4 = await env.FILES.get(r.clip_key);
   if (!mp4) return { ok: false, line: "The video file is missing." };
-  const res = await postVideo(keys, await mp4.arrayBuffer(), caption || clipTitle(r));
+  const res = await postVideo(keys, await mp4.arrayBuffer(), credited(caption || clipTitle(r), r));
   if (!res.ok) return { ok: false, line: `X: ${res.reason}` };
   await spend(env, "x-post", 1.5);
   await run(
@@ -826,7 +826,7 @@ export async function sendShorts(
       : "";
   if (!shorts.length) return { ok: false, line: ytNote.trim() };
   const url = `https://canopticon.com/clips/${id}-v.mp4`;
-  const text = (r.post ?? r.quote ?? "").trim();
+  const text = credited((r.post ?? r.quote ?? "").trim(), r);
   const title = r.headline?.trim() || clipTitle(r);
   const sent: Array<{ service: string; name: string; id: string; queued?: boolean; at: string }> =
     [];
