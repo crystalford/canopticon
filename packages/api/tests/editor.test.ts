@@ -534,3 +534,31 @@ describe("the posting score", () => {
     expect(text).not.toContain("Pierre Poilievre [Members' statement]");
   });
 });
+
+describe("a clip too long for a clip", () => {
+  it("is filed as an exchange when it fits one, not dropped", () => {
+    // One long answer: 21 sentences of 8 s, 168 s in all.
+    const long = [
+      turn(
+        0,
+        "Doug Ford",
+        null,
+        Array.from({ length: 21 }, (_, i) => `Point number ${i + 1} on taxes.`),
+      ),
+    ];
+    const ls = sessionScript(long, [], null, () => null);
+    const cut = {
+      kind: "clip",
+      segments: [{ first: 1, last: 21 }],
+      headline: "Ford tells Toronto council to stop raising taxes",
+      dek: "d",
+      post: "p",
+      why: "w",
+      risk: "none",
+      score: 7,
+    };
+    const { items, dropped } = parsePlan({ items: [cut] }, ls, []);
+    expect(dropped).toEqual([]);
+    expect(items[0]?.kind).toBe("exchange");
+  });
+});
