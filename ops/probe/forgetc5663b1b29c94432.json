@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T22:47:22Z",
+  "run_id": "48665902643",
+  "method": "POST",
+  "path": "/v1/admin/clips/buffer/forget?id=c5663b1b29c94432&service=youtube",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"removed\": 1,\n  \"kept\": [\n    {\n      \"service\": \"tiktok\",\n      \"name\": \"thecanopticon\",\n      \"id\": \"6b1ab26dba910e9938105ee8\",\n      \"at\": \"2026-12-10T14:08:55.867Z\"\n    }\n  ]\n}"
+}
