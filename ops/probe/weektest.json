@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-10T11:46:23Z",
-  "run_id": "48538730564",
+  "requested_at": "2026-12-10T11:51:23Z",
+  "run_id": "48539472776",
   "method": "POST",
   "path": "/v1/admin/clips/week?test=1",
   "status": 200,
-  "body": "{\n  \"ok\": false,\n  \"lines\": [\n    \"This week in Parliament: only 0 cuts this week.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"253c4ace43c74465\",\n  \"lines\": [\n    \"This week in Parliament: 5 stories (11.0 cents). The Bank of Canada rate hike; Repeat offenders, home invasions and crime bills; Stellantis and auto jobs in Brampton and Windsor; What tariffs cost Canada; NDP call to withdraw Bill C-39.\"\n  ]\n}"
 }
