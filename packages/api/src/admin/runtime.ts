@@ -2435,6 +2435,36 @@ app.get("/clips/package", async (c) => {
     plan,
   });
 });
+// Stills from a made commentary or package (2026-12-09), to look at it from
+// the probe: ?cid=&at=2,20,40 (seconds) &v=1 for the vertical. JPEGs as base64.
+app.get("/clips/frames", async (c) => {
+  const { commentaryById, SITE } = await import("../clips/commentary.ts");
+  const { video } = await import("../clips/watch.ts");
+  const r = await commentaryById(c.env, c.req.query("cid") ?? "");
+  if (!r?.out_id) return c.json({ ok: false, line: "Nothing made yet." });
+  const url = `${SITE}/clips/rec/${r.token}/out${c.req.query("v") ? "-v" : ""}.mp4`;
+  const ats = (c.req.query("at") ?? "2")
+    .split(",")
+    .map(Number)
+    .filter((n) => Number.isFinite(n) && n >= 0)
+    .slice(0, 12);
+  const frames: Array<{ at: number; jpg?: string; error?: string }> = [];
+  for (const at of ats) {
+    const res = await video(c.env, "/clip/frame", { url, at_s: at }).catch(
+      (e: Error) => ({ ok: false, status: 0, text: async () => e.message }) as unknown as Response,
+    );
+    if (!res.ok) {
+      frames.push({ at, error: `${res.status} ${(await res.text()).slice(0, 120)}` });
+      continue;
+    }
+    const b = new Uint8Array(await res.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < b.length; i += 0x8000)
+      bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    frames.push({ at, jpg: btoa(bin) });
+  }
+  return c.json({ ok: true, url, frames });
+});
 // Undo a stand-in test: its video dismissed, the commentary back to its notes.
 app.post("/clips/commentary/reset", async (c) => {
   const { commentaryById } = await import("../clips/commentary.ts");
