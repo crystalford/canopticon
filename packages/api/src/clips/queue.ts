@@ -824,11 +824,15 @@ export function countYoutube(records: string[], since: number): number {
   return n;
 }
 
+/** The networks a clip can be sent to one at a time through Buffer. */
+export const BUFFER_NETWORKS = ["tiktok", "youtube", "instagram", "threads"] as const;
+export const networkName = (s: string) =>
+  ({ tiktok: "TikTok", youtube: "YouTube", instagram: "Instagram", threads: "Threads" })[s] ?? s;
 export async function sendShorts(
   env: Env,
   id: string,
   when: "queue" | "now",
-  opts: { auto?: boolean } = {},
+  opts: { auto?: boolean; only?: string } = {},
 ): Promise<{ ok: boolean; line: string }> {
   const r = await clipById(env, id);
   if (!r?.vertical_key) return { ok: false, line: "That clip has no vertical version." };
@@ -837,9 +841,18 @@ export async function sendShorts(
   if (!token) return { ok: false, line: "Buffer is not connected." };
   const list = await bufferChannels(token);
   if (!list.ok) return { ok: false, line: `Buffer: ${list.reason}` };
-  const all_ = list.channels.filter(isShort);
+  // One network by button (2026-12-10), any channel Buffer has for it;
+  // otherwise every short-video channel.
+  const all_ = opts.only
+    ? list.channels.filter((ch) => ch.service === opts.only)
+    : list.channels.filter(isShort);
   if (!all_.length)
-    return { ok: false, line: "No TikTok, YouTube or Instagram account in Buffer." };
+    return {
+      ok: false,
+      line: opts.only
+        ? `No ${networkName(opts.only)} account is connected in Buffer.`
+        : "No TikTok, YouTube or Instagram account in Buffer.",
+    };
   // YouTube only while today's three are not used, and from autopilot only
   // for a cut scored YOUTUBE_MIN_SCORE or more.
   const ytFull = (await youtubeToday(env)) >= YOUTUBE_PER_DAY;
@@ -872,11 +885,22 @@ export async function sendShorts(
       });
     else failed.push(`${ch.service}: ${res.reason}`);
   }
-  if (sent.length)
+  if (sent.length) {
+    // Kept beside what went out before, one entry per network.
+    let before: Array<{ service?: string }> = [];
+    try {
+      before = JSON.parse(r.buffer_sent || "[]");
+    } catch {}
+    const now = new Set(sent.map((x) => x.service));
+    const merged = [
+      ...before.filter((x) => x.service && x.service !== "failed" && !now.has(x.service)),
+      ...sent,
+    ];
     await run(env.DB, "UPDATE clip_moments SET buffer_sent = ? WHERE id = ?", [
-      JSON.stringify(sent),
+      JSON.stringify(merged),
       id,
     ]);
+  }
   const verb = when === "queue" ? "Added to Buffer's schedule for" : "Sent to";
   return {
     ok: sent.length > 0,

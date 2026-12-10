@@ -23,6 +23,7 @@ import {
 import { KIND_WORDS } from "../../clips/editor";
 import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import {
+  BUFFER_NETWORKS,
   HELD,
   KEEP_DAYS,
   LEAD_MIN_SCORE,
@@ -38,6 +39,7 @@ import {
   YOUTUBE_MIN_SCORE,
   YOUTUBE_PER_DAY,
   type lineUp,
+  networkName,
   type nextUp,
   shortsGapMin,
   slotWords,
@@ -600,13 +602,20 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
         ? '<span class="adm-k">Put it on the site first.</span>'
         : `${r.x_queue_at && r.x_queue_at !== HELD ? `<span class="adm-tag q">Goes out ${esc(slotWords(r.x_queue_at))}</span><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hold">Hold</button>` : `<button type="submit" class="btn sm" formaction="/op/admin/clips/queue">Queue for the next free time</button>`}${a.x ? `<button type="submit" class="btn sm primary" formaction="/op/admin/clips/post">Post now</button>` : `<a href="https://x.com/intent/post?text=${encodeURIComponent(caption)}" class="btn sm" target="_blank" rel="noopener">Open X with it</a>`}`;
   const sent = bufferOf(r);
+  const okSent = sent.filter((b) => b.service !== "failed");
+  const gone = new Set(okSent.map((b) => b.service));
+  // One network at a time (2026-12-10): a button for each not sent yet.
+  const each = BUFFER_NETWORKS.filter((n) => !gone.has(n))
+    .map(
+      (n) =>
+        `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/shorts-now?to=${n}">${networkName(n)}</button>`,
+    )
+    .join("");
   const shortsLine = !r.vertical_key
     ? '<span class="adm-k">No vertical version.</span>'
-    : sent.length && !sent.some((b) => b.service === "failed")
-      ? `<span class="adm-tag ok">${sent.some((b) => b.queued) ? "In Buffer's schedule" : "Sent"}: ${esc(sent.map((b) => b.service).join(", "))}</span>`
-      : !a.buffer
-        ? '<a href="/admin/settings" class="ulink">Connect Buffer</a>'
-        : `${sent.some((b) => b.service === "failed") ? `<span class="adm-tag bad">${esc(sent[0]?.name ?? "Buffer failed")}</span>` : ""}<button type="submit" class="btn sm" formaction="/op/admin/clips/shorts">Add to Buffer's schedule</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/shorts-now">Post now</button>`;
+    : !a.buffer
+      ? `${okSent.length ? `<span class="adm-tag ok">Sent: ${esc(okSent.map((b) => networkName(b.service)).join(", "))}</span>` : ""}<a href="/admin/settings" class="ulink">Connect Buffer</a>`
+      : `${okSent.length ? `<span class="adm-tag ok">${okSent.some((b) => b.queued) ? "In Buffer's schedule" : "Sent"}: ${esc(okSent.map((b) => networkName(b.service)).join(", "))}</span>` : ""}${sent.some((b) => b.service === "failed") ? `<span class="adm-tag bad">${esc(sent.find((b) => b.service === "failed")?.name ?? "Buffer failed")}</span>` : ""}${okSent.length ? "" : `<button type="submit" class="btn sm" formaction="/op/admin/clips/shorts">Add to Buffer's schedule</button><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now">Post now to all</button>`}${each ? `<span class="adm-k">Post now to one:</span>${each}` : ""}`;
   let sub: { at?: string | null; piece?: string; failed?: string } | null = null;
   try {
     sub = r.substack_sent ? JSON.parse(r.substack_sent) : null;

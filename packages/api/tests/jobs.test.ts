@@ -73,6 +73,26 @@ describe("background jobs", () => {
     expect(html).toContain("data-jobs");
   });
 
+  it("offers each network not sent yet, one at a time", () => {
+    const html = renderClipAdmin(
+      {
+        ...clip,
+        status: "cut",
+        public: 1,
+        clip_key: "clips/a.mp4",
+        vertical_key: "clips/a-v.mp4",
+        buffer_sent: JSON.stringify([
+          { service: "tiktok", name: "t", id: "1", at: "2026-12-10T12:00:00Z" },
+        ]),
+      } as never,
+      { claude: true, apify: null, x: null, buffer: true, flash: {} },
+    );
+    expect(html).toContain("Sent: TikTok");
+    expect(html).toContain('formaction="/op/admin/clips/shorts-now?to=youtube"');
+    expect(html).toContain('formaction="/op/admin/clips/shorts-now?to=threads"');
+    expect(html).not.toContain('formaction="/op/admin/clips/shorts-now?to=tiktok"');
+  });
+
   it("keeps the page script valid", () => {
     expect(() => new Function(SITE_JS)).not.toThrow();
     expect(SITE_JS).toContain("/op/admin/jobs");
