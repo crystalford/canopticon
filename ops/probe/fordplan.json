@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T22:14:27Z",
+  "run_id": "48660125715",
+  "method": "POST",
+  "path": "/v1/admin/clips/plan?source=cpac:5cad9918-f5ea-41fd-b504-d38e56467c12&force=1",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 272 sentences of Ontario Premier Doug Ford Holds News Conference and planned 0 cuts for 9.6 cents. Set aside: Ford tells Toronto council to stop raising taxes: 159 s, outside 12 to 150 s for a clip.\"\n  ]\n}"
+}
