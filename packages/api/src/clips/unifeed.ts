@@ -223,6 +223,38 @@ export function wordsToCues(ws: W[], starts: Map<number, string> = new Map()): C
     if (len >= 60 || (/[.?!]$/.test(w.word.trim()) && cur.length >= 5)) flush();
   });
   flush();
+  return dropRepeats(out);
+}
+
+const norm = (t: string) =>
+  t
+    .replace(/^>> [^:]+: /, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9' ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Whisper sometimes loops on one sentence (2026-12-10: "And so this is a
+ *  completely different view from day one" seventeen times at one moment of
+ *  a CPAC press conference, "Thank you very much" twenty-five times at its
+ *  end), which would reach the burned captions. A line the same as the one
+ *  before it is dropped, and a line that is one phrase said twice keeps one. */
+export function dropRepeats(cues: Cue[]): Cue[] {
+  const out: Cue[] = [];
+  for (const c of cues) {
+    const twice = /^(.{12,}?)[,.]?\s+(?:and\s+)?\1([.,!?]?)$/i.exec(
+      c.text.replace(/^>> [^:]+: /, ""),
+    );
+    const text = twice
+      ? `${c.text.startsWith(">> ") ? (c.text.match(/^>> [^:]+: /)?.[0] ?? "") : ""}${twice[1]}${twice[2] ?? ""}`
+      : c.text;
+    const prev = out[out.length - 1];
+    if (prev && norm(prev.text) === norm(text)) {
+      prev.end = Math.max(prev.end, c.end);
+      continue;
+    }
+    out.push({ ...c, text });
+  }
   return out;
 }
 
