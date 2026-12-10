@@ -196,7 +196,10 @@ export async function adminClips(env: Env, today: string): Promise<AdminClips> {
     await Promise.all([
       all<ClipRow>(
         env.DB,
-        `${SELECT} WHERE m.status IN ('chosen','cut','failed','interpreted') OR m.x_id IS NOT NULL ORDER BY m.day DESC, m.score DESC LIMIT 60`,
+        // Every cut of the last two weeks (it had stopped at 60, so the page
+        // showed two sittings' cuts while Videos listed 149; 2026-12-10).
+        `${SELECT} WHERE (m.status IN ('chosen','cut','failed','interpreted') OR m.x_id IS NOT NULL) AND m.day >= ? ORDER BY m.day DESC, m.score DESC LIMIT 800`,
+        [new Date(Date.parse(`${today}T12:00:00Z`) - 14 * 86400_000).toISOString().slice(0, 10)],
       ),
       all<ClipRow>(
         env.DB,
