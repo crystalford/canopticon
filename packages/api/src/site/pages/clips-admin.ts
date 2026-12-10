@@ -117,7 +117,7 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
     sh =
       len !== null && len > VERTICAL_MAX_S
         ? "too long for a vertical video"
-        : "no vertical version yet";
+        : "no vertical version, and none is being made (Make it on the clip's page)";
   else if (!a.buffer) sh = "Buffer is not connected";
   else if (off) sh = "waiting for autopilot to be turned on";
   else
@@ -590,7 +590,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
         ? `<div class="cqd-v"><figure><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}.mp4?v=${v}"></video><figcaption>Wide: the site and X. <a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="ulink">Download</a></figcaption></figure>${
             r.vertical_key
               ? `<figure class="vert"><video controls playsinline preload="metadata" src="/clips/${r.id}-v.mp4?v=${v}"></video><figcaption>Vertical: TikTok, YouTube Shorts, Instagram. <a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="ulink">Download</a></figcaption></figure>`
-              : `<figure class="vert none"><div>${len !== null && len > VERTICAL_MAX_S ? "No vertical: longer than ten minutes" : job?.kind === "vertical" ? "Making the vertical version" : "No vertical version yet"}</div>${job?.kind === "vertical" ? jobBar(job) : len !== null && len <= VERTICAL_MAX_S ? `<form method="post" action="/op/admin/clips/vertical">${hid}<button type="submit" class="btn sm">Make it</button></form>` : ""}</figure>`
+              : `<figure class="vert none"><div>${len !== null && len > VERTICAL_MAX_S ? "No vertical: longer than ten minutes" : job?.kind === "vertical" ? "Making the vertical version" : "No vertical version, and none is being made. Make it takes a few minutes and shows its progress here."}</div>${job?.kind === "vertical" ? jobBar(job) : len !== null && len <= VERTICAL_MAX_S ? `<form method="post" action="/op/admin/clips/vertical">${hid}<button type="submit" class="btn sm">Make it</button></form>` : ""}</figure>`
           }</div>`
         : `<div class="cc-novid">${r.status === "planned" ? `Not cut yet <form method="post" action="/op/admin/clips/cut-planned">${hid}<button type="submit" class="btn sm">Cut it now</button></form>` : r.status === "failed" ? `Cutting failed${r.error ? `: ${esc(r.error)}` : ""} <form method="post" action="/op/admin/clips/retry">${hid}<button type="submit" class="btn sm">Try again</button></form>` : "No video"}</div>`;
   const caption = r.post ?? r.quote ?? "";
