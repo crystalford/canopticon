@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type DeskClip, groupStories, hansardWords, storyBrief } from "../src/clips/desk";
+import { type DeskClip, groupStories, hansardSearches, storyBrief } from "../src/clips/desk";
 import type { HansardHit } from "../src/clips/hansard";
 
 const clip = (o: Partial<DeskClip>): DeskClip => ({
@@ -95,7 +95,12 @@ describe("the story desk", () => {
     );
   });
 
-  it("looks the story up in Hansard as a phrase", () => {
-    expect(hansardWords('Bail "reform"')).toBe('"Bail reform"');
+  it("looks the story up in Hansard by phrase, then by its words", () => {
+    expect(hansardSearches("Bail and repeat offenders")).toEqual([
+      '"Bail and repeat offenders"',
+      "Bail repeat offenders",
+      "Bail repeat",
+    ]);
+    expect(hansardSearches("Stellantis")).toEqual(['"Stellantis"']);
   });
 });
