@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T11:58:17Z",
+  "run_id": "48540716112",
+  "method": "POST",
+  "path": "/v1/admin/clips/hide?id=253c4ace43c74465",
+  "status": 200,
+  "body": "{\n  \"ok\": true\n}"
+}
