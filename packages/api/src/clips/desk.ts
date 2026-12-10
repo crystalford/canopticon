@@ -169,17 +169,33 @@ export async function markStory(
   );
 }
 
-/** The words of a story to look for in Hansard: its own name, quoted. */
-export function hansardWords(story: string): string {
-  return `"${story.replace(/["]/g, "").trim()}"`;
+const STOP = new Set(
+  "a an and the of in on for to with by at from or vs is are was be its it as about over into new".split(
+    " ",
+  ),
+);
+
+/** The searches to try in Hansard for a story, most exact first: its name as
+ *  a phrase, then all its words, then its first two. The editor names stories
+ *  in a few words of its own ("Bail and repeat offenders"), which members
+ *  seldom say as a phrase. Pure, for the tests. */
+export function hansardSearches(story: string): string[] {
+  const words = (story.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).filter(
+    (w) => !STOP.has(w.toLowerCase()),
+  );
+  const out = [`"${story.replace(/["]/g, "").trim()}"`];
+  if (words.length > 1) out.push(words.join(" "));
+  if (words.length > 2) out.push(words.slice(0, 2).join(" "));
+  return [...new Set(out)];
 }
 
 /** What was said in the House about it before its first clip. */
 export async function saidBefore(env: Env, s: DeskStory, limit = 8): Promise<HansardHit[]> {
-  const hits = await searchHansard(env, hansardWords(s.story), {
-    before: s.first,
-    limit: 30,
-  }).catch(() => []);
+  let hits: HansardHit[] = [];
+  for (const q of hansardSearches(s.story)) {
+    hits = await searchHansard(env, q, { before: s.first, limit: 30 }).catch(() => []);
+    if (hits.length >= 3) break;
+  }
   // Spread over the years: newest of each year first, then the rest.
   const seen = new Set<string>();
   const spread: HansardHit[] = [];
