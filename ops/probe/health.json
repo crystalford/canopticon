@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T21:20:31Z",
+  "run_id": "48650196489",
+  "method": "GET",
+  "path": "/v1/admin/clips/health",
+  "status": 200,
+  "body": "{\n  \"status\": 200,\n  \"body\": \"{\\\"ok\\\":true,\\\"status\\\":200,\\\"body\\\":\\\"{\\\\\\\"ok\\\\\\\":true,\\\\\\\"service\\\\\\\":\\\\\\\"canopticon-video-renderer\\\\\\\",\\\\\\\"ts\\\\\\\":\\\\\\\"2026-12-10T21:20:31.597Z\\\\\\\"}\\\",\\\"ms\\\":4489}\"\n}"
+}
