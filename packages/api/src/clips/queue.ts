@@ -278,6 +278,10 @@ const SCORE = `COALESCE(post_score, ${MIN_POST_SCORE})`;
  *  session marks its own one or two leads, so a Senate committee's best
  *  moment, scored 6, had jumped ahead of the House's 7s on TikTok). */
 export const LEAD_MIN_SCORE = 8;
+/** X takes only cuts scored this high from autopilot (2026-12-09, the
+ *  author: raise the bar on X as on YouTube, a quality bar, not a cap).
+ *  Posting by hand still takes anything. */
+export const X_MIN_SCORE = 7;
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
 
 /** The first Ottawa day still in the line. */
@@ -323,7 +327,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
-         AND post_score >= ${MIN_POST_SCORE}
+         AND post_score >= ${X_MIN_SCORE}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
       [oldestDay(now), X_MAX_S, ottawaDay(now)],
     ).catch(() => []),

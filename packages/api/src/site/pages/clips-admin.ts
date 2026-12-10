@@ -32,6 +32,9 @@ import {
   POST_UNTIL,
   X_GAP_MIN,
   X_MAX_S,
+  X_MIN_SCORE,
+  YOUTUBE_MIN_SCORE,
+  YOUTUBE_PER_DAY,
   type lineUp,
   type nextUp,
   shortsGapMin,
@@ -90,7 +93,12 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
   else if (!r.public) x = "not posted while it is off the site";
   else if (!a.x) x = "X is not connected";
   else if (off) x = "waiting for autopilot to be turned on";
-  else x = placeWords(a.line?.x.get(r.id)) ?? "not going out (older than three days)";
+  else
+    x =
+      placeWords(a.line?.x.get(r.id)) ??
+      ((r.post_score ?? 0) < X_MIN_SCORE
+        ? `not posted automatically (X takes ${X_MIN_SCORE} or more; post it by hand if you want it)`
+        : "not going out (older than three days)");
   const sent = bufferOf(r);
   let sh = "";
   if (sent.length) sh = "";
@@ -324,7 +332,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
 <li><strong>Finding.</strong> Weekdays, every half hour from 1:30 to 8 pm, and at 12:30 and 11:45 pm: Question Period, the Senate, committees, the Federal Reserve and the UN.</li>
 <li><strong>Choosing.</strong> Claude reads each session's transcript, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> The biggest go out within half an hour. The rest go in score order: X every ${X_GAP_MIN} minutes, TikTok about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day on each, never two in a row. Everything is on the site once it is cut.</li>
+<li><strong>Posting.</strong> The biggest go out within half an hour. The rest go in score order: X every ${X_GAP_MIN} minutes, TikTok about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only; X takes ${X_MIN_SCORE} or more, YouTube the day's ${YOUTUBE_PER_DAY} best scored ${YOUTUBE_MIN_SCORE} or more. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day on each, never two in a row. Everything is on the site once it is cut.</li>
 </ul>`;
   const conn = [
     a.x ? `X posts as <strong>@${esc(a.x)}</strong>.` : "X is not connected.",
