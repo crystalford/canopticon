@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-10T12:52:58Z",
-  "run_id": "48550145952",
+  "requested_at": "2026-12-10T13:03:18Z",
+  "run_id": "48551968357",
   "method": "POST",
-  "path": "/v1/admin/clips/thennow?id=e86b145566054bcd",
+  "path": "/v1/admin/clips/thennow?id=e86b145566054bcd&redo=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"2f31504a0b114b8a\",\n  \"line\": \"Paired with Pierre Poilievre on 19 September 2023 (repeated, 4.1 cents); cutting it now.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"914001c87d5c4750\",\n  \"line\": \"Paired with Pierre Poilievre on 19 September 2023 (repeated, 4.3 cents); cutting it now.\"\n}"
 }
