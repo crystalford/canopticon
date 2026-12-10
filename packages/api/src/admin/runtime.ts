@@ -2273,6 +2273,31 @@ app.post("/clips/hansard/read", async (c) => {
     return c.json({ error: (e as Error).message }, 500);
   }
 });
+// Buffer's channels (to see what a service is called) and a Substack Note
+// by hand (?id=), and what the Substack lane would take next.
+app.get("/clips/buffer/channels", async (c) => {
+  const { getSecret } = await import("../write/stored-key.ts");
+  const { bufferChannels } = await import("../clips/buffer.ts");
+  const token = (await getSecret(c.env, "buffer_token")).value;
+  if (!token) return c.json({ error: "Buffer is not connected." });
+  return c.json(await bufferChannels(token));
+});
+app.post("/clips/substack", async (c) => {
+  const { sendSubstack } = await import("../clips/substack.ts");
+  return c.json(await sendSubstack(c.env, c.req.query("id") ?? ""));
+});
+app.get("/clips/substack", async (c) => {
+  const { substackLane, substackToday, piecesOf, noteText } = await import("../clips/substack.ts");
+  const lane = await substackLane(c.env);
+  const first = lane[0];
+  const piece = first ? piecesOf(first.related)[0] : undefined;
+  return c.json({
+    today: await substackToday(c.env),
+    lane: lane.map((r) => ({ id: r.id, day: r.day, score: r.post_score, headline: r.headline })),
+    next: first && piece ? noteText({ id: first.id, headline: first.headline }, piece) : null,
+  });
+});
+
 // The day limits, as set on the Clips page (?x=&shorts=; either may be left out).
 app.post("/clips/limits", async (c) => {
   const { postingLimits, setPostingLimits } = await import("../clips/queue.ts");

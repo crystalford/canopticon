@@ -63,6 +63,8 @@ export interface ClipRow {
   segments?: string | null;
   /** Where the vertical went through Buffer: JSON [{service, name, id}]. */
   buffer_sent?: string | null;
+  /** Substack Note (migration 0093): {"id","piece","at"} or {"failed"}. */
+  substack_sent?: string | null;
   /** When it goes out on X (UTC ISO), or 'held' (migration 0081). */
   x_queue_at?: string | null;
   // from the source

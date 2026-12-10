@@ -507,6 +507,12 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
       }
     }
   }
+  // Substack Notes (2026-12-10): the best clip with a piece behind it.
+  if ((await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value) {
+    const { autoSubstack } = await import("./substack");
+    if (await claim(env, "lane:substack", 10))
+      lines.push(...(await autoSubstack(env, now).catch((e: Error) => [`Substack: ${e.message}`])));
+  }
   return lines;
 }
 

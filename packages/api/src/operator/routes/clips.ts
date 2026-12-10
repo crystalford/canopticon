@@ -350,6 +350,14 @@ app.post("/admin/clips/shorts", async (c) => {
   return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
 });
 
+// A Substack Note: the clip with the top of its piece (2026-12-10).
+app.post("/admin/clips/substack", async (c) => {
+  const { id } = await idOf(c);
+  const { sendSubstack } = await import("../../clips/substack");
+  const r = await sendSubstack(c.env, id);
+  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+});
+
 app.post("/admin/clips/shorts-now", async (c) => {
   const { id } = await idOf(c);
   const r = await sendShorts(c.env, id, "now");
