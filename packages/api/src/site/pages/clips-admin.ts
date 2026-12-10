@@ -366,11 +366,13 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
 <li><strong>Finding.</strong> Weekdays, every half hour from 1:30 to 8 pm, and at 12:30 and 11:45 pm: Question Period, the Senate, committees, the Federal Reserve, the UN (the Security Council and UNifeed), the European Commission, the Pentagon and NASA.</li>
 <li><strong>Choosing.</strong> Claude reads each session's transcript, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> X gets one clip a day, the day's best: a lead as soon as it is cut, otherwise the best of the day from ${X_BEST_HOUR > 12 ? X_BEST_HOUR - 12 : X_BEST_HOUR} pm. The biggest go to TikTok within half an hour, the rest in score order about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only; X takes ${X_MIN_SCORE} or more, anything from outside the House (the Senate, committees, the Fed, the UN, the Pentagon) ${OUTSIDE_MIN_SCORE} or more, YouTube the day's ${YOUTUBE_PER_DAY} best scored ${YOUTUBE_MIN_SCORE} or more. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day on each, never two in a row. Everything is on the site once it is cut.</li>
+<li><strong>Posting.</strong> X gets one clip a day, the day's best: a lead as soon as it is cut, otherwise the best of the day from ${X_BEST_HOUR > 12 ? X_BEST_HOUR - 12 : X_BEST_HOUR} pm. The biggest go to TikTok within half an hour, the rest in score order about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only; X takes ${X_MIN_SCORE} or more, anything from outside the House (the Senate, committees, the Fed, the UN, the Pentagon) ${OUTSIDE_MIN_SCORE} or more, YouTube the day's ${YOUTUBE_PER_DAY} best scored ${YOUTUBE_MIN_SCORE} or more. Substack gets up to two Notes a day: the best clip with a published piece behind it, the video with the top of the piece. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day on each, never two in a row. Everything is on the site once it is cut.</li>
 </ul>`;
   const conn = [
     a.x ? `X posts as <strong>@${esc(a.x)}</strong>.` : "X is not connected.",
-    a.buffer ? "Buffer posts to TikTok, YouTube and Instagram." : "Buffer is not connected.",
+    a.buffer
+      ? "Buffer posts to TikTok, YouTube and Instagram, and Notes to Substack when it is connected there."
+      : "Buffer is not connected.",
   ].join(" ");
   const sub = on
     ? `Posts the best cuts by itself, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}. Cuts scored under ${MIN_POST_SCORE} stay on the site.`
@@ -547,6 +549,20 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
       : !a.buffer
         ? '<a href="/admin/settings" class="ulink">Connect Buffer</a>'
         : `${sent.some((b) => b.service === "failed") ? `<span class="adm-tag bad">${esc(sent[0]?.name ?? "Buffer failed")}</span>` : ""}<button type="submit" class="btn sm" formaction="/op/admin/clips/shorts">Add to Buffer's schedule</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/shorts-now">Post now</button>`;
+  let sub: { at?: string | null; piece?: string; failed?: string } | null = null;
+  try {
+    sub = r.substack_sent ? JSON.parse(r.substack_sent) : null;
+  } catch {}
+  const hasPiece = /\/articles\//.test(r.related ?? "");
+  const substackLine = sub?.at
+    ? `<span class="adm-tag ok">Posted as a Note${sub.piece ? `, with the top of /articles/${esc(sub.piece)}` : ""}</span>`
+    : !r.clip_key || !r.public
+      ? '<span class="adm-k">Put it on the site first.</span>'
+      : !hasPiece
+        ? '<span class="adm-k">No published piece is linked, so there is nothing to read behind it. Link one under The page.</span>'
+        : !a.buffer
+          ? '<a href="/admin/settings" class="ulink">Connect Buffer</a>'
+          : `${sub?.failed ? `<span class="adm-tag bad">${esc(sub.failed)}</span>` : ""}<button type="submit" class="btn sm" formaction="/op/admin/clips/substack">Post as a Note now</button>`;
   const notes = [
     [
       "Posting score",
@@ -588,7 +604,7 @@ ${commentaryCard(r, a.commentary ?? [])}
 <form method="post" action="/op/admin/clips/save" data-share>${hid}<div class="sh-l"><label for="cap-${r.id}" class="adm-k">Caption</label><span class="sh-c" data-count-out>${caption.length} of 280</span></div><textarea id="cap-${r.id}" name="text" rows="3" spellcheck="true" data-count>${esc(caption)}</textarea>
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>
 <div class="cqd-dest"><span class="cqd-k">X</span><div class="cc-acts">${xLine}</div></div>
-<div class="cqd-dest"><span class="cqd-k">Shorts</span><div class="cc-acts">${shortsLine}</div></div></form></section>
+<div class="cqd-dest"><span class="cqd-k">Shorts</span><div class="cc-acts">${shortsLine}</div></div><div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div></form></section>
 ${notes ? `<div class="cc-notes">${notes}</div>` : ""}
 <section class="adm-card"><h2>The words</h2>${words}<p class="adm-k">${esc(r.source_title)}, ${mmss(r.start_s)} to ${mmss(r.end_s)} by the captions.</p></section>
 <div class="cc-more">${pageForm(r)}
