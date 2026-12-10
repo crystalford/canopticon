@@ -2386,6 +2386,55 @@ app.post("/clips/commentary/stand-in", async (c) => {
     .run();
   return c.json({ ...(await renderCommentary(c.env, r.id)), token: r.token });
 });
+// A news package from the probe (2026-12-09): write its script around a
+// clip (?id=), stand a clip's own video in for his recording (&rec=<clip id>,
+// default the same clip; its speech is heard as if he had read it), and file
+// the job that makes it. GET /clips/package?cid= says where it stands.
+app.post("/clips/package/stand-in", async (c) => {
+  const { startPackage } = await import("../clips/package.ts");
+  const { commentaryById } = await import("../clips/commentary.ts");
+  const { clipById } = await import("../clips/data.ts");
+  const { enqueue } = await import("../clips/jobs.ts");
+  const id = c.req.query("id") ?? "";
+  const rec = await clipById(c.env, c.req.query("rec") || id);
+  if (!rec?.clip_key) return c.json({ ok: false, line: "The stand-in clip has no video." });
+  const obj = await c.env.FILES.get(rec.clip_key);
+  if (!obj) return c.json({ ok: false, line: "The stand-in clip's file is missing." });
+  const s = await startPackage(c.env, id);
+  if (!s.ok) return c.json(s);
+  const key = `commentary/${s.id}/stand-in.mp4`;
+  await c.env.FILES.put(key, await obj.arrayBuffer(), {
+    httpMetadata: { contentType: "video/mp4" },
+  });
+  const secs = Math.max(5, (rec.clip_end ?? 0) - (rec.clip_start ?? 0));
+  await c.env.DB.prepare(
+    "UPDATE clip_commentaries SET status = 'recorded', rec_key = ?, rec_mime = 'video/mp4', takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+  )
+    .bind(key, JSON.stringify([{ clip_at: 0, from: 0, to: secs }]), s.id)
+    .run();
+  await enqueue(c.env, "commentary", s.id, "Making the news package (stand-in)", {
+    page: `/admin/clips/${id}/package/${s.id}`,
+  });
+  const row = await commentaryById(c.env, s.id);
+  return c.json({ ...s, seconds: secs, script: row?.script });
+});
+app.get("/clips/package", async (c) => {
+  const { commentaryById } = await import("../clips/commentary.ts");
+  const r = await commentaryById(c.env, c.req.query("cid") ?? "");
+  if (!r) return c.json({ ok: false, line: "No such package." });
+  let plan: unknown = null;
+  try {
+    plan = JSON.parse(r.plan ?? "null");
+  } catch {}
+  return c.json({
+    status: r.status,
+    error: r.error,
+    out: r.out_id,
+    cents: r.cents,
+    script: r.script,
+    plan,
+  });
+});
 // Undo a stand-in test: its video dismissed, the commentary back to its notes.
 app.post("/clips/commentary/reset", async (c) => {
   const { commentaryById } = await import("../clips/commentary.ts");
