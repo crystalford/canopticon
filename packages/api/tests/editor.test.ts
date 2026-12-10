@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { isHouse } from "../src/clips/data";
 import {
   EDITOR_SYSTEM,
+  OUTSIDE_BAR,
   PLAN_TOOL,
   editorPrompt,
+  editorSystem,
   parsePlan,
   scriptText,
   sessionScript,
@@ -131,6 +134,30 @@ describe("the editor's transcript", () => {
     );
     expect(items.map((i) => i.lead)).toEqual(items.map(() => true));
     expect(items[0]?.shorts).toBe(true);
+  });
+
+  it("holds sessions outside the House to a higher bar", () => {
+    const cut = (first: number, last: number, score: number) => ({
+      kind: "clip",
+      segments: [{ first, last }],
+      headline: `Cut ${first}`,
+      dek: "d",
+      post: "p",
+      why: "w",
+      risk: "none",
+      score,
+    });
+    const input = { items: [cut(1, 4, 8), cut(7, 10, 5)] };
+    expect(parsePlan(input, lines, pieces).items).toHaveLength(2);
+    const outside = parsePlan(input, lines, pieces, [], true);
+    expect(outside.items.map((i) => i.score)).toEqual([8]);
+    expect(outside.dropped.join(" ")).toContain("scored under 6");
+    expect(editorSystem("a Senate sitting", true)).toContain(OUTSIDE_BAR);
+    expect(EDITOR_SYSTEM).not.toContain(OUTSIDE_BAR);
+    expect(isHouse("parlvu", "Question Period for HoC Sitting No. 180")).toBe(true);
+    expect(isHouse("parlvu", "FINA Committee meeting")).toBe(false);
+    expect(isHouse("senvu", "Senate sitting No. 40")).toBe(false);
+    expect(isHouse("fed", "Press conference")).toBe(false);
   });
 
   it("drops French, a cut made twice, overlaps and a kind out of its length", () => {

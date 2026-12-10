@@ -32,6 +32,14 @@ export const KIND_LIMITS: Record<CutKind, { min: number; max: number; segments: 
 /** At most this many cuts a session: the plan is the day's work, not a list
  *  of everything said. */
 export const MAX_ITEMS = 14;
+/** Outside the House's Question Period the editor plans at most this many
+ *  cuts, and none it scores under OUTSIDE_PLAN_MIN (2026-12-09, the author:
+ *  a very high bar for the Senate and the other sources, and no resources
+ *  spent cutting what will not be posted). */
+export const OUTSIDE_MAX_ITEMS = 4;
+export const OUTSIDE_PLAN_MIN = 6;
+/** Said to the editor for every session outside the House. */
+export const OUTSIDE_BAR = `This session is not the House of Commons' Question Period, so hold it to a much higher bar than a Question Period: plan at most ${OUTSIDE_MAX_ITEMS} cuts, and only moments that would stand beside the best of a day's House exchanges (real stakes, a figure people have not heard, an admission, a sharp clash). Most of these sessions give one or two such moments, and many give none: then plan none. Score as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut, and one under 8 will not be posted automatically.`;
 
 export interface ScriptLine {
   n: number;
@@ -123,6 +131,7 @@ What raises a score: something real is at stake (money, a law, a public service,
  *  House of Commons", a Senate sitting, a committee meeting). */
 export const editorSystem = (
   setting: string,
+  outside = false,
 ) => `You are the video editor for Canopticon, an independent research publication. You have the transcript of ${setting}, sentence by sentence, from the official closed captions (a long sitting is given only around its likeliest moments, so numbers may jump in time). Plan every cut worth making from it today. There is no fixed number: a dull day may give two, a heated one ten or more. Make none that is not worth watching.
 
 Three kinds of cut:
@@ -155,7 +164,7 @@ For every cut, write:
 - "lead": true only for a moment that would lead the national news tonight (a party leader in a sharp exchange on the day's top story, a figure or admission people will talk about), never just the best of a quiet session: these are posted within minutes, and only when scored 8 or more. Most sessions have none; committees and Senate sittings rarely do.
 - "shorts": true when it works as a short vertical video for TikTok and YouTube Shorts: it makes sense with no context, the first three seconds hold attention, and it runs about a minute and a half or less.
 
-In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party. Use the plan_cuts tool.`;
+In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party.${outside ? `\n\n${OUTSIDE_BAR}` : ""} Use the plan_cuts tool.`;
 
 export const EDITOR_SYSTEM = editorSystem("Question Period in Canada's House of Commons");
 
@@ -393,14 +402,16 @@ export function parsePlan(
   lines: ScriptLine[],
   pieces: Array<{ route: string; title: string }>,
   figures: EditorFigure[] = [],
+  outside = false,
 ): { items: PlannedCut[]; dropped: string[] } {
+  const cap = outside ? OUTSIDE_MAX_ITEMS : MAX_ITEMS;
   const raw = (input as { items?: unknown } | null)?.items;
   const items: PlannedCut[] = [];
   const dropped: string[] = [];
   const byN = new Map(lines.map((l) => [l.n, l]));
   const seen = new Set<string>();
   for (const r0 of Array.isArray(raw) ? raw : []) {
-    if (items.length >= MAX_ITEMS) break;
+    if (items.length >= cap) break;
     const r = r0 as Record<string, unknown>;
     const kind = (["clip", "exchange", "thread"] as const).find((k) => k === r.kind);
     const headline = String(r.headline ?? "")
@@ -504,6 +515,10 @@ export function parsePlan(
     const related = (Array.isArray(r.related) ? r.related : [])
       .map((n) => pieces[Number(n) - 1])
       .filter((p): p is { route: string; title: string } => Boolean(p));
+    if (outside && (postScore(r.score) ?? 0) < OUTSIDE_PLAN_MIN) {
+      dropped.push(`${name}: scored under ${OUTSIDE_PLAN_MIN}, so not cut`);
+      continue;
+    }
     items.push({
       kind,
       segments: segs,

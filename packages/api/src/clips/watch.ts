@@ -23,6 +23,7 @@ import {
 } from "./across";
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
+import { isHouse } from "./data";
 import { DVIDS, fetchVideo, listVideos } from "./dvids";
 import {
   type EditorFigure,
@@ -1364,7 +1365,7 @@ export async function planSession(
   const res = await callClaude(
     env,
     {
-      system: editorSystem(settingOf(s.source, s.title)),
+      system: editorSystem(settingOf(s.source, s.title), !isHouse(s.source, s.title)),
       tool: PLAN_TOOL,
       user: editorPrompt(
         s.title,
@@ -1381,7 +1382,7 @@ export async function planSession(
   );
   if ("error" in res) return { ok: false, lines: [`The editor failed: ${res.error}`] };
   await spend(env, "claude", res.cents);
-  const plan = parsePlan(res.input, script, pieces, editorFigures());
+  const plan = parsePlan(res.input, script, pieces, editorFigures(), !isHouse(s.source, s.title));
   if (opts.force)
     await run(
       env.DB,

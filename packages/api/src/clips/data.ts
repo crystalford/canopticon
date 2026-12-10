@@ -314,6 +314,14 @@ export function startsAt(r: Pick<ClipRow, "media_url" | "clip_start" | "source">
 /** Where a clip comes from, for the Videos page's filter: the House floor,
  *  the Senate floor, a committee of either, or CPAC. A cut joined across
  *  recordings belongs to every room it draws from. */
+/** The House's own Question Period and sittings: the clipper's home ground.
+ *  Everything else (the Senate, committees, the Fed, the UN, the Pentagon and
+ *  any source added later) is held to a higher bar (2026-12-09, the author). */
+export const isHouse = (source: string, title: string): boolean =>
+  source === "parlvu" && /^(?:Question Period|HoC Sitting)/i.test(title);
+/** SQL for "this row's recording is the House's", over clip_moments.source_id. */
+export const HOUSE_SQL = `source_id IN (SELECT id FROM clip_sources WHERE source = 'parlvu' AND (title LIKE 'Question Period%' OR title LIKE 'HoC Sitting%'))`;
+
 export type Room = "house" | "senate" | "committees" | "cpac" | "fed" | "un" | "pentagon";
 
 const roomOfSource = (source: string, title: string): Room => {

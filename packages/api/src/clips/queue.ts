@@ -22,7 +22,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
-import { clipById, clipTitle } from "./data";
+import { HOUSE_SQL, clipById, clipTitle } from "./data";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
 import { spend, xKeys } from "./watch";
 import { postVideo } from "./x";
@@ -282,6 +282,12 @@ export const LEAD_MIN_SCORE = 8;
  *  author: raise the bar on X as on YouTube, a quality bar, not a cap).
  *  Posting by hand still takes anything. */
 export const X_MIN_SCORE = 7;
+/** Outside the House (the Senate, committees, the Fed, the UN, the Pentagon
+ *  and any later source) autopilot posts a cut to any lane only at this
+ *  score (2026-12-09, the author: "a very high bar there as well"). */
+export const OUTSIDE_MIN_SCORE = 8;
+const barSql = (house: number) =>
+  `post_score >= CASE WHEN ${HOUSE_SQL} THEN ${house} ELSE ${OUTSIDE_MIN_SCORE} END`;
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
 
 /** The first Ottawa day still in the line. */
@@ -327,7 +333,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
-         AND post_score >= ${X_MIN_SCORE}
+         AND ${barSql(X_MIN_SCORE)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
       [oldestDay(now), X_MAX_S, ottawaDay(now)],
     ).catch(() => []),
@@ -355,7 +361,7 @@ async function shortsLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: L
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
          AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
-         AND post_score >= ${MIN_POST_SCORE}
+         AND ${barSql(MIN_POST_SCORE)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 60`,
       [oldestDay(now), HELD, ottawaDay(now)],
     ).catch(() => []),
