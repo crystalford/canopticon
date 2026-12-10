@@ -89,13 +89,16 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
   let x = "";
   if (r.x_id || r.x_queue_at) x = "";
   else if (low) x = "not posted automatically (a low score; post it by hand if you want it)";
-  else if ((r.post_score ?? 0) < X_MIN_SCORE)
-    x = `not posted automatically (X takes ${X_MIN_SCORE} or more; post it by hand if you want it)`;
   else if (len !== null && len > X_MAX_S) x = "too long (X takes up to 2:20)";
   else if (!r.public) x = "not posted while it is off the site";
   else if (!a.x) x = "X is not connected";
   else if (off) x = "waiting for autopilot to be turned on";
-  else x = placeWords(a.line?.x.get(r.id)) ?? "not going out (older than three days)";
+  else
+    x =
+      placeWords(a.line?.x.get(r.id)) ??
+      ((r.post_score ?? 0) < X_MIN_SCORE
+        ? `not posted automatically (X takes ${X_MIN_SCORE} or more; post it by hand if you want it)`
+        : "not going out (older than three days)");
   const sent = bufferOf(r);
   let sh = "";
   if (sent.length) sh = "";
