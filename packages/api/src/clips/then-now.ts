@@ -101,6 +101,37 @@ export function speakersOf(c: Pick<NowClip, "turns" | "text" | "speaker" | "part
   return out.slice(0, 2);
 }
 
+/** The roles named in a clip's turns ("Leader of the Opposition", "Prime
+ *  Minister"), for the people the captions name only by role. Pure. */
+export function rolesOf(c: Pick<NowClip, "turns" | "text" | "speaker" | "party">): string[] {
+  const out: string[] = [];
+  for (const t of turnsOf(c)) {
+    if (t.name) continue;
+    const r = (t.speaker ?? "").replace(/[:>]+/g, " ").replace(HONORIFIC, "").trim();
+    if (!r || personName(r) || /speaker|chair|interpret|voice|clerk|some hon/i.test(r)) continue;
+    if (
+      /^(prime minister|leader of|minister|secretary of state|parliamentary secretary)/i.test(r) &&
+      !out.includes(r)
+    )
+      out.push(r);
+  }
+  return out;
+}
+
+/** Who held a role on a day, by the record: the newest Hansard intervention
+ *  under that exact role on or before it. */
+export async function nameForRole(env: Env, role: string, day: string): Promise<string | null> {
+  const words = role.match(/[\p{L}]+/gu) ?? [];
+  if (!words.length) return null;
+  const rows = await all<{ name: string; detail: string }>(
+    env.DB,
+    "SELECT name, detail FROM hansard WHERE hansard MATCH ? AND day <= ? ORDER BY day DESC LIMIT 40",
+    [`detail:"${words.join(" ")}"`, day],
+  ).catch(() => []);
+  const want = role.toLowerCase();
+  return rows.find((r) => r.detail.trim().toLowerCase() === want)?.name ?? null;
+}
+
 const STOP = new Set(
   "the a an and of in on for to with by at from or vs is are was be its it as about over into new this that their they will would should government canada canadian canadians minister speaker house".split(
     " ",
@@ -147,9 +178,16 @@ export async function thenCandidates(env: Env, c: NowClip): Promise<ThenCandidat
   );
   const out: ThenCandidate[] = [];
   const seen = new Set<string>();
-  for (const name of speakersOf(c)) {
+  const names = speakersOf(c);
+  // People the captions name only by role, named from the record.
+  for (const role of rolesOf(c)) {
+    if (names.length >= 2) break;
+    const n = await nameForRole(env, role, c.day);
+    if (n && !names.some((x) => x.toLowerCase() === n.toLowerCase())) names.push(n);
+  }
+  for (const name of names) {
     const mine: HansardHit[] = [];
-    for (const q of subjectSearches(c.story, c.headline, speakersOf(c))) {
+    for (const q of subjectSearches(c.story, c.headline, names)) {
       const hits = await searchHansard(env, q, { name, before, limit: 20 }).catch(() => []);
       for (const h of hits)
         if (h.lang !== "FR" && !seen.has(h.item_id) && h.text.length > 120) {
@@ -368,14 +406,14 @@ export async function makeThenNow(
   );
   if (made)
     return { ok: true, line: "A then-and-now video of this clip is already made.", id: made.id };
-  const speakers = speakersOf(c);
-  if (!speakers.length)
+  const who = [...speakersOf(c), ...rolesOf(c)];
+  if (!who.length)
     return { ok: false, line: "Nobody in this clip is named, so there is no one to look up." };
   const cands = await thenCandidates(env, c);
   if (!cands.length)
     return {
       ok: false,
-      line: `Hansard has nothing earlier from ${speakers.join(" or ")} on this subject in English.`,
+      line: `Hansard has nothing earlier from ${who.join(" or ")} on this subject in English.`,
     };
   const W = await import("./watch");
   const { callClaude } = await import("./judge");
