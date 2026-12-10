@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T00:54:19Z",
+  "run_id": "48443715919",
+  "method": "POST",
+  "path": "/v1/admin/clips/rescore?days=3",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Scored 50 of 50 cuts (10.8 cents).\"\n}"
+}
