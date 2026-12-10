@@ -59,6 +59,9 @@ export interface ClipRow {
   /** How worth posting it is, 1 to 10, and why (2026-12-09). */
   post_score?: number | null;
   post_why?: string | null;
+  /** Timing points (0 to 2) and why, src/clips/timing.ts. */
+  post_timing?: number | null;
+  timing_why?: string | null;
   /** A planned cut's stretches (editor.ts), JSON. */
   segments?: string | null;
   /** Where the vertical went through Buffer: JSON [{service, name, id}]. */
