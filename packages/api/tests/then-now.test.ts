@@ -6,6 +6,7 @@ import {
   pairSegments,
   parseThen,
   personName,
+  rolesOf,
   speakersOf,
   subjectSearches,
 } from "../src/clips/then-now";
@@ -138,5 +139,16 @@ describe("said then, said now", () => {
       firstText: "One two three.",
       lastText: "Seven eight nine?",
     });
+  });
+
+  it("keeps the roles the captions name without a person", () => {
+    const turns = JSON.stringify([
+      { speaker: "Leader of the Opposition", text: "Q" },
+      { speaker: "Prime Minister", name: "Mark Carney", text: "A" },
+      { speaker: "The Speaker", text: "Order" },
+    ]);
+    expect(rolesOf({ turns, text: "", speaker: null, party: null })).toEqual([
+      "Leader of the Opposition",
+    ]);
   });
 });
