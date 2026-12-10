@@ -498,3 +498,45 @@ describe("chapters in a long cut", () => {
     expect(ass).toMatch(/Dialogue: 5,0:01:35\.00,[^\n]*Bail reform/);
   });
 });
+
+describe("said then, said now", () => {
+  const chapters = [
+    { t: 0, title: "Then: 1 March 2022" },
+    { t: 42, title: "Now: 9 December 2026" },
+  ];
+
+  it("names the part on screen in the wide source line", () => {
+    const ass = buildAss([{ t0: 0, t1: 90, text: "Words" }], {
+      duration: 90,
+      source: "House of Commons",
+      title: "Poilievre on interest rates",
+      chapters,
+    });
+    expect(ass).toMatch(/0:00:00\.00,0:00:42\.00,Src,[^\n]*House of Commons, then: 1 March 2022/);
+    expect(ass).toMatch(/0:00:42\.00,[^\n]*Src,[^\n]*House of Commons, now: 9 December 2026/);
+  });
+
+  it("keeps a story heading out of the source line", () => {
+    const ass = buildAss([{ t0: 0, t1: 90, text: "Words" }], {
+      duration: 90,
+      source: "House of Commons",
+      chapters: [{ t: 30, title: "Bail reform" }],
+    });
+    expect(ass).toContain("Source: House of Commons\n");
+    expect(ass).not.toMatch(/Src,[^\n]*bail reform/);
+  });
+
+  it("names the part on screen over the vertical video", () => {
+    const ass = buildVerticalAss(
+      [{ t0: 0, t1: 90, text: "Words" }],
+      "Headline",
+      90,
+      "House of Commons",
+      {
+        chapters,
+      },
+    );
+    expect(ass).toContain("House of Commons, then: 1 March 2022");
+    expect(ass).toContain("House of Commons, now: 9 December 2026");
+  });
+});

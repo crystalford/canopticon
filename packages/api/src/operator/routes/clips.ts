@@ -239,6 +239,18 @@ app.post("/admin/clips/library/hansard", async (c) => {
   );
 });
 
+// Said then, said now (2026-12-10): pairs a clip with an earlier answer.
+app.post("/admin/clips/thennow", async (c) => {
+  const b = await c.req.parseBody();
+  const id = String(b.id ?? "");
+  const page = `/admin/clips/${encodeURIComponent(id)}`;
+  const j = await enqueue(c.env, "thennow", id, "Looking for what they said before", { page });
+  return c.redirect(
+    `${page}?done=${encodeURIComponent(j.already ? "Already looking." : `Looking in Hansard for what they said before. If one fits, the pair is cut and shows on the Clips page.${LEAVE}`)}`,
+    303,
+  );
+});
+
 // The story desk (2026-12-10): a story starts a writing conversation seeded
 // with what the clipper holds on it; pressed again, it opens that one.
 app.post("/admin/clips/stories/write", async (c) => {

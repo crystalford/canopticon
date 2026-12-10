@@ -628,4 +628,5 @@ export const KIND_WORDS: Record<string, string> = {
   thread: "Thread",
   supercut: "Supercut",
   week: "The week",
+  pair: "Then and now",
 };

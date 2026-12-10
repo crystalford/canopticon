@@ -2323,6 +2323,12 @@ app.get("/clips/stories/brief", async (c) => {
   return c.json(made ? { story: made.story.story, brief: made.brief } : { ok: false });
 });
 
+// Said then, said now for a clip (?id=), at once.
+app.post("/clips/thennow", async (c) => {
+  const { makeThenNow } = await import("../clips/then-now");
+  return c.json(await makeThenNow(c.env, c.req.query("id") ?? "", fetch));
+});
+
 // A clip off the site (?id=).
 app.post("/clips/hide", async (c) => {
   await c.env.DB.prepare("UPDATE clip_moments SET public = 0 WHERE id = ?")

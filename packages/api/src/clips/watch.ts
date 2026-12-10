@@ -889,6 +889,13 @@ export async function runClipWatch(
       lines: [`Joining across recordings failed: ${e.message}`],
     }));
     lines.push(...r.lines);
+    // And one "said then, said now" from the day's strongest clip.
+    const { autoThenNow } = await import("./then-now");
+    lines.push(
+      ...(await autoThenNow(env, f, now).catch((e: Error) => [
+        `Said then, said now failed: ${e.message}`,
+      ])),
+    );
   }
 
   // 1c'. On Friday afternoon, once a week, This week in Parliament.
@@ -2602,14 +2609,21 @@ export async function cutVertical(
   // A planned cut's stretches, as cut; a clip is one stretch.
   let cutSegs: Array<{ start_s: number; duration_s: number; url: string }> = [];
   const names: string[] = [];
+  const chapters: Array<{ t: number; title: string }> = [];
   try {
     const raw = (
       JSON.parse(m.segments || "[]") as Array<{
         start_s?: number;
         duration_s?: number;
         source?: string;
+        chapter?: string;
       }>
     ).filter((g) => typeof g.start_s === "number" && typeof g.duration_s === "number");
+    let at = 0;
+    for (const g of raw) {
+      if (g.chapter) chapters.push({ t: Math.round(at * 10) / 10, title: g.chapter });
+      at += g.duration_s as number;
+    }
     const rows = new Map<string, SourceRow | null>([[s.id, s]]);
     for (const g of raw) {
       const sid = g.source ?? s.id;
@@ -2628,7 +2642,10 @@ export async function cutVertical(
   }
   // The date rides beside the room (2026-12-09, the author: on TikTok, so a
   // viewer sees at once that the video is current).
-  const source = withDate(cutSegs.length ? sourcesLine(names) : sourceName(s.source), m.day);
+  // A cut whose parts carry their own dates (said then, said now) names
+  // them part by part instead.
+  const room = cutSegs.length ? sourcesLine(names) : sourceName(s.source);
+  const source = chapters.length ? room : withDate(room, m.day);
   // The same graphics and receipt cards as the wide cut, and the sign-off
   // (2026-12-09: the vertical gets the site's look too).
   let overlays: ReturnType<typeof overlaysFor> = [];
@@ -2653,6 +2670,7 @@ export async function cutVertical(
           end_card: true,
           ...(cards ? { cards } : {}),
           ...(overlays.length ? { overlays } : {}),
+          ...(chapters.length ? { chapters } : {}),
         },
         f,
       )

@@ -183,6 +183,12 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** The day's spending by what it paid for, in words (2026-12-09: Whisper
  *  and the container are estimated from Cloudflare's published rates; the
  *  container's is an upper figure for the time it worked). */
+/** Said then, said now on a clip's Admin page (2026-12-10). */
+function thenNowCard(r: ClipRow): string {
+  if (!r.clip_key || !["clip", "exchange", "thread", undefined, null].includes(r.kind)) return "";
+  return `<section class="adm-card"><h2>Said then, said now</h2><p class="adm-q">Looks in Hansard (2016 on) for what the people in this clip said in Question Period before on the same subject. If one earlier answer plainly relates (a position changed, the same promise made, a contradiction), it is cut with this one: the earlier answer first under its date, then today's. If none does, nothing is made.</p><div class="cc-acts"><form method="post" action="/op/admin/clips/thennow"><input type="hidden" name="id" value="${esc(r.id)}"><button type="submit" class="btn sm">Find what they said before</button></form></div></section>`;
+}
+
 export function spendParts(rows: Array<{ what: string; cents: number }>): string {
   const groups: Array<[string, (w: string) => boolean]> = [
     ["Claude", (w) => w.startsWith("claude")],
@@ -599,7 +605,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
 <div class="cqd-h"><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div><h1>${esc(clipHeadline(r))}</h1>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key ? `<p class="cqd-links"><a href="/clips/${r.id}" class="ulink">The clip's page on the site</a></p>` : ""}</div>${note}
 ${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn sm primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
 ${videos}
-${commentaryCard(r, a.commentary ?? [])}
+${thenNowCard(r)}${commentaryCard(r, a.commentary ?? [])}
 <section class="adm-card cqd-post"><h2>The caption</h2><p class="adm-q">Goes with the video on X, TikTok, YouTube and Instagram. Say what happened, plainly.</p>
 <form method="post" action="/op/admin/clips/save" data-share>${hid}<div class="sh-l"><label for="cap-${r.id}" class="adm-k">Caption</label><span class="sh-c" data-count-out>${caption.length} of 280</span></div><textarea id="cap-${r.id}" name="text" rows="3" spellcheck="true" data-count>${esc(caption)}</textarea>
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>

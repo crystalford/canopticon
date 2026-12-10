@@ -313,6 +313,11 @@ export function endCardEvents(t: number): string[] {
   return endEvents(t, END_CARD_S + 0.5);
 }
 
+/** A part named by its date ("Then: 1 March 2022", "Now: …"), which the
+ *  source line carries while it plays; a story's heading (This week in
+ *  Parliament) is only the card. */
+export const datedPart = (c: Chapter) => /^(then|now)\b/i.test(c.title);
+
 /** An ASS file for 1280×720 (2026-12-09, the site's look): the captions in
  *  white Geist with a dark outline, set above ParlVU's lower-third band; the
  *  source alone, small, top right (no logo over the footage: the author
@@ -356,9 +361,23 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
       `Dialogue: 0,${assTime(c.t0)},${assTime(c.t1)},Cap,,0,0,0,,{${captionTags()}}${(subtitleLines(c.text, WIDE_FIT) ?? captionLines(c.text, 44, 600, 1040)).map(assText).join("\\N")}`,
   );
   // Top right: the House's crest sits top left in ParlVU's picture.
-  const src = opts.source
-    ? [`Dialogue: 0,${assTime(0)},${assTime(end)},Src,,0,0,0,,Source: ${assText(opts.source)}`]
-    : [];
+  // A cut with dated parts (said then, said now) names the part on screen
+  // in the source line for as long as it plays.
+  const parts = (opts.chapters ?? []).filter(datedPart).sort((a, b) => a.t - b.t);
+  const src: string[] = [];
+  if (opts.source) {
+    const cuts = [0, ...parts.map((c) => c.t).filter((t) => t > 0.5 && t < end - 0.5), end];
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const x = cuts[i] as number;
+      const ch = [...parts].reverse().find((c) => c.t <= x + 0.5);
+      const label = ch
+        ? `${opts.source}, ${ch.title.charAt(0).toLowerCase()}${ch.title.slice(1)}`
+        : opts.source;
+      src.push(
+        `Dialogue: 0,${assTime(x)},${assTime(cuts[i + 1] as number)},Src,,0,0,0,,Source: ${assText(label)}`,
+      );
+    }
+  }
   // The headline over the first seconds (2026-12-09): X plays a clip muted,
   // and its first frame decides whether anyone stops.
   const hook = opts.title ? hookEvents(opts.title, Math.min(HOOK_S, Math.max(1, total - 0.5))) : [];
@@ -396,7 +415,7 @@ export function buildVerticalAss(
   title: string,
   duration: number,
   source = "",
-  opts: { endCard?: boolean; cards?: Card[]; overlays?: Overlay[] } = {},
+  opts: { endCard?: boolean; cards?: Card[]; overlays?: Overlay[]; chapters?: Chapter[] } = {},
 ): string {
   const { w, videoY, videoH } = VERTICAL;
   const capTop = videoY + videoH + 70;
@@ -430,7 +449,25 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     from = Math.max(from, o.t1 + 0.1);
   }
   if (duration > from + 0.5) shown.push([from, duration]);
-  for (const [a, b] of shown) ev.push(...verticalHeadEvents(title, source, a, b, a === 0));
+  // Chapters (2026-12-10, said then, said now): the small line over the
+  // video names each part for as long as it plays ("House of Commons, then:
+  // 1 March 2022"), so a viewer always knows which date is on screen.
+  const chapters = (opts.chapters ?? []).filter(datedPart).sort((a, b) => a.t - b.t);
+  const pieces: Array<[number, number, string]> = [];
+  for (const [a, b] of shown) {
+    const cuts = [a, ...chapters.map((c) => c.t).filter((t) => t > a + 0.5 && t < b - 0.5), b];
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const x = cuts[i] as number;
+      const ch = [...chapters].reverse().find((c) => c.t <= x + 0.5);
+      const label = ch
+        ? source
+          ? `${source}, ${ch.title.charAt(0).toLowerCase()}${ch.title.slice(1)}`
+          : ch.title
+        : source;
+      pieces.push([x, cuts[i + 1] as number, label]);
+    }
+  }
+  for (const [a, b, label] of pieces) ev.push(...verticalHeadEvents(title, label, a, b, a === 0));
   for (const o of overlays)
     ev.push(
       ...lookOverlay(o, {
@@ -718,6 +755,7 @@ export async function cutMulti(
             ...(req.end_card ? { endCard: true } : {}),
             ...(req.cards ? { cards: req.cards } : {}),
             ...(req.overlays ? { overlays: req.overlays } : {}),
+            ...(req.chapters ? { chapters: req.chapters } : {}),
           })
         : buildAss(req.cues, {
             duration: total,
