@@ -2298,11 +2298,24 @@ app.get("/clips/substack", async (c) => {
   });
 });
 
+// A clip off the site (?id=).
+app.post("/clips/hide", async (c) => {
+  await c.env.DB.prepare("UPDATE clip_moments SET public = 0 WHERE id = ?")
+    .bind(c.req.query("id") ?? "")
+    .run();
+  return c.json({ ok: true });
+});
+
 // This week in Parliament, arranged now (&force=1 again for a week already
 // arranged), and a week's post.
 app.post("/clips/week", async (c) => {
   const { planWeek } = await import("../clips/watch.ts");
-  return c.json(await planWeek(c.env, fetch, { force: c.req.query("force") === "1" }));
+  return c.json(
+    await planWeek(c.env, fetch, {
+      force: c.req.query("force") === "1",
+      test: c.req.query("test") === "1",
+    }),
+  );
 });
 app.get("/clips/week", async (c) => {
   const { latestWeeks } = await import("../clips/week.ts");
@@ -2522,9 +2535,13 @@ app.get("/clips/package", async (c) => {
 app.get("/clips/frames", async (c) => {
   const { commentaryById, SITE } = await import("../clips/commentary.ts");
   const { video } = await import("../clips/watch.ts");
-  const r = await commentaryById(c.env, c.req.query("cid") ?? "");
-  if (!r?.out_id) return c.json({ ok: false, line: "Nothing made yet." });
-  const url = `${SITE}/clips/rec/${r.token}/out${c.req.query("v") ? "-v" : ""}.mp4`;
+  // A clip by its id (?id=), else a commentary or package (?cid=).
+  const clip = c.req.query("id");
+  const r = clip ? null : await commentaryById(c.env, c.req.query("cid") ?? "");
+  if (!clip && !r?.out_id) return c.json({ ok: false, line: "Nothing made yet." });
+  const url = clip
+    ? `${SITE}/clips/${clip}${c.req.query("v") ? "-v" : ""}.mp4`
+    : `${SITE}/clips/rec/${r?.token}/out${c.req.query("v") ? "-v" : ""}.mp4`;
   const ats = (c.req.query("at") ?? "2")
     .split(",")
     .map(Number)

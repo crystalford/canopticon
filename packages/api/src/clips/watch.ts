@@ -2024,12 +2024,13 @@ export async function planAcross(
 export async function planWeek(
   env: Env,
   f: Fetch = fetch,
-  opts: { force?: boolean; now?: Date } = {},
+  opts: { force?: boolean; now?: Date; test?: boolean } = {},
 ): Promise<{ ok: boolean; lines: string[]; id?: string }> {
   const W = await import("./week");
   const now = opts.now ?? new Date();
   const today = ottawaDay(now);
-  const monday = W.mondayOf(today);
+  // A test is kept apart from the week's own row, and never posted.
+  const monday = opts.test ? `test-${W.mondayOf(today)}` : W.mondayOf(today);
   if (!opts.force && (await W.weekRow(env, monday)))
     return { ok: true, lines: ["This week in Parliament is already arranged."] };
   const items = await W.weekItems(env, monday, today, settingOf);
@@ -2054,7 +2055,7 @@ export async function planWeek(
   const segs = W.weekSegments(plan);
   const first = segs[0];
   if (!first) return { ok: false, lines: ["This week in Parliament: no stretches."] };
-  const span = W.weekSpan(monday, today);
+  const span = W.weekSpan(W.mondayOf(today), today);
   const routes = [...new Set(plan.stories.flatMap((s) => s.related))];
   const related = relatedOf(routes).slice(0, 4);
   const titles = new Map(relatedOf(routes).map((r) => [r.route, r.title]));
@@ -2093,6 +2094,11 @@ export async function planWeek(
     plan,
     post: W.weekPost(plan, span, id, titles),
   });
+  if (opts.test)
+    await run(env.DB, "UPDATE clip_moments SET substack_sent = ? WHERE id = ?", [
+      JSON.stringify({ test: true, at: null }),
+      id,
+    ]);
   const { enqueue } = await import("./jobs");
   await enqueue(env, "cut", id, `Cutting: ${headline}`, { page: `/admin/clips/${id}` }).catch(
     () => null,
