@@ -2299,6 +2299,27 @@ app.post("/clips/hansard/read", async (c) => {
 });
 // Buffer's channels (to see what a service is called) and a Substack Note
 // by hand (?id=), and what the Substack lane would take next.
+// Take a network off a clip's Buffer record (2026-12-10): Buffer accepted
+// three YouTube posts on 10 December and then refused them at its daily
+// limit, so the record said they had gone out. ?id=<clip>&service=youtube
+app.post("/clips/buffer/forget", async (c) => {
+  const id = c.req.query("id") ?? "";
+  const service = c.req.query("service") ?? "";
+  const row = await c.env.DB.prepare("SELECT buffer_sent FROM clip_moments WHERE id = ?")
+    .bind(id)
+    .first<{ buffer_sent: string | null }>();
+  if (!row) return c.json({ ok: false, error: "no such clip" }, 404);
+  let sent: Array<{ service?: string }> = [];
+  try {
+    sent = JSON.parse(row.buffer_sent || "[]");
+  } catch {}
+  const kept = sent.filter((s) => s.service !== service);
+  await c.env.DB.prepare("UPDATE clip_moments SET buffer_sent = ? WHERE id = ?")
+    .bind(kept.length ? JSON.stringify(kept) : null, id)
+    .run();
+  return c.json({ ok: true, removed: sent.length - kept.length, kept });
+});
+
 app.get("/clips/buffer/channels", async (c) => {
   const { getSecret } = await import("../write/stored-key.ts");
   const { bufferChannels } = await import("../clips/buffer.ts");
