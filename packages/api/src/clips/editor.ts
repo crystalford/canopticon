@@ -423,7 +423,7 @@ export function parsePlan(
   for (const r0 of Array.isArray(raw) ? raw : []) {
     if (items.length >= cap) break;
     const r = r0 as Record<string, unknown>;
-    const kind = (["clip", "exchange", "thread"] as const).find((k) => k === r.kind);
+    let kind = (["clip", "exchange", "thread"] as const).find((k) => k === r.kind);
     const headline = String(r.headline ?? "")
       .trim()
       .slice(0, 120);
@@ -432,7 +432,7 @@ export function parsePlan(
       dropped.push(`${name}: no kind`);
       continue;
     }
-    const lim = KIND_LIMITS[kind];
+    let lim = KIND_LIMITS[kind];
     const segs: PlannedSegment[] = [];
     let bad = "";
     for (const s0 of Array.isArray(r.segments) ? r.segments : []) {
@@ -494,6 +494,14 @@ export function parsePlan(
       continue;
     }
     const seconds = segs.reduce((n, s) => n + (s.to - s.from), 0);
+    // A clip that runs past a clip's length but fits an exchange is filed as
+    // an exchange, not thrown away (2026-12-10: Ford's answer on Toronto's
+    // taxes, 159 s, was the one cut the editor wanted from his news
+    // conference, and the 150 s limit dropped it).
+    if (kind === "clip" && seconds > lim.max && seconds <= KIND_LIMITS.exchange.max) {
+      kind = "exchange";
+      lim = KIND_LIMITS.exchange;
+    }
     if (seconds < lim.min || seconds > lim.max) {
       dropped.push(
         `${name}: ${Math.round(seconds)} s, outside ${lim.min} to ${lim.max} s for a ${kind}`,
