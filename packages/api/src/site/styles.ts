@@ -324,7 +324,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .hm-tv small { font-size: var(--t-ui); font-weight: 500; color: var(--muted); }
 .hm-ts { font-size: var(--t-xs); color: var(--muted); }
 .hm-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-.hm-dot.on { background: var(--green); box-shadow: 0 0 0 3px var(--green-wash); }
+.hm-dot.on { background: var(--green); outline: 3px solid var(--green-wash); }
 .hm-h-a { margin-left: auto; font-size: var(--t-sm); font-weight: 500; color: var(--cobalt); text-decoration: none; }
 .adm-card > h2:has(.hm-h-a) { display: flex; align-items: baseline; }
 .hm-need-l { list-style: none; margin: 0; padding: 0; }
