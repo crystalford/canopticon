@@ -1220,10 +1220,29 @@ app.get("/admin/clips", async (c) => {
 app.get("/admin/clips/library", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/library"), { status: 401 });
   const q = (c.req.query("q") ?? "").slice(0, 200);
+  const inH = c.req.query("in") === "hansard";
+  const name = (c.req.query("name") ?? "").slice(0, 80);
+  const { hansardSize, searchHansard } = await import("../clips/hansard");
+  const sizes = inH ? await hansardSize(c.env).catch(() => []) : [];
   return html(
     renderFootageLibrary({
       q,
-      hits: q ? await searchFootage(c.env, q).catch(() => []) : [],
+      in: inH ? "hansard" : "video",
+      name,
+      hansard: inH && q ? await searchHansard(c.env, q, { name, limit: 30 }).catch(() => []) : [],
+      hansardSize: sizes.length
+        ? {
+            sittings: sizes.reduce((n, x) => n + x.sittings, 0),
+            items: sizes.reduce((n, x) => n + (x.items ?? 0), 0),
+            first: sizes.map((x) => x.first).sort()[0] ?? "",
+            last:
+              sizes
+                .map((x) => x.last)
+                .sort()
+                .at(-1) ?? "",
+          }
+        : undefined,
+      hits: q && !inH ? await searchFootage(c.env, q).catch(() => []) : [],
       size: await librarySize(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),

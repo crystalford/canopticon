@@ -308,6 +308,14 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .adm-flash { margin: 0 0 20px; padding: 10px 14px; border: 1px solid var(--green-line); border-radius: 10px; background: var(--green-bg); font-size: var(--t-ui); color: var(--green-ink); }
 .adm-flash.bad { border-color: var(--brick); background: var(--red-wash); color: var(--brick); }
 .fl-form { display: flex; gap: 8px; margin: 0 0 18px; }
+.fl-tabs { display: flex; gap: 4px; margin: 0 0 14px; }
+.fl-tabs a { padding: 6px 12px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-size: var(--t-small); }
+.fl-tabs a[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+.fl-form .fl-name { flex: 0 1 220px; }
+.fl-han .fl-text b { font-weight: 600; background: var(--wash-blue, transparent); }
+.fl-more { grid-column: 1; margin: 2px 0 0; font-size: var(--t-small); color: var(--ink-2); }
+.fl-more summary { cursor: pointer; }
+.fl-more p { margin: 6px 0 0; }
 .fl-form input { flex: 1 1 auto; min-width: 0; padding: 8px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
 .fl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .fl-hit { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--hair); }
