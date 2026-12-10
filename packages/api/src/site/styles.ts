@@ -315,13 +315,26 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .sd .sd-c li { margin: 4px 0; }
 .sd-fold { margin: 16px 0; }
 .sd-fold > summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.ctabs { display: flex; flex-wrap: wrap; gap: 4px; margin: -8px 0 20px; border-bottom: 1px solid var(--hair); }
+.ctab { padding: 8px 12px; font-size: var(--t-ui); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ctab:hover { color: var(--ink); }
+.ctab.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--cobalt); }
+.ctab.out { margin-left: auto; }
+@media (max-width: 640px) { .ctabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ctab { white-space: nowrap; } }
+.cq-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.cq-tile { background: var(--ground); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.cq-tile b { font-size: var(--t-xl); font-weight: 700; color: var(--ink); line-height: 1.1; }
+.cq-tile span { font-size: var(--t-sm); color: var(--muted); }
+.cq-more { margin-top: 10px; }
+.cq-more > summary { cursor: pointer; font-size: var(--t-sm); color: var(--muted); }
+.cq-more p { margin: 8px 0 0; font-size: var(--t-ui); line-height: 1.5; }
 .up-l { list-style: none; margin: 12px 0 0; padding: 0; }
-.up-r { border-top: 1px solid var(--line); padding: 12px 0; }
+.up-r { border-top: 1px solid var(--hair); padding: 12px 0; }
 .up-h { display: flex; gap: 12px; align-items: flex-start; }
-.up-n { min-width: 26px; height: 26px; border-radius: 13px; background: var(--tint); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-small); font-weight: 600; }
+.up-n { min-width: 26px; height: 26px; border-radius: 13px; background: var(--tint); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-sm); font-weight: 600; }
 .up-h p { margin: 2px 0 0; }
 .up-d { margin: 8px 0 0 38px; }
-.up-d > summary { cursor: pointer; font-size: var(--t-small); }
+.up-d > summary { cursor: pointer; font-size: var(--t-sm); }
 .up-d label { display: block; margin-top: 10px; }
 .up-d .st-input, .up-d .st-text { width: 100%; }
 .up-r > .cc-acts { margin-left: 38px; }
