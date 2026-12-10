@@ -90,3 +90,29 @@ describe("UNifeed", () => {
     ).toEqual(["Stellantis", "Sudan"]);
   });
 });
+
+describe("Whisper's loops", () => {
+  it("drops a line said again and again, and a phrase said twice in one line", async () => {
+    const { dropRepeats } = await import("../src/clips/unifeed");
+    const line = "And so this is a completely different view from day one.";
+    const out = dropRepeats([
+      { t: 1, end: 2, text: "We have had that view from day one." },
+      { t: 3, end: 4, text: line },
+      { t: 3, end: 4, text: line },
+      { t: 3, end: 5, text: line },
+      {
+        t: 6,
+        end: 7,
+        text: "And so this is a completely different view from day one, and so this is a completely different view from day one.",
+      },
+      { t: 8, end: 9, text: "Thank you very much." },
+      { t: 8, end: 9, text: "Thank you very much." },
+    ]);
+    expect(out.map((c) => c.text)).toEqual([
+      "We have had that view from day one.",
+      line,
+      "Thank you very much.",
+    ]);
+    expect(out[1]?.end).toBe(7);
+  });
+});
