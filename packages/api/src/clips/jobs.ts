@@ -36,6 +36,7 @@ export type JobKind =
   | "commentary"
   | "stretch"
   | "hansard"
+  | "thennow"
   | "week";
 
 export interface Job {
@@ -67,6 +68,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   commentary: 200,
   stretch: 150,
   hansard: 240,
+  thennow: 180,
   week: 90,
 };
 
@@ -82,6 +84,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   commentary: "Making the commentary video",
   stretch: "Finding where it starts and ends",
   hansard: "Finding the recording on ParlVU",
+  thennow: "Looking for what they said before",
   week: "Claude is arranging the week",
 };
 
@@ -325,6 +328,12 @@ async function runOne(
       const { planWeek } = await import("./watch");
       const r = await planWeek(env, f, { force: true });
       return { ok: r.ok, line: r.lines.join(" ") };
+    }
+    case "thennow": {
+      // Said then, said now (2026-12-10): an earlier answer found and paired.
+      const { makeThenNow } = await import("./then-now");
+      const r = await makeThenNow(env, String(j.target ?? ""), f);
+      return { ok: r.ok, line: r.line };
     }
     case "hansard": {
       // A Hansard answer found in its video and cut (2026-12-10).

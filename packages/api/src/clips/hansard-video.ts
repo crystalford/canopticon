@@ -328,32 +328,26 @@ const dayWords = (d: string) => {
   return y && m && dd ? `${dd} ${MONTHS[m - 1]} ${y}` : d;
 };
 
-/** One Hansard intervention cut from its video: found, read, located, cut,
- *  and named from the record. */
-export async function videoForHansard(
+/** Where a Hansard intervention is in the House's video: its recording
+ *  (read into the clipper if it was not) and its stretch in caption time. */
+export async function locateHansard(
   env: Env,
   itemId: string,
   f: Fetch = fetch,
-): Promise<{ ok: boolean; line: string; id?: string }> {
+): Promise<{ sourceId: string; from: number; to: number; h: HansardHit } | { error: string }> {
   const h = await one<HansardHit & { seq: number }>(
     env.DB,
     "SELECT sitting, day, clock, name, detail, party, subject, lang, kind, person_id, item_id, text, '' AS snippet, seq FROM hansard WHERE item_id = ? LIMIT 1",
     [itemId],
   );
-  if (!h) return { ok: false, line: "That answer is not in the archive." };
+  if (!h) return { error: "That answer is not in the archive." };
   if (h.lang === "FR")
-    return {
-      ok: false,
-      line: "It was spoken in French; only the interpreter's English can be heard.",
-    };
+    return { error: "It was spoken in French; only the interpreter's English can be heard." };
   const sitting = Number(h.sitting.split(":")[1]);
   const events = await listDay(h.day, f);
   const ev = questionPeriodEvent(events, sitting);
   if (!ev)
-    return {
-      ok: false,
-      line: `ParlVU lists no recording of sitting ${sitting} on ${dayWords(h.day)}.`,
-    };
+    return { error: `ParlVU lists no recording of sitting ${sitting} on ${dayWords(h.day)}.` };
   const sourceId = `parlvu:${ev.id}`;
   // The record's own spelling, for captions written in capitals.
   const texts = await all<{ text: string; name: string }>(
@@ -380,12 +374,26 @@ export async function videoForHansard(
     startS = recordingStart(media?.media_url ?? "")?.s ?? 0;
   } else {
     const r = await readArchive(env, ev.id, h.day, lex, f);
-    if ("error" in r) return { ok: false, line: r.error };
+    if ("error" in r) return { error: r.error };
     cues = r.cues;
     startS = r.startS;
   }
   const at = locateIntervention(cues, startS, h);
-  if (!at) return { ok: false, line: "Could not find those words in the recording's captions." };
+  if (!at) return { error: "Could not find those words in the recording's captions." };
+  return { sourceId, from: at.from, to: at.to, h };
+}
+
+/** One Hansard intervention cut from its video: found, read, located, cut,
+ *  and named from the record. */
+export async function videoForHansard(
+  env: Env,
+  itemId: string,
+  f: Fetch = fetch,
+): Promise<{ ok: boolean; line: string; id?: string }> {
+  const at = await locateHansard(env, itemId, f);
+  if ("error" in at) return { ok: false, line: at.error };
+  const { h, sourceId } = at;
+  const sitting = Number(h.sitting.split(":")[1]);
   const { cutStretch } = await import("./watch");
   const cut = await cutStretch(env, sourceId, at.from, at.to, null, f);
   if (!cut.id) return cut;
