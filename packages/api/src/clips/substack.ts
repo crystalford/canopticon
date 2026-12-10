@@ -9,7 +9,7 @@
 // reading. At most SUBSTACK_PER_DAY a day, the best first, spread out.
 
 import type { Env } from "../env";
-import { all, run } from "../lib/d1";
+import { all, one, run } from "../lib/d1";
 import { article } from "../site/content/store";
 import { getSecret } from "../write/stored-key";
 import { type BufferChannel, bufferChannels, postToChannel } from "./buffer";
@@ -98,7 +98,7 @@ export async function substackLane(env: Env, now = new Date()): Promise<SubRow[]
     env.DB,
     `SELECT id, day, headline, related, post_score, substack_sent FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND substack_sent IS NULL
-       AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= 900
+       AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= 900
        AND COALESCE(post_score, 0) >= ${SUBSTACK_MIN_SCORE}
        AND (${HOUSE_SQL} OR COALESCE(post_score, 0) >= ${OUTSIDE_MIN_SCORE})
        AND related LIKE '%/articles/%'
@@ -191,6 +191,60 @@ export async function sendSubstack(
   return { ok: true, line: `Posted to Substack with the top of "${piece.title}".` };
 }
 
+/** The week's post as a Note's plain text: headings without their marks. */
+export function weekNoteText(post: string): string {
+  return post
+    .replace(/^#{1,3}\s+/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, 9800);
+}
+
+/** This week in Parliament as a Note: the whole programme's video with the
+ *  week's written post. */
+export async function sendWeekNote(
+  env: Env,
+  id: string,
+  f: typeof fetch = fetch,
+): Promise<{ ok: boolean; line: string }> {
+  const r = await clipById(env, id);
+  if (!r?.clip_key || r.kind !== "week") return { ok: false, line: "That is not a cut week." };
+  const w = await one<{ post: string }>(env.DB, "SELECT post FROM clip_weeks WHERE clip_id = ?", [
+    id,
+  ]);
+  if (!w) return { ok: false, line: "The week's post is missing." };
+  const token = (await getSecret(env, "buffer_token")).value;
+  if (!token) return { ok: false, line: "Buffer is not connected." };
+  const list = await bufferChannels(token, f);
+  if (!list.ok) return { ok: false, line: `Buffer: ${list.reason}` };
+  const ch = list.channels.find(isSubstack);
+  if (!ch) return { ok: false, line: "No Substack account in Buffer." };
+  const res = await postToChannel(
+    token,
+    {
+      channelId: ch.id,
+      text: weekNoteText(w.post),
+      schedulingType: "automatic",
+      mode: "shareNow",
+      assets: [
+        {
+          video: {
+            url: `https://canopticon.com/clips/${id}.mp4`,
+            metadata: { title: (r.headline ?? "").slice(0, 100) },
+          },
+        },
+      ],
+    },
+    f,
+  );
+  if (!res.ok) return { ok: false, line: `Substack: ${res.reason}` };
+  await run(env.DB, "UPDATE clip_moments SET substack_sent = ? WHERE id = ?", [
+    JSON.stringify({ id: res.id, piece: null, at: new Date().toISOString() }),
+    id,
+  ]);
+  return { ok: true, line: "Posted the week to Substack." };
+}
+
 /** Autopilot's Substack lane: one Note a run at most, the day's best clip
  *  with a piece behind it, SUBSTACK_PER_DAY a day, SUBSTACK_GAP_H apart,
  *  between SUBSTACK_FROM and SUBSTACK_UNTIL. */
@@ -202,6 +256,22 @@ export async function autoSubstack(env: Env, now = new Date()): Promise<string[]
   const sofar = await substackToday(env, now);
   if (sofar.n >= SUBSTACK_PER_DAY) return [];
   if (sofar.last !== null && t - sofar.last < SUBSTACK_GAP_H * 3600_000) return [];
+  // The week's programme first, once it is cut.
+  const week = await one<{ id: string; headline: string | null }>(
+    env.DB,
+    "SELECT id, headline FROM clip_moments WHERE kind = 'week' AND status = 'cut' AND public = 1 AND substack_sent IS NULL AND day >= ? ORDER BY day DESC LIMIT 1",
+    [ottawaDay(new Date(now.getTime() - 2 * 86400_000))],
+  ).catch(() => null);
+  if (week) {
+    const r = await sendWeekNote(env, week.id);
+    if (!r.ok && /^(No Substack account|Buffer is not connected|Buffer:)/.test(r.line)) return [];
+    if (!r.ok)
+      await run(env.DB, "UPDATE clip_moments SET substack_sent = ? WHERE id = ?", [
+        JSON.stringify({ failed: r.line, at: null }),
+        week.id,
+      ]);
+    return [`Autopilot, Substack: ${week.headline ?? week.id}: ${r.line}`];
+  }
   const [c] = await substackLane(env, now);
   if (!c) return [];
   const r = await sendSubstack(env, c.id);

@@ -2298,6 +2298,17 @@ app.get("/clips/substack", async (c) => {
   });
 });
 
+// This week in Parliament, arranged now (&force=1 again for a week already
+// arranged), and a week's post.
+app.post("/clips/week", async (c) => {
+  const { planWeek } = await import("../clips/watch.ts");
+  return c.json(await planWeek(c.env, fetch, { force: c.req.query("force") === "1" }));
+});
+app.get("/clips/week", async (c) => {
+  const { latestWeeks } = await import("../clips/week.ts");
+  return c.json(await latestWeeks(c.env, 2));
+});
+
 // The day limits, as set on the Clips page (?x=&shorts=; either may be left out).
 app.post("/clips/limits", async (c) => {
   const { postingLimits, setPostingLimits } = await import("../clips/queue.ts");

@@ -891,6 +891,15 @@ export async function runClipWatch(
     lines.push(...r.lines);
   }
 
+  // 1c'. On Friday afternoon, once a week, This week in Parliament.
+  if (new Date(`${today}T12:00:00Z`).getUTCDay() === 5 && ottawaHour(now) >= 15) {
+    const r = await planWeek(env, f, { now }).catch((e: Error) => ({
+      ok: false,
+      lines: [`This week in Parliament failed: ${e.message}`],
+    }));
+    lines.push(...r.lines);
+  }
+
   // 1d. The editor's planned cuts, a few each check (a check has about
   // fifteen minutes, and a cut takes one to three).
   lines.push(...(await cutNextPlanned(env, CUTS_PER_CHECK, f)).lines);
@@ -1301,7 +1310,7 @@ export async function rescoreClips(
   }>(
     env.DB,
     `SELECT id, day, kind, headline, dek, why, speaker, start_s, end_s, clip_start, clip_end FROM clip_moments
-     WHERE status IN ('cut', 'planned', 'cutting') AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
+     WHERE status IN ('cut', 'planned', 'cutting') AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week')
        AND day >= date('now', ?) ${all_ ? "" : "AND post_score IS NULL"} ORDER BY day DESC LIMIT 80`,
     [`-${days} days`],
   ).catch(() => []);
@@ -2008,6 +2017,96 @@ export async function planAcross(
   };
 }
 
+/** This week in Parliament (src/clips/week.ts): the week's cuts arranged
+ *  into stories, one joined cut with a chapter at each story, and the
+ *  written post for Substack. Once a week, Friday from WEEK_HOUR, unless
+ *  forced; the cut is filed to be cut at once. */
+export async function planWeek(
+  env: Env,
+  f: Fetch = fetch,
+  opts: { force?: boolean; now?: Date } = {},
+): Promise<{ ok: boolean; lines: string[]; id?: string }> {
+  const W = await import("./week");
+  const now = opts.now ?? new Date();
+  const today = ottawaDay(now);
+  const monday = W.mondayOf(today);
+  if (!opts.force && (await W.weekRow(env, monday)))
+    return { ok: true, lines: ["This week in Parliament is already arranged."] };
+  const items = await W.weekItems(env, monday, today, settingOf);
+  if (items.length < W.WEEK_MIN_STORIES)
+    return { ok: false, lines: [`This week in Parliament: only ${items.length} cuts this week.`] };
+  await loadStoredKey(env, true);
+  const res = await callClaude(
+    env,
+    {
+      system: W.WEEK_SYSTEM,
+      tool: W.WEEK_TOOL,
+      user: W.weekPrompt(items, await headlines(f)),
+      maxTokens: 8000,
+    },
+    f,
+  );
+  if ("error" in res) return { ok: false, lines: [`This week in Parliament failed: ${res.error}`] };
+  await spend(env, "claude-week", Math.max(0.01, res.cents));
+  const { plan, dropped } = W.parseWeek(res.input, items);
+  if (!plan)
+    return { ok: false, lines: [`This week in Parliament: no programme (${dropped.join("; ")}).`] };
+  const segs = W.weekSegments(plan);
+  const first = segs[0];
+  if (!first) return { ok: false, lines: ["This week in Parliament: no stretches."] };
+  const span = W.weekSpan(monday, today);
+  const routes = [...new Set(plan.stories.flatMap((s) => s.related))];
+  const related = relatedOf(routes).slice(0, 4);
+  const titles = new Map(relatedOf(routes).map((r) => [r.route, r.title]));
+  const id = newId();
+  const headline = `This week in Parliament, ${span}`;
+  await run(
+    env.DB,
+    `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
+     status, kind, segments, headline, dek, post, why, risk, story, post_score)
+     VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?, 60, ?, ?, '[]', 'planned', 'week', ?, ?, ?, ?, ?, 'none', ?, NULL)`,
+    [
+      id,
+      first.source,
+      today,
+      first.from,
+      first.to,
+      plan.stories
+        .map((x) => `${x.heading}: ${x.summary}`)
+        .join("\n")
+        .slice(0, 20000),
+      plan.intro.slice(0, 200),
+      JSON.stringify(["The week arranged into stories"]),
+      JSON.stringify(related),
+      JSON.stringify(segs),
+      headline,
+      plan.intro,
+      plan.intro.slice(0, 280),
+      `${plan.stories.length} stories: ${plan.stories.map((x) => x.heading).join("; ")}`,
+      W.WEEK_STORY,
+    ],
+  );
+  await W.saveWeek(env, {
+    week: monday,
+    span,
+    clipId: id,
+    plan,
+    post: W.weekPost(plan, span, id, titles),
+  });
+  const { enqueue } = await import("./jobs");
+  await enqueue(env, "cut", id, `Cutting: ${headline}`, { page: `/admin/clips/${id}` }).catch(
+    () => null,
+  );
+  return {
+    ok: true,
+    id,
+    lines: [
+      `This week in Parliament: ${plan.stories.length} stories (${res.cents.toFixed(1)} cents). ${plan.stories.map((x) => x.heading).join("; ")}.`,
+      ...dropped.map((d) => `Left out: ${d}`),
+    ],
+  };
+}
+
 /** The next planned cuts, best first, newest day first. */
 /** How long a graphic stays on screen, at most. */
 export const OVERLAY_S = 7;
@@ -2312,6 +2411,7 @@ export async function cutPlanned(
     const burned: Array<{ t0: number; t1: number; text: string }> = [];
     const overlays: Array<Omit<SegmentOverlay, "at"> & { t0: number; t1: number }> = [];
     const names: string[] = [];
+    const chapters: Array<{ t: number; title: string }> = [];
     let at = 0;
     let found = 0;
     await stage(
@@ -2354,6 +2454,9 @@ export async function cutPlanned(
         overlays.push({ ...rest, t0, t1: Math.min(t0 + OVERLAY_S, at + dur - 0.3) });
       }
       segments.push({ start_s: start, duration_s: dur, url: media });
+      // A long cut's parts open on their titles (This week in Parliament).
+      const chapter = (g as { chapter?: string }).chapter;
+      if (chapter) chapters.push({ t: Math.round(at * 10) / 10, title: chapter });
       segs[i] = {
         ...g,
         start_s: start,
@@ -2378,6 +2481,7 @@ export async function cutPlanned(
         ...(m.headline ? { title: m.headline } : {}),
         ...(cards ? { cards } : {}),
         ...(overlays.length ? { overlays } : {}),
+        ...(chapters.length ? { chapters } : {}),
         ...(endCardFits(at + cardSeconds) ? { end_card: true } : {}),
       },
       f,

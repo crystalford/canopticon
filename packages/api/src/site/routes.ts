@@ -1217,6 +1217,25 @@ app.get("/admin/clips", async (c) => {
   );
 });
 
+app.get("/admin/clips/week", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/week"), { status: 401 });
+  const { latestWeeks } = await import("../clips/week");
+  const { renderWeekPage } = await import("./pages/clips-week");
+  const weeks = await latestWeeks(c.env).catch(() => []);
+  const withStatus = await Promise.all(
+    weeks.map(async (w) => {
+      const r = w.clip_id ? await clipById(c.env, w.clip_id).catch(() => null) : null;
+      return { ...w, status: r?.status ?? null, substack: r?.substack_sent ?? null };
+    }),
+  );
+  return html(
+    renderWeekPage({
+      weeks: withStatus,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
 app.get("/admin/clips/library", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/library"), { status: 401 });
   const q = (c.req.query("q") ?? "").slice(0, 200);

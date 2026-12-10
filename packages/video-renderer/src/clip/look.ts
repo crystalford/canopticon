@@ -474,8 +474,9 @@ export function endEvents(t: number, seconds: number, f: Frame = WIDE): string[]
 
 /** The headline over a wide clip's first seconds: ink on a white card top
  *  left, a cobalt rule at its edge, there from the first frame (X shows the
- *  first frame muted) and fading out at t1. */
-export function hookEvents(title: string, t1: number): string[] {
+ *  first frame muted) and fading out at t1. From t0 when given: a chapter's
+ *  title at the start of its part of a longer cut (2026-12-10). */
+export function hookEvents(title: string, t1: number, t0 = 0): string[] {
   const size = 34;
   const max = 640;
   const lines = clampLines(captionLines(title, size, 700, max), 3, size, 700, max);
@@ -489,11 +490,11 @@ export function hookEvents(title: string, t1: number): string[] {
   const x = 40;
   const y = 36;
   const fade = "\\fad(0,320)";
-  const out = cardBase(still, x, y, w, h, 14, 0, t1, fade, 3);
+  const out = cardBase(still, x, y, w, h, 14, t0, t1, fade, 3);
   out.push(
     line(
       5,
-      0,
+      t0,
       t1,
       `\\an7${still(x + 16, y + 16)}${fade}${shapeTags(LOOK.point)}`,
       `${rrect(rule, h - 32, rule / 2)}{\\p0}`,
@@ -503,7 +504,7 @@ export function hookEvents(title: string, t1: number): string[] {
     out.push(
       line(
         5,
-        0,
+        t0,
         t1,
         `\\an7${still(x + 16 + rule + 16, y + padY + i * lh)}${fade}${textTags(size, 700, LOOK.ink)}`,
         assText(l),

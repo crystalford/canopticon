@@ -283,6 +283,28 @@ export function markEvents(
 
 /** How long the headline stays at the start of a wide clip. */
 export const HOOK_S = 3.5;
+/** How long a chapter's title stays at the start of its part. */
+export const CHAPTER_S = 3.2;
+/** A part of a long cut and its title, by its start on the joined time. */
+export interface Chapter {
+  t: number;
+  title: string;
+}
+
+/** Chapters as sent: real titles inside the cut, in order, at most 16. */
+export function validChapters(v: unknown, total: number): Chapter[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .map((c) => ({
+      t: Number((c as Chapter)?.t),
+      title: String((c as Chapter)?.title ?? "")
+        .trim()
+        .slice(0, 120),
+    }))
+    .filter((c) => Number.isFinite(c.t) && c.t >= 0 && c.t < total - 1 && c.title)
+    .sort((a, b) => a.t - b.t)
+    .slice(0, 16);
+}
 
 /** The end card on a 1280×720 frame from t: the logomark and canopticon.com
  *  on the wash over the held last frame (look.ts). The wash is drawn by
@@ -306,6 +328,7 @@ export function buildAss(
     endCard?: boolean;
     cards?: Card[];
     overlays?: Overlay[];
+    chapters?: Chapter[];
   } = {},
 ): string {
   const head = `[Script Info]
@@ -339,6 +362,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   // The headline over the first seconds (2026-12-09): X plays a clip muted,
   // and its first frame decides whether anyone stops.
   const hook = opts.title ? hookEvents(opts.title, Math.min(HOOK_S, Math.max(1, total - 0.5))) : [];
+  // Chapters (2026-12-10): each part of a long cut opens on its own title,
+  // the same card, after the headline's seconds when they would meet.
+  for (const ch of opts.chapters ?? []) {
+    const t0 = opts.title && ch.t < HOOK_S + 0.2 ? HOOK_S + 0.2 : ch.t;
+    const t1 = Math.min(t0 + CHAPTER_S, total - 0.3);
+    if (t1 > t0 + 1) hook.push(...hookEvents(ch.title, t1, t0));
+  }
   // Receipt cards follow the clip, one after another, then the end card,
   // all on one wash over the held frame.
   const cardLines: string[] = [];
@@ -578,6 +608,7 @@ export interface MultiRequest {
   end_card?: boolean;
   cards?: Card[];
   overlays?: Overlay[];
+  chapters?: Chapter[];
 }
 
 export const MAX_MULTI_S = 900;
@@ -613,8 +644,10 @@ export function validMulti(body: unknown): MultiRequest | string {
   const cards = validCards(b.cards);
   if (typeof cards === "string") return cards;
   const overlays = validOverlays(b.overlays, total);
+  const chapters = validChapters(b.chapters, total);
   return {
     url: b.url,
+    ...(chapters.length ? { chapters } : {}),
     ...(cards ? { cards } : {}),
     ...(overlays.length ? { overlays } : {}),
     segments,
@@ -693,6 +726,7 @@ export async function cutMulti(
             ...(req.end_card ? { endCard: true } : {}),
             ...(req.cards ? { cards: req.cards } : {}),
             ...(req.overlays ? { overlays: req.overlays } : {}),
+            ...(req.chapters ? { chapters: req.chapters } : {}),
           }),
       "utf8",
     );

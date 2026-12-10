@@ -107,7 +107,7 @@ export function firstSentence(t: string): string {
   return (m?.[1] ?? t).trim();
 }
 
-const isLong = (r: ClipRow) => r.kind === "thread" || r.kind === "supercut";
+const isLong = (r: ClipRow) => r.kind === "thread" || r.kind === "supercut" || r.kind === "week";
 
 /** How highly a cut was ranked within its own recording, 0 to 1: the
  *  editor numbers a recording's cuts best first, and the scale differs
