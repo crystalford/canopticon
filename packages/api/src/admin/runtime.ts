@@ -2273,6 +2273,16 @@ app.post("/clips/hansard/read", async (c) => {
     return c.json({ error: (e as Error).message }, 500);
   }
 });
+// The day limits, as set on the Clips page (?x=&shorts=; either may be left out).
+app.post("/clips/limits", async (c) => {
+  const { postingLimits, setPostingLimits } = await import("../clips/queue.ts");
+  const now = await postingLimits(c.env);
+  const x = c.req.query("x");
+  const shorts = c.req.query("shorts");
+  return c.json(
+    await setPostingLimits(c.env, x ? Number(x) : now.x, shorts ? Number(shorts) : now.shorts),
+  );
+});
 app.post("/clips/hansard/video", async (c) => {
   const { videoForHansard } = await import("../clips/hansard-video.ts");
   try {
