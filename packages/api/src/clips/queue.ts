@@ -479,7 +479,7 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
         }) &&
         (await claim(env, "lane:shorts", 10))
       ) {
-        const r = await sendShorts(env, c.id, "now");
+        const r = await sendShorts(env, c.id, "now", { auto: true });
         // A failure is kept, so the same clip is not offered to Buffer
         // every half hour.
         if (!r.ok)
@@ -717,10 +717,45 @@ export async function postDue(env: Env, now = new Date()): Promise<string> {
 
 /** The vertical to every TikTok, YouTube and Instagram account in Buffer:
  *  into Buffer's own schedule ("queue") or out at once ("now"). */
+/** YouTube takes at most this many of our posts a day through Buffer
+ *  (2026-12-09: the fourth answered "You have already scheduled the maximum
+ *  number of posts YouTube allows in a day (3)", on a verified channel). */
+export const YOUTUBE_PER_DAY = 3;
+/** Autopilot gives those three to cuts scored this high or more, so the
+ *  day's best go to YouTube rather than the first three sent. */
+export const YOUTUBE_MIN_SCORE = 7;
+
+/** YouTube posts sent today (Ottawa day), from what Buffer accepted. */
+export async function youtubeToday(env: Env, now = new Date()): Promise<number> {
+  const since = ottawaAt(ottawaDay(now), "00:00").getTime();
+  const rows = await all<{ buffer_sent: string }>(
+    env.DB,
+    "SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%\"youtube\"%' AND day >= ?",
+    [ottawaDay(new Date(now.getTime() - 14 * 86400_000))],
+  ).catch(() => []);
+  return countYoutube(
+    rows.map((r) => r.buffer_sent),
+    since,
+  );
+}
+
+/** How many YouTube sends in these `buffer_sent` records were at or after `since`. */
+export function countYoutube(records: string[], since: number): number {
+  let n = 0;
+  for (const raw of records) {
+    try {
+      for (const s of JSON.parse(raw) as Array<{ service?: string; at?: string }>)
+        if (s.service === "youtube" && s.at && Date.parse(s.at) >= since) n++;
+    } catch {}
+  }
+  return n;
+}
+
 export async function sendShorts(
   env: Env,
   id: string,
   when: "queue" | "now",
+  opts: { auto?: boolean } = {},
 ): Promise<{ ok: boolean; line: string }> {
   const r = await clipById(env, id);
   if (!r?.vertical_key) return { ok: false, line: "That clip has no vertical version." };
@@ -729,9 +764,21 @@ export async function sendShorts(
   if (!token) return { ok: false, line: "Buffer is not connected." };
   const list = await bufferChannels(token);
   if (!list.ok) return { ok: false, line: `Buffer: ${list.reason}` };
-  const shorts = list.channels.filter(isShort);
-  if (!shorts.length)
+  const all_ = list.channels.filter(isShort);
+  if (!all_.length)
     return { ok: false, line: "No TikTok, YouTube or Instagram account in Buffer." };
+  // YouTube only while today's three are not used, and from autopilot only
+  // for a cut scored YOUTUBE_MIN_SCORE or more.
+  const ytFull = (await youtubeToday(env)) >= YOUTUBE_PER_DAY;
+  const ytLow = !!opts.auto && (r.post_score ?? 0) < YOUTUBE_MIN_SCORE;
+  const shorts = all_.filter((ch) => ch.service !== "youtube" || (!ytFull && !ytLow));
+  const ytNote =
+    all_.some((ch) => ch.service === "youtube") && shorts.length < all_.length
+      ? ytFull
+        ? ` YouTube left out: today's ${YOUTUBE_PER_DAY} are used.`
+        : ` YouTube left out: it takes only cuts scored ${YOUTUBE_MIN_SCORE} or more.`
+      : "";
+  if (!shorts.length) return { ok: false, line: ytNote.trim() };
   const url = `https://canopticon.com/clips/${id}-v.mp4`;
   const text = (r.post ?? r.quote ?? "").trim();
   const title = r.headline?.trim() || clipTitle(r);
@@ -762,6 +809,6 @@ export async function sendShorts(
   const verb = when === "queue" ? "Added to Buffer's schedule for" : "Sent to";
   return {
     ok: sent.length > 0,
-    line: `${sent.length ? `${verb} ${sent.map((s) => s.service).join(", ")}.` : ""}${failed.length ? ` Failed: ${failed.join("; ")}` : ""}`.trim(),
+    line: `${sent.length ? `${verb} ${sent.map((s) => s.service).join(", ")}.` : ""}${failed.length ? ` Failed: ${failed.join("; ")}` : ""}${ytNote}`.trim(),
   };
 }
