@@ -8,16 +8,8 @@ import type { CommentaryRow } from "../../clips/commentary";
 import { PART_BYTES } from "../../clips/commentary";
 import { type ClipRow, clipHeadline } from "../../clips/data";
 import { esc, shell } from "../layout";
-import { adminFrame, adminHead } from "./admin-frame";
-
-const STATUS: Record<string, string> = {
-  draft: "Script ready, not recorded",
-  recording: "Recording was not finished",
-  recorded: "Recorded, video being made",
-  rendering: "Video being made",
-  done: "Made",
-  failed: "The video could not be made",
-};
+import { adminFrame } from "./admin-frame";
+import { statusOf, stepsOf, studioFlash, studioHead, studioPanel, studioResult } from "./studio";
 
 const parse = <T>(s: string | null | undefined, d: T): T => {
   try {
@@ -39,38 +31,26 @@ export function renderPackage(
   r: CommentaryRow,
   flash: { error?: string | undefined; done?: string | undefined },
 ): string {
-  const note = flash.error
-    ? `<div class="adm-flash bad">${esc(flash.error)}</div>`
-    : flash.done
-      ? `<div class="adm-flash">${esc(flash.done)}</div>`
-      : "";
   const meta = parse<{ title?: string }>(r.plan, {});
   const script = r.script ?? "";
   const words = script.split(/\s+/).filter(Boolean).length;
-  const out =
-    r.status === "done" && r.out_id
-      ? `<p class="rc-made">The package is made. <a href="/admin/clips/${r.out_id}" class="ulink">Open it</a> to watch it, put it on the site and send it out.</p>`
-      : r.status === "failed"
-        ? `<form method="post" action="/op/admin/clips/commentary/render" class="rc-made"><input type="hidden" name="cid" value="${r.id}"><span>${esc(r.error ?? "It failed.")}</span><button type="submit" class="btn sm">Try making it again</button></form>`
-        : r.status === "recorded" || r.status === "rendering"
-          ? `<p class="rc-made">The package is being made. It takes a few minutes; this page shows it when it is ready (reload).</p>`
-          : "";
+  const recorded = ["recorded", "rendering", "done", "failed"].includes(r.status);
+  const steps = stepsOf([
+    ["script", "Script", words > 0],
+    ["rec", "Record", recorded],
+    ["video", "The package", r.status === "done"],
+  ]);
   const data = JSON.stringify({ cid: r.id, part: PART_BYTES, paras: paragraphsOf(script) }).replace(
     /</g,
     "\\u003c",
   );
-  const body = `${adminHead(
-    "News package",
-    `Around <a href="/admin/clips/${c.id}" class="ulink">${esc(clipHeadline(c))}</a>. ${esc(STATUS[r.status] ?? r.status)}.`,
-  )}${note}${out}
-<section class="adm-card"><h2>The script</h2><p class="adm-q">You read this to camera in one go. Your face opens and closes the package; in between, your voice runs over footage of the story, receipt cards from the story file and one to three soundbites, chosen after you record from what you actually said. ${words} words, about ${Math.round(words / 2.6)} seconds.</p>
-<form method="post" action="/op/admin/clips/package/script"><input type="hidden" name="cid" value="${r.id}">
-<label class="adm-k" for="pk-title">Headline</label><input id="pk-title" name="title" value="${esc(meta.title ?? "")}" maxlength="120" class="pk-title">
-<label class="adm-k" for="pk-script">Script (a blank line between paragraphs)</label><textarea id="pk-script" name="script" rows="14" spellcheck="true" class="pk-script">${esc(script)}</textarea>
-<div class="cc-acts"><button type="submit" class="btn sm primary">Save the script</button></div></form></section>
-<section class="adm-card rc-rec" id="rec"><h2>Record</h2><p class="adm-q">Hold the phone upright at eye level. The script shows a paragraph at a time near the top; tap the text or press space for the next one. Read at your own pace; pauses are fine.</p>
+  const form = `<form method="post" action="/op/admin/clips/package/script" data-script><input type="hidden" name="cid" value="${r.id}">
+<label class="st-field"><span>Headline <small>under 70 characters, naming the subject</small></span><input class="st-input" name="title" value="${esc(meta.title ?? "")}" maxlength="120"></label>
+<label class="st-field"><span>Script <small>a blank line between paragraphs; each paragraph shows on its own while you read</small></span><textarea class="st-text" name="script" rows="8" spellcheck="true" data-words>${esc(script)}</textarea></label>
+<div class="st-save"><button type="submit" class="btn primary">Save the script</button><span class="st-count" data-count>${words} words, about ${Math.round(words / 2.6)} seconds read aloud</span></div></form>`;
+  const rec = `<ul class="st-tips"><li>Hold the phone upright at eye level, the camera near the words.</li><li>Read at your own pace; pauses are fine and are where the pictures change.</li><li>Tap the words or press space for the next paragraph.</li></ul>
 <div class="rc-stage" data-pkg="${esc(data)}">
-<div class="rc-prompt pk-prompt" data-prompt hidden></div>
+<div class="rc-prompt" data-prompt hidden></div>
 <video class="pk-cam" data-cam playsinline muted autoplay hidden></video>
 <div class="rc-bar"><span class="rc-state" data-state>Not started</span><span class="rc-up" data-up></span></div>
 <div class="rc-ctl">
@@ -81,24 +61,23 @@ export function renderPackage(
 <button type="button" class="btn ghost" data-act="exit" hidden>Leave full screen</button>
 </div>
 <p class="rc-msg" data-msg></p>
-</div>
-<noscript><p>The recorder needs JavaScript.</p></noscript></section>
-<style>
-.pk-title{width:100%;font:inherit;margin:4px 0 12px}
-.pk-script{width:100%;font:inherit;font-size:var(--t-body,16px);line-height:1.5;margin-top:4px}
-.rc-made{margin:0 0 16px}
-.rc-stage{position:relative;display:grid;gap:10px}
-.pk-cam{width:100%;max-height:60vh;object-fit:cover;border-radius:12px;transform:scaleX(-1);background:#000}
-.rc-prompt{font-size:24px;line-height:1.4;font-weight:600;padding:16px 18px;border-radius:12px;background:var(--panel,#0b0c0f);color:#fff;cursor:pointer}
-.rc-prompt .rc-p-k{display:block;font-size:13px;font-weight:500;opacity:.7;margin-bottom:6px}
-.rc-bar{display:flex;justify-content:space-between;gap:8px;font-size:14px}
-.rc-state.on::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#e0433c;margin-right:6px;vertical-align:middle}
-.rc-ctl{display:flex;gap:8px;flex-wrap:wrap}
-.rc-ctl .big{flex:1 1 100%;min-height:56px;font-size:18px}
-.rc-msg{margin:0;font-size:14px}
-.rc-stage.live{position:fixed;inset:0;z-index:1000;background:#0b0c0f;color:#fff;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));grid-template-rows:auto 1fr auto auto auto;overflow:auto}
-.rc-stage.live .rc-prompt{font-size:28px;min-height:4em}
-</style>
+</div><noscript><p>The recorder needs JavaScript.</p></noscript>`;
+  const action =
+    r.status === "done" && r.out_id
+      ? `<a href="/admin/clips/${r.out_id}" class="btn primary">Open the package</a>`
+      : `<a href="#rec" class="btn primary">Record</a>`;
+  const body = `${studioHead({
+    kind: "News package",
+    clipId: c.id,
+    clipTitle: clipHeadline(c),
+    title: meta.title || `News package on ${clipHeadline(c)}`,
+    status: statusOf(r.status),
+    steps,
+    action,
+  })}${studioFlash(flash)}
+${studioPanel(1, "script", "Script", "What you read to camera. Your face opens and closes the package; in between, your voice runs over footage of the story, receipt cards from the story file and a soundbite or two, chosen after you record from what you actually said.", form)}
+${studioPanel(2, "rec", "Record", "One take, start to finish. The script shows a paragraph at a time near the top of the screen.", rec)}
+${studioPanel(3, "video", "The package", "", studioResult({ status: r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "package" }))}
 <script defer src="/package.js"></script>`;
   return shell({
     title: "News package",
@@ -115,7 +94,8 @@ export function renderPackage(
 /** The recorder (served at /package.js): the camera records the whole read;
  *  the script shows a paragraph at a time; the recording uploads in equal
  *  parts as it goes, through the commentary's own upload addresses. */
-export const PACKAGE_JS = `(()=>{
+export const PACKAGE_JS = `(()=>{const t=document.querySelector("[data-words]"),n=document.querySelector("[data-count]");if(t&&n)t.addEventListener("input",()=>{const w=t.value.split(/\\s+/).filter(Boolean).length;n.textContent=w+" words, about "+Math.round(w/2.6)+" seconds read aloud"})})();
+(()=>{
 const stage=document.querySelector("[data-pkg]");if(!stage)return;
 const cfg=JSON.parse(stage.getAttribute("data-pkg"));
 const $=s=>stage.querySelector(s);

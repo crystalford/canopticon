@@ -7,7 +7,8 @@ import type { CommentaryRow } from "../../clips/commentary";
 import { PART_BYTES, beatsOf, clipLength, styleOf } from "../../clips/commentary";
 import { type ClipRow, clipHeadline } from "../../clips/data";
 import { esc, shell } from "../layout";
-import { adminFrame, adminHead } from "./admin-frame";
+import { adminFrame } from "./admin-frame";
+import { statusOf, stepsOf, studioFlash, studioHead, studioPanel, studioResult } from "./studio";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -27,41 +28,42 @@ export function renderRecord(
 ): string {
   const beats = beatsOf(r);
   const len = clipLength(c);
-  const note = flash.error
-    ? `<div class="adm-flash bad">${esc(flash.error)}</div>`
-    : flash.done
-      ? `<div class="adm-flash">${esc(flash.done)}</div>`
-      : "";
   const where = (at: number) =>
-    at <= 0.05
-      ? "Before the clip starts"
-      : at >= len - 0.2
-        ? "After the clip ends"
-        : `At ${mmss(at)}`;
-  const rows = beats
+    at <= 0.05 ? "Before the clip" : at >= len - 0.2 ? "After the clip" : `At ${mmss(at)}`;
+  const beat = (at: number | null, say: string, i: number) =>
+    `<li class="st-beat" data-beat><div class="st-beat-h"><span class="st-when" data-when>${at === null ? "New pause" : esc(where(at))}</span><label class="st-sec">at <input name="at" type="number" min="0" max="${len.toFixed(1)}" step="0.1" value="${at === null ? "" : at.toFixed(1)}" inputmode="decimal" aria-label="Seconds into the clip" data-at${at === null ? ' placeholder="s"' : ""}> s</label><span class="st-beat-a"><button type="button" class="btn sm" data-use hidden title="Move this pause to where the player is">Move here</button><button type="button" class="btn sm" data-seek hidden title="Play from just before this pause">Play</button><button type="button" class="btn sm ghost" data-remove hidden>Remove</button></span></div><textarea name="say" class="st-text" rows="3" spellcheck="true" aria-label="What to say${at === null ? "" : ` ${esc(where(at).toLowerCase())}`}" placeholder="${i < 0 ? "What to say there" : ""}">${esc(say)}</textarea></li>`;
+  const rows = beats.map((b, i) => beat(b.at, b.say, i)).join("");
+  const marks = beats
     .map(
       (b, i) =>
-        `<li class="rc-beat"><div class="rc-at"><label class="adm-k" for="at-${i}">${esc(where(b.at))}</label><input id="at-${i}" name="at" type="number" min="0" max="${len.toFixed(1)}" step="0.1" value="${b.at.toFixed(1)}" inputmode="decimal" aria-label="Seconds into the clip"><span class="adm-k">seconds</span></div><textarea name="say" rows="3" spellcheck="true">${esc(b.say)}</textarea></li>`,
+        `<button type="button" class="st-mk" style="left:${len ? Math.min(100, (b.at / len) * 100).toFixed(2) : 0}%" data-mk="${i}" title="${esc(where(b.at))}" aria-label="Pause ${i + 1}, ${esc(where(b.at).toLowerCase())}"></button>`,
     )
     .join("");
-  const blank = `<li class="rc-beat"><div class="rc-at"><label class="adm-k" for="at-new">Add a pause</label><input id="at-new" name="at" type="number" min="0" max="${len.toFixed(1)}" step="0.1" placeholder="seconds" inputmode="decimal"></div><textarea name="say" rows="2" placeholder="What to say there"></textarea></li>`;
-  const out =
-    r.status === "done" && r.out_id
-      ? `<p class="rc-made">The video is made. <a href="/admin/clips/${r.out_id}" class="ulink">Open it</a> to watch it, put it on the site and send it out.</p>`
-      : r.status === "failed"
-        ? `<form method="post" action="/op/admin/clips/commentary/render" class="rc-made"><input type="hidden" name="cid" value="${r.id}"><span>${esc(r.error ?? "It failed.")}</span><button type="submit" class="btn sm">Try making it again</button></form>`
-        : r.status === "recorded" || r.status === "rendering"
-          ? `<p class="rc-made">The video is being made. It takes a few minutes; this page shows it when it is ready (reload).</p>`
-          : "";
+  const recorded = ["recorded", "rendering", "done", "failed"].includes(r.status);
+  const steps = stepsOf([
+    ["say", "What to say", beats.length > 0],
+    ["look", "How it looks", beats.length > 0],
+    ["rec", "Record", recorded],
+    ["video", "The video", r.status === "done"],
+  ]);
   const style = styleOf(r.style);
-  const radio = (name: string, value: string, on: boolean, label: string, hint: string) =>
-    `<label class="rc-opt"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}><span><b>${label}</b><span class="adm-k">${hint}</span></span></label>`;
+  const sketch = (inner: string) =>
+    `<svg viewBox="0 0 64 40" aria-hidden="true"><rect class="st-sk-frame" x="1" y="1" width="62" height="38" rx="5"/>${inner}</svg>`;
+  const opt = (
+    name: string,
+    value: string,
+    on: boolean,
+    label: string,
+    hint: string,
+    art: string,
+  ) =>
+    `<label class="st-opt"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}>${sketch(art)}<span><b>${label}</b><span>${hint}</span></span></label>`;
+  const CLIP = '<rect class="st-sk-clip" x="5" y="5" width="54" height="30" rx="3"/>';
   const again = r.status === "done" || r.status === "failed";
-  const layout = `<form method="post" action="/op/admin/clips/commentary/style" class="rc-layout" data-style><input type="hidden" name="cid" value="${r.id}">
-<fieldset><legend>While the clip plays</legend>${radio("play", "clip", style.play === "clip", "The clip alone", "Full screen.")}${radio("play", "corner", style.play === "corner", "You in a corner", "Your camera in a small box over the clip.")}</fieldset>
-<fieldset><legend>While you talk</legend>${radio("talk", "full", style.talk === "full", "You, full screen", "The clip waits.")}${radio("talk", "split", style.talk === "split", "Split screen", "You beside the clip, stopped where you paused it.")}</fieldset>
-<div class="cc-acts"><button type="submit" class="btn sm">Keep this layout</button>${again ? `<button type="submit" name="again" value="1" class="btn sm primary">Make it again this way</button>` : ""}</div>
-<p class="adm-q">${again ? "Making it again uses the same recording; nothing is recorded twice. It takes a few minutes." : "You can change it after recording and make the video again from the same recording."}</p></form>`;
+  const look = `<form method="post" action="/op/admin/clips/commentary/style" data-style><input type="hidden" name="cid" value="${r.id}"><div class="st-opts">
+<fieldset><legend>While the clip plays</legend>${opt("play", "clip", style.play === "clip", "The clip alone", "Full screen.", CLIP)}${opt("play", "corner", style.play === "corner", "You in a corner", "Your camera in a small box over the clip.", `${CLIP}<rect class="st-sk-me" x="8" y="8" width="13" height="15" rx="2"/>`)}</fieldset>
+<fieldset><legend>While you talk</legend>${opt("talk", "full", style.talk === "full", "You, full screen", "The clip waits.", '<rect class="st-sk-me" x="5" y="5" width="54" height="30" rx="3"/>')}${opt("talk", "split", style.talk === "split", "Split screen", "You beside the clip, stopped where you paused it.", '<rect class="st-sk-clip" x="5" y="5" width="26" height="30" rx="3"/><rect class="st-sk-me" x="33" y="5" width="26" height="30" rx="3"/>')}</fieldset>
+</div><div class="st-row" style="margin-top:14px"><button type="submit" class="btn">Keep this layout</button>${again ? '<button type="submit" name="again" value="1" class="btn primary">Make it again this way</button>' : ""}<span class="st-count">${again ? "Uses the same recording; nothing is recorded twice." : "You can change it after recording, too."}</span></div></form>`;
   const data = JSON.stringify({
     cid: r.id,
     clip: c.id,
@@ -69,15 +71,14 @@ export function renderRecord(
     part: PART_BYTES,
     beats,
   }).replace(/</g, "\\u003c");
-  const body = `${adminHead(
-    "Commentary",
-    `On <a href="/admin/clips/${c.id}" class="ulink">${esc(clipHeadline(c))}</a>, ${mmss(len)}. ${esc(STATUS[r.status] ?? r.status)}.`,
-  )}${note}${out}
-<section class="adm-card rc-notes"><h2>What to say</h2><p class="adm-q">The clip stops at each of these and shows the words at the top of the screen. Change anything. You can also stop anywhere and talk freely.</p>
-<form method="post" action="/op/admin/clips/commentary/notes"><input type="hidden" name="cid" value="${r.id}"><ol class="rc-beats">${rows}${blank}</ol><div class="cc-acts"><button type="submit" class="btn sm primary">Save the notes</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/commentary/rewrite">Write them again</button></div></form></section>
-<section class="adm-card rc-look"><h2>How it looks</h2>${layout}</section>
-<section class="adm-card rc-rec" id="rec"><h2>Record</h2><p class="adm-q">Use earbuds or keep the clip muted: once the microphone is on, a phone plays sound very quietly. Hold the phone upright at eye level.</p>
-<div class="rc-stage" data-rec="${esc(data)}">
+  const say = `<div class="st-edit" data-beats="${len.toFixed(2)}">
+<div class="st-player"><video src="/clips/${c.id}.mp4" controls playsinline muted preload="metadata" poster="/clips/${c.id}.jpg" data-player></video><div class="st-tl" data-tl>${marks}<span class="st-head-pos" data-pos hidden></span></div><div class="st-tl-ends"><span>0:00</span><span>${mmss(len)}</span></div></div>
+<form method="post" action="/op/admin/clips/commentary/notes" data-notes><input type="hidden" name="cid" value="${r.id}">
+<ol class="st-beats" data-list>${rows || '<li class="st-empty" data-none><p>No pauses yet. Play the clip, stop where you want to talk, and add a pause there.</p></li>'}</ol>
+<template data-tpl>${beat(null, "", -1)}</template>
+<noscript><ol class="st-beats">${beat(null, "", -1)}</ol></noscript>
+<div class="st-save"><button type="submit" class="btn primary">Save the notes</button><button type="button" class="btn" data-add hidden>Add a pause at the player's time</button><button type="submit" class="btn ghost" formaction="/op/admin/clips/commentary/rewrite">Have Claude write them again</button></div></form></div>`;
+  const rec = `<div class="rc-stage" data-rec="${esc(data)}">
 <div class="rc-prompt" data-prompt hidden></div>
 <video class="rc-clip" data-clip src="/clips/${c.id}.mp4" playsinline muted preload="auto"></video>
 <video class="rc-cam" data-cam playsinline muted autoplay hidden></video>
@@ -91,36 +92,25 @@ export function renderRecord(
 <button type="button" class="btn ghost" data-act="exit" hidden>Leave full screen</button>
 </div>
 <p class="rc-msg" data-msg></p>
-</div>
-<noscript><p>The recorder needs JavaScript.</p></noscript></section>
-<style>
-.rc-beats{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:12px}
-.rc-beat{display:grid;gap:6px}
-.rc-at{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.rc-at input{width:90px}
-.rc-beat textarea{width:100%;font:inherit;font-size:var(--t-body,16px);line-height:1.45}
-.rc-made{margin:0 0 16px}
-.rc-layout fieldset{border:0;margin:0 0 14px;padding:0;display:grid;gap:8px}
-.rc-layout legend{font-weight:600;margin-bottom:6px}
-.rc-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--rule,#e3e6ec);border-radius:10px;cursor:pointer}
-.rc-opt:has(input:checked){border-color:var(--cobalt,#2b50d6);background:var(--wash,#f1f5ff)}
-.rc-opt span span{display:block}
-@media (min-width:640px){.rc-layout fieldset{grid-template-columns:1fr 1fr}.rc-layout legend{grid-column:1/-1}}
-.rc-stage{position:relative;display:grid;gap:10px}
-.rc-clip{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9}
-.rc-cam{position:absolute;right:10px;bottom:118px;width:28%;max-width:180px;border-radius:10px;transform:scaleX(-1);border:2px solid #fff;background:#000}
-.rc-prompt{font-size:22px;line-height:1.35;font-weight:600;padding:14px 16px;border-radius:12px;background:var(--panel,#0b0c0f);color:#fff}
-.rc-prompt .rc-p-k{display:block;font-size:13px;font-weight:500;opacity:.7;margin-bottom:6px}
-.rc-bar{display:flex;justify-content:space-between;gap:8px;font-size:14px}
-.rc-state.on::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#e0433c;margin-right:6px;vertical-align:middle}
-.rc-ctl{display:flex;gap:8px;flex-wrap:wrap}
-.rc-ctl .big{flex:1 1 100%;min-height:56px;font-size:18px}
-.rc-msg{margin:0;font-size:14px}
-.rc-stage.live{position:fixed;inset:0;z-index:1000;background:#0b0c0f;color:#fff;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));grid-template-rows:auto 1fr auto auto auto;overflow:auto}
-.rc-stage.live .rc-prompt{font-size:26px;min-height:3em}
-.rc-stage.live .rc-clip{align-self:center}
-.rc-stage.live .rc-cam{bottom:140px}
-</style>
+</div><noscript><p>The recorder needs JavaScript.</p></noscript>`;
+  const st = statusOf(r.status);
+  const action =
+    r.status === "done" && r.out_id
+      ? `<a href="/admin/clips/${r.out_id}" class="btn primary">Open the video</a>`
+      : `<a href="#rec" class="btn primary">Record</a>`;
+  const body = `${studioHead({
+    kind: "Commentary",
+    clipId: c.id,
+    clipTitle: clipHeadline(c),
+    title: `Commentary on ${clipHeadline(c)}`,
+    status: st,
+    steps,
+    action,
+  })}${studioFlash(flash)}
+${studioPanel(1, "say", "What to say", `The clip stops at each pause and shows your words large at the top of the screen. ${mmss(len)} of clip. Use the player to find a moment, then add a pause there or move one to it. You can also stop anywhere while recording and talk freely.`, say)}
+${studioPanel(2, "look", "How it looks", "How you and the clip share the frame. Change it any time, even after recording.", look)}
+${studioPanel(3, "rec", "Record", "Use earbuds or keep the clip muted: once the microphone is on, a phone plays sound very quietly. Hold the phone upright at eye level.", rec)}
+${studioPanel(4, "video", "The video", "", studioResult({ status: r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "video", ...(again ? { again: '<a href="#look" class="btn">Change the layout</a>' } : {}) }))}
 <script defer src="/record.js"></script>`;
   return shell({
     title: "Commentary",
@@ -149,7 +139,22 @@ export function commentaryCard(c: ClipRow, list: CommentaryRow[]): string {
  *  session, stops the clip at each note and wherever he taps, notes where the
  *  clip stood and when each take began and ended, and uploads the recording
  *  in equal parts as it goes. */
-export const RECORD_JS = `(()=>{
+export const RECORD_JS = `(()=>{const ed=document.querySelector("[data-beats]");if(!ed)return;
+const len=parseFloat(ed.getAttribute("data-beats"))||1;const v=ed.querySelector("[data-player]"),list=ed.querySelector("[data-list]"),tpl=ed.querySelector("[data-tpl]"),tl=ed.querySelector("[data-tl]"),pos=ed.querySelector("[data-pos]");
+const mm=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const where=a=>a<=0.05?"Before the clip":a>=len-0.2?"After the clip":"At "+mm(a);
+const atOf=li=>parseFloat(li.querySelector("[data-at]").value);
+function marks(){tl.querySelectorAll(".st-mk").forEach(m=>m.remove());[...list.querySelectorAll("[data-beat]")].forEach((li,i)=>{const x=atOf(li);if(!isFinite(x))return;const b=document.createElement("button");b.type="button";b.className="st-mk";b.style.left=Math.min(100,x/len*100)+"%";b.title=where(x);b.setAttribute("aria-label","Pause "+(i+1)+", "+where(x).toLowerCase());b.onclick=()=>{v.currentTime=Math.max(0,x-0.5);li.querySelector("textarea").focus()};tl.insertBefore(b,pos)})}
+function wire(li){li.querySelectorAll("[data-use],[data-seek],[data-remove]").forEach(b=>{b.hidden=false});const at=li.querySelector("[data-at]"),w=li.querySelector("[data-when]");const upd=()=>{const x=parseFloat(at.value);w.textContent=isFinite(x)?where(x):"New pause";marks()};at.addEventListener("input",upd);
+li.querySelector("[data-use]").onclick=()=>{at.value=v.currentTime.toFixed(1);upd()};
+li.querySelector("[data-seek]").onclick=()=>{const x=parseFloat(at.value);if(isFinite(x)){v.currentTime=Math.max(0,x-3);v.play().catch(()=>{})}};
+li.querySelector("[data-remove]").onclick=()=>{li.remove();marks()};
+li.addEventListener("focusin",()=>{list.querySelectorAll(".st-beat.on").forEach(x=>x.classList.remove("on"));li.classList.add("on")})}
+list.querySelectorAll("[data-beat]").forEach(wire);marks();
+const add=ed.querySelector("[data-add]");if(add&&tpl){add.hidden=false;add.onclick=()=>{const n=tpl.content.firstElementChild.cloneNode(true);const none=list.querySelector("[data-none]");if(none)none.remove();n.querySelector("[data-at]").value=v.currentTime.toFixed(1);list.append(n);wire(n);n.querySelector("[data-when]").textContent=where(v.currentTime);[...list.querySelectorAll("[data-beat]")].sort((a,b)=>(atOf(a)||0)-(atOf(b)||0)).forEach(x=>list.append(x));marks();n.querySelector("textarea").focus()}}
+v.addEventListener("timeupdate",()=>{pos.hidden=false;pos.style.left=Math.min(100,v.currentTime/len*100)+"%"});
+tl.addEventListener("click",e=>{if(e.target.classList.contains("st-mk"))return;const r=tl.getBoundingClientRect();v.currentTime=Math.max(0,Math.min(len,(e.clientX-r.left)/r.width*len))})})();
+(()=>{
 const stage=document.querySelector("[data-rec]");if(!stage)return;
 const cfg=JSON.parse(stage.getAttribute("data-rec"));
 const $=s=>stage.querySelector(s);

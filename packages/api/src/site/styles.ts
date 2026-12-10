@@ -15,11 +15,15 @@
 
 import { coverRules, coverTokens } from "./pages/cover-tokens";
 import { emblemRules, emblemTokens } from "./pages/emblems";
+import { STUDIO_CSS } from "./pages/studio-css";
 
 export const SITE_CSS = `
 :root {
   /* Clean light by default (2026-11-28); dark follows the device, or the
-     reader's choice (data-theme on <html>), below. */
+     reader's choice (data-theme on <html>), below. Form fields follow the
+     page, not the device (2026-12-09: a light page on a dark device had
+     drawn its fields dark). */
+  color-scheme: light;
   --paper: #fafafa;
   --card: #ffffff;
   --tint: #f1f2f4;
@@ -2842,6 +2846,7 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
 
 /* Covers follow the theme (2026-12-02, pages/cover-tokens.ts). */
 ${coverRules()}
+${STUDIO_CSS}
 .rail-cover { background: var(--cv-card); }
 
 /* Wide tables and reference lists (2026-12-02). A table of five or more
