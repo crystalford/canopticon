@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T23:17:50Z",
+  "run_id": "48670951745",
+  "method": "POST",
+  "path": "/v1/admin/clips/related?id=4e77312349834783&related=/articles/crime-in-question-period-december-2026",
+  "status": 200,
+  "body": "{\n  \"line\": \"1 related piece(s) set: Crime in Question Period, 7 and 8 December 2026\",\n  \"ok\": true\n}"
+}
