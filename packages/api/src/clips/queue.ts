@@ -337,7 +337,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
       env.DB,
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
-         AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary') AND clip_end - clip_start <= ?
+         AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= ?
          AND ${barSql(X_MIN_SCORE)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
       [oldestDay(now), X_MAX_S, ottawaDay(now)],
@@ -365,7 +365,7 @@ async function shortsLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: L
       env.DB,
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
-         AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary')
+         AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week')
          AND ${barSql(MIN_POST_SCORE)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 60`,
       [oldestDay(now), HELD, ottawaDay(now)],

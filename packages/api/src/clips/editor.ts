@@ -627,4 +627,5 @@ export const KIND_WORDS: Record<string, string> = {
   exchange: "Exchange",
   thread: "Thread",
   supercut: "Supercut",
+  week: "The week",
 };

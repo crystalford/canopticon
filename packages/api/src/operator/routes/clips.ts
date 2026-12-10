@@ -237,6 +237,17 @@ app.post("/admin/clips/library/hansard", async (c) => {
   );
 });
 
+// This week in Parliament, arranged now (2026-12-10).
+app.post("/admin/clips/week", async (c) => {
+  const j = await enqueue(c.env, "week", "week", "Arranging this week in Parliament", {
+    page: "/admin/clips/week",
+  });
+  return c.redirect(
+    `/admin/clips/week?done=${encodeURIComponent(j.already ? "It is already being arranged." : `Arranging the week. The video is cut after that; both show here.${LEAVE}`)}`,
+    303,
+  );
+});
+
 app.post("/admin/clips/check", async (c) => {
   const j = await enqueue(c.env, "check", null, "Checking for new recordings", {
     page: "/admin/clips",

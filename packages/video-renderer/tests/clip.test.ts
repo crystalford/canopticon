@@ -460,3 +460,41 @@ describe("captions set as subtitles (2026-12-09)", () => {
     expect(lines.join("|")).not.toMatch(/Bank\|of|Bank of\|Canada/);
   });
 });
+
+describe("chapters in a long cut", () => {
+  it("keeps real titles inside the cut, in order", async () => {
+    const { validChapters } = await import("../src/clip/cut");
+    expect(
+      validChapters(
+        [
+          { t: 90, title: "Bail reform" },
+          { t: 0, title: "Stellantis" },
+          { t: 400, title: "Past the end" },
+          { t: 30, title: "" },
+        ],
+        300,
+      ),
+    ).toEqual([
+      { t: 0, title: "Stellantis" },
+      { t: 90, title: "Bail reform" },
+    ]);
+  });
+
+  it("draws each chapter's title at its part, after the opening headline", async () => {
+    const { buildAss } = await import("../src/clip/cut");
+    const ass = buildAss([{ t0: 0, t1: 200, text: "Words" }], {
+      duration: 200,
+      title: "This week in Parliament",
+      chapters: [
+        { t: 0, title: "Stellantis in the House" },
+        { t: 95, title: "Bail reform" },
+      ],
+    });
+    expect(ass).toContain("This week in Parliament");
+    expect(ass).toContain("Stellantis in the House");
+    expect(ass).toContain("Bail reform");
+    // The first chapter waits for the headline's seconds.
+    expect(ass).toMatch(/Dialogue: 5,0:00:03\.70,[^\n]*Stellantis in the House/);
+    expect(ass).toMatch(/Dialogue: 5,0:01:35\.00,[^\n]*Bail reform/);
+  });
+});

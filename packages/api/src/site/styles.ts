@@ -309,6 +309,12 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .adm-flash.bad { border-color: var(--brick); background: var(--red-wash); color: var(--brick); }
 .fl-form { display: flex; gap: 8px; margin: 0 0 18px; }
 .fl-tabs { display: flex; gap: 4px; margin: 0 0 14px; }
+.wk .wk-v { width: 100%; max-width: 720px; border-radius: 12px; background: #000; display: block; margin: 12px 0 6px; }
+.wk-s { margin: 14px 0; padding-left: 20px; }
+.wk-s li { margin: 0 0 10px; }
+.wk-s p { margin: 4px 0 0; color: var(--ink-2); }
+.wk-post textarea { width: 100%; font: inherit; font-size: var(--t-small); padding: 10px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--paper); color: var(--ink); margin: 8px 0; }
+.wk-post summary { cursor: pointer; font-weight: 600; }
 .fl-tabs a { padding: 6px 12px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-size: var(--t-small); }
 .fl-tabs a[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
 .fl-form .fl-name { flex: 0 1 220px; }
