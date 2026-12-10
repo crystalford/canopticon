@@ -2326,7 +2326,9 @@ app.get("/clips/stories/brief", async (c) => {
 // Said then, said now for a clip (?id=), at once.
 app.post("/clips/thennow", async (c) => {
   const { makeThenNow } = await import("../clips/then-now");
-  return c.json(await makeThenNow(c.env, c.req.query("id") ?? "", fetch));
+  return c.json(
+    await makeThenNow(c.env, c.req.query("id") ?? "", fetch, { redo: c.req.query("redo") === "1" }),
+  );
 });
 
 // A clip off the site (?id=).
