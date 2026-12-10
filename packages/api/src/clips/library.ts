@@ -116,14 +116,33 @@ export interface FootageHit extends FootageRow {
 export async function searchFootage(env: Env, q: string, limit = 40): Promise<FootageHit[]> {
   const match = ftsQuery(q);
   if (!match) return [];
-  return all<FootageHit>(
+  const rows = await all<FootageHit>(
     env.DB,
     `SELECT f.text, f.speaker, f.party, f.source_id, f.t, f.t_end, f.turn_t0, f.turn_t1,
             s.title, s.day, s.source, s.page_url
        FROM footage f JOIN clip_sources s ON s.id = f.source_id
       WHERE footage MATCH ? ORDER BY rank LIMIT ?`,
-    [match, limit],
+    [match, limit * 2],
   );
+  return onceEach(rows).slice(0, limit);
+}
+
+/** A sentence said once is shown once: the House's full sitting and its
+ *  Question Period recording carry the same words, and the Question Period
+ *  copy (the shorter recording, the one clips are cut from) is kept. */
+export function onceEach(rows: FootageHit[]): FootageHit[] {
+  const best = new Map<string, FootageHit>();
+  const order: string[] = [];
+  for (const r of rows) {
+    const k = `${r.day}|${r.text.toLowerCase().replace(/\W+/g, " ").trim()}`;
+    const had = best.get(k);
+    if (!had) {
+      best.set(k, r);
+      order.push(k);
+    } else if (/^Question Period/i.test(r.title) && !/^Question Period/i.test(had.title))
+      best.set(k, r);
+  }
+  return order.map((k) => best.get(k) as FootageHit);
 }
 
 /** How much the library holds. */

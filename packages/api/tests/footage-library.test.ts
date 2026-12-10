@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { footageRows, ftsQuery, stretchFor } from "../src/clips/library";
+import { footageRows, ftsQuery, onceEach, stretchFor } from "../src/clips/library";
 import { renderFootageLibrary } from "../src/site/pages/clips-library";
 
 const cues = [
@@ -25,6 +25,29 @@ describe("the footage library", () => {
     expect(rows[0]?.turn_t0).toBe(10);
     expect(rows.some((r) => r.text === "Thank you.")).toBe(false);
     expect(rows.every((r) => r.source_id === "senvu:1")).toBe(true);
+  });
+
+  it("shows a sentence said once, once, from the Question Period recording", () => {
+    const hit = (source_id: string, title: string, text: string) => ({
+      source_id,
+      title,
+      text,
+      day: "2026-12-08",
+      speaker: "",
+      party: "",
+      t: 1,
+      t_end: 2,
+      turn_t0: 1,
+      turn_t1: 2,
+      source: "parlvu",
+      page_url: null,
+    });
+    const rows = onceEach([
+      hit("parlvu:46265", "HoC Sitting No. 181", "We will get to a deal."),
+      hit("parlvu:46332", "Question Period for HoC Sitting No. 181", "We will get to a deal."),
+      hit("parlvu:46265", "HoC Sitting No. 181", "Another line."),
+    ]);
+    expect(rows.map((r) => r.source_id)).toEqual(["parlvu:46332", "parlvu:46265"]);
   });
 
   it("reads a search as words and phrases only", () => {
