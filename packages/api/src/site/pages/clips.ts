@@ -8,6 +8,7 @@
 // facts in the side column. House video is reproduced under the Speaker's
 // permission: accurate, not presented as official.
 
+import { CPAC_WEB_NOTE } from "../../clips/cpacweb";
 import {
   type ClipRow,
   type ClipTurn,
@@ -413,7 +414,7 @@ ${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href=
 ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}
 <h2>Source</h2>
 <p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
-<p class="clip-src">${ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
+<p class="clip-src">${ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
 </div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div></article>`;
   return shell({
     title,

@@ -458,6 +458,13 @@ export function roomsOf(
   return [...rooms];
 }
 
+/** A post names CPAC when its video is CPAC's (the news-reporting terms the
+ *  author chose for it: the source named on screen and in every post). */
+export function credited(post: string, r: Pick<ClipRow, "source">): string {
+  if (r.source !== "cpac" || /\bCPAC\b/.test(post)) return post;
+  return post ? `${post}\n\nVideo: CPAC` : "Video: CPAC";
+}
+
 export function clockOf(r: Pick<ClipRow, "media_url" | "clip_start" | "source">): string | null {
   const s = startsAt(r);
   if (s === null) return null;
@@ -471,10 +478,12 @@ export function clockOf(r: Pick<ClipRow, "media_url" | "clip_start" | "source">)
 export function sourceLink(r: ClipRow): { href: string; label: string } | null {
   if (!r.page_url) return null;
   if (r.source === "cpac")
-    return {
-      href: `${r.page_url}&t=${Math.floor(r.start_s)}s`,
-      label: "The full video on CPAC's YouTube channel",
-    };
+    return r.page_url.includes("cpac.ca")
+      ? { href: r.page_url, label: "The full video on CPAC.ca" }
+      : {
+          href: `${r.page_url}&t=${Math.floor(r.start_s)}s`,
+          label: "The full video on CPAC's YouTube channel",
+        };
   if (r.source === "fed")
     return { href: r.page_url, label: "The full press conference on the Federal Reserve's site" };
   if (r.source === "un") return { href: r.page_url, label: "The full meeting on UN Web TV" };

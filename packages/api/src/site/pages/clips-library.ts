@@ -31,7 +31,8 @@ const dayWords = (d: string) => {
  *  player takes a time. */
 function watchAt(h: FootageHit): string | null {
   if (!h.page_url) return null;
-  if (h.source === "cpac") return `${h.page_url}&t=${Math.floor(h.t)}s`;
+  if (h.source === "cpac")
+    return h.page_url?.includes("cpac.ca") ? h.page_url : `${h.page_url}&t=${Math.floor(h.t)}s`;
   return h.page_url;
 }
 

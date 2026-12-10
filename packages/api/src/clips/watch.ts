@@ -23,6 +23,11 @@ import {
 } from "./across";
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
+import {
+  floorOf as cpacFloor,
+  isWorthy as cpacWorthy,
+  listEpisodes as listCpacEpisodes,
+} from "./cpacweb";
 import { isHouse } from "./data";
 import { DVIDS, fetchVideo, listVideos } from "./dvids";
 import {
@@ -813,6 +818,72 @@ export async function runClipWatch(
     lines.push(`European Commission failed: ${(err as Error).message}`);
   }
 
+  // 1b (CPAC's own site, 2026-12-10): press conferences from Headline
+  // Politics, the Canadian politics there is while the House is away. Read
+  // when archived, at most CPAC_WEB_PER_CHECK a check and CPAC_WEB_PER_DAY a
+  // day; the room's own sound transcribed with Whisper, English speech only
+  // (nothing heard through the interpreter), the first CPAC_WEB_MAX_S
+  // seconds; planned under the bar for everything outside the House.
+  try {
+    const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
+    const listed = (await listCpacEpisodes(f)).filter((e) => e.day >= since);
+    const byId = new Map(listed.map((e) => [`cpac:${e.id}`, e]));
+    for (const e of listed)
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, 'cpac', ?, ?, ?, ?)",
+        [`cpac:${e.id}`, e.title, e.day, e.page, e.description.slice(0, 400)],
+      );
+    const read = await one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+    );
+    let room = Math.min(CPAC_WEB_PER_CHECK, CPAC_WEB_PER_DAY - (read?.n ?? 0));
+    if (room > 0) {
+      const waiting = await all<SourceRow>(
+        env.DB,
+        "SELECT * FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'seen' AND day >= ? ORDER BY day DESC, seen_at DESC LIMIT 8",
+        [since],
+      );
+      for (const next of waiting) {
+        if (room <= 0) break;
+        const e = byId.get(next.id);
+        // Not archived yet: the live stream's window can still move; wait.
+        if (e && !e.archived) continue;
+        if (!e || !cpacWorthy(e)) {
+          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+            e ? "Too short, or a party or ceremony" : "No longer in CPAC's list",
+            next.id,
+          ]);
+          continue;
+        }
+        room--;
+        const floor = await cpacFloor(e.media, f).catch(() => e.media);
+        const ws = await transcribeWhole(
+          env,
+          floor,
+          Math.min(e.seconds, CPAC_WEB_MAX_S),
+          f,
+          (text) => englishWordShare(text) >= 0.2,
+        );
+        const cues = wordsToCues(ws);
+        const r = await keepTranscribed(env, next, {
+          media: e.media,
+          title: e.title,
+          day: e.day,
+          cues,
+          note: `${cues.length} lines transcribed from the room's sound (English only)`,
+          ctx,
+          mps,
+          f,
+        });
+        lines.push(`CPAC ${e.title}: ${r.join(" ")}`);
+      }
+    }
+  } catch (err) {
+    lines.push(`CPAC's site failed: ${(err as Error).message}`);
+  }
+
   // 1b (NASA, 2026-12-09): news conferences and briefings from NASA's
   // library, with their own captions. Each new one is read into the footage
   // library (no Whisper: the captions come with it), two a check at most;
@@ -938,7 +1009,7 @@ export async function runClipWatch(
         room > 0 && budget > COST.transcript * 2
           ? await all<SourceRow>(
               env.DB,
-              "SELECT * FROM clip_sources WHERE source = 'cpac' AND status = 'seen' ORDER BY seen_at DESC LIMIT ?",
+              "SELECT * FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%youtube.com%' AND status = 'seen' ORDER BY seen_at DESC LIMIT ?",
               [room],
             )
           : [];
@@ -1486,7 +1557,8 @@ export async function planWorthy(
     sourceId.startsWith("dvids:") ||
     sourceId.startsWith("unifeed:") ||
     sourceId.startsWith("eu:") ||
-    sourceId.startsWith("nasa:")
+    sourceId.startsWith("nasa:") ||
+    /^cpac:[0-9a-f-]{36}$/.test(sourceId)
   )
     return true;
   if (/^Question Period/i.test(title) || /^Senate sitting/i.test(title)) return true;
@@ -1537,6 +1609,8 @@ export function settingOf(source: string, title: string): string {
     return `a UNifeed story (${title}): a short news package edited by the United Nations, soundbites from officials between pictures; the words were transcribed by machine from the sound, so names and words can be misheard, and speakers are named where UNifeed's shotlist names them. A cut is usually one soundbite, whole`;
   if (source === "dvids")
     return `a video from the US Department of War (the Pentagon), posted on DVIDS (${title}): a press briefing, a speech or testimony; the captions are made by machine and name no speakers, so work out who is speaking from what is said, and leave a speaker unnamed rather than guess`;
+  if (source === "cpac")
+    return `a press conference or announcement carried by CPAC (${title}): a minister, a premier or the Prime Minister speaking, then reporters' questions; the words were transcribed by machine from the room's own sound, English speech only (so names and words can be misheard, and a jump in time is French left out). Name the speaker from the title when it is plainly them; leave reporters unnamed. A cut is an answer or a statement that stands on its own`;
   if (source === "fed")
     return "a press conference by the Chair of the US Federal Reserve after the Federal Open Market Committee's interest-rate decision: an opening statement, then reporters' questions called on by the Fed's spokesperson";
   if (source === "senvu")
@@ -1660,6 +1734,12 @@ export async function transcribeWhole(
 
 /** European Commission press conferences read and planned a day, at most. */
 export const EU_PER_DAY = 2;
+
+/** CPAC press conferences read from cpac.ca a day, a check, and the
+ *  seconds transcribed of each, at most. */
+export const CPAC_WEB_PER_DAY = 6;
+export const CPAC_WEB_PER_CHECK = 2;
+export const CPAC_WEB_MAX_S = 2700;
 /** Only so much of a long press conference is transcribed: the opening
  *  statement and the first questions. */
 export const EU_MAX_S = 1800;
