@@ -2273,6 +2273,14 @@ app.post("/clips/hansard/read", async (c) => {
     return c.json({ error: (e as Error).message }, 500);
   }
 });
+app.post("/clips/hansard/video", async (c) => {
+  const { videoForHansard } = await import("../clips/hansard-video.ts");
+  try {
+    return c.json(await videoForHansard(c.env, c.req.query("item") ?? ""));
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 500);
+  }
+});
 app.get("/clips/hansard", async (c) => {
   const { hansardSize, searchHansard } = await import("../clips/hansard.ts");
   const q = c.req.query("q") ?? "";

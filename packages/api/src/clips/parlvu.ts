@@ -225,13 +225,16 @@ export function parseEventPage(
   if (!media) return { wait: "no archived recording yet" };
   const start = recordingStart(media);
   if (!start) return { wait: "recording start time not found in the stream address" };
-  const cc = jsonAfter(page, /\n\s*ccItems\s*:\s*/) as { en?: CcRow[]; fr?: CcRow[] } | undefined;
-  const raw = toCues(cc?.en ?? [], start.day, start.s);
+  // Older pages (2022 and before) keep the captions under "eng" and "fra".
+  const cc = jsonAfter(page, /\n\s*ccItems\s*:\s*/) as
+    | { en?: CcRow[]; fr?: CcRow[]; eng?: CcRow[]; fra?: CcRow[] }
+    | undefined;
+  const raw = toCues(cc?.en ?? cc?.eng ?? [], start.day, start.s);
   const cues = chamber === "senate" ? markSenateTurns(raw) : raw;
   if (cues.length < 20) return { wait: "no English captions" };
   // The Senate's French captions are marked differently; its English ones
   // say where the French is.
-  const fr = chamber === "senate" ? [] : toCues(cc?.fr ?? [], start.day, start.s);
+  const fr = chamber === "senate" ? [] : toCues(cc?.fr ?? cc?.fra ?? [], start.day, start.s);
   // Neither side's marks are complete (a captioner misses a speaker change
   // now and then), so a span either one marks counts: a missed English
   // moment costs a candidate; a missed French one costs the day's clip.
