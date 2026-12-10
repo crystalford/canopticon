@@ -9,7 +9,8 @@ describe("Substack Notes", () => {
   });
 
   it("takes the top of a piece, plain, cut at a paragraph", () => {
-    const body = `First paragraph says what happened [1], with a [link](/x) and **bold**.\n\nSecond paragraph.\n\n## Point one\nBody.`;
+    const body =
+      "First paragraph says what happened [1], with a [link](/x) and **bold**.\n\nSecond paragraph.\n\n## Point one\nBody.";
     expect(noteTop(body)).toBe(
       "First paragraph says what happened, with a link and bold.\n\nSecond paragraph.",
     );
