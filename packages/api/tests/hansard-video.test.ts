@@ -6,6 +6,7 @@ import {
   questionPeriodEvent,
   recase,
   sentenceCase,
+  turnStart,
 } from "../src/clips/hansard-video";
 import type { Cue } from "../src/clips/parlvu";
 
@@ -71,5 +72,26 @@ describe("a Hansard answer's video", () => {
     expect(at?.to).toBeGreaterThan(410);
     expect(at?.to).toBeLessThan(416);
     expect(locateIntervention(filler, 14 * 3600, { clock: "14:05", text })).toBeNull();
+  });
+
+  it("starts on the turn, not on a stray word from the answer before", () => {
+    const cues: Cue[] = [
+      { t: 380, end: 384, text: ">> Rt. Hon. Justin Trudeau: we will keep working" },
+      { t: 384, end: 388, text: "to bring inflation down, yes." },
+      { t: 388, end: 392, text: ">> The Speaker: The honourable leader of the opposition." },
+      { t: 392, end: 396, text: "Mr. Speaker, inflation is up and rates" },
+      { t: 396, end: 400, text: "are crushing families with mortgages they cannot renew." },
+      {
+        t: 400,
+        end: 404,
+        text: "When will the Prime Minister stop the deficits that drive inflation?",
+      },
+    ];
+    const text =
+      "Mr. Speaker, inflation is up and rates are crushing families with mortgages they cannot renew. When will the Prime Minister stop the deficits that drive inflation?";
+    const at = locateIntervention(cues, 14 * 3600, { clock: "14:05", text });
+    expect(at?.from).toBeGreaterThanOrEqual(391);
+    expect(at?.from).toBeLessThan(393);
+    expect(turnStart(cues, 393)).toBe(392);
   });
 });

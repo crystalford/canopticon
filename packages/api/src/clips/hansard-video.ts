@@ -245,9 +245,31 @@ function findRun(
         last = b.t;
       }
     }
-    if (!best || seen.size > best.score) best = { t0: a.t, t1: last, score: seen.size };
+    // On a tie inside the same run, the later start wins: an earlier match
+    // that adds nothing is a stray word from the turn before (2026-12-10: a
+    // pair opened on the Prime Minister's "inflation" before the question).
+    if (!best || seen.size > best.score || (seen.size === best.score && a.t <= best.t1))
+      best = { t0: a.t, t1: last, score: seen.size };
   }
   return best && best.score >= Math.ceil(want.size / 2) ? best : null;
+}
+
+/** Where the turn holding a moment begins, when the captions mark it (">>")
+ *  in the eight seconds before: the speaker's own mark, or the line after
+ *  the Speaker's introduction. Null when no mark is near. */
+export function turnStart(cues: Cue[], t: number): number | null {
+  let out: number | null = null;
+  for (let i = 0; i < cues.length; i++) {
+    const c = cues[i] as Cue;
+    if (c.t < t - 8) continue;
+    if (c.t > t + 0.5) break;
+    if (!c.text.includes(">>")) continue;
+    if (/>>\s*(the\s+)?(speaker|acting speaker|deputy speaker|chair)\b/i.test(c.text)) {
+      const next = cues[i + 1];
+      if (next && next.t <= t + 0.5) out = next.t;
+    } else out = c.t;
+  }
+  return out;
 }
 
 /** An intervention's stretch in a recording's captions, by its first and
@@ -281,7 +303,7 @@ export function locateIntervention(
   const expect = all.length * 0.9;
   const b = findRun(tw, tail, a.t0, a.t0 + Math.max(60, expect * 2));
   const to = b ? b.t1 + 1.5 : a.t0 + Math.min(110, expect);
-  const from = Math.max(0, a.t0 - 1);
+  const from = Math.max(0, turnStart(cues, a.t0) ?? a.t0 - 1);
   return to > from ? { from, to: Math.min(to, from + 119) } : null;
 }
 

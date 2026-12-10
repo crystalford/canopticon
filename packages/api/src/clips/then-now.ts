@@ -389,6 +389,7 @@ export async function makeThenNow(
   env: Env,
   clipId: string,
   f: Fetch = fetch,
+  opts: { redo?: boolean } = {},
 ): Promise<{ ok: boolean; line: string; id?: string }> {
   const c = await one<NowClip & { source: string; source_title: string; reasons: string }>(
     env.DB,
@@ -404,7 +405,11 @@ export async function makeThenNow(
     "SELECT id FROM clip_moments WHERE kind = 'pair' AND reasons LIKE ? AND status != 'dismissed' LIMIT 1",
     [`%"then-now:${clipId}"%`],
   );
-  if (made)
+  if (made && opts.redo)
+    await run(env.DB, "UPDATE clip_moments SET status = 'dismissed', public = 0 WHERE id = ?", [
+      made.id,
+    ]);
+  else if (made)
     return { ok: true, line: "A then-and-now video of this clip is already made.", id: made.id };
   const who = [...speakersOf(c), ...rolesOf(c)];
   if (!who.length)
