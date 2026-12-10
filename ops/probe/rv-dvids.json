@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T01:14:24Z",
+  "run_id": "48446673949",
+  "method": "GET",
+  "path": "/v1/admin/clips/dvids",
+  "status": 200,
+  "body": "{\n  \"listed\": [\n    {\n      \"id\": \"1031888\",\n      \"title\": \"Hegseth Speaks at Reagan National Defense Forum\",\n      \"day\": \"2026-12-05\",\n      \"url\": \"https://www.dvidshub.net/video/1031888/hegseth-speaks-reagan-national-defense-forum\"\n    },\n    {\n      \"id\": \"1029354\",\n      \"title\": \"Hegseth Holds Press Conference\",\n      \"day\": \"2026-11-10\",\n      \"url\": \"https://www.dvidshub.net/video/1029354/hegseth-holds-press-conference\"\n    },\n    {\n      \"id\": \"1029237\",\n      \"title\": \"Hegseth Speaks to Media in Rhode Island\",\n      \"day\": \"2026-11-09\",\n      \"url\": \"https://www.dvidshub.net/video/1029237/hegseth-speaks-media-rhode-island\"\n    }\n  ],\n  \"id\": \"1031888\",\n  \"title\": \"Hegseth Speaks at Reagan National Defense Forum\",\n  \"cues\": 929,\n  \"first\": [\n    {\n      \"t\": 6.15,\n      \"end\": 7.99,\n      \"text\": \"Thank you. Please\"\n    },\n    {\n      \"t\": 10.15,\n      \"end\": 12.372,\n      \"text\": \"Well, Andrew, thank you very much for\"\n    },\n    {\n      \"t\": 12.372,\n      \"end\": 14.539,\n      \"text\": \"that kind introduction. It's great to\"\n    }\n  ],\n  \"media\": \"https://d34w7g4gy10iej.cloudfront.net/video/2612/DOD_112193161/DOD_112193161.mp4\"\n}"
+}
