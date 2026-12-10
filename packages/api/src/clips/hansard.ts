@@ -299,6 +299,13 @@ export function hansardQuery(q: string): string {
   return parts.join(" ");
 }
 
+/** The sitting's page on ourcommons.ca, at the intervention. */
+export function hansardLink(h: Pick<HansardHit, "sitting" | "item_id">): string {
+  const [session = "", n = ""] = h.sitting.split(":");
+  const parl = `${session.slice(0, -1)}-${session.slice(-1)}`;
+  return `https://www.ourcommons.ca/DocumentViewer/en/${parl}/house/sitting-${Number(n)}/hansard#Int-${h.item_id}`;
+}
+
 /** Searches the archive by words, optionally by member name and before a
  *  day; best matches first. */
 export async function searchHansard(

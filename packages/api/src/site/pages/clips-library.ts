@@ -3,7 +3,8 @@
 // recording at that moment, and cut the stretch as a clip of its own.
 
 import { setting } from "../../clips/data";
-import type { HansardHit } from "../../clips/hansard";
+import { type HansardHit, hansardLink } from "../../clips/hansard";
+export { hansardLink };
 import { type FootageHit, stretchFor } from "../../clips/library";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
@@ -43,13 +44,6 @@ function hitRow(h: FootageHit, q: string): string {
     : "Speaker not named";
   return `<li class="fl-hit"><p class="fl-text">${esc(h.text)}</p><p class="adm-k">${who}. ${esc(where.charAt(0).toUpperCase() + where.slice(1))}, ${esc(dayWords(h.day))}, at ${clock(h.t)}.${at ? ` <a href="${esc(at)}" rel="noopener" class="ulink">Full recording</a>` : ""}</p>
 <form method="post" action="/op/admin/clips/library/cut" class="fl-cut"><input type="hidden" name="source" value="${esc(h.source_id)}"><input type="hidden" name="from" value="${st.from}"><input type="hidden" name="to" value="${st.to}"><input type="hidden" name="q" value="${esc(q)}"><button type="submit" class="btn sm">Cut this, ${clock(st.to - st.from)}</button></form></li>`;
-}
-
-/** The sitting's page on ourcommons.ca, at the intervention. */
-export function hansardLink(h: Pick<HansardHit, "sitting" | "item_id">): string {
-  const [session = "", n = ""] = h.sitting.split(":");
-  const parl = `${session.slice(0, -1)}-${session.slice(-1)}`;
-  return `https://www.ourcommons.ca/DocumentViewer/en/${parl}/house/sitting-${Number(n)}/hansard#Int-${h.item_id}`;
 }
 
 /** "[battery] plants" → the matched words in bold. */

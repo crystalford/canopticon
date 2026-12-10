@@ -309,6 +309,12 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .adm-flash.bad { border-color: var(--brick); background: var(--red-wash); color: var(--brick); }
 .fl-form { display: flex; gap: 8px; margin: 0 0 18px; }
 .fl-tabs { display: flex; gap: 4px; margin: 0 0 14px; }
+.sd .sd-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.sd .sd-c { margin: 8px 0; padding-left: 18px; }
+.sd .sd-c li { margin: 4px 0; }
+.sd-fold { margin: 16px 0; }
+.sd-fold > summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.sd-brief { white-space: pre-wrap; font-family: var(--mono); font-size: var(--t-small); line-height: 1.5; margin: 0; }
 .wk .wk-v { width: 100%; max-width: 720px; border-radius: 12px; background: #000; display: block; margin: 12px 0 6px; }
 .wk-s { margin: 14px 0; padding-left: 20px; }
 .wk-s li { margin: 0 0 10px; }
