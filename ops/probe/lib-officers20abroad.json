@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T23:39:02Z",
+  "run_id": "48674365891",
+  "method": "GET",
+  "path": "/v1/admin/clips/library?q=officers%20abroad",
+  "status": 200,
+  "body": "{\n  \"size\": {\n    \"lines\": 39485,\n    \"recordings\": 55\n  },\n  \"hits\": [\n    {\n      \"text\": \"We also have liaison officers that the RCMP has deployed abroad in multiple countries around the world.\",\n      \"speaker\": \"Mr. Sagbini\",\n      \"party\": \"\",\n      \"source_id\": \"senvu:15894\",\n      \"t\": 5952.6,\n      \"t_end\": 5962.8,\n      \"turn_t0\": 5937.7,\n      \"turn_t1\": 6065.1,\n      \"title\": \"BANC meeting no. 59\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"senvu\",\n      \"page_url\": \"https://senparlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/15894\"\n    }\n  ]\n}"
+}
