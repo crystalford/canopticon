@@ -388,12 +388,16 @@ const signIn = (path: string) =>
 // ran. The desk that was here is Writing, at /admin/write.
 app.get("/admin", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin"), { status: 401 });
-  const { activity, latestClip } = await import("./admin-activity");
+  const { homeData } = await import("./admin-home");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const [home, waiting] = await Promise.all([
+    homeData(c.env),
+    userId ? waitingCount(c.env, userId).catch(() => 0) : Promise.resolve(0),
+  ]);
   return html(
     renderOverview({
-      clip: await latestClip(c.env),
-      activity: await activity(c.env),
-      xConnected: !!(await xKeys(c.env)),
+      home,
+      waiting,
       flash: { done: c.req.query("done"), error: c.req.query("error") },
     }),
   );

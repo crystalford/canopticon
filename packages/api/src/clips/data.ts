@@ -165,7 +165,7 @@ export function ottawaMidnightSql(day: string): string {
   return `${day} 05:00:00`;
 }
 
-async function todayWork(env: Env, today: string): Promise<TodayWork> {
+export async function todayWork(env: Env, today: string): Promise<TodayWork> {
   const since = ottawaMidnightSql(today);
   const [read, waiting, cut, planned, house] = await Promise.all([
     all<TodayWork["read"][number]>(
