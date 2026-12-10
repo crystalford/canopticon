@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T11:45:18Z",
+  "run_id": "48538545711",
+  "method": "POST",
+  "path": "/v1/admin/clips/limits?x=1",
+  "status": 200,
+  "body": "{\n  \"x\": 1,\n  \"shorts\": 10\n}"
+}
