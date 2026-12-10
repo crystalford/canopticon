@@ -29,7 +29,12 @@ import { postVideo } from "./x";
 
 /** Clips on X a day, at most (the default; set on the Clips page), and the
  *  time between them: the steady lane and the lead lane. */
-export const X_PER_DAY = 6;
+/** One a day on X since 2026-12-10 (the author: clips "just get drowned
+ *  out" there, so post only the day's best). */
+export const X_PER_DAY = 1;
+/** Without a lead, X's one clip goes at the first check from this hour,
+ *  Ottawa: the day's best, once Question Period has been cut. */
+export const X_BEST_HOUR = 18;
 export const X_GAP_MIN = 60;
 export const LEAD_GAP_MIN = 20;
 /** The Ottawa hours clips may go out in. */
@@ -450,7 +455,8 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
   // X.
   if (await xKeys(env)) {
     const c = await nextForX(env, now);
-    if (c) {
+    const ready = c ? xEarliest(c, now) : null;
+    if (c && ready !== null && now.getTime() >= ready) {
       const lead = c.lead === 1 && c.day === today;
       const sofar = await xToday(env, now);
       if (
@@ -504,6 +510,16 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
   return lines;
 }
 
+/** The earliest a clip may go to X today, or null: X takes only today's
+ *  cuts; a lead goes when it is cut, anything else from X_BEST_HOUR, so the
+ *  day's one post is its best. */
+export function xEarliest(c: { day: string; lead: number }, now: Date): number | null {
+  const today = ottawaDay(now);
+  if (c.day !== today) return null;
+  if (c.lead === 1) return ottawaAt(today, POST_FROM).getTime();
+  return ottawaAt(today, `${String(X_BEST_HOUR).padStart(2, "0")}:00`).getTime();
+}
+
 /** What goes out next, for the Clips page: the next clip in each lane and
  *  the earliest time it may go. */
 export async function nextUp(
@@ -535,7 +551,11 @@ export async function nextUp(
     caps,
     x: {
       clip: xc,
-      at: xc ? when(xs, caps.x, xLead ? LEAD_GAP_MIN : X_GAP_MIN) : null,
+      at: (() => {
+        const ready = xc ? xEarliest(xc, now) : null;
+        const t = xc && ready !== null ? when(xs, caps.x, xLead ? LEAD_GAP_MIN : X_GAP_MIN) : null;
+        return t && ready !== null ? new Date(Math.max(Date.parse(t), ready)).toISOString() : null;
+      })(),
       today: xs.n,
     },
     shorts: {
@@ -581,6 +601,7 @@ export async function lineUp(
     sofar: { n: number; last: number | null },
     cap: number,
     gap: (c: LaneClip) => number,
+    earliest: (c: LaneClip) => number | null = () => from,
   ) => {
     const out = new Map<string, LanePlace>();
     let left = Math.max(0, cap - sofar.n);
@@ -588,8 +609,11 @@ export async function lineUp(
     const { order: clips, later } = arrange(lane.cands, lane.past, dayStartOf(now), left);
     clips.forEach((c, i) => {
       let at: number | null = null;
-      if (left > 0 && !later.has(c.id)) {
-        const t = check(Math.max(now.getTime(), from, last === null ? 0 : last + gap(c) * 60_000));
+      const floor = earliest(c);
+      if (left > 0 && !later.has(c.id) && floor !== null) {
+        const t = check(
+          Math.max(now.getTime(), from, floor, last === null ? 0 : last + gap(c) * 60_000),
+        );
         if (t <= until) {
           at = t;
           last = t;
@@ -618,7 +642,13 @@ export async function lineUp(
   );
   const isLead = (c: LaneClip) => c.lead === 1 && c.day === today;
   return {
-    x: plan(xl, xByHand, caps.x, (c) => (isLead(c) ? LEAD_GAP_MIN : X_GAP_MIN)),
+    x: plan(
+      xl,
+      xByHand,
+      caps.x,
+      (c) => (isLead(c) ? LEAD_GAP_MIN : X_GAP_MIN),
+      (c) => xEarliest(c, now),
+    ),
     shorts: plan(sl, so, caps.shorts, (c) =>
       isLead(c) ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts),
     ),
