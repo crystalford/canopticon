@@ -103,3 +103,27 @@ describe("leads", () => {
     expect(src).not.toMatch(/ORDER BY \(day = \? AND lead = 1\)/);
   });
 });
+
+describe("YouTube's daily cap", () => {
+  it("counts only today's YouTube sends", async () => {
+    const { countYoutube } = await import("../src/clips/queue");
+    const since = Date.parse("2026-12-09T05:00:00Z");
+    const rec = (service: string, at: string) =>
+      JSON.stringify([{ service, name: "x", id: "1", at }]);
+    expect(
+      countYoutube(
+        [
+          rec("youtube", "2026-12-09T14:00:00Z"),
+          rec("tiktok", "2026-12-09T15:00:00Z"),
+          rec("youtube", "2026-12-08T23:00:00Z"),
+          JSON.stringify([
+            { service: "tiktok", at: "2026-12-09T20:00:00Z" },
+            { service: "youtube", at: "2026-12-09T20:00:00Z" },
+          ]),
+          "not json",
+        ],
+        since,
+      ),
+    ).toBe(2);
+  });
+});
