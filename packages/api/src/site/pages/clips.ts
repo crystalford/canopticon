@@ -22,6 +22,7 @@ import {
   startsAt,
   turnsOf,
 } from "../../clips/data";
+import { DVIDS_NOTE } from "../../clips/dvids";
 import { FED_NOTE } from "../../clips/fed";
 import { clipCardHtml, runTime } from "../../clips/shelf";
 import { UN_NOTE } from "../../clips/un";
@@ -71,6 +72,7 @@ export const ROOMS: Array<{ id: Room; name: string }> = [
   { id: "committees", name: "Committees" },
   { id: "un", name: "UN Security Council" },
   { id: "fed", name: "Federal Reserve" },
+  { id: "pentagon", name: "Pentagon" },
   { id: "cpac", name: "CPAC" },
 ];
 
@@ -256,6 +258,7 @@ export function renderClips(
       : []),
     ...(rows.some((r) => roomsOf(r).includes("fed")) ? [FED_NOTE] : []),
     ...(rows.some((r) => roomsOf(r).includes("un")) ? [UN_NOTE] : []),
+    ...(rows.some((r) => roomsOf(r).includes("pentagon")) ? [DVIDS_NOTE] : []),
   ];
   const body = `${pageHead({
     title: "Videos",
@@ -304,7 +307,8 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
   const clock = clockOf(r);
   const fed = r.source === "fed";
   const un = r.source === "un";
-  const house = r.source !== "cpac" && !fed && !un;
+  const dv = r.source === "dvids";
+  const house = r.source !== "cpac" && !fed && !un && !dv;
   const dek = r.dek ?? (r.quote ? `“${r.quote}”` : "");
   const ld = {
     "@context": "https://schema.org",
@@ -345,15 +349,17 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
     [names.length > 1 ? "Speakers" : "Speaker", names.join("; ")],
     [
       "Captions",
-      un
-        ? "UN Web TV's machine transcript"
-        : fed
-          ? "The Federal Reserve's transcript"
-          : r.source === "senvu"
-            ? "The Senate's closed captions"
-            : house
-              ? "The House's closed captions"
-              : "CPAC's captions",
+      dv
+        ? "DVIDS's machine captions"
+        : un
+          ? "UN Web TV's machine transcript"
+          : fed
+            ? "The Federal Reserve's transcript"
+            : r.source === "senvu"
+              ? "The Senate's closed captions"
+              : house
+                ? "The House's closed captions"
+                : "CPAC's captions",
     ],
   ]
     .map(([k, v]) => `<div class="pf-stack"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
@@ -374,7 +380,9 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
           ? "From the Federal Reserve"
           : un
             ? "From the United Nations"
-            : "From CPAC",
+            : dv
+              ? "From the Pentagon"
+              : "From CPAC",
     },
     cap(where),
   )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>
@@ -389,7 +397,7 @@ ${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href=
 ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}
 <h2>Source</h2>
 <p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
-<p class="clip-src">${un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
+<p class="clip-src">${dv ? esc(DVIDS_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
 </div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div></article>`;
   return shell({
     title,
