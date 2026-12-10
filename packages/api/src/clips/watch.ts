@@ -23,6 +23,7 @@ import {
 } from "./across";
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
+import { DVIDS, fetchVideo, listVideos } from "./dvids";
 import {
   type EditorFigure,
   PLAN_TOOL,
@@ -348,6 +349,16 @@ export async function runClipWatch(
       );
       continue;
     }
+    // "dvids:1031888" is a Pentagon video on DVIDS, by its number.
+    const dv = /^dvids:(\d+)$/.exec(id);
+    if (dv) {
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'dvids', 'Pentagon video', ?, ?)",
+        [id, today, `${DVIDS}/video/${dv[1]}`],
+      );
+      continue;
+    }
     // "un:1_5oysfcw4" is a UN Security Council meeting, by its Kaltura entry.
     const un = /^un:(1_[a-z0-9]+)$/.exec(id);
     if (un) {
@@ -549,6 +560,69 @@ export async function runClipWatch(
     }
   } catch (err) {
     lines.push(`UN Web TV failed: ${(err as Error).message}`);
+  }
+
+  // 1b'''. The Pentagon (2026-12-09), from DVIDS: the War.gov unit's
+  // briefings, speeches and testimony of the last three days, one read a
+  // check and at most DVIDS_PER_DAY a day.
+  try {
+    const since = ottawaDay(new Date(now.getTime() - 3 * 86400_000));
+    for (const v of (await listVideos(f)).filter((x) => x.day >= since))
+      await run(
+        env.DB,
+        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'dvids', ?, ?, ?)",
+        [`dvids:${v.id}`, v.title, v.day, v.url],
+      );
+    const read = await one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'dvids' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+    );
+    const next =
+      (read?.n ?? 0) < DVIDS_PER_DAY
+        ? await one<SourceRow>(
+            env.DB,
+            "SELECT * FROM clip_sources WHERE source = 'dvids' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 1",
+          )
+        : null;
+    if (next) {
+      const rec = await fetchVideo(
+        { id: next.id.slice(6), title: next.title, day: next.day },
+        f,
+      ).catch((e: Error) => ({ wait: e.message }));
+      if ("wait" in rec) {
+        lines.push(`DVIDS ${next.title}: ${rec.wait}.`);
+        if (next.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
+          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+            rec.wait,
+            next.id,
+          ]);
+      } else {
+        const key = `clips/cues/${next.id.replace(":", "-")}.json`;
+        await env.FILES.put(key, JSON.stringify(rec.cues), {
+          httpMetadata: { contentType: "application/json" },
+        });
+        const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
+        await run(
+          env.DB,
+          "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+          [
+            rec.media,
+            key,
+            rec.title,
+            `${rec.cues.length} caption lines, ${kept} moments kept`,
+            next.id,
+          ],
+        );
+        lines.push(`Read DVIDS ${rec.title}: ${kept} moments kept.`);
+        const plan = await planSession(env, next.id, f).catch((e: Error) => ({
+          ok: false,
+          lines: [`Planning failed: ${e.message}`],
+        }));
+        lines.push(...plan.lines);
+      }
+    }
+  } catch (err) {
+    lines.push(`DVIDS failed: ${(err as Error).message}`);
   }
 
   // 1c. In the evening, once a day, the pass that joins cuts across
@@ -1137,7 +1211,8 @@ export async function planWorthy(
   title: string,
   today: string,
 ): Promise<boolean> {
-  if (sourceId.startsWith("fed:") || sourceId.startsWith("un:")) return true;
+  if (sourceId.startsWith("fed:") || sourceId.startsWith("un:") || sourceId.startsWith("dvids:"))
+    return true;
   if (/^Question Period/i.test(title) || /^Senate sitting/i.test(title)) return true;
   if (/^HoC Sitting/i.test(title)) return false;
   const hits = await one<{ n: number }>(
@@ -1178,6 +1253,8 @@ export function narrowScript<T extends { t0: number; t1: number }>(
 export function settingOf(source: string, title: string): string {
   if (source === "un")
     return `a meeting of the United Nations Security Council (${title}): the President gives the floor to briefers and then to each member's representative in turn; speeches in other languages are heard through the UN's English interpretation, and the transcript is made by machine, so names and words can be misheard`;
+  if (source === "dvids")
+    return `a video from the US Department of War (the Pentagon), posted on DVIDS (${title}): a press briefing, a speech or testimony; the captions are made by machine and name no speakers, so work out who is speaking from what is said, and leave a speaker unnamed rather than guess`;
   if (source === "fed")
     return "a press conference by the Chair of the US Federal Reserve after the Federal Open Market Committee's interest-rate decision: an opening statement, then reporters' questions called on by the Fed's spokesperson";
   if (source === "senvu")
@@ -1198,13 +1275,18 @@ export const sourceName = (source: string) =>
         ? "Federal Reserve"
         : source === "un"
           ? "UN Web TV"
-          : "House of Commons";
+          : source === "dvids"
+            ? "US Department of War"
+            : "House of Commons";
 
 /** Cuts the editor plans after each check, at most. */
 export const CUTS_PER_CHECK = 3;
 
 /** UN Security Council meetings read and planned a day, at most. */
 export const UN_PER_DAY = 2;
+
+/** Pentagon videos read and planned a day, at most. */
+export const DVIDS_PER_DAY = 2;
 
 /** The figures the editor may draw on screen (2026-12-09): every story
  *  file's figures that carry a short label and a value, numbered F1, F2… */

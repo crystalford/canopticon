@@ -228,6 +228,7 @@ export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">)
   if (r.source === "cpac") return r.source_title.replace(/\s+[–-]\s+\w+ \d{1,2}, \d{4}$/, "");
   if (r.source === "fed") return "the US Federal Reserve's press conference";
   if (r.source === "un") return "the UN Security Council";
+  if (r.source === "dvids") return "the US Department of War";
   if (r.source === "senvu") {
     if (/^Senate sitting/i.test(r.source_title)) return "the Senate";
     const code = /^([A-Z]{4})\b/.exec(r.source_title)?.[1];
@@ -313,12 +314,13 @@ export function startsAt(r: Pick<ClipRow, "media_url" | "clip_start" | "source">
 /** Where a clip comes from, for the Videos page's filter: the House floor,
  *  the Senate floor, a committee of either, or CPAC. A cut joined across
  *  recordings belongs to every room it draws from. */
-export type Room = "house" | "senate" | "committees" | "cpac" | "fed" | "un";
+export type Room = "house" | "senate" | "committees" | "cpac" | "fed" | "un" | "pentagon";
 
 const roomOfSource = (source: string, title: string): Room => {
   if (source === "cpac") return "cpac";
   if (source === "fed") return "fed";
   if (source === "un") return "un";
+  if (source === "dvids") return "pentagon";
   if (source === "senvu") return /^Senate sitting/i.test(title) ? "senate" : "committees";
   return /^(?:Question Period|HoC Sitting)/i.test(title) ? "house" : "committees";
 };
@@ -338,7 +340,9 @@ export function roomsOf(
             ? "fed"
             : g.source.startsWith("un:")
               ? "un"
-              : "house",
+              : g.source.startsWith("dvids:")
+                ? "pentagon"
+                : "house",
       );
     }
   } catch {}
@@ -365,6 +369,7 @@ export function sourceLink(r: ClipRow): { href: string; label: string } | null {
   if (r.source === "fed")
     return { href: r.page_url, label: "The full press conference on the Federal Reserve's site" };
   if (r.source === "un") return { href: r.page_url, label: "The full meeting on UN Web TV" };
+  if (r.source === "dvids") return { href: r.page_url, label: "The full video on DVIDS" };
   return {
     href: r.page_url,
     label:

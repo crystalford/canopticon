@@ -2215,6 +2215,30 @@ app.get("/clips/fed", async (c) => {
 // UN Security Council meetings as the Worker sees them (2026-12-09),
 // read-only: the newest meetings listed, and one read (?entry=1_…, else the
 // newest): its title, turns found and stream.
+// What the Worker sees of DVIDS (read-only): the Pentagon videos the feed
+// lists as worth reading, and one read through (?id= a video number).
+app.get("/clips/dvids", async (c) => {
+  const { fetchVideo, listVideos } = await import("../clips/dvids.ts");
+  try {
+    const list = await listVideos();
+    const id = c.req.query("id");
+    const v = id ? { id, title: "Pentagon video", day: "" } : list[0];
+    if (!v) return c.json({ listed: [] });
+    const rec = await fetchVideo(v, fetch);
+    if ("wait" in rec) return c.json({ listed: list.slice(0, 8), id: v.id, wait: rec.wait });
+    return c.json({
+      listed: list.slice(0, 8),
+      id: v.id,
+      title: rec.title,
+      cues: rec.cues.length,
+      first: rec.cues.slice(0, 3),
+      media: rec.media,
+    });
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 500);
+  }
+});
+
 app.get("/clips/un", async (c) => {
   const { fetchMeeting, listMeetings } = await import("../clips/un.ts");
   try {
