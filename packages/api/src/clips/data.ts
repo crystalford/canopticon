@@ -230,6 +230,7 @@ export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">)
   if (r.source === "un") return "the UN Security Council";
   if (r.source === "dvids") return "the US Department of War";
   if (r.source === "unifeed") return "the United Nations";
+  if (r.source === "eu") return "the European Commission";
   if (r.source === "senvu") {
     if (/^Senate sitting/i.test(r.source_title)) return "the Senate";
     const code = /^([A-Z]{4})\b/.exec(r.source_title)?.[1];
@@ -323,12 +324,13 @@ export const isHouse = (source: string, title: string): boolean =>
 /** SQL for "this row's recording is the House's", over clip_moments.source_id. */
 export const HOUSE_SQL = `source_id IN (SELECT id FROM clip_sources WHERE source = 'parlvu' AND (title LIKE 'Question Period%' OR title LIKE 'HoC Sitting%'))`;
 
-export type Room = "house" | "senate" | "committees" | "cpac" | "fed" | "un" | "pentagon";
+export type Room = "house" | "senate" | "committees" | "cpac" | "fed" | "un" | "pentagon" | "eu";
 
 const roomOfSource = (source: string, title: string): Room => {
   if (source === "cpac") return "cpac";
   if (source === "fed") return "fed";
   if (source === "un" || source === "unifeed") return "un";
+  if (source === "eu") return "eu";
   if (source === "dvids") return "pentagon";
   if (source === "senvu") return /^Senate sitting/i.test(title) ? "senate" : "committees";
   return /^(?:Question Period|HoC Sitting)/i.test(title) ? "house" : "committees";
@@ -347,11 +349,13 @@ export function roomsOf(
           ? "senate"
           : g.source.startsWith("fed:")
             ? "fed"
-            : g.source.startsWith("un:") || g.source.startsWith("unifeed:")
-              ? "un"
-              : g.source.startsWith("dvids:")
-                ? "pentagon"
-                : "house",
+            : g.source.startsWith("eu:")
+              ? "eu"
+              : g.source.startsWith("un:") || g.source.startsWith("unifeed:")
+                ? "un"
+                : g.source.startsWith("dvids:")
+                  ? "pentagon"
+                  : "house",
       );
     }
   } catch {}
@@ -380,6 +384,8 @@ export function sourceLink(r: ClipRow): { href: string; label: string } | null {
   if (r.source === "un") return { href: r.page_url, label: "The full meeting on UN Web TV" };
   if (r.source === "dvids") return { href: r.page_url, label: "The full video on DVIDS" };
   if (r.source === "unifeed") return { href: r.page_url, label: "The full story on UNifeed" };
+  if (r.source === "eu")
+    return { href: r.page_url, label: "The full video on the Commission's Audiovisual Service" };
   return {
     href: r.page_url,
     label:

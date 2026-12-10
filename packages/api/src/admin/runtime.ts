@@ -2239,6 +2239,18 @@ app.get("/clips/dvids", async (c) => {
   }
 });
 
+app.get("/clips/eu", async (c) => {
+  const { fetchVideo, listVideos } = await import("../clips/eu.ts");
+  try {
+    const list = await listVideos();
+    const ref = c.req.query("ref") ?? list[0]?.reference;
+    const v = ref ? await fetchVideo(ref, fetch) : null;
+    return c.json({ listed: list.slice(0, 15), ref, video: v });
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 500);
+  }
+});
+
 app.get("/clips/unifeed", async (c) => {
   const { fetchStory, listStories, usable } = await import("../clips/unifeed.ts");
   try {
