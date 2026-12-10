@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-10T11:01:36Z",
+  "run_id": "48530830085",
+  "method": "POST",
+  "path": "/v1/admin/clips/hansard/video?item=11549805",
+  "status": 200,
+  "body": "{\n  \"line\": \"Cut 37 seconds (captions moved 6.0 s). Vertical version made.\",\n  \"ok\": true,\n  \"id\": \"9bc4f80941754523\"\n}"
+}
