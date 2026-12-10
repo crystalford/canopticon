@@ -1,5 +1,17 @@
 [
  {
+  "href": "Canopticon%20Doc.dc.html?d=parlvu-test-new-clip-sources",
+  "kind": "Research",
+  "topic": "Video & design",
+  "date": "2026-12-09",
+  "dateLabel": "9 Dec",
+  "sub": "Research",
+  "title": "ParlVU Test: New Sources for an Automated News Clipper (December 2026)",
+  "dek": "Twenty official video sources checked against six tests for automated clipping: own video, timed words, reachable by a server, findable, reuse allowed, worth clipping. None passes all six. Most Canadian provincial legislatures fail on their reuse terms, which limit excerpts to broadcasters, non-commercial use or the Speaker's written approval; Ireland's Oireachtas and the International Court of Justice come closest.",
+  "doc": "parlvu-test-new-clip-sources",
+  "route": "/p/parlvu-test-new-clip-sources"
+ },
+ {
   "kind": "Essay",
   "topic": "Canadian economy & policy",
   "date": "2026-12-07",

@@ -334,3 +334,15 @@ whether the per-battery payments cover it; nothing found on that question.
 - Generative video: the quadratic cost under a linear price (**done**: the
   brief *Generated video is sold by the second, and each second costs more
   the longer the clip*).
+
+### The ParlVU test: new sources for an automated news clipper (2026-12-09)
+
+`content/research/parlvu-test-new-clip-sources.md`, the author's Research-mode report run from the prompt for finding clip sources (the working name "the ParlVU test": own video, timed words, reachable by a server, findable, reuse allowed, worth clipping). Published as Lab notes with the second person taken out. Searches run: a side-by-side of Canadian legislatures' video reuse terms (not found; Michael Geist wrote on the House's 2007 YouTube takedown, and the Procedure and House Affairs committee heard the Law Clerk on it in 2009, 40-2 PROC meeting 6; Ontario's own terms are at ola.org/en/office-assembly/copyright-privacy). Already built the same evening, outside the report: the Pentagon from DVIDS.
+
+1. **Canopticon feature: ICJ hearings from UN Web TV.** The clipper already reads UN Web TV; the International Court of Justice's hearings sit on the same platform with an English channel, and the Registry offers its clips "free of charge and free of copyright for editorial, non-commercial use", which the clipper's use (no monetising, under the Speaker's terms already) fits. Episodic (a few hearing weeks a year). Cheap. Top pick.
+2. **Brief (Checked): what each Canadian legislature lets the public do with its video.** The House, the Senate and the ten provinces' terms side by side: who may excerpt (broadcasters only, anyone non-commercially, anyone with the Speaker's written approval), the election blackouts (Alberta, Saskatchewan), the "complete" and "not altered except for length" rules, and the House's 2007 YouTube takedown as the history. Stake: everyone who posts political clips. New: no side-by-side was found. Cheap to medium (the terms pages are public; the report has eight of them).
+3. **Canopticon feature, waiting on the author: the Oireachtas, then Alberta.** The Oireachtas allows commercial and non-commercial reuse but asks for an application first (his to send) and bars satire and party broadcasts; Alberta allows non-commercial use with captions on House video and an election blackout, and needs a reachability test from the Worker. Cheap once cleared.
+4. **Experiment**: a read-only probe that fetches each "likely" source (Oireachtas MP4, Saskatchewan and Alberta archives, Manitoba, PEI) from the Worker, to settle Test 3. Cheap.
+5. **Product problem**: US Supreme Court argument audio passes on reach and findability but is audio only with untimed transcripts; it would need Whisper alignment and an audiogram layout. Medium; the reuse terms are unknown.
+6. **Open question**: whether a clip counts as "complete" under PEI's rule, or "non-commercial" under Alberta's and the ICJ's, for a site that does not monetise; for each office, not for us to settle.
+7. **Term we use**: none new.
