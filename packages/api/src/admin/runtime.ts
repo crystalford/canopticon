@@ -2361,6 +2361,19 @@ app.get("/clips/buffer/channels", async (c) => {
   if (!token) return c.json({ error: "Buffer is not connected." });
   return c.json(await bufferChannels(token));
 });
+// A read-only GraphQL query against Buffer (2026-12-11, to learn what its API
+// says about the account's plan and limits). Queries only: anything holding
+// "mutation" is refused.
+app.get("/clips/buffer/query", async (c) => {
+  const q = c.req.query("q") ?? "";
+  if (!/^\s*(query\b|\{)/.test(q) || /mutation/i.test(q))
+    return c.json({ error: "Read-only queries only." });
+  const { getSecret } = await import("../write/stored-key.ts");
+  const { gql } = await import("../clips/buffer.ts");
+  const token = (await getSecret(c.env, "buffer_token")).value;
+  if (!token) return c.json({ error: "Buffer is not connected." });
+  return c.json(await gql(token, q, {}, fetch));
+});
 app.post("/clips/substack", async (c) => {
   const { sendSubstack } = await import("../clips/substack.ts");
   return c.json(await sendSubstack(c.env, c.req.query("id") ?? ""));

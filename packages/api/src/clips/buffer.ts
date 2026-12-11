@@ -23,7 +23,7 @@ export const SHORT_SERVICES = ["tiktok", "youtube", "instagram"] as const;
 
 const API = "https://api.buffer.com";
 
-async function gql<T>(
+export async function gql<T>(
   token: string,
   query: string,
   variables: Record<string, unknown>,
