@@ -294,8 +294,16 @@ export const X_MIN_SCORE = 7;
  *  and any later source) autopilot posts a cut to any lane only at this
  *  score (2026-12-09, the author: "a very high bar there as well"). */
 export const OUTSIDE_MIN_SCORE = 8;
-const barSql = (house: number) =>
-  `${WITH_TIMING} >= CASE WHEN ${HOUSE_SQL} THEN ${house} ELSE ${OUTSIDE_MIN_SCORE} END`;
+/** While the House is away (it rose on 9 December 2026 and returns on 25
+ *  January 2027), the bar outside it is 7 (2026-12-11, the author: CPAC's
+ *  press conferences scored 7 and none reached TikTok). It goes back to
+ *  OUTSIDE_MIN_SCORE on the House's return. */
+export const OUTSIDE_RECESS_SCORE = 7;
+export const HOUSE_RETURNS = "2027-01-25";
+export const outsideMin = (now: Date = new Date()): number =>
+  ottawaDay(now) < HOUSE_RETURNS ? OUTSIDE_RECESS_SCORE : OUTSIDE_MIN_SCORE;
+const barSql = (house: number, now: Date) =>
+  `${WITH_TIMING} >= CASE WHEN ${HOUSE_SQL} THEN ${house} ELSE ${outsideMin(now)} END`;
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
 
 /** The first Ottawa day still in the line. */
@@ -341,7 +349,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= ?
-         AND ${barSql(X_MIN_SCORE)}
+         AND ${barSql(X_MIN_SCORE, now)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
       [oldestDay(now), X_MAX_S, ottawaDay(now)],
     ).catch(() => []),
@@ -369,7 +377,7 @@ async function shortsLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: L
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
          AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week')
-         AND ${barSql(MIN_POST_SCORE)}
+         AND ${barSql(MIN_POST_SCORE, now)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 60`,
       [oldestDay(now), HELD, ottawaDay(now)],
     ).catch(() => []),

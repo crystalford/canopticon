@@ -154,3 +154,12 @@ describe("long verticals", () => {
     expect(short.note).toContain("3 went out in the last 24 hours");
   });
 });
+
+describe("the bar outside the House while it is away", () => {
+  it("is 7 until the House returns on 25 January 2027, then 8", async () => {
+    const { outsideMin } = await import("../src/clips/queue");
+    expect(outsideMin(new Date("2026-12-11T20:00:00Z"))).toBe(7);
+    expect(outsideMin(new Date("2027-01-24T20:00:00Z"))).toBe(7);
+    expect(outsideMin(new Date("2027-01-25T15:00:00Z"))).toBe(8);
+  });
+});
