@@ -187,12 +187,13 @@ export async function scoreTake(
   }
 }
 
-/** Takes, newest first: one piece's, or every piece's. */
+/** Takes, newest first: one piece's, or every piece's. A stand-in from the
+ *  probe (a clip's video standing in for a take) is never listed. */
 export async function takesOf(env: Env, slug?: string, limit = 200): Promise<Take[]> {
   const rows = await all<Omit<Take, "plan"> & { plan: string | null }>(
     env.DB,
     `SELECT id, token, status, rec_mime, error, created_at, plan FROM clip_commentaries
-     WHERE kind = 'practice' AND status != 'draft'${slug ? " AND clip_id = ?" : ""} ORDER BY created_at DESC LIMIT ${Math.min(500, limit)}`,
+     WHERE kind = 'practice' AND status != 'draft' AND COALESCE(rec_key, '') NOT LIKE '%/stand-in.mp4'${slug ? " AND clip_id = ?" : ""} ORDER BY created_at DESC LIMIT ${Math.min(500, limit)}`,
     slug ? [`${PRACTICE_PREFIX}${slug}`] : [],
   ).catch(() => []);
   return rows.map((t) => ({ ...t, plan: parse<TakePlan>(t.plan, { piece: "", step: 1 }) }));
