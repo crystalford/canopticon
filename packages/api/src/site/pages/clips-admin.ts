@@ -36,7 +36,6 @@ import {
   LIMITS,
   type LanePlace,
   MIN_POST_SCORE,
-  outsideMin,
   POST_FROM,
   POST_UNTIL,
   X_BEST_HOUR,
@@ -47,6 +46,7 @@ import {
   type lineUp,
   networkName,
   type nextUp,
+  outsideMin,
   shortsGapMin,
   slotWords,
 } from "../../clips/queue";
