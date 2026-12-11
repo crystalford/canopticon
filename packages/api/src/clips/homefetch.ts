@@ -1,0 +1,228 @@
+// The home downloader (2026-12-11, the author: "my computer is always on …
+// downloads the clips from mine and then we upload it to our servers").
+// YouTube refuses downloads from cloud servers ("Sign in to confirm you're
+// not a bot"), so the clipper files a fetch job here and a small program on
+// the author's Windows computer (fetcher/agent.ps1, served by the site) asks
+// for work every minute, downloads the video with yt-dlp on his home
+// connection, and uploads it in equal parts (R2 multipart: every part but the
+// last the same size) to `fetched/<job>.mp4`. The cutter then reads it at an
+// unlisted address, `/clips/home/<token>.mp4`.
+//
+// The program authenticates with one token ("fetcher_token", stored
+// encrypted, made on Settings); the /fetcher routes sit outside Cloudflare
+// Access, so the token is the only key.
+
+import type { Env } from "../env";
+import { all, one, run } from "../lib/d1";
+import { getSecret, putSecret } from "../write/stored-key";
+
+/** The agent's version: a newer one is fetched and restarted by the agent. */
+export const AGENT_VERSION = "1";
+/** Bytes in each uploaded part but the last (R2 wants equal parts). */
+export const PART_BYTES = 20 * 1024 * 1024;
+/** A claimed job not finished in this long goes back on the queue. */
+export const CLAIM_TIMEOUT_MIN = 90;
+/** A job failing this many times is given up. */
+export const MAX_TRIES = 3;
+
+export interface FetchJob {
+  id: string;
+  source_id: string;
+  url: string;
+  status: "queued" | "claimed" | "done" | "failed";
+  key: string | null;
+  upload_id: string | null;
+  parts: string | null;
+  bytes: number | null;
+  seconds: number | null;
+  error: string | null;
+  tries: number;
+  token: string | null;
+  created_at: string;
+  claimed_at: string | null;
+  done_at: string | null;
+}
+
+const rand = (n: number) =>
+  [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+/** Make (or replace) the downloader's token. */
+export async function newFetcherToken(env: Env): Promise<string> {
+  const token = rand(24);
+  const saved = await putSecret(env, "fetcher_token", token, `…${token.slice(-4)}`);
+  if (!saved.ok) throw new Error(saved.reason);
+  return token;
+}
+
+/** Whether a request carries the downloader's token (Bearer, or ?t= for the
+ *  installer). Constant time over equal lengths. */
+export async function fetcherAuthed(env: Env, given: string | null | undefined): Promise<boolean> {
+  const want = (await getSecret(env, "fetcher_token")).value;
+  const got = (given ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!want || got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Ask for a video to be fetched (once per source). */
+export async function requestFetch(env: Env, sourceId: string, url: string): Promise<void> {
+  await run(
+    env.DB,
+    "INSERT OR IGNORE INTO fetch_jobs (id, source_id, url) VALUES (?, ?, ?)",
+    [rand(8), sourceId, url],
+  );
+}
+
+export const fetchOf = (env: Env, sourceId: string) =>
+  one<FetchJob>(env.DB, "SELECT * FROM fetch_jobs WHERE source_id = ?", [sourceId]);
+
+/** The next job for the agent, claimed; null when there is none. Records
+ *  that the agent asked, and puts stale claims back on the queue first. */
+export async function claimNext(env: Env, version: string): Promise<FetchJob | null> {
+  await run(
+    env.DB,
+    "INSERT INTO fetch_agents (id, seen_at, version) VALUES ('home', CURRENT_TIMESTAMP, ?) ON CONFLICT(id) DO UPDATE SET seen_at = CURRENT_TIMESTAMP, version = excluded.version",
+    [version.slice(0, 20)],
+  );
+  await run(
+    env.DB,
+    `UPDATE fetch_jobs SET status = CASE WHEN tries + 1 >= ? THEN 'failed' ELSE 'queued' END,
+       tries = tries + 1, error = 'The download stopped partway', claimed_at = NULL
+     WHERE status = 'claimed' AND claimed_at < datetime('now', ?)`,
+    [MAX_TRIES, `-${CLAIM_TIMEOUT_MIN} minutes`],
+  );
+  const next = await one<FetchJob>(
+    env.DB,
+    "SELECT * FROM fetch_jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1",
+  );
+  if (!next) return null;
+  await run(
+    env.DB,
+    "UPDATE fetch_jobs SET status = 'claimed', claimed_at = CURRENT_TIMESTAMP, upload_id = NULL, parts = NULL WHERE id = ? AND status = 'queued'",
+    [next.id],
+  );
+  return next;
+}
+
+const keyOf = (id: string) => `fetched/${id}.mp4`;
+
+/** Start the upload of a fetched video. */
+export async function beginUpload(env: Env, id: string): Promise<{ ok: boolean; line: string }> {
+  const j = await one<FetchJob>(env.DB, "SELECT * FROM fetch_jobs WHERE id = ?", [id]);
+  if (!j || j.status !== "claimed") return { ok: false, line: "No such job waiting." };
+  const up = await env.FILES.createMultipartUpload(keyOf(id), {
+    httpMetadata: { contentType: "video/mp4" },
+  });
+  await run(env.DB, "UPDATE fetch_jobs SET upload_id = ?, parts = '[]', key = ? WHERE id = ?", [
+    up.uploadId,
+    keyOf(id),
+    id,
+  ]);
+  return { ok: true, line: "Started." };
+}
+
+/** One part of the upload (numbered from 1). */
+export async function putPart(
+  env: Env,
+  id: string,
+  n: number,
+  body: ReadableStream | ArrayBuffer,
+): Promise<{ ok: boolean; line: string }> {
+  const j = await one<FetchJob>(env.DB, "SELECT * FROM fetch_jobs WHERE id = ?", [id]);
+  if (!j?.upload_id) return { ok: false, line: "Begin the upload first." };
+  if (!Number.isInteger(n) || n < 1 || n > 10_000) return { ok: false, line: "Bad part number." };
+  const up = env.FILES.resumeMultipartUpload(keyOf(id), j.upload_id);
+  const part = await up.uploadPart(n, body);
+  const parts = (JSON.parse(j.parts || "[]") as Array<{ partNumber: number; etag: string }>).filter(
+    (p) => p.partNumber !== n,
+  );
+  parts.push({ partNumber: part.partNumber, etag: part.etag });
+  await run(env.DB, "UPDATE fetch_jobs SET parts = ? WHERE id = ?", [JSON.stringify(parts), id]);
+  return { ok: true, line: `Part ${n} kept.` };
+}
+
+/** The upload is whole: finish it and give the file its unlisted address. */
+export async function finishUpload(
+  env: Env,
+  id: string,
+  info: { seconds?: number; parts?: number },
+): Promise<{ ok: boolean; line: string }> {
+  const j = await one<FetchJob>(env.DB, "SELECT * FROM fetch_jobs WHERE id = ?", [id]);
+  if (!j?.upload_id) return { ok: false, line: "Begin the upload first." };
+  const parts = (JSON.parse(j.parts || "[]") as Array<{ partNumber: number; etag: string }>).sort(
+    (a, b) => a.partNumber - b.partNumber,
+  );
+  if (!parts.length || (info.parts && parts.length !== info.parts))
+    return { ok: false, line: `Only ${parts.length} of ${info.parts ?? "?"} parts arrived.` };
+  const obj = await env.FILES.resumeMultipartUpload(keyOf(id), j.upload_id).complete(parts);
+  await run(
+    env.DB,
+    "UPDATE fetch_jobs SET status = 'done', bytes = ?, seconds = ?, token = ?, done_at = CURRENT_TIMESTAMP, error = NULL WHERE id = ?",
+    [obj.size, Number.isFinite(info.seconds) ? info.seconds : null, rand(20), id],
+  );
+  return { ok: true, line: `Kept ${(obj.size / 1048576).toFixed(1)} MB.` };
+}
+
+/** The agent could not fetch it: try again later, or give up. */
+export async function failFetch(env: Env, id: string, error: string): Promise<void> {
+  await run(
+    env.DB,
+    `UPDATE fetch_jobs SET tries = tries + 1, error = ?, claimed_at = NULL,
+       status = CASE WHEN tries + 1 >= ? THEN 'failed' ELSE 'queued' END WHERE id = ?`,
+    [error.slice(0, 400), MAX_TRIES, id],
+  );
+}
+
+/** Where the cutter reads a fetched file. */
+export const fetchedUrl = (token: string) => `https://canopticon.com/clips/home/${token}.mp4`;
+
+export interface AgentStatus {
+  seenAt: string | null;
+  version: string | null;
+  queued: number;
+  done: number;
+  failed: number;
+  recent: Array<Pick<FetchJob, "source_id" | "url" | "status" | "error" | "created_at">>;
+}
+
+/** What the Settings page says about the downloader. */
+export async function agentStatus(env: Env): Promise<AgentStatus> {
+  const a = await one<{ seen_at: string | null; version: string | null }>(
+    env.DB,
+    "SELECT seen_at, version FROM fetch_agents WHERE id = 'home'",
+  ).catch(() => null);
+  const counts = await all<{ status: string; n: number }>(
+    env.DB,
+    "SELECT status, COUNT(*) AS n FROM fetch_jobs WHERE created_at >= datetime('now', '-7 days') GROUP BY status",
+  ).catch(() => []);
+  const n = (s: string) => counts.filter((c) => c.status === s).reduce((t, c) => t + c.n, 0);
+  const recent = await all<AgentStatus["recent"][number]>(
+    env.DB,
+    "SELECT source_id, url, status, error, created_at FROM fetch_jobs ORDER BY created_at DESC LIMIT 8",
+  ).catch(() => []);
+  return {
+    seenAt: a?.seen_at ?? null,
+    version: a?.version ?? null,
+    queued: n("queued") + n("claimed"),
+    done: n("done"),
+    failed: n("failed"),
+    recent,
+  };
+}
+
+/** "2 minutes ago", from a D1 timestamp (UTC). */
+export function agoWords(at: string | null, now = Date.now()): string {
+  if (!at) return "never";
+  const ms = now - Date.parse(`${at.replace(" ", "T")}Z`);
+  const m = Math.round(ms / 60_000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} minute${m === 1 ? "" : "s"} ago`;
+  const h = Math.round(m / 60);
+  if (h < 48) return `${h} hour${h === 1 ? "" : "s"} ago`;
+  return `${Math.round(h / 24)} days ago`;
+}
+
+/** The agent is running: it asked for work in the last five minutes. */
+export const agentOnline = (s: Pick<AgentStatus, "seenAt">, now = Date.now()) =>
+  !!s.seenAt && now - Date.parse(`${s.seenAt.replace(" ", "T")}Z`) < 5 * 60_000;
