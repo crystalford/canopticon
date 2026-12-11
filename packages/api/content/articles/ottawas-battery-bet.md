@@ -10,8 +10,11 @@ date: "2026-12-06"
 news: true
 zoom_in: "who-runs-on-public-money, roshel-and-the-brampton-plant"
 zoom_out: "canadas-car-industry-1965-to-2026"
-follow_up: "2026-12-12"
-follow_up_note: "Stellantis's default deadline; whether Ottawa sues, and whether the $831 million is itemized"
+follow_up: "2026-12-18"
+updates:
+  - date: "2026-12-11"
+    text: "On 11 December Stellantis, Ottawa, Ontario and Unifor signed a three-year agreement. Stellantis keeps the plant and the sale to Roshel is dropped. Ottawa and Ontario will pay Stellantis up to $159 million a year for three years, two-thirds from Ottawa, plus more from Ottawa, amount not given ([release](https://www.media.stellantis.com/em-en/corporate/press/stellantis-canada-ontario-and-unifor-sign-three-year-agreement-to-chart-a-new-future-for-brampton-assembly)). No vehicle production was promised. Whether Ottawa withdraws its notice of default, and what becomes of the $831 million claim, was not said."
+follow_up_note: "whether Ottawa withdraws its notice of default after the 11 December agreement, and whether the $831 million is itemized"
 based_on:
   - id: canada-ev-battery-bet-2020-2026
     label: "Canada's Battery Bet, 2020–2026: Who Was It Really For?"
@@ -78,7 +81,7 @@ Ontario's premier said the China deal was "inviting a flood of cheap made-in-Chi
 
 ## The clause written after the standoff
 
-Stellantis and LG stopped building in Windsor in May 2023, a month after Volkswagen's deal, and started again when Ottawa and Ontario agreed to match it [3] [4]. The first amendment to Stellantis's Brampton and Windsor deal is dated 5 July 2023, the week the Windsor money was settled [22]. It makes closing Brampton before the end of 2035 a default, except where <q doc="stellantis-brampton-contract-and-clawback" section="The contract clauses found (verbatim where available)">circumstances beyond the Recipient's reasonable control… have rendered commercially unviable the continued operation of the Brampton Assembly Plant</q>, if Stellantis shows it tried to find other work for the plant. Brampton has since been sold to Roshel, and Ottawa has declared a default [15]. Ottawa puts what Stellantis could owe at up to $831 million, nearly four times the $222 million it paid Stellantis for Brampton and Windsor. No public document itemizes the figure. The only way to reach it from published payments is to count almost all the federal money paid to NextStar, a separate company Stellantis no longer owns [15] [22]. The NextStar per-battery contract does not require repayment of amounts already paid when it ends, and asks for "commercially reasonable efforts" on jobs where the $500 million construction deal named 2,500 [16].
+Stellantis and LG stopped building in Windsor in May 2023, a month after Volkswagen's deal, and started again when Ottawa and Ontario agreed to match it [3] [4]. The first amendment to Stellantis's Brampton and Windsor deal is dated 5 July 2023, the week the Windsor money was settled [22]. It makes closing Brampton before the end of 2035 a default, except where <q doc="stellantis-brampton-contract-and-clawback" section="The contract clauses found (verbatim where available)">circumstances beyond the Recipient's reasonable control… have rendered commercially unviable the continued operation of the Brampton Assembly Plant</q>, if Stellantis shows it tried to find other work for the plant. Stellantis then agreed to sell Brampton to Roshel, Ottawa declared a default [15], and in December Stellantis kept the plant under a new agreement with both governments (see the update above). Ottawa puts what Stellantis could owe at up to $831 million, nearly four times the $222 million it paid Stellantis for Brampton and Windsor. No public document itemizes the figure. The only way to reach it from published payments is to count almost all the federal money paid to NextStar, a separate company Stellantis no longer owns [15] [22]. The NextStar per-battery contract does not require repayment of amounts already paid when it ends, and asks for "commercially reasonable efforts" on jobs where the $500 million construction deal named 2,500 [16].
 
 ## What the deals protect
 
@@ -86,7 +89,7 @@ Stellantis and LG stopped building in Windsor in May 2023, a month after Volkswa
 
 | Company | Paid up front | What happened | Back so far |
 |---|---|---|---|
-| Stellantis, Windsor and Brampton | $222 million | Brampton sold to Roshel ([who Roshel is](/articles/roshel-and-the-brampton-plant)); Ottawa declared a default | Stellantis offered $24 million [15] |
+| Stellantis, Windsor and Brampton | $222 million | Sale to Roshel agreed, then dropped in December ([who Roshel is](/articles/roshel-and-the-brampton-plant)); Ottawa declared a default | Stellantis offered $24 million [15] |
 | General Motors, CAMI and Oshawa | $242 million | BrightDrop van production ended October 2025 | None |
 | Umicore, Loyalist | $58 million in the Public Accounts (disputed) | Project suspended September 2026 | None |
 

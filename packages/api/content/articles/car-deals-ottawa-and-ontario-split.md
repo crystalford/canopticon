@@ -9,8 +9,11 @@ title: "The car deals Ottawa and Ontario split"
 dek: "Both governments' own accounts, set side by side for the car plant deals they promised to share. Ottawa pays its half years before Ontario pays its own, so it holds most of the money at risk when a plan changes. Its newest deal, for Ford's trucks in Oakville, booked $157 million in the year it took effect, for jobs Ford had announced in 2024."
 date: "2026-12-07"
 news: true
-follow_up: "2026-12-12"
-follow_up_note: "Stellantis's deadline under Ottawa's notice of default: update the Stellantis row and the risk section."
+follow_up: "2026-12-18"
+updates:
+  - date: "2026-12-11"
+    text: "On 11 December Stellantis, Ottawa, Ontario and Unifor signed a three-year agreement. Stellantis keeps the plant and the sale to Roshel is dropped. Ottawa and Ontario will pay Stellantis up to $159 million a year for three years, two-thirds from Ottawa, plus more from Ottawa, amount not given ([release](https://www.media.stellantis.com/em-en/corporate/press/stellantis-canada-ontario-and-unifor-sign-three-year-agreement-to-chart-a-new-future-for-brampton-assembly)). No vehicle production was promised. Ontario pays a third of the new money. Whether Ottawa withdraws its notice of default, and what becomes of the $222.4 million it paid, was not said."
+follow_up_note: "whether Ottawa withdraws its notice of default after the 11 December agreement: update the Stellantis row and the risk section"
 thesis: "Ottawa and Ontario announce their car plant deals as matched promises, but they pay on different terms. Ottawa repays a company's costs as it claims them, so its money goes out while the plant is being built: all $110 million to Toyota in one year, $236 million of $259 million to GM in the first year. Ontario pays after the company meets its targets, in yearly amounts with a share held back, so its money follows years behind. When a plan changes, Ottawa has most of the money out: $222 million at Stellantis against Ontario's $55 million, which Ontario says went to Windsor. Ottawa's newest deal, $464.5 million for Ford's Super Duty trucks in Oakville, took effect on 30 March 2026 for the same 1,800 jobs Ford announced in July 2024, and Ottawa's accounts book $157 million to Ford in the year that ended the next day, the largest payment from the fund that year. The two governments should publish each shared deal's payments side by side, by plant, with what the company promised, and Ottawa should say what its money changed before it pays for a plan already announced."
 cite: "Telford, C. (2026). The car deals Ottawa and Ontario split. Canopticon. canopticon.com/articles/car-deals-ottawa-and-ontario-split"
 glance_words: "Who pays first on a shared car deal"

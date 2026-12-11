@@ -9,8 +9,11 @@ dek: "Ottawa is fighting the sale of Stellantis's Brampton plant to Roshel, an a
 date: "2026-12-06"
 news: true
 zoom_out: "ottawas-battery-bet"
-follow_up: "2026-12-12"
-follow_up_note: "Stellantis's default deadline; whether the Roshel sale closes, and whether the army vehicle contract is awarded"
+follow_up: "2026-12-18"
+updates:
+  - date: "2026-12-11"
+    text: "On 11 December Stellantis, Ottawa, Ontario and Unifor signed a three-year agreement. Stellantis keeps the plant and the sale to Roshel is dropped. Ottawa and Ontario will pay Stellantis up to $159 million a year for three years, two-thirds from Ottawa, plus more from Ottawa, amount not given ([release](https://www.media.stellantis.com/em-en/corporate/press/stellantis-canada-ontario-and-unifor-sign-three-year-agreement-to-chart-a-new-future-for-brampton-assembly)). No vehicle production was promised. Whether Ottawa withdraws its notice of default was not said, and the army vehicle contract has not been awarded."
+follow_up_note: "whether Ottawa withdraws its notice of default after the 11 December agreement, and whether the army vehicle contract is awarded"
 thesis: "Stellantis agreed on 9 November 2026 to sell its idle Brampton plant to Roshel, a Brampton maker of armoured vehicles, and Ottawa has declared Stellantis in default. Ottawa is also Roshel's customer: it bought 200 Senator vehicles for Ukraine in 2023 through a sole-sourced contract worth more than $90 million and announced 383 more in February 2026, and in July 2026 it limited the army's light utility vehicle contract, worth up to $4.9 billion, to Canadian companies, leaving Roshel one of two finalists; Stellantis signed its memo with Roshel two months later. The public money paid into the plant stays behind: about $222 million federal and, by Ontario's own accounts, about $55 million provincial, which Ontario says went to its Windsor plant, against a federal claim of up to $831 million that Roshel will not take on. iPolitics reported that Roshel's pitch first involved Chery, and no Canadian owner has been named for a Chery plant. Ottawa is on both sides of the sale, and should publish what it buys from Roshel and what it will require of whoever owns the plant before it awards the army contract."
 cite: "Telford, C. (2026). Roshel and the Brampton plant. Canopticon. canopticon.com/articles/roshel-and-the-brampton-plant"
 glance_words: "Roshel and the Brampton plant"
