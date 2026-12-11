@@ -2584,6 +2584,8 @@ app.post("/clips/commentary/stand-in", async (c) => {
 // clip (?id=), stand a clip's own video in for his recording (&rec=<clip id>,
 // default the same clip; its speech is heard as if he had read it), and file
 // the job that makes it. GET /clips/package?cid= says where it stands.
+// &piece=<slug> makes a video essay from that piece instead (&rec= needed).
+// /clips/practice/stand-in?piece=&step=&rec= files a practice take the same way.
 app.post("/clips/package/stand-in", async (c) => {
   const { startPackage } = await import("../clips/package.ts");
   const { commentaryById } = await import("../clips/commentary.ts");
@@ -2594,7 +2596,11 @@ app.post("/clips/package/stand-in", async (c) => {
   if (!rec?.clip_key) return c.json({ ok: false, line: "The stand-in clip has no video." });
   const obj = await c.env.FILES.get(rec.clip_key);
   if (!obj) return c.json({ ok: false, line: "The stand-in clip's file is missing." });
-  const s = await startPackage(c.env, id);
+  // A video essay (2026-12-10): &piece=<slug> starts from the piece instead.
+  const piece = c.req.query("piece");
+  const s = piece
+    ? await (await import("../clips/essay.ts")).startEssay(c.env, piece)
+    : await startPackage(c.env, id);
   if (!s.ok) return c.json(s);
   const key = `commentary/${s.id}/stand-in.mp4`;
   await c.env.FILES.put(key, await obj.arrayBuffer(), {
@@ -2606,11 +2612,41 @@ app.post("/clips/package/stand-in", async (c) => {
   )
     .bind(key, JSON.stringify([{ clip_at: 0, from: 0, to: secs }]), s.id)
     .run();
-  await enqueue(c.env, "commentary", s.id, "Making the news package (stand-in)", {
-    page: `/admin/clips/${id}/package/${s.id}`,
-  });
+  await enqueue(
+    c.env,
+    "commentary",
+    s.id,
+    piece ? "Making the video essay (stand-in)" : "Making the news package (stand-in)",
+    { page: piece ? `/admin/clips/essays/${s.id}` : `/admin/clips/${id}/package/${s.id}` },
+  );
   const row = await commentaryById(c.env, s.id);
   return c.json({ ...s, seconds: secs, script: row?.script });
+});
+app.post("/clips/practice/stand-in", async (c) => {
+  const { startTake } = await import("../practice/practice.ts");
+  const { clipById } = await import("../clips/data.ts");
+  const { enqueue } = await import("../clips/jobs.ts");
+  const rec = await clipById(c.env, c.req.query("rec") ?? "");
+  if (!rec?.clip_key) return c.json({ ok: false, line: "The stand-in clip has no video." });
+  const obj = await c.env.FILES.get(rec.clip_key);
+  if (!obj) return c.json({ ok: false, line: "The stand-in clip's file is missing." });
+  const slug = c.req.query("piece") ?? "";
+  const s = await startTake(c.env, slug, Number(c.req.query("step")) || 1);
+  if (!s.ok) return c.json(s);
+  const key = `commentary/${s.id}/stand-in.mp4`;
+  await c.env.FILES.put(key, await obj.arrayBuffer(), {
+    httpMetadata: { contentType: "video/mp4" },
+  });
+  const secs = Math.max(5, (rec.clip_end ?? 0) - (rec.clip_start ?? 0));
+  await c.env.DB.prepare(
+    "UPDATE clip_commentaries SET status = 'recorded', rec_key = ?, rec_mime = 'video/mp4', takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+  )
+    .bind(key, JSON.stringify([{ clip_at: 0, from: 0, to: secs }]), s.id)
+    .run();
+  await enqueue(c.env, "practice", s.id, "Listening to a practice take (stand-in)", {
+    page: `/admin/practice/${slug}`,
+  });
+  return c.json({ ...s, seconds: secs });
 });
 app.get("/clips/package", async (c) => {
   const { commentaryById } = await import("../clips/commentary.ts");
