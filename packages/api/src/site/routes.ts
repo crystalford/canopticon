@@ -8,7 +8,7 @@ import { Hono } from "hono";
 import { OWN_UPLOADS_SQL } from "../admin/runtime";
 import type { AuthContext } from "../auth/middleware";
 import { commentariesOf, commentaryById } from "../clips/commentary";
-import { adminClips, clipById, publicClips } from "../clips/data";
+import { adminClips, clipById, clipHeadline, publicClips } from "../clips/data";
 import { jobsNow } from "../clips/jobs";
 import { librarySize, searchFootage } from "../clips/library";
 import { autopilotOn, lineUp, nextUp, xHandle } from "../clips/queue";
@@ -215,6 +215,12 @@ app.get(
     }),
 );
 
+app.get("/practice.js", async () => {
+  const { PRACTICE_JS } = await import("./pages/practice");
+  return new Response(PRACTICE_JS, {
+    headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" },
+  });
+});
 app.get(
   "/package.js",
   () =>
@@ -1298,6 +1304,69 @@ app.get("/admin/clips/uploads", async (c) => {
 
 // Video essays (2026-12-10): the pieces to make one from, and one essay's
 // own page (the package page, started from a piece).
+// Speaking practice (2026-12-10, practice/practice.ts): every piece and take,
+// then one step on one piece.
+app.get("/admin/practice", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/practice"), { status: 401 });
+  const { takesOf } = await import("../practice/practice");
+  const { renderPractice } = await import("./pages/practice");
+  const { allArticles, article: art } = await import("./content/store");
+  const takes = await takesOf(c.env);
+  const count = new Map<string, number>();
+  for (const t of takes) count.set(t.plan.piece, (count.get(t.plan.piece) ?? 0) + 1);
+  const pieces = allArticles()
+    .filter((a) => !a.withdrawn)
+    .sort((x, y) => y.date.localeCompare(x.date))
+    .slice(0, 40)
+    .map((a) => ({
+      slug: a.slug,
+      title: a.headline || a.title,
+      date: a.date,
+      takes: count.get(a.slug) ?? 0,
+    }));
+  return html(
+    renderPractice({
+      pieces,
+      takes: takes.map((t) => {
+        const a = art(t.plan.piece);
+        return { ...t, title: a ? a.headline || a.title : t.plan.piece };
+      }),
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+app.get("/admin/practice/:slug{[a-z0-9-]{3,120}}", async (c) => {
+  const slug = c.req.param("slug");
+  if (!signedIn(c)) return html(signIn(`/admin/practice/${slug}`), { status: 401 });
+  const { materialFor, takesOf } = await import("../practice/practice");
+  const { renderPracticePiece } = await import("./pages/practice");
+  const { essayFootageIds } = await import("../clips/essay");
+  const { article: art } = await import("./content/store");
+  const a = art(slug);
+  if (!a) return c.redirect("/admin/practice?error=No%20such%20piece.", 303);
+  const step = Math.min(4, Math.max(1, Number(c.req.query("step")) || 1));
+  const have = new Set([1, 2, 3, 4].filter((n) => materialFor(slug, n)));
+  const clips: { id: string; headline: string; src: string }[] = [];
+  if (step === 4)
+    for (const id of await essayFootageIds(c.env, slug).catch(() => [] as string[])) {
+      const r = await clipById(c.env, id);
+      if (r?.clip_key) clips.push({ id, headline: clipHeadline(r), src: `/clips/${id}.mp4` });
+    }
+  return html(
+    renderPracticePiece({
+      slug,
+      title: a.headline || a.title,
+      step,
+      material: materialFor(slug, step),
+      have,
+      takes: await takesOf(c.env, slug),
+      clips,
+      clip: c.req.query("clip"),
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
 app.get("/admin/clips/essays", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/essays"), { status: 401 });
   const { essays, pieceOfEssay } = await import("../clips/essay");

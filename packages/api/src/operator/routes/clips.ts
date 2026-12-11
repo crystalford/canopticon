@@ -222,6 +222,36 @@ app.post("/admin/clips/package/:cid{[a-f0-9]{16}}/finish", async (c) => {
   });
 });
 
+// Speaking practice (2026-12-10, practice/practice.ts): a take starts as a
+// row the recorder uploads into through the commentary's addresses; once
+// finished it is heard and measured in the background.
+app.post("/admin/practice/new", async (c) => {
+  const b = (await c.req.json().catch(() => ({}))) as {
+    slug?: string;
+    step?: number;
+    clip?: string;
+  };
+  const slug = String(b.slug ?? "");
+  if (!/^[a-z0-9-]{3,120}$/.test(slug)) return c.json({ ok: false, line: "No such piece." });
+  const { startTake } = await import("../../practice/practice");
+  return c.json(await startTake(c.env, slug, Number(b.step), b.clip ? String(b.clip) : null));
+});
+
+app.post("/admin/practice/:cid{[a-f0-9]{16}}/finish", async (c) => {
+  const cid = c.req.param("cid");
+  const b = (await c.req.json().catch(() => ({}))) as { seconds?: number };
+  const { finishTake } = await import("../../practice/practice");
+  const r = await commentaryById(c.env, cid);
+  if (r?.kind !== "practice") return c.json({ ok: false, line: "No such take." });
+  const f = await finishTake(c.env, cid, Number(b.seconds));
+  if (!f.ok) return c.json(f);
+  const slug = r.clip_id.replace(/^practice:/, "");
+  await enqueue(c.env, "practice", cid, "Listening to a practice take", {
+    page: `/admin/practice/${slug}`,
+  });
+  return c.json({ ok: true, line: `${f.line} Listening to it now, about a minute.` });
+});
+
 // A stretch found in the footage library, cut as a clip of its own.
 app.post("/admin/clips/library/cut", async (c) => {
   const b = await c.req.parseBody();

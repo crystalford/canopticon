@@ -13,6 +13,7 @@ export type AdminPlace =
   | "clips"
   | "email"
   | "share"
+  | "practice"
   | "brand"
   | "settings";
 
@@ -22,6 +23,12 @@ const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: 
   { id: "clips", href: "/admin/clips", name: "Clips", note: "The day's clip from Parliament" },
   { id: "email", href: "/admin/digest", name: "Email", note: "The weekly email" },
   { id: "share", href: "/admin/share", name: "Share", note: "Posts for new pieces" },
+  {
+    id: "practice",
+    href: "/admin/practice",
+    name: "Practice",
+    note: "Speaking practice, with feedback on every take",
+  },
   {
     id: "brand",
     href: "/admin/brand",

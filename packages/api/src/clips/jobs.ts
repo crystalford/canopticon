@@ -37,7 +37,8 @@ export type JobKind =
   | "stretch"
   | "hansard"
   | "thennow"
-  | "week";
+  | "week"
+  | "practice";
 
 export interface Job {
   id: string;
@@ -70,6 +71,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   hansard: 240,
   thennow: 180,
   week: 90,
+  practice: 60,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -86,6 +88,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   hansard: "Finding the recording on ParlVU",
   thennow: "Looking for what they said before",
   week: "Claude is arranging the week",
+  practice: "Listening to the take",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -306,7 +309,8 @@ async function runOne(
       const r = await pickAndCut(env, id, f);
       return { ok: r.ok, line: r.lines.join(" ") };
     }
-    case "commentary": {
+    case "commentary":
+    case "practice": {
       const r = await renderCommentary(env, id, f);
       return { ok: r.ok, line: r.line };
     }

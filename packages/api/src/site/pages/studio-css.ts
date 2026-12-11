@@ -102,4 +102,56 @@ export const STUDIO_CSS = `
 .rc-stage.live .rc-clip { align-self: center; }
 .rc-stage.live .rc-cam { bottom: 140px; }
 .rc-stage.live .rc-bar { color: #c9cdd6; }
+.pr-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
+.pr-step { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--rule-2); border-radius: 12px; text-decoration: none; color: var(--ink-2); background: var(--card, #fff); font-size: var(--t-sm); line-height: 1.3; }
+.pr-step b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--rule); color: var(--ink); font-size: 13px; }
+.pr-step.on { border-color: var(--cobalt-line); background: var(--cobalt-soft); color: var(--cobalt-ink); }
+.pr-step.on b { background: var(--cobalt, #2f5bd3); color: #fff; }
+.pr-step.none { opacity: .55; }
+.pr-sec { margin: 0 0 26px; max-width: 820px; }
+.pr-sec h2 { font-size: 18px; margin: 0 0 10px; }
+.pr-note { margin: 0 0 12px; color: var(--ink-2); }
+.pr-none { color: var(--ink-2); }
+.pr-prompt { padding: 16px 18px; border-radius: 12px; background: var(--panel); color: #fff; font-size: 20px; line-height: 1.5; margin: 0 0 12px; max-height: 46vh; overflow: auto; }
+.pr-prompt p { margin: 0 0 .7em; }
+.pr-prompt p:last-child { margin: 0; }
+.pr-clip { margin: 0 0 12px; }
+.pr-clip video { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 16/9; }
+.pr-clip p { margin: 6px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
+.pr-stage .pk-cam { max-height: 34vh; }
+.pr-stage [hidden] { display: none !important; }
+.pr-takes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pr-take { padding: 14px 16px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card, #fff); }
+.pr-th { display: flex; gap: 10px; align-items: baseline; font-size: var(--t-sm); color: var(--ink-2); margin: 0 0 6px; }
+.pr-th b { color: var(--ink); font-weight: 600; }
+.pr-n { margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+.pr-n span { color: var(--ink-3, var(--ink-2)); margin: 0 4px; }
+.pr-c { margin: 0 0 6px; color: var(--cobalt-ink); font-size: var(--t-sm); }
+.pr-p, .pr-st { margin: 0 0 6px; font-size: var(--t-sm); color: var(--ink-2); }
+.pr-l h4 { margin: 10px 0 4px; font-size: var(--t-sm); }
+.pr-l ul { margin: 0; padding: 0 0 0 18px; font-size: var(--t-sm); color: var(--ink-2); }
+.pr-pts { list-style: none; padding: 0 !important; }
+.pr-pts li { display: flex; gap: 8px; margin: 0 0 4px; }
+.pr-pts li > span:first-child { flex: none; width: 62px; font-weight: 600; }
+.pr-pt small { color: var(--ink-3, var(--ink-2)); white-space: nowrap; }
+.pr-pts li.y > span:first-child { color: var(--green, #2e7d4f); }
+.pr-pts li.n > span:first-child { color: var(--brick, #b4412f); }
+.pr-d summary { cursor: pointer; font-size: var(--t-sm); color: var(--cobalt-ink); margin: 8px 0 0; }
+.pr-d video { width: 100%; max-width: 480px; border-radius: 10px; margin: 8px 0; background: #000; }
+.pr-d p { font-size: var(--t-sm); color: var(--ink-2); line-height: 1.6; }
+.pr-wrap { overflow-x: auto; }
+.pr-t { border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; min-width: 640px; }
+.pr-t th, .pr-t td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.pr-t th { font-weight: 600; color: var(--ink-2); }
+.pr-ladder { margin: 0; padding: 0 0 0 20px; line-height: 1.55; color: var(--ink-2); }
+.pr-ladder b { color: var(--ink); }
+.pr-pieces { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pr-pieces a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; text-decoration: none; color: var(--ink); }
+.pr-pieces a:hover { border-color: var(--cobalt-line); }
+.pr-pieces span { flex: none; color: var(--ink-2); font-size: var(--t-sm); }
+@media (max-width: 640px) {
+  .pr-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pr-prompt { font-size: 18px; }
+  .pr-pieces a { flex-direction: column; gap: 2px; }
+}
 `;

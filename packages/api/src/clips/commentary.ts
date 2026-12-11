@@ -60,8 +60,9 @@ export interface CommentaryRow {
   cents: number;
   plays?: string | null;
   style?: string | null;
-  /** "commentary", "package" (a news package, see package.ts) or "essay"
-   *  (a video essay from a piece, see essay.ts; its clip_id is "piece:<slug>"). */
+  /** "commentary", "package" (a news package, see package.ts), "essay"
+   *  (a video essay from a piece, see essay.ts; its clip_id is "piece:<slug>")
+   *  or "practice" (a speaking take, see practice/practice.ts). */
   kind?: string | null;
   script?: string | null;
   plan?: string | null;
@@ -585,6 +586,10 @@ export async function renderCommentary(
   if (r.kind === "package" || r.kind === "essay") {
     const { renderPackage } = await import("./package");
     return renderPackage(env, id, f);
+  }
+  if (r.kind === "practice") {
+    const { scoreTake } = await import("../practice/practice");
+    return scoreTake(env, id, f);
   }
   const c = await clipById(env, r.clip_id);
   if (!c?.clip_key) return { ok: false, line: "Its clip has no video." };
