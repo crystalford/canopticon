@@ -782,12 +782,15 @@ export const YOUTUBE_PER_DAY = 3;
  *  day's best go to YouTube rather than the first three sent. */
 export const YOUTUBE_MIN_SCORE = 7;
 
-/** YouTube posts sent today (Ottawa day), from what Buffer accepted. */
-export async function youtubeToday(env: Env, now = new Date()): Promise<number> {
-  // A rolling 24 hours, not the calendar day (2026-12-10: Buffer refused
-  // three posts on 10 December because three had gone out the evening
-  // before, and the posts it refused stayed in its queue as failed).
-  const since = now.getTime() - 24 * 3600_000;
+/** YouTube posts sent: through Buffer, over a rolling 24 hours (2026-12-10:
+ *  Buffer refused three posts on 10 December because three had gone out the
+ *  evening before, and the posts it refused stayed in its queue as failed);
+ *  uploaded directly (`calendar`), since Ottawa's midnight (2026-12-11, the
+ *  author: a rolling window carried yesterday's evening posts into today). */
+export async function youtubeToday(env: Env, now = new Date(), calendar = false): Promise<number> {
+  const since = calendar
+    ? ottawaAt(ottawaDay(now), "00:00").getTime()
+    : now.getTime() - 24 * 3600_000;
   const rows = await all<{ buffer_sent: string }>(
     env.DB,
     "SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%\"youtube\"%' AND day >= ?",
@@ -860,11 +863,10 @@ export async function sendShorts(
         return false;
       }
     })();
-    const full = (await youtubeToday(env)) >= YOUTUBE_DIRECT_PER_DAY;
+    const full = (await youtubeToday(env, new Date(), true)) >= YOUTUBE_DIRECT_PER_DAY;
     const low = !!opts.auto && (r.post_score ?? 0) + (r.post_timing ?? 0) < YOUTUBE_MIN_SCORE;
     if (sentYt) ytLine = " Already on YouTube.";
-    else if (full)
-      ytLine = ` YouTube left out: ${YOUTUBE_DIRECT_PER_DAY} went up in the last 24 hours.`;
+    else if (full) ytLine = ` YouTube left out: ${YOUTUBE_DIRECT_PER_DAY} went up today.`;
     else if (low)
       ytLine = ` YouTube left out: it takes only cuts scored ${YOUTUBE_MIN_SCORE} or more.`;
     else {
