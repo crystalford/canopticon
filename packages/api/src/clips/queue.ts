@@ -518,6 +518,11 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
       }
     }
   }
+  // The week's programme to YouTube as an ordinary video (2026-12-11).
+  {
+    const { autoWeekYouTube } = await import("./youtube");
+    lines.push(...(await autoWeekYouTube(env, now).catch((e: Error) => [`YouTube: ${e.message}`])));
+  }
   // Substack Notes (2026-12-10): the best clip with a piece behind it.
   if ((await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value) {
     const { autoSubstack } = await import("./substack");
