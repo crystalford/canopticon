@@ -837,15 +837,51 @@ export async function sendShorts(
   const r = await clipById(env, id);
   if (!r?.vertical_key) return { ok: false, line: "That clip has no vertical version." };
   if (!r.public) return { ok: false, line: "Put the clip on the site first." };
+  // With YouTube connected directly (2026-12-11, clips/youtube.ts), YouTube
+  // goes up from the site in the background and Buffer keeps the rest.
+  const { youtubeConnected, YOUTUBE_DIRECT_PER_DAY } = await import("./youtube");
+  const direct = await youtubeConnected(env);
+  let ytLine = "";
+  if (direct && (!opts.only || opts.only === "youtube")) {
+    const sentYt = (() => {
+      try {
+        return (JSON.parse(r.buffer_sent || "[]") as Array<{ service?: string }>).some(
+          (x) => x.service === "youtube",
+        );
+      } catch {
+        return false;
+      }
+    })();
+    const full = (await youtubeToday(env)) >= YOUTUBE_DIRECT_PER_DAY;
+    const low = !!opts.auto && (r.post_score ?? 0) + (r.post_timing ?? 0) < YOUTUBE_MIN_SCORE;
+    if (sentYt) ytLine = " Already on YouTube.";
+    else if (full)
+      ytLine = ` YouTube left out: ${YOUTUBE_DIRECT_PER_DAY} went up in the last 24 hours.`;
+    else if (low)
+      ytLine = ` YouTube left out: it takes only cuts scored ${YOUTUBE_MIN_SCORE} or more.`;
+    else {
+      const { enqueue } = await import("./jobs");
+      await enqueue(env, "youtube", id, "Uploading a clip to YouTube", {
+        page: `/admin/clips/${id}`,
+      });
+      ytLine = " Uploading to YouTube in the background.";
+    }
+    if (opts.only === "youtube") return { ok: !full && !low && !sentYt, line: ytLine.trim() };
+  }
   const token = (await getSecret(env, "buffer_token")).value;
-  if (!token) return { ok: false, line: "Buffer is not connected." };
+  if (!token)
+    return ytLine
+      ? { ok: /Uploading/.test(ytLine), line: ytLine.trim() }
+      : { ok: false, line: "Buffer is not connected." };
   const list = await bufferChannels(token);
   if (!list.ok) return { ok: false, line: `Buffer: ${list.reason}` };
   // One network by button (2026-12-10), any channel Buffer has for it;
   // otherwise every short-video channel.
-  const all_ = opts.only
-    ? list.channels.filter((ch) => ch.service === opts.only)
-    : list.channels.filter(isShort);
+  const all_ = (
+    opts.only
+      ? list.channels.filter((ch) => ch.service === opts.only)
+      : list.channels.filter(isShort)
+  ).filter((ch) => !direct || ch.service !== "youtube");
   if (!all_.length)
     return {
       ok: false,
@@ -862,7 +898,8 @@ export async function sendShorts(
     ytFull,
     ytLow,
   });
-  if (!shorts.length) return { ok: false, line: ytNote.trim() };
+  if (!shorts.length)
+    return { ok: !!ytLine && !/left out|Already/.test(ytLine), line: `${ytNote}${ytLine}`.trim() };
   const url = `https://canopticon.com/clips/${id}-v.mp4`;
   const text = credited((r.post ?? r.quote ?? "").trim(), r);
   const title = r.headline?.trim() || clipTitle(r);
@@ -904,6 +941,6 @@ export async function sendShorts(
   const verb = when === "queue" ? "Added to Buffer's schedule for" : "Sent to";
   return {
     ok: sent.length > 0,
-    line: `${sent.length ? `${verb} ${sent.map((s) => s.service).join(", ")}.` : ""}${failed.length ? ` Failed: ${failed.join("; ")}` : ""}${ytNote}`.trim(),
+    line: `${sent.length ? `${verb} ${sent.map((s) => s.service).join(", ")}.` : ""}${failed.length ? ` Failed: ${failed.join("; ")}` : ""}${ytNote}${ytLine}`.trim(),
   };
 }

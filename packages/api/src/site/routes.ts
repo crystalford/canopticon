@@ -465,6 +465,7 @@ app.get("/admin/settings", async (c) => {
         : null,
       x: who?.ok ? who.handle : keys ? ((await getSecret(c.env, "x_keys")).hint ?? "set") : null,
       buffer: (await getSecret(c.env, "buffer_token")).hint,
+      youtube: (await getSecret(c.env, "youtube_oauth")).hint,
       accounts: (await shareModel(c.env)).accounts,
       email: { key: !!c.env.RESEND_API_KEY, address: !!c.env.MAILING_ADDRESS },
       flash: { error: c.req.query("error"), done: c.req.query("done") },
@@ -1261,6 +1262,7 @@ app.get("/admin/clips", async (c) => {
         : null,
       x: handle,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
+      youtube: (await getSecret(c.env, "youtube_oauth")).hint,
       autopilot: await autopilotOn(c.env),
       next: await nextUp(c.env).catch(() => undefined),
       line: await lineUp(c.env).catch(() => undefined),
@@ -1297,6 +1299,7 @@ app.get("/admin/clips/uploads", async (c) => {
   return html(
     renderUploads({
       rows: await uploadClips(c.env, since),
+      youtube: !!(await getSecret(c.env, "youtube_oauth")).hint,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
@@ -1526,6 +1529,7 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       apify: null,
       x: handle,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
+      youtube: (await getSecret(c.env, "youtube_oauth")).hint,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),
       jobs: await jobsNow(c.env),

@@ -744,6 +744,103 @@ app.get("/admin/clips/x/callback", async (c) => {
   );
 });
 
+// Direct YouTube uploads (2026-12-11, clips/youtube.ts): keep the Google
+// OAuth client with a one-time state, send the author to Google to approve,
+// keep the tokens.
+app.post("/admin/clips/youtube/start", async (c) => {
+  const b = await c.req.parseBody();
+  const clientId = String(b.clientId ?? "").trim();
+  const clientSecret = String(b.clientSecret ?? "").trim();
+  if (!clientId || !clientSecret)
+    return c.redirect(
+      toSettings("error", "Both the Client ID and the Client secret are needed."),
+      303,
+    );
+  const state = crypto.randomUUID().replace(/-/g, "");
+  const saved = await putSecret(
+    c.env,
+    "youtube_oauth_pending",
+    JSON.stringify({ clientId, clientSecret, state, at: Date.now() }),
+    "pending",
+  );
+  if (!saved.ok) return c.redirect(toSettings("error", saved.reason), 303);
+  const { authorizeUrl: ytAuthorize } = await import("../../clips/youtube");
+  return c.redirect(ytAuthorize({ clientId, state }), 303);
+});
+
+app.get("/admin/clips/youtube/callback", async (c) => {
+  const yt = await import("../../clips/youtube");
+  if (c.req.query("error"))
+    return c.redirect(toSettings("error", `Google said: ${c.req.query("error")}`), 303);
+  const pending = (await getSecret(c.env, "youtube_oauth_pending")).value;
+  if (!pending) return c.redirect(toSettings("error", "Start again from Connect YouTube."), 303);
+  const p = JSON.parse(pending) as {
+    clientId: string;
+    clientSecret: string;
+    state: string;
+    at: number;
+  };
+  if (c.req.query("state") !== p.state || Date.now() - p.at > 15 * 60_000)
+    return c.redirect(
+      toSettings("error", "That approval does not match or is too old. Start again."),
+      303,
+    );
+  const t = await yt.tokenRequest(p, {
+    grant_type: "authorization_code",
+    code: c.req.query("code") ?? "",
+    redirect_uri: yt.YT_CALLBACK,
+  });
+  await dropSecret(c.env, "youtube_oauth_pending");
+  if (!t.ok) return c.redirect(toSettings("error", `YouTube: ${t.reason}`), 303);
+  if (!t.refresh)
+    return c.redirect(
+      toSettings(
+        "error",
+        "Google gave no refresh token. Remove the app's access in your Google account (Security, Third-party access) and connect again.",
+      ),
+      303,
+    );
+  const name = (await yt.channelName(t.access)) ?? "connected";
+  const saved = await putSecret(
+    c.env,
+    "youtube_oauth",
+    JSON.stringify({
+      clientId: p.clientId,
+      clientSecret: p.clientSecret,
+      access: t.access,
+      refresh: t.refresh,
+      expires: t.expires,
+      channel: name,
+    }),
+    name,
+  );
+  return c.redirect(
+    saved.ok
+      ? toSettings("done", `YouTube is connected: ${name}.`)
+      : toSettings("error", saved.reason),
+    303,
+  );
+});
+
+// Upload one clip to YouTube in the background. form=short|video, or chosen
+// by the clip (a vertical of three minutes or less is a Short).
+app.post("/admin/clips/youtube/send", async (c) => {
+  const { id, body } = await idOf(c);
+  if (!id) return c.redirect("/admin/clips?error=No%20clip.", 303);
+  const form = String(body.form ?? "");
+  const { youtubeConnected } = await import("../../clips/youtube");
+  if (!(await youtubeConnected(c.env)))
+    return c.redirect(toSettings("error", "Connect YouTube first."), 303);
+  await enqueue(c.env, "youtube", id, "Uploading a clip to YouTube", {
+    ...(form === "short" || form === "video" ? { args: { form } } : {}),
+    page: `/admin/clips/${id}`,
+  });
+  const msg = "Uploading to YouTube in the background.";
+  if (String(body.from ?? "") === "uploads")
+    return c.redirect(`/admin/clips/uploads?done=${encodeURIComponent(msg)}#u-${id}`, 303);
+  return c.redirect(after(body, id, "done", msg), 303);
+});
+
 app.post("/admin/clips/keys/drop", async (c) => {
   const b = await c.req.parseBody();
   const name = String(b.name ?? "");
@@ -751,7 +848,8 @@ app.post("/admin/clips/keys/drop", async (c) => {
     // Disconnecting X drops both ways in.
     await dropSecret(c.env, "x_keys");
     await dropSecret(c.env, "x_oauth2");
-  } else if (name === "apify_token" || name === "buffer_token") await dropSecret(c.env, name);
+  } else if (name === "apify_token" || name === "buffer_token" || name === "youtube_oauth")
+    await dropSecret(c.env, name);
   return c.redirect(toSettings("done", "Removed."), 303);
 });
 
