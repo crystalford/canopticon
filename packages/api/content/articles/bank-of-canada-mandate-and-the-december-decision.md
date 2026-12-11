@@ -3,27 +3,25 @@ slug: "bank-of-canada-mandate-and-the-december-decision"
 kind: "Article"
 form: "Brief"
 topic: "Canadian economy & policy"
-title: "Is the Bank of Canada's 2.5% rate tight or loose? It depends on which inflation counts, and the new mandate changed that"
-headline: "Is the Bank of Canada's 2.5% rate tight or loose?"
-dek: "The Bank of Canada raised its policy rate from 2.5% to 2.75% on 9 December. Before it did, whether 2.5% was high or low depends on the inflation figure set against it: 3.1% headline inflation makes the real rate negative, and core inflation near 2% puts it inside the Bank's own neutral range. The renewed mandate of 5 November, and the Governor's speech explaining it, moved the emphasis toward total inflation. Coverage said the mandate dropped employment; the text keeps the phrase but drops the Bank's commitment to seek it."
+tags: "Bank of Canada, Inflation, Wages"
+title: "The Bank of Canada's interest rate, December 2026"
+headline: "The Bank of Canada raises its rate to 2.75 per cent"
+dek: "What the Bank's 2.75% rate looks like against each measure of inflation, how pay has kept up with prices month by month, and what the renewed mandate changed. Both sides of the House exchange on 9 December, checked against Statistics Canada's figures."
 news: true
-date: "2026-11-30"
+date: "2026-12-10"
 follow_up: "2027-01-27"
-follow_up_note: "the next rate decision, with a new Monetary Policy Report"
-updates:
-  - date: "2026-12-09"
-    text: "The Bank raised its policy rate by a quarter point to 2.75% on 9 December, its second increase in a row [15]. Governor Tiff Macklem said \"inflation is too high\" and that growth of 2.4% over the first three quarters meant \"less slack in the economy than we thought\" [16]. He put 2.75% in the middle of the neutral range, the midpoint this brief worked out, and dropped October's hint of further increases [16, 17]. A new section below sets the new rate against each inflation figure. The next decision is on 27 January 2027."
-thesis: "Whether the Bank of Canada's 2.5% policy rate is restrictive or stimulative depends on which inflation measure it is compared with. Against the Bank's estimated neutral range of 2.25% to 3.25%, 2.5% sits in the lower part. Against total CPI inflation of 3.1% in October, the real policy rate is about minus 0.6%, below any neutral estimate, which is the reading behind calls for further hikes. Against CPI-trim at 1.8% or CPI-median at 2.0%, the real rate is about plus 0.5% to 0.7%, inside the neutral range. The renewed framework for 2027 to 2031 keeps the 2% target, and the Governor said on 24 November that the target applies to total CPI, with core measures an input to the outlook. The joint statement keeps the phrase maximum sustainable employment once, as something price stability supports, but drops the 2021 commitment to use the flexibility of the 1% to 3% range to actively seek it, and drops climate change. Those changes come as gasoline prices are up 30.9% in a year and hiring has fallen for three months."
-cite: "Telford, C. (2026). Is the Bank of Canada's 2.5% rate tight or loose? It depends on which inflation counts, and the new mandate changed that. Canopticon. canopticon.com/articles/bank-of-canada-mandate-and-the-december-decision"
-glance_words: "Tight or loose depends on the inflation you count."
-glance_formula: "2.5% − headline 3.1% → real rate about −0.6% → loose || 2.5% − core 1.8% to 2.0% → about +0.5% to +0.7% → neutral || new mandate → total CPI is the target, employment no longer actively sought"
-glance_sentence: "The Bank of Canada's 2.5% rate is loose against headline inflation of 3.1% and roughly neutral against core inflation near 2%, and its renewed mandate leans toward the headline figure while dropping its 2021 commitment to seek maximum employment."
-glance_aloud: "Is the Bank of Canada's rate of two and a half per cent high or low? It depends what you compare it with. Headline inflation is three point one per cent, so after inflation the rate is below zero, which is loose. Core inflation is about two per cent, so the rate is a bit above it, which the Bank's own estimates call neutral. In November the Bank renewed its mandate, and the Governor said the target is headline inflation, with core as a guide. The new mandate also drops the 2021 promise to actively seek maximum employment. On December ninth the Bank raised the rate to two and three quarters per cent, the middle of its neutral range."
+follow_up_note: "the next rate decision, with a new Monetary Policy Report; add November's inflation and wage figures"
+thesis: "On 9 December the Bank of Canada raised its key rate to 2.75%. Against total inflation of 3.1% in October the rate is still below zero after inflation; against the Bank's core measures near 2% it sits in the middle of the range the Bank calls neutral. Pierre Poilievre used the first figure and Mark Carney the second. Average hourly wages grew more slowly than prices in each month from July to October 2026, after running ahead from mid-2025 to the spring, so Poilievre's four months in a row holds. The mandate renewed on 5 November keeps the 2% target, which the Governor said means total inflation, and keeps the words maximum sustainable employment while dropping the 2021 commitment to actively seek it."
+cite: "Telford, C. (2026). The Bank of Canada's interest rate, December 2026. Canopticon. canopticon.com/articles/bank-of-canada-mandate-and-the-december-decision"
+glance_words: "The Bank of Canada's interest rate"
+glance_formula: "2.75% minus total inflation → below zero || 2.75% minus core inflation → the middle of neutral || wages behind prices since July || the new mandate: total inflation, employment no longer actively sought"
+glance_sentence: "The Bank of Canada raised its rate to 2.75% on 9 December; whether that is high or low depends on which inflation figure it is set against, and wages have trailed prices since July."
+glance_aloud: "On 9 December the Bank of Canada raised its key interest rate to 2.75 per cent. It was the second rise in a row. In the House that afternoon, Pierre Poilievre blamed Liberal inflation. Mark Carney answered that rates are now at a neutral level. Each was using a real figure. First, whether the rate is high or low depends on which inflation you count. Second, pay has grown more slowly than prices since July. Third, the Bank's new mandate leans toward prices."
 chart_title: "Inflation in October 2026, by measure (12-month change, %)"
 chart_unit: "%"
-chart_note: "The Bank of Canada's policy rate is 2.5%. A measure above it makes the real policy rate negative; one below it makes it positive."
+chart_note: "The Bank of Canada's policy rate is 2.75%. A measure above it makes the rate negative after inflation; one below it makes it positive."
 chart_source: "Statistics Canada [6, 7]"
-chart_after: "What does each inflation figure say about 2.5%?"
+chart_after: "The rate against each measure of inflation"
 chart:
   - bar: "Total CPI|3.1"
   - bar: "CPI-common|2.5"
@@ -31,76 +29,80 @@ chart:
   - bar: "CPI-median|2.0"
   - bar: "CPI-trim|1.8"
 build:
-  - move: "Question|Is the Bank of Canada's 2.5% rate tight or loose before its 9 December decision?"
-  - move: "Evidence|The Bank's neutral range is 2.25% to 3.25%, unchanged in 2026|8"
-  - move: "Evidence|Total CPI was 3.1% in October; CPI-trim 1.8%, CPI-median 2.0%; gasoline up 30.9%|6,7"
-  - move: "Reasoning|Against headline the real rate is about −0.6%; against core about +0.5% to +0.7%, inside the neutral range"
-  - move: "Evidence|The Governor said the target applies to total CPI and the Bank will rely on CPI-trim and CPIX|4"
-  - move: "Evidence|The 2026 statement keeps maximum sustainable employment once but drops the commitment to actively seek it, and drops climate|1,2"
-  - move: "Evidence|Coverage reported the employment reference as absent|3"
-  - move: "Evidence|Economists split: Rosenberg and Holt for hikes, ATB for a pause|9,11,12"
-  - move: "Limit|CPIX's October value was not found, and the brief gives no view on the decision"
-  - move: "Evidence|On 9 December the Bank raised the rate to 2.75%, the middle of its neutral range, saying inflation is too high|15,16"
-  - move: "So|Read any claim about tight or loose with the inflation measure it uses"
+  - move: "Question|On 9 December the Bank raised its rate to 2.75%, and in the House each leader gave a figure; which figures, and do they hold?|9,12"
+  - move: "Evidence|Total inflation was 3.1% in October; the Bank's core measures 1.8% to 2.5%|6,7"
+  - move: "Reasoning|At 2.75% the rate is about −0.35% after total inflation and about +0.75% to +0.95% after CPI-median and CPI-trim; the Bank's neutral range less its 2% target is about 0.25% to 1.25%|8"
+  - move: "Evidence|Poilievre named inflation; Carney named a neutral level and a rate one point below the United States, whose range is 3.75% to 4%|12,16"
+  - move: "Evidence|Average hourly wages grew more slowly than total inflation in July, August, September and October 2026, after running ahead from June 2025 to April 2026|13,14"
+  - move: "Evidence|The 2026 statement keeps the 2% target and the phrase maximum sustainable employment, drops the 2021 commitment to actively seek it, and the Governor said the target applies to total CPI|1,2,4"
+  - move: "Evidence|The 9 December rise came after three months of job losses; November added 24,000 jobs|9,15"
+  - move: "Limit|The real-rate figures are subtractions; the wage series is not seasonally adjusted and moves with who is working; CPIX's October value was not found"
+  - move: "So|Read a claim about the rate with the inflation figure it uses; on the figures the leaders used, both claims hold"
 ---
 
-The Bank of Canada raised its policy rate to 2.5% on 28 October, its first increase in three years, to "reduce the risk that continuing high energy prices spread broadly" [5]. It raised it again on 9 December, to 2.75% [15]. Third-quarter growth came in at 2.2% annualized on 30 November, and some economists said that gave the Bank a "green light" for another increase [9, 10]. Whether 2.5% was already high or still low depended on the inflation figure it is measured against, and the framework the Bank and the government renewed on 5 November changed which figure is emphasised [1, 4].
+On 9 December the Bank of Canada raised its key interest rate to 2.75 per cent. It was the second rise in a row. In the House that afternoon, Pierre Poilievre blamed Liberal inflation. Mark Carney answered that rates are now at a neutral level. Each was using a real figure.
 
-## Where does 2.5% sit against the Bank's own neutral estimate?
+First, whether the rate is high or low depends on which inflation you count. Statistics Canada puts inflation at about 3 per cent in October. Take that away from the Bank's rate, and the rate is still below zero. The Bank's own core measures leave out the biggest price swings, such as gasoline. They put inflation nearer 2 per cent. Against those, 2.75 per cent sits in the middle of the range the Bank calls neutral. Poilievre used the first figure. Carney used the second.
 
-**In the lower part of the range.**
+Second, pay has grown more slowly than prices since July. Statistics Canada's average hourly wage rose about 2 per cent in the year to October. Prices rose about 3 per cent. From mid-2025 to the spring of 2026, it was the other way round. Poilievre said prices have risen faster than wages four months in a row. On the official figures, that holds.
 
-The neutral rate is the policy rate that neither stimulates nor restrains the economy. The Bank estimates Canada's nominal neutral rate "to be within the range of 2.25% to 3.25%", unchanged from 2025 [8]. At 2.5%, the policy rate is a quarter point above the bottom of that range and a quarter point below its midpoint of 2.75% (this brief's arithmetic). Derek Holt of Scotiabank argued that policy should move further from the bottom of the neutral range [11].
+Third, the Bank's new mandate leans toward prices. Ottawa and the Bank renewed it on 5 November. The Governor said the 2 per cent target means total inflation, the figure that includes gasoline. The new text still mentions maximum sustainable employment. It drops the 2021 promise to actively seek it. The 9 December rise was the first decision under the new text.
 
-## What does each inflation figure say about 2.5%?
+## The rate against each measure of inflation
 
-**Against headline inflation, 2.5% is loose; against core inflation, it is close to neutral.**
+The Bank raised its rate by a quarter point to 2.75% on 9 December, after raising it to 2.5% on 28 October, its first increase in three years [5, 9]. Its statement said the increase "removes the monetary policy stimulus that the economy previously needed" [9]. Governor Tiff Macklem said "inflation is too high", that growth of 2.4% over the first three quarters "suggests there is less slack in the economy than we thought", and that a rate "in the middle of the neutral zone positions monetary policy well to manage the risks ahead" [10, 11]. The Bank estimates its neutral rate, the rate that neither pushes the economy on nor holds it back, at 2.25% to 3.25% [8].
 
-The real policy rate is the policy rate minus inflation. Total CPI inflation was 3.1% in October, unchanged from September, with gasoline prices up 30.9% from a year earlier [6]. Excluding energy, prices rose 2.0% [6]. The Bank's preferred core measures were 1.8% for CPI-trim, 2.0% for CPI-median and 2.5% for CPI-common [7].
+| Inflation measure, October 2026 | 12-month change | The rate less inflation, at 2.5% | The rate less inflation, at 2.75% |
+|---|---|---|---|
+| Total CPI | 3.1% | about −0.6% | about −0.35% |
+| CPI-common | 2.5% | about 0.0% | about +0.25% |
+| CPI excluding energy | 2.0% | about +0.5% | about +0.75% |
+| CPI-median | 2.0% | about +0.5% | about +0.75% |
+| CPI-trim | 1.8% | about +0.7% | about +0.95% |
 
-| Inflation measure, October 2026 | 12-month change | Real policy rate at 2.5% |
+*The rate less each measure, from Statistics Canada's October figures [6, 7]. The Bank's neutral range less its 2% target gives a neutral rate after inflation of about 0.25% to 1.25%.*
+
+Against total inflation, 2.75% is still below that band. Against CPI-median and CPI-trim, it is inside it. In the House, Poilievre said "Increased interest rates are the result of Liberal inflation, which forced the Bank to respond today" [12]. Carney answered: "We have interest rates at a neutral level. Also quoting the Governor of the Bank of Canada, we are at a level one percentage point below the United States" [12]. The US Federal Reserve's range is 3.75% to 4% [16], one to one and a quarter points above Canada's rate. In an earlier answer, given in French, he said the same of the inflation rate [12]; US inflation was not checked for this piece.
+
+## Wages and prices, month by month
+
+| Month | Average hourly wage, change on a year earlier | Prices (total CPI), change on a year earlier |
 |---|---|---|
-| Total CPI | 3.1% | about −0.6% |
-| CPI-common | 2.5% | about 0.0% |
-| CPI excluding energy | 2.0% | about +0.5% |
-| CPI-median | 2.0% | about +0.5% |
-| CPI-trim | 1.8% | about +0.7% |
+| January 2026 | 3.3% | 2.3% |
+| February 2026 | 3.9% | 1.8% |
+| March 2026 | 4.7% | 2.4% |
+| April 2026 | 4.5% | 2.8% |
+| May 2026 | 3.0% | 3.2% |
+| June 2026 | 3.3% | 2.8% |
+| July 2026 | 2.8% | 3.0% |
+| August 2026 | 2.0% | 3.0% |
+| September 2026 | 2.3% | 3.1% |
+| October 2026 | 2.2% | 3.1% |
+| November 2026 | 2.4% | not yet published |
 
-*The brief's arithmetic: 2.5% minus each measure, from Statistics Canada's figures [6, 7].*
+*Average hourly wage rate, all employees, from the Labour Force Survey, not seasonally adjusted, and the all-items consumer price index; changes worked out from Statistics Canada's tables [13, 14]. From June to December 2025 wages ran ahead of prices in every month, by about one to one and a half points.*
 
-The Bank's neutral range, less its 2% target, implies a real neutral rate of about 0.25% to 1.25% (this brief's arithmetic from [8]). Against core inflation, the real rate of about 0.5% to 0.7% sits inside that band. Against total CPI, the real rate of about minus 0.6% is below it, which is the sense in which a 2.5% rate stimulates.
+Poilievre said "Inflation has now risen for four months in a row faster than wages" [12]. On these figures it has: July, August, September and October. Later in the exchange Carney said "Per capita incomes are growing", and Poilievre answered that "They have shrunk for four months in a row as inflation has outpaced income growth" [12]. They were counting different things. Output per person, a measure across the whole economy, rose about 1.2% in the year to the third quarter (see [Canada's GDP per person, four years on](/articles/four-years-of-growth-from-more-people)). Hourly pay set against prices fell behind from July.
 
-This is the reading behind the case for more increases. David Rosenberg said that two hikes, from 2.5% to 3%, would still leave rates in "stimulative territory", as the Financial Post reported [9]. Against total CPI at 3.1%, a 3% rate would still be slightly negative in real terms; against core inflation near 2%, it would be about plus 1%, in the upper part of the neutral band (this brief's arithmetic). ATB Financial's economist expected a pause in December and an increase in January, citing a sluggish economy and contained core inflation [12].
+The wage figure is an average over everyone working. When lower-paid people lose work, the average rises without anyone's pay changing, and the reverse. Employment fell by over 114,000 in the three months to October, then rose by 24,000 in November, when unemployment fell to 6.4% [15].
 
-## What did the renewed framework change?
+## The mandate, 2021 and 2026
 
-**The target is the same; the emphasis on total inflation is sharper, and the employment and climate commitments of 2021 are gone.**
+| | 2021 statement | 2026 statement |
+|---|---|---|
+| The target | 2% inflation, the midpoint of a 1% to 3% range [2] | "the 2% inflation target remains the policy objective" [1] |
+| Employment | "monetary policy should continue to support maximum sustainable employment", and the Bank would "use the flexibility of the 1 to 3 percent control range to actively seek the maximum sustainable level of employment when conditions warrant" [2] | price stability "supports maximum sustainable employment and economic growth"; "flexibility in its implementation to support economic growth and strong and stable labour market outcomes" [1] |
+| Climate | the Bank would "develop the modelling tools needed to take into account the important implications of climate change" [2] | not mentioned [1] |
 
-The joint statement of 5 November renews the framework to 31 December 2031 and says "the 2% inflation target remains the policy objective", with inflation measured as the 12-month change in the consumer price index [1]. It does not mention core measures. In a speech on 24 November, Governor Tiff Macklem said "our 2% target applies to total CPI inflation", that the Bank will rely on two core measures, CPI-trim and CPIX, a fixed-exclusion measure that guided policy from 2001 to 2016 [3], and that core measures are "an input into our outlook for total CPI, not a target" [4]. He said the Bank had been "too slow to recognize the persistence of inflationary pressures" after the pandemic [4].
+On 24 November Macklem said "our 2% target applies to total CPI inflation", that the Bank will rely on two core measures, CPI-trim and CPIX, and that core measures are "an input into our outlook for total CPI, not a target" [4]. He said the Bank had been "too slow to recognize the persistence of inflationary pressures" after the pandemic [4]. The Canadian Press reported that the 2021 reference to maximum sustainable employment was "absent from the 2026 renewal" [3]. The phrase is still there once. What went is the commitment to seek it.
 
-On employment, the change is narrower than the coverage reported. The Canadian Press wrote that the 2021 reference to "maximum sustainable employment" is "absent from the 2026 renewal" [3]. The 2026 statement does keep the phrase once: price stability "supports maximum sustainable employment and economic growth" [1]. What it drops is the commitment. In 2021 the government and the Bank agreed that "monetary policy should continue to support maximum sustainable employment", and the Bank would "use the flexibility of the 1 to 3 percent control range to actively seek the maximum sustainable level of employment when conditions warrant" [2]. The 2026 statement instead allows "flexibility in its implementation to support economic growth and strong and stable labour market outcomes" [1]. Employment moves from something the Bank would seek to something price stability brings (this brief's reading of the two texts).
+The 9 December rise was the first decision under the new text. It came after three months of job losses. The Bank's statement noted that employment rose in November, led by private-sector hiring [9].
 
-The 2021 statement also said the Bank would "develop the modelling tools needed to take into account the important implications of climate change" [2]. The 2026 statement does not mention climate [1].
+## Limits
 
-## Why does this matter for 9 December?
+The rates after inflation are simple subtractions and leave out the expectations a fuller estimate would use. The wage series is not seasonally adjusted, so its changes are taken over a full year. The Bank publishes CPIX itself, and its October value was not found for this piece. November's inflation figures were not out when it was written. This piece gives no view on whether the Bank should have raised its rate.
 
-**Because the measures point different ways, and the economy is slowing as prices rise.**
-
-The Bank's stated reason for October's increase was energy: the risk that high oil and gasoline prices pass through to other prices [5]. Its framework review found that supply shocks are likely to be larger and more frequent, and examined how policy should respond to them [4]. A target read on total CPI gives more weight to an energy shock; a reading on core measures near 2% gives less.
-
-Growth slowed from 4.1% annualized in the second quarter to 2.2% in the third, and output fell 0.3% in September, the largest monthly drop since late 2022 [10]. Hiring fell for a third straight month in October [13], and unemployment was 6.7% [14]. Under the 2021 wording, a weakening labour market was a case for using the range's flexibility to seek employment [2]; under the 2026 wording, labour market outcomes are something the Bank's flexibility supports while it keeps "a primary focus on keeping inflation low and well anchored" [1].
-
-Markets were roughly split on a December increase in mid-November [11]. The Bank's October projection had inflation near 3% through much of 2027 and near 2% by mid-2028 [4].
-
-This brief gives no view on the decision. The CPIX measure the Bank now emphasises is published by the Bank, and its October value was not found for this brief; the real-rate figures are simple subtractions and leave out the expectations that a fuller estimate would use.
-
-## What did the Bank decide?
-
-**It raised the rate to 2.75%, the middle of its neutral range, and said inflation is too high.**
-
-On 9 December the Bank raised its policy rate by 25 basis points to 2.75% [15]. Governor Tiff Macklem said "First, inflation is too high", and that lower energy prices had eased some pressure but "costs have been building and we don't want them to feed through to consumer prices more broadly" [16, 18]. Growth of 2.4% over the first three quarters, well above earlier estimates, "suggests there is less slack in the economy than we thought", and "the stimulus the bank put in place at the outset of the trade conflict is no longer needed" [16]. He placed the new rate at the middle of the neutral range: "A policy interest rate in the middle of the neutral zone positions monetary policy well to manage the risks ahead" [16, 17]. The statement dropped October's suggestion that further increases might be needed [17].
-
-Against October's figures, 2.75% gives a real rate of about minus 0.35% on total CPI, and about plus 0.75% to 0.95% on CPI-median and CPI-trim (this brief's arithmetic). The first is still below the real neutral band of about 0.25% to 1.25%; the second is inside it. The next decision, with a new Monetary Policy Report, is on 27 January 2027 [16].
+This piece replaces one published on 30 November, before the decision, under the title "Is the Bank of Canada's 2.5% rate tight or loose?" (see [Corrections](/corrections)).
 
 ## Sources
 
@@ -112,13 +114,11 @@ Against October's figures, 2.75% gives a real rate of about minus 0.35% on total
 6. Statistics Canada (2026, 16 November). Consumer Price Index, October 2026. The Daily. https://www150.statcan.gc.ca/n1/daily-quotidien/261116/dq261116a-eng.htm
 7. Statistics Canada (2026, 16 November). Consumer Price Index statistics, measures of core inflation, Bank of Canada definitions. The Daily, table. https://www150.statcan.gc.ca/n1/daily-quotidien/261116/t004a-eng.htm
 8. Bank of Canada (2026, 29 April). Potential output and the nominal neutral rate of interest. Monetary Policy Report, April 2026, appendix. https://www.bankofcanada.ca/publications/mpr/mpr-2026-04-29/appendix/
-9. Financial Post (2026, 30 November). News of the day: economic growth, building in a down market, December rate hike, LNG projects. Via Yahoo Finance Canada. https://ca.finance.yahoo.com/news/news-day-economic-growth-building-222110087.html
-10. The Canadian Press (2026, 30 November). Economy grew 2.2% annualized in Q3 despite September decline: StatCan. Via BNN Bloomberg. https://www.bnnbloomberg.ca/business/economics/2026/11/30/economy-grew-22-annualized-in-q3-despite-september-decline-statcan/
-11. Holt, D. (2026, 16 November). Scotia Flash: Canadian CPI, October 2026. Scotiabank Economics. https://www.scotiabank.com/content/dam/scotiabank/sub-brands/scotiabank-economics/english/documents/scotia-flash/scotiaflash20261116.pdf
-12. Parsons, M. (2026, 16 November). Breathing room. ATB Financial, The Twenty-Four. https://www.atb.com/company/insights/the-twenty-four/consumer-price-index-october-2026/
-13. Desjardins Economic Studies (2026, 16 November). Canada: CPI, October 2026. https://www.desjardins.com/en/savings-investment/economic-studies/canada-cpi-16-november-2026.html
-14. Statistics Canada (2026, 6 November). Labour Force Survey, October 2026. The Daily. https://www150.statcan.gc.ca/daily-quotidien/261106/dq261106a-eng.htm
-15. Bank of Canada (2026, 9 December). Bank of Canada raises the policy rate by 25 basis points to 2¾%. https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/
-16. The Canadian Press (2026, 9 December). Bank of Canada raises key interest rate for second time in a row. Via CP24. https://www.cp24.com/news/canada/2026/12/09/bank-of-canada-raises-key-interest-rate-for-second-time-in-a-row/
-17. Reuters (2026, 9 December). Bank of Canada hikes rates, says it is well placed to manage risks. Via BNN Bloomberg. https://www.bnnbloomberg.ca/business/economics/2026/12/09/bank-of-canada-hikes-rates-says-it-is-well-placed-to-manage-risks/
-18. The Canadian Press (2026, 9 December). Bank of Canada raises key rate to 2.75% as governor warns of higher prices. Via the Lethbridge Herald. https://lethbridgeherald.com/news/national-news/2026/12/09/bank-of-canada-raises-key-rate-to-2-75-as-governor-warns-of-higher-prices/
+9. Bank of Canada (2026, 9 December). Bank of Canada raises the policy rate by 25 basis points to 2¾%. https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/
+10. The Canadian Press (2026, 9 December). Bank of Canada raises key interest rate for second time in a row. Via CP24. https://www.cp24.com/news/canada/2026/12/09/bank-of-canada-raises-key-interest-rate-for-second-time-in-a-row/
+11. Reuters (2026, 9 December). Bank of Canada hikes rates, says it is well placed to manage risks. Via BNN Bloomberg. https://www.bnnbloomberg.ca/business/economics/2026/12/09/bank-of-canada-hikes-rates-says-it-is-well-placed-to-manage-risks/
+12. House of Commons (2026, 9 December). Debates (Hansard), 45th Parliament, 1st Session, Sitting 182, Oral Questions, The Economy. https://www.ourcommons.ca/Content/House/451/Debates/182/HAN182-E.XML
+13. Statistics Canada. Table 18-10-0004-01, Consumer Price Index, monthly, not seasonally adjusted (all-items, Canada; vector v41690973). Downloaded 10 December 2026. https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810000401
+14. Statistics Canada. Table 14-10-0063-01, Employee wages by industry, monthly, unadjusted for seasonality (average hourly wage rate, all employees, Canada). Downloaded 10 December 2026. https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1410006301
+15. The Canadian Press (2026, 4 December). Unemployment falls to 6.4% amid gain of 24,000 jobs in November. Via Advisor.ca. https://www.advisor.ca/economy/economic-indicators/unemployment-falls-to-6-4-amid-gain-of-24000-jobs-in-november/
+16. Board of Governors of the Federal Reserve System (2026, 28 October). Federal Reserve issues FOMC statement. https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm
