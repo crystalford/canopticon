@@ -8,8 +8,11 @@ headline: "What does Stellantis owe for Brampton?"
 dek: "Stellantis has offered to return $24 million. Federal records show $222.4 million paid. A federal source says $831 million, more than the whole $529 million agreement, and the only published figures that come close include payments to a battery plant whose Stellantis stake was sold in February for $100. The clause that sets the repayment is still redacted, and the company's own filing describes the sale as a choice about capacity."
 news: true
 date: "2026-11-30"
-follow_up: "2026-12-12"
-follow_up_note: "the 30 days in the notice of default run out"
+follow_up: "2026-12-18"
+updates:
+  - date: "2026-12-11"
+    text: "On 11 December Stellantis, Ottawa, Ontario and Unifor signed a three-year agreement. Stellantis keeps the plant and the sale to Roshel is dropped. Ottawa and Ontario will pay Stellantis up to $159 million a year for three years, two-thirds from Ottawa, plus more from Ottawa, amount not given ([release](https://www.media.stellantis.com/em-en/corporate/press/stellantis-canada-ontario-and-unifor-sign-three-year-agreement-to-chart-a-new-future-for-brampton-assembly)). No vehicle production was promised. Whether Ottawa withdraws its notice of default, and what becomes of the $222.4 million paid and the $831 million claim, was not said."
+follow_up_note: "whether Ottawa withdraws its notice of default after the 11 December agreement, and what becomes of the money already paid"
 based_on:
   - id: stellantis-brampton-contract-and-clawback
     label: "Stellantis and Brampton: What the Primary Record Shows About the Contract, the $831 Million and the Commercially Unviable Defence"

@@ -24,6 +24,13 @@ export interface Correction {
 
 export const CORRECTIONS: Correction[] = [
   {
+    date: "2026-12-11",
+    kind: "Corrected",
+    title: "Ottawa's battery bet",
+    route: "/articles/ottawas-battery-bet",
+    what: 'Said the Brampton plant "has since been sold to Roshel" and, in its table, "Brampton sold to Roshel". Stellantis had agreed to sell it, and the sale never closed: on 11 December Stellantis kept the plant under an agreement with Ottawa, Ontario and Unifor. Both lines now say so.',
+  },
+  {
     date: "2026-12-10",
     kind: "Replaced",
     title: "The Bank of Canada's interest rate, December 2026",
