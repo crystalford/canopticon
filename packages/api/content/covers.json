@@ -857,18 +857,18 @@
  },
  "articles/bank-of-canada-mandate-and-the-december-decision": {
   "unit": "pairs",
-  "subj": "a 2.5% policy rate",
+  "subj": "a 2.75% policy rate",
   "rows": [
    [
     "against total CPI",
-    "about −0.6% real",
+    "about −0.35%",
     0.2,
     true
    ],
    [
     "against CPI-trim",
-    "about +0.7% real",
-    0.7,
+    "about +0.95%",
+    0.8,
     false
    ]
   ]

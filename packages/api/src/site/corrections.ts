@@ -24,6 +24,13 @@ export interface Correction {
 
 export const CORRECTIONS: Correction[] = [
   {
+    date: "2026-12-10",
+    kind: "Replaced",
+    title: "The Bank of Canada's interest rate, December 2026",
+    route: "/articles/bank-of-canada-mandate-and-the-december-decision",
+    what: "Published on 30 November as \"Is the Bank of Canada's 2.5% rate tight or loose? It depends on which inflation counts, and the new mandate changed that,\" before the 9 December decision. Rewritten after the decision around three points: the rate against each measure of inflation, wages against prices month by month (checked against Statistics Canada's tables), and the renewed mandate. It had said hiring fell three months running; November's figures, published 4 December, showed 24,000 jobs added.",
+  },
+  {
     date: "2026-12-07",
     kind: "Corrected",
     title: "Ottawa's 5% goal for temporary residents",
