@@ -8,6 +8,7 @@ import { esc, shell } from "../layout";
 import type { ShareModel } from "../share-data";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipConnections } from "./clips-admin";
+import { type SocialArgs, socialSection } from "./settings-social";
 import { accountsSection } from "./share";
 
 export interface SettingsArgs {
@@ -21,6 +22,8 @@ export interface SettingsArgs {
   /** The home downloader (2026-12-11): its status, and its install command
    *  right after it is set up. */
   fetcher?: { status: AgentStatus; hasToken: boolean; setup?: string | null };
+  /** More networks posted to directly (2026-12-11, clips/social.ts). */
+  social?: SocialArgs;
   accounts: ShareModel["accounts"];
   email: { key: boolean; address: boolean };
   flash: { error?: string | undefined; done?: string | undefined };
@@ -93,6 +96,7 @@ export function renderSettings(a: SettingsArgs): string {
   const body = `${adminHead("Settings", "Connections and keys. Each is tested when you paste it, stored encrypted and never shown again.")}${flash}
 ${section("clips", "Clips and research", `Claude reads each Question Period, plans the cuts and runs the writing workspace (${claude}). X posts the clips you or autopilot queue, at most four a weekday. Apify reads CPAC's YouTube videos, which YouTube will not serve to the site directly.`, clipConnections(a))}
 ${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube))}
+${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}
 ${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
 ${section("share", "Posting new pieces", "Bluesky and Mastodon post a new piece from the Share page with one button.", accountsSection({ accounts: a.accounts }))}
 ${section("email", "Email", "The weekly email to readers who follow the site.", email)}`;

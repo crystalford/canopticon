@@ -868,10 +868,29 @@ export async function sendShorts(
     }
     if (opts.only === "youtube") return { ok: !full && !low && !sentYt, line: ytLine.trim() };
   }
+  // More networks connected directly (2026-12-11, clips/social.ts): with
+  // "Post now to all" or autopilot, each one switched on for autopilot gets
+  // the clip too, as its own background job; Instagram then skips Buffer.
+  const so = await import("./social");
+  const nets = await so.connectedNetworks(env);
+  const igDirect = !!nets.instagram;
+  if (!opts.only && when === "now") {
+    const { enqueue } = await import("./jobs");
+    const open = so.openNetworks(r, nets);
+    const go: string[] = [];
+    for (const n of open)
+      if (!opts.auto || (await so.autoOn(env, n))) {
+        await enqueue(env, "social", `${id}:${n}`, `Posting a clip to ${so.networkInfo(n).name}`, {
+          page: `/admin/clips/${id}`,
+        });
+        go.push(so.networkInfo(n).name);
+      }
+    if (go.length) ytLine += ` Posting to ${go.join(", ")} in the background.`;
+  }
   const token = (await getSecret(env, "buffer_token")).value;
   if (!token)
     return ytLine
-      ? { ok: /Uploading/.test(ytLine), line: ytLine.trim() }
+      ? { ok: /Uploading|Posting/.test(ytLine), line: ytLine.trim() }
       : { ok: false, line: "Buffer is not connected." };
   const list = await bufferChannels(token);
   if (!list.ok) return { ok: false, line: `Buffer: ${list.reason}` };
@@ -881,7 +900,9 @@ export async function sendShorts(
     opts.only
       ? list.channels.filter((ch) => ch.service === opts.only)
       : list.channels.filter(isShort)
-  ).filter((ch) => !direct || ch.service !== "youtube");
+  ).filter(
+    (ch) => (!direct || ch.service !== "youtube") && (!igDirect || ch.service !== "instagram"),
+  );
   if (!all_.length)
     return {
       ok: false,
@@ -899,7 +920,7 @@ export async function sendShorts(
     ytLow,
   });
   if (!shorts.length)
-    return { ok: !!ytLine && !/left out|Already/.test(ytLine), line: `${ytNote}${ytLine}`.trim() };
+    return { ok: /Uploading|Posting/.test(ytLine), line: `${ytNote}${ytLine}`.trim() };
   const url = `https://canopticon.com/clips/${id}-v.mp4`;
   const text = credited((r.post ?? r.quote ?? "").trim(), r);
   const title = r.headline?.trim() || clipTitle(r);

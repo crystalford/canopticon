@@ -849,6 +849,104 @@ app.post("/admin/fetcher/setup", async (c) => {
   return c.redirect("/admin/settings?setup=1#set-fetcher", 303);
 });
 
+// More networks (2026-12-11, clips/social.ts): connect one by OAuth (its
+// app's ID and secret kept with a one-time state), switch autopilot on or
+// off for it, post one clip to it in the background.
+app.post("/admin/social/:net/start", async (c) => {
+  const s = await import("../../clips/social");
+  const net = c.req.param("net");
+  if (!s.isNetwork(net) || s.networkInfo(net).connect !== "oauth")
+    return c.redirect(toSettings("error", "No such network."), 303);
+  const b = await c.req.parseBody();
+  const clientId = String(b.clientId ?? "").trim();
+  const clientSecret = String(b.clientSecret ?? "").trim();
+  if (!clientId || !clientSecret)
+    return c.redirect(toSettings("error", "Both the app ID and the secret are needed."), 303);
+  const state = crypto.randomUUID().replace(/-/g, "");
+  const saved = await putSecret(
+    c.env,
+    `social_pending_${net}`,
+    JSON.stringify({ clientId, clientSecret, state, at: Date.now() }),
+    "pending",
+  );
+  if (!saved.ok) return c.redirect(toSettings("error", saved.reason), 303);
+  return c.redirect(s.authorizeUrl(net, clientId, state), 303);
+});
+
+app.get("/admin/social/:net/callback", async (c) => {
+  const s = await import("../../clips/social");
+  const net = c.req.param("net");
+  if (!s.isNetwork(net)) return c.redirect(toSettings("error", "No such network."), 303);
+  const name = s.networkInfo(net).name;
+  if (c.req.query("error"))
+    return c.redirect(
+      toSettings(
+        "error",
+        `${name} said: ${c.req.query("error_description") ?? c.req.query("error_reason") ?? c.req.query("error")}`,
+      ),
+      303,
+    );
+  const pending = (await getSecret(c.env, `social_pending_${net}`)).value;
+  if (!pending) return c.redirect(toSettings("error", `Start again from Connect ${name}.`), 303);
+  const p = JSON.parse(pending) as {
+    clientId: string;
+    clientSecret: string;
+    state: string;
+    at: number;
+  };
+  if (c.req.query("state") !== p.state || Date.now() - p.at > 15 * 60_000)
+    return c.redirect(
+      toSettings("error", "That approval does not match or is too old. Start again."),
+      303,
+    );
+  const done = await s.finishConnect(net, p, (c.req.query("code") ?? "").replace(/#_$/, ""));
+  await dropSecret(c.env, `social_pending_${net}`);
+  if (!done.ok) return c.redirect(toSettings("error", done.reason), 303);
+  const saved = await s.saveSocial(c.env, net, done.keys);
+  return c.redirect(
+    saved.ok
+      ? toSettings("done", `${name} is connected: ${done.keys.name}.`)
+      : toSettings("error", saved.reason),
+    303,
+  );
+});
+
+app.post("/admin/social/:net/auto", async (c) => {
+  const s = await import("../../clips/social");
+  const net = c.req.param("net");
+  if (!s.isNetwork(net)) return c.redirect(toSettings("error", "No such network."), 303);
+  const on = String((await c.req.parseBody()).on ?? "") === "1";
+  await s.setAuto(c.env, net, on);
+  return c.redirect(
+    toSettings(
+      "done",
+      `${s.networkInfo(net).name}: autopilot ${on ? "posts here too" : "leaves it to you"}.`,
+    ),
+    303,
+  );
+});
+
+app.post("/admin/social/:net/drop", async (c) => {
+  const s = await import("../../clips/social");
+  const net = c.req.param("net");
+  if (s.isNetwork(net)) await dropSecret(c.env, `social_${net}`);
+  return c.redirect(toSettings("done", "Removed."), 303);
+});
+
+app.post("/admin/clips/social/send", async (c) => {
+  const { id, body } = await idOf(c);
+  const s = await import("../../clips/social");
+  const net = String(body.net ?? "");
+  if (!id || !s.isNetwork(net)) return c.redirect("/admin/clips?error=No%20such%20network.", 303);
+  await enqueue(c.env, "social", `${id}:${net}`, `Posting a clip to ${s.networkInfo(net).name}`, {
+    page: `/admin/clips/${id}`,
+  });
+  return c.redirect(
+    after(body, id, "done", `Posting to ${s.networkInfo(net).name} in the background.`),
+    303,
+  );
+});
+
 app.post("/admin/clips/keys/drop", async (c) => {
   const b = await c.req.parseBody();
   const name = String(b.name ?? "");

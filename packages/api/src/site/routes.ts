@@ -466,6 +466,18 @@ app.get("/admin/settings", async (c) => {
       x: who?.ok ? who.handle : keys ? ((await getSecret(c.env, "x_keys")).hint ?? "set") : null,
       buffer: (await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
+      social: await (async () => {
+        const so = await import("../clips/social");
+        const connected = await so.connectedNetworks(c.env);
+        const auto: Record<string, boolean> = {};
+        const expires: Record<string, number> = {};
+        for (const n of so.NETWORKS) {
+          auto[n.id] = await so.autoOn(c.env, n.id);
+          const k = n.connect === "oauth" ? await so.socialKeys(c.env, n.id) : null;
+          if (k?.expires) expires[n.id] = k.expires;
+        }
+        return { connected, auto, expires };
+      })(),
       fetcher: await (async () => {
         const hf = await import("../clips/homefetch");
         const tok = await getSecret(c.env, "fetcher_token");
@@ -1348,6 +1360,7 @@ app.get("/admin/clips", async (c) => {
       x: handle,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
+      networks: await (await import("../clips/social")).connectedNetworks(c.env),
       autopilot: await autopilotOn(c.env),
       next: await nextUp(c.env).catch(() => undefined),
       line: await lineUp(c.env).catch(() => undefined),
@@ -1615,6 +1628,7 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       x: handle,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
+      networks: await (await import("../clips/social")).connectedNetworks(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),
       jobs: await jobsNow(c.env),

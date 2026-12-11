@@ -39,7 +39,8 @@ export type JobKind =
   | "thennow"
   | "week"
   | "practice"
-  | "youtube";
+  | "youtube"
+  | "social";
 
 export interface Job {
   id: string;
@@ -74,6 +75,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   week: 90,
   practice: 60,
   youtube: 60,
+  social: 90,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -92,6 +94,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   week: "Claude is arranging the week",
   practice: "Listening to the take",
   youtube: "Uploading to YouTube",
+  social: "Posting the clip",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -290,6 +293,13 @@ async function runOne(
     }
     case "vertical":
       return cutVertical(env, id, f);
+    case "social": {
+      // The target is "<clip>:<network>" so one clip can go to several at once.
+      const [clip, net] = id.split(":");
+      const { isNetwork, postClipTo } = await import("./social");
+      if (!clip || !net || !isNetwork(net)) return { ok: false, line: "No such network." };
+      return postClipTo(env, clip, net, f);
+    }
     case "youtube": {
       const { sendYouTube } = await import("./youtube");
       let form: "short" | "video" | undefined;
