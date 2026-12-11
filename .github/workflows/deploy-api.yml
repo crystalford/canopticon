@@ -194,15 +194,22 @@ jobs:
 
       # The brand book's files (content/brand/files, 2026-12-10) are served
       # from R2 at brand/<name>: copy the ones this push added or changed.
-      # Never fails the deploy.
+      # --relative: git diff otherwise names files from the repository root,
+      # which from packages/api do not exist, so until 2026-12-11 every file
+      # was skipped and none ever reached storage. A push that changes this
+      # step copies every brand file. Never fails the deploy.
       - name: Copy new brand files to storage
         continue-on-error: true
         working-directory: packages/api
         run: |
-          CHANGED="$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- content/brand/files 2>/dev/null || true)"
+          if git diff --name-only HEAD~1 HEAD -- ../../.github/workflows/deploy-api.yml | grep -q .; then
+            CHANGED="$(ls -1 content/brand/files/* 2>/dev/null || true)"
+          else
+            CHANGED="$(git diff --relative --name-only --diff-filter=AM HEAD~1 HEAD -- content/brand/files 2>/dev/null || true)"
+          fi
           if [ -z "$CHANGED" ]; then echo "No brand file changed."; exit 0; fi
           echo "$CHANGED" | while read -r f; do
-            [ -f "$f" ] || continue
+            if [ ! -f "$f" ]; then echo "Not found: $f"; continue; fi
             name="$(basename "$f")"
             pnpm exec wrangler r2 object put "canopticon-files/brand/$name" --file "$f" --remote && echo "Copied $name"
           done
