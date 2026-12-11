@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-11T00:39:29Z",
+  "run_id": "48683473358",
+  "method": "GET",
+  "path": "/v1/admin/clips/footage?source=parlvu:46336&from=3480&to=3530",
+  "status": 200,
+  "body": "{\n  \"source\": \"parlvu:46336\",\n  \"lines\": [\n    {\n      \"t\": 3480,\n      \"t_end\": 3483.8,\n      \"speaker\": \"\",\n      \"text\": \"We made bail tougher, made sentences longer, Mr. Speaker.\"\n    },\n    {\n      \"t\": 3483.8,\n      \"t_end\": 3490,\n      \"speaker\": \"\",\n      \"text\": \"And we would like the Conservatives to support tough on crime legislation.\"\n    },\n    {\n      \"t\": 3490,\n      \"t_end\": 3495.3,\n      \"speaker\": \"\",\n      \"text\": \"What they are confused about is that they think that Canadians don't have the right to self-defence.\"\n    },\n    {\n      \"t\": 3495.3,\n      \"t_end\": 3496.9,\n      \"speaker\": \"\",\n      \"text\": \"Well, Mr. Speaker, they do.\"\n    },\n    {\n      \"t\": 3496.9,\n      \"t_end\": 3508.9,\n      \"speaker\": \"\",\n      \"text\": \"They they have the\"\n    },\n    {\n      \"t\": 3508.9,\n      \"t_end\": 3518.6,\n      \"speaker\": \"\",\n      \"text\": \"Mr. Speaker, despite promising to amend the $1 million threshold for the regional response initiative, the regional development agencies have failed to do so.\"\n    },\n    {\n      \"t\": 3518.6,\n      \"t_end\": 3523.3,\n      \"speaker\": \"\",\n      \"text\": \"Processing times for applications are still beyond what the government promised to do.\"\n    }\n  ]\n}"
+}
