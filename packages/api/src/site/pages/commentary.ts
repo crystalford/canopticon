@@ -126,7 +126,8 @@ ${studioPanel(4, "video", "The video", "", studioResult({ status: r.status, erro
 
 /** The commentary list on a clip's Admin page. */
 export function commentaryCard(c: ClipRow, list: CommentaryRow[]): string {
-  if (!c.clip_key || c.kind === "commentary" || c.kind === "package") return "";
+  if (!c.clip_key || c.kind === "commentary" || c.kind === "package" || c.kind === "essay")
+    return "";
   const row = (r: CommentaryRow) => {
     const pkg = r.kind === "package";
     return `<li><a href="/admin/clips/${c.id}/${pkg ? "package" : "record"}/${r.id}" class="ulink">${pkg ? "News package: " : ""}${esc(STATUS[r.status] ?? r.status)}</a>${r.out_id ? ` · <a href="/admin/clips/${r.out_id}" class="ulink">the video</a>` : ""} <span class="adm-k">${esc((r.updated_at ?? r.created_at).slice(0, 16))}</span></li>`;

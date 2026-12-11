@@ -11,12 +11,14 @@ import { join } from "node:path";
 import { assText, assTime } from "./ass.js";
 import { END_CARD_S, run } from "./cut.js";
 import {
+  type CardBox,
   LOOK_STYLE,
   TALL,
   WIDE,
   captionLines,
   captionTags,
   endEvents,
+  overlayEvents,
   receiptEvents,
   washEvents,
 } from "./look.js";
@@ -43,6 +45,42 @@ export interface CommentaryPart {
   voice?: { url: string; from: number };
   /** A take or footage: a receipt card on the wash over it, for its length. */
   card?: { kicker?: string; quote: string; who: string };
+  /** A take (2026-12-10, the video essay): one of the piece's own charts,
+   *  drawn large on the wash in the clip look while his voice carries on. */
+  graph?: GraphPart;
+}
+
+export interface GraphPart {
+  kind: "bars" | "number";
+  title?: string;
+  items: Array<{ label: string; value: number; text: string; hot?: boolean }>;
+  source?: string;
+}
+
+/** A chart part as sent, checked: one to six bars (or one figure). */
+export function validGraph(raw: unknown): GraphPart | null {
+  const g = raw as Partial<GraphPart> | null;
+  if (!g || !Array.isArray(g.items)) return null;
+  const items = g.items
+    .filter((x) => x && typeof x.text === "string" && Number.isFinite(Number(x.value)))
+    .slice(0, 6)
+    .map((x) => ({
+      label: String(x.label ?? "").slice(0, 34),
+      value: Number(x.value),
+      text: String(x.text).slice(0, 16),
+      ...(x.hot ? { hot: true } : {}),
+    }));
+  if (!items.length) return null;
+  return {
+    kind: g.kind === "number" ? "number" : "bars",
+    items,
+    ...(typeof g.title === "string" && g.title.trim()
+      ? { title: g.title.trim().slice(0, 90) }
+      : {}),
+    ...(typeof g.source === "string" && g.source.trim()
+      ? { source: g.source.trim().slice(0, 80) }
+      : {}),
+  };
 }
 
 export interface CommentaryRequest {
@@ -124,6 +162,7 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
               : {}),
           }
         : null;
+    const graph = p.kind === "me" && !card ? validGraph(p.graph) : null;
     out.push({
       kind: p.kind,
       url: p.url,
@@ -131,6 +170,7 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
       to,
       ...(voice ? { voice } : {}),
       ...(card ? { card } : {}),
+      ...(graph ? { graph } : {}),
       ...(cues.length ? { cues } : {}),
       ...(cam ? { cam } : {}),
       ...(cam && hide.length ? { hide } : {}),
@@ -179,7 +219,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
       ev.push(...washEvents(at, at + dur, f));
       ev.push(...receiptEvents(at, { ...p.card, seconds: dur }, f));
     }
-    if (p.kind !== "clip" && !p.card)
+    if (p.graph) {
+      ev.push(...washEvents(at, at + dur, f));
+      ev.push(
+        ...overlayEvents(
+          { ...p.graph, t0: at, t1: at + dur },
+          graphBox(tall, p.graph.items.length),
+        ),
+      );
+    }
+    if (p.kind !== "clip" && !p.card && !p.graph)
       for (const c of p.cues ?? [])
         ev.push(
           `Dialogue: 0,${assTime(at + c.t0)},${assTime(at + Math.min(c.t1, dur))},${right ? "CapR" : "Cap"},,0,0,0,,{${captionTags(tall ? 1.36 : 1)}}${captionLines(assText(c.text), size, 600, tall ? 940 : right ? 560 : 1040).join("\\N")}`,
@@ -191,6 +240,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ev.push(...endEvents(at, END_CARD_S + 0.5, f));
   }
   return `${head}${ev.join("\n")}\n`;
+}
+
+/** Where a full-frame chart sits: the middle of the frame, as large as its
+ *  number of bars lets it be on the wide frame's 720 lines. */
+export function graphBox(tall: boolean, bars = 4): CardBox {
+  if (tall) return { x: 90, y: 560, w: 900, k: 2 };
+  const k = bars <= 2 ? 1.6 : bars <= 3 ? 1.45 : bars <= 4 ? 1.2 : 1.0;
+  const w = Math.round(460 * k);
+  return { x: Math.round((1280 - w) / 2), y: bars <= 3 ? 110 : 60, w, k };
 }
 
 /** The wide frame splits in two halves of this width. */

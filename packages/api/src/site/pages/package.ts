@@ -26,11 +26,23 @@ export const paragraphsOf = (script: string) =>
     .map((p) => p.replace(/\s+/g, " ").trim())
     .filter(Boolean);
 
+/** What a package page is about: a clip (a news package) or a piece (a
+ *  video essay, 2026-12-10). */
+export type StudioSubject =
+  | { kind: "clip"; clip: ClipRow }
+  | { kind: "piece"; slug: string; title: string; clips: number; chart: boolean; cards: number };
+
 export function renderPackage(
-  c: ClipRow,
+  subject: ClipRow | StudioSubject,
   r: CommentaryRow,
   flash: { error?: string | undefined; done?: string | undefined },
 ): string {
+  const s: StudioSubject =
+    "kind" in subject && (subject.kind === "clip" || subject.kind === "piece") && !("id" in subject)
+      ? subject
+      : { kind: "clip", clip: subject as ClipRow };
+  const essay = s.kind === "piece";
+  const noun = essay ? "video essay" : "package";
   const meta = parse<{ title?: string }>(r.plan, {});
   const script = r.script ?? "";
   const words = script.split(/\s+/).filter(Boolean).length;
@@ -38,7 +50,7 @@ export function renderPackage(
   const steps = stepsOf([
     ["script", "Script", words > 0],
     ["rec", "Record", recorded],
-    ["video", "The package", r.status === "done"],
+    ["video", essay ? "The video essay" : "The package", r.status === "done"],
   ]);
   const data = JSON.stringify({ cid: r.id, part: PART_BYTES, paras: paragraphsOf(script) }).replace(
     /</g,
@@ -57,32 +69,43 @@ export function renderPackage(
 <button type="button" class="btn primary" data-act="camera">Get the camera ready</button>
 <button type="button" class="btn primary" data-act="start" hidden>Start recording</button>
 <button type="button" class="btn primary big" data-act="next" hidden>Next paragraph</button>
-<button type="button" class="btn" data-act="finish" hidden>Finish and make the package</button>
+<button type="button" class="btn" data-act="finish" hidden>Finish and make the ${noun}</button>
 <button type="button" class="btn ghost" data-act="exit" hidden>Leave full screen</button>
 </div>
 <p class="rc-msg" data-msg></p>
 </div><noscript><p>The recorder needs JavaScript.</p></noscript>`;
   const action =
     r.status === "done" && r.out_id
-      ? `<a href="/admin/clips/${r.out_id}" class="btn primary">Open the package</a>`
+      ? `<a href="/admin/clips/${r.out_id}" class="btn primary">Open the ${noun}</a>`
       : `<a href="#rec" class="btn primary">Record</a>`;
+  const crumb =
+    s.kind === "clip"
+      ? { clipId: s.clip.id, clipTitle: clipHeadline(s.clip) }
+      : { clipId: "", clipTitle: "Video essays", crumbHref: "/admin/clips/essays" };
+  const subjectTitle = s.kind === "clip" ? clipHeadline(s.clip) : s.title;
+  const scriptLead =
+    s.kind === "clip"
+      ? "What you read to camera. Your face opens and closes the package; in between, your voice runs over footage of the story, receipt cards from the story file and a soundbite or two, chosen after you record from what you actually said."
+      : `The top of <a href="/articles/${esc(s.slug)}" class="ulink">the piece</a>, as written to be read aloud; change it here if you want. Your face opens and closes the essay; in between, what is seen under each sentence is chosen after you record, from what you actually said: ${[s.clips ? `footage from ${s.clips} clip${s.clips === 1 ? "" : "s"} of the story` : "", s.chart ? "the piece's chart, drawn large" : "", s.cards ? `${s.cards} statements from the story file as cards` : ""].filter(Boolean).join(", ") || "your face throughout, since the piece has no clips, chart or story file yet"}.`;
+  const path = essay
+    ? `/admin/clips/essays/${r.id}`
+    : `/admin/clips/${crumb.clipId}/package/${r.id}`;
   const body = `${studioHead({
-    kind: "News package",
-    clipId: c.id,
-    clipTitle: clipHeadline(c),
-    title: meta.title || `News package on ${clipHeadline(c)}`,
+    kind: essay ? "Video essay" : "News package",
+    ...crumb,
+    title: meta.title || `${essay ? "Video essay" : "News package"} on ${subjectTitle}`,
     status: statusOf(r.status),
     steps,
     action,
   })}${studioFlash(flash)}
-${studioPanel(1, "script", "Script", "What you read to camera. Your face opens and closes the package; in between, your voice runs over footage of the story, receipt cards from the story file and a soundbite or two, chosen after you record from what you actually said.", form)}
+${studioPanel(1, "script", "Script", scriptLead, form)}
 ${studioPanel(2, "rec", "Record", "One take, start to finish. The script shows a paragraph at a time near the top of the screen.", rec)}
-${studioPanel(3, "video", "The package", "", studioResult({ status: r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "package" }))}
+${studioPanel(3, "video", essay ? "The video essay" : "The package", "", studioResult({ status: r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun }))}
 <script defer src="/package.js"></script>`;
   return shell({
-    title: "News package",
-    description: "Record a news package.",
-    path: `/admin/clips/${c.id}/package/${r.id}`,
+    title: essay ? "Video essay" : "News package",
+    description: essay ? "Record a video essay." : "Record a news package.",
+    path,
     signedIn: true,
     noindex: true,
     app: true,

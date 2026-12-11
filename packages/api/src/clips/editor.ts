@@ -637,4 +637,6 @@ export const KIND_WORDS: Record<string, string> = {
   supercut: "Supercut",
   week: "The week",
   pair: "Then and now",
+  package: "News package",
+  essay: "Video essay",
 };

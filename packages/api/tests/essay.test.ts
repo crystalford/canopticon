@@ -1,168 +1,128 @@
-// The essay convention: parsing, classification, and the lint.
-//
-// The point of this module is that an essay's published structure is DERIVED,
-// never authored twice — so these tests pin the derivation. If parseEssay
-// drifts, the table of contents, the section anchors, the Q&A structured data
-// and the source links all drift together and silently.
-
 import { describe, expect, it } from "vitest";
-import { lintEssay, looksLikeEssay, parseEssay } from "../src/lib/essay";
+import { graphsOfPiece, pieceOfEssay } from "../src/clips/essay";
+import { type GraphOffer, packageParts, parseShots, shotsPrompt } from "../src/clips/package";
+import { piecesFor, readAloud, renderEssays } from "../src/site/pages/clips-essays";
+import { clipsTabs } from "../src/site/pages/clips-tabs";
+import { renderPackage } from "../src/site/pages/package";
 
-const ESSAY = `# The Logic Costume
+const spoken = [
+  { n: 1, t0: 0, t1: 3, text: "On 9 December the Bank raised its rate." },
+  { n: 2, t0: 3.4, t1: 7, text: "Inflation was about three per cent." },
+  { n: 3, t0: 7.4, t1: 10, text: "Core measures were nearer two." },
+  { n: 4, t0: 10.4, t1: 13, text: "That is where it stands." },
+];
+const graphs: GraphOffer[] = [
+  {
+    n: 1,
+    kind: "bars",
+    title: "Inflation in October 2026",
+    items: [
+      { label: "Total CPI", value: 3.1, text: "3.1%", hot: true },
+      { label: "CPI-trim", value: 1.8, text: "1.8%" },
+    ],
+    source: "Source: canopticon.com/articles/x",
+  },
+];
 
-Authority performed as logic is still a performance.
-
-A person who claims to run on logic has made a testable claim, and it is
-tested every time they speak.
-
-## What is the logic costume?
-
-Authority borrowed from a method by someone who does not submit to its
-checks [1].
-
-It is worn, not earned.
-
-## Why does it work on an audience?
-
-Audiences reward the signals of rigour faster than they can check it [2].
-
-## Sources
-
-1. Copi, I. Introduction to Logic. Pearson, 2016.
-2. Postman, N. Amusing Ourselves to Death. Viking, 1985.
-`;
-
-describe("parseEssay", () => {
-  const parsed = parseEssay(ESSAY);
-
-  it("takes the title from the H1", () => {
-    expect(parsed.title).toBe("The Logic Costume");
-  });
-
-  it("splits the preamble into a dek and a summary", () => {
-    expect(parsed.dek).toBe("Authority performed as logic is still a performance.");
-    expect(parsed.summary).toContain("A person who claims to run on logic");
-    // Wrapped source lines are joined back into one paragraph.
-    expect(parsed.summary).toContain("tested every time they speak");
-  });
-
-  it("treats a lone preamble paragraph as the summary, not a dek", () => {
-    const one = parseEssay("# T\n\nOnly one paragraph here.\n\n## A question?\n\nYes.\n");
-    expect(one.dek).toBe("");
-    expect(one.summary).toBe("Only one paragraph here.");
-  });
-
-  it("gives every section a positional anchor and marks the questions", () => {
-    expect(parsed.sections.map((s) => s.anchor)).toEqual(["s1", "s2"]);
-    expect(parsed.sections.every((s) => s.isQuestion)).toBe(true);
-    expect(parsed.sections[0]?.heading).toBe("What is the logic costume?");
-    expect(parsed.sections[0]?.paragraphs).toHaveLength(2);
-  });
-
-  it("pulls the Sources block out of the body and strips list numbering", () => {
-    expect(parsed.sources).toEqual([
-      "Copi, I. Introduction to Logic. Pearson, 2016.",
-      "Postman, N. Amusing Ourselves to Death. Viking, 1985.",
-    ]);
-    // Sources are not also a section — they render as their own list.
-    expect(parsed.sections.map((s) => s.heading)).not.toContain("Sources");
-  });
-
-  it("marks a non-question heading as not FAQ-eligible", () => {
-    const p = parseEssay("# T\n\nS.\n\n## Background\n\nText.\n");
-    expect(p.sections[0]?.isQuestion).toBe(false);
-  });
-});
-
-describe("looksLikeEssay", () => {
-  it("accepts a document whose headings are mostly questions", () => {
-    expect(looksLikeEssay(ESSAY)).toBe(true);
-  });
-
-  it("rejects a research document with descriptive headings", () => {
-    const report = `# Budget 2026
-
-## Short version
-
-Spending rose.
-
-## Key findings
-
-Three things.
-
-## Caveats
-
-Provisional.
-`;
-    expect(looksLikeEssay(report)).toBe(false);
-  });
-
-  it("rejects a document with too few headings to show a pattern", () => {
-    expect(looksLikeEssay("# T\n\n## Only one?\n\nYes.\n")).toBe(false);
-  });
-
-  it("does not count the Sources heading toward the ratio", () => {
-    // One real heading + Sources. One heading is below the threshold either
-    // way; what matters is Sources never tips a document into being an essay.
-    expect(looksLikeEssay("# T\n\n## A?\n\nx\n\n## Sources\n\n1. y\n")).toBe(false);
-  });
-});
-
-describe("lintEssay", () => {
-  it("passes a well-formed essay with everything cited", () => {
-    const notes = lintEssay(parseEssay(ESSAY));
-    expect(notes.filter((n) => n.level === "error")).toHaveLength(0);
-    expect(notes.filter((n) => n.level === "warn")).toHaveLength(0);
-    expect(notes).toHaveLength(0);
-  });
-
-  it("flags an opening paragraph that buries the answer", () => {
-    const long = `# T
-
-Summary.
-
-## What is it?
-
-${"word ".repeat(80)}
-
-## Sources
-
-1. x [1]
-`;
-    const notes = lintEssay(parseEssay(long));
-    expect(
-      notes.some((n) => n.level === "warn" && /opening paragraph is 80 words/.test(n.message)),
-    ).toBe(true);
-  });
-
-  it("flags a source that is listed but never referenced inline", () => {
-    const uncited = `# T
-
-Summary.
-
-## What is it?
-
-An answer with no reference.
-
-## Sources
-
-1. Somebody. A Book. 2026.
-`;
-    const notes = lintEssay(parseEssay(uncited));
-    expect(notes.some((n) => /Source 1 is listed but never cited/.test(n.message))).toBe(true);
-  });
-
-  it("errors on a missing title and missing sections", () => {
-    const notes = lintEssay(parseEssay("Just some prose with no structure at all."));
-    const errors = notes.filter((n) => n.level === "error").map((n) => n.message);
-    expect(errors.some((m) => /No title/.test(m))).toBe(true);
-    expect(errors.some((m) => /No sections/.test(m))).toBe(true);
-  });
-
-  it("warns when there is no summary block", () => {
-    const notes = lintEssay(parseEssay("# T\n\n## A question?\n\nAn answer.\n"));
-    expect(notes.some((n) => n.level === "warn" && /No summary paragraph/.test(n.message))).toBe(
-      true,
+describe("the video essay", () => {
+  it("knows its piece by the row's clip id", () => {
+    expect(pieceOfEssay("piece:bank-of-canada-mandate-and-the-december-decision")).toBe(
+      "bank-of-canada-mandate-and-the-december-decision",
     );
+    expect(pieceOfEssay("0123456789abcdef")).toBeNull();
+  });
+
+  it("draws a piece's chart as a graph, its bars as written, the largest lit", () => {
+    const [g] = graphsOfPiece("bank-of-canada-mandate-and-the-december-decision");
+    expect(g?.items.map((i) => i.text)).toEqual(["3.1%", "2.5%", "2.0%", "2.0%", "1.8%"]);
+    expect(g?.items.filter((i) => i.hot).map((i) => i.label)).toEqual(["Total CPI"]);
+    expect(g?.source).toContain("canopticon.com/articles/bank-of-canada");
+    expect(graphsOfPiece("no-such-piece")).toEqual([]);
+  });
+
+  it("offers the chart to the planner and shows it once, under the sentences that give its figures", () => {
+    expect(shotsPrompt(spoken, [], [], graphs)).toContain(
+      "CHARTS FOR GRAPHS:\n1. Inflation in October 2026: Total CPI 3.1%; CPI-trim 1.8%",
+    );
+    const plan = parseShots(
+      {
+        shots: [
+          { first: 1, last: 1, show: "me" },
+          { first: 2, last: 2, show: "graph", graph: 1 },
+          { first: 3, last: 3, show: "graph", graph: 1 },
+          { first: 4, last: 4, show: "me" },
+        ],
+      },
+      spoken,
+      [],
+      [],
+      graphs,
+    );
+    expect(plan.shots.map((s) => s.show)).toEqual(["me", "graph", "me", "me"]);
+    const parts = packageParts(spoken, plan, [], [], "https://x/rec.mp4", () => "", [], 13, graphs);
+    const g = parts.find((p) => p.graph);
+    expect(g?.kind).toBe("me");
+    expect(g?.graph?.title).toBe("Inflation in October 2026");
+    expect(g?.graph).not.toHaveProperty("n");
+  });
+
+  it("lists pieces newest first with what each would draw on", () => {
+    const pieces = piecesFor(
+      [
+        { slug: "old", title: "Old", date: "2026-11-01", body: "One two three.\n\n## A\nx" },
+        {
+          slug: "new",
+          title: "New piece",
+          headline: "New",
+          date: "2026-12-10",
+          news: true,
+          chart: ["A|1"],
+          body: "Word ".repeat(260),
+        },
+        { slug: "gone", title: "Gone", date: "2026-12-11", body: "x", withdrawn: true },
+      ],
+      new Map([["/articles/new", 3]]),
+    );
+    expect(pieces.map((p) => p.slug)).toEqual(["new", "old"]);
+    expect(pieces[0]).toMatchObject({ title: "New", clips: 3, chart: true, news: true });
+    expect(readAloud(260)).toBe("about 2 minutes");
+    const html = renderEssays({
+      pieces,
+      started: [
+        {
+          id: "aaaaaaaaaaaaaaaa",
+          slug: "new",
+          title: "New",
+          status: "draft",
+          out_id: null,
+          when: "2026-12-10 12:00",
+        },
+      ],
+      flash: {},
+    });
+    expect(html).toContain('action="/op/admin/clips/essay/new"');
+    expect(html).toContain("Make another");
+    expect(html).toContain("Script ready, not recorded");
+    expect(html).toContain("3 clips, a chart");
+    expect(clipsTabs("essays")).toContain('href="/admin/clips/essays" class="ctab on"');
+  });
+
+  it("records on the package's page, with the piece in place of the clip", () => {
+    const html = renderPackage(
+      { kind: "piece", slug: "new", title: "New", clips: 2, chart: true, cards: 4 },
+      {
+        id: "bbbbbbbbbbbbbbbb",
+        clip_id: "piece:new",
+        kind: "essay",
+        status: "draft",
+        token: "t".repeat(48),
+        script: "One.\n\nTwo.",
+        plan: JSON.stringify({ title: "New" }),
+      } as never,
+      {},
+    );
+    expect(html).toContain('href="/admin/clips/essays">Video essays</a>');
+    expect(html).toContain("Finish and make the video essay");
+    expect(html).toContain("footage from 2 clips of the story, the piece's chart, drawn large");
   });
 });

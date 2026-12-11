@@ -371,6 +371,8 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .up-h { display: flex; gap: 12px; align-items: flex-start; }
 .up-n { min-width: 26px; height: 26px; border-radius: 13px; background: var(--tint); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-sm); font-weight: 600; }
 .up-h p { margin: 2px 0 0; }
+.up-h .es-m { flex: 1; min-width: 0; }
+.up-h form { flex-shrink: 0; }
 .up-d { margin: 8px 0 0 38px; }
 .up-d > summary { cursor: pointer; font-size: var(--t-sm); }
 .up-d label { display: block; margin-top: 10px; }
