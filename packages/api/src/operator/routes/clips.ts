@@ -42,6 +42,13 @@ const back = (kind: "done" | "error", msg: string, anchor = "") => {
   return one ? `/admin/clips/${one}?${q}` : `/admin/clips?${q}${anchor ? `#${anchor}` : ""}`;
 };
 
+/** After posting: back to the list at the row when the form came from the
+ *  list (2026-12-10), else to the clip's page. */
+const after = (body: Record<string, unknown>, id: string, kind: "done" | "error", msg: string) =>
+  String(body.from ?? "") === "list"
+    ? `/admin/clips?${kind}=${encodeURIComponent(msg.slice(0, 400))}#c-${id}`
+    : back(kind, msg, `c-${id}`);
+
 /** Where a form asked to go back to: a clip's page or the desk. */
 const backTo = (body: Record<string, unknown>, kind: "done" | "error", msg: string) => {
   const to = String(body.back ?? "");
@@ -435,18 +442,18 @@ app.post("/admin/clips/substack", async (c) => {
 });
 
 app.post("/admin/clips/shorts-now", async (c) => {
-  const { id } = await idOf(c);
+  const { id, body } = await idOf(c);
   // ?to=youtube sends to that one network (2026-12-10).
   const to = c.req.query("to") ?? "";
   const r = await sendShorts(c.env, id, "now", /^[a-z]{3,12}$/.test(to) ? { only: to } : {});
-  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+  return c.redirect(after(body, id, r.ok ? "done" : "error", r.line), 303);
 });
 
 app.post("/admin/clips/post", async (c) => {
   const { id, body } = await idOf(c);
   const text = String(body.text ?? "").trim();
   const r = await postToX(c.env, id, text || undefined);
-  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+  return c.redirect(after(body, id, r.ok ? "done" : "error", r.line), 303);
 });
 
 app.post("/admin/clips/queue", async (c) => {
@@ -454,7 +461,7 @@ app.post("/admin/clips/queue", async (c) => {
   const text = String(body.text ?? "").trim();
   if (id && text) await run(c.env.DB, "UPDATE clip_moments SET post = ? WHERE id = ?", [text, id]);
   const r = await queueForX(c.env, [id]);
-  return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
+  return c.redirect(after(body, id, r.ok ? "done" : "error", r.line), 303);
 });
 
 app.post("/admin/clips/hold", async (c) => {
@@ -507,7 +514,11 @@ app.post("/admin/clips/vertical", async (c) => {
   await enqueue(c.env, "vertical", id, "Making the vertical version", {
     page: `/admin/clips/${id}`,
   });
-  return c.redirect(backTo(body, "done", `Making the vertical version.${LEAVE}`), 303);
+  const msg = `Making the vertical version.${LEAVE}`;
+  return c.redirect(
+    String(body.from ?? "") === "list" ? after(body, id, "done", msg) : backTo(body, "done", msg),
+    303,
+  );
 });
 
 // What is running in the background, for the bar on every Admin page.

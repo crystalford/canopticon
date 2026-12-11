@@ -570,6 +570,8 @@ details.cq-day > summary::-webkit-details-marker { display: none; }
 .cq-h a:hover { color: var(--cobalt); }
 .cq-p { margin: 4px 0 0; font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); }
 .cq-p.bad { color: var(--brick); }
+.cq-post { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.cq-post .adm-k { margin-left: 4px; }
 .cq-s { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .cq-s form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .cq-fold { margin-top: 20px; }
