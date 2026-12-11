@@ -1,3 +1,4 @@
+import { getSecret } from "../write/stored-key";
 // Reading clips for the pages (2026-12-08): the public list at /clips, one
 // clip's page, and Admin's day.
 
@@ -133,6 +134,24 @@ export interface AdminClips {
 /** The day's work by when it happened (the lists below go by the day a
  *  recording was made, so a night's cutting of yesterday's Question Period
  *  sits under yesterday). */
+/** What the day's round-up came to, kept so the Clips page can say it
+ *  (2026-12-10: a round-up that made nothing had left no trace). */
+export interface RoundupNote {
+  day: string;
+  made: boolean;
+  /** The headline when made, else why not. */
+  why: string;
+}
+
+export async function lastRoundup(env: Env): Promise<RoundupNote | null> {
+  try {
+    const { value } = await getSecret(env, "clips_roundup_last");
+    return value ? (JSON.parse(value) as RoundupNote) : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface TodayWork {
   /** Recordings read, skipped or failed today. */
   read: Array<{ title: string; source: string; status: string; note: string | null }>;
@@ -144,6 +163,8 @@ export interface TodayWork {
   planned: number;
   /** Whether a House Question Period was recorded today. */
   house: boolean;
+  /** Today's who-said-what, once its evening pass has run. */
+  roundup?: { made: boolean; why: string } | null;
 }
 
 /** Ottawa's midnight starting `day`, as SQLite's CURRENT_TIMESTAMP writes
@@ -197,12 +218,14 @@ export async function todayWork(env: Env, today: string): Promise<TodayWork> {
       [today],
     ),
   ]);
+  const r = await lastRoundup(env);
   return {
     read,
     waiting: waiting?.n ?? 0,
     cut,
     planned: planned?.n ?? 0,
     house: (house?.n ?? 0) > 0,
+    roundup: r && r.day === today ? { made: r.made, why: r.why } : null,
   };
 }
 

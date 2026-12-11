@@ -28,7 +28,7 @@ import {
   isWorthy as cpacWorthy,
   listEpisodes as listCpacEpisodes,
 } from "./cpacweb";
-import { SHORT_FORM_MAX_S, VERTICAL_MAX_S, isHouse } from "./data";
+import { type RoundupNote, SHORT_FORM_MAX_S, VERTICAL_MAX_S, isHouse } from "./data";
 import { DVIDS, fetchVideo, listVideos } from "./dvids";
 import {
   type EditorFigure,
@@ -87,7 +87,7 @@ import {
   markedFrench,
   peekTitle,
 } from "./parlvu";
-import { ROUNDUP_SYSTEM, ROUNDUP_TOOL, parseRoundup, roundupPrompt } from "./roundup";
+import { ROUNDUP_SYSTEM, ROUNDUP_TOOL, noneWhy, parseRoundup, roundupPrompt } from "./roundup";
 import { type Timing, timingFor } from "./timing";
 import { UNTV, fetchMeeting, listMeetings } from "./un";
 import {
@@ -2149,6 +2149,10 @@ export async function planAcross(
   };
 }
 
+async function noteRoundup(env: Env, n: RoundupNote): Promise<void> {
+  await putSecret(env, "clips_roundup_last", JSON.stringify(n), "roundup").catch(() => {});
+}
+
 /** Who said what today (src/clips/roundup.ts): today's cuts from every
  *  source, read as a list, and one subject that two or more people spoke to
  *  put back to back, each part opening on a card with the speaker's name.
@@ -2164,8 +2168,14 @@ export async function planRoundup(
   if (!opts.force && (await spentToday(env, "claude-roundup")) > 0)
     return { ok: true, lines: ["Already made today's who said what."] };
   const items = (await joinableItems(env, today, today)).filter((it) => it.day === today);
-  if (new Set(items.map((it) => it.source)).size < 2)
+  if (new Set(items.map((it) => it.source)).size < 2) {
+    await noteRoundup(env, {
+      day: today,
+      made: false,
+      why: "Fewer than two recordings were cut today.",
+    });
     return { ok: true, lines: ["Who said what today: fewer than two recordings cut today."] };
+  }
   await loadStoredKey(env, true);
   const res = await callClaude(
     env,
@@ -2181,7 +2191,11 @@ export async function planRoundup(
   await spend(env, "claude-roundup", Math.max(0.01, res.cents));
   const { roundup: t, dropped } = parseRoundup(res.input, items);
   const cost = `${res.cents.toFixed(1)} cents`;
-  if (!t)
+  if (!t) {
+    const why =
+      noneWhy(res.input) ||
+      (dropped.length ? `What it chose was not usable: ${dropped.join("; ")}` : "No reason given.");
+    await noteRoundup(env, { day: today, made: false, why });
     return {
       ok: true,
       lines: [
@@ -2189,6 +2203,7 @@ export async function planRoundup(
         ...dropped.map((d) => `Not made: ${d}`),
       ],
     };
+  }
   const first = t.segments[0];
   if (!first) return { ok: true, lines: ["Who said what today: no parts."] };
   await run(
@@ -2219,6 +2234,7 @@ export async function planRoundup(
       t.story,
     ],
   );
+  await noteRoundup(env, { day: today, made: true, why: t.headline });
   return {
     ok: true,
     lines: [`Who said what today: ${t.headline}, ${t.segments.length} people (${cost}).`],

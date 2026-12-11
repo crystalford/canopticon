@@ -362,6 +362,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .cq-tile { background: var(--ground); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .cq-tile b { font-size: var(--t-xl); font-weight: 700; color: var(--ink); line-height: 1.1; }
 .cq-tile span { font-size: var(--t-sm); color: var(--muted); }
+.cq-ru { margin: 10px 0 0; font-size: var(--t-ui); line-height: 1.5; }
 .cq-more { margin-top: 10px; }
 .cq-more > summary { cursor: pointer; font-size: var(--t-sm); color: var(--muted); }
 .cq-more p { margin: 8px 0 0; font-size: var(--t-ui); line-height: 1.5; }

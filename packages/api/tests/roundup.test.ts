@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AcrossItem } from "../src/clips/across";
-import { parseRoundup, personOf, roundupPrompt } from "../src/clips/roundup";
+import { noneWhy, parseRoundup, personOf, roundupPrompt } from "../src/clips/roundup";
 
 const seg = (from: number, to: number, speaker?: string) => ({
   from,
@@ -100,6 +100,13 @@ describe("who said what today", () => {
     );
     expect(noName.dropped[0]).toContain("no name");
     expect(parseRoundup({ roundup: [] }, items)).toEqual({ roundup: null, dropped: [] });
+  });
+
+  it("keeps the model's line on why nothing qualified", () => {
+    expect(noneWhy({ roundup: [], none_why: "  Only one   person spoke. " })).toBe(
+      "Only one person spoke.",
+    );
+    expect(noneWhy({ roundup: [] })).toBe("");
   });
 
   it("counts a person by the name before the role", () => {

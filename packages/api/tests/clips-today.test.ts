@@ -52,4 +52,19 @@ describe("the Clips page's Today card", () => {
     expect(html).not.toContain("What was read and cut");
     expect(html).not.toContain("No Question Period");
   });
+
+  it("says what the evening's who-said-what came to", () => {
+    const base = { read: [], waiting: 0, cut: [], planned: 0, house: true };
+    const none = todayCard(
+      { ...base, roundup: { made: false, why: "Only one person spoke to each subject today." } },
+      "2026-12-10",
+    );
+    expect(none).toContain("<b>Who said what today:</b> nothing made. Only one person spoke");
+    const made = todayCard(
+      { ...base, roundup: { made: true, why: "Who said what on bail, 10 December" } },
+      "2026-12-10",
+    );
+    expect(made).toContain("made, &quot;Who said what on bail, 10 December&quot;");
+    expect(todayCard(base, "2026-12-10")).not.toContain("Who said what");
+  });
 });
