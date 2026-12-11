@@ -10,7 +10,13 @@
 //    ("start 2 s earlier"), the page a reader sees, and the words.
 
 import type { CommentaryRow } from "../../clips/commentary";
-import { type AdminClips, type ClipRow, type TodayWork, VERTICAL_MAX_S } from "../../clips/data";
+import {
+  type AdminClips,
+  type ClipRow,
+  SHORT_FORM_MAX_S,
+  type TodayWork,
+  VERTICAL_MAX_S,
+} from "../../clips/data";
 import {
   clipHeadline,
   clipTitle,
@@ -272,6 +278,47 @@ const thumb = (r: ClipRow, cutting = false) =>
     : `<span>${cutting || r.status === "cutting" ? "Being cut" : r.status === "planned" ? "Not cut yet" : "No video"}</span>`;
 
 /** One cut on the desk: a short row that opens its own page. */
+/** Posting from the list (2026-12-10, the author: the social shares on the
+ *  list, so he need not open each clip): X now or queued, one button per
+ *  Buffer network not sent yet, or Make the vertical. Each comes back to
+ *  the list at this row. */
+export function postButtons(r: ClipRow, a: ClipsAdminArgs, job: boolean): string {
+  if (job || r.status !== "cut" || !r.clip_key) return "";
+  const len = length(r);
+  const parts: string[] = [];
+  if (r.public && !r.x_id && a.x && (len === null || len <= X_MAX_S)) {
+    const queued = r.x_queue_at && r.x_queue_at !== HELD;
+    parts.push(
+      `<button type="submit" class="btn sm" formaction="/op/admin/clips/post">Post to X now</button>${queued ? "" : '<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/queue">Queue for X</button>'}`,
+    );
+  }
+  if (r.public && r.vertical_key && a.buffer) {
+    const gone = new Set(
+      bufferOf(r)
+        .filter((b) => b.service !== "failed")
+        .map((b) => b.service),
+    );
+    // Over three minutes only TikTok takes it (shortsChannels).
+    const long = len !== null && len > SHORT_FORM_MAX_S;
+    const nets = BUFFER_NETWORKS.filter((n) => !gone.has(n) && (!long || n === "tiktok"));
+    if (nets.length)
+      parts.push(
+        `<span class="adm-k">Post now to</span>${nets
+          .map(
+            (n) =>
+              `<button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now?to=${n}">${networkName(n)}</button>`,
+          )
+          .join("")}`,
+      );
+  } else if (!r.vertical_key && (len === null || len <= VERTICAL_MAX_S)) {
+    parts.push(
+      '<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/vertical">Make the vertical</button>',
+    );
+  }
+  if (!parts.length) return "";
+  return `<form method="post" class="cq-post"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="from" value="list">${parts.join("")}</form>`;
+}
+
 function row(r: ClipRow, rank: number, a: ClipsAdminArgs): string {
   const jobs = a.jobs ?? [];
   const job = jobFor(jobs, r.id);
@@ -297,7 +344,7 @@ function row(r: ClipRow, rank: number, a: ClipsAdminArgs): string {
         : r.status === "failed"
           ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/retry">Try again</button></form><a href="${href}" class="btn sm ghost">Open</a>`
           : `<a href="${href}" class="btn sm">Open</a>`;
-  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${headed(r, a)}${r.status === "planned" && !job ? '<p class="cq-plan">Waiting to be cut. Each half-hourly check cuts the next three, best first.</p>' : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
+  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${headed(r, a)}${postButtons(r, a, !!job)}${r.status === "planned" && !job ? '<p class="cq-plan">Waiting to be cut. Each half-hourly check cuts the next three, best first.</p>' : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
 }
 
 /** A time on the schedule: "8:00 pm" today, "Thu 7:00 am" another day. */
