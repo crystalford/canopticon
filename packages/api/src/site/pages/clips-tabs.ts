@@ -5,12 +5,13 @@
 
 import { esc } from "../layout";
 
-export type ClipsTab = "today" | "upload" | "stories" | "week" | "library";
+export type ClipsTab = "today" | "upload" | "stories" | "essays" | "week" | "library";
 
 const TABS: Array<{ id: ClipsTab; label: string; href: string }> = [
   { id: "today", label: "Today", href: "/admin/clips" },
   { id: "upload", label: "To upload", href: "/admin/clips/uploads" },
   { id: "stories", label: "Stories to write", href: "/admin/clips/stories" },
+  { id: "essays", label: "Video essays", href: "/admin/clips/essays" },
   { id: "week", label: "This week", href: "/admin/clips/week" },
   { id: "library", label: "Footage", href: "/admin/clips/library" },
 ];

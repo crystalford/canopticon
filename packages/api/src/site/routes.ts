@@ -15,7 +15,7 @@ import { autopilotOn, lineUp, nextUp, xHandle } from "../clips/queue";
 import { refreshClips } from "../clips/shelf";
 import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
 import { whoAmI } from "../clips/x";
-import { one } from "../lib/d1";
+import { all, one } from "../lib/d1";
 import { resolveOperatorId } from "../public/data";
 import { claudeRoute, transcript } from "../write/agent";
 import { draftArticle, draftMarkdown } from "../write/article";
@@ -1152,7 +1152,7 @@ app.get("/clips/rec/:token/clip/:file", async (c) => {
     "SELECT kind FROM clip_commentaries WHERE token = ?",
     [token],
   ).catch(() => null);
-  if (rec?.kind !== "package") return c.notFound();
+  if (rec?.kind !== "package" && rec?.kind !== "essay") return c.notFound();
   const row = await clipById(c.env, m[1] ?? "");
   const key = m[2] ? row?.vertical_key : row?.clip_key;
   if (!key) return c.notFound();
@@ -1293,6 +1293,77 @@ app.get("/admin/clips/uploads", async (c) => {
       rows: await uploadClips(c.env, since),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
+  );
+});
+
+// Video essays (2026-12-10): the pieces to make one from, and one essay's
+// own page (the package page, started from a piece).
+app.get("/admin/clips/essays", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/essays"), { status: 401 });
+  const { essays, pieceOfEssay } = await import("../clips/essay");
+  const { renderEssays, piecesFor } = await import("./pages/clips-essays");
+  const { allArticles, article: art } = await import("./content/store");
+  const rel = await all<{ related: string | null }>(
+    c.env.DB,
+    "SELECT related FROM clip_moments WHERE status = 'cut' AND clip_key IS NOT NULL AND related LIKE '%/articles/%' AND COALESCE(kind, 'clip') NOT IN ('commentary', 'package', 'essay')",
+  ).catch(() => []);
+  const count = new Map<string, number>();
+  for (const r of rel) {
+    let list: string[] = [];
+    try {
+      list = JSON.parse(r.related ?? "[]");
+    } catch {}
+    for (const route of new Set(list)) count.set(route, (count.get(route) ?? 0) + 1);
+  }
+  const rows = await essays(c.env).catch(() => []);
+  const started = rows.map((e) => {
+    const slug = pieceOfEssay(e.clip_id) ?? "";
+    let title = "";
+    try {
+      title = JSON.parse(e.plan ?? "{}").title ?? "";
+    } catch {}
+    return {
+      id: e.id,
+      slug,
+      title: title || art(slug)?.title || slug,
+      status: e.status,
+      out_id: e.out_id,
+      when: e.updated_at ?? e.created_at,
+    };
+  });
+  return html(
+    renderEssays({
+      pieces: piecesFor(allArticles(), count),
+      started,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
+app.get("/admin/clips/essays/:cid{[a-f0-9]{16}}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const rec = await commentaryById(c.env, c.req.param("cid"));
+  const { pieceOfEssay, essayFootageIds, fileOfPiece, graphsOfPiece } = await import(
+    "../clips/essay"
+  );
+  const slug = rec?.kind === "essay" ? pieceOfEssay(rec.clip_id) : null;
+  const { article: art } = await import("./content/store");
+  const a = slug ? art(slug) : null;
+  if (!rec || !slug || !a) return c.redirect("/admin/clips/essays?error=No%20such%20essay.", 302);
+  const clips = (await essayFootageIds(c.env, slug).catch(() => [])).length;
+  return html(
+    renderPackagePage(
+      {
+        kind: "piece",
+        slug,
+        title: a.headline || a.title,
+        clips,
+        chart: graphsOfPiece(slug).length > 0,
+        cards: Math.min(20, fileOfPiece(slug)?.statements.length ?? 0),
+      },
+      rec,
+      { error: c.req.query("error"), done: c.req.query("done") },
+    ),
   );
 });
 

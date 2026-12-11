@@ -127,7 +127,7 @@ export async function deskStories(env: Env, now = new Date()): Promise<DeskStory
             s.source, COALESCE(s.title, '') AS source_title, s.page_url AS source_url
        FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
       WHERE m.day >= ? AND m.status = 'cut' AND m.public = 1 AND m.story IS NOT NULL AND m.story != ''
-        AND COALESCE(m.kind, 'clip') NOT IN ('supercut', 'commentary', 'package', 'week')
+        AND COALESCE(m.kind, 'clip') NOT IN ('supercut', 'commentary', 'package', 'essay', 'week')
         AND COALESCE(m.post_score, 0) >= ${DESK_MIN_SCORE}
         AND (${HOUSE_SQL} OR COALESCE(m.post_score, 0) >= ${OUTSIDE_MIN_SCORE})
       ORDER BY m.day DESC LIMIT 400`,

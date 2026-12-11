@@ -539,4 +539,45 @@ describe("said then, said now", () => {
     expect(ass).toContain("House of Commons, then: 1 March 2022");
     expect(ass).toContain("House of Commons, now: 9 December 2026");
   });
+
+  it("draws one of the piece's charts full frame on a take, his captions held back", async () => {
+    const { validCommentary, commentaryAss, graphBox } = await import("../src/clip/commentary");
+    const req = validCommentary({
+      layout: "wide",
+      parts: [
+        {
+          kind: "me",
+          url: "https://c/rec.mp4",
+          from: 0,
+          to: 6,
+          cues: [{ t0: 0, t1: 2, text: "Prices rose about three per cent" }],
+          graph: {
+            kind: "bars",
+            title: "Inflation in October 2026",
+            items: [
+              { label: "Total CPI", value: 3.1, text: "3.1%", hot: true },
+              { label: "CPI-trim", value: 1.8, text: "1.8%" },
+            ],
+            source: "Source: canopticon.com/articles/x",
+          },
+        },
+        {
+          kind: "clip",
+          url: "https://c/wide.mp4",
+          from: 0,
+          to: 4,
+          graph: { kind: "bars", items: [] },
+        },
+      ],
+    });
+    if (typeof req === "string") throw new Error(req);
+    expect(req.parts[0]?.graph?.items).toHaveLength(2);
+    expect(req.parts[1]?.graph).toBeUndefined();
+    const ass = commentaryAss(req);
+    expect(ass).toContain("Inflation in October 2026");
+    expect(ass).toContain("3.1%");
+    expect(ass).not.toContain("Prices rose about three per cent");
+    const box = graphBox(false, 6);
+    expect(box.x + box.w).toBeLessThanOrEqual(1280);
+  });
 });

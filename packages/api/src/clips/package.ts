@@ -263,10 +263,21 @@ export interface CardOffer {
   who: string;
 }
 
+/** One of the piece's charts, offered for a full-frame graph (the video
+ *  essay, 2026-12-10). */
+export interface GraphOffer {
+  n: number;
+  kind: "bars" | "number";
+  title: string;
+  items: Array<{ label: string; value: number; text: string; hot?: boolean }>;
+  source: string;
+}
+
 export type Shot =
   | { sentences: [number, number]; show: "me" }
   | { sentences: [number, number]; show: "footage"; clip: number; at: number }
-  | { sentences: [number, number]; show: "card"; card: number };
+  | { sentences: [number, number]; show: "card"; card: number }
+  | { sentences: [number, number]; show: "graph"; graph: number };
 
 export interface Soundbite {
   /** After this sentence. */
@@ -282,9 +293,10 @@ What can be seen:
 - "me": his face, as he read it. The package opens on him (the first one or two sentences) and closes on him (the last sentence).
 - "footage": pictures of the story under his voice: a clip's recording, from a moment you name in the clip's own seconds ("at"). Use it where his sentence is about what the footage shows (the people in it, the place, the exchange). Its sound is not heard.
 - "card": a receipt card, a statement from the story file shown word for word with who said it. Use it only where his sentence states what the card says or turns on it.
+- "graph": one of the piece's own charts, drawn large while his voice carries on. Use it where his sentence gives the figures the chart shows, once per chart.
 Soundbites: one to three, each a stretch of a clip's caption lines (first to last, 5 to 25 seconds), played with its own sound after the sentence that sets it up. Choose the line that lands the point: an answer, an admission, a figure.
 
-Rules: every sentence is covered once, in order, by shots of whole sentences. No more than three footage or card shots in a row without returning to his face. Never the same footage moment twice. Use the plan_shots tool.`;
+Rules: every sentence is covered once, in order, by shots of whole sentences. No more than three footage, card or graph shots in a row without returning to his face. Never the same footage moment twice. Use the plan_shots tool.`;
 
 export const SHOTS_TOOL = {
   name: "plan_shots",
@@ -299,10 +311,11 @@ export const SHOTS_TOOL = {
           properties: {
             first: { type: "integer", description: "First sentence number." },
             last: { type: "integer", description: "Last sentence number." },
-            show: { type: "string", enum: ["me", "footage", "card"] },
+            show: { type: "string", enum: ["me", "footage", "card", "graph"] },
             clip: { type: "integer", description: "For footage: the clip's number." },
             at: { type: "number", description: "For footage: seconds into the clip." },
             card: { type: "integer", description: "For a card: the statement's number." },
+            graph: { type: "integer", description: "For a graph: the chart's number." },
           },
           required: ["first", "last", "show"],
         },
@@ -325,7 +338,12 @@ export const SHOTS_TOOL = {
   },
 };
 
-export function shotsPrompt(spoken: Spoken[], footage: Footage[], cards: CardOffer[]): string {
+export function shotsPrompt(
+  spoken: Spoken[],
+  footage: Footage[],
+  cards: CardOffer[],
+  graphs: GraphOffer[] = [],
+): string {
   const out = [
     `HIS SENTENCES:\n${spoken.map((s) => `${s.n}. (${(s.t1 - s.t0).toFixed(1)} s) ${s.text}`).join("\n")}`,
     `THE CLIPS:\n${footage
@@ -341,6 +359,12 @@ export function shotsPrompt(spoken: Spoken[], footage: Footage[], cards: CardOff
     out.push(
       `STATEMENTS FOR CARDS:\n${cards.map((c) => `${c.n}. "${c.quote}" (${c.who})`).join("\n")}`,
     );
+  if (graphs.length)
+    out.push(
+      `CHARTS FOR GRAPHS:\n${graphs
+        .map((g) => `${g.n}. ${g.title}: ${g.items.map((i) => `${i.label} ${i.text}`).join("; ")}`)
+        .join("\n")}`,
+    );
   return out.join("\n\n");
 }
 
@@ -351,6 +375,7 @@ export function parseShots(
   spoken: Spoken[],
   footage: Footage[],
   cards: CardOffer[],
+  graphs: GraphOffer[] = [],
 ): { shots: Shot[]; soundbites: Soundbite[] } {
   const raw = (input as { shots?: unknown[]; soundbites?: unknown[] } | null) ?? {};
   const last = spoken.length;
@@ -364,7 +389,14 @@ export function parseShots(
     const range: [number, number] = [a, b];
     const clip = footage.find((c) => c.n === Number(r.clip));
     const card = cards.find((c) => c.n === Number(r.card));
-    if (r.show === "footage" && clip?.media)
+    const graph = graphs.find((g) => g.n === Number(r.graph));
+    if (
+      r.show === "graph" &&
+      graph &&
+      !shots.some((x) => x.show === "graph" && x.graph === graph.n)
+    )
+      shots.push({ sentences: range, show: "graph", graph: graph.n });
+    else if (r.show === "footage" && clip?.media)
       shots.push({
         sentences: range,
         show: "footage",
@@ -410,6 +442,7 @@ export interface PackagePart {
   cues?: Array<{ t0: number; t1: number; text: string }>;
   voice?: { url: string; from: number };
   card?: { kicker?: string; quote: string; who: string };
+  graph?: Omit<GraphOffer, "n">;
 }
 
 /** Where his recording is cut between sentences: halfway through the pause. */
@@ -435,6 +468,7 @@ export function packageParts(
   clipUrl: (id: string) => string,
   words: Word[],
   total: number,
+  graphs: GraphOffer[] = [],
 ): PackagePart[] {
   const b = bounds(spoken, total);
   const parts: PackagePart[] = [];
@@ -457,6 +491,14 @@ export function packageParts(
           voice: { url: recUrl, from },
           cues,
         });
+        return;
+      }
+    }
+    if (shot.show === "graph") {
+      const g = graphs.find((x) => x.n === shot.graph);
+      if (g) {
+        const { n: _n, ...graph } = g;
+        parts.push({ kind: "me", url: recUrl, from, to, graph });
         return;
       }
     }
@@ -513,8 +555,12 @@ export async function renderPackage(
 ): Promise<{ ok: boolean; line: string; out?: string }> {
   const r = await commentaryById(env, id);
   if (!r?.rec_key) return { ok: false, line: "Nothing recorded." };
-  const anchor = await clipById(env, r.clip_id);
-  if (!anchor) return { ok: false, line: "Its clip is gone." };
+  // A video essay starts from a piece (essay.ts); a news package from a clip.
+  const E = r.kind === "essay" ? await import("./essay") : null;
+  const piece = E ? E.pieceOfEssay(r.clip_id) : null;
+  if (E && (!piece || !article(piece))) return { ok: false, line: "Its piece is gone." };
+  const anchor = E ? null : await clipById(env, r.clip_id);
+  if (!E && !anchor) return { ok: false, line: "Its clip is gone." };
   const fail = async (line: string) => {
     await run(
       env.DB,
@@ -535,9 +581,15 @@ export async function renderPackage(
     const spoken = sentencesOf(words);
     if (spoken.length < 2) return fail("Too little was heard in the recording.");
 
-    // The footage: the clip, and the other cut clips of its story.
-    const rows: ClipRow[] = [anchor];
-    if (anchor.story) {
+    // The footage: the clip, and the other cut clips of its story; for an
+    // essay, the clips related to the piece and its story file's story.
+    const rows: ClipRow[] = anchor ? [anchor] : [];
+    if (E && piece)
+      for (const cid of await E.essayFootageIds(env, piece)) {
+        const c = await clipById(env, cid);
+        if (c) rows.push(c);
+      }
+    if (anchor?.story) {
       const ids = await all<{ id: string }>(
         env.DB,
         "SELECT id FROM clip_moments WHERE story = ? AND status = 'cut' AND clip_key IS NOT NULL AND id != ? AND COALESCE(kind, 'clip') NOT IN ('commentary', 'package') ORDER BY day DESC LIMIT 5",
@@ -564,7 +616,8 @@ export async function renderPackage(
         start: c.clip_start ?? 0,
       });
     }
-    const file = fileOfStory(anchor.story);
+    const file = E && piece ? E.fileOfPiece(piece) : fileOfStory(anchor?.story);
+    const graphs = E && piece ? E.graphsOfPiece(piece) : [];
     const cards: CardOffer[] = (file?.statements ?? []).slice(0, 20).map((s, i) => ({
       n: i + 1,
       quote: s.said,
@@ -576,16 +629,16 @@ export async function renderPackage(
       {
         system: SHOTS_SYSTEM,
         tool: SHOTS_TOOL,
-        user: shotsPrompt(spoken, footage, cards),
+        user: shotsPrompt(spoken, footage, cards, graphs),
         maxTokens: 4000,
       },
       f,
     );
     if ("error" in res) return fail(`The shot plan failed: ${res.error}`);
     await spend(env, "claude-package", res.cents);
-    const plan = parseShots(res.input, spoken, footage, cards);
+    const plan = parseShots(res.input, spoken, footage, cards, graphs);
     const clipUrl = (cid: string) => `${SITE}/clips/rec/${r.token}/clip/${cid}.mp4`;
-    const wide = packageParts(spoken, plan, footage, cards, recUrl, clipUrl, words, total);
+    const wide = packageParts(spoken, plan, footage, cards, recUrl, clipUrl, words, total, graphs);
     const res2 = await video(
       env,
       "/clip/commentary",
@@ -601,7 +654,7 @@ export async function renderPackage(
     const hasTall = new Set(rows.filter((c) => c.vertical_key).map((c) => c.id));
     const tallClip = (cid: string) =>
       `${SITE}/clips/rec/${r.token}/clip/${cid}${hasTall.has(cid) ? "-v" : ""}.mp4`;
-    const tall = packageParts(spoken, plan, footage, cards, recUrl, tallClip, words, total);
+    const tall = packageParts(spoken, plan, footage, cards, recUrl, tallClip, words, total, graphs);
     let verticalKey: string | null = null;
     const v = await video(
       env,
@@ -615,14 +668,21 @@ export async function renderPackage(
         httpMetadata: { contentType: "video/mp4" },
       });
     }
-    const poster = await env.FILES.get(`clips/${anchor.id}.jpg`);
+    const lead = anchor ?? rows[0] ?? null;
+    const poster = lead ? await env.FILES.get(`clips/${lead.id}.jpg`) : null;
     if (poster)
       await env.FILES.put(`clips/${out}.jpg`, await poster.arrayBuffer(), {
         httpMetadata: { contentType: "image/jpeg" },
       });
     const length = wide.reduce((n, p) => n + (p.to - p.from), 0);
     const meta = parse<{ title?: string }>(r.plan, {});
-    const headline = (meta.title || anchor.headline || "A news package").slice(0, 200);
+    const a = piece ? article(piece) : null;
+    const headline = (
+      meta.title ||
+      lead?.headline ||
+      (E ? "A video essay" : "A news package")
+    ).slice(0, 200);
+    const kind = E ? "essay" : "package";
     const turns = JSON.stringify(spoken.map((s) => ({ name: "Chris Telford", text: s.text })));
     if (r.out_id) {
       await run(
@@ -636,25 +696,26 @@ export async function renderPackage(
         env.DB,
         `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
          status, public, kind, clip_key, clip_bytes, clip_start, clip_end, vertical_key, headline, dek, background, post, turns, story, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'Chris Telford', NULL, ?, NULL, ?, '[]', ?, '[]', 'cut', 0, 'package', ?, ?, 0, ?, ?, ?, ?, ?, NULL, ?, ?, CURRENT_TIMESTAMP)`,
+         VALUES (?, ?, ?, ?, ?, 'Chris Telford', NULL, ?, NULL, ?, '[]', ?, '[]', 'cut', 0, ?, ?, ?, 0, ?, ?, ?, ?, ?, NULL, ?, ?, CURRENT_TIMESTAMP)`,
         [
           out,
-          anchor.source_id,
+          lead?.source_id ?? `essay:${piece}`,
           ottawaDay(),
-          anchor.start_s,
-          anchor.end_s,
+          lead?.start_s ?? 0,
+          lead?.end_s ?? 0,
           spoken.map((s) => s.text).join(" "),
-          anchor.score,
-          anchor.related,
+          lead?.score ?? 0,
+          piece ? JSON.stringify([`/articles/${piece}`]) : (anchor?.related ?? "[]"),
+          kind,
           `clips/${out}.mp4`,
           mp4.byteLength,
           length,
           verticalKey,
           headline,
-          anchor.dek ?? null,
-          anchor.background ?? null,
+          a?.dek ?? anchor?.dek ?? null,
+          a ? null : (anchor?.background ?? null),
           turns,
-          anchor.story ?? null,
+          file?.story ?? lead?.story ?? null,
         ],
       );
     }
@@ -667,10 +728,11 @@ export async function renderPackage(
       footage: plan.shots.filter((s) => s.show === "footage").length,
       cards: plan.shots.filter((s) => s.show === "card").length,
     };
+    const graphsUsed = plan.shots.filter((s) => s.show === "graph").length;
     return {
       ok: true,
       out,
-      line: `Made: ${Math.round(length)} seconds, ${counts.footage} footage shots, ${counts.cards} cards, ${plan.soundbites.length} soundbites${verticalKey ? ", wide and vertical" : ""}. It is off the site until you put it on.`,
+      line: `Made: ${Math.round(length)} seconds, ${counts.footage} footage shots, ${counts.cards} cards, ${graphsUsed ? `${graphsUsed} chart, ` : ""}${plan.soundbites.length} soundbites${verticalKey ? ", wide and vertical" : ""}. It is off the site until you put it on.`,
     };
   } catch (err) {
     return fail((err as Error).message);

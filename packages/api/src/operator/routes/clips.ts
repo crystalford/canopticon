@@ -175,16 +175,31 @@ app.post("/admin/clips/package/new", async (c) => {
   return c.redirect(`/admin/clips/${id}/package/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
 });
 
+/** A package's or video essay's own page. */
+const studioPath = (r: { kind?: string | null; clip_id: string }, cid: string) =>
+  r.kind === "essay" ? `/admin/clips/essays/${cid}` : `/admin/clips/${r.clip_id}/package/${cid}`;
+
+// The video essay (2026-12-10): a package that starts from a piece, its top
+// as the script (essay.ts).
+app.post("/admin/clips/essay/new", async (c) => {
+  const b = await c.req.parseBody();
+  const slug = String(b.slug ?? "");
+  const { startEssay } = await import("../../clips/essay");
+  const r = /^[a-z0-9-]{3,120}$/.test(slug)
+    ? await startEssay(c.env, slug)
+    : { ok: false as const, line: "No such piece." };
+  if (!r.ok) return c.redirect(`/admin/clips/essays?error=${encodeURIComponent(r.line)}`, 303);
+  return c.redirect(`/admin/clips/essays/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
+});
+
 app.post("/admin/clips/package/script", async (c) => {
   const b = await c.req.parseBody();
   const cid = cidOk(b.cid);
   const r = cid ? await commentaryById(c.env, cid) : null;
-  if (!r || r.kind !== "package") return c.redirect(back("error", "No such package."), 303);
+  if (!r || (r.kind !== "package" && r.kind !== "essay"))
+    return c.redirect(back("error", "No such package."), 303);
   await saveScript(c.env, cid, String(b.script ?? ""), String(b.title ?? ""));
-  return c.redirect(
-    `/admin/clips/${r.clip_id}/package/${cid}?done=${encodeURIComponent("Script saved.")}`,
-    303,
-  );
+  return c.redirect(`${studioPath(r, cid)}?done=${encodeURIComponent("Script saved.")}`, 303);
 });
 
 app.post("/admin/clips/package/:cid{[a-f0-9]{16}}/finish", async (c) => {
@@ -193,12 +208,17 @@ app.post("/admin/clips/package/:cid{[a-f0-9]{16}}/finish", async (c) => {
   const f = await finishPackage(c.env, cid, Number(b.seconds));
   if (!f.ok) return c.json(f);
   const r = await commentaryById(c.env, cid);
-  await enqueue(c.env, "commentary", cid, "Making the news package", {
-    page: r ? `/admin/clips/${r.clip_id}/package/${cid}` : undefined,
-  });
+  const essay = r?.kind === "essay";
+  await enqueue(
+    c.env,
+    "commentary",
+    cid,
+    essay ? "Making the video essay" : "Making the news package",
+    { page: r ? studioPath(r, cid) : undefined },
+  );
   return c.json({
     ok: true,
-    line: `${f.line} The package is being made now, a few minutes. You can close this page; it shows on the clip's Admin page when it is done.`,
+    line: `${f.line} The ${essay ? "video essay" : "package"} is being made now, a few minutes. You can close this page; it shows here when it is done.`,
   });
 });
 
