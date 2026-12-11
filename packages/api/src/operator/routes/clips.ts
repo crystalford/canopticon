@@ -841,6 +841,14 @@ app.post("/admin/clips/youtube/send", async (c) => {
   return c.redirect(after(body, id, "done", msg), 303);
 });
 
+// The home downloader (2026-12-11): make its key, then Settings shows the
+// install line once.
+app.post("/admin/fetcher/setup", async (c) => {
+  const { newFetcherToken } = await import("../../clips/homefetch");
+  await newFetcherToken(c.env);
+  return c.redirect("/admin/settings?setup=1#set-fetcher", 303);
+});
+
 app.post("/admin/clips/keys/drop", async (c) => {
   const b = await c.req.parseBody();
   const name = String(b.name ?? "");

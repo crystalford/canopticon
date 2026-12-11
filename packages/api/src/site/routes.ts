@@ -466,6 +466,16 @@ app.get("/admin/settings", async (c) => {
       x: who?.ok ? who.handle : keys ? ((await getSecret(c.env, "x_keys")).hint ?? "set") : null,
       buffer: (await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
+      fetcher: await (async () => {
+        const hf = await import("../clips/homefetch");
+        const tok = await getSecret(c.env, "fetcher_token");
+        return {
+          status: await hf.agentStatus(c.env),
+          hasToken: !!tok.value,
+          // Shown once, right after it is made (the page is behind Access).
+          setup: c.req.query("setup") === "1" ? tok.value : null,
+        };
+      })(),
       accounts: (await shareModel(c.env)).accounts,
       email: { key: !!c.env.RESEND_API_KEY, address: !!c.env.MAILING_ADDRESS },
       flash: { error: c.req.query("error"), done: c.req.query("done") },
@@ -1137,6 +1147,81 @@ app.get("/clips", (c) => c.redirect("/videos", 301));
 // cutter reads (2026-12-09): /clips/rec/<token>.mp4|webm, and
 // /clips/rec/<token>/wide.mp4 and tall.mp4; the result, unlisted, at
 // out.mp4 and out-v.mp4.
+// The home downloader (2026-12-11, clips/homefetch.ts): the program on the
+// author's computer asks for work and uploads what it fetched. Outside
+// Cloudflare Access; the downloader's token is the only key.
+app.get("/fetcher/agent.ps1", async () => {
+  const { AGENT_PS1 } = await import("../clips/fetcher-agent");
+  return new Response(AGENT_PS1, {
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+  });
+});
+app.get("/fetcher/uninstall.ps1", async () => {
+  const { UNINSTALL_PS1 } = await import("../clips/fetcher-agent");
+  return new Response(UNINSTALL_PS1, {
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+  });
+});
+app.get("/fetcher/install.ps1", async (c) => {
+  const hf = await import("../clips/homefetch");
+  const t = c.req.query("t") ?? "";
+  if (!(await hf.fetcherAuthed(c.env, t))) return c.text("Not this one.", 403);
+  const { installPs1 } = await import("../clips/fetcher-agent");
+  return new Response(installPs1(t), {
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+  });
+});
+app.get("/fetcher/next", async (c) => {
+  const hf = await import("../clips/homefetch");
+  if (!(await hf.fetcherAuthed(c.env, c.req.header("authorization"))))
+    return c.json({ error: "Not this one." }, 403);
+  const job = await hf.claimNext(c.env, c.req.query("v") ?? "");
+  return c.json(
+    job ? { agent: hf.AGENT_VERSION, id: job.id, url: job.url } : { agent: hf.AGENT_VERSION },
+  );
+});
+app.post("/fetcher/:id{[a-f0-9]{16}}/:step{begin|finish|fail}", async (c) => {
+  const hf = await import("../clips/homefetch");
+  if (!(await hf.fetcherAuthed(c.env, c.req.header("authorization"))))
+    return c.json({ error: "Not this one." }, 403);
+  const id = c.req.param("id");
+  const step = c.req.param("step");
+  const b = (await c.req.json().catch(() => ({}))) as {
+    seconds?: number;
+    parts?: number;
+    error?: string;
+  };
+  if (step === "begin") return c.json(await hf.beginUpload(c.env, id));
+  if (step === "finish")
+    return c.json(
+      await hf.finishUpload(c.env, id, {
+        ...(typeof b.seconds === "number" ? { seconds: b.seconds } : {}),
+        ...(typeof b.parts === "number" ? { parts: b.parts } : {}),
+      }),
+    );
+  await hf.failFetch(c.env, id, String(b.error ?? "failed"));
+  return c.json({ ok: true, line: "Noted." });
+});
+app.put("/fetcher/:id{[a-f0-9]{16}}/part/:n{[0-9]{1,5}}", async (c) => {
+  const hf = await import("../clips/homefetch");
+  if (!(await hf.fetcherAuthed(c.env, c.req.header("authorization"))))
+    return c.json({ error: "Not this one." }, 403);
+  const body = await c.req.arrayBuffer();
+  if (!body.byteLength) return c.json({ ok: false, line: "An empty part." });
+  return c.json(await hf.putPart(c.env, c.req.param("id"), Number(c.req.param("n")), body));
+});
+// A fetched video, for the cutter, at its unlisted address.
+app.get("/clips/home/:file", async (c) => {
+  const m = /^([a-f0-9]{40})\.mp4$/.exec(c.req.param("file"));
+  if (!m) return c.notFound();
+  const j = await one<{ key: string | null }>(
+    c.env.DB,
+    "SELECT key FROM fetch_jobs WHERE token = ? AND status = 'done'",
+    [m[1]],
+  ).catch(() => null);
+  if (!j?.key) return c.notFound();
+  return fromR2(c.env.FILES, j.key, c.req.header("range"), "video/mp4");
+});
 app.get("/clips/rec/:file", async (c) => {
   const m = /^([a-f0-9]{48})\.(mp4|webm)$/.exec(c.req.param("file"));
   if (!m) return c.notFound();
