@@ -100,6 +100,17 @@ import {
   wordsToCues,
 } from "./unifeed";
 import { type XKeys, type XOAuth2, metrics, tokenRequest } from "./x";
+import {
+  COMMENTARY_ONLY,
+  YT_CHANNELS,
+  YT_MAX_S,
+  YT_SOURCES,
+  channelOf,
+  listChannel,
+  ytCredit,
+  ytSetting,
+  isWorthy as ytWorthy,
+} from "./ytsrc";
 
 export const APIFY_DAILY_CENTS = 100;
 export const CPAC_DAILY_TRANSCRIPTS = 12;
@@ -292,6 +303,7 @@ interface SourceRow {
   cues_key: string | null;
   status: string;
   note?: string | null;
+  page_url?: string | null;
 }
 
 /** A recording's row, its media address made playable now (the Fed's
@@ -820,6 +832,94 @@ export async function runClipWatch(
     lines.push(`European Commission failed: ${(err as Error).message}`);
   }
 
+  // 1b (YouTube through the home downloader, 2026-12-11, ytsrc.ts and
+  // homefetch.ts): each channel's feed is read here; a video worth having is
+  // asked of the downloader on the author's computer (a channel's perDay at
+  // most, a news outlet's only when its title touches this site's subjects
+  // or today's headlines); a fetched one is transcribed (English only, the
+  // first YT_MAX_S seconds) and planned, two a check.
+  try {
+    const hf = await import("./homefetch");
+    const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
+    for (const ch of YT_CHANNELS) {
+      const vids = await listChannel(ch, ottawaDay, f).catch(() => []);
+      for (const v of vids.filter((x) => x.day >= since && ytWorthy(x)))
+        await run(
+          env.DB,
+          "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, ?, ?, ?, ?, ?)",
+          [`yt:${v.id}`, ch.source, v.title, v.day, v.url, v.description.slice(0, 400)],
+        );
+    }
+    const asked = await all<{ source: string; n: number }>(
+      env.DB,
+      `SELECT s.source, COUNT(*) AS n FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id
+       WHERE j.created_at >= datetime('now', '-1 day') GROUP BY s.source`,
+    );
+    const left = new Map(
+      YT_CHANNELS.map((c) => [
+        c.source,
+        c.perDay - (asked.find((a) => a.source === c.source)?.n ?? 0),
+      ]),
+    );
+    const fresh = await all<SourceRow>(
+      env.DB,
+      `SELECT s.* FROM clip_sources s LEFT JOIN fetch_jobs j ON j.source_id = s.id
+       WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND s.day >= ? AND j.id IS NULL
+       ORDER BY s.day DESC, s.seen_at DESC LIMIT 30`,
+      [since],
+    );
+    for (const next of fresh) {
+      const ch = channelOf(next.source);
+      if (!ch || (left.get(ch.source) ?? 0) <= 0) continue;
+      if (ch.commentary && !storyTouches(`${next.title} ${next.note ?? ""}`, ctx).length) {
+        await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+          "Not on this site's subjects or today's news",
+          next.id,
+        ]);
+        continue;
+      }
+      await hf.requestFetch(env, next.id, next.page_url ?? "");
+      left.set(ch.source, (left.get(ch.source) ?? 0) - 1);
+      lines.push(`Asked the home downloader for ${ch.name}: ${next.title}`);
+    }
+    // A fetch given up: set the recording aside with the reason.
+    await run(
+      env.DB,
+      `UPDATE clip_sources SET status = 'skipped', note = 'The home downloader could not fetch it: ' || COALESCE((SELECT error FROM fetch_jobs j WHERE j.source_id = clip_sources.id), '')
+       WHERE id LIKE 'yt:%' AND status = 'seen' AND id IN (SELECT source_id FROM fetch_jobs WHERE status = 'failed')`,
+    );
+    const ready = await all<SourceRow & { token: string; seconds: number | null }>(
+      env.DB,
+      `SELECT s.*, j.token AS token, j.seconds AS seconds FROM clip_sources s JOIN fetch_jobs j ON j.source_id = s.id
+       WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND j.status = 'done' ORDER BY j.done_at LIMIT 2`,
+    );
+    for (const next of ready) {
+      const media = hf.fetchedUrl(next.token);
+      const secs = Math.min(next.seconds ?? YT_MAX_S, YT_MAX_S);
+      const ws = await transcribeWhole(
+        env,
+        media,
+        secs,
+        f,
+        (text) => englishWordShare(text) >= 0.2,
+      );
+      const cues = wordsToCues(ws);
+      const r = await keepTranscribed(env, next, {
+        media,
+        title: next.title,
+        day: next.day,
+        cues,
+        note: `${cues.length} lines transcribed (English only)${COMMENTARY_ONLY.has(next.source) ? "; for commentary only" : ""}`,
+        ctx,
+        mps,
+        f,
+      });
+      lines.push(`${ytCredit(next.source)} ${next.title}: ${r.join(" ")}`);
+    }
+  } catch (err) {
+    lines.push(`YouTube sources failed: ${(err as Error).message}`);
+  }
+
   // 1b (CPAC's own site, 2026-12-10): press conferences from Headline
   // Politics, the Canadian politics there is while the House is away. Read
   // when archived, at most CPAC_WEB_PER_CHECK a check and CPAC_WEB_PER_DAY a
@@ -1264,7 +1364,7 @@ export async function cutSupercut(
     await run(
       env.DB,
       `UPDATE clip_moments SET source_id = ?, day = ?, start_s = ?, end_s = ?, speaker = ?, party = ?, text = ?, quote = ?, reasons = ?,
-       clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, turns = ?, burn_cues = ?, headline = ?, dek = ?, post = ?, status = 'cut', cut_at = CURRENT_TIMESTAMP, public = 1,
+       clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, turns = ?, burn_cues = ?, headline = ?, dek = ?, post = ?, status = 'cut', cut_at = CURRENT_TIMESTAMP, public = ${PUBLIC_AT_CUT},
        error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [...row, id],
     );
@@ -1566,6 +1666,7 @@ export async function planWorthy(
     sourceId.startsWith("unifeed:") ||
     sourceId.startsWith("eu:") ||
     sourceId.startsWith("nasa:") ||
+    sourceId.startsWith("yt:") ||
     /^cpac:[0-9a-f-]{36}$/.test(sourceId)
   )
     return true;
@@ -1607,6 +1708,7 @@ export function narrowScript<T extends { t0: number; t1: number }>(
 
 /** Where a recording was made, in words, for the editor. */
 export function settingOf(source: string, title: string): string {
+  if (YT_SOURCES.has(source)) return ytSetting(source, title);
   if (source === "un")
     return `a meeting of the United Nations Security Council (${title}): the President gives the floor to briefers and then to each member's representative in turn; speeches in other languages are heard through the UN's English interpretation, and the transcript is made by machine, so names and words can be misheard`;
   if (source === "nasa")
@@ -1631,23 +1733,30 @@ export function settingOf(source: string, title: string): string {
 
 /** The name burned into the video's corner as its source. */
 export const sourceName = (source: string) =>
-  source === "cpac"
-    ? "CPAC"
-    : source === "senvu"
-      ? "Senate of Canada"
-      : source === "fed"
-        ? "Federal Reserve"
-        : source === "un"
-          ? "UN Web TV"
-          : source === "dvids"
-            ? "US Department of War"
-            : source === "unifeed"
-              ? "United Nations"
-              : source === "eu"
-                ? "European Commission (© European Union, CC BY 4.0)"
-                : source === "nasa"
-                  ? "NASA"
-                  : "House of Commons";
+  YT_SOURCES.has(source)
+    ? ytCredit(source)
+    : source === "cpac"
+      ? "CPAC"
+      : source === "senvu"
+        ? "Senate of Canada"
+        : source === "fed"
+          ? "Federal Reserve"
+          : source === "un"
+            ? "UN Web TV"
+            : source === "dvids"
+              ? "US Department of War"
+              : source === "unifeed"
+                ? "United Nations"
+                : source === "eu"
+                  ? "European Commission (© European Union, CC BY 4.0)"
+                  : source === "nasa"
+                    ? "NASA"
+                    : "House of Commons";
+
+/** A cut goes on the site when made, except one from a news outlet, which
+ *  is footage for the author's commentary only (ytsrc.ts). SQL over the
+ *  clip_moments row being updated. */
+export const PUBLIC_AT_CUT = `COALESCE((SELECT CASE WHEN s.source IN (${[...COMMENTARY_ONLY].map((x) => `'${x}'`).join(", ")}) THEN 0 ELSE 1 END FROM clip_sources s WHERE s.id = clip_moments.source_id), 1)`;
 
 /** Cuts the editor plans after each check, at most. */
 export const CUTS_PER_CHECK = 3;
@@ -2742,7 +2851,7 @@ export async function cutPlanned(
     ).flat();
     await run(
       env.DB,
-      `UPDATE clip_moments SET status = 'cut', cut_at = CURRENT_TIMESTAMP, public = 1, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?,
+      `UPDATE clip_moments SET status = 'cut', cut_at = CURRENT_TIMESTAMP, public = ${PUBLIC_AT_CUT}, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?,
        segments = ?, turns = ?, burn_cues = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [
         key,
@@ -3478,7 +3587,7 @@ export async function cutMoment(
       });
     await run(
       env.DB,
-      `UPDATE clip_moments SET status = 'cut', cut_at = CURRENT_TIMESTAMP, public = 1, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, lag_s = ?,
+      `UPDATE clip_moments SET status = 'cut', cut_at = CURRENT_TIMESTAMP, public = ${PUBLIC_AT_CUT}, clip_key = ?, clip_bytes = ?, clip_start = ?, clip_end = ?, lag_s = ?,
        turns = ?, burn_cues = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [
         key,

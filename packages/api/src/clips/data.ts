@@ -357,6 +357,11 @@ export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">)
   if (r.source === "unifeed") return "the United Nations";
   if (r.source === "eu") return "the European Commission";
   if (r.source === "nasa") return "NASA";
+  if (r.source === "pmo") return "the Prime Minister's channel";
+  if (r.source === "boc") return "the Bank of Canada";
+  if (r.source === "cbc") return "CBC News";
+  if (r.source === "ctv") return "CTV News";
+  if (r.source === "global") return "Global News";
   if (r.source === "senvu") {
     if (/^Senate sitting/i.test(r.source_title)) return "the Senate";
     const code = /^([A-Z]{4})\b/.exec(r.source_title)?.[1];
@@ -459,10 +464,16 @@ export type Room =
   | "un"
   | "pentagon"
   | "eu"
-  | "nasa";
+  | "nasa"
+  | "pmo"
+  | "boc"
+  | "news";
 
 const roomOfSource = (source: string, title: string): Room => {
   if (source === "cpac") return "cpac";
+  if (source === "pmo") return "pmo";
+  if (source === "boc") return "boc";
+  if (source === "cbc" || source === "ctv" || source === "global") return "news";
   if (source === "fed") return "fed";
   if (source === "un" || source === "unifeed") return "un";
   if (source === "eu") return "eu";
@@ -512,8 +523,17 @@ export const VERTICAL_MAX_S = 600;
 export function credited(post: string, r: Pick<ClipRow, "source" | "segments">): string {
   // A cut joined across recordings credits CPAC when any part is CPAC's.
   const fromCpac = r.source === "cpac" || /"source":"cpac:/.test(r.segments ?? "");
-  if (!fromCpac || /\bCPAC\b/.test(post)) return post;
-  return post ? `${post}\n\nVideo: CPAC` : "Video: CPAC";
+  // YouTube sources (2026-12-11, ytsrc.ts) are named in every post too.
+  const yt: Record<string, string> = {
+    pmo: "Prime Minister of Canada",
+    boc: "Bank of Canada",
+    cbc: "CBC News",
+    ctv: "CTV News",
+    global: "Global News",
+  };
+  const name = fromCpac ? "CPAC" : yt[r.source];
+  if (!name || post.includes(name)) return post;
+  return post ? `${post}\n\nVideo: ${name}` : `Video: ${name}`;
 }
 
 export function clockOf(r: Pick<ClipRow, "media_url" | "clip_start" | "source">): string | null {
@@ -541,6 +561,11 @@ export function sourceLink(r: ClipRow): { href: string; label: string } | null {
   if (r.source === "dvids") return { href: r.page_url, label: "The full video on DVIDS" };
   if (r.source === "unifeed") return { href: r.page_url, label: "The full story on UNifeed" };
   if (r.source === "nasa") return { href: r.page_url, label: "The full video in NASA's library" };
+  if (["pmo", "boc", "cbc", "ctv", "global"].includes(r.source))
+    return {
+      href: `${r.page_url}&t=${Math.floor(r.start_s)}s`,
+      label: "The full video on YouTube",
+    };
   if (r.source === "eu")
     return { href: r.page_url, label: "The full video on the Commission's Audiovisual Service" };
   return {

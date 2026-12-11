@@ -3,6 +3,7 @@
 // page); each key is pasted here, tested at once, stored encrypted and never
 // shown again.
 
+import { type AgentStatus, agentOnline, agoWords } from "../../clips/homefetch";
 import { esc, shell } from "../layout";
 import type { ShareModel } from "../share-data";
 import { adminFrame, adminHead } from "./admin-frame";
@@ -17,6 +18,9 @@ export interface SettingsArgs {
   buffer: string | null;
   /** The YouTube channel connected for direct uploads (2026-12-11). */
   youtube?: string | null;
+  /** The home downloader (2026-12-11): its status, and its install command
+   *  right after it is set up. */
+  fetcher?: { status: AgentStatus; hasToken: boolean; setup?: string | null };
   accounts: ShareModel["accounts"];
   email: { key: boolean; address: boolean };
   flash: { error?: string | undefined; done?: string | undefined };
@@ -29,6 +33,30 @@ function bufferRow(hint: string | null): string {
   return hint
     ? `<ul class="sh-accs"><li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Buffer</strong> is connected${hint.includes(":") ? `: ${esc(hint)}` : ""}</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="buffer_token"><button type="submit" class="btn sm ghost">Disconnect</button></form></li></ul>`
     : `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>Buffer</strong> is not connected. <span class="ulink">Connect it</span></summary><p class="cl-p">In Buffer, connect your TikTok, YouTube and Instagram accounts (the free plan takes three), then open <strong>Settings → API</strong>, create a key and paste it here. Reconnect after adding an account in Buffer so the list here is current.</p><form method="post" action="/op/admin/clips/keys/buffer" class="cl-keyform" autocomplete="off"><input name="token" type="text" placeholder="Buffer API key" required spellcheck="false" autocomplete="one-time-code" data-1p-ignore data-lpignore="true"><button type="submit" class="btn primary">Connect and test</button></form></details></li></ul>`;
+}
+
+/** The home downloader (clips/homefetch.ts): whether it is running, what it
+ *  fetched, and how to install it on the author's Windows computer. */
+export function fetcherRow(f: NonNullable<SettingsArgs["fetcher"]>): string {
+  const on = agentOnline(f.status);
+  const st = f.status;
+  const recent = st.recent.length
+    ? `<details class="sh-con"><summary>Recent downloads</summary><ul class="cl-steps">${st.recent
+        .map(
+          (r) =>
+            `<li>${esc(r.status === "done" ? "Done" : r.status === "failed" ? "Failed" : r.status === "claimed" ? "Downloading" : "Waiting")}: <a href="${esc(r.url)}" class="ulink" rel="noopener">${esc(r.source_id)}</a>${r.error && r.status !== "done" ? ` (${esc(r.error)})` : ""}</li>`,
+        )
+        .join("")}</ul></details>`
+    : "";
+  const cmd = (t: string) =>
+    `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm 'https://canopticon.com/fetcher/install.ps1?t=${t}' | iex"`;
+  const setup = f.setup
+    ? `<div class="adm-flash"><p><strong>Install it:</strong> on your Windows computer, open <strong>PowerShell</strong> (Start menu, type PowerShell), paste this line and press Enter. It installs into your own folder, needs no administrator rights, and starts by itself at sign-in.</p><p><code class="cl-cmd" id="fetcher-cmd">${esc(cmd(f.setup))}</code></p><p><button type="button" class="btn sm" data-copy-target="fetcher-cmd">Copy the line</button></p><p class="adm-k">This line holds the downloader's key, so it is shown only now. To see it again, make a new key below (the old one stops working).</p></div>`
+    : "";
+  const status = f.hasToken
+    ? `${mark(on)}<span class="sh-acc-n"><strong>Home downloader</strong> ${on ? `is running (asked for work ${esc(agoWords(st.seenAt))}, version ${esc(st.version ?? "?")})` : st.seenAt ? `last asked for work ${esc(agoWords(st.seenAt))}: is the computer on?` : "is set up but has not asked for work yet"}. This week: ${st.done} downloaded, ${st.queued} waiting${st.failed ? `, ${st.failed} failed` : ""}.</span>`
+    : `${mark(false)}<span class="sh-acc-n"><strong>Home downloader</strong> is not set up. It runs on your Windows computer and downloads the YouTube videos the clipper asks for (YouTube refuses cloud servers), for free.</span>`;
+  return `<ul class="sh-accs"><li class="sh-acc">${status}<form method="post" action="/op/admin/fetcher/setup"><button type="submit" class="btn sm${f.hasToken ? " ghost" : " primary"}">${f.hasToken ? "Make a new key" : "Set it up"}</button></form></li></ul>${setup}${recent}<p class="adm-k">To remove it from the computer: <code>powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://canopticon.com/fetcher/uninstall.ps1 | iex"</code></p>`;
 }
 
 /** Direct YouTube uploads (clips/youtube.ts): connected, or how to connect. */
@@ -65,6 +93,7 @@ export function renderSettings(a: SettingsArgs): string {
   const body = `${adminHead("Settings", "Connections and keys. Each is tested when you paste it, stored encrypted and never shown again.")}${flash}
 ${section("clips", "Clips and research", `Claude reads each Question Period, plans the cuts and runs the writing workspace (${claude}). X posts the clips you or autopilot queue, at most four a weekday. Apify reads CPAC's YouTube videos, which YouTube will not serve to the site directly.`, clipConnections(a))}
 ${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube))}
+${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
 ${section("share", "Posting new pieces", "Bluesky and Mastodon post a new piece from the Share page with one button.", accountsSection({ accounts: a.accounts }))}
 ${section("email", "Email", "The weekly email to readers who follow the site.", email)}`;
   return shell({

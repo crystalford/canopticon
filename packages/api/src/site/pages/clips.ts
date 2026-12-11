@@ -30,6 +30,7 @@ import { NASA_NOTE } from "../../clips/nasa";
 import { clipCardHtml, runTime } from "../../clips/shelf";
 import { UN_NOTE } from "../../clips/un";
 import { UNIFEED_NOTE } from "../../clips/unifeed";
+import { YT_SOURCES, ytNote } from "../../clips/ytsrc";
 import { catalog } from "../catalog";
 import { fileOfStory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
@@ -80,6 +81,9 @@ export const ROOMS: Array<{ id: Room; name: string }> = [
   { id: "fed", name: "Federal Reserve" },
   { id: "pentagon", name: "Pentagon" },
   { id: "cpac", name: "CPAC" },
+  { id: "pmo", name: "Prime Minister" },
+  { id: "boc", name: "Bank of Canada" },
+  { id: "news", name: "News commentary" },
 ];
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -414,7 +418,7 @@ ${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href=
 ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}
 <h2>Source</h2>
 <p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
-<p class="clip-src">${ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
+<p class="clip-src">${YT_SOURCES.has(r.source) ? esc(ytNote(r.source)) : ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
 </div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div></article>`;
   return shell({
     title,

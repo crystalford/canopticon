@@ -44,7 +44,9 @@ export interface FetchJob {
 }
 
 const rand = (n: number) =>
-  [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  [...crypto.getRandomValues(new Uint8Array(n))]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 
 /** Make (or replace) the downloader's token. */
 export async function newFetcherToken(env: Env): Promise<string> {
@@ -67,11 +69,11 @@ export async function fetcherAuthed(env: Env, given: string | null | undefined):
 
 /** Ask for a video to be fetched (once per source). */
 export async function requestFetch(env: Env, sourceId: string, url: string): Promise<void> {
-  await run(
-    env.DB,
-    "INSERT OR IGNORE INTO fetch_jobs (id, source_id, url) VALUES (?, ?, ?)",
-    [rand(8), sourceId, url],
-  );
+  await run(env.DB, "INSERT OR IGNORE INTO fetch_jobs (id, source_id, url) VALUES (?, ?, ?)", [
+    rand(8),
+    sourceId,
+    url,
+  ]);
 }
 
 export const fetchOf = (env: Env, sourceId: string) =>
