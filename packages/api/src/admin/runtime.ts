@@ -2035,6 +2035,24 @@ app.post("/clips/run", async (c) => {
   const r = await runClipWatch(c.env, { judgeNow: c.req.query("judge") === "1", ids });
   return c.json({ ok: true, ...r });
 });
+// Every cut over the last N days, compact, for reading across them for
+// stories (2026-12-11; read-only). ?days= (default 10, at most 30).
+app.get("/clips/all", async (c) => {
+  const days = Math.min(30, Math.max(1, Number(c.req.query("days")) || 10));
+  const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  const { results } = await c.env.DB.prepare(
+    `SELECT m.id, m.day, m.kind, m.status, m.story, m.post_score AS score, m.headline, m.dek,
+            m.background, m.why, m.risk, m.speaker, m.party, s.title AS recording, s.source,
+            substr(m.text, 1, 1400) AS text
+     FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
+     WHERE m.day >= ? AND m.status IN ('cut', 'planned', 'chosen')
+       AND m.kind NOT IN ('commentary', 'package', 'essay', 'practice')
+     ORDER BY m.day DESC, m.post_score DESC LIMIT 400`,
+  )
+    .bind(since)
+    .all();
+  return c.json({ ok: true, since, n: results.length, clips: results });
+});
 app.get("/clips", async (c) => {
   const { adminClips } = await import("../clips/data.ts");
   const { ottawaDay } = await import("../clips/watch.ts");
