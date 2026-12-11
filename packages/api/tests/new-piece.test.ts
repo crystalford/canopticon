@@ -95,9 +95,9 @@ describe("the new-piece command", () => {
 
 describe("follow-ups", () => {
   it("lists news pieces whose follow-up date is within two weeks or past", () => {
-    const due = followUps(new Date("2026-12-01T12:00:00Z"));
+    const due = followUps(new Date("2026-12-05T12:00:00Z"));
     expect(due.map((d) => d.slug)).toContain("what-stellantis-owes-for-brampton");
-    expect(due.every((d) => d.date <= "2026-12-15")).toBe(true);
+    expect(due.every((d) => d.date <= "2026-12-19")).toBe(true);
     const later = followUps(new Date("2026-12-20T12:00:00Z"));
     const due12 = later.find((d) => d.slug === "what-stellantis-owes-for-brampton");
     expect(due12?.overdue).toBe(true);
