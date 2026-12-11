@@ -63,6 +63,8 @@ export interface ClipsAdminArgs {
   x: string | null;
   /** Buffer is connected (Settings). */
   buffer?: boolean;
+  /** The YouTube channel connected for direct uploads (2026-12-11). */
+  youtube?: string | null;
   /** Autopilot posts the best clips by itself. */
   autopilot?: boolean;
   /** What goes out next in each lane, and today's counts against the limits. */
@@ -300,7 +302,9 @@ export function postButtons(r: ClipRow, a: ClipsAdminArgs, job: boolean): string
     );
     // Over three minutes only TikTok takes it (shortsChannels).
     const long = len !== null && len > SHORT_FORM_MAX_S;
-    const nets = BUFFER_NETWORKS.filter((n) => !gone.has(n) && (!long || n === "tiktok"));
+    const nets = BUFFER_NETWORKS.filter(
+      (n) => !gone.has(n) && (!long || n === "tiktok") && !(a.youtube && n === "youtube"),
+    );
     if (nets.length)
       parts.push(
         `<span class="adm-k">Post now to</span>${nets
@@ -313,6 +317,14 @@ export function postButtons(r: ClipRow, a: ClipsAdminArgs, job: boolean): string
   } else if (!r.vertical_key && (len === null || len <= VERTICAL_MAX_S)) {
     parts.push(
       '<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/vertical">Make the vertical</button>',
+    );
+  }
+  // Direct to YouTube (clips/youtube.ts): a Short from the vertical of three
+  // minutes or less, else the wide version as an ordinary video.
+  if (r.public && a.youtube && !bufferOf(r).some((b) => b.service === "youtube")) {
+    const short = !!r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S;
+    parts.push(
+      `<button type="submit" class="btn sm" formaction="/op/admin/clips/youtube/send">${short ? "YouTube Short" : "YouTube video"}</button>`,
     );
   }
   if (!parts.length) return "";
@@ -660,7 +672,8 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
   const okSent = sent.filter((b) => b.service !== "failed");
   const gone = new Set(okSent.map((b) => b.service));
   // One network at a time (2026-12-10): a button for each not sent yet.
-  const each = BUFFER_NETWORKS.filter((n) => !gone.has(n))
+  // YouTube has its own row once it is connected directly (2026-12-11).
+  const each = BUFFER_NETWORKS.filter((n) => !gone.has(n) && !(a.youtube && n === "youtube"))
     .map(
       (n) =>
         `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/shorts-now?to=${n}">${networkName(n)}</button>`,
@@ -671,6 +684,19 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     : !a.buffer
       ? `${okSent.length ? `<span class="adm-tag ok">Sent: ${esc(okSent.map((b) => networkName(b.service)).join(", "))}</span>` : ""}<a href="/admin/settings" class="ulink">Connect Buffer</a>`
       : `${okSent.length ? `<span class="adm-tag ok">${okSent.some((b) => b.queued) ? "In Buffer's schedule" : "Sent"}: ${esc(okSent.map((b) => networkName(b.service)).join(", "))}</span>` : ""}${sent.some((b) => b.service === "failed") ? `<span class="adm-tag bad">${esc(sent.find((b) => b.service === "failed")?.name ?? "Buffer failed")}</span>` : ""}${okSent.length ? "" : `<button type="submit" class="btn sm" formaction="/op/admin/clips/shorts">Add to Buffer's schedule</button><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now">Post now to all</button>`}${each ? `<span class="adm-k">Post now to one:</span>${each}` : ""}`;
+  // Direct to YouTube (clips/youtube.ts): a Short or the wide video.
+  const yt = okSent.find((b) => b.service === "youtube") as
+    | { id?: string; name?: string; short?: boolean }
+    | undefined;
+  const youtubeLine = yt
+    ? yt.name === "direct" && yt.id
+      ? `<a href="https://youtu.be/${esc(yt.id)}" class="btn sm" rel="noopener">See it on YouTube</a><span class="adm-k">${yt.short ? "A Short" : "A video"} on ${esc(a.youtube ?? "")}</span>`
+      : '<span class="adm-tag ok">Sent through Buffer</span>'
+    : !r.clip_key || !r.public
+      ? '<span class="adm-k">Put it on the site first.</span>'
+      : job?.kind === "youtube"
+        ? '<span class="adm-k">Uploading to YouTube…</span>'
+        : `${r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S ? '<button type="submit" class="btn sm primary" formaction="/op/admin/clips/youtube/send" name="form" value="short">Upload as a Short</button>' : ""}<button type="submit" class="btn sm${r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S ? "" : " primary"}" formaction="/op/admin/clips/youtube/send" name="form" value="video">Upload as a video</button>`;
   let sub: { at?: string | null; piece?: string; failed?: string } | null = null;
   try {
     sub = r.substack_sent ? JSON.parse(r.substack_sent) : null;
@@ -726,7 +752,7 @@ ${thenNowCard(r)}${commentaryCard(r, a.commentary ?? [])}
 <form method="post" action="/op/admin/clips/save" data-share>${hid}<div class="sh-l"><label for="cap-${r.id}" class="adm-k">Caption</label><span class="sh-c" data-count-out>${caption.length} of 280</span></div><textarea id="cap-${r.id}" name="text" rows="3" spellcheck="true" data-count>${esc(caption)}</textarea>
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>
 <div class="cqd-dest"><span class="cqd-k">X</span><div class="cc-acts">${xLine}</div></div>
-<div class="cqd-dest"><span class="cqd-k">Shorts</span><div class="cc-acts">${shortsLine}</div></div><div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div></form></section>
+<div class="cqd-dest"><span class="cqd-k">Shorts</span><div class="cc-acts">${shortsLine}</div></div>${a.youtube ? `<div class="cqd-dest"><span class="cqd-k">YouTube</span><div class="cc-acts">${youtubeLine}</div></div>` : ""}<div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div></form></section>
 ${notes ? `<div class="cc-notes">${notes}</div>` : ""}
 <section class="adm-card"><h2>The words</h2>${words}<p class="adm-k">${esc(r.source_title)}, ${mmss(r.start_s)} to ${mmss(r.end_s)} by the captions.</p></section>
 <div class="cc-more">${pageForm(r)}

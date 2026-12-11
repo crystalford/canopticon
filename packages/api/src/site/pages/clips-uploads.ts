@@ -81,7 +81,19 @@ const sentTo = (r: ClipRow): string[] => {
   return out;
 };
 
-function row(r: ClipRow, rank: number): string {
+/** Whether a clip is already on YouTube, uploaded directly or through Buffer. */
+const onYouTube = (r: ClipRow): { id?: string } | null => {
+  try {
+    const x = (
+      JSON.parse(r.buffer_sent || "[]") as Array<{ service?: string; id?: string; name?: string }>
+    ).find((b) => b.service === "youtube");
+    return x ? (x.name === "direct" && x.id ? { id: x.id } : {}) : null;
+  } catch {
+    return null;
+  }
+};
+
+function row(r: ClipRow, rank: number, youtube = false): string {
   const len = lengthOf(r);
   const score = (r.post_score ?? 0) + (r.post_timing ?? 0);
   const sent = sentTo(r);
@@ -97,11 +109,20 @@ function row(r: ClipRow, rank: number): string {
   const mark = r.youtube_manual_at
     ? `<form method="post" action="/op/admin/clips/uploaded"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="undo" value="1"><button type="submit" class="btn sm ghost">Not uploaded after all</button></form>`
     : `<form method="post" action="/op/admin/clips/uploaded"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm primary">Mark as uploaded to YouTube</button></form>`;
-  return `<li class="up-r"><div class="up-h"><span class="up-n">${rank}</span><div><a href="/admin/clips/${r.id}" class="ulink"><b>${esc(uploadTitle(r))}</b></a><p class="adm-k">${esc(dayWords(r.day))} · ${esc(setting(r))} · ${runTime(len)} · scored ${score}${r.post_timing ? ` (with ${r.post_timing} for timing)` : ""}${sent.length ? ` · already on ${esc(sent.join(", "))}` : ""}</p></div></div>
+  // Direct to YouTube (2026-12-11): the button does the upload in the background.
+  const yt = onYouTube(r);
+  const direct = yt?.id
+    ? `<a href="https://youtu.be/${esc(yt.id)}" class="btn sm" rel="noopener">See it on YouTube</a>`
+    : yt
+      ? ""
+      : youtube && !r.youtube_manual_at
+        ? `<form method="post" action="/op/admin/clips/youtube/send"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="from" value="uploads"><input type="hidden" name="form" value="${r.vertical_key && (len ?? 999) <= 180 ? "short" : "video"}"><button type="submit" class="btn sm primary">Upload to YouTube</button></form>`
+        : "";
+  return `<li class="up-r" id="u-${r.id}"><div class="up-h"><span class="up-n">${rank}</span><div><a href="/admin/clips/${r.id}" class="ulink"><b>${esc(uploadTitle(r))}</b></a><p class="adm-k">${esc(dayWords(r.day))} · ${esc(setting(r))} · ${runTime(len)} · scored ${score}${r.post_timing ? ` (with ${r.post_timing} for timing)` : ""}${sent.length ? ` · already on ${esc(sent.join(", "))}` : ""}</p></div></div>
 <details class="up-d"><summary>Files, title and description</summary><div class="cc-acts">${files}</div>
 <label class="adm-k" for="${tid}">Title</label><input id="${tid}" class="st-input" value="${esc(uploadTitle(r))}" readonly><div class="cc-acts"><button type="button" class="btn sm ghost" data-copy-target="${tid}">Copy the title</button></div>
 <label class="adm-k" for="${did}">Description</label><textarea id="${did}" class="st-text" rows="8" readonly>${esc(uploadDescription(r))}</textarea><div class="cc-acts"><button type="button" class="btn sm ghost" data-copy-target="${did}">Copy the description</button></div></details>
-<div class="cc-acts">${mark}</div></li>`;
+<div class="cc-acts">${direct}${yt?.id ? "" : mark}</div></li>`;
 }
 
 const FORMS: Array<{ form: Form; title: string; note: string }> = [
@@ -124,6 +145,8 @@ const FORMS: Array<{ form: Form; title: string; note: string }> = [
 
 export function renderUploads(a: {
   rows: ClipRow[];
+  /** YouTube is connected for direct uploads. */
+  youtube?: boolean;
   flash: { error?: string | undefined; done?: string | undefined };
 }): string {
   const note = a.flash.error
@@ -135,10 +158,10 @@ export function renderUploads(a: {
   const done = a.rows.filter((r) => r.youtube_manual_at);
   const sections = FORMS.map(({ form, title, note: n }) => {
     const list = waiting.filter((r) => formOf(lengthOf(r)) === form);
-    return `<section class="adm-card up"><h2 class="sec-h">${esc(title)} <span class="sec-m">${list.length}</span></h2><p class="adm-k">${esc(n)}</p>${list.length ? `<ol class="up-l">${list.map((r, i) => row(r, i + 1)).join("")}</ol>` : '<p class="adm-q">Nothing this length in the last week.</p>'}</section>`;
+    return `<section class="adm-card up"><h2 class="sec-h">${esc(title)} <span class="sec-m">${list.length}</span></h2><p class="adm-k">${esc(n)}</p>${list.length ? `<ol class="up-l">${list.map((r, i) => row(r, i + 1, !!a.youtube)).join("")}</ol>` : '<p class="adm-q">Nothing this length in the last week.</p>'}</section>`;
   }).join("");
   const fold = done.length
-    ? `<details class="sd-fold"><summary>Uploaded to YouTube by hand (${done.length})</summary><section class="adm-card up"><ol class="up-l">${done.map((r, i) => row(r, i + 1)).join("")}</ol></section></details>`
+    ? `<details class="sd-fold"><summary>Uploaded to YouTube by hand (${done.length})</summary><section class="adm-card up"><ol class="up-l">${done.map((r, i) => row(r, i + 1, !!a.youtube)).join("")}</ol></section></details>`
     : "";
   const body = `${adminHead(
     "To upload by hand",

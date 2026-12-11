@@ -1,0 +1,284 @@
+// Direct YouTube uploads (2026-12-11, the author: Buffer refused a fourth
+// YouTube post in a day, "skip Buffer"). The site uploads to YouTube itself
+// with the YouTube Data API: the author makes a Google Cloud OAuth client,
+// pastes its ID and secret on Settings, approves once at Google, and the
+// tokens are kept encrypted ("youtube_oauth"), refreshed when spent.
+//
+// An upload is resumable (one POST for the address, one PUT of the bytes,
+// streamed from R2 so no video is held in memory). A vertical of three
+// minutes or less goes up as a Short; anything else as an ordinary video.
+// What went up is recorded in the clip's `buffer_sent` beside Buffer's
+// networks ({service: "youtube", name: "direct", id}), so every count and
+// tag that reads it (youtubeToday, "Sent to YouTube") holds for both.
+//
+// Two limits apply (YouTube's documentation): the app's own quota, 100
+// uploads a day by default with no audit needed for public videos, and the
+// channel's own daily limit, unpublished and raised by verifying the channel
+// (YouTube Studio, Settings, Channel, Feature eligibility).
+
+import type { Env } from "../env";
+import { run } from "../lib/d1";
+import { getSecret, putSecret } from "../write/stored-key";
+import { type ClipRow, clipById, credited } from "./data";
+
+type Fetch = typeof fetch;
+
+export const YT_CALLBACK = "https://canopticon.com/op/admin/clips/youtube/callback";
+export const YT_SCOPES =
+  "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
+/** How many a day the site uploads to YouTube directly. The channel's own
+ *  limit is unpublished; this stays under it until it is known. */
+export const YOUTUBE_DIRECT_PER_DAY = 10;
+/** Past this, a vertical is not a Short. */
+export const SHORT_MAX_S = 180;
+
+export interface YouTubeOAuth {
+  clientId: string;
+  clientSecret: string;
+  access: string;
+  refresh: string;
+  expires: number;
+  channel?: string;
+}
+
+export function authorizeUrl(a: { clientId: string; state: string }): string {
+  const q = new URLSearchParams({
+    client_id: a.clientId,
+    redirect_uri: YT_CALLBACK,
+    response_type: "code",
+    scope: YT_SCOPES,
+    access_type: "offline",
+    prompt: "consent",
+    include_granted_scopes: "true",
+    state: a.state,
+  });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
+}
+
+/** Trade an approval's code, or a refresh token, for tokens. */
+export async function tokenRequest(
+  client: { clientId: string; clientSecret: string },
+  form: Record<string, string>,
+  f: Fetch = fetch,
+): Promise<
+  { ok: true; access: string; refresh: string; expires: number } | { ok: false; reason: string }
+> {
+  const res = await f("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      ...form,
+      client_id: client.clientId,
+      client_secret: client.clientSecret,
+    }),
+  }).catch((e: Error) => ({ ok: false, status: 0, text: async () => e.message }) as Response);
+  if (!res.ok)
+    return {
+      ok: false,
+      reason: `Google answered ${res.status}: ${(await res.text()).slice(0, 200)}`,
+    };
+  const j = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+  };
+  if (!j.access_token) return { ok: false, reason: "Google gave no access token" };
+  return {
+    ok: true,
+    access: j.access_token,
+    refresh: j.refresh_token ?? "",
+    expires: Date.now() + (j.expires_in ?? 3600) * 1000,
+  };
+}
+
+/** The connected channel's name. */
+export async function channelName(access: string, f: Fetch = fetch): Promise<string | null> {
+  const res = await f("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
+    headers: { authorization: `Bearer ${access}` },
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const j = (await res.json()) as { items?: Array<{ snippet?: { title?: string } }> };
+  return j.items?.[0]?.snippet?.title ?? null;
+}
+
+/** A live access token, refreshed when within five minutes of running out. */
+export async function youtubeAccess(
+  env: Env,
+  f: Fetch = fetch,
+): Promise<{ ok: true; access: string } | { ok: false; reason: string }> {
+  const s = await getSecret(env, "youtube_oauth");
+  if (!s.value) return { ok: false, reason: "YouTube is not connected." };
+  const o = JSON.parse(s.value) as YouTubeOAuth;
+  if (o.expires - Date.now() > 5 * 60_000) return { ok: true, access: o.access };
+  if (!o.refresh) return { ok: false, reason: "Connect YouTube again: no refresh token was kept." };
+  const t = await tokenRequest(o, { grant_type: "refresh_token", refresh_token: o.refresh }, f);
+  if (!t.ok) return { ok: false, reason: t.reason };
+  // Google keeps the same refresh token unless it sends a new one.
+  const next: YouTubeOAuth = { ...o, access: t.access, expires: t.expires };
+  if (t.refresh) next.refresh = t.refresh;
+  await putSecret(env, "youtube_oauth", JSON.stringify(next), s.hint ?? "connected");
+  return { ok: true, access: t.access };
+}
+
+export const youtubeConnected = async (env: Env): Promise<boolean> =>
+  !!(await getSecret(env, "youtube_oauth")).value;
+
+/** YouTube refuses < and > in titles and descriptions; a title is at most 100
+ *  characters and a description 5,000 bytes. */
+export function ytText(s: string, max: number): string {
+  const t = s.replace(/[<>]/g, "").trim();
+  if (new TextEncoder().encode(t).length <= max) return t;
+  let out = t;
+  while (new TextEncoder().encode(`${out}…`).length > max) out = out.slice(0, -1);
+  return `${out.trimEnd()}…`;
+}
+
+export interface UploadMeta {
+  title: string;
+  description: string;
+  tags?: string[];
+  /** 25 is News & Politics. */
+  categoryId?: string;
+  privacy?: "public" | "unlisted" | "private";
+}
+
+/** Upload one R2 object to YouTube. */
+export async function uploadVideo(
+  env: Env,
+  key: string,
+  meta: UploadMeta,
+  f: Fetch = fetch,
+): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
+  const tok = await youtubeAccess(env, f);
+  if (!tok.ok) return tok;
+  const obj = await env.FILES.get(key);
+  if (!obj) return { ok: false, reason: "The video file is not in storage." };
+  const body = {
+    snippet: {
+      title: ytText(meta.title, 100),
+      description: ytText(meta.description, 4900),
+      tags: meta.tags?.slice(0, 15),
+      categoryId: meta.categoryId ?? "25",
+      defaultLanguage: "en",
+      defaultAudioLanguage: "en",
+    },
+    status: {
+      privacyStatus: meta.privacy ?? "public",
+      selfDeclaredMadeForKids: false,
+      containsSyntheticMedia: false,
+    },
+  };
+  const start = await f(
+    "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${tok.access}`,
+        "content-type": "application/json; charset=UTF-8",
+        "x-upload-content-type": "video/mp4",
+        "x-upload-content-length": String(obj.size),
+      },
+      body: JSON.stringify(body),
+    },
+  ).catch((e: Error) => ({ ok: false, status: 0, text: async () => e.message }) as Response);
+  if (!start.ok) return { ok: false, reason: youtubeError(start.status, await start.text()) };
+  const where = start.headers.get("location");
+  if (!where) return { ok: false, reason: "YouTube gave no upload address." };
+  const put = await f(where, {
+    method: "PUT",
+    headers: { "content-type": "video/mp4", "content-length": String(obj.size) },
+    body: obj.body,
+  }).catch((e: Error) => ({ ok: false, status: 0, text: async () => e.message }) as Response);
+  const text = await put.text();
+  if (!put.ok) return { ok: false, reason: youtubeError(put.status, text) };
+  try {
+    const j = JSON.parse(text) as { id?: string };
+    if (j.id) return { ok: true, id: j.id };
+  } catch {}
+  return { ok: false, reason: "YouTube did not say the video's id." };
+}
+
+/** A plain reason from YouTube's error body. */
+export function youtubeError(status: number, text: string): string {
+  let reason = "";
+  try {
+    const j = JSON.parse(text) as {
+      error?: { message?: string; errors?: Array<{ reason?: string }> };
+    };
+    reason = j.error?.errors?.[0]?.reason ?? "";
+    if (reason === "uploadLimitExceeded")
+      return "YouTube says the channel has reached its own daily upload limit. Verifying the channel in YouTube Studio raises it.";
+    if (reason === "quotaExceeded")
+      return "The app's daily YouTube quota is used up. It resets at midnight Pacific time.";
+    if (j.error?.message) return `YouTube answered ${status}: ${j.error.message}`;
+  } catch {}
+  return `YouTube answered ${status}: ${text.slice(0, 200)}`;
+}
+
+/** Whether a clip goes up as a Short (its vertical, three minutes or less)
+ *  or as an ordinary video (its wide version). */
+export function youtubeForm(r: Pick<ClipRow, "vertical_key" | "clip_start" | "clip_end">): {
+  key: "vertical" | "wide";
+  short: boolean;
+} {
+  const len = (r.clip_end ?? 0) - (r.clip_start ?? 0);
+  return r.vertical_key && len <= SHORT_MAX_S
+    ? { key: "vertical", short: true }
+    : { key: "wide", short: false };
+}
+
+/** Send one clip to YouTube directly and record it. */
+export async function sendYouTube(
+  env: Env,
+  id: string,
+  opts: { form?: "short" | "video"; f?: Fetch } = {},
+): Promise<{ ok: boolean; line: string; videoId?: string }> {
+  const r = await clipById(env, id);
+  if (!r) return { ok: false, line: "No such clip." };
+  if (!r.public) return { ok: false, line: "Put the clip on the site first." };
+  const auto = youtubeForm(r);
+  const short = opts.form ? opts.form === "short" && !!r.vertical_key : auto.short;
+  const key = short ? r.vertical_key : r.clip_key;
+  if (!key) return { ok: false, line: "That clip has no video file." };
+  const { uploadTitle, uploadDescription } = await import("../site/pages/clips-uploads");
+  const description = short
+    ? credited(`${(r.post ?? r.dek ?? "").trim()}\n\nhttps://canopticon.com/clips/${r.id}`, r)
+    : uploadDescription(r);
+  const up = await uploadVideo(
+    env,
+    key,
+    { title: uploadTitle(r), description, tags: tagsOf(r) },
+    opts.f,
+  );
+  if (!up.ok) return { ok: false, line: up.reason };
+  let before: Array<{ service?: string }> = [];
+  try {
+    before = JSON.parse(r.buffer_sent || "[]");
+  } catch {}
+  const merged = [
+    ...before.filter((x) => x.service && x.service !== "youtube" && x.service !== "failed"),
+    {
+      service: "youtube",
+      name: "direct",
+      id: up.id,
+      short,
+      at: new Date().toISOString(),
+    },
+  ];
+  await run(env.DB, "UPDATE clip_moments SET buffer_sent = ? WHERE id = ?", [
+    JSON.stringify(merged),
+    id,
+  ]);
+  return {
+    ok: true,
+    videoId: up.id,
+    line: `Uploaded to YouTube as ${short ? "a Short" : "a video"}: https://youtu.be/${up.id}`,
+  };
+}
+
+/** A few tags: the story and the speaker. */
+export function tagsOf(r: Pick<ClipRow, "story" | "speaker">): string[] {
+  return [r.story, r.speaker?.replace(/^(Rt\.?|Hon\.?|The)\s+/g, ""), "Canadian politics"]
+    .map((t) => (t ?? "").trim())
+    .filter((t) => t && t.length <= 60);
+}

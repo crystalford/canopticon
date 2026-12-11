@@ -38,7 +38,8 @@ export type JobKind =
   | "hansard"
   | "thennow"
   | "week"
-  | "practice";
+  | "practice"
+  | "youtube";
 
 export interface Job {
   id: string;
@@ -72,6 +73,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   thennow: 180,
   week: 90,
   practice: 60,
+  youtube: 60,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -89,6 +91,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   thennow: "Looking for what they said before",
   week: "Claude is arranging the week",
   practice: "Listening to the take",
+  youtube: "Uploading to YouTube",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -287,6 +290,15 @@ async function runOne(
     }
     case "vertical":
       return cutVertical(env, id, f);
+    case "youtube": {
+      const { sendYouTube } = await import("./youtube");
+      let form: "short" | "video" | undefined;
+      try {
+        const a = JSON.parse(j.args ?? "{}") as { form?: string };
+        if (a.form === "short" || a.form === "video") form = a.form;
+      } catch {}
+      return sendYouTube(env, id, { f, ...(form ? { form } : {}) });
+    }
     case "cut-next": {
       const r = await cutNextPlanned(env, 3, f);
       return { ok: true, line: r.lines.join(" ") || "Nothing planned to cut." };
