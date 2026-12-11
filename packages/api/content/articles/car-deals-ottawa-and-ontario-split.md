@@ -11,6 +11,9 @@ date: "2026-12-07"
 news: true
 follow_up: "2026-12-12"
 follow_up_note: "Stellantis's deadline under Ottawa's notice of default: update the Stellantis row and the risk section."
+updates:
+  - date: "2026-12-11"
+    text: "TODO after the announcement: Ottawa and Ontario agreed to pay Stellantis to keep the Brampton plant and cancel its sale to Roshel ([The deal to keep the Brampton plant](/articles/brampton-plant-deal)). TODO: what this piece's point becomes."
 thesis: "Ottawa and Ontario announce their car plant deals as matched promises, but they pay on different terms. Ottawa repays a company's costs as it claims them, so its money goes out while the plant is being built: all $110 million to Toyota in one year, $236 million of $259 million to GM in the first year. Ontario pays after the company meets its targets, in yearly amounts with a share held back, so its money follows years behind. When a plan changes, Ottawa has most of the money out: $222 million at Stellantis against Ontario's $55 million, which Ontario says went to Windsor. Ottawa's newest deal, $464.5 million for Ford's Super Duty trucks in Oakville, took effect on 30 March 2026 for the same 1,800 jobs Ford announced in July 2024, and Ottawa's accounts book $157 million to Ford in the year that ended the next day, the largest payment from the fund that year. The two governments should publish each shared deal's payments side by side, by plant, with what the company promised, and Ottawa should say what its money changed before it pays for a plan already announced."
 cite: "Telford, C. (2026). The car deals Ottawa and Ontario split. Canopticon. canopticon.com/articles/car-deals-ottawa-and-ontario-split"
 glance_words: "Who pays first on a shared car deal"

@@ -5,10 +5,10 @@ story: "Stellantis"
 topic: "Canadian economy & policy"
 opened: "2026-11-30"
 updated: "2026-12-10"
-pieces: "what-stellantis-owes-for-brampton, roshel-and-the-brampton-plant, car-deals-ottawa-and-ontario-split, auto-subsidies-what-canada-gets-back, ontarios-payments-to-car-and-battery-makers, ottawas-battery-bet, pay-on-proof"
+pieces: "what-stellantis-owes-for-brampton, roshel-and-the-brampton-plant, car-deals-ottawa-and-ontario-split, auto-subsidies-what-canada-gets-back, ontarios-payments-to-car-and-battery-makers, ottawas-battery-bet, pay-on-proof, brampton-plant-deal"
 research: "stellantis-brampton-contract-and-clawback"
 next_date: "2026-12-12"
-next_what: "The 30 days in Ottawa's notice of default run out. The sale of the plant to Roshel is expected to close in mid-December."
+next_what: "TODO: after the announcement."
 statements:
   - id: longley-24m
     who: "Trevor Longley"
@@ -321,6 +321,12 @@ timeline:
     piece: roshel-and-the-brampton-plant
   - when: "8 December 2026"
     what: "In Question Period, Joly says $831 million is on the table."
+  - when: "10 December 2026"
+    what: "CTV News reports, from four unnamed sources, that Ottawa and Ontario will pay Stellantis to keep the plant idle and cancel the sale to Roshel."
+    piece: brampton-plant-deal
+  - when: "11 December 2026"
+    what: "TODO: the announcement."
+    piece: brampton-plant-deal
 contradictions:
   - id: no-production
     title: "No production, no funding, but $222.4 million paid"

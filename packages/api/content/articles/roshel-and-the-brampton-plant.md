@@ -11,6 +11,9 @@ news: true
 zoom_out: "ottawas-battery-bet"
 follow_up: "2026-12-12"
 follow_up_note: "Stellantis's default deadline; whether the Roshel sale closes, and whether the army vehicle contract is awarded"
+updates:
+  - date: "2026-12-11"
+    text: "TODO after the announcement: Ottawa and Ontario agreed to pay Stellantis to keep the Brampton plant and cancel its sale to Roshel ([The deal to keep the Brampton plant](/articles/brampton-plant-deal)). TODO: what this piece's point becomes."
 thesis: "Stellantis agreed on 9 November 2026 to sell its idle Brampton plant to Roshel, a Brampton maker of armoured vehicles, and Ottawa has declared Stellantis in default. Ottawa is also Roshel's customer: it bought 200 Senator vehicles for Ukraine in 2023 through a sole-sourced contract worth more than $90 million and announced 383 more in February 2026, and in July 2026 it limited the army's light utility vehicle contract, worth up to $4.9 billion, to Canadian companies, leaving Roshel one of two finalists; Stellantis signed its memo with Roshel two months later. The public money paid into the plant stays behind: about $222 million federal and, by Ontario's own accounts, about $55 million provincial, which Ontario says went to its Windsor plant, against a federal claim of up to $831 million that Roshel will not take on. iPolitics reported that Roshel's pitch first involved Chery, and no Canadian owner has been named for a Chery plant. Ottawa is on both sides of the sale, and should publish what it buys from Roshel and what it will require of whoever owns the plant before it awards the army contract."
 cite: "Telford, C. (2026). Roshel and the Brampton plant. Canopticon. canopticon.com/articles/roshel-and-the-brampton-plant"
 glance_words: "Roshel and the Brampton plant"

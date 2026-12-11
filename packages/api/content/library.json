@@ -1,6 +1,15 @@
 [
  {
   "kind": "Brief",
+  "topic": "Canadian economy & policy",
+  "date": "2026-12-11",
+  "dateLabel": "11 Dec",
+  "title": "The deal to keep the Brampton plant",
+  "dek": "TODO: the dek, as in the file",
+  "route": "/articles/brampton-plant-deal"
+ },
+ {
+  "kind": "Brief",
   "topic": "Canadian politics & power",
   "date": "2026-12-10",
   "dateLabel": "10 Dec",

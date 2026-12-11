@@ -12,6 +12,9 @@ zoom_in: "who-runs-on-public-money, roshel-and-the-brampton-plant"
 zoom_out: "canadas-car-industry-1965-to-2026"
 follow_up: "2026-12-12"
 follow_up_note: "Stellantis's default deadline; whether Ottawa sues, and whether the $831 million is itemized"
+updates:
+  - date: "2026-12-11"
+    text: "TODO after the announcement: Ottawa and Ontario agreed to pay Stellantis to keep the Brampton plant and cancel its sale to Roshel ([The deal to keep the Brampton plant](/articles/brampton-plant-deal)). TODO: what this piece's point becomes."
 based_on:
   - id: canada-ev-battery-bet-2020-2026
     label: "Canada's Battery Bet, 2020–2026: Who Was It Really For?"

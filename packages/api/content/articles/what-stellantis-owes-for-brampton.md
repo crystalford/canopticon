@@ -10,6 +10,9 @@ news: true
 date: "2026-11-30"
 follow_up: "2026-12-12"
 follow_up_note: "the 30 days in the notice of default run out"
+updates:
+  - date: "2026-12-11"
+    text: "TODO after the announcement: Ottawa and Ontario agreed to pay Stellantis to keep the Brampton plant and cancel its sale to Roshel ([The deal to keep the Brampton plant](/articles/brampton-plant-deal)). TODO: what this piece's point becomes."
 based_on:
   - id: stellantis-brampton-contract-and-clawback
     label: "Stellantis and Brampton: What the Primary Record Shows About the Contract, the $831 Million and the Commercially Unviable Defence"
