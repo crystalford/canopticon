@@ -508,7 +508,10 @@ export function todayCard(t: TodayWork, today: string): string {
       "<p>A sitting is posted when it ends, so recordings seen and not read yet are read at a later check.</p>",
     );
   const qp = t.house ? "" : '<span class="adm-k">No Question Period today.</span>';
-  return `<section class="adm-card cq-today"><h2 class="adm-sec">Today <span class="adm-k">${esc(dayWords(today))}</span> ${qp}</h2><div class="cq-tiles">${tiles}</div>${more.length ? `<details class="cq-more"><summary>What was read and cut</summary>${more.join("")}</details>` : ""}</section>`;
+  const ru = t.roundup
+    ? `<p class="cq-ru"><b>Who said what today:</b> ${esc(t.roundup.made ? `made, "${t.roundup.why}"` : `nothing made. ${t.roundup.why}`)}</p>`
+    : "";
+  return `<section class="adm-card cq-today"><h2 class="adm-sec">Today <span class="adm-k">${esc(dayWords(today))}</span> ${qp}</h2><div class="cq-tiles">${tiles}</div>${ru}${more.length ? `<details class="cq-more"><summary>What was read and cut</summary>${more.join("")}</details>` : ""}</section>`;
 }
 
 export function renderClipsAdmin(a: ClipsAdminArgs): string {

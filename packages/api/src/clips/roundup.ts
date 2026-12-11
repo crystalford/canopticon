@@ -52,6 +52,7 @@ Also write:
 - "background": two or three sentences a viewer needs, drawn only from what is given below. Empty when that gives nothing solid.
 - "why": one line, why this subject today.
 - "risk": what could make it unfair or misleading, or "none".
+When nothing qualifies, leave "roundup" empty and say why in "none_why", in one plain line (for example "Only one person spoke to each subject today").
 Use the plan_roundup tool.`;
 
 export const ROUNDUP_TOOL = {
@@ -89,10 +90,20 @@ export const ROUNDUP_TOOL = {
           required: ["parts", "headline", "dek", "post", "why", "risk"],
         },
       },
+      none_why: {
+        type: "string",
+        description: "When roundup is empty: one plain line saying why nothing qualified.",
+      },
     },
     required: ["roundup"],
   },
 } as const;
+
+/** The model's line on why nothing qualified, when it gave one. */
+export function noneWhy(input: unknown): string {
+  const v = (input as { none_why?: unknown })?.none_why;
+  return typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, 300) : "";
+}
 
 /** The list the call reads: the across pass's, with each item's recording
  *  title, since a press conference's speaker is named only there. */
