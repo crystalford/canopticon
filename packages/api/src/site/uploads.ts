@@ -37,6 +37,10 @@ import { shortDate } from "./theme";
 const TTL_MS = 60_000;
 let fetchedAt = 0;
 let inflight: Promise<void> | null = null;
+/** Whether a list has been read into this isolate at least once. */
+let loaded = false;
+/** Counts reads started, so a read ends only its own claim on `inflight`. */
+let reads = 0;
 /** Bumped by invalidateUploads(): a read that started before it is stale. */
 let generation = 0;
 
@@ -67,9 +71,15 @@ function firstParagraph(md: string): string {
 export async function refreshUploads(env: Env, force = false): Promise<void> {
   if (force) invalidateUploads();
   if (Date.now() - fetchedAt < TTL_MS) return;
-  if (inflight) return inflight;
+  // Another request is already reading. Workers kill a request that awaits a
+  // promise another request started once that request ends (2026-12-11: 50
+  // "promise was created by a request that has since ended" errors in a
+  // day, pages and /styles.css alike), so a page with a list in hand serves
+  // it, and one without reads for itself.
+  if (inflight && loaded) return;
   const started = generation;
-  inflight = (async () => {
+  const run = ++reads;
+  const mine: Promise<void> = (async () => {
     try {
       const userId = await resolveOperatorId(env.DB);
       if (!userId) return;
@@ -132,12 +142,14 @@ export async function refreshUploads(env: Env, force = false): Promise<void> {
       setUploadedConcepts(
         new Map(rows.map((r) => [r.slug, conceptsNamedIn(r.full_md ?? "").map((t) => t.id)])),
       );
+      loaded = true;
       if (started === generation) fetchedAt = Date.now();
     } catch {
       // A failed read leaves the last good list in place; the page still serves.
     } finally {
-      inflight = null;
+      if (reads === run) inflight = null;
     }
   })();
-  return inflight;
+  inflight = mine;
+  return mine;
 }

@@ -169,7 +169,7 @@ app.use("*", async (c, next) => {
   if (!/^\/(site\.(css|js)|favicon)/.test(c.req.path)) {
     // ?fresh=1 (the link after a publish) reads D1 now rather than within
     // the minute, so the author never lands on a 404 for a new page.
-    await refreshUploads(c.env, signedIn(c) && c.req.query("fresh") === "1");
+    await refreshUploads(c.env, signedIn(c) && c.req.query("fresh") === "1").catch(() => {});
     // Clips show on the pieces they bear on and on News (clips/shelf.ts).
     await refreshClips(c.env).catch(() => {});
     // The Admin pill carries its count on every page, as the prototype does.
