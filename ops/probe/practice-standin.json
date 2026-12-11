@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-11T02:22:18Z",
+  "run_id": "48697565487",
+  "method": "POST",
+  "path": "/v1/admin/clips/practice/stand-in?piece=what-stellantis-owes-for-brampton&step=2&rec=601753632f514b2d",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"id\": \"16255ff3a8d14e7a\",\n  \"seconds\": 52.35999999999967\n}"
+}
