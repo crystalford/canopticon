@@ -17,7 +17,7 @@
 // (YouTube Studio, Settings, Channel, Feature eligibility).
 
 import type { Env } from "../env";
-import { run } from "../lib/d1";
+import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
 import { type ClipRow, clipById, credited } from "./data";
 
@@ -281,4 +281,39 @@ export function tagsOf(r: Pick<ClipRow, "story" | "speaker">): string[] {
   return [r.story, r.speaker?.replace(/^(Rt\.?|Hon\.?|The)\s+/g, ""), "Canadian politics"]
     .map((t) => (t ?? "").trim())
     .filter((t) => t && t.length <= 60);
+}
+
+/** The week's programme as an ordinary YouTube video (2026-12-11, the
+ *  author: "This week in Parliament would be good for YouTube too, but just
+ *  not as short … just as a regular video"): once YouTube is connected,
+ *  autopilot uploads each week's cut, the wide version, once. A cut whose
+ *  upload was tried before (any YouTube job for it) is left for the button. */
+export async function autoWeekYouTube(env: Env, now = new Date()): Promise<string[]> {
+  if (!(await youtubeConnected(env))) return [];
+  const { ottawaDay, youtubeToday } = await import("./queue");
+  const since = ottawaDay(new Date(now.getTime() - 6 * 86400_000));
+  const weeks = await all<{ id: string; headline: string | null }>(
+    env.DB,
+    `SELECT id, headline FROM clip_moments
+     WHERE kind = 'week' AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND day >= ?
+       AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube"%'
+     ORDER BY day DESC LIMIT 2`,
+    [since],
+  ).catch(() => []);
+  for (const w of weeks) {
+    const tried = await one<{ id: string }>(
+      env.DB,
+      "SELECT id FROM admin_jobs WHERE kind = 'youtube' AND target = ? LIMIT 1",
+      [w.id],
+    ).catch(() => null);
+    if (tried) continue;
+    if ((await youtubeToday(env, now, true)) >= YOUTUBE_DIRECT_PER_DAY) return [];
+    const { enqueue } = await import("./jobs");
+    await enqueue(env, "youtube", w.id, "Uploading the week's programme to YouTube", {
+      args: { form: "video" },
+      page: `/admin/clips/${w.id}`,
+    });
+    return [`Autopilot, YouTube: ${w.headline ?? w.id}: uploading as a video.`];
+  }
+  return [];
 }
