@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-11T02:21:53Z",
+  "run_id": "48697506843",
+  "method": "POST",
+  "path": "/v1/admin/clips/package/stand-in?piece=what-stellantis-owes-for-brampton&rec=601753632f514b2d",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"id\": \"7bda6759b05d432b\",\n  \"line\": \"The piece's top is the script: 107 words, about 41 seconds read aloud. 4 clips to draw footage from.\",\n  \"seconds\": 52.35999999999967,\n  \"script\": \"Stellantis agreed on 9 November 2026 to sell its idle Brampton assembly plant to Roshel, a Canadian maker of armoured vehicles. On 12 November the industry minister, Mélanie Joly, sent the company a notice of default under its 2022 funding agreement and gave it 30 days. This brief sets out the amounts each side has named, what the public parts of the contract say, and what the arithmetic shows. The repayment terms of the contract are redacted, CBC and Globe and Mail pages could not be opened directly, and some facts below come from other outlets' reports of them; each is attributed. This is not legal advice.\"\n}"
+}
