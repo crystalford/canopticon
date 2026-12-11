@@ -36,7 +36,6 @@ import {
   LIMITS,
   type LanePlace,
   MIN_POST_SCORE,
-  OUTSIDE_MIN_SCORE,
   POST_FROM,
   POST_UNTIL,
   X_BEST_HOUR,
@@ -47,6 +46,7 @@ import {
   type lineUp,
   networkName,
   type nextUp,
+  outsideMin,
   shortsGapMin,
   slotWords,
 } from "../../clips/queue";
@@ -106,7 +106,7 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
   const off = !a.autopilot;
   const low = (r.post_score ?? MIN_POST_SCORE) < MIN_POST_SCORE;
   const outside = !isHouse(r.source, r.source_title);
-  const outsideWords = `not posted automatically (outside the House it takes ${OUTSIDE_MIN_SCORE} or more; post it by hand if you want it)`;
+  const outsideWords = `not posted automatically (outside the House it takes ${outsideMin()} or more; post it by hand if you want it)`;
   let x = "";
   if (r.x_id || r.x_queue_at) x = "";
   else if (low) x = "not posted automatically (a low score; post it by hand if you want it)";
@@ -117,7 +117,7 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
   else
     x =
       placeWords(a.line?.x.get(r.id)) ??
-      (outside && (r.post_score ?? 0) < OUTSIDE_MIN_SCORE
+      (outside && (r.post_score ?? 0) < outsideMin()
         ? outsideWords
         : (r.post_score ?? 0) < X_MIN_SCORE
           ? `not posted automatically (X takes ${X_MIN_SCORE} or more; post it by hand if you want it)`
@@ -136,7 +136,7 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
   else
     sh =
       placeWords(a.line?.shorts.get(r.id)) ??
-      (outside && (r.post_score ?? 0) < OUTSIDE_MIN_SCORE
+      (outside && (r.post_score ?? 0) < outsideMin()
         ? outsideWords
         : "not going out (older than three days)");
   const parts = [x ? `X: ${x}.` : "", sh ? `TikTok and Shorts: ${sh}.` : ""].filter(Boolean);
@@ -458,7 +458,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
 <li><strong>Finding.</strong> Weekdays, every half hour from 1:30 to 8 pm, and at 12:30 and 11:45 pm: Question Period, the Senate, committees, the Federal Reserve, the UN (the Security Council and UNifeed), the European Commission, the Pentagon and NASA.</li>
 <li><strong>Choosing.</strong> Claude reads each session's transcript, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> X gets one clip a day, the day's best: a lead as soon as it is cut, otherwise the best of the day from ${X_BEST_HOUR > 12 ? X_BEST_HOUR - 12 : X_BEST_HOUR} pm. The biggest go to TikTok within half an hour, the rest in score order about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only; X takes ${X_MIN_SCORE} or more, anything from outside the House (the Senate, committees, the Fed, the UN, the Pentagon) ${OUTSIDE_MIN_SCORE} or more, YouTube the day's ${YOUTUBE_PER_DAY} best scored ${YOUTUBE_MIN_SCORE} or more. Substack gets up to two Notes a day: the best clip with a published piece behind it, the video with the top of the piece. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day on each, never two in a row. Everything is on the site once it is cut.</li>
+<li><strong>Posting.</strong> X gets one clip a day, the day's best: a lead as soon as it is cut, otherwise the best of the day from ${X_BEST_HOUR > 12 ? X_BEST_HOUR - 12 : X_BEST_HOUR} pm. The biggest go to TikTok within half an hour, the rest in score order about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only; X takes ${X_MIN_SCORE} or more, anything from outside the House (the Senate, committees, the Fed, the UN, the Pentagon) ${outsideMin()} or more, YouTube the day's ${YOUTUBE_PER_DAY} best scored ${YOUTUBE_MIN_SCORE} or more. Substack gets up to two Notes a day: the best clip with a published piece behind it, the video with the top of the piece. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day on each, never two in a row. Everything is on the site once it is cut.</li>
 </ul>`;
   const conn = [
     a.x ? `X posts as <strong>@${esc(a.x)}</strong>.` : "X is not connected.",

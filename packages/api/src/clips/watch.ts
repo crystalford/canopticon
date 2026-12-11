@@ -1854,8 +1854,8 @@ export const EU_PER_DAY = 2;
 
 /** CPAC press conferences read from cpac.ca a day, a check, and the
  *  seconds transcribed of each, at most. */
-export const CPAC_WEB_PER_DAY = 6;
-export const CPAC_WEB_PER_CHECK = 2;
+export const CPAC_WEB_PER_DAY = 10;
+export const CPAC_WEB_PER_CHECK = 3;
 export const CPAC_WEB_MAX_S = 2700;
 /** Only so much of a long press conference is transcribed: the opening
  *  statement and the first questions. */
