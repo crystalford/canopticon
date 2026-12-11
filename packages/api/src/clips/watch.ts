@@ -28,7 +28,13 @@ import {
   isWorthy as cpacWorthy,
   listEpisodes as listCpacEpisodes,
 } from "./cpacweb";
-import { type RoundupNote, SHORT_FORM_MAX_S, VERTICAL_MAX_S, isHouse } from "./data";
+import {
+  type RoundupNote,
+  SHORT_FORM_MAX_S,
+  VERTICAL_MAX_S,
+  isHouse,
+  ottawaMidnightSql,
+} from "./data";
 import { DVIDS, fetchVideo, listVideos } from "./dvids";
 import {
   type EditorFigure,
@@ -575,7 +581,8 @@ export async function runClipWatch(
       );
     const read = await one<{ n: number }>(
       env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'un' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'un' AND status = 'read' AND read_at >= ?",
+      [ottawaMidnightSql(ottawaDay(now))],
     );
     const next =
       (read?.n ?? 0) < UN_PER_DAY
@@ -635,7 +642,8 @@ export async function runClipWatch(
       );
     const read = await one<{ n: number }>(
       env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'dvids' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'dvids' AND status = 'read' AND read_at >= ?",
+      [ottawaMidnightSql(ottawaDay(now))],
     );
     const next =
       (read?.n ?? 0) < DVIDS_PER_DAY
@@ -696,7 +704,8 @@ export async function runClipWatch(
       );
     const read = await one<{ n: number }>(
       env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'unifeed' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'unifeed' AND status = 'read' AND read_at >= ?",
+      [ottawaMidnightSql(ottawaDay(now))],
     );
     if ((read?.n ?? 0) < UNIFEED_PER_DAY) {
       const waiting = await all<SourceRow>(
@@ -775,7 +784,8 @@ export async function runClipWatch(
       );
     const read = await one<{ n: number }>(
       env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'eu' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'eu' AND status = 'read' AND read_at >= ?",
+      [ottawaMidnightSql(ottawaDay(now))],
     );
     if ((read?.n ?? 0) < EU_PER_DAY) {
       const open = new Set(listed.filter((v) => v.open).map((v) => `eu:${v.reference}`));
@@ -853,7 +863,8 @@ export async function runClipWatch(
     const asked = await all<{ source: string; n: number }>(
       env.DB,
       `SELECT s.source, COUNT(*) AS n FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id
-       WHERE j.created_at >= datetime('now', '-1 day') GROUP BY s.source`,
+       WHERE j.created_at >= ? GROUP BY s.source`,
+      [ottawaMidnightSql(ottawaDay(now))],
     );
     const left = new Map(
       YT_CHANNELS.map((c) => [
@@ -938,7 +949,8 @@ export async function runClipWatch(
       );
     const read = await one<{ n: number }>(
       env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'read' AND read_at >= datetime('now', '-1 day')",
+      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'read' AND read_at >= ?",
+      [ottawaMidnightSql(ottawaDay(now))],
     );
     let room = Math.min(CPAC_WEB_PER_CHECK, CPAC_WEB_PER_DAY - (read?.n ?? 0));
     if (room > 0) {
@@ -1854,8 +1866,8 @@ export const EU_PER_DAY = 2;
 
 /** CPAC press conferences read from cpac.ca a day, a check, and the
  *  seconds transcribed of each, at most. */
-export const CPAC_WEB_PER_DAY = 10;
-export const CPAC_WEB_PER_CHECK = 3;
+export const CPAC_WEB_PER_DAY = 20;
+export const CPAC_WEB_PER_CHECK = 4;
 export const CPAC_WEB_MAX_S = 2700;
 /** Only so much of a long press conference is transcribed: the opening
  *  statement and the first questions. */
