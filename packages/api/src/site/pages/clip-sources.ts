@@ -31,7 +31,7 @@ export function sourceMark(s: Pick<ClipSource, "key" | "symbol" | "group">, size
 export const GROUPS: Array<{ id: SourceGroup; name: string }> = [
   { id: "canada", name: "In Canada" },
   { id: "world", name: "Elsewhere" },
-  { id: "commentary", name: "For commentary only" },
+  { id: "commentary", name: "News outlets" },
 ];
 
 /** The section at the foot of /videos; `counts` are clips on the site by room. */

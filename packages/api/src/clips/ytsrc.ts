@@ -16,12 +16,15 @@
 //   House named. Only videos in which someone speaks to be heard are fetched
 //   (briefings, remarks, press conferences, interviews), never a ball or a
 //   tree lighting (`speaks`).
-// - News outlets (CBC News, CTV News, Global News), which license nothing:
-//   their cuts are made for the author's commentary only (fair dealing for
-//   criticism and news reporting, CBC v. Conservative Party, 2021 FC 425).
-//   A cut from them stays off the site and out of every lane; it is the
-//   footage he records commentary over, and the commentary video is what
-//   goes out, the outlet named.
+// - News outlets (CBC News, CTV News, Global News), which license nothing.
+//   Until 2026-12-11 their cuts were for the author's commentary only; that
+//   night he chose to treat them as clips ("we get the clips, and then i can
+//   commentate on any if i want .. i still want clips to be put out there
+//   across the board"), told of the risk: short excerpts for news reporting
+//   (fair dealing, CBC v. Conservative Party, 2021 FC 425), the outlet named
+//   on screen and in every post, never monetised, taken down if asked. Their
+//   cuts are posted like any clip and tagged in Admin as commentary
+//   candidates (`commentary`).
 
 export type YtSource = "pmo" | "boc" | "wh" | "cbc" | "ctv" | "global";
 
@@ -29,7 +32,7 @@ export interface YtChannel {
   source: YtSource;
   channel: string;
   name: string;
-  /** Cuts are for the author's commentary only, never posted bare. */
+  /** A news outlet: its cuts are tagged in Admin as commentary candidates. */
   commentary: boolean;
   /** Videos fetched a day from this channel, at most. */
   perDay: number;
@@ -73,26 +76,26 @@ export const YT_CHANNELS: readonly YtChannel[] = [
     channel: "UCuFFtHWoLl5fauMMD5Ww2jA",
     name: "CBC News",
     commentary: true,
-    perDay: 2,
+    perDay: 3,
   },
   {
     source: "ctv",
     channel: "UCi7Zk9baY1tvdlgxIML8MXg",
     name: "CTV News",
     commentary: true,
-    perDay: 2,
+    perDay: 3,
   },
   {
     source: "global",
     channel: "UChLtXXpo4Ge1ReTEboVvTDg",
     name: "Global News",
     commentary: true,
-    perDay: 2,
+    perDay: 3,
   },
 ];
 
 export const YT_SOURCES = new Set<string>(YT_CHANNELS.map((c) => c.source));
-export const COMMENTARY_ONLY = new Set<string>(
+export const COMMENTARY_CANDIDATES = new Set<string>(
   YT_CHANNELS.filter((c) => c.commentary).map((c) => c.source),
 );
 export const channelOf = (source: string) => YT_CHANNELS.find((c) => c.source === source);
@@ -207,7 +210,7 @@ export function ytSetting(source: string, title: string): string {
     return `a video from the White House's own channel (${title}): a press briefing, the President's remarks, a press conference or an interview; the words were transcribed by machine, so names and words can be misheard, and speakers are named only where the words or the title name them`;
   if (source === "boc")
     return `a video from the Bank of Canada (${title}): the Governor or a deputy governor, a press conference after a rate decision or a speech; the words were transcribed by machine and only English speech was kept`;
-  return `a news video from ${ch?.name ?? "a news outlet"} (${title}): a report, an interview or a press conference the outlet carried; cuts from it are only for the author's own commentary, so choose moments worth answering: a claim, a figure, a contested statement; the words were transcribed by machine and only English speech was kept`;
+  return `a news video from ${ch?.name ?? "a news outlet"} (${title}): a report, an interview or a press conference the outlet carried. Cut what a viewer would want to see: a politician's or official's own words, a claim, a figure, a clash, a statement that stands on its own; prefer the people speaking over the reporter's narration, and leave out the anchor's links. The outlet is named on screen and in every post. The words were transcribed by machine and only English speech was kept, so names and words can be misheard`;
 }
 
 /** The line on a clip's page about where the video is from. */
@@ -218,5 +221,5 @@ export function ytNote(source: string): string {
     return "Video from the White House, a work of the US government, which has no copyright; cut to length. The White House does not endorse this site. The words above were transcribed by machine and can contain errors.";
   if (source === "boc")
     return "Video from the Bank of Canada, used with credit under its terms; cut to length. The Bank does not endorse this site. The words above were transcribed by machine and can contain errors.";
-  return `Short excerpts from ${ytCredit(source)} used for criticism and news reporting, with the source named. The words above were transcribed by machine and can contain errors.`;
+  return `A short excerpt from ${ytCredit(source)}, shown for news reporting with the outlet named; the full video is on its YouTube channel, and it is taken down if the outlet asks. The words above were transcribed by machine and can contain errors.`;
 }

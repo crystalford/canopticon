@@ -52,7 +52,7 @@ import {
 } from "../../clips/queue";
 import { NETWORKS, type Network, openNetworks } from "../../clips/social";
 import { STORY_PER_DAY } from "../../clips/spread";
-import { COMMENTARY_ONLY } from "../../clips/ytsrc";
+import { COMMENTARY_CANDIDATES } from "../../clips/ytsrc";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipsFilter, clipsTabs } from "./clips-tabs";
@@ -80,6 +80,8 @@ export interface ClipsAdminArgs {
   jobs?: Job[];
   /** Each lane's line, in autopilot's order, with when each should go. */
   line?: Awaited<ReturnType<typeof lineUp>> | undefined;
+  /** What the clipper is doing now (clips/pipeline.ts), already drawn. */
+  pipeline?: string;
 }
 
 /** When a clip in a lane goes, in words: "next, about 7:00 pm". */
@@ -250,9 +252,10 @@ const SERVICE: Record<string, string> = {
 /** Where a cut stands, as short tags: the site, X, the shorts. */
 function standing(r: ClipRow): string {
   const tags: string[] = [];
-  // A news outlet's cut is footage for commentary only (ytsrc.ts).
-  if (COMMENTARY_ONLY.has(r.source))
-    tags.push('<span class="adm-tag q">For your commentary only</span>');
+  // A news outlet's cut goes out like any clip; it is marked as one worth
+  // a commentary (ytsrc.ts).
+  if (COMMENTARY_CANDIDATES.has(r.source))
+    tags.push('<span class="adm-tag q">Commentary candidate</span>');
   if (r.status === "failed") tags.push('<span class="adm-tag bad">Cutting failed</span>');
   else if (r.status === "interpreted")
     tags.push('<span class="adm-tag bad">Set aside: spoken in French</span>');
@@ -633,6 +636,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         .join("")}</ul>`
     : '<p class="adm-q">None since yesterday.</p>';
   const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${clipsTabs("today")}${note}
+${a.pipeline ?? ""}
 ${m.todayWork ? todayCard(m.todayWork, m.today) : ""}
 ${autopilotCard(a)}
 ${stats}
@@ -799,7 +803,7 @@ ${thenNowCard(r)}${commentaryCard(r, a.commentary ?? [])}
 ${notes ? `<div class="cc-notes">${notes}</div>` : ""}
 <section class="adm-card"><h2>The words</h2>${words}<p class="adm-k">${esc(r.source_title)}, ${mmss(r.start_s)} to ${mmss(r.end_s)} by the captions.</p></section>
 <div class="cc-more">${pageForm(r)}
-<details class="sh-long"><summary>More</summary><div class="cc-acts"><form method="post">${hid}${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key && !COMMENTARY_ONLY.has(r.source) ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form><form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn sm ghost">Start a story from it</button></form></div></details></div>`;
+<details class="sh-long"><summary>More</summary><div class="cc-acts"><form method="post">${hid}${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form><form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn sm ghost">Start a story from it</button></form></div></details></div>`;
   return shell({
     title: clipHeadline(r),
     description: "A clip in Admin.",
