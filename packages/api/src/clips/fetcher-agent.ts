@@ -25,6 +25,8 @@ $Bin = Join-Path $Dir 'bin'
 $Tmp = Join-Path $Dir 'tmp'
 $Log = Join-Path $Dir 'fetcher.log'
 New-Item -ItemType Directory -Force -Path $Bin, $Tmp | Out-Null
+# The tools it fetches (Deno among them) are found on the PATH.
+$env:PATH = "$Bin;$env:PATH"
 $Token = (Get-Content -Raw (Join-Path $Dir 'token.txt')).Trim()
 $Headers = @{ Authorization = "Bearer $Token" }
 
@@ -38,6 +40,17 @@ function Log([string]$m) {
 }
 
 function Ensure-Tools {
+  # yt-dlp needs a JavaScript runtime to read YouTube (2026-12-11: every
+  # download failed with "No supported JavaScript runtime could be found");
+  # it finds Deno on the PATH.
+  $deno = Join-Path $Bin 'deno.exe'
+  if (-not (Test-Path $deno)) {
+    Log 'Fetching deno'
+    $dz = Join-Path $Tmp 'deno.zip'
+    Invoke-WebRequest -UseBasicParsing 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -OutFile $dz
+    Expand-Archive -Path $dz -DestinationPath $Bin -Force
+    Remove-Item -Force $dz
+  }
   $yt = Join-Path $Bin 'yt-dlp.exe'
   if (-not (Test-Path $yt)) {
     Log 'Fetching yt-dlp'
@@ -82,8 +95,15 @@ function Run-Job($job) {
   Remove-Item -Force -ErrorAction SilentlyContinue $out
   Log ("Fetching {0}" -f $job.url)
   $fmt = 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b'
-  & $yt --no-playlist --no-progress --no-part -f $fmt --merge-output-format mp4 --ffmpeg-location $Bin -o $out $job.url 2>&1 | ForEach-Object { Log $_ }
-  if (-not (Test-Path $out)) { Post ("/fetcher/{0}/fail" -f $job.id) @{ error = 'yt-dlp made no file' } | Out-Null; return }
+  $said = @(& $yt --no-playlist --no-progress --no-part -f $fmt --merge-output-format mp4 --ffmpeg-location $Bin -o $out $job.url 2>&1 | ForEach-Object { $l = "$_"; Log $l; $l })
+  if (-not (Test-Path $out)) {
+    # The line that says why: yt-dlp's last ERROR, else its last line.
+    $why = ($said | Where-Object { $_ -match 'ERROR' } | Select-Object -Last 1)
+    if (-not $why) { $why = ($said | Select-Object -Last 1) }
+    if (-not $why) { $why = 'yt-dlp made no file' }
+    Post ("/fetcher/{0}/fail" -f $job.id) @{ error = "$why" } | Out-Null
+    return
+  }
   $secs = & (Join-Path $Bin 'ffprobe.exe') -v error -show_entries format=duration -of csv=p=0 $out
   Post ("/fetcher/{0}/begin" -f $job.id) $null | Out-Null
   $fs = [IO.File]::OpenRead($out)
@@ -156,7 +176,7 @@ Start-Process -WindowStyle Hidden powershell.exe -ArgumentList @('-NoProfile', '
 Write-Host ''
 Write-Host 'The Canopticon home downloader is installed and running.'
 Write-Host 'It starts by itself when you sign in to Windows. Its log is in' $Dir
-Write-Host 'The first run downloads yt-dlp and ffmpeg into that folder (about 150 MB).'
+Write-Host 'The first run downloads yt-dlp, ffmpeg and Deno into that folder (about 200 MB).'
 `;
 }
 

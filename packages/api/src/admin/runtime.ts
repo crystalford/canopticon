@@ -2356,6 +2356,13 @@ app.post("/clips/buffer/forget", async (c) => {
 
 // The home downloader (read-only): whether it has asked for work, and its
 // last jobs. No tokens or addresses: probe answers are committed.
+// Failed downloads back on the queue (after an agent fix).
+app.post("/clips/fetcher/retry", async (c) => {
+  const r = await c.env.DB.prepare(
+    "UPDATE fetch_jobs SET status = 'queued', tries = 0, error = NULL, claimed_at = NULL WHERE status IN ('failed', 'claimed')",
+  ).run();
+  return c.json({ ok: true, requeued: r.meta.changes });
+});
 app.get("/clips/fetcher", async (c) => {
   const { agentStatus } = await import("../clips/homefetch.ts");
   const status = await agentStatus(c.env);

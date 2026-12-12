@@ -128,7 +128,21 @@ export async function listChannel(
 
 /** Worth fetching by its title: no Shorts, trailers or teasers. */
 export function isWorthy(v: Pick<YtVideo, "title">): boolean {
-  return !/#shorts?\b|\btrailer\b|\bteaser\b|\bpromo\b|\bcoming up\b|\bLIVE NOW\b/i.test(v.title);
+  return (
+    !/#shorts?\b|\btrailer\b|\bteaser\b|\bpromo\b|\bcoming up\b|\bLIVE NOW\b/i.test(v.title) &&
+    !looksFrench(v.title)
+  );
+}
+
+/** A French title (the Bank of Canada and the Prime Minister post each
+ *  video in both languages; only English speech is transcribed, so the
+ *  French one is never worth downloading): two or more French function
+ *  words a title in English does not carry. */
+export function looksFrench(title: string): boolean {
+  const hits = title.match(
+    /(?:^|[\s'’])(nous|avons|vous|le|la|les|des|du|une|pour|avec|dans|sur|est|sont|faire|leur|cette|ce|au|aux)(?=[\s,.:!?]|$)/gi,
+  );
+  return (hits?.length ?? 0) >= 2;
 }
 
 /** The name burned into a cut and given in its post. */

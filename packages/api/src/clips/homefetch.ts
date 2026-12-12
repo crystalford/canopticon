@@ -17,7 +17,9 @@ import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
 
 /** The agent's version: a newer one is fetched and restarted by the agent. */
-export const AGENT_VERSION = "1";
+// 2 (2026-12-11): fetches Deno, which yt-dlp now needs for YouTube, and
+// reports yt-dlp's own error line.
+export const AGENT_VERSION = "2";
 /** Bytes in each uploaded part but the last (R2 wants equal parts). */
 export const PART_BYTES = 20 * 1024 * 1024;
 /** A claimed job not finished in this long goes back on the queue. */

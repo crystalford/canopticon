@@ -95,3 +95,23 @@ describe("the home downloader", () => {
     expect(fetcherRow({ status, hasToken: true })).not.toContain("install.ps1?t=");
   });
 });
+
+describe("the agent, version 2", () => {
+  it("fetches Deno for yt-dlp and reports yt-dlp's own error", () => {
+    expect(AGENT_PS1).toContain("deno-x86_64-pc-windows-msvc.zip");
+    expect(AGENT_PS1).toContain('$env:PATH = "$Bin;$env:PATH"');
+    expect(AGENT_PS1).toContain("-match 'ERROR'");
+  });
+
+  it("skips the French copy of a video", async () => {
+    const { looksFrench } = await import("../src/clips/ytsrc");
+    expect(looksFrench("Nous avons relevé le taux directeur pour le faire passer à 2,75 %")).toBe(
+      true,
+    );
+    expect(looksFrench("ICYMI: We raised our interest rate to 2.75% - December 2026")).toBe(false);
+    expect(looksFrench("Stellantis auto plant sale reversed in 3-year deal with Unifor")).toBe(
+      false,
+    );
+    expect(isWorthy({ title: "Le gouverneur explique la décision sur le taux" })).toBe(false);
+  });
+});
