@@ -15,7 +15,12 @@ import { bufferChannels, isShort } from "./buffer";
 import { TIKTOK_PER_DAY, YOUTUBE_MIN_SCORE, networkDay, ottawaAt, ottawaDay } from "./queue";
 import { NETWORKS, type Network, autoOn, connectedNetworks } from "./social";
 import { SUBSTACK_PER_DAY } from "./substack";
-import { YOUTUBE2_PER_DAY, YOUTUBE_DIRECT_PER_DAY } from "./youtube";
+import {
+  YOUTUBE2_PER_DAY,
+  YOUTUBE_DIRECT_PER_DAY,
+  YT2_AUTO_PER_DAY,
+  YT2_MIN_SCORE,
+} from "./youtube";
 
 export interface Outlet {
   id: string;
@@ -104,7 +109,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
       auto: true,
       today: day.youtube2 ?? 0,
       limit: YOUTUBE2_PER_DAY,
-      rule: `Scored 5 or 6, and the rest once the main channel's day is used`,
+      rule: `Scored ${YT2_MIN_SCORE} or 7, up to ${YT2_AUTO_PER_DAY} a day`,
       account: yt2.hint,
     });
   const igDirect = !!direct.instagram;

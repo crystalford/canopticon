@@ -274,6 +274,7 @@ export function editorPrompt(
   pieces: Array<{ route: string; title: string }>,
   stories: string[] = [],
   figures: EditorFigure[] = [],
+  lessons: string[] = [],
 ): string {
   const figs = figures.length
     ? `\n\nFigures on the record, for graphics (id, story, figure, what it is):
@@ -294,7 +295,14 @@ ${pieces.map((p, i) => `[${i + 1}] ${p.title}`).join("\n") || "none"}
 
 Stories already running (reuse a name when a cut is on the same subject):
 ${stories.join("; ") || "none yet"}
-
+${
+  lessons.length
+    ? `
+How recent clips did as YouTube Shorts (views, likes, the posting score each was given, length, where, headline). Views take a day or two to settle. Let this shape your posting scores: score a cut by how like the most watched it is, and mark down what resembles the least watched, whatever its subject's importance:
+${lessons.join("\n")}
+`
+    : ""
+}
 The session: ${title}, ${day}. Times are minutes and seconds from the first sentence.${
     lines.some((l) => l.statement)
       ? "\nTurns marked [Members' statement] come before Question Period: one-minute statements members read with no answer, often tributes, jokes, poems or party set pieces. Score them low unless one says something with real stakes."

@@ -562,6 +562,13 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
     const { autoWeekYouTube } = await import("./youtube");
     lines.push(...(await autoWeekYouTube(env, now).catch((e: Error) => [`YouTube: ${e.message}`])));
   }
+  // The second YouTube channel's own, looser lane (2026-12-12).
+  {
+    const { autoSecondYouTube } = await import("./youtube");
+    lines.push(
+      ...(await autoSecondYouTube(env, now).catch((e: Error) => [`Second YouTube: ${e.message}`])),
+    );
+  }
   // Substack Notes (2026-12-10): the best clip with a piece behind it.
   if ((await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value) {
     const { autoSubstack } = await import("./substack");

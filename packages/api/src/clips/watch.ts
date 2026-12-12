@@ -1504,6 +1504,12 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   // 4. How posted clips did.
   const keys = await xKeys(env);
   if (keys) lines.push(await readBack(env, keys, f));
+  {
+    const { readBackYouTube } = await import("./youtube");
+    lines.push(
+      await readBackYouTube(env, f).catch((e: Error) => `YouTube read-back: ${e.message}`),
+    );
+  }
   return picked ? { lines, picked } : { lines };
 }
 
@@ -2358,6 +2364,7 @@ export async function planSession(
         pieces,
         await runningStories(env),
         figures,
+        await (await import("./youtube")).youtubeLessons(env).catch(() => []),
       ),
       maxTokens: 16000,
     },
