@@ -269,7 +269,7 @@ export function editorPrompt(
     ? `\n\nFigures on the record, for graphics (id, story, figure, what it is):
 ${figures.map((f) => `${f.id} [${f.story}] ${f.figure}: ${f.what}`).join("\n")}
 
-Graphics: where a speaker states a figure or makes a claim that one of these figures answers, you may add an overlay to that cut: "number" for one figure, or "bars" for two to four figures of the same kind (dollars with dollars) set side by side, with "spoken" naming the one being talked about. Place it at the words where it is said ("at", copied exactly). Use only these figures, only on a cut about the same story or the same subject as the piece a chart comes from, at most two a cut, and none rather than one that does not fit what is being said. The figures in one graphic come from one story file (F) or one piece's chart (C), never a mix. The title says plainly what is shown ("Ottawa's money and Stellantis").`
+Graphics: only where a speaker says one of these figures out loud, its digits in the stretch's words, you may add an overlay to that cut: "number" shows that one figure, or "bars" set it ("spoken") beside one to three others of the same kind (dollars with dollars) for comparison. Place it at the words where it is said ("at", copied exactly). A figure the speaker does not say is never shown, however related; nor is a figure about another deal, another place or another period than the one being discussed. Use only these figures, at most two a cut, and none rather than one that does not fit. The figures in one graphic come from one story file (F) or one piece's chart (C), never a mix. The title says exactly what the figures count, with the place, the deal or the years where they matter ("Ottawa's payments to Stellantis, 2022 agreement"), never a label that could be read as something else.`
     : "";
   return `Today's headlines in Canadian news:
 ${
@@ -574,8 +574,17 @@ const words = (t: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** The numbers in a text, digits only ("4,475" → "4475", "$222.4 million"
+ *  → "222.4"). */
+export function numbersIn(text: string): string[] {
+  return (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, ""));
+}
+
 /** One graphic the editor asked for, checked: a real stretch, words found
- *  in it, known figures of one kind. */
+ *  in it, known figures of one kind, and a figure the speaker says aloud
+ *  (2026-12-11: a 4,475-jobs card, the Canada-wide floor of the replaced
+ *  2022 agreement, appeared over Joly asked about Brampton's jobs; the
+ *  author asked that graphics show only facts that fit what is said). */
 export function overlayOf(
   o: unknown,
   segs: PlannedSegment[],
@@ -605,8 +614,15 @@ export function overlayOf(
   if (new Set(vals.map((y) => y.v?.unit)).size > 1) return "the figures are not of one kind";
   if (new Set(vals.map((y) => y.f.group ?? y.f.file)).size > 1)
     return "the figures come from more than one file or chart";
+  const heard = new Set(lines.slice(seg.first - 1, seg.last).flatMap((l) => numbersIn(l.text)));
+  const said1 = (f: EditorFigure) => {
+    const n = numbersIn(f.figure)[0];
+    return !!n && heard.has(n);
+  };
+  const spoken = kind === "number" ? (picked[0] as EditorFigure).id : String(x.spoken ?? "");
+  const lit = (picked as EditorFigure[]).find((f) => f.id === spoken);
+  if (!lit || !said1(lit)) return "its figure is not said in the stretch";
   const sources = [...new Set(vals.map((y) => y.f.source ?? `files/${y.f.file}`))];
-  const spoken = String(x.spoken ?? "");
   const items = vals
     .map((y) => ({
       label: y.f.label,

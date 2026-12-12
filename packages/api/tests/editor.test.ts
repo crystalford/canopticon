@@ -455,14 +455,62 @@ describe("graphics on a cut", () => {
         mixed,
       ),
     ).toMatch(/more than one/);
+    // A figure nobody says in the stretch is never drawn: the 4,475 jobs
+    // card over a Brampton clip, the $222 million from a chart.
+    expect(
+      overlayOf(
+        { stretch: 1, at: "on the table", kind: "number", figures: ["F3"], title: "x" },
+        segs,
+        lines,
+        figures,
+      ),
+    ).toMatch(/not said/);
+    expect(
+      overlayOf(
+        { stretch: 1, at: "on the table", kind: "number", figures: ["C1"], title: "x" },
+        segs,
+        lines,
+        mixed,
+      ),
+    ).toMatch(/not said/);
+    // Bars must light the figure that is said.
+    expect(
+      overlayOf(
+        {
+          stretch: 1,
+          at: "on the table",
+          kind: "bars",
+          figures: ["F2", "F1"],
+          spoken: "F1",
+          title: "x",
+        },
+        segs,
+        lines,
+        figures,
+      ),
+    ).toMatch(/not said/);
+    const withChart = [
+      ...mixed,
+      {
+        id: "C2",
+        file: "a-piece",
+        story: "piece: A piece",
+        figure: "$831 million",
+        label: "Claimed",
+        what: "x",
+        group: "chart:a-piece",
+        source: "articles/a-piece",
+      },
+    ];
     const chart = overlayOf(
-      { stretch: 1, at: "on the table", kind: "number", figures: ["C1"], title: "x" },
+      { stretch: 1, at: "on the table", kind: "number", figures: ["C2"], title: "x" },
       segs,
       lines,
-      mixed,
+      withChart,
     );
     if (typeof chart === "string") throw new Error(chart);
     expect(chart.overlay.source).toBe("Source: canopticon.com/articles/a-piece");
+    expect(chart.overlay.items[0]?.hot).toBe(true);
   });
 
   it("times a graphic to the caption line carrying its words", async () => {
