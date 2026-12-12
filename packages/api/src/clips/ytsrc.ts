@@ -10,6 +10,12 @@
 //   credit) and the Bank of Canada (its terms allow use with credit, changes
 //   indicated, no endorsement implied). Their cuts go on the site and out
 //   like any clip, with the source named.
+// - The White House (2026-12-11): video made by the US government, a work
+//   of the US government with no copyright (17 U.S.C. 105; whitehouse.gov's
+//   copyright notice says the same), posted like any clip with the White
+//   House named. Only videos in which someone speaks to be heard are fetched
+//   (briefings, remarks, press conferences, interviews), never a ball or a
+//   tree lighting (`speaks`).
 // - News outlets (CBC News, CTV News, Global News), which license nothing:
 //   their cuts are made for the author's commentary only (fair dealing for
 //   criticism and news reporting, CBC v. Conservative Party, 2021 FC 425).
@@ -17,7 +23,7 @@
 //   footage he records commentary over, and the commentary video is what
 //   goes out, the outlet named.
 
-export type YtSource = "pmo" | "boc" | "cbc" | "ctv" | "global";
+export type YtSource = "pmo" | "boc" | "wh" | "cbc" | "ctv" | "global";
 
 export interface YtChannel {
   source: YtSource;
@@ -27,7 +33,17 @@ export interface YtChannel {
   commentary: boolean;
   /** Videos fetched a day from this channel, at most. */
   perDay: number;
+  /** When set, only titles it matches are fetched (a channel that posts
+   *  ceremonies and music as well as speech). */
+  speaks?: RegExp;
 }
+
+/** The White House's videos worth reading: someone speaking to be heard. */
+const WH_SPEAKS =
+  /\b(?:briefing|remarks|press conference|press gaggle|gaggle|delivers|address(?:es)?|speech|interview|statement|participates|meets with|bilateral|Q&A|announces?|announcement|signs|hosts a)\b/i;
+/** …and not a ceremony, a party or a performance, even when it says remarks. */
+const WH_NOT =
+  /\b(?:ball|tree lighting|lighting of|turkey|pardon|tour|holiday reception|Christmas party|Hanukkah|performance|concert|choir|arrival ceremony|wreath|Easter egg)\b/i;
 
 export const YT_CHANNELS: readonly YtChannel[] = [
   {
@@ -43,6 +59,14 @@ export const YT_CHANNELS: readonly YtChannel[] = [
     name: "Bank of Canada",
     commentary: false,
     perDay: 2,
+  },
+  {
+    source: "wh",
+    channel: "UCYxRlFDqcWM4y7FfpiAN3KQ",
+    name: "The White House",
+    commentary: false,
+    perDay: 3,
+    speaks: WH_SPEAKS,
   },
   {
     source: "cbc",
@@ -134,6 +158,15 @@ export function isWorthy(v: Pick<YtVideo, "title">): boolean {
   );
 }
 
+/** Worth fetching from this channel: `isWorthy`, and for a channel with
+ *  `speaks`, a title naming someone speaking and no ceremony. */
+export function worthyOn(ch: { source: string }, v: Pick<YtVideo, "title">): boolean {
+  if (!isWorthy(v)) return false;
+  const c = channelOf(ch.source);
+  if (!c?.speaks) return true;
+  return c.speaks.test(v.title) && !(c.source === "wh" && WH_NOT.test(v.title));
+}
+
 /** A French title (the Bank of Canada and the Prime Minister post each
  *  video in both languages; only English speech is transcribed, so the
  *  French one is never worth downloading): two or more French function
@@ -148,11 +181,21 @@ export function looksFrench(title: string): boolean {
 /** The name burned into a cut and given in its post. */
 export const ytCredit = (source: string) => channelOf(source)?.name ?? "YouTube";
 
+/** The clip page's "From …" line. */
+export function ytFrom(source: string): string {
+  if (source === "pmo") return "the Prime Minister's channel";
+  if (source === "wh") return "the White House";
+  if (source === "boc") return "the Bank of Canada";
+  return ytCredit(source);
+}
+
 /** What the editor is told the recording is. */
 export function ytSetting(source: string, title: string): string {
   const ch = channelOf(source);
   if (source === "pmo")
     return `a video from the Prime Minister's own channel (${title}): an announcement, a speech or a press conference with reporters' questions; the words were transcribed by machine and only English speech was kept, so names and words can be misheard`;
+  if (source === "wh")
+    return `a video from the White House's own channel (${title}): a press briefing, the President's remarks, a press conference or an interview; the words were transcribed by machine, so names and words can be misheard, and speakers are named only where the words or the title name them`;
   if (source === "boc")
     return `a video from the Bank of Canada (${title}): the Governor or a deputy governor, a press conference after a rate decision or a speech; the words were transcribed by machine and only English speech was kept`;
   return `a news video from ${ch?.name ?? "a news outlet"} (${title}): a report, an interview or a press conference the outlet carried; cuts from it are only for the author's own commentary, so choose moments worth answering: a claim, a figure, a contested statement; the words were transcribed by machine and only English speech was kept`;
@@ -162,6 +205,8 @@ export function ytSetting(source: string, title: string): string {
 export function ytNote(source: string): string {
   if (source === "pmo")
     return "Video from the Prime Minister of Canada's own channel, reproduced with credit for non-commercial use. The words above were transcribed by machine and can contain errors.";
+  if (source === "wh")
+    return "Video from the White House, a work of the US government, which has no copyright; cut to length. The White House does not endorse this site. The words above were transcribed by machine and can contain errors.";
   if (source === "boc")
     return "Video from the Bank of Canada, used with credit under its terms; cut to length. The Bank does not endorse this site. The words above were transcribed by machine and can contain errors.";
   return `Short excerpts from ${ytCredit(source)} used for criticism and news reporting, with the source named. The words above were transcribed by machine and can contain errors.`;

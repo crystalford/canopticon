@@ -3,7 +3,15 @@ import { credited, setting } from "../src/clips/data";
 import { AGENT_PS1, UNINSTALL_PS1, installPs1 } from "../src/clips/fetcher-agent";
 import { AGENT_VERSION, PART_BYTES, agentOnline, agoWords } from "../src/clips/homefetch";
 import { PUBLIC_AT_CUT, settingOf, sourceName } from "../src/clips/watch";
-import { COMMENTARY_ONLY, YT_CHANNELS, isWorthy, parseFeed, ytNote } from "../src/clips/ytsrc";
+import {
+  COMMENTARY_ONLY,
+  YT_CHANNELS,
+  isWorthy,
+  parseFeed,
+  worthyOn,
+  ytFrom,
+  ytNote,
+} from "../src/clips/ytsrc";
 import { fetcherRow } from "../src/site/pages/settings";
 
 const FEED = `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
@@ -24,6 +32,32 @@ describe("YouTube sources", () => {
       url: "https://www.youtube.com/watch?v=abcDEF12345",
     });
     expect(v.filter(isWorthy).map((x) => x.id)).toEqual(["abcDEF12345"]);
+  });
+
+  it("reads the White House only where someone speaks, and posts it with credit", () => {
+    const wh = { source: "wh" };
+    for (const t of [
+      "Press Briefing by Press Secretary Karoline Leavitt",
+      "President Trump Delivers Remarks on the Economy",
+      "President Trump Participates in a Bilateral Meeting with the Prime Minister of Canada",
+    ])
+      expect(worthyOn(wh, { title: t })).toBe(true);
+    for (const t of [
+      "President Trump and the First Lady Host the Congressional Ball",
+      "The First Lady Delivers Remarks at the National Christmas Tree Lighting",
+      "White House Holiday Decorations 2026",
+    ])
+      expect(worthyOn(wh, { title: t })).toBe(false);
+    // Other channels keep the plain rule.
+    expect(worthyOn({ source: "pmo" }, { title: "Holiday message" })).toBe(true);
+    expect(YT_CHANNELS.find((c) => c.source === "wh")?.commentary).toBe(false);
+    expect(sourceName("wh")).toBe("The White House");
+    expect(setting({ source: "wh", source_title: "x", reasons: "" })).toBe("the White House");
+    expect(ytFrom("wh")).toBe("the White House");
+    expect(ytNote("wh")).toContain("no copyright");
+    expect(credited("On tariffs.", { source: "wh", segments: null })).toBe(
+      "On tariffs.\n\nVideo: The White House",
+    );
   });
 
   it("keeps the news outlets' cuts off the site, for commentary only", () => {
