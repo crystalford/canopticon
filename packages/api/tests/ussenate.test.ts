@@ -127,3 +127,26 @@ describe("the political shows", () => {
     expect(isPoliticsShow(title) || newsWorthy(title)).toBe(true);
   });
 });
+
+describe("choosing the news videos worth downloading", () => {
+  it("leaves local newscasts out and puts people's own words first", async () => {
+    const { newsRank, newsWorthy } = await import("../src/clips/ytsrc");
+    expect(newsWorthy("A busy year | CTV News Montreal at Six for Friday, Dec. 11, 2026")).toBe(
+      false,
+    );
+    expect(newsWorthy("Regina budget | CTV News Regina Dec. 11, 2026")).toBe(false);
+    expect(newsWorthy("Mayor on taxes | CTV News Calgary Noon Update for Dec. 11, 2026")).toBe(
+      false,
+    );
+    expect(newsWorthy("CTV News Channel: Carney on trade")).toBe(true);
+    const quote = "‘This is what you do in a trade war’: Joly defends Stellantis deal";
+    expect(newsRank(quote, 1)).toBeGreaterThan(newsRank("Modi arrives in Toronto", 1));
+  });
+
+  it("tells the editor, while the House is away, not to default to none", async () => {
+    const { editorSystem, OUTSIDE_RECESS_BAR, OUTSIDE_BAR } = await import("../src/clips/editor");
+    expect(editorSystem("a press conference", true, true)).toContain(OUTSIDE_RECESS_BAR);
+    expect(editorSystem("a press conference", true, false)).toContain(OUTSIDE_BAR);
+    expect(OUTSIDE_RECESS_BAR).toMatch(/never the anchor/);
+  });
+});

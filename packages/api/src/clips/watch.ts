@@ -39,6 +39,7 @@ import {
 import { DVIDS, fetchVideo, listVideos } from "./dvids";
 import {
   type EditorFigure,
+  HOUSE_AWAY_UNTIL,
   OUTSIDE_PLAN_MIN,
   PLAN_TOOL,
   POST_SCORE_RULES,
@@ -119,6 +120,7 @@ import {
   channelOf,
   isPoliticsShow,
   listChannel,
+  newsRank,
   newsWorthy,
   worthyOn,
   ytCredit,
@@ -1096,14 +1098,39 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       env.DB,
       `SELECT s.* FROM clip_sources s LEFT JOIN fetch_jobs j ON j.source_id = s.id
        WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND s.day >= ? AND j.id IS NULL
-       ORDER BY s.day DESC, s.seen_at DESC LIMIT 60`,
+       ORDER BY s.day DESC, s.seen_at DESC LIMIT 400`,
       [since],
     );
     // The political shows first: they are why the news channels are read.
-    fresh.sort((a, b) => Number(isPoliticsShow(b.title)) - Number(isPoliticsShow(a.title)));
+    // Then, within the day's allowance, the videos most worth clipping
+    // (2026-12-11: CTV posts some fifty a day, and the newest-first order
+    // spent its three on local newscasts while Joly and Unifor's president on
+    // the day's top story waited; sixty newest across every channel also
+    // left the White House's one video unread).
+    const rankOf = new Map(
+      fresh.map((r) => [
+        r.id,
+        newsRank(r.title, storyTouches(`${r.title} ${r.note ?? ""}`, ctx).length),
+      ]),
+    );
+    fresh.sort(
+      (a, b) =>
+        Number(isPoliticsShow(b.title)) - Number(isPoliticsShow(a.title)) ||
+        (rankOf.get(b.id) ?? 0) - (rankOf.get(a.id) ?? 0) ||
+        b.day.localeCompare(a.day),
+    );
     for (const next of fresh) {
       const ch = channelOf(next.source);
       if (!ch || !want(ch.source)) continue;
+      // Set aside before downloading what would be set aside after (a
+      // ceremony at the White House, a French copy).
+      if (!worthyOn(ch, next)) {
+        await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+          "No one speaking in the title, or a French copy",
+          next.id,
+        ]);
+        continue;
+      }
       const show = ch.commentary && isPoliticsShow(next.title);
       if (show) {
         if ((showsLeft.get(ch.source) ?? 0) <= 0) continue;
@@ -2107,10 +2134,20 @@ export const UNIFEED_PER_DAY = 2;
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The site's subjects and today's headline words a text names. */
+/** Capitalised headline words that name no story ("December", "Coverage"):
+ *  a UN Ukraine update had counted as touching the day's news on them. */
+const GENERIC_NEWS_WORDS = new Set(
+  "january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday coverage less terms news update live watch video report says new more after over first last year years week today what why how when where who this that these those here there could would should will says said".split(
+    " ",
+  ),
+);
+
 export function storyTouches(text: string, ctx: { record: Term[]; news: string[] }): string[] {
   const named = matchTerms(text, ctx.record).map((t) => t.term);
-  const news = ctx.news.filter((w) =>
-    new RegExp(`(^|[^A-Za-z0-9])${escapeRe(w)}([^A-Za-z0-9]|$)`).test(text),
+  const news = ctx.news.filter(
+    (w) =>
+      !GENERIC_NEWS_WORDS.has(w.toLowerCase()) &&
+      new RegExp(`(^|[^A-Za-z0-9])${escapeRe(w)}([^A-Za-z0-9]|$)`).test(text),
   );
   return [...new Set([...named, ...news])];
 }
@@ -2307,7 +2344,11 @@ export async function planSession(
   const res = await callClaude(
     env,
     {
-      system: editorSystem(settingOf(s.source, s.title), !isHouse(s.source, s.title)),
+      system: editorSystem(
+        settingOf(s.source, s.title),
+        !isHouse(s.source, s.title),
+        ottawaDay() < HOUSE_AWAY_UNTIL,
+      ),
       tool: PLAN_TOOL,
       user: editorPrompt(
         s.title,

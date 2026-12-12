@@ -41,6 +41,15 @@ export const OUTSIDE_PLAN_MIN = 7;
 /** Said to the editor for every session outside the House. */
 export const OUTSIDE_BAR = `This session is not the House of Commons' Question Period, so hold it to a much higher bar than a Question Period: plan at most ${OUTSIDE_MAX_ITEMS} cuts, and only moments that would stand beside the best of a day's House exchanges (real stakes, a figure people have not heard, an admission, a sharp clash). Most of these sessions give one or two such moments, and many give none: then plan none. Score as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut, and one under 8 will not be posted automatically.`;
 
+/** The day the House of Commons sits again after its winter break. */
+export const HOUSE_AWAY_UNTIL = "2027-01-25";
+
+/** Said instead while the House is away (2026-12-11, the author found a
+ *  whole day of news programmes and press conferences gave almost no clips:
+ *  the "many give none" bar made sense beside Question Period, and with the
+ *  House away until 25 January these sources carry the day). */
+export const OUTSIDE_RECESS_BAR = `The House of Commons is away until 25 January, so sources like this one are where the day's news is said on camera. Plan at most ${OUTSIDE_MAX_ITEMS} cuts: the strongest moments where someone in the news (a minister, a premier, a party leader or critic, a union or business leader, an official, a head of state) says something with stakes in their own words: a figure, a charge, a promise, an admission, a sharp answer to a hard question. In a news programme, take the people's own soundbites and interviews, never the anchor or a reporter reading the news. Plan none only when nobody in it says anything of substance. Score honestly, as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut.`;
+
 export interface ScriptLine {
   n: number;
   /** Caption times, in seconds into the recording. */
@@ -132,6 +141,7 @@ What raises a score: something real is at stake (money, a law, a public service,
 export const editorSystem = (
   setting: string,
   outside = false,
+  recess = false,
 ) => `You are the video editor for Canopticon, an independent research publication. You have the transcript of ${setting}, sentence by sentence, from the official closed captions (a long sitting is given only around its likeliest moments, so numbers may jump in time). Plan every cut worth making from it today. There is no fixed number: a dull day may give two, a heated one ten or more. Make none that is not worth watching.
 
 Three kinds of cut:
@@ -164,7 +174,7 @@ For every cut, write:
 - "lead": true only for a moment that would lead the national news tonight (a party leader in a sharp exchange on the day's top story, a figure or admission people will talk about), never just the best of a quiet session: these are posted within minutes, and only when scored 8 or more. Most sessions have none; committees and Senate sittings rarely do.
 - "shorts": true when it works as a short vertical video for TikTok and YouTube Shorts: it makes sense with no context, the first three seconds hold attention, and it runs about a minute and a half or less.
 
-In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party.${outside ? `\n\n${OUTSIDE_BAR}` : ""} Use the plan_cuts tool.`;
+In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party.${outside ? `\n\n${recess ? OUTSIDE_RECESS_BAR : OUTSIDE_BAR}` : ""} Use the plan_cuts tool.`;
 
 export const EDITOR_SYSTEM = editorSystem("Question Period in Canada's House of Commons");
 
