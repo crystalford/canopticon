@@ -2101,6 +2101,36 @@ app.get("/clips", async (c) => {
 });
 // What autopilot and hand posting sent out in the last few days, with each
 // cut's scores and room (read-only).
+// Everything the clipper did today, read-only (2026-12-11, the author asked
+// why nothing cleared any bar): the recordings seen, read and set aside, what
+// each check said (where the editor's set-aside cuts and their scores are),
+// the cuts by status with their scores, and the home downloader's jobs.
+app.get("/clips/today", async (c) => {
+  const { ottawaMidnightSql } = await import("../clips/data.ts");
+  const { ottawaDay } = await import("../clips/watch.ts");
+  const since = ottawaMidnightSql(ottawaDay());
+  const q = (sql: string) => all(c.env.DB, sql, [since]).catch((e) => [{ error: String(e) }]);
+  const recordings = await q(
+    `SELECT id, source, title, day, status, note, seen_at, read_at FROM clip_sources
+     WHERE seen_at >= ?1 OR read_at >= ?1 ORDER BY seen_at DESC LIMIT 150`,
+  );
+  const checks = await q(
+    "SELECT started_at, finished_at, only, lines, error FROM clip_checks WHERE started_at >= ? ORDER BY started_at DESC LIMIT 60",
+  );
+  const cuts = await q(
+    `SELECT m.id, m.kind, m.status, m.post_score, m.post_timing, m.post_why, m.headline, m.error, s.source
+     FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
+     WHERE m.created_at >= ? AND m.kind IS NOT NULL ORDER BY m.created_at DESC LIMIT 120`,
+  );
+  const fetches = await q(
+    `SELECT j.id, j.status, j.error, j.created_at, s.source, s.title FROM fetch_jobs j
+     LEFT JOIN clip_sources s ON s.id = j.source_id WHERE j.created_at >= ? ORDER BY j.created_at DESC LIMIT 60`,
+  );
+  const spend = await q(
+    "SELECT what, source, ROUND(SUM(cents), 1) AS cents, COUNT(*) AS n FROM clip_spend WHERE at >= ? GROUP BY what, source",
+  );
+  return c.json({ ok: true, since, recordings, checks, cuts, fetches, spend });
+});
 app.get("/clips/sent", async (c) => {
   const { HOUSE_SQL } = await import("../clips/data.ts");
   const days = Math.min(Number(c.req.query("days") ?? 3) || 3, 14);
