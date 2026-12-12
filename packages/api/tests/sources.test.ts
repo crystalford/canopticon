@@ -151,6 +151,30 @@ describe("the Sources page", () => {
       agent: { seenAt: null, online: false, seen: "never", version: null },
       bars: { house: "H", outside: "O", commentary: "C" },
       checking: new Set(["wh"]),
+      settings: { cbc: { perDay: 5 } },
+      defaultBar: () => 7,
+      radar: [
+        {
+          story: "Stellantis Brampton",
+          sources: ["house", "cbc", "cpac"],
+          cuts: 6,
+          planned: 1,
+          best: { id: "m1", headline: "Joly on the money", score: 8 },
+        },
+      ],
+      ranking: [
+        {
+          key: "house",
+          read: 9,
+          cuts: 20,
+          posted: 8,
+          avgScore: 7.2,
+          xViews: 5000,
+          cents: 120,
+          capDays: 0,
+          advice: "Strong: its cuts score well and get posted.",
+        },
+      ],
       flash: {},
     });
     expect(html).toContain('src="/sources/logo/house.png"');
@@ -161,6 +185,11 @@ describe("the Sources page", () => {
     expect(html).toContain("16 of 17");
     expect(html).toContain("Home downloader: 0 waiting, 0 downloaded, 1 failed this week");
     expect(whenWords(null)).toBe("not yet");
+    expect(html).toContain("Story radar");
+    expect(html).toContain("3 sources · 6 cuts, 1 planned · best 8");
+    expect(html).toContain("Which sources earn their place");
+    expect(html).toContain("Reads up to 5 a day; posts at 7 out of 10 and up (set here).");
+    expect(html).toContain('name="perDay"');
   });
 });
 
@@ -199,5 +228,80 @@ describe("what's happening now", () => {
     expect(html).toContain("Downloading 1 now");
     expect(html).toContain("CBC News");
     expect(html).toContain("What the last check did");
+  });
+});
+
+describe("the radar, the ranking and the alerts", () => {
+  it("reads them from the tables", async () => {
+    const { storyRadar, sourceRanking, sourceAlerts } = await import("../src/clips/source-stats");
+    const { db, d1 } = sqliteD1();
+    db.exec(`
+      INSERT INTO clip_sources (id, source, title, day, status, read_at, note, seen_at) VALUES
+        ('parlvu:1', 'parlvu', 'Question Period for HoC Sitting No. 180', '2026-12-10', 'read', datetime('now'), NULL, datetime('now')),
+        ('yt:a', 'cbc', 'Stellantis deal', '2026-12-11', 'read', datetime('now'), NULL, datetime('now')),
+        ('un:1', 'un', 'Security Council', '2026-12-11', 'failed', NULL, 'No transcript', datetime('now', '-1 hour')),
+        ('un:2', 'un', 'Security Council 2', '2026-12-11', 'failed', NULL, 'No transcript yet', datetime('now'));
+      INSERT INTO clip_moments (id, source_id, day, start_s, end_s, text, score, status, story, post_score, headline, x_id) VALUES
+        ('m1', 'parlvu:1', '2026-12-10', 0, 9, 'x', 1, 'cut', 'Stellantis Brampton', 8, 'Joly on the money', 'x1'),
+        ('m2', 'yt:a', '2026-12-11', 0, 9, 'y', 1, 'cut', 'stellantis brampton', 6, 'Payne on jobs', NULL),
+        ('m3', 'yt:a', '2026-12-11', 20, 29, 'z', 1, 'planned', 'Modi visit', NULL, NULL, NULL);
+    `);
+    const env = { DB: d1 } as unknown as Env;
+    const radar = await storyRadar(env, "2026-12-11");
+    expect(radar[0]).toMatchObject({ story: "Stellantis Brampton", cuts: 2, planned: 0 });
+    expect(radar[0]?.sources.sort()).toEqual(["cbc", "house"]);
+    expect(radar[0]?.best?.id).toBe("m1");
+    const rank = await sourceRanking(env, "2026-12-11", () => 1);
+    expect(rank[0]?.key).toBe("house");
+    expect(rank.find((r) => r.key === "cbc")).toMatchObject({ read: 1, cuts: 1, posted: 0 });
+    const alerts = await sourceAlerts(env, new Date(), {
+      off: new Set(),
+      watching: true,
+      names: (k) => k.toUpperCase(),
+    });
+    expect(alerts.map((a) => a.text)).toEqual(["UN failed twice in a row"]);
+    const quiet = await sourceAlerts(env, new Date(), {
+      off: new Set(["un"]),
+      watching: true,
+      names: (k) => k,
+    });
+    expect(quiet).toEqual([]);
+  });
+
+  it("keeps a source's own limits within bounds", async () => {
+    const { cleanSetting, setSourceSetting, sourceSettings, sourceBars } = await import(
+      "../src/clips/source-state"
+    );
+    expect(cleanSetting({ perDay: 99, bar: 0 })).toEqual({ perDay: 50, bar: 1 });
+    const { d1 } = sqliteD1();
+    const env = { DB: d1, SESSION_SECRET: "s3cret" } as unknown as Env;
+    await setSourceSetting(env, "cbc", { perDay: 5, bar: 8 });
+    await setSourceSetting(env, "un", { bar: 6 });
+    expect(await sourceSettings(env)).toEqual({ cbc: { perDay: 5, bar: 8 }, un: { bar: 6 } });
+    expect(await sourceBars(env)).toEqual({ cbc: 8, un: 6 });
+    await setSourceSetting(env, "cbc", {});
+    expect(await sourceSettings(env)).toEqual({ un: { bar: 6 } });
+  });
+});
+
+describe("a source's own posting bar", () => {
+  it("holds its cuts to it in the lanes, never under X's own bar", async () => {
+    const { barSql, X_MIN_SCORE, MIN_POST_SCORE } = await import("../src/clips/queue");
+    const { db } = sqliteD1();
+    db.exec(`
+      INSERT INTO clip_sources (id, source, title, day) VALUES
+        ('un:1', 'un', 'Security Council', '2026-12-11'), ('yt:a', 'cbc', 'Stellantis', '2026-12-11');
+      INSERT INTO clip_moments (id, source_id, day, start_s, end_s, text, score, status, post_score) VALUES
+        ('u6', 'un:1', '2026-12-11', 0, 9, 'x', 1, 'cut', 6), ('c7', 'yt:a', '2026-12-11', 0, 9, 'y', 1, 'cut', 7);
+    `);
+    const now = new Date("2026-12-11T20:00:00Z"); // the House away: outside bar 7
+    const ids = (sql: string) =>
+      db
+        .prepare(`SELECT id FROM clip_moments WHERE ${sql} ORDER BY id`)
+        .all()
+        .map((r) => r.id);
+    expect(ids(barSql(MIN_POST_SCORE, now))).toEqual(["c7"]);
+    expect(ids(barSql(MIN_POST_SCORE, now, { un: 6, cbc: 8 }))).toEqual(["u6"]);
+    expect(ids(barSql(X_MIN_SCORE, now, { un: 6 }))).toEqual(["c7"]);
   });
 });

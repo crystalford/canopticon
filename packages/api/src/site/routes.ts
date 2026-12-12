@@ -1419,14 +1419,18 @@ app.get("/admin/clips/week", async (c) => {
 // last week in numbers, when it looks.
 app.get("/admin/clips/sources", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/sources"), { status: 401 });
-  const { sourcesReport } = await import("../clips/source-stats");
-  const { sourcesOff } = await import("../clips/source-state");
+  const { sourceRanking, sourcesReport, storyRadar } = await import("../clips/source-stats");
+  const { sourceSettings, sourcesOff } = await import("../clips/source-state");
+  const { CLIP_SOURCES } = await import("../clips/source-registry");
   const { agentStatus, agentOnline, agoWords } = await import("../clips/homefetch");
   const Q = await import("../clips/queue");
   const { all } = await import("../lib/d1");
   const { renderSourcesAdmin } = await import("./pages/clips-sources-admin");
   const today = Q.ottawaDay(new Date());
-  const [report, off, hours, agent, jobs] = await Promise.all([
+  const settings = await sourceSettings(c.env);
+  const perDayOf = (k: string) =>
+    settings[k]?.perDay ?? CLIP_SOURCES.find((x) => x.key === k)?.perDay;
+  const [report, off, hours, agent, jobs, radar, ranking] = await Promise.all([
     sourcesReport(c.env, today),
     sourcesOff(c.env),
     Q.watchHours(c.env),
@@ -1435,6 +1439,8 @@ app.get("/admin/clips/sources", async (c) => {
       c.env.DB,
       "SELECT target FROM admin_jobs WHERE kind = 'check' AND status IN ('queued', 'running')",
     ).catch(() => []),
+    storyRadar(c.env, today).catch(() => []),
+    sourceRanking(c.env, today, perDayOf).catch(() => []),
   ]);
   const recess = today < Q.HOUSE_RETURNS;
   return html(
@@ -1454,6 +1460,10 @@ app.get("/admin/clips/sources", async (c) => {
         commentary: `Posted like any clip outside the House: at ${Q.outsideMin()} out of 10 and up; X at ${Q.X_MIN_SCORE}; YouTube at ${Q.YOUTUBE_MIN_SCORE}. Each cut is marked as a commentary candidate.`,
       },
       checking: new Set(jobs.map((j) => j.target ?? "")),
+      settings,
+      defaultBar: (k) => (k === "house" ? Q.MIN_POST_SCORE : Q.outsideMin()),
+      radar,
+      ranking,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

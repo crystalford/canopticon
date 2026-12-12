@@ -30,6 +30,8 @@ export interface Home {
   toUpload: number;
   stale: StaleMark[];
   activity: ActivityItem[];
+  /** Sources failing, the downloader offline, checks stopped (source-stats). */
+  alerts?: Array<{ key: string; text: string; detail: string }>;
 }
 
 const sinceDays = (today: string, n: number) =>
@@ -68,6 +70,20 @@ export async function homeData(env: Env, now = new Date()): Promise<Home> {
     safe(deskStories(env, now), []),
     safe(activity(env, 14, now), [] as ActivityItem[]),
   ]);
+  const alerts = await safe(
+    (async () => {
+      const { sourceAlerts } = await import("../clips/source-stats");
+      const { sourcesOff } = await import("../clips/source-state");
+      const { sourceSpec } = await import("../clips/source-registry");
+      const { inWatchWindow, watchHours } = await import("../clips/queue");
+      return sourceAlerts(env, now, {
+        off: await sourcesOff(env),
+        watching: inWatchWindow(now, await watchHours(env)),
+        names: (k) => sourceSpec(k)?.name ?? k,
+      });
+    })(),
+    [] as NonNullable<Home["alerts"]>,
+  );
   const recent = sinceDays(today, 1);
   return {
     today,
@@ -86,5 +102,6 @@ export async function homeData(env: Env, now = new Date()): Promise<Home> {
     toUpload: week.filter((r) => !onYoutube(r) && (r.post_score ?? 0) >= 7).length,
     stale: staleMarks(),
     activity: log,
+    alerts,
   };
 }

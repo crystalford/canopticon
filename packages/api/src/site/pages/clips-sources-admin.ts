@@ -10,7 +10,8 @@
 // clipper looks (the watch hours) and the home downloader's health.
 
 import { CLIP_SOURCES, type ClipSource } from "../../clips/source-registry";
-import type { SourceStat, SourcesReport } from "../../clips/source-stats";
+import type { SourceSetting } from "../../clips/source-state";
+import type { RadarStory, RankRow, SourceStat, SourcesReport } from "../../clips/source-stats";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 import { GROUPS, sourceMark } from "./clip-sources";
@@ -23,6 +24,12 @@ export interface SourcesPage {
   agent: { seenAt: string | null; online: boolean; seen: string; version: string | null };
   bars: { house: string; outside: string; commentary: string };
   checking: Set<string>;
+  /** Each source's own limits, where set. */
+  settings: Record<string, SourceSetting>;
+  /** The bar each source's cuts are held to by default, out of 10. */
+  defaultBar: (key: string) => number;
+  radar: RadarStory[];
+  ranking: RankRow[];
   flash: { error?: string | undefined; done?: string | undefined };
 }
 
@@ -80,6 +87,22 @@ function barLine(s: ClipSource, bars: SourcesPage["bars"]): string {
   return s.key === "house" ? bars.house : bars.outside;
 }
 
+/** A source's own limits: its daily reads (where it has a limit) and the
+ *  posting score its cuts need, editable in place. */
+function limits(s: ClipSource, a: SourcesPage): string {
+  if (s.key === "hansard") return "";
+  const own = a.settings[s.key] ?? {};
+  const perDay = own.perDay ?? s.perDay;
+  const bar = own.bar ?? a.defaultBar(s.key);
+  const changed = own.perDay !== undefined || own.bar !== undefined;
+  const words = `${s.perDay !== undefined ? `Reads up to ${perDay} a day` : "Reads every one"}; posts at ${bar} out of 10 and up${changed ? " (set here)" : ""}.`;
+  return `<details class="sx-lim"><summary>${esc(words)} <span class="sx-edit">Change</span></summary><form method="post" action="/op/admin/clips/sources/limits" class="sx-lf"><input type="hidden" name="key" value="${esc(s.key)}">${
+    s.perDay !== undefined
+      ? `<label>${s.key === "committees" ? "Hearings planned a day" : "Read a day"}<input type="number" name="perDay" min="0" max="50" value="${perDay}" class="st-input"></label>`
+      : ""
+  }<label>Posting score, out of 10<input type="number" name="bar" min="1" max="10" value="${bar}" class="st-input"></label><button class="btn sm primary">Save</button>${changed ? '<button class="btn sm ghost" name="reset" value="1">Back to the defaults</button>' : ""}</form></details>`;
+}
+
 function row(s: ClipSource, a: SourcesPage): string {
   const st: SourceStat | undefined = a.report.stats[s.key];
   const on = !a.off.has(s.key);
@@ -121,7 +144,7 @@ function row(s: ClipSource, a: SourcesPage): string {
     : "";
   const key = `<input type="hidden" name="key" value="${esc(s.key)}">`;
   const actions = `<form method="post" action="/op/admin/clips/sources/check">${key}<button class="btn sm"${checking ? " disabled" : ""}>${checking ? "Checking…" : "Check now"}</button></form><form method="post" action="/op/admin/clips/sources/toggle">${key}<input type="hidden" name="on" value="${on ? "0" : "1"}"><button class="sx-sw${on ? " on" : ""}" role="switch" aria-checked="${on}" aria-label="${esc(`${s.name}: ${on ? "on, switch off" : "off, switch on"}`)}"><i></i></button></form>`;
-  return `<li class="sx-row${on ? "" : " is-off"}" id="src-${esc(s.key)}"><div class="sx-top">${sourceMark(s, 44)}<div class="sx-name"><h3>${esc(s.name)} ${status}</h3><p class="sx-seen">${seen}</p></div><div class="sx-act">${actions}</div></div><div class="sx-nums">${nums}${hansard ? "" : `<div class="sx-m sx-sp">${spark(st?.daily ?? Array(r.days.length).fill(0), r.days)}<span class="sx-mk">cuts a day</span></div>`}</div>${fail}<details class="sx-how"><summary>How it works</summary><p>${esc(s.how)}</p><p><b>Its bar:</b> ${esc(barLine(s, a.bars))}</p><p><b>Terms:</b> ${esc(s.terms)} <a href="${esc(s.href)}" rel="noopener">${esc(new URL(s.href).hostname.replace(/^www\./, ""))}</a></p></details>${dl}</li>`;
+  return `<li class="sx-row${on ? "" : " is-off"}" id="src-${esc(s.key)}"><div class="sx-top">${sourceMark(s, 44)}<div class="sx-name"><h3>${esc(s.name)} ${status}</h3><p class="sx-seen">${seen}</p></div><div class="sx-act">${actions}</div></div><div class="sx-nums">${nums}${hansard ? "" : `<div class="sx-m sx-sp">${spark(st?.daily ?? Array(r.days.length).fill(0), r.days)}<span class="sx-mk">cuts a day</span></div>`}</div>${fail}${limits(s, a)}<details class="sx-how"><summary>How it works</summary><p>${esc(s.how)}</p><p><b>Its bar:</b> ${esc(barLine(s, a.bars))}</p><p><b>Terms:</b> ${esc(s.terms)} <a href="${esc(s.href)}" rel="noopener">${esc(new URL(s.href).hostname.replace(/^www\./, ""))}</a></p></details>${dl}</li>`;
 }
 
 export function renderSourcesAdmin(a: SourcesPage): string {
@@ -186,6 +209,33 @@ export function renderSourcesAdmin(a: SourcesPage): string {
   const costNote = r.costsSince
     ? `Costs are booked to each source from ${r.costsSince}; the work of no one source (the evening's joins, the week, posting) is in the total only.`
     : "Costs are booked to each source from now on; until a day has passed, only the total is known.";
+  const name = (k: string) => CLIP_SOURCES.find((x) => x.key === k)?.name ?? k;
+  const spec = (k: string) => CLIP_SOURCES.find((x) => x.key === k);
+  const radar = `<section class="adm-card sx-radar"><h2>Story radar</h2><p class="adm-k">The stories several sources are on, from the cuts made or planned in the last two days.</p>${
+    a.radar.length
+      ? `<ol class="sx-rl">${a.radar
+          .map(
+            (r) =>
+              `<li><div class="sx-rs"><b>${esc(r.story)}</b><span class="adm-k">${r.sources.length} source${r.sources.length === 1 ? "" : "s"} · ${r.cuts} cut${r.cuts === 1 ? "" : "s"}${r.planned ? `, ${r.planned} planned` : ""}${r.best?.score ? ` · best ${r.best.score}` : ""}</span></div><div class="sx-rlogos">${r.sources
+                .map((k) => {
+                  const sp = spec(k);
+                  return sp ? `<span title="${esc(sp.name)}">${sourceMark(sp, 26)}</span>` : "";
+                })
+                .join(
+                  "",
+                )}</div>${r.best ? `<a class="btn sm" href="/admin/clips/${esc(r.best.id)}">Best cut</a>` : ""}</li>`,
+          )
+          .join("")}</ol>`
+      : '<p class="adm-q">No stories yet in the last two days.</p>'
+  }</section>`;
+  const ranking = a.ranking.length
+    ? `<section class="adm-card sx-rank"><h2>Which sources earn their place</h2><p class="adm-k">The last 30 days, best first by what got posted.</p><div class="sx-tw"><table class="sx-t"><thead><tr><th>Source</th><th>Read</th><th>Cuts</th><th>Posted</th><th>Average score</th><th>Views on X</th><th>Cost</th><th></th></tr></thead><tbody>${a.ranking
+        .map(
+          (x) =>
+            `<tr><td><a href="#src-${esc(x.key)}" class="ulink">${esc(name(x.key))}</a></td><td>${x.read}</td><td>${x.cuts}</td><td>${x.posted}</td><td>${x.avgScore ?? "—"}</td><td>${x.xViews.toLocaleString("en-CA")}</td><td>${x.cents ? money(x.cents) : "—"}</td><td class="sx-adv">${esc(x.advice)}</td></tr>`,
+        )
+        .join("")}</tbody></table></div></section>`
+    : "";
   const groups = GROUPS.map(
     (g) =>
       `<section class="sx-group"><h2 class="sec-h">${esc(g.name)}</h2><ul class="sx-list">${CLIP_SOURCES.filter(
@@ -197,7 +247,7 @@ export function renderSourcesAdmin(a: SourcesPage): string {
   const body = `${adminHead(
     "Clips",
     "Every source the clipper watches: switch one off and it is no longer looked at (what it already found stays); Check now looks at one straight away, in the background.",
-  )}${clipsTabs("sources")}${note}${strip}${hoursForm}<p class="adm-k sx-cost">${esc(costNote)} The numbers cover the last 7 days.</p>${groups}`;
+  )}${clipsTabs("sources")}${note}${strip}${radar}${hoursForm}<p class="adm-k sx-cost">${esc(costNote)} The numbers cover the last 7 days.</p>${groups}${ranking}`;
   return shell({
     title: "Sources",
     description: "The sources the clipper watches.",
