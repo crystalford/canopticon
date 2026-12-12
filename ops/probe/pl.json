@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-12T04:34:51Z",
-  "run_id": "48931438301",
+  "requested_at": "2026-12-12T04:35:24Z",
+  "run_id": "48931524706",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=yt:VbgogEJVhiU&force=1",
+  "path": "/v1/admin/clips/plan?source=yt:zQl8Tri3z4M&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 209 sentences of Global National: Dec. 11, 2026 | Modi arrives in Canada for 2-day visit including big Toronto rally and planned 1 cuts (1 clip) for 12.2 cents. Set aside: Carney on resetting relations with India as Modi visits: scored under 7, so not cut; Defence minister on a public inquiry into the Wainwright fire: scored under 7, so not cut.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 67 sentences of Modi’s Canada visit renews concerns among Sikh Canadians over alleged foreign interference and planned 0 cuts for 4.7 cents.\"\n  ]\n}"
 }
