@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-12T04:33:10Z",
-  "run_id": "48931265552",
+  "requested_at": "2026-12-12T04:33:57Z",
+  "run_id": "48931366971",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=yt:NPxgvrnqUvU&force=1",
+  "path": "/v1/admin/clips/plan?source=yt:cLoHchJ2tWA&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 394 sentences of The Brampton Stellantis plant isn't being sold. Now what? | Power & Politics and planned 3 cuts (2 clips, 1 exchange) for 15.8 cents.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 77 sentences of Former Liberal minister calls on caucus to push back against Carney's control | Power & Politics and planned 2 cuts (1 clip, 1 exchange) for 8.5 cents.\"\n  ]\n}"
 }
