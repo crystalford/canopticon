@@ -15,7 +15,7 @@ import { bufferChannels, isShort } from "./buffer";
 import { TIKTOK_PER_DAY, YOUTUBE_MIN_SCORE, networkDay, ottawaAt, ottawaDay } from "./queue";
 import { NETWORKS, type Network, autoOn, connectedNetworks } from "./social";
 import { SUBSTACK_PER_DAY } from "./substack";
-import { YOUTUBE_DIRECT_PER_DAY } from "./youtube";
+import { YOUTUBE2_PER_DAY, YOUTUBE_DIRECT_PER_DAY } from "./youtube";
 
 export interface Outlet {
   id: string;
@@ -29,6 +29,8 @@ export interface Outlet {
   limit: number | null;
   /** What autopilot sends there, in a few words. */
   rule: string;
+  /** The account or channel it posts as, when known. */
+  account?: string;
 }
 
 let bufferCache: { at: number; services: string[] } | null = null;
@@ -88,7 +90,20 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
     today: day.youtube ?? 0,
     limit: ytDirect ? YOUTUBE_DIRECT_PER_DAY : buf.includes("youtube") ? 3 : null,
     rule: `Scored ${YOUTUBE_MIN_SCORE} or more`,
+    ...(yt.hint ? { account: yt.hint } : {}),
   });
+  const yt2 = await getSecret(env, "youtube2_oauth").catch(() => ({ hint: null }));
+  if (yt2.hint)
+    out.push({
+      id: "youtube2",
+      name: "YouTube, second",
+      via: "Direct",
+      auto: true,
+      today: day.youtube2 ?? 0,
+      limit: YOUTUBE2_PER_DAY,
+      rule: `Scored 5 or 6, and the rest once the main channel's day is used`,
+      account: yt2.hint,
+    });
   const igDirect = !!direct.instagram;
   out.push({
     id: "instagram",

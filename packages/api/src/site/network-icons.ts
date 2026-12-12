@@ -47,7 +47,8 @@ export const NETWORK_ICONS: Record<string, { hex: string; path: string }> = {
 
 /** A network's logo as a small rounded tile, or nothing for an unknown network. */
 export function networkIcon(id: string, size = 28): string {
-  const i = NETWORK_ICONS[id];
+  // "youtube2", a second channel, wears YouTube's mark.
+  const i = NETWORK_ICONS[id] ?? NETWORK_ICONS[id.replace(/\d+$/, "")];
   if (!i) return "";
   return `<svg class="net-ic" width="${size}" height="${size}" viewBox="-6 -6 36 36" role="img" aria-hidden="true"><rect x="-6" y="-6" width="36" height="36" rx="9" fill="${i.hex}"/><path d="${i.path}" fill="#fff"/></svg>`;
 }

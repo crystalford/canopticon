@@ -29,6 +29,18 @@ export const YT_SCOPES =
 /** How many a day the site uploads to YouTube directly. The channel's own
  *  limit is unpublished; this stays under it until it is known. */
 export const YOUTUBE_DIRECT_PER_DAY = 10;
+/** A second channel (2026-12-12, the author: "a second youtube channel i
+ *  would like to post lower scored clips to"): another channel under the
+ *  same Google login, connected with the same Google app and chosen on
+ *  Google's channel picker, so its key uploads only there. It takes the
+ *  cuts scored under YOUTUBE_MIN_SCORE (5 and 6: autopilot posts nothing
+ *  under 5) and the 7s and up once the main channel has had its day. */
+export const YOUTUBE2_PER_DAY = 10;
+export type Channel = 1 | 2;
+/** Where each channel's key is kept, and the service name its uploads are
+ *  recorded under in a clip's record. */
+export const secretOf = (c: Channel) => (c === 2 ? "youtube2_oauth" : "youtube_oauth");
+export const serviceOf = (c: Channel) => (c === 2 ? "youtube2" : "youtube");
 /** Past this, a vertical is not a Short. */
 export const SHORT_MAX_S = 180;
 
@@ -39,6 +51,7 @@ export interface YouTubeOAuth {
   refresh: string;
   expires: number;
   channel?: string;
+  channelId?: string;
 }
 
 export function authorizeUrl(a: { clientId: string; state: string }): string {
@@ -48,7 +61,9 @@ export function authorizeUrl(a: { clientId: string; state: string }): string {
     response_type: "code",
     scope: YT_SCOPES,
     access_type: "offline",
-    prompt: "consent",
+    // Always the account and channel picker, so a second channel under the
+    // same login can be chosen (2026-12-12).
+    prompt: "select_account consent",
     include_granted_scopes: "true",
     state: a.state,
   });
@@ -91,23 +106,42 @@ export async function tokenRequest(
   };
 }
 
-/** The connected channel's name. */
-export async function channelName(access: string, f: Fetch = fetch): Promise<string | null> {
+/** The channel a key belongs to: its id and name. */
+export async function channelInfo(
+  access: string,
+  f: Fetch = fetch,
+): Promise<{ id: string; title: string } | null> {
   const res = await f("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
     headers: { authorization: `Bearer ${access}` },
   }).catch(() => null);
   if (!res?.ok) return null;
-  const j = (await res.json()) as { items?: Array<{ snippet?: { title?: string } }> };
-  return j.items?.[0]?.snippet?.title ?? null;
+  const j = (await res.json()) as {
+    items?: Array<{ id?: string; snippet?: { title?: string } }>;
+  };
+  const it = j.items?.[0];
+  return it?.id ? { id: it.id, title: it.snippet?.title ?? it.id } : null;
+}
+
+/** The connected channel's name. */
+export async function channelName(access: string, f: Fetch = fetch): Promise<string | null> {
+  return (await channelInfo(access, f))?.title ?? null;
 }
 
 /** A live access token, refreshed when within five minutes of running out. */
 export async function youtubeAccess(
   env: Env,
   f: Fetch = fetch,
+  channel: Channel = 1,
 ): Promise<{ ok: true; access: string } | { ok: false; reason: string }> {
-  const s = await getSecret(env, "youtube_oauth");
-  if (!s.value) return { ok: false, reason: "YouTube is not connected." };
+  const s = await getSecret(env, secretOf(channel));
+  if (!s.value)
+    return {
+      ok: false,
+      reason:
+        channel === 2
+          ? "The second YouTube channel is not connected."
+          : "YouTube is not connected.",
+    };
   const o = JSON.parse(s.value) as YouTubeOAuth;
   if (o.expires - Date.now() > 5 * 60_000) return { ok: true, access: o.access };
   if (!o.refresh) return { ok: false, reason: "Connect YouTube again: no refresh token was kept." };
@@ -116,12 +150,12 @@ export async function youtubeAccess(
   // Google keeps the same refresh token unless it sends a new one.
   const next: YouTubeOAuth = { ...o, access: t.access, expires: t.expires };
   if (t.refresh) next.refresh = t.refresh;
-  await putSecret(env, "youtube_oauth", JSON.stringify(next), s.hint ?? "connected");
+  await putSecret(env, secretOf(channel), JSON.stringify(next), s.hint ?? "connected");
   return { ok: true, access: t.access };
 }
 
-export const youtubeConnected = async (env: Env): Promise<boolean> =>
-  !!(await getSecret(env, "youtube_oauth")).value;
+export const youtubeConnected = async (env: Env, channel: Channel = 1): Promise<boolean> =>
+  !!(await getSecret(env, secretOf(channel)).catch(() => ({ value: null }))).value;
 
 /** YouTube refuses < and > in titles and descriptions; a title is at most 100
  *  characters and a description 5,000 bytes. */
@@ -148,8 +182,9 @@ export async function uploadVideo(
   key: string,
   meta: UploadMeta,
   f: Fetch = fetch,
+  channel: Channel = 1,
 ): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
-  const tok = await youtubeAccess(env, f);
+  const tok = await youtubeAccess(env, f, channel);
   if (!tok.ok) return tok;
   const obj = await env.FILES.get(key);
   if (!obj) return { ok: false, reason: "The video file is not in storage." };
@@ -231,7 +266,7 @@ export function youtubeForm(r: Pick<ClipRow, "vertical_key" | "clip_start" | "cl
 export async function sendYouTube(
   env: Env,
   id: string,
-  opts: { form?: "short" | "video"; f?: Fetch } = {},
+  opts: { form?: "short" | "video"; f?: Fetch; channel?: Channel } = {},
 ): Promise<{ ok: boolean; line: string; videoId?: string }> {
   const r = await clipById(env, id);
   if (!r) return { ok: false, line: "No such clip." };
@@ -244,11 +279,13 @@ export async function sendYouTube(
   const description = short
     ? credited(`${(r.post ?? r.dek ?? "").trim()}\n\nhttps://canopticon.com/clips/${r.id}`, r)
     : uploadDescription(r);
+  const channel: Channel = opts.channel === 2 ? 2 : 1;
   const up = await uploadVideo(
     env,
     key,
     { title: uploadTitle(r), description, tags: tagsOf(r) },
     opts.f,
+    channel,
   );
   if (!up.ok) return { ok: false, line: up.reason };
   let before: Array<{ service?: string }> = [];
@@ -256,9 +293,11 @@ export async function sendYouTube(
     before = JSON.parse(r.buffer_sent || "[]");
   } catch {}
   const merged = [
-    ...before.filter((x) => x.service && x.service !== "youtube" && x.service !== "failed"),
+    ...before.filter(
+      (x) => x.service && x.service !== serviceOf(channel) && x.service !== "failed",
+    ),
     {
-      service: "youtube",
+      service: serviceOf(channel),
       name: "direct",
       id: up.id,
       short,
@@ -272,7 +311,7 @@ export async function sendYouTube(
   return {
     ok: true,
     videoId: up.id,
-    line: `Uploaded to YouTube as ${short ? "a Short" : "a video"}: https://youtu.be/${up.id}`,
+    line: `Uploaded to ${channel === 2 ? "the second YouTube channel" : "YouTube"} as ${short ? "a Short" : "a video"}: https://youtu.be/${up.id}`,
   };
 }
 

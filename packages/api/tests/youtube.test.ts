@@ -16,7 +16,7 @@ describe("direct YouTube uploads", () => {
     expect(u.origin + u.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
     expect(u.searchParams.get("redirect_uri")).toBe(YT_CALLBACK);
     expect(u.searchParams.get("access_type")).toBe("offline");
-    expect(u.searchParams.get("prompt")).toBe("consent");
+    expect(u.searchParams.get("prompt")).toBe("select_account consent");
     expect(u.searchParams.get("scope")).toContain("youtube.upload");
     expect(u.searchParams.get("state")).toBe("s1");
   });

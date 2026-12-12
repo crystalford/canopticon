@@ -467,6 +467,7 @@ app.get("/admin/settings", async (c) => {
       x: who?.ok ? who.handle : keys ? ((await getSecret(c.env, "x_keys")).hint ?? "set") : null,
       buffer: (await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
+      youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
       social: await (async () => {
         const so = await import("../clips/social");
         const connected = await so.connectedNetworks(c.env);
@@ -1385,6 +1386,7 @@ app.get("/admin/clips", async (c) => {
       x: handle,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
+      youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
       networks: await (await import("../clips/social")).connectedNetworks(c.env),
       autopilot: await autopilotOn(c.env),
       next: await nextUp(c.env).catch(() => undefined),
@@ -1730,6 +1732,7 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       x: handle,
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
+      youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
       networks: await (await import("../clips/social")).connectedNetworks(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),

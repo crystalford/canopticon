@@ -305,11 +305,13 @@ async function runOne(
     case "youtube": {
       const { sendYouTube } = await import("./youtube");
       let form: "short" | "video" | undefined;
+      let channel: 1 | 2 = 1;
       try {
-        const a = JSON.parse(j.args ?? "{}") as { form?: string };
+        const a = JSON.parse(j.args ?? "{}") as { form?: string; channel?: number };
         if (a.form === "short" || a.form === "video") form = a.form;
+        if (a.channel === 2) channel = 2;
       } catch {}
-      return sendYouTube(env, id, { f, ...(form ? { form } : {}) });
+      return sendYouTube(env, id, { f, channel, ...(form ? { form } : {}) });
     }
     case "cut-next": {
       const r = await cutNextPlanned(env, 3, f);

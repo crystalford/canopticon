@@ -19,6 +19,8 @@ export interface SettingsArgs {
   buffer: string | null;
   /** The YouTube channel connected for direct uploads (2026-12-11). */
   youtube?: string | null;
+  /** The second YouTube channel's name, when connected (2026-12-12). */
+  youtube2?: string | null;
   /** The home downloader (2026-12-11): its status, and its install command
    *  right after it is set up. */
   fetcher?: { status: AgentStatus; hasToken: boolean; setup?: string | null };
@@ -63,9 +65,17 @@ export function fetcherRow(f: NonNullable<SettingsArgs["fetcher"]>): string {
 }
 
 /** Direct YouTube uploads (clips/youtube.ts): connected, or how to connect. */
-export function youtubeRow(channel: string | null | undefined): string {
+export function youtubeRow(
+  channel: string | null | undefined,
+  second: string | null | undefined = null,
+): string {
+  // The second channel (2026-12-12): same Google app, picked on Google's
+  // channel screen; its key uploads only there.
+  const secondRow = second
+    ? `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Second channel</strong>: <strong>${esc(second)}</strong> takes the clips scored 5 or 6, and the 7s and up once ${esc(channel ?? "the main channel")} has had its 10 for the day</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube2_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`
+    : `<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>Second channel</strong> for the clips scored 5 or 6, which skip ${esc(channel ?? "the main channel")}. Press Connect, then on Google's screen pick the other channel, not ${esc(channel ?? "the main one")}. If Google does not list it, open YouTube, switch to that channel once (your picture, then Switch account) and press Connect again.</span><form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="second" value="1"><button type="submit" class="btn sm primary">Connect a second channel</button></form></li>`;
   return channel
-    ? `<ul class="sh-accs"><li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>YouTube</strong> uploads directly to <strong>${esc(channel)}</strong>, so YouTube no longer goes through Buffer</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li></ul>`
+    ? `<ul class="sh-accs"><li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>YouTube</strong> uploads directly to <strong>${esc(channel)}</strong>, so YouTube no longer goes through Buffer</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>${secondRow}</ul>`
     : `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>YouTube</strong> is not connected directly, so YouTube goes through Buffer (three a day). <span class="ulink">Connect it</span></summary>
 <ol class="cl-steps">
 <li>Go to <strong>console.cloud.google.com</strong>, signed in with the Google account that owns the channel, and create a project (any name, such as Canopticon).</li>
@@ -97,7 +107,7 @@ export function renderSettings(a: SettingsArgs): string {
     `<section class="adm-card adm-set" aria-labelledby="set-${id}"><div class="adm-set-h"><h2 id="set-${id}">${esc(title)}</h2><p>${note}</p></div>${inner}</section>`;
   const body = `${adminHead("Settings", "Connections and keys. Each is tested when you paste it, stored encrypted and never shown again.")}${flash}
 ${section("clips", "Clips and research", `Claude reads each Question Period, plans the cuts and runs the writing workspace (${claude}). X posts the clips you or autopilot queue, at most four a weekday. Apify reads CPAC's YouTube videos, which YouTube will not serve to the site directly.`, clipConnections(a))}
-${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube))}
+${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2))}
 ${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}
 ${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
 ${section("share", "Posting new pieces", "Bluesky and Mastodon post a new piece from the Share page with one button.", accountsSection({ accounts: a.accounts }))}
