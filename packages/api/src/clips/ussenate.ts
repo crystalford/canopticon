@@ -125,7 +125,7 @@ export const USSEN_PER_DAY = 3;
 export const PAGES_PER_CHECK = 12;
 
 const SKIP =
-  /business-meeting|executive-business|markup|calendar|witness|transcript|category|nominations\/?$|\?|#/i;
+  /business-meeting|executive-business|executive-session|markup|calendar|witness|transcript|category|nominations\/?$|\?|#/i;
 
 /** A committee's hearing pages, newest first as its list gives them. */
 export function hearingLinks(html: string, c: Committee): string[] {
@@ -201,6 +201,7 @@ export function parseHearingPage(html: string): HearingPage | null {
       "",
     )
     .replace(/\s*\|\s*[^|]*Committee[^|]*$/i, "")
+    .replace(/^(?:TIME CHANGE|RESCHEDULED|POSTPONED|UPDATED?|NEW TIME|LOCATION CHANGE)\s*:\s*/i, "")
     .trim();
   const body = /<main[\s\S]*?<\/main>/i.exec(html)?.[0] ?? html;
   return { comm, filename, title, day: dayOfFile(filename), text: unhtml(body).slice(0, 20000) };

@@ -786,16 +786,25 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       try {
         const U = await import("./ussenate");
         let opened = 0;
+        let listsRead = 0;
+        let found = 0;
         for (const c of U.US_COMMITTEES) {
           if (opened >= U.PAGES_PER_CHECK) break;
           const res = await f(`${c.site}${c.list}`, {
             headers: { "user-agent": "Mozilla/5.0" },
           }).catch(() => null);
           if (!res?.ok) continue;
+          listsRead++;
           const links = U.hearingLinks(await res.text(), c).slice(0, 6);
           for (const url of links) {
             if (opened >= U.PAGES_PER_CHECK) break;
-            const known = await one(env.DB, "SELECT url FROM hearing_pages WHERE url = ?", [url]);
+            // A page with no player yet (an upcoming hearing) is opened again
+            // after a day; one with a player never.
+            const known = await one(
+              env.DB,
+              "SELECT url FROM hearing_pages WHERE url = ? AND (source_id IS NOT NULL OR seen_at > datetime('now', '-1 day'))",
+              [url],
+            );
             if (known) continue;
             opened++;
             const page = await f(url, { headers: { "user-agent": "Mozilla/5.0" } }).catch(
@@ -803,6 +812,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
             );
             const hp = page?.ok ? U.parseHearingPage(await page.text()) : null;
             const id = hp?.day ? `ussen:${hp.comm}:${hp.filename}` : null;
+            if (hp?.day && id) found++;
             if (hp?.day && id)
               await run(
                 env.DB,
@@ -811,11 +821,14 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
               );
             await run(
               env.DB,
-              "INSERT OR IGNORE INTO hearing_pages (url, source_id) VALUES (?, ?)",
+              "INSERT OR REPLACE INTO hearing_pages (url, source_id, seen_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
               [url, id],
             );
           }
         }
+        lines.push(
+          `US Senate: ${listsRead} of ${U.US_COMMITTEES.length} committee lists read, ${opened} hearing pages opened, ${found} with video.`,
+        );
         const read = await one<{ n: number }>(
           env.DB,
           "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'ussen' AND status = 'read' AND read_at >= ?",
