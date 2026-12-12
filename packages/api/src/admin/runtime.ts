@@ -2386,7 +2386,7 @@ app.get("/clips/substack", async (c) => {
   return c.json({
     today: await substackToday(c.env),
     lane: lane.map((r) => ({ id: r.id, day: r.day, score: r.post_score, headline: r.headline })),
-    next: first && piece ? noteText({ id: first.id, headline: first.headline }, piece) : null,
+    next: first && piece ? noteText({ id: first.id, headline: first.headline, dek: first.dek }, piece) : null,
   });
 });
 
