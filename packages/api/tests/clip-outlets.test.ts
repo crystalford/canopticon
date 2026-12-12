@@ -1,0 +1,208 @@
+// Where clips go, network by network, and the hourly drip (2026-12-12, the
+// author: nothing had gone out by morning, posts went two hours apart, the
+// page grouped everything as "TikTok, Shorts and Instagram" beside X though
+// Bluesky and others were connected; "i don't think we want a daily cap").
+
+import { writeFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { Outlet } from "../src/clips/outlets";
+import {
+  SHORTS_PER_DAY,
+  TIKTOK_PER_DAY,
+  countByNetwork,
+  mayPost,
+  shortsGapMin,
+} from "../src/clips/queue";
+import { NETWORK_ICONS, networkIcon } from "../src/site/network-icons";
+import { renderClipsAdmin } from "../src/site/pages/clips-admin";
+import { SITE_CSS } from "../src/site/styles";
+
+const outlets: Outlet[] = [
+  {
+    id: "tiktok",
+    name: "TikTok",
+    via: "Buffer",
+    auto: true,
+    today: 7,
+    limit: 15,
+    rule: "Every hourly clip",
+  },
+  {
+    id: "youtube",
+    name: "YouTube",
+    via: "Direct",
+    auto: true,
+    today: 3,
+    limit: 10,
+    rule: "Scored 7 or more",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    via: "",
+    auto: false,
+    today: 0,
+    limit: null,
+    rule: "Every hourly clip",
+  },
+  {
+    id: "bluesky",
+    name: "Bluesky",
+    via: "Direct",
+    auto: true,
+    today: 2,
+    limit: null,
+    rule: "Every hourly clip up to 10 minutes",
+  },
+  {
+    id: "mastodon",
+    name: "Mastodon",
+    via: "Direct",
+    auto: false,
+    today: 0,
+    limit: null,
+    rule: "Every hourly clip up to 10 minutes",
+  },
+  {
+    id: "substack",
+    name: "Substack",
+    via: "Buffer",
+    auto: true,
+    today: 1,
+    limit: 2,
+    rule: "A Note with the piece behind the clip",
+  },
+];
+const m = {
+  chosen: [],
+  planned: [],
+  queue: [],
+  candidates: [],
+  sources: [],
+  spentToday: [],
+  spentMonth: 0,
+  week: [],
+} as never;
+const at = (h: number) => new Date(Date.UTC(2026, 11, 12, h + 5)).toISOString();
+const line = {
+  x: new Map(),
+  shorts: new Map([
+    [
+      "a1",
+      {
+        pos: 1,
+        at: at(7),
+        headline: "U.S., Russia and Latvia clash over Sudan sanctions at the UN",
+        score: 7,
+      },
+    ],
+    [
+      "a2",
+      {
+        pos: 2,
+        at: at(8),
+        headline: "Lloyd Axworthy on Carney's control over the Liberal caucus",
+        score: 6,
+      },
+    ],
+    [
+      "a3",
+      {
+        pos: 3,
+        at: at(9),
+        headline: "Wainwright victim's mother and the call for a coroner's inquiry",
+        score: 7,
+      },
+    ],
+    ["a4", { pos: 4, at: null, headline: "Later", score: 7 }],
+  ]),
+};
+const next = {
+  caps: { x: 1, shorts: SHORTS_PER_DAY },
+  x: { clip: null, at: null, today: 1 },
+  shorts: { clip: null, at: null, today: 7 },
+};
+
+describe("the hourly drip", () => {
+  it("has no day limit of its own, only an hour between clips", () => {
+    expect(shortsGapMin(SHORTS_PER_DAY)).toBe(60);
+    expect(SHORTS_PER_DAY).toBeGreaterThan(17);
+    expect(TIKTOK_PER_DAY).toBe(15);
+    // Seven sent by hand before 7 am do not stop the 7 o'clock clip.
+    const seven = new Date("2026-12-12T12:00:05Z");
+    const last = Date.parse("2026-12-12T10:00:00Z");
+    expect(mayPost(seven, { postedToday: 7, cap: SHORTS_PER_DAY, last, gapMin: 60 })).toBe(true);
+  });
+
+  it("counts today's posts by network, X from its own column", () => {
+    const since = Date.parse("2026-12-12T05:00:00Z");
+    const rows = [
+      {
+        buffer_sent: JSON.stringify([
+          { service: "tiktok", at: "2026-12-12T09:00:00Z" },
+          { service: "youtube", at: "2026-12-12T09:01:00Z" },
+          { service: "bluesky", at: "2026-12-11T09:01:00Z" },
+        ]),
+        x_posted_at: "2026-12-12T15:00:00Z",
+      },
+      {
+        buffer_sent: JSON.stringify([{ service: "failed", at: "2026-12-12T09:00:00Z" }]),
+        x_posted_at: null,
+      },
+      { buffer_sent: "not json", x_posted_at: null },
+    ];
+    expect(countByNetwork(rows, since)).toEqual({ tiktok: 1, youtube: 1, x: 1 });
+  });
+});
+
+describe("where clips go, on the Clips page", () => {
+  const html = renderClipsAdmin({
+    m,
+    claude: true,
+    apify: null,
+    x: "canoptics",
+    buffer: true,
+    autopilot: true,
+    next,
+    line,
+    outlets,
+    flash: {},
+  } as never);
+
+  it("shows one hourly lane, X apart, and every network with its logo", () => {
+    expect(html).toContain("Every hour");
+    expect(html).not.toContain("TikTok, Shorts and Instagram");
+    expect(html).toContain("Where clips go");
+    for (const o of outlets) expect(html).toContain(`<strong>${o.name}</strong>`);
+    expect(html).toContain("7 of 15 today");
+    expect(html).toContain("Connect");
+    expect(html).toContain("By hand");
+    expect(html).not.toContain('name="shorts" min=');
+    // A clip scored under 7 is not shown going to YouTube.
+    const second = html.slice(html.indexOf("Lloyd Axworthy"), html.indexOf("Wainwright"));
+    expect(second).not.toContain("YouTube");
+    expect(second).toContain("TikTok");
+  });
+
+  it("draws every network's logo", () => {
+    for (const id of [
+      "x",
+      "tiktok",
+      "youtube",
+      "instagram",
+      "threads",
+      "bluesky",
+      "mastodon",
+      "facebook",
+      "linkedin",
+      "substack",
+    ])
+      expect(NETWORK_ICONS[id]?.path.length).toBeGreaterThan(50);
+    expect(networkIcon("nope")).toBe("");
+    if (process.env.PREVIEW_OUT)
+      writeFileSync(
+        process.env.PREVIEW_OUT,
+        `<!doctype html><meta charset="utf-8"><style>${SITE_CSS}</style><body style="padding:24px;background:#f6f7f9">${html.slice(html.indexOf('<section class="adm-card ap'), html.indexOf("</section>", html.indexOf('<section class="adm-card ap')) + 10)}</body>`,
+      );
+  });
+});

@@ -28,6 +28,7 @@ import {
 } from "../../clips/data";
 import { KIND_WORDS } from "../../clips/editor";
 import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
+import type { Outlet } from "../../clips/outlets";
 import { clockWords } from "../../clips/pipeline";
 import {
   BUFFER_NETWORKS,
@@ -39,23 +40,24 @@ import {
   MIN_POST_SCORE,
   POST_FROM,
   POST_UNTIL,
+  TIKTOK_PER_DAY,
   X_BEST_HOUR,
   X_MAX_S,
   X_MIN_SCORE,
   YOUTUBE_MIN_SCORE,
-  YOUTUBE_PER_DAY,
   type lineUp,
   networkName,
   type nextUp,
   ottawaDay,
   outsideMin,
-  shortsGapMin,
   slotWords,
 } from "../../clips/queue";
 import { NETWORKS, type Network, openNetworks } from "../../clips/social";
 import { STORY_PER_DAY } from "../../clips/spread";
+import { YOUTUBE_DIRECT_PER_DAY } from "../../clips/youtube";
 import { COMMENTARY_CANDIDATES } from "../../clips/ytsrc";
 import { esc, shell } from "../layout";
+import { networkIcon } from "../network-icons";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipsFilter, clipsTabs } from "./clips-tabs";
 import { commentaryCard } from "./commentary";
@@ -88,6 +90,8 @@ export interface ClipsAdminArgs {
   line?: Awaited<ReturnType<typeof lineUp>> | undefined;
   /** What the clipper is doing now (clips/pipeline.ts), already drawn. */
   pipeline?: string;
+  /** Every video network: how it is reached, today's posts, its ceiling. */
+  outlets?: Outlet[];
 }
 
 /** When a clip in a lane goes, in words: "next, about 7:00 pm". */
@@ -451,58 +455,91 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   }));
   const byTime = (x: Slot, y: Slot) =>
     x.at === null ? (y.at === null ? 0 : 1) : y.at === null ? -1 : x.at.localeCompare(y.at);
-  const row = (s: Slot) =>
-    `<li><time datetime="${esc(s.at ?? "")}">${esc(whenWords(s.at ?? nextCheck, now))}</time><a href="/admin/clips/${s.id}" class="ap-t">${esc(s.headline)}</a><span class="ap-side">${
-      s.score == null ? "" : `<span class="ap-sc" title="Posting score">${s.score}</span>`
-    }${
-      s.hand
-        ? `<form method="post" action="/op/admin/clips/hold"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>`
-        : ""
-    }</span></li>`;
-  const lane = (name: string, today: number, cap: number, slots: Slot[], connected: boolean) => {
+  const outs = a.outlets ?? [];
+  const live = outs.filter((o) => o.via && o.auto && o.id !== "substack");
+  // Where an hourly clip goes: every network autopilot posts to, YouTube
+  // only at its score, TikTok while its day is not used.
+  const goesTo = (s: Slot) =>
+    live.filter(
+      (o) =>
+        !(o.id === "youtube" && (s.score ?? 0) < YOUTUBE_MIN_SCORE) &&
+        !(o.limit !== null && o.today >= o.limit && o.id !== "youtube"),
+    );
+  const icons = (list: Outlet[]) =>
+    list.length
+      ? `<span class="ap-to" title="Goes to ${esc(list.map((o) => o.name).join(", "))}">${list.map((o) => networkIcon(o.id, 18)).join("")}</span>`
+      : "";
+  const sched = (slots: Slot[], withIcons: boolean) =>
+    `<ol class="ap-sched">${slots
+      .map(
+        (s) =>
+          `<li><time datetime="${esc(s.at ?? "")}">${esc(whenWords(s.at ?? nextCheck, now))}</time><a href="/admin/clips/${s.id}" class="ap-t">${esc(s.headline)}</a><span class="ap-side">${withIcons ? icons(goesTo(s)) : ""}${
+            s.score == null ? "" : `<span class="ap-sc" title="Posting score">${s.score}</span>`
+          }${
+            s.hand
+              ? `<form method="post" action="/op/admin/clips/hold"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>`
+              : ""
+          }</span></li>`,
+      )
+      .join("")}</ol>`;
+  const empty = (t: string) => `<p class="ap-empty">${t}</p>`;
+  const body = (slots: Slot[], connected: boolean, done: string, withIcons: boolean, max = 6) => {
     const dated = slots.filter((s) => s.at !== null);
-    const shown = dated.slice(0, 5);
+    const shown = dated.slice(0, max);
     const rest = slots.length - shown.length;
-    const share = cap > 0 ? Math.min(100, Math.round((today / cap) * 100)) : 0;
-    const empty = (t: string) => `<p class="ap-empty">${t}</p>`;
-    const body = !connected
-      ? empty('Not connected. <a href="/admin/settings" class="ulink">Connect it in Settings</a>.')
-      : !on && !slots.length
-        ? empty("Paused. Nothing goes out unless you queue it.")
-        : !slots.length
-          ? empty("Nothing waiting. New cuts join as they are made.")
-          : `${
-              shown.length
-                ? `<ol class="ap-sched">${shown.map(row).join("")}</ol>`
-                : empty(today >= cap ? "Today's limit is reached." : "Nothing more goes out today.")
-            }${
-              rest > 0
-                ? `<p class="ap-more">${shown.length ? "Then " : ""}${rest} more ${rest === 1 ? "waits" : "wait"} for tomorrow or later.</p>`
-                : ""
-            }`;
-    return `<div class="ap-lane"><div class="ap-lh"><h3>${name}</h3><span class="ap-meter" title="${today} posted today, limit ${cap}"><span>${today} of ${cap} today</span><span class="ap-track"><i style="width:${share}%"></i></span></span></div>${body}</div>`;
+    if (!connected)
+      return empty(
+        'Not connected. <a href="/admin/settings" class="ulink">Connect it in Settings</a>.',
+      );
+    if (!on && !slots.length) return empty("Paused. Nothing goes out unless you queue it.");
+    if (!slots.length) return empty("Nothing waiting. New cuts join as they are made.");
+    return `${shown.length ? sched(shown, withIcons) : empty(done)}${
+      rest > 0
+        ? `<p class="ap-more">${shown.length ? "Then " : ""}${rest} more ${rest === 1 ? "waits" : "wait"}, best first. A cut older than ${KEEP_DAYS} days drops out.</p>`
+        : ""
+    }`;
   };
   const xSlots = [...hand, ...(on ? fromLine(a.line?.x) : [])].sort(byTime);
-  const shortSlots = on ? fromLine(a.line?.shorts) : [];
-  const limits = `<form method="post" action="/op/admin/clips/limits" class="ap-lim"><label>Posts a day on X <input type="number" name="x" min="${LIMITS.x.min}" max="${LIMITS.x.max}" value="${caps.x}" inputmode="numeric"></label><label>Posts a day on TikTok, Shorts and Instagram <input type="number" name="shorts" min="${LIMITS.shorts.min}" max="${LIMITS.shorts.max}" value="${caps.shorts}" inputmode="numeric"></label><button type="submit" class="btn sm">Save</button></form>`;
+  const hourly = on ? fromLine(a.line?.shorts) : [];
+  const xToday = n?.x.today ?? 0;
+  const hourlyToday = n?.shorts.today ?? 0;
+  const main = `<div class="ap-lane ap-main"><div class="ap-lh"><div class="ap-lt"><h3>Every hour</h3><p>Best first, to every network marked Autopilot below</p></div><span class="ap-count"><strong>${hourlyToday}</strong> sent today</span></div>${body(hourly, live.length > 0, "Nothing more goes out today.", true)}</div>`;
+  const share = caps.x > 0 ? Math.min(100, Math.round((xToday / caps.x) * 100)) : 0;
+  const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>${caps.x === 1 ? "One a day, the day's best" : `Up to ${caps.x} a day, the best first`}</p></div></div><span class="ap-meter" title="${xToday} posted today, limit ${caps.x}"><span>${xToday} of ${caps.x}</span><span class="ap-track"><i style="width:${share}%"></i></span></span></div>${body(xSlots, !!a.x, xToday >= caps.x ? "Today's post is out. The next goes tomorrow." : "Nothing more goes out today.", false, 3)}</div>`;
+  const tile = (o: Outlet) => {
+    const state = !o.via
+      ? '<a href="/admin/settings" class="ap-st off">Connect</a>'
+      : o.auto
+        ? '<span class="ap-st on">Autopilot</span>'
+        : '<span class="ap-st hand">By hand</span>';
+    const full = o.limit !== null && o.today >= o.limit;
+    const count = o.via
+      ? `<span class="ap-nc${full ? " full" : ""}">${o.today}${o.limit !== null ? ` of ${o.limit}` : ""} today</span>`
+      : "";
+    const meter =
+      o.via && o.limit
+        ? `<span class="ap-track sm"><i style="width:${Math.min(100, Math.round((o.today / o.limit) * 100))}%"></i></span>`
+        : "";
+    return `<li class="ap-net${o.via ? "" : " dim"}">${networkIcon(o.id, 32)}<div class="ap-nm"><div class="ap-nn"><strong>${esc(o.name)}</strong>${state}</div>${o.via ? `<span class="ap-via">${o.via === "Buffer" ? "Through Buffer" : "Connected directly"}</span>` : ""}<p>${o.via ? esc(full ? "Done for today, its own limit" : o.rule) : "Not connected"}</p>${count || meter ? `<div class="ap-nr">${count}${meter}</div>` : ""}</div></li>`;
+  };
+  const connectedFirst = [...outs].sort((p, q) => Number(!!q.via) - Number(!!p.via));
+  const nets = outs.length
+    ? `<div class="ap-nets"><div class="ap-lh"><h3>Where clips go</h3><a href="/admin/settings" class="ulink adm-k">Connect or switch networks in Settings</a></div><ul class="ap-ng">${connectedFirst.map(tile).join("")}</ul></div>`
+    : "";
+  const limits = `<form method="post" action="/op/admin/clips/limits" class="ap-lim"><label>Posts a day on X <input type="number" name="x" min="${LIMITS.x.min}" max="${LIMITS.x.max}" value="${caps.x}" inputmode="numeric"></label><input type="hidden" name="shorts" value="${caps.shorts}"><button type="submit" class="btn sm">Save</button></form>`;
   const how = `<ul class="ap-steps">
-<li><strong>Finding.</strong> Weekdays, every half hour from 1:30 to 8 pm, and at 12:30 and 11:45 pm: Question Period, the Senate, committees, the Federal Reserve, the UN (the Security Council and UNifeed), the European Commission, the Pentagon and NASA.</li>
-<li><strong>Choosing.</strong> Claude reads each session's transcript, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
+<li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
+<li><strong>Choosing.</strong> Claude reads each recording, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> X gets one clip a day, the day's best: a lead as soon as it is cut, otherwise the best of the day from ${X_BEST_HOUR > 12 ? X_BEST_HOUR - 12 : X_BEST_HOUR} pm. The biggest go to TikTok within half an hour, the rest in score order about every ${Math.round(shortsGapMin(caps.shorts) / 6) / 10} hours, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, for up to ${KEEP_DAYS} days. Under ${MIN_POST_SCORE} stays on the site only; X takes ${X_MIN_SCORE} or more, anything from outside the House (the Senate, committees, the Fed, the UN, the Pentagon) ${outsideMin()} or more, YouTube the day's ${YOUTUBE_PER_DAY} best scored ${YOUTUBE_MIN_SCORE} or more. Substack gets up to two Notes a day: the best clip with a published piece behind it, the video with the top of the piece. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day on each, never two in a row. Everything is on the site once it is cut.</li>
+<li><strong>Posting.</strong> One clip an hour, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, best first, to every network switched on for autopilot; the day's biggest go within half an hour. A clip you send by hand counts as that hour's. There is no day limit of our own: each network keeps only its own (TikTok about ${TIKTOK_PER_DAY} a day from any account, posts by hand included; YouTube ${YOUTUBE_DIRECT_PER_DAY}, scored ${YOUTUBE_MIN_SCORE} or more). X gets one a day, the day's best, from ${X_BEST_HOUR > 12 ? X_BEST_HOUR - 12 : X_BEST_HOUR} pm or as soon as a lead is cut. Under ${MIN_POST_SCORE} stays on the site only; anything from outside the House needs ${outsideMin()} or more. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day, never two in a row. Substack gets up to two Notes a day, a clip with its piece. A clip waits up to ${KEEP_DAYS} days.</li>
 </ul>`;
-  const conn = [
-    a.x ? `X posts as <strong>@${esc(a.x)}</strong>.` : "X is not connected.",
-    a.buffer
-      ? "Buffer posts to TikTok, YouTube and Instagram, and Notes to Substack when it is connected there."
-      : "Buffer is not connected.",
-  ].join(" ");
   const sub = on
-    ? `Posts the best cuts by itself, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}. Cuts scored under ${MIN_POST_SCORE} stay on the site.`
+    ? `Posting one clip an hour, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, to ${live.length} network${live.length === 1 ? "" : "s"}${a.x ? ", and the day's best to X" : ""}.`
     : "Paused. Nothing goes out unless you post it or queue it.";
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>Autopilot is ${on ? "on" : "paused"}</h2><p>${sub}</p></div></div>${toggle}</div>
-<div class="ap-lanes">${lane("X", n?.x.today ?? 0, caps.x, xSlots, !!a.x)}${lane("TikTok, Shorts and Instagram", n?.shorts.today ?? 0, caps.shorts, shortSlots, !!a.buffer)}</div>
-<details class="ap-how"><summary>Limits and how it works</summary>${limits}<p class="adm-k">${conn}</p>${how}</details></section>`;
+<div class="ap-lanes">${main}${xLane}</div>
+${nets}
+<details class="ap-how"><summary>How it works</summary>${limits}${how}</details></section>`;
 }
 
 const clock = (hhmm: string) => {

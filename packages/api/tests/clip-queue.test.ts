@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  SHORTS_PER_DAY,
   inWatchWindow,
   mayPost,
   nextSlots,
@@ -50,6 +51,17 @@ describe("two lanes (2026-12-09)", () => {
     expect(shortsGapMin(8)).toBe(120);
     expect(shortsGapMin(30)).toBe(60);
     expect(shortsGapMin(0)).toBe(960);
+  });
+
+  it("posts the default 15 a day once an hour, at each hourly check (2026-12-12)", () => {
+    // A post at 7:00:20 had blocked the 8:00:05 check, so clips went every
+    // ninety minutes or two hours.
+    const gap = shortsGapMin(SHORTS_PER_DAY);
+    const last = Date.parse("2026-12-12T12:00:20Z"); // 7:00:20 am Ottawa
+    const next = new Date("2026-12-12T13:00:05Z");
+    expect(mayPost(next, { postedToday: 1, cap: SHORTS_PER_DAY, last, gapMin: gap })).toBe(true);
+    const half = new Date("2026-12-12T12:30:05Z");
+    expect(mayPost(half, { postedToday: 1, cap: SHORTS_PER_DAY, last, gapMin: gap })).toBe(false);
   });
 
   it("looks every half hour on weekday afternoons only", () => {

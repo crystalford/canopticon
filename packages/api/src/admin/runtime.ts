@@ -2877,6 +2877,9 @@ app.get("/clips/tick", async (c) => {
       "SELECT id, kind, label, status, stage, line, created_at, started_at, finished_at FROM admin_jobs ORDER BY created_at DESC LIMIT 8",
     ).catch(() => []),
     next: await nextUp(c.env).catch((e: Error) => e.message),
+    outlets: await (await import("../clips/outlets.ts"))
+      .outlets(c.env)
+      .catch((e: Error) => e.message),
     line: line ? { x: Object.fromEntries(line.x), shorts: Object.fromEntries(line.shorts) } : null,
   });
 });
