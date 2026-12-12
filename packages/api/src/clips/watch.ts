@@ -2196,6 +2196,23 @@ async function joinableItems(
  *  over the last few days, read as a list, and joined where one story runs
  *  through more than one recording. Once a day (a row in clip_spend marks
  *  it) unless forced. */
+/** Joined cuts made or planned from `since` on, with their stretches, so a
+ *  new join is not the same footage as one already made. */
+async function joinedSince(env: Env, since: string) {
+  const { spansOfRow } = await import("./across");
+  const rows = await all<{
+    id: string;
+    headline: string | null;
+    source_id: string;
+    segments: string | null;
+  }>(
+    env.DB,
+    "SELECT id, headline, source_id, segments FROM clip_moments WHERE day >= ? AND segments IS NOT NULL AND status IN ('planned', 'cutting', 'cut')",
+    [since],
+  ).catch(() => []);
+  return rows.map((r) => ({ id: r.id, headline: r.headline, spans: spansOfRow(r) }));
+}
+
 export async function planAcross(
   env: Env,
   f: Fetch = fetch,
@@ -2224,9 +2241,19 @@ export async function planAcross(
     return { ok: false, lines: [`Joining across recordings failed: ${res.error}`] };
   await spend(env, "claude-across", Math.max(0.01, res.cents));
   const plan = parseAcross(res.input, items);
+  const { sameStretches } = await import("./across");
+  const joined = await joinedSince(env, since);
+  const twins: string[] = [];
   for (const [i, t] of plan.threads.entries()) {
     const first = t.segments[0];
     if (!first) continue;
+    const mine = t.segments.map((g) => ({ source: g.source, from: g.from, to: g.to }));
+    const twin = joined.find((j) => sameStretches(mine, j.spans));
+    if (twin) {
+      twins.push(`${t.headline}: the same moments as "${twin.headline ?? twin.id}"`);
+      continue;
+    }
+    joined.push({ id: `new-${i}`, headline: t.headline, spans: mine });
     const speakers = [...new Set(t.segments.map((g) => g.speaker).filter(Boolean))];
     await run(
       env.DB,
@@ -2264,8 +2291,9 @@ export async function planAcross(
   return {
     ok: true,
     lines: [
-      `Joined across recordings: ${plan.threads.length} planned (${res.cents.toFixed(1)} cents).${plan.threads.map((t) => ` ${t.headline}.`).join("")}`,
+      `Joined across recordings: ${plan.threads.length - twins.length} planned (${res.cents.toFixed(1)} cents).${plan.threads.map((t) => ` ${t.headline}.`).join("")}`,
       ...plan.dropped.map((d) => `Not joined: ${d}`),
+      ...twins.map((d) => `Not joined, already made: ${d}`),
     ],
   };
 }
@@ -2327,6 +2355,18 @@ export async function planRoundup(
   }
   const first = t.segments[0];
   if (!first) return { ok: true, lines: ["Who said what today: no parts."] };
+  const { sameStretches } = await import("./across");
+  const twin = (await joinedSince(env, today)).find((j) =>
+    sameStretches(
+      t.segments.map((g) => ({ source: g.source, from: g.from, to: g.to })),
+      j.spans,
+    ),
+  );
+  if (twin) {
+    const why = `The same moments are already joined in "${twin.headline ?? twin.id}".`;
+    await noteRoundup(env, { day: today, made: false, why });
+    return { ok: true, lines: [`Who said what today: ${why} (${cost})`] };
+  }
   await run(
     env.DB,
     `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,

@@ -207,3 +207,37 @@ export function sourcesLine(names: string[]): string {
   if (u.length <= 1) return u[0] ?? "";
   return `${u.slice(0, -1).join(", ")} and ${u[u.length - 1]}`;
 }
+
+/** A stretch of one recording, for comparing joined cuts. */
+export interface Span {
+  source: string;
+  from: number;
+  to: number;
+}
+
+/** Whether two joined cuts are the same footage (2026-12-11: the evening's
+ *  join across recordings and its "who said what" round-up both chose Joly,
+ *  Payne and Chambers, the same three stretches, and the Videos page showed
+ *  two five-minute videos alike): every stretch of each overlaps a stretch
+ *  of the other, of the same recording, for at least `share` of its length. */
+export function sameStretches(a: Span[], b: Span[], share = 0.8): boolean {
+  if (!a.length || !b.length) return false;
+  const covered = (x: Span, ys: Span[]) =>
+    ys.some(
+      (y) =>
+        y.source === x.source &&
+        Math.min(x.to, y.to) - Math.max(x.from, y.from) >= share * Math.max(0.1, x.to - x.from),
+    );
+  return a.every((x) => covered(x, b)) && b.every((y) => covered(y, a));
+}
+
+/** A cut's stretches as spans: each stretch's own recording, else the row's. */
+export function spansOfRow(row: { source_id: string; segments: string | null }): Span[] {
+  try {
+    return (
+      JSON.parse(row.segments || "[]") as Array<{ source?: string; from: number; to: number }>
+    ).map((g) => ({ source: g.source ?? row.source_id, from: g.from, to: g.to }));
+  } catch {
+    return [];
+  }
+}

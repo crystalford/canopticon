@@ -140,3 +140,30 @@ describe("joining cuts across recordings", () => {
     expect(sourcesLine(["Senate of Canada"])).toBe("Senate of Canada");
   });
 });
+
+describe("the same stretches twice", () => {
+  it("knows two joined cuts of the same footage", async () => {
+    const { sameStretches, spansOfRow } = await import("../src/clips/across");
+    const a = [
+      { source: "cpac:j", from: 266.8, to: 350.26 },
+      { source: "cpac:p", from: 1412.26, to: 1504.36 },
+      { source: "cpac:c", from: 11.16, to: 139.42 },
+    ];
+    expect(sameStretches(a, [...a].reverse())).toBe(true);
+    // A stretch a few seconds longer is still the same footage.
+    expect(
+      sameStretches(
+        a,
+        a.map((x) => ({ ...x, to: x.to + 3 })),
+      ),
+    ).toBe(true);
+    // Two of the three, or another moment from the same recording, is not.
+    expect(sameStretches(a, a.slice(0, 2))).toBe(false);
+    expect(sameStretches(a, [{ ...a[0], from: 350.32, to: 442.7 }, a[1], a[2]] as typeof a)).toBe(
+      false,
+    );
+    expect(
+      spansOfRow({ source_id: "parlvu:1", segments: JSON.stringify([{ from: 1, to: 9 }]) }),
+    ).toEqual([{ source: "parlvu:1", from: 1, to: 9 }]);
+  });
+});
