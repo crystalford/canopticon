@@ -565,6 +565,9 @@ button.is-busy { opacity: 0.7; }
 .cq-replan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 4px; }
 .ap-how li + li { margin-top: 6px; }
 .cq-day { margin-top: 8px; }
+.cq-order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 14px 2px 0; font-size: var(--t-sm); color: var(--muted); }
+.cq-order b { color: var(--ink); font-weight: 600; }
+.adm-tag.new { color: var(--on-ink); background: var(--cobalt); border-color: var(--cobalt); }
 details.cq-day > summary { cursor: pointer; list-style: none; }
 details.cq-day > summary::-webkit-details-marker { display: none; }
 .cq-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); overflow: hidden; }
