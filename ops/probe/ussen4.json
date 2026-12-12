@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-12T03:59:58Z",
+  "run_id": "48928147478",
+  "method": "POST",
+  "path": "/v1/admin/clips/run?only=ussen",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"6 words from today's headlines; 597 from this site's pieces.\",\n    \"US Senate: 10 of 12 committee lists read, 12 hearing pages opened, 8 with video.\",\n    \"Read the US Senate's Health, Education, Labor and Pensions: Nominations: 9 moments kept.\",\n    \"The editor read 108 sentences of Health, Education, Labor and Pensions: Nominations and planned 0 cuts for 5.1 cents.\"\n  ]\n}"
+}
