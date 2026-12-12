@@ -107,8 +107,10 @@ describe("the ladder's material", () => {
 });
 
 describe("the Practice pages", () => {
-  it("is one of Admin's places", () => {
-    expect(ADMIN_PLACES.map((p) => p.href)).toContain("/admin/practice");
+  it("is one of Admin's places", async () => {
+    expect(ADMIN_PLACES.map((p) => p.name)).toContain("Studio");
+    const { clipsTabs } = await import("../src/site/pages/clips-tabs");
+    expect(clipsTabs("practice")).toContain('href="/admin/practice" class="ctab on"');
   });
 
   it("lists the steps, the takes and the pieces", () => {

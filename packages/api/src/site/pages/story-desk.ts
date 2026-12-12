@@ -65,7 +65,7 @@ export function renderStoryDesk(a: {
       ? `<details class="sd-fold"><summary>${esc(title)} (${list.length})</summary>${list.map(storyCard).join("")}</details>`
       : "";
   const body = `${adminHead(
-    "Stories to write",
+    "Stories from the clips",
     `The running stories in the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more, those with nothing written on them first. Each button starts a conversation in Writing with the exchanges, the background, the story file, the pieces already written and what was said in the House about it before.`,
   )}${clipsTabs("stories")}${note}${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`;
   return shell({
@@ -76,7 +76,7 @@ export function renderStoryDesk(a: {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("writing", body),
   });
 }
 
@@ -95,6 +95,6 @@ export function renderStoryBrief(story: string, brief: string): string {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("writing", body),
   });
 }

@@ -32,14 +32,13 @@ describe("the Clips page's Today card", () => {
       },
       "2026-12-10",
     );
-    expect(html).toContain("<b>3</b><span>cuts made</span>");
+    expect(html).toContain("3 cuts made, 2 waiting to be cut.");
     expect(html).toContain("1 recorded today");
     expect(html).toContain("2 recorded on");
-    expect(html).toContain("<b>2</b><span>waiting to be cut</span>");
     expect(html).toContain("Senate Banking");
     expect(html).toContain("UN Security Council");
     expect(html).toContain("<b>Set aside:</b> the United Nations");
-    expect(html).toContain("<b>4</b><span>seen, not read yet</span>");
+    expect(html).toContain("2 recordings read, 1 set aside, 4 seen and not read yet.");
     expect(html).toContain("No Question Period today.");
   });
 
@@ -48,7 +47,7 @@ describe("the Clips page's Today card", () => {
       { read: [], waiting: 0, cut: [], planned: 0, house: true },
       "2026-12-10",
     );
-    expect(html).toContain("<b>0</b><span>cuts made</span>");
+    expect(html).toContain("Nothing cut yet.");
     expect(html).not.toContain("What was read and cut");
     expect(html).not.toContain("No Question Period");
   });

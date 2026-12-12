@@ -9,6 +9,7 @@ import { type Feedback, compared, longest } from "../../practice/feedback";
 import { type Material, STEPS, type Take, firstSentenceOf } from "../../practice/practice";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
 
 type Flash = { error?: string | undefined; done?: string | undefined };
 
@@ -178,7 +179,7 @@ ${stepBar(a.slug, a.step, a.have)}
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("practice", page),
+    body: adminFrame("studio", page),
   });
 }
 
@@ -219,7 +220,7 @@ export function renderPractice(a: {
   const page = `${adminHead(
     "Practice",
     "Four steps from reading a piece aloud to talking without notes. Every take is recorded, transcribed and measured, and kept, so you can see the change over time.",
-  )}${flashHtml(a.flash)}
+  )}${clipsTabs("practice")}${flashHtml(a.flash)}
 <section class="pr-sec">${steps}</section>
 <section class="pr-sec"><h2>Your takes</h2>${table}</section>
 <section class="pr-sec"><h2>Choose a piece</h2><ul class="pr-pieces">${list}</ul></section>`;
@@ -231,7 +232,7 @@ export function renderPractice(a: {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("practice", page),
+    body: adminFrame("studio", page),
   });
 }
 

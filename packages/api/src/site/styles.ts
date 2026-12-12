@@ -358,6 +358,12 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .ctab.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--cobalt); }
 .ctab.out { margin-left: auto; }
 @media (max-width: 640px) { .ctabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ctab { white-space: nowrap; } }
+.desk-top .ctabs { margin: 0 0 0 auto; border-bottom: 0; }
+.cf { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 14px; background: var(--ground); border-radius: 10px; }
+.cf-o { padding: 5px 12px; border: 1px solid transparent; border-radius: 8px; font-size: var(--t-ui); color: var(--muted); text-decoration: none; }
+.cf-o:hover { color: var(--ink); }
+.cf-o.on { background: var(--card); border-color: var(--hair); color: var(--ink); font-weight: 600; }
+.cq-line { margin: 0; }
 .cq-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0 4px; }
 .cq-tile { background: var(--ground); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .cq-tile b { font-size: var(--t-xl); font-weight: 700; color: var(--ink); line-height: 1.1; }

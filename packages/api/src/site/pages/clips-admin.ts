@@ -55,7 +55,7 @@ import { STORY_PER_DAY } from "../../clips/spread";
 import { COMMENTARY_ONLY } from "../../clips/ytsrc";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
+import { clipsFilter, clipsTabs } from "./clips-tabs";
 import { commentaryCard } from "./commentary";
 
 export interface ClipsAdminArgs {
@@ -568,16 +568,13 @@ export function todayCard(t: TodayWork, today: string): string {
     .map(([d, k]) => `${k} recorded ${d === today ? "today" : `on ${dayWords(d)}`}`);
   const done = t.read.filter((r) => r.status === "read");
   const set = t.read.filter((r) => r.status !== "read");
-  const tile = (n: number, label: string) =>
-    `<div class="cq-tile"><b>${n}</b><span>${esc(label)}</span></div>`;
-  const tiles = [
-    tile(t.cut.length, t.cut.length === 1 ? "cut made" : "cuts made"),
-    tile(t.planned, "waiting to be cut"),
-    tile(done.length, done.length === 1 ? "recording read" : "recordings read"),
-    tile(set.length, "set aside"),
-    tile(t.waiting, "seen, not read yet"),
-  ].join("");
   const more: string[] = [];
+  // One sentence (2026-12-11, the author found the five tiles too much):
+  // what was cut and what waits; the rest is folded under it.
+  if (done.length || set.length || t.waiting)
+    more.push(
+      `<p>${done.length} ${done.length === 1 ? "recording" : "recordings"} read, ${set.length} set aside, ${t.waiting} seen and not read yet.</p>`,
+    );
   if (recorded.length) more.push(`<p><b>Cuts made today:</b> ${esc(recorded.join(", "))}.</p>`);
   if (done.length) more.push(`<p><b>Read:</b> ${esc(placesList(done))}.</p>`);
   if (set.length) more.push(`<p><b>Set aside:</b> ${esc(placesList(set))}.</p>`);
@@ -589,7 +586,11 @@ export function todayCard(t: TodayWork, today: string): string {
   const ru = t.roundup
     ? `<p class="cq-ru"><b>Who said what today:</b> ${esc(t.roundup.made ? `made, "${t.roundup.why}"` : `nothing made. ${t.roundup.why}`)}</p>`
     : "";
-  return `<section class="adm-card cq-today"><h2 class="adm-sec">Today <span class="adm-k">${esc(dayWords(today))}</span> ${qp}</h2><div class="cq-tiles">${tiles}</div>${ru}${more.length ? `<details class="cq-more"><summary>What was read and cut</summary>${more.join("")}</details>` : ""}</section>`;
+  const line =
+    t.cut.length || t.planned
+      ? `${t.cut.length} ${t.cut.length === 1 ? "cut" : "cuts"} made, ${t.planned} waiting to be cut.`
+      : "Nothing cut yet.";
+  return `<section class="adm-card cq-today"><p class="cq-line"><b>Today, ${esc(dayWords(today))}:</b> ${esc(line)} ${qp}</p>${ru}${more.length ? `<details class="cq-more"><summary>What was read and cut</summary>${more.join("")}</details>` : ""}</section>`;
 }
 
 export function renderClipsAdmin(a: ClipsAdminArgs): string {
@@ -631,13 +632,15 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         )
         .join("")}</ul>`
     : '<p class="adm-q">None since yesterday.</p>';
-  const actions = `<form method="post" action="/op/admin/clips/check"><button type="submit" class="btn sm">Check for recordings</button></form>`;
-  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting and the committees a rule picks out, and cuts what is worth watching: clips of about a minute, whole exchanges, and threads that follow one subject.", actions)}${clipsTabs("today")}${note}
+  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${clipsTabs("today")}${note}
 ${m.todayWork ? todayCard(m.todayWork, m.today) : ""}
 ${autopilotCard(a)}
 ${stats}
+${clipsFilter("all")}
 ${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}
 <details class="adm-card cq-fold"><summary><h2>Behind the scenes</h2></summary>
+<form method="post" action="/op/admin/clips/check" class="cq-replan"><button type="submit" class="btn sm">Look for new videos now</button><span class="adm-k">Autopilot looks every half hour; this looks right away, at Parliament, CPAC and the other sources.</span></form>
+<p class="cq-replan"><a href="/admin/clips/week" class="ulink">This week in Parliament</a> <span class="adm-k">the week's programme and its Substack post.</span></p>
 <h3 class="cq-sub">Recordings read since yesterday <span class="adm-k">${m.sources.length}</span></h3>${sources}
 <form method="post" action="/op/admin/clips/plan" class="cq-replan"><button type="submit" class="btn sm">Plan the latest Question Period again</button><span class="adm-k">Claude reads it again and replans the cuts not made yet.</span></form>
 <h3 class="cq-sub">Moments found by rule <span class="adm-k">${m.candidates.length}</span></h3><p class="adm-k">The older way of finding clips, by rules alone. Cut one if Claude's plan missed it.</p>${m.candidates.length ? `<ol class="cd-list">${m.candidates.map(candidateRow).join("")}</ol>` : '<p class="adm-q">None since yesterday.</p>'}</details>`;

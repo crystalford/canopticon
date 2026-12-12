@@ -120,7 +120,7 @@ ${studioPanel(4, "video", "The video", "", studioResult({ status: r.status, erro
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("studio", body),
   });
 }
 
