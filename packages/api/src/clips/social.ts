@@ -106,13 +106,17 @@ export async function connectedNetworks(env: Env): Promise<Partial<Record<Networ
 }
 
 /** Whether autopilot posts to a network too (switched on Settings). */
+/** Autopilot posts to a connected network unless it was switched off
+ *  (2026-12-12, the author: "i don't want to have to manually do that all
+ *  the time"; it had been off until switched on, so Bluesky, connected,
+ *  got nothing). Callers check the network is connected. */
 export async function autoOn(env: Env, n: Network): Promise<boolean> {
   const s = await getSecret(env, secretOf(n)).catch(() => ({ value: null }));
-  if (!s.value) return false;
+  if (!s.value) return true;
   try {
-    return !!(JSON.parse(s.value) as { auto?: boolean }).auto;
+    return (JSON.parse(s.value) as { auto?: boolean }).auto !== false;
   } catch {
-    return false;
+    return true;
   }
 }
 

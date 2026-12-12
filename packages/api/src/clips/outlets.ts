@@ -31,6 +31,9 @@ export interface Outlet {
   rule: string;
   /** The account or channel it posts as, when known. */
   account?: string;
+  /** Autopilot can be switched on or off for it here (a network connected
+   *  directly; Buffer's and YouTube's follow autopilot itself). */
+  toggle?: boolean;
 }
 
 let bufferCache: { at: number; services: string[] } | null = null;
@@ -110,6 +113,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
     name: "Instagram",
     via: igDirect ? "Direct" : buf.includes("instagram") ? "Buffer" : "",
     auto: igDirect ? await on("instagram") : buf.includes("instagram"),
+    toggle: igDirect,
     today: day.instagram ?? 0,
     limit: null,
     rule: "Every hourly clip",
@@ -121,7 +125,8 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
       id: n.id,
       name: n.name,
       via: direct[n.id] ? "Direct" : viaBuffer ? "Buffer" : "",
-      auto: await on(n.id),
+      auto: direct[n.id] ? await on(n.id) : viaBuffer,
+      toggle: !!direct[n.id],
       today: day[n.id] ?? 0,
       limit: null,
       rule: `Every hourly clip up to ${Math.floor(n.maxS / 60)} minutes`,

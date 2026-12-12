@@ -16,7 +16,7 @@ import {
 } from "../src/clips/queue";
 import { secretOf, serviceOf } from "../src/clips/youtube";
 import { NETWORK_ICONS, networkIcon } from "../src/site/network-icons";
-import { renderClipsAdmin } from "../src/site/pages/clips-admin";
+import { chipStrip, postChips, renderClipsAdmin } from "../src/site/pages/clips-admin";
 import { youtubeRow } from "../src/site/pages/settings";
 import { SITE_CSS } from "../src/site/styles";
 
@@ -247,5 +247,64 @@ describe("a second YouTube channel (2026-12-12)", () => {
     const on = youtubeRow("Canopticon", "thecanopticon");
     expect(on).toContain("thecanopticon");
     expect(on).toContain('value="youtube2_oauth"');
+  });
+});
+
+describe("the posting strip (2026-12-12)", () => {
+  const clip = {
+    id: "abcdefabcdefabcd",
+    kind: "clip",
+    status: "cut",
+    clip_key: "clips/a.mp4",
+    vertical_key: "clips/a-v.mp4",
+    clip_start: 0,
+    clip_end: 90,
+    public: 1,
+    buffer_sent: JSON.stringify([
+      { service: "tiktok", at: "2026-12-12T09:00:00Z" },
+      { service: "youtube", name: "direct", id: "abc123", at: "2026-12-12T09:00:00Z" },
+    ]),
+    headline: "A clip",
+  } as never;
+  const args = {
+    m,
+    claude: true,
+    apify: null,
+    x: "canoptics",
+    buffer: true,
+    youtube: "canopticon",
+    youtube2: "CANOPTICON (@thecanopticon)",
+    networks: { bluesky: "me.bsky.social" },
+    outlets: [
+      { id: "tiktok", name: "TikTok", via: "Buffer", auto: true, today: 0, limit: 15, rule: "" },
+      { id: "substack", name: "Substack", via: "Buffer", auto: true, today: 0, limit: 2, rule: "" },
+    ],
+    flash: {},
+  } as never;
+
+  it("shows sent networks as sent, offers the rest with their logos, hides the unconnected", () => {
+    const { chips } = postChips(clip, args);
+    const by = Object.fromEntries(chips.map((c) => [c.id, c.state]));
+    expect(by).toEqual({
+      x: "go",
+      tiktok: "sent",
+      youtube: "sent",
+      youtube2: "go",
+      bluesky: "go",
+    });
+    expect(chips.find((c) => c.id === "youtube")?.href).toBe("https://youtu.be/abc123");
+    const html = chipStrip(clip, args);
+    expect(html).toContain('name="channel" value="2"');
+    expect(html).toContain("YouTube 2nd");
+    expect(html).toContain("Queue for X");
+    expect(html).not.toContain("Instagram");
+    expect(html.match(/class="net-ic"/g)?.length).toBe(5);
+  });
+
+  it("offers the vertical when a Buffer network needs it", () => {
+    const flat = { ...(clip as object), vertical_key: null, buffer_sent: null } as never;
+    const out = postChips(flat, args);
+    expect(out.vertical).toBe(true);
+    expect(out.chips.some((c) => c.id === "tiktok")).toBe(false);
   });
 });

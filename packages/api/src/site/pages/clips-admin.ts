@@ -31,7 +31,6 @@ import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import type { Outlet } from "../../clips/outlets";
 import { clockWords } from "../../clips/pipeline";
 import {
-  BUFFER_NETWORKS,
   HELD,
   KEEP_DAYS,
   LEAD_MIN_SCORE,
@@ -301,68 +300,194 @@ const thumb = (r: ClipRow, cutting = false) =>
     ? `<img src="/clips/${r.id}.jpg?v=${encodeURIComponent(r.updated_at ?? "")}" alt="" loading="lazy">`
     : `<span>${cutting || r.status === "cutting" ? "Being cut" : r.status === "planned" ? "Not cut yet" : "No video"}</span>`;
 
-/** One cut on the desk: a short row that opens its own page. */
-/** Posting from the list (2026-12-10, the author: the social shares on the
- *  list, so he need not open each clip): X now or queued, one button per
- *  Buffer network not sent yet, or Make the vertical. Each comes back to
- *  the list at this row. */
+/** Where a clip can go, one button per network with its logo (2026-12-12,
+ *  the author: the sharing buttons needed the second YouTube channel, logos
+ *  and order). Networks come in one fixed order; a network the clip has
+ *  gone to shows as sent (a link when its address is known), one it cannot
+ *  take (too long, no vertical) is left out, and one not connected is not
+ *  shown. The same strip is on the list and on a clip's page. */
+type Chip = {
+  id: string;
+  label: string;
+  state: "sent" | "go" | "queued";
+  title: string;
+  href?: string;
+  action?: string;
+  name?: string;
+  value?: string;
+};
+
+export function postChips(
+  r: ClipRow,
+  a: Omit<ClipsAdminArgs, "m">,
+): { chips: Chip[]; vertical: boolean } {
+  const len = length(r);
+  const sentAll = bufferOf(r).filter((b) => b.service !== "failed") as Array<{
+    service: string;
+    id?: string;
+    url?: string;
+    queued?: boolean;
+  }>;
+  const sentOf = (n: string) => sentAll.find((b) => b.service === n);
+  const viaBuffer = new Set((a.outlets ?? []).filter((o) => o.via === "Buffer").map((o) => o.id));
+  const direct = a.networks ?? {};
+  const open = new Set(r.public ? openNetworks(r, direct) : []);
+  const long = len !== null && len > SHORT_FORM_MAX_S;
+  const chips: Chip[] = [];
+  let needsVertical = false;
+  const add = (c: Chip) => chips.push(c);
+  const name = (n: string) => NETWORKS.find((x) => x.id === n)?.name ?? networkName(n);
+
+  // X.
+  if (r.x_id)
+    add({
+      id: "x",
+      label: "X",
+      state: "sent",
+      title: `On X${r.x_views != null ? `, ${r.x_views} views` : ""}`,
+      ...(r.x_url ? { href: r.x_url } : {}),
+    });
+  else if (r.x_queue_at && r.x_queue_at !== HELD)
+    add({
+      id: "x",
+      label: `X, ${slotWords(r.x_queue_at)}`,
+      state: "queued",
+      title: "Queued for X",
+    });
+  else if (a.x && r.public && (len === null || len <= X_MAX_S))
+    add({
+      id: "x",
+      label: "X",
+      state: "go",
+      title: "Post to X now",
+      action: "/op/admin/clips/post",
+    });
+
+  // A network reached through Buffer, which takes the vertical.
+  const buffered = (n: string) => {
+    const was = sentOf(n);
+    if (was)
+      return add({
+        id: n,
+        label: name(n),
+        state: was.queued ? "queued" : "sent",
+        title: was.queued ? `In Buffer's schedule for ${name(n)}` : `Sent to ${name(n)}`,
+      });
+    if (!viaBuffer.has(n) || !r.public) return;
+    if (!r.vertical_key) {
+      needsVertical = true;
+      return;
+    }
+    if (long && n !== "tiktok") return;
+    add({
+      id: n,
+      label: name(n),
+      state: "go",
+      title: `Post to ${name(n)} now, through Buffer`,
+      action: `/op/admin/clips/shorts-now?to=${n}`,
+    });
+  };
+  // A YouTube channel connected directly.
+  const tube = (n: "youtube" | "youtube2") => {
+    const was = sentOf(n);
+    const channel = n === "youtube2" ? a.youtube2 : a.youtube;
+    const label = n === "youtube2" ? "YouTube 2nd" : "YouTube";
+    if (was)
+      return add({
+        id: n,
+        label,
+        state: "sent",
+        title: `On ${channel ?? "YouTube"}`,
+        ...(was.id ? { href: `https://youtu.be/${was.id}` } : {}),
+      });
+    if (!channel || !r.public) return;
+    add({
+      id: n,
+      label,
+      state: "go",
+      title: `Upload to ${channel}`,
+      action: "/op/admin/clips/youtube/send",
+      ...(n === "youtube2" ? { name: "channel", value: "2" } : {}),
+    });
+  };
+  // A network connected directly (clips/social.ts).
+  const social = (n: Network) => {
+    const was = sentOf(n);
+    if (was)
+      return add({
+        id: n,
+        label: name(n),
+        state: "sent",
+        title: `On ${name(n)}`,
+        ...(was.url ? { href: was.url } : {}),
+      });
+    if (open.has(n))
+      add({
+        id: n,
+        label: name(n),
+        state: "go",
+        title: `Post to ${name(n)} now`,
+        action: "/op/admin/clips/social/send",
+        name: "net",
+        value: n,
+      });
+  };
+
+  buffered("tiktok");
+  if (a.youtube || sentOf("youtube")?.id) tube("youtube");
+  else buffered("youtube");
+  tube("youtube2");
+  if (direct.instagram) social("instagram");
+  else buffered("instagram");
+  social("facebook");
+  if (direct.threads) social("threads");
+  else buffered("threads");
+  social("bluesky");
+  social("mastodon");
+  social("linkedin");
+  return {
+    chips,
+    vertical: needsVertical && !r.vertical_key && (len === null || len <= VERTICAL_MAX_S),
+  };
+}
+
+/** The strip itself: buttons inside the caller's form. */
+export function chipStrip(r: ClipRow, a: Omit<ClipsAdminArgs, "m">, label = "Post to"): string {
+  const { chips, vertical } = postChips(r, a);
+  if (!chips.length && !vertical) return "";
+  const one = (c: Chip) => {
+    const inner = `${networkIcon(c.id, 18)}<span>${esc(c.label)}</span>${c.state === "sent" ? '<span class="pb-ok" aria-label="sent">✓</span>' : ""}`;
+    if (c.state === "go")
+      return `<button type="submit" class="pb-n" formaction="${esc(c.action ?? "")}"${c.name ? ` name="${c.name}" value="${esc(c.value ?? "")}"` : ""} title="${esc(c.title)}">${inner}</button>`;
+    const cls = `pb-n ${c.state === "sent" ? "done" : "q"}`;
+    return c.href
+      ? `<a class="${cls}" href="${esc(c.href)}" rel="noopener" target="_blank" title="${esc(c.title)}">${inner}</a>`
+      : `<span class="${cls}" title="${esc(c.title)}">${inner}</span>`;
+  };
+  const xGo = chips.some((c) => c.id === "x" && c.state === "go");
+  const xQueued = chips.some((c) => c.id === "x" && c.state === "queued");
+  const extra = [
+    xGo
+      ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/queue">Queue for X</button>'
+      : "",
+    xQueued
+      ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/hold">Hold X</button>'
+      : "",
+    vertical
+      ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/vertical">Make the vertical for TikTok and Instagram</button>'
+      : "",
+  ].join("");
+  const anyGo = chips.some((c) => c.state === "go");
+  return `<div class="pb"><span class="pb-k">${anyGo ? label : "Sent to"}</span>${chips.map(one).join("")}${extra}</div>`;
+}
+
+/** Posting from the list (2026-12-10; logos 2026-12-12): the strip, each
+ *  button coming back to the list at this row. */
 export function postButtons(r: ClipRow, a: ClipsAdminArgs, job: boolean): string {
   if (job || r.status !== "cut" || !r.clip_key) return "";
-  const len = length(r);
-  const parts: string[] = [];
-  if (r.public && !r.x_id && a.x && (len === null || len <= X_MAX_S)) {
-    const queued = r.x_queue_at && r.x_queue_at !== HELD;
-    parts.push(
-      `<button type="submit" class="btn sm" formaction="/op/admin/clips/post">Post to X now</button>${queued ? "" : '<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/queue">Queue for X</button>'}`,
-    );
-  }
-  if (r.public && r.vertical_key && a.buffer) {
-    const gone = new Set(
-      bufferOf(r)
-        .filter((b) => b.service !== "failed")
-        .map((b) => b.service),
-    );
-    // Over three minutes only TikTok takes it (shortsChannels).
-    const long = len !== null && len > SHORT_FORM_MAX_S;
-    const nets = BUFFER_NETWORKS.filter(
-      (n) =>
-        !gone.has(n) &&
-        (!long || n === "tiktok") &&
-        !(a.youtube && n === "youtube") &&
-        !(a.networks?.instagram && n === "instagram"),
-    );
-    if (nets.length)
-      parts.push(
-        `<span class="adm-k">Post now to</span>${nets
-          .map(
-            (n) =>
-              `<button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now?to=${n}">${networkName(n)}</button>`,
-          )
-          .join("")}`,
-      );
-  } else if (!r.vertical_key && (len === null || len <= VERTICAL_MAX_S)) {
-    parts.push(
-      '<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/vertical">Make the vertical</button>',
-    );
-  }
-  // Direct to YouTube (clips/youtube.ts): a Short from the vertical of three
-  // minutes or less, else the wide version as an ordinary video.
-  if (r.public && a.youtube && !bufferOf(r).some((b) => b.service === "youtube")) {
-    const short = !!r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S;
-    parts.push(
-      `<button type="submit" class="btn sm" formaction="/op/admin/clips/youtube/send">${short ? "YouTube Short" : "YouTube video"}</button>`,
-    );
-  }
-  // More networks (clips/social.ts): one button each, not sent yet.
-  if (r.public && a.networks) {
-    const open = openNetworks(r, a.networks);
-    for (const n of open)
-      parts.push(
-        `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/social/send" name="net" value="${n}">${NETWORKS.find((x) => x.id === n)?.name ?? n}</button>`,
-      );
-  }
-  if (!parts.length) return "";
-  return `<form method="post" class="cq-post"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="from" value="list">${parts.join("")}</form>`;
+  const strip = chipStrip(r, a);
+  if (!strip) return "";
+  return `<form method="post" class="cq-post"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="from" value="list">${strip}</form>`;
 }
 
 /** When a row was cut, as a Date (cut_at, else created_at for rows made cut). */
@@ -511,11 +636,14 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const share = caps.x > 0 ? Math.min(100, Math.round((xToday / caps.x) * 100)) : 0;
   const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>${caps.x === 1 ? "One a day, the day's best" : `Up to ${caps.x} a day, the best first`}</p></div></div><span class="ap-meter" title="${xToday} posted today, limit ${caps.x}"><span>${xToday} of ${caps.x}</span><span class="ap-track"><i style="width:${share}%"></i></span></span></div>${body(xSlots, !!a.x, xToday >= caps.x ? "Today's post is out. The next goes tomorrow." : "Nothing more goes out today.", false, 3)}</div>`;
   const tile = (o: Outlet) => {
+    // A network connected directly is a switch here (2026-12-12).
     const state = !o.via
       ? '<a href="/admin/settings" class="ap-st off">Connect</a>'
-      : o.auto
-        ? '<span class="ap-st on">Autopilot</span>'
-        : '<span class="ap-st hand">By hand</span>';
+      : o.toggle
+        ? `<form method="post" action="/op/admin/social/${esc(o.id)}/auto"><input type="hidden" name="on" value="${o.auto ? "0" : "1"}"><input type="hidden" name="back" value="clips"><button type="submit" class="ap-st sw ${o.auto ? "on" : "hand"}" aria-pressed="${o.auto ? "true" : "false"}" title="${o.auto ? "Autopilot posts every hourly clip here. Press to post here only by hand." : "Only by hand now. Press to let autopilot post every hourly clip here."}">${o.auto ? "Autopilot" : "By hand"}</button></form>`
+        : o.auto
+          ? '<span class="ap-st on">Autopilot</span>'
+          : '<span class="ap-st hand">By hand</span>';
     const full = o.limit !== null && o.today >= o.limit;
     const count = o.via
       ? `<span class="ap-nc${full ? " full" : ""}">${o.today}${o.limit !== null ? ` of ${o.limit}` : ""} today</span>`
@@ -528,7 +656,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   };
   const connectedFirst = [...outs].sort((p, q) => Number(!!q.via) - Number(!!p.via));
   const nets = outs.length
-    ? `<div class="ap-nets"><div class="ap-lh"><h3>Where clips go</h3><a href="/admin/settings" class="ulink adm-k">Connect or switch networks in Settings</a></div><ul class="ap-ng">${connectedFirst.map(tile).join("")}</ul></div>`
+    ? `<div class="ap-nets" id="nets"><div class="ap-lh"><h3>Where clips go</h3><a href="/admin/settings" class="ulink adm-k">Connect or switch networks in Settings</a></div><ul class="ap-ng">${connectedFirst.map(tile).join("")}</ul></div>`
     : "";
   const limits = `<form method="post" action="/op/admin/clips/limits" class="ap-lim"><label>Posts a day on X <input type="number" name="x" min="${LIMITS.x.min}" max="${LIMITS.x.max}" value="${caps.x}" inputmode="numeric"></label><input type="hidden" name="shorts" value="${caps.shorts}"><button type="submit" class="btn sm">Save</button></form>`;
   const how = `<ul class="ap-steps">
@@ -811,71 +939,21 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
           }</div>`
         : `<div class="cc-novid">${r.status === "planned" ? `Not cut yet <form method="post" action="/op/admin/clips/cut-planned">${hid}<button type="submit" class="btn sm">Cut it now</button></form>` : r.status === "failed" ? `Cutting failed${r.error ? `: ${esc(r.error)}` : ""} <form method="post" action="/op/admin/clips/retry">${hid}<button type="submit" class="btn sm">Try again</button></form>` : "No video"}</div>`;
   const caption = r.post ?? r.quote ?? "";
-  const xLine = r.x_id
-    ? `<a href="${esc(r.x_url ?? "#")}" class="btn sm" rel="noopener">See it on X</a>${r.x_views != null ? `<span class="adm-k">${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes</span>` : ""}`
-    : len !== null && len > X_MAX_S
-      ? '<span class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</span>'
-      : !r.clip_key || !r.public
-        ? '<span class="adm-k">Put it on the site first.</span>'
-        : `${r.x_queue_at && r.x_queue_at !== HELD ? `<span class="adm-tag q">Goes out ${esc(slotWords(r.x_queue_at))}</span><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hold">Hold</button>` : `<button type="submit" class="btn sm" formaction="/op/admin/clips/queue">Queue for the next free time</button>`}${a.x ? `<button type="submit" class="btn sm primary" formaction="/op/admin/clips/post">Post now</button>` : `<a href="https://x.com/intent/post?text=${encodeURIComponent(caption)}" class="btn sm" target="_blank" rel="noopener">Open X with it</a>`}`;
-  const sent = bufferOf(r);
-  const okSent = sent.filter((b) => b.service !== "failed");
-  const gone = new Set(okSent.map((b) => b.service));
-  // One network at a time (2026-12-10): a button for each not sent yet.
-  // YouTube has its own row once it is connected directly (2026-12-11).
-  const each = BUFFER_NETWORKS.filter(
-    (n) =>
-      !gone.has(n) &&
-      !(a.youtube && n === "youtube") &&
-      !(a.networks?.instagram && n === "instagram"),
-  )
-    .map(
-      (n) =>
-        `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/shorts-now?to=${n}">${networkName(n)}</button>`,
-    )
-    .join("");
-  const shortsLine = !r.vertical_key
-    ? '<span class="adm-k">No vertical version.</span>'
-    : !a.buffer
-      ? `${okSent.length ? `<span class="adm-tag ok">Sent: ${esc(okSent.map((b) => networkName(b.service)).join(", "))}</span>` : ""}<a href="/admin/settings" class="ulink">Connect Buffer</a>`
-      : `${okSent.length ? `<span class="adm-tag ok">${okSent.some((b) => b.queued) ? "In Buffer's schedule" : "Sent"}: ${esc(okSent.map((b) => networkName(b.service)).join(", "))}</span>` : ""}${sent.some((b) => b.service === "failed") ? `<span class="adm-tag bad">${esc(sent.find((b) => b.service === "failed")?.name ?? "Buffer failed")}</span>` : ""}${okSent.length ? "" : `<button type="submit" class="btn sm" formaction="/op/admin/clips/shorts">Add to Buffer's schedule</button><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now">Post now to all</button>`}${each ? `<span class="adm-k">Post now to one:</span>${each}` : ""}`;
-  // Direct to YouTube (clips/youtube.ts): a Short or the wide video.
-  const yt2 = okSent.find((b) => b.service === "youtube2") as
-    | { id?: string; short?: boolean }
-    | undefined;
-  const yt = (okSent.find((b) => b.service === "youtube") ?? yt2) as
-    | { id?: string; name?: string; short?: boolean }
-    | undefined;
-  const ytWhere = yt === yt2 ? (a.youtube2 ?? "the second channel") : (a.youtube ?? "");
-  // The second channel (2026-12-12): one more button when it is connected.
-  const toSecond = a.youtube2
-    ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/youtube/send" name="channel" value="2">Upload to ${esc(a.youtube2)}</button>`
-    : "";
-  const youtubeLine = yt
-    ? yt.name === "direct" || yt === yt2
-      ? `${yt.id ? `<a href="https://youtu.be/${esc(yt.id)}" class="btn sm" rel="noopener">See it on YouTube</a>` : ""}<span class="adm-k">${yt.short ? "A Short" : "A video"} on ${esc(ytWhere)}</span>`
-      : '<span class="adm-tag ok">Sent through Buffer</span>'
-    : !r.clip_key || !r.public
-      ? '<span class="adm-k">Put it on the site first.</span>'
-      : job?.kind === "youtube"
-        ? '<span class="adm-k">Uploading to YouTube…</span>'
-        : `${r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S ? '<button type="submit" class="btn sm primary" formaction="/op/admin/clips/youtube/send" name="form" value="short">Upload as a Short</button>' : ""}<button type="submit" class="btn sm${r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S ? "" : " primary"}" formaction="/op/admin/clips/youtube/send" name="form" value="video">Upload as a video</button>${toSecond}`;
-  // More networks (clips/social.ts): links to what went out, a button for
-  // each connected network it has not gone to.
-  const directSent = okSent.filter(
-    (b) => (b as { name?: string }).name === "direct" && NETWORKS.some((n) => n.id === b.service),
-  ) as Array<{ service: string; url?: string }>;
-  const moreLine = !r.public
-    ? '<span class="adm-k">Put it on the site first.</span>'
-    : `${directSent.map((b) => `<a href="${esc(b.url ?? "#")}" class="btn sm" rel="noopener">See it on ${esc(NETWORKS.find((n) => n.id === b.service)?.name ?? b.service)}</a>`).join("")}${openNetworks(
-        r,
-        a.networks ?? {},
-      )
-        .map(
-          (n) =>
-            `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/social/send" name="net" value="${n}">Post to ${esc(NETWORKS.find((x) => x.id === n)?.name ?? n)}</button>`,
-        )
-        .join("")}`;
+  const okSent = bufferOf(r).filter((b) => b.service !== "failed");
+  const failed = bufferOf(r).find((b) => b.service === "failed");
+  // Where it goes (2026-12-12): the list's strip, plus one button for every
+  // network at once while it has gone nowhere.
+  const strip = !r.clip_key
+    ? ""
+    : !r.public
+      ? '<p class="adm-k">Put it on the site first.</p>'
+      : `${chipStrip(r, a, "Post now to")}${failed ? `<p class="cq-p bad">${esc(failed.name ?? "Buffer failed")}</p>` : ""}${
+          !okSent.length &&
+          !r.x_id &&
+          (a.buffer || a.youtube || Object.keys(a.networks ?? {}).length)
+            ? '<div class="cc-acts"><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now" title="TikTok, YouTube and every network switched on for autopilot">Post now to every network</button></div>'
+            : ""
+        }${len !== null && len > X_MAX_S ? '<p class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}`;
   let sub: { at?: string | null; piece?: string; failed?: string } | null = null;
   try {
     sub = r.substack_sent ? JSON.parse(r.substack_sent) : null;
@@ -930,8 +1008,8 @@ ${thenNowCard(r)}${commentaryCard(r, a.commentary ?? [])}
 <section class="adm-card cqd-post"><h2>The caption</h2><p class="adm-q">Goes with the video on X, TikTok, YouTube and Instagram. Say what happened, plainly.</p>
 <form method="post" action="/op/admin/clips/save" data-share>${hid}<div class="sh-l"><label for="cap-${r.id}" class="adm-k">Caption</label><span class="sh-c" data-count-out>${caption.length} of 280</span></div><textarea id="cap-${r.id}" name="text" rows="3" spellcheck="true" data-count>${esc(caption)}</textarea>
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>
-<div class="cqd-dest"><span class="cqd-k">X</span><div class="cc-acts">${xLine}</div></div>
-<div class="cqd-dest"><span class="cqd-k">Shorts</span><div class="cc-acts">${shortsLine}</div></div>${a.youtube ? `<div class="cqd-dest"><span class="cqd-k">YouTube</span><div class="cc-acts">${youtubeLine}</div></div>` : ""}${a.networks && Object.keys(a.networks).length ? `<div class="cqd-dest"><span class="cqd-k">More</span><div class="cc-acts">${moreLine}</div></div>` : ""}<div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div></form></section>
+<div class="cqd-dest"><span class="cqd-k">Post</span><div class="cqd-strip">${strip}</div></div>
+<div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div></form></section>
 ${notes ? `<div class="cc-notes">${notes}</div>` : ""}
 <section class="adm-card"><h2>The words</h2>${words}<p class="adm-k">${esc(r.source_title)}, ${mmss(r.start_s)} to ${mmss(r.end_s)} by the captions.</p></section>
 <div class="cc-more">${pageForm(r)}

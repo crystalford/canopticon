@@ -580,7 +580,26 @@ button.is-busy { opacity: 0.7; }
 .ap-st.on { background: var(--green-bg); color: var(--green); }
 .ap-st.hand { background: var(--tint); color: var(--ink-2); }
 .ap-st.off { color: var(--cobalt); }
+.ap-net form { margin: 0; }
+.ap-st.sw { border: 0; font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+.ap-st.sw::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+.ap-st.sw:hover { outline: 1px solid currentColor; }
+.ap-st.sw:focus-visible { outline: var(--halo); }
 .ap-st.off:hover { text-decoration: underline; }
+.pb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pb-k { margin-right: 2px; font-size: var(--t-sm); color: var(--muted); }
+.pb-n { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 11px 3px 4px; border: 1px solid var(--rule); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; font-size: var(--t-sm); font-weight: 550; line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.pb-n .net-ic { border-radius: 99px; }
+button.pb-n:hover { border-color: var(--cobalt); color: var(--cobalt); }
+button.pb-n:focus-visible { outline: var(--halo); }
+.pb-n.done { border-color: transparent; background: var(--green-bg); color: var(--green); cursor: default; }
+a.pb-n.done { cursor: pointer; }
+a.pb-n.done:hover { text-decoration: underline; }
+.pb-n.q { border-color: transparent; background: var(--cobalt-soft); color: var(--cobalt-ink); cursor: default; }
+.pb-ok { font-weight: 700; }
+.pb-a { padding: 4px 6px; border: 0; background: none; color: var(--cobalt); font: inherit; font-size: var(--t-sm); cursor: pointer; }
+.pb-a:hover { text-decoration: underline; }
+.cqd-strip { display: grid; gap: 8px; min-width: 0; }
 .ap-how { padding: 12px 22px; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
 .ap-how[open] { padding-bottom: 18px; }
 .ap-how summary { cursor: pointer; font-weight: 500; color: var(--muted); }
