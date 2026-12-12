@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-12T04:42:07Z",
+  "run_id": "48931588462",
+  "method": "POST",
+  "path": "/v1/admin/clips/cut-planned?n=3",
+  "status": 200,
+  "body": "{\n  \"lines\": [\n    \"Joly on the Stellantis Brampton deal and the $831 million lawsuit: Cut 141 seconds in 2 stretches. Vertical version made.\",\n    \"Lloyd Axworthy on Carney's control over the Liberal caucus: Cut 116 seconds in 1 stretch. Vertical version made.\",\n    \"Seeback blames Joly and Carney over Stellantis and Roshel: Cut 90 seconds in 1 stretch. Vertical version made.\"\n  ]\n}"
+}
