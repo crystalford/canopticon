@@ -39,6 +39,7 @@ import {
 import { DVIDS, fetchVideo, listVideos } from "./dvids";
 import {
   type EditorFigure,
+  OUTSIDE_PLAN_MIN,
   PLAN_TOOL,
   POST_SCORE_RULES,
   type PlannedCut,
@@ -1199,9 +1200,12 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       }
     });
 
-  // A check of one source (Admin's Sources page) ends here: the cuts it
-  // planned are made by the next check or by Cut it now.
-  if (opts.only) return { lines };
+  // A check of one source (Admin's Sources page, or a download just
+  // finished) ends here, after cutting what is planned, strongest first.
+  if (opts.only) {
+    lines.push(...(await cutNextPlanned(env, CUTS_PER_CHECK, f)).lines);
+    return { lines };
+  }
 
   // 1c. In the evening, once a day, the pass that joins cuts across
   // recordings (the House, the Senate, committees, earlier days).
@@ -2180,7 +2184,19 @@ export async function planSession(
   );
   if ("error" in res) return { ok: false, lines: [`The editor failed: ${res.error}`] };
   await spend(env, "claude", res.cents);
-  const plan = parsePlan(res.input, script, pieces, figures, !isHouse(s.source, s.title));
+  // A source's own posting score (Admin's Sources page) also lowers the bar
+  // a cut outside the House must clear to be cut at all.
+  const ownBar = (await sourceSettings(env).catch(() => ({}) as Record<string, { bar?: number }>))[
+    keyOfRecording(s.source, s.title)
+  ]?.bar;
+  const plan = parsePlan(
+    res.input,
+    script,
+    pieces,
+    figures,
+    !isHouse(s.source, s.title),
+    ownBar !== undefined ? Math.min(OUTSIDE_PLAN_MIN, ownBar) : OUTSIDE_PLAN_MIN,
+  );
   if (opts.force)
     await run(
       env.DB,

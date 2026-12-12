@@ -168,6 +168,24 @@ export async function finishUpload(
   return { ok: true, line: `Kept ${(obj.size / 1048576).toFixed(1)} MB.` };
 }
 
+/** A download just finished: file a check of its source alone, which reads
+ *  it (and any other downloaded video of that source) and cuts what it plans. */
+export async function readSoon(env: Env, jobId: string): Promise<void> {
+  const r = await one<{ source: string }>(
+    env.DB,
+    "SELECT s.source AS source FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id WHERE j.id = ?",
+    [jobId],
+  );
+  if (!r) return;
+  const { sourceSpec } = await import("./source-registry");
+  const { enqueue } = await import("./jobs");
+  const spec = sourceSpec(r.source);
+  if (!spec) return;
+  await enqueue(env, "check", spec.key, `Reading what ${spec.name} just downloaded`, {
+    page: "/admin/clips",
+  });
+}
+
 /** The agent could not fetch it: try again later, or give up. */
 export async function failFetch(env: Env, id: string, error: string): Promise<void> {
   await run(

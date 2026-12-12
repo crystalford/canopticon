@@ -413,6 +413,7 @@ export function parsePlan(
   pieces: Array<{ route: string; title: string }>,
   figures: EditorFigure[] = [],
   outside = false,
+  planMin: number = OUTSIDE_PLAN_MIN,
 ): { items: PlannedCut[]; dropped: string[] } {
   const cap = outside ? OUTSIDE_MAX_ITEMS : MAX_ITEMS;
   const raw = (input as { items?: unknown } | null)?.items;
@@ -533,8 +534,8 @@ export function parsePlan(
     const related = (Array.isArray(r.related) ? r.related : [])
       .map((n) => pieces[Number(n) - 1])
       .filter((p): p is { route: string; title: string } => Boolean(p));
-    if (outside && (postScore(r.score) ?? 0) < OUTSIDE_PLAN_MIN) {
-      dropped.push(`${name}: scored under ${OUTSIDE_PLAN_MIN}, so not cut`);
+    if (outside && (postScore(r.score) ?? 0) < planMin) {
+      dropped.push(`${name}: scored under ${planMin}, so not cut`);
       continue;
     }
     items.push({
