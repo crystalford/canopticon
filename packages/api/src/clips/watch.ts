@@ -982,6 +982,15 @@ export async function runClipWatch(
       [opts.only ? 6 : 2],
     );
     for (const next of ready.filter((r) => want(r.source))) {
+      // Asked for under an older rule, or a French copy: set aside unread.
+      const chan = channelOf(next.source);
+      if (chan && (!worthyOn(chan, next) || (chan.commentary && !newsWorthy(next.title)))) {
+        await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+          "Downloaded, then set aside: a local, weather, crime, sport or French video",
+          next.id,
+        ]);
+        continue;
+      }
       await forSource(next.source, async () => {
         const media = hf.fetchedUrl(next.token);
         const secs = Math.min(next.seconds ?? YT_MAX_S, YT_MAX_S);
