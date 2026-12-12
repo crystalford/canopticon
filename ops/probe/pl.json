@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-12T04:33:57Z",
-  "run_id": "48931366971",
+  "requested_at": "2026-12-12T04:34:51Z",
+  "run_id": "48931438301",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=yt:cLoHchJ2tWA&force=1",
+  "path": "/v1/admin/clips/plan?source=yt:VbgogEJVhiU&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 77 sentences of Former Liberal minister calls on caucus to push back against Carney's control | Power & Politics and planned 2 cuts (1 clip, 1 exchange) for 8.5 cents.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 209 sentences of Global National: Dec. 11, 2026 | Modi arrives in Canada for 2-day visit including big Toronto rally and planned 1 cuts (1 clip) for 12.2 cents. Set aside: Carney on resetting relations with India as Modi visits: scored under 7, so not cut; Defence minister on a public inquiry into the Wainwright fire: scored under 7, so not cut.\"\n  ]\n}"
 }
