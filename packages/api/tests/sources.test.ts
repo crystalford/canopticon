@@ -305,3 +305,18 @@ describe("a source's own posting bar", () => {
     expect(ids(barSql(X_MIN_SCORE, now, { un: 6 }))).toEqual(["c7"]);
   });
 });
+
+describe("a finished download", () => {
+  it("files a check of its source straight away", async () => {
+    const { readSoon } = await import("../src/clips/homefetch");
+    const { db, d1 } = sqliteD1();
+    db.exec(`
+      INSERT INTO clip_sources (id, source, title, day) VALUES ('yt:a', 'cbc', 'Stellantis', '2026-12-11');
+      INSERT INTO fetch_jobs (id, source_id, url, token, status) VALUES ('0123456789abcdef', 'yt:a', 'u', 't', 'done');
+    `);
+    await readSoon({ DB: d1 } as unknown as Env, "0123456789abcdef");
+    await readSoon({ DB: d1 } as unknown as Env, "0123456789abcdef");
+    const jobs = db.prepare("SELECT kind, target, status FROM admin_jobs").all();
+    expect(jobs).toEqual([{ kind: "check", target: "cbc", status: "queued" }]);
+  });
+});

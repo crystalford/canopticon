@@ -1215,13 +1215,17 @@ app.post("/fetcher/:id{[a-f0-9]{16}}/:step{begin|finish|fail}", async (c) => {
     error?: string;
   };
   if (step === "begin") return c.json(await hf.beginUpload(c.env, id));
-  if (step === "finish")
-    return c.json(
-      await hf.finishUpload(c.env, id, {
-        ...(typeof b.seconds === "number" ? { seconds: b.seconds } : {}),
-        ...(typeof b.parts === "number" ? { parts: b.parts } : {}),
-      }),
-    );
+  if (step === "finish") {
+    const r = await hf.finishUpload(c.env, id, {
+      ...(typeof b.seconds === "number" ? { seconds: b.seconds } : {}),
+      ...(typeof b.parts === "number" ? { parts: b.parts } : {}),
+    });
+    // Read it now rather than at the next half-hourly check: a check of its
+    // source alone, in the background (2026-12-11, the author: "why does it
+    // take so long?").
+    if (r.ok) await hf.readSoon(c.env, id).catch(() => undefined);
+    return c.json(r);
+  }
   await hf.failFetch(c.env, id, String(b.error ?? "failed"));
   return c.json({ ok: true, line: "Noted." });
 });
