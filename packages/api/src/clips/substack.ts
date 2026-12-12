@@ -20,9 +20,13 @@ import { HOUSE_SQL, clipById } from "./data";
 import { topOf } from "./package";
 import { OUTSIDE_MIN_SCORE, ottawaAt, ottawaDay } from "./queue";
 
-export const SUBSTACK_PER_DAY = 2;
+/** Notes a day, at most: 16 and an hour apart since 2026-12-12 (the author:
+ *  "open the floodgates"; it had been 2, five hours apart). Buffer allows
+ *  Substack 100 a day; the posting hours and one piece per three days set
+ *  the real pace. */
+export const SUBSTACK_PER_DAY = 16;
 /** Hours between two Notes from autopilot. */
-export const SUBSTACK_GAP_H = 5;
+export const SUBSTACK_GAP_H = 1;
 /** A clip goes to Substack only when scored this or more. */
 export const SUBSTACK_MIN_SCORE = 7;
 /** Notes go out between these hours, Ottawa. */

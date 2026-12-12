@@ -30,14 +30,11 @@ import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
 import { spend, xKeys } from "./watch";
 import { postVideo } from "./x";
 
-/** Clips on X a day, at most (the default; set on the Clips page), and the
- *  time between them: the steady lane and the lead lane. */
-/** One a day on X since 2026-12-10 (the author: clips "just get drowned
- *  out" there, so post only the day's best). */
-export const X_PER_DAY = 1;
-/** Without a lead, X's one clip goes at the first check from this hour,
- *  Ottawa: the day's best, once Question Period has been cut. */
-export const X_BEST_HOUR = 18;
+/** X joins the hourly drip since 2026-12-12 (the author: "open the
+ *  floodgates"; it had been one a day, the day's best, from 6 pm, since
+ *  2026-12-10): one clip an hour, best first, with no day limit of our own.
+ *  This number is only a backstop above the seventeen hourly slots. */
+export const X_PER_DAY = 48;
 export const X_GAP_MIN = 60;
 export const LEAD_GAP_MIN = 20;
 /** The Ottawa hours clips may go out in. */
@@ -70,7 +67,7 @@ export const GAP_SLACK_MIN = 5;
 export const KEEP_DAYS = 3;
 
 /** The day limits the author can set, and their bounds. */
-export const LIMITS = { x: { min: 0, max: 20 }, shorts: { min: 0, max: 30 } } as const;
+export const LIMITS = { x: { min: 0, max: 48 }, shorts: { min: 0, max: 48 } } as const;
 
 /** A clip taken off the queue by hand: never queued again by autopilot. */
 export const HELD = "held";
@@ -238,17 +235,11 @@ export async function xHandle(env: Env): Promise<string | null> {
   return null;
 }
 
-export async function postingLimits(env: Env): Promise<{ x: number; shorts: number }> {
-  const read = async (name: string, dflt: number, max: number) => {
-    const raw = (await getSecret(env, name).catch(() => ({ value: null }))).value;
-    // Nothing saved yet: the default. (Number(null) is 0, which read as "post nothing".)
-    if (raw == null || raw.trim() === "") return dflt;
-    const v = Number(raw);
-    return Number.isInteger(v) && v >= 0 && v <= max ? v : dflt;
-  };
+export async function postingLimits(_env: Env): Promise<{ x: number; shorts: number }> {
   return {
-    x: await read("clips_x_per_day", X_PER_DAY, LIMITS.x.max),
-    // No day limit of its own since 2026-12-12; a saved one is ignored.
+    // No day limit of our own on either lane since 2026-12-12; a saved one
+    // is ignored.
+    x: X_PER_DAY,
     shorts: SHORTS_PER_DAY,
   };
 }
@@ -562,14 +553,12 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
   return lines;
 }
 
-/** The earliest a clip may go to X today, or null: X takes only today's
- *  cuts; a lead goes when it is cut, anything else from X_BEST_HOUR, so the
- *  day's one post is its best. */
-export function xEarliest(c: { day: string; lead: number }, now: Date): number | null {
-  const today = ottawaDay(now);
-  if (c.day !== today) return null;
-  if (c.lead === 1) return ottawaAt(today, POST_FROM).getTime();
-  return ottawaAt(today, `${String(X_BEST_HOUR).padStart(2, "0")}:00`).getTime();
+/** The earliest a clip may go to X today: from the start of the posting
+ *  hours, like every other network (since 2026-12-12; X had taken only
+ *  today's cuts, the day's one post from 6 pm). The lane already keeps
+ *  clips no older than KEEP_DAYS and puts today's first. */
+export function xEarliest(_c: { day: string; lead: number }, now: Date): number | null {
+  return ottawaAt(ottawaDay(now), POST_FROM).getTime();
 }
 
 /** What goes out next, for the Clips page: the next clip in each lane and
