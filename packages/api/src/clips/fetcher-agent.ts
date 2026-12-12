@@ -95,10 +95,14 @@ function Run-Job($job) {
   Remove-Item -Force -ErrorAction SilentlyContinue $out
   Log ("Fetching {0}" -f $job.url)
   $fmt = 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b'
+  # yt-dlp writes its warnings to stderr; with 'Stop' PowerShell took the
+  # first warning line as a fatal error and stopped the download (version 3,
+  # 2026-12-12). Here a warning is only logged.
+  $ErrorActionPreference = 'Continue'
   $said = @(& $yt --no-playlist --no-progress --no-part -f $fmt --merge-output-format mp4 --ffmpeg-location $Bin -o $out $job.url 2>&1 | ForEach-Object { $l = "$_"; Log $l; $l })
   if (-not (Test-Path $out)) {
     # The line that says why: yt-dlp's last ERROR, else its last line.
-    $why = ($said | Where-Object { $_ -match 'ERROR' } | Select-Object -Last 1)
+    $why = ($said | Where-Object { $_ -cmatch '^ERROR' } | Select-Object -Last 1)
     if (-not $why) { $why = ($said | Select-Object -Last 1) }
     if (-not $why) { $why = 'yt-dlp made no file' }
     Post ("/fetcher/{0}/fail" -f $job.id) @{ error = "$why" } | Out-Null
@@ -134,7 +138,7 @@ while ($true) {
   try {
     Ensure-Tools
     if (((Get-Date) - $updated).TotalHours -ge 24) {
-      & (Join-Path $Bin 'yt-dlp.exe') -U 2>&1 | ForEach-Object { Log $_ }
+      & { $ErrorActionPreference = 'Continue'; & (Join-Path $Bin 'yt-dlp.exe') -U 2>&1 | ForEach-Object { Log "$_" } }
       $updated = Get-Date
     }
     $next = Invoke-RestMethod -Uri ("{0}/fetcher/next?v={1}" -f $Site, $Version) -Headers $Headers

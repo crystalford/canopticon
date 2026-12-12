@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { credited, setting } from "../src/clips/data";
 import { AGENT_PS1, UNINSTALL_PS1, installPs1 } from "../src/clips/fetcher-agent";
-import { AGENT_VERSION, PART_BYTES, agentOnline, agoWords } from "../src/clips/homefetch";
+import {
+  AGENT_VERSION,
+  PART_BYTES,
+  agentOnline,
+  agoWords,
+  upcomingWait,
+} from "../src/clips/homefetch";
 import { PUBLIC_AT_CUT, settingOf, sourceName } from "../src/clips/watch";
 import {
   COMMENTARY_CANDIDATES,
@@ -142,7 +148,7 @@ describe("the agent, version 2", () => {
   it("fetches Deno for yt-dlp and reports yt-dlp's own error", () => {
     expect(AGENT_PS1).toContain("deno-x86_64-pc-windows-msvc.zip");
     expect(AGENT_PS1).toContain('$env:PATH = "$Bin;$env:PATH"');
-    expect(AGENT_PS1).toContain("-match 'ERROR'");
+    expect(AGENT_PS1).toContain("-cmatch '^ERROR'");
   });
 
   it("skips the French copy of a video", async () => {
@@ -155,5 +161,27 @@ describe("the agent, version 2", () => {
       false,
     );
     expect(isWorthy({ title: "Le gouverneur explique la décision sur le taux" })).toBe(false);
+  });
+});
+
+describe("the agent, version 3 (2026-12-12)", () => {
+  it("logs yt-dlp's warnings instead of stopping on the first one", () => {
+    const run = AGENT_PS1.slice(AGENT_PS1.indexOf("function Run-Job"));
+    expect(run.indexOf("$ErrorActionPreference = 'Continue'")).toBeGreaterThan(-1);
+    expect(run.indexOf("$ErrorActionPreference = 'Continue'")).toBeLessThan(run.indexOf("& $yt "));
+    expect(run).toContain("-cmatch '^ERROR'");
+    expect(AGENT_VERSION).toBe("3");
+  });
+
+  it("waits for a livestream or premiere that has not happened, without counting a failure", () => {
+    expect(
+      upcomingWait("ERROR: [youtube] J3ybTwU2-nQ: This live event will begin in 3 days."),
+    ).toBe(3 * 86400 + 5400);
+    expect(upcomingWait("ERROR: [youtube] x: This live event will begin in 27 hours.")).toBe(
+      27 * 3600 + 5400,
+    );
+    expect(upcomingWait("ERROR: Premieres in 40 minutes")).toBe(40 * 60 + 5400);
+    expect(upcomingWait("ERROR: This live event will begin in a few moments.")).toBe(3600 + 5400);
+    expect(upcomingWait("ERROR: Sign in to confirm you're not a bot")).toBeNull();
   });
 });
