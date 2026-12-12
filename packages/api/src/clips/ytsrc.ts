@@ -167,6 +167,15 @@ export function worthyOn(ch: { source: string }, v: Pick<YtVideo, "title">): boo
   return c.speaks.test(v.title) && !(c.source === "wh" && WH_NOT.test(v.title));
 }
 
+/** A news outlet's video worth answering (2026-12-11, the author: "higher up
+ *  stuff", the national story, with a high bar): never local morning shows,
+ *  weather, crime or sport, whatever words it shares with the news. */
+export function newsWorthy(title: string): boolean {
+  return !/\bYour Morning\b|\bmorning show\b|\bweather\b|\bsnow(?:fall|storm|y)?\b|\bstorms?\b|\bforecast\b|\btraffic\b|\bcharged\b|\bmurder\b|\bhomicide\b|\bstabb\w*|\bshooting\b|\bcrash\b|\bfire\b|\bmissing\b|\bsports?\b|\bNHL\b|\bNBA\b|\bNFL\b|\bweekend\b/i.test(
+    title,
+  );
+}
+
 /** A French title (the Bank of Canada and the Prime Minister post each
  *  video in both languages; only English speech is transcribed, so the
  *  French one is never worth downloading): two or more French function

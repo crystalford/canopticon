@@ -316,3 +316,18 @@ describe("receipts on Videos and the clip page", () => {
     expect(html).toContain("Up to $529 million.");
   });
 });
+
+describe("where the videos come from", () => {
+  it("lists every room's source with its own mark, never a borrowed logo", async () => {
+    const { CLIP_SOURCES, sourcesSection } = await import("../src/site/pages/clip-sources");
+    const { ROOMS } = await import("../src/site/pages/clips");
+    for (const r of ROOMS) expect(CLIP_SOURCES.some((s) => s.room === r.id)).toBe(true);
+    const symbols = CLIP_SOURCES.map((s) => s.symbol);
+    expect(new Set(symbols).size).toBe(symbols.length);
+    const html = sourcesSection(new Map([["house", 12]]));
+    expect(html).toContain('id="sources"');
+    expect(html).toContain('<a href="/videos?in=house">12 clips here</a>');
+    expect(html).not.toMatch(/<img/);
+    expect((html.match(/class="tm"/g) ?? []).length).toBe(CLIP_SOURCES.length);
+  });
+});
