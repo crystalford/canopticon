@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-12T02:01:53Z",
+  "run_id": "48916597531",
+  "method": "POST",
+  "path": "/v1/admin/clips/fetcher/retry",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"requeued\": 8,\n  \"waitingAgain\": 0\n}"
+}
