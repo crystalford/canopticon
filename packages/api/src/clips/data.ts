@@ -35,6 +35,10 @@ export interface ClipRow {
   x_reposts: number | null;
   x_replies: number | null;
   x_likes: number | null;
+  /** How it did on YouTube (2026-12-12), both channels together. */
+  yt_views?: number | null;
+  yt_likes?: number | null;
+  yt_comments?: number | null;
   error: string | null;
   updated_at: string | null;
   /** When the row was made, and when it was cut (SQLite UTC text). */

@@ -82,3 +82,59 @@ describe("direct YouTube uploads", () => {
     expect(on).toContain('value="youtube_oauth"');
   });
 });
+
+describe("the second channel's own lane (2026-12-12)", () => {
+  it("takes the next waiting cut, two at most on one story a day", async () => {
+    const { pickSecond, YT2_MIN_SCORE, YT2_AUTO_PER_DAY } = await import("../src/clips/youtube");
+    expect(YT2_MIN_SCORE).toBe(6);
+    expect(YT2_AUTO_PER_DAY).toBeGreaterThan(3);
+    const c = (id: string, story: string | null) => ({
+      id,
+      day: "2026-12-12",
+      story,
+      headline: id,
+      s: 7,
+    });
+    const full = new Map([["stellantis", 2]]);
+    expect(pickSecond([c("a", "Stellantis"), c("b", "Bail reform")], full)?.id).toBe("b");
+    expect(pickSecond([c("a", "Stellantis")], full)).toBeNull();
+    expect(pickSecond([c("a", null)], full)?.id).toBe("a");
+  });
+});
+
+describe("YouTube numbers read back (2026-12-12)", () => {
+  it("adds a clip's uploads on both channels together", async () => {
+    const { statsById, sumStats } = await import("../src/clips/youtube");
+    const s = statsById([
+      { id: "v1", statistics: { viewCount: "1275", likeCount: "40", commentCount: "3" } },
+      { id: "v2", statistics: { viewCount: "25" } },
+    ]);
+    expect(sumStats(["v1", "v2"], s)).toEqual({ views: 1300, likes: 40, comments: 3 });
+    expect(sumStats(["gone"], s)).toBeNull();
+  });
+
+  it("tells the editor the most and least watched", async () => {
+    const { lessonLines } = await import("../src/clips/youtube");
+    const { editorPrompt } = await import("../src/clips/editor");
+    const row = (v: number, h: string) => ({
+      headline: h,
+      post_score: 7,
+      yt_views: v,
+      yt_likes: 2,
+      clip_start: 0,
+      clip_end: 91,
+      title: "Question Period",
+    });
+    expect(lessonLines([row(5, "a")])).toEqual([]);
+    const rows = Array.from({ length: 16 }, (_, i) => row(i * 100, `clip ${i}`));
+    const lines = lessonLines(rows);
+    expect(lines[0]).toBe("Most watched:");
+    expect(lines[1]).toContain("1,500 views");
+    expect(lines).toContain("Least watched:");
+    expect(lines.at(-1)).toContain("0 views");
+    const p = editorPrompt("QP", "12 December 2026", [], [], [], [], [], lines);
+    expect(p).toContain("How recent clips did as YouTube Shorts");
+    expect(p).toContain("1:31");
+    expect(editorPrompt("QP", "12 December 2026", [], [], [])).not.toContain("YouTube Shorts");
+  });
+});

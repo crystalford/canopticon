@@ -367,3 +367,236 @@ export async function autoWeekYouTube(env: Env, now = new Date()): Promise<strin
   }
   return [];
 }
+
+/** The second channel's own lane (2026-12-12 evening, the author: "the
+ *  second youtube channel i want to be more relaxed with … more clips,
+ *  because it is the secondary channel"). Until then it took only cuts
+ *  scored under 7, or the overflow once the main channel's day was used, and
+ *  nearly every cut posted had scored 7, so nothing had reached it. Now it
+ *  takes the cuts the main lanes leave: scored YT2_MIN_SCORE up to under
+ *  AUTO_MIN_SCORE (quality plus timing; the news channels' too), never one
+ *  already on either channel, up to YT2_AUTO_PER_DAY a day, YT2_GAP_MIN
+ *  apart, at most YT2_STORY_PER_DAY a story a day, the newest day first and
+ *  the best first. */
+export const YT2_MIN_SCORE = 6;
+export const YT2_AUTO_PER_DAY = 8;
+export const YT2_GAP_MIN = 110;
+export const YT2_STORY_PER_DAY = 2;
+
+interface Yt2Cand {
+  id: string;
+  day: string;
+  story: string | null;
+  headline: string | null;
+  s: number;
+}
+
+/** Which waiting cut goes next on the second channel, or null: pure. */
+export function pickSecond(cands: Yt2Cand[], storiesToday: Map<string, number>): Yt2Cand | null {
+  for (const c of cands) {
+    const k = (c.story ?? "").trim().toLowerCase();
+    if (k && (storiesToday.get(k) ?? 0) >= YT2_STORY_PER_DAY) continue;
+    return c;
+  }
+  return null;
+}
+
+export async function autoSecondYouTube(env: Env, now = new Date()): Promise<string[]> {
+  if (!(await youtubeConnected(env, 2))) return [];
+  const { AUTO_MIN_SCORE, POST_FROM, POST_UNTIL, oldestDay, ottawaAt, ottawaDay, claim } =
+    await import("./queue");
+  const today = ottawaDay(now);
+  const t = now.getTime();
+  if (t < ottawaAt(today, POST_FROM).getTime() || t > ottawaAt(today, POST_UNTIL).getTime())
+    return [];
+  // One upload at a time: wait while a YouTube job is queued or running.
+  const busy = await one<{ id: string }>(
+    env.DB,
+    "SELECT id FROM admin_jobs WHERE kind = 'youtube' AND status IN ('queued', 'running') LIMIT 1",
+  ).catch(() => null);
+  if (busy) return [];
+  // Today's uploads to the second channel: how many, when the last, which stories.
+  const midnight = ottawaAt(today, "00:00").getTime();
+  const sent = await all<{ story: string | null; buffer_sent: string }>(
+    env.DB,
+    `SELECT story, buffer_sent FROM clip_moments
+     WHERE buffer_sent LIKE '%"youtube2"%' AND day >= ?`,
+    [oldestDay(new Date(t - 3 * 86400_000))],
+  ).catch(() => []);
+  let n = 0;
+  let last = 0;
+  const stories = new Map<string, number>();
+  for (const r of sent) {
+    let at = 0;
+    try {
+      const e = (JSON.parse(r.buffer_sent) as Array<{ service?: string; at?: string }>).find(
+        (x) => x.service === "youtube2",
+      );
+      at = e?.at ? Date.parse(e.at) : 0;
+    } catch {}
+    if (at < midnight) continue;
+    n++;
+    last = Math.max(last, at);
+    const k = (r.story ?? "").trim().toLowerCase();
+    if (k) stories.set(k, (stories.get(k) ?? 0) + 1);
+  }
+  if (n >= YT2_AUTO_PER_DAY) return [];
+  if (last && t - last < (YT2_GAP_MIN - 5) * 60_000) return [];
+  const cands = await all<Yt2Cand>(
+    env.DB,
+    `SELECT id, day, story, headline, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
+     WHERE day >= ? AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL
+       AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'essay', 'package', 'practice')
+       AND post_score + COALESCE(post_timing, 0) >= ? AND post_score + COALESCE(post_timing, 0) < ?
+       AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
+     ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
+    [oldestDay(now), YT2_MIN_SCORE, AUTO_MIN_SCORE],
+  ).catch(() => []);
+  const c = pickSecond(cands, stories);
+  if (!c) return [];
+  if (!(await claim(env, "lane:youtube2", 10))) return [];
+  const { enqueue } = await import("./jobs");
+  await enqueue(env, "youtube", c.id, "Uploading a clip to the second YouTube channel", {
+    args: { channel: 2 },
+    page: `/admin/clips/${c.id}`,
+  });
+  return [`Autopilot, second YouTube channel: ${c.headline ?? c.id}: uploading.`];
+}
+
+/** How the clips on YouTube did (2026-12-12, the author: "can you actually
+ *  see like analytics from our youtube … anything that could make us
+ *  smarter"): each uploaded clip's views, likes and comments, read from the
+ *  Data API's statistics (one quota unit for up to 50 videos), for two weeks
+ *  after upload and at most every six hours. Both channels' uploads are
+ *  read; a clip on both is added up. */
+export async function readBackYouTube(env: Env, f: Fetch = fetch): Promise<string> {
+  const rows = await all<{ id: string; buffer_sent: string }>(
+    env.DB,
+    `SELECT id, buffer_sent FROM clip_moments
+     WHERE buffer_sent LIKE '%"youtube%' AND day >= date('now', '-14 day')
+       AND (yt_checked_at IS NULL OR yt_checked_at < datetime('now', '-6 hour'))
+     LIMIT 50`,
+  ).catch(() => []);
+  const videos = new Map<string, string[]>();
+  for (const r of rows) {
+    try {
+      const ids = (JSON.parse(r.buffer_sent) as Array<{ service?: string; id?: string }>)
+        .filter((x) => (x.service === "youtube" || x.service === "youtube2") && x.id)
+        .map((x) => x.id as string);
+      if (ids.length) videos.set(r.id, ids);
+    } catch {}
+  }
+  if (!videos.size) return "No YouTube uploads to read back.";
+  let access = await youtubeAccess(env, f, 1);
+  if (!access.ok) access = await youtubeAccess(env, f, 2);
+  if (!access.ok) return `YouTube read-back: ${access.reason}`;
+  const all_ = [...videos.values()].flat();
+  const res = await f(
+    `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${all_.map(encodeURIComponent).join(",")}`,
+    { headers: { authorization: `Bearer ${access.access}` } },
+  );
+  if (!res.ok) return `YouTube read-back: ${res.status}`;
+  const body = (await res.json()) as {
+    items?: Array<{ id: string; statistics?: Record<string, string> }>;
+  };
+  const stats = statsById(body.items ?? []);
+  let done = 0;
+  for (const [clip, ids] of videos) {
+    const s = sumStats(ids, stats);
+    if (!s) continue;
+    await run(
+      env.DB,
+      "UPDATE clip_moments SET yt_views = ?, yt_likes = ?, yt_comments = ?, yt_checked_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [s.views, s.likes, s.comments, clip],
+    );
+    done++;
+  }
+  return `Read back ${done} clips from YouTube.`;
+}
+
+export interface YtStats {
+  views: number;
+  likes: number;
+  comments: number;
+}
+
+export function statsById(
+  items: Array<{ id: string; statistics?: Record<string, string> }>,
+): Map<string, YtStats> {
+  const out = new Map<string, YtStats>();
+  for (const it of items) {
+    const s = it.statistics ?? {};
+    out.set(it.id, {
+      views: Number(s.viewCount ?? 0) || 0,
+      likes: Number(s.likeCount ?? 0) || 0,
+      comments: Number(s.commentCount ?? 0) || 0,
+    });
+  }
+  return out;
+}
+
+/** A clip's numbers across its uploads, or null when YouTube returned none
+ *  (a video taken down or not yet processed). */
+export function sumStats(ids: string[], stats: Map<string, YtStats>): YtStats | null {
+  const got = ids.map((i) => stats.get(i)).filter((x): x is YtStats => !!x);
+  if (!got.length) return null;
+  return got.reduce(
+    (a, b) => ({
+      views: a.views + b.views,
+      likes: a.likes + b.likes,
+      comments: a.comments + b.comments,
+    }),
+    { views: 0, likes: 0, comments: 0 },
+  );
+}
+
+/** What the editor is told about how recent clips did on YouTube
+ *  (2026-12-12): the eight most watched and the six least watched of the
+ *  last two weeks' uploads a day old or more, each with the score it was
+ *  given, so its posting scores lean toward what people watched. */
+export async function youtubeLessons(env: Env): Promise<string[]> {
+  const rows = await all<{
+    headline: string | null;
+    post_score: number | null;
+    yt_views: number;
+    yt_likes: number | null;
+    clip_start: number | null;
+    clip_end: number | null;
+    title: string | null;
+  }>(
+    env.DB,
+    `SELECT m.headline, m.post_score, m.yt_views, m.yt_likes, m.clip_start, m.clip_end, s.title
+     FROM clip_moments m LEFT JOIN clip_sources s ON s.id = m.source_id
+     WHERE m.yt_views IS NOT NULL AND m.day >= date('now', '-14 day') AND m.day <= date('now', '-1 day')
+     ORDER BY m.yt_views DESC LIMIT 200`,
+  ).catch(() => []);
+  return lessonLines(rows);
+}
+
+export function lessonLines(
+  rows: Array<{
+    headline: string | null;
+    post_score: number | null;
+    yt_views: number;
+    yt_likes: number | null;
+    clip_start: number | null;
+    clip_end: number | null;
+    title: string | null;
+  }>,
+): string[] {
+  if (rows.length < 4) return [];
+  const sorted = [...rows].sort((a, b) => b.yt_views - a.yt_views);
+  const top = sorted.slice(0, 8);
+  const bottom = sorted.slice(Math.max(8, sorted.length - 6));
+  const line = (r: (typeof rows)[number]) => {
+    const len =
+      r.clip_end != null && r.clip_start != null ? Math.round(r.clip_end - r.clip_start) : null;
+    const mmss = len != null ? `${Math.floor(len / 60)}:${String(len % 60).padStart(2, "0")}` : "?";
+    return `${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, scored ${r.post_score ?? "?"}, ${mmss}, ${r.title ?? "?"}: ${r.headline ?? ""}`;
+  };
+  return [
+    "Most watched:",
+    ...top.map((r) => `- ${line(r)}`),
+    ...(bottom.length ? ["Least watched:", ...bottom.map((r) => `- ${line(r)}`)] : []),
+  ];
+}

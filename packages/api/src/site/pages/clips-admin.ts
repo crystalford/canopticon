@@ -51,6 +51,7 @@ import {
   slotWords,
 } from "../../clips/queue";
 import { NETWORKS, type Network, openNetworks } from "../../clips/social";
+import { YT2_AUTO_PER_DAY, YT2_MIN_SCORE } from "../../clips/youtube";
 import { COMMENTARY_CANDIDATES } from "../../clips/ytsrc";
 import { esc, shell } from "../layout";
 import { networkIcon } from "../network-icons";
@@ -278,6 +279,10 @@ function standing(r: ClipRow): string {
       `<span class="adm-tag ok">On X${r.x_views != null ? `, ${r.x_views} views` : ""}</span>`,
     );
   else if (r.x_queue_at === HELD) tags.push('<span class="adm-tag">Held from X</span>');
+  if (r.yt_views != null)
+    tags.push(
+      `<span class="adm-tag ok">${r.yt_views.toLocaleString("en-CA")} views on YouTube</span>`,
+    );
   else if (r.x_queue_at)
     tags.push(`<span class="adm-tag q">X at ${esc(slotWords(r.x_queue_at))}</span>`);
   const sent = bufferOf(r);
@@ -394,7 +399,7 @@ export function postChips(
         id: n,
         label,
         state: "sent",
-        title: `On ${channel ?? "YouTube"}`,
+        title: `On ${channel ?? "YouTube"}${r.yt_views != null ? `, ${r.yt_views.toLocaleString("en-CA")} views on YouTube` : ""}`,
         ...(was.id ? { href: `https://youtu.be/${was.id}` } : {}),
       });
     if (!channel || !r.public) return;
@@ -657,7 +662,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
 <li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
 <li><strong>Choosing.</strong> Claude reads each recording, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> Three clips a day on each network, about five hours apart from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, best first; a big one (a lead scored ${LEAD_MIN_SCORE} or more) goes within half an hour. Only clips scored ${AUTO_MIN_SCORE} or more go out by themselves, and the news channels' own clips (CBC, CTV, Global) need ${NEWS_MIN_SCORE}. A clip you post by hand counts as one of the day's three. One story gets one post a day, and a cut that repeats one already posted is skipped. The main YouTube channel takes them all; the second channel is by hand. Substack gets up to three Notes a day, each a clip with its piece, never the same piece twice in three days. A clip waits up to ${KEEP_DAYS} days.</li>
+<li><strong>Posting.</strong> Three clips a day on each network, about five hours apart from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, best first; a big one (a lead scored ${LEAD_MIN_SCORE} or more) goes within half an hour. Only clips scored ${AUTO_MIN_SCORE} or more go out by themselves, and the news channels' own clips (CBC, CTV, Global) need ${NEWS_MIN_SCORE}. A clip you post by hand counts as one of the day's three. One story gets one post a day, and a cut that repeats one already posted is skipped. The main YouTube channel takes them all. The second channel has its own looser lane: clips scored ${YT2_MIN_SCORE} or ${AUTO_MIN_SCORE - 1}, up to ${YT2_AUTO_PER_DAY} a day, about two hours apart, two at most on one story. Each check reads every upload's YouTube views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day, each a clip with its piece, never the same piece twice in three days. A clip waits up to ${KEEP_DAYS} days.</li>
 </ul>`;
   const sub = on
     ? `Posting three a day, scored ${AUTO_MIN_SCORE} or more, to ${live.length} network${live.length === 1 ? "" : "s"}${a.x ? " and X" : ""}.`
@@ -947,7 +952,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
           (a.buffer || a.youtube || Object.keys(a.networks ?? {}).length)
             ? '<div class="cc-acts"><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now" title="TikTok, YouTube and every network switched on for autopilot">Post now to every network</button></div>'
             : ""
-        }${len !== null && len > X_MAX_S ? '<p class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}`;
+        }${len !== null && len > X_MAX_S ? '<p class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}${r.yt_views != null ? `<p class="adm-k">On YouTube: ${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, ${r.yt_comments ?? 0} comments.</p>` : ""}`;
   let sub: { at?: string | null; piece?: string; failed?: string } | null = null;
   try {
     sub = r.substack_sent ? JSON.parse(r.substack_sent) : null;
