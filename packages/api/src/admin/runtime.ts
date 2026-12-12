@@ -2354,6 +2354,20 @@ app.post("/clips/buffer/forget", async (c) => {
   return c.json({ ok: true, removed: sent.length - kept.length, kept });
 });
 
+// The home downloader (read-only): whether it has asked for work, and its
+// last jobs. No tokens or addresses: probe answers are committed.
+app.get("/clips/fetcher", async (c) => {
+  const { agentStatus } = await import("../clips/homefetch.ts");
+  const status = await agentStatus(c.env);
+  const { results } = await c.env.DB.prepare(
+    `SELECT j.source_id, j.status, j.tries, j.bytes, j.seconds, substr(j.error, 1, 200) AS error, j.created_at, j.claimed_at, j.done_at, s.title, s.status AS source_status, s.note
+     FROM fetch_jobs j LEFT JOIN clip_sources s ON s.id = j.source_id ORDER BY j.created_at DESC LIMIT 30`,
+  ).all();
+  const yt = await c.env.DB.prepare(
+    "SELECT status, COUNT(*) AS n FROM clip_sources WHERE id LIKE 'yt:%' AND day >= date('now', '-3 days') GROUP BY status",
+  ).all();
+  return c.json({ ok: true, status, jobs: results, youtubeSources: yt.results });
+});
 app.get("/clips/buffer/channels", async (c) => {
   const { getSecret } = await import("../write/stored-key.ts");
   const { bufferChannels } = await import("../clips/buffer.ts");
