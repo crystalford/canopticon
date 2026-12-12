@@ -1057,15 +1057,14 @@ app.post("/admin/social/:net/auto", async (c) => {
   const s = await import("../../clips/social");
   const net = c.req.param("net");
   if (!s.isNetwork(net)) return c.redirect(toSettings("error", "No such network."), 303);
-  const on = String((await c.req.parseBody()).on ?? "") === "1";
+  const body = await c.req.parseBody();
+  const on = String(body.on ?? "") === "1";
   await s.setAuto(c.env, net, on);
-  return c.redirect(
-    toSettings(
-      "done",
-      `${s.networkInfo(net).name}: autopilot ${on ? "posts here too" : "leaves it to you"}.`,
-    ),
-    303,
-  );
+  const msg = `${s.networkInfo(net).name}: autopilot ${on ? "posts here too" : "leaves it to you"}.`;
+  // From the Clips page's network tiles (2026-12-12), back there.
+  if (String(body.back ?? "") === "clips")
+    return c.redirect(`/admin/clips?done=${encodeURIComponent(msg)}#nets`, 303);
+  return c.redirect(toSettings("done", msg), 303);
 });
 
 app.post("/admin/social/:net/drop", async (c) => {

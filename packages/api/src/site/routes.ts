@@ -1737,6 +1737,7 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),
       jobs: await jobsNow(c.env),
+      outlets: await (await import("../clips/outlets")).outlets(c.env).catch(() => []),
     }),
   );
 });

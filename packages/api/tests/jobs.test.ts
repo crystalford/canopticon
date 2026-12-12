@@ -85,9 +85,24 @@ describe("background jobs", () => {
           { service: "tiktok", name: "t", id: "1", at: "2026-12-10T12:00:00Z" },
         ]),
       } as never,
-      { claude: true, apify: null, x: null, buffer: true, flash: {} },
+      {
+        claude: true,
+        apify: null,
+        x: null,
+        buffer: true,
+        outlets: ["tiktok", "youtube", "threads"].map((id) => ({
+          id,
+          name: id,
+          via: "Buffer" as const,
+          auto: true,
+          today: 0,
+          limit: null,
+          rule: "",
+        })),
+        flash: {},
+      },
     );
-    expect(html).toContain("Sent: TikTok");
+    expect(html).toContain('title="Sent to TikTok"');
     expect(html).toContain('formaction="/op/admin/clips/shorts-now?to=youtube"');
     expect(html).toContain('formaction="/op/admin/clips/shorts-now?to=threads"');
     expect(html).not.toContain('formaction="/op/admin/clips/shorts-now?to=tiktok"');

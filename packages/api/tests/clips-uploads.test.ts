@@ -69,6 +69,16 @@ describe("posting from the Clips list", () => {
     apify: null,
     x: "@canoptics",
     buffer: true,
+    // What Buffer has connected (2026-12-12: only networks Buffer has are offered).
+    outlets: ["tiktok", "youtube", "threads"].map((id) => ({
+      id,
+      name: id,
+      via: "Buffer" as const,
+      auto: true,
+      today: 0,
+      limit: null,
+      rule: "",
+    })),
     flash: {},
   };
 
