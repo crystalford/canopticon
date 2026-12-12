@@ -30,7 +30,7 @@ import { NASA_NOTE } from "../../clips/nasa";
 import { clipCardHtml, runTime } from "../../clips/shelf";
 import { UN_NOTE } from "../../clips/un";
 import { UNIFEED_NOTE } from "../../clips/unifeed";
-import { YT_SOURCES, ytNote } from "../../clips/ytsrc";
+import { YT_SOURCES, ytFrom, ytNote } from "../../clips/ytsrc";
 import { catalog } from "../catalog";
 import { fileOfStory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
@@ -82,6 +82,7 @@ export const ROOMS: Array<{ id: Room; name: string }> = [
   { id: "pentagon", name: "Pentagon" },
   { id: "cpac", name: "CPAC" },
   { id: "pmo", name: "Prime Minister" },
+  { id: "wh", name: "White House" },
   { id: "boc", name: "Bank of Canada" },
   { id: "news", name: "News commentary" },
 ];
@@ -403,7 +404,9 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
                 ? "From the European Commission"
                 : ns
                   ? "From NASA"
-                  : "From CPAC",
+                  : YT_SOURCES.has(r.source)
+                    ? `From ${ytFrom(r.source)}`
+                    : "From CPAC",
     },
     cap(where),
   )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>

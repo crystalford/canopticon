@@ -113,9 +113,9 @@ import {
   YT_SOURCES,
   channelOf,
   listChannel,
+  worthyOn,
   ytCredit,
   ytSetting,
-  isWorthy as ytWorthy,
 } from "./ytsrc";
 
 export const APIFY_DAILY_CENTS = 100;
@@ -853,7 +853,7 @@ export async function runClipWatch(
     const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
     for (const ch of YT_CHANNELS) {
       const vids = await listChannel(ch, ottawaDay, f).catch(() => []);
-      for (const v of vids.filter((x) => x.day >= since && ytWorthy(x)))
+      for (const v of vids.filter((x) => x.day >= since && worthyOn(ch, x)))
         await run(
           env.DB,
           "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, ?, ?, ?, ?, ?)",

@@ -2361,7 +2361,11 @@ app.post("/clips/fetcher/retry", async (c) => {
   const r = await c.env.DB.prepare(
     "UPDATE fetch_jobs SET status = 'queued', tries = 0, error = NULL, claimed_at = NULL WHERE status IN ('failed', 'claimed')",
   ).run();
-  return c.json({ ok: true, requeued: r.meta.changes });
+  // The recordings set aside when those fetches failed wait again.
+  const back = await c.env.DB.prepare(
+    "UPDATE clip_sources SET status = 'seen', note = NULL WHERE id LIKE 'yt:%' AND status = 'skipped' AND note LIKE 'The home downloader could not fetch it%' AND id IN (SELECT source_id FROM fetch_jobs WHERE status = 'queued')",
+  ).run();
+  return c.json({ ok: true, requeued: r.meta.changes, waitingAgain: back.meta.changes });
 });
 app.get("/clips/fetcher", async (c) => {
   const { agentStatus } = await import("../clips/homefetch.ts");
