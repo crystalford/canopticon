@@ -113,6 +113,7 @@ import {
   YT_SOURCES,
   channelOf,
   listChannel,
+  newsWorthy,
   worthyOn,
   ytCredit,
   ytSetting,
@@ -882,9 +883,14 @@ export async function runClipWatch(
     for (const next of fresh) {
       const ch = channelOf(next.source);
       if (!ch || (left.get(ch.source) ?? 0) <= 0) continue;
-      if (ch.commentary && !storyTouches(`${next.title} ${next.note ?? ""}`, ctx).length) {
+      if (
+        ch.commentary &&
+        (!newsWorthy(next.title) || !storyTouches(`${next.title} ${next.note ?? ""}`, ctx).length)
+      ) {
         await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-          "Not on this site's subjects or today's news",
+          newsWorthy(next.title)
+            ? "Not on this site's subjects or today's news"
+            : "A local, weather, crime or sport story",
           next.id,
         ]);
         continue;

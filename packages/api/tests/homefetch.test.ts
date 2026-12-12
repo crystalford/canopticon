@@ -7,6 +7,7 @@ import {
   COMMENTARY_ONLY,
   YT_CHANNELS,
   isWorthy,
+  newsWorthy,
   parseFeed,
   worthyOn,
   ytFrom,
@@ -58,6 +59,13 @@ describe("YouTube sources", () => {
     expect(credited("On tariffs.", { source: "wh", segments: null })).toBe(
       "On tariffs.\n\nVideo: The White House",
     );
+  });
+
+  it("asks the news outlets only for the national story", () => {
+    expect(newsWorthy("Stellantis auto plant sale reversed in 3-year deal with Unifor")).toBe(true);
+    expect(newsWorthy("Are Carney and Modi moving forward – or ignoring the past?")).toBe(true);
+    expect(newsWorthy("Snowy weather blows into Edmonton | CTV Your Morning Edmonton")).toBe(false);
+    expect(newsWorthy("16-year-old girl charged with murder in home invasion death")).toBe(false);
   });
 
   it("keeps the news outlets' cuts off the site, for commentary only", () => {

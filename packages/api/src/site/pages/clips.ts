@@ -34,6 +34,7 @@ import { YT_SOURCES, ytFrom, ytNote } from "../../clips/ytsrc";
 import { catalog } from "../catalog";
 import { fileOfStory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
+import { sourcesSection } from "./clip-sources";
 import { entryGrid } from "./entry";
 import { kindLine } from "./head";
 
@@ -274,12 +275,12 @@ export function renderClips(
   const body = `${pageHead({
     title: "Videos",
     label: "Videos",
-    dek: "Clips from the House of Commons, the Senate, their committees, the United Nations, the European Commission, the US Federal Reserve, the Pentagon and NASA, with who spoke, the words as captioned, the background and a link to the full recording.",
+    dek: "Clips from Parliament, the Prime Minister, the White House, the United Nations and the other public recordings below, with who spoke, the words as captioned, the background and a link to the full recording.",
   })}<div class="col-wide">${filter}${
     rows.length
       ? body_
       : '<p class="clip-none">The first clip will appear here after the next sitting day.</p>'
-  }${(notes.length ? notes : [SPEAKER_NOTE]).map((n) => `<p class="clip-src">${esc(n)}</p>`).join("")}</div>`;
+  }${(notes.length ? notes : [SPEAKER_NOTE]).map((n) => `<p class="clip-src">${esc(n)}</p>`).join("")}${sourcesSection(counts)}</div>`;
   return shell({
     title: "Videos",
     description:
