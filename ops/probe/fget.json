@@ -1,6 +1,6 @@
 {
-  "requested_at": "2026-12-12T01:57:48Z",
-  "run_id": "48916164671",
+  "requested_at": "2026-12-12T01:58:19Z",
+  "run_id": "48916217895",
   "method": "GET",
   "path": "/v1/admin/clips/fetcher",
   "status": 200,
