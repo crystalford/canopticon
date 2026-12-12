@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-12T00:31:24Z",
+  "run_id": "48906361779",
+  "method": "GET",
+  "path": "/v1/admin/clips/substack",
+  "status": 200,
+  "body": "{\n  \"today\": {\n    \"n\": 1,\n    \"last\": 1797035442342\n  },\n  \"lane\": [\n    {\n      \"id\": \"33526436d5b348a5\",\n      \"day\": \"2026-12-11\",\n      \"score\": 8,\n      \"headline\": \"Joly pressed on how many will work at the Brampton plant\"\n    },\n    {\n      \"id\": \"aa44a683a5f24f32\",\n      \"day\": \"2026-12-10\",\n      \"score\": 8,\n      \"headline\": \"Carney pressed by CBC on oversight of Canada's foreign spy service\"\n    }\n  ],\n  \"next\": \"Joly pressed on how many will work at the Brampton plant\\n\\nStellantis agreed on 9 November 2026 to sell its idle Brampton assembly plant to Roshel, a Canadian maker of armoured vehicles. On 12 November the industry minister, Mélanie Joly, sent the company a notice of default under its 2022 funding agreement and gave it 30 days. This brief sets out the amounts each side has named, what the public parts of the contract say, and what the arithmetic shows. The repayment terms of the contract are redacted, CBC and Globe and Mail pages could not be opened directly, and some facts below come from other outlets' reports of them; each is attributed. This is not legal advice.\\n\\nThe full exchange: https://canopticon.com/clips/33526436d5b348a5\\n\\nThe piece, \\\"What does Stellantis owe for Brampton? Ottawa's $831 million leans on a battery plant sold for $100\\\": https://canopticon.com/articles/what-stellantis-owes-for-brampton\"\n}"
+}
