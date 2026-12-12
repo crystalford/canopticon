@@ -31,14 +31,15 @@ import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import type { Outlet } from "../../clips/outlets";
 import { clockWords } from "../../clips/pipeline";
 import {
+  AUTO_MIN_SCORE,
   HELD,
   KEEP_DAYS,
   LEAD_MIN_SCORE,
   type LanePlace,
   MIN_POST_SCORE,
+  NEWS_MIN_SCORE,
   POST_FROM,
   POST_UNTIL,
-  TIKTOK_PER_DAY,
   X_MAX_S,
   X_MIN_SCORE,
   YOUTUBE_MIN_SCORE,
@@ -50,8 +51,6 @@ import {
   slotWords,
 } from "../../clips/queue";
 import { NETWORKS, type Network, openNetworks } from "../../clips/social";
-import { STORY_PER_DAY } from "../../clips/spread";
-import { YOUTUBE_DIRECT_PER_DAY } from "../../clips/youtube";
 import { COMMENTARY_CANDIDATES } from "../../clips/ytsrc";
 import { esc, shell } from "../layout";
 import { networkIcon } from "../network-icons";
@@ -629,14 +628,14 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const hourly = on ? fromLine(a.line?.shorts) : [];
   const xToday = n?.x.today ?? 0;
   const hourlyToday = n?.shorts.today ?? 0;
-  const main = `<div class="ap-lane ap-main"><div class="ap-lh"><div class="ap-lt"><h3>Every hour</h3><p>Best first, to every network marked Autopilot below</p></div><span class="ap-count"><strong>${hourlyToday}</strong> sent today</span></div>${body(hourly, live.length > 0, "Nothing more goes out today.", true)}</div>`;
-  const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>Every hour, the best first</p></div></div><span class="ap-meter" title="${xToday} posted today"><span>${xToday} today</span></span></div>${body(xSlots, !!a.x, "Nothing more goes out today.", false, 3)}</div>`;
+  const main = `<div class="ap-lane ap-main"><div class="ap-lh"><div class="ap-lt"><h3>Three a day</h3><p>Only clips scored ${AUTO_MIN_SCORE} or more, best first, to every network marked Autopilot below</p></div><span class="ap-count"><strong>${hourlyToday}</strong> sent today</span></div>${body(hourly, live.length > 0, "Nothing more goes out today.", true)}</div>`;
+  const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>Three a day, scored ${AUTO_MIN_SCORE} or more</p></div></div><span class="ap-meter" title="${xToday} posted today"><span>${xToday} today</span></span></div>${body(xSlots, !!a.x, "Nothing more goes out today.", false, 3)}</div>`;
   const tile = (o: Outlet) => {
     // A network connected directly is a switch here (2026-12-12).
     const state = !o.via
       ? '<a href="/admin/settings" class="ap-st off">Connect</a>'
       : o.toggle
-        ? `<form method="post" action="/op/admin/social/${esc(o.id)}/auto"><input type="hidden" name="on" value="${o.auto ? "0" : "1"}"><input type="hidden" name="back" value="clips"><button type="submit" class="ap-st sw ${o.auto ? "on" : "hand"}" aria-pressed="${o.auto ? "true" : "false"}" title="${o.auto ? "Autopilot posts every hourly clip here. Press to post here only by hand." : "Only by hand now. Press to let autopilot post every hourly clip here."}">${o.auto ? "Autopilot" : "By hand"}</button></form>`
+        ? `<form method="post" action="/op/admin/social/${esc(o.id)}/auto"><input type="hidden" name="on" value="${o.auto ? "0" : "1"}"><input type="hidden" name="back" value="clips"><button type="submit" class="ap-st sw ${o.auto ? "on" : "hand"}" aria-pressed="${o.auto ? "true" : "false"}" title="${o.auto ? "Autopilot posts the day's clips here. Press to post here only by hand." : "Only by hand now. Press to let autopilot post the day's clips here."}">${o.auto ? "Autopilot" : "By hand"}</button></form>`
         : o.auto
           ? '<span class="ap-st on">Autopilot</span>'
           : '<span class="ap-st hand">By hand</span>';
@@ -658,10 +657,10 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
 <li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
 <li><strong>Choosing.</strong> Claude reads each recording, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> One clip an hour, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, best first, to every network switched on for autopilot; the day's biggest go within half an hour. A clip you send by hand counts as that hour's. X goes on the same hourly drip. There is no day limit of our own: each network keeps only its own (TikTok about ${TIKTOK_PER_DAY} a day from any account, posts by hand included; Google's 100 YouTube uploads a day, ${YOUTUBE_DIRECT_PER_DAY} to the main channel for clips scored ${YOUTUBE_MIN_SCORE} or more, the rest to the second). Under ${MIN_POST_SCORE} stays on the site only; anything from outside the House needs ${outsideMin()} or more. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day, never two in a row. Substack gets a Note an hour, 9 am to 9 pm, each a clip with its piece, never the same piece twice in three days. A clip waits up to ${KEEP_DAYS} days.</li>
+<li><strong>Posting.</strong> Three clips a day on each network, about five hours apart from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, best first; a big one (a lead scored ${LEAD_MIN_SCORE} or more) goes within half an hour. Only clips scored ${AUTO_MIN_SCORE} or more go out by themselves, and the news channels' own clips (CBC, CTV, Global) need ${NEWS_MIN_SCORE}. A clip you post by hand counts as one of the day's three. One story gets one post a day, and a cut that repeats one already posted is skipped. The main YouTube channel takes them all; the second channel is by hand. Substack gets up to three Notes a day, each a clip with its piece, never the same piece twice in three days. A clip waits up to ${KEEP_DAYS} days.</li>
 </ul>`;
   const sub = on
-    ? `Posting one clip an hour, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, to ${live.length} network${live.length === 1 ? "" : "s"}${a.x ? ", and the day's best to X" : ""}.`
+    ? `Posting three a day, scored ${AUTO_MIN_SCORE} or more, to ${live.length} network${live.length === 1 ? "" : "s"}${a.x ? " and X" : ""}.`
     : "Paused. Nothing goes out unless you post it or queue it.";
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>Autopilot is ${on ? "on" : "paused"}</h2><p>${sub}</p></div></div>${toggle}</div>
 <div class="ap-lanes">${main}${xLane}</div>

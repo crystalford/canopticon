@@ -302,7 +302,8 @@ describe("a source's own posting bar", () => {
         .map((r) => r.id);
     expect(ids(barSql(MIN_POST_SCORE, now))).toEqual(["c7"]);
     expect(ids(barSql(MIN_POST_SCORE, now, { un: 6, cbc: 8 }))).toEqual(["u6"]);
-    expect(ids(barSql(X_MIN_SCORE, now, { un: 6 }))).toEqual(["c7"]);
+    // At 8 (autopilot's bar since 2026-12-12) neither clears.
+    expect(ids(barSql(X_MIN_SCORE, now, { un: 6 }))).toEqual([]);
   });
 });
 

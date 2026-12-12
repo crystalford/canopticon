@@ -28,7 +28,9 @@ export interface LanePast {
 }
 
 /** Posts a story may have on one lane in one Ottawa day. */
-export const STORY_PER_DAY = 2;
+/** One post a story a day on each lane since 2026-12-12 (at three a day,
+ *  five Stellantis clips in one day had taken the feed). */
+export const STORY_PER_DAY = 1;
 /** Two cuts are one when they share this much of the shorter one. */
 export const REPEAT_SHARE = 0.5;
 
