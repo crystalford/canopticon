@@ -19,7 +19,7 @@ import { getSecret, putSecret } from "../write/stored-key";
 /** The agent's version: a newer one is fetched and restarted by the agent. */
 // 2 (2026-12-11): fetches Deno, which yt-dlp now needs for YouTube, and
 // reports yt-dlp's own error line.
-export const AGENT_VERSION = "2";
+export const AGENT_VERSION = "3";
 /** Bytes in each uploaded part but the last (R2 wants equal parts). */
 export const PART_BYTES = 20 * 1024 * 1024;
 /** A claimed job not finished in this long goes back on the queue. */
@@ -98,7 +98,7 @@ export async function claimNext(env: Env, version: string): Promise<FetchJob | n
   );
   const next = await one<FetchJob>(
     env.DB,
-    "SELECT * FROM fetch_jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1",
+    "SELECT * FROM fetch_jobs WHERE status = 'queued' AND (not_before IS NULL OR not_before <= datetime('now')) ORDER BY created_at LIMIT 1",
   );
   if (!next) return null;
   await run(
@@ -186,8 +186,32 @@ export async function readSoon(env: Env, jobId: string): Promise<void> {
   });
 }
 
-/** The agent could not fetch it: try again later, or give up. */
+/** How long to wait when YouTube says the video is a livestream or
+ *  premiere that has not happened yet ("This live event will begin in 3
+ *  days", "Premieres in 27 hours"), in seconds, else null. The wait adds an
+ *  hour and a half for the recording to be archived. */
+export function upcomingWait(error: string): number | null {
+  if (!/live event will begin|premieres in|premiere will begin/i.test(error)) return null;
+  const m = /in (\d+) (minute|hour|day)s?/i.exec(error);
+  const unit = { minute: 60, hour: 3600, day: 86400 } as const;
+  const until = m ? Number(m[1]) * unit[(m[2] ?? "hour").toLowerCase() as keyof typeof unit] : 3600;
+  return until + 90 * 60;
+}
+
+/** The agent could not fetch it: try again later, or give up. A video not
+ *  out yet (a scheduled livestream or premiere) waits until it is, and the
+ *  wait is no failure. */
 export async function failFetch(env: Env, id: string, error: string): Promise<void> {
+  const wait = upcomingWait(error);
+  if (wait !== null) {
+    await run(
+      env.DB,
+      `UPDATE fetch_jobs SET status = 'queued', claimed_at = NULL, error = ?,
+         not_before = datetime('now', ?) WHERE id = ?`,
+      [`Waiting: ${error.slice(0, 380)}`, `+${wait} seconds`, id],
+    );
+    return;
+  }
   await run(
     env.DB,
     `UPDATE fetch_jobs SET tries = tries + 1, error = ?, claimed_at = NULL,
