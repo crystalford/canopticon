@@ -13,6 +13,7 @@ export type ClipsTab =
   | "upload"
   | "week"
   | "library"
+  | "sources"
   | "conversations"
   | "stories"
   | "essays"
@@ -25,6 +26,7 @@ type Tab = { id: ClipsTab; label: string; href: string; also?: ClipsTab[] };
 export const TAB_GROUPS: Record<"clips" | "writing" | "studio" | "send", Tab[]> = {
   clips: [
     { id: "today", label: "Clips", href: "/admin/clips", also: ["upload", "week"] },
+    { id: "sources", label: "Sources", href: "/admin/clips/sources" },
     { id: "library", label: "Footage", href: "/admin/clips/library" },
   ],
   writing: [

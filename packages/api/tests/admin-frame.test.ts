@@ -188,7 +188,7 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Brand",
       "Settings",
     ]);
-    expect(TAB_GROUPS.clips.map((t) => t.label)).toEqual(["Clips", "Footage"]);
+    expect(TAB_GROUPS.clips.map((t) => t.label)).toEqual(["Clips", "Sources", "Footage"]);
     expect(TAB_GROUPS.writing.map((t) => t.label)).toContain("Stories from the clips");
     expect(TAB_GROUPS.studio.map((t) => t.label)).toEqual(["Video essays", "Practice"]);
     expect(TAB_GROUPS.send.map((t) => t.label)).toEqual(["Posts", "Weekly email"]);

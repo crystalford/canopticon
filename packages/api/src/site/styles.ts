@@ -14,7 +14,7 @@
 //   - the reading column is 720px and nothing inside it sets its own measure.
 
 import { BRAND_CSS } from "./pages/brand-css";
-import { SOURCES_CSS } from "./pages/clip-sources-css";
+import { SOURCES_ADMIN_CSS, SOURCES_CSS } from "./pages/clip-sources-css";
 import { coverRules, coverTokens } from "./pages/cover-tokens";
 import { emblemRules, emblemTokens } from "./pages/emblems";
 import { STUDIO_CSS } from "./pages/studio-css";
@@ -2943,6 +2943,7 @@ ${coverRules()}
 ${STUDIO_CSS}
 ${BRAND_CSS}
 ${SOURCES_CSS}
+${SOURCES_ADMIN_CSS}
 .rail-cover { background: var(--cv-card); }
 
 /* Wide tables and reference lists (2026-12-02). A table of five or more

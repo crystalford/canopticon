@@ -23,6 +23,8 @@ import {
   runClipWatch,
 } from "./watch";
 
+import type { SourceKey } from "./source-registry";
+
 type Fetch = typeof fetch;
 
 export type JobKind =
@@ -317,7 +319,10 @@ async function runOne(
       if (!(await claim(env, "watch", 25)))
         return { ok: false, line: "A check was already running; its results show when it ends." };
       try {
-        const r = await runClipWatch(env, { f });
+        // A target names one source (Admin's Sources page, Check now).
+        const { SOURCE_KEYS } = await import("./source-registry");
+        const only = id && SOURCE_KEYS.has(id) ? (id as SourceKey) : undefined;
+        const r = await runClipWatch(env, { f, ...(only ? { only } : {}) });
         return { ok: true, line: r.lines.join(" ") || "Nothing new." };
       } finally {
         await release(env, "watch");

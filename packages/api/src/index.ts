@@ -318,7 +318,9 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
     ctx.waitUntil(beat(env, controller.cron).catch(() => undefined));
     ctx.waitUntil(runJobs(env).catch(() => undefined));
     if (new Date(controller.scheduledTime).getUTCMinutes() % 30 !== 0) return;
-    const { autoQueue, claim, inWatchWindow, postDue, release } = await import("./clips/queue.ts");
+    const { autoQueue, claim, inWatchWindow, postDue, release, watchHours } = await import(
+      "./clips/queue.ts"
+    );
     const { renderWaiting } = await import("./clips/commentary.ts");
     const { cutNextPlanned, runClipWatch, CUTS_PER_CHECK } = await import("./clips/watch.ts");
     ctx.waitUntil(
@@ -327,7 +329,7 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
         // the planned cuts still waiting, three a run. One at a time.
         if (env.CLIPS_ENABLED === "1" && (await claim(env, "watch", 25))) {
           try {
-            if (inWatchWindow(new Date())) await runClipWatch(env);
+            if (inWatchWindow(new Date(), await watchHours(env))) await runClipWatch(env);
             else {
               await cutNextPlanned(env, CUTS_PER_CHECK);
               await autoQueue(env);
