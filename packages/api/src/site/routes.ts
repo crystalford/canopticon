@@ -5,6 +5,7 @@
 // renderer that served it before (src/public/routes.ts) instead of a 404.
 
 import { Hono } from "hono";
+import { getCookie } from "hono/cookie";
 import { OWN_UPLOADS_SQL } from "../admin/runtime";
 import type { AuthContext } from "../auth/middleware";
 import { commentariesOf, commentaryById } from "../clips/commentary";
@@ -1365,8 +1366,17 @@ app.get("/admin/brand/files/:name", async (c) => {
 app.get("/admin/clips", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips"), { status: 401 });
   const handle = await xHandle(c.env);
-  return html(
+  // New since you last looked (2026-12-12): the cookie keeps the previous
+  // visit and the latest; the latest moves on only after 15 minutes away, so
+  // the page reloading itself when a job ends keeps the marks.
+  const now = new Date();
+  const [prev, last] = (getCookie(c, "clips_seen") ?? "").split("|");
+  const stale = !last || now.getTime() - Date.parse(last) > 15 * 60_000;
+  const seenBefore = stale ? last || null : prev || null;
+  const res = html(
     renderClipsAdmin({
+      order: c.req.query("order") === "day" ? "day" : "newest",
+      seenBefore,
       m: await adminClips(c.env, ottawaDay()),
       claude: !!claudeRoute(c.env),
       apify: (await apifyToken(c.env))
@@ -1384,6 +1394,13 @@ app.get("/admin/clips", async (c) => {
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
+  if (stale) {
+    res.headers.append(
+      "set-cookie",
+      `clips_seen=${encodeURIComponent(`${last ?? ""}|${now.toISOString()}`)}; Path=/admin/clips; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`,
+    );
+  }
+  return res;
 });
 
 /** The Clips page's "What's happening now" panel, drawn. */

@@ -37,6 +37,9 @@ export interface ClipRow {
   x_likes: number | null;
   error: string | null;
   updated_at: string | null;
+  /** When the row was made, and when it was cut (SQLite UTC text). */
+  created_at?: string | null;
+  cut_at?: string | null;
   /** The page (migration 0077): a headline naming the subject, a dek, the
    *  background, what happens next, and the exchange as JSON turns. */
   headline?: string | null;
