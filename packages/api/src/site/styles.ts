@@ -378,6 +378,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .up-d label { display: block; margin-top: 10px; }
 .up-d .st-input, .up-d .st-text { width: 100%; }
 .up-r > .cc-acts { margin-left: 38px; }
+.up-v { display: block; width: calc(100% - 38px); max-width: 480px; aspect-ratio: 16 / 9; margin: 10px 0 0 38px; border-radius: 10px; background: #000; }
 .sd-brief { white-space: pre-wrap; font-family: var(--mono); font-size: var(--t-small); line-height: 1.5; margin: 0; }
 .wk .wk-v { width: 100%; max-width: 720px; border-radius: 12px; background: #000; display: block; margin: 12px 0 6px; }
 .wk-s { margin: 14px 0; padding-left: 20px; }
