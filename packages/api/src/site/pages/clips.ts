@@ -30,6 +30,7 @@ import { NASA_NOTE } from "../../clips/nasa";
 import { clipCardHtml, runTime } from "../../clips/shelf";
 import { UN_NOTE } from "../../clips/un";
 import { UNIFEED_NOTE } from "../../clips/unifeed";
+import { USSEN_NOTE } from "../../clips/ussenate";
 import { YT_SOURCES, ytFrom, ytNote } from "../../clips/ytsrc";
 import { catalog } from "../catalog";
 import { fileOfStory } from "../content/store";
@@ -79,6 +80,7 @@ export const ROOMS: Array<{ id: Room; name: string }> = [
   { id: "un", name: "United Nations" },
   { id: "eu", name: "European Commission" },
   { id: "nasa", name: "NASA" },
+  { id: "ussen", name: "US Senate" },
   { id: "fed", name: "Federal Reserve" },
   { id: "pentagon", name: "Pentagon" },
   { id: "cpac", name: "CPAC" },
@@ -323,7 +325,9 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
   const eu = r.source === "eu";
   const ns = r.source === "nasa";
   const dv = r.source === "dvids";
-  const house = r.source !== "cpac" && !fed && !un && !dv && !eu && !ns;
+  const yt = YT_SOURCES.has(r.source);
+  const us = r.source === "ussen";
+  const house = r.source !== "cpac" && !fed && !un && !dv && !eu && !ns && !yt && !us;
   const dek = r.dek ?? (r.quote ? `“${r.quote}”` : "");
   const ld = {
     "@context": "https://schema.org",
@@ -364,21 +368,25 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
     [names.length > 1 ? "Speakers" : "Speaker", names.join("; ")],
     [
       "Captions",
-      ns
-        ? "NASA's captions"
-        : dv
-          ? "DVIDS's machine captions"
-          : uf || eu
-            ? "A machine transcript of the video's sound"
-            : un
-              ? "UN Web TV's machine transcript"
-              : fed
-                ? "The Federal Reserve's transcript"
-                : r.source === "senvu"
-                  ? "The Senate's closed captions"
-                  : house
-                    ? "The House's closed captions"
-                    : "CPAC's captions",
+      us
+        ? "The US Senate's live captions"
+        : yt
+          ? "A machine transcript of the video's sound"
+          : ns
+            ? "NASA's captions"
+            : dv
+              ? "DVIDS's machine captions"
+              : uf || eu
+                ? "A machine transcript of the video's sound"
+                : un
+                  ? "UN Web TV's machine transcript"
+                  : fed
+                    ? "The Federal Reserve's transcript"
+                    : r.source === "senvu"
+                      ? "The Senate's closed captions"
+                      : house
+                        ? "The House's closed captions"
+                        : "CPAC's captions",
     ],
   ]
     .map(([k, v]) => `<div class="pf-stack"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
@@ -405,9 +413,11 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
                 ? "From the European Commission"
                 : ns
                   ? "From NASA"
-                  : YT_SOURCES.has(r.source)
-                    ? `From ${ytFrom(r.source)}`
-                    : "From CPAC",
+                  : us
+                    ? "From the US Senate"
+                    : YT_SOURCES.has(r.source)
+                      ? `From ${ytFrom(r.source)}`
+                      : "From CPAC",
     },
     cap(where),
   )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>
@@ -422,7 +432,7 @@ ${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href=
 ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}
 <h2>Source</h2>
 <p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
-<p class="clip-src">${YT_SOURCES.has(r.source) ? esc(ytNote(r.source)) : ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
+<p class="clip-src">${yt ? esc(ytNote(r.source)) : us ? esc(USSEN_NOTE) : ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
 </div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div></article>`;
   return shell({
     title,

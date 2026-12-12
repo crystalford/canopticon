@@ -170,6 +170,19 @@ export function worthyOn(ch: { source: string }, v: Pick<YtVideo, "title">): boo
   return c.speaks.test(v.title) && !(c.source === "wh" && WH_NOT.test(v.title));
 }
 
+/** The news channels' political shows (2026-12-11, the author: the Sunday
+ *  shows, whose interviews with ministers and critics are clipped all
+ *  weekend): CTV's Question Period and Power Play, Global's The West Block,
+ *  CBC's Rosemary Barton Live and Power & Politics. Asked for whatever
+ *  their subject, ahead of the channel's other videos, up to SHOWS_PER_DAY
+ *  a channel a day beside its own allowance. */
+export const SHOWS_PER_DAY = 6;
+export function isPoliticsShow(title: string): boolean {
+  return /\b(?:question period|west block|rosemary barton|power\s*(?:&|and)\s*politics|power play)\b/i.test(
+    title,
+  );
+}
+
 /** A news outlet's video worth answering (2026-12-11, the author: "higher up
  *  stuff", the national story, with a high bar): never local morning shows,
  *  weather, crime or sport, whatever words it shares with the news. */

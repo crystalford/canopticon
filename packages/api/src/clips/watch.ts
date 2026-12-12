@@ -112,10 +112,12 @@ import {
 import { type XKeys, type XOAuth2, metrics, tokenRequest } from "./x";
 import {
   COMMENTARY_CANDIDATES,
+  SHOWS_PER_DAY,
   YT_CHANNELS,
   YT_MAX_S,
   YT_SOURCES,
   channelOf,
+  isPoliticsShow,
   listChannel,
   newsWorthy,
   worthyOn,
@@ -774,6 +776,100 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       }
     });
 
+  // 1b (US Senate committee hearings, 2026-12-11, ussenate.ts): each
+  // committee's list of hearings, the pages not opened before (to find the
+  // player's file name), then one finished hearing read a check from its
+  // own live captions, USSEN_PER_DAY a day, and planned under the bar for
+  // everything outside the House.
+  if (want("ussen"))
+    await forSource("ussen", async () => {
+      try {
+        const U = await import("./ussenate");
+        let opened = 0;
+        for (const c of U.US_COMMITTEES) {
+          if (opened >= U.PAGES_PER_CHECK) break;
+          const res = await f(`${c.site}${c.list}`, {
+            headers: { "user-agent": "Mozilla/5.0" },
+          }).catch(() => null);
+          if (!res?.ok) continue;
+          const links = U.hearingLinks(await res.text(), c).slice(0, 6);
+          for (const url of links) {
+            if (opened >= U.PAGES_PER_CHECK) break;
+            const known = await one(env.DB, "SELECT url FROM hearing_pages WHERE url = ?", [url]);
+            if (known) continue;
+            opened++;
+            const page = await f(url, { headers: { "user-agent": "Mozilla/5.0" } }).catch(
+              () => null,
+            );
+            const hp = page?.ok ? U.parseHearingPage(await page.text()) : null;
+            const id = hp?.day ? `ussen:${hp.comm}:${hp.filename}` : null;
+            if (hp?.day && id)
+              await run(
+                env.DB,
+                "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'ussen', ?, ?, ?)",
+                [id, `${U.committeeName(hp.comm)}: ${hp.title}`.slice(0, 300), hp.day, url],
+              );
+            await run(
+              env.DB,
+              "INSERT OR IGNORE INTO hearing_pages (url, source_id) VALUES (?, ?)",
+              [url, id],
+            );
+          }
+        }
+        const read = await one<{ n: number }>(
+          env.DB,
+          "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'ussen' AND status = 'read' AND read_at >= ?",
+          [ottawaMidnightSql(ottawaDay(now))],
+        );
+        if ((read?.n ?? 0) < cap("ussen", U.USSEN_PER_DAY)) {
+          const since = ottawaDay(new Date(now.getTime() - 3 * 86400_000));
+          const waiting = await all<SourceRow>(
+            env.DB,
+            "SELECT * FROM clip_sources WHERE source = 'ussen' AND status = 'seen' AND day >= ? AND day <= ? ORDER BY day DESC, seen_at DESC LIMIT 3",
+            [since, today],
+          );
+          for (const next of waiting) {
+            const [, comm = "", filename = ""] = next.id.split(":");
+            const page = next.page_url
+              ? await f(next.page_url, { headers: { "user-agent": "Mozilla/5.0" } }).catch(
+                  () => null,
+                )
+              : null;
+            const text = page?.ok ? (U.parseHearingPage(await page.text())?.text ?? "") : "";
+            const rec = await U.readHearing(comm, filename, `${next.title}. ${text}`, f).catch(
+              (e: Error) => ({ wait: e.message }),
+            );
+            if ("wait" in rec) {
+              lines.push(`US Senate ${next.title}: ${rec.wait}`);
+              continue;
+            }
+            const key = await storeCues(env, next.id, rec.cues, mps);
+            const kept = await keepMoments(env, next.id, next.day, findMoments(rec.cues, ctx, mps));
+            await run(
+              env.DB,
+              "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+              [rec.media, key, `${rec.cues.length} caption lines, ${kept} moments kept`, next.id],
+            );
+            lines.push(`Read the US Senate's ${next.title}: ${kept} moments kept.`);
+            const plan = await planSession(env, next.id, f).catch((e: Error) => ({
+              ok: false,
+              lines: [`Planning failed: ${e.message}`],
+            }));
+            lines.push(...plan.lines);
+            break;
+          }
+          // A hearing never archived within three days is set aside.
+          await run(
+            env.DB,
+            "UPDATE clip_sources SET status = 'skipped', note = 'Never archived with captions' WHERE source = 'ussen' AND status = 'seen' AND day < ?",
+            [since],
+          );
+        }
+      } catch (err) {
+        lines.push(`US Senate failed: ${(err as Error).message}`);
+      }
+    });
+
   // 1b (UNifeed, 2026-12-09): the UN's free news footage. Held to the bar
   // for everything outside the House: a story is read only when it has no
   // restrictions, an English soundbite, and a shotlist that touches this
@@ -960,28 +1056,50 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           [`yt:${v.id}`, ch.source, v.title, v.day, v.url, v.description.slice(0, 400)],
         );
     }
-    const asked = await all<{ source: string; n: number }>(
+    // Today's requests by channel: the political shows (Question Period,
+    // The West Block, Rosemary Barton Live, Power & Politics, Power Play)
+    // count against their own allowance, SHOWS_PER_DAY, not the channel's.
+    const asked = await all<{ source: string; title: string }>(
       env.DB,
-      `SELECT s.source, COUNT(*) AS n FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id
-       WHERE j.created_at >= ? GROUP BY s.source`,
+      `SELECT s.source, s.title FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id
+       WHERE j.created_at >= ?`,
       [ottawaMidnightSql(ottawaDay(now))],
     );
     const left = new Map(
       YT_CHANNELS.map((c) => [
         c.source,
-        cap(c.source, c.perDay) - (asked.find((a) => a.source === c.source)?.n ?? 0),
+        cap(c.source, c.perDay) -
+          asked.filter((a) => a.source === c.source && !isPoliticsShow(a.title)).length,
+      ]),
+    );
+    const showsLeft = new Map(
+      YT_CHANNELS.map((c) => [
+        c.source,
+        SHOWS_PER_DAY -
+          asked.filter((a) => a.source === c.source && isPoliticsShow(a.title)).length,
       ]),
     );
     const fresh = await all<SourceRow>(
       env.DB,
       `SELECT s.* FROM clip_sources s LEFT JOIN fetch_jobs j ON j.source_id = s.id
        WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND s.day >= ? AND j.id IS NULL
-       ORDER BY s.day DESC, s.seen_at DESC LIMIT 30`,
+       ORDER BY s.day DESC, s.seen_at DESC LIMIT 60`,
       [since],
     );
+    // The political shows first: they are why the news channels are read.
+    fresh.sort((a, b) => Number(isPoliticsShow(b.title)) - Number(isPoliticsShow(a.title)));
     for (const next of fresh) {
       const ch = channelOf(next.source);
-      if (!ch || !want(ch.source) || (left.get(ch.source) ?? 0) <= 0) continue;
+      if (!ch || !want(ch.source)) continue;
+      const show = ch.commentary && isPoliticsShow(next.title);
+      if (show) {
+        if ((showsLeft.get(ch.source) ?? 0) <= 0) continue;
+        await hf.requestFetch(env, next.id, next.page_url ?? "");
+        showsLeft.set(ch.source, (showsLeft.get(ch.source) ?? 0) - 1);
+        lines.push(`Asked the home downloader for ${ch.name}'s show: ${next.title}`);
+        continue;
+      }
+      if ((left.get(ch.source) ?? 0) <= 0) continue;
       if (
         ch.commentary &&
         (!newsWorthy(next.title) || !storyTouches(`${next.title} ${next.note ?? ""}`, ctx).length)
@@ -1013,7 +1131,11 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     for (const next of ready.filter((r) => want(r.source))) {
       // Asked for under an older rule, or a French copy: set aside unread.
       const chan = channelOf(next.source);
-      if (chan && (!worthyOn(chan, next) || (chan.commentary && !newsWorthy(next.title)))) {
+      if (
+        chan &&
+        (!worthyOn(chan, next) ||
+          (chan.commentary && !newsWorthy(next.title) && !isPoliticsShow(next.title)))
+      ) {
         await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
           "Downloaded, then set aside: a local, weather, crime, sport or French video",
           next.id,
@@ -1820,6 +1942,7 @@ export async function planWorthy(
     sourceId.startsWith("unifeed:") ||
     sourceId.startsWith("eu:") ||
     sourceId.startsWith("nasa:") ||
+    sourceId.startsWith("ussen:") ||
     sourceId.startsWith("yt:") ||
     /^cpac:[0-9a-f-]{36}$/.test(sourceId)
   )
@@ -1865,6 +1988,8 @@ export function narrowScript<T extends { t0: number; t1: number }>(
 /** Where a recording was made, in words, for the editor. */
 export function settingOf(source: string, title: string): string {
   if (YT_SOURCES.has(source)) return ytSetting(source, title);
+  if (source === "ussen")
+    return `a hearing of the US Senate (${title}): senators question a nominee, officials or other witnesses, each senator in turn for a few minutes. The words are the Senate's live captions, typed in capitals and set back in ordinary case, so names and words can be misheard; a turn marked "Sen." or "Chair" is a senator, a turn with no name is usually the witness. A cut is a senator's question and the answer, or a sharp exchange, whole; the stakes for a Canadian viewer count`;
   if (source === "un")
     return `a meeting of the United Nations Security Council (${title}): the President gives the floor to briefers and then to each member's representative in turn; speeches in other languages are heard through the UN's English interpretation, and the transcript is made by machine, so names and words can be misheard`;
   if (source === "nasa")
@@ -1893,21 +2018,23 @@ export const sourceName = (source: string) =>
     ? ytCredit(source)
     : source === "cpac"
       ? "CPAC"
-      : source === "senvu"
-        ? "Senate of Canada"
-        : source === "fed"
-          ? "Federal Reserve"
-          : source === "un"
-            ? "UN Web TV"
-            : source === "dvids"
-              ? "US Department of War"
-              : source === "unifeed"
-                ? "United Nations"
-                : source === "eu"
-                  ? "European Commission (© European Union, CC BY 4.0)"
-                  : source === "nasa"
-                    ? "NASA"
-                    : "House of Commons";
+      : source === "ussen"
+        ? "US Senate"
+        : source === "senvu"
+          ? "Senate of Canada"
+          : source === "fed"
+            ? "Federal Reserve"
+            : source === "un"
+              ? "UN Web TV"
+              : source === "dvids"
+                ? "US Department of War"
+                : source === "unifeed"
+                  ? "United Nations"
+                  : source === "eu"
+                    ? "European Commission (© European Union, CC BY 4.0)"
+                    : source === "nasa"
+                      ? "NASA"
+                      : "House of Commons";
 
 /** A cut goes on the site when made, every source alike (since 2026-12-11,
  *  when news outlets' cuts stopped being commentary only; ytsrc.ts). */
@@ -2980,15 +3107,18 @@ export async function cutPlanned(
       const { s: gs, cues: gc } = await recOf(g.source ?? s.id);
       const media = gs.media_url as string;
       names.push(sourceName(gs.source));
-      const a = chamberOf(gs.source)
-        ? await alignStretch(env, media, gc, g, f)
-        : {
-            start: Math.max(0, g.from - 1),
-            end: g.to + 1.2,
-            lags: [] as number[],
-            lag: 0,
-            found: 0,
-          };
+      // Live captions trail the speech: the House's, the Senate's and the US
+      // Senate's hearings are aligned on the spoken words.
+      const a =
+        chamberOf(gs.source) || gs.source === "ussen"
+          ? await alignStretch(env, media, gc, g, f)
+          : {
+              start: Math.max(0, g.from - 1),
+              end: g.to + 1.2,
+              lags: [] as number[],
+              lag: 0,
+              found: 0,
+            };
       found += a.found;
       // Moves by hand add up across cuts: kept on the first and last stretch.
       const gg = g as PlannedSegment & { pad0?: number; pad1?: number };
