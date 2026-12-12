@@ -1154,6 +1154,17 @@ app.get("/videos", async (c) =>
   ),
 );
 app.get("/clips", (c) => c.redirect("/videos", 301));
+// The sources' logos (site/source-logos.ts), for /videos and Admin's Sources.
+app.get("/sources/logo/:file", async (c) => {
+  const { SOURCE_LOGOS, logoKey } = await import("./source-logos");
+  const k = logoKey(c.req.param("file").replace(/\.png$/, ""));
+  const b64 = k ? SOURCE_LOGOS[k] : undefined;
+  if (!b64) return c.notFound();
+  const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+  return new Response(bytes, {
+    headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" },
+  });
+});
 
 // A commentary's recording and its clip's cuts, at unlisted addresses the
 // cutter reads (2026-12-09): /clips/rec/<token>.mp4|webm, and
@@ -1384,6 +1395,51 @@ app.get("/admin/clips/week", async (c) => {
   return html(
     renderWeekPage({
       weeks: withStatus,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
+// The sources the clipper watches (2026-12-11): on or off, Check now, the
+// last week in numbers, when it looks.
+app.get("/admin/clips/sources", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/sources"), { status: 401 });
+  const { sourcesReport } = await import("../clips/source-stats");
+  const { sourcesOff } = await import("../clips/source-state");
+  const { agentStatus, agentOnline, agoWords } = await import("../clips/homefetch");
+  const Q = await import("../clips/queue");
+  const { all } = await import("../lib/d1");
+  const { renderSourcesAdmin } = await import("./pages/clips-sources-admin");
+  const today = Q.ottawaDay(new Date());
+  const [report, off, hours, agent, jobs] = await Promise.all([
+    sourcesReport(c.env, today),
+    sourcesOff(c.env),
+    Q.watchHours(c.env),
+    agentStatus(c.env),
+    all<{ target: string | null }>(
+      c.env.DB,
+      "SELECT target FROM admin_jobs WHERE kind = 'check' AND status IN ('queued', 'running')",
+    ).catch(() => []),
+  ]);
+  const recess = today < Q.HOUSE_RETURNS;
+  return html(
+    renderSourcesAdmin({
+      report,
+      off,
+      hours,
+      agent: {
+        seenAt: agent.seenAt,
+        online: agentOnline(agent),
+        seen: agoWords(agent.seenAt),
+        version: agent.version,
+      },
+      bars: {
+        house: `Posted at ${Q.MIN_POST_SCORE} out of 10 and up; X at ${Q.X_MIN_SCORE}; YouTube at ${Q.YOUTUBE_MIN_SCORE}; a lead, posted first, at ${Q.LEAD_MIN_SCORE}.`,
+        outside: `Posted at ${Q.outsideMin()} out of 10 and up (${recess ? `${Q.OUTSIDE_RECESS_SCORE} while the House is away, ${Q.OUTSIDE_MIN_SCORE} once it returns on ${Q.HOUSE_RETURNS}` : `${Q.OUTSIDE_MIN_SCORE} while the House sits`}); X at ${Q.X_MIN_SCORE}; YouTube at ${Q.YOUTUBE_MIN_SCORE}.`,
+        commentary:
+          "Never posted on its own: its cuts wait on the Clips page, tagged for your commentary, and the commentary video is what goes out.",
+      },
+      checking: new Set(jobs.map((j) => j.target ?? "")),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

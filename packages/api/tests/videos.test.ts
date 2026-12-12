@@ -318,7 +318,7 @@ describe("receipts on Videos and the clip page", () => {
 });
 
 describe("where the videos come from", () => {
-  it("lists every room's source with its own mark, never a borrowed logo", async () => {
+  it("lists every room's source with its own logo, a placeholder where none was fetched", async () => {
     const { CLIP_SOURCES, sourcesSection } = await import("../src/site/pages/clip-sources");
     const { ROOMS } = await import("../src/site/pages/clips");
     for (const r of ROOMS) expect(CLIP_SOURCES.some((s) => s.room === r.id)).toBe(true);
@@ -327,7 +327,8 @@ describe("where the videos come from", () => {
     const html = sourcesSection(new Map([["house", 12]]));
     expect(html).toContain('id="sources"');
     expect(html).toContain('<a href="/videos?in=house">12 clips here</a>');
-    expect(html).not.toMatch(/<img/);
-    expect((html.match(/class="tm"/g) ?? []).length).toBe(CLIP_SOURCES.length);
+    expect((html.match(/class="tm"/g) ?? []).length).toBe(1); // committees
+    expect((html.match(/class="src-logo"/g) ?? []).length).toBe(CLIP_SOURCES.length - 1);
+    expect(html).toContain("none of them endorses this site");
   });
 });

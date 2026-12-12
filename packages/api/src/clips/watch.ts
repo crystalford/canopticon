@@ -22,6 +22,7 @@ import {
   sourcesLine,
 } from "./across";
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
+import { costSource, forSource } from "./attribution";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import {
   floorOf as cpacFloor,
@@ -94,6 +95,8 @@ import {
   peekTitle,
 } from "./parlvu";
 import { ROUNDUP_SYSTEM, ROUNDUP_TOOL, noneWhy, parseRoundup, roundupPrompt } from "./roundup";
+import { KEY_SQL, type SourceKey, keyOfRecording } from "./source-registry";
+import { sourcesOff } from "./source-state";
 import { type Timing, timingFor } from "./timing";
 import { UNTV, fetchMeeting, listMeetings } from "./un";
 import {
@@ -148,12 +151,31 @@ const ymd = (yyyymmdd: string) =>
 export const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 
 export async function spend(env: Env, what: string, cents: number): Promise<void> {
-  await run(env.DB, "INSERT INTO clip_spend (id, day, what, cents) VALUES (?, ?, ?, ?)", [
-    newId(),
-    ottawaDay(),
-    what,
-    cents,
-  ]);
+  // Booked to the source it was spent on, when the work runs for one
+  // (forSource, attribution.ts); else to none.
+  await run(
+    env.DB,
+    "INSERT INTO clip_spend (id, day, what, cents, source) VALUES (?, ?, ?, ?, ?)",
+    [newId(), ottawaDay(), what, cents, costSource()],
+  );
+}
+
+/** The source a recording, or a clip's recording, belongs to. */
+async function keyOfSource(env: Env, sourceId: string): Promise<string | null> {
+  const r = await one<{ k: string }>(
+    env.DB,
+    `SELECT ${KEY_SQL} AS k FROM clip_sources s WHERE s.id = ?`,
+    [sourceId],
+  ).catch(() => null);
+  return r?.k ?? null;
+}
+async function keyOfClip(env: Env, id: string): Promise<string | null> {
+  const r = await one<{ k: string }>(
+    env.DB,
+    `SELECT ${KEY_SQL} AS k FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id WHERE m.id = ?`,
+    [id],
+  ).catch(() => null);
+  return r?.k ?? null;
 }
 
 export async function spentToday(env: Env, like: string): Promise<number> {
@@ -329,10 +351,14 @@ export interface WatchReport {
 /** Steps 1 to 4. `judgeNow` runs the daily pick whatever the hour. */
 export async function runClipWatch(
   env: Env,
-  opts: { judgeNow?: boolean; f?: Fetch; now?: Date; ids?: string[] } = {},
+  opts: { judgeNow?: boolean; f?: Fetch; now?: Date; ids?: string[]; only?: SourceKey } = {},
 ): Promise<WatchReport> {
   const f = opts.f ?? fetch;
   const now = opts.now ?? new Date();
+  // Which sources this check looks at: one, when Admin's Check now asks for
+  // it (switched off or not); else every source not switched off.
+  const off = opts.only ? new Set<string>() : await sourcesOff(env);
+  const want = (k: string) => (opts.only ? opts.only === k : !off.has(k));
   const today = ottawaDay(now);
   const lines: string[] = [];
   const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)) };
@@ -343,6 +369,7 @@ export async function runClipWatch(
   // 1a. ParlVU, for the House and (since 2026-12-08) the Senate: the same
   // platform, each with its own site and its own event numbers.
   for (const ch of CHAMBERS) {
+    if (!want(ch === "senate" ? "senate" : "house") && !want("committees")) continue;
     const src = SOURCE_OF[ch];
     const name = ch === "senate" ? "Senate ParlVU" : "ParlVU";
     try {
@@ -373,7 +400,7 @@ export async function runClipWatch(
     env.DB,
     "SELECT MAX(CAST(substr(id, 8) AS INTEGER)) AS n FROM clip_sources WHERE source = 'parlvu'",
   );
-  if (max?.n) {
+  if (max?.n && (want("house") || want("committees"))) {
     for (let n = max.n + 1; n <= max.n + 10; n++) {
       const title = await peekTitle(String(n), f).catch(() => null);
       if (title)
@@ -466,307 +493,339 @@ export async function runClipWatch(
   const mps = await members(f);
   const waiting = await all<SourceRow>(
     env.DB,
-    `SELECT * FROM clip_sources WHERE source IN ('parlvu', 'senvu') AND status = 'seen'
+    `SELECT * FROM clip_sources s WHERE source IN ('parlvu', 'senvu') AND status = 'seen'
      AND COALESCE(note, '') NOT IN ('Not Started', 'Cancelled', 'Postponed')
+     AND ${KEY_SQL} IN (${
+       ["house", "senate", "committees"]
+         .filter(want)
+         .map((k) => `'${k}'`)
+         .join(", ") || "''"
+     })
      ORDER BY CASE WHEN title LIKE 'Question Period%' THEN 0 WHEN title LIKE 'Senate sitting%' THEN 1
        WHEN title LIKE 'HoC Sitting%' THEN 3 ELSE 2 END, seen_at DESC LIMIT ?`,
     [READS_PER_CHECK],
   );
   for (const s of waiting) {
-    const ch = chamberOf(s.source) ?? "commons";
-    const id = s.id.slice(s.id.indexOf(":") + 1);
-    const rec = await fetchRecording(id, f, ch).catch((e: Error) => ({ wait: e.message }));
-    if ("wait" in rec) {
-      if (s.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
-        await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-          rec.wait,
-          s.id,
-        ]);
-      continue;
-    }
-    const key = await storeCues(env, s.id, rec.cues, mps);
-    const kept = await keepMoments(
-      env,
-      s.id,
-      rec.day,
-      findMoments(rec.cues, { ...ctx, french: rec.french }, mps),
-    );
-    await run(
-      env.DB,
-      "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
-      [rec.media, key, rec.title, `${rec.cues.length} caption lines, ${kept} moments kept`, s.id],
-    );
-    lines.push(`Read ${rec.title}: ${kept} moments kept.`);
-    // After every Question Period, each listed member's exchanges, joined.
-    // The editor reads a session and plans its cuts: every Question Period
-    // and Senate sitting, and the committees a rule picks (planWorthy).
-    const worth = await planWorthy(env, s.id, rec.title, today).catch(() => null);
-    if (worth) {
-      const plan = await planSession(env, s.id, f).catch((e: Error) => ({
-        ok: false,
-        lines: [`Planning failed: ${e.message}`],
-      }));
-      lines.push(...plan.lines);
-    }
-    if (/^Question Period/i.test(rec.title)) {
-      for (const m of SUPERCUT_MEMBERS) {
-        const r = await cutSupercut(env, s.id, m, f).catch((e: Error) => ({
-          ok: false,
-          line: e.message,
-        }));
-        lines.push(r.line);
-      }
-    }
-  }
-
-  // 1b'. The US Federal Reserve's press conferences (2026-12-09): listed from
-  // its calendar, read once the video and its transcript are posted (about
-  // an hour and a half after the press conference ends), then planned like a
-  // Question Period.
-  try {
-    const recent = (await listPressConferences(f)).filter(
-      (pc) =>
-        ymd(pc.date) >= ottawaDay(new Date(now.getTime() - 3 * 86400_000)) && ymd(pc.date) <= today,
-    );
-    for (const pc of recent)
-      await run(
-        env.DB,
-        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'fed', ?, ?, ?)",
-        [`fed:${pc.date}`, "FOMC press conference", ymd(pc.date), pc.url],
-      );
-    const fedWaiting = await all<SourceRow & { page_url: string }>(
-      env.DB,
-      "SELECT * FROM clip_sources WHERE source = 'fed' AND status = 'seen' ORDER BY day DESC LIMIT 2",
-    );
-    for (const s of fedWaiting) {
-      const rec = await fetchPressConference({ date: s.id.slice(4), url: s.page_url }, f).catch(
-        (e: Error) => ({ wait: e.message }),
-      );
+    await forSource(keyOfRecording(s.source, s.title), async () => {
+      const ch = chamberOf(s.source) ?? "commons";
+      const id = s.id.slice(s.id.indexOf(":") + 1);
+      const rec = await fetchRecording(id, f, ch).catch((e: Error) => ({ wait: e.message }));
       if ("wait" in rec) {
-        lines.push(`The Fed's press conference of ${s.day}: ${rec.wait}.`);
         if (s.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
           await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
             rec.wait,
             s.id,
           ]);
-        continue;
+        return;
       }
       const key = await storeCues(env, s.id, rec.cues, mps);
-      const kept = await keepMoments(env, s.id, rec.day, findMoments(rec.cues, ctx, mps));
+      const kept = await keepMoments(
+        env,
+        s.id,
+        rec.day,
+        findMoments(rec.cues, { ...ctx, french: rec.french }, mps),
+      );
       await run(
         env.DB,
         "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
         [rec.media, key, rec.title, `${rec.cues.length} caption lines, ${kept} moments kept`, s.id],
       );
       lines.push(`Read ${rec.title}: ${kept} moments kept.`);
-      const plan = await planSession(env, s.id, f).catch((e: Error) => ({
-        ok: false,
-        lines: [`Planning failed: ${e.message}`],
-      }));
-      lines.push(...plan.lines);
-    }
-  } catch (err) {
-    lines.push(`The Fed failed: ${(err as Error).message}`);
+      // After every Question Period, each listed member's exchanges, joined.
+      // The editor reads a session and plans its cuts: every Question Period
+      // and Senate sitting, and the committees a rule picks (planWorthy).
+      const worth = await planWorthy(env, s.id, rec.title, today).catch(() => null);
+      if (worth) {
+        const plan = await planSession(env, s.id, f).catch((e: Error) => ({
+          ok: false,
+          lines: [`Planning failed: ${e.message}`],
+        }));
+        lines.push(...plan.lines);
+      }
+      if (/^Question Period/i.test(rec.title)) {
+        for (const m of SUPERCUT_MEMBERS) {
+          const r = await cutSupercut(env, s.id, m, f).catch((e: Error) => ({
+            ok: false,
+            line: e.message,
+          }));
+          lines.push(r.line);
+        }
+      }
+    });
   }
+
+  // 1b'. The US Federal Reserve's press conferences (2026-12-09): listed from
+  // its calendar, read once the video and its transcript are posted (about
+  // an hour and a half after the press conference ends), then planned like a
+  // Question Period.
+  if (want("fed"))
+    await forSource("fed", async () => {
+      try {
+        const recent = (await listPressConferences(f)).filter(
+          (pc) =>
+            ymd(pc.date) >= ottawaDay(new Date(now.getTime() - 3 * 86400_000)) &&
+            ymd(pc.date) <= today,
+        );
+        for (const pc of recent)
+          await run(
+            env.DB,
+            "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'fed', ?, ?, ?)",
+            [`fed:${pc.date}`, "FOMC press conference", ymd(pc.date), pc.url],
+          );
+        const fedWaiting = await all<SourceRow & { page_url: string }>(
+          env.DB,
+          "SELECT * FROM clip_sources WHERE source = 'fed' AND status = 'seen' ORDER BY day DESC LIMIT 2",
+        );
+        for (const s of fedWaiting) {
+          const rec = await fetchPressConference({ date: s.id.slice(4), url: s.page_url }, f).catch(
+            (e: Error) => ({ wait: e.message }),
+          );
+          if ("wait" in rec) {
+            lines.push(`The Fed's press conference of ${s.day}: ${rec.wait}.`);
+            if (s.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
+              await run(
+                env.DB,
+                "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?",
+                [rec.wait, s.id],
+              );
+            continue;
+          }
+          const key = await storeCues(env, s.id, rec.cues, mps);
+          const kept = await keepMoments(env, s.id, rec.day, findMoments(rec.cues, ctx, mps));
+          await run(
+            env.DB,
+            "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+            [
+              rec.media,
+              key,
+              rec.title,
+              `${rec.cues.length} caption lines, ${kept} moments kept`,
+              s.id,
+            ],
+          );
+          lines.push(`Read ${rec.title}: ${kept} moments kept.`);
+          const plan = await planSession(env, s.id, f).catch((e: Error) => ({
+            ok: false,
+            lines: [`Planning failed: ${e.message}`],
+          }));
+          lines.push(...plan.lines);
+        }
+      } catch (err) {
+        lines.push(`The Fed failed: ${(err as Error).message}`);
+      }
+    });
 
   // 1b''. The UN Security Council (2026-12-09), from UN Web TV: the meetings
   // of the last two days, one read a check and at most UN_PER_DAY planned a
   // day, since a meeting runs two or three hours.
-  try {
-    const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
-    for (const a of (await listMeetings(f)).filter((x) => x.day >= since))
-      await run(
-        env.DB,
-        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'un', ?, ?, ?)",
-        [`un:${a.entry}`, a.title, a.day, a.url],
-      );
-    const read = await one<{ n: number }>(
-      env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'un' AND status = 'read' AND read_at >= ?",
-      [ottawaMidnightSql(ottawaDay(now))],
-    );
-    const next =
-      (read?.n ?? 0) < UN_PER_DAY
-        ? await one<SourceRow>(
+  if (want("un"))
+    await forSource("un", async () => {
+      try {
+        const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
+        for (const a of (await listMeetings(f)).filter((x) => x.day >= since))
+          await run(
             env.DB,
-            "SELECT * FROM clip_sources WHERE source = 'un' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 1",
-          )
-        : null;
-    if (next) {
-      const rec = await fetchMeeting(
-        { entry: next.id.slice(3), title: next.title, day: next.day },
-        f,
-      ).catch((e: Error) => ({ wait: e.message }));
-      if ("wait" in rec) {
-        lines.push(`UN ${next.title}: ${rec.wait}.`);
-        if (next.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
-          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-            rec.wait,
-            next.id,
-          ]);
-      } else {
-        const key = await storeCues(env, next.id, rec.cues, mps);
-        const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
-        await run(
+            "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'un', ?, ?, ?)",
+            [`un:${a.entry}`, a.title, a.day, a.url],
+          );
+        const read = await one<{ n: number }>(
           env.DB,
-          "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
-          [
-            rec.media,
-            key,
-            rec.title,
-            `${rec.cues.length} caption lines, ${kept} moments kept`,
-            next.id,
-          ],
+          "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'un' AND status = 'read' AND read_at >= ?",
+          [ottawaMidnightSql(ottawaDay(now))],
         );
-        lines.push(`Read UN ${rec.title}: ${kept} moments kept.`);
-        const plan = await planSession(env, next.id, f).catch((e: Error) => ({
-          ok: false,
-          lines: [`Planning failed: ${e.message}`],
-        }));
-        lines.push(...plan.lines);
+        const next =
+          (read?.n ?? 0) < UN_PER_DAY
+            ? await one<SourceRow>(
+                env.DB,
+                "SELECT * FROM clip_sources WHERE source = 'un' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 1",
+              )
+            : null;
+        if (next) {
+          const rec = await fetchMeeting(
+            { entry: next.id.slice(3), title: next.title, day: next.day },
+            f,
+          ).catch((e: Error) => ({ wait: e.message }));
+          if ("wait" in rec) {
+            lines.push(`UN ${next.title}: ${rec.wait}.`);
+            if (next.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
+              await run(
+                env.DB,
+                "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?",
+                [rec.wait, next.id],
+              );
+          } else {
+            const key = await storeCues(env, next.id, rec.cues, mps);
+            const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
+            await run(
+              env.DB,
+              "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+              [
+                rec.media,
+                key,
+                rec.title,
+                `${rec.cues.length} caption lines, ${kept} moments kept`,
+                next.id,
+              ],
+            );
+            lines.push(`Read UN ${rec.title}: ${kept} moments kept.`);
+            const plan = await planSession(env, next.id, f).catch((e: Error) => ({
+              ok: false,
+              lines: [`Planning failed: ${e.message}`],
+            }));
+            lines.push(...plan.lines);
+          }
+        }
+      } catch (err) {
+        lines.push(`UN Web TV failed: ${(err as Error).message}`);
       }
-    }
-  } catch (err) {
-    lines.push(`UN Web TV failed: ${(err as Error).message}`);
-  }
+    });
 
   // 1b'''. The Pentagon (2026-12-09), from DVIDS: the War.gov unit's
   // briefings, speeches and testimony of the last three days, one read a
   // check and at most DVIDS_PER_DAY a day.
-  try {
-    const since = ottawaDay(new Date(now.getTime() - 3 * 86400_000));
-    for (const v of (await listVideos(f)).filter((x) => x.day >= since))
-      await run(
-        env.DB,
-        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'dvids', ?, ?, ?)",
-        [`dvids:${v.id}`, v.title, v.day, v.url],
-      );
-    const read = await one<{ n: number }>(
-      env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'dvids' AND status = 'read' AND read_at >= ?",
-      [ottawaMidnightSql(ottawaDay(now))],
-    );
-    const next =
-      (read?.n ?? 0) < DVIDS_PER_DAY
-        ? await one<SourceRow>(
+  if (want("pentagon"))
+    await forSource("pentagon", async () => {
+      try {
+        const since = ottawaDay(new Date(now.getTime() - 3 * 86400_000));
+        for (const v of (await listVideos(f)).filter((x) => x.day >= since))
+          await run(
             env.DB,
-            "SELECT * FROM clip_sources WHERE source = 'dvids' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 1",
-          )
-        : null;
-    if (next) {
-      const rec = await fetchVideo(
-        { id: next.id.slice(6), title: next.title, day: next.day },
-        f,
-      ).catch((e: Error) => ({ wait: e.message }));
-      if ("wait" in rec) {
-        lines.push(`DVIDS ${next.title}: ${rec.wait}.`);
-        if (next.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
-          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-            rec.wait,
-            next.id,
-          ]);
-      } else {
-        const key = await storeCues(env, next.id, rec.cues, mps);
-        const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
-        await run(
+            "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'dvids', ?, ?, ?)",
+            [`dvids:${v.id}`, v.title, v.day, v.url],
+          );
+        const read = await one<{ n: number }>(
           env.DB,
-          "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
-          [
-            rec.media,
-            key,
-            rec.title,
-            `${rec.cues.length} caption lines, ${kept} moments kept`,
-            next.id,
-          ],
+          "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'dvids' AND status = 'read' AND read_at >= ?",
+          [ottawaMidnightSql(ottawaDay(now))],
         );
-        lines.push(`Read DVIDS ${rec.title}: ${kept} moments kept.`);
-        const plan = await planSession(env, next.id, f).catch((e: Error) => ({
-          ok: false,
-          lines: [`Planning failed: ${e.message}`],
-        }));
-        lines.push(...plan.lines);
+        const next =
+          (read?.n ?? 0) < DVIDS_PER_DAY
+            ? await one<SourceRow>(
+                env.DB,
+                "SELECT * FROM clip_sources WHERE source = 'dvids' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 1",
+              )
+            : null;
+        if (next) {
+          const rec = await fetchVideo(
+            { id: next.id.slice(6), title: next.title, day: next.day },
+            f,
+          ).catch((e: Error) => ({ wait: e.message }));
+          if ("wait" in rec) {
+            lines.push(`DVIDS ${next.title}: ${rec.wait}.`);
+            if (next.day < ottawaDay(new Date(now.getTime() - 3 * 86400_000)))
+              await run(
+                env.DB,
+                "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?",
+                [rec.wait, next.id],
+              );
+          } else {
+            const key = await storeCues(env, next.id, rec.cues, mps);
+            const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
+            await run(
+              env.DB,
+              "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+              [
+                rec.media,
+                key,
+                rec.title,
+                `${rec.cues.length} caption lines, ${kept} moments kept`,
+                next.id,
+              ],
+            );
+            lines.push(`Read DVIDS ${rec.title}: ${kept} moments kept.`);
+            const plan = await planSession(env, next.id, f).catch((e: Error) => ({
+              ok: false,
+              lines: [`Planning failed: ${e.message}`],
+            }));
+            lines.push(...plan.lines);
+          }
+        }
+      } catch (err) {
+        lines.push(`DVIDS failed: ${(err as Error).message}`);
       }
-    }
-  } catch (err) {
-    lines.push(`DVIDS failed: ${(err as Error).message}`);
-  }
+    });
 
   // 1b (UNifeed, 2026-12-09): the UN's free news footage. Held to the bar
   // for everything outside the House: a story is read only when it has no
   // restrictions, an English soundbite, and a shotlist that touches this
   // site's subjects or today's headlines; at most UNIFEED_PER_DAY a day. It
   // has no timed captions, so the story is transcribed with Whisper.
-  try {
-    for (const it of await listStories(f))
-      await run(
-        env.DB,
-        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'unifeed', ?, ?, ?)",
-        [`unifeed:${it.id}`, it.title, today, assetUrl(it.id)],
-      );
-    const read = await one<{ n: number }>(
-      env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'unifeed' AND status = 'read' AND read_at >= ?",
-      [ottawaMidnightSql(ottawaDay(now))],
-    );
-    if ((read?.n ?? 0) < UNIFEED_PER_DAY) {
-      const waiting = await all<SourceRow>(
-        env.DB,
-        "SELECT * FROM clip_sources WHERE source = 'unifeed' AND status = 'seen' AND day >= ? ORDER BY seen_at DESC LIMIT 4",
-        [ottawaDay(new Date(now.getTime() - 2 * 86400_000))],
-      );
-      for (const next of waiting) {
-        const story = await fetchStory(next.id.slice(8), f).catch(() => null);
-        if (!story) continue;
-        const touches = storyTouches(story.text, ctx);
-        const why =
-          usable(story) ??
-          (touches.length ? null : "Touches nothing on this site or in today's headlines");
-        if (why) {
-          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-            why,
-            next.id,
-          ]);
-          continue;
-        }
-        const seconds = Math.min(story.seconds ?? 600, 900);
-        const ws = await transcribeWhole(env, story.media ?? "", seconds, f);
-        const cues = wordsToCues(ws, speakerStarts(ws, story.soundbites));
-        if (cues.length < 8) {
-          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-            "Too little was said to transcribe",
-            next.id,
-          ]);
-          continue;
-        }
-        const day = datelineDay(story.dateline) ?? next.day;
-        const key = await storeCues(env, next.id, cues, mps);
-        const kept = await keepMoments(env, next.id, day, findMoments(cues, ctx, mps));
-        await run(
+  if (want("unifeed"))
+    await forSource("unifeed", async () => {
+      try {
+        for (const it of await listStories(f))
+          await run(
+            env.DB,
+            "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'unifeed', ?, ?, ?)",
+            [`unifeed:${it.id}`, it.title, today, assetUrl(it.id)],
+          );
+        const read = await one<{ n: number }>(
           env.DB,
-          "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, day = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
-          [
-            story.media,
-            key,
-            story.title || next.title,
-            day,
-            `${cues.length} lines transcribed; touches ${touches.slice(0, 4).join(", ")}`,
-            next.id,
-          ],
+          "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'unifeed' AND status = 'read' AND read_at >= ?",
+          [ottawaMidnightSql(ottawaDay(now))],
         );
-        lines.push(
-          `Read UNifeed ${story.title}: ${kept} moments kept (touches ${touches.slice(0, 3).join(", ")}).`,
-        );
-        const plan = await planSession(env, next.id, f).catch((e: Error) => ({
-          ok: false,
-          lines: [`Planning failed: ${e.message}`],
-        }));
-        lines.push(...plan.lines);
-        break;
+        if ((read?.n ?? 0) < UNIFEED_PER_DAY) {
+          const waiting = await all<SourceRow>(
+            env.DB,
+            "SELECT * FROM clip_sources WHERE source = 'unifeed' AND status = 'seen' AND day >= ? ORDER BY seen_at DESC LIMIT 4",
+            [ottawaDay(new Date(now.getTime() - 2 * 86400_000))],
+          );
+          for (const next of waiting) {
+            const story = await fetchStory(next.id.slice(8), f).catch(() => null);
+            if (!story) continue;
+            const touches = storyTouches(story.text, ctx);
+            const why =
+              usable(story) ??
+              (touches.length ? null : "Touches nothing on this site or in today's headlines");
+            if (why) {
+              await run(
+                env.DB,
+                "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?",
+                [why, next.id],
+              );
+              continue;
+            }
+            const seconds = Math.min(story.seconds ?? 600, 900);
+            const ws = await transcribeWhole(env, story.media ?? "", seconds, f);
+            const cues = wordsToCues(ws, speakerStarts(ws, story.soundbites));
+            if (cues.length < 8) {
+              await run(
+                env.DB,
+                "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?",
+                ["Too little was said to transcribe", next.id],
+              );
+              continue;
+            }
+            const day = datelineDay(story.dateline) ?? next.day;
+            const key = await storeCues(env, next.id, cues, mps);
+            const kept = await keepMoments(env, next.id, day, findMoments(cues, ctx, mps));
+            await run(
+              env.DB,
+              "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, day = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+              [
+                story.media,
+                key,
+                story.title || next.title,
+                day,
+                `${cues.length} lines transcribed; touches ${touches.slice(0, 4).join(", ")}`,
+                next.id,
+              ],
+            );
+            lines.push(
+              `Read UNifeed ${story.title}: ${kept} moments kept (touches ${touches.slice(0, 3).join(", ")}).`,
+            );
+            const plan = await planSession(env, next.id, f).catch((e: Error) => ({
+              ok: false,
+              lines: [`Planning failed: ${e.message}`],
+            }));
+            lines.push(...plan.lines);
+            break;
+          }
+        }
+      } catch (err) {
+        lines.push(`UNifeed failed: ${(err as Error).message}`);
       }
-    }
-  } catch (err) {
-    lines.push(`UNifeed failed: ${(err as Error).message}`);
-  }
+    });
 
   // 1b (the European Commission, 2026-12-09): press conferences and press
   // statements from its Audiovisual Service, CC BY 4.0. Held to the bar for
@@ -774,74 +833,85 @@ export async function runClipWatch(
   // Union's under CC BY and its title or summary touches this site's
   // subjects or today's headlines; at most EU_PER_DAY a day; transcribed
   // with Whisper, English speech only, the first EU_MAX_S seconds.
-  try {
-    const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
-    const listed = (await listEuVideos(f)).filter((v) => v.day >= since);
-    for (const v of listed)
-      await run(
-        env.DB,
-        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, 'eu', ?, ?, ?, ?)",
-        [`eu:${v.reference}`, v.title, v.day, `${EU_PAGE}/${v.reference}`, v.summary.slice(0, 400)],
-      );
-    const read = await one<{ n: number }>(
-      env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'eu' AND status = 'read' AND read_at >= ?",
-      [ottawaMidnightSql(ottawaDay(now))],
-    );
-    if ((read?.n ?? 0) < EU_PER_DAY) {
-      const open = new Set(listed.filter((v) => v.open).map((v) => `eu:${v.reference}`));
-      const waiting = await all<SourceRow>(
-        env.DB,
-        "SELECT * FROM clip_sources WHERE source = 'eu' AND status = 'seen' AND day >= ? ORDER BY day DESC, seen_at DESC LIMIT 6",
-        [since],
-      );
-      for (const next of waiting) {
-        const touches = storyTouches(`${next.title} ${next.note ?? ""}`, ctx);
-        const why = !open.has(next.id)
-          ? "Not listed as the European Union's under CC BY"
-          : touches.length
-            ? null
-            : "Touches nothing on this site or in today's headlines";
-        if (why) {
-          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-            why,
-            next.id,
-          ]);
-          continue;
-        }
-        const vid = await fetchEuVideo(next.id.slice(3), f).catch(() => null);
-        if (!vid?.media) {
-          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-            "No video file with the room's sound",
-            next.id,
-          ]);
-          continue;
-        }
-        const ws = await transcribeWhole(
-          env,
-          vid.media,
-          Math.min(vid.seconds || EU_MAX_S, EU_MAX_S),
-          f,
-          (text) => englishWordShare(text) >= 0.2,
+  if (want("eu"))
+    await forSource("eu", async () => {
+      try {
+        const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
+        const listed = (await listEuVideos(f)).filter((v) => v.day >= since);
+        for (const v of listed)
+          await run(
+            env.DB,
+            "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, 'eu', ?, ?, ?, ?)",
+            [
+              `eu:${v.reference}`,
+              v.title,
+              v.day,
+              `${EU_PAGE}/${v.reference}`,
+              v.summary.slice(0, 400),
+            ],
+          );
+        const read = await one<{ n: number }>(
+          env.DB,
+          "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'eu' AND status = 'read' AND read_at >= ?",
+          [ottawaMidnightSql(ottawaDay(now))],
         );
-        const cues = wordsToCues(ws);
-        const r = await keepTranscribed(env, next, {
-          media: vid.media,
-          title: vid.title || next.title,
-          day: next.day,
-          cues,
-          note: `${cues.length} lines transcribed (English only); touches ${touches.slice(0, 4).join(", ")}`,
-          ctx,
-          mps,
-          f,
-        });
-        lines.push(`European Commission ${next.title}: ${r.join(" ")}`);
-        if (cues.length >= 8) break;
+        if ((read?.n ?? 0) < EU_PER_DAY) {
+          const open = new Set(listed.filter((v) => v.open).map((v) => `eu:${v.reference}`));
+          const waiting = await all<SourceRow>(
+            env.DB,
+            "SELECT * FROM clip_sources WHERE source = 'eu' AND status = 'seen' AND day >= ? ORDER BY day DESC, seen_at DESC LIMIT 6",
+            [since],
+          );
+          for (const next of waiting) {
+            const touches = storyTouches(`${next.title} ${next.note ?? ""}`, ctx);
+            const why = !open.has(next.id)
+              ? "Not listed as the European Union's under CC BY"
+              : touches.length
+                ? null
+                : "Touches nothing on this site or in today's headlines";
+            if (why) {
+              await run(
+                env.DB,
+                "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?",
+                [why, next.id],
+              );
+              continue;
+            }
+            const vid = await fetchEuVideo(next.id.slice(3), f).catch(() => null);
+            if (!vid?.media) {
+              await run(
+                env.DB,
+                "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?",
+                ["No video file with the room's sound", next.id],
+              );
+              continue;
+            }
+            const ws = await transcribeWhole(
+              env,
+              vid.media,
+              Math.min(vid.seconds || EU_MAX_S, EU_MAX_S),
+              f,
+              (text) => englishWordShare(text) >= 0.2,
+            );
+            const cues = wordsToCues(ws);
+            const r = await keepTranscribed(env, next, {
+              media: vid.media,
+              title: vid.title || next.title,
+              day: next.day,
+              cues,
+              note: `${cues.length} lines transcribed (English only); touches ${touches.slice(0, 4).join(", ")}`,
+              ctx,
+              mps,
+              f,
+            });
+            lines.push(`European Commission ${next.title}: ${r.join(" ")}`);
+            if (cues.length >= 8) break;
+          }
+        }
+      } catch (err) {
+        lines.push(`European Commission failed: ${(err as Error).message}`);
       }
-    }
-  } catch (err) {
-    lines.push(`European Commission failed: ${(err as Error).message}`);
-  }
+    });
 
   // 1b (YouTube through the home downloader, 2026-12-11, ytsrc.ts and
   // homefetch.ts): each channel's feed is read here; a video worth having is
@@ -852,7 +922,7 @@ export async function runClipWatch(
   try {
     const hf = await import("./homefetch");
     const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
-    for (const ch of YT_CHANNELS) {
+    for (const ch of YT_CHANNELS.filter((c) => want(c.source))) {
       const vids = await listChannel(ch, ottawaDay, f).catch(() => []);
       for (const v of vids.filter((x) => x.day >= since && worthyOn(ch, x)))
         await run(
@@ -882,7 +952,7 @@ export async function runClipWatch(
     );
     for (const next of fresh) {
       const ch = channelOf(next.source);
-      if (!ch || (left.get(ch.source) ?? 0) <= 0) continue;
+      if (!ch || !want(ch.source) || (left.get(ch.source) ?? 0) <= 0) continue;
       if (
         ch.commentary &&
         (!newsWorthy(next.title) || !storyTouches(`${next.title} ${next.note ?? ""}`, ctx).length)
@@ -908,30 +978,33 @@ export async function runClipWatch(
     const ready = await all<SourceRow & { token: string; seconds: number | null }>(
       env.DB,
       `SELECT s.*, j.token AS token, j.seconds AS seconds FROM clip_sources s JOIN fetch_jobs j ON j.source_id = s.id
-       WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND j.status = 'done' ORDER BY j.done_at LIMIT 2`,
+       WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND j.status = 'done' ORDER BY j.done_at LIMIT ?`,
+      [opts.only ? 6 : 2],
     );
-    for (const next of ready) {
-      const media = hf.fetchedUrl(next.token);
-      const secs = Math.min(next.seconds ?? YT_MAX_S, YT_MAX_S);
-      const ws = await transcribeWhole(
-        env,
-        media,
-        secs,
-        f,
-        (text) => englishWordShare(text) >= 0.2,
-      );
-      const cues = wordsToCues(ws);
-      const r = await keepTranscribed(env, next, {
-        media,
-        title: next.title,
-        day: next.day,
-        cues,
-        note: `${cues.length} lines transcribed (English only)${COMMENTARY_ONLY.has(next.source) ? "; for commentary only" : ""}`,
-        ctx,
-        mps,
-        f,
+    for (const next of ready.filter((r) => want(r.source))) {
+      await forSource(next.source, async () => {
+        const media = hf.fetchedUrl(next.token);
+        const secs = Math.min(next.seconds ?? YT_MAX_S, YT_MAX_S);
+        const ws = await transcribeWhole(
+          env,
+          media,
+          secs,
+          f,
+          (text) => englishWordShare(text) >= 0.2,
+        );
+        const cues = wordsToCues(ws);
+        const r = await keepTranscribed(env, next, {
+          media,
+          title: next.title,
+          day: next.day,
+          cues,
+          note: `${cues.length} lines transcribed (English only)${COMMENTARY_ONLY.has(next.source) ? "; for commentary only" : ""}`,
+          ctx,
+          mps,
+          f,
+        });
+        lines.push(`${ytCredit(next.source)} ${next.title}: ${r.join(" ")}`);
       });
-      lines.push(`${ytCredit(next.source)} ${next.title}: ${r.join(" ")}`);
     }
   } catch (err) {
     lines.push(`YouTube sources failed: ${(err as Error).message}`);
@@ -943,134 +1016,155 @@ export async function runClipWatch(
   // day; the room's own sound transcribed with Whisper, English speech only
   // (nothing heard through the interpreter), the first CPAC_WEB_MAX_S
   // seconds; planned under the bar for everything outside the House.
-  try {
-    const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
-    const listed = (await listCpacEpisodes(f)).filter((e) => e.day >= since);
-    const byId = new Map(listed.map((e) => [`cpac:${e.id}`, e]));
-    for (const e of listed)
-      await run(
-        env.DB,
-        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, 'cpac', ?, ?, ?, ?)",
-        [`cpac:${e.id}`, e.title, e.day, e.page, e.description.slice(0, 400)],
-      );
-    const read = await one<{ n: number }>(
-      env.DB,
-      "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'read' AND read_at >= ?",
-      [ottawaMidnightSql(ottawaDay(now))],
-    );
-    let room = Math.min(CPAC_WEB_PER_CHECK, CPAC_WEB_PER_DAY - (read?.n ?? 0));
-    if (room > 0) {
-      const waiting = await all<SourceRow>(
-        env.DB,
-        "SELECT * FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'seen' AND day >= ? ORDER BY day DESC, seen_at DESC LIMIT 8",
-        [since],
-      );
-      for (const next of waiting) {
-        if (room <= 0) break;
-        const e = byId.get(next.id);
-        // Not archived yet: the live stream's window can still move; wait.
-        if (e && !e.archived) continue;
-        if (!e || !cpacWorthy(e)) {
-          await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-            e ? "Too short, or a party or ceremony" : "No longer in CPAC's list",
-            next.id,
-          ]);
-          continue;
-        }
-        room--;
-        const floor = await cpacFloor(e.media, f).catch(() => e.media);
-        const ws = await transcribeWhole(
-          env,
-          floor,
-          Math.min(e.seconds, CPAC_WEB_MAX_S),
-          f,
-          (text) => englishWordShare(text) >= 0.2,
+  if (want("cpac"))
+    await forSource("cpac", async () => {
+      try {
+        const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
+        const listed = (await listCpacEpisodes(f)).filter((e) => e.day >= since);
+        const byId = new Map(listed.map((e) => [`cpac:${e.id}`, e]));
+        for (const e of listed)
+          await run(
+            env.DB,
+            "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, 'cpac', ?, ?, ?, ?)",
+            [`cpac:${e.id}`, e.title, e.day, e.page, e.description.slice(0, 400)],
+          );
+        const read = await one<{ n: number }>(
+          env.DB,
+          "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'read' AND read_at >= ?",
+          [ottawaMidnightSql(ottawaDay(now))],
         );
-        const cues = wordsToCues(ws);
-        const r = await keepTranscribed(env, next, {
-          media: e.media,
-          title: e.title,
-          day: e.day,
-          cues,
-          note: `${cues.length} lines transcribed from the room's sound (English only)`,
-          ctx,
-          mps,
-          f,
-        });
-        lines.push(`CPAC ${e.title}: ${r.join(" ")}`);
+        let room = Math.min(CPAC_WEB_PER_CHECK, CPAC_WEB_PER_DAY - (read?.n ?? 0));
+        if (room > 0) {
+          const waiting = await all<SourceRow>(
+            env.DB,
+            "SELECT * FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'seen' AND day >= ? ORDER BY day DESC, seen_at DESC LIMIT 8",
+            [since],
+          );
+          for (const next of waiting) {
+            if (room <= 0) break;
+            const e = byId.get(next.id);
+            // Not archived yet: the live stream's window can still move; wait.
+            if (e && !e.archived) continue;
+            if (!e || !cpacWorthy(e)) {
+              await run(
+                env.DB,
+                "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?",
+                [e ? "Too short, or a party or ceremony" : "No longer in CPAC's list", next.id],
+              );
+              continue;
+            }
+            room--;
+            const floor = await cpacFloor(e.media, f).catch(() => e.media);
+            const ws = await transcribeWhole(
+              env,
+              floor,
+              Math.min(e.seconds, CPAC_WEB_MAX_S),
+              f,
+              (text) => englishWordShare(text) >= 0.2,
+            );
+            const cues = wordsToCues(ws);
+            const r = await keepTranscribed(env, next, {
+              media: e.media,
+              title: e.title,
+              day: e.day,
+              cues,
+              note: `${cues.length} lines transcribed from the room's sound (English only)`,
+              ctx,
+              mps,
+              f,
+            });
+            lines.push(`CPAC ${e.title}: ${r.join(" ")}`);
+          }
+        }
+      } catch (err) {
+        lines.push(`CPAC's site failed: ${(err as Error).message}`);
       }
-    }
-  } catch (err) {
-    lines.push(`CPAC's site failed: ${(err as Error).message}`);
-  }
+    });
 
   // 1b (NASA, 2026-12-09): news conferences and briefings from NASA's
   // library, with their own captions. Each new one is read into the footage
   // library (no Whisper: the captions come with it), two a check at most;
   // the editor plans one only when its title or description touches this
   // site's subjects or today's headlines, under the bar outside the House.
-  try {
-    const since = ottawaDay(new Date(now.getTime() - 21 * 86400_000));
-    for (const v of (await listNasaVideos(f)).filter((x) => x.day >= since))
-      await run(
-        env.DB,
-        "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, 'nasa', ?, ?, ?, ?)",
-        [`nasa:${v.id}`, v.title, v.day, `https://images.nasa.gov/details/${v.id}`, v.description],
-      );
-    const waiting = await all<SourceRow>(
-      env.DB,
-      "SELECT * FROM clip_sources WHERE source = 'nasa' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 2",
-    );
-    for (const next of waiting) {
-      const rec = await fetchNasaVideo(
-        { id: next.id.slice(5), title: next.title, day: next.day },
-        f,
-      ).catch((e: Error) => ({ wait: e.message }));
-      if ("wait" in rec) {
-        await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-          rec.wait,
-          next.id,
-        ]);
-        lines.push(`NASA ${next.title}: ${rec.wait}.`);
-        continue;
+  if (want("nasa"))
+    await forSource("nasa", async () => {
+      try {
+        const since = ottawaDay(new Date(now.getTime() - 21 * 86400_000));
+        for (const v of (await listNasaVideos(f)).filter((x) => x.day >= since))
+          await run(
+            env.DB,
+            "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, 'nasa', ?, ?, ?, ?)",
+            [
+              `nasa:${v.id}`,
+              v.title,
+              v.day,
+              `https://images.nasa.gov/details/${v.id}`,
+              v.description,
+            ],
+          );
+        const waiting = await all<SourceRow>(
+          env.DB,
+          "SELECT * FROM clip_sources WHERE source = 'nasa' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 2",
+        );
+        for (const next of waiting) {
+          const rec = await fetchNasaVideo(
+            { id: next.id.slice(5), title: next.title, day: next.day },
+            f,
+          ).catch((e: Error) => ({ wait: e.message }));
+          if ("wait" in rec) {
+            await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+              rec.wait,
+              next.id,
+            ]);
+            lines.push(`NASA ${next.title}: ${rec.wait}.`);
+            continue;
+          }
+          const key = await storeCues(env, next.id, rec.cues, mps);
+          const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
+          const touches = storyTouches(`${next.title} ${next.note ?? ""}`, ctx);
+          await run(
+            env.DB,
+            "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+            [
+              rec.media,
+              key,
+              `${rec.cues.length} caption lines${touches.length ? `; touches ${touches.slice(0, 4).join(", ")}` : "; in the library only"}`,
+              next.id,
+            ],
+          );
+          lines.push(
+            `Read NASA ${rec.title}: ${kept} moments kept${touches.length ? "" : ", in the library only"}.`,
+          );
+          if (touches.length) {
+            const plan = await planSession(env, next.id, f).catch((e: Error) => ({
+              ok: false,
+              lines: [`Planning failed: ${e.message}`],
+            }));
+            lines.push(...plan.lines);
+          }
+        }
+      } catch (err) {
+        lines.push(`NASA failed: ${(err as Error).message}`);
       }
-      const key = await storeCues(env, next.id, rec.cues, mps);
-      const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, ctx, mps));
-      const touches = storyTouches(`${next.title} ${next.note ?? ""}`, ctx);
-      await run(
-        env.DB,
-        "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
-        [
-          rec.media,
-          key,
-          `${rec.cues.length} caption lines${touches.length ? `; touches ${touches.slice(0, 4).join(", ")}` : "; in the library only"}`,
-          next.id,
-        ],
-      );
-      lines.push(
-        `Read NASA ${rec.title}: ${kept} moments kept${touches.length ? "" : ", in the library only"}.`,
-      );
-      if (touches.length) {
-        const plan = await planSession(env, next.id, f).catch((e: Error) => ({
-          ok: false,
-          lines: [`Planning failed: ${e.message}`],
-        }));
-        lines.push(...plan.lines);
-      }
-    }
-  } catch (err) {
-    lines.push(`NASA failed: ${(err as Error).message}`);
-  }
+    });
 
   // 1b. Hansard (2026-12-10): the current session's records not read yet,
   // a few a check; each sitting's is posted some hours after the House rises.
-  try {
-    const { catchUpHansard } = await import("./hansard");
-    const h = await catchUpHansard(env, f);
-    if (h.read) lines.push(`Hansard: read ${h.read} sitting(s), ${h.items} questions and answers.`);
-  } catch (err) {
-    lines.push(`Hansard failed: ${(err as Error).message}`);
-  }
+  if (want("hansard"))
+    await forSource("hansard", async () => {
+      try {
+        const { catchUpHansard } = await import("./hansard");
+        const h = await catchUpHansard(env, f);
+        if (h.read)
+          lines.push(`Hansard: read ${h.read} sitting(s), ${h.items} questions and answers.`);
+      } catch (err) {
+        lines.push(`Hansard failed: ${(err as Error).message}`);
+      }
+    });
+
+  // A check of one source (Admin's Sources page) ends here: the cuts it
+  // planned are made by the next check or by Cut it now.
+  if (opts.only) return { lines };
 
   // 1c. In the evening, once a day, the pass that joins cuts across
   // recordings (the House, the Senate, committees, earlier days).
@@ -1109,9 +1203,10 @@ export async function runClipWatch(
   lines.push(...(await cutNextPlanned(env, CUTS_PER_CHECK, f)).lines);
 
   // 1b. CPAC, through Apify
-  const token = await apifyToken(env);
-  if (!token) lines.push("CPAC skipped: no Apify token yet.");
-  else {
+  const token = want("cpac") ? await apifyToken(env) : null;
+  if (!token) {
+    if (want("cpac")) lines.push("CPAC skipped: no Apify token yet.");
+  } else {
     try {
       const ups = await listUploads(f);
       const recent = ups.filter(
@@ -1976,6 +2071,10 @@ export async function planSession(
   f: Fetch = fetch,
   opts: { force?: boolean } = {},
 ): Promise<{ ok: boolean; lines: string[] }> {
+  if (!costSource()) {
+    const k = await keyOfSource(env, sourceId);
+    if (k) return forSource(k, () => planSession(env, sourceId, f, opts));
+  }
   const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [sourceId]);
   if (!s?.cues_key) return { ok: false, lines: ["That recording has not been read."] };
   const had = await one<{ n: number }>(
@@ -2746,6 +2845,10 @@ export async function cutPlanned(
   nudge: { from?: number; to?: number } = {},
   stage: (stage: string, pct: number) => Promise<void> = async () => undefined,
 ): Promise<{ ok: boolean; line: string }> {
+  if (!costSource()) {
+    const k = await keyOfClip(env, id);
+    if (k) return forSource(k, () => cutPlanned(env, id, f, nudge, stage));
+  }
   const m = await one<
     MomentRow & {
       segments: string | null;
@@ -2972,6 +3075,10 @@ export async function cutVertical(
   id: string,
   f: Fetch = fetch,
 ): Promise<{ ok: boolean; line: string }> {
+  if (!costSource()) {
+    const k = await keyOfClip(env, id);
+    if (k) return forSource(k, () => cutVertical(env, id, f));
+  }
   const m = await one<{
     clip_start: number | null;
     clip_end: number | null;
@@ -3204,6 +3311,10 @@ export async function cutStretch(
   f: Fetch = fetch,
   routes: string[] = [],
 ): Promise<{ line: string; ok: boolean; id?: string }> {
+  if (!costSource()) {
+    const k = await keyOfSource(env, sourceId);
+    if (k) return forSource(k, () => cutStretch(env, sourceId, from, to, post, f, routes));
+  }
   if (!(to > from) || to - from > 120)
     return { line: "The stretch must be under two minutes, its end after its start.", ok: false };
   const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [sourceId]);

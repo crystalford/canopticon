@@ -705,17 +705,34 @@ export async function release(env: Env, name: string): Promise<void> {
   await run(env.DB, "DELETE FROM clip_locks WHERE name = ?", [name]).catch(() => null);
 }
 
-/** The afternoon window on sitting days when the clipper looks every half
- *  hour (Question Period ends about 3 pm and is archived soon after): Monday
- *  to Friday, 1:30 to 8:00 pm, Ottawa time. */
-export function inWatchWindow(now: Date): boolean {
+/** When the clipper looks every half hour (2026-12-11, chosen on Admin's
+ *  Sources page): "afternoons", Monday to Friday 1:30 to 8:00 pm, Ottawa time
+ *  (Question Period ends about 3 pm and is archived soon after), or
+ *  "daytime", every day 7:00 am to 11:00 pm, so the Prime Minister's
+ *  mornings, the White House's afternoons and the weekend are read too. Each
+ *  source's daily caps, not the number of checks, set what it can cost. */
+export type WatchHours = "afternoons" | "daytime";
+export const WATCH_HOURS_DEFAULT: WatchHours = "daytime";
+
+export function inWatchWindow(now: Date, hours: WatchHours = "afternoons"): boolean {
+  const hm = ottawaClock(now).slice(11);
+  if (hours === "daytime") return hm >= "07:00" && hm <= "23:00";
   const day = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Toronto",
     weekday: "short",
   }).format(now);
   if (day === "Sat" || day === "Sun") return false;
-  const hm = ottawaClock(now).slice(11);
   return hm >= "13:30" && hm <= "20:00";
+}
+
+export async function watchHours(env: Env): Promise<WatchHours> {
+  const v = (await getSecret(env, "clips_watch_hours").catch(() => ({ value: null }))).value;
+  return v === "afternoons" || v === "daytime" ? v : WATCH_HOURS_DEFAULT;
+}
+
+export async function setWatchHours(env: Env, hours: WatchHours): Promise<void> {
+  if (hours === WATCH_HOURS_DEFAULT) await dropSecret(env, "clips_watch_hours");
+  else await putSecret(env, "clips_watch_hours", hours, hours);
 }
 
 /** When a clip's shorts went out, from its buffer_sent record. */

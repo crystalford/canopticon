@@ -370,6 +370,68 @@ app.post("/admin/clips/week", async (c) => {
   );
 });
 
+// The Sources page (2026-12-11): switch a source on or off, check one now,
+// and choose when the clipper looks.
+const toSources = (kind: "done" | "error", text: string, key?: string) =>
+  `/admin/clips/sources?${kind}=${encodeURIComponent(text)}${key ? `#src-${key}` : ""}`;
+app.post("/admin/clips/sources/toggle", async (c) => {
+  const f = await c.req.formData();
+  const key = String(f.get("key") ?? "");
+  const on = f.get("on") === "1";
+  const { sourceSpec } = await import("../../clips/source-registry");
+  const { setSourceOn } = await import("../../clips/source-state");
+  const s = sourceSpec(key);
+  if (!s) return c.redirect(toSources("error", "No such source."), 303);
+  await setSourceOn(c.env, key, on);
+  return c.redirect(
+    toSources(
+      "done",
+      on
+        ? `${s.name} is on: the next check looks at it.`
+        : `${s.name} is off: no check looks at it until you switch it on. What it already found stays.`,
+      key,
+    ),
+    303,
+  );
+});
+app.post("/admin/clips/sources/check", async (c) => {
+  const f = await c.req.formData();
+  const key = String(f.get("key") ?? "");
+  const { sourceSpec } = await import("../../clips/source-registry");
+  const s = sourceSpec(key);
+  if (!s) return c.redirect(toSources("error", "No such source."), 303);
+  const j = await enqueue(c.env, "check", key, `Checking ${s.name}`, {
+    page: `/admin/clips/sources#src-${key}`,
+  });
+  return c.redirect(
+    toSources(
+      "done",
+      j.already
+        ? `${s.name} is already being checked.`
+        : `Checking ${s.name}. Anything it finds is read and planned; the cuts follow at the next check.${LEAVE}`,
+      key,
+    ),
+    303,
+  );
+});
+app.post("/admin/clips/sources/hours", async (c) => {
+  const f = await c.req.formData();
+  const v = String(f.get("hours") ?? "");
+  if (v !== "daytime" && v !== "afternoons")
+    return c.redirect(toSources("error", "Choose one of the two."), 303);
+  const { setWatchHours } = await import("../../clips/queue");
+  await setWatchHours(c.env, v);
+  return c.redirect(
+    toSources(
+      "done",
+      v === "daytime"
+        ? "The clipper now looks every half hour, every day, from 7 am to 11 pm."
+        : "The clipper now looks every half hour on weekday afternoons, 1:30 to 8 pm.",
+    ),
+    303,
+  );
+});
+
 app.post("/admin/clips/check", async (c) => {
   const j = await enqueue(c.env, "check", null, "Checking for new recordings", {
     page: "/admin/clips",
