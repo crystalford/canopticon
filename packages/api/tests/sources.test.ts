@@ -182,7 +182,7 @@ describe("the Sources page", () => {
     expect(html).toContain('id="src-nasa"');
     expect(html).toMatch(/id="src-nasa"[\s\S]*?aria-checked="false"/);
     expect(html).toContain("Checking…");
-    expect(html).toContain("16 of 17");
+    expect(html).toContain("17 of 18");
     expect(html).toContain("Home downloader: 0 waiting, 0 downloaded, 1 failed this week");
     expect(whenWords(null)).toBe("not yet");
     expect(html).toContain("Story radar");

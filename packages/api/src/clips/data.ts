@@ -357,6 +357,10 @@ export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">)
   if (r.source === "unifeed") return "the United Nations";
   if (r.source === "eu") return "the European Commission";
   if (r.source === "nasa") return "NASA";
+  if (r.source === "ussen") {
+    const committee = /^([^:]+):/.exec(r.source_title)?.[1];
+    return committee ? `the US Senate ${committee} committee` : "a US Senate hearing";
+  }
   if (r.source === "pmo") return "the Prime Minister's channel";
   if (r.source === "wh") return "the White House";
   if (r.source === "boc") return "the Bank of Canada";
@@ -466,6 +470,7 @@ export type Room =
   | "pentagon"
   | "eu"
   | "nasa"
+  | "ussen"
   | "pmo"
   | "wh"
   | "boc"
@@ -481,6 +486,7 @@ const roomOfSource = (source: string, title: string): Room => {
   if (source === "un" || source === "unifeed") return "un";
   if (source === "eu") return "eu";
   if (source === "nasa") return "nasa";
+  if (source === "ussen") return "ussen";
   if (source === "dvids") return "pentagon";
   if (source === "senvu") return /^Senate sitting/i.test(title) ? "senate" : "committees";
   return /^(?:Question Period|HoC Sitting)/i.test(title) ? "house" : "committees";
@@ -503,11 +509,13 @@ export function roomsOf(
               ? "eu"
               : g.source.startsWith("nasa:")
                 ? "nasa"
-                : g.source.startsWith("un:") || g.source.startsWith("unifeed:")
-                  ? "un"
-                  : g.source.startsWith("dvids:")
-                    ? "pentagon"
-                    : "house",
+                : g.source.startsWith("ussen:")
+                  ? "ussen"
+                  : g.source.startsWith("un:") || g.source.startsWith("unifeed:")
+                    ? "un"
+                    : g.source.startsWith("dvids:")
+                      ? "pentagon"
+                      : "house",
       );
     }
   } catch {}
@@ -565,6 +573,8 @@ export function sourceLink(r: ClipRow): { href: string; label: string } | null {
   if (r.source === "dvids") return { href: r.page_url, label: "The full video on DVIDS" };
   if (r.source === "unifeed") return { href: r.page_url, label: "The full story on UNifeed" };
   if (r.source === "nasa") return { href: r.page_url, label: "The full video in NASA's library" };
+  if (r.source === "ussen")
+    return { href: r.page_url, label: "The full hearing on the committee's site" };
   if (["pmo", "wh", "boc", "cbc", "ctv", "global"].includes(r.source))
     return {
       href: `${r.page_url}&t=${Math.floor(r.start_s)}s`,

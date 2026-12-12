@@ -18,6 +18,7 @@ export type SourceKey =
   | "cpac"
   | "boc"
   | "wh"
+  | "ussen"
   | "fed"
   | "pentagon"
   | "un"
@@ -147,6 +148,18 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
     room: "wh",
     downloader: true,
     how: "Reads the White House's YouTube feed each check and keeps only videos where someone speaks (briefings, remarks, press conferences, interviews, meetings with leaders), never a ball or a ceremony. Up to three a day are downloaded on your computer, transcribed and planned.",
+  },
+  {
+    key: "ussen",
+    perDay: 3,
+    name: "US Senate committees",
+    symbol: "Us",
+    group: "world",
+    what: "Committee hearings: senators questioning nominees, officials and executives.",
+    terms: "The Senate's own recording, a work of the US government, with no copyright.",
+    href: "https://www.senate.gov/committees/",
+    room: "ussen",
+    how: "Reads twelve Senate committees' lists of hearings (Judiciary, Armed Services, Foreign Relations, Banking, Commerce, Finance, Homeland Security, Health, Intelligence, Budget, Appropriations, Energy) and, once a hearing is over, its video and live captions straight from the Senate's own player: no download, no transcription. Up to three hearings a day, each planned by the editor.",
   },
   {
     key: "fed",
