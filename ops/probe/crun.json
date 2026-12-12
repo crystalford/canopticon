@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-12T02:44:11Z",
+  "run_id": "48920817622",
+  "method": "POST",
+  "path": "/v1/admin/clips/run",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"6 words from today's headlines; 597 from this site's pieces.\",\n    \"ParlVU lists 1 events today.\",\n    \"Senate ParlVU lists 10 events today.\",\n    \"The Fed's press conference of 2026-12-09: No captions yet.\",\n    \"Global News Modi’s Canada visit renews concerns among Sikh Canadians over alleged foreign interference: 1 moments kept. The editor read 67 sentences of Modi’s Canada visit renews concerns among Sikh Canadians over alleged foreign interference and planned 0 cuts for 4.6 cents.\",\n    \"Already joined across recordings today.\",\n    \"Already made today's who said what.\",\n    \"This week in Parliament is already arranged.\",\n    \"CPAC skipped: no Apify token yet.\",\n    \"No posted clips to read back.\"\n  ]\n}"
+}
