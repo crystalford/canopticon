@@ -110,7 +110,7 @@ import {
 } from "./unifeed";
 import { type XKeys, type XOAuth2, metrics, tokenRequest } from "./x";
 import {
-  COMMENTARY_ONLY,
+  COMMENTARY_CANDIDATES,
   YT_CHANNELS,
   YT_MAX_S,
   YT_SOURCES,
@@ -349,10 +349,35 @@ export interface WatchReport {
 }
 
 /** Steps 1 to 4. `judgeNow` runs the daily pick whatever the hour. */
-export async function runClipWatch(
-  env: Env,
-  opts: { judgeNow?: boolean; f?: Fetch; now?: Date; ids?: string[]; only?: SourceKey } = {},
-): Promise<WatchReport> {
+type WatchOpts = { judgeNow?: boolean; f?: Fetch; now?: Date; ids?: string[]; only?: SourceKey };
+
+/** One check, kept in clip_checks as it runs, so the Clips page can say what
+ *  the clipper is doing and what its last check found. */
+export async function runClipWatch(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
+  const id = newId();
+  await run(env.DB, "INSERT INTO clip_checks (id, only) VALUES (?, ?)", [
+    id,
+    opts.only ?? null,
+  ]).catch(() => null);
+  try {
+    const r = await watchOnce(env, opts);
+    await run(
+      env.DB,
+      "UPDATE clip_checks SET finished_at = CURRENT_TIMESTAMP, lines = ? WHERE id = ?",
+      [JSON.stringify(r.lines.slice(0, 80)), id],
+    ).catch(() => null);
+    return r;
+  } catch (err) {
+    await run(
+      env.DB,
+      "UPDATE clip_checks SET finished_at = CURRENT_TIMESTAMP, error = ? WHERE id = ?",
+      [String((err as Error).message ?? err).slice(0, 500), id],
+    ).catch(() => null);
+    throw err;
+  }
+}
+
+async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   const f = opts.f ?? fetch;
   const now = opts.now ?? new Date();
   // Which sources this check looks at: one, when Admin's Check now asks for
@@ -979,7 +1004,7 @@ export async function runClipWatch(
       env.DB,
       `SELECT s.*, j.token AS token, j.seconds AS seconds FROM clip_sources s JOIN fetch_jobs j ON j.source_id = s.id
        WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND j.status = 'done' ORDER BY j.done_at LIMIT ?`,
-      [opts.only ? 6 : 2],
+      [opts.only ? 6 : 4],
     );
     for (const next of ready.filter((r) => want(r.source))) {
       // Asked for under an older rule, or a French copy: set aside unread.
@@ -1007,7 +1032,7 @@ export async function runClipWatch(
           title: next.title,
           day: next.day,
           cues,
-          note: `${cues.length} lines transcribed (English only)${COMMENTARY_ONLY.has(next.source) ? "; for commentary only" : ""}`,
+          note: `${cues.length} lines transcribed (English only)${COMMENTARY_CANDIDATES.has(next.source) ? "; a commentary candidate" : ""}`,
           ctx,
           mps,
           f,
@@ -1875,10 +1900,9 @@ export const sourceName = (source: string) =>
                     ? "NASA"
                     : "House of Commons";
 
-/** A cut goes on the site when made, except one from a news outlet, which
- *  is footage for the author's commentary only (ytsrc.ts). SQL over the
- *  clip_moments row being updated. */
-export const PUBLIC_AT_CUT = `COALESCE((SELECT CASE WHEN s.source IN (${[...COMMENTARY_ONLY].map((x) => `'${x}'`).join(", ")}) THEN 0 ELSE 1 END FROM clip_sources s WHERE s.id = clip_moments.source_id), 1)`;
+/** A cut goes on the site when made, every source alike (since 2026-12-11,
+ *  when news outlets' cuts stopped being commentary only; ytsrc.ts). */
+export const PUBLIC_AT_CUT = "1";
 
 /** Cuts the editor plans after each check, at most. */
 export const CUTS_PER_CHECK = 3;

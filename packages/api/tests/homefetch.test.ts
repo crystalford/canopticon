@@ -4,7 +4,7 @@ import { AGENT_PS1, UNINSTALL_PS1, installPs1 } from "../src/clips/fetcher-agent
 import { AGENT_VERSION, PART_BYTES, agentOnline, agoWords } from "../src/clips/homefetch";
 import { PUBLIC_AT_CUT, settingOf, sourceName } from "../src/clips/watch";
 import {
-  COMMENTARY_ONLY,
+  COMMENTARY_CANDIDATES,
   YT_CHANNELS,
   isWorthy,
   newsWorthy,
@@ -68,11 +68,11 @@ describe("YouTube sources", () => {
     expect(newsWorthy("16-year-old girl charged with murder in home invasion death")).toBe(false);
   });
 
-  it("keeps the news outlets' cuts off the site, for commentary only", () => {
-    expect([...COMMENTARY_ONLY].sort()).toEqual(["cbc", "ctv", "global"]);
+  it("puts news outlets' cuts out like any clip, marked as commentary candidates", () => {
+    expect([...COMMENTARY_CANDIDATES].sort()).toEqual(["cbc", "ctv", "global"]);
     expect(YT_CHANNELS.find((c) => c.source === "pmo")?.commentary).toBe(false);
-    expect(PUBLIC_AT_CUT).toContain("'cbc', 'ctv', 'global'");
-    expect(PUBLIC_AT_CUT).toContain("clip_moments.source_id");
+    expect(PUBLIC_AT_CUT).toBe("1");
+    expect(YT_CHANNELS.find((c) => c.source === "cbc")?.perDay).toBe(3);
   });
 
   it("names the source on screen, on the page and in every post", () => {
@@ -87,8 +87,8 @@ describe("YouTube sources", () => {
     expect(setting({ source: "pmo", source_title: "x", reasons: "" })).toBe(
       "the Prime Minister's channel",
     );
-    expect(settingOf("cbc", "A report")).toContain("commentary");
-    expect(ytNote("cbc")).toContain("criticism and news reporting");
+    expect(settingOf("cbc", "A report")).toContain("The outlet is named on screen");
+    expect(ytNote("cbc")).toContain("shown for news reporting with the outlet named");
   });
 });
 

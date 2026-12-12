@@ -163,3 +163,41 @@ describe("the Sources page", () => {
     expect(whenWords(null)).toBe("not yet");
   });
 });
+
+describe("what's happening now", () => {
+  it("says the next check, the last one and each stage of the hopper", async () => {
+    const { nextCheck, pipelineNow, clockWords } = await import("../src/clips/pipeline");
+    const { pipelinePanel } = await import("../src/site/pages/clips-pipeline");
+    const now = new Date("2026-12-12T02:42:00Z"); // 9:42 pm Ottawa, a Friday
+    expect(clockWords(nextCheck(now, "daytime") as Date)).toBe("10:00 pm");
+    // Weekday afternoons: Monday 1:30 pm is next.
+    expect(nextCheck(now, "afternoons")?.toISOString()).toBe("2026-12-14T18:30:00.000Z");
+    const { db, d1 } = sqliteD1();
+    db.exec(`
+      INSERT INTO clip_checks (id, started_at, finished_at, lines) VALUES
+        ('c1', '2026-12-12 02:30:00', '2026-12-12 02:33:00', '["Read the Global News video: 1 moments kept."]');
+      INSERT INTO clip_sources (id, source, title, day, status) VALUES
+        ('yt:a', 'cbc', 'Stellantis deal', '2026-12-11', 'seen'),
+        ('yt:b', 'ctv', 'Modi in Toronto', '2026-12-11', 'seen'),
+        ('parlvu:9', 'parlvu', 'Question Period for HoC Sitting No. 181', '2026-12-11', 'read');
+      INSERT INTO fetch_jobs (id, source_id, url, token, status) VALUES ('j1', 'yt:a', 'u', 't1', 'done'), ('j2', 'yt:b', 'u', 't2', 'claimed');
+      INSERT INTO clip_moments (id, source_id, day, start_s, end_s, text, score, status, headline) VALUES
+        ('m1', 'parlvu:9', date('now'), 0, 10, 'x', 1, 'planned', 'Poilievre on the deficit'),
+        ('m2', 'parlvu:9', date('now'), 20, 30, 'y', 1, 'cutting', 'Carney on tariffs');
+    `);
+    const p = await pipelineNow({ DB: d1 } as unknown as Env, now, "daytime");
+    expect(p.running).toBeNull();
+    expect(p.last?.lines).toEqual(["Read the Global News video: 1 moments kept."]);
+    expect(p.downloading.map((d) => d.title)).toEqual(["Modi in Toronto"]);
+    expect(p.toRead.map((d) => d.title)).toEqual(["Stellantis deal"]);
+    expect(p.plannedCount).toBe(1);
+    expect(p.planned.map((x) => x.title)).toEqual(["Poilievre on the deficit"]);
+    expect(p.cutting[0]?.title).toBe("Carney on tariffs");
+    const html = pipelinePanel(p, { agentOnline: true, now });
+    expect(html).toContain("Next check at 10:00 pm");
+    expect(html).toContain("Last check 9:33 pm</b>, 9 minutes ago");
+    expect(html).toContain("Downloading 1 now");
+    expect(html).toContain("CBC News");
+    expect(html).toContain("What the last check did");
+  });
+});

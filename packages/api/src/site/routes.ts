@@ -1376,10 +1376,25 @@ app.get("/admin/clips", async (c) => {
       next: await nextUp(c.env).catch(() => undefined),
       line: await lineUp(c.env).catch(() => undefined),
       jobs: await jobsNow(c.env),
+      pipeline: await clipsPipeline(c.env).catch(() => ""),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
 });
+
+/** The Clips page's "What's happening now" panel, drawn. */
+async function clipsPipeline(env: Env): Promise<string> {
+  const { pipelineNow } = await import("../clips/pipeline");
+  const { watchHours } = await import("../clips/queue");
+  const { agentStatus, agentOnline } = await import("../clips/homefetch");
+  const { pipelinePanel } = await import("./pages/clips-pipeline");
+  const now = new Date();
+  const [p, agent] = await Promise.all([
+    pipelineNow(env, now, await watchHours(env)),
+    agentStatus(env),
+  ]);
+  return pipelinePanel(p, { agentOnline: agentOnline(agent), now });
+}
 
 app.get("/admin/clips/week", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/week"), { status: 401 });
@@ -1436,8 +1451,7 @@ app.get("/admin/clips/sources", async (c) => {
       bars: {
         house: `Posted at ${Q.MIN_POST_SCORE} out of 10 and up; X at ${Q.X_MIN_SCORE}; YouTube at ${Q.YOUTUBE_MIN_SCORE}; a lead, posted first, at ${Q.LEAD_MIN_SCORE}.`,
         outside: `Posted at ${Q.outsideMin()} out of 10 and up (${recess ? `${Q.OUTSIDE_RECESS_SCORE} while the House is away, ${Q.OUTSIDE_MIN_SCORE} once it returns on ${Q.HOUSE_RETURNS}` : `${Q.OUTSIDE_MIN_SCORE} while the House sits`}); X at ${Q.X_MIN_SCORE}; YouTube at ${Q.YOUTUBE_MIN_SCORE}.`,
-        commentary:
-          "Never posted on its own: its cuts wait on the Clips page, tagged for your commentary, and the commentary video is what goes out.",
+        commentary: `Posted like any clip outside the House: at ${Q.outsideMin()} out of 10 and up; X at ${Q.X_MIN_SCORE}; YouTube at ${Q.YOUTUBE_MIN_SCORE}. Each cut is marked as a commentary candidate.`,
       },
       checking: new Set(jobs.map((j) => j.target ?? "")),
       flash: { error: c.req.query("error"), done: c.req.query("done") },

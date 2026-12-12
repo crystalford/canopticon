@@ -74,3 +74,32 @@ export const SOURCES_ADMIN_CSS = `
   .sx-sp { grid-column: 1 / -1; }
 }
 `;
+
+export const PIPELINE_CSS = `
+.pl { margin-bottom: 16px; }
+.pl-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.pl-top h2 { margin: 0; font-size: var(--t-md); }
+.pl-status { margin: 0; font-size: var(--t-sm); color: var(--body); }
+.pl-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; vertical-align: 1px; }
+.pl-dot.run { background: var(--cobalt); animation: pl-pulse 1.2s ease-in-out infinite; }
+@keyframes pl-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .pl-dot.run { animation: none; } }
+.pl-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.pl-stage { border: 1px solid var(--hair); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.pl-stage.pl-on { border-color: var(--cobalt-line); background: var(--blue-wash); }
+.pl-h { display: flex; align-items: center; gap: 8px; }
+.pl-h b { font-size: var(--t-sm); font-weight: 650; }
+.pl-n { font-size: var(--t-lg); font-weight: 700; font-variant-numeric: tabular-nums; min-width: 1ch; }
+.pl-hint, .pl-empty { margin: 6px 0 0; font-size: var(--t-sm); color: var(--muted); }
+.pl-stage ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.pl-stage li { font-size: var(--t-sm); line-height: 1.35; display: flex; flex-direction: column; }
+.pl-src { color: var(--muted); }
+.pl-more { color: var(--muted); }
+.pl-jobs { margin: 12px 0 0; font-size: var(--t-sm); color: var(--body); }
+.pl-said { margin-top: 10px; font-size: var(--t-sm); }
+.pl-said summary { cursor: pointer; color: var(--cobalt-ink); }
+.pl-said ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px; color: var(--body); }
+.pl-err { color: var(--red-ink); margin: 6px 0 0; }
+@media (max-width: 900px) { .pl-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .pl-row { grid-template-columns: 1fr; } }
+`;
