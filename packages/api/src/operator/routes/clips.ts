@@ -849,8 +849,19 @@ app.get("/admin/clips/x/callback", async (c) => {
 // keep the tokens.
 app.post("/admin/clips/youtube/start", async (c) => {
   const b = await c.req.parseBody();
-  const clientId = String(b.clientId ?? "").trim();
-  const clientSecret = String(b.clientSecret ?? "").trim();
+  // A second channel (2026-12-12) uses the main channel's Google app: no
+  // keys to paste, only the channel to pick at Google.
+  const slot = String(b.second ?? "") === "1" ? 2 : 1;
+  let clientId = String(b.clientId ?? "").trim();
+  let clientSecret = String(b.clientSecret ?? "").trim();
+  if (slot === 2) {
+    const main = (await getSecret(c.env, "youtube_oauth")).value;
+    if (!main)
+      return c.redirect(toSettings("error", "Connect the main YouTube channel first."), 303);
+    const m = JSON.parse(main) as { clientId: string; clientSecret: string };
+    clientId = m.clientId;
+    clientSecret = m.clientSecret;
+  }
   if (!clientId || !clientSecret)
     return c.redirect(
       toSettings("error", "Both the Client ID and the Client secret are needed."),
@@ -860,7 +871,7 @@ app.post("/admin/clips/youtube/start", async (c) => {
   const saved = await putSecret(
     c.env,
     "youtube_oauth_pending",
-    JSON.stringify({ clientId, clientSecret, state, at: Date.now() }),
+    JSON.stringify({ clientId, clientSecret, state, at: Date.now(), slot }),
     "pending",
   );
   if (!saved.ok) return c.redirect(toSettings("error", saved.reason), 303);
@@ -879,7 +890,9 @@ app.get("/admin/clips/youtube/callback", async (c) => {
     clientSecret: string;
     state: string;
     at: number;
+    slot?: number;
   };
+  const slot: 1 | 2 = p.slot === 2 ? 2 : 1;
   if (c.req.query("state") !== p.state || Date.now() - p.at > 15 * 60_000)
     return c.redirect(
       toSettings("error", "That approval does not match or is too old. Start again."),
@@ -900,10 +913,21 @@ app.get("/admin/clips/youtube/callback", async (c) => {
       ),
       303,
     );
-  const name = (await yt.channelName(t.access)) ?? "connected";
+  const info = await yt.channelInfo(t.access);
+  const name = info?.title ?? "connected";
+  // Each key belongs to the one channel picked at Google; the two must differ.
+  const other = await yt.youtubeAccess(c.env, fetch, slot === 2 ? 1 : 2);
+  if (info && other.ok && (await yt.channelInfo(other.access))?.id === info.id)
+    return c.redirect(
+      toSettings(
+        "error",
+        `That is ${name}, already connected as the ${slot === 2 ? "main" : "second"} channel. Press Connect again and pick the other channel on Google's screen.`,
+      ),
+      303,
+    );
   const saved = await putSecret(
     c.env,
-    "youtube_oauth",
+    yt.secretOf(slot),
     JSON.stringify({
       clientId: p.clientId,
       clientSecret: p.clientSecret,
@@ -911,12 +935,18 @@ app.get("/admin/clips/youtube/callback", async (c) => {
       refresh: t.refresh,
       expires: t.expires,
       channel: name,
+      ...(info ? { channelId: info.id } : {}),
     }),
     name,
   );
   return c.redirect(
     saved.ok
-      ? toSettings("done", `YouTube is connected: ${name}.`)
+      ? toSettings(
+          "done",
+          slot === 2
+            ? `The second YouTube channel is connected: ${name}. Clips scored 5 or 6 go there.`
+            : `YouTube is connected: ${name}.`,
+        )
       : toSettings("error", saved.reason),
     303,
   );
@@ -928,14 +958,26 @@ app.post("/admin/clips/youtube/send", async (c) => {
   const { id, body } = await idOf(c);
   if (!id) return c.redirect("/admin/clips?error=No%20clip.", 303);
   const form = String(body.form ?? "");
+  const channel = String(body.channel ?? "") === "2" ? 2 : 1;
   const { youtubeConnected } = await import("../../clips/youtube");
-  if (!(await youtubeConnected(c.env)))
+  if (!(await youtubeConnected(c.env, channel)))
     return c.redirect(toSettings("error", "Connect YouTube first."), 303);
-  await enqueue(c.env, "youtube", id, "Uploading a clip to YouTube", {
-    ...(form === "short" || form === "video" ? { args: { form } } : {}),
-    page: `/admin/clips/${id}`,
-  });
-  const msg = "Uploading to YouTube in the background.";
+  await enqueue(
+    c.env,
+    "youtube",
+    id,
+    channel === 2
+      ? "Uploading a clip to the second YouTube channel"
+      : "Uploading a clip to YouTube",
+    {
+      args: { channel, ...(form === "short" || form === "video" ? { form } : {}) },
+      page: `/admin/clips/${id}`,
+    },
+  );
+  const msg =
+    channel === 2
+      ? "Uploading to the second YouTube channel in the background."
+      : "Uploading to YouTube in the background.";
   if (String(body.from ?? "") === "uploads")
     return c.redirect(`/admin/clips/uploads?done=${encodeURIComponent(msg)}#u-${id}`, 303);
   return c.redirect(after(body, id, "done", msg), 303);
@@ -1054,7 +1096,12 @@ app.post("/admin/clips/keys/drop", async (c) => {
     // Disconnecting X drops both ways in.
     await dropSecret(c.env, "x_keys");
     await dropSecret(c.env, "x_oauth2");
-  } else if (name === "apify_token" || name === "buffer_token" || name === "youtube_oauth")
+  } else if (
+    name === "apify_token" ||
+    name === "buffer_token" ||
+    name === "youtube_oauth" ||
+    name === "youtube2_oauth"
+  )
     await dropSecret(c.env, name);
   return c.redirect(toSettings("done", "Removed."), 303);
 });

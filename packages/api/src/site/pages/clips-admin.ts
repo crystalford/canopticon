@@ -75,6 +75,8 @@ export interface ClipsAdminArgs {
   buffer?: boolean;
   /** The YouTube channel connected for direct uploads (2026-12-11). */
   youtube?: string | null;
+  /** The second YouTube channel, for the lower-scored clips (2026-12-12). */
+  youtube2?: string | null;
   /** More networks connected directly (clips/social.ts). */
   networks?: Partial<Record<Network, string>>;
   /** Autopilot posts the best clips by itself. */
@@ -459,12 +461,14 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const live = outs.filter((o) => o.via && o.auto && o.id !== "substack");
   // Where an hourly clip goes: every network autopilot posts to, YouTube
   // only at its score, TikTok while its day is not used.
-  const goesTo = (s: Slot) =>
-    live.filter(
-      (o) =>
-        !(o.id === "youtube" && (s.score ?? 0) < YOUTUBE_MIN_SCORE) &&
-        !(o.limit !== null && o.today >= o.limit && o.id !== "youtube"),
+  const open_ = (o: Outlet | undefined) => !!o && (o.limit === null || o.today < o.limit);
+  const mainYt = live.find((o) => o.id === "youtube");
+  const goesTo = (s: Slot) => {
+    const toMain = (s.score ?? 0) >= YOUTUBE_MIN_SCORE && open_(mainYt);
+    return live.filter((o) =>
+      o.id === "youtube" ? toMain : o.id === "youtube2" ? !toMain && open_(o) : open_(o),
     );
+  };
   const icons = (list: Outlet[]) =>
     list.length
       ? `<span class="ap-to" title="Goes to ${esc(list.map((o) => o.name).join(", "))}">${list.map((o) => networkIcon(o.id, 18)).join("")}</span>`
@@ -520,7 +524,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       o.via && o.limit
         ? `<span class="ap-track sm"><i style="width:${Math.min(100, Math.round((o.today / o.limit) * 100))}%"></i></span>`
         : "";
-    return `<li class="ap-net${o.via ? "" : " dim"}">${networkIcon(o.id, 32)}<div class="ap-nm"><div class="ap-nn"><strong>${esc(o.name)}</strong>${state}</div>${o.via ? `<span class="ap-via">${o.via === "Buffer" ? "Through Buffer" : "Connected directly"}</span>` : ""}<p>${o.via ? esc(full ? "Done for today, its own limit" : o.rule) : "Not connected"}</p>${count || meter ? `<div class="ap-nr">${count}${meter}</div>` : ""}</div></li>`;
+    return `<li class="ap-net${o.via ? "" : " dim"}">${networkIcon(o.id, 32)}<div class="ap-nm"><div class="ap-nn"><strong>${esc(o.name)}</strong>${state}</div>${o.via ? `<span class="ap-via">${o.via === "Buffer" ? "Through Buffer" : "Connected directly"}${o.account ? `, as ${esc(o.account)}` : ""}</span>` : ""}<p>${o.via ? esc(full ? "Done for today, its own limit" : o.rule) : "Not connected"}</p>${count || meter ? `<div class="ap-nr">${count}${meter}</div>` : ""}</div></li>`;
   };
   const connectedFirst = [...outs].sort((p, q) => Number(!!q.via) - Number(!!p.via));
   const nets = outs.length
@@ -836,18 +840,26 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
       ? `${okSent.length ? `<span class="adm-tag ok">Sent: ${esc(okSent.map((b) => networkName(b.service)).join(", "))}</span>` : ""}<a href="/admin/settings" class="ulink">Connect Buffer</a>`
       : `${okSent.length ? `<span class="adm-tag ok">${okSent.some((b) => b.queued) ? "In Buffer's schedule" : "Sent"}: ${esc(okSent.map((b) => networkName(b.service)).join(", "))}</span>` : ""}${sent.some((b) => b.service === "failed") ? `<span class="adm-tag bad">${esc(sent.find((b) => b.service === "failed")?.name ?? "Buffer failed")}</span>` : ""}${okSent.length ? "" : `<button type="submit" class="btn sm" formaction="/op/admin/clips/shorts">Add to Buffer's schedule</button><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now">Post now to all</button>`}${each ? `<span class="adm-k">Post now to one:</span>${each}` : ""}`;
   // Direct to YouTube (clips/youtube.ts): a Short or the wide video.
-  const yt = okSent.find((b) => b.service === "youtube") as
+  const yt2 = okSent.find((b) => b.service === "youtube2") as
+    | { id?: string; short?: boolean }
+    | undefined;
+  const yt = (okSent.find((b) => b.service === "youtube") ?? yt2) as
     | { id?: string; name?: string; short?: boolean }
     | undefined;
+  const ytWhere = yt === yt2 ? (a.youtube2 ?? "the second channel") : (a.youtube ?? "");
+  // The second channel (2026-12-12): one more button when it is connected.
+  const toSecond = a.youtube2
+    ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/youtube/send" name="channel" value="2">Upload to ${esc(a.youtube2)}</button>`
+    : "";
   const youtubeLine = yt
-    ? yt.name === "direct" && yt.id
-      ? `<a href="https://youtu.be/${esc(yt.id)}" class="btn sm" rel="noopener">See it on YouTube</a><span class="adm-k">${yt.short ? "A Short" : "A video"} on ${esc(a.youtube ?? "")}</span>`
+    ? yt.name === "direct" || yt === yt2
+      ? `${yt.id ? `<a href="https://youtu.be/${esc(yt.id)}" class="btn sm" rel="noopener">See it on YouTube</a>` : ""}<span class="adm-k">${yt.short ? "A Short" : "A video"} on ${esc(ytWhere)}</span>`
       : '<span class="adm-tag ok">Sent through Buffer</span>'
     : !r.clip_key || !r.public
       ? '<span class="adm-k">Put it on the site first.</span>'
       : job?.kind === "youtube"
         ? '<span class="adm-k">Uploading to YouTube…</span>'
-        : `${r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S ? '<button type="submit" class="btn sm primary" formaction="/op/admin/clips/youtube/send" name="form" value="short">Upload as a Short</button>' : ""}<button type="submit" class="btn sm${r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S ? "" : " primary"}" formaction="/op/admin/clips/youtube/send" name="form" value="video">Upload as a video</button>`;
+        : `${r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S ? '<button type="submit" class="btn sm primary" formaction="/op/admin/clips/youtube/send" name="form" value="short">Upload as a Short</button>' : ""}<button type="submit" class="btn sm${r.vertical_key && len !== null && len <= SHORT_FORM_MAX_S ? "" : " primary"}" formaction="/op/admin/clips/youtube/send" name="form" value="video">Upload as a video</button>${toSecond}`;
   // More networks (clips/social.ts): links to what went out, a button for
   // each connected network it has not gone to.
   const directSent = okSent.filter(

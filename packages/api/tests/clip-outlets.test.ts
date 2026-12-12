@@ -12,9 +12,12 @@ import {
   countByNetwork,
   mayPost,
   shortsGapMin,
+  youtubeChannel,
 } from "../src/clips/queue";
+import { secretOf, serviceOf } from "../src/clips/youtube";
 import { NETWORK_ICONS, networkIcon } from "../src/site/network-icons";
 import { renderClipsAdmin } from "../src/site/pages/clips-admin";
+import { youtubeRow } from "../src/site/pages/settings";
 import { SITE_CSS } from "../src/site/styles";
 
 const outlets: Outlet[] = [
@@ -204,5 +207,45 @@ describe("where clips go, on the Clips page", () => {
         process.env.PREVIEW_OUT,
         `<!doctype html><meta charset="utf-8"><style>${SITE_CSS}</style><body style="padding:24px;background:#f6f7f9">${html.slice(html.indexOf('<section class="adm-card ap'), html.indexOf("</section>", html.indexOf('<section class="adm-card ap')) + 10)}</body>`,
       );
+  });
+});
+
+describe("a second YouTube channel (2026-12-12)", () => {
+  const base = {
+    only: null,
+    sent: false,
+    main: true,
+    second: true,
+    mainFull: false,
+    secondFull: false,
+    high: true,
+  } as const;
+
+  it("sends 7s and up to the main channel and the rest to the second", () => {
+    expect(youtubeChannel(base).channel).toBe(1);
+    expect(youtubeChannel({ ...base, high: false }).channel).toBe(2);
+    expect(youtubeChannel({ ...base, mainFull: true }).channel).toBe(2);
+    expect(youtubeChannel({ ...base, mainFull: true, secondFull: true }).channel).toBeNull();
+    expect(youtubeChannel({ ...base, sent: true }).channel).toBeNull();
+    expect(youtubeChannel({ ...base, second: false, high: false }).line).toContain("scored");
+    expect(youtubeChannel({ ...base, only: 2, high: true }).channel).toBe(2);
+    expect(youtubeChannel({ ...base, only: 1, second: false }).channel).toBe(1);
+  });
+
+  it("keeps each channel's key and record apart", () => {
+    expect(secretOf(1)).toBe("youtube_oauth");
+    expect(secretOf(2)).toBe("youtube2_oauth");
+    expect(serviceOf(2)).toBe("youtube2");
+    expect(networkIcon("youtube2")).toContain(NETWORK_ICONS.youtube?.hex ?? "x");
+  });
+
+  it("offers the second channel on Settings once the main one is connected", () => {
+    expect(youtubeRow(null)).not.toContain("Connect a second channel");
+    const off = youtubeRow("Canopticon");
+    expect(off).toContain("Connect a second channel");
+    expect(off).toContain('name="second" value="1"');
+    const on = youtubeRow("Canopticon", "thecanopticon");
+    expect(on).toContain("thecanopticon");
+    expect(on).toContain('value="youtube2_oauth"');
   });
 });

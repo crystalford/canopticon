@@ -927,10 +927,62 @@ export function countByNetwork(
   return out;
 }
 
+/** Which YouTube channel a clip goes to, or none and why (2026-12-12):
+ *  the main channel for a cut scored high enough (any cut sent by hand),
+ *  else the second channel, which also takes the overflow once the main
+ *  channel has had its day. `only` is a button for one channel. */
+export function youtubeChannel(o: {
+  only: 1 | 2 | null;
+  sent: boolean;
+  main: boolean;
+  second: boolean;
+  mainFull: boolean;
+  secondFull: boolean;
+  high: boolean;
+}): { channel: 1 | 2 | null; line: string } {
+  const up = (c: 1 | 2) => ({
+    channel: c,
+    line:
+      c === 2
+        ? "Uploading to the second YouTube channel in the background."
+        : "Uploading to YouTube in the background.",
+  });
+  if (o.only === 1)
+    return o.main && !o.mainFull
+      ? up(1)
+      : { channel: null, line: o.main ? "YouTube's day is used." : "YouTube is not connected." };
+  if (o.only === 2)
+    return o.second && !o.secondFull
+      ? up(2)
+      : {
+          channel: null,
+          line: o.second
+            ? "The second channel's day is used."
+            : "The second YouTube channel is not connected.",
+        };
+  if (o.sent) return { channel: null, line: "Already on YouTube." };
+  if (o.main && o.high && !o.mainFull) return up(1);
+  if (o.second && !o.secondFull) return up(2);
+  if (o.main && !o.high)
+    return {
+      channel: null,
+      line: `YouTube left out: it takes only cuts scored ${YOUTUBE_MIN_SCORE} or more.`,
+    };
+  return { channel: null, line: "YouTube left out: today's uploads are used." };
+}
+
 /** The networks a clip can be sent to one at a time through Buffer. */
 export const BUFFER_NETWORKS = ["tiktok", "youtube", "instagram", "threads"] as const;
 export const networkName = (s: string) =>
-  ({ tiktok: "TikTok", youtube: "YouTube", instagram: "Instagram", threads: "Threads" })[s] ?? s;
+  (
+    ({
+      tiktok: "TikTok",
+      youtube: "YouTube",
+      youtube2: "YouTube (second channel)",
+      instagram: "Instagram",
+      threads: "Threads",
+    }) as Record<string, string>
+  )[s] ?? s;
 export async function sendShorts(
   env: Env,
   id: string,
@@ -942,33 +994,50 @@ export async function sendShorts(
   if (!r.public) return { ok: false, line: "Put the clip on the site first." };
   // With YouTube connected directly (2026-12-11, clips/youtube.ts), YouTube
   // goes up from the site in the background and Buffer keeps the rest.
-  const { youtubeConnected, YOUTUBE_DIRECT_PER_DAY } = await import("./youtube");
+  const { youtubeConnected, YOUTUBE_DIRECT_PER_DAY, YOUTUBE2_PER_DAY } = await import("./youtube");
   const direct = await youtubeConnected(env);
+  // The second channel (2026-12-12) takes the cuts the main channel does not.
+  const second = await youtubeConnected(env, 2);
   let ytLine = "";
-  if (direct && (!opts.only || opts.only === "youtube")) {
-    const sentYt = (() => {
+  const ytOnly = opts.only === "youtube" || opts.only === "youtube2";
+  if ((direct || second) && (!opts.only || ytOnly)) {
+    const sentTo = (() => {
       try {
-        return (JSON.parse(r.buffer_sent || "[]") as Array<{ service?: string }>).some(
-          (x) => x.service === "youtube",
+        return (JSON.parse(r.buffer_sent || "[]") as Array<{ service?: string }>).map(
+          (x) => x.service ?? "",
         );
       } catch {
-        return false;
+        return [] as string[];
       }
     })();
-    const full = (await youtubeToday(env, new Date(), true)) >= YOUTUBE_DIRECT_PER_DAY;
-    const low = !!opts.auto && (r.post_score ?? 0) + (r.post_timing ?? 0) < YOUTUBE_MIN_SCORE;
-    if (sentYt) ytLine = " Already on YouTube.";
-    else if (full) ytLine = ` YouTube left out: ${YOUTUBE_DIRECT_PER_DAY} went up today.`;
-    else if (low)
-      ytLine = ` YouTube left out: it takes only cuts scored ${YOUTUBE_MIN_SCORE} or more.`;
-    else {
+    const sentYt = sentTo.includes("youtube") || sentTo.includes("youtube2");
+    const mainFull =
+      direct && (await youtubeToday(env, new Date(), true)) >= YOUTUBE_DIRECT_PER_DAY;
+    const secondFull = second && ((await networkDay(env)).youtube2 ?? 0) >= YOUTUBE2_PER_DAY;
+    const high = !opts.auto || (r.post_score ?? 0) + (r.post_timing ?? 0) >= YOUTUBE_MIN_SCORE;
+    const pick = youtubeChannel({
+      only: opts.only === "youtube2" ? 2 : opts.only === "youtube" ? 1 : null,
+      sent: sentYt,
+      main: direct,
+      second,
+      mainFull,
+      secondFull,
+      high,
+    });
+    if (pick.channel) {
       const { enqueue } = await import("./jobs");
-      await enqueue(env, "youtube", id, "Uploading a clip to YouTube", {
-        page: `/admin/clips/${id}`,
-      });
-      ytLine = " Uploading to YouTube in the background.";
+      await enqueue(
+        env,
+        "youtube",
+        id,
+        pick.channel === 2
+          ? "Uploading a clip to the second YouTube channel"
+          : "Uploading a clip to YouTube",
+        { args: { channel: pick.channel }, page: `/admin/clips/${id}` },
+      );
     }
-    if (opts.only === "youtube") return { ok: !full && !low && !sentYt, line: ytLine.trim() };
+    ytLine = ` ${pick.line}`;
+    if (ytOnly) return { ok: !!pick.channel, line: pick.line };
   }
   // More networks connected directly (2026-12-11, clips/social.ts): with
   // "Post now to all" or autopilot, each one switched on for autopilot gets
