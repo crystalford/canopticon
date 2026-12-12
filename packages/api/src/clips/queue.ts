@@ -23,6 +23,8 @@ import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
 import { HOUSE_SQL, SHORT_FORM_MAX_S, clipById, clipTitle, credited } from "./data";
+import { KEY_SQL } from "./source-registry";
+import { sourceBars } from "./source-state";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
 import { spend, xKeys } from "./watch";
 import { postVideo } from "./x";
@@ -302,8 +304,16 @@ export const OUTSIDE_RECESS_SCORE = 7;
 export const HOUSE_RETURNS = "2027-01-25";
 export const outsideMin = (now: Date = new Date()): number =>
   ottawaDay(now) < HOUSE_RETURNS ? OUTSIDE_RECESS_SCORE : OUTSIDE_MIN_SCORE;
-const barSql = (house: number, now: Date) =>
-  `${WITH_TIMING} >= CASE WHEN ${HOUSE_SQL} THEN ${house} ELSE ${outsideMin(now)} END`;
+/** The bar a lane holds a cut to: the House's, or the bar for everything
+ *  outside it, unless the cut's source has its own (Admin's Sources page),
+ *  which never goes under the lane's own minimum. */
+export const barSql = (house: number, now: Date, bars: Record<string, number> = {}) => {
+  const base = `CASE WHEN ${HOUSE_SQL} THEN ${house} ELSE ${outsideMin(now)} END`;
+  const own = Object.entries(bars).filter(([k]) => /^[a-z]+$/.test(k));
+  if (!own.length) return `${WITH_TIMING} >= ${base}`;
+  const key = `(SELECT ${KEY_SQL} FROM clip_sources s WHERE s.id = clip_moments.source_id)`;
+  return `${WITH_TIMING} >= CASE ${key} ${own.map(([k, b]) => `WHEN '${k}' THEN ${Math.max(b, house === X_MIN_SCORE ? X_MIN_SCORE : 0)}`).join(" ")} ELSE ${base} END`;
+};
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
 
 /** The first Ottawa day still in the line. */
@@ -343,13 +353,14 @@ const sinceDay = (now: Date) => ottawaDay(new Date(now.getTime() - (KEEP_DAYS + 
  *  first; not posted, queued by hand, held or too long for X), and what
  *  went out on X or is queued there by hand. */
 async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePast[] }> {
+  const bars = await sourceBars(env);
   const [rows, done] = await Promise.all([
     all<LaneRow>(
       env.DB,
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= ?
-         AND ${barSql(X_MIN_SCORE, now)}
+         AND ${barSql(X_MIN_SCORE, now, bars)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
       [oldestDay(now), X_MAX_S, ottawaDay(now)],
     ).catch(() => []),
@@ -371,13 +382,14 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
  *  version can go: the author's longer videos do well on TikTok), and what
  *  went to Buffer. */
 async function shortsLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePast[] }> {
+  const bars = await sourceBars(env);
   const [rows, done] = await Promise.all([
     all<LaneRow>(
       env.DB,
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
          AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week')
-         AND ${barSql(MIN_POST_SCORE, now)}
+         AND ${barSql(MIN_POST_SCORE, now, bars)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 60`,
       [oldestDay(now), HELD, ottawaDay(now)],
     ).catch(() => []),

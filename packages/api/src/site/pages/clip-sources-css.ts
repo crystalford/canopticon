@@ -68,7 +68,27 @@ export const SOURCES_ADMIN_CSS = `
 .sx-ds.queued, .sx-ds.claimed { color: var(--cobalt-ink); }
 .sx-dt { color: var(--muted); }
 .sx-de { display: block; color: var(--red-ink); margin-left: 90px; }
+.sx-lim { margin-top: 10px; font-size: var(--t-sm); }
+.sx-lim summary { cursor: pointer; color: var(--body); }
+.sx-edit { color: var(--cobalt-ink); margin-left: 6px; }
+.sx-lf { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 8px; }
+.sx-lf label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+.sx-lf input { width: 96px; }
+.sx-radar { margin-top: 16px; }
+.sx-radar h2, .sx-rank h2 { font-size: var(--t-md); margin: 0 0 4px; }
+.sx-rl { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.sx-rl li { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 12px; }
+.sx-rs { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sx-rs b { font-size: var(--t-ui); font-weight: 650; }
+.sx-rlogos { display: flex; gap: 4px; flex: none; }
+.sx-rank { margin-top: 28px; }
+.sx-tw { overflow-x: auto; margin-top: 10px; }
+.sx-t { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.sx-t th, .sx-t td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--hair); vertical-align: top; white-space: nowrap; }
+.sx-t th { color: var(--muted); font-weight: 500; }
+.sx-t td.sx-adv { white-space: normal; min-width: 220px; color: var(--body); }
 @media (max-width: 640px) {
+  .sx-rl li { flex-wrap: wrap; }
   .sx-top { flex-wrap: wrap; }
   .sx-act { width: 100%; justify-content: space-between; }
   .sx-sp { grid-column: 1 / -1; }

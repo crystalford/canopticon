@@ -414,6 +414,44 @@ app.post("/admin/clips/sources/check", async (c) => {
     303,
   );
 });
+app.post("/admin/clips/sources/limits", async (c) => {
+  const f = await c.req.formData();
+  const key = String(f.get("key") ?? "");
+  const { sourceSpec } = await import("../../clips/source-registry");
+  const { setSourceSetting } = await import("../../clips/source-state");
+  const s = sourceSpec(key);
+  if (!s) return c.redirect(toSources("error", "No such source."), 303);
+  if (f.get("reset") === "1") {
+    await setSourceSetting(c.env, key, {});
+    return c.redirect(toSources("done", `${s.name} is back to its default limits.`, key), 303);
+  }
+  const num = (name: string) => {
+    const v = String(f.get(name) ?? "").trim();
+    return v === "" ? undefined : Number(v);
+  };
+  const perDay = s.perDay !== undefined ? num("perDay") : undefined;
+  const bar = num("bar");
+  if (
+    (perDay !== undefined && !(perDay >= 0 && perDay <= 50)) ||
+    (bar !== undefined && !(bar >= 1 && bar <= 10))
+  )
+    return c.redirect(
+      toSources("error", "A day's limit is 0 to 50, a posting score 1 to 10.", key),
+      303,
+    );
+  await setSourceSetting(c.env, key, {
+    ...(perDay !== undefined ? { perDay } : {}),
+    ...(bar !== undefined ? { bar } : {}),
+  });
+  return c.redirect(
+    toSources(
+      "done",
+      `${s.name}: ${perDay !== undefined ? `reads up to ${perDay} a day, ` : ""}posts at ${bar ?? "its default"} and up. The next check uses it.`,
+      key,
+    ),
+    303,
+  );
+});
 app.post("/admin/clips/sources/hours", async (c) => {
   const f = await c.req.formData();
   const v = String(f.get("hours") ?? "");

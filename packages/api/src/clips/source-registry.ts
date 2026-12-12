@@ -47,6 +47,9 @@ export interface ClipSource {
   how: string;
   /** Read through the home downloader on the author's computer. */
   downloader?: boolean;
+  /** Recordings it reads (or, for committees, plans) a day by default; none
+   *  when every one is read. Changed per source on Admin's Sources page. */
+  perDay?: number;
 }
 
 export const CLIP_SOURCES: readonly ClipSource[] = [
@@ -74,6 +77,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "committees",
+    perDay: 2,
     name: "Committees",
     symbol: "Cm",
     group: "canada",
@@ -95,6 +99,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "pmo",
+    perDay: 3,
     name: "Prime Minister of Canada",
     symbol: "Pm",
     group: "canada",
@@ -107,6 +112,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "cpac",
+    perDay: 20,
     name: "CPAC",
     symbol: "Cp",
     group: "canada",
@@ -118,6 +124,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "boc",
+    perDay: 2,
     name: "Bank of Canada",
     symbol: "Bc",
     group: "canada",
@@ -130,6 +137,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "wh",
+    perDay: 3,
     name: "The White House",
     symbol: "Wh",
     group: "world",
@@ -153,6 +161,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "pentagon",
+    perDay: 2,
     name: "Pentagon (DVIDS)",
     symbol: "Dv",
     group: "world",
@@ -164,6 +173,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "un",
+    perDay: 2,
     name: "UN Web TV",
     symbol: "Un",
     group: "world",
@@ -175,6 +185,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "unifeed",
+    perDay: 2,
     name: "UNifeed",
     symbol: "Uf",
     group: "world",
@@ -186,6 +197,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "eu",
+    perDay: 2,
     name: "European Commission",
     symbol: "Ec",
     group: "world",
@@ -208,6 +220,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "cbc",
+    perDay: 3,
     name: "CBC News",
     symbol: "Cb",
     group: "commentary",
@@ -221,6 +234,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "ctv",
+    perDay: 3,
     name: "CTV News",
     symbol: "Ct",
     group: "commentary",
@@ -234,6 +248,7 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
   },
   {
     key: "global",
+    perDay: 3,
     name: "Global News",
     symbol: "Gl",
     group: "commentary",

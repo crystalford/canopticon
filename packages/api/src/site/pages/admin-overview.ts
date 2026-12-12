@@ -141,6 +141,18 @@ function needsYou(h: Home, waiting: number, now: Date): string {
     );
   const link = (href: string, label: string, primary = false) =>
     `<a href="${href}" class="btn sm${primary ? " primary" : ""}">${esc(label)}</a>`;
+  for (const al of h.alerts ?? [])
+    row(
+      "!",
+      al.text,
+      esc(al.detail),
+      link(
+        al.key === "checks"
+          ? "/admin/clips"
+          : `/admin/clips/sources${al.key === "downloader" ? "" : `#src-${al.key}`}`,
+        al.key === "checks" ? "Clips" : "Sources",
+      ),
+    );
   if (!h.autopilot)
     row(
       "!",

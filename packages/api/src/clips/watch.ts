@@ -96,7 +96,7 @@ import {
 } from "./parlvu";
 import { ROUNDUP_SYSTEM, ROUNDUP_TOOL, noneWhy, parseRoundup, roundupPrompt } from "./roundup";
 import { KEY_SQL, type SourceKey, keyOfRecording } from "./source-registry";
-import { sourcesOff } from "./source-state";
+import { sourceSettings, sourcesOff } from "./source-state";
 import { type Timing, timingFor } from "./timing";
 import { UNTV, fetchMeeting, listMeetings } from "./un";
 import {
@@ -384,6 +384,9 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   // it (switched off or not); else every source not switched off.
   const off = opts.only ? new Set<string>() : await sourcesOff(env);
   const want = (k: string) => (opts.only ? opts.only === k : !off.has(k));
+  // Each source's own daily limit (Admin's Sources page), else its default.
+  const settings = await sourceSettings(env);
+  const cap = (k: string, d: number) => settings[k]?.perDay ?? d;
   const today = ottawaDay(now);
   const lines: string[] = [];
   const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)) };
@@ -659,7 +662,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           [ottawaMidnightSql(ottawaDay(now))],
         );
         const next =
-          (read?.n ?? 0) < UN_PER_DAY
+          (read?.n ?? 0) < cap("un", UN_PER_DAY)
             ? await one<SourceRow>(
                 env.DB,
                 "SELECT * FROM clip_sources WHERE source = 'un' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 1",
@@ -724,7 +727,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           [ottawaMidnightSql(ottawaDay(now))],
         );
         const next =
-          (read?.n ?? 0) < DVIDS_PER_DAY
+          (read?.n ?? 0) < cap("pentagon", DVIDS_PER_DAY)
             ? await one<SourceRow>(
                 env.DB,
                 "SELECT * FROM clip_sources WHERE source = 'dvids' AND status = 'seen' ORDER BY day DESC, seen_at DESC LIMIT 1",
@@ -789,7 +792,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'unifeed' AND status = 'read' AND read_at >= ?",
           [ottawaMidnightSql(ottawaDay(now))],
         );
-        if ((read?.n ?? 0) < UNIFEED_PER_DAY) {
+        if ((read?.n ?? 0) < cap("unifeed", UNIFEED_PER_DAY)) {
           const waiting = await all<SourceRow>(
             env.DB,
             "SELECT * FROM clip_sources WHERE source = 'unifeed' AND status = 'seen' AND day >= ? ORDER BY seen_at DESC LIMIT 4",
@@ -880,7 +883,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'eu' AND status = 'read' AND read_at >= ?",
           [ottawaMidnightSql(ottawaDay(now))],
         );
-        if ((read?.n ?? 0) < EU_PER_DAY) {
+        if ((read?.n ?? 0) < cap("eu", EU_PER_DAY)) {
           const open = new Set(listed.filter((v) => v.open).map((v) => `eu:${v.reference}`));
           const waiting = await all<SourceRow>(
             env.DB,
@@ -965,7 +968,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     const left = new Map(
       YT_CHANNELS.map((c) => [
         c.source,
-        c.perDay - (asked.find((a) => a.source === c.source)?.n ?? 0),
+        cap(c.source, c.perDay) - (asked.find((a) => a.source === c.source)?.n ?? 0),
       ]),
     );
     const fresh = await all<SourceRow>(
@@ -1067,7 +1070,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'read' AND read_at >= ?",
           [ottawaMidnightSql(ottawaDay(now))],
         );
-        let room = Math.min(CPAC_WEB_PER_CHECK, CPAC_WEB_PER_DAY - (read?.n ?? 0));
+        let room = Math.min(CPAC_WEB_PER_CHECK, cap("cpac", CPAC_WEB_PER_DAY) - (read?.n ?? 0));
         if (room > 0) {
           const waiting = await all<SourceRow>(
             env.DB,
@@ -1832,7 +1835,9 @@ export async function planWorthy(
      WHERE m.segments IS NOT NULL AND s.day = ? AND s.title NOT LIKE 'Question Period%' AND s.title NOT LIKE 'Senate sitting%'`,
     [today],
   );
-  return (planned?.n ?? 0) < COMMITTEE_PLANS_PER_DAY;
+  const own = (await sourceSettings(env).catch(() => ({}) as Record<string, { perDay?: number }>))
+    .committees?.perDay;
+  return (planned?.n ?? 0) < (own ?? COMMITTEE_PLANS_PER_DAY);
 }
 
 /** The longest transcript the editor reads whole, in sentences (about 25,000
