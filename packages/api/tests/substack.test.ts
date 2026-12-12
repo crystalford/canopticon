@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isSubstack, noteText, noteTop, piecesOf } from "../src/clips/substack";
+import {
+  isSubstack,
+  noteText,
+  noteTop,
+  piecesOf,
+  plainLine,
+  sentencesUpTo,
+} from "../src/clips/substack";
 import { allArticles } from "../src/site/content/store";
 
 describe("Substack Notes", () => {
@@ -17,14 +24,56 @@ describe("Substack Notes", () => {
     expect(noteTop(body, 70)).toBe("First paragraph says what happened, with a link and bold.");
   });
 
-  it("writes a Note: headline, the top, where to watch and read", () => {
+  it("writes a Note: what was said, the piece's opening, one address", () => {
     const t = noteText(
-      { id: "abc123", headline: "Joly on the $831 million" },
-      { slug: "a-piece", title: "A piece", body: "The top.\n\n## One\nx" },
+      {
+        id: "abc123",
+        headline: "Joly on the $831 million",
+        dek: "Joly says **$831 million** is on the table [2].",
+      },
+      {
+        slug: "a-piece",
+        title: "A piece",
+        body: "The top says what was found. More of it.\n\nSecond.\n\n## One\nx",
+      },
+      new Date("2026-12-11T20:00:00Z"),
     );
     expect(t).toBe(
-      'Joly on the $831 million\n\nThe top.\n\nThe full exchange: https://canopticon.com/clips/abc123\n\nThe piece, "A piece": https://canopticon.com/articles/a-piece',
+      "Joly says $831 million is on the table.\n\nThe top says what was found. More of it.\n\nMore: https://canopticon.com/articles/a-piece",
     );
+    expect(t.match(/https?:\/\//g)).toHaveLength(1);
+  });
+
+  it("leads with the piece's newest update when it is recent", () => {
+    const piece = {
+      slug: "p",
+      title: "P",
+      body: "The old state of things.\n\n## One\nx",
+      updates: [
+        { date: "2026-12-01", text: "An older update." },
+        {
+          date: "2026-12-11",
+          text: "On 11 December the sale was dropped ([release](https://x.example)).",
+        },
+      ],
+    };
+    const now = new Date("2026-12-12T14:00:00Z");
+    expect(noteText({ id: "c", headline: "H", dek: "Said." }, piece, now)).toContain(
+      "On 11 December the sale was dropped (release).",
+    );
+    expect(noteText({ id: "c", headline: "H", dek: "Said." }, piece, now)).not.toContain(
+      "old state",
+    );
+    // A month on, the opening leads again.
+    expect(noteText({ id: "c", headline: "H" }, piece, new Date("2027-01-20T14:00:00Z"))).toBe(
+      "H\n\nThe old state of things.\n\nMore: https://canopticon.com/articles/p",
+    );
+  });
+
+  it("keeps whole sentences up to the limit", () => {
+    expect(sentencesUpTo("One. Two two. Three three three.", 14)).toBe("One. Two two.");
+    expect(sentencesUpTo("short", 14)).toBe("short");
+    expect(plainLine("A [link](/x), **bold** and a ref [1, 2].")).toBe("A link, bold and a ref.");
   });
 
   it("finds a clip's live pieces from its related list, articles only", () => {

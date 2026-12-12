@@ -135,5 +135,7 @@ describe("This week in Parliament", () => {
     const note = weekNoteText(post);
     expect(note.startsWith("This week in Parliament, 7 to 11 December 2026")).toBe(true);
     expect(note).not.toContain("#");
+    expect(note).not.toMatch(/https?:\/\//);
+    expect(note).toContain("This week:\n– Stellantis");
   });
 });
