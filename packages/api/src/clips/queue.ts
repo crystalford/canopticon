@@ -23,6 +23,7 @@ import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
 import { HOUSE_SQL, SHORT_FORM_MAX_S, clipById, clipTitle, credited } from "./data";
+import { HOUSE_AWAY_UNTIL } from "./editor";
 import { KEY_SQL } from "./source-registry";
 import { sourceBars } from "./source-state";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
@@ -301,7 +302,7 @@ export const OUTSIDE_MIN_SCORE = 8;
  *  press conferences scored 7 and none reached TikTok). It goes back to
  *  OUTSIDE_MIN_SCORE on the House's return. */
 export const OUTSIDE_RECESS_SCORE = 7;
-export const HOUSE_RETURNS = "2027-01-25";
+export const HOUSE_RETURNS = HOUSE_AWAY_UNTIL;
 export const outsideMin = (now: Date = new Date()): number =>
   ottawaDay(now) < HOUSE_RETURNS ? OUTSIDE_RECESS_SCORE : OUTSIDE_MIN_SCORE;
 /** The bar a lane holds a cut to: the House's, or the bar for everything

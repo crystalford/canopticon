@@ -186,7 +186,30 @@ export function isPoliticsShow(title: string): boolean {
 /** A news outlet's video worth answering (2026-12-11, the author: "higher up
  *  stuff", the national story, with a high bar): never local morning shows,
  *  weather, crime or sport, whatever words it shares with the news. */
+/** A local station's newscast or morning show ("CTV News Calgary at 6",
+ *  "CTV News Regina Dec. 11", "Noon Update", "Global News Hour"): a city's
+ *  stories, seldom anyone national speaking. */
+const LOCAL_CAST =
+  /\bCTV News (?!Channel\b)[A-Z][a-z]+(?: [A-Z][a-z]+)?(?: at| for| Noon| Six| Dec| Jan| Feb| Mar| Apr| May| Jun| Jul| Aug| Sep| Oct| Nov|,| [0-9])|\bNoon Update\b|\bat (?:Six|6|11(?::30)?)\b|\bSix for\b|\bGlobal News (?:Hour|Morning|at)\b|\bFeel Goods\b/;
+
+/** How worth fetching a news video looks from its title, before anything is
+ *  downloaded: what it touches on this site and in today's headlines, a
+ *  person's own words in quotation marks, and someone in office or in the
+ *  news by role. */
+export function newsRank(title: string, touches: number): number {
+  let r = Math.min(touches, 4) * 2;
+  if (/[‘“"'][^‘’“”"']{8,}[’”"']\s*:/.test(title) || /^[‘“"]/.test(title)) r += 3;
+  if (
+    /\b(?:minister|premier|prime minister|president|leader|MP|MPP|senator|mayor|Carney|Poilievre|Joly|Champagne|Anand|Ford|Eby|Smith|Legault|Trump|Modi|Unifor|ambassador|CEO|chief|commissioner|governor)\b/i.test(
+      title,
+    )
+  )
+    r += 2;
+  return r;
+}
+
 export function newsWorthy(title: string): boolean {
+  if (LOCAL_CAST.test(title)) return false;
   return !/\bYour Morning\b|\bmorning show\b|\bweather\b|\bsnow(?:fall|storm|y)?\b|\bstorms?\b|\bforecast\b|\btraffic\b|\bcharged\b|\bmurder\b|\bhomicide\b|\bstabb\w*|\bshooting\b|\bcrash\b|\bfire\b|\bmissing\b|\bsports?\b|\bNHL\b|\bNBA\b|\bNFL\b|\bweekend\b/i.test(
     title,
   );
