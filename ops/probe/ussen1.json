@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-12T03:52:32Z",
+  "run_id": "48927526344",
+  "method": "POST",
+  "path": "/v1/admin/clips/run?only=ussen",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"6 words from today's headlines; 597 from this site's pieces.\"\n  ]\n}"
+}
