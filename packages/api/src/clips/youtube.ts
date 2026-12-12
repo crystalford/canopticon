@@ -26,9 +26,13 @@ type Fetch = typeof fetch;
 export const YT_CALLBACK = "https://canopticon.com/op/admin/clips/youtube/callback";
 export const YT_SCOPES =
   "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
-/** How many a day the site uploads to YouTube directly. The channel's own
- *  limit is unpublished; this stays under it until it is known. */
-export const YOUTUBE_DIRECT_PER_DAY = 10;
+/** How many a day the site uploads to the main YouTube channel directly
+ *  (20 since 2026-12-12, the author's ask; it had been 10). Google allows the
+ *  app 100 uploads a day (videos.insert's own bucket, resetting at midnight
+ *  Pacific, developers.google.com/youtube/v3/determine_quota_cost), shared by
+ *  both channels; the channel's own limit is unpublished and is raised by
+ *  verifying the channel in YouTube Studio. */
+export const YOUTUBE_DIRECT_PER_DAY = 20;
 /** A second channel (2026-12-12, the author: "a second youtube channel i
  *  would like to post lower scored clips to"): another channel under the
  *  same Google login, connected with the same Google app and chosen on
