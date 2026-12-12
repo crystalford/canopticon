@@ -116,10 +116,16 @@ export async function channelInfo(
   }).catch(() => null);
   if (!res?.ok) return null;
   const j = (await res.json()) as {
-    items?: Array<{ id?: string; snippet?: { title?: string } }>;
+    items?: Array<{ id?: string; snippet?: { title?: string; customUrl?: string } }>;
   };
   const it = j.items?.[0];
-  return it?.id ? { id: it.id, title: it.snippet?.title ?? it.id } : null;
+  if (!it?.id) return null;
+  // The name and the @handle (2026-12-12): Google's account screen can list a
+  // channel under an old name, and two channels may share a name, so the
+  // handle is what tells them apart.
+  const title = it.snippet?.title ?? it.id;
+  const handle = it.snippet?.customUrl?.replace(/^@?/, "@");
+  return { id: it.id, title: handle ? `${title} (${handle})` : title };
 }
 
 /** The connected channel's name. */
