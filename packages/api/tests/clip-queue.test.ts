@@ -140,17 +140,15 @@ describe("YouTube's daily cap", () => {
   });
 });
 
-describe("X, one a day", () => {
-  it("takes only today's cuts: a lead from the morning, anything else from 6 pm", async () => {
-    const { xEarliest, ottawaAt } = await import("../src/clips/queue");
+describe("X, on the hourly drip", () => {
+  it("takes any clip in the line from the start of the posting hours", async () => {
+    const { xEarliest, ottawaAt, X_PER_DAY } = await import("../src/clips/queue");
     const now = new Date("2026-12-10T20:00:00Z"); // 3 pm in Ottawa
-    expect(xEarliest({ day: "2026-12-09", lead: 1 }, now)).toBeNull();
-    expect(xEarliest({ day: "2026-12-10", lead: 1 }, now)).toBe(
-      ottawaAt("2026-12-10", "07:00").getTime(),
-    );
-    expect(xEarliest({ day: "2026-12-10", lead: 0 }, now)).toBe(
-      ottawaAt("2026-12-10", "18:00").getTime(),
-    );
+    const seven = ottawaAt("2026-12-10", "07:00").getTime();
+    expect(xEarliest({ day: "2026-12-09", lead: 0 }, now)).toBe(seven);
+    expect(xEarliest({ day: "2026-12-10", lead: 1 }, now)).toBe(seven);
+    expect(xEarliest({ day: "2026-12-10", lead: 0 }, now)).toBe(seven);
+    expect(X_PER_DAY).toBeGreaterThanOrEqual(17);
   });
 });
 

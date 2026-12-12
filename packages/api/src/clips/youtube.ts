@@ -27,19 +27,20 @@ export const YT_CALLBACK = "https://canopticon.com/op/admin/clips/youtube/callba
 export const YT_SCOPES =
   "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
 /** How many a day the site uploads to the main YouTube channel directly
- *  (20 since 2026-12-12, the author's ask; it had been 10). Google allows the
+ *  (60 since 2026-12-12, the author's "open the floodgates"; it had been 10,
+ *  then 20; the second channel 40, so both fill Google's 100). Google allows the
  *  app 100 uploads a day (videos.insert's own bucket, resetting at midnight
  *  Pacific, developers.google.com/youtube/v3/determine_quota_cost), shared by
  *  both channels; the channel's own limit is unpublished and is raised by
  *  verifying the channel in YouTube Studio. */
-export const YOUTUBE_DIRECT_PER_DAY = 20;
+export const YOUTUBE_DIRECT_PER_DAY = 60;
 /** A second channel (2026-12-12, the author: "a second youtube channel i
  *  would like to post lower scored clips to"): another channel under the
  *  same Google login, connected with the same Google app and chosen on
  *  Google's channel picker, so its key uploads only there. It takes the
  *  cuts scored under YOUTUBE_MIN_SCORE (5 and 6: autopilot posts nothing
  *  under 5) and the 7s and up once the main channel has had its day. */
-export const YOUTUBE2_PER_DAY = 10;
+export const YOUTUBE2_PER_DAY = 40;
 export type Channel = 1 | 2;
 /** Where each channel's key is kept, and the service name its uploads are
  *  recorded under in a clip's record. */

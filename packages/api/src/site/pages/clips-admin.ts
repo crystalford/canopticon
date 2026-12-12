@@ -34,13 +34,11 @@ import {
   HELD,
   KEEP_DAYS,
   LEAD_MIN_SCORE,
-  LIMITS,
   type LanePlace,
   MIN_POST_SCORE,
   POST_FROM,
   POST_UNTIL,
   TIKTOK_PER_DAY,
-  X_BEST_HOUR,
   X_MAX_S,
   X_MIN_SCORE,
   YOUTUBE_MIN_SCORE,
@@ -554,7 +552,6 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const on = !!a.autopilot;
   const toggle = `<form method="post" action="/op/admin/clips/autopilot"><input type="hidden" name="on" value="${on ? "0" : "1"}"><button type="submit" class="btn sm${on ? " ghost" : " primary"}">${on ? "Pause autopilot" : "Turn autopilot on"}</button></form>`;
   const n = a.next;
-  const caps = n?.caps ?? { x: 6, shorts: 8 };
   // A time already past goes at the next half-hourly check.
   const nextCheck = new Date(Math.ceil(now.getTime() / 1_800_000) * 1_800_000).toISOString();
   type Slot = {
@@ -633,8 +630,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const xToday = n?.x.today ?? 0;
   const hourlyToday = n?.shorts.today ?? 0;
   const main = `<div class="ap-lane ap-main"><div class="ap-lh"><div class="ap-lt"><h3>Every hour</h3><p>Best first, to every network marked Autopilot below</p></div><span class="ap-count"><strong>${hourlyToday}</strong> sent today</span></div>${body(hourly, live.length > 0, "Nothing more goes out today.", true)}</div>`;
-  const share = caps.x > 0 ? Math.min(100, Math.round((xToday / caps.x) * 100)) : 0;
-  const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>${caps.x === 1 ? "One a day, the day's best" : `Up to ${caps.x} a day, the best first`}</p></div></div><span class="ap-meter" title="${xToday} posted today, limit ${caps.x}"><span>${xToday} of ${caps.x}</span><span class="ap-track"><i style="width:${share}%"></i></span></span></div>${body(xSlots, !!a.x, xToday >= caps.x ? "Today's post is out. The next goes tomorrow." : "Nothing more goes out today.", false, 3)}</div>`;
+  const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>Every hour, the best first</p></div></div><span class="ap-meter" title="${xToday} posted today"><span>${xToday} today</span></span></div>${body(xSlots, !!a.x, "Nothing more goes out today.", false, 3)}</div>`;
   const tile = (o: Outlet) => {
     // A network connected directly is a switch here (2026-12-12).
     const state = !o.via
@@ -658,12 +654,11 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const nets = outs.length
     ? `<div class="ap-nets" id="nets"><div class="ap-lh"><h3>Where clips go</h3><a href="/admin/settings" class="ulink adm-k">Connect or switch networks in Settings</a></div><ul class="ap-ng">${connectedFirst.map(tile).join("")}</ul></div>`
     : "";
-  const limits = `<form method="post" action="/op/admin/clips/limits" class="ap-lim"><label>Posts a day on X <input type="number" name="x" min="${LIMITS.x.min}" max="${LIMITS.x.max}" value="${caps.x}" inputmode="numeric"></label><input type="hidden" name="shorts" value="${caps.shorts}"><button type="submit" class="btn sm">Save</button></form>`;
   const how = `<ul class="ap-steps">
 <li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
 <li><strong>Choosing.</strong> Claude reads each recording, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> One clip an hour, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, best first, to every network switched on for autopilot; the day's biggest go within half an hour. A clip you send by hand counts as that hour's. There is no day limit of our own: each network keeps only its own (TikTok about ${TIKTOK_PER_DAY} a day from any account, posts by hand included; YouTube ${YOUTUBE_DIRECT_PER_DAY}, scored ${YOUTUBE_MIN_SCORE} or more). X gets one a day, the day's best, from ${X_BEST_HOUR > 12 ? X_BEST_HOUR - 12 : X_BEST_HOUR} pm or as soon as a lead is cut. Under ${MIN_POST_SCORE} stays on the site only; anything from outside the House needs ${outsideMin()} or more. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day, never two in a row. Substack gets up to two Notes a day, a clip with its piece. A clip waits up to ${KEEP_DAYS} days.</li>
+<li><strong>Posting.</strong> One clip an hour, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, best first, to every network switched on for autopilot; the day's biggest go within half an hour. A clip you send by hand counts as that hour's. X goes on the same hourly drip. There is no day limit of our own: each network keeps only its own (TikTok about ${TIKTOK_PER_DAY} a day from any account, posts by hand included; Google's 100 YouTube uploads a day, ${YOUTUBE_DIRECT_PER_DAY} to the main channel for clips scored ${YOUTUBE_MIN_SCORE} or more, the rest to the second). Under ${MIN_POST_SCORE} stays on the site only; anything from outside the House needs ${outsideMin()} or more. A cut that repeats one already posted is skipped, and one story gets at most ${STORY_PER_DAY} posts a day, never two in a row. Substack gets a Note an hour, 9 am to 9 pm, each a clip with its piece, never the same piece twice in three days. A clip waits up to ${KEEP_DAYS} days.</li>
 </ul>`;
   const sub = on
     ? `Posting one clip an hour, ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, to ${live.length} network${live.length === 1 ? "" : "s"}${a.x ? ", and the day's best to X" : ""}.`
@@ -671,7 +666,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>Autopilot is ${on ? "on" : "paused"}</h2><p>${sub}</p></div></div>${toggle}</div>
 <div class="ap-lanes">${main}${xLane}</div>
 ${nets}
-<details class="ap-how"><summary>How it works</summary>${limits}${how}</details></section>`;
+<details class="ap-how"><summary>How it works</summary>${how}</details></section>`;
 }
 
 const clock = (hhmm: string) => {
