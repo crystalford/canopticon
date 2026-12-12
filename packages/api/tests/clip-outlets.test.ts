@@ -126,15 +126,25 @@ const next = {
   shorts: { clip: null, at: null, today: 7 },
 };
 
-describe("the hourly drip", () => {
-  it("has no day limit of its own, only an hour between clips", () => {
-    expect(shortsGapMin(SHORTS_PER_DAY)).toBe(60);
-    expect(SHORTS_PER_DAY).toBeGreaterThan(17);
+describe("three a day (2026-12-12, evening)", () => {
+  it("posts three a day, about five hours apart, hand posts counted", () => {
+    expect(SHORTS_PER_DAY).toBe(3);
+    expect(shortsGapMin(SHORTS_PER_DAY)).toBe(320);
     expect(TIKTOK_PER_DAY).toBe(15);
-    // Seven sent by hand before 7 am do not stop the 7 o'clock clip.
-    const seven = new Date("2026-12-12T12:00:05Z");
-    const last = Date.parse("2026-12-12T10:00:00Z");
-    expect(mayPost(seven, { postedToday: 7, cap: SHORTS_PER_DAY, last, gapMin: 60 })).toBe(true);
+    const gap = shortsGapMin(SHORTS_PER_DAY);
+    const last = Date.parse("2026-12-12T12:00:20Z"); // 7:00:20 am Ottawa
+    // 12:30 pm: five and a half hours on, the second goes.
+    expect(
+      mayPost(new Date("2026-12-12T17:30:05Z"), { postedToday: 1, cap: 3, last, gapMin: gap }),
+    ).toBe(true);
+    // 10 am: too soon.
+    expect(
+      mayPost(new Date("2026-12-12T15:00:05Z"), { postedToday: 1, cap: 3, last, gapMin: gap }),
+    ).toBe(false);
+    // Three already out today, two of them by hand: nothing more.
+    expect(
+      mayPost(new Date("2026-12-13T02:00:05Z"), { postedToday: 3, cap: 3, last, gapMin: gap }),
+    ).toBe(false);
   });
 
   it("counts today's posts by network, X from its own column", () => {

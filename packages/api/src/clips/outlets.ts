@@ -22,7 +22,7 @@ export interface Outlet {
   name: string;
   /** "Buffer", "Direct" or "" when not connected. */
   via: "Buffer" | "Direct" | "";
-  /** Autopilot sends its hourly clip here. */
+  /** Autopilot sends each of the day's clips here. */
   auto: boolean;
   today: number;
   /** The network's own ceiling a day, or null. */
@@ -82,7 +82,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
     auto: buf.includes("tiktok"),
     today: day.tiktok ?? 0,
     limit: TIKTOK_PER_DAY,
-    rule: "Every hourly clip",
+    rule: "Each of the day's three",
   });
   const ytDirect = !!yt.hint;
   out.push({
@@ -116,7 +116,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
     toggle: igDirect,
     today: day.instagram ?? 0,
     limit: null,
-    rule: "Every hourly clip",
+    rule: "Each of the day's three",
   });
   for (const n of NETWORKS) {
     if (n.id === "instagram") continue;
@@ -129,7 +129,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
       toggle: !!direct[n.id],
       today: day[n.id] ?? 0,
       limit: null,
-      rule: `Every hourly clip up to ${Math.floor(n.maxS / 60)} minutes`,
+      rule: `Each of the day's three up to ${Math.floor(n.maxS / 60)} minutes`,
     });
   }
   out.push({

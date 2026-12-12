@@ -60,8 +60,8 @@ describe("spreading a lane", () => {
       cand("envoy", "Oceans envoy", 400, 460),
     ];
     const { order, later } = arrange(cands, [], DAY, 5);
-    expect(order.map((c) => c.id)).toEqual(["crime1", "port", "crime2", "envoy", "crime3"]);
-    expect([...later]).toEqual(["crime3"]);
+    expect(order.map((c) => c.id).slice(0, 3)).toEqual(["crime1", "port", "envoy"]);
+    expect([...later].sort()).toEqual(["crime2", "crime3"]);
   });
 
   it("counts what went out today, and only today", () => {

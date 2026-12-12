@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  SHORTS_PER_DAY,
   inWatchWindow,
   mayPost,
   nextSlots,
@@ -53,15 +52,14 @@ describe("two lanes (2026-12-09)", () => {
     expect(shortsGapMin(0)).toBe(960);
   });
 
-  it("posts the default 15 a day once an hour, at each hourly check (2026-12-12)", () => {
+  it("keeps a gap at the half-hourly check a few seconds early (2026-12-12)", () => {
     // A post at 7:00:20 had blocked the 8:00:05 check, so clips went every
     // ninety minutes or two hours.
-    const gap = shortsGapMin(SHORTS_PER_DAY);
     const last = Date.parse("2026-12-12T12:00:20Z"); // 7:00:20 am Ottawa
     const next = new Date("2026-12-12T13:00:05Z");
-    expect(mayPost(next, { postedToday: 1, cap: SHORTS_PER_DAY, last, gapMin: gap })).toBe(true);
+    expect(mayPost(next, { postedToday: 1, cap: 8, last, gapMin: 60 })).toBe(true);
     const half = new Date("2026-12-12T12:30:05Z");
-    expect(mayPost(half, { postedToday: 1, cap: SHORTS_PER_DAY, last, gapMin: gap })).toBe(false);
+    expect(mayPost(half, { postedToday: 1, cap: 8, last, gapMin: 60 })).toBe(false);
   });
 
   it("looks every half hour on weekday afternoons only", () => {
@@ -140,7 +138,7 @@ describe("YouTube's daily cap", () => {
   });
 });
 
-describe("X, on the hourly drip", () => {
+describe("X, three a day", () => {
   it("takes any clip in the line from the start of the posting hours", async () => {
     const { xEarliest, ottawaAt, X_PER_DAY } = await import("../src/clips/queue");
     const now = new Date("2026-12-10T20:00:00Z"); // 3 pm in Ottawa
@@ -148,7 +146,7 @@ describe("X, on the hourly drip", () => {
     expect(xEarliest({ day: "2026-12-09", lead: 0 }, now)).toBe(seven);
     expect(xEarliest({ day: "2026-12-10", lead: 1 }, now)).toBe(seven);
     expect(xEarliest({ day: "2026-12-10", lead: 0 }, now)).toBe(seven);
-    expect(X_PER_DAY).toBeGreaterThanOrEqual(17);
+    expect(X_PER_DAY).toBe(3);
   });
 });
 

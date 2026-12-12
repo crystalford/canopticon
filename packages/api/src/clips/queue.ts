@@ -30,11 +30,14 @@ import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
 import { spend, xKeys } from "./watch";
 import { postVideo } from "./x";
 
-/** X joins the hourly drip since 2026-12-12 (the author: "open the
- *  floodgates"; it had been one a day, the day's best, from 6 pm, since
- *  2026-12-10): one clip an hour, best first, with no day limit of our own.
- *  This number is only a backstop above the seventeen hourly slots. */
-export const X_PER_DAY = 48;
+/** Three a day on each network since the evening of 2026-12-12 (the author:
+ *  after a day of a dozen posts the views fell, "3 times a day posting on
+ *  each… every day but like they have to be 8-9 out of 10s"; the floodgates
+ *  of the same morning had posted every hour). Published studies find no
+ *  penalty for posting often (Buffer, 11.4 million TikTok posts; YouTube's
+ *  Shorts lead: nothing in its systems rewards or punishes a daily count),
+ *  so the limit is a pace, and the bar (AUTO_MIN_SCORE) does the work. */
+export const X_PER_DAY = 3;
 export const X_GAP_MIN = 60;
 export const LEAD_GAP_MIN = 20;
 /** The Ottawa hours clips may go out in. */
@@ -48,7 +51,7 @@ export const POST_UNTIL = "23:00";
  *  YOUTUBE_DIRECT_PER_DAY). This number is only a backstop above the
  *  seventeen hourly slots. It had been a setting, 8 and then 10, two hours
  *  apart. */
-export const SHORTS_PER_DAY = 48;
+export const SHORTS_PER_DAY = 3;
 /** TikTok's own ceiling: "typically around 15 posts per day" per account
  *  through its API, shared by every tool that posts for it, posts made by
  *  hand included (developers.tiktok.com, Content Sharing Guidelines). Past
@@ -288,6 +291,21 @@ export function mayPost(
  *  as 5, and twenty unscored cuts, a rhyming statement among them, sat in
  *  both queues). */
 export const MIN_POST_SCORE = 5;
+/** What autopilot posts anywhere: a posting score (quality plus timing) of
+ *  8 or more, the day's big names and big stories (2026-12-12, the author).
+ *  Under it a cut stays on the site and can be posted by hand. */
+export const AUTO_MIN_SCORE = 8;
+/** The news channels' own cuts (CBC, CTV, Global: panels and interviews)
+ *  wait for something really big: 9 or more (2026-12-12, the author: "hold
+ *  onto the news clips… unless there is something really big dropping"). */
+export const NEWS_MIN_SCORE = 9;
+const NEWS_KEYS = ["cbc", "ctv", "global"] as const;
+/** Each source's own bar, with the news channels held at NEWS_MIN_SCORE. */
+const withNewsBars = (bars: Record<string, number>): Record<string, number> => {
+  const out = { ...bars };
+  for (const k of NEWS_KEYS) out[k] = Math.max(out[k] ?? 0, NEWS_MIN_SCORE);
+  return out;
+};
 /** The posting score the lanes go by: the editor's, plus the timing points
  *  (src/clips/timing.ts) for a subject in today's news nobody has quoted. */
 const SCORE = `(COALESCE(post_score, ${MIN_POST_SCORE}) + COALESCE(post_timing, 0))`;
@@ -299,7 +317,7 @@ export const LEAD_MIN_SCORE = 8;
 /** X takes only cuts scored this high from autopilot (2026-12-09, the
  *  author: raise the bar on X as on YouTube, a quality bar, not a cap).
  *  Posting by hand still takes anything. */
-export const X_MIN_SCORE = 7;
+export const X_MIN_SCORE = 8;
 /** Outside the House (the Senate, committees, the Fed, the UN, the Pentagon
  *  and any later source) autopilot posts a cut to any lane only at this
  *  score (2026-12-09, the author: "a very high bar there as well"). */
@@ -316,11 +334,11 @@ export const outsideMin = (now: Date = new Date()): number =>
  *  outside it, unless the cut's source has its own (Admin's Sources page),
  *  which never goes under the lane's own minimum. */
 export const barSql = (house: number, now: Date, bars: Record<string, number> = {}) => {
-  const base = `CASE WHEN ${HOUSE_SQL} THEN ${house} ELSE ${outsideMin(now)} END`;
+  const base = `CASE WHEN ${HOUSE_SQL} THEN ${house} ELSE ${Math.max(house, outsideMin(now))} END`;
   const own = Object.entries(bars).filter(([k]) => /^[a-z]+$/.test(k));
   if (!own.length) return `${WITH_TIMING} >= ${base}`;
   const key = `(SELECT ${KEY_SQL} FROM clip_sources s WHERE s.id = clip_moments.source_id)`;
-  return `${WITH_TIMING} >= CASE ${key} ${own.map(([k, b]) => `WHEN '${k}' THEN ${Math.max(b, house === X_MIN_SCORE ? X_MIN_SCORE : 0)}`).join(" ")} ELSE ${base} END`;
+  return `${WITH_TIMING} >= CASE ${key} ${own.map(([k, b]) => `WHEN '${k}' THEN ${Math.max(b, house)}`).join(" ")} ELSE ${base} END`;
 };
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
 
@@ -368,7 +386,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= ?
-         AND ${barSql(X_MIN_SCORE, now, bars)}
+         AND ${barSql(AUTO_MIN_SCORE, now, withNewsBars(bars))}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
       [oldestDay(now), X_MAX_S, ottawaDay(now)],
     ).catch(() => []),
@@ -397,7 +415,7 @@ async function shortsLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: L
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
          AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week')
-         AND ${barSql(MIN_POST_SCORE, now, bars)}
+         AND ${barSql(AUTO_MIN_SCORE, now, withNewsBars(bars))}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 60`,
       [oldestDay(now), HELD, ottawaDay(now)],
     ).catch(() => []),
@@ -495,7 +513,7 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
           postedToday: sofar.n,
           cap: caps.x,
           last: sofar.last,
-          gapMin: lead ? LEAD_GAP_MIN : X_GAP_MIN,
+          gapMin: lead ? LEAD_GAP_MIN : shortsGapMin(caps.x),
         }) &&
         (await claim(env, "lane:x", 10))
       ) {
@@ -598,7 +616,10 @@ export async function nextUp(
       clip: xc,
       at: (() => {
         const ready = xc ? xEarliest(xc, now) : null;
-        const t = xc && ready !== null ? when(xs, caps.x, xLead ? LEAD_GAP_MIN : X_GAP_MIN) : null;
+        const t =
+          xc && ready !== null
+            ? when(xs, caps.x, xLead ? LEAD_GAP_MIN : shortsGapMin(caps.x))
+            : null;
         return t && ready !== null ? new Date(Math.max(Date.parse(t), ready)).toISOString() : null;
       })(),
       today: xs.n,
@@ -696,7 +717,7 @@ export async function lineUp(
       xl,
       xByHand,
       caps.x,
-      (c) => (isLead(c) ? LEAD_GAP_MIN : X_GAP_MIN),
+      (c) => (isLead(c) ? LEAD_GAP_MIN : shortsGapMin(caps.x)),
       (c) => xEarliest(c, now),
     ),
     shorts: plan(sl, so, caps.shorts, (c) =>
