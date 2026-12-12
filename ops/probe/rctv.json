@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-12T04:31:20Z",
+  "run_id": "48931161398",
+  "method": "POST",
+  "path": "/v1/admin/clips/run?only=ctv",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"6 words from today's headlines; 597 from this site's pieces.\"\n  ]\n}"
+}
