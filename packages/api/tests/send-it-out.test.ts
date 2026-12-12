@@ -361,7 +361,7 @@ describe("the page", () => {
     expect(fresh.length).toBeGreaterThan(0);
     const html = renderShare(model(), {}, { now });
     const first = fresh[0] as SharePiece;
-    expect(html).toContain('<h1 class="d-h1">Share</h1>');
+    expect(html).toContain('<h1 class="d-h1">Send out</h1>');
     expect(html).toContain(first.title.replace(/&/g, "&amp;").replace(/'/g, "&#39;").slice(0, 20));
     expect((html.match(/<article class="sh-p"/g) ?? []).length).toBe(
       Math.min(fresh.length, SHARE_PAGE),

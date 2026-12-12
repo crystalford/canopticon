@@ -7,6 +7,7 @@ import { type DigestModel, perReader } from "../digest-data";
 import { esc, shell } from "../layout";
 import { shortDate } from "../theme";
 import { adminFrame } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
 
 export function renderDigestPreview(m: DigestModel): string {
   const readers = perReader(m);
@@ -22,7 +23,7 @@ export function renderDigestPreview(m: DigestModel): string {
     : readers.length
       ? `<form method="post" action="/op/admin/digest/send"><button type="submit" class="btn primary">Send to ${readers.length} ${readers.length === 1 ? "reader" : "readers"}</button> <span class="muted">There is no undo once it goes.</span></form>`
       : `<p class="muted">No confirmed reader's picks include these pieces, so nothing would be sent.</p>`;
-  const body = `<div class="col prose"><h1 class="h-display">This week's email</h1><p>Subject: <strong>${esc(digestSubject(m.items))}</strong></p><p>${m.subscribers.length} confirmed ${m.subscribers.length === 1 ? "subscriber" : "subscribers"}${m.pending ? `, ${m.pending} waiting to confirm` : ""}. Each reader gets only the pieces in the topics and kinds they picked.</p>${send}<h2>What it carries</h2><ul>${rows || "<li>Nothing new since the last email.</li>"}</ul><h2>As a reader who follows everything sees it</h2><iframe title="The email" srcdoc="${esc(sample)}" style="width:100%;height:900px;border:1px solid var(--hair);border-radius:14px;background:#fff"></iframe></div>`;
+  const body = `${clipsTabs("email")}<div class="col prose"><h1 class="h-display">This week's email</h1><p>Subject: <strong>${esc(digestSubject(m.items))}</strong></p><p>${m.subscribers.length} confirmed ${m.subscribers.length === 1 ? "subscriber" : "subscribers"}${m.pending ? `, ${m.pending} waiting to confirm` : ""}. Each reader gets only the pieces in the topics and kinds they picked.</p>${send}<h2>What it carries</h2><ul>${rows || "<li>Nothing new since the last email.</li>"}</ul><h2>As a reader who follows everything sees it</h2><iframe title="The email" srcdoc="${esc(sample)}" style="width:100%;height:900px;border:1px solid var(--hair);border-radius:14px;background:#fff"></iframe></div>`;
   return shell({
     title: "This week's email",
     description: "The weekly email before it is sent.",
@@ -31,6 +32,6 @@ export function renderDigestPreview(m: DigestModel): string {
     signedIn: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("email", body),
+    body: adminFrame("send", body),
   });
 }

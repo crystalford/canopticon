@@ -22,6 +22,7 @@ import { hubTopics } from "../data";
 import { esc, shell } from "../layout";
 import { kindColours, shortDate } from "../theme";
 import { adminFrame } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
 
 const KIND_PAIR: Record<string, readonly [string, string]> = {
   research: kindColours("Research"),
@@ -377,7 +378,7 @@ export function renderAdmin(
     desk.monthCents !== undefined
       ? `<span aria-hidden="true">·</span><span title="Conversations started this month, estimated at list prices">${dollars(desk.monthCents)} in conversations this month</span>`
       : ""
-  }</div></div></div>`;
+  }</div></div>${clipsTabs("conversations")}</div>`;
 
   const tools = `<div class="q-tools"><form method="get" action="/admin"><button type="submit" class="toggle" name="decided" value="${on ? "0" : "1"}" aria-pressed="${on}"><span class="sw" aria-hidden="true"></span>Show decided<span class="n">${decided.length}</span></button></form><a href="/op/export" class="btn" title="Every document, article and paper, as Markdown in a few zips"><span class="g g-dl" aria-hidden="true">↓</span>Download the record <span class="sub">.zip</span></a></div>`;
 

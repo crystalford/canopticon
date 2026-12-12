@@ -11,24 +11,27 @@ export type AdminPlace =
   | "overview"
   | "writing"
   | "clips"
-  | "email"
-  | "share"
-  | "practice"
+  | "studio"
+  | "send"
   | "brand"
   | "settings";
 
 const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: string }> = [
   { id: "overview", href: "/admin", name: "Overview", note: "What ran, and what it made" },
-  { id: "writing", href: "/admin/write", name: "Writing", note: "Conversations and uploads" },
-  { id: "clips", href: "/admin/clips", name: "Clips", note: "The day's clip from Parliament" },
-  { id: "email", href: "/admin/digest", name: "Email", note: "The weekly email" },
-  { id: "share", href: "/admin/share", name: "Share", note: "Posts for new pieces" },
   {
-    id: "practice",
-    href: "/admin/practice",
-    name: "Practice",
-    note: "Speaking practice, with feedback on every take",
+    id: "writing",
+    href: "/admin/write",
+    name: "Writing",
+    note: "Conversations with Claude, and stories from the clips",
   },
+  { id: "clips", href: "/admin/clips", name: "Clips", note: "The cuts and the footage" },
+  {
+    id: "studio",
+    href: "/admin/clips/essays",
+    name: "Studio",
+    note: "What you record yourself: video essays, commentary, practice",
+  },
+  { id: "send", href: "/admin/share", name: "Send out", note: "Posts and the weekly email" },
   {
     id: "brand",
     href: "/admin/brand",

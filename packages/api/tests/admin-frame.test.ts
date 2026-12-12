@@ -175,3 +175,27 @@ describe("Buffer", () => {
     expect(calls).toHaveLength(2);
   });
 });
+
+describe("Admin's places, consolidated (2026-12-11)", () => {
+  it("has seven places, each with its own pages as tabs", async () => {
+    const { TAB_GROUPS, clipsTabs, clipsFilter } = await import("../src/site/pages/clips-tabs");
+    expect(ADMIN_PLACES.map((p) => p.name)).toEqual([
+      "Overview",
+      "Writing",
+      "Clips",
+      "Studio",
+      "Send out",
+      "Brand",
+      "Settings",
+    ]);
+    expect(TAB_GROUPS.clips.map((t) => t.label)).toEqual(["Clips", "Footage"]);
+    expect(TAB_GROUPS.writing.map((t) => t.label)).toContain("Stories from the clips");
+    expect(TAB_GROUPS.studio.map((t) => t.label)).toEqual(["Video essays", "Practice"]);
+    expect(TAB_GROUPS.send.map((t) => t.label)).toEqual(["Posts", "Weekly email"]);
+    // To upload and This week light Clips; nothing points off to the site.
+    expect(clipsTabs("upload")).toContain('href="/admin/clips" class="ctab on"');
+    expect(clipsTabs("week")).toContain('href="/admin/clips" class="ctab on"');
+    expect(clipsTabs("today")).not.toContain("/videos");
+    expect(clipsFilter("upload")).toContain('href="/admin/clips/uploads" class="cf-o on"');
+  });
+});

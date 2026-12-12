@@ -7,7 +7,7 @@
 import { type ClipRow, credited, setting, sourceLink } from "../../clips/data";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
+import { clipsFilter, clipsTabs } from "./clips-tabs";
 
 export const UPLOAD_DAYS = 7;
 /** Short form: YouTube Shorts and Instagram take three minutes. */
@@ -165,9 +165,9 @@ export function renderUploads(a: {
     ? `<details class="sd-fold"><summary>Uploaded to YouTube by hand (${done.length})</summary><section class="adm-card up"><ol class="up-l">${done.map((r, i) => row(r, i + 1, !!a.youtube)).join("")}</ol></section></details>`
     : "";
   const body = `${adminHead(
-    "To upload by hand",
-    `Every cut on the site from the last ${UPLOAD_DAYS} days, best first by its posting score (quality plus timing), split by length. Download the files, copy the title and description, and mark each one once it is on YouTube. Do not turn on ads for House or Senate clips: the Speaker's and the Senate's permission rules out financial gain.`,
-  )}${clipsTabs("upload")}${note}${sections}${fold}`;
+    "Clips",
+    `Not on YouTube yet: every cut on the site from the last ${UPLOAD_DAYS} days, best first by its posting score (quality plus timing), split by length. Download the files, copy the title and description, and mark each one once it is on YouTube. Do not turn on ads for House or Senate clips: the Speaker's and the Senate's permission rules out financial gain.`,
+  )}${clipsTabs("upload")}${clipsFilter("upload")}${note}${sections}${fold}`;
   return shell({
     title: "To upload by hand",
     description: "Cuts ranked for uploading by hand.",
