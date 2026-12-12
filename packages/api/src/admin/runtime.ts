@@ -2032,7 +2032,13 @@ app.get("/desk", async (c) => {
 app.post("/clips/run", async (c) => {
   const { runClipWatch } = await import("../clips/watch.ts");
   const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean);
-  const r = await runClipWatch(c.env, { judgeNow: c.req.query("judge") === "1", ids });
+  // ?only=<source key> runs that source's step alone (as Check now does).
+  const only = c.req.query("only") as import("../clips/source-registry.ts").SourceKey | undefined;
+  const r = await runClipWatch(c.env, {
+    judgeNow: c.req.query("judge") === "1",
+    ids,
+    ...(only ? { only } : {}),
+  });
   return c.json({ ok: true, ...r });
 });
 // Every cut over the last N days, compact, for reading across them for
