@@ -134,11 +134,17 @@ describe("three a day (2026-12-12, evening)", () => {
     const gap = shortsGapMin(SHORTS_PER_DAY);
     const last = Date.parse("2026-12-12T12:00:20Z"); // 7:00:20 am Ottawa
     // 12:30 pm: five and a half hours on, the second goes.
-    expect(mayPost(new Date("2026-12-12T17:30:05Z"), { postedToday: 1, cap: 3, last, gapMin: gap })).toBe(true);
+    expect(
+      mayPost(new Date("2026-12-12T17:30:05Z"), { postedToday: 1, cap: 3, last, gapMin: gap }),
+    ).toBe(true);
     // 10 am: too soon.
-    expect(mayPost(new Date("2026-12-12T15:00:05Z"), { postedToday: 1, cap: 3, last, gapMin: gap })).toBe(false);
+    expect(
+      mayPost(new Date("2026-12-12T15:00:05Z"), { postedToday: 1, cap: 3, last, gapMin: gap }),
+    ).toBe(false);
     // Three already out today, two of them by hand: nothing more.
-    expect(mayPost(new Date("2026-12-13T02:00:05Z"), { postedToday: 3, cap: 3, last, gapMin: gap })).toBe(false);
+    expect(
+      mayPost(new Date("2026-12-13T02:00:05Z"), { postedToday: 3, cap: 3, last, gapMin: gap }),
+    ).toBe(false);
   });
 
   it("counts today's posts by network, X from its own column", () => {
