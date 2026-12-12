@@ -1391,6 +1391,7 @@ app.get("/admin/clips", async (c) => {
       line: await lineUp(c.env).catch(() => undefined),
       jobs: await jobsNow(c.env),
       pipeline: await clipsPipeline(c.env).catch(() => ""),
+      outlets: await (await import("../clips/outlets")).outlets(c.env).catch(() => []),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

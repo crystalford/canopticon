@@ -44,12 +44,27 @@ export const LEAD_GAP_MIN = 20;
 export const POST_FROM = "07:00";
 export const POST_UNTIL = "23:00";
 
-/** Shorts sent to Buffer a day, at most (the default; set on the Clips page);
- *  a lead short goes 30 minutes after the last, the rest spread over the
- *  posting hours. */
-export const SHORTS_PER_DAY = 8;
+/** The short-video lane has no day limit of its own since 2026-12-12 (the
+ *  author: "a drip of content out, at least every hour… i don't think we
+ *  want a daily cap"): one clip an hour, 7 am to 11 pm, sets the pace, and
+ *  each network keeps only its own ceiling (TIKTOK_PER_DAY, YouTube's
+ *  YOUTUBE_DIRECT_PER_DAY). This number is only a backstop above the
+ *  seventeen hourly slots. It had been a setting, 8 and then 10, two hours
+ *  apart. */
+export const SHORTS_PER_DAY = 48;
+/** TikTok's own ceiling: "typically around 15 posts per day" per account
+ *  through its API, shared by every tool that posts for it, posts made by
+ *  hand included (developers.tiktok.com, Content Sharing Guidelines). Past
+ *  it, the hourly clip goes to the other networks and TikTok waits for
+ *  tomorrow. */
+export const TIKTOK_PER_DAY = 15;
 export const SHORTS_GAP_MIN = 60;
 export const LEAD_SHORT_GAP_MIN = 30;
+/** A gap counts as kept this many minutes early: posting runs at the
+ *  half-hourly check, a few seconds after the hour, so an hour's gap after
+ *  a post at 7:00:20 had not passed at 8:00:05 and the clip waited for the
+ *  8:30 check (2026-12-12). */
+export const GAP_SLACK_MIN = 5;
 
 /** How many Ottawa days a clip stays in the line, today included. */
 export const KEEP_DAYS = 3;
@@ -233,7 +248,8 @@ export async function postingLimits(env: Env): Promise<{ x: number; shorts: numb
   };
   return {
     x: await read("clips_x_per_day", X_PER_DAY, LIMITS.x.max),
-    shorts: await read("clips_shorts_per_day", SHORTS_PER_DAY, LIMITS.shorts.max),
+    // No day limit of its own since 2026-12-12; a saved one is ignored.
+    shorts: SHORTS_PER_DAY,
   };
 }
 
@@ -273,7 +289,7 @@ export function mayPost(
   if (t < ottawaAt(today, POST_FROM).getTime() || t > ottawaAt(today, POST_UNTIL).getTime())
     return false;
   if (o.postedToday >= o.cap) return false;
-  return o.last === null || t - o.last >= o.gapMin * 60_000;
+  return o.last === null || t - o.last >= (o.gapMin - GAP_SLACK_MIN) * 60_000;
 }
 
 /** Under this posting score a cut is not posted automatically (2026-12-09);
@@ -521,8 +537,9 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
       ) {
         const r = await sendShorts(env, c.id, "now", { auto: true });
         // A failure is kept, so the same clip is not offered to Buffer
-        // every half hour.
-        if (!r.ok)
+        // every half hour; a clip left out only because TikTok's day is
+        // used is not a failure: it waits for tomorrow.
+        if (!r.ok && !r.line.includes("TikTok left out"))
           await run(env.DB, "UPDATE clip_moments SET buffer_sent = ? WHERE id = ?", [
             JSON.stringify([{ service: "failed", name: r.line, id: "", at: now.toISOString() }]),
             c.id,
@@ -571,7 +588,11 @@ export async function nextUp(
     if (o.n >= cap) return null;
     const from = ottawaAt(today, POST_FROM).getTime();
     const until = ottawaAt(today, POST_UNTIL).getTime();
-    const at = Math.max(now.getTime(), from, o.last === null ? 0 : o.last + gap * 60_000);
+    const at = Math.max(
+      now.getTime(),
+      from,
+      o.last === null ? 0 : o.last + (gap - GAP_SLACK_MIN) * 60_000,
+    );
     return at <= until ? new Date(at).toISOString() : null;
   };
   const [xc, sc, xs, ss] = await Promise.all([
@@ -647,7 +668,12 @@ export async function lineUp(
       const floor = earliest(c);
       if (left > 0 && !later.has(c.id) && floor !== null) {
         const t = check(
-          Math.max(now.getTime(), from, floor, last === null ? 0 : last + gap(c) * 60_000),
+          Math.max(
+            now.getTime(),
+            from,
+            floor,
+            last === null ? 0 : last + (gap(c) - GAP_SLACK_MIN) * 60_000,
+          ),
         );
         if (t <= until) {
           at = t;
@@ -870,6 +896,37 @@ export function countYoutube(records: string[], since: number): number {
   return n;
 }
 
+/** Posts made today on each network, by the service name kept in a clip's
+ *  record (tiktok, youtube, instagram, threads, bluesky…), autopilot's and
+ *  those made by hand alike; X from its own column. */
+export async function networkDay(env: Env, now = new Date()): Promise<Record<string, number>> {
+  const since = Date.parse(ottawaAt(ottawaDay(now), "00:00").toISOString());
+  const rows = await all<{ buffer_sent: string | null; x_posted_at: string | null }>(
+    env.DB,
+    "SELECT buffer_sent, x_posted_at FROM clip_moments WHERE (buffer_sent IS NOT NULL OR x_posted_at IS NOT NULL) AND day >= ?",
+    [ottawaDay(new Date(now.getTime() - 14 * 86400_000))],
+  ).catch(() => []);
+  return countByNetwork(rows, since);
+}
+
+/** The counting behind networkDay, kept apart to be tested. */
+export function countByNetwork(
+  rows: Array<{ buffer_sent: string | null; x_posted_at: string | null }>,
+  since: number,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of rows) {
+    if (r.x_posted_at && Date.parse(r.x_posted_at) >= since) out.x = (out.x ?? 0) + 1;
+    if (!r.buffer_sent) continue;
+    try {
+      for (const e of JSON.parse(r.buffer_sent) as Array<{ service?: string; at?: string }>)
+        if (e.service && e.service !== "failed" && e.at && Date.parse(e.at) >= since)
+          out[e.service] = (out[e.service] ?? 0) + 1;
+    } catch {}
+  }
+  return out;
+}
+
 /** The networks a clip can be sent to one at a time through Buffer. */
 export const BUFFER_NETWORKS = ["tiktok", "youtube", "instagram", "threads"] as const;
 export const networkName = (s: string) =>
@@ -948,12 +1005,31 @@ export async function sendShorts(
   ).filter(
     (ch) => (!direct || ch.service !== "youtube") && (!igDirect || ch.service !== "instagram"),
   );
+  // TikTok's own ceiling (2026-12-12): past it, the clip goes everywhere else.
+  const tiktokFull = ((await networkDay(env)).tiktok ?? 0) >= TIKTOK_PER_DAY;
+  const tiktokSent = (() => {
+    try {
+      return (JSON.parse(r.buffer_sent || "[]") as Array<{ service?: string }>).some(
+        (x) => x.service === "tiktok",
+      );
+    } catch {
+      return false;
+    }
+  })();
+  if (tiktokFull && all_.some((ch) => ch.service === "tiktok")) {
+    for (let i = all_.length - 1; i >= 0; i--) if (all_[i]?.service === "tiktok") all_.splice(i, 1);
+    ytLine += ` TikTok left out: ${TIKTOK_PER_DAY} went up today, TikTok's own limit.`;
+  } else if (tiktokSent && !opts.only)
+    for (let i = all_.length - 1; i >= 0; i--) if (all_[i]?.service === "tiktok") all_.splice(i, 1);
   if (!all_.length)
     return {
-      ok: false,
-      line: opts.only
-        ? `No ${networkName(opts.only)} account is connected in Buffer.`
-        : "No TikTok, YouTube or Instagram account in Buffer.",
+      ok: /Uploading|Posting/.test(ytLine),
+      line:
+        ytLine.trim() && !opts.only
+          ? ytLine.trim()
+          : opts.only
+            ? `No ${networkName(opts.only)} account is connected in Buffer.`
+            : "No TikTok, YouTube or Instagram account in Buffer.",
     };
   // YouTube only while today's three are not used, and from autopilot only
   // for a cut scored YOUTUBE_MIN_SCORE or more.
