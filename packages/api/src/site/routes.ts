@@ -1590,6 +1590,12 @@ app.get("/admin/clips/essays", async (c) => {
     for (const route of new Set(list)) count.set(route, (count.get(route) ?? 0) + 1);
   }
   const rows = await essays(c.env).catch(() => []);
+  const { essayIdeas } = await import("../clips/essay-ideas");
+  const ideas = await essayIdeas(c.env).catch(() => []);
+  const looking = !!(await one<{ id: string }>(
+    c.env.DB,
+    "SELECT id FROM admin_jobs WHERE kind = 'ideas' AND status IN ('queued', 'running') LIMIT 1",
+  ).catch(() => null));
   const started = rows.map((e) => {
     const slug = pieceOfEssay(e.clip_id) ?? "";
     let title = "";
@@ -1609,6 +1615,8 @@ app.get("/admin/clips/essays", async (c) => {
     renderEssays({
       pieces: piecesFor(allArticles(), count),
       started,
+      ideas,
+      looking,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
@@ -1617,23 +1625,31 @@ app.get("/admin/clips/essays", async (c) => {
 app.get("/admin/clips/essays/:cid{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const rec = await commentaryById(c.env, c.req.param("cid"));
-  const { pieceOfEssay, essayFootageIds, fileOfPiece, graphsOfPiece } = await import(
-    "../clips/essay"
-  );
-  const slug = rec?.kind === "essay" ? pieceOfEssay(rec.clip_id) : null;
+  const { pieceOfEssay, essaySources } = await import("../clips/essay");
+  const src =
+    rec?.kind === "essay" ? await essaySources(c.env, rec.clip_id).catch(() => null) : null;
+  if (!rec || !src) return c.redirect("/admin/clips/essays?error=No%20such%20essay.", 302);
+  const slug = pieceOfEssay(rec.clip_id);
   const { article: art } = await import("./content/store");
   const a = slug ? art(slug) : null;
-  if (!rec || !slug || !a) return c.redirect("/admin/clips/essays?error=No%20such%20essay.", 302);
-  const clips = (await essayFootageIds(c.env, slug).catch(() => [])).length;
+  let ideaTitle = "";
+  if (!slug) {
+    const { ideaById } = await import("../clips/essay-ideas");
+    ideaTitle = (await ideaById(c.env, rec.clip_id.slice(5)).catch(() => null))?.title ?? "";
+  }
   return html(
     renderPackagePage(
       {
         kind: "piece",
-        slug,
-        title: a.headline || a.title,
-        clips,
-        chart: graphsOfPiece(slug).length > 0,
-        cards: Math.min(20, fileOfPiece(slug)?.statements.length ?? 0),
+        slug: slug ?? "",
+        title: a ? a.headline || a.title : ideaTitle || "an idea",
+        clips: src.footage.length,
+        chart: src.graphs.length > 0,
+        cards: Math.min(
+          20,
+          src.files.reduce((n, f) => n + f.statements.length, 0),
+        ),
+        ...(slug ? {} : { fromIdea: true }),
       },
       rec,
       { error: c.req.query("error"), done: c.req.query("done") },
