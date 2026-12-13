@@ -30,6 +30,8 @@ export interface Home {
   toUpload: number;
   stale: StaleMark[];
   activity: ActivityItem[];
+  /** The day's biggest news stories, with the clips and pieces on each. */
+  big?: import("../clips/bigtoday").BigCard[];
   /** Sources failing, the downloader offline, checks stopped (source-stats). */
   alerts?: Array<{ key: string; text: string; detail: string }>;
 }
@@ -84,6 +86,10 @@ export async function homeData(env: Env, now = new Date()): Promise<Home> {
     })(),
     [] as NonNullable<Home["alerts"]>,
   );
+  const big = await safe(
+    import("../clips/bigtoday").then((m) => m.bigCards(env, now)),
+    [] as NonNullable<Home["big"]>,
+  );
   const recent = sinceDays(today, 1);
   return {
     today,
@@ -103,5 +109,6 @@ export async function homeData(env: Env, now = new Date()): Promise<Home> {
     stale: staleMarks(),
     activity: log,
     alerts,
+    big,
   };
 }

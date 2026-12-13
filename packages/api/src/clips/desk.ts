@@ -12,7 +12,8 @@
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { type StoryFile, fileOfStory } from "../site/content/store";
-import { HOUSE_SQL, setting, turnsOf } from "./data";
+import { type BigStory, recentBig, storyFor } from "./bigtoday";
+import { isHouse, setting, turnsOf } from "./data";
 import { type HansardHit, hansardLink, searchHansard } from "./hansard";
 import { OUTSIDE_MIN_SCORE, ottawaDay } from "./queue";
 import { piecesOf } from "./substack";
@@ -55,6 +56,9 @@ export interface DeskStory {
   /** A conversation already started from it, or the story set aside. */
   draftId: string | null;
   status: string | null;
+  /** One of the day's biggest news stories it is on (src/clips/bigtoday.ts),
+   *  by its lead headline and how many outlets carry it. */
+  big?: { title: string; outlets: number } | null;
 }
 
 /** Ranks stories: most clips with no piece, then the best score, then the
@@ -62,6 +66,7 @@ export interface DeskStory {
 export function rankStories(stories: DeskStory[]): DeskStory[] {
   return [...stories].sort(
     (a, b) =>
+      Number(Boolean(b.big)) - Number(Boolean(a.big)) ||
       Number(b.unwritten.length > 0) - Number(a.unwritten.length > 0) ||
       b.best - a.best ||
       b.unwritten.length - a.unwritten.length ||
@@ -116,8 +121,14 @@ export function groupStories(
   return rankStories(out);
 }
 
+/** A clip on one of the day's biggest stories reaches the desk from this
+ *  score, wherever it was recorded (2026-12-13: seven clips on the
+ *  Canada-India deal scored 6 and 7 outside the House and none showed). */
+export const BIG_DESK_MIN = 6;
+
 /** The desk: every story of the last DESK_DAYS with a clip scored
- *  DESK_MIN_SCORE or more (OUTSIDE_MIN_SCORE outside the House). */
+ *  DESK_MIN_SCORE or more (OUTSIDE_MIN_SCORE outside the House), and the
+ *  stories on today's biggest news from BIG_DESK_MIN, first. */
 export async function deskStories(env: Env, now = new Date()): Promise<DeskStory[]> {
   const since = ottawaDay(new Date(now.getTime() - DESK_DAYS * 86400_000));
   const clips = await all<DeskClip>(
@@ -128,8 +139,7 @@ export async function deskStories(env: Env, now = new Date()): Promise<DeskStory
        FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
       WHERE m.day >= ? AND m.status = 'cut' AND m.public = 1 AND m.story IS NOT NULL AND m.story != ''
         AND COALESCE(m.kind, 'clip') NOT IN ('supercut', 'commentary', 'package', 'essay', 'week')
-        AND COALESCE(m.post_score, 0) >= ${DESK_MIN_SCORE}
-        AND (${HOUSE_SQL} OR COALESCE(m.post_score, 0) >= ${OUTSIDE_MIN_SCORE})
+        AND COALESCE(m.post_score, 0) >= ${BIG_DESK_MIN}
       ORDER BY m.day DESC LIMIT 400`,
     [since],
   ).catch(() => []);
@@ -137,7 +147,37 @@ export async function deskStories(env: Env, now = new Date()): Promise<DeskStory
     env.DB,
     "SELECT story, draft_id, status FROM story_desk",
   ).catch(() => []);
-  return groupStories(clips, new Map(marks.map((m) => [m.story.toLowerCase(), m])));
+  const big = await recentBig(env, 36, now).catch(() => []);
+  return deskFrom(clips, new Map(marks.map((m) => [m.story.toLowerCase(), m])), big);
+}
+
+/** The desk's rows from clips scored BIG_DESK_MIN or more: a story on one of
+ *  the biggest stories keeps them all; any other keeps those over its usual
+ *  bar. Pure but for the pieces and files it looks up. */
+export function deskFrom(
+  clips: DeskClip[],
+  marks: Map<string, { draft_id: string | null; status: string }>,
+  big: Array<Pick<BigStory, "title" | "outlets" | "keys" | "terms">>,
+  piecesFor?: (related: string | null) => Array<{ slug: string; title: string }>,
+  fileFor?: (story: string) => StoryFile | null,
+): DeskStory[] {
+  const text = new Map<string, string>();
+  for (const c of clips) {
+    const k = c.story.trim().toLowerCase();
+    text.set(k, `${text.get(k) ?? c.story} ${c.headline ?? ""}`);
+  }
+  const onBig = new Map([...text].map(([k, t]) => [k, storyFor(t, big)]));
+  const kept = clips.filter(
+    (c) =>
+      onBig.get(c.story.trim().toLowerCase()) ||
+      ((c.post_score ?? 0) >= DESK_MIN_SCORE &&
+        (isHouse(c.source, c.source_title) || (c.post_score ?? 0) >= OUTSIDE_MIN_SCORE)),
+  );
+  const rows = groupStories(kept, marks, piecesFor, fileFor).map((s) => {
+    const b = onBig.get(s.story.trim().toLowerCase());
+    return { ...s, big: b ? { title: b.title, outlets: b.outlets.length } : null };
+  });
+  return rankStories(rows);
 }
 
 export async function deskStory(env: Env, story: string): Promise<DeskStory | null> {

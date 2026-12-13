@@ -122,6 +122,7 @@ export interface StoryRow {
 export function ideaMaterial(
   stories: StoryRow[],
   earlier: string[],
+  big: Array<{ title: string; outlets: string[] }> = [],
 ): { text: string; refs: Map<string, IdeaDraw> } {
   const refs = new Map<string, IdeaDraw>();
   const lines: string[] = [];
@@ -216,6 +217,13 @@ export function ideaMaterial(
       ),
     );
   }
+
+  if (big.length)
+    lines.push(
+      "",
+      "BIGGEST IN THE NEWS TODAY (by how many outlets carry it; context, not a reference to cite). Where one of these meets something above (a piece that already argues about it, a theory it fits, clips of the people involved), propose that idea first: it is what people are reading about now.",
+      ...big.map((b) => `- ${b.title} (${b.outlets.length} outlets)`),
+    );
 
   if (earlier.length)
     lines.push(
@@ -349,9 +357,11 @@ export async function proposeIdeas(
     env.DB,
     "SELECT title FROM essay_ideas ORDER BY created_at DESC LIMIT 40",
   ).catch(() => []);
+  const { latestBig } = await import("./bigtoday");
   const { text, refs } = ideaMaterial(
     await clipStories(env),
     earlier.map((e) => e.title),
+    (await latestBig(env).catch(() => [])).slice(0, 5),
   );
   const res = await callClaude(
     env,

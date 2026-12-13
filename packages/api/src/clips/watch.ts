@@ -23,6 +23,7 @@ import {
 } from "./across";
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { costSource, forSource } from "./attribution";
+import { BIG_COUNTS, BIG_RANK, latestBig, recentBig, refreshBig, storyFor } from "./bigtoday";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import {
   floorOf as cpacFloor,
@@ -99,7 +100,7 @@ import {
 import { ROUNDUP_SYSTEM, ROUNDUP_TOOL, noneWhy, parseRoundup, roundupPrompt } from "./roundup";
 import { KEY_SQL, type SourceKey, keyOfRecording } from "./source-registry";
 import { sourceSettings, sourcesOff } from "./source-state";
-import { type Timing, timingFor } from "./timing";
+import { type Timing, timingFor, withBig } from "./timing";
 import { UNTV, fetchMeeting, listMeetings } from "./un";
 import {
   assetUrl,
@@ -394,9 +395,15 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   const cap = (k: string, d: number) => settings[k]?.perDay ?? d;
   const today = ottawaDay(now);
   const lines: string[] = [];
-  const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)) };
+  // Big today (src/clips/bigtoday.ts): the day's biggest stories by how many
+  // outlets carry them, read afresh at most every BIG_EVERY_MIN minutes. A
+  // video or press conference on one is read first.
+  const big = (
+    opts.only ? await latestBig(env).catch(() => []) : await refreshBig(env, f, now).catch(() => [])
+  ).slice(0, BIG_COUNTS);
+  const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)), big };
   lines.push(
-    `${ctx.news.length} words from today's headlines; ${ctx.record.length} from this site's pieces.`,
+    `${ctx.news.length} words from today's headlines; ${ctx.record.length} from this site's pieces.${big[0] ? ` Biggest story: ${big[0].title} (${big[0].outlets.length} outlets).` : ""}`,
   );
 
   // 1a. ParlVU, for the House and (since 2026-12-08) the Senate: the same
@@ -1120,10 +1127,13 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     // spent its three on local newscasts while Joly and Unifor's president on
     // the day's top story waited; sixty newest across every channel also
     // left the White House's one video unread).
+    // A video on one of the day's biggest stories counts 4 more, enough to
+    // be read and to get past a channel's allowance as a top story.
     const rankOf = new Map(
       fresh.map((r) => [
         r.id,
-        newsRank(r.title, storyTouches(`${r.title} ${r.note ?? ""}`, ctx).length),
+        newsRank(r.title, storyTouches(`${r.title} ${r.note ?? ""}`, ctx).length) +
+          (storyFor(`${r.title} ${(r.note ?? "").slice(0, 240)}`, ctx.big) ? BIG_RANK : 0),
       ]),
     );
     fresh.sort(
@@ -1261,9 +1271,13 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         if (room > 0) {
           const waiting = await all<SourceRow>(
             env.DB,
-            "SELECT * FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'seen' AND day >= ? ORDER BY day DESC, seen_at DESC LIMIT 8",
+            "SELECT * FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'seen' AND day >= ? ORDER BY day DESC, seen_at DESC LIMIT 20",
             [since],
           );
+          // The day's biggest stories first.
+          const onBig = (r: SourceRow) =>
+            Number(Boolean(storyFor(`${r.title} ${r.note ?? ""}`, big)));
+          waiting.sort((a, b) => onBig(b) - onBig(a));
           for (const next of waiting) {
             if (room <= 0) break;
             const e = byId.get(next.id);
@@ -2444,6 +2458,14 @@ export async function planSession(
         ),
       )
     : plan.items.map(() => null);
+  // A cut on one of the day's biggest stories gets at least one timing point,
+  // however often its speaker is quoted (2026-12-13: Carney announcing the
+  // India deal got none, as every outlet quoted him).
+  const bigNow = fresh ? await recentBig(env).catch(() => []) : [];
+  for (const [i, it] of plan.items.entries()) {
+    const on = storyFor(`${it.story ?? ""} ${it.headline}`, bigNow);
+    if (on) timings[i] = withBig(timings[i] ?? null, on);
+  }
   let rank = plan.items.length;
   for (const [i, it] of plan.items.entries())
     await keepPlanned(env, s, it, rank--, timings[i] ?? null);
