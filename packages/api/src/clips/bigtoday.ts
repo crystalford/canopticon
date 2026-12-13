@@ -59,6 +59,34 @@ export const POLITICS_FEEDS: Array<{ url: string; outlet: string | null }> = [
   { url: "https://globalnews.ca/politics/feed/", outlet: "Global News" },
 ];
 
+/** The outlets' own front pages, read when Google's top stories come back
+ *  empty (2026-12-13: Google answered the Worker 503 from mid-morning). CBC's
+ *  top stories are in its editors' order, so their place stands in for
+ *  Google's; the others list their Canadian news newest first and only add
+ *  outlets to a story. */
+export const FRONT_FEEDS: Array<{ url: string; outlet: string; ordered: boolean; take: number }> = [
+  {
+    url: "https://www.cbc.ca/webfeed/rss/rss-topstories",
+    outlet: "CBC",
+    ordered: true,
+    take: 15,
+  },
+  {
+    url: "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/",
+    outlet: "The Globe and Mail",
+    ordered: false,
+    take: 30,
+  },
+  { url: "https://globalnews.ca/canada/feed/", outlet: "Global News", ordered: false, take: 10 },
+  {
+    url: "https://www.thestar.com/search/?f=rss&t=article&c=news/canada*&l=50&s=start_time&sd=desc",
+    outlet: "Toronto Star",
+    ordered: false,
+    take: 30,
+  },
+  { url: "https://toronto.citynews.ca/feed/", outlet: "CityNews", ordered: false, take: 15 },
+];
+
 /** How many stories the card shows, and how far down a story still counts as
  *  big for the posting score and the desk. */
 export const BIG_SHOWN = 6;
@@ -153,7 +181,19 @@ export function wordsOf(text: string): string[] {
   return out;
 }
 
-const stem = (w: string) => (w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
+// A people's name counts as its country ("Indian PM Modi" and "Canada-India
+// trade" are one story; 2026-12-13, the front pages split them).
+const COUNTRY: Record<string, string> = {
+  indian: "india",
+  chinese: "china",
+  ukrainian: "ukraine",
+  israeli: "israel",
+  russian: "russia",
+  mexican: "mexico",
+  palestinian: "palestine",
+  iranian: "iran",
+};
+const stem = (w: string) => COUNTRY[w] ?? (w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
 
 /** Words many different stories share (the leaders, the parties, the usual
  *  nouns of politics): a shared one counts half when a headline is matched to
@@ -363,6 +403,25 @@ export function storyFor<T extends Pick<BigStory, "keys" | "terms">>(
   return stories.find((s) => onStory(text, s)) ?? null;
 }
 
+/** The front pages as Google-like stories of one headline each: the ordered
+ *  ones as top stories at their place, the rest as section stories. Pure,
+ *  for the tests. */
+export function frontClusters(
+  xmls: string[],
+  feeds = FRONT_FEEDS,
+): { top: GoogleCluster[]; nation: GoogleCluster[] } {
+  const top: GoogleCluster[] = [];
+  const nation: GoogleCluster[] = [];
+  for (const [i, feed] of feeds.entries())
+    for (const [j, a] of parseHeadlines(xmls[i] ?? "", feed.outlet)
+      .slice(0, feed.take)
+      .entries()) {
+      const c = { lead: a, link: null, articles: [a], position: j + 1 };
+      (feed.ordered ? top : nation).push(c);
+    }
+  return { top, nation };
+}
+
 /** Reads the feeds and ranks today's stories. */
 export async function readBig(
   f: Fetch = fetch,
@@ -379,17 +438,18 @@ export async function readBig(
       return "";
     }
   };
-  const [top, nation, ...pol] = await Promise.all([
+  const [top, nation, ...rest] = await Promise.all([
     get(TOP_FEED),
     get(NATION_FEED),
     ...POLITICS_FEEDS.map((p) => get(p.url)),
   ]);
-  const politics = POLITICS_FEEDS.flatMap((p, i) => parseHeadlines(pol[i] ?? "", p.outlet));
-  return rankBig(
-    parseGoogle(top ?? "").slice(0, 25),
-    parseGoogle(nation ?? "").slice(0, 25),
-    politics,
-  );
+  const politics = POLITICS_FEEDS.flatMap((p, i) => parseHeadlines(rest[i] ?? "", p.outlet));
+  const gTop = parseGoogle(top ?? "").slice(0, 25);
+  const gNation = parseGoogle(nation ?? "").slice(0, 25);
+  if (gTop.length) return rankBig(gTop, gNation, politics);
+  // Google refused: the outlets' own front pages in its place.
+  const fronts = frontClusters(await Promise.all(FRONT_FEEDS.map((p) => get(p.url))));
+  return rankBig(fronts.top, [...gNation, ...fronts.nation], politics);
 }
 
 interface Row {
@@ -450,7 +510,8 @@ export async function refreshBig(
   // Without Google's top stories the ranking is only the three politics
   // feeds, so a story every outlet carries counts three (2026-12-13: Google
   // stopped answering the Worker mid-morning and the India deal, 38 outlets
-  // at 9:30, fell to a 3-outlet item). Keep the last full snapshot instead.
+  // at 9:30, fell to a 3-outlet item). Keep the last full snapshot instead
+  // (the front pages stand in for Google when they answer, and count as full).
   if (!stories.some((s) => s.top !== null)) {
     const full = await all<{ n: number }>(
       env.DB,
