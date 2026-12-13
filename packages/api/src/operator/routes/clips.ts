@@ -5,7 +5,9 @@ import { bufferChannels, isShort } from "../../clips/buffer";
 import {
   beginUpload,
   commentaryById,
+  finishFile,
   finishUpload,
+  forgetTakes,
   putPart,
   saveNotes,
   saveStyle,
@@ -116,6 +118,39 @@ app.post("/admin/clips/commentary/render", async (c) => {
     page: `/admin/clips/${r.clip_id}/record/${cid}`,
   });
   return c.redirect(recPage(r.clip_id, cid, "done", `Making the video.${LEAVE}`), 303);
+});
+
+// One recording read straight through and uploaded (2026-12-13): its lines
+// are found in it when the video is made. "Find the lines again" drops the
+// takes found before (after the notes were changed) and makes it again.
+app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/uploaded", async (c) => {
+  const cid = c.req.param("cid");
+  const b = (await c.req.json().catch(() => ({}))) as { seconds?: unknown; style?: unknown };
+  const f = await finishFile(c.env, cid, b.seconds, b.style);
+  if (!f.ok) return c.json(f);
+  const r = await commentaryById(c.env, cid);
+  await enqueue(c.env, "commentary", cid, "Finding your lines and making the video", {
+    page: r ? `/admin/clips/${r.clip_id}/record/${cid}` : undefined,
+  });
+  return c.json({
+    ok: true,
+    line: `${f.line} Your lines are being found in it and the video made, a few minutes. You can close this page.`,
+  });
+});
+
+app.post("/admin/clips/commentary/find-again", async (c) => {
+  const b = await c.req.parseBody();
+  const cid = cidOk(b.cid);
+  const r = cid ? await commentaryById(c.env, cid) : null;
+  if (!r) return c.redirect(back("error", "No such commentary."), 303);
+  await forgetTakes(c.env, cid);
+  await enqueue(c.env, "commentary", cid, "Finding your lines and making the video", {
+    page: `/admin/clips/${r.clip_id}/record/${cid}`,
+  });
+  return c.redirect(
+    recPage(r.clip_id, cid, "done", `Finding your lines again and making the video.${LEAVE}`),
+    303,
+  );
 });
 
 // The layout: kept for the next time; "Make it again" makes the video again

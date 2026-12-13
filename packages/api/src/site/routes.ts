@@ -109,7 +109,7 @@ import { renderClaude } from "./pages/claude";
 import { renderClip, renderClips } from "./pages/clips";
 import { renderClipAdmin, renderClipsAdmin } from "./pages/clips-admin";
 import { renderFootageLibrary } from "./pages/clips-library";
-import { RECORD_JS, renderRecord } from "./pages/commentary";
+import { RECORD_JS, renderReadLines, renderRecord } from "./pages/commentary";
 import { renderCorrections } from "./pages/corrections";
 import { renderDigestPreview } from "./pages/digest-preview";
 import { type DocView, renderDocument } from "./pages/document";
@@ -1725,6 +1725,16 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}/package/:cid{[a-f0-9]{16}}", async (c) =
   return html(
     renderPackagePage(row, rec, { error: c.req.query("error"), done: c.req.query("done") }),
   );
+});
+
+// The lines to read to his own camera, large, for the phone (2026-12-13).
+app.get("/admin/clips/:id{[a-f0-9]{16}}/record/:cid{[a-f0-9]{16}}/read", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const row = await clipById(c.env, c.req.param("id"));
+  const rec = await commentaryById(c.env, c.req.param("cid"));
+  if (!row || !rec || rec.clip_id !== row.id)
+    return c.redirect("/admin/clips?error=No%20such%20commentary.", 302);
+  return html(renderReadLines(row, rec));
 });
 
 app.get("/admin/clips/:id{[a-f0-9]{16}}/record/:cid{[a-f0-9]{16}}", async (c) => {

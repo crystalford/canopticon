@@ -166,3 +166,108 @@ describe("the recording page", () => {
     expect(plain.some((p) => p.cam || p.still)).toBe(false);
   });
 });
+
+describe("one recording read straight through (2026-12-13)", () => {
+  // Whisper's words for a recording: a false start on line two, a word heard
+  // wrong in line three, and talk between the lines.
+  const said = (text: string, from: number) =>
+    text.split(" ").map((w, i) => ({ word: w, start: from + i * 0.4, end: from + i * 0.4 + 0.3 }));
+  const beats = [
+    { at: 0, say: "This is the deal Ottawa signed in 2022." },
+    { at: 12, say: "Joly says the money is protected, but the contract says otherwise." },
+    { at: 30, say: "That is the part nobody has asked her about." },
+    { at: 45, say: "And this line was never read at all." },
+  ];
+  const words = [
+    ...said("okay rolling", 0),
+    ...said("This is the deal Ottawa signed in 2022.", 2),
+    ...said("Joly says the money, sorry,", 8),
+    ...said("Joly says the money is protected, but the contract says otherwise.", 12),
+    ...said("um", 17),
+    ...said("That is the part nobody has ask her about.", 19),
+    ...said("cut", 24),
+  ];
+
+  it("finds each line, takes the last start of a line said twice, and names what is missing", async () => {
+    const { placeBeats, missingWords } = await import("../src/clips/commentary");
+    const { takes, missing } = placeBeats(beats, words);
+    expect(missing).toEqual([4]);
+    expect(takes.map((t) => t.clip_at)).toEqual([0, 12, 30]);
+    // Line one: from its first word (2 s, less a little) to its last.
+    expect(takes[0]?.from).toBeCloseTo(1.8, 1);
+    expect(takes[0]?.to).toBeGreaterThan(4.8);
+    expect(takes[0]?.to).toBeLessThan(8);
+    // Line two starts at the second try, not the false start at 8 s.
+    expect(takes[1]?.from).toBeCloseTo(11.8, 1);
+    expect(takes[1]?.to).toBeGreaterThan(16.6);
+    expect(takes[1]?.to).toBeLessThanOrEqual(17);
+    // Line three, with "ask" for "asked".
+    expect(takes[2]?.from).toBeCloseTo(18.8, 1);
+    expect(takes[2]?.to).toBeGreaterThan(22.4);
+    expect(takes[2]?.to).toBeLessThanOrEqual(24);
+    expect(missingWords([4])).toBe("Line 4 was not found in what you said, so it is left out.");
+    expect(missingWords([1, 3])).toMatch(/^Lines 1 and 3 were/);
+  });
+
+  it("puts a voice-only take over the clip frozen where it stopped", async () => {
+    const { partsFor, recordingType, isVoiceOnly } = await import("../src/clips/commentary");
+    expect(recordingType("audio/webm;codecs=opus")).toBe("audio/webm");
+    expect(recordingType("video/quicktime")).toBe("video/quicktime");
+    expect(recordingType("audio/x-m4a")).toBe("audio/x-m4a");
+    expect(recordingType("application/zip")).toBe("video/mp4");
+    expect(isVoiceOnly({ rec_mime: "audio/mp4" })).toBe(true);
+    expect(isVoiceOnly({ rec_mime: "video/mp4" })).toBe(false);
+    const parts = partsFor(
+      [{ clip_at: 10, from: 2, to: 6 }],
+      30,
+      "https://c/wide.mp4",
+      "https://c/rec.webm",
+      () => [],
+      {
+        style: { play: "corner", talk: "full" },
+        plays: [{ clip_at: 0, from: 0 }],
+        hide: [],
+        stillUrl: "https://c/wide.mp4",
+        voiceOnly: true,
+      },
+    );
+    expect(parts.map((p) => p.kind)).toEqual(["clip", "me", "clip"]);
+    expect(parts[1]).toMatchObject({ audio_only: true, still: { url: "https://c/wide.mp4" } });
+    // No camera box: there is no camera.
+    expect(parts[0]?.cam).toBeUndefined();
+  });
+
+  it("offers three ways to record, and a plain page of lines to read", async () => {
+    const { renderReadLines } = await import("../src/site/pages/commentary");
+    const clip = {
+      id: "a1dc64e112d04d48",
+      headline: "Joly on Stellantis",
+      clip_start: 100,
+      clip_end: 160,
+      clip_key: "clips/a.mp4",
+    } as never;
+    const row = {
+      id: "0123456789abcdef",
+      clip_id: "a1dc64e112d04d48",
+      status: "done",
+      out_id: "b1dc64e112d04d48",
+      token: "x".repeat(48),
+      plan: JSON.stringify({ source: "file", found: 1, missing: [2] }),
+      beats: JSON.stringify([
+        { at: 0, say: "First line." },
+        { at: 60, say: "Last line." },
+      ]),
+    } as never;
+    const html = renderRecord(clip, row, {});
+    expect(html).toContain('data-way="file"');
+    expect(html).toContain('data-way="voice"');
+    expect(html).toContain('data-way="here"');
+    expect(html).toContain('accept="video/*,audio/*"');
+    expect(html).toContain("/admin/clips/a1dc64e112d04d48/record/0123456789abcdef/read");
+    expect(html).toContain("1 of 2 lines found. Line 2 was not found");
+    expect(html).toContain("Find the lines again");
+    const read = renderReadLines(clip, row);
+    expect(read).toContain("First line.");
+    expect(read).toContain("After the clip");
+  });
+});

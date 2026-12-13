@@ -107,6 +107,9 @@ export function styleOf(raw: unknown): Style {
 export const MAX_BEATS = 4;
 /** R2's multipart parts: every part but the last this size exactly. */
 export const PART_BYTES = 5 * 1024 * 1024;
+/** An uploaded file's parts (2026-12-13): larger, so a long recording from
+ *  the camera goes up in fewer requests (a Worker takes 100 MB at most). */
+export const FILE_PART_BYTES = 20 * 1024 * 1024;
 /** A take shorter than this was a tap, not a take. */
 export const MIN_TAKE_S = 0.8;
 /** The longest take that is transcribed (the cutter's audio limit). */
@@ -336,6 +339,20 @@ export async function saveNotes(env: Env, id: string, beats: Beat[]): Promise<vo
 
 const extOf = (mime: string) => (/webm/.test(mime) ? "webm" : "mp4");
 
+/** What a recording may be (2026-12-13): the page's own camera or
+ *  microphone recording, a file from a camera (a DJI Pocket's MP4, a
+ *  phone's MOV) or a voice memo. Anything else is taken as MP4. */
+export function recordingType(mime: string): string {
+  const t = (mime.split(";")[0] ?? "").trim().toLowerCase();
+  if (/^video\/(mp4|webm|quicktime)$/.test(t)) return t;
+  if (/^audio\/(webm|mp4|mpeg|ogg|wav|x-wav|x-m4a|m4a|aac)$/.test(t)) return t;
+  return "video/mp4";
+}
+
+/** A recording of his voice alone: the clip freezes under it. */
+export const isVoiceOnly = (r: Pick<CommentaryRow, "rec_mime">): boolean =>
+  /^audio\//.test(r.rec_mime ?? "");
+
 /** Begin the upload of a recording (a fresh one each time he records). */
 export async function beginUpload(
   env: Env,
@@ -344,15 +361,15 @@ export async function beginUpload(
 ): Promise<{ ok: boolean; line: string }> {
   const r = await commentaryById(env, id);
   if (!r) return { ok: false, line: "No such commentary." };
-  const type = /^video\/(mp4|webm)/.test(mime) ? mime.split(";")[0] : "video/mp4";
-  const key = `commentary/${id}/rec-${Date.now()}.${extOf(type ?? "")}`;
+  const type = recordingType(mime);
+  const key = `commentary/${id}/rec-${Date.now()}.${extOf(type)}`;
   const up = await env.FILES.createMultipartUpload(key, {
-    httpMetadata: { contentType: type ?? "video/mp4" },
+    httpMetadata: { contentType: type },
   });
   await run(
     env.DB,
     `UPDATE clip_commentaries SET status = 'recording', rec_key = ?, rec_mime = ?, upload_id = ?, parts = '[]',
-     rec_bytes = 0, takes = NULL, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+     rec_bytes = 0, takes = NULL, plan = NULL, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
     [key, type, up.uploadId, id],
   );
   return { ok: true, line: "Recording." };
@@ -463,6 +480,231 @@ export async function finishUpload(
   return { ok: true, line: `Recorded ${takes.length} ${takes.length === 1 ? "take" : "takes"}.` };
 }
 
+/** How a recording was made: by the page, take by take, or as one file
+ *  read straight through (2026-12-13: on his camera, from the read-aloud
+ *  page), whose lines are found in it afterwards. */
+export interface RecordingPlan {
+  source: "file";
+  seconds?: number;
+  /** The lines (1-based, in order) not found in the file the last time. */
+  missing?: number[];
+  /** How many lines were found. */
+  found?: number;
+}
+
+export function recordingPlan(r: Pick<CommentaryRow, "plan" | "kind">): RecordingPlan | null {
+  if (r.kind && r.kind !== "commentary") return null;
+  const p = parse<Partial<RecordingPlan> | null>(r.plan, null);
+  return p?.source === "file" ? (p as RecordingPlan) : null;
+}
+
+/** A file is whole: close the upload. Its lines are found when the video is
+ *  made. */
+export async function finishFile(
+  env: Env,
+  id: string,
+  seconds: unknown,
+  styleRaw: unknown = null,
+): Promise<{ ok: boolean; line: string }> {
+  const r = await commentaryById(env, id);
+  if (!r?.rec_key || !r.upload_id || r.status !== "recording")
+    return { ok: false, line: "Not uploading." };
+  if (!beatsOf(r).length) return { ok: false, line: "There are no lines to find in it." };
+  const parts = parse<Array<{ partNumber: number; etag: string }>>(r.parts, []);
+  if (!parts.length) return { ok: false, line: "Nothing was uploaded." };
+  await env.FILES.resumeMultipartUpload(r.rec_key, r.upload_id).complete(parts);
+  const s = Number(seconds);
+  const plan: RecordingPlan = {
+    source: "file",
+    ...(Number.isFinite(s) && s > 0 ? { seconds: Math.round(s * 10) / 10 } : {}),
+  };
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET status = 'recorded', takes = NULL, plays = '[]', plan = ?, style = ?, upload_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(plan), JSON.stringify(styleOf(styleRaw)), id],
+  );
+  const mb = ((r.rec_bytes ?? 0) / 1048576).toFixed(0);
+  return { ok: true, line: `Uploaded (${mb} MB).` };
+}
+
+/** Find the lines again (after the notes were edited, say): the takes are
+ *  dropped and found afresh when the video is made. */
+export async function forgetTakes(env: Env, id: string): Promise<void> {
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET takes = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [id],
+  );
+}
+
+// --- Finding the lines in a recording ----------------------------------------
+
+/** Words as compared: lower case, letters and digits, apostrophes dropped. */
+export const lineWords = (s: string): string[] =>
+  s
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+interface Spoken {
+  tok: string;
+  t0: number;
+  t1: number;
+}
+
+/** Where a line could begin among the spoken words: its first words in
+ *  order, three in five (a word heard wrong, or a word added or dropped, is
+ *  forgiven), starting on its first or second word. */
+function startsOf(line: string[], S: Spoken[]): number[] {
+  const k = Math.min(5, line.length);
+  if (!k) return [];
+  const need = k < 3 ? k : Math.ceil(k * 0.6);
+  const out: number[] = [];
+  for (let j = 0; j < S.length; j++) {
+    const tok = S[j]?.tok;
+    // On its second word only when its first was not heard.
+    const o = tok === line[0] ? 0 : k > 2 && tok === line[1] && S[j - 1]?.tok !== line[0] ? 1 : -1;
+    if (o < 0) continue;
+    const base = j - o;
+    let hit = 0;
+    for (let m = 0; m < k; m++) if (near(line[m], base + m, S)) hit++;
+    if (hit >= need && (!out.length || j - (out[out.length - 1] ?? 0) > 3)) out.push(j);
+  }
+  return out;
+}
+
+/** Where a line could end: its last words, the same way from the end. */
+function endsOf(line: string[], S: Spoken[]): number[] {
+  const n = line.length;
+  const k = Math.min(5, n);
+  if (!k) return [];
+  const need = k < 3 ? k : Math.ceil(k * 0.6);
+  const out: number[] = [];
+  for (let j = 0; j < S.length; j++) {
+    const tok = S[j]?.tok;
+    // On its second-last word only when its last was not heard.
+    const o =
+      tok === line[n - 1]
+        ? 0
+        : k > 2 && tok === line[n - 2] && S[j + 1]?.tok !== line[n - 1]
+          ? 1
+          : -1;
+    if (o < 0) continue;
+    const base = j + o;
+    let hit = 0;
+    for (let m = 0; m < k; m++) if (near(line[n - 1 - m], base - m, S)) hit++;
+    if (hit >= need) out.push(j);
+  }
+  return out;
+}
+
+function near(tok: string | undefined, j: number, S: Spoken[]): boolean {
+  if (!tok) return false;
+  return S[j - 1]?.tok === tok || S[j]?.tok === tok || S[j + 1]?.tok === tok;
+}
+
+/** Each line of the notes found in one recording read straight through, in
+ *  order: where he began it and where he finished. A line said twice (he
+ *  stumbled and started again) is taken from its last start before the
+ *  next line; a line not found is left out and named. */
+export function placeBeats(beats: Beat[], words: Word[]): { takes: Take[]; missing: number[] } {
+  const S: Spoken[] = words.flatMap((w) =>
+    lineWords(w.word).map((tok) => ({ tok, t0: w.start, t1: w.end })),
+  );
+  const lines = beats.map((b) => lineWords(b.say));
+  const starts = lines.map((l) => startsOf(l, S));
+  const ends = lines.map((l) => endsOf(l, S));
+  const takes: Take[] = [];
+  const missing: number[] = [];
+  let cursor = 0;
+  let lastTo = 0;
+  for (let i = 0; i < beats.length; i++) {
+    const line = lines[i] ?? [];
+    const st = (starts[i] ?? []).filter((j) => j >= cursor);
+    const first = st[0];
+    if (first === undefined || !line.length) {
+      missing.push(i + 1);
+      continue;
+    }
+    // The next line's first start after this one's: this line ends before it.
+    let limit = S.length;
+    for (let n = i + 1; n < beats.length; n++) {
+      const c = (starts[n] ?? []).find((j) => j > first);
+      if (c !== undefined) {
+        limit = c;
+        break;
+      }
+    }
+    const s = st.filter((j) => j < limit).pop() ?? first;
+    const shortest = s + Math.max(0, Math.floor(line.length * 0.5) - 1);
+    let e = (ends[i] ?? []).find((j) => j >= shortest && j < limit);
+    if (e === undefined) e = Math.min(limit - 1, s + Math.round(line.length * 1.15));
+    e = Math.max(s, Math.min(e, S.length - 1));
+    const a = S[s];
+    const z = S[e];
+    if (!a || !z) {
+      missing.push(i + 1);
+      continue;
+    }
+    const after = S.slice(e + 1).find((w) => w.t0 > z.t1 - 0.01);
+    const from = Math.max(lastTo, a.t0 - 0.2);
+    const to = Math.min(z.t1 + 0.4, after ? Math.max(z.t1 + 0.05, after.t0 - 0.05) : z.t1 + 0.4);
+    if (to - from < MIN_TAKE_S) {
+      missing.push(i + 1);
+      continue;
+    }
+    takes.push({ clip_at: beats[i]?.at ?? 0, from, to: Math.min(to, from + MAX_TAKE_S) });
+    lastTo = to;
+    cursor = e + 1;
+  }
+  return { takes, missing };
+}
+
+/** The whole of an uploaded recording heard, in stretches under three
+ *  minutes, until it ends. */
+export async function hearRecording(
+  env: Env,
+  url: string,
+  seconds: number | undefined,
+  f: Fetch,
+): Promise<Word[]> {
+  const out: Word[] = [];
+  const STEP = 170;
+  const until = Math.min(seconds ?? FILE_MAX_S, FILE_MAX_S);
+  for (let from = 0; from < until; from += STEP) {
+    const dur = Math.min(STEP, until - from);
+    if (dur < 1) break;
+    const aud = await video(env, "/clip/audio", { url, start_s: from, duration_s: dur }, f).catch(
+      () => null,
+    );
+    if (!aud?.ok) {
+      if (seconds === undefined) break;
+      continue;
+    }
+    const buf = await aud.arrayBuffer();
+    // Past the end of a file whose length the page could not read.
+    if (seconds === undefined && buf.byteLength < 4000) break;
+    const ws = await whisperWords(env, buf).catch(() => [] as Word[]);
+    for (const w of ws)
+      if (w.start < dur) out.push({ ...w, start: w.start + from, end: w.end + from });
+  }
+  return out;
+}
+
+/** Which lines were not found, in words. */
+export function missingWords(missing: number[]): string {
+  if (!missing.length) return "";
+  const list =
+    missing.length === 1
+      ? `Line ${missing[0]} was`
+      : `Lines ${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]} were`;
+  return `${list} not found in what you said, so ${missing.length === 1 ? "it is" : "they are"} left out.`;
+}
+
+/** The longest recording read through for its lines. */
+export const FILE_MAX_S = 1800;
+
 // --- 3. The video -------------------------------------------------------------
 
 /** His words as caption lines: a line ends at a pause, at the end of a
@@ -509,6 +751,7 @@ export interface Part {
   cam?: { url: string; from: number };
   hide?: Array<[number, number]>;
   still?: { url: string; at: number };
+  audio_only?: boolean;
 }
 
 /** How a layout dresses the pieces: the plays (for the camera box), the
@@ -518,6 +761,9 @@ export interface Dress {
   plays: Play[];
   hide: Array<[number, number]>;
   stillUrl: string;
+  /** His recording is sound only: every take is heard over the clip frozen
+   *  where it stopped. */
+  voiceOnly?: boolean;
 }
 
 /** The clip cut at each take, his takes between, in clip order. */
@@ -540,7 +786,7 @@ export function partsFor(
     at = cut;
     const cues = cuesOf(t.i);
     const still =
-      dress?.style.talk === "split"
+      dress?.style.talk === "split" || dress?.voiceOnly
         ? { url: dress.stillUrl, at: Math.max(0, Math.min(cut, length) - 0.05) }
         : null;
     parts.push({
@@ -550,13 +796,15 @@ export function partsFor(
       to: t.to,
       ...(cues.length ? { cues } : {}),
       ...(still ? { still } : {}),
+      ...(still && dress?.voiceOnly ? { audio_only: true } : {}),
     });
   }
   if (length > at + 0.3) parts.push(clipPart(at, length));
   return parts;
 
   function clipPart(from: number, to: number): Part {
-    const camFrom = dress?.style.play === "corner" ? camAt(dress.plays, from) : null;
+    const camFrom =
+      dress?.style.play === "corner" && !dress.voiceOnly ? camAt(dress.plays, from) : null;
     if (!dress || camFrom === null) return { kind: "clip", url: clipUrl, from, to };
     const hide = dress.hide.filter(([a, b]) => b > from && a < to);
     return {
@@ -607,11 +855,40 @@ export async function renderCommentary(
     [id],
   );
   try {
-    const takes = takesOf(r);
+    let takes = takesOf(r);
     const recUrl = `${SITE}/clips/rec/${r.token}.${extOf(r.rec_mime ?? "")}`;
-    // His words, take by take.
     const cues: Cue[][] = [];
-    for (const t of takes) {
+    let notFound = "";
+    const file = recordingPlan(r);
+    if (file && !takes.length) {
+      // One recording read straight through: hear it all, find each line.
+      const words = await hearRecording(env, recUrl, file.seconds, f);
+      if (!words.length) return fail("Nothing could be heard in the recording.");
+      const beats = beatsOf(r);
+      const placed = placeBeats(beats, words);
+      takes = cleanTakes(placed.takes, clipLength(c));
+      const plan: RecordingPlan = { ...file, missing: placed.missing, found: takes.length };
+      await run(
+        env.DB,
+        "UPDATE clip_commentaries SET takes = ?, plan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [JSON.stringify(takes), JSON.stringify(plan), id],
+      );
+      notFound = missingWords(placed.missing);
+      if (!takes.length)
+        return fail(
+          `None of the ${beats.length} lines was found in what was said. Read each line as written, or change the notes to what you said and find them again.`,
+        );
+      for (const t of takes)
+        cues.push(
+          wordCues(
+            words
+              .filter((w) => w.start >= t.from - 0.05 && w.start < t.to)
+              .map((w) => ({ ...w, start: w.start - t.from, end: w.end - t.from })),
+          ),
+        );
+    }
+    // His words, take by take.
+    for (const t of cues.length ? [] : takes) {
       const aud = await video(
         env,
         "/clip/audio",
@@ -629,11 +906,13 @@ export async function renderCommentary(
     const plays = playsOf(r);
     // The corner box keeps clear of the headline card on the wide frame and
     // of the graphs on the vertical.
-    const dress = (hide: Array<[number, number]>): Dress => ({
+    const voiceOnly = isVoiceOnly(r);
+    const dress = (hide: Array<[number, number]>, stillUrl = wideUrl): Dress => ({
       style,
       plays,
       hide,
-      stillUrl: wideUrl,
+      stillUrl,
+      ...(voiceOnly ? { voiceOnly } : {}),
     });
     let graphs: Array<[number, number]> = [];
     try {
@@ -655,13 +934,14 @@ export async function renderCommentary(
     await env.FILES.put(`clips/${out}.mp4`, mp4, { httpMetadata: { contentType: "video/mp4" } });
     let verticalKey: string | null = null;
     if (c.vertical_key) {
+      const tallUrl = `${SITE}/clips/rec/${r.token}/tall.mp4`;
       const tall = partsFor(
         takes,
         length,
-        `${SITE}/clips/rec/${r.token}/tall.mp4`,
+        tallUrl,
         recUrl,
         (i) => cues[i] ?? [],
-        dress(graphs),
+        dress(graphs, voiceOnly ? tallUrl : wideUrl),
       );
       const v = await video(
         env,
@@ -732,7 +1012,7 @@ export async function renderCommentary(
     return {
       ok: true,
       out,
-      line: `Made: ${Math.round(total)} seconds, ${takes.length} ${takes.length === 1 ? "take" : "takes"}${verticalKey ? ", wide and vertical" : ""}. It is off the site until you put it on.`,
+      line: `Made: ${Math.round(total)} seconds, ${takes.length} ${takes.length === 1 ? "take" : "takes"}${verticalKey ? ", wide and vertical" : ""}.${notFound ? ` ${notFound}` : ""} It is off the site until you put it on.`,
     };
   } catch (err) {
     return fail((err as Error).message);

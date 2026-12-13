@@ -41,6 +41,10 @@ export interface CommentaryPart {
   hide?: Array<[number, number]>;
   /** A take: the clip frozen where it stopped, beside him (split screen). */
   still?: { url: string; at: number };
+  /** A take recorded as sound only (2026-12-13): his voice over the clip
+   *  frozen where it stopped, full frame, dimmed so his captions read. Needs
+   *  `still`. */
+  audio_only?: boolean;
   /** Footage under his voice: where his voice comes from. */
   voice?: { url: string; from: number };
   /** A take or footage: a receipt card on the wash over it, for its length. */
@@ -163,6 +167,8 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
           }
         : null;
     const graph = p.kind === "me" && !card ? validGraph(p.graph) : null;
+    const audioOnly = p.kind === "me" && p.audio_only === true;
+    if (audioOnly && !still) return "a voice-only take needs the clip to freeze";
     out.push({
       kind: p.kind,
       url: p.url,
@@ -175,6 +181,7 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
       ...(cam ? { cam } : {}),
       ...(cam && hide.length ? { hide } : {}),
       ...(still ? { still } : {}),
+      ...(audioOnly ? { audio_only: true } : {}),
     });
   }
   if (total > MAX_COMMENTARY_S) return `the parts add up to more than ${MAX_COMMENTARY_S} seconds`;
@@ -214,7 +221,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   for (const p of req.parts) {
     const dur = p.to - p.from;
     // Split on the wide frame: his captions on his half, the right.
-    const right = p.kind === "me" && p.still && !tall;
+    const right = p.kind === "me" && p.still && !p.audio_only && !tall;
     if (p.card) {
       ev.push(...washEvents(at, at + dur, f));
       ev.push(...receiptEvents(at, { ...p.card, seconds: dur }, f));
@@ -348,6 +355,15 @@ export function partVideo(
     );
   }
   if (extra === null) return `[${main}:v:0]${faceCrop(w, h)},scale=${w}:${h},${tail}[v${i}]`;
+  // Voice only: the clip frozen where it stopped, fitted over a blurred copy
+  // and dimmed, for as long as he speaks (the sound is his take's).
+  if (p.audio_only)
+    return (
+      `[${extra}:v:0]trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
+      `[s${i}a]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=30:2,eq=brightness=-0.3:saturation=0.7[sb${i}];` +
+      `[s${i}b]scale=${w}:${h}:force_original_aspect_ratio=decrease,eq=brightness=-0.22:saturation=0.8[sf${i}];` +
+      `[sb${i}][sf${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[v${i}]`
+    );
   // Split: the clip frozen on one half (fitted over a blurred copy of
   // itself), him on the other; left and right on the wide frame, top and
   // bottom on the vertical.
