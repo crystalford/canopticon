@@ -861,7 +861,7 @@ export async function postDue(env: Env, now = new Date()): Promise<string> {
 export const YOUTUBE_PER_DAY = 3;
 /** Autopilot gives those three to cuts scored this high or more, so the
  *  day's best go to YouTube rather than the first three sent. */
-export const YOUTUBE_MIN_SCORE = 7;
+export const YOUTUBE_MIN_SCORE = 8;
 
 /** YouTube posts sent: through Buffer, over a rolling 24 hours (2026-12-10:
  *  Buffer refused three posts on 10 December because three had gone out the
@@ -925,10 +925,11 @@ export function mainRoom(
   dayStart: number,
   perDay: number,
   gapMin: number,
-): { open: boolean; nextAt: number | null; why: string } {
+): { open: boolean; nextAt: number | null; why: string; dayFull: boolean } {
   const today = times.filter((t) => t >= dayStart).length;
   if (today >= perDay)
     return {
+      dayFull: true,
       open: false,
       nextAt: dayStart + 24 * 3600_000,
       why: `The main YouTube channel has had today's ${perDay}.`,
@@ -936,11 +937,12 @@ export function mainRoom(
   const last = times.length ? Math.max(...times) : 0;
   if (last && now - last < gapMin * 60_000)
     return {
+      dayFull: false,
       open: false,
       nextAt: last + gapMin * 60_000,
       why: `The main YouTube channel takes one upload every ${gapMin / 60} hours.`,
     };
-  return { open: true, nextAt: null, why: "" };
+  return { open: true, nextAt: null, why: "", dayFull: false };
 }
 
 /** The main channel's uploads in the last day and its upload jobs not yet
@@ -948,7 +950,7 @@ export function mainRoom(
 export async function mainChannelOpen(
   env: Env,
   now = new Date(),
-): Promise<{ open: boolean; nextAt: number | null; why: string }> {
+): Promise<{ open: boolean; nextAt: number | null; why: string; dayFull: boolean }> {
   const { YOUTUBE_DIRECT_PER_DAY, MAIN_GAP_MIN } = await import("./youtube");
   const since = now.getTime() - 26 * 3600_000;
   const rows = await all<{ buffer_sent: string }>(
@@ -1019,51 +1021,14 @@ export function countByNetwork(
   return out;
 }
 
-/** Which YouTube channel a clip goes to, or none and why (2026-12-12):
- *  the main channel for a cut scored high enough (any cut sent by hand),
- *  else the second channel, which also takes the overflow once the main
- *  channel has had its day. `only` is a button for one channel. */
-/** Where the main YouTube channel's footage may come from (2026-12-13, the
- *  author: its Shorts stopped drawing views as YouTube's October change to
- *  Shorts recommendations took hold, which gives less reach to channels that
- *  mainly re-upload other creators' clips; "the primary youtube channel
- *  should just be the big stuff and not from cpac, just from parlvu and those
- *  direct sources"). These are the institutions' own video sites, none a
- *  YouTube channel: the House and Senate (ParlVU), the US Senate's player,
- *  the Fed, UN Web TV and UNifeed, the Pentagon's DVIDS, the European
- *  Commission and NASA. CPAC, the news outlets and anything downloaded from
- *  another channel's YouTube (the Prime Minister, the Bank of Canada, the
- *  White House) go to the second channel. */
-export const DIRECT_SOURCES = new Set([
-  "parlvu",
-  "senvu",
-  "ussen",
-  "fed",
-  "un",
-  "unifeed",
-  "dvids",
-  "eu",
-  "nasa",
-]);
-/** His own videos, original by any measure. */
-export const OWN_KINDS = new Set(["commentary", "package", "essay"]);
-
-/** Whether a cut may go to the main YouTube channel: his own video, or every
- *  part of it from a direct source. */
-export function directCut(r: {
-  source_id?: string | null;
-  segments?: string | null;
-  kind?: string | null;
-}): boolean {
-  if (OWN_KINDS.has(r.kind ?? "")) return true;
-  const ids = [r.source_id ?? ""];
-  try {
-    for (const g of JSON.parse(r.segments || "[]") as Array<{ source?: string }>)
-      if (g?.source) ids.push(g.source);
-  } catch {}
-  return ids.every((id) => DIRECT_SOURCES.has(id.split(":")[0] ?? ""));
-}
-
+/** Which YouTube channel a clip goes to, or none and why (2026-12-12; by
+ *  quality alone since 2026-12-13, the author: "do it by quality level
+ *  instead of keeping cpac and other news stuff off of it"): the main
+ *  channel for a cut scored YOUTUBE_MIN_SCORE or more while it has room
+ *  (`mainRoom`), else the second channel, the catch-all. `only` is a button
+ *  for one channel. A short-lived rule that day kept CPAC and the news
+ *  channels off the main channel; the India Short (CPAC footage, 312 views
+ *  in four hours) showed the source was not the cause. */
 export function youtubeChannel(o: {
   only: 1 | 2 | null;
   sent: boolean;
@@ -1072,8 +1037,6 @@ export function youtubeChannel(o: {
   mainFull: boolean;
   secondFull: boolean;
   high: boolean;
-  /** Every part from a direct source, or his own video (`directCut`). */
-  direct?: boolean;
   /** Why the main channel has no room, when it has none (`mainRoom`). */
   mainWhy?: string;
 }): { channel: 1 | 2 | null; line: string } {
@@ -1101,14 +1064,8 @@ export function youtubeChannel(o: {
             : "The second YouTube channel is not connected.",
         };
   if (o.sent) return { channel: null, line: "Already on YouTube." };
-  const direct = o.direct ?? true;
-  if (o.main && o.high && direct && !o.mainFull) return up(1);
+  if (o.main && o.high && !o.mainFull) return up(1);
   if (o.second && !o.secondFull) return up(2);
-  if (o.main && !direct)
-    return {
-      channel: null,
-      line: "YouTube left out: the main channel takes only footage from the sources' own sites, not CPAC or news channels.",
-    };
   if (o.main && !o.high)
     return {
       channel: null,
@@ -1165,7 +1122,7 @@ export async function sendShorts(
     const room = direct ? await mainChannelOpen(env) : null;
     const mainFull = !!room && !room.open;
     const secondFull = second && ((await networkDay(env)).youtube2 ?? 0) >= YOUTUBE2_PER_DAY;
-    const high = !opts.auto || (r.post_score ?? 0) + (r.post_timing ?? 0) >= YOUTUBE_MIN_SCORE;
+    const high = (r.post_score ?? 0) + (r.post_timing ?? 0) >= YOUTUBE_MIN_SCORE;
     const pick = youtubeChannel({
       only: opts.only === "youtube2" ? 2 : opts.only === "youtube" ? 1 : null,
       sent: sentYt,
@@ -1174,10 +1131,12 @@ export async function sendShorts(
       mainFull,
       secondFull,
       high,
-      direct: directCut(r),
       ...(room && !room.open ? { mainWhy: `${room.why} ${nextWords(room.nextAt)}` } : {}),
     });
-    if (pick.channel) {
+    // The second channel is paced by its own lane (`autoSecondYouTube`), so
+    // a clip it takes waits for its next slot unless its button was pressed.
+    const later = pick.channel === 2 && opts.only !== "youtube2";
+    if (pick.channel && !later) {
       const { enqueue } = await import("./jobs");
       await enqueue(
         env,
@@ -1189,7 +1148,9 @@ export async function sendShorts(
         { args: { channel: pick.channel }, page: `/admin/clips/${id}` },
       );
     }
-    ytLine = ` ${pick.line}`;
+    ytLine = later
+      ? " The second YouTube channel takes it at its next free time."
+      : ` ${pick.line}`;
     if (ytOnly) return { ok: !!pick.channel, line: pick.line };
   }
   // More networks connected directly (2026-12-11, clips/social.ts): with
