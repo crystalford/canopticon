@@ -646,6 +646,8 @@ details.cq-day > summary::-webkit-details-marker { display: none; }
 .cq-t img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cq-m { min-width: 0; }
 .cq-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.cq-src { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-sm); font-weight: 500; color: var(--ink); }
+.cq-src img, .cq-src svg { width: 18px; height: 18px; border-radius: 5px; flex: none; }
 .cq-h { margin: 6px 0 0; font-size: var(--t-md); font-weight: 600; line-height: 1.3; }
 .cq-h a { color: var(--ink); text-decoration: none; }
 .cq-h a:hover { color: var(--cobalt); }

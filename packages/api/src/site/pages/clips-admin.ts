@@ -51,11 +51,13 @@ import {
   slotWords,
 } from "../../clips/queue";
 import { NETWORKS, type Network, openNetworks } from "../../clips/social";
+import { CLIP_SOURCES, type SourceKey, keyOfRecording } from "../../clips/source-registry";
 import { YT2_AUTO_PER_DAY, YT2_MIN_SCORE } from "../../clips/youtube";
 import { COMMENTARY_CANDIDATES } from "../../clips/ytsrc";
 import { esc, shell } from "../layout";
 import { networkIcon } from "../network-icons";
 import { adminFrame, adminHead } from "./admin-frame";
+import { sourceMark } from "./clip-sources";
 import { clipsFilter, clipsTabs } from "./clips-tabs";
 import { commentaryCard } from "./commentary";
 
@@ -514,6 +516,58 @@ function cutLine(r: ClipRow, a: ClipsAdminArgs, now = new Date()): string {
   return `${fresh}<span class="adm-k">Cut ${esc(when)}${esc(recorded)}</span>`;
 }
 
+/** A joined stretch's source by its recording's prefix (its title is not
+ *  at hand; a House recording is taken as the House). */
+const PREFIX_KEY: Record<string, SourceKey> = {
+  parlvu: "house",
+  senvu: "senate",
+  cpac: "cpac",
+  fed: "fed",
+  eu: "eu",
+  nasa: "nasa",
+  ussen: "ussen",
+  un: "un",
+  unifeed: "unifeed",
+  dvids: "pentagon",
+};
+
+/** Where a cut comes from, in short: the House, CPAC, CBC News… A committee
+ *  is named by its committee. */
+export function sourceLabel(
+  key: SourceKey,
+  r?: Pick<ClipRow, "source" | "source_title" | "reasons">,
+): string {
+  if (key === "house") return "House of Commons";
+  if (key === "senate") return "Senate";
+  if (key === "ussen") return "US Senate";
+  if (key === "pentagon") return "Pentagon";
+  if (key === "committees" && r) return setting(r).replace(/^the /, "");
+  const s = CLIP_SOURCES.find((x) => x.key === key);
+  return (s?.name ?? key).replace(/\s*\([^)]*\)$/, "");
+}
+
+/** The source of a cut, with its logo, and of every other recording a
+ *  joined cut draws on (2026-12-13, the author: the rows did not say where
+ *  a clip came from). */
+export function sourceTags(r: ClipRow): string {
+  const keys: SourceKey[] = [];
+  const add = (k: SourceKey | undefined) => {
+    if (k && !keys.includes(k)) keys.push(k);
+  };
+  add(keyOfRecording(r.source, r.source_title ?? ""));
+  try {
+    for (const g of JSON.parse(r.segments || "[]") as Array<{ source?: string }>)
+      if (g.source && g.source !== r.source_id) add(PREFIX_KEY[g.source.split(":")[0] ?? ""]);
+  } catch {}
+  return keys
+    .map((k) => {
+      const s = CLIP_SOURCES.find((x) => x.key === k);
+      const mark = s ? sourceMark(s, 18) : "";
+      return `<span class="cq-src">${mark}${esc(sourceLabel(k, k === keys[0] ? r : undefined))}</span>`;
+    })
+    .join("");
+}
+
 function row(r: ClipRow, rank: number, a: ClipsAdminArgs): string {
   const jobs = a.jobs ?? [];
   const job = jobFor(jobs, r.id);
@@ -539,7 +593,7 @@ function row(r: ClipRow, rank: number, a: ClipsAdminArgs): string {
         : r.status === "failed"
           ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/retry">Try again</button></form><a href="${href}" class="btn sm ghost">Open</a>`
           : `<a href="${href}" class="btn sm">Open</a>`;
-  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${cutLine(r, a)}${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${headed(r, a)}${postButtons(r, a, !!job)}${r.status === "planned" && !job ? '<p class="cq-plan">Waiting to be cut. Each half-hourly check cuts the next three, best first.</p>' : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
+  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${cutLine(r, a)}${sourceTags(r)}${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${headed(r, a)}${postButtons(r, a, !!job)}${r.status === "planned" && !job ? '<p class="cq-plan">Waiting to be cut. Each half-hourly check cuts the next three, best first.</p>' : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
 }
 
 /** A time on the schedule: "8:00 pm" today, "Thu 7:00 am" another day. */
