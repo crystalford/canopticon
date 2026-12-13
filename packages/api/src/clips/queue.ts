@@ -951,6 +951,47 @@ export function countByNetwork(
  *  the main channel for a cut scored high enough (any cut sent by hand),
  *  else the second channel, which also takes the overflow once the main
  *  channel has had its day. `only` is a button for one channel. */
+/** Where the main YouTube channel's footage may come from (2026-12-13, the
+ *  author: its Shorts stopped drawing views as YouTube's October change to
+ *  Shorts recommendations took hold, which gives less reach to channels that
+ *  mainly re-upload other creators' clips; "the primary youtube channel
+ *  should just be the big stuff and not from cpac, just from parlvu and those
+ *  direct sources"). These are the institutions' own video sites, none a
+ *  YouTube channel: the House and Senate (ParlVU), the US Senate's player,
+ *  the Fed, UN Web TV and UNifeed, the Pentagon's DVIDS, the European
+ *  Commission and NASA. CPAC, the news outlets and anything downloaded from
+ *  another channel's YouTube (the Prime Minister, the Bank of Canada, the
+ *  White House) go to the second channel. */
+export const DIRECT_SOURCES = new Set([
+  "parlvu",
+  "senvu",
+  "ussen",
+  "fed",
+  "un",
+  "unifeed",
+  "dvids",
+  "eu",
+  "nasa",
+]);
+/** His own videos, original by any measure. */
+export const OWN_KINDS = new Set(["commentary", "package", "essay"]);
+
+/** Whether a cut may go to the main YouTube channel: his own video, or every
+ *  part of it from a direct source. */
+export function directCut(r: {
+  source_id?: string | null;
+  segments?: string | null;
+  kind?: string | null;
+}): boolean {
+  if (OWN_KINDS.has(r.kind ?? "")) return true;
+  const ids = [r.source_id ?? ""];
+  try {
+    for (const g of JSON.parse(r.segments || "[]") as Array<{ source?: string }>)
+      if (g?.source) ids.push(g.source);
+  } catch {}
+  return ids.every((id) => DIRECT_SOURCES.has(id.split(":")[0] ?? ""));
+}
+
 export function youtubeChannel(o: {
   only: 1 | 2 | null;
   sent: boolean;
@@ -959,6 +1000,8 @@ export function youtubeChannel(o: {
   mainFull: boolean;
   secondFull: boolean;
   high: boolean;
+  /** Every part from a direct source, or his own video (`directCut`). */
+  direct?: boolean;
 }): { channel: 1 | 2 | null; line: string } {
   const up = (c: 1 | 2) => ({
     channel: c,
@@ -981,8 +1024,14 @@ export function youtubeChannel(o: {
             : "The second YouTube channel is not connected.",
         };
   if (o.sent) return { channel: null, line: "Already on YouTube." };
-  if (o.main && o.high && !o.mainFull) return up(1);
+  const direct = o.direct ?? true;
+  if (o.main && o.high && direct && !o.mainFull) return up(1);
   if (o.second && !o.secondFull) return up(2);
+  if (o.main && !direct)
+    return {
+      channel: null,
+      line: "YouTube left out: the main channel takes only footage from the sources' own sites, not CPAC or news channels.",
+    };
   if (o.main && !o.high)
     return {
       channel: null,
@@ -1043,6 +1092,7 @@ export async function sendShorts(
       mainFull,
       secondFull,
       high,
+      direct: directCut(r),
     });
     if (pick.channel) {
       const { enqueue } = await import("./jobs");
