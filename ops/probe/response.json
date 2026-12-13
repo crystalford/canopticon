@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-13T15:10:02Z",
-  "run_id": "49125928897",
+  "requested_at": "2026-12-13T15:10:30Z",
+  "run_id": "49125983912",
   "method": "POST",
-  "path": "/v1/admin/upload/remove?id=alberta-mandatory-90-day-addiction-treatment-program-current-status-and-known-details&execute=1",
+  "path": "/v1/admin/upload/remove?id=alberta-s-compassionate-intervention-act-what-is-in-force-how-the-90-day-order-works-and-what-the-evidence-on-involuntar&execute=1",
   "status": 200,
-  "body": "{\n  \"removed\": {\n    \"id\": \"7ca5dad8-ee7f-4ead-817c-54790429a246\",\n    \"slug\": \"alberta-mandatory-90-day-addiction-treatment-program-current-status-and-known-details\",\n    \"title\": \"**Alberta Mandatory 90-Day Addiction Treatment Program: Current Status and Known Details**\",\n    \"status\": \"working-material\"\n  }\n}"
+  "body": "{\n  \"removed\": {\n    \"id\": \"040e4c13-5da6-4470-aec4-4046f98aa3ba\",\n    \"slug\": \"alberta-s-compassionate-intervention-act-what-is-in-force-how-the-90-day-order-works-and-what-the-evidence-on-involuntar\",\n    \"title\": \"Alberta's Compassionate Intervention Act: what is in force, how the 90-day order works, and what the evidence on involuntary addiction treatment shows\",\n    \"status\": \"working-material\"\n  }\n}"
 }
