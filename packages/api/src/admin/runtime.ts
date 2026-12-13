@@ -2160,6 +2160,8 @@ app.get("/clips/sent", async (c) => {
     c.env.DB,
     `SELECT m.id, m.day, m.kind, m.headline, m.post_score, m.post_why, m.lead, m.shorts_fit, m.score,
             m.story, m.buffer_sent, m.x_posted_at, m.x_queue_at, s.title AS source,
+            m.post_timing, m.yt_views, m.yt_likes, m.yt_comments, m.yt_checked_at,
+            m.x_views, m.cut_at, s.source AS src,
             CASE WHEN ${HOUSE_SQL.replace("source_id", "m.source_id")} THEN 1 ELSE 0 END AS house
      FROM clip_moments m LEFT JOIN clip_sources s ON s.id = m.source_id
      WHERE m.day >= ? AND (m.buffer_sent IS NOT NULL OR m.x_posted_at IS NOT NULL)
