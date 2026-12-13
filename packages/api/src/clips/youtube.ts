@@ -287,9 +287,10 @@ export async function sendYouTube(
   const key = short ? r.vertical_key : r.clip_key;
   if (!key) return { ok: false, line: "That clip has no video file." };
   const { uploadTitle, uploadDescription } = await import("../site/pages/clips-uploads");
-  const description = short
-    ? credited(`${(r.post ?? r.dek ?? "").trim()}\n\nhttps://canopticon.com/clips/${r.id}`, r)
-    : uploadDescription(r);
+  // A Short carries no address (2026-12-13): YouTube has made links in
+  // Shorts descriptions unclickable since August 2023, and the author would
+  // rather the site stay out of the videos. Ordinary videos keep theirs.
+  const description = short ? credited((r.post ?? r.dek ?? "").trim(), r) : uploadDescription(r);
   const channel: Channel = opts.channel === 2 ? 2 : 1;
   const up = await uploadVideo(
     env,
