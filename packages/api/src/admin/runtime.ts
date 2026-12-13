@@ -2170,6 +2170,53 @@ app.get("/clips/sent", async (c) => {
   ).catch((e) => [{ error: String(e) }]);
   return c.json({ ok: true, since, rows });
 });
+// What YouTube says about our own uploads (2026-12-13, Shorts on the main
+// channel stopped drawing views): each video's upload, privacy and embed
+// status, a rejection or failure reason, region blocks (where a Content ID
+// claim that blocks shows), made-for-kids and age rating. Read-only, both
+// channels; ids comma-separated.
+app.get("/clips/ytstatus", async (c) => {
+  const { youtubeAccess } = await import("../clips/youtube");
+  const ids = (c.req.query("ids") ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => /^[\w-]{11}$/.test(x))
+    .slice(0, 50);
+  const out: Record<string, unknown> = {};
+  for (const ch of [1, 2] as const) {
+    const a = await youtubeAccess(c.env, fetch, ch);
+    if (!a.ok) {
+      out[`channel${ch}`] = { error: a.reason };
+      continue;
+    }
+    const res = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=status,contentDetails,statistics&id=${ids.join(",")}`,
+      { headers: { authorization: `Bearer ${a.access}` } },
+    );
+    type Item = {
+      id: string;
+      status?: unknown;
+      contentDetails?: {
+        regionRestriction?: unknown;
+        contentRating?: unknown;
+        licensedContent?: boolean;
+        duration?: string;
+      };
+      statistics?: { viewCount?: string };
+    };
+    const j = (await res.json().catch(() => ({}))) as { items?: Item[] };
+    out[`channel${ch}`] = (j.items ?? []).map((v) => ({
+      id: v.id,
+      status: v.status,
+      regionRestriction: v.contentDetails?.regionRestriction ?? null,
+      contentRating: v.contentDetails?.contentRating ?? null,
+      licensedContent: v.contentDetails?.licensedContent ?? null,
+      duration: v.contentDetails?.duration,
+      views: v.statistics?.viewCount,
+    }));
+  }
+  return c.json({ ok: true, ...out });
+});
 app.get("/clips/health", async (c) => {
   if (!c.env.VIDEO || !c.env.VIDEO_INTERNAL_TOKEN)
     return c.json({ ok: false, error: "no video binding or token" });
