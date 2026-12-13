@@ -10,7 +10,6 @@ import {
   SHORTS_PER_DAY,
   TIKTOK_PER_DAY,
   countByNetwork,
-  directCut,
   mayPost,
   shortsGapMin,
   youtubeChannel,
@@ -232,7 +231,7 @@ describe("a second YouTube channel (2026-12-12)", () => {
     high: true,
   } as const;
 
-  it("sends 7s and up to the main channel and the rest to the second", () => {
+  it("sends 8s and up to the main channel and the rest to the second", () => {
     expect(youtubeChannel(base).channel).toBe(1);
     expect(youtubeChannel({ ...base, high: false }).channel).toBe(2);
     expect(youtubeChannel({ ...base, mainFull: true }).channel).toBe(2);
@@ -241,24 +240,6 @@ describe("a second YouTube channel (2026-12-12)", () => {
     expect(youtubeChannel({ ...base, second: false, high: false }).line).toContain("scored");
     expect(youtubeChannel({ ...base, only: 2, high: true }).channel).toBe(2);
     expect(youtubeChannel({ ...base, only: 1, second: false }).channel).toBe(1);
-    // The main channel takes only footage from the sources' own sites.
-    expect(youtubeChannel({ ...base, direct: false }).channel).toBe(2);
-    expect(youtubeChannel({ ...base, direct: false, second: false }).line).toContain("CPAC");
-    expect(youtubeChannel({ ...base, direct: false, only: 1 }).channel).toBe(1);
-  });
-
-  it("knows which cuts come only from the sources' own sites", () => {
-    expect(directCut({ source_id: "parlvu:46327" })).toBe(true);
-    expect(directCut({ source_id: "senvu:15870" })).toBe(true);
-    expect(directCut({ source_id: "cpac:abc" })).toBe(false);
-    expect(directCut({ source_id: "yt:abcdefghijk" })).toBe(false);
-    expect(
-      directCut({
-        source_id: "parlvu:1",
-        segments: JSON.stringify([{ source: "parlvu:1" }, { source: "cpac:x" }]),
-      }),
-    ).toBe(false);
-    expect(directCut({ source_id: "cpac:abc", kind: "commentary" })).toBe(true);
   });
 
   it("keeps each channel's key and record apart", () => {

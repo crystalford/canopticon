@@ -368,23 +368,17 @@ export async function autoWeekYouTube(env: Env, now = new Date()): Promise<strin
       [w.id],
     ).catch(() => null);
     if (tried) continue;
-    // A week that draws on CPAC or a news channel goes to the second channel
-    // (`directCut`, 2026-12-13).
-    const { directCut } = await import("./queue");
-    const channel: Channel = directCut(w) ? 1 : 2;
-    if (channel === 2 && !(await youtubeConnected(env, 2))) continue;
-    if (channel === 1) {
+    const channel: Channel = 1;
+    {
       const { mainChannelOpen } = await import("./queue");
       if (!(await mainChannelOpen(env, now)).open) return [];
     }
     const { enqueue } = await import("./jobs");
     await enqueue(env, "youtube", w.id, "Uploading the week's programme to YouTube", {
-      args: { form: "video", ...(channel === 2 ? { channel: 2 } : {}) },
+      args: { form: "video", channel },
       page: `/admin/clips/${w.id}`,
     });
-    return [
-      `Autopilot, ${channel === 2 ? "second YouTube channel" : "YouTube"}: ${w.headline ?? w.id}: uploading as a video.`,
-    ];
+    return [`Autopilot, YouTube: ${w.headline ?? w.id}: uploading as a video.`];
   }
   return [];
 }
@@ -424,8 +418,7 @@ export function pickSecond(cands: Yt2Cand[], storiesToday: Map<string, number>):
 
 export async function autoSecondYouTube(env: Env, now = new Date()): Promise<string[]> {
   if (!(await youtubeConnected(env, 2))) return [];
-  const { AUTO_MIN_SCORE, POST_FROM, POST_UNTIL, oldestDay, ottawaAt, ottawaDay, claim } =
-    await import("./queue");
+  const { POST_FROM, POST_UNTIL, oldestDay, ottawaAt, ottawaDay, claim } = await import("./queue");
   const today = ottawaDay(now);
   const t = now.getTime();
   if (t < ottawaAt(today, POST_FROM).getTime() || t > ottawaAt(today, POST_UNTIL).getTime())
@@ -463,6 +456,10 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
   }
   if (n >= YT2_AUTO_PER_DAY) return [];
   if (last && t - last < (YT2_GAP_MIN - 5) * 60_000) return [];
+  // The cuts the main channel will not take; its own (8 and up) too once
+  // the main channel has had today's three (2026-12-13: the catch-all).
+  const { mainChannelOpen, YOUTUBE_MIN_SCORE } = await import("./queue");
+  const top = (await mainChannelOpen(env, now)).dayFull ? 99 : YOUTUBE_MIN_SCORE;
   const cands = await all<Yt2Cand>(
     env.DB,
     `SELECT id, day, story, headline, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
@@ -471,7 +468,7 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
        AND post_score + COALESCE(post_timing, 0) >= ? AND post_score + COALESCE(post_timing, 0) < ?
        AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
      ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
-    [oldestDay(now), YT2_MIN_SCORE, AUTO_MIN_SCORE],
+    [oldestDay(now), YT2_MIN_SCORE, top],
   ).catch(() => []);
   const c = pickSecond(cands, stories);
   if (!c) return [];
