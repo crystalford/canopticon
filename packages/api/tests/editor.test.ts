@@ -273,7 +273,7 @@ describe("reading long sittings", () => {
     expect(narrowScript(lines.slice(0, 50), [])).toHaveLength(50);
   });
 
-  it("drops a stretch that runs across what was not read", () => {
+  it("cuts a stretch that runs across what was not read as its runs, back to back", () => {
     const lines = [
       { n: 1, t0: 0, t1: 8, speaker: "A", party: null, text: "One point.", french: false, turn: 0 },
       {
@@ -293,8 +293,12 @@ describe("reading long sittings", () => {
       lines,
       [],
     );
-    expect(items).toEqual([]);
-    expect(dropped[0]).toMatch(/not read/);
+    expect(dropped).toEqual([]);
+    expect(items[0]?.kind).toBe("exchange");
+    expect(items[0]?.segments.map((g) => [g.first, g.last])).toEqual([
+      [1, 2],
+      [3, 3],
+    ]);
   });
 
   it("asks the editor to read Question Period and Senate sittings always", async () => {
@@ -643,5 +647,17 @@ describe("the raised bar (2026-12-12)", () => {
     const { NEWS_READ_MIN_RANK } = await import("../src/clips/watch");
     expect(newsRank("Stellantis plant closing in Brampton", 1)).toBeLessThan(NEWS_READ_MIN_RANK);
     expect(newsRank("Joly on the Stellantis plant", 1)).toBeGreaterThanOrEqual(NEWS_READ_MIN_RANK);
+  });
+});
+
+describe("the India trade deal, missed (2026-12-12)", () => {
+  it("ranks a video naming the Prime Minister only in its description as a top story", async () => {
+    const { topRank, TOP_STORY_RANK } = await import("../src/clips/watch");
+    const v = {
+      title: "Canada and India conclude free trade negotiations",
+      note: "Prime Minister Mark Carney says Canada and India have concluded negotiations on a comprehensive free trade agreement.",
+    };
+    expect(topRank(v, 4)).toBe(TOP_STORY_RANK);
+    expect(topRank({ title: "Carney on the deal", note: "Carney says" }, 4)).toBe(4);
   });
 });

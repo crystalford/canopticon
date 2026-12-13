@@ -328,6 +328,26 @@ ${scriptText(lines)}${figs}
 Plan the cuts with the plan_cuts tool.`;
 }
 
+/** The longest gap between two sentences a stretch may run across. */
+export const READ_GAP_S = 25;
+
+/** A stretch's sentences split where time was not read (a gap over
+ *  READ_GAP_S); runs under three seconds are left out unless nothing else
+ *  is left. */
+export function runsOf(span: ScriptLine[]): ScriptLine[][] {
+  const runs: ScriptLine[][] = [];
+  for (const l of span) {
+    const cur = runs[runs.length - 1];
+    const prev = cur?.[cur.length - 1];
+    if (cur && prev && l.t0 - prev.t1 <= READ_GAP_S) cur.push(l);
+    else runs.push([l]);
+  }
+  const long = runs.filter(
+    (r) => (r[r.length - 1] as ScriptLine).t1 - (r[0] as ScriptLine).t0 >= 3,
+  );
+  return long.length ? long : runs;
+}
+
 /** A graphic on screen while a stretch is spoken (2026-12-09): figures from
  *  the story files only, resolved at planning, timed at the cut to the words
  *  in `at`. */
@@ -488,30 +508,43 @@ export function parsePlan(
       }
       if (!b) break;
       const span = lines.slice(first - 1, last);
-      // A long sitting is read in windows; a stretch may not run across the
-      // time the editor did not read.
-      if (span.some((l, k) => k > 0 && l.t0 - (span[k - 1] as ScriptLine).t1 > 25)) {
-        bad = "it runs across a part of the sitting that was not read";
-        break;
-      }
       if (span.some((l) => l.french)) {
         bad = "it includes French heard through the interpreter";
         break;
       }
-      segs.push({
-        from: a.t0,
-        to: b.t1,
-        first,
-        last,
-        firstText: a.text,
-        lastText: b.text,
-        speaker: a.speaker,
-        party: a.party,
-      });
+      // A stretch may not run across time the editor did not read: a window
+      // of a long sitting, or speech in another language left out of a
+      // transcription made in English only. It is cut as its runs, back to
+      // back, leaving the gaps out (2026-12-12: Carney announcing the
+      // Canada-India free trade deal beside Modi, the day's top story, was
+      // set aside whole because his French and Modi's Hindi left gaps).
+      for (const run of runsOf(span)) {
+        const ra = run[0] as ScriptLine;
+        const rb = run[run.length - 1] as ScriptLine;
+        segs.push({
+          from: ra.t0,
+          to: rb.t1,
+          first: ra.n,
+          last: rb.n,
+          firstText: ra.text,
+          lastText: rb.text,
+          speaker: ra.speaker,
+          party: ra.party,
+        });
+      }
     }
     if (bad || !segs.length) {
       dropped.push(`${name}: ${bad || "no stretches"}`);
       continue;
+    }
+    // Split by its gaps, a clip becomes an exchange, an exchange a thread.
+    if (kind === "clip" && segs.length > 1) {
+      kind = "exchange";
+      lim = KIND_LIMITS.exchange;
+    }
+    if (kind === "exchange" && segs.length > lim.segments) {
+      kind = "thread";
+      lim = KIND_LIMITS.thread;
     }
     if (segs.length > lim.segments) {
       dropped.push(`${name}: ${segs.length} stretches, more than a ${kind} holds`);
