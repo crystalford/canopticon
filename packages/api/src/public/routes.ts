@@ -13,6 +13,7 @@ import { one } from "../lib/d1";
 import { indexNowKey } from "../lib/indexnow";
 import { CRAWL_SKIP, RETIRED_PREFIXES, retiredNotice } from "../site/crawl";
 import { markFile } from "../site/mark";
+import { renderNotFound } from "../site/pages/notice";
 import {
   getPieceBySlug,
   listPublishedPieces,
@@ -31,7 +32,6 @@ import { renderFront } from "./render/front";
 import { renderEssaysIndex, renderResearchIndex, renderSectionHub } from "./render/indexes";
 import { renderMethodology } from "./render/methodology";
 import { renderPiece } from "./render/piece-template";
-import { renderNotFound } from "./render/placeholder";
 import { renderSearchPage } from "./render/search";
 import {
   renderConfirmed,
