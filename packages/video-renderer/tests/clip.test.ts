@@ -411,6 +411,49 @@ describe("commentary (2026-12-09)", () => {
   });
 });
 
+describe("a take recorded as sound only (2026-12-13)", () => {
+  it("shows his voice over the clip frozen full frame, with his captions in the middle", async () => {
+    const { validCommentary, commentaryArgs, commentaryAss } = await import(
+      "../src/clip/commentary"
+    );
+    // Without a frozen clip there is nothing to show.
+    expect(
+      validCommentary({
+        layout: "wide",
+        parts: [{ kind: "me", url: "https://c/voice.webm", from: 0, to: 3, audio_only: true }],
+      }),
+    ).toMatch(/freeze/);
+    const req = validCommentary({
+      layout: "wide",
+      parts: [
+        { kind: "clip", url: "https://c/wide.mp4", from: 0, to: 4 },
+        {
+          kind: "me",
+          url: "https://c/voice.webm",
+          from: 2,
+          to: 6,
+          audio_only: true,
+          still: { url: "https://c/wide.mp4", at: 3.95 },
+          cues: [{ t0: 0, t1: 2, text: "Here is the point" }],
+        },
+      ],
+    });
+    if (typeof req === "string") throw new Error(req);
+    expect(req.parts[1]?.audio_only).toBe(true);
+    const a = commentaryArgs(req, "/o.mp4", "/c.ass").join(" ");
+    expect(a).toContain(
+      "-ss 2.00 -t 4.00 -i https://c/voice.webm -ss 3.95 -t 1.00 -i https://c/wide.mp4",
+    );
+    // The picture is the frozen clip, never the sound file's video.
+    expect(a).not.toContain("[1:v:0]");
+    expect(a).toContain("[2:v:0]trim=end_frame=1");
+    expect(a).not.toContain("hstack");
+    // The sound is his.
+    expect(a).toContain("[1:a:0]highpass");
+    expect(commentaryAss(req)).toMatch(/Dialogue: 0,0:00:04\.00,0:00:06\.00,Cap,/);
+  });
+});
+
 describe("captions set as subtitles (2026-12-09)", () => {
   it("joins the live captioner's lines into whole phrases of one or two lines", async () => {
     const { tidyCues, WIDE_FIT, buildAss } = await import("../src/clip/cut");

@@ -4,7 +4,16 @@
 // The recording itself runs in /record.js (RECORD_JS below).
 
 import type { CommentaryRow } from "../../clips/commentary";
-import { PART_BYTES, beatsOf, clipLength, styleOf } from "../../clips/commentary";
+import {
+  FILE_PART_BYTES,
+  PART_BYTES,
+  beatsOf,
+  clipLength,
+  isVoiceOnly,
+  missingWords,
+  recordingPlan,
+  styleOf,
+} from "../../clips/commentary";
 import { type ClipRow, clipHeadline } from "../../clips/data";
 import { esc, shell } from "../layout";
 import { adminFrame } from "./admin-frame";
@@ -60,6 +69,9 @@ export function renderRecord(
     `<label class="st-opt"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}>${sketch(art)}<span><b>${label}</b><span>${hint}</span></span></label>`;
   const CLIP = '<rect class="st-sk-clip" x="5" y="5" width="54" height="30" rx="3"/>';
   const again = r.status === "done" || r.status === "failed";
+  const findAgain = recordingPlan(r)
+    ? `<form method="post" action="/op/admin/clips/commentary/find-again"><input type="hidden" name="cid" value="${r.id}"><button type="submit" class="btn">Find the lines again</button></form>`
+    : "";
   const look = `<form method="post" action="/op/admin/clips/commentary/style" data-style><input type="hidden" name="cid" value="${r.id}"><div class="st-opts">
 <fieldset><legend>While the clip plays</legend>${opt("play", "clip", style.play === "clip", "The clip alone", "Full screen.", CLIP)}${opt("play", "corner", style.play === "corner", "You in a corner", "Your camera in a small box over the clip.", `${CLIP}<rect class="st-sk-me" x="8" y="8" width="13" height="15" rx="2"/>`)}</fieldset>
 <fieldset><legend>While you talk</legend>${opt("talk", "full", style.talk === "full", "You, full screen", "The clip waits.", '<rect class="st-sk-me" x="5" y="5" width="54" height="30" rx="3"/>')}${opt("talk", "split", style.talk === "split", "Split screen", "You beside the clip, stopped where you paused it.", '<rect class="st-sk-clip" x="5" y="5" width="26" height="30" rx="3"/><rect class="st-sk-me" x="33" y="5" width="26" height="30" rx="3"/>')}</fieldset>
@@ -78,7 +90,7 @@ export function renderRecord(
 <template data-tpl>${beat(null, "", -1)}</template>
 <noscript><ol class="st-beats">${beat(null, "", -1)}</ol></noscript>
 <div class="st-save"><button type="submit" class="btn primary">Save the notes</button><button type="button" class="btn" data-add hidden>Add a pause at the player's time</button><button type="submit" class="btn ghost" formaction="/op/admin/clips/commentary/rewrite">Have Claude write them again</button></div></form></div>`;
-  const rec = `<div class="rc-stage" data-rec="${esc(data)}">
+  const here = `<div class="rc-stage" data-rec="${esc(data)}">
 <div class="rc-prompt" data-prompt hidden></div>
 <video class="rc-clip" data-clip src="/clips/${c.id}.mp4" playsinline muted preload="auto"></video>
 <video class="rc-cam" data-cam playsinline muted autoplay hidden></video>
@@ -92,7 +104,39 @@ export function renderRecord(
 <button type="button" class="btn ghost" data-act="exit" hidden>Leave full screen</button>
 </div>
 <p class="rc-msg" data-msg></p>
-</div><noscript><p>The recorder needs JavaScript.</p></noscript>`;
+</div>`;
+  const file = recordingPlan(r);
+  const fileData = JSON.stringify({ cid: r.id, clip: c.id, part: FILE_PART_BYTES }).replace(
+    /</g,
+    "\\u003c",
+  );
+  const readHref = `/admin/clips/${c.id}/record/${r.id}/read`;
+  const camera = `<div class="rc-file" data-file="${esc(fileData)}">
+<ol class="rc-how">
+<li><b>Open the lines on your phone.</b> <a href="${readHref}" class="ulink" target="_blank" rel="noopener">The lines to read</a>, large, one after another. Open this page on your phone and follow the link, or send the link to yourself.</li>
+<li><b>Record yourself reading them, straight through.</b> Leave a breath between lines. If you stumble, start the line again: the last time you start it is the one used. 1080p is plenty and uploads faster than 4K.</li>
+<li><b>Upload the file here.</b> Each line is found in what you said and placed at its pause; the rest is cut away.</li>
+</ol>
+<div class="rc-pick"><label class="btn primary">Choose the recording<input type="file" accept="video/*,audio/*" data-pick hidden></label><span class="rc-name" data-name>MP4 or MOV from the camera, or a voice memo</span></div>
+<div class="rc-go" data-go hidden><progress max="100" value="0" data-bar></progress><div class="st-row"><button type="button" class="btn primary" data-send>Upload and make the video</button><span class="st-count" data-up></span></div></div>
+<p class="rc-msg" data-msg></p>
+</div>`;
+  const voice = `<div class="rc-voice" data-voice="${esc(data)}">
+<p class="rc-note">Record each line on its own, in order. Your voice plays over the clip, frozen where it stops, with your words as captions. Say a line again as many times as you like: the last one is used.</p>
+<ol class="rc-lines" data-vlines>${beats.map((b, i) => `<li data-vline="${i}"><span class="rc-vw">${esc(where(b.at))}</span><span class="rc-vt">${esc(b.say)}</span><span class="rc-vs" data-vs>Not recorded</span></li>`).join("")}</ol>
+<div class="rc-ctl"><button type="button" class="btn primary" data-vact="mic">Turn on the microphone</button><button type="button" class="btn primary big" data-vact="rec" hidden>Record line 1</button><button type="button" class="btn primary big rc-stop" data-vact="stop" hidden>Done with this line</button><button type="button" class="btn" data-vact="again" hidden>Say it again</button><button type="button" class="btn" data-vact="finish" hidden>Finish and make the video</button></div>
+<p class="rc-msg" data-msg></p>
+</div>`;
+  const way = (id: string, label: string, hint: string, on: boolean) =>
+    `<button type="button" class="rc-way${on ? " on" : ""}" data-way="${id}" aria-pressed="${on}"><b>${label}</b><span>${hint}</span></button>`;
+  const found =
+    file?.found !== undefined
+      ? `<p class="rc-found">From your upload: ${file.found} of ${beats.length} ${beats.length === 1 ? "line" : "lines"} found.${file.missing?.length ? ` ${esc(missingWords(file.missing))}` : ""}</p>`
+      : "";
+  const rec = beats.length
+    ? `${found}<div class="rc-ways" data-ways hidden>${way("file", "On your camera", "Read all the lines in one go, then upload the file.", true)}${way("voice", "Voice only", "Record each line here, one by one.", false)}${way("here", "Here, with the clip", "The clip plays and stops for you to talk.", false)}</div>
+<section data-wayp="file">${camera}</section><section data-wayp="voice">${voice}</section><section data-wayp="here">${here}</section><noscript><p>Recording needs JavaScript.</p></noscript>`
+    : '<div class="st-empty"><p>Write what to say first: the lines are what you record.</p></div>';
   const st = statusOf(r.status);
   const action =
     r.status === "done" && r.out_id
@@ -107,10 +151,10 @@ export function renderRecord(
     steps,
     action,
   })}${studioFlash(flash)}
-${studioPanel(1, "say", "What to say", `The clip stops at each pause and shows your words large at the top of the screen. ${mmss(len)} of clip. Use the player to find a moment, then add a pause there or move one to it. You can also stop anywhere while recording and talk freely.`, say)}
+${studioPanel(1, "say", "What to say", `Each pause is a line you say, in order. ${mmss(len)} of clip. Use the player to find a moment, then add a pause there or move one to it.`, say)}
 ${studioPanel(2, "look", "How it looks", "How you and the clip share the frame. Change it any time, even after recording.", look)}
-${studioPanel(3, "rec", "Record", "Use earbuds or keep the clip muted: once the microphone is on, a phone plays sound very quietly. Hold the phone upright at eye level.", rec)}
-${studioPanel(4, "video", "The video", "", studioResult({ status: r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "video", ...(again ? { again: '<a href="#look" class="btn">Change the layout</a>' } : {}) }))}
+${studioPanel(3, "rec", "Record", `Three ways to record the same lines. ${isVoiceOnly(r) && recorded ? "This one was recorded as voice only." : ""}`.trim(), rec)}
+${studioPanel(4, "video", "The video", "", studioResult({ status: r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "video", ...(again ? { again: `<a href="#look" class="btn">Change the layout</a>${findAgain}` } : {}) }))}
 <script defer src="/record.js"></script>`;
   return shell({
     title: "Commentary",
@@ -124,6 +168,38 @@ ${studioPanel(4, "video", "The video", "", studioResult({ status: r.status, erro
   });
 }
 
+/** The lines to read to his own camera, one after another, large, for the
+ *  phone held beside the lens. A plain page: no frame, no buttons. */
+export function renderReadLines(c: ClipRow, r: CommentaryRow): string {
+  const beats = beatsOf(r);
+  const len = clipLength(c);
+  const where = (at: number) =>
+    at <= 0.05
+      ? "Before the clip"
+      : at >= len - 0.2
+        ? "After the clip"
+        : `At ${mmss(at)} in the clip`;
+  const lines = beats
+    .map((b) => `<li><span class="rd-w">${esc(where(b.at))}</span><p>${esc(b.say)}</p></li>`)
+    .join("");
+  const body = `<div class="rd">
+<p class="rd-h"><a href="/admin/clips/${c.id}/record/${r.id}">${esc(clipHeadline(c))}</a></p>
+<p class="rd-how">Start recording, then read each line in turn with a breath between. Stumbled? Start the line again: the last start is the one used.</p>
+${lines ? `<ol class="rd-lines">${lines}</ol>` : "<p>No lines yet.</p>"}
+<p class="rd-end">That is all. Stop recording and upload the file on the commentary page.</p>
+</div>`;
+  return shell({
+    title: "Lines to read",
+    description: "The commentary's lines, to read to camera.",
+    path: `/admin/clips/${c.id}/record/${r.id}/read`,
+    signedIn: true,
+    noindex: true,
+    app: true,
+    mainClass: "rd-page",
+    body,
+  });
+}
+
 /** The commentary list on a clip's Admin page. */
 export function commentaryCard(c: ClipRow, list: CommentaryRow[]): string {
   if (!c.clip_key || c.kind === "commentary" || c.kind === "package" || c.kind === "essay")
@@ -133,7 +209,7 @@ export function commentaryCard(c: ClipRow, list: CommentaryRow[]): string {
     return `<li><a href="/admin/clips/${c.id}/${pkg ? "package" : "record"}/${r.id}" class="ulink">${pkg ? "News package: " : ""}${esc(STATUS[r.status] ?? r.status)}</a>${r.out_id ? ` · <a href="/admin/clips/${r.out_id}" class="ulink">the video</a>` : ""} <span class="adm-k">${esc((r.updated_at ?? r.created_at).slice(0, 16))}</span></li>`;
   };
   const rows = list.map(row).join("");
-  return `<section class="adm-card"><h2>Your voice and face</h2><p class="adm-q"><b>Commentary</b>: pause the clip and talk to camera; Claude writes what to say at each pause first. <b>News package</b>: you read a short script to camera; your face opens and closes it, and in between your voice runs over footage of the story, receipt cards from the story file and a soundbite or two. Claude writes the script first; you can change it.</p>${rows ? `<ul class="rc-list">${rows}</ul>` : ""}<div class="cc-acts"><form method="post" action="/op/admin/clips/commentary/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn sm primary">Record commentary</button></form><form method="post" action="/op/admin/clips/package/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn sm primary">Make a news package</button></form></div></section>`;
+  return `<section class="adm-card"><h2>Your voice and face</h2><p class="adm-q"><b>Commentary</b>: your lines between stretches of the clip. Claude writes them first; then read them all to your own camera and upload the file, record them as voice only, or talk as the clip plays and stops. <b>News package</b>: you read a short script to camera; your face opens and closes it, and in between your voice runs over footage of the story, receipt cards from the story file and a soundbite or two. Claude writes the script first; you can change it.</p>${rows ? `<ul class="rc-list">${rows}</ul>` : ""}<div class="cc-acts"><form method="post" action="/op/admin/clips/commentary/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn sm primary">Record commentary</button></form><form method="post" action="/op/admin/clips/package/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn sm primary">Make a news package</button></form></div></section>`;
 }
 
 /** The recorder (served at /record.js). It records the camera for the whole
@@ -194,4 +270,47 @@ msg.textContent=f.line||"";if(f.out){const a=document.createElement("a");a.href=
 btn("camera").onclick=camera;btn("start").onclick=start;btn("pause").onclick=()=>{if(clip.ended){startTake("","Last word")}else startTake("","Talk freely")};btn("resume").onclick=()=>{if(clip.ended){endTake();say("");show("pause","finish")}else play()};btn("finish").onclick=finish;btn("exit").onclick=()=>stage.classList.remove("live");
 clip.addEventListener("click",()=>{if(rec&&rec.state==="recording"&&!take&&!clip.paused)startTake("","Talk freely")});
 document.addEventListener("keydown",e=>{if(e.code!=="Space"||!rec||rec.state!=="recording")return;e.preventDefault();if(take)btn("resume").click();else btn("pause").click()});
-})();`;
+})();
+(()=>{const w=document.querySelector("[data-ways]");if(!w)return;w.hidden=false;const ps=[...document.querySelectorAll("[data-wayp]")];let k="file";try{k=localStorage.getItem("rc-way")||k}catch(e){}
+const set=x=>{w.querySelectorAll("[data-way]").forEach(b=>{const on=b.getAttribute("data-way")===x;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});ps.forEach(p=>{p.hidden=p.getAttribute("data-wayp")!==x});try{localStorage.setItem("rc-way",x)}catch(e){}};
+w.querySelectorAll("[data-way]").forEach(b=>{b.onclick=()=>set(b.getAttribute("data-way"))});set(ps.some(p=>p.getAttribute("data-wayp")===k)?k:"file")})();
+const rcStyle=()=>{const f=document.querySelector("[data-style]");const v=n=>{const i=f&&f.querySelector('input[name="'+n+'"]:checked');return i?i.value:""};return{play:v("play"),talk:v("talk")}};
+const rcMb=n=>(n/1048576).toFixed(n<10485760?1:0)+" MB";
+(()=>{const st=document.querySelector("[data-file]");if(!st)return;const cfg=JSON.parse(st.getAttribute("data-file"));const $=s=>st.querySelector(s);
+const pick=$("[data-pick]"),name=$("[data-name]"),go=$("[data-go]"),bar=$("[data-bar]"),send=$("[data-send]"),up=$("[data-up]"),msg=$("[data-msg]");
+let file=null,secs=null;
+const post=(p,b)=>fetch("/op/admin/clips/commentary/"+cfg.cid+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
+pick.onchange=()=>{file=pick.files&&pick.files[0];if(!file)return;name.textContent=file.name+", "+rcMb(file.size);go.hidden=false;msg.textContent="";secs=null;bar.value=0;up.textContent="";
+const el=document.createElement(/^audio/.test(file.type)?"audio":"video");el.preload="metadata";const u=URL.createObjectURL(file);el.onloadedmetadata=()=>{if(isFinite(el.duration)&&el.duration>0){secs=el.duration;name.textContent+=", "+Math.floor(secs/60)+":"+String(Math.round(secs%60)).padStart(2,"0")}URL.revokeObjectURL(u)};el.onerror=()=>URL.revokeObjectURL(u);el.src=u};
+send.onclick=async()=>{if(!file)return;send.disabled=true;pick.disabled=true;let lock=null;try{lock=await navigator.wakeLock.request("screen")}catch(e){}
+try{const b=await post("/begin",{mime:file.type||"video/mp4"});if(!b.ok)throw new Error(b.line);
+const n=Math.max(1,Math.ceil(file.size/cfg.part));
+for(let i=0;i<n;i++){const blob=file.slice(i*cfg.part,Math.min(file.size,(i+1)*cfg.part));let ok=false;
+for(let t=0;t<5&&!ok;t++){try{const r=await fetch("/op/admin/clips/commentary/"+cfg.cid+"/part/"+(i+1),{method:"PUT",body:blob});const j=await r.json();const m=String(j.line||"").match(/Expected part (\\d+)/);if(j.ok||(m&&Number(m[1])>i+1))ok=true;else msg.textContent=j.line||"A part was refused."}catch(e){msg.textContent="Upload trouble, trying again."}if(!ok)await new Promise(r=>setTimeout(r,2000*(t+1)))}
+if(!ok)throw new Error("A part could not be uploaded. Choose the file and try again.");
+bar.value=Math.round((i+1)/n*100);up.textContent=rcMb(Math.min(file.size,(i+1)*cfg.part))+" of "+rcMb(file.size);msg.textContent=""}
+up.textContent="Uploaded. Finding your lines.";
+const f=await post("/uploaded",{seconds:secs,style:rcStyle()});if(!f.ok)throw new Error(f.line);msg.textContent=f.line}
+catch(e){msg.textContent=e.message;send.disabled=false;pick.disabled=false}
+if(lock)lock.release().catch(()=>{})}})();
+(()=>{const st=document.querySelector("[data-voice]");if(!st)return;const cfg=JSON.parse(st.getAttribute("data-voice"));const $=s=>st.querySelector(s);
+const beats=(cfg.beats||[]).slice().sort((a,b)=>a.at-b.at);const lis=[...st.querySelectorAll("[data-vline]")];const msg=$("[data-msg]");const b=a=>$('[data-vact="'+a+'"]');
+let stream=null,rec=null,t0=0,cur=0,take=null,mime="",pending=new Blob(),partNo=0,queue=Promise.resolve(),failed=false,lock=null,done=false;const takes=beats.map(()=>null);
+const now=()=>(performance.now()-t0)/1000;
+const show=(...as)=>{["mic","rec","stop","again","finish"].forEach(a=>{b(a).hidden=!as.includes(a)})};
+function paint(){lis.forEach((li,i)=>{li.classList.toggle("now",i===cur&&!done);li.classList.toggle("done",!!takes[i]);li.querySelector("[data-vs]").textContent=take&&i===cur?"Recording":takes[i]?"Recorded, "+(takes[i].to-takes[i].from).toFixed(1)+" s":"Not recorded"});
+if(done)return show();if(take)return show("stop");const any=takes.some(Boolean);const list=[];if(cur<beats.length){b("rec").textContent=takes[cur]?"Record line "+(cur+1)+" again":"Record line "+(cur+1);list.push("rec")}if(any)list.push("finish");show(...list)}
+function sendPart(blob){partNo+=1;const n=partNo;queue=queue.then(async()=>{for(let i=0;i<4;i++){try{const r=await fetch("/op/admin/clips/commentary/"+cfg.cid+"/part/"+n,{method:"PUT",body:blob});const j=await r.json();if(j.ok)return;msg.textContent=j.line||"A part was refused."}catch(e){msg.textContent="Upload trouble, trying again."}await new Promise(r=>setTimeout(r,1500*(i+1)))}failed=true;msg.textContent="Part of the recording could not be uploaded."})}
+function drain(final){while(pending.size>=cfg.part){sendPart(pending.slice(0,cfg.part,mime));pending=pending.slice(cfg.part,pending.size,mime)}if(final&&(pending.size>0||partNo===0)){sendPart(pending);pending=new Blob()}}
+function pickMime(){for(const m of["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg;codecs=opus"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return""}
+b("mic").onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});msg.textContent="";paint()}catch(e){msg.textContent="The microphone could not start: "+e.message}};
+async function startRec(){mime=pickMime();try{rec=new MediaRecorder(stream,mime?{mimeType:mime}:{})}catch(e){msg.textContent="Recording is not supported here: "+e.message;return false}mime=rec.mimeType||mime||"audio/webm";
+const r=await fetch("/op/admin/clips/commentary/"+cfg.cid+"/begin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mime})}).then(x=>x.json());if(!r.ok){msg.textContent=r.line;return false}
+rec.ondataavailable=e=>{if(e.data&&e.data.size){pending=new Blob([pending,e.data],{type:mime});drain(false)}};rec.start(1000);t0=performance.now();try{lock=await navigator.wakeLock.request("screen")}catch(e){}return true}
+b("rec").onclick=async()=>{if(!stream||take)return;if(!rec&&!(await startRec()))return;take={from:Math.max(0,now()-0.1)};paint()};
+b("stop").onclick=()=>{if(!take)return;takes[cur]={clip_at:beats[cur].at,from:take.from,to:now()+0.15};take=null;let n=cur+1;while(n<beats.length&&takes[n])n++;cur=n;paint()};
+lis.forEach((li,i)=>{li.addEventListener("click",()=>{if(take||done)return;cur=i;paint()})});
+b("finish").onclick=async()=>{if(take||!rec)return;done=true;paint();msg.textContent="Finishing the upload.";await new Promise(r=>{rec.onstop=r;rec.stop()});drain(true);await queue;stream.getTracks().forEach(t=>t.stop());if(lock)lock.release().catch(()=>{});
+if(failed){msg.textContent="Some of the recording did not upload. It was not kept.";return}
+const f=await fetch("/op/admin/clips/commentary/"+cfg.cid+"/finish",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({takes:takes.filter(Boolean),plays:[],style:rcStyle()})}).then(r=>r.json()).catch(()=>({line:"The connection dropped. The video will be made at the next check."}));msg.textContent=f.line||""};
+paint();show("mic")})();`;

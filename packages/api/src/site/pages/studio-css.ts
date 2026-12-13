@@ -154,4 +154,49 @@ export const STUDIO_CSS = `
   .pr-prompt { font-size: 18px; }
   .pr-pieces a { flex-direction: column; gap: 2px; }
 }
+/* Three ways to record a commentary (2026-12-13). */
+.rc-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+.rc-way { display: grid; gap: 3px; text-align: left; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.rc-way b { font-size: var(--t-ui); font-weight: 650; }
+.rc-way span { font-size: var(--t-sm); color: var(--ink-2); line-height: 1.4; }
+.rc-way:hover { border-color: var(--cobalt-line); }
+.rc-way.on { background: var(--cobalt-soft); border-color: var(--cobalt-line); }
+.rc-way.on b { color: var(--cobalt-ink); }
+.rc-way:focus-visible { outline: var(--halo); }
+.rc-how { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 10px; max-width: 66ch; font-size: var(--t-ui); line-height: 1.55; color: var(--ink-2); }
+.rc-how b { color: var(--ink); font-weight: 600; }
+.rc-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rc-pick label.btn { cursor: pointer; }
+.rc-name { font-size: var(--t-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+.rc-go { display: grid; gap: 10px; margin-top: 14px; max-width: 560px; }
+.rc-go progress { width: 100%; height: 8px; border-radius: 4px; overflow: hidden; appearance: none; border: 0; background: var(--tint); }
+.rc-go progress::-webkit-progress-bar { background: var(--tint); }
+.rc-go progress::-webkit-progress-value { background: var(--cobalt); }
+.rc-go progress::-moz-progress-bar { background: var(--cobalt); }
+.rc-file .rc-msg, .rc-voice .rc-msg { margin-top: 10px; }
+.rc-note { margin: 0 0 12px; font-size: var(--t-sm); color: var(--ink-2); max-width: 66ch; line-height: 1.5; }
+.rc-lines { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; max-width: 720px; }
+.rc-lines li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); cursor: pointer; }
+.rc-vw { grid-column: 1; font-size: 12px; color: var(--ink-2); }
+.rc-vt { grid-column: 1; font-size: var(--t-ui); line-height: 1.5; color: var(--ink); }
+.rc-vs { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.rc-lines li.now { border-color: var(--cobalt-line); background: var(--cobalt-soft); }
+.rc-lines li.now .rc-vt { font-size: clamp(18px, 2.2vw, 22px); font-weight: 500; }
+.rc-lines li.done .rc-vs { color: var(--green, #2f7d4f); }
+.rc-stop { background: var(--brick, #b4412f) !important; border-color: var(--brick, #b4412f) !important; color: #fff !important; }
+.rc-found { margin: 0 0 14px; font-size: var(--t-sm); color: var(--ink-2); }
+@media (max-width: 640px) {
+  .rc-ways { grid-template-columns: 1fr; }
+}
+/* The lines to read, on the phone beside the camera. */
+.rd-page { background: var(--card); }
+.rd { max-width: 720px; margin: 0 auto; padding: 20px 18px 80px; }
+.rd-h { margin: 0 0 6px; font-size: var(--t-sm); }
+.rd-h a { color: var(--ink-2); }
+.rd-how { margin: 0 0 28px; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.5; }
+.rd-lines { margin: 0; padding: 0 0 0 1.4em; display: grid; gap: 40px; }
+.rd-lines li::marker { color: var(--ink-2); font-size: 18px; font-weight: 600; }
+.rd-w { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.rd-lines p { margin: 0; font-size: clamp(26px, 6.4vw, 36px); line-height: 1.35; font-weight: 500; color: var(--ink); letter-spacing: -0.005em; }
+.rd-end { margin: 48px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
 `;
