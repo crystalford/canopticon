@@ -116,3 +116,11 @@ export async function timingFor(
   if (!hot || !who) return timingOf(hot, null, who);
   return timingOf(hot, await quotedToday(who, words, f), who);
 }
+
+/** A cut on one of the day's biggest stories (src/clips/bigtoday.ts): at
+ *  least one point, with the story named. */
+export function withBig(t: Timing | null, story: { title: string; outlets: string[] }): Timing {
+  const note = `It is on one of today's biggest stories (${story.outlets.length} outlets): ${story.title}.`;
+  if (!t) return { points: 1, why: note };
+  return { points: Math.max(t.points, 1) as 1 | 2, why: `${t.why} ${note}` };
+}

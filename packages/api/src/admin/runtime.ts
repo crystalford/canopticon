@@ -2116,6 +2116,16 @@ app.get("/clips/essay-ideas", async (c) => {
   return c.json({ ideas: await essayIdeas(c.env) });
 });
 
+// Big today (2026-12-13): the stories the news leads with, read afresh
+// (?fresh=1, nothing stored) or as last kept, with the clips and pieces on
+// each. Read-only.
+app.get("/clips/big", async (c) => {
+  const b = await import("../clips/bigtoday");
+  if (c.req.query("fresh") === "1")
+    return c.json({ ok: true, fresh: (await b.readBig()).slice(0, 12) });
+  return c.json({ ok: true, cards: await b.bigCards(c.env) });
+});
+
 app.get("/clips/today", async (c) => {
   const { ottawaMidnightSql } = await import("../clips/data.ts");
   const { ottawaDay } = await import("../clips/watch.ts");

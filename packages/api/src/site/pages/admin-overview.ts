@@ -256,6 +256,87 @@ function bestClips(list: ClipRow[]): string {
   return `<section class="adm-card"><h2>Best clips, last two days <a href="/admin/clips" class="hm-h-a">All cuts</a></h2><div class="hm-clips">${cards}</div></section>`;
 }
 
+/** Big today (2026-12-13): the day's biggest news stories by how many outlets
+ *  carry them, each with the clips cut on it, the site's pieces on it,
+ *  footage that mentions it and has not been cut, and what to make. */
+function bigToday(cards: NonNullable<Home["big"]>): string {
+  if (!cards.length) return "";
+  const at = cards[0]?.story.taken_at;
+  const time = at
+    ? new Date(at).toLocaleTimeString("en-CA", {
+        timeZone: TORONTO,
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "";
+  const form = (action: string, fields: Record<string, string>, label: string, primary = false) =>
+    `<form method="post" action="${action}">${Object.entries(fields)
+      .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
+      .join(
+        "",
+      )}<button type="submit" class="btn sm${primary ? " primary" : ""}">${esc(label)}</button></form>`;
+  const one = (c: NonNullable<Home["big"]>[number]) => {
+    const s = c.story;
+    const facts = [
+      `${s.outlets.length} outlets`,
+      `${s.politics} politics headline${s.politics === 1 ? "" : "s"}`,
+      s.top === 1 ? "Google's top story" : s.top ? `number ${s.top} on Google News` : "",
+    ].filter(Boolean);
+    const clips = c.clips.length
+      ? `<ul class="hm-big-l">${c.clips
+          .map(
+            (k) =>
+              `<li><a href="/admin/clips/${esc(k.id)}">${esc(k.headline)}</a> <span class="ap-sc">${k.score}</span></li>`,
+          )
+          .join("")}</ul>`
+      : '<p class="adm-q">None cut yet.</p>';
+    const pieces = c.pieces.length
+      ? `<ul class="hm-big-l">${c.pieces
+          .map((p) => `<li><a href="${esc(p.route)}">${esc(p.title)}</a></li>`)
+          .join("")}</ul>`
+      : '<p class="adm-q">Nothing on it yet.</p>';
+    const footage = c.footage
+      .map(
+        (h) =>
+          `<li><p>${h.speaker ? `<b>${esc(h.speaker)}</b>: ` : ""}${esc(h.text)}</p><span class="adm-k">${esc(h.title)}, ${esc(dayWords(h.day))}</span>${form("/op/admin/clips/library/cut", { source: h.source_id, from: String(h.from), to: String(h.to), q: c.search }, "Cut this")}</li>`,
+      )
+      .join("");
+    const best = c.clips[0];
+    const article = c.pieces.find((p) => p.route.startsWith("/articles/"));
+    const acts = [
+      best
+        ? form(
+            "/op/admin/clips/commentary/new",
+            { id: best.id },
+            "Record commentary on the best clip",
+            true,
+          )
+        : "",
+      c.deskStory
+        ? form(
+            "/op/admin/clips/stories/write",
+            { story: c.deskStory },
+            c.pieces.length ? "Write the update" : "Write a piece",
+          )
+        : "",
+      article
+        ? form(
+            "/op/admin/clips/essay/new",
+            { slug: article.route.replace("/articles/", "") },
+            "Make a video essay",
+          )
+        : "",
+      c.search
+        ? `<a class="btn sm ghost" href="/admin/clips/library?q=${encodeURIComponent(c.search)}">All footage on it</a><a class="btn sm ghost" href="/admin/clips/library?in=hansard&amp;q=${encodeURIComponent(c.search)}">What the House said before</a>`
+        : "",
+    ].join("");
+    return `<li class="hm-big"><div class="hm-big-h"><span class="hm-big-n">${s.rank}</span><div><b>${s.link ? `<a href="${esc(s.link)}" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}</b><span class="adm-k">${esc(facts.join(", "))}</span></div></div><div class="hm-big-b"><div><h3>Clips on it</h3>${clips}</div><div><h3>On the site</h3>${pieces}</div></div>${footage ? `<div class="hm-big-f"><h3>In the footage, not cut</h3><ul>${footage}</ul></div>` : ""}${acts ? `<div class="cc-acts">${acts}</div>` : ""}</li>`;
+  };
+  const shown = cards.slice(0, 3).map(one).join("");
+  const rest = cards.slice(3);
+  return `<section class="adm-card hm-bigs"><h2>Big today <span class="hm-h-a adm-k">${time ? `as of ${esc(time)}` : ""}</span></h2><p class="adm-q">The stories most outlets are carrying, from Google News and the Globe, CBC and Global politics feeds.</p><ol class="hm-big-ol">${shown}</ol>${rest.length ? `<details class="hm-fold"><summary>${rest.length} more in the news</summary><ol class="hm-big-ol">${rest.map(one).join("")}</ol></details>` : ""}</section>`;
+}
+
 export function renderOverview(a: {
   home: Home;
   waiting: number;
@@ -274,7 +355,7 @@ export function renderOverview(a: {
     : a.flash?.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const body = `${adminHead("Overview", esc(today))}${flash}${strip(a.home, a.waiting)}<div class="adm-grid"><div class="adm-col">${needsYou(a.home, a.waiting, now)}${bestClips(a.home.best)}${log(a.home.activity)}</div><div class="adm-col">${goingOut(a.home, now)}${comingUp(now)}</div></div>`;
+  const body = `${adminHead("Overview", esc(today))}${flash}${strip(a.home, a.waiting)}<div class="adm-grid"><div class="adm-col">${bigToday(a.home.big ?? [])}${needsYou(a.home, a.waiting, now)}${bestClips(a.home.best)}${log(a.home.activity)}</div><div class="adm-col">${goingOut(a.home, now)}${comingUp(now)}</div></div>`;
   return shell({
     title: "Admin",
     description: "Admin: what needs you, what goes out next, and what ran.",

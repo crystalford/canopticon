@@ -45,7 +45,7 @@ function storyCard(s: DeskStory): string {
   const count = s.unwritten.length
     ? `${s.unwritten.length} of ${s.clips.length} clip${s.clips.length === 1 ? "" : "s"} with no piece`
     : `${s.clips.length} clip${s.clips.length === 1 ? "" : "s"}, all with a piece`;
-  return `<section class="adm-card sd"><div class="sd-h"><h2 class="sec-h">${story}</h2><span class="adm-k">${esc(span(s))} · ${count} · best ${s.best}</span></div><ul class="sd-c">${clips}${more}</ul>${written}${file}<div class="cc-acts">${started}${aside}<a href="/admin/clips/stories/brief?story=${encodeURIComponent(s.story)}" class="btn sm ghost">See what it would be given</a></div></section>`;
+  return `<section class="adm-card sd"><div class="sd-h"><h2 class="sec-h">${story}</h2><span class="adm-k">${esc(span(s))} · ${count} · best ${s.best}</span></div>${s.big ? `<p class="sd-big"><span class="adm-tag ok">Big today</span> One of today's biggest stories, carried by ${s.big.outlets} outlets: ${esc(s.big.title)}</p>` : ""}<ul class="sd-c">${clips}${more}</ul>${written}${file}<div class="cc-acts">${started}${aside}<a href="/admin/clips/stories/brief?story=${encodeURIComponent(s.story)}" class="btn sm ghost">See what it would be given</a></div></section>`;
 }
 
 export function renderStoryDesk(a: {
