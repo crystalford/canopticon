@@ -171,3 +171,11 @@ describe("the bar outside the House while it is away", () => {
     expect(outsideMin(new Date("2027-01-25T15:00:00Z"))).toBe(8);
   });
 });
+
+describe("a clip held from X (2026-12-12)", () => {
+  it("never formats a value that is not a time", async () => {
+    const { slotWords } = await import("../src/clips/queue");
+    expect(slotWords("held")).toBe("not scheduled");
+    expect(slotWords("2026-12-13T15:00:00.000Z")).toMatch(/Sun 10:00 am/);
+  });
+});

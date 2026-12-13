@@ -143,6 +143,9 @@ export function nextSlots(
 /** A slot in words: "Wed 9:00 am". */
 export function slotWords(iso: string): string {
   const d = new Date(iso);
+  // A value that is not a time ("held", or anything else) is never formatted:
+  // one such clip had taken the whole Clips page down (2026-12-12).
+  if (Number.isNaN(d.getTime())) return "not scheduled";
   const c = ottawaClock(d);
   const h = Number(c.slice(11, 13));
   const m = c.slice(14, 16);
