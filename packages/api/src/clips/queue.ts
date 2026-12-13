@@ -916,6 +916,78 @@ export function countYoutube(records: string[], since: number): number {
   return n;
 }
 
+/** Room on the main YouTube channel (2026-12-13): at most `perDay` uploads
+ *  since Ottawa's midnight and `gapMin` minutes between two. `times` are the
+ *  main channel's uploads and the uploads still waiting as jobs. */
+export function mainRoom(
+  times: number[],
+  now: number,
+  dayStart: number,
+  perDay: number,
+  gapMin: number,
+): { open: boolean; nextAt: number | null; why: string } {
+  const today = times.filter((t) => t >= dayStart).length;
+  if (today >= perDay)
+    return {
+      open: false,
+      nextAt: dayStart + 24 * 3600_000,
+      why: `The main YouTube channel has had today's ${perDay}.`,
+    };
+  const last = times.length ? Math.max(...times) : 0;
+  if (last && now - last < gapMin * 60_000)
+    return {
+      open: false,
+      nextAt: last + gapMin * 60_000,
+      why: `The main YouTube channel takes one upload every ${gapMin / 60} hours.`,
+    };
+  return { open: true, nextAt: null, why: "" };
+}
+
+/** The main channel's uploads in the last day and its upload jobs not yet
+ *  done, then `mainRoom`. Hand uploads count the same as autopilot's. */
+export async function mainChannelOpen(
+  env: Env,
+  now = new Date(),
+): Promise<{ open: boolean; nextAt: number | null; why: string }> {
+  const { YOUTUBE_DIRECT_PER_DAY, MAIN_GAP_MIN } = await import("./youtube");
+  const since = now.getTime() - 26 * 3600_000;
+  const rows = await all<{ buffer_sent: string }>(
+    env.DB,
+    "SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%\"youtube\"%' AND day >= ?",
+    [ottawaDay(new Date(now.getTime() - 14 * 86400_000))],
+  ).catch(() => []);
+  const times: number[] = [];
+  for (const r of rows)
+    try {
+      for (const s of JSON.parse(r.buffer_sent) as Array<{ service?: string; at?: string }>) {
+        const t = s.service === "youtube" && s.at ? Date.parse(s.at) : Number.NaN;
+        if (t >= since) times.push(t);
+      }
+    } catch {}
+  const jobs = await all<{ created_at: string; args: string | null }>(
+    env.DB,
+    "SELECT created_at, args FROM admin_jobs WHERE kind = 'youtube' AND status IN ('queued', 'running')",
+  ).catch(() => []);
+  for (const j of jobs)
+    if (!/"channel":\s*2/.test(j.args ?? "")) {
+      const t = Date.parse(`${j.created_at.replace(" ", "T")}Z`);
+      if (Number.isFinite(t)) times.push(t);
+    }
+  const dayStart = ottawaAt(ottawaDay(now), "00:00").getTime();
+  return mainRoom(times, now.getTime(), dayStart, YOUTUBE_DIRECT_PER_DAY, MAIN_GAP_MIN);
+}
+
+/** "The next can go at 4:10 pm." in Ottawa time. */
+export function nextWords(at: number | null): string {
+  if (!at) return "";
+  const t = new Date(at).toLocaleTimeString("en-CA", {
+    timeZone: "America/Toronto",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `The next can go at ${t.replace(/\./g, "")}.`;
+}
+
 /** Posts made today on each network, by the service name kept in a clip's
  *  record (tiktok, youtube, instagram, threads, bluesky…), autopilot's and
  *  those made by hand alike; X from its own column. */
@@ -1002,6 +1074,8 @@ export function youtubeChannel(o: {
   high: boolean;
   /** Every part from a direct source, or his own video (`directCut`). */
   direct?: boolean;
+  /** Why the main channel has no room, when it has none (`mainRoom`). */
+  mainWhy?: string;
 }): { channel: 1 | 2 | null; line: string } {
   const up = (c: 1 | 2) => ({
     channel: c,
@@ -1013,7 +1087,10 @@ export function youtubeChannel(o: {
   if (o.only === 1)
     return o.main && !o.mainFull
       ? up(1)
-      : { channel: null, line: o.main ? "YouTube's day is used." : "YouTube is not connected." };
+      : {
+          channel: null,
+          line: o.main ? o.mainWhy || "YouTube's day is used." : "YouTube is not connected.",
+        };
   if (o.only === 2)
     return o.second && !o.secondFull
       ? up(2)
@@ -1037,7 +1114,12 @@ export function youtubeChannel(o: {
       channel: null,
       line: `YouTube left out: it takes only cuts scored ${YOUTUBE_MIN_SCORE} or more.`,
     };
-  return { channel: null, line: "YouTube left out: today's uploads are used." };
+  return {
+    channel: null,
+    line: o.mainWhy
+      ? `YouTube left out: ${o.mainWhy}`
+      : "YouTube left out: today's uploads are used.",
+  };
 }
 
 /** The networks a clip can be sent to one at a time through Buffer. */
@@ -1063,7 +1145,7 @@ export async function sendShorts(
   if (!r.public) return { ok: false, line: "Put the clip on the site first." };
   // With YouTube connected directly (2026-12-11, clips/youtube.ts), YouTube
   // goes up from the site in the background and Buffer keeps the rest.
-  const { youtubeConnected, YOUTUBE_DIRECT_PER_DAY, YOUTUBE2_PER_DAY } = await import("./youtube");
+  const { youtubeConnected, YOUTUBE2_PER_DAY } = await import("./youtube");
   const direct = await youtubeConnected(env);
   // The second channel (2026-12-12) takes the cuts the main channel does not.
   const second = await youtubeConnected(env, 2);
@@ -1080,8 +1162,8 @@ export async function sendShorts(
       }
     })();
     const sentYt = sentTo.includes("youtube") || sentTo.includes("youtube2");
-    const mainFull =
-      direct && (await youtubeToday(env, new Date(), true)) >= YOUTUBE_DIRECT_PER_DAY;
+    const room = direct ? await mainChannelOpen(env) : null;
+    const mainFull = !!room && !room.open;
     const secondFull = second && ((await networkDay(env)).youtube2 ?? 0) >= YOUTUBE2_PER_DAY;
     const high = !opts.auto || (r.post_score ?? 0) + (r.post_timing ?? 0) >= YOUTUBE_MIN_SCORE;
     const pick = youtubeChannel({
@@ -1093,6 +1175,7 @@ export async function sendShorts(
       secondFull,
       high,
       direct: directCut(r),
+      ...(room && !room.open ? { mainWhy: `${room.why} ${nextWords(room.nextAt)}` } : {}),
     });
     if (pick.channel) {
       const { enqueue } = await import("./jobs");

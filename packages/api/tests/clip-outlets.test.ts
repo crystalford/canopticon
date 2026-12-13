@@ -337,3 +337,42 @@ describe("the posting strip (2026-12-12)", () => {
     expect(out.chips.some((c) => c.id === "tiktok")).toBe(false);
   });
 });
+
+describe("the main YouTube channel's pace (2026-12-13)", () => {
+  const H = 3600_000;
+  const day = Date.parse("2026-12-13T05:00:00Z");
+  it("takes three a day, three hours apart, hand uploads counted", async () => {
+    const { mainRoom } = await import("../src/clips/queue");
+    expect(mainRoom([], day + 10 * H, day, 3, 180).open).toBe(true);
+    const soon = mainRoom([day + 9 * H], day + 10 * H, day, 3, 180);
+    expect(soon.open).toBe(false);
+    expect(soon.nextAt).toBe(day + 12 * H);
+    expect(mainRoom([day + 6 * H], day + 10 * H, day, 3, 180).open).toBe(true);
+    const full = mainRoom([day + 1 * H, day + 4 * H, day + 7 * H], day + 12 * H, day, 3, 180);
+    expect(full.open).toBe(false);
+    expect(full.nextAt).toBe(day + 24 * H);
+    // Yesterday's evening uploads count toward the gap, not today's three.
+    expect(mainRoom([day - 1 * H], day + 1 * H, day, 3, 180).open).toBe(false);
+    expect(mainRoom([day - 4 * H, day - 2 * H, day - 1.5 * H], day + 2 * H, day, 3, 180).open).toBe(
+      true,
+    );
+  });
+  it("sends a clip to the second channel while the main one waits, and says why", async () => {
+    const { youtubeChannel } = await import("../src/clips/queue");
+    const base = {
+      only: null,
+      sent: false,
+      main: true,
+      second: true,
+      secondFull: false,
+      high: true,
+    };
+    expect(youtubeChannel({ ...base, mainFull: true, mainWhy: "Wait." }).channel).toBe(2);
+    expect(
+      youtubeChannel({ ...base, second: false, mainFull: true, mainWhy: "Wait." }).line,
+    ).toContain("Wait.");
+    expect(youtubeChannel({ ...base, only: 1, mainFull: true, mainWhy: "Wait." }).line).toBe(
+      "Wait.",
+    );
+  });
+});

@@ -1073,6 +1073,17 @@ app.post("/admin/clips/youtube/send", async (c) => {
   const { youtubeConnected } = await import("../../clips/youtube");
   if (!(await youtubeConnected(c.env, channel)))
     return c.redirect(toSettings("error", "Connect YouTube first."), 303);
+  // The main channel's pace holds for hand uploads too (2026-12-13).
+  if (channel === 1) {
+    const { mainChannelOpen, nextWords } = await import("../../clips/queue");
+    const room = await mainChannelOpen(c.env);
+    if (!room.open) {
+      const msg = `${room.why} ${nextWords(room.nextAt)} The second channel can take it now.`;
+      if (String(body.from ?? "") === "uploads")
+        return c.redirect(`/admin/clips/uploads?error=${encodeURIComponent(msg)}#u-${id}`, 303);
+      return c.redirect(after(body, id, "error", msg), 303);
+    }
+  }
   await enqueue(
     c.env,
     "youtube",
