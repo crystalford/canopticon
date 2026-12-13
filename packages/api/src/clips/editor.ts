@@ -43,6 +43,20 @@ export const PLAN_MIN = 6;
  *  spent cutting what will not be posted). */
 export const OUTSIDE_MAX_ITEMS = 2;
 export const OUTSIDE_PLAN_MIN = 7;
+/** A cut on one of the stories everyone is on right now is planned from this
+ *  score (2026-12-13, the author: the India deal ran for days and nothing was
+ *  posted; "we have to treat it like surfing these waves, as they come"). */
+export const WAVE_PLAN_MIN = 6;
+
+/** The stories every outlet is on, for the editor. */
+export function waveText(waves: Array<{ title: string; outlets: string[] }>): string {
+  if (!waves.length) return "";
+  return `
+THE STORIES EVERYONE IS ON RIGHT NOW (from Google News and the politics feeds; outlets carrying each):
+${waves.map((w) => `- ${w.title} (${w.outlets.length} outlets)`).join("\n")}
+People are searching for these stories now and the platforms serve more of them for a day or two, then the wave passes. If this session has someone people know speaking on one of them in their own words (the clearest statement of what happened, a reaction with an edge, a figure, a hard answer), plan the best one or two such moments even though the story has been covered, and even if a cut on it was made today from another recording, as long as this one is a different voice or says something new. A cut on one of these stories is planned from ${WAVE_PLAN_MIN}. Score it honestly for the moment itself; the wave is added to its posting score separately. Still never plan the anchor or a reporter reading the news, a moment with nothing in it, or the same words again.
+`;
+}
 /** Said to the editor for every session outside the House. */
 export const OUTSIDE_BAR = `This session is not the House of Commons' Question Period, so hold it to a much higher bar than a Question Period: plan at most ${OUTSIDE_MAX_ITEMS} cuts, and only moments that would stand beside the best of a day's House exchanges (real stakes, a figure people have not heard, an admission, a sharp clash). Most of these sessions give one or two such moments, and many give none: then plan none. Score as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut, and one under 8 will not be posted automatically.`;
 
@@ -282,6 +296,7 @@ export function editorPrompt(
   figures: EditorFigure[] = [],
   lessons: string[] = [],
   cutToday: string[] = [],
+  waves: Array<{ title: string; outlets: string[] }> = [],
 ): string {
   const figs = figures.length
     ? `\n\nFigures on the record, for graphics (id, story, figure, what it is):
@@ -297,6 +312,7 @@ ${
     .join("\n") || "- none found"
 }
 
+${waveText(waves)}
 This site's pieces that share words with the session (number, title):
 ${pieces.map((p, i) => `[${i + 1}] ${p.title}`).join("\n") || "none"}
 

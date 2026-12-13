@@ -401,9 +401,20 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
     ).catch(() => []),
   ]);
   return {
-    cands: rows.map(asCand),
+    cands: await withWaves(env, rows.map(asCand), now),
     past: done.map((r) => ({ story: r.story, spans: spansOf(r), at: r.t ? Date.parse(r.t) : 0 })),
   };
+}
+
+/** Marks the cuts on the stories every outlet is on now (the three biggest
+ *  of the last 36 hours), which may post twice a day on a lane. */
+async function withWaves(env: Env, cands: Lane[], now: Date): Promise<Lane[]> {
+  const { recentBig, storyFor } = await import("./bigtoday");
+  const big = (await recentBig(env, 36, now).catch(() => [])).slice(0, 3);
+  if (!big.length) return cands;
+  return cands.map((c) =>
+    storyFor(`${c.story ?? ""} ${c.headline ?? ""}`, big) ? { ...c, wave: true } : c,
+  );
 }
 
 /** The shorts lane's waiting cuts (today's leads, then the newest day, best
@@ -430,7 +441,7 @@ async function shortsLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: L
     ).catch(() => []),
   ]);
   return {
-    cands: rows.map(asCand),
+    cands: await withWaves(env, rows.map(asCand), now),
     past: done.map((r) => {
       const t = shortTimes(r.buffer_sent);
       return { story: r.story, spans: spansOf(r), at: t.length ? Math.min(...t) : 0 };

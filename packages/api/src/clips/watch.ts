@@ -47,6 +47,7 @@ import {
   type PlannedCut,
   type PlannedSegment,
   type SegmentOverlay,
+  WAVE_PLAN_MIN,
   editorPrompt,
   editorSystem,
   figureValue,
@@ -1129,11 +1130,17 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     // left the White House's one video unread).
     // A video on one of the day's biggest stories counts 4 more, enough to
     // be read and to get past a channel's allowance as a top story.
+    // The channel's own lines under every description ("Subscribe to CTV
+    // News…", "For breaking news, fast…") are left out: they had made a
+    // photography contest match this site's words (2026-12-13).
+    const onBig = new Set(
+      fresh.filter((r) => storyFor(`${r.title} ${noteLead(r.note)}`, ctx.big)).map((r) => r.id),
+    );
     const rankOf = new Map(
       fresh.map((r) => [
         r.id,
-        newsRank(r.title, storyTouches(`${r.title} ${r.note ?? ""}`, ctx).length) +
-          (storyFor(`${r.title} ${(r.note ?? "").slice(0, 240)}`, ctx.big) ? BIG_RANK : 0),
+        newsRank(r.title, storyTouches(`${r.title} ${noteLead(r.note)}`, ctx).length) +
+          (onBig.has(r.id) ? BIG_RANK : 0),
       ]),
     );
     fresh.sort(
@@ -1168,7 +1175,13 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       // TOP_STORY_EXTRA more a channel for a video ranked TOP_STORY_RANK.
       const rank = topRank(next, rankOf.get(next.id) ?? 0);
       const room = left.get(ch.source) ?? 0;
-      if (room <= 0 && !(!old && room > -TOP_STORY_EXTRA && rank >= TOP_STORY_RANK)) continue;
+      // Past the allowance, only today's videos on one of the stories every
+      // outlet is on (a P.E.I. drug bust had passed on its rank alone).
+      if (
+        room <= 0 &&
+        !(!old && room > -TOP_STORY_EXTRA && rank >= TOP_STORY_RANK && onBig.has(next.id))
+      )
+        continue;
       if (
         ch.commentary &&
         (!newsWorthy(next.title) || (rankOf.get(next.id) ?? 0) < NEWS_READ_MIN_RANK)
@@ -1176,7 +1189,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
           !newsWorthy(next.title)
             ? "A local, weather, crime or sport story"
-            : storyTouches(`${next.title} ${next.note ?? ""}`, ctx).length
+            : storyTouches(`${next.title} ${noteLead(next.note)}`, ctx).length
               ? "No one in office or in the news named, and no quotation, in its title"
               : "Not on this site's subjects or today's news",
           next.id,
@@ -2399,6 +2412,10 @@ export async function planSession(
   const figures = editorFigures(pieces.map((p) => p.route));
   await loadStoredKey(env, true);
   const heads = await headlines(f);
+  // The stories every outlet is on now (bigtoday.ts): the editor is told
+  // them, and a cut on one is planned and posted on a lower bar.
+  const fresh = s.day >= ottawaDay(new Date(Date.now() - 86400_000));
+  const bigNow = fresh ? await recentBig(env).catch(() => []) : [];
   const res = await callClaude(
     env,
     {
@@ -2418,6 +2435,7 @@ export async function planSession(
         figures,
         await (await import("./youtube")).youtubeLessons(env).catch(() => []),
         await cutTodayElsewhere(env, sourceId),
+        bigNow.slice(0, 3),
       ),
       maxTokens: 16000,
     },
@@ -2430,14 +2448,28 @@ export async function planSession(
   const ownBar = (await sourceSettings(env).catch(() => ({}) as Record<string, { bar?: number }>))[
     keyOfRecording(s.source, s.title)
   ]?.bar;
+  const outside = !isHouse(s.source, s.title);
+  const planMin = ownBar !== undefined ? Math.min(OUTSIDE_PLAN_MIN, ownBar) : OUTSIDE_PLAN_MIN;
   const plan = parsePlan(
     res.input,
     script,
     pieces,
     figures,
-    !isHouse(s.source, s.title),
-    ownBar !== undefined ? Math.min(OUTSIDE_PLAN_MIN, ownBar) : OUTSIDE_PLAN_MIN,
+    outside,
+    bigNow.length ? Math.min(planMin, WAVE_PLAN_MIN) : planMin,
   );
+  // Under the ordinary bar, only a cut on one of the big stories stays.
+  if (outside && bigNow.length) {
+    const kept = plan.items.filter(
+      (it) =>
+        (it.score ?? 0) >= planMin ||
+        !!storyFor(`${it.story ?? ""} ${it.headline}`, bigNow.slice(0, 3)),
+    );
+    for (const it of plan.items)
+      if (!kept.includes(it))
+        plan.dropped.push(`${it.headline}: scored under ${planMin}, so not cut`);
+    plan.items = kept;
+  }
   if (opts.force)
     await run(
       env.DB,
@@ -2446,7 +2478,6 @@ export async function planSession(
     );
   // Timing (src/clips/timing.ts): only for what was recorded today or
   // yesterday, when the news it is checked against is the same news.
-  const fresh = s.day >= ottawaDay(new Date(Date.now() - 86400_000));
   const timings = fresh
     ? await Promise.all(
         plan.items.map((it) =>
@@ -2460,11 +2491,11 @@ export async function planSession(
     : plan.items.map(() => null);
   // A cut on one of the day's biggest stories gets at least one timing point,
   // however often its speaker is quoted (2026-12-13: Carney announcing the
-  // India deal got none, as every outlet quoted him).
-  const bigNow = fresh ? await recentBig(env).catch(() => []) : [];
+  // India deal got none, as every outlet quoted him), and one on the two
+  // biggest gets two, so a 6 on the wave everyone is riding posts at 8.
   for (const [i, it] of plan.items.entries()) {
     const on = storyFor(`${it.story ?? ""} ${it.headline}`, bigNow);
-    if (on) timings[i] = withBig(timings[i] ?? null, on);
+    if (on) timings[i] = withBig(timings[i] ?? null, on, bigNow.indexOf(on) < 2);
   }
   let rank = plan.items.length;
   for (const [i, it] of plan.items.entries())
@@ -3702,8 +3733,18 @@ export const OLD_PER_DAY = 1;
 export const TOP_STORY_EXTRA = 2;
 export const TOP_STORY_RANK = 6;
 
+/** A video description without the channel's own lines (subscribe, follow,
+ *  download the app, links), which every video of a channel carries. */
+export function noteLead(note: string | null | undefined): string {
+  const t = note ?? "";
+  const cut = t.search(
+    /\b(?:Subscribe to|Connect with|For live updates|For breaking news|Must-watch|Follow us|Follow CBC|Follow Global|Watch more|Download the)\b|https?:\/\//i,
+  );
+  return (cut >= 0 ? t.slice(0, cut) : t).trim();
+}
+
 export function topRank(v: { title: string; note?: string | null }, rank: number): number {
-  const lead = (v.note ?? "").slice(0, 240);
+  const lead = noteLead(v.note).slice(0, 240);
   return newsRank(v.title, 0) === 0 && newsRank(lead, 0) >= 2 ? rank + 2 : rank;
 }
 
