@@ -26,14 +26,18 @@ type Fetch = typeof fetch;
 export const YT_CALLBACK = "https://canopticon.com/op/admin/clips/youtube/callback";
 export const YT_SCOPES =
   "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
-/** How many a day the site uploads to the main YouTube channel directly
- *  (60 since 2026-12-12, the author's "open the floodgates"; it had been 10,
- *  then 20; the second channel 40, so both fill Google's 100). Google allows the
- *  app 100 uploads a day (videos.insert's own bucket, resetting at midnight
- *  Pacific, developers.google.com/youtube/v3/determine_quota_cost), shared by
- *  both channels; the channel's own limit is unpublished and is raised by
- *  verifying the channel in YouTube Studio. */
-export const YOUTUBE_DIRECT_PER_DAY = 60;
+/** How many a day the site uploads to the main YouTube channel directly:
+ *  three, at least MAIN_GAP_MIN apart, counting uploads made by hand
+ *  (2026-12-13, the author: "1-3 spaced out" with a high bar). On 12 December
+ *  the main channel took 19 uploads in 25 hours, four of them in 12 minutes;
+ *  its Shorts drew 114 to 1,280 views each until the 17th and then 0 and 1,
+ *  and the next Short, after a 14-hour pause, drew 312 in under four hours
+ *  (YouTube publishes no such limit, so the link is a reading of the data).
+ *  It had been 60 (the floodgates), 20 and 10. Google allows the app 100
+ *  uploads a day across both channels. */
+export const YOUTUBE_DIRECT_PER_DAY = 3;
+/** The least time between two uploads to the main channel. */
+export const MAIN_GAP_MIN = 180;
 /** A second channel (2026-12-12, the author: "a second youtube channel i
  *  would like to post lower scored clips to"): another channel under the
  *  same Google login, connected with the same Google app and chosen on
@@ -341,7 +345,7 @@ export function tagsOf(r: Pick<ClipRow, "story" | "speaker">): string[] {
  *  upload was tried before (any YouTube job for it) is left for the button. */
 export async function autoWeekYouTube(env: Env, now = new Date()): Promise<string[]> {
   if (!(await youtubeConnected(env))) return [];
-  const { ottawaDay, youtubeToday } = await import("./queue");
+  const { ottawaDay } = await import("./queue");
   const since = ottawaDay(new Date(now.getTime() - 6 * 86400_000));
   const weeks = await all<{
     id: string;
@@ -369,7 +373,10 @@ export async function autoWeekYouTube(env: Env, now = new Date()): Promise<strin
     const { directCut } = await import("./queue");
     const channel: Channel = directCut(w) ? 1 : 2;
     if (channel === 2 && !(await youtubeConnected(env, 2))) continue;
-    if (channel === 1 && (await youtubeToday(env, now, true)) >= YOUTUBE_DIRECT_PER_DAY) return [];
+    if (channel === 1) {
+      const { mainChannelOpen } = await import("./queue");
+      if (!(await mainChannelOpen(env, now)).open) return [];
+    }
     const { enqueue } = await import("./jobs");
     await enqueue(env, "youtube", w.id, "Uploading the week's programme to YouTube", {
       args: { form: "video", ...(channel === 2 ? { channel: 2 } : {}) },
