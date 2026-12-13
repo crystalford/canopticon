@@ -152,6 +152,10 @@ describe("the editor's transcript", () => {
     const outside = parsePlan(input, lines, pieces, [], true);
     expect(outside.items.map((i) => i.score)).toEqual([8]);
     expect(outside.dropped.join(" ")).toContain("scored under 7");
+    // In the House too, nothing under PLAN_MIN (6) is cut (2026-12-12).
+    const low = parsePlan({ items: [cut(1, 4, 8), cut(7, 10, 5)] }, lines, pieces);
+    expect(low.items.map((i) => i.score)).toEqual([8]);
+    expect(low.dropped.join(" ")).toContain("scored under 6");
     expect(editorSystem("a Senate sitting", true)).toContain(OUTSIDE_BAR);
     expect(EDITOR_SYSTEM).not.toContain(OUTSIDE_BAR);
     expect(isHouse("parlvu", "Question Period for HoC Sitting No. 180")).toBe(true);
@@ -608,5 +612,36 @@ describe("a clip too long for a clip", () => {
     const { items, dropped } = parsePlan({ items: [cut] }, ls, []);
     expect(dropped).toEqual([]);
     expect(items[0]?.kind).toBe("exchange");
+  });
+});
+
+describe("the raised bar (2026-12-12)", () => {
+  it("tells the editor what was cut today elsewhere, and reads news only with a name", async () => {
+    const { editorPrompt, POST_SCORE_RULES, OUTSIDE_RECESS_BAR, MAX_ITEMS, OUTSIDE_MAX_ITEMS } =
+      await import("../src/clips/editor");
+    const p = editorPrompt(
+      "A show",
+      "12 December 2026",
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      ["Stellantis: Joly pressed on new money"],
+    );
+    expect(p).toContain("Already cut today");
+    expect(p).toContain("Stellantis: Joly pressed on new money");
+    expect(editorPrompt("A show", "12 December 2026", [], [], [])).not.toContain(
+      "Already cut today",
+    );
+    expect(POST_SCORE_RULES).toMatch(/most cuts are a 5 or 6/);
+    expect(OUTSIDE_RECESS_BAR).toMatch(/Most videos give none/);
+    expect(MAX_ITEMS).toBe(8);
+    expect(OUTSIDE_MAX_ITEMS).toBe(2);
+    const { newsRank } = await import("../src/clips/ytsrc");
+    const { NEWS_READ_MIN_RANK } = await import("../src/clips/watch");
+    expect(newsRank("Stellantis plant closing in Brampton", 1)).toBeLessThan(NEWS_READ_MIN_RANK);
+    expect(newsRank("Joly on the Stellantis plant", 1)).toBeGreaterThanOrEqual(NEWS_READ_MIN_RANK);
   });
 });
