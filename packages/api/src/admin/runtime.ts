@@ -3199,10 +3199,16 @@ app.post("/write/stop", async (c) => {
 
 /** An upload's own text, to work it elsewhere. Read-only. */
 app.get("/upload/text", async (c) => {
-  const row = await one<{ id: string; title: string; status: string; body_md: string | null }>(
+  const row = await one<{
+    id: string;
+    slug: string;
+    title: string;
+    status: string;
+    body_md: string | null;
+  }>(
     c.env.DB,
-    "SELECT id, title, publication_status AS status, body_md FROM pieces WHERE id = ? AND user_id = ?",
-    [c.req.query("id") ?? "", c.get("user_id")],
+    "SELECT id, slug, title, publication_status AS status, body_md FROM pieces WHERE (id = ? OR slug = ?) AND user_id = ?",
+    [c.req.query("id") ?? "", c.req.query("id") ?? "", c.get("user_id")],
   );
   return row ? c.json(row) : c.json({ error: "no such upload" }, 404);
 });
@@ -3212,17 +3218,17 @@ app.get("/upload/text", async (c) => {
 app.post("/upload/remove", async (c) => {
   const userId = c.get("user_id");
   const id = c.req.query("id") ?? "";
-  const row = await one<{ id: string; title: string; status: string }>(
+  const row = await one<{ id: string; slug: string; title: string; status: string }>(
     c.env.DB,
-    "SELECT id, title, publication_status AS status FROM pieces WHERE id = ? AND user_id = ?",
-    [id, userId],
+    "SELECT id, slug, title, publication_status AS status FROM pieces WHERE (id = ? OR slug = ?) AND user_id = ?",
+    [id, id, userId],
   );
   if (!row) return c.json({ error: "no such upload" }, 404);
   if (c.req.query("execute") !== "1") return c.json({ dryRun: true, would_remove: row });
   const { purgeTypedGraphForPiece } = await import("../graph/lib/digestion-typed.ts");
   const { invalidateUploads } = await import("../site/uploads.ts");
-  await purgeTypedGraphForPiece(c.env, userId, id);
-  await run(c.env.DB, "DELETE FROM pieces WHERE id = ? AND user_id = ?", [id, userId]);
+  await purgeTypedGraphForPiece(c.env, userId, row.id);
+  await run(c.env.DB, "DELETE FROM pieces WHERE id = ? AND user_id = ?", [row.id, userId]);
   invalidateUploads();
   return c.json({ removed: row });
 });
