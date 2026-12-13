@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type GoogleCluster,
   type NewsArticle,
+  frontClusters,
   onStory,
   parseGoogle,
   parseHeadlines,
@@ -241,5 +242,47 @@ describe("riding the wave (2026-12-13)", () => {
       ),
     ).toBe("Joly speaks on the deal.");
     expect(noteLead(null)).toBe("");
+  });
+});
+
+describe("the front pages stand in for Google (2026-12-13)", () => {
+  const rss = (titles: string[]) =>
+    `<rss><channel>${titles.map((t) => `<item><title><![CDATA[${t}]]></title></item>`).join("")}</channel></rss>`;
+  const feeds = [
+    { url: "a", outlet: "CBC", ordered: true, take: 3 },
+    { url: "b", outlet: "Toronto Star", ordered: false, take: 30 },
+  ];
+  it("makes the ordered front page top stories and the rest section stories", () => {
+    const f = frontClusters(
+      [
+        rss([
+          "Serbia increases security after deadly blasts",
+          "Anand emphasizes guardrails with Canada-India trade agreements",
+          "Lee Majors dead at 87",
+          "A fourth story past the take",
+        ]),
+        rss(["Mark Carney announces historic trade deal with India during Modi's visit"]),
+      ],
+      feeds,
+    );
+    expect(f.top.map((c) => c.position)).toEqual([1, 2, 3]);
+    expect(f.top[1]?.lead.outlet).toBe("CBC");
+    expect(f.nation).toHaveLength(1);
+    expect(f.nation[0]?.lead.outlet).toBe("Toronto Star");
+  });
+  it("ranks the India deal first with a place on the front page", () => {
+    const f = frontClusters(
+      [
+        rss([
+          "Serbia increases security after deadly blasts",
+          "Anand emphasizes guardrails with Canada-India trade agreements",
+        ]),
+        rss(["Mark Carney announces historic trade deal with India during Modi's visit"]),
+      ],
+      feeds,
+    );
+    const ranked = rankBig(f.top, f.nation, politics);
+    expect(ranked[0]?.keys).toContain("india");
+    expect(ranked[0]?.top).toBe(2);
   });
 });
