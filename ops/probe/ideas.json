@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-13T12:15:10Z",
+  "run_id": "49108204594",
+  "method": "POST",
+  "path": "/v1/admin/clips/essay-ideas",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"line\": \"8 ideas proposed (13.7 cents).\"\n}"
+}
