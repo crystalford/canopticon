@@ -98,9 +98,16 @@ export function studioResult(a: {
   cid: string;
   again?: string;
   noun: string;
+  /** A tall version was made too (2026-12-13): shown beside the wide one. */
+  tall?: boolean;
 }): string {
-  if (a.status === "done" && a.outId)
-    return `<div class="st-result"><video class="st-video" controls playsinline preload="metadata" src="/clips/rec/${a.token}/out.mp4" poster="/clips/${a.outId}.jpg"></video><div class="st-result-a"><p>The ${esc(a.noun)} is made and is off the site. Open it to put it on the site and send it out.</p><div class="st-row"><a href="/admin/clips/${a.outId}" class="btn primary">Open it</a>${a.again ?? ""}</div></div></div>`;
+  if (a.status === "done" && a.outId) {
+    const wide = `<video class="st-video" controls playsinline preload="metadata" src="/clips/rec/${a.token}/out.mp4" poster="/clips/${a.outId}.jpg"></video>`;
+    const shapes = a.tall
+      ? `<div class="st-shapes"><figure>${wide}<figcaption>Wide: the site, YouTube, X</figcaption></figure><figure class="tall"><video class="st-video tall" controls playsinline preload="metadata" src="/clips/rec/${a.token}/out-v.mp4"></video><figcaption>Tall: TikTok, Shorts, Instagram</figcaption></figure></div>`
+      : wide;
+    return `<div class="st-result">${shapes}<div class="st-result-a"><p>The ${esc(a.noun)} is made and is off the site. Open it to put it on the site and send it out.</p><div class="st-row"><a href="/admin/clips/${a.outId}" class="btn primary">Open it</a>${a.again ?? ""}</div></div></div>`;
+  }
   if (a.status === "failed")
     return `<div class="st-empty bad"><p>${esc(a.error ?? "It could not be made.")}</p><form method="post" action="/op/admin/clips/commentary/render"><input type="hidden" name="cid" value="${a.cid}"><button type="submit" class="btn primary">Try making it again</button></form></div>`;
   if (a.status === "recorded" || a.status === "rendering")

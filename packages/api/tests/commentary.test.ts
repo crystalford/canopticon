@@ -271,3 +271,54 @@ describe("one recording read straight through (2026-12-13)", () => {
     expect(read).toContain("After the clip");
   });
 });
+
+describe("notes that argue (2026-12-13)", () => {
+  it("asks for one point argued with the material, and builds on his take", async () => {
+    const { NOTES_SYSTEM, NOTES_TOOL, notesPrompt } = await import("../src/clips/commentary");
+    expect(NOTES_SYSTEM).toMatch(/an argument, not a report/);
+    expect(NOTES_SYSTEM).toMatch(/strongest reply from the other side/);
+    expect(NOTES_SYSTEM).toMatch(/Never invent a fact/);
+    expect(NOTES_SYSTEM).not.toMatch(/Do not give him opinions he has not stated/);
+    expect(Object.keys(NOTES_TOOL.input_schema.properties)).toContain("point");
+    const clip = {
+      headline: "Payne on Brampton",
+      clip_start: 0,
+      clip_end: 60,
+      turns: null,
+      related: null,
+      story: null,
+    } as never;
+    const p = notesPrompt(
+      clip,
+      [{ t0: 0, t1: 3, text: "Three hundred and fifty is the floor." }],
+      "350 jobs is a retreat from 4,475.",
+    );
+    expect(p).toMatch(/^HIS TAKE \(build the argument on this\): 350 jobs is a retreat/);
+    expect(notesPrompt(clip, [])).not.toContain("HIS TAKE");
+  });
+
+  it("shows both shapes in the layout choices, and a field for his take", () => {
+    const html = renderRecord(
+      {
+        id: "a1dc64e112d04d48",
+        headline: "x",
+        clip_start: 0,
+        clip_end: 60,
+        clip_key: "clips/a.mp4",
+        vertical_key: "clips/a-v.mp4",
+      } as never,
+      {
+        id: "0123456789abcdef",
+        clip_id: "a1dc64e112d04d48",
+        status: "draft",
+        token: "x".repeat(48),
+        beats: "[]",
+      } as never,
+      {},
+    );
+    expect(html).toContain("Every layout is made in both shapes");
+    expect(html).toContain('class="tall" viewBox="0 0 24 40"');
+    expect(html).toContain("the clip above you");
+    expect(html).toContain('name="take"');
+  });
+});

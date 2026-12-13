@@ -56,8 +56,8 @@ export function renderRecord(
     ["video", "The video", r.status === "done"],
   ]);
   const style = styleOf(r.style);
-  const sketch = (inner: string) =>
-    `<svg viewBox="0 0 64 40" aria-hidden="true"><rect class="st-sk-frame" x="1" y="1" width="62" height="38" rx="5"/>${inner}</svg>`;
+  const sketch = (inner: string, tall = "") =>
+    `<span class="st-sks"><svg viewBox="0 0 64 40" aria-hidden="true"><rect class="st-sk-frame" x="1" y="1" width="62" height="38" rx="5"/>${inner}</svg>${tall ? `<svg class="tall" viewBox="0 0 24 40" aria-hidden="true"><rect class="st-sk-frame" x="1" y="1" width="22" height="38" rx="4"/>${tall}</svg>` : ""}</span>`;
   const opt = (
     name: string,
     value: string,
@@ -65,16 +65,18 @@ export function renderRecord(
     label: string,
     hint: string,
     art: string,
+    tall = "",
   ) =>
-    `<label class="st-opt"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}>${sketch(art)}<span><b>${label}</b><span>${hint}</span></span></label>`;
+    `<label class="st-opt"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}>${sketch(art, tall)}<span><b>${label}</b><span>${hint}</span></span></label>`;
   const CLIP = '<rect class="st-sk-clip" x="5" y="5" width="54" height="30" rx="3"/>';
+  const TCLIP = '<rect class="st-sk-clip" x="3" y="12" width="18" height="16" rx="2"/>';
   const again = r.status === "done" || r.status === "failed";
   const findAgain = recordingPlan(r)
     ? `<form method="post" action="/op/admin/clips/commentary/find-again"><input type="hidden" name="cid" value="${r.id}"><button type="submit" class="btn">Find the lines again</button></form>`
     : "";
   const look = `<form method="post" action="/op/admin/clips/commentary/style" data-style><input type="hidden" name="cid" value="${r.id}"><div class="st-opts">
-<fieldset><legend>While the clip plays</legend>${opt("play", "clip", style.play === "clip", "The clip alone", "Full screen.", CLIP)}${opt("play", "corner", style.play === "corner", "You in a corner", "Your camera in a small box over the clip.", `${CLIP}<rect class="st-sk-me" x="8" y="8" width="13" height="15" rx="2"/>`)}</fieldset>
-<fieldset><legend>While you talk</legend>${opt("talk", "full", style.talk === "full", "You, full screen", "The clip waits.", '<rect class="st-sk-me" x="5" y="5" width="54" height="30" rx="3"/>')}${opt("talk", "split", style.talk === "split", "Split screen", "You beside the clip, stopped where you paused it.", '<rect class="st-sk-clip" x="5" y="5" width="26" height="30" rx="3"/><rect class="st-sk-me" x="33" y="5" width="26" height="30" rx="3"/>')}</fieldset>
+<fieldset><legend>While the clip plays</legend>${opt("play", "clip", style.play === "clip", "The clip alone", "Full screen.", CLIP, TCLIP)}${opt("play", "corner", style.play === "corner", "You in a corner", "Your camera in a small box over the clip.", `${CLIP}<rect class="st-sk-me" x="8" y="8" width="13" height="15" rx="2"/>`, `${TCLIP}<rect class="st-sk-me" x="13" y="14" width="6" height="7" rx="1"/>`)}</fieldset>
+<fieldset><legend>While you talk</legend>${opt("talk", "full", style.talk === "full", "You, full screen", "The clip waits.", '<rect class="st-sk-me" x="5" y="5" width="54" height="30" rx="3"/>', '<rect class="st-sk-me" x="3" y="3" width="18" height="34" rx="2"/>')}${opt("talk", "split", style.talk === "split", "Split screen", "You beside the clip, stopped where you paused it. On the tall version, the clip above you.", '<rect class="st-sk-clip" x="5" y="5" width="26" height="30" rx="3"/><rect class="st-sk-me" x="33" y="5" width="26" height="30" rx="3"/>', '<rect class="st-sk-clip" x="3" y="3" width="18" height="16" rx="2"/><rect class="st-sk-me" x="3" y="21" width="18" height="16" rx="2"/>')}</fieldset>
 </div><div class="st-row" style="margin-top:14px"><button type="submit" class="btn">Keep this layout</button>${again ? '<button type="submit" name="again" value="1" class="btn primary">Make it again this way</button>' : ""}<span class="st-count">${again ? "Uses the same recording; nothing is recorded twice." : "You can change it after recording, too."}</span></div></form>`;
   const data = JSON.stringify({
     cid: r.id,
@@ -89,6 +91,7 @@ export function renderRecord(
 <ol class="st-beats" data-list>${rows || '<li class="st-empty" data-none><p>No pauses yet. Play the clip, stop where you want to talk, and add a pause there.</p></li>'}</ol>
 <template data-tpl>${beat(null, "", -1)}</template>
 <noscript><ol class="st-beats">${beat(null, "", -1)}</ol></noscript>
+<label class="st-field st-take"><span>Your take <small>Optional. A sentence or two on what you think. "Have Claude write them again" builds the argument on it.</small></span><textarea name="take" class="st-text" rows="2" placeholder="What you think this clip shows, or who is wrong and why"></textarea></label>
 <div class="st-save"><button type="submit" class="btn primary">Save the notes</button><button type="button" class="btn" data-add hidden>Add a pause at the player's time</button><button type="submit" class="btn ghost" formaction="/op/admin/clips/commentary/rewrite">Have Claude write them again</button></div></form></div>`;
   const here = `<div class="rc-stage" data-rec="${esc(data)}">
 <div class="rc-prompt" data-prompt hidden></div>
@@ -152,9 +155,9 @@ export function renderRecord(
     action,
   })}${studioFlash(flash)}
 ${studioPanel(1, "say", "What to say", `Each pause is a line you say, in order. ${mmss(len)} of clip. Use the player to find a moment, then add a pause there or move one to it.`, say)}
-${studioPanel(2, "look", "How it looks", "How you and the clip share the frame. Change it any time, even after recording.", look)}
+${studioPanel(2, "look", "How it looks", `How you and the clip share the frame. Every layout is made in both shapes: wide for the site, YouTube and X, and tall for TikTok, Shorts and Instagram${c.vertical_key ? "" : " (the clip's tall version is made first)"}. Change it any time, even after recording.`, look)}
 ${studioPanel(3, "rec", "Record", `Three ways to record the same lines. ${isVoiceOnly(r) && recorded ? "This one was recorded as voice only." : ""}`.trim(), rec)}
-${studioPanel(4, "video", "The video", "", studioResult({ status: r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "video", ...(again ? { again: `<a href="#look" class="btn">Change the layout</a>${findAgain}` } : {}) }))}
+${studioPanel(4, "video", "The video", "", studioResult({ status: r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "video", tall: !!c.vertical_key, ...(again ? { again: `<a href="#look" class="btn">Change the layout</a>${findAgain}` } : {}) }))}
 <script defer src="/record.js"></script>`;
   return shell({
     title: "Commentary",
