@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-13T17:26:31Z",
-  "run_id": "49140378764",
+  "requested_at": "2026-12-13T17:26:56Z",
+  "run_id": "49140448250",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=yt:Yc3nlE_lP6I&force=1",
+  "path": "/v1/admin/clips/plan?source=yt:Rtuwq_mZwiA&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 179 sentences of Rosemary Barton Live | Dec. 13, 2026 and planned 1 cuts (1 clip) for 10.1 cents.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 16 sentences of Modi rally draws mix of support and protest in Toronto and planned 0 cuts for 3.9 cents.\"\n  ]\n}"
 }
