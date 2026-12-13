@@ -343,11 +343,17 @@ export async function autoWeekYouTube(env: Env, now = new Date()): Promise<strin
   if (!(await youtubeConnected(env))) return [];
   const { ottawaDay, youtubeToday } = await import("./queue");
   const since = ottawaDay(new Date(now.getTime() - 6 * 86400_000));
-  const weeks = await all<{ id: string; headline: string | null }>(
+  const weeks = await all<{
+    id: string;
+    headline: string | null;
+    source_id: string;
+    segments: string | null;
+    kind: string;
+  }>(
     env.DB,
-    `SELECT id, headline FROM clip_moments
+    `SELECT id, headline, source_id, segments, kind FROM clip_moments
      WHERE kind = 'week' AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND day >= ?
-       AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube"%'
+       AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
      ORDER BY day DESC LIMIT 2`,
     [since],
   ).catch(() => []);
@@ -358,13 +364,20 @@ export async function autoWeekYouTube(env: Env, now = new Date()): Promise<strin
       [w.id],
     ).catch(() => null);
     if (tried) continue;
-    if ((await youtubeToday(env, now, true)) >= YOUTUBE_DIRECT_PER_DAY) return [];
+    // A week that draws on CPAC or a news channel goes to the second channel
+    // (`directCut`, 2026-12-13).
+    const { directCut } = await import("./queue");
+    const channel: Channel = directCut(w) ? 1 : 2;
+    if (channel === 2 && !(await youtubeConnected(env, 2))) continue;
+    if (channel === 1 && (await youtubeToday(env, now, true)) >= YOUTUBE_DIRECT_PER_DAY) return [];
     const { enqueue } = await import("./jobs");
     await enqueue(env, "youtube", w.id, "Uploading the week's programme to YouTube", {
-      args: { form: "video" },
+      args: { form: "video", ...(channel === 2 ? { channel: 2 } : {}) },
       page: `/admin/clips/${w.id}`,
     });
-    return [`Autopilot, YouTube: ${w.headline ?? w.id}: uploading as a video.`];
+    return [
+      `Autopilot, ${channel === 2 ? "second YouTube channel" : "YouTube"}: ${w.headline ?? w.id}: uploading as a video.`,
+    ];
   }
   return [];
 }
