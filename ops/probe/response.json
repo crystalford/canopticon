@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-13T17:26:56Z",
-  "run_id": "49140448250",
+  "requested_at": "2026-12-13T17:27:15Z",
+  "run_id": "49140496856",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=yt:Rtuwq_mZwiA&force=1",
+  "path": "/v1/admin/clips/plan?source=yt:d7tuAf6GRfk&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 16 sentences of Modi rally draws mix of support and protest in Toronto and planned 0 cuts for 3.9 cents.\"\n  ]\n}"
+  "body": "{\n  \"ok\": false,\n  \"lines\": [\n    \"Too little was said in ‘We cannot cede an auto plant to Donald Trump’: Unifor president on Stellantis deal.\"\n  ]\n}"
 }
