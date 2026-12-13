@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-13T00:48:03Z",
+  "run_id": "49047557525",
+  "method": "POST",
+  "path": "/v1/admin/clips/plan?source=cpac:f31191c5-0edc-40dd-877d-2b4531a976e4&force=1",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 62 sentences of PM Carney and Indian PM Modi Deliver Joint Statements and planned 1 cuts (1 exchange) for 7.3 cents.\"\n  ]\n}"
+}
