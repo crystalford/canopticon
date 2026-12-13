@@ -12,6 +12,9 @@ export type DraftKind = "article" | "research" | "read";
 export interface DraftMeta {
   /** When Stop was last pressed: a turn begun before it ends at its next step. */
   stopAt?: string;
+  /** Closed from the probe (a conversation taken over in a Claude Code
+   *  session): off Admin's list; its spend still counts in the month. */
+  closed?: string;
   title?: string;
   dek?: string;
   topic?: string;

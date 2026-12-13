@@ -327,6 +327,7 @@ function side(desk: DeskModel, reads: Map<string, ReadBadge>): string {
   // finished folds into "Done" below, in place — no second page.
   const rows = [...desk.drafts]
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .filter((d) => !d.meta.closed)
     .filter((d) => d.usage.cents > 0 || (byDraft.get(d.id)?.kept ?? 0) > 0)
     .map((d) => draftRow(d, byDraft.get(d.id)));
   const open = rows.filter((r) => !r.finished);

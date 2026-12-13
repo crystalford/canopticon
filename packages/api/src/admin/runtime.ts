@@ -3137,4 +3137,94 @@ app.get("/turns", async (c) => {
   return c.json({ kind, conversations: out });
 });
 
+/** The workspace's conversations, newest first: id, kind, title, spend.
+ *  Read-only; no text. */
+app.get("/write/list", async (c) => {
+  const { d1Drafts } = await import("../write/drafts.ts");
+  const drafts = await d1Drafts(c.env, c.get("user_id")).list();
+  return c.json(
+    drafts.slice(0, Math.min(40, Number(c.req.query("limit")) || 15)).map((d) => ({
+      id: d.id,
+      kind: d.kind,
+      title: d.meta.title ?? null,
+      mode: d.meta.mode ?? null,
+      created: d.createdAt,
+      updated: d.updatedAt,
+      dollars: Math.round(d.usage.cents) / 100,
+      status: d.status,
+      stopAt: d.meta.stopAt ?? null,
+      closed: d.meta.closed ?? null,
+    })),
+  );
+});
+
+/** One conversation, to take it over elsewhere: its body, its notes, and
+ *  what Chris typed (which names any upload he attached). Read-only. */
+app.get("/write/draft", async (c) => {
+  const { d1Drafts } = await import("../write/drafts.ts");
+  const { d1Notes } = await import("../write/notes.ts");
+  const userId = c.get("user_id");
+  const id = c.req.query("id") ?? "";
+  const store = d1Drafts(c.env, userId);
+  const d = await store.get(id).catch(() => null);
+  if (!d) return c.json({ error: "no such draft" }, 404);
+  const msgs = await store.messages(id).catch(() => []);
+  const said: string[] = [];
+  for (const m of msgs) {
+    if (m.role !== "user") continue;
+    const blocks = typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content;
+    for (const b of blocks as Array<{ type: string; text?: string }>)
+      if (b.type === "text" && b.text) said.push(b.text.slice(0, 4000));
+  }
+  const notes = await d1Notes(c.env, userId)
+    .list(id)
+    .catch(() => []);
+  const { frame: _frame, ...rest } = d as unknown as Record<string, unknown>;
+  return c.json({ draft: rest, said, notes });
+});
+
+/** Stop a running turn (as the workspace's Stop does); with &close=1 also
+ *  take the conversation off Admin's list. */
+app.post("/write/stop", async (c) => {
+  const { d1Drafts } = await import("../write/drafts.ts");
+  const store = d1Drafts(c.env, c.get("user_id"));
+  const id = c.req.query("id") ?? "";
+  const d = await store.get(id).catch(() => null);
+  if (!d) return c.json({ error: "no such draft" }, 404);
+  const at = new Date().toISOString();
+  const meta = { ...d.meta, stopAt: at, ...(c.req.query("close") === "1" ? { closed: at } : {}) };
+  await store.save(id, { meta });
+  return c.json({ ok: true, id, stopAt: at, closed: meta.closed ?? null });
+});
+
+/** An upload's own text, to work it elsewhere. Read-only. */
+app.get("/upload/text", async (c) => {
+  const row = await one<{ id: string; title: string; status: string; body_md: string | null }>(
+    c.env.DB,
+    "SELECT id, title, publication_status AS status, body_md FROM pieces WHERE id = ? AND user_id = ?",
+    [c.req.query("id") ?? "", c.get("user_id")],
+  );
+  return row ? c.json(row) : c.json({ error: "no such upload" }, 404);
+});
+
+/** Remove an upload as Admin's Remove does (graph first, then the row).
+ *  Dry run unless &execute=1. */
+app.post("/upload/remove", async (c) => {
+  const userId = c.get("user_id");
+  const id = c.req.query("id") ?? "";
+  const row = await one<{ id: string; title: string; status: string }>(
+    c.env.DB,
+    "SELECT id, title, publication_status AS status FROM pieces WHERE id = ? AND user_id = ?",
+    [id, userId],
+  );
+  if (!row) return c.json({ error: "no such upload" }, 404);
+  if (c.req.query("execute") !== "1") return c.json({ dryRun: true, would_remove: row });
+  const { purgeTypedGraphForPiece } = await import("../graph/lib/digestion-typed.ts");
+  const { invalidateUploads } = await import("../site/uploads.ts");
+  await purgeTypedGraphForPiece(c.env, userId, id);
+  await run(c.env.DB, "DELETE FROM pieces WHERE id = ? AND user_id = ?", [id, userId]);
+  invalidateUploads();
+  return c.json({ removed: row });
+});
+
 export default app;
