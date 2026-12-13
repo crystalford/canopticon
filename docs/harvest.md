@@ -346,3 +346,12 @@ whether the per-battery payments cover it; nothing found on that question.
 5. **Product problem**: US Supreme Court argument audio passes on reach and findability but is audio only with untimed transcripts; it would need Whisper alignment and an audiogram layout. Medium; the reuse terms are unknown.
 6. **Open question**: whether a clip counts as "complete" under PEI's rule, or "non-commercial" under Alberta's and the ICJ's, for a site that does not monetise; for each office, not for us to settle.
 7. **Term we use**: none new.
+
+### Alberta's Compassionate Intervention Act (2026-12-13)
+
+`content/research/alberta-compassionate-intervention-act.md`, the author's Gemini-assisted draft, a workspace research run ($9.42, stopped and taken over) and a Claude Code pass that took the evidence back to the primary studies. 27 sources. The premier's 10 December remarks are already a clip (Premier Smith on who would be ordered into forced treatment).
+
+1. **Brief (news): the centres got dearer and later, and their size is stated two ways.** $180 million for two 150-bed centres opening in 2029 (February 2025) became $291 million opening in early 2030; the minister said 150 beds each in March 2026, the government's page now says 100. One clean finding with a public paper trail, and it pairs with the clip. Cheap. Top pick.
+2. **Check: what Alberta would have to publish for anyone to know if it works.** The CCSA's condition is Canadian evaluation; the studies' harm signal is in the two weeks after release (Sweden 14 against 4 per 100 person-years). A short list of the numbers (applications, orders, renewals, length held, deaths and overdoses within 30 days of release) against what the government has committed to publish (nothing found). Cheap. Follow-up when the regulations appear.
+3. **Commentary angle (the coverage):** the "helped 390" count against Edmonton police's 559 admissions; the word "helped" is undefined. Fits the commentary studio over the Smith clip. Cheap.
+4. **Follow-ups:** the regulations (spring 2027), the start in May 2027, the first court challenge. Bill 39's text on non-refusable medication not yet read.
