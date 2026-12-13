@@ -167,17 +167,11 @@ app.onError(async (err, c) => {
       500,
     );
   }
-  // The current site's page; the old design's only if that one fails too.
-  try {
-    const { renderServerError } = await import("./site/pages/notice.ts");
-    return htmlResponse(renderServerError(path, traceId), {
-      status: 500,
-      headers: { "cache-control": "private, no-store" },
-    });
-  } catch {
-    const { renderServerError } = await import("./public/render/placeholder.ts");
-    return htmlResponse(renderServerError(traceId), { status: 500 });
-  }
+  const { renderServerError } = await import("./site/pages/notice.ts");
+  return htmlResponse(renderServerError(path, traceId), {
+    status: 500,
+    headers: { "cache-control": "private, no-store" },
+  });
 });
 
 app.get("/health", (c) => c.json({ ok: true }));
