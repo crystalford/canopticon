@@ -2121,8 +2121,11 @@ app.get("/clips/essay-ideas", async (c) => {
 // each. Read-only.
 app.get("/clips/big", async (c) => {
   const b = await import("../clips/bigtoday");
-  if (c.req.query("fresh") === "1")
-    return c.json({ ok: true, fresh: (await b.readBig()).slice(0, 12) });
+  if (c.req.query("fresh") === "1") {
+    const report = { feeds: {} as Record<string, string> };
+    const fresh = (await b.readBig(fetch, report)).slice(0, 12);
+    return c.json({ ok: true, feeds: report.feeds, fresh });
+  }
   return c.json({ ok: true, cards: await b.bigCards(c.env) });
 });
 

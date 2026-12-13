@@ -11,6 +11,8 @@ news: true
 zoom_out: "ottawas-battery-bet"
 follow_up: "2026-12-18"
 updates:
+  - date: "2026-12-13"
+    text: "The Canadian Press has reported the amounts ([CP24](https://www.cp24.com/news/canada/2026/12/11/stellantis-agrees-to-reverse-sale-of-idled-ontario-assembly-plant-says-union/)). The $477 million over three years asks for no production in its first 18 months. Another $207 million goes out this year: $102 million from Ontario, about $45 million in federal payments for Windsor frozen during the dispute, and $60 million from Ottawa against US tariffs. Ottawa may add up to $550 million for new investment, about $1.23 billion in all. Roshel's CEO said the deal is \"not dissimilar\" to his own proposal."
   - date: "2026-12-11"
     text: "On 11 December Stellantis, Ottawa, Ontario and Unifor signed a three-year agreement. Stellantis keeps the plant and the sale to Roshel is dropped. Ottawa and Ontario will pay Stellantis up to $159 million a year for three years, two-thirds from Ottawa, plus more from Ottawa, amount not given ([release](https://www.media.stellantis.com/em-en/corporate/press/stellantis-canada-ontario-and-unifor-sign-three-year-agreement-to-chart-a-new-future-for-brampton-assembly)). No vehicle production was promised. Whether Ottawa withdraws its notice of default was not said, and the army vehicle contract has not been awarded."
 follow_up_note: "whether Ottawa withdraws its notice of default after the 11 December agreement, and whether the army vehicle contract is awarded"

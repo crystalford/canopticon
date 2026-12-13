@@ -200,3 +200,46 @@ describe("big today", () => {
     expect(ideaMaterial([], []).text).not.toContain("BIGGEST IN THE NEWS");
   });
 });
+
+describe("riding the wave (2026-12-13)", () => {
+  it("gives the biggest story two timing points, the others one", async () => {
+    const { withBig } = await import("../src/clips/timing");
+    const s = { title: "Canada, India clinch trade deal", outlets: ["a", "b", "c"] };
+    expect(withBig(null, s, true).points).toBe(2);
+    expect(withBig(null, s).points).toBe(1);
+    expect(withBig({ points: 2, why: "Hot." }, s).points).toBe(2);
+    expect(withBig(null, s, true).why).toContain("biggest story in the news right now");
+  });
+  it("tells the editor the stories everyone is on, and plans them from 6", async () => {
+    const { waveText, WAVE_PLAN_MIN, OUTSIDE_PLAN_MIN } = await import("../src/clips/editor");
+    expect(WAVE_PLAN_MIN).toBeLessThan(OUTSIDE_PLAN_MIN);
+    expect(waveText([])).toBe("");
+    const t = waveText([{ title: "Canada, India clinch trade deal", outlets: ["a", "b"] }]);
+    expect(t).toContain("Canada, India clinch trade deal (2 outlets)");
+    expect(t).toContain(`planned from ${WAVE_PLAN_MIN}`);
+  });
+  it("lets a wave story post twice a day on a lane, never twice in a row", async () => {
+    const { arrange } = await import("../src/clips/spread");
+    const c = (id: string, story: string, wave = false, from = 0) => ({
+      id,
+      story,
+      wave,
+      spans: [{ source: id, from, to: from + 30 }],
+    });
+    const cands = [c("a", "India deal", true), c("b", "India deal", true), c("c", "Stellantis")];
+    const now = (l: ReturnType<typeof arrange>) =>
+      l.order.filter((x) => !l.later.has(x.id)).map((x) => x.id);
+    expect(now(arrange(cands, [], 0, 3))).toEqual(["a", "c", "b"]);
+    const plain = [c("a", "India deal"), c("b", "India deal"), c("c", "Stellantis")];
+    expect(now(arrange(plain, [], 0, 3))).toEqual(["a", "c"]);
+  });
+  it("reads a video's description without the channel's own lines", async () => {
+    const { noteLead } = await import("../src/clips/watch");
+    expect(
+      noteLead(
+        "Joly speaks on the deal.\n\nSubscribe to CTV News to watch more videos: https://www.youtube.com/ctvnews\nFor breaking news, fast, download the CTV News App",
+      ),
+    ).toBe("Joly speaks on the deal.");
+    expect(noteLead(null)).toBe("");
+  });
+});

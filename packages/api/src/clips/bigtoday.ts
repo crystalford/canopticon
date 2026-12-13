@@ -364,12 +364,18 @@ export function storyFor<T extends Pick<BigStory, "keys" | "terms">>(
 }
 
 /** Reads the feeds and ranks today's stories. */
-export async function readBig(f: Fetch = fetch): Promise<BigStory[]> {
+export async function readBig(
+  f: Fetch = fetch,
+  report?: { feeds: Record<string, string> },
+): Promise<BigStory[]> {
   const get = async (u: string) => {
+    const name = u === TOP_FEED ? "google-top" : u === NATION_FEED ? "google-canada" : u;
     try {
       const res = await f(u, { headers: UA });
+      if (report) report.feeds[name] = String(res.status);
       return res.ok ? await res.text() : "";
-    } catch {
+    } catch (e) {
+      if (report) report.feeds[name] = (e as Error).message.slice(0, 80);
       return "";
     }
   };
@@ -437,6 +443,11 @@ export async function refreshBig(
   if (at && now.getTime() - Date.parse(at) < BIG_EVERY_MIN * 60_000) return last;
   const stories = (await readBig(f)).slice(0, 12);
   if (!stories.length) return last;
+  // Without Google's top stories the ranking is only the three politics
+  // feeds, so a story every outlet carries counts three (2026-12-13: Google
+  // stopped answering the Worker mid-morning and the India deal, 38 outlets
+  // at 9:30, fell to a 3-outlet item). Keep the last full snapshot instead.
+  if (!stories.some((s) => s.top !== null) && last.some((s) => s.top !== null)) return last;
   const taken = now.toISOString();
   for (const [i, s] of stories.entries())
     await run(

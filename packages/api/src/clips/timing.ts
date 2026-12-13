@@ -119,8 +119,15 @@ export async function timingFor(
 
 /** A cut on one of the day's biggest stories (src/clips/bigtoday.ts): at
  *  least one point, with the story named. */
-export function withBig(t: Timing | null, story: { title: string; outlets: string[] }): Timing {
-  const note = `It is on one of today's biggest stories (${story.outlets.length} outlets): ${story.title}.`;
-  if (!t) return { points: 1, why: note };
-  return { points: Math.max(t.points, 1) as 1 | 2, why: `${t.why} ${note}` };
+export function withBig(
+  t: Timing | null,
+  story: { title: string; outlets: string[] },
+  top = false,
+): Timing {
+  const note = top
+    ? `It is on the biggest story in the news right now (${story.outlets.length} outlets): ${story.title}.`
+    : `It is on one of today's biggest stories (${story.outlets.length} outlets): ${story.title}.`;
+  const least = top ? 2 : 1;
+  if (!t) return { points: least, why: note };
+  return { points: Math.max(t.points, least) as 1 | 2, why: `${t.why} ${note}` };
 }

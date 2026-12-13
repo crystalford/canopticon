@@ -17,6 +17,8 @@ export interface LaneCand {
   id: string;
   story: string | null;
   spans: Span[];
+  /** On one of the stories every outlet is on right now (bigtoday.ts). */
+  wave?: boolean;
 }
 
 /** Something already posted (or queued by hand) on the lane. */
@@ -31,6 +33,9 @@ export interface LanePast {
 /** One post a story a day on each lane since 2026-12-12 (at three a day,
  *  five Stellantis clips in one day had taken the feed). */
 export const STORY_PER_DAY = 1;
+/** A story every outlet is on right now may have two (2026-12-13, the
+ *  author: ride the wave while it lasts), still never two in a row. */
+export const WAVE_STORY_PER_DAY = 2;
 /** Two cuts are one when they share this much of the shorter one. */
 export const REPEAT_SHARE = 0.5;
 
@@ -103,7 +108,8 @@ export function arrange<T extends LaneCand>(
   while (chosen.length < slots) {
     const i = pool.findIndex((c) => {
       const k = key(c.story);
-      return !k || ((count.get(k) ?? 0) < STORY_PER_DAY && k !== prev);
+      const most = c.wave ? WAVE_STORY_PER_DAY : STORY_PER_DAY;
+      return !k || ((count.get(k) ?? 0) < most && k !== prev);
     });
     if (i < 0) break;
     const c = pool[i] as T;
