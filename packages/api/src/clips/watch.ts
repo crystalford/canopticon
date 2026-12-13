@@ -1074,9 +1074,9 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     // Today's requests by channel: the political shows (Question Period,
     // The West Block, Rosemary Barton Live, Power & Politics, Power Play)
     // count against their own allowance, SHOWS_PER_DAY, not the channel's.
-    const asked = await all<{ source: string; title: string }>(
+    const asked = await all<{ source: string; title: string; day: string }>(
       env.DB,
-      `SELECT s.source, s.title FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id
+      `SELECT s.source, s.title, s.day FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id
        WHERE j.created_at >= ?`,
       [ottawaMidnightSql(ottawaDay(now))],
     );
@@ -1085,6 +1085,19 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         c.source,
         cap(c.source, c.perDay) -
           asked.filter((a) => a.source === c.source && !isPoliticsShow(a.title)).length,
+      ]),
+    );
+    // A day's allowance is not spent on the day before's videos (2026-12-12:
+    // CBC's, CTV's and Global's three were all spent at noon on Friday's
+    // Modi rally, so the Canada-India trade deal, announced at 6:30 pm, was
+    // seen on all three and downloaded by none): at most OLD_PER_DAY of them.
+    const todayDay = ottawaDay(now);
+    const oldLeft = new Map(
+      YT_CHANNELS.map((c) => [
+        c.source,
+        OLD_PER_DAY -
+          asked.filter((a) => a.source === c.source && !isPoliticsShow(a.title) && a.day < todayDay)
+            .length,
       ]),
     );
     const showsLeft = new Map(
@@ -1139,7 +1152,13 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         lines.push(`Asked the home downloader for ${ch.name}'s show: ${next.title}`);
         continue;
       }
-      if ((left.get(ch.source) ?? 0) <= 0) continue;
+      const old = next.day < todayDay;
+      if (old && (oldLeft.get(ch.source) ?? 0) <= 0) continue;
+      // The day's top story gets through once the allowance is spent:
+      // TOP_STORY_EXTRA more a channel for a video ranked TOP_STORY_RANK.
+      const rank = topRank(next, rankOf.get(next.id) ?? 0);
+      const room = left.get(ch.source) ?? 0;
+      if (room <= 0 && !(!old && room > -TOP_STORY_EXTRA && rank >= TOP_STORY_RANK)) continue;
       if (
         ch.commentary &&
         (!newsWorthy(next.title) || (rankOf.get(next.id) ?? 0) < NEWS_READ_MIN_RANK)
@@ -1155,8 +1174,11 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         continue;
       }
       await hf.requestFetch(env, next.id, next.page_url ?? "");
-      left.set(ch.source, (left.get(ch.source) ?? 0) - 1);
-      lines.push(`Asked the home downloader for ${ch.name}: ${next.title}`);
+      left.set(ch.source, room - 1);
+      if (old) oldLeft.set(ch.source, (oldLeft.get(ch.source) ?? 0) - 1);
+      lines.push(
+        `Asked the home downloader for ${ch.name}${room <= 0 ? " (the day's top story, past its allowance)" : ""}: ${next.title}`,
+      );
     }
     // A fetch given up: set the recording aside with the reason.
     await run(
@@ -3649,6 +3671,19 @@ export const MIN_CANDIDATES = 8;
  *  "raise the bar across the board for finding stories"; a title touching
  *  the news with no one named had been enough. */
 export const NEWS_READ_MIN_RANK = 4;
+
+/** Videos from a day before today one channel may download a day. */
+export const OLD_PER_DAY = 1;
+/** Past a channel's daily allowance, this many more of today's videos ranked
+ *  TOP_STORY_RANK or higher (`topRank`: the title's rank, with a leader
+ *  named in the description's first lines counted too). */
+export const TOP_STORY_EXTRA = 2;
+export const TOP_STORY_RANK = 6;
+
+export function topRank(v: { title: string; note?: string | null }, rank: number): number {
+  const lead = (v.note ?? "").slice(0, 240);
+  return newsRank(v.title, 0) === 0 && newsRank(lead, 0) >= 2 ? rank + 2 : rank;
+}
 
 export async function pickToday(
   env: Env,
