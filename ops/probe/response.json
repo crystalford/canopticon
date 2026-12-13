@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-13T14:56:55Z",
-  "run_id": "49124544529",
-  "method": "GET",
-  "path": "/v1/admin/upload/text?id=alberta-mandatory-90-day-addiction-treatment-program-current-status-and-known-details",
-  "status": 404,
-  "body": "{\n  \"error\": \"no such upload\"\n}"
+  "requested_at": "2026-12-13T14:57:46Z",
+  "run_id": "49124631077",
+  "method": "POST",
+  "path": "/v1/admin/write/stop?id=5da48d09f2a64a44&close=1",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"id\": \"5da48d09f2a64a44\",\n  \"stopAt\": \"2026-12-13T14:57:46.624Z\",\n  \"closed\": \"2026-12-13T14:57:46.624Z\"\n}"
 }
