@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-09T23:53:00Z",
-  "run_id": "48434522304",
+  "requested_at": "2026-12-13T00:31:19Z",
+  "run_id": "49046049621",
   "method": "POST",
-  "path": "/v1/admin/clips/rescore?days=2",
+  "path": "/v1/admin/clips/rescore?days=2&all=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Scored 80 of 80 cuts (13.1 cents).\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Scored 28 of 28 cuts (6.2 cents).\"\n}"
 }
