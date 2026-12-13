@@ -279,12 +279,12 @@ function standing(r: ClipRow): string {
       `<span class="adm-tag ok">On X${r.x_views != null ? `, ${r.x_views} views` : ""}</span>`,
     );
   else if (r.x_queue_at === HELD) tags.push('<span class="adm-tag">Held from X</span>');
+  else if (r.x_queue_at)
+    tags.push(`<span class="adm-tag q">X at ${esc(slotWords(r.x_queue_at))}</span>`);
   if (r.yt_views != null)
     tags.push(
       `<span class="adm-tag ok">${r.yt_views.toLocaleString("en-CA")} views on YouTube</span>`,
     );
-  else if (r.x_queue_at)
-    tags.push(`<span class="adm-tag q">X at ${esc(slotWords(r.x_queue_at))}</span>`);
   const sent = bufferOf(r);
   if (sent.some((b) => b.service === "failed"))
     tags.push('<span class="adm-tag bad">Buffer failed</span>');
