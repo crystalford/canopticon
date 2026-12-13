@@ -1142,12 +1142,14 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       if ((left.get(ch.source) ?? 0) <= 0) continue;
       if (
         ch.commentary &&
-        (!newsWorthy(next.title) || !storyTouches(`${next.title} ${next.note ?? ""}`, ctx).length)
+        (!newsWorthy(next.title) || (rankOf.get(next.id) ?? 0) < NEWS_READ_MIN_RANK)
       ) {
         await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-          newsWorthy(next.title)
-            ? "Not on this site's subjects or today's news"
-            : "A local, weather, crime or sport story",
+          !newsWorthy(next.title)
+            ? "A local, weather, crime or sport story"
+            : storyTouches(`${next.title} ${next.note ?? ""}`, ctx).length
+              ? "No one in office or in the news named, and no quotation, in its title"
+              : "Not on this site's subjects or today's news",
           next.id,
         ]);
         continue;
@@ -1780,6 +1782,20 @@ export async function alignStretch(
   return { start, end, lags, lag, found: (first !== null ? 1 : 0) + (last !== null ? 1 : 0) };
 }
 
+/** What was cut or planned today from other recordings, as "story:
+ *  headline" (2026-12-12: Stellantis was cut five times in one day from
+ *  different programmes, each later one watched less). */
+export async function cutTodayElsewhere(env: Env, sourceId: string): Promise<string[]> {
+  const rows = await all<{ story: string | null; headline: string | null }>(
+    env.DB,
+    `SELECT story, headline FROM clip_moments
+     WHERE headline IS NOT NULL AND source_id != ? AND status IN ('planned', 'cutting', 'cut')
+       AND created_at >= ? ORDER BY created_at DESC LIMIT 40`,
+    [sourceId, ottawaMidnightSql(ottawaDay())],
+  ).catch(() => []);
+  return rows.map((r) => `${r.story ?? "No story"}: ${r.headline}`);
+}
+
 /** The stories clips were filed under in the last week, most used first. */
 export async function runningStories(env: Env): Promise<string[]> {
   const rows = await all<{ story: string }>(
@@ -2365,6 +2381,7 @@ export async function planSession(
         await runningStories(env),
         figures,
         await (await import("./youtube")).youtubeLessons(env).catch(() => []),
+        await cutTodayElsewhere(env, sourceId),
       ),
       maxTokens: 16000,
     },
@@ -3624,6 +3641,14 @@ export async function pickAndCut(
 
 /** Fewer candidates than this, and the pick waits for a later check. */
 export const MIN_CANDIDATES = 8;
+
+/** A news outlet's video (not one of its political shows) is downloaded only
+ *  at this rank (`newsRank` in ytsrc.ts): on this site's subjects or today's
+ *  news (2 for each, up to 8) and naming someone in office or in the news (2)
+ *  or carrying their words in quotation marks (3). 2026-12-12, the author:
+ *  "raise the bar across the board for finding stories"; a title touching
+ *  the news with no one named had been enough. */
+export const NEWS_READ_MIN_RANK = 4;
 
 export async function pickToday(
   env: Env,

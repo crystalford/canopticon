@@ -31,12 +31,17 @@ export const KIND_LIMITS: Record<CutKind, { min: number; max: number; segments: 
 
 /** At most this many cuts a session: the plan is the day's work, not a list
  *  of everything said. */
-export const MAX_ITEMS = 14;
+export const MAX_ITEMS = 8;
+/** Nothing is cut that scores under this, in the House or anywhere
+ *  (2026-12-12, the author: "raise the bar across the board for finding
+ *  stories and clipping"; autopilot posts 8 and up, the second YouTube
+ *  channel 6 and 7, so a cut under 6 went nowhere and cost the cutting). */
+export const PLAN_MIN = 6;
 /** Outside the House's Question Period the editor plans at most this many
  *  cuts, and none it scores under OUTSIDE_PLAN_MIN (2026-12-09, the author:
  *  a very high bar for the Senate and the other sources, and no resources
  *  spent cutting what will not be posted). */
-export const OUTSIDE_MAX_ITEMS = 3;
+export const OUTSIDE_MAX_ITEMS = 2;
 export const OUTSIDE_PLAN_MIN = 7;
 /** Said to the editor for every session outside the House. */
 export const OUTSIDE_BAR = `This session is not the House of Commons' Question Period, so hold it to a much higher bar than a Question Period: plan at most ${OUTSIDE_MAX_ITEMS} cuts, and only moments that would stand beside the best of a day's House exchanges (real stakes, a figure people have not heard, an admission, a sharp clash). Most of these sessions give one or two such moments, and many give none: then plan none. Score as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut, and one under 8 will not be posted automatically.`;
@@ -48,7 +53,7 @@ export const HOUSE_AWAY_UNTIL = "2027-01-25";
  *  whole day of news programmes and press conferences gave almost no clips:
  *  the "many give none" bar made sense beside Question Period, and with the
  *  House away until 25 January these sources carry the day). */
-export const OUTSIDE_RECESS_BAR = `The House of Commons is away until 25 January, so sources like this one are where the day's news is said on camera. Plan at most ${OUTSIDE_MAX_ITEMS} cuts: the strongest moments where someone in the news (a minister, a premier, a party leader or critic, a union or business leader, an official, a head of state) says something with stakes in their own words: a figure, a charge, a promise, an admission, a sharp answer to a hard question. In a news programme, take the people's own soundbites and interviews, never the anchor or a reporter reading the news. Plan none only when nobody in it says anything of substance. Score honestly, as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut.`;
+export const OUTSIDE_RECESS_BAR = `The House of Commons is away until 25 January, so sources like this one are where the day's news is said on camera. Plan at most ${OUTSIDE_MAX_ITEMS} cuts, and only a moment where someone people know (a minister, a premier, a party leader or critic, a union or business leader, a head of state) says something with stakes in their own words that a viewer who does not follow politics would stop scrolling for: a figure people have not heard, a charge, a promise, an admission, a sharp answer to a hard question. In a news programme, take the people's own soundbites and interviews, never the anchor or a reporter reading the news. A calm explanation, a panel guest restating a known position, a little-known speaker, or a point already cut today is not such a moment. Most videos give none: then plan none. Score honestly, as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut.`;
 
 export interface ScriptLine {
   n: number;
@@ -128,13 +133,14 @@ export function scriptText(lines: ScriptLine[]): string {
 
 /** How worth posting a cut is (2026-12-09: a Member's statement poem had
  *  come out above real exchanges). Used by the editor and by rescoring. */
-export const POST_SCORE_RULES = `Score each cut from 1 to 10 for how worth posting it is to people who follow Canadian politics for substance (it decides what goes out on X and TikTok, and in what order; under 5 is not posted automatically):
+export const POST_SCORE_RULES = `Score each cut from 1 to 10 for how worth posting it is to people who follow Canadian news, scrolling X, TikTok and YouTube Shorts (it decides what goes out and in what order: only 8 and up is posted on the main channels, 6 and 7 on a secondary one, and nothing under 6 is cut at all). Score against every clip made on every day, not against this session: most cuts are a 5 or 6, a 7 is clearly strong, an 8 is one of the two or three best moments of a whole day across every source, and a 9 or 10 comes a few times a month.
 - 9 to 10: the day's top story with a real clash or admission: a party leader or minister pressed on money, a bill, a scandal or a broken promise, with an answer, a dodge or a figure people will repeat.
-- 7 to 8: a sharp exchange on a live issue, or a minister or official giving a figure or an admission that matters.
-- 5 to 6: a solid exchange on a real issue that stands alone but is unlikely to travel far.
+- 8: a known name in a sharp exchange or giving an admission on the day's top stories, that holds a viewer who does not follow politics from its first seconds.
+- 7: a sharp exchange on a live issue, or a minister or official giving a figure or an admission that matters.
+- 5 to 6: a solid exchange on a real issue that stands alone but is unlikely to travel far; a calm explanation, an expert or panel guest, or a little-known speaker is 6 at most unless what they say is startling.
 - 3 to 4: routine back-and-forth, talking points traded, process answers, or a light moment with little at stake.
 - 1 to 2: Members' statements that are tributes, jokes, poems, holiday greetings or party cheerleading; procedure; anything that needs context it does not carry.
-What raises a score: something real is at stake (money, a law, a public service, a scandal), a known name, a direct question met by an answer or a dodge, a figure people have not heard, and it stands alone from its first seconds. What lowers it: no claim, nothing at stake, gloating about polls or the other side with nothing behind it, a stunt. Never raise or lower a score because of the speaker's party.`;
+What raises a score: something real is at stake (money, a law, a public service, a scandal), a known name, a direct question met by an answer or a dodge, a figure people have not heard, and it stands alone from its first seconds. What lowers it: a point already cut today, a slow start, no claim, nothing at stake, gloating about polls or the other side with nothing behind it, a stunt. Never raise or lower a score because of the speaker's party.`;
 
 /** The editor's instructions for one setting ("Question Period in Canada's
  *  House of Commons", a Senate sitting, a committee meeting). */
@@ -275,6 +281,7 @@ export function editorPrompt(
   stories: string[] = [],
   figures: EditorFigure[] = [],
   lessons: string[] = [],
+  cutToday: string[] = [],
 ): string {
   const figs = figures.length
     ? `\n\nFigures on the record, for graphics (id, story, figure, what it is):
@@ -296,6 +303,13 @@ ${pieces.map((p, i) => `[${i + 1}] ${p.title}`).join("\n") || "none"}
 Stories already running (reuse a name when a cut is on the same subject):
 ${stories.join("; ") || "none yet"}
 ${
+  cutToday.length
+    ? `
+Already cut today from other recordings (story: headline). Do not cut the same point again unless this session says it plainly better, and score a repeat lower:
+${cutToday.join("\n")}
+`
+    : ""
+}${
   lessons.length
     ? `
 How recent clips did as YouTube Shorts (views, likes, the posting score each was given, length, where, headline). Views take a day or two to settle. Let this shape your posting scores: score a cut by how like the most watched it is, and mark down what resembles the least watched, whatever its subject's importance:
@@ -554,6 +568,11 @@ export function parsePlan(
       .filter((p): p is { route: string; title: string } => Boolean(p));
     if (outside && (postScore(r.score) ?? 0) < planMin) {
       dropped.push(`${name}: scored under ${planMin}, so not cut`);
+      continue;
+    }
+    const sc = postScore(r.score);
+    if (!outside && sc !== null && sc < PLAN_MIN) {
+      dropped.push(`${name}: scored under ${PLAN_MIN}, so not cut`);
       continue;
     }
     items.push({
