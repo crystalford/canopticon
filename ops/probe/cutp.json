@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-13T00:51:20Z",
+  "run_id": "49047632582",
+  "method": "POST",
+  "path": "/v1/admin/clips/cut-planned?n=1",
+  "status": 200,
+  "body": "{\n  \"lines\": [\n    \"Carney announces the end of free trade talks with India: Cut 161 seconds in 2 stretches. Vertical version made.\"\n  ]\n}"
+}
