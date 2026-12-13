@@ -46,8 +46,29 @@ export function renderRecord(
   const meta = notesMetaOfRow(r);
   const angleOpt = (value: string, label: string, hint: string) =>
     `<label class="st-ang"><input type="radio" name="angle" value="${value}"${value === "" ? " checked" : ""}><span><b>${label}</b> ${hint}</span></label>`;
+  const tone = meta?.tone ?? "edge";
+  const toneOpt = (value: string, label: string, hint: string) =>
+    `<label class="st-ang"><input type="radio" name="tone" value="${value}"${value === tone ? " checked" : ""}><span><b>${label}</b> ${hint}</span></label>`;
+  const ANGLE_WORDS: Record<string, string> = {
+    issue: "The issue",
+    coverage: "The coverage",
+    conversation: "The conversation",
+  };
+  const others = meta?.others?.length
+    ? `<div class="st-others"><p><b>Other ways in</b></p><ul>${meta.others
+        .map(
+          (o) =>
+            `<li><span><span class="st-count">${ANGLE_WORDS[o.angle] ?? ""}:</span> ${esc(o.point)}</span><button type="submit" class="btn sm" formaction="/op/admin/clips/commentary/rewrite" name="pick" value="${esc(`${o.angle}|${o.point}`)}">Write it this way</button></li>`,
+        )
+        .join("")}</ul></div>`
+    : "";
+  const research = meta?.research
+    ? meta.research.draftId
+      ? `<div class="st-research"><p><b>Research report:</b> ${esc(meta.research.question)}</p><p class="st-count">Once it is written, "Have Claude write them again" reads it.</p><a href="/admin/write/${esc(meta.research.draftId)}" class="btn sm">Open the research</a></div>`
+      : `<div class="st-research"><p><b>A research report would give this more to stand on.</b> ${esc(meta.research.question)}</p>${meta.research.why ? `<p class="st-count">${esc(meta.research.why)}</p>` : ""}<button type="submit" class="btn sm primary" formaction="/op/admin/clips/commentary/research">Start the research report</button> <span class="st-count">About 20 minutes and 50 cents on the research team.</span></div>`
+    : "";
   const notesAbout = meta?.point
-    ? `<div class="st-about"><p><b>The point:</b> ${esc(meta.point)} <span class="st-count">${meta.angle === "coverage" ? "Goes after the coverage." : "Goes after the issue."}</span></p>${meta.sources.length ? `<details><summary>Looked up on the web: ${meta.sources.length} ${meta.sources.length === 1 ? "page" : "pages"}</summary><ul>${meta.sources.map((x) => `<li><a href="${esc(x.url)}" class="ulink" target="_blank" rel="noopener">${esc(x.title)}</a>: ${esc(x.used)}</li>`).join("")}</ul></details>` : meta.searches ? `<p class="st-count">Searched the web ${meta.searches} ${meta.searches === 1 ? "time" : "times"}; no page from it was used.</p>` : ""}</div>`
+    ? `<div class="st-about"><p><b>The point:</b> ${esc(meta.point)} <span class="st-count">Goes after ${(ANGLE_WORDS[meta.angle] ?? "The issue").toLowerCase()}${meta.tone ? `, tone ${meta.tone}` : ""}.</span></p>${meta.sources.length ? `<details><summary>Looked up on the web: ${meta.sources.length} ${meta.sources.length === 1 ? "page" : "pages"}</summary><ul>${meta.sources.map((x) => `<li><a href="${esc(x.url)}" class="ulink" target="_blank" rel="noopener">${esc(x.title)}</a>: ${esc(x.used)}</li>`).join("")}</ul></details>` : meta.searches ? `<p class="st-count">Searched the web ${meta.searches} ${meta.searches === 1 ? "time" : "times"}; no page from it was used.</p>` : ""}${others}${research}</div>`
     : "";
   const marks = beats
     .map(
@@ -98,7 +119,8 @@ export function renderRecord(
 <ol class="st-beats" data-list>${rows || '<li class="st-empty" data-none><p>No pauses yet. Play the clip, stop where you want to talk, and add a pause there.</p></li>'}</ol>
 <template data-tpl>${beat(null, "", -1)}</template>
 <noscript><ol class="st-beats">${beat(null, "", -1)}</ol></noscript>
-${notesAbout}<fieldset class="st-angle"><legend>What to go after</legend>${angleOpt("", "Decide for me", "The coverage when it is a news broadcast, else the issue.")}${angleOpt("issue", "The issue", "Argue with what was said.")}${angleOpt("coverage", "The coverage", "How the broadcast frames it: the questions, the interruptions, what it leaves out.")}</fieldset>
+${notesAbout}<fieldset class="st-angle"><legend>What to go after</legend>${angleOpt("", "Decide for me", "The coverage when it is a news broadcast, else the issue.")}${angleOpt("issue", "The issue", "Argue with what was said.")}${angleOpt("coverage", "The coverage", "How the broadcast frames it: the anchor's questions, what it leaves out.")}${angleOpt("conversation", "The conversation", "The tactics between the people: dodges, pivots, talking over, slip-ups.")}</fieldset>
+<fieldset class="st-angle"><legend>Tone</legend>${toneOpt("straight", "Straight", "Measured. No jokes.")}${toneOpt("edge", "Edge", "Sharp and dry, a cutting line where it is earned.")}${toneOpt("roast", "Roast", "Comedy. Petty allowed, still facts only.")}</fieldset>
 <label class="st-field st-take"><span>Your take <small>Optional. A sentence or two on what you think. "Have Claude write them again" builds the argument on it, and searches the web where the site has little.</small></span><textarea name="take" class="st-text" rows="2" placeholder="What you think this clip shows, or who is wrong and why"></textarea></label>
 <div class="st-save"><button type="submit" class="btn primary">Save the notes</button><button type="button" class="btn" data-add hidden>Add a pause at the player's time</button><button type="submit" class="btn ghost" formaction="/op/admin/clips/commentary/rewrite">Have Claude write them again</button></div></form></div>`;
   const here = `<div class="rc-stage" data-rec="${esc(data)}">

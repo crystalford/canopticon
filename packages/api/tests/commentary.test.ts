@@ -280,7 +280,7 @@ describe("notes that argue (2026-12-13)", () => {
     expect(NOTES_SYSTEM).toMatch(/Never invent one/);
     expect(NOTES_SYSTEM).not.toMatch(/Do not give him opinions he has not stated/);
     expect(NOTES_SYSTEM).toMatch(/The coverage: dissect the broadcast itself/);
-    expect(NOTES_SYSTEM).toMatch(/No sarcasm or irony as the carrier of a point/);
+    expect(NOTES_SYSTEM).toMatch(/deadpan irony gets read by each side as its own/);
     expect(NOTES_SYSTEM).toMatch(/the claim \(said once, never repeated\)/);
     expect(Object.keys(NOTES_TOOL.input_schema.properties)).toContain("point");
     const clip = {
@@ -426,5 +426,100 @@ describe("notes with the web behind them (2026-12-13)", () => {
     expect(html).toContain('name="angle" value="coverage"');
     expect(html).toContain("<b>The point:</b> The floor is Stellantis&#39;s own.");
     expect(html).toContain("Looked up on the web: 1 page");
+  });
+});
+
+describe("angles, tone and a research report (2026-12-13)", () => {
+  it("offers the conversation angle, three tones, other ways in and research", async () => {
+    const { NOTES_SYSTEM, notesMetaOf, toneOf, angleWords, notesResearchBrief, notesPrompt } =
+      await import("../src/clips/commentary");
+    expect(NOTES_SYSTEM).toMatch(/The conversation: the tactics between the people/);
+    expect(NOTES_SYSTEM).toMatch(/roast: comedy/);
+    expect(NOTES_SYSTEM).toMatch(/never at their looks, identity, family or health/);
+    expect(toneOf("roast")).toBe("roast");
+    expect(toneOf("")).toBe("edge");
+    expect(angleWords("conversation")).toMatch(/dodges and slip-ups/);
+    const m = notesMetaOf(
+      {
+        point: "p",
+        angle: "conversation",
+        other_angles: [
+          { angle: "coverage", point: "The anchor never asked about the 4,475." },
+          { angle: "x", point: "" },
+        ],
+        research: {
+          needed: true,
+          question: "What did the 2022 deal require?",
+          why: "The floor needs a baseline.",
+        },
+      },
+      [],
+    );
+    expect(m.angle).toBe("conversation");
+    expect(m.others).toEqual([
+      { angle: "coverage", point: "The anchor never asked about the 4,475." },
+    ]);
+    expect(m.research).toEqual({
+      needed: true,
+      question: "What did the 2022 deal require?",
+      why: "The floor needs a baseline.",
+    });
+    expect(
+      notesMetaOf({ point: "p", research: { needed: false, question: "q" } }, []).research,
+    ).toBeUndefined();
+    const clip = {
+      headline: "Payne on Brampton",
+      dek: "Unifor's president.",
+      clip_start: 0,
+      clip_end: 60,
+      burn_cues: null,
+    } as never;
+    expect(notesResearchBrief(clip, "What did the 2022 deal require?", "baseline")).toMatch(
+      /^Research this for a video commentary: What did the 2022 deal require\?/,
+    );
+    const prompt = notesPrompt(
+      clip,
+      [],
+      "",
+      "conversation",
+      "roast",
+      "## TL;DR\nThe 2022 deal required 4,475 jobs.",
+    );
+    expect(prompt).toContain("TONE: roast");
+    expect(prompt).toContain("RESEARCH REPORT (written for this commentary):\n## TL;DR");
+  });
+
+  it("shows the other ways in, the tone and the research button", () => {
+    const html = renderRecord(
+      {
+        id: "a1dc64e112d04d48",
+        headline: "x",
+        clip_start: 0,
+        clip_end: 60,
+        clip_key: "clips/a.mp4",
+      } as never,
+      {
+        id: "0123456789abcdef",
+        clip_id: "a1dc64e112d04d48",
+        status: "draft",
+        token: "x".repeat(48),
+        beats: "[]",
+        notes_meta: JSON.stringify({
+          point: "p",
+          angle: "issue",
+          tone: "roast",
+          sources: [],
+          searches: 0,
+          others: [{ angle: "conversation", point: "Payne dodged the 2029 date." }],
+          research: { needed: true, question: "What did the 2022 deal require?", why: "w" },
+        }),
+      } as never,
+      {},
+    );
+    expect(html).toContain('name="tone" value="roast" checked');
+    expect(html).toContain('name="angle" value="conversation"');
+    expect(html).toContain('name="pick" value="conversation|Payne dodged the 2029 date."');
+    expect(html).toContain("Start the research report");
+    expect(html).toContain('formaction="/op/admin/clips/commentary/research"');
   });
 });

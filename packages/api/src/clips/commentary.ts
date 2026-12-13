@@ -20,7 +20,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { article, fileOfStory } from "../site/content/store";
 import type { Word } from "./align";
-import { type ClipRow, VERTICAL_MAX_S, clipById } from "./data";
+import { type ClipRow, VERTICAL_MAX_S, clipById, clipHeadline } from "./data";
 import { type Searched, callClaude } from "./judge";
 import { topOf } from "./package";
 import { newId, ottawaDay, overlaysFor, spend, video, whisperWords } from "./watch";
@@ -167,23 +167,30 @@ An independent Canadian commentator who does his own investigating. He puts his 
 THE COMMENTARY IS AN ARGUMENT, NOT A REPORT
 Facts read out with no point "just read as meh". Decide first the one point the whole commentary makes and state it outright: explicit conclusions persuade better than implied ones. If HIS TAKE is given, that is the point; sharpen it. Every beat serves it.
 
-WHAT TO GO AFTER (the ANGLE line says which; if it says "decide", choose)
+WHAT TO GO AFTER (the ANGLE line says which; if it says "decide", choose the one with the most to say)
 - The issue: answer the speaker directly. Take the claim just made and say what is wrong with it, what it leaves out, or what it really means, with the fact that shows it. Name what is at stake and for whom: jobs, money, a deadline, who pays, who is let off.
 - The coverage: dissect the broadcast itself. How the anchor's question is built: its preface, what it presupposes, the answer it leans toward; who gets interrupted and who gets the last word; whose case is put in their own words and whose is paraphrased or dismissed; what story the segment leaves out. Name a manipulation technique plainly when you see one (emotional language standing in for evidence, a false choice between two options, scapegoating, an attack on the person instead of the point, claims that contradict each other, a straw man, changing the subject) and show it with the words just heard. Naming the technique teaches the viewer to spot it next time.
+- The conversation: the tactics between the people in the clip. The dodge, the pivot to a prepared line, the non-answer that sounds like an answer, talking over someone, a question answered with a question, someone contradicting what they said a minute ago, a slip-up that gives something away. Show the move with the words just heard and say what it is covering. A slip-up is fair game when it shows something real.
+- Then give two or three other ways in (other_angles): a different point he could make on this clip, from another angle, one sentence each.
 
 HOW TO MAKE IT LAND
 - When you correct a claim: what is true first, then the claim (said once, never repeated), then how it misleads, then the truth again.
 - Give the other side's strongest reply once, in its own words where you have them, and answer it. Raising the other side without answering it is worse than leaving it out.
 - One strong counter-point beats several weak ones. Do not repeat a point to make it stronger.
 - Say it with conviction where the evidence is strong. Admit doubt only where there really is doubt, and say exactly what is not known.
-- Be direct, dry at most. No sarcasm or irony as the carrier of a point: viewers on each side read irony as agreeing with them. A light, on-topic remark is fine; mockery is not.
-- Sharp on what people said and did, never on who they are. No name-calling, sneering or party labels as insults: incivility entertains but makes viewers trust everyone less.
+- The TONE line sets how sharp it is:
+  - straight: measured and direct. No jokes, no sarcasm.
+  - edge (the default): sharp and dry. A cutting line where it is earned, said plainly so nobody mistakes it for agreement (deadpan irony gets read by each side as its own). No name-calling.
+  - roast: comedy. Mock the slip-up, the bad faith, the absurd answer; petty is allowed. Make every joke obviously a joke. Still facts only.
+- In every tone: aim at what people said and did, never at their looks, identity, family or health, and never accuse anyone of a crime or a motive the material does not show.
 - End on his verdict: what this shows, or what should happen.
 
 FACTS
 - Facts (names, numbers, dates, quotations) come only from the material given here or from pages you found with web_search. Never invent one. His judgement on those facts is his to make: say it as his ("That is a floor Stellantis set for itself", "That question was built to get a yes"), and keep it to what the facts support.
 - Use web_search when the material is thin on what you need: the record behind a claim, the earlier promise, the number the speaker left out, what else the story involves. Search for primary sources first (the government's own page, the document, the official figures), then serious reporting. Up to five searches. List every page you used in sources, with what you took from it.
 - Where one of his own pieces (PIECES ON THIS SITE) takes a position, that position is his: use it.
+- A RESEARCH REPORT, when given, was written for this commentary: lean on it.
+- If the material, even with the web, is too thin to back the strongest argument, say so in research: needed, the one question a research report should answer, and why it would make the commentary stronger.
 
 FORM
 - Two to four beats. A beat is a place the clip pauses and what he says there: before it starts ("0"), after a numbered caption line, or after it ends ("end").
@@ -192,7 +199,7 @@ FORM
 - A first beat at "0" sets up what the viewer is about to see and what is at stake, only if it adds to the headline.
 - Pause right after the line where a point lands, never in the middle of a thought.
 
-Call write_notes with the point, the angle you took, the beats and your sources.`;
+Call write_notes with the point, the angle you took, the beats, your sources, the other angles and whether research is needed.`;
 
 export const NOTES_TOOL = {
   name: "write_notes",
@@ -204,7 +211,33 @@ export const NOTES_TOOL = {
         type: "string",
         description: "The one point the commentary argues, in a plain sentence",
       },
-      angle: { type: "string", enum: ["issue", "coverage"], description: "What it goes after" },
+      angle: {
+        type: "string",
+        enum: ["issue", "coverage", "conversation"],
+        description: "What it goes after",
+      },
+      other_angles: {
+        type: "array",
+        description: "Two or three other ways in",
+        items: {
+          type: "object",
+          properties: {
+            angle: { type: "string", enum: ["issue", "coverage", "conversation"] },
+            point: { type: "string", description: "The point from that angle, one sentence" },
+          },
+          required: ["angle", "point"],
+        },
+      },
+      research: {
+        type: "object",
+        description: "Whether a research report would make this stronger",
+        properties: {
+          needed: { type: "boolean" },
+          question: { type: "string", description: "The one question a report should answer" },
+          why: { type: "string" },
+        },
+        required: ["needed"],
+      },
       sources: {
         type: "array",
         description: "Every web page used, from web_search results only",
@@ -238,7 +271,14 @@ export const NOTES_TOOL = {
 };
 
 /** The material the notes may draw on, as one message. */
-export function notesPrompt(c: ClipRow, cues: Cue[], take = "", angle = ""): string {
+export function notesPrompt(
+  c: ClipRow,
+  cues: Cue[],
+  take = "",
+  angle = "",
+  tone = "",
+  report = "",
+): string {
   const turns = parse<Array<{ name?: string; role?: string; party?: string }>>(c.turns, []);
   const who = [
     ...new Set(
@@ -251,6 +291,10 @@ export function notesPrompt(c: ClipRow, cues: Cue[], take = "", angle = ""): str
   const out: string[] = [
     take.trim() ? `HIS TAKE (build the argument on this): ${take.trim().slice(0, 600)}` : "",
     `ANGLE: ${angleWords(angle)}`,
+    `TONE: ${toneOf(tone)}`,
+    report.trim()
+      ? `RESEARCH REPORT (written for this commentary):\n${report.trim().slice(0, 7000)}`
+      : "",
     `HEADLINE: ${c.headline ?? ""}`,
     c.dek ? `DEK: ${c.dek}` : "",
     c.background ? `BACKGROUND: ${c.background}` : "",
@@ -325,14 +369,28 @@ export const NOTES_SEARCHES = 5;
 export function angleWords(angle: string): string {
   if (angle === "issue") return "the issue: argue it";
   if (angle === "coverage") return "the coverage: dissect how the broadcast frames it";
-  return "decide: the coverage when the clip is a news broadcast whose framing is the story, else the issue";
+  if (angle === "conversation")
+    return "the conversation: the tactics between the people in it, the dodges and slip-ups";
+  return "decide: the issue, the coverage or the conversation, whichever has the most to say";
 }
+
+export type Tone = "straight" | "edge" | "roast";
+/** How sharp the notes are (2026-12-13): edge unless he picks otherwise. */
+export const toneOf = (t: string): Tone => (t === "straight" || t === "roast" ? t : "edge");
+
+const ANGLES = ["issue", "coverage", "conversation"] as const;
+type Angle = (typeof ANGLES)[number];
+const angleOf = (a: unknown): Angle => (ANGLES.includes(a as Angle) ? (a as Angle) : "issue");
 
 export interface NotesMeta {
   point: string;
   angle: string;
   sources: Array<{ url: string; title: string; used: string }>;
   searches: number;
+  tone?: Tone;
+  others?: Array<{ angle: Angle; point: string }>;
+  /** A research report recommended, and the conversation started for it. */
+  research?: { needed: boolean; question: string; why: string; draftId?: string };
 }
 
 /** The point, the angle and the sources the notes rest on. A source is kept
@@ -343,6 +401,8 @@ export function notesMetaOf(input: unknown, searched: Searched[], searches = 0):
     point?: unknown;
     angle?: unknown;
     sources?: Array<{ url?: unknown; title?: unknown; used?: unknown }>;
+    other_angles?: Array<{ angle?: unknown; point?: unknown }>;
+    research?: { needed?: unknown; question?: unknown; why?: unknown };
   };
   const found = new Map(searched.map((x) => [x.url, x.title]));
   const sources = (Array.isArray(o.sources) ? o.sources : [])
@@ -356,18 +416,87 @@ export function notesMetaOf(input: unknown, searched: Searched[], searches = 0):
     .map((x) => ({ ...x, title: found.get(x.url) ?? x.url }))
     .filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i)
     .slice(0, 8);
+  const others = (Array.isArray(o.other_angles) ? o.other_angles : [])
+    .map((x) => ({
+      angle: angleOf(x?.angle),
+      point: String(x?.point ?? "")
+        .trim()
+        .slice(0, 300),
+    }))
+    .filter((x) => x.point)
+    .slice(0, 3);
+  const r = o.research;
+  const question = String(r?.question ?? "")
+    .trim()
+    .slice(0, 400);
   return {
     point: String(o.point ?? "")
       .trim()
       .slice(0, 400),
-    angle: o.angle === "coverage" ? "coverage" : "issue",
+    angle: angleOf(o.angle),
     sources,
     searches,
+    ...(others.length ? { others } : {}),
+    ...(r?.needed === true && question
+      ? {
+          research: {
+            needed: true,
+            question,
+            why: String(r.why ?? "")
+              .trim()
+              .slice(0, 400),
+          },
+        }
+      : {}),
   };
 }
 
 export const notesMetaOfRow = (r: Pick<CommentaryRow, "notes_meta">): NotesMeta | null =>
   parse<NotesMeta | null>(r.notes_meta, null);
+
+/** The report a research conversation wrote, if it has written one. */
+export async function researchReport(env: Env, draftId: string): Promise<string> {
+  const row = await one<{ body_md: string | null }>(
+    env.DB,
+    "SELECT body_md FROM drafts WHERE id = ?",
+    [draftId],
+  ).catch(() => null);
+  return (row?.body_md ?? "").trim();
+}
+
+/** The first message of a research conversation started for a commentary:
+ *  the question the notes writer asked, and the clip it is for. */
+export function notesResearchBrief(c: ClipRow, question: string, why: string): string {
+  const cues = clipCues(c);
+  return [
+    `Research this for a video commentary: ${question}`,
+    why ? `Why it matters for the commentary: ${why}` : "",
+    `The clip: ${clipHeadline(c)}${c.dek ? `. ${c.dek}` : ""}`,
+    c.background ? `Background: ${c.background}` : "",
+    cues.length
+      ? `What is said in it (live captions, to check, not to quote as record):\n${cues
+          .map((q) => q.text)
+          .join(" ")
+          .slice(0, 3000)}`
+      : "",
+    "Find the record behind the claims, what the speakers leave out, and the strongest case on each side. Primary sources first.",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** Remember the research conversation started for a commentary. */
+export async function attachResearch(env: Env, id: string, draftId: string): Promise<void> {
+  const r = await commentaryById(env, id);
+  const meta = r ? notesMetaOfRow(r) : null;
+  if (!meta?.research) return;
+  meta.research.draftId = draftId;
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET notes_meta = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(meta), id],
+  );
+}
 
 /** A new commentary on a clip, with its notes written. */
 export async function startCommentary(
@@ -397,18 +526,22 @@ export async function writeNotes(
   f: Fetch = fetch,
   take = "",
   angle = "",
+  tone = "",
 ): Promise<{ ok: boolean; line: string }> {
   const r = await commentaryById(env, id);
   if (!r) return { ok: false, line: "No such commentary." };
   const c = await clipById(env, r.clip_id);
   if (!c) return { ok: false, line: "Its clip is gone." };
   const cues = clipCues(c);
+  const before = notesMetaOfRow(r);
+  const draftId = before?.research?.draftId;
+  const report = draftId ? await researchReport(env, draftId) : "";
   const res = await callClaude(
     env,
     {
       system: NOTES_SYSTEM,
       tool: NOTES_TOOL,
-      user: notesPrompt(c, cues, take, angle),
+      user: notesPrompt(c, cues, take, angle, tone, report),
       maxTokens: 4000,
       webSearch: { maxUses: NOTES_SEARCHES },
     },
@@ -417,7 +550,13 @@ export async function writeNotes(
   if ("error" in res) return { ok: false, line: `No notes: ${res.error}` };
   await spend(env, "claude-notes", res.cents);
   const beats = parseBeats(res.input, cues, clipLength(c));
-  const meta = notesMetaOf(res.input, res.searched, res.searches);
+  const meta: NotesMeta = {
+    ...notesMetaOf(res.input, res.searched, res.searches),
+    tone: toneOf(tone),
+  };
+  // The report already started stays with the commentary.
+  if (draftId && before?.research)
+    meta.research = { ...before.research, ...(meta.research ?? {}), needed: true, draftId };
   const point = meta.point;
   await run(
     env.DB,

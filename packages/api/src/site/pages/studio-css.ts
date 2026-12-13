@@ -88,6 +88,11 @@ export const STUDIO_CSS = `
 .st-about { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--tint); font-size: var(--t-sm); line-height: 1.5; }
 .st-about p { margin: 0 0 6px; color: var(--ink); }
 .st-about ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 4px; color: var(--ink-2); }
+.st-others { margin-top: 10px; }
+.st-others ul { list-style: none; padding: 0; }
+.st-others li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--hair); color: var(--ink); }
+.st-research { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair); }
+.st-research p { margin: 0 0 6px; }
 .st-sks { display: flex; gap: 6px; flex: none; align-items: center; }
 .st-sks svg.tall { width: 24px; height: 40px; }
 .st-empty { padding: 18px; border: 1px dashed var(--rule-2); border-radius: 12px; color: var(--ink-2); }
