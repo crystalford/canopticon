@@ -77,6 +77,12 @@ export const STUDIO_CSS = `
 @media (min-width: 900px) { .st-result { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; } }
 .st-video { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 16 / 9; }
 .st-result-a p { margin: 0 0 12px; color: var(--ink-2); }
+.st-shapes { display: grid; grid-template-columns: minmax(0, 16fr) minmax(0, 6fr); gap: 12px; align-items: start; }
+.st-shapes figure { margin: 0; display: grid; gap: 6px; }
+.st-shapes figcaption { font-size: var(--t-sm); color: var(--ink-2); }
+.st-video.tall { aspect-ratio: 9 / 16; }
+.st-sks { display: flex; gap: 6px; flex: none; align-items: center; }
+.st-sks svg.tall { width: 24px; height: 40px; }
 .st-empty { padding: 18px; border: 1px dashed var(--rule-2); border-radius: 12px; color: var(--ink-2); }
 .st-empty p { margin: 0 0 10px; }
 .st-empty p:last-child { margin: 0; }

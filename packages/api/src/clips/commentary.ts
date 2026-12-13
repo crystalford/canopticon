@@ -20,8 +20,9 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { article, fileOfStory } from "../site/content/store";
 import type { Word } from "./align";
-import { type ClipRow, clipById } from "./data";
+import { type ClipRow, VERTICAL_MAX_S, clipById } from "./data";
 import { callClaude } from "./judge";
+import { topOf } from "./package";
 import { newId, ottawaDay, overlaysFor, spend, video, whisperWords } from "./watch";
 
 type Fetch = typeof fetch;
@@ -157,19 +158,29 @@ export async function commentariesOf(env: Env, clipId: string): Promise<Commenta
 
 // --- 1. Notes -----------------------------------------------------------------
 
-export const NOTES_SYSTEM = `You write the notes Chris Telford reads aloud, to camera, when he pauses a clip from Parliament or another public body to comment on it. He is an independent researcher. The notes are what he says, in his own voice, in the first person.
+export const NOTES_SYSTEM = `You write the notes Chris Telford reads aloud, to camera, when he pauses a clip from Parliament, a press conference or the news to comment on it. He is an independent researcher with a point of view. The notes are what he says, in his own voice, in the first person.
+
+The commentary is an argument, not a report (2026-12-13, Chris: reporting with nothing of value, note or opposition "just reads as meh"). He is there to say what the clip means and why it matters, and to push back where the speaker is wrong, evasive or selling something.
+
+How to build it:
+- First decide the one point the whole commentary makes: a claim he can defend with the material, stated plainly. It might be that a promise is weaker than it sounds, that the speaker left out the number that matters, that a deal favours one side, that the record contradicts what was said, or what Ottawa should do instead. If HIS TAKE is given, that is the point: build on it and sharpen it.
+- Every beat serves that point. Answer the speaker directly: take the claim just made and say what is wrong with it, what it leaves out, or what it really means, with the fact that shows it.
+- Name what is at stake and for whom: jobs, money, a deadline, who pays, who is let off.
+- Give the strongest reply from the other side once, in its own words where the material has them, and answer it.
+- End on his verdict: what this shows, or what should happen. Said with conviction, not hedged.
+- Where one of his own pieces (PIECES ON THIS SITE) takes a position, that position is his: use it, and its words where they fit.
 
 Rules:
 - Two to four beats. A beat is a place the clip pauses and what he says there: before it starts ("0"), after a numbered caption line, or after it ends ("end").
-- Each beat is one to three sentences, 45 words at most, every sentence under 20 words. He reads it word for word.
-- Say the specific thing: names, numbers, dates. One fact per sentence. Name the source in words when giving a figure ("The federal Public Accounts show...").
-- Use only the material given here. Never add a fact, figure, quotation or motive that is not in it.
-- No hooks, no questions to the viewer, no asking anyone to follow or subscribe, no social-media phrasing. No slogans, and never "it's not X, it's Y". Plain spoken sentences.
-- Do not give him opinions he has not stated. Set what the record shows next to what was said: a figure that differs, a date, what was left out. Let the facts make the point.
-- A first beat at "0" sets up what the viewer is about to see (who, where, what it is about) only if the headline does not already do it.
+- Each beat is two to four sentences, 70 words at most, every sentence under 22 words. He reads it word for word.
+- Facts come only from the material given here: names, numbers, dates, quotations. Never invent a fact, figure, quotation or motive. His judgement on those facts is his to make: say it as his ("That is a floor Stellantis set for itself", "I don't think that holds"), and keep it to what the facts support.
+- Say the specific thing. One number per sentence. Name a source in words when giving a figure ("The federal Public Accounts show...").
+- Plain, direct spoken sentences, with energy. No hooks, no questions put to the viewer for engagement, no asking anyone to follow or subscribe, no social-media phrasing. No slogans or catchphrases, and never "it's not X, it's Y" or "X, not Y". A real question he would put to the speaker is fine.
+- Never attack anyone for their party, identity or person: argue with what they said and did.
+- A first beat at "0" sets up what the viewer is about to see and what is at stake, only if it adds to the headline.
 - Pause right after the line where a point lands, never in the middle of a thought.
 
-Call write_notes with the beats.`;
+Call write_notes with the point and the beats.`;
 
 export const NOTES_TOOL = {
   name: "write_notes",
@@ -177,6 +188,10 @@ export const NOTES_TOOL = {
   input_schema: {
     type: "object",
     properties: {
+      point: {
+        type: "string",
+        description: "The one point the commentary argues, in a plain sentence",
+      },
       beats: {
         type: "array",
         items: {
@@ -197,7 +212,7 @@ export const NOTES_TOOL = {
 };
 
 /** The material the notes may draw on, as one message. */
-export function notesPrompt(c: ClipRow, cues: Cue[]): string {
+export function notesPrompt(c: ClipRow, cues: Cue[], take = ""): string {
   const turns = parse<Array<{ name?: string; role?: string; party?: string }>>(c.turns, []);
   const who = [
     ...new Set(
@@ -208,6 +223,7 @@ export function notesPrompt(c: ClipRow, cues: Cue[]): string {
   ];
   const lines = cues.map((q, i) => `[${i + 1}] (${q.t0.toFixed(1)} s) ${q.text}`);
   const out: string[] = [
+    take.trim() ? `HIS TAKE (build the argument on this): ${take.trim().slice(0, 600)}` : "",
     `HEADLINE: ${c.headline ?? ""}`,
     c.dek ? `DEK: ${c.dek}` : "",
     c.background ? `BACKGROUND: ${c.background}` : "",
@@ -235,7 +251,13 @@ export function notesPrompt(c: ClipRow, cues: Cue[]): string {
     .filter((a): a is NonNullable<typeof a> => !!a);
   if (related.length)
     out.push(
-      `PIECES ON THIS SITE:\n${related.map((a) => `- ${a.headline ?? a.title}: ${a.dek}`).join("\n")}`,
+      `PIECES ON THIS SITE (his own; an essay states his position):\n${related
+        .slice(0, 3)
+        .map(
+          (a) =>
+            `- ${a.form === "Essay" ? "ESSAY" : "BRIEF"}: ${a.headline ?? a.title}\n${topOf(a.body).slice(0, 1400)}`,
+        )
+        .join("\n\n")}`,
     );
   return out.filter(Boolean).join("\n\n");
 }
@@ -248,7 +270,7 @@ export function parseBeats(input: unknown, cues: Cue[], length: number): Beat[] 
   if (!Array.isArray(raw)) return [];
   const out: Beat[] = [];
   for (const b of raw) {
-    const say = typeof b?.say === "string" ? b.say.replace(/\s+/g, " ").trim().slice(0, 400) : "";
+    const say = typeof b?.say === "string" ? b.say.replace(/\s+/g, " ").trim().slice(0, 600) : "";
     if (!say) continue;
     const after = String(b?.after ?? "")
       .trim()
@@ -294,6 +316,7 @@ export async function writeNotes(
   env: Env,
   id: string,
   f: Fetch = fetch,
+  take = "",
 ): Promise<{ ok: boolean; line: string }> {
   const r = await commentaryById(env, id);
   if (!r) return { ok: false, line: "No such commentary." };
@@ -302,12 +325,13 @@ export async function writeNotes(
   const cues = clipCues(c);
   const res = await callClaude(
     env,
-    { system: NOTES_SYSTEM, tool: NOTES_TOOL, user: notesPrompt(c, cues), maxTokens: 2000 },
+    { system: NOTES_SYSTEM, tool: NOTES_TOOL, user: notesPrompt(c, cues, take), maxTokens: 3000 },
     f,
   );
   if ("error" in res) return { ok: false, line: `No notes: ${res.error}` };
   await spend(env, "claude-notes", res.cents);
   const beats = parseBeats(res.input, cues, clipLength(c));
+  const point = String((res.input as { point?: unknown } | null)?.point ?? "").trim();
   await run(
     env.DB,
     "UPDATE clip_commentaries SET beats = ?, cents = cents + ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
@@ -316,7 +340,7 @@ export async function writeNotes(
   return {
     ok: beats.length > 0,
     line: beats.length
-      ? `Notes written: ${beats.length} pauses (${res.cents.toFixed(1)} cents).`
+      ? `Notes written: ${beats.length} pauses (${res.cents.toFixed(1)} cents).${point ? ` The point: ${point}` : ""}`
       : "Claude wrote no usable notes. Write your own, or try again.",
   };
 }
@@ -839,8 +863,15 @@ export async function renderCommentary(
     const { scoreTake } = await import("../practice/practice");
     return scoreTake(env, id, f);
   }
-  const c = await clipById(env, r.clip_id);
+  let c = await clipById(env, r.clip_id);
   if (!c?.clip_key) return { ok: false, line: "Its clip has no video." };
+  // The tall commentary is made from the clip's own tall cut: make it first
+  // if the clip has none (2026-12-13).
+  if (!c.vertical_key && clipLength(c) <= VERTICAL_MAX_S) {
+    const { cutVertical } = await import("./watch");
+    await cutVertical(env, c.id, f).catch(() => null);
+    c = (await clipById(env, r.clip_id)) ?? c;
+  }
   const fail = async (line: string) => {
     await run(
       env.DB,
@@ -957,7 +988,7 @@ export async function renderCommentary(
       }
     }
     // The clip's own poster picture.
-    const poster = await env.FILES.get(c.clip_key.replace(/\.mp4$/, ".jpg"));
+    const poster = c.clip_key ? await env.FILES.get(c.clip_key.replace(/\.mp4$/, ".jpg")) : null;
     if (poster)
       await env.FILES.put(`clips/${out}.jpg`, await poster.arrayBuffer(), {
         httpMetadata: { contentType: "image/jpeg" },
