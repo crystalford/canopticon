@@ -105,7 +105,7 @@ app.post("/admin/clips/commentary/rewrite", async (c) => {
   const cid = cidOk(b.cid);
   const r = cid ? await commentaryById(c.env, cid) : null;
   if (!r) return c.redirect(back("error", "No such commentary."), 303);
-  const w = await writeNotes(c.env, cid, fetch, String(b.take ?? ""));
+  const w = await writeNotes(c.env, cid, fetch, String(b.take ?? ""), String(b.angle ?? ""));
   return c.redirect(recPage(r.clip_id, cid, w.ok ? "done" : "error", w.line), 303);
 });
 

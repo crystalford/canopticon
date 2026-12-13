@@ -275,10 +275,13 @@ describe("one recording read straight through (2026-12-13)", () => {
 describe("notes that argue (2026-12-13)", () => {
   it("asks for one point argued with the material, and builds on his take", async () => {
     const { NOTES_SYSTEM, NOTES_TOOL, notesPrompt } = await import("../src/clips/commentary");
-    expect(NOTES_SYSTEM).toMatch(/an argument, not a report/);
-    expect(NOTES_SYSTEM).toMatch(/strongest reply from the other side/);
-    expect(NOTES_SYSTEM).toMatch(/Never invent a fact/);
+    expect(NOTES_SYSTEM).toMatch(/an argument, not a report/i);
+    expect(NOTES_SYSTEM).toMatch(/other side's strongest reply once/);
+    expect(NOTES_SYSTEM).toMatch(/Never invent one/);
     expect(NOTES_SYSTEM).not.toMatch(/Do not give him opinions he has not stated/);
+    expect(NOTES_SYSTEM).toMatch(/The coverage: dissect the broadcast itself/);
+    expect(NOTES_SYSTEM).toMatch(/No sarcasm or irony as the carrier of a point/);
+    expect(NOTES_SYSTEM).toMatch(/the claim \(said once, never repeated\)/);
     expect(Object.keys(NOTES_TOOL.input_schema.properties)).toContain("point");
     const clip = {
       headline: "Payne on Brampton",
@@ -320,5 +323,108 @@ describe("notes that argue (2026-12-13)", () => {
     expect(html).toContain('class="tall" viewBox="0 0 24 40"');
     expect(html).toContain("the clip above you");
     expect(html).toContain('name="take"');
+  });
+});
+
+describe("notes with the web behind them (2026-12-13)", () => {
+  it("keeps only sources the search really returned", async () => {
+    const { notesMetaOf, angleWords } = await import("../src/clips/commentary");
+    const m = notesMetaOf(
+      {
+        point: "The floor is Stellantis's own.",
+        angle: "coverage",
+        sources: [
+          { url: "https://a.gc.ca/x", used: "the 2022 jobs floor" },
+          { url: "https://made.up/y", used: "invented" },
+          { url: "https://a.gc.ca/x", used: "again" },
+        ],
+      },
+      [{ url: "https://a.gc.ca/x", title: "ISED release" }],
+      2,
+    );
+    expect(m).toEqual({
+      point: "The floor is Stellantis's own.",
+      angle: "coverage",
+      sources: [{ url: "https://a.gc.ca/x", title: "ISED release", used: "the 2022 jobs floor" }],
+      searches: 2,
+    });
+    expect(angleWords("issue")).toMatch(/^the issue/);
+    expect(angleWords("")).toMatch(/^decide/);
+  });
+
+  it("resumes a paused search turn and books a cent a search", async () => {
+    const { callClaude } = await import("../src/clips/judge");
+    const bodies = [
+      {
+        stop_reason: "pause_turn",
+        content: [
+          {
+            type: "web_search_tool_result",
+            content: [{ type: "web_search_result", url: "https://u/1", title: "One" }],
+          },
+        ],
+        usage: {
+          input_tokens: 1000,
+          output_tokens: 0,
+          server_tool_use: { web_search_requests: 2 },
+        },
+      },
+      {
+        stop_reason: "tool_use",
+        content: [{ type: "tool_use", input: { point: "p" } }],
+        usage: { input_tokens: 0, output_tokens: 0 },
+      },
+    ];
+    const sent: unknown[] = [];
+    const f = (async (_u: string, init: { body: string }) => {
+      sent.push(JSON.parse(init.body));
+      return new Response(JSON.stringify(bodies.shift()), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await callClaude(
+      { ANTHROPIC_API_KEY: "k" } as never,
+      { system: "s", tool: { name: "t" }, user: "u", maxTokens: 10, webSearch: { maxUses: 3 } },
+      f,
+    );
+    if ("error" in r) throw new Error(r.error);
+    expect(r.input).toEqual({ point: "p" });
+    expect(r.searches).toBe(2);
+    expect(r.searched).toEqual([{ url: "https://u/1", title: "One" }]);
+    expect(r.cents).toBeCloseTo(2.4, 5);
+    const second = sent[1] as {
+      messages: Array<{ role: string }>;
+      tools: Array<{ type?: string }>;
+    };
+    expect(second.messages.map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(second.tools.some((t) => t.type === "web_search_20260318")).toBe(true);
+  });
+
+  it("offers the angles and shows the point and the pages used", () => {
+    const html = renderRecord(
+      {
+        id: "a1dc64e112d04d48",
+        headline: "x",
+        clip_start: 0,
+        clip_end: 60,
+        clip_key: "clips/a.mp4",
+      } as never,
+      {
+        id: "0123456789abcdef",
+        clip_id: "a1dc64e112d04d48",
+        status: "draft",
+        token: "x".repeat(48),
+        beats: "[]",
+        notes_meta: JSON.stringify({
+          point: "The floor is Stellantis's own.",
+          angle: "coverage",
+          sources: [{ url: "https://a.gc.ca/x", title: "ISED release", used: "the floor" }],
+          searches: 1,
+        }),
+      } as never,
+      {},
+    );
+    expect(html).toContain("What to go after");
+    expect(html).toContain('name="angle" value="coverage"');
+    expect(html).toContain("<b>The point:</b> The floor is Stellantis&#39;s own.");
+    expect(html).toContain("Looked up on the web: 1 page");
   });
 });

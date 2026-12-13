@@ -11,6 +11,7 @@ import {
   clipLength,
   isVoiceOnly,
   missingWords,
+  notesMetaOfRow,
   recordingPlan,
   styleOf,
 } from "../../clips/commentary";
@@ -42,6 +43,12 @@ export function renderRecord(
   const beat = (at: number | null, say: string, i: number) =>
     `<li class="st-beat" data-beat><div class="st-beat-h"><span class="st-when" data-when>${at === null ? "New pause" : esc(where(at))}</span><label class="st-sec">at <input name="at" type="number" min="0" max="${len.toFixed(1)}" step="0.1" value="${at === null ? "" : at.toFixed(1)}" inputmode="decimal" aria-label="Seconds into the clip" data-at${at === null ? ' placeholder="s"' : ""}> s</label><span class="st-beat-a"><button type="button" class="btn sm" data-use hidden title="Move this pause to where the player is">Move here</button><button type="button" class="btn sm" data-seek hidden title="Play from just before this pause">Play</button><button type="button" class="btn sm ghost" data-remove hidden>Remove</button></span></div><textarea name="say" class="st-text" rows="3" spellcheck="true" aria-label="What to say${at === null ? "" : ` ${esc(where(at).toLowerCase())}`}" placeholder="${i < 0 ? "What to say there" : ""}">${esc(say)}</textarea></li>`;
   const rows = beats.map((b, i) => beat(b.at, b.say, i)).join("");
+  const meta = notesMetaOfRow(r);
+  const angleOpt = (value: string, label: string, hint: string) =>
+    `<label class="st-ang"><input type="radio" name="angle" value="${value}"${value === "" ? " checked" : ""}><span><b>${label}</b> ${hint}</span></label>`;
+  const notesAbout = meta?.point
+    ? `<div class="st-about"><p><b>The point:</b> ${esc(meta.point)} <span class="st-count">${meta.angle === "coverage" ? "Goes after the coverage." : "Goes after the issue."}</span></p>${meta.sources.length ? `<details><summary>Looked up on the web: ${meta.sources.length} ${meta.sources.length === 1 ? "page" : "pages"}</summary><ul>${meta.sources.map((x) => `<li><a href="${esc(x.url)}" class="ulink" target="_blank" rel="noopener">${esc(x.title)}</a>: ${esc(x.used)}</li>`).join("")}</ul></details>` : meta.searches ? `<p class="st-count">Searched the web ${meta.searches} ${meta.searches === 1 ? "time" : "times"}; no page from it was used.</p>` : ""}</div>`
+    : "";
   const marks = beats
     .map(
       (b, i) =>
@@ -91,7 +98,8 @@ export function renderRecord(
 <ol class="st-beats" data-list>${rows || '<li class="st-empty" data-none><p>No pauses yet. Play the clip, stop where you want to talk, and add a pause there.</p></li>'}</ol>
 <template data-tpl>${beat(null, "", -1)}</template>
 <noscript><ol class="st-beats">${beat(null, "", -1)}</ol></noscript>
-<label class="st-field st-take"><span>Your take <small>Optional. A sentence or two on what you think. "Have Claude write them again" builds the argument on it.</small></span><textarea name="take" class="st-text" rows="2" placeholder="What you think this clip shows, or who is wrong and why"></textarea></label>
+${notesAbout}<fieldset class="st-angle"><legend>What to go after</legend>${angleOpt("", "Decide for me", "The coverage when it is a news broadcast, else the issue.")}${angleOpt("issue", "The issue", "Argue with what was said.")}${angleOpt("coverage", "The coverage", "How the broadcast frames it: the questions, the interruptions, what it leaves out.")}</fieldset>
+<label class="st-field st-take"><span>Your take <small>Optional. A sentence or two on what you think. "Have Claude write them again" builds the argument on it, and searches the web where the site has little.</small></span><textarea name="take" class="st-text" rows="2" placeholder="What you think this clip shows, or who is wrong and why"></textarea></label>
 <div class="st-save"><button type="submit" class="btn primary">Save the notes</button><button type="button" class="btn" data-add hidden>Add a pause at the player's time</button><button type="submit" class="btn ghost" formaction="/op/admin/clips/commentary/rewrite">Have Claude write them again</button></div></form></div>`;
   const here = `<div class="rc-stage" data-rec="${esc(data)}">
 <div class="rc-prompt" data-prompt hidden></div>
