@@ -106,6 +106,28 @@ sources of false or misleading information, so sourcing shows.
 https://reutersinstitute.politics.ox.ac.uk/news/summary-launch-event-news-creators-report
 https://www.cem.ulaval.ca/publications/dnr-2025-canada-eng/
 
+## Angles and tone, added the same morning
+
+Chris asked for more open angles ("sometimes I just want the attack vector to
+be the dynamic or conversation itself"), an edge that makes the commentary
+stand out, and comedy in some contexts (he named Kino Casino's petty roasting
+of bad-faith streamers, not to go that far by default). So the notes take a
+third angle, **the conversation** (dodges, pivots, non-answers, talking over,
+self-contradiction, a slip-up that shows something; Clayman and Heritage's
+work on evasion is the grounding), offer two or three **other ways in** after
+each draft, and take a **tone**: straight, edge (the default) or roast.
+
+The research above makes edge and roast trade-offs, and he chooses them per
+clip: sarcasm is read by each side as its own (LaMarre 2009), so a joke is
+made obviously a joke; incivility entertains and arouses viewers but lowers
+their trust (Mutz and Reeves 2005), so the line in every tone is at what
+people said and did, never their looks, identity, family or health, and no
+crime or motive the material does not show.
+
+When the material is thin even with the web, the writer recommends a research
+report with one question; starting it opens a research conversation in
+Writing, and writing the notes again reads the report.
+
 ## What is craft, not research
 
 Ending on a verdict, answering the speaker line by line, and pausing right

@@ -105,8 +105,49 @@ app.post("/admin/clips/commentary/rewrite", async (c) => {
   const cid = cidOk(b.cid);
   const r = cid ? await commentaryById(c.env, cid) : null;
   if (!r) return c.redirect(back("error", "No such commentary."), 303);
-  const w = await writeNotes(c.env, cid, fetch, String(b.take ?? ""), String(b.angle ?? ""));
+  // "Write it this way": one of the other angles the last notes offered.
+  const pick = /^(issue|coverage|conversation)\|(.+)$/s.exec(String(b.pick ?? ""));
+  const w = await writeNotes(
+    c.env,
+    cid,
+    fetch,
+    pick ? (pick[2] ?? "") : String(b.take ?? ""),
+    pick ? (pick[1] ?? "") : String(b.angle ?? ""),
+    String(b.tone ?? ""),
+  );
   return c.redirect(recPage(r.clip_id, cid, w.ok ? "done" : "error", w.line), 303);
+});
+
+// The research report the notes writer recommended (2026-12-13): a research
+// conversation seeded with its question and the clip; pressed again, it
+// opens that one. Once written, writing the notes again reads it.
+app.post("/admin/clips/commentary/research", async (c) => {
+  const b = await c.req.parseBody();
+  const cid = cidOk(b.cid);
+  const r = cid ? await commentaryById(c.env, cid) : null;
+  if (!r) return c.redirect(back("error", "No such commentary."), 303);
+  const { notesMetaOfRow, notesResearchBrief, attachResearch } = await import(
+    "../../clips/commentary"
+  );
+  const meta = notesMetaOfRow(r);
+  if (!meta?.research)
+    return c.redirect(recPage(r.clip_id, cid, "error", "No research was recommended."), 303);
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  if (!userId) return c.redirect(recPage(r.clip_id, cid, "error", "Sign in again."), 303);
+  const drafts = d1Drafts(c.env, userId);
+  if (meta.research.draftId && (await drafts.get(meta.research.draftId).catch(() => null)))
+    return c.redirect(`/admin/write/${meta.research.draftId}`, 303);
+  const clip = await (await import("../../clips/data")).clipById(c.env, r.clip_id);
+  if (!clip) return c.redirect(recPage(r.clip_id, cid, "error", "Its clip is gone."), 303);
+  const draft = await drafts.create("research");
+  await drafts.save(draft.id, {
+    meta: {
+      ...draft.meta,
+      seed: notesResearchBrief(clip, meta.research.question, meta.research.why),
+    },
+  });
+  await attachResearch(c.env, cid, draft.id);
+  return c.redirect(`/admin/write/${draft.id}?start=1`, 303);
 });
 
 app.post("/admin/clips/commentary/render", async (c) => {
