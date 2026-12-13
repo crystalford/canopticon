@@ -3042,6 +3042,8 @@ a.facet[aria-pressed="true"]:hover { color: var(--paper); }
 .nf-s { display: flex; gap: 8px; max-width: 520px; }
 .nf-s .field { flex: 1 1 auto; min-width: 0; }
 .nf-w { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.nf-ref { margin: 28px 0 0; font-size: var(--t-small); color: var(--muted); }
+.nf-ref code { font-size: inherit; }
 
 /* Embeds (2026-12-02, site/embed.ts): the control under a table or chart,
    and the page an embed's iframe shows. */

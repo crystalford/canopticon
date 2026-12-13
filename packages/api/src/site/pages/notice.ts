@@ -65,3 +65,26 @@ export function renderNotFound(path: string, signedIn = false): string {
     }`,
   });
 }
+
+/** The page for an error on the site's side (2026-12-12: every error had
+ *  fallen through to the old design's page). It reads nothing from the
+ *  store, so it renders even when what failed was the store. The reference
+ *  is the error's id in the site's error log. */
+export function renderServerError(path: string, reference: string): string {
+  const admin = /^\/(admin|op)(\/|$)/.test(path);
+  const links: Array<[string, string, string]> = [
+    [path, "Reload the page", "btn primary"],
+    ...(admin ? ([["/admin", "Back to Admin", "btn"]] as Array<[string, string, string]>) : []),
+    ["/", "Front page", "btn"],
+  ];
+  return shell({
+    title: "Something went wrong",
+    description: "This page failed to load.",
+    path,
+    noindex: true,
+    signedIn: admin,
+    body: `<div class="nf"><h1 class="h-page">Something went wrong</h1><p class="nf-p">This page failed to load. The fault is on the site's side, not your connection, and reloading usually fixes it.</p><nav class="nf-w" aria-label="Where to go">${links
+      .map(([href, label, cls]) => `<a href="${esc(href)}" class="${cls}">${esc(label)}</a>`)
+      .join("")}</nav><p class="nf-ref">Reference: <code>${esc(reference)}</code></p></div>`,
+  });
+}
