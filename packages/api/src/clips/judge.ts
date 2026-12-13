@@ -212,11 +212,30 @@ type Fetch = typeof fetch;
 /** One Messages API call, through the AI Gateway when it is set up, else
  *  with the Anthropic key: the tool's input and the cost in cents. Shared by
  *  the daily pick and the editor (editor.ts). */
+/** A page the web search returned: what the model may cite. */
+export interface Searched {
+  url: string;
+  title: string;
+}
+
+/** One Claude call with one tool to answer through. With `webSearch`, Claude
+ *  may also search the web first (2026-12-13: the commentary notes, when the
+ *  site has little on a subject); a long run of searches pauses the turn and
+ *  is resumed, and every page the searches returned is handed back, so what
+ *  the model cites can be checked against it. A search costs a cent. */
 export async function callClaude(
   env: Env,
-  args: { system: string; tool: unknown; user: string; maxTokens: number },
+  args: {
+    system: string;
+    tool: unknown;
+    user: string;
+    maxTokens: number;
+    webSearch?: { maxUses: number };
+  },
   f: Fetch = fetch,
-): Promise<{ input: unknown; cents: number } | { error: string }> {
+): Promise<
+  { input: unknown; cents: number; searched: Searched[]; searches: number } | { error: string }
+> {
   const route = claudeRoute(env);
   if (!route) return { error: "Claude is not connected (no gateway and no Anthropic key)" };
   const url =
@@ -229,32 +248,62 @@ export async function callClaude(
   };
   if (route === "gateway") headers["cf-aig-authorization"] = `Bearer ${env.CF_AIG_TOKEN}`;
   else headers["x-api-key"] = anthropicKey(env) ?? "";
-  const res = await f(url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      model: JUDGE_MODEL,
-      max_tokens: args.maxTokens,
-      system: args.system,
-      tools: [args.tool],
-      // This model takes no forced tool choice; the prompt asks for the tool.
-      tool_choice: { type: "auto" },
-      messages: [{ role: "user", content: args.user }],
-    }),
-  });
-  if (!res.ok)
-    return { error: `Claude answered ${res.status}: ${(await res.text()).slice(0, 300)}` };
-  const body = (await res.json()) as {
-    content?: Array<{ type: string; input?: unknown }>;
-    usage?: { input_tokens?: number; output_tokens?: number };
-  };
-  const use = body.content?.find((b) => b.type === "tool_use");
-  const cents =
-    ((body.usage?.input_tokens ?? 0) * OPUS_PRICE.input +
-      (body.usage?.output_tokens ?? 0) * OPUS_PRICE.output) /
-    10_000;
-  if (!use) return { error: "Claude answered without using the tool" };
-  return { input: use.input, cents };
+  const tools: unknown[] = [args.tool];
+  if (args.webSearch)
+    tools.push({
+      type: "web_search_20260318",
+      name: "web_search",
+      max_uses: args.webSearch.maxUses,
+    });
+  const messages: Array<{ role: string; content: unknown }> = [
+    { role: "user", content: args.user },
+  ];
+  let cents = 0;
+  let searches = 0;
+  const searched: Searched[] = [];
+  for (let round = 0; round < 4; round++) {
+    const res = await f(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: JUDGE_MODEL,
+        max_tokens: args.maxTokens,
+        system: args.system,
+        tools,
+        // This model takes no forced tool choice; the prompt asks for the tool.
+        tool_choice: { type: "auto" },
+        messages,
+      }),
+    });
+    if (!res.ok)
+      return { error: `Claude answered ${res.status}: ${(await res.text()).slice(0, 300)}` };
+    const body = (await res.json()) as {
+      content?: Array<{ type: string; input?: unknown; content?: unknown }>;
+      stop_reason?: string;
+      usage?: {
+        input_tokens?: number;
+        output_tokens?: number;
+        server_tool_use?: { web_search_requests?: number };
+      };
+    };
+    const n = body.usage?.server_tool_use?.web_search_requests ?? 0;
+    searches += n;
+    cents +=
+      ((body.usage?.input_tokens ?? 0) * OPUS_PRICE.input +
+        (body.usage?.output_tokens ?? 0) * OPUS_PRICE.output) /
+        10_000 +
+      n;
+    for (const b of body.content ?? [])
+      if (b.type === "web_search_tool_result" && Array.isArray(b.content))
+        for (const r of b.content as Array<{ type?: string; url?: string; title?: string }>)
+          if (r?.url && !searched.some((x) => x.url === r.url))
+            searched.push({ url: r.url, title: r.title ?? r.url });
+    const use = body.content?.find((b) => b.type === "tool_use");
+    if (use) return { input: use.input, cents, searched, searches };
+    if (body.stop_reason !== "pause_turn") break;
+    messages.push({ role: "assistant", content: body.content ?? [] });
+  }
+  return { error: "Claude answered without using the tool" };
 }
 
 export async function judge(

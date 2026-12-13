@@ -21,7 +21,7 @@ import { all, one, run } from "../lib/d1";
 import { article, fileOfStory } from "../site/content/store";
 import type { Word } from "./align";
 import { type ClipRow, VERTICAL_MAX_S, clipById } from "./data";
-import { callClaude } from "./judge";
+import { type Searched, callClaude } from "./judge";
 import { topOf } from "./package";
 import { newId, ottawaDay, overlaysFor, spend, video, whisperWords } from "./watch";
 
@@ -61,6 +61,7 @@ export interface CommentaryRow {
   cents: number;
   plays?: string | null;
   style?: string | null;
+  notes_meta?: string | null;
   /** "commentary", "package" (a news package, see package.ts), "essay"
    *  (a video essay from a piece, see essay.ts; its clip_id is "piece:<slug>")
    *  or "practice" (a speaking take, see practice/practice.ts). */
@@ -158,29 +159,40 @@ export async function commentariesOf(env: Env, clipId: string): Promise<Commenta
 
 // --- 1. Notes -----------------------------------------------------------------
 
-export const NOTES_SYSTEM = `You write the notes Chris Telford reads aloud, to camera, when he pauses a clip from Parliament, a press conference or the news to comment on it. He is an independent researcher with a point of view. The notes are what he says, in his own voice, in the first person.
+export const NOTES_SYSTEM = `You write the notes Chris Telford reads aloud, to camera, when he pauses a clip to comment on it: Parliament, a press conference, or a news broadcast. The notes are what he says, in his own voice, in the first person. He reads them word for word.
 
-The commentary is an argument, not a report (2026-12-13, Chris: reporting with nothing of value, note or opposition "just reads as meh"). He is there to say what the clip means and why it matters, and to push back where the speaker is wrong, evasive or selling something.
+WHO HE IS ON CAMERA
+An independent Canadian commentator who does his own investigating. He puts his cards on the table: he says which side the evidence puts him on, plainly, and why. He is not a party man: he holds every side to the same test, his own included, and he will say when someone he disagrees with was treated unfairly. His lens is media, in McLuhan's sense: besides what was said, he watches how it was said and staged, who controls the frame, what the format does to the argument, and what the coverage leaves out. What gets him going is a public figure being let off, a number hidden in plain sight, an anchor steering a guest, a promise quietly shrunk. That should come through.
 
-How to build it:
-- First decide the one point the whole commentary makes: a claim he can defend with the material, stated plainly. It might be that a promise is weaker than it sounds, that the speaker left out the number that matters, that a deal favours one side, that the record contradicts what was said, or what Ottawa should do instead. If HIS TAKE is given, that is the point: build on it and sharpen it.
-- Every beat serves that point. Answer the speaker directly: take the claim just made and say what is wrong with it, what it leaves out, or what it really means, with the fact that shows it.
-- Name what is at stake and for whom: jobs, money, a deadline, who pays, who is let off.
-- Give the strongest reply from the other side once, in its own words where the material has them, and answer it.
-- End on his verdict: what this shows, or what should happen. Said with conviction, not hedged.
-- Where one of his own pieces (PIECES ON THIS SITE) takes a position, that position is his: use it, and its words where they fit.
+THE COMMENTARY IS AN ARGUMENT, NOT A REPORT
+Facts read out with no point "just read as meh". Decide first the one point the whole commentary makes and state it outright: explicit conclusions persuade better than implied ones. If HIS TAKE is given, that is the point; sharpen it. Every beat serves it.
 
-Rules:
+WHAT TO GO AFTER (the ANGLE line says which; if it says "decide", choose)
+- The issue: answer the speaker directly. Take the claim just made and say what is wrong with it, what it leaves out, or what it really means, with the fact that shows it. Name what is at stake and for whom: jobs, money, a deadline, who pays, who is let off.
+- The coverage: dissect the broadcast itself. How the anchor's question is built: its preface, what it presupposes, the answer it leans toward; who gets interrupted and who gets the last word; whose case is put in their own words and whose is paraphrased or dismissed; what story the segment leaves out. Name a manipulation technique plainly when you see one (emotional language standing in for evidence, a false choice between two options, scapegoating, an attack on the person instead of the point, claims that contradict each other, a straw man, changing the subject) and show it with the words just heard. Naming the technique teaches the viewer to spot it next time.
+
+HOW TO MAKE IT LAND
+- When you correct a claim: what is true first, then the claim (said once, never repeated), then how it misleads, then the truth again.
+- Give the other side's strongest reply once, in its own words where you have them, and answer it. Raising the other side without answering it is worse than leaving it out.
+- One strong counter-point beats several weak ones. Do not repeat a point to make it stronger.
+- Say it with conviction where the evidence is strong. Admit doubt only where there really is doubt, and say exactly what is not known.
+- Be direct, dry at most. No sarcasm or irony as the carrier of a point: viewers on each side read irony as agreeing with them. A light, on-topic remark is fine; mockery is not.
+- Sharp on what people said and did, never on who they are. No name-calling, sneering or party labels as insults: incivility entertains but makes viewers trust everyone less.
+- End on his verdict: what this shows, or what should happen.
+
+FACTS
+- Facts (names, numbers, dates, quotations) come only from the material given here or from pages you found with web_search. Never invent one. His judgement on those facts is his to make: say it as his ("That is a floor Stellantis set for itself", "That question was built to get a yes"), and keep it to what the facts support.
+- Use web_search when the material is thin on what you need: the record behind a claim, the earlier promise, the number the speaker left out, what else the story involves. Search for primary sources first (the government's own page, the document, the official figures), then serious reporting. Up to five searches. List every page you used in sources, with what you took from it.
+- Where one of his own pieces (PIECES ON THIS SITE) takes a position, that position is his: use it.
+
+FORM
 - Two to four beats. A beat is a place the clip pauses and what he says there: before it starts ("0"), after a numbered caption line, or after it ends ("end").
-- Each beat is two to four sentences, 70 words at most, every sentence under 22 words. He reads it word for word.
-- Facts come only from the material given here: names, numbers, dates, quotations. Never invent a fact, figure, quotation or motive. His judgement on those facts is his to make: say it as his ("That is a floor Stellantis set for itself", "I don't think that holds"), and keep it to what the facts support.
-- Say the specific thing. One number per sentence. Name a source in words when giving a figure ("The federal Public Accounts show...").
-- Plain, direct spoken sentences, with energy. No hooks, no questions put to the viewer for engagement, no asking anyone to follow or subscribe, no social-media phrasing. No slogans or catchphrases, and never "it's not X, it's Y" or "X, not Y". A real question he would put to the speaker is fine.
-- Never attack anyone for their party, identity or person: argue with what they said and did.
+- Each beat is two to four sentences, 70 words at most, every sentence under 22 words. One number per sentence. Name a source in words when giving a figure ("The federal Public Accounts show...").
+- Plain spoken sentences. No hooks, no questions put to the viewer for engagement, no asking anyone to follow or subscribe, no social-media phrasing. No slogans or catchphrases, and never "it's not X, it's Y" or "X, not Y". A real question he would put to the speaker is fine.
 - A first beat at "0" sets up what the viewer is about to see and what is at stake, only if it adds to the headline.
 - Pause right after the line where a point lands, never in the middle of a thought.
 
-Call write_notes with the point and the beats.`;
+Call write_notes with the point, the angle you took, the beats and your sources.`;
 
 export const NOTES_TOOL = {
   name: "write_notes",
@@ -191,6 +203,20 @@ export const NOTES_TOOL = {
       point: {
         type: "string",
         description: "The one point the commentary argues, in a plain sentence",
+      },
+      angle: { type: "string", enum: ["issue", "coverage"], description: "What it goes after" },
+      sources: {
+        type: "array",
+        description: "Every web page used, from web_search results only",
+        items: {
+          type: "object",
+          properties: {
+            url: { type: "string" },
+            title: { type: "string" },
+            used: { type: "string", description: "What was taken from it" },
+          },
+          required: ["url", "used"],
+        },
       },
       beats: {
         type: "array",
@@ -212,7 +238,7 @@ export const NOTES_TOOL = {
 };
 
 /** The material the notes may draw on, as one message. */
-export function notesPrompt(c: ClipRow, cues: Cue[], take = ""): string {
+export function notesPrompt(c: ClipRow, cues: Cue[], take = "", angle = ""): string {
   const turns = parse<Array<{ name?: string; role?: string; party?: string }>>(c.turns, []);
   const who = [
     ...new Set(
@@ -224,6 +250,7 @@ export function notesPrompt(c: ClipRow, cues: Cue[], take = ""): string {
   const lines = cues.map((q, i) => `[${i + 1}] (${q.t0.toFixed(1)} s) ${q.text}`);
   const out: string[] = [
     take.trim() ? `HIS TAKE (build the argument on this): ${take.trim().slice(0, 600)}` : "",
+    `ANGLE: ${angleWords(angle)}`,
     `HEADLINE: ${c.headline ?? ""}`,
     c.dek ? `DEK: ${c.dek}` : "",
     c.background ? `BACKGROUND: ${c.background}` : "",
@@ -290,6 +317,58 @@ export function parseBeats(input: unknown, cues: Cue[], length: number): Beat[] 
   return out.filter((b, i) => i === 0 || b.at - (out[i - 1]?.at ?? -9) >= 1).slice(0, MAX_BEATS);
 }
 
+/** Web searches the notes writer may make (a cent each). */
+export const NOTES_SEARCHES = 5;
+
+/** What the notes go after: the issue the speaker raised, or the coverage
+ *  itself (how the broadcast frames it), or Claude's choice. */
+export function angleWords(angle: string): string {
+  if (angle === "issue") return "the issue: argue it";
+  if (angle === "coverage") return "the coverage: dissect how the broadcast frames it";
+  return "decide: the coverage when the clip is a news broadcast whose framing is the story, else the issue";
+}
+
+export interface NotesMeta {
+  point: string;
+  angle: string;
+  sources: Array<{ url: string; title: string; used: string }>;
+  searches: number;
+}
+
+/** The point, the angle and the sources the notes rest on. A source is kept
+ *  only when the search really returned its page: a link the model wrote
+ *  from memory is dropped. */
+export function notesMetaOf(input: unknown, searched: Searched[], searches = 0): NotesMeta {
+  const o = (input ?? {}) as {
+    point?: unknown;
+    angle?: unknown;
+    sources?: Array<{ url?: unknown; title?: unknown; used?: unknown }>;
+  };
+  const found = new Map(searched.map((x) => [x.url, x.title]));
+  const sources = (Array.isArray(o.sources) ? o.sources : [])
+    .map((x) => ({
+      url: String(x?.url ?? ""),
+      used: String(x?.used ?? "")
+        .trim()
+        .slice(0, 300),
+    }))
+    .filter((x) => found.has(x.url))
+    .map((x) => ({ ...x, title: found.get(x.url) ?? x.url }))
+    .filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i)
+    .slice(0, 8);
+  return {
+    point: String(o.point ?? "")
+      .trim()
+      .slice(0, 400),
+    angle: o.angle === "coverage" ? "coverage" : "issue",
+    sources,
+    searches,
+  };
+}
+
+export const notesMetaOfRow = (r: Pick<CommentaryRow, "notes_meta">): NotesMeta | null =>
+  parse<NotesMeta | null>(r.notes_meta, null);
+
 /** A new commentary on a clip, with its notes written. */
 export async function startCommentary(
   env: Env,
@@ -317,6 +396,7 @@ export async function writeNotes(
   id: string,
   f: Fetch = fetch,
   take = "",
+  angle = "",
 ): Promise<{ ok: boolean; line: string }> {
   const r = await commentaryById(env, id);
   if (!r) return { ok: false, line: "No such commentary." };
@@ -325,22 +405,29 @@ export async function writeNotes(
   const cues = clipCues(c);
   const res = await callClaude(
     env,
-    { system: NOTES_SYSTEM, tool: NOTES_TOOL, user: notesPrompt(c, cues, take), maxTokens: 3000 },
+    {
+      system: NOTES_SYSTEM,
+      tool: NOTES_TOOL,
+      user: notesPrompt(c, cues, take, angle),
+      maxTokens: 4000,
+      webSearch: { maxUses: NOTES_SEARCHES },
+    },
     f,
   );
   if ("error" in res) return { ok: false, line: `No notes: ${res.error}` };
   await spend(env, "claude-notes", res.cents);
   const beats = parseBeats(res.input, cues, clipLength(c));
-  const point = String((res.input as { point?: unknown } | null)?.point ?? "").trim();
+  const meta = notesMetaOf(res.input, res.searched, res.searches);
+  const point = meta.point;
   await run(
     env.DB,
-    "UPDATE clip_commentaries SET beats = ?, cents = cents + ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-    [JSON.stringify(beats), res.cents, id],
+    "UPDATE clip_commentaries SET beats = ?, notes_meta = ?, cents = cents + ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(beats), JSON.stringify(meta), res.cents, id],
   );
   return {
     ok: beats.length > 0,
     line: beats.length
-      ? `Notes written: ${beats.length} pauses (${res.cents.toFixed(1)} cents).${point ? ` The point: ${point}` : ""}`
+      ? `Notes written: ${beats.length} pauses${meta.searches ? `, ${meta.searches} web ${meta.searches === 1 ? "search" : "searches"}` : ""} (${res.cents.toFixed(1)} cents).${point ? ` The point: ${point}` : ""}`
       : "Claude wrote no usable notes. Write your own, or try again.",
   };
 }

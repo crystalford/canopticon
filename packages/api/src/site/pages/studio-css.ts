@@ -81,6 +81,13 @@ export const STUDIO_CSS = `
 .st-shapes figure { margin: 0; display: grid; gap: 6px; }
 .st-shapes figcaption { font-size: var(--t-sm); color: var(--ink-2); }
 .st-video.tall { aspect-ratio: 9 / 16; }
+.st-angle { border: 0; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.st-angle legend { font-size: var(--t-sm); font-weight: 600; color: var(--ink); margin-bottom: 6px; padding: 0; }
+.st-ang { display: flex; gap: 8px; align-items: baseline; font-size: var(--t-sm); color: var(--ink-2); cursor: pointer; }
+.st-ang b { color: var(--ink); font-weight: 600; }
+.st-about { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--tint); font-size: var(--t-sm); line-height: 1.5; }
+.st-about p { margin: 0 0 6px; color: var(--ink); }
+.st-about ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 4px; color: var(--ink-2); }
 .st-sks { display: flex; gap: 6px; flex: none; align-items: center; }
 .st-sks svg.tall { width: 24px; height: 40px; }
 .st-empty { padding: 18px; border: 1px dashed var(--rule-2); border-radius: 12px; color: var(--ink-2); }
