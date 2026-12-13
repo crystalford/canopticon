@@ -428,6 +428,10 @@ const fromRow = (r: Row): BigStory & { rank: number; taken_at: string } => ({
   score: r.score,
 });
 
+/** A snapshot without Google is not kept while a full one this recent is
+ *  (Google answers the Worker 503 at times). */
+export const FULL_KEEP_H = 12;
+
 /** How often the news is read again: at most once in this many minutes. */
 export const BIG_EVERY_MIN = 25;
 
@@ -447,7 +451,14 @@ export async function refreshBig(
   // feeds, so a story every outlet carries counts three (2026-12-13: Google
   // stopped answering the Worker mid-morning and the India deal, 38 outlets
   // at 9:30, fell to a 3-outlet item). Keep the last full snapshot instead.
-  if (!stories.some((s) => s.top !== null) && last.some((s) => s.top !== null)) return last;
+  if (!stories.some((s) => s.top !== null)) {
+    const full = await all<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(*) AS n FROM news_stories WHERE top IS NOT NULL AND taken_at >= ?",
+      [new Date(now.getTime() - FULL_KEEP_H * 3600_000).toISOString()],
+    ).catch(() => []);
+    if ((full[0]?.n ?? 0) > 0) return last;
+  }
   const taken = now.toISOString();
   for (const [i, s] of stories.entries())
     await run(
@@ -478,9 +489,15 @@ export async function refreshBig(
 export async function latestBig(
   env: Env,
 ): Promise<Array<BigStory & { rank: number; taken_at: string }>> {
+  // The latest full snapshot (with Google's top stories) of the last
+  // FULL_KEEP_H hours, else the latest of any kind.
+  const since = new Date(Date.now() - FULL_KEEP_H * 3600_000).toISOString();
   const rows = await all<Row>(
     env.DB,
-    "SELECT * FROM news_stories WHERE taken_at = (SELECT MAX(taken_at) FROM news_stories) ORDER BY rank",
+    `SELECT * FROM news_stories WHERE taken_at = COALESCE(
+       (SELECT MAX(taken_at) FROM news_stories WHERE top IS NOT NULL AND taken_at >= ?),
+       (SELECT MAX(taken_at) FROM news_stories)) ORDER BY rank`,
+    [since],
   );
   return rows.map(fromRow);
 }
@@ -499,8 +516,12 @@ export async function recentBig(
      ORDER BY taken_at DESC, rank`,
     [new Date(now.getTime() - hours * 3600_000).toISOString()],
   );
+  // Snapshots made without Google's top stories rank by three feeds alone;
+  // while a full one is in the window, they are left out.
+  const full = new Set(rows.filter((r) => r.top !== null).map((r) => r.taken_at));
+  const use = full.size ? rows.filter((r) => full.has(r.taken_at)) : rows;
   const out: Array<BigStory & { rank: number; taken_at: string }> = [];
-  for (const r of rows.map(fromRow))
+  for (const r of use.map(fromRow))
     if (!out.some((o) => o.keys.some((k) => r.keys.includes(k)))) out.push(r);
   return out;
 }
