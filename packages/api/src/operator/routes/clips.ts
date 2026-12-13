@@ -192,6 +192,41 @@ app.post("/admin/clips/essay/new", async (c) => {
   return c.redirect(`/admin/clips/essays/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
 });
 
+// Video essay ideas (2026-12-13): proposed from across the site, in the
+// background; made into an essay by writing a script from what each draws on.
+app.post("/admin/clips/essay/ideas", async (c) => {
+  const { enqueue } = await import("../../clips/jobs");
+  const j = await enqueue(c.env, "ideas", "ideas", "Finding video essay ideas", {
+    page: "/admin/clips/essays",
+  });
+  return c.redirect(
+    `/admin/clips/essays?done=${encodeURIComponent(j.already ? "Already looking for ideas; they show here when ready." : "Looking for ideas across the site, about a minute and a half. They show here when ready; you can leave the page.")}`,
+    303,
+  );
+});
+
+app.post("/admin/clips/essay/from-idea", async (c) => {
+  const b = await c.req.parseBody();
+  const id = String(b.id ?? "");
+  const { startIdeaEssay } = await import("../../clips/essay-ideas");
+  const r = /^[a-f0-9]{16}$/.test(id)
+    ? await startIdeaEssay(c.env, id)
+    : { ok: false as const, line: "No such idea." };
+  if (!r.ok) return c.redirect(`/admin/clips/essays?error=${encodeURIComponent(r.line)}`, 303);
+  return c.redirect(`/admin/clips/essays/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
+});
+
+app.post("/admin/clips/essay/idea-status", async (c) => {
+  const b = await c.req.parseBody();
+  const id = String(b.id ?? "");
+  const to = String(b.to ?? "");
+  if (/^[a-f0-9]{16}$/.test(id) && ["new", "kept", "dismissed"].includes(to)) {
+    const { setIdeaStatus } = await import("../../clips/essay-ideas");
+    await setIdeaStatus(c.env, id, to as "new" | "kept" | "dismissed");
+  }
+  return c.redirect(`/admin/clips/essays#idea-${id}`, 303);
+});
+
 app.post("/admin/clips/package/script", async (c) => {
   const b = await c.req.parseBody();
   const cid = cidOk(b.cid);

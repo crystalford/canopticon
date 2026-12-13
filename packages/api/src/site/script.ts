@@ -867,7 +867,8 @@ export const SITE_JS = `(function () {
     ["/clips/shorts-now", "Sending to TikTok, YouTube and Instagram", "usually under a minute"],
     ["/clips/shorts", "Adding to Buffer", "usually under a minute"],
     ["/commentary/rewrite", "Claude is writing the notes", "usually under a minute"],
-    ["/commentary/new", "Claude is writing the notes", "usually under a minute"]
+    ["/commentary/new", "Claude is writing the notes", "usually under a minute"],
+    ["/essay/from-idea", "Claude is writing the script from everything the idea draws on", "usually about a minute"]
   ];
   d.addEventListener("submit", function (e) {
     var f = e.target;

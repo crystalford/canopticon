@@ -17,7 +17,7 @@
 
 import type { Env } from "../env";
 import { all, run } from "../lib/d1";
-import { type StoryFile, allFiles, article } from "../site/content/store";
+import { type StoryFile, allFiles, article, fileOfStory, storyFile } from "../site/content/store";
 import type { GraphOffer } from "./package";
 import { topOf } from "./package";
 import { newId } from "./watch";
@@ -127,4 +127,54 @@ export async function essays(env: Env): Promise<EssayRow[]> {
     env.DB,
     "SELECT id, clip_id, status, out_id, plan, created_at, updated_at FROM clip_commentaries WHERE kind = 'essay' ORDER BY created_at DESC LIMIT 60",
   );
+}
+
+/** What a video essay's footage, graphs and cards come from: for one made
+ *  from a piece, that piece; for one made from an idea (essay-ideas.ts,
+ *  2026-12-13), every piece, story file and clip story it draws on. */
+export async function essaySources(
+  env: Env,
+  clipId: string,
+): Promise<{
+  pieces: string[];
+  footage: string[];
+  graphs: GraphOffer[];
+  files: StoryFile[];
+} | null> {
+  const slug = pieceOfEssay(clipId);
+  if (slug) {
+    if (!article(slug)) return null;
+    const file = fileOfPiece(slug);
+    return {
+      pieces: [slug],
+      footage: await essayFootageIds(env, slug),
+      graphs: graphsOfPiece(slug),
+      files: file ? [file] : [],
+    };
+  }
+  const m = /^idea:([a-f0-9]{16})$/.exec(clipId);
+  if (!m?.[1]) return null;
+  const { ideaById } = await import("./essay-ideas");
+  const idea = await ideaById(env, m[1]);
+  if (!idea) return null;
+  const pieces = idea.draws.filter((d) => d.kind === "piece" && article(d.key)).map((d) => d.key);
+  const footage: string[] = [];
+  for (const d of idea.draws.filter((x) => x.kind === "story"))
+    for (const id of d.clips ?? []) if (!footage.includes(id)) footage.push(id);
+  for (const p of pieces)
+    for (const id of await essayFootageIds(env, p)) if (!footage.includes(id)) footage.push(id);
+  const graphs = pieces
+    .flatMap((p) => graphsOfPiece(p))
+    .slice(0, 3)
+    .map((g, i) => ({ ...g, n: i + 1 }));
+  const files: StoryFile[] = [];
+  const addFile = (f: StoryFile | null) => {
+    if (f && !files.some((x) => x.slug === f.slug)) files.push(f);
+  };
+  for (const d of idea.draws) {
+    if (d.kind === "file") addFile(storyFile(d.key));
+    if (d.kind === "story") addFile(fileOfStory(d.key));
+  }
+  for (const p of pieces) addFile(fileOfPiece(p));
+  return { pieces, footage: footage.slice(0, 8), graphs, files };
 }

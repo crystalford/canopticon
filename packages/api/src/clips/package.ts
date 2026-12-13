@@ -557,8 +557,8 @@ export async function renderPackage(
   if (!r?.rec_key) return { ok: false, line: "Nothing recorded." };
   // A video essay starts from a piece (essay.ts); a news package from a clip.
   const E = r.kind === "essay" ? await import("./essay") : null;
-  const piece = E ? E.pieceOfEssay(r.clip_id) : null;
-  if (E && (!piece || !article(piece))) return { ok: false, line: "Its piece is gone." };
+  const src = E ? await E.essaySources(env, r.clip_id) : null;
+  if (E && !src) return { ok: false, line: "What it was made from is gone." };
   const anchor = E ? null : await clipById(env, r.clip_id);
   if (!E && !anchor) return { ok: false, line: "Its clip is gone." };
   const fail = async (line: string) => {
@@ -584,8 +584,8 @@ export async function renderPackage(
     // The footage: the clip, and the other cut clips of its story; for an
     // essay, the clips related to the piece and its story file's story.
     const rows: ClipRow[] = anchor ? [anchor] : [];
-    if (E && piece)
-      for (const cid of await E.essayFootageIds(env, piece)) {
+    if (src)
+      for (const cid of src.footage) {
         const c = await clipById(env, cid);
         if (c) rows.push(c);
       }
@@ -616,9 +616,11 @@ export async function renderPackage(
         start: c.clip_start ?? 0,
       });
     }
-    const file = E && piece ? E.fileOfPiece(piece) : fileOfStory(anchor?.story);
-    const graphs = E && piece ? E.graphsOfPiece(piece) : [];
-    const cards: CardOffer[] = (file?.statements ?? []).slice(0, 20).map((s, i) => ({
+    const statements = src
+      ? src.files.flatMap((x) => x.statements)
+      : (fileOfStory(anchor?.story)?.statements ?? []);
+    const graphs = src ? src.graphs : [];
+    const cards: CardOffer[] = statements.slice(0, 20).map((s, i) => ({
       n: i + 1,
       quote: s.said,
       who: [s.who, s.role, s.when].filter(Boolean).join(", "),
@@ -676,7 +678,8 @@ export async function renderPackage(
       });
     const length = wide.reduce((n, p) => n + (p.to - p.from), 0);
     const meta = parse<{ title?: string }>(r.plan, {});
-    const a = piece ? article(piece) : null;
+    const piece = src?.pieces[0] ?? null;
+    const a = src?.pieces.length === 1 && piece ? article(piece) : null;
     const headline = (
       meta.title ||
       lead?.headline ||
@@ -699,13 +702,13 @@ export async function renderPackage(
          VALUES (?, ?, ?, ?, ?, 'Chris Telford', NULL, ?, NULL, ?, '[]', ?, '[]', 'cut', 0, ?, ?, ?, 0, ?, ?, ?, ?, ?, NULL, ?, ?, CURRENT_TIMESTAMP)`,
         [
           out,
-          lead?.source_id ?? `essay:${piece}`,
+          lead?.source_id ?? `essay:${piece ?? r.clip_id}`,
           ottawaDay(),
           lead?.start_s ?? 0,
           lead?.end_s ?? 0,
           spoken.map((s) => s.text).join(" "),
           lead?.score ?? 0,
-          piece ? JSON.stringify([`/articles/${piece}`]) : (anchor?.related ?? "[]"),
+          src ? JSON.stringify(src.pieces.map((p) => `/articles/${p}`)) : (anchor?.related ?? "[]"),
           kind,
           `clips/${out}.mp4`,
           mp4.byteLength,
@@ -715,7 +718,7 @@ export async function renderPackage(
           a?.dek ?? anchor?.dek ?? null,
           a ? null : (anchor?.background ?? null),
           turns,
-          file?.story ?? lead?.story ?? null,
+          (src ? src.files[0]?.story : fileOfStory(anchor?.story)?.story) ?? lead?.story ?? null,
         ],
       );
     }

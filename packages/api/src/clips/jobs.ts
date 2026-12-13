@@ -42,7 +42,8 @@ export type JobKind =
   | "week"
   | "practice"
   | "youtube"
-  | "social";
+  | "social"
+  | "ideas";
 
 export interface Job {
   id: string;
@@ -78,6 +79,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   practice: 60,
   youtube: 60,
   social: 90,
+  ideas: 90,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -97,6 +99,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   practice: "Listening to the take",
   youtube: "Uploading to YouTube",
   social: "Posting the clip",
+  ideas: "Claude is reading the site",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -367,6 +370,11 @@ async function runOne(
       const { makeThenNow } = await import("./then-now");
       const r = await makeThenNow(env, String(j.target ?? ""), f);
       return { ok: r.ok, line: r.line };
+    }
+    case "ideas": {
+      // Video essay ideas from across the site (2026-12-13).
+      const { proposeIdeas } = await import("./essay-ideas");
+      return proposeIdeas(env, f);
     }
     case "hansard": {
       // A Hansard answer found in its video and cut (2026-12-10).

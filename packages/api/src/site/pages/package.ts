@@ -30,7 +30,16 @@ export const paragraphsOf = (script: string) =>
  *  video essay, 2026-12-10). */
 export type StudioSubject =
   | { kind: "clip"; clip: ClipRow }
-  | { kind: "piece"; slug: string; title: string; clips: number; chart: boolean; cards: number };
+  | {
+      kind: "piece";
+      slug: string;
+      title: string;
+      clips: number;
+      chart: boolean;
+      cards: number;
+      /** Made from an idea (essay-ideas.ts), not one piece's top. */
+      fromIdea?: boolean;
+    };
 
 export function renderPackage(
   subject: ClipRow | StudioSubject,
@@ -86,7 +95,7 @@ export function renderPackage(
   const scriptLead =
     s.kind === "clip"
       ? "What you read to camera. Your face opens and closes the package; in between, your voice runs over footage of the story, receipt cards from the story file and a soundbite or two, chosen after you record from what you actually said."
-      : `The top of <a href="/articles/${esc(s.slug)}" class="ulink">the piece</a>, as written to be read aloud; change it here if you want. Your face opens and closes the essay; in between, what is seen under each sentence is chosen after you record, from what you actually said: ${[s.clips ? `footage from ${s.clips} clip${s.clips === 1 ? "" : "s"} of the story` : "", s.chart ? "the piece's chart, drawn large" : "", s.cards ? `${s.cards} statements from the story file as cards` : ""].filter(Boolean).join(", ") || "your face throughout, since the piece has no clips, chart or story file yet"}.`;
+      : `${s.fromIdea ? `Written by Claude from everything <a href="/admin/clips/essays" class="ulink">the idea</a> draws on; read it through and change anything that is not how you would say it.` : `The top of <a href="/articles/${esc(s.slug)}" class="ulink">the piece</a>, as written to be read aloud; change it here if you want.`} Your face opens and closes the essay; in between, what is seen under each sentence is chosen after you record, from what you actually said: ${[s.clips ? `footage from ${s.clips} clip${s.clips === 1 ? "" : "s"}${s.fromIdea ? "" : " of the story"}` : "", s.chart ? `${s.chart && s.fromIdea ? "the pieces' charts" : "the piece's chart"}, drawn large` : "", s.cards ? `${s.cards} statements from the story file${s.fromIdea ? "s" : ""} as cards` : ""].filter(Boolean).join(", ") || "your face throughout, since there are no clips, chart or story file to show yet"}.`;
   const path = essay
     ? `/admin/clips/essays/${r.id}`
     : `/admin/clips/${crumb.clipId}/package/${r.id}`;

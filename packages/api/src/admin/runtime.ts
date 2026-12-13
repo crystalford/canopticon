@@ -2105,6 +2105,17 @@ app.get("/clips", async (c) => {
 // why nothing cleared any bar): the recordings seen, read and set aside, what
 // each check said (where the editor's set-aside cuts and their scores are),
 // the cuts by status with their scores, and the home downloader's jobs.
+// Video essay ideas (2026-12-13): propose a batch now (one Claude call), or
+// read the ideas kept.
+app.post("/clips/essay-ideas", async (c) => {
+  const { proposeIdeas } = await import("../clips/essay-ideas");
+  return c.json(await proposeIdeas(c.env));
+});
+app.get("/clips/essay-ideas", async (c) => {
+  const { essayIdeas } = await import("../clips/essay-ideas");
+  return c.json({ ideas: await essayIdeas(c.env) });
+});
+
 app.get("/clips/today", async (c) => {
   const { ottawaMidnightSql } = await import("../clips/data.ts");
   const { ottawaDay } = await import("../clips/watch.ts");
