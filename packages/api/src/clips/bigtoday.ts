@@ -97,7 +97,7 @@ export const BIG_COUNTS = 5;
 export const BIG_RANK = 4;
 
 const STOP = new Set(
-  "the and for are but not you all can had her his its our out was has who how why now one two off may per via yet set new big top key ten six win wins won lose lost amid near says about after again against also among amid announces announce asks before being between could during every from have into just like more most much over said says should since some still than that their them then there these they this those through today under until very what when where which while will with would year years week weeks minister ministers premier leader government ottawa canada canadian canadians federal province provincial house tells told press presses pressed news conference speaks remarks update live watch video podcast here how why who new first last back down make makes made gets get take takes calls call says say could amid plan plans report reports says inside opinion analysis column editorial letters".split(
+  "thousand hundred dozen the and for are but not you all can had her his its our out was has who how why now one two off may per via yet set new big top key ten six win wins won lose lost amid near says about after again against also among amid announces announce asks before being between could during every from have into just like more most much over said says should since some still than that their them then there these they this those through today under until very what when where which while will with would year years week weeks minister ministers premier leader government ottawa canada canadian canadians federal province provincial house tells told press presses pressed news conference speaks remarks update live watch video podcast here how why who new first last back down make makes made gets get take takes calls call says say could amid plan plans report reports says inside opinion analysis column editorial letters".split(
     " ",
   ),
 );
@@ -271,7 +271,12 @@ export function rankBig(
       const telling = w.some((x) => !COMMON.has(x) && core.includes(x));
       // The first politics headline to join a story needs the stronger match
       // (2026-12-13: one shared word put a Commons vote under an MLS final).
-      const need = u.politics && !(groups[i] as Group).politics.length ? 2 : 1.5;
+      // Two of Google's own stories join only on the stronger match too
+      // (2026-12-13: a vigil for a chef, "thousands rally in Toronto", joined
+      // the India deal's rally).
+      const g_ = groups[i] as Group;
+      const need =
+        (u.politics && !g_.politics.length) || (u.top !== null && g_.top !== null) ? 2 : 1.5;
       if (n >= need && telling && n > bestW) {
         best = i;
         bestW = n;

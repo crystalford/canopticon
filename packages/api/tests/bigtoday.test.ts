@@ -286,3 +286,24 @@ describe("the front pages stand in for Google (2026-12-13)", () => {
     expect(ranked[0]?.top).toBe(2);
   });
 });
+
+describe("two of Google's stories join only on a strong match (2026-12-13)", () => {
+  it("keeps a vigil apart from the India rally", () => {
+    const ranked = rankBig(
+      [
+        cluster(1, [
+          ["Canada, India clinch trade deal with farm tariff concessions", "Reuters"],
+          ["Thousands expected at Rogers Centre rally for Indian PM Modi", "CBC"],
+        ]),
+        cluster(2, [
+          ["Thousands rally in Toronto to honour Chinese immigrant chef killed in subway", "CBC"],
+          ["Toronto vigil for chef killed on New York subway", "CTV News"],
+        ]),
+      ],
+      [],
+      politics,
+    );
+    expect(ranked[0]?.title).toContain("India");
+    expect(ranked[0]?.articles.some((a) => /chef/.test(a.title))).toBe(false);
+  });
+});
