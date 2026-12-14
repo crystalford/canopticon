@@ -196,7 +196,8 @@ FORM
 - Two to four beats. A beat is a place the clip pauses and what he says there: before it starts ("0"), after a numbered caption line, or after it ends ("end").
 - Each beat is two to four sentences, 70 words at most, every sentence under 22 words. One number per sentence. Name a source in words when giving a figure ("The federal Public Accounts show...").
 - Plain spoken sentences. No hooks, no questions put to the viewer for engagement, no asking anyone to follow or subscribe, no social-media phrasing. No slogans or catchphrases, and never "it's not X, it's Y" or "X, not Y". A real question he would put to the speaker is fine.
-- A first beat at "0" sets up what the viewer is about to see and what is at stake, only if it adds to the headline.
+- The viewer has just watched the clip, so the clip is the context. Each beat answers the words just heard, the way a person reacts to them ("Slowed it? His own budget has spending up almost 9 per cent this year."). Never describe the setting or retell what was said ("At the G20 in Miami, Carney told the leaders..."): no scene-setting, no "stood up", no narrating. Talk like a person: contractions, short sentences, everyday words.
+- Leave out a beat at "0" unless the clip makes no sense without one line before it.
 - Pause right after the line where a point lands, never in the middle of a thought.
 
 Call write_notes with the point, the angle you took, the beats, your sources, the other angles and whether research is needed.`;

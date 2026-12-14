@@ -272,6 +272,16 @@ describe("one recording read straight through (2026-12-13)", () => {
   });
 });
 
+describe("notes that answer the clip (2026-12-14)", () => {
+  it("reacts to the words just heard and never sets the scene", async () => {
+    const { NOTES_SYSTEM } = await import("../src/clips/commentary");
+    expect(NOTES_SYSTEM).toMatch(/the clip is the context/);
+    expect(NOTES_SYSTEM).toMatch(/Never describe the setting or retell what was said/);
+    expect(NOTES_SYSTEM).toMatch(/Leave out a beat at "0"/);
+    expect(NOTES_SYSTEM).not.toMatch(/sets up what the viewer is about to see/);
+  });
+});
+
 describe("notes that argue (2026-12-13)", () => {
   it("asks for one point argued with the material, and builds on his take", async () => {
     const { NOTES_SYSTEM, NOTES_TOOL, notesPrompt } = await import("../src/clips/commentary");
