@@ -7,15 +7,15 @@ tags: "Budget, Tariffs, G20"
 series: "checked"
 title: "Carney's speech to the G20 in Miami"
 headline: "Carney's G20 speech, set against his own budget"
-dek: "On 14 December Mark Carney told the G20 that Canada had shown fiscal discipline. His own budget shows spending up almost 11 per cent this year and part of the deficit going to day-to-day costs. He did not name the tariffs he calls unlawful at home."
+dek: "Mark Carney told the G20 that Canada had shown fiscal discipline. His own budget has spending up almost 9 per cent this year, and part of the deficit paying day-to-day bills. And he never mentioned the tariffs he calls unlawful at home."
 date: "2026-12-14"
 news: true
 thesis: "At the G20 in Miami on 14 December 2026, Mark Carney told leaders Canada had restrained operating spending and that its deficit, under 2% of GDP, was all for capital. Budget 2026 has direct program spending up 10.7% in 2026-27, after Budget 2025 planned 0.6% growth in program spending for that year; the slowdown to about 1.5% a year comes after this year. The Parliamentary Budget Officer puts the 2026-27 operating balance at a deficit of $3.5 billion on the government's own definition and about $22.2 billion if tax breaks counted as capital are treated as operating spending. The deficit under 2% of GDP, the low tax rate on new investment and a smaller public service hold, though the public service was down about 6% by March 2026, not 10%. Carney called the US steel and aluminum tariffs unlawful in the House in June 2025, and the US Supreme Court struck down Trump's emergency tariffs in February 2026, but at the summit, held at Trump's resort, he thanked Trump for his leadership on ceasefires and did not name the tariffs or the United States."
 cite: "Telford, C. (2026). Carney's speech to the G20 in Miami. Canopticon. canopticon.com/articles/carneys-g20-speech-in-miami"
 glance_words: "Carney's G20 claims against his own budget"
-glance_formula: "fiscal discipline at the G20 → spending up almost 11 per cent this year || all for capital → part goes to day-to-day costs || unlawful at home → not named in Miami"
-glance_sentence: "At the G20, Carney said Canada had slowed spending and borrows only to build; his own budget shows spending up almost 11 per cent this year and part of the deficit paying day-to-day costs."
-glance_aloud: "At the G20 in Miami, Mark Carney said Canada had slowed its spending. His own budget has it up almost 11 per cent this year. He said the deficit is all for building. The budget officer says part of it pays day-to-day costs. And he did not mention the tariffs he calls unlawful at home."
+glance_formula: "fiscal discipline at the G20 → spending up almost 9 per cent this year || all for capital → part goes to day-to-day costs || unlawful at home → not named in Miami"
+glance_sentence: "At the G20, Carney said Canada had slowed spending and borrows only to build; his own budget has spending up almost 9 per cent this year and part of the deficit paying day-to-day bills."
+glance_aloud: "At the G20 in Miami, Mark Carney said Canada had slowed its spending. His own budget has it up almost 9 per cent this year. He said the deficit is all for building. Even by his own rules, part of it pays day-to-day bills. And he never mentioned the tariffs he calls unlawful at home."
 build:
   - move: "Question|Do the figures Carney gave the G20 on 14 December match his own budget and the record?|1"
   - move: "Evidence|The budget officer puts the 2026-27 operating balance in deficit, $3.5 billion on the government's rules and about $22.2 billion counted the usual way|2"
@@ -37,17 +37,19 @@ chart:
   - bar: "2030-31|0.9"
 ---
 
-On 14 December, Mark Carney spoke to the G20 leaders at Donald Trump's golf resort near Miami. He told them Canada had shown fiscal discipline. This piece checks what he said against his own budget and the budget officer's numbers.
+Mark Carney went to the G20 in Miami and gave the other leaders a lecture on fiscal discipline. Canada has done it, he told them. We've slowed spending. We've cut the public service. Our deficit is all for building things.
 
-First, he said Canada's deficit is all for capital. The Parliamentary Budget Officer's figures show that is not so this year. On the government's own rules, about three and a half billion dollars of this year's deficit pays day-to-day costs. Those rules count many tax breaks as investment. Counted the usual way, the day-to-day gap is about 22 billion dollars.
+So I checked it against his own budget.
 
-Second, he said Canada had slowed its operating spending. His budget shows spending rising fast this year. Budget 2026 has direct program spending up almost 11 per cent. The Hub found that last year's budget had planned growth of under one per cent for this year. The slowdown he described is planned for the years after this one.
+Start with spending. His budget has program spending up almost 9 per cent this year. The part that runs the government's own programs is up almost 11. A year ago, his first budget said spending would grow by less than one per cent this year. The slowdown he told the G20 about hasn't happened yet. It's a plan for the years after this one.
 
-Third, he did not name the tariffs. In the House in June 2025, Carney called the American steel and aluminum tariffs unlawful. In February, the United States Supreme Court struck down Trump's emergency tariffs on Canada. In Miami he spoke of trade being used as a weapon, without saying by whom. He thanked Trump for his leadership on Christmas ceasefires.
+Then the deficit. He said all of it is for capital. Even by his own government's rules, about three and a half billion dollars of this year's deficit pays day-to-day bills. And those rules count a pile of tax breaks as investment. Count them the normal way, as the budget officer does, and the day-to-day hole is about 22 billion dollars.
 
-Some of what he said holds. The budget officer finds the deficit is under two per cent of the economy. Finance Canada says the tax rate on new investment is about a third of the average in rich countries. Treasury Board's counts show the public service about six per cent smaller by March. The goal is a tenth.
+Then the tariffs. At home, Carney calls Trump's tariffs unlawful. He said so in the House in June 2025. In February, the US Supreme Court struck down Trump's emergency tariffs on Canada. The law he used didn't allow them. In Miami, at Trump's own golf resort, Carney never said the word. He talked about trade being used as a weapon and never said by whom. And he thanked Trump for his leadership.
 
-My view: Carney presents himself abroad as the finance man who keeps the books. By his own budget, this is a year of fast spending growth, and part of the borrowing pays for day-to-day costs. I found no fudged figures. What I found is a choice of definition, and a slowdown that is still a plan. And if the tariffs are unlawful in Ottawa, they are unlawful in Miami. A prime minister who says so at home should say so in the room.
+Some of it holds up. The deficit is under two per cent of the economy. The tax on new investment is low, about a third of the average in rich countries. The public service is smaller, by about six per cent so far. He told the G20 ten.
+
+Some people say the books are cooked. I found no fake numbers. What I found is a definition that counts tax breaks as investment, and a spending slowdown that so far exists only in the plan. And if the tariffs are unlawful in Ottawa, they're unlawful in Miami. He should say it in the room.
 
 ## What he said, and what the record shows
 
