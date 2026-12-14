@@ -2600,9 +2600,22 @@ app.post("/clips/limits", async (c) => {
   );
 });
 app.post("/clips/hansard/video", async (c) => {
+  const item = c.req.query("item") ?? "";
+  // ?job=1 files the same job as the Footage page's button, so a long cut
+  // outlives the probe's request (2026-12-14).
+  if (c.req.query("job") === "1") {
+    if (!/^\d+$/.test(item)) return c.json({ error: "item must be a number" }, 400);
+    const { enqueue } = await import("../clips/jobs.ts");
+    return c.json(
+      await enqueue(c.env, "hansard", item, "Finding a Hansard answer's video", {
+        args: { item },
+        page: "/admin/clips",
+      }),
+    );
+  }
   const { videoForHansard } = await import("../clips/hansard-video.ts");
   try {
-    return c.json(await videoForHansard(c.env, c.req.query("item") ?? ""));
+    return c.json(await videoForHansard(c.env, item));
   } catch (e) {
     return c.json({ error: (e as Error).message }, 500);
   }
