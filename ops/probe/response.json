@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-14T23:11:54Z",
-  "run_id": "49416776517",
+  "requested_at": "2026-12-14T23:12:13Z",
+  "run_id": "49416829346",
   "method": "POST",
-  "path": "/v1/admin/clips/hide?id=727d484ecfa34557&dismiss=1",
+  "path": "/v1/admin/clips/join?parts=%5B%7B%22clip%22%3A%20%22ace91db575934bc3%22%2C%20%22start%22%3A%20110.3%2C%20%22end%22%3A%20160%2C%20%22chapter%22%3A%20%22Now%3A%2014%20December%202026%22%7D%2C%20%7B%22clip%22%3A%20%22757c877c26f84005%22%2C%20%22start%22%3A%201155%2C%20%22end%22%3A%201171%2C%20%22chapter%22%3A%20%22Then%3A%204%20June%202025%22%7D%2C%20%7B%22clip%22%3A%20%22ace91db575934bc3%22%2C%20%22start%22%3A%209.6%2C%20%22end%22%3A%2018.0%2C%20%22chapter%22%3A%20%22Now%3A%2014%20December%202026%22%7D%5D&headline=Carney%20on%20spending%20and%20tariffs%2C%20at%20the%20G20%20and%20in%20the%20House&dek=At%20the%20G20%20in%20Miami%2C%20Mark%20Carney%20told%20leaders%20Canada%20had%20slowed%20spending%20and%20cut%20its%20public%20service.%20In%20the%20House%20in%20June%202025%20he%20called%20the%20US%20steel%20and%20aluminum%20tariffs%20unlawful.%20At%20the%20summit%20he%20thanked%20Trump%20for%20his%20leadership%20on%20ceasefires.&story=G20%20in%20Miami",
   "status": 200,
-  "body": "{\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Filed 3 stretches as one cut.\",\n  \"id\": \"deb5113883c54b54\",\n  \"job\": \"2fae9a8309ff47c5\"\n}"
 }
