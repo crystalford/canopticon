@@ -328,6 +328,7 @@ export async function netPlan(
   net: DripNet,
   pace: Pace,
   now: Date,
+  gapMin = gapFor(pace.perDay),
 ): Promise<{
   today: number;
   slots: Array<{ id: string; headline: string | null; at: string | null; score: number | null }>;
@@ -344,7 +345,7 @@ export async function netPlan(
   const slots = order.map((c) => {
     let at: number | null = null;
     if (left > 0 && !later.has(c.id)) {
-      const gap = c.lead === 1 && c.day === today ? LEAD_SHORT_GAP_MIN : gapFor(pace.perDay);
+      const gap = c.lead === 1 && c.day === today ? LEAD_SHORT_GAP_MIN : gapMin;
       const t = check(
         Math.max(now.getTime(), from, last === null ? 0 : last + (gap - GAP_SLACK_MIN) * 60_000),
       );
@@ -362,6 +363,78 @@ export async function netPlan(
     };
   });
   return { today: sofar.n, slots };
+}
+
+/** What each network posts next (2026-12-14, the author asked why the Clips
+ *  page showed only TikTok and X when six networks post): for every network
+ *  autopilot reaches, today's posts against its pace, how many clips wait
+ *  for it and the next one with its time (null: not today). X has its own
+ *  lane and is filled in by the page. An estimate: a stronger new cut can
+ *  go first. */
+export type UpNext = {
+  net: DripNet;
+  today: number;
+  pace: Pace;
+  waiting: number;
+  next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
+};
+
+export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
+  const [p, r] = await Promise.all([paces(env), routes(env)]);
+  const out: UpNext[] = [];
+  for (const net of DRIP_NETS) {
+    if (net === "x" || net === "youtube2" || !r[net]) continue;
+    let gap = gapFor(p[net].perDay);
+    let full = false;
+    if (net === "youtube") {
+      const { mainChannelOpen } = await import("./queue");
+      const { MAIN_GAP_MIN } = await import("./youtube");
+      gap = MAIN_GAP_MIN;
+      full = (await mainChannelOpen(env, now)).dayFull;
+    }
+    const plan = await netPlan(env, net, p[net], now, gap).catch(() => null);
+    if (!plan) continue;
+    const first = plan.slots[0] ?? null;
+    out.push({
+      net,
+      today: plan.today,
+      pace: p[net],
+      waiting: plan.slots.length,
+      next: first && full ? { ...first, at: null } : first,
+    });
+  }
+  const yt = await import("./youtube");
+  if (await yt.youtubeConnected(env, 2).catch(() => false)) {
+    const l = await yt.secondLane(env, now).catch(() => null);
+    if (l) {
+      const c = yt.pickSecond(l.cands, l.stories);
+      const today = ottawaDay(now);
+      const check = (t: number) => Math.ceil(t / 1_800_000) * 1_800_000;
+      const t = check(
+        Math.max(
+          now.getTime(),
+          ottawaAt(today, POST_FROM).getTime(),
+          l.last ? l.last + (gapFor(l.pace.perDay) - 5) * 60_000 : 0,
+        ),
+      );
+      const ok = l.n < l.pace.perDay && t <= ottawaAt(today, POST_UNTIL).getTime();
+      out.splice(r.youtube ? out.findIndex((u) => u.net === "youtube") + 1 : 0, 0, {
+        net: "youtube2",
+        today: l.n,
+        pace: l.pace,
+        waiting: l.cands.length,
+        next: c
+          ? {
+              id: c.id,
+              headline: c.headline,
+              score: c.s,
+              at: ok ? new Date(t).toISOString() : null,
+            }
+          : null,
+      });
+    }
+  }
+  return out;
 }
 
 /** One network's turn: the next clip, when its pace allows, sent the way the

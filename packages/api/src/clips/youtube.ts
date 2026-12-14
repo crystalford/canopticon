@@ -401,7 +401,7 @@ export const YT2_AUTO_PER_DAY = 10;
 export const YT2_GAP_MIN = 110;
 export const YT2_STORY_PER_DAY = 2;
 
-interface Yt2Cand {
+export interface Yt2Cand {
   id: string;
   day: string;
   story: string | null;
@@ -419,19 +419,22 @@ export function pickSecond(cands: Yt2Cand[], storiesToday: Map<string, number>):
   return null;
 }
 
-export async function autoSecondYouTube(env: Env, now = new Date()): Promise<string[]> {
-  if (!(await youtubeConnected(env, 2))) return [];
-  const { POST_FROM, POST_UNTIL, oldestDay, ottawaAt, ottawaDay, claim } = await import("./queue");
+/** The second channel's lane: today's uploads to it, the last one's time,
+ *  the stories it has had today, its pace and the cuts it may take, in its
+ *  order. Shared by autopilot and the Clips page's Up next. */
+export async function secondLane(
+  env: Env,
+  now = new Date(),
+): Promise<{
+  n: number;
+  last: number;
+  stories: Map<string, number>;
+  pace: { perDay: number; min: number };
+  cands: Yt2Cand[];
+}> {
+  const { oldestDay, ottawaAt, ottawaDay } = await import("./queue");
   const today = ottawaDay(now);
   const t = now.getTime();
-  if (t < ottawaAt(today, POST_FROM).getTime() || t > ottawaAt(today, POST_UNTIL).getTime())
-    return [];
-  // One upload at a time: wait while a YouTube job is queued or running.
-  const busy = await one<{ id: string }>(
-    env.DB,
-    "SELECT id FROM admin_jobs WHERE kind = 'youtube' AND status IN ('queued', 'running') LIMIT 1",
-  ).catch(() => null);
-  if (busy) return [];
   // Today's uploads to the second channel: how many, when the last, which stories.
   const midnight = ottawaAt(today, "00:00").getTime();
   const sent = await all<{ story: string | null; buffer_sent: string }>(
@@ -457,14 +460,13 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
     const k = (r.story ?? "").trim().toLowerCase();
     if (k) stories.set(k, (stories.get(k) ?? 0) + 1);
   }
-  const { paces, gapFor, NEWS_EXTRA, NEWS_SOURCES } = await import("./drip");
-  const pace = (await paces(env)).youtube2;
-  if (pace.perDay <= 0 || n >= pace.perDay) return [];
-  if (last && t - last < (gapFor(pace.perDay) - 5) * 60_000) return [];
+  const { paces, NEWS_EXTRA, NEWS_SOURCES } = await import("./drip");
+  const all2 = await paces(env);
+  const pace = all2.youtube2;
   // The cuts the main channel will not take; its own (8 and up) too once
   // the main channel has had today's three (2026-12-13: the catch-all).
   const { mainChannelOpen } = await import("./queue");
-  const top = (await mainChannelOpen(env, now)).dayFull ? 99 : (await paces(env)).youtube.min;
+  const top = (await mainChannelOpen(env, now)).dayFull ? 99 : all2.youtube.min;
   // The news channels' own footage needs one point more everywhere, on the
   // main channel too, so its 8s come here.
   const news = `COALESCE((SELECT source FROM clip_sources x WHERE x.id = clip_moments.source_id), '') IN (${NEWS_SOURCES.map((k) => `'${k}'`).join(", ")})`;
@@ -479,6 +481,26 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
      ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
     [oldestDay(now), pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],
   ).catch(() => []);
+  return { n, last, stories, pace, cands };
+}
+
+export async function autoSecondYouTube(env: Env, now = new Date()): Promise<string[]> {
+  if (!(await youtubeConnected(env, 2))) return [];
+  const { POST_FROM, POST_UNTIL, ottawaAt, ottawaDay, claim } = await import("./queue");
+  const today = ottawaDay(now);
+  const t = now.getTime();
+  if (t < ottawaAt(today, POST_FROM).getTime() || t > ottawaAt(today, POST_UNTIL).getTime())
+    return [];
+  // One upload at a time: wait while a YouTube job is queued or running.
+  const busy = await one<{ id: string }>(
+    env.DB,
+    "SELECT id FROM admin_jobs WHERE kind = 'youtube' AND status IN ('queued', 'running') LIMIT 1",
+  ).catch(() => null);
+  if (busy) return [];
+  const { n, last, stories, pace, cands } = await secondLane(env, now);
+  const { gapFor } = await import("./drip");
+  if (pace.perDay <= 0 || n >= pace.perDay) return [];
+  if (last && t - last < (gapFor(pace.perDay) - 5) * 60_000) return [];
   const c = pickSecond(cands, stories);
   if (!c) return [];
   if (!(await claim(env, "lane:youtube2", 10))) return [];
