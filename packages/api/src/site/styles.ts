@@ -645,6 +645,19 @@ a.pb-n.done:hover { text-decoration: underline; }
 .pb-a { padding: 4px 6px; border: 0; background: none; color: var(--cobalt); font: inherit; font-size: var(--t-sm); cursor: pointer; }
 .pb-a:hover { text-decoration: underline; }
 .cqd-strip { display: grid; gap: 8px; min-width: 0; }
+.ap-stat { margin: 0; padding: 0 22px 14px; font-size: var(--t-sm); color: var(--body); }
+.ap-stat b { font-weight: 650; }
+.ap-folds { border-top: 1px solid var(--hair); }
+.ap-fold { border-top: 1px solid var(--hair); font-size: var(--t-ui); }
+.ap-fold:first-child { border-top: 0; }
+.ap-fold > summary { cursor: pointer; padding: 11px 22px; list-style-position: inside; }
+.ap-fold > summary b { font-weight: 600; color: var(--ink); }
+.ap-fold > summary:hover b { color: var(--cobalt-ink); }
+.ap-fb { padding: 0 22px 18px; }
+.ap-fb > p { margin: 8px 0 0; }
+.ap-fb .pl-row { margin-top: 4px; }
+.ap-fold .ap-nets, .ap-fold .ap-pace { padding: 4px 0 0; border-top: 0; background: none; }
+.ap-fold .ap-pace { margin-top: 18px; }
 .ap-how { padding: 12px 22px; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
 .ap-how[open] { padding-bottom: 18px; }
 .ap-how summary { cursor: pointer; font-weight: 500; color: var(--muted); }

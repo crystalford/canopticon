@@ -231,6 +231,15 @@ export const SITE_JS = `(function () {
     });
     go(first);
   }
+  // A link to something inside a fold opens the fold (the Clips page's pace).
+  function openTo() {
+    var h = (location.hash || "").slice(1), el = h && h.indexOf("=") < 0 ? d.getElementById(h) : null;
+    var shut = false;
+    for (var p = el; p; p = p.parentElement) if (p.tagName === "DETAILS" && !p.open) { p.open = true; shut = true; }
+    if (shut) el.scrollIntoView();
+  }
+  openTo();
+  addEventListener("hashchange", openTo);
   if (location.hash || location.search) setTimeout(landOnPassage, 60);
   addEventListener("hashchange", landOnPassage);
 

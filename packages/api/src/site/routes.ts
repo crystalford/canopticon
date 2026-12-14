@@ -1392,7 +1392,7 @@ app.get("/admin/clips", async (c) => {
       next: await nextUp(c.env).catch(() => undefined),
       line: await lineUp(c.env).catch(() => undefined),
       jobs: await jobsNow(c.env),
-      pipeline: await clipsPipeline(c.env).catch(() => ""),
+      pipeline: await clipsPipeline(c.env).catch(() => undefined),
       outlets: await (await import("../clips/outlets")).outlets(c.env).catch(() => []),
       pace: await (await import("../clips/drip")).paces(c.env).catch(() => undefined),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
@@ -1408,17 +1408,17 @@ app.get("/admin/clips", async (c) => {
 });
 
 /** The Clips page's "What's happening now" panel, drawn. */
-async function clipsPipeline(env: Env): Promise<string> {
+async function clipsPipeline(env: Env): Promise<import("./pages/clips-pipeline").PipelineParts> {
   const { pipelineNow } = await import("../clips/pipeline");
   const { watchHours } = await import("../clips/queue");
   const { agentStatus, agentOnline } = await import("../clips/homefetch");
-  const { pipelinePanel } = await import("./pages/clips-pipeline");
+  const { pipelineParts } = await import("./pages/clips-pipeline");
   const now = new Date();
   const [p, agent] = await Promise.all([
     pipelineNow(env, now, await watchHours(env)),
     agentStatus(env),
   ]);
-  return pipelinePanel(p, { agentOnline: agentOnline(agent), now });
+  return pipelineParts(p, { agentOnline: agentOnline(agent), now });
 }
 
 app.get("/admin/clips/week", async (c) => {

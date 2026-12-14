@@ -63,6 +63,7 @@ import { esc, shell } from "../layout";
 import { networkIcon } from "../network-icons";
 import { adminFrame, adminHead } from "./admin-frame";
 import { sourceMark } from "./clip-sources";
+import type { PipelineParts } from "./clips-pipeline";
 import { clipsFilter, clipsTabs } from "./clips-tabs";
 import { commentaryCard } from "./commentary";
 
@@ -94,12 +95,14 @@ export interface ClipsAdminArgs {
   jobs?: Job[];
   /** Each lane's line, in autopilot's order, with when each should go. */
   line?: Awaited<ReturnType<typeof lineUp>> | undefined;
-  /** What the clipper is doing now (clips/pipeline.ts), already drawn. */
-  pipeline?: string;
+  /** What the clipper is doing now (clips/pipeline.ts), drawn in parts. */
+  pipeline?: PipelineParts | undefined;
   /** Every video network: how it is reached, today's posts, its ceiling. */
   outlets?: Outlet[];
   /** Each network's pace and bar (clips/drip.ts). */
   pace?: Record<DripNet, Pace> | undefined;
+  /** The week's count and the day's spend, drawn (shown in the Today fold). */
+  stats?: string;
 }
 
 /** When a clip in a lane goes, in words: "next, about 7:00 pm". */
@@ -675,7 +678,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       )
       .join("")}</ol>`;
   const empty = (t: string) => `<p class="ap-empty">${t}</p>`;
-  const body = (slots: Slot[], connected: boolean, done: string, withIcons: boolean, max = 6) => {
+  const body = (slots: Slot[], connected: boolean, done: string, withIcons: boolean, max = 3) => {
     const dated = slots.filter((s) => s.at !== null);
     const shown = dated.slice(0, max);
     const rest = slots.length - shown.length;
@@ -695,7 +698,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const hourly = on ? fromLine(a.line?.shorts) : [];
   const xToday = n?.x.today ?? 0;
   const hourlyToday = n?.shorts.today ?? 0;
-  const main = `<div class="ap-lane ap-main"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("tiktok", 22)}<div><h3>TikTok</h3><p>${pace.tiktok.perDay} a day, about every ${every(pace.tiktok.perDay)}, scored ${pace.tiktok.min} or more, best first. Every other network keeps its own pace, below.</p></div></div><span class="ap-count"><strong>${hourlyToday}</strong> of ${pace.tiktok.perDay} today</span></div>${body(hourly, !!tiktok, "Nothing more goes out today.", false)}</div>`;
+  const main = `<div class="ap-lane ap-main"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("tiktok", 22)}<div><h3>TikTok</h3><p>${pace.tiktok.perDay} a day, about every ${every(pace.tiktok.perDay)}, scored ${pace.tiktok.min} or more</p></div></div><span class="ap-count"><strong>${hourlyToday}</strong> of ${pace.tiktok.perDay} today</span></div>${body(hourly, !!tiktok, "Nothing more goes out today.", false)}</div>`;
   const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>${pace.x.perDay} a day, about every ${every(pace.x.perDay)}, scored ${pace.x.min} or more</p></div></div><span class="ap-meter" title="${xToday} posted today"><span>${xToday} of ${pace.x.perDay} today</span></span></div>${body(xSlots, !!a.x, "Nothing more goes out today.", false, 3)}</div>`;
   const tile = (o: Outlet) => {
     // A network connected directly is a switch here (2026-12-12).
@@ -718,7 +721,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   };
   const connectedFirst = [...outs].sort((p, q) => Number(!!q.via) - Number(!!p.via));
   const nets = outs.length
-    ? `<div class="ap-nets" id="nets"><div class="ap-lh"><h3>Where clips go</h3><a href="/admin/settings" class="ulink adm-k">Connect or switch networks in Settings</a></div><ul class="ap-ng">${connectedFirst.map(tile).join("")}</ul></div>`
+    ? `<div class="ap-nets"><p class="adm-k"><a href="/admin/settings" class="ulink">Connect or switch networks in Settings</a></p><ul class="ap-ng">${connectedFirst.map(tile).join("")}</ul></div>`
     : "";
   // Each network's pace, editable (2026-12-13, the drip).
   const shown = new Set(outs.filter((o) => o.via && o.pace).map((o) => o.id as DripNet));
@@ -731,7 +734,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     )
     .join("");
   const paceForm = paceRows
-    ? `<form method="post" action="/op/admin/clips/pace" class="ap-pace" id="pace"><div class="ap-lh"><h3>Pace</h3><span class="adm-k">Posts a day are spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}. The news channels' own clips need ${NEWS_EXTRA} point more. 0 a day turns a network off.</span></div><table class="tbl"><thead><tr><th scope="col">Network</th><th scope="col">A day</th><th scope="col">Lowest score</th><th scope="col">Spacing</th></tr></thead><tbody>${paceRows}</tbody></table><button type="submit" class="btn sm primary">Save the pace</button></form>`
+    ? `<form method="post" action="/op/admin/clips/pace" class="ap-pace" id="pace"><div class="ap-lh"><h3>How often</h3><span class="adm-k">Posts a day are spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}. The news channels' own clips need ${NEWS_EXTRA} point more. 0 a day turns a network off.</span></div><table class="tbl"><thead><tr><th scope="col">Network</th><th scope="col">A day</th><th scope="col">Lowest score</th><th scope="col">Spacing</th></tr></thead><tbody>${paceRows}</tbody></table><button type="submit" class="btn sm primary">Save the pace</button></form>`
     : "";
   const how = `<ul class="ap-steps">
 <li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
@@ -743,11 +746,39 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const sub = on
     ? `Drip-feeding ${live.length + (a.x ? 1 : 0)} networks, about ${perDay} posts a day in all, each at its own pace.`
     : "Paused. Nothing goes out unless you post it or queue it.";
+  // One card for the top of the page (2026-12-13, the author: "very busy at
+  // the top of clips page"): the state, the checks and today's count in two
+  // lines, what goes out next, and everything else folded.
+  const pl = a.pipeline;
+  const t = a.m.todayWork ? todayParts(a.m.todayWork, a.m.today) : null;
+  const stat = [pl ? pl.status : "", t ? `<b>Today:</b> ${esc(t.line)}` : ""]
+    .filter(Boolean)
+    .join(" ");
+  const fold = (title: string, hint: string, inner: string, id = "") =>
+    `<details class="ap-fold"${id ? ` id="${id}"` : ""}><summary><b>${title}</b>${hint ? ` <span class="adm-k">${hint}</span>` : ""}</summary><div class="ap-fb">${inner}</div></details>`;
+  const folds = [
+    pl ? fold("In the pipeline", esc(pl.summary), pl.body) : "",
+    t || a.stats
+      ? fold(
+          "Today",
+          "what was read and cut, and what it cost",
+          `${t?.qp ? `<p>${t.qp}</p>` : ""}${t?.ru ?? ""}${t?.more ?? ""}${a.stats ?? ""}`,
+        )
+      : "",
+    nets || paceForm
+      ? fold(
+          "Where clips go, and how often",
+          "every other network keeps its own pace",
+          `${nets}${paceForm}`,
+          "nets",
+        )
+      : "",
+    fold("How it works", "", how),
+  ].join("");
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>Autopilot is ${on ? "on" : "paused"}</h2><p>${sub}</p></div></div>${toggle}</div>
+${stat ? `<p class="ap-stat">${stat}</p>` : ""}
 <div class="ap-lanes">${main}${xLane}</div>
-${nets}
-${paceForm}
-<details class="ap-how"><summary>How it works</summary>${how}</details></section>`;
+<div class="ap-folds">${folds}</div></section>`;
 }
 
 const clock = (hhmm: string) => {
@@ -834,7 +865,10 @@ function placesList(rows: TodayWork["read"]): string {
  *  the day a recording was made, so a night's cutting of yesterday's
  *  Question Period sits under yesterday (the author, 2026-12-10: "I find it
  *  hard to see what exactly was clipped today"). */
-export function todayCard(t: TodayWork, today: string): string {
+function todayParts(
+  t: TodayWork,
+  today: string,
+): { line: string; qp: string; ru: string; more: string } {
   // A few numbers in tiles (2026-12-10, the author found the card a wall of
   // text); the lists behind them are folded underneath.
   const byDay = new Map<string, number>();
@@ -866,7 +900,12 @@ export function todayCard(t: TodayWork, today: string): string {
     t.cut.length || t.planned
       ? `${t.cut.length} ${t.cut.length === 1 ? "cut" : "cuts"} made, ${t.planned} waiting to be cut.`
       : "Nothing cut yet.";
-  return `<section class="adm-card cq-today"><p class="cq-line"><b>Today, ${esc(dayWords(today))}:</b> ${esc(line)} ${qp}</p>${ru}${more.length ? `<details class="cq-more"><summary>What was read and cut</summary>${more.join("")}</details>` : ""}</section>`;
+  return { line, qp, ru, more: more.join("") };
+}
+
+export function todayCard(t: TodayWork, today: string): string {
+  const { line, qp, ru, more } = todayParts(t, today);
+  return `<section class="adm-card cq-today"><p class="cq-line"><b>Today, ${esc(dayWords(today))}:</b> ${esc(line)} ${qp}</p>${ru}${more ? `<details class="cq-more"><summary>What was read and cut</summary>${more}</details>` : ""}</section>`;
 }
 
 /** Newest first or by the day recorded (2026-12-12, the author: new cuts of
@@ -963,10 +1002,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         .join("")}</ul>`
     : '<p class="adm-q">None since yesterday.</p>';
   const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${clipsTabs("today")}${note}
-${a.pipeline ?? ""}
-${m.todayWork ? todayCard(m.todayWork, m.today) : ""}
-${autopilotCard(a)}
-${stats}
+${autopilotCard({ ...a, stats })}
 ${clipsFilter("all")}
 ${orderSwitch(a.order ?? "newest")}
 ${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}
