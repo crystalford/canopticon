@@ -2756,7 +2756,12 @@ app.post("/clips/commentary/by-hand", async (c) => {
     }
     const after = squash(String(b.after ?? ""));
     const cue = after ? cues.find((q) => squash(q.text).includes(after)) : undefined;
-    if (!cue) return c.json({ ok: false, line: `No caption holds "${String(b.after)}".` });
+    if (!cue)
+      return c.json({
+        ok: false,
+        line: `No caption holds "${String(b.after)}".`,
+        cues: cues.map((q) => ({ t0: q.t0, t1: q.t1, text: q.text })),
+      });
     beats.push({ at: cue.t1, say });
   }
   if (!beats.length) return c.json({ ok: false, line: "No beats." });
