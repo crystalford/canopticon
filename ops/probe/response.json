@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-14T22:56:46Z",
-  "run_id": "49414093194",
-  "method": "GET",
-  "path": "/v1/admin/clips/footage?source=cpac:a8ea5597-390f-4494-af15-db4a52e3dd59&from=0&to=20",
+  "requested_at": "2026-12-14T23:00:23Z",
+  "run_id": "49414706816",
+  "method": "POST",
+  "path": "/v1/admin/clips/join?parts=%5B%7B%22clip%22%3A%20%22ace91db575934bc3%22%2C%20%22start%22%3A%20110.3%2C%20%22end%22%3A%20160%2C%20%22chapter%22%3A%20%22Now%3A%2014%20December%202026%22%7D%2C%20%7B%22clip%22%3A%20%22757c877c26f84005%22%2C%20%22start%22%3A%201155%2C%20%22end%22%3A%201171%2C%20%22chapter%22%3A%20%22Then%3A%204%20June%202025%22%7D%2C%20%7B%22clip%22%3A%20%22ace91db575934bc3%22%2C%20%22start%22%3A%209.6%2C%20%22end%22%3A%209.6%2C%20%22chapter%22%3A%20%22Now%3A%2014%20December%202026%22%7D%5D&headline=Carney%20on%20spending%20and%20tariffs%2C%20at%20the%20G20%20and%20in%20the%20House&dek=At%20the%20G20%20in%20Miami%2C%20Mark%20Carney%20told%20leaders%20Canada%20had%20slowed%20spending%20and%20cut%20its%20public%20service.%20In%20the%20House%20in%20June%202025%20he%20called%20the%20US%20steel%20and%20aluminum%20tariffs%20unlawful.%20At%20the%20summit%20he%20thanked%20Trump%20for%20his%20leadership%20on%20ceasefires.&story=G20%20in%20Miami",
   "status": 200,
-  "body": "{\n  \"source\": \"cpac:a8ea5597-390f-4494-af15-db4a52e3dd59\",\n  \"lines\": [\n    {\n      \"t\": 0,\n      \"t_end\": 6.4,\n      \"speaker\": \"\",\n      \"text\": \"Thank you, Mr. President, and thank you for your hospitality.\"\n    },\n    {\n      \"t\": 6.4,\n      \"t_end\": 12,\n      \"speaker\": \"\",\n      \"text\": \"Thank you for putting growth back at the squarely at the center of the agenda.\"\n    },\n    {\n      \"t\": 9.6,\n      \"t_end\": 18.2,\n      \"speaker\": \"\",\n      \"text\": \"And I'll focus on that in a moment, but also I want to join others in thanking you for your leadership and brokering these series of Christmas ceasefires.\"\n    },\n    {\n      \"t\": 18.6,\n      \"t_end\": 26.7,\n      \"speaker\": \"\",\n      \"text\": \"And I'm going to borrow from the UK pop charts at this time of year.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Filed 3 stretches as one cut.\",\n  \"id\": \"727d484ecfa34557\",\n  \"job\": \"8df82c4719a848d0\"\n}"
 }
