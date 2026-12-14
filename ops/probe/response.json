@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-14T22:56:06Z",
-  "run_id": "49413961058",
+  "requested_at": "2026-12-14T22:56:28Z",
+  "run_id": "49414040845",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=%22unjustified%20and%20illogical%22",
+  "path": "/v1/admin/clips/footage?source=parlvu:43220&from=1150&to=1180",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 57800,\n    \"recordings\": 157\n  },\n  \"hits\": [\n    {\n      \"text\": \"Hon. Mark Carney: Mr. Speaker, the American tariffs, the new tariffs on steel and aluminum are unlawful, unjustified, and illogical.\",\n      \"speaker\": \"Rt. Hon. Mark Carney\",\n      \"party\": \"\",\n      \"source_id\": \"parlvu:43220\",\n      \"t\": 1155.5,\n      \"t_end\": 1165.5,\n      \"turn_t0\": 1155.5,\n      \"turn_t1\": 1175.5,\n      \"title\": \"Question Period for HoC Sitting No. 8\",\n      \"day\": \"2025-06-04\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20250604/-1/43220\"\n    }\n  ]\n}"
+  "body": "{\n  \"source\": \"parlvu:43220\",\n  \"lines\": [\n    {\n      \"t\": 1155.5,\n      \"t_end\": 1165.5,\n      \"speaker\": \"Rt. Hon. Mark Carney\",\n      \"text\": \"Hon. Mark Carney: Mr. Speaker, the American tariffs, the new tariffs on steel and aluminum are unlawful, unjustified, and illogical.\"\n    },\n    {\n      \"t\": 1165.5,\n      \"t_end\": 1172.1,\n      \"speaker\": \"Rt. Hon. Mark Carney\",\n      \"text\": \"I agree with the member opposite.\"\n    },\n    {\n      \"t\": 1174.6,\n      \"t_end\": 1180.7,\n      \"speaker\": \"Rt. Hon. Mark Carney\",\n      \"text\": \"Hon. Mark Carney: That is why we have retaliatory tariffs on over $90 billion of U.S.\"\n    }\n  ]\n}"
 }
