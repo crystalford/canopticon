@@ -115,4 +115,19 @@ describe("Whisper's loops", () => {
     ]);
     expect(out[1]?.end).toBe(7);
   });
+
+  it("says once a phrase looped inside one line", async () => {
+    const { loopsOnce } = await import("../src/clips/unifeed");
+    const loop = `is deregulation, and I'm going to go ahead and ${"I'm going to go ahead and ".repeat(60)}you pick up on it.`;
+    expect(loopsOnce(loop)).toBe(
+      "is deregulation, and I'm going to go ahead and you pick up on it.",
+    );
+    expect(loopsOnce("Thank you very much. Thank you very much. Thank you very much.")).toBe(
+      "Thank you very much.",
+    );
+    // Said twice is speech, not a loop.
+    expect(loopsOnce("We know, we know it. It is very very good.")).toBe(
+      "We know, we know it. It is very very good.",
+    );
+  });
 });

@@ -84,6 +84,13 @@ describe("ParlVU", () => {
   it("takes the archived English HD stream and its start clock", () => {
     expect(archivedStream([{ Url: HLS.replace("archives", "live") }, { Url: HLS }])).toBe(HLS);
     expect(recordingStart(HLS)).toEqual({ day: "2026-12-01", s: 10 * 3600 + 60 + 12 });
+    // 2025's recordings end "_VH2.mp4".
+    const old =
+      "https://parlvuvod01.azureedge.net/pvvodhoc-en/_definst_/mp4:azrhoc02/archives/PVHD/2025/2025-06-04/43220_Question%20Period%20for%20HoC%20Sitting%20No.%208_14-02-50_VH2.mp4/playlist.m3u8?audioindex=1&wowzalanguage=eng";
+    expect(recordingStart(old)).toEqual({ day: "2025-06-04", s: 14 * 3600 + 2 * 60 + 50 });
+    expect(
+      archivedStream([{ Url: old.replace("PVHD", "PV750").replace("VH2", "VL2") }, { Url: old }]),
+    ).toBe(old);
   });
 
   it("puts captions on the recording's clock, past midnight too", () => {

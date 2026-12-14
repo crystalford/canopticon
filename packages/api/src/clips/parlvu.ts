@@ -146,12 +146,14 @@ export function archivedStream(streams: StreamRow[]): string | null {
     .filter((s) => !s.AudioOnly && typeof s.Url === "string")
     .map((s) => s.Url as string)
     .filter((u) => u.includes("/archives/") && /wowzalanguage=eng/.test(u));
-  return urls.find((u) => /_VH\.mp4/.test(u)) ?? urls[0] ?? null;
+  return urls.find((u) => /_VH\d?\.mp4/.test(u)) ?? urls[0] ?? null;
 }
 
-/** "…_10-01-12_VH.mp4" → seconds since midnight, and the day from the path. */
+/** "…_10-01-12_VH.mp4" → seconds since midnight, and the day from the path.
+ *  Recordings from 2025 end "_VH2.mp4" (found 2026-12-14 cutting a June
+ *  2025 Question Period answer). */
 export function recordingStart(url: string): { day: string; s: number } | null {
-  const m = /\/(\d{4}-\d{2}-\d{2})\/[^/]*_(\d{2})-(\d{2})-(\d{2})_V[HL]\.mp4/.exec(
+  const m = /\/(\d{4}-\d{2}-\d{2})\/[^/]*_(\d{2})-(\d{2})-(\d{2})_V[HL]\d?\.mp4/.exec(
     decodeURIComponent(url),
   );
   if (!m) return null;
