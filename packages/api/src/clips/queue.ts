@@ -37,7 +37,7 @@ import { postVideo } from "./x";
  *  penalty for posting often (Buffer, 11.4 million TikTok posts; YouTube's
  *  Shorts lead: nothing in its systems rewards or punishes a daily count),
  *  so the limit is a pace, and the bar (AUTO_MIN_SCORE) does the work. */
-export const X_PER_DAY = 3;
+export const X_PER_DAY = 4;
 export const X_GAP_MIN = 60;
 export const LEAD_GAP_MIN = 20;
 /** The Ottawa hours clips may go out in. */
@@ -51,7 +51,10 @@ export const POST_UNTIL = "23:00";
  *  YOUTUBE_DIRECT_PER_DAY). This number is only a backstop above the
  *  seventeen hourly slots. It had been a setting, 8 and then 10, two hours
  *  apart. */
-export const SHORTS_PER_DAY = 3;
+export const SHORTS_PER_DAY = 10;
+/* Since 2026-12-13 (the drip, clips/drip.ts) the "shorts lane" is TikTok's
+ * own: each network keeps its own pace and bar there, and these two numbers
+ * are TikTok's and X's defaults. */
 /** TikTok's own ceiling: "typically around 15 posts per day" per account
  *  through its API, shared by every tool that posts for it, posts made by
  *  hand included (developers.tiktok.com, Content Sharing Guidelines). Past
@@ -241,13 +244,11 @@ export async function xHandle(env: Env): Promise<string | null> {
   return null;
 }
 
-export async function postingLimits(_env: Env): Promise<{ x: number; shorts: number }> {
-  return {
-    // No day limit of our own on either lane since 2026-12-12; a saved one
-    // is ignored.
-    x: X_PER_DAY,
-    shorts: SHORTS_PER_DAY,
-  };
+export async function postingLimits(env: Env): Promise<{ x: number; shorts: number }> {
+  // Each network's pace since 2026-12-13 (clips/drip.ts): X's and TikTok's.
+  const { paces } = await import("./drip");
+  const p = await paces(env).catch(() => null);
+  return { x: p?.x.perDay ?? X_PER_DAY, shorts: p?.tiktok.perDay ?? SHORTS_PER_DAY };
 }
 
 export async function setPostingLimits(
@@ -303,12 +304,6 @@ export const AUTO_MIN_SCORE = 8;
  *  onto the news clips… unless there is something really big dropping"). */
 export const NEWS_MIN_SCORE = 9;
 const NEWS_KEYS = ["cbc", "ctv", "global"] as const;
-/** Each source's own bar, with the news channels held at NEWS_MIN_SCORE. */
-const withNewsBars = (bars: Record<string, number>): Record<string, number> => {
-  const out = { ...bars };
-  for (const k of NEWS_KEYS) out[k] = Math.max(out[k] ?? 0, NEWS_MIN_SCORE);
-  return out;
-};
 /** The posting score the lanes go by: the editor's, plus the timing points
  *  (src/clips/timing.ts) for a subject in today's news nobody has quoted. */
 const SCORE = `(COALESCE(post_score, ${MIN_POST_SCORE}) + COALESCE(post_timing, 0))`;
@@ -320,7 +315,7 @@ export const LEAD_MIN_SCORE = 8;
 /** X takes only cuts scored this high from autopilot (2026-12-09, the
  *  author: raise the bar on X as on YouTube, a quality bar, not a cap).
  *  Posting by hand still takes anything. */
-export const X_MIN_SCORE = 8;
+export const X_MIN_SCORE = 7;
 /** Outside the House (the Senate, committees, the Fed, the UN, the Pentagon
  *  and any later source) autopilot posts a cut to any lane only at this
  *  score (2026-12-09, the author: "a very high bar there as well"). */
@@ -344,6 +339,21 @@ export const barSql = (house: number, now: Date, bars: Record<string, number> = 
   return `${WITH_TIMING} >= CASE ${key} ${own.map(([k, b]) => `WHEN '${k}' THEN ${Math.max(b, house)}`).join(" ")} ELSE ${base} END`;
 };
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
+
+/** A network's bar in the drip (2026-12-13): its lowest posting score, the
+ *  news channels' own footage `newsExtra` higher, a source's own bar from
+ *  the Sources page never under it. Inside the House or out alike: the
+ *  editor already cuts nothing under 7 outside the House. */
+export const laneBarSql = (min: number, bars: Record<string, number>, newsExtra: number) => {
+  const own: Record<string, number> = {};
+  for (const [k, b] of Object.entries(bars)) if (/^[a-z0-9]+$/.test(k)) own[k] = Math.max(b, min);
+  for (const k of NEWS_KEYS) own[k] = Math.max(own[k] ?? 0, min + newsExtra);
+  const key = `(SELECT ${KEY_SQL} FROM clip_sources s WHERE s.id = clip_moments.source_id)`;
+  const cases = Object.entries(own)
+    .map(([k, b]) => `WHEN '${k}' THEN ${Math.round(b)}`)
+    .join(" ");
+  return `${WITH_TIMING} >= CASE ${key} ${cases} ELSE ${Math.round(min)} END`;
+};
 
 /** The first Ottawa day still in the line. */
 export const oldestDay = (now: Date) =>
@@ -383,13 +393,15 @@ const sinceDay = (now: Date) => ottawaDay(new Date(now.getTime() - (KEEP_DAYS + 
  *  went out on X or is queued there by hand. */
 async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePast[] }> {
   const bars = await sourceBars(env);
+  const { paces, NEWS_EXTRA } = await import("./drip");
+  const pace = (await paces(env)).x;
   const [rows, done] = await Promise.all([
     all<LaneRow>(
       env.DB,
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= ?
-         AND ${barSql(AUTO_MIN_SCORE, now, withNewsBars(bars))}
+         AND post_score IS NOT NULL AND ${laneBarSql(pace.min, bars, NEWS_EXTRA)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
       [oldestDay(now), X_MAX_S, ottawaDay(now)],
     ).catch(() => []),
@@ -408,7 +420,11 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
 
 /** Marks the cuts on the stories every outlet is on now (the three biggest
  *  of the last 36 hours), which may post twice a day on a lane. */
-async function withWaves(env: Env, cands: Lane[], now: Date): Promise<Lane[]> {
+export async function withWaves<T extends LaneCand & { headline: string | null }>(
+  env: Env,
+  cands: T[],
+  now: Date,
+): Promise<T[]> {
   const { recentBig, storyFor } = await import("./bigtoday");
   const big = (await recentBig(env, 36, now).catch(() => [])).slice(0, 3);
   if (!big.length) return cands;
@@ -417,36 +433,11 @@ async function withWaves(env: Env, cands: Lane[], now: Date): Promise<Lane[]> {
   );
 }
 
-/** The shorts lane's waiting cuts (today's leads, then the newest day, best
- *  first, those marked fit for short video first; any cut with a vertical
- *  version can go: the author's longer videos do well on TikTok), and what
- *  went to Buffer. */
+/** The shorts lane is TikTok's own since 2026-12-13 (clips/drip.ts): its
+ *  waiting clips in its order, and what went to it. */
 async function shortsLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePast[] }> {
-  const bars = await sourceBars(env);
-  const [rows, done] = await Promise.all([
-    all<LaneRow>(
-      env.DB,
-      `SELECT ${LANE_COLS} FROM clip_moments
-       WHERE day >= ? AND status = 'cut' AND public = 1 AND vertical_key IS NOT NULL AND buffer_sent IS NULL
-         AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week')
-         AND ${barSql(AUTO_MIN_SCORE, now, withNewsBars(bars))}
-       ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 60`,
-      [oldestDay(now), HELD, ottawaDay(now)],
-    ).catch(() => []),
-    all<LaneRow & { buffer_sent: string }>(
-      env.DB,
-      `SELECT ${LANE_COLS}, buffer_sent FROM clip_moments
-       WHERE day >= ? AND buffer_sent IS NOT NULL AND buffer_sent NOT LIKE '%"failed"%'`,
-      [sinceDay(now)],
-    ).catch(() => []),
-  ]);
-  return {
-    cands: await withWaves(env, rows.map(asCand), now),
-    past: done.map((r) => {
-      const t = shortTimes(r.buffer_sent);
-      return { story: r.story, spans: spansOf(r), at: t.length ? Math.min(...t) : 0 };
-    }),
-  };
+  const { netLane, paces } = await import("./drip");
+  return netLane(env, "tiktok", (await paces(env)).tiktok, now);
 }
 
 const dayStartOf = (now: Date) => ottawaAt(ottawaDay(now), "00:00").getTime();
@@ -481,19 +472,16 @@ async function xToday(env: Env, now: Date): Promise<{ n: number; last: number | 
   return { n: times.filter((t) => t >= since).length, last };
 }
 
-/** Shorts sent so far today, and the time of the last one. */
+/** TikTok posts so far today, and the time of the last one. */
 async function shortsToday(env: Env, now: Date): Promise<{ n: number; last: number | null }> {
-  const since = Date.parse(ottawaAt(ottawaDay(now), "00:00").toISOString());
+  const { sentAt } = await import("./drip");
+  const since = ottawaAt(ottawaDay(now), "00:00").getTime();
   const rows = await all<{ buffer_sent: string }>(
     env.DB,
-    "SELECT buffer_sent FROM clip_moments WHERE buffer_sent IS NOT NULL AND day >= ?",
+    "SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%\"tiktok\"%' AND day >= ?",
     [ottawaDay(new Date(now.getTime() - 14 * 86400_000))],
   ).catch(() => []);
-  const times = rows
-    .filter((r) => !r.buffer_sent.includes('"failed"'))
-    .map((r) => shortTimes(r.buffer_sent))
-    .filter((t) => t.length)
-    .map((t) => Math.min(...t));
+  const times = rows.map((r) => sentAt(r.buffer_sent, "tiktok")).filter((t): t is number => !!t);
   const last = times.length ? Math.max(...times) : null;
   return { n: times.filter((t) => t >= since).length, last };
 }
@@ -543,33 +531,12 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
     }
   }
 
-  // Shorts.
-  if ((await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value) {
-    const c = await nextShort(env, now);
-    if (c) {
-      const lead = c.lead === 1 && c.day === today;
-      const sofar = await shortsToday(env, now);
-      if (
-        mayPost(now, {
-          postedToday: sofar.n,
-          cap: caps.shorts,
-          last: sofar.last,
-          gapMin: lead ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts),
-        }) &&
-        (await claim(env, "lane:shorts", 10))
-      ) {
-        const r = await sendShorts(env, c.id, "now", { auto: true });
-        // A failure is kept, so the same clip is not offered to Buffer
-        // every half hour; a clip left out only because TikTok's day is
-        // used is not a failure: it waits for tomorrow.
-        if (!r.ok && !r.line.includes("TikTok left out"))
-          await run(env.DB, "UPDATE clip_moments SET buffer_sent = ? WHERE id = ?", [
-            JSON.stringify([{ service: "failed", name: r.line, id: "", at: now.toISOString() }]),
-            c.id,
-          ]);
-        lines.push(`Autopilot, shorts${lead ? " (lead)" : ""}: ${c.headline ?? c.id}: ${r.line}`);
-      }
-    }
+  // Every other network at its own pace (2026-12-13, clips/drip.ts):
+  // TikTok, the main YouTube channel, Threads, Instagram, Bluesky and the
+  // rest, at most one post each a run.
+  {
+    const { dripAll } = await import("./drip");
+    lines.push(...(await dripAll(env, now).catch((e: Error) => [`Drip: ${e.message}`])));
   }
   // The week's programme to YouTube as an ordinary video (2026-12-11).
   {
@@ -962,7 +929,9 @@ export async function mainChannelOpen(
   env: Env,
   now = new Date(),
 ): Promise<{ open: boolean; nextAt: number | null; why: string; dayFull: boolean }> {
-  const { YOUTUBE_DIRECT_PER_DAY, MAIN_GAP_MIN } = await import("./youtube");
+  const { MAIN_GAP_MIN } = await import("./youtube");
+  const { paces } = await import("./drip");
+  const perDay = (await paces(env)).youtube.perDay;
   const since = now.getTime() - 26 * 3600_000;
   const rows = await all<{ buffer_sent: string }>(
     env.DB,
@@ -987,7 +956,7 @@ export async function mainChannelOpen(
       if (Number.isFinite(t)) times.push(t);
     }
   const dayStart = ottawaAt(ottawaDay(now), "00:00").getTime();
-  return mainRoom(times, now.getTime(), dayStart, YOUTUBE_DIRECT_PER_DAY, MAIN_GAP_MIN);
+  return mainRoom(times, now.getTime(), dayStart, perDay, MAIN_GAP_MIN);
 }
 
 /** "The next can go at 4:10 pm." in Ottawa time. */

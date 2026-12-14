@@ -127,11 +127,12 @@ const next = {
 };
 
 describe("three a day (2026-12-12, evening)", () => {
-  it("posts three a day, about five hours apart, hand posts counted", () => {
-    expect(SHORTS_PER_DAY).toBe(3);
-    expect(shortsGapMin(SHORTS_PER_DAY)).toBe(320);
+  it("posts at TikTok's pace (ten a day since the drip), hand posts counted", () => {
+    expect(SHORTS_PER_DAY).toBe(10);
+    expect(shortsGapMin(SHORTS_PER_DAY)).toBe(96);
+    // The spacing below is the old three-a-day one, kept to test mayPost.
     expect(TIKTOK_PER_DAY).toBe(15);
-    const gap = shortsGapMin(SHORTS_PER_DAY);
+    const gap = shortsGapMin(3);
     const last = Date.parse("2026-12-12T12:00:20Z"); // 7:00:20 am Ottawa
     // 12:30 pm: five and a half hours on, the second goes.
     expect(
@@ -191,10 +192,9 @@ describe("where clips go, on the Clips page", () => {
     expect(html).toContain("Connect");
     expect(html).toContain("By hand");
     expect(html).not.toContain('name="shorts" min=');
-    // A clip scored under 7 is not shown going to YouTube.
-    const second = html.slice(html.indexOf("Lloyd Axworthy"), html.indexOf("Wainwright"));
-    expect(second).not.toContain("YouTube");
-    expect(second).toContain("TikTok");
+    // TikTok's own lane leads since the drip, each network at its own pace.
+    expect(html).toContain("<h3>TikTok</h3>");
+    expect(html).toContain("Every other network keeps its own pace");
   });
 
   it("draws every network's logo", () => {

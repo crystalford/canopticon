@@ -746,6 +746,29 @@ app.post("/admin/clips/limits", async (c) => {
   );
 });
 
+// Each network's pace and bar (2026-12-13, the drip: clips/drip.ts).
+app.post("/admin/clips/pace", async (c) => {
+  const b = await c.req.parseBody();
+  const { DRIP_NETS, DRIP_NAMES, setPaces, paceWords } = await import("../../clips/drip");
+  const changes: Record<string, { perDay?: number; min?: number }> = {};
+  for (const n of DRIP_NETS) {
+    const d = b[`${n}_day`];
+    const m = b[`${n}_min`];
+    if (d === undefined && m === undefined) continue;
+    changes[n] = {
+      ...(d !== undefined && String(d) !== "" ? { perDay: Number(d) } : {}),
+      ...(m !== undefined && String(m) !== "" ? { min: Number(m) } : {}),
+    };
+  }
+  const now = await setPaces(c.env, changes);
+  const said = Object.keys(changes)
+    .map(
+      (n) => `${DRIP_NAMES[n as keyof typeof DRIP_NAMES]} ${paceWords(now[n as keyof typeof now])}`,
+    )
+    .join("; ");
+  return c.redirect(back("done", `Saved: ${said}.`, "pace"), 303);
+});
+
 app.post("/admin/clips/autopilot", async (c) => {
   const b = await c.req.parseBody();
   const on = String(b.on ?? "") === "1";

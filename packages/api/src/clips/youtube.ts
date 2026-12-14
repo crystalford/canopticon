@@ -394,7 +394,10 @@ export async function autoWeekYouTube(env: Env, now = new Date()): Promise<strin
  *  apart, at most YT2_STORY_PER_DAY a story a day, the newest day first and
  *  the best first. */
 export const YT2_MIN_SCORE = 6;
-export const YT2_AUTO_PER_DAY = 8;
+export const YT2_AUTO_PER_DAY = 10;
+/** Its spacing is the posting hours shared out by its posts a day since the
+ *  drip (2026-12-13, clips/drip.ts, which also holds its pace); this was the
+ *  fixed gap before. */
 export const YT2_GAP_MIN = 110;
 export const YT2_STORY_PER_DAY = 2;
 
@@ -454,21 +457,27 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
     const k = (r.story ?? "").trim().toLowerCase();
     if (k) stories.set(k, (stories.get(k) ?? 0) + 1);
   }
-  if (n >= YT2_AUTO_PER_DAY) return [];
-  if (last && t - last < (YT2_GAP_MIN - 5) * 60_000) return [];
+  const { paces, gapFor, NEWS_EXTRA, NEWS_SOURCES } = await import("./drip");
+  const pace = (await paces(env)).youtube2;
+  if (pace.perDay <= 0 || n >= pace.perDay) return [];
+  if (last && t - last < (gapFor(pace.perDay) - 5) * 60_000) return [];
   // The cuts the main channel will not take; its own (8 and up) too once
   // the main channel has had today's three (2026-12-13: the catch-all).
-  const { mainChannelOpen, YOUTUBE_MIN_SCORE } = await import("./queue");
-  const top = (await mainChannelOpen(env, now)).dayFull ? 99 : YOUTUBE_MIN_SCORE;
+  const { mainChannelOpen } = await import("./queue");
+  const top = (await mainChannelOpen(env, now)).dayFull ? 99 : (await paces(env)).youtube.min;
+  // The news channels' own footage needs one point more everywhere, on the
+  // main channel too, so its 8s come here.
+  const news = `COALESCE((SELECT source FROM clip_sources x WHERE x.id = clip_moments.source_id), '') IN (${NEWS_SOURCES.map((k) => `'${k}'`).join(", ")})`;
   const cands = await all<Yt2Cand>(
     env.DB,
     `SELECT id, day, story, headline, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL
        AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'essay', 'package', 'practice')
-       AND post_score + COALESCE(post_timing, 0) >= ? AND post_score + COALESCE(post_timing, 0) < ?
+       AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
+       AND post_score + COALESCE(post_timing, 0) < CASE WHEN ${news} THEN ? ELSE ? END
        AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
      ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
-    [oldestDay(now), YT2_MIN_SCORE, top],
+    [oldestDay(now), pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],
   ).catch(() => []);
   const c = pickSecond(cands, stories);
   if (!c) return [];

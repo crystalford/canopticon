@@ -602,6 +602,11 @@ button.is-busy { opacity: 0.7; }
 .net-ic { flex: none; display: block; }
 .ap-to .net-ic { border-radius: 5px; }
 .ap-nets { padding: 16px 22px 18px; border-top: 1px solid var(--hair); background: var(--paper); }
+.ap-pace { padding: 16px 22px 18px; border-top: 1px solid var(--hair); background: var(--paper); }
+.ap-pace .tbl { width: 100%; margin: 10px 0 12px; }
+.ap-pace th[scope=row] { display: flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
+.ap-pace input[type=number] { width: 4.5em; padding: 5px 8px; border: 1px solid var(--hair); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
+.ap-pace .ap-pg { color: var(--muted); font-size: var(--t-sm); }
 .ap-ng { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 0; padding: 0; }
 .ap-net { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); }
 .ap-net.dim { background: transparent; border-style: dashed; }

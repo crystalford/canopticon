@@ -117,7 +117,7 @@ function strip(h: Home, waiting: number): string {
       h.x ? "" : "warn",
     ),
     tile(
-      "TikTok and Shorts",
+      "TikTok",
       ss,
       h.buffer ? "Through Buffer" : "Buffer not connected",
       "/admin/clips",
@@ -241,7 +241,7 @@ function goingOut(h: Home, now: Date): string {
           : '<p class="adm-q">Nothing more today.</p>';
     return `<div class="hm-lane"><h3>${esc(name)}</h3>${body}</div>`;
   };
-  return `<section class="adm-card"><h2>Going out next <a href="/admin/clips" class="hm-h-a">Clips</a></h2>${lane("X", h.line?.x, Boolean(h.x))}${lane("TikTok, YouTube and Instagram", h.line?.shorts, h.buffer)}</section>`;
+  return `<section class="adm-card"><h2>Going out next <a href="/admin/clips" class="hm-h-a">Clips</a></h2>${lane("X", h.line?.x, Boolean(h.x))}${lane("TikTok", h.line?.shorts, h.buffer)}</section>`;
 }
 
 function bestClips(list: ClipRow[]): string {
