@@ -194,7 +194,10 @@ describe("where clips go, on the Clips page", () => {
     expect(html).not.toContain('name="shorts" min=');
     // TikTok's own lane leads since the drip, each network at its own pace.
     expect(html).toContain("<h3>TikTok</h3>");
-    expect(html).toContain("Every other network keeps its own pace");
+    expect(html).toContain("every other network keeps its own pace");
+    // The networks and the pace fold away under one line (2026-12-13).
+    expect(html).toContain('<details class="ap-fold" id="nets">');
+    expect(html).toContain('id="pace"');
   });
 
   it("draws every network's logo", () => {

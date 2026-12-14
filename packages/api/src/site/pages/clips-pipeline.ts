@@ -34,7 +34,15 @@ function stage(
   return `<div class="pl-stage${count ? " pl-on" : ""}"><div class="pl-h"><span class="pl-n">${count}</span><b>${esc(title)}</b></div>${hint ? `<p class="pl-hint">${esc(hint)}</p>` : ""}${list}</div>`;
 }
 
-export function pipelinePanel(p: Pipeline, opts: { agentOnline: boolean; now?: Date }): string {
+/** The panel's parts, for the Clips page's one status card (2026-12-13,
+ *  the author found the top of the page "very busy"): the status line, a
+ *  few words on what waits, and the stages to fold away. */
+export type PipelineParts = { status: string; summary: string; busy: boolean; body: string };
+
+export function pipelineParts(
+  p: Pipeline,
+  opts: { agentOnline: boolean; now?: Date },
+): PipelineParts {
   const now = opts.now ?? new Date();
   const status = p.running
     ? `<span class="pl-dot run"></span><b>Checking now</b>${p.running.only ? ` (${esc(srcName(p.running.only))} only)` : ""}, started ${esc(agoWords(p.running.startedAt, now.getTime()))}.`
@@ -49,8 +57,7 @@ export function pipelinePanel(p: Pipeline, opts: { agentOnline: boolean; now?: D
     ? `<p class="pl-jobs">In the background: ${p.jobs.map((j) => `${esc(j.label)}${j.stage && j.status === "running" ? ` (${esc(j.stage.toLowerCase())})` : j.status === "queued" ? " (waiting)" : ""}`).join("; ")}.</p>`
     : "";
   const dlCount = p.waitingDownload.length + p.downloading.length;
-  return `<section class="adm-card pl" aria-label="What's happening now"><div class="pl-top"><h2>What's happening now</h2><p class="pl-status">${status}${next}</p></div>
-<div class="pl-row">${stage(
+  const body = `<div class="pl-row">${stage(
     "On your computer",
     [...p.downloading, ...p.waitingDownload],
     dlCount,
@@ -62,5 +69,24 @@ export function pipelinePanel(p: Pipeline, opts: { agentOnline: boolean; now?: D
       : p.waitingDownload.length && !opts.agentOnline
         ? "Waiting for your computer: the home downloader is offline."
         : "",
-  )}${stage("Downloaded, to be read", p.toRead, p.toRead.length, "Nothing waiting.", p.toRead.length ? "Four are transcribed and planned each check." : "")}${stage("Planned, to be cut", p.planned, p.plannedCount, "Nothing waiting.", p.plannedCount ? "Three are cut each check, the strongest first." : "")}${stage("Being cut now", p.cutting, p.cutting.length, "Nothing being cut.")}</div>${jobs}${said}</section>`;
+  )}${stage("Downloaded, to be read", p.toRead, p.toRead.length, "Nothing waiting.", p.toRead.length ? "Four are transcribed and planned each check." : "")}${stage("Planned, to be cut", p.planned, p.plannedCount, "Nothing waiting.", p.plannedCount ? "Three are cut each check, the strongest first." : "")}${stage("Being cut now", p.cutting, p.cutting.length, "Nothing being cut.")}</div>${jobs}${said}`;
+  const words = [
+    dlCount ? `${dlCount} on your computer` : "",
+    p.toRead.length ? `${p.toRead.length} to read` : "",
+    p.plannedCount ? `${p.plannedCount} to cut` : "",
+    p.cutting.length ? `${p.cutting.length} being cut now` : "",
+    p.jobs.length ? `${p.jobs.length} in the background` : "",
+  ].filter(Boolean);
+  return {
+    status: `${status}${next}`,
+    summary: words.length ? words.join(", ") : "nothing waiting",
+    busy: !!(p.running || p.cutting.length || p.jobs.length),
+    body,
+  };
+}
+
+export function pipelinePanel(p: Pipeline, opts: { agentOnline: boolean; now?: Date }): string {
+  const x = pipelineParts(p, opts);
+  return `<section class="adm-card pl" aria-label="What's happening now"><div class="pl-top"><h2>What's happening now</h2><p class="pl-status">${x.status}</p></div>
+${x.body}</section>`;
 }
