@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-14T22:56:28Z",
-  "run_id": "49414040845",
+  "requested_at": "2026-12-14T22:56:46Z",
+  "run_id": "49414093194",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=parlvu:43220&from=1150&to=1180",
+  "path": "/v1/admin/clips/footage?source=cpac:a8ea5597-390f-4494-af15-db4a52e3dd59&from=0&to=20",
   "status": 200,
-  "body": "{\n  \"source\": \"parlvu:43220\",\n  \"lines\": [\n    {\n      \"t\": 1155.5,\n      \"t_end\": 1165.5,\n      \"speaker\": \"Rt. Hon. Mark Carney\",\n      \"text\": \"Hon. Mark Carney: Mr. Speaker, the American tariffs, the new tariffs on steel and aluminum are unlawful, unjustified, and illogical.\"\n    },\n    {\n      \"t\": 1165.5,\n      \"t_end\": 1172.1,\n      \"speaker\": \"Rt. Hon. Mark Carney\",\n      \"text\": \"I agree with the member opposite.\"\n    },\n    {\n      \"t\": 1174.6,\n      \"t_end\": 1180.7,\n      \"speaker\": \"Rt. Hon. Mark Carney\",\n      \"text\": \"Hon. Mark Carney: That is why we have retaliatory tariffs on over $90 billion of U.S.\"\n    }\n  ]\n}"
+  "body": "{\n  \"source\": \"cpac:a8ea5597-390f-4494-af15-db4a52e3dd59\",\n  \"lines\": [\n    {\n      \"t\": 0,\n      \"t_end\": 6.4,\n      \"speaker\": \"\",\n      \"text\": \"Thank you, Mr. President, and thank you for your hospitality.\"\n    },\n    {\n      \"t\": 6.4,\n      \"t_end\": 12,\n      \"speaker\": \"\",\n      \"text\": \"Thank you for putting growth back at the squarely at the center of the agenda.\"\n    },\n    {\n      \"t\": 9.6,\n      \"t_end\": 18.2,\n      \"speaker\": \"\",\n      \"text\": \"And I'll focus on that in a moment, but also I want to join others in thanking you for your leadership and brokering these series of Christmas ceasefires.\"\n    },\n    {\n      \"t\": 18.6,\n      \"t_end\": 26.7,\n      \"speaker\": \"\",\n      \"text\": \"And I'm going to borrow from the UK pop charts at this time of year.\"\n    }\n  ]\n}"
 }
