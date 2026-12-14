@@ -45,6 +45,15 @@
  {
   "kind": "Essay",
   "topic": "Canadian economy & policy",
+  "date": "2026-12-14",
+  "dateLabel": "14 Dec",
+  "title": "Carney's speech to the G20 in Miami",
+  "dek": "Mark Carney told the G20 that Canada had shown fiscal discipline. His own budget has spending up almost 9 per cent this year, and part of the deficit paying day-to-day bills. And he never mentioned the tariffs he calls unlawful at home.",
+  "route": "/articles/carneys-g20-speech-in-miami"
+ },
+ {
+  "kind": "Essay",
+  "topic": "Canadian economy & policy",
   "date": "2026-12-07",
   "dateLabel": "7 Dec",
   "title": "The car deals Ottawa and Ontario split",
