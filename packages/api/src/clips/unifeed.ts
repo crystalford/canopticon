@@ -239,9 +239,18 @@ const norm = (t: string) =>
  *  a CPAC press conference, "Thank you very much" twenty-five times at its
  *  end), which would reach the burned captions. A line the same as the one
  *  before it is dropped, and a line that is one phrase said twice keeps one. */
+/** A phrase of two words or more said three times or more in a row, once. */
+export function loopsOnce(text: string): string {
+  return text.replace(/(^|\s)(\S+(?:\s+\S+){1,11}?)(?:\s+\2(?=\s|$)){2,}/gi, "$1$2");
+}
+
 export function dropRepeats(cues: Cue[]): Cue[] {
   const out: Cue[] = [];
-  for (const c of cues) {
+  for (const raw of cues) {
+    // A phrase looped three times or more inside one line (2026-12-14:
+    // "I'm going to go ahead and" seventy times in Carney's G20 remarks)
+    // is said once.
+    const c = { ...raw, text: loopsOnce(raw.text) };
     const twice = /^(.{12,}?)[,.]?\s+(?:and\s+)?\1([.,!?]?)$/i.exec(
       c.text.replace(/^>> [^:]+: /, ""),
     );
