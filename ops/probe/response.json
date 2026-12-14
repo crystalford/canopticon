@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-14T21:43:05Z",
-  "run_id": "49400149178",
-  "method": "POST",
-  "path": "/v1/admin/clips/page?id=757c877c26f84005&headline=Carney%20in%20the%20House%3A%20the%20US%20steel%20and%20aluminum%20tariffs%20are%20unlawful&dek=On%204%20June%202025%2C%20answering%20a%20question%20in%20the%20House%2C%20Mark%20Carney%20called%20the%20new%20American%20tariffs%20on%20steel%20and%20aluminum%20unlawful%2C%20unjustified%20and%20illogical.",
+  "requested_at": "2026-12-14T22:56:06Z",
+  "run_id": "49413961058",
+  "method": "GET",
+  "path": "/v1/admin/clips/library?q=%22unjustified%20and%20illogical%22",
   "status": 200,
-  "body": "{\n  \"line\": \"Changed headline, dek.\",\n  \"ok\": true\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 57800,\n    \"recordings\": 157\n  },\n  \"hits\": [\n    {\n      \"text\": \"Hon. Mark Carney: Mr. Speaker, the American tariffs, the new tariffs on steel and aluminum are unlawful, unjustified, and illogical.\",\n      \"speaker\": \"Rt. Hon. Mark Carney\",\n      \"party\": \"\",\n      \"source_id\": \"parlvu:43220\",\n      \"t\": 1155.5,\n      \"t_end\": 1165.5,\n      \"turn_t0\": 1155.5,\n      \"turn_t1\": 1175.5,\n      \"title\": \"Question Period for HoC Sitting No. 8\",\n      \"day\": \"2025-06-04\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20250604/-1/43220\"\n    }\n  ]\n}"
 }
