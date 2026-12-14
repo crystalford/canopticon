@@ -30,12 +30,13 @@ export interface LanePast {
 }
 
 /** Posts a story may have on one lane in one Ottawa day. */
-/** One post a story a day on each lane since 2026-12-12 (at three a day,
- *  five Stellantis clips in one day had taken the feed). */
-export const STORY_PER_DAY = 1;
-/** A story every outlet is on right now may have two (2026-12-13, the
+/** Two posts a story a day on each network since the drip (2026-12-13; it
+ *  had been one at three posts a day, after five Stellantis clips in one day
+ *  had taken the feed). */
+export const STORY_PER_DAY = 2;
+/** A story every outlet is on right now may have three (2026-12-13, the
  *  author: ride the wave while it lasts), still never two in a row. */
-export const WAVE_STORY_PER_DAY = 2;
+export const WAVE_STORY_PER_DAY = 3;
 /** Two cuts are one when they share this much of the shorter one. */
 export const REPEAT_SHARE = 0.5;
 

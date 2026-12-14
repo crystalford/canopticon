@@ -26,23 +26,29 @@ import {
   speakerParts,
   turnsOf,
 } from "../../clips/data";
+import {
+  DRIP_NAMES,
+  type DripNet,
+  NEWS_EXTRA,
+  PACE_BOUNDS,
+  PACE_DEFAULTS,
+  type Pace,
+  gapFor,
+} from "../../clips/drip";
 import { KIND_WORDS } from "../../clips/editor";
 import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import type { Outlet } from "../../clips/outlets";
 import { clockWords } from "../../clips/pipeline";
 import {
-  AUTO_MIN_SCORE,
   HELD,
   KEEP_DAYS,
   LEAD_MIN_SCORE,
   type LanePlace,
   MIN_POST_SCORE,
-  NEWS_MIN_SCORE,
   POST_FROM,
   POST_UNTIL,
   X_MAX_S,
   X_MIN_SCORE,
-  YOUTUBE_MIN_SCORE,
   type lineUp,
   networkName,
   type nextUp,
@@ -52,7 +58,6 @@ import {
 } from "../../clips/queue";
 import { NETWORKS, type Network, openNetworks } from "../../clips/social";
 import { CLIP_SOURCES, type SourceKey, keyOfRecording } from "../../clips/source-registry";
-import { YT2_AUTO_PER_DAY, YT2_MIN_SCORE } from "../../clips/youtube";
 import { COMMENTARY_CANDIDATES } from "../../clips/ytsrc";
 import { esc, shell } from "../layout";
 import { networkIcon } from "../network-icons";
@@ -93,6 +98,8 @@ export interface ClipsAdminArgs {
   pipeline?: string;
   /** Every video network: how it is reached, today's posts, its ceiling. */
   outlets?: Outlet[];
+  /** Each network's pace and bar (clips/drip.ts). */
+  pace?: Record<DripNet, Pace> | undefined;
 }
 
 /** When a clip in a lane goes, in words: "next, about 7:00 pm". */
@@ -639,15 +646,16 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     x.at === null ? (y.at === null ? 0 : 1) : y.at === null ? -1 : x.at.localeCompare(y.at);
   const outs = a.outlets ?? [];
   const live = outs.filter((o) => o.via && o.auto && o.id !== "substack");
-  // Where an hourly clip goes: every network autopilot posts to, YouTube
-  // only at its score, TikTok while its day is not used.
-  const open_ = (o: Outlet | undefined) => !!o && (o.limit === null || o.today < o.limit);
-  const mainYt = live.find((o) => o.id === "youtube");
-  const goesTo = (s: Slot) => {
-    const toMain = (s.score ?? 0) >= YOUTUBE_MIN_SCORE && open_(mainYt);
-    return live.filter((o) =>
-      o.id === "youtube" ? toMain : o.id === "youtube2" ? !toMain && open_(o) : open_(o),
-    );
+  // Each network picks its own clips since the drip (2026-12-13), so the
+  // TikTok schedule shows TikTok's icon only.
+  const tiktok = live.find((o) => o.id === "tiktok");
+  const goesTo = (_s: Slot) => (tiktok ? [tiktok] : []);
+  const pace = a.pace ?? PACE_DEFAULTS;
+  const every = (n: number) => {
+    const m = gapFor(n);
+    return m % 60 === 0
+      ? `${m / 60} hour${m === 60 ? "" : "s"}`
+      : `${Math.floor(m / 60)} h ${m % 60} min`;
   };
   const icons = (list: Outlet[]) =>
     list.length
@@ -687,8 +695,8 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const hourly = on ? fromLine(a.line?.shorts) : [];
   const xToday = n?.x.today ?? 0;
   const hourlyToday = n?.shorts.today ?? 0;
-  const main = `<div class="ap-lane ap-main"><div class="ap-lh"><div class="ap-lt"><h3>Three a day</h3><p>Only clips scored ${AUTO_MIN_SCORE} or more, best first, to every network marked Autopilot below</p></div><span class="ap-count"><strong>${hourlyToday}</strong> sent today</span></div>${body(hourly, live.length > 0, "Nothing more goes out today.", true)}</div>`;
-  const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>Three a day, scored ${AUTO_MIN_SCORE} or more</p></div></div><span class="ap-meter" title="${xToday} posted today"><span>${xToday} today</span></span></div>${body(xSlots, !!a.x, "Nothing more goes out today.", false, 3)}</div>`;
+  const main = `<div class="ap-lane ap-main"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("tiktok", 22)}<div><h3>TikTok</h3><p>${pace.tiktok.perDay} a day, about every ${every(pace.tiktok.perDay)}, scored ${pace.tiktok.min} or more, best first. Every other network keeps its own pace, below.</p></div></div><span class="ap-count"><strong>${hourlyToday}</strong> of ${pace.tiktok.perDay} today</span></div>${body(hourly, !!tiktok, "Nothing more goes out today.", false)}</div>`;
+  const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>${pace.x.perDay} a day, about every ${every(pace.x.perDay)}, scored ${pace.x.min} or more</p></div></div><span class="ap-meter" title="${xToday} posted today"><span>${xToday} of ${pace.x.perDay} today</span></span></div>${body(xSlots, !!a.x, "Nothing more goes out today.", false, 3)}</div>`;
   const tile = (o: Outlet) => {
     // A network connected directly is a switch here (2026-12-12).
     const state = !o.via
@@ -712,18 +720,33 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const nets = outs.length
     ? `<div class="ap-nets" id="nets"><div class="ap-lh"><h3>Where clips go</h3><a href="/admin/settings" class="ulink adm-k">Connect or switch networks in Settings</a></div><ul class="ap-ng">${connectedFirst.map(tile).join("")}</ul></div>`
     : "";
+  // Each network's pace, editable (2026-12-13, the drip).
+  const shown = new Set(outs.filter((o) => o.via && o.pace).map((o) => o.id as DripNet));
+  if (a.x) shown.add("x");
+  const paceRows = (Object.keys(DRIP_NAMES) as DripNet[])
+    .filter((n) => shown.has(n))
+    .map(
+      (n) =>
+        `<tr><th scope="row">${networkIcon(n, 18)} ${esc(DRIP_NAMES[n])}</th><td><input type="number" name="${n}_day" value="${pace[n].perDay}" min="${PACE_BOUNDS.perDay.min}" max="${n === "tiktok" ? 15 : PACE_BOUNDS.perDay.max}" aria-label="${esc(DRIP_NAMES[n])}: posts a day"></td><td><input type="number" name="${n}_min" value="${pace[n].min}" min="${PACE_BOUNDS.score.min}" max="${PACE_BOUNDS.score.max}" aria-label="${esc(DRIP_NAMES[n])}: lowest score"></td><td class="ap-pg">${pace[n].perDay ? (n === "youtube" ? "3 hours at least" : `about every ${every(pace[n].perDay)}`) : "off"}</td></tr>`,
+    )
+    .join("");
+  const paceForm = paceRows
+    ? `<form method="post" action="/op/admin/clips/pace" class="ap-pace" id="pace"><div class="ap-lh"><h3>Pace</h3><span class="adm-k">Posts a day are spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}. The news channels' own clips need ${NEWS_EXTRA} point more. 0 a day turns a network off.</span></div><table class="tbl"><thead><tr><th scope="col">Network</th><th scope="col">A day</th><th scope="col">Lowest score</th><th scope="col">Spacing</th></tr></thead><tbody>${paceRows}</tbody></table><button type="submit" class="btn sm primary">Save the pace</button></form>`
+    : "";
   const how = `<ul class="ap-steps">
 <li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
 <li><strong>Choosing.</strong> Claude reads each recording, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> Three clips a day on each network, about five hours apart from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, best first; a big one (a lead scored ${LEAD_MIN_SCORE} or more) goes within half an hour. Only clips scored ${AUTO_MIN_SCORE} or more go out by themselves, and the news channels' own clips (CBC, CTV, Global) need ${NEWS_MIN_SCORE}. A clip you post by hand counts as one of the day's three. One story gets one post a day, and a cut that repeats one already posted is skipped. The main YouTube channel takes them all. The second channel has its own looser lane: clips scored ${YT2_MIN_SCORE} or ${AUTO_MIN_SCORE - 1}, up to ${YT2_AUTO_PER_DAY} a day, about two hours apart, two at most on one story. Each check reads every upload's YouTube views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day, each a clip with its piece, never the same piece twice in three days. A clip waits up to ${KEEP_DAYS} days.</li>
+<li><strong>Posting.</strong> Each network keeps its own pace (the table above): its posts a day, spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, and the lowest score it takes. At each half-hourly check every network takes the best clip it has not had yet, today's first, the news channels' own clips needing ${NEWS_EXTRA} point more; a big one (a lead scored ${LEAD_MIN_SCORE} or more) goes within half an hour. A post you make by hand counts toward that network's day. A story gets two posts a day on a network, three while every outlet is on it, never two in a row, and a cut that repeats one already posted there is skipped. The main YouTube channel takes its few, at least three hours apart; the second channel takes what the main one does not. Each check reads every upload's YouTube views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day, each a clip with its piece. A clip waits up to ${KEEP_DAYS} days.</li>
 </ul>`;
+  const perDay = live.reduce((n, o) => n + (o.pace?.perDay ?? 0), 0) + (a.x ? pace.x.perDay : 0);
   const sub = on
-    ? `Posting three a day, scored ${AUTO_MIN_SCORE} or more, to ${live.length} network${live.length === 1 ? "" : "s"}${a.x ? " and X" : ""}.`
+    ? `Drip-feeding ${live.length + (a.x ? 1 : 0)} networks, about ${perDay} posts a day in all, each at its own pace.`
     : "Paused. Nothing goes out unless you post it or queue it.";
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>Autopilot is ${on ? "on" : "paused"}</h2><p>${sub}</p></div></div>${toggle}</div>
 <div class="ap-lanes">${main}${xLane}</div>
 ${nets}
+${paceForm}
 <details class="ap-how"><summary>How it works</summary>${how}</details></section>`;
 }
 

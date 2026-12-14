@@ -138,7 +138,7 @@ describe("YouTube's daily cap", () => {
   });
 });
 
-describe("X, three a day", () => {
+describe("X, four a day since the drip", () => {
   it("takes any clip in the line from the start of the posting hours", async () => {
     const { xEarliest, ottawaAt, X_PER_DAY } = await import("../src/clips/queue");
     const now = new Date("2026-12-10T20:00:00Z"); // 3 pm in Ottawa
@@ -146,7 +146,7 @@ describe("X, three a day", () => {
     expect(xEarliest({ day: "2026-12-09", lead: 0 }, now)).toBe(seven);
     expect(xEarliest({ day: "2026-12-10", lead: 1 }, now)).toBe(seven);
     expect(xEarliest({ day: "2026-12-10", lead: 0 }, now)).toBe(seven);
-    expect(X_PER_DAY).toBe(3);
+    expect(X_PER_DAY).toBe(4);
   });
 });
 

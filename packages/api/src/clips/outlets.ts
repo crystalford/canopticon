@@ -12,15 +12,10 @@ import type { Env } from "../env";
 import { all } from "../lib/d1";
 import { getSecret } from "../write/stored-key";
 import { bufferChannels, isShort } from "./buffer";
-import { TIKTOK_PER_DAY, YOUTUBE_MIN_SCORE, networkDay, ottawaAt, ottawaDay } from "./queue";
+import { type DripNet, type Pace, paceWords, paces } from "./drip";
+import { networkDay, ottawaAt, ottawaDay } from "./queue";
 import { NETWORKS, type Network, autoOn, connectedNetworks } from "./social";
 import { SUBSTACK_PER_DAY } from "./substack";
-import {
-  YOUTUBE2_PER_DAY,
-  YOUTUBE_DIRECT_PER_DAY,
-  YT2_AUTO_PER_DAY,
-  YT2_MIN_SCORE,
-} from "./youtube";
 
 export interface Outlet {
   id: string;
@@ -39,11 +34,13 @@ export interface Outlet {
   /** Autopilot can be switched on or off for it here (a network connected
    *  directly; Buffer's and YouTube's follow autopilot itself). */
   toggle?: boolean;
+  /** Its pace in the drip (clips/drip.ts), when it has one. */
+  pace?: Pace;
 }
 
 let bufferCache: { at: number; services: string[] } | null = null;
 
-async function bufferServices(env: Env): Promise<string[]> {
+export async function bufferServices(env: Env): Promise<string[]> {
   if (bufferCache && Date.now() - bufferCache.at < 10 * 60_000) return bufferCache.services;
   const token = (await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value;
   if (!token) return [];
@@ -71,13 +68,17 @@ async function substackToday(env: Env, now: Date): Promise<number> {
 
 /** Every video network in the order the page shows them. */
 export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
-  const [buf, direct, day, yt, sub] = await Promise.all([
+  const [buf, direct, day, yt, sub, p] = await Promise.all([
     bufferServices(env),
     connectedNetworks(env),
     networkDay(env, now),
     getSecret(env, "youtube_oauth").catch(() => ({ hint: null })),
     substackToday(env, now),
+    paces(env),
   ]);
+  // Each network's pace: its posts a day are its limit, and its rule says
+  // the pace in words (2026-12-13, the drip).
+  const paced = (n: DripNet) => ({ pace: p[n], limit: p[n].perDay, rule: paceWords(p[n]) });
   const on = async (n: Network) => !!direct[n] && (await autoOn(env, n));
   const out: Outlet[] = [];
   out.push({
@@ -86,8 +87,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
     via: buf.includes("tiktok") ? "Buffer" : "",
     auto: buf.includes("tiktok"),
     today: day.tiktok ?? 0,
-    limit: TIKTOK_PER_DAY,
-    rule: "Each of the day's three",
+    ...paced("tiktok"),
   });
   const ytDirect = !!yt.hint;
   out.push({
@@ -96,8 +96,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
     via: ytDirect ? "Direct" : buf.includes("youtube") ? "Buffer" : "",
     auto: ytDirect || buf.includes("youtube"),
     today: day.youtube ?? 0,
-    limit: ytDirect ? YOUTUBE_DIRECT_PER_DAY : buf.includes("youtube") ? 3 : null,
-    rule: `Scored ${YOUTUBE_MIN_SCORE} or more`,
+    ...paced("youtube"),
     ...(yt.hint ? { account: yt.hint } : {}),
   });
   const yt2 = await getSecret(env, "youtube2_oauth").catch(() => ({ hint: null }));
@@ -108,8 +107,8 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
       via: "Direct",
       auto: true,
       today: day.youtube2 ?? 0,
-      limit: YOUTUBE2_PER_DAY,
-      rule: `Scored ${YT2_MIN_SCORE} or 7, up to ${YT2_AUTO_PER_DAY} a day`,
+      ...paced("youtube2"),
+      rule: `${paceWords(p.youtube2)}, what the main channel does not take`,
       account: yt2.hint,
     });
   const igDirect = !!direct.instagram;
@@ -120,8 +119,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
     auto: igDirect ? await on("instagram") : buf.includes("instagram"),
     toggle: igDirect,
     today: day.instagram ?? 0,
-    limit: null,
-    rule: "Each of the day's three",
+    ...paced("instagram"),
   });
   for (const n of NETWORKS) {
     if (n.id === "instagram") continue;
@@ -133,8 +131,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
       auto: direct[n.id] ? await on(n.id) : viaBuffer,
       toggle: !!direct[n.id],
       today: day[n.id] ?? 0,
-      limit: null,
-      rule: `Each of the day's three up to ${Math.floor(n.maxS / 60)} minutes`,
+      ...paced(n.id),
     });
   }
   out.push({

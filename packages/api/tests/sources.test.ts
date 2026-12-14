@@ -302,8 +302,14 @@ describe("a source's own posting bar", () => {
         .map((r) => r.id);
     expect(ids(barSql(MIN_POST_SCORE, now))).toEqual(["c7"]);
     expect(ids(barSql(MIN_POST_SCORE, now, { un: 6, cbc: 8 }))).toEqual(["u6"]);
-    // At 8 (autopilot's bar since 2026-12-12) neither clears.
-    expect(ids(barSql(X_MIN_SCORE, now, { un: 6 }))).toEqual([]);
+    // At 8 neither clears.
+    expect(ids(barSql(8, now, { un: 6 }))).toEqual([]);
+    // X's own bar in the drip (7 since 2026-12-13): the news channels' own
+    // footage needs one point more, so the CBC 7 waits.
+    const { laneBarSql } = await import("../src/clips/queue");
+    expect(X_MIN_SCORE).toBe(7);
+    expect(ids(laneBarSql(X_MIN_SCORE, { un: 6 }, 1))).toEqual([]);
+    expect(ids(laneBarSql(6, {}, 1))).toEqual(["c7", "u6"]);
   });
 });
 
