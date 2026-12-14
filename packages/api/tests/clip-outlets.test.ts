@@ -180,6 +180,23 @@ describe("where clips go, on the Clips page", () => {
     next,
     line,
     outlets,
+    upNext: [
+      {
+        net: "tiktok",
+        today: 2,
+        pace: { perDay: 10, min: 6 },
+        waiting: 4,
+        next: { id: "c1", headline: "Joly on the plant", score: 8, at: "2026-12-14T14:00:00.000Z" },
+      },
+      {
+        net: "bluesky",
+        today: 6,
+        pace: { perDay: 6, min: 7 },
+        waiting: 1,
+        next: { id: "c2", headline: "Ford on tariffs", score: 7, at: null },
+      },
+      { net: "threads", today: 0, pace: { perDay: 8, min: 6 }, waiting: 0, next: null },
+    ],
     flash: {},
   } as never);
 
@@ -193,8 +210,16 @@ describe("where clips go, on the Clips page", () => {
     expect(html).toContain("By hand");
     expect(html).not.toContain('name="shorts" min=');
     // TikTok's own lane leads since the drip, each network at its own pace.
-    expect(html).toContain("<h3>TikTok</h3>");
-    expect(html).toContain("every other network keeps its own pace");
+    // Up next (2026-12-14): a row for every network autopilot reaches, X too.
+    expect(html).toContain("<h3>Up next</h3>");
+    expect(html.match(/class="un-row"/g)?.length).toBe(4);
+    expect(html).toContain("Joly on the plant");
+    expect(html).toContain("2 of 10");
+    expect(html).toContain("4 waiting");
+    expect(html).toContain('<span class="un-at off">Tomorrow</span>');
+    expect(html.match(/un-at off">Tomorrow/g)?.length).toBe(1);
+    expect(html).toContain("Nothing waiting it can take");
+    expect(html).toContain("each network's posts a day and lowest score");
     // The networks and the pace fold away under one line (2026-12-13).
     expect(html).toContain('<details class="ap-fold" id="nets">');
     expect(html).toContain('id="pace"');

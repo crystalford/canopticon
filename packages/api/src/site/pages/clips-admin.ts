@@ -33,6 +33,7 @@ import {
   PACE_BOUNDS,
   PACE_DEFAULTS,
   type Pace,
+  type UpNext,
   gapFor,
 } from "../../clips/drip";
 import { KIND_WORDS } from "../../clips/editor";
@@ -101,6 +102,8 @@ export interface ClipsAdminArgs {
   outlets?: Outlet[];
   /** Each network's pace and bar (clips/drip.ts). */
   pace?: Record<DripNet, Pace> | undefined;
+  /** Each network's next post (clips/drip.ts `upNext`). */
+  upNext?: UpNext[] | undefined;
   /** The week's count and the day's spend, drawn (shown in the Today fold). */
   stats?: string;
 }
@@ -649,10 +652,6 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     x.at === null ? (y.at === null ? 0 : 1) : y.at === null ? -1 : x.at.localeCompare(y.at);
   const outs = a.outlets ?? [];
   const live = outs.filter((o) => o.via && o.auto && o.id !== "substack");
-  // Each network picks its own clips since the drip (2026-12-13), so the
-  // TikTok schedule shows TikTok's icon only.
-  const tiktok = live.find((o) => o.id === "tiktok");
-  const goesTo = (_s: Slot) => (tiktok ? [tiktok] : []);
   const pace = a.pace ?? PACE_DEFAULTS;
   const every = (n: number) => {
     const m = gapFor(n);
@@ -660,46 +659,74 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       ? `${m / 60} hour${m === 60 ? "" : "s"}`
       : `${Math.floor(m / 60)} h ${m % 60} min`;
   };
-  const icons = (list: Outlet[]) =>
-    list.length
-      ? `<span class="ap-to" title="Goes to ${esc(list.map((o) => o.name).join(", "))}">${list.map((o) => networkIcon(o.id, 18)).join("")}</span>`
-      : "";
-  const sched = (slots: Slot[], withIcons: boolean) =>
-    `<ol class="ap-sched">${slots
-      .map(
-        (s) =>
-          `<li><time datetime="${esc(s.at ?? "")}">${esc(whenWords(s.at ?? nextCheck, now))}</time><a href="/admin/clips/${s.id}" class="ap-t">${esc(s.headline)}</a><span class="ap-side">${withIcons ? icons(goesTo(s)) : ""}${
-            s.score == null ? "" : `<span class="ap-sc" title="Posting score">${s.score}</span>`
-          }${
-            s.hand
-              ? `<form method="post" action="/op/admin/clips/hold"><input type="hidden" name="id" value="${s.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>`
-              : ""
-          }</span></li>`,
-      )
-      .join("")}</ol>`;
   const empty = (t: string) => `<p class="ap-empty">${t}</p>`;
-  const body = (slots: Slot[], connected: boolean, done: string, withIcons: boolean, max = 3) => {
-    const dated = slots.filter((s) => s.at !== null);
-    const shown = dated.slice(0, max);
-    const rest = slots.length - shown.length;
-    if (!connected)
-      return empty(
-        'Not connected. <a href="/admin/settings" class="ulink">Connect it in Settings</a>.',
-      );
-    if (!on && !slots.length) return empty("Paused. Nothing goes out unless you queue it.");
-    if (!slots.length) return empty("Nothing waiting. New cuts join as they are made.");
-    return `${shown.length ? sched(shown, withIcons) : empty(done)}${
-      rest > 0
-        ? `<p class="ap-more">${shown.length ? "Then " : ""}${rest} more ${rest === 1 ? "waits" : "wait"}, best first. A cut older than ${KEEP_DAYS} days drops out.</p>`
-        : ""
-    }`;
-  };
   const xSlots = [...hand, ...(on ? fromLine(a.line?.x) : [])].sort(byTime);
-  const hourly = on ? fromLine(a.line?.shorts) : [];
   const xToday = n?.x.today ?? 0;
-  const hourlyToday = n?.shorts.today ?? 0;
-  const main = `<div class="ap-lane ap-main"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("tiktok", 22)}<div><h3>TikTok</h3><p>${pace.tiktok.perDay} a day, about every ${every(pace.tiktok.perDay)}, scored ${pace.tiktok.min} or more</p></div></div><span class="ap-count"><strong>${hourlyToday}</strong> of ${pace.tiktok.perDay} today</span></div>${body(hourly, !!tiktok, "Nothing more goes out today.", false)}</div>`;
-  const xLane = `<div class="ap-lane ap-x"><div class="ap-lh"><div class="ap-lt ap-li">${networkIcon("x", 22)}<div><h3>X</h3><p>${pace.x.perDay} a day, about every ${every(pace.x.perDay)}, scored ${pace.x.min} or more</p></div></div><span class="ap-meter" title="${xToday} posted today"><span>${xToday} of ${pace.x.perDay} today</span></span></div>${body(xSlots, !!a.x, "Nothing more goes out today.", false, 3)}</div>`;
+  // Up next (2026-12-14, the author: "why does it only have x and tiktok?"):
+  // one row a network, in the posting strip's order, each with today's
+  // count against its pace, how many wait for it, and its next clip and time.
+  type UpRow = {
+    net: string;
+    name: string;
+    today: number;
+    perDay: number;
+    waiting: number;
+    next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
+    hand?: boolean;
+  };
+  const ups: UpRow[] = (a.upNext ?? []).map((u) => ({
+    net: u.net,
+    name:
+      u.net === "youtube2"
+        ? (outs.find((o) => o.id === "youtube2")?.name ?? "YouTube, second")
+        : DRIP_NAMES[u.net],
+    today: u.today,
+    perDay: u.pace.perDay,
+    waiting: u.waiting,
+    next: u.next,
+  }));
+  if (a.x) {
+    const first = xSlots[0];
+    ups.unshift({
+      net: "x",
+      name: "X",
+      today: xToday,
+      perDay: pace.x.perDay,
+      waiting: xSlots.length,
+      next: first
+        ? { id: first.id, headline: first.headline, score: first.score, at: first.at }
+        : null,
+      ...(first?.hand ? { hand: true } : {}),
+    });
+  }
+  const when = (u: UpRow) =>
+    !u.next
+      ? "<span></span>"
+      : !on && !u.hand
+        ? '<span class="un-at off">Paused</span>'
+        : u.perDay <= 0
+          ? '<span class="un-at off">Off</span>'
+          : u.next?.at
+            ? `<time class="un-at" datetime="${esc(u.next.at)}">${esc(whenWords(u.next.at < nextCheck ? nextCheck : u.next.at, now))}</time>`
+            : '<span class="un-at off">Tomorrow</span>';
+  const upRow = (u: UpRow) =>
+    `<li class="un-row"><span class="un-net">${networkIcon(u.net, 20)}<b>${esc(u.name)}</b></span>${
+      u.next
+        ? `<a href="/admin/clips/${u.next.id}" class="un-t">${esc(u.next.headline ?? "A clip")}</a>${u.next.score == null ? "" : `<span class="ap-sc" title="Posting score">${u.next.score}</span>`}`
+        : '<span class="un-t un-none">Nothing waiting it can take</span><span></span>'
+    }${when(u)}<span class="un-n" title="Posted today against its pace">${u.today} of ${u.perDay}${u.waiting > 1 ? `<span class="adm-k">, ${u.waiting} waiting</span>` : ""}</span>${
+      u.hand && u.next
+        ? `<form method="post" action="/op/admin/clips/hold" class="un-hold"><input type="hidden" name="id" value="${u.next.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>`
+        : ""
+    }</li>`;
+  const moreHand = hand.slice(1);
+  const upNextList = ups.length
+    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Each network takes its next clip at its own pace. Times are estimates: a stronger new cut can go first.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
+        moreHand.length
+          ? `<p class="ap-more">You also queued for X: ${moreHand.map((h) => `<a href="/admin/clips/${h.id}" class="ulink">${esc(h.headline)}</a>`).join(", ")}.</p>`
+          : ""
+      }</div>`
+    : `<div class="un">${empty('No network is connected. <a href="/admin/settings" class="ulink">Connect one in Settings</a>.')}</div>`;
   const tile = (o: Outlet) => {
     // A network connected directly is a switch here (2026-12-12).
     const state = !o.via
@@ -768,7 +795,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     nets || paceForm
       ? fold(
           "Where clips go, and how often",
-          "every other network keeps its own pace",
+          "each network's posts a day and lowest score",
           `${nets}${paceForm}`,
           "nets",
         )
@@ -777,7 +804,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   ].join("");
   return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>Autopilot is ${on ? "on" : "paused"}</h2><p>${sub}</p></div></div>${toggle}</div>
 ${stat ? `<p class="ap-stat">${stat}</p>` : ""}
-<div class="ap-lanes">${main}${xLane}</div>
+${upNextList}
 <div class="ap-folds">${folds}</div></section>`;
 }
 
