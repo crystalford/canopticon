@@ -2725,6 +2725,52 @@ app.post("/clips/commentary/notes", async (c) => {
   const row = await commentaryById(c.env, r.id);
   return c.json({ ...r, token: row?.token, beats: JSON.parse(row?.beats ?? "[]") });
 });
+// A commentary with notes written by hand (2026-12-14): no Claude call.
+// ?id=<clip>&beats=[{"after":"words in a caption","say":"…"} or {"at":12.5,"say":"…"}]
+// A beat "after" words pauses at the end of the first burned caption holding them.
+app.post("/clips/commentary/by-hand", async (c) => {
+  const { clipById } = await import("../clips/data.ts");
+  const { clipCues, saveNotes, commentaryById } = await import("../clips/commentary.ts");
+  const { newId } = await import("../clips/watch.ts");
+  const clip = await clipById(c.env, c.req.query("id") ?? "");
+  if (!clip?.clip_key) return c.json({ ok: false, line: "That clip has no video yet." });
+  let raw: unknown;
+  try {
+    raw = JSON.parse(c.req.query("beats") ?? "[]");
+  } catch {
+    return c.json({ ok: false, line: "beats is not JSON" }, 400);
+  }
+  const cues = clipCues(clip);
+  const squash = (t: string) =>
+    t
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  const beats: Array<{ at: number; say: string }> = [];
+  for (const b of Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : []) {
+    const say = String(b.say ?? "").trim();
+    if (!say) continue;
+    if (typeof b.at === "number") {
+      beats.push({ at: b.at, say });
+      continue;
+    }
+    const after = squash(String(b.after ?? ""));
+    const cue = after ? cues.find((q) => squash(q.text).includes(after)) : undefined;
+    if (!cue) return c.json({ ok: false, line: `No caption holds "${String(b.after)}".` });
+    beats.push({ at: cue.t1, say });
+  }
+  if (!beats.length) return c.json({ ok: false, line: "No beats." });
+  const id = newId();
+  const token = crypto.randomUUID().replace(/-/g, "") + newId();
+  await c.env.DB.prepare(
+    "INSERT INTO clip_commentaries (id, clip_id, status, token, beats) VALUES (?, ?, 'draft', ?, '[]')",
+  )
+    .bind(id, clip.id, token)
+    .run();
+  await saveNotes(c.env, id, beats);
+  const row = await commentaryById(c.env, id);
+  return c.json({ ok: true, id, beats: JSON.parse(row?.beats ?? "[]") });
+});
 app.post("/clips/commentary/stand-in", async (c) => {
   const { commentaryById, renderCommentary } = await import("../clips/commentary.ts");
   const { clipById } = await import("../clips/data.ts");
@@ -2920,6 +2966,41 @@ app.post("/clips/receipt", async (c) => {
       ...(q("post") ? { post: q("post") as string } : {}),
     }),
   );
+});
+
+// Join cut clips into one video, in order (2026-12-14):
+// ?parts=[{"clip":"…","start":9.6,"end":17,"chapter":"Now: …"}]&headline=&dek=&post=&story=
+// Files the cut as a job, so it outlives the request.
+app.post("/clips/join", async (c) => {
+  const { makeJoin } = await import("../clips/watch.ts");
+  const { enqueue } = await import("../clips/jobs.ts");
+  let parts: unknown;
+  try {
+    parts = JSON.parse(c.req.query("parts") ?? "[]");
+  } catch {
+    return c.json({ ok: false, line: "parts is not JSON" }, 400);
+  }
+  if (!Array.isArray(parts)) return c.json({ ok: false, line: "parts must be a list" }, 400);
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+  const r = await makeJoin(c.env, {
+    parts: parts.map((p: Record<string, unknown>) => {
+      const start = num(p.start);
+      const end = num(p.end);
+      return {
+        clip: String(p.clip ?? ""),
+        ...(start !== undefined ? { start } : {}),
+        ...(end !== undefined ? { end } : {}),
+        ...(typeof p.chapter === "string" ? { chapter: p.chapter } : {}),
+      };
+    }),
+    headline: c.req.query("headline") ?? "",
+    dek: c.req.query("dek") ?? "",
+    post: c.req.query("post") ?? "",
+    story: c.req.query("story") ?? "",
+  });
+  if (!r.ok || !r.id) return c.json(r);
+  const job = await enqueue(c.env, "cut", r.id, "Cutting a joined clip", { page: "/admin/clips" });
+  return c.json({ ...r, job: job.id });
 });
 
 // Cut one planned cut (?id=) or the next n (?n=, default 1).

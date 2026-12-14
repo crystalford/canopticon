@@ -3130,6 +3130,118 @@ export async function makeReceipt(
   return { ...cut, id };
 }
 
+/** One stretch of a joined cut, taken from a cut clip: the clip's own
+ *  stretches, or a stretch of its recording by caption times. */
+export interface JoinPart {
+  clip: string;
+  start?: number;
+  end?: number;
+  chapter?: string;
+}
+
+/** Cut clips joined into one video, in the order given (2026-12-14, the
+ *  author's commentary on Carney at the G20: the clips the commentary answers,
+ *  back to back, from two recordings). Filed as a planned thread with no
+ *  posting score, so autopilot never posts it; the caller files the cut. */
+export async function makeJoin(
+  env: Env,
+  opts: {
+    parts: JoinPart[];
+    headline: string;
+    dek?: string;
+    post?: string;
+    story?: string;
+  },
+): Promise<{ ok: boolean; line: string; id?: string }> {
+  if (!opts.parts.length || opts.parts.length > 14)
+    return { ok: false, line: "Give 1 to 14 parts." };
+  if (!opts.headline.trim()) return { ok: false, line: "Give a headline." };
+  const clean = (t: string) => t.replace(/>>\s*/g, "").replace(/^[^:]{1,60}:\s*/, "");
+  const segs: Array<PlannedSegment & { source: string; chapter?: string }> = [];
+  const texts: string[] = [];
+  for (const p of opts.parts) {
+    const m = await one<MomentRow & { segments: string | null }>(
+      env.DB,
+      "SELECT * FROM clip_moments WHERE id = ?",
+      [p.clip],
+    );
+    if (!m) return { ok: false, line: `No clip ${p.clip}.` };
+    const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [
+      m.source_id,
+    ]);
+    if (!s?.cues_key) return { ok: false, line: `The recording of ${p.clip} has not been read.` };
+    const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
+    let own: PlannedSegment[] = [];
+    try {
+      own = JSON.parse(m.segments || "[]") as PlannedSegment[];
+    } catch {
+      own = [];
+    }
+    let parts: PlannedSegment[];
+    if (p.start !== undefined || p.end !== undefined || !own.length) {
+      const a = p.start ?? m.start_s;
+      const b = p.end ?? m.end_s;
+      const inside = cues.filter((c) => c.t >= a - 0.5 && c.t <= b);
+      const firstCue = inside[0];
+      const lastCue = inside[inside.length - 1];
+      if (!firstCue || !lastCue)
+        return { ok: false, line: `No captions in ${p.clip} from ${a} to ${b}.` };
+      parts = [
+        {
+          from: firstCue.t,
+          to: lastCue.end,
+          first: 1,
+          last: inside.length,
+          firstText: clean(firstCue.text),
+          lastText: clean(lastCue.text),
+          speaker: own[0]?.speaker ?? m.speaker,
+          party: own[0]?.party ?? m.party,
+        },
+      ];
+    } else parts = own;
+    parts.forEach((g, i) => {
+      segs.push({
+        ...g,
+        source: m.source_id,
+        ...(i === 0 && p.chapter ? { chapter: p.chapter.slice(0, 120) } : {}),
+      });
+      texts.push(
+        cues
+          .filter((c) => c.t >= g.from - 0.5 && c.t <= g.to)
+          .map((c) => clean(c.text))
+          .join(" "),
+      );
+    });
+  }
+  const first = segs[0];
+  if (!first) return { ok: false, line: "No parts." };
+  const id = newId();
+  await run(
+    env.DB,
+    `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
+     status, kind, segments, headline, dek, post, story)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, '[]', '[]', 'planned', 'thread', ?, ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''))`,
+    [
+      id,
+      first.source,
+      ottawaDay(),
+      first.from,
+      first.to,
+      first.speaker,
+      first.party,
+      texts.join("\n").slice(0, 20000),
+      first.firstText.slice(0, 200),
+      JSON.stringify(["Joined by hand"]),
+      JSON.stringify(segs),
+      opts.headline.trim().slice(0, 200),
+      opts.dek ?? "",
+      opts.post ?? "",
+      opts.story ?? "",
+    ],
+  );
+  return { ok: true, line: `Filed ${segs.length} stretches as one cut.`, id };
+}
+
 export async function cutNextPlanned(
   env: Env,
   n: number,
