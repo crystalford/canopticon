@@ -548,6 +548,7 @@
   ],
   "kept": "the claim"
  },
+ "articles/carneys-g20-speech-in-miami": {"unit": "bars", "subj": "spending growth, Budget 2026", "max": 12, "rows": [["2026-27", 10.7, "10.7%", true], ["2027-28", 0.8, "0.8%", false], ["2028-29", 1.7, "1.7%", false], ["2029-30", 2.4, "2.4%", false]]},
  "articles/car-deals-ottawa-and-ontario-split": {
   "unit": "pairs",
   "subj": "The car deals Ottawa and Ontario split",
