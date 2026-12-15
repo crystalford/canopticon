@@ -1,0 +1,155 @@
+// Admin's YouTube page (2026-12-15): what YouTube tells the clipper. How long
+// people watched each upload (YouTube Analytics), what is breaking out on
+// the Canadian politics and news channels it watches, and what viewers ask
+// under the videos. The editor, the story desk and the commentary notes are
+// given all three; this page is where the author sees them and edits the
+// list of channels.
+
+import type {
+  BreakoutRow,
+  RadarChannel,
+  RetentionRow,
+  ViewerComment,
+} from "../../clips/yt-insights";
+import { keptAt } from "../../clips/yt-insights";
+import { esc, shell } from "../layout";
+import { adminFrame, adminHead } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
+
+export interface YouTubePage {
+  connected: boolean;
+  analytics: boolean | null;
+  retention: Array<RetentionRow & { id: string }>;
+  breakouts: Array<BreakoutRow & { video_id: string }>;
+  channels: RadarChannel[];
+  comments: Array<ViewerComment & { story: string | null; clip_id: string | null }>;
+  lastRead: string | null;
+  reading: boolean;
+  flash: { error?: string | undefined; done?: string | undefined };
+}
+
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+/** The drop-off curve as a small line, the share still watching across the
+ *  clip. A Short watched again can go above 100%; the line is scaled to
+ *  whichever is higher. Pure. */
+export function curveSvg(curve: number[], w = 120, h = 32): string {
+  if (curve.length < 2) return "";
+  const top = Math.max(1, ...curve);
+  const pts = [1, ...curve].map((v, i, a) => {
+    const x = (i / (a.length - 1)) * (w - 2) + 1;
+    const y = h - 1 - (Math.min(v, top) / top) * (h - 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  return `<svg class="yt-curve" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="var(--cobalt)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+
+function retentionItem(r: RetentionRow & { id: string }): string {
+  let curve: number[] = [];
+  try {
+    curve = r.yt_curve ? (JSON.parse(r.yt_curve) as number[]) : [];
+  } catch {}
+  const len =
+    r.clip_end !== null && r.clip_start !== null ? Math.max(0, r.clip_end - r.clip_start) : 0;
+  const k = keptAt(curve, 3, len);
+  return `<li class="yt-ri"><a href="/admin/clips/${esc(r.id)}" class="yt-rh">${esc(r.headline ?? "Untitled clip")}</a><span class="yt-rm"><b>${Math.round(r.yt_avg_pct)}%</b> watched${k !== null ? ` · ${Math.round(k * 100)}% still there at 3 s` : ""} · ${len ? mmss(len) : "?"} · ${(r.yt_views ?? 0).toLocaleString("en-CA")} views</span>${r.opening ? `<span class="yt-ro">Opens: “${esc(r.opening.slice(0, 110))}”</span>` : ""}${curveSvg(curve)}</li>`;
+}
+
+const age = (iso: string, now: Date) => {
+  const h = Math.max(0, (now.getTime() - Date.parse(iso)) / 3600_000);
+  return h < 24 ? `${Math.round(h)} h old` : `${Math.round(h / 24)} d old`;
+};
+
+export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
+  const note = a.flash.error
+    ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
+    : a.flash.done
+      ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
+      : "";
+  const found = a.channels.filter((c) => !c.missing);
+  const tile = (k: string, v: string, sub: string, warn = false) =>
+    `<div class="hm-t${warn ? " warn" : ""}"><span class="hm-tk">${esc(k)}</span><span class="hm-tv">${esc(v)}</span><span class="hm-ts">${esc(sub)}</span></div>`;
+  const strip = `<div class="hm-strip">${[
+    tile(
+      "Watch time",
+      a.analytics === true ? "On" : "Off",
+      a.analytics === true ? `${a.retention.length} clips read` : "Settings → Reconnect YouTube",
+      a.analytics !== true,
+    ),
+    tile("Channels watched", String(found.length), `${a.channels.length - found.length} not found`),
+    tile("Breaking out", String(a.breakouts.length), "3× their usual, last 7 days"),
+    tile("Viewer comments", String(a.comments.length), "kept, last 7 days"),
+  ].join("")}</div>`;
+  const readBtn = a.connected
+    ? `<form method="post" action="/op/admin/clips/youtube/insights"><button type="submit" class="btn sm"${a.reading ? " disabled" : ""}>${a.reading ? "Reading…" : "Read now"}</button></form>`
+    : "";
+  const last = `<p class="adm-k yt-last">${a.lastRead ? `Last read ${esc(a.lastRead)} (Ottawa time). ` : ""}It reads again with the full check, at most every six hours.</p>`;
+
+  const sorted = [...a.retention].sort((x, y) => y.yt_avg_pct - x.yt_avg_pct);
+  const best = sorted.slice(0, 6);
+  const worst = sorted.length > 6 ? sorted.slice(-Math.min(6, sorted.length - 6)).reverse() : [];
+  const retention = `<section class="adm-card yt-card"><h2>How your clips held viewers</h2><p class="adm-k">The average share of each clip watched, from YouTube Analytics, and how many were still there three seconds in. The editor is shown both ends of this list with each clip's first words, so it opens cuts the way the clips that held people did.</p>${
+    a.analytics !== true
+      ? `<p class="adm-q">The site can't read watch time yet. On <a href="/admin/settings#shorts" class="ulink">Settings</a>, open Watch time under YouTube: switch on the YouTube Analytics API in your Google project, then Reconnect YouTube.</p>`
+      : sorted.length
+        ? `<div class="yt-cols"><div><h3>Held best</h3><ol class="yt-rl">${best.map(retentionItem).join("")}</ol></div>${worst.length ? `<div><h3>Lost fastest</h3><ol class="yt-rl">${worst.map(retentionItem).join("")}</ol></div>` : ""}</div>`
+        : '<p class="adm-q">No watch time yet. YouTube reports it a day or two after upload.</p>'
+  }</section>`;
+
+  const boRows = a.breakouts
+    .map(
+      (b) =>
+        `<tr><td><span class="yt-x">${esc(String(b.ratio ?? "?"))}×</span></td><td><a href="https://www.youtube.com/watch?v=${esc(b.video_id)}" class="ulink" rel="noopener" target="_blank">${esc(b.title)}</a></td><td>${esc(b.channel_title ?? "")}</td><td>${b.form === "short" ? "Short" : "Video"}${b.seconds ? ` ${mmss(b.seconds)}` : ""}</td><td>${b.views.toLocaleString("en-CA")}</td><td>${esc(age(b.published_at, now))}</td></tr>`,
+    )
+    .join("");
+  const chanList = a.channels
+    .map(
+      (c) =>
+        `<li class="yt-ch${c.missing ? " miss" : ""}"><span><b>${esc(c.title ?? c.q)}</b>${c.handle ? ` <span class="adm-k">${esc(c.handle)}</span>` : ""}${c.missing ? ' <span class="adm-k">YouTube found no such channel</span>' : c.id ? "" : ' <span class="adm-k">looked up at the next read</span>'}</span><form method="post" action="/op/admin/clips/youtube/radar"><input type="hidden" name="remove" value="${esc(c.q)}"><button type="submit" class="btn sm ghost">Remove</button></form></li>`,
+    )
+    .join("");
+  const radar = `<section class="adm-card yt-card"><h2>Breaking out on other channels</h2><p class="adm-k">Videos from the last week getting three times or more their channel's usual views for a Short or a video. The editor is shown the top ten, as what people are watching now.</p>${
+    a.breakouts.length
+      ? `<div class="sx-tw"><table class="sx-t yt-t"><thead><tr><th>Usual</th><th>Video</th><th>Channel</th><th>Form</th><th>Views</th><th>Age</th></tr></thead><tbody>${boRows}</tbody></table></div>`
+      : `<p class="adm-q">${a.connected ? "Nothing breaking out yet, or not read yet. Press Read now." : "Connect YouTube on Settings first."}</p>`
+  }<details class="yt-chs"><summary>Channels watched (${a.channels.length})</summary><ul class="yt-chl">${chanList}</ul><form method="post" action="/op/admin/clips/youtube/radar" class="yt-add"><label for="yt-add">Add channels: a @handle, a channel address, or a name (a name costs a search, so a handle is better). One a line.</label><textarea id="yt-add" name="add" rows="3" placeholder="@CBCNews"></textarea><button type="submit" class="btn sm primary">Add</button></form></details></section>`;
+
+  const groups = new Map<string, typeof a.comments>();
+  for (const c of a.comments) {
+    const k = c.own ? (c.story ?? "Your clips") : `Under “${(c.video_title ?? "").slice(0, 90)}”`;
+    groups.set(k, [...(groups.get(k) ?? []), c]);
+  }
+  const comments = `<section class="adm-card yt-card"><h2>What viewers ask and say</h2><p class="adm-k">The top comments under your uploads and under breakout videos on the day's big stories, questions first. Names are not kept. Stories to write and the commentary notes get the ones on their story, as what people ask, never as facts.</p>${
+    groups.size
+      ? `<div class="yt-cg">${[...groups]
+          .slice(0, 10)
+          .map(
+            ([k, cs]) =>
+              `<div class="yt-cgi"><h3>${esc(k)}</h3><ul class="yt-cl">${cs
+                .slice(0, 5)
+                .map(
+                  (c) =>
+                    `<li${c.question ? ' class="q"' : ""}><p>${esc(c.text.length > 320 ? `${c.text.slice(0, 320).trimEnd()} …` : c.text)}</p><span class="adm-k">${c.question ? "Question · " : ""}${c.likes} like${c.likes === 1 ? "" : "s"}${c.own && c.clip_id ? ` · <a href="/admin/clips/${esc(c.clip_id)}" class="ulink">the clip</a>` : ""}</span></li>`,
+                )
+                .join("")}</ul></div>`,
+          )
+          .join("")}</div>`
+      : '<p class="adm-q">No comments kept yet.</p>'
+  }</section>`;
+
+  const body = `${adminHead(
+    "Clips",
+    "What YouTube tells the clipper: how long people watch your clips, what is breaking out on other channels, and what viewers ask.",
+    readBtn,
+  )}${clipsTabs("youtube")}${note}${strip}${last}${retention}${radar}${comments}`;
+  return shell({
+    title: "YouTube",
+    description: "What YouTube tells the clipper.",
+    path: "/admin/clips/youtube",
+    signedIn: true,
+    noindex: true,
+    app: true,
+    mainClass: "adm-page",
+    body: adminFrame("clips", body),
+  });
+}

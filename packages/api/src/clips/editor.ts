@@ -297,6 +297,7 @@ export function editorPrompt(
   lessons: string[] = [],
   cutToday: string[] = [],
   waves: Array<{ title: string; outlets: string[] }> = [],
+  insights: { retention: string[]; breakouts: string[] } = { retention: [], breakouts: [] },
 ): string {
   const figs = figures.length
     ? `\n\nFigures on the record, for graphics (id, story, figure, what it is):
@@ -330,6 +331,20 @@ ${cutToday.join("\n")}
     ? `
 How recent clips did as YouTube Shorts (views, likes, the posting score each was given, length, where, headline). Views take a day or two to settle. Let this shape your posting scores: score a cut by how like the most watched it is, and mark down what resembles the least watched, whatever its subject's importance:
 ${lessons.join("\n")}
+`
+    : ""
+}${
+  insights.retention.length
+    ? `
+How long people stayed (YouTube Analytics: the average share of each clip watched, and how many were still watching three seconds in, with its first words). The first seconds decide whether anyone stays: open each cut where the clips that held viewers opened (straight into a charged line, a number, a direct question), and never on a greeting, a thank-you or a run-up. Score a cut lower when its opening is like those that lost viewers fastest:
+${insights.retention.join("\n")}
+`
+    : ""
+}${
+  insights.breakouts.length
+    ? `
+Breaking out on other Canadian politics and news channels this week (views against the channel's usual). This is what people are watching now: a cut on the same subject or with the same kind of moment scores higher. Never copy a title:
+${insights.breakouts.join("\n")}
 `
     : ""
 }

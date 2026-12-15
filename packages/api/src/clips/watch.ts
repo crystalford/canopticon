@@ -1561,6 +1561,14 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       await readBackYouTube(env, f).catch((e: Error) => `YouTube read-back: ${e.message}`),
     );
   }
+  // 4b. What YouTube says beyond views (2026-12-15): watch time, what is
+  // breaking out elsewhere, viewers' comments. Each at most every six hours.
+  {
+    const { readInsights } = await import("./yt-insights");
+    lines.push(
+      ...(await readInsights(env, f).catch((e: Error) => [`YouTube insights: ${e.message}`])),
+    );
+  }
   return picked ? { lines, picked } : { lines };
 }
 
@@ -2436,6 +2444,9 @@ export async function planSession(
         await (await import("./youtube")).youtubeLessons(env).catch(() => []),
         await cutTodayElsewhere(env, sourceId),
         bigNow.slice(0, 3),
+        await (await import("./yt-insights"))
+          .insightLessons(env)
+          .catch(() => ({ retention: [], breakouts: [] })),
       ),
       maxTokens: 16000,
     },

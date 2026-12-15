@@ -2599,6 +2599,25 @@ app.post("/clips/limits", async (c) => {
     await setPostingLimits(c.env, x ? Number(x) : now.x, shorts ? Number(shorts) : now.shorts),
   );
 });
+// YouTube insights (2026-12-15): read them now and say what came back, and
+// what each watched channel resolved to. Counts and public titles only.
+app.post("/clips/youtube/insights", async (c) => {
+  const yi = await import("../clips/yt-insights.ts");
+  const lines = await yi.readInsights(c.env, fetch, true);
+  const channels = (await yi.radarChannels(c.env)).map((x) => ({
+    q: x.q,
+    title: x.title ?? null,
+    handle: x.handle ?? null,
+    missing: !!x.missing,
+  }));
+  const top = (await yi.breakouts(c.env, 10)).map((b) => ({
+    ratio: b.ratio,
+    views: b.views,
+    channel: b.channel_title,
+    title: b.title,
+  }));
+  return c.json({ lines, channels, top, analytics: await yi.analyticsGranted(c.env, 1) });
+});
 app.post("/clips/hansard/video", async (c) => {
   const item = c.req.query("item") ?? "";
   // ?job=1 files the same job as the Footage page's button, so a long cut

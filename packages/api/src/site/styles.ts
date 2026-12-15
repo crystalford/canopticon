@@ -14,7 +14,12 @@
 //   - the reading column is 720px and nothing inside it sets its own measure.
 
 import { BRAND_CSS } from "./pages/brand-css";
-import { PIPELINE_CSS, SOURCES_ADMIN_CSS, SOURCES_CSS } from "./pages/clip-sources-css";
+import {
+  PIPELINE_CSS,
+  SOURCES_ADMIN_CSS,
+  SOURCES_CSS,
+  YT_INSIGHTS_CSS,
+} from "./pages/clip-sources-css";
 import { coverRules, coverTokens } from "./pages/cover-tokens";
 import { emblemRules, emblemTokens } from "./pages/emblems";
 import { STUDIO_CSS } from "./pages/studio-css";
@@ -3078,6 +3083,7 @@ ${BRAND_CSS}
 ${SOURCES_CSS}
 ${SOURCES_ADMIN_CSS}
 ${PIPELINE_CSS}
+${YT_INSIGHTS_CSS}
 .rail-cover { background: var(--cv-card); }
 
 /* Wide tables and reference lists (2026-12-02). A table of five or more
@@ -3153,6 +3159,7 @@ html.embed, body.embed { margin: 0; background: #fff; }
 .sh-con { flex: 1 1 auto; min-width: 0; }
 .sh-con summary { cursor: pointer; list-style: none; }
 .sh-con summary::-webkit-details-marker { display: none; }
+.sh-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .sh-con[open] summary { margin-bottom: 10px; }
 .sh-p { margin: 0 0 16px; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); scroll-margin-top: 80px; }
 .sh-k { font-size: var(--t-sm); color: var(--muted); }

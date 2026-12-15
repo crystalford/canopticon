@@ -525,6 +525,46 @@ app.post("/admin/clips/sources/check", async (c) => {
     303,
   );
 });
+// Admin's YouTube page (2026-12-15): read watch time, the breakout radar
+// and comments now, in the background; edit the channels watched.
+const toYouTube = (kind: "done" | "error", text: string) =>
+  `/admin/clips/youtube?${kind}=${encodeURIComponent(text)}`;
+app.post("/admin/clips/youtube/insights", async (c) => {
+  const j = await enqueue(c.env, "insights", null, "Reading YouTube", {
+    page: "/admin/clips/youtube",
+  });
+  return c.redirect(
+    toYouTube(
+      "done",
+      j.already ? "YouTube is already being read." : `Reading YouTube now.${LEAVE}`,
+    ),
+    303,
+  );
+});
+app.post("/admin/clips/youtube/radar", async (c) => {
+  const f = await c.req.formData();
+  const yi = await import("../../clips/yt-insights");
+  const list = await yi.radarChannels(c.env);
+  const remove = String(f.get("remove") ?? "");
+  if (remove) {
+    await yi.saveRadarChannels(
+      c.env,
+      list.filter((x) => x.q !== remove),
+    );
+    return c.redirect(toYouTube("done", `Stopped watching ${remove}.`), 303);
+  }
+  const next = yi.addChannels(list, String(f.get("add") ?? ""));
+  const added = next.length - list.length;
+  if (!added) return c.redirect(toYouTube("error", "Nothing new to add."), 303);
+  await yi.saveRadarChannels(c.env, next);
+  return c.redirect(
+    toYouTube(
+      "done",
+      `Added ${added} channel${added === 1 ? "" : "s"}. They are looked up at the next read: press Read now to do it at once.`,
+    ),
+    303,
+  );
+});
 app.post("/admin/clips/sources/limits", async (c) => {
   const f = await c.req.formData();
   const key = String(f.get("key") ?? "");
@@ -985,10 +1025,19 @@ app.post("/admin/clips/youtube/start", async (c) => {
   const b = await c.req.parseBody();
   // A second channel (2026-12-12) uses the main channel's Google app: no
   // keys to paste, only the channel to pick at Google.
-  const slot = String(b.second ?? "") === "1" ? 2 : 1;
+  // Reconnect (2026-12-15): approve again with the Google app already kept,
+  // so a key can take a new permission (YouTube Analytics) without pasting.
+  const again = String(b.reconnect ?? "");
+  const slot = String(b.second ?? "") === "1" || again === "2" ? 2 : 1;
   let clientId = String(b.clientId ?? "").trim();
   let clientSecret = String(b.clientSecret ?? "").trim();
-  if (slot === 2) {
+  if (again === "1" || again === "2") {
+    const kept = (await getSecret(c.env, "youtube_oauth")).value;
+    if (!kept) return c.redirect(toSettings("error", "Connect YouTube first."), 303);
+    const m = JSON.parse(kept) as { clientId: string; clientSecret: string };
+    clientId = m.clientId;
+    clientSecret = m.clientSecret;
+  } else if (slot === 2) {
     const main = (await getSecret(c.env, "youtube_oauth")).value;
     if (!main)
       return c.redirect(toSettings("error", "Connect the main YouTube channel first."), 303);
@@ -1070,6 +1119,7 @@ app.get("/admin/clips/youtube/callback", async (c) => {
       expires: t.expires,
       channel: name,
       ...(info ? { channelId: info.id } : {}),
+      ...(t.scope ? { scopes: t.scope, analytics: t.scope.includes("yt-analytics") } : {}),
     }),
     name,
   );
