@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-14T23:15:46Z",
-  "run_id": "49417471566",
+  "requested_at": "2026-12-15T21:34:55Z",
+  "run_id": "49652970853",
   "method": "POST",
-  "path": "/v1/admin/clips/commentary/by-hand?id=deb5113883c54b54&beats=%5B%7B%22at%22%3A%2040.5%2C%20%22say%22%3A%20%22Slowed%20it%3F%20His%20own%20budget%20has%20spending%20going%20up%20almost%209%20per%20cent%20this%20year.%20Last%20year%20they%20said%20it%27d%20be%20under%20one.%20The%20slowdown%27s%20in%20the%20plan%20for%20later.%20It%20hasn%27t%20happened.%20And%20the%20public%20service%20is%20down%20about%206%20per%20cent%20so%20far.%20Ten%20is%20the%20goal.%22%7D%2C%20%7B%22at%22%3A%2053.6%2C%20%22say%22%3A%20%22The%202%20per%20cent%20is%20true.%20%5C%22All%20for%20capital%5C%22%20isn%27t%2C%20even%20by%20his%20own%20rules.%20About%20three%20and%20a%20half%20billion%20of%20this%20year%27s%20deficit%20goes%20to%20day-to-day%20spending.%20And%20those%20rules%20count%20a%20pile%20of%20tax%20breaks%20as%20capital.%20Count%20them%20the%20normal%20way%2C%20like%20the%20budget%20officer%20does%2C%20and%20it%27s%20about%2022%20billion.%22%7D%2C%20%7B%22at%22%3A%2072.01%2C%20%22say%22%3A%20%22That%27s%20him%20at%20home.%20In%20February%20the%20US%20Supreme%20Court%20threw%20out%20Trump%27s%20emergency%20tariffs%20on%20Canada.%20In%20Miami%2C%20at%20Trump%27s%20resort%2C%20he%20didn%27t%20bring%20up%20tariffs%20once.%22%7D%2C%20%7B%22at%22%3A%2083.83%2C%20%22say%22%3A%20%22If%20they%27re%20unlawful%20in%20Ottawa%2C%20they%27re%20unlawful%20in%20Miami.%22%7D%5D",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"ab123202d51144e9\",\n  \"beats\": [\n    {\n      \"at\": 40.5,\n      \"say\": \"Slowed it? His own budget has spending going up almost 9 per cent this year. Last year they said it'd be under one. The slowdown's in the plan for later. It hasn't happened. And the public service is down about 6 per cent so far. Ten is the goal.\"\n    },\n    {\n      \"at\": 53.6,\n      \"say\": \"The 2 per cent is true. \\\"All for capital\\\" isn't, even by his own rules. About three and a half billion of this year's deficit goes to day-to-day spending. And those rules count a pile of tax breaks as capital. Count them the normal way, like the budget officer does, and it's about 22 billion.\"\n    },\n    {\n      \"at\": 72.01,\n      \"say\": \"That's him at home. In February the US Supreme Court threw out Trump's emergency tariffs on Canada. In Miami, at Trump's resort, he didn't bring up tariffs once.\"\n    },\n    {\n      \"at\": 83.83,\n      \"say\": \"If they're unlawful in Ottawa, they're unlawful in Miami.\"\n    }\n  ]\n}"
+  "path": "/v1/admin/clips/youtube/insights",
+  "status": 0,
+  "body": ""
 }
