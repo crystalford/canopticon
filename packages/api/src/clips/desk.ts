@@ -272,6 +272,7 @@ export function storyBrief(
   history: HansardHit[],
   mode: "article" | "research",
   site = "https://canopticon.com",
+  viewers: string[] = [],
 ): string {
   const clips = (s.unwritten.length ? s.unwritten : s.clips).slice(0, 6);
   const out: string[] = [];
@@ -336,6 +337,16 @@ export function storyBrief(
       "Look for what changed: a position then and now, a promise and what happened, a figure that moved.",
     );
   }
+  if (viewers.length) {
+    // What viewers ask under the videos (2026-12-15, clips/yt-insights.ts).
+    out.push(
+      "",
+      "## What viewers ask and say (YouTube comments)",
+      ...viewers,
+      "",
+      "These are comments, not facts: they show what people want answered or have wrong. Answer a question here if the piece can, and never quote a commenter.",
+    );
+  }
   out.push(
     "",
     mode === "article"
@@ -354,5 +365,7 @@ export async function briefFor(
   const s = await deskStory(env, story);
   if (!s) return null;
   const history = await saidBefore(env, s);
-  return { story: s, brief: storyBrief(s, history, mode) };
+  const yi = await import("./yt-insights");
+  const viewers = yi.commentLines(await yi.storyComments(env, s.story).catch(() => []));
+  return { story: s, brief: storyBrief(s, history, mode, undefined, viewers) };
 }

@@ -21,6 +21,9 @@ export interface SettingsArgs {
   youtube?: string | null;
   /** The second YouTube channel's name, when connected (2026-12-12). */
   youtube2?: string | null;
+  /** Whether the main channel's key may read YouTube Analytics (2026-12-15):
+   *  null when not known yet. */
+  ytAnalytics?: boolean | null;
   /** The home downloader (2026-12-11): its status, and its install command
    *  right after it is set up. */
   fetcher?: { status: AgentStatus; hasToken: boolean; setup?: string | null };
@@ -68,14 +71,30 @@ export function fetcherRow(f: NonNullable<SettingsArgs["fetcher"]>): string {
 export function youtubeRow(
   channel: string | null | undefined,
   second: string | null | undefined = null,
+  analytics: boolean | null = true,
 ): string {
+  // Watch time (2026-12-15): YouTube Analytics needs its own API switched on
+  // in the Google project and a fresh approval with the new permission.
+  const watchRow =
+    channel && analytics !== true
+      ? `<li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>Watch time</strong>: the site can't read how long people watch yet. <span class="ulink">Turn it on</span></summary>
+<ol class="cl-steps">
+<li>Go to <strong>console.cloud.google.com</strong>, signed in with the account that owns the channel, and pick the project you made for Canopticon at the top of the page.</li>
+<li>Open <strong>APIs &amp; Services → Library</strong>, search for <strong>YouTube Analytics API</strong>, open it and press <strong>Enable</strong>. (This is a different API from the YouTube Data API you enabled before.)</li>
+<li>Come back here and press <strong>Reconnect YouTube</strong>. On Google's screen pick <strong>${esc(channel)}</strong>, press Advanced and Go to canopticon.com if Google warns, tick every permission (including <strong>View YouTube Analytics reports</strong>) and press Continue.</li>
+${second ? `<li>Then press <strong>Reconnect the second channel</strong> and pick <strong>${esc(second)}</strong> the same way.</li>` : ""}
+</ol>
+<div class="sh-btns"><form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="reconnect" value="1"><button type="submit" class="btn sm primary">Reconnect YouTube</button></form>${second ? '<form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="reconnect" value="2"><button type="submit" class="btn sm">Reconnect the second channel</button></form>' : ""}</div></details></li>`
+      : channel
+        ? `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Watch time</strong> is read from YouTube Analytics for each upload, for the editor and the YouTube page</span></li>`
+        : "";
   // The second channel (2026-12-12): same Google app, picked on Google's
   // channel screen; its key uploads only there.
   const secondRow = second
     ? `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Second channel</strong>: <strong>${esc(second)}</strong> takes the clips scored 5 or 6, and the 7s and up once ${esc(channel ?? "the main channel")} has had its 10 for the day</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube2_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`
     : `<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>Second channel</strong> for the clips scored 5 or 6, which skip ${esc(channel ?? "the main channel")}. Press Connect, then on Google's screen pick the other channel, not ${esc(channel ?? "the main one")}. Google's screen lists your own account (your name) and then each extra channel, sometimes under a name it had before you renamed it; count down your channels in YouTube's Switch account list to tell which is which. Settings then shows the channel's @handle so you can check.</span><form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="second" value="1"><button type="submit" class="btn sm primary">Connect a second channel</button></form></li>`;
   return channel
-    ? `<ul class="sh-accs"><li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>YouTube</strong> uploads directly to <strong>${esc(channel)}</strong>, so YouTube no longer goes through Buffer</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>${secondRow}</ul>`
+    ? `<ul class="sh-accs"><li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>YouTube</strong> uploads directly to <strong>${esc(channel)}</strong>, so YouTube no longer goes through Buffer</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>${secondRow}${watchRow}</ul>`
     : `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>YouTube</strong> is not connected directly, so YouTube goes through Buffer (three a day). <span class="ulink">Connect it</span></summary>
 <ol class="cl-steps">
 <li>Go to <strong>console.cloud.google.com</strong>, signed in with the Google account that owns the channel, and create a project (any name, such as Canopticon).</li>
@@ -107,7 +126,7 @@ export function renderSettings(a: SettingsArgs): string {
     `<section class="adm-card adm-set" aria-labelledby="set-${id}"><div class="adm-set-h"><h2 id="set-${id}">${esc(title)}</h2><p>${note}</p></div>${inner}</section>`;
   const body = `${adminHead("Settings", "Connections and keys. Each is tested when you paste it, stored encrypted and never shown again.")}${flash}
 ${section("clips", "Clips and research", `Claude reads each Question Period, plans the cuts and runs the writing workspace (${claude}). X posts the clips you or autopilot queue, at most four a weekday. Apify reads CPAC's YouTube videos, which YouTube will not serve to the site directly.`, clipConnections(a))}
-${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2))}
+${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null))}
 ${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}
 ${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
 ${section("share", "Posting new pieces", "Bluesky and Mastodon post a new piece from the Share page with one button.", accountsSection({ accounts: a.accounts }))}

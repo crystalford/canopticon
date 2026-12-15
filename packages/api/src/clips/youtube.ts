@@ -24,8 +24,11 @@ import { type ClipRow, clipById, credited } from "./data";
 type Fetch = typeof fetch;
 
 export const YT_CALLBACK = "https://canopticon.com/op/admin/clips/youtube/callback";
+/** Uploading, reading the channel's videos and comments, and (2026-12-15)
+ *  YouTube Analytics' watch time, for the editor's lessons. A key approved
+ *  before then lacks the last; Settings offers Reconnect. */
 export const YT_SCOPES =
-  "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
+  "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly";
 /** How many a day the site uploads to the main YouTube channel directly:
  *  three, at least MAIN_GAP_MIN apart, counting uploads made by hand
  *  (2026-12-13, the author: "1-3 spaced out" with a high bar). On 12 December
@@ -85,7 +88,8 @@ export async function tokenRequest(
   form: Record<string, string>,
   f: Fetch = fetch,
 ): Promise<
-  { ok: true; access: string; refresh: string; expires: number } | { ok: false; reason: string }
+  | { ok: true; access: string; refresh: string; expires: number; scope?: string }
+  | { ok: false; reason: string }
 > {
   const res = await f("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -105,6 +109,7 @@ export async function tokenRequest(
     access_token?: string;
     refresh_token?: string;
     expires_in?: number;
+    scope?: string;
   };
   if (!j.access_token) return { ok: false, reason: "Google gave no access token" };
   return {
@@ -112,6 +117,7 @@ export async function tokenRequest(
     access: j.access_token,
     refresh: j.refresh_token ?? "",
     expires: Date.now() + (j.expires_in ?? 3600) * 1000,
+    ...(j.scope ? { scope: j.scope } : {}),
   };
 }
 

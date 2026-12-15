@@ -468,6 +468,9 @@ app.get("/admin/settings", async (c) => {
       buffer: (await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
       youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
+      ytAnalytics: await (await import("../clips/yt-insights"))
+        .analyticsGranted(c.env, 1)
+        .catch(() => null),
       social: await (async () => {
         const so = await import("../clips/social");
         const connected = await so.connectedNetworks(c.env);
@@ -1490,6 +1493,53 @@ app.get("/admin/clips/sources", async (c) => {
       defaultBar: (k) => (k === "house" ? Q.MIN_POST_SCORE : Q.outsideMin()),
       radar,
       ranking,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
+// What YouTube tells the clipper (2026-12-15, clips/yt-insights.ts).
+app.get("/admin/clips/youtube", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/youtube"), { status: 401 });
+  const yi = await import("../clips/yt-insights");
+  const { youtubeConnected } = await import("../clips/youtube");
+  const { one, all } = await import("../lib/d1");
+  const { renderYouTubePage } = await import("./pages/clips-youtube");
+  const [connected, analytics, retention, breakouts, channels, comments, last, jobs] =
+    await Promise.all([
+      youtubeConnected(c.env),
+      yi.analyticsGranted(c.env, 1).catch(() => null),
+      yi.retentionRows(c.env).catch(() => []),
+      yi.breakouts(c.env, 25).catch(() => []),
+      yi.radarChannels(c.env).catch(() => []),
+      yi.recentComments(c.env, 60).catch(() => []),
+      one<{ at: string | null }>(c.env.DB, "SELECT MAX(checked_at) AS at FROM yt_radar").catch(
+        () => null,
+      ),
+      all<{ id: string }>(
+        c.env.DB,
+        "SELECT id FROM admin_jobs WHERE kind = 'insights' AND status IN ('queued', 'running')",
+      ).catch(() => []),
+    ]);
+  const lastRead = last?.at
+    ? new Date(`${last.at.replace(" ", "T")}Z`).toLocaleString("en-CA", {
+        timeZone: "America/Toronto",
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
+  return html(
+    renderYouTubePage({
+      connected,
+      // Rows read prove the permission even on a key kept before it was recorded.
+      analytics: analytics ?? (retention.length ? true : null),
+      retention: retention.flatMap((r) => (r.id ? [{ ...r, id: r.id }] : [])),
+      breakouts,
+      channels,
+      comments,
+      lastRead,
+      reading: jobs.length > 0,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

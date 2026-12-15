@@ -43,7 +43,8 @@ export type JobKind =
   | "practice"
   | "youtube"
   | "social"
-  | "ideas";
+  | "ideas"
+  | "insights";
 
 export interface Job {
   id: string;
@@ -80,6 +81,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   youtube: 60,
   social: 90,
   ideas: 90,
+  insights: 60,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -100,6 +102,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   youtube: "Uploading to YouTube",
   social: "Posting the clip",
   ideas: "Claude is reading the site",
+  insights: "Reading YouTube",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -375,6 +378,12 @@ async function runOne(
       // Video essay ideas from across the site (2026-12-13).
       const { proposeIdeas } = await import("./essay-ideas");
       return proposeIdeas(env, f);
+    }
+    case "insights": {
+      // Watch time, the breakout radar and comments (2026-12-15).
+      const { readInsights } = await import("./yt-insights");
+      const lines = await readInsights(env, f, true);
+      return { ok: true, line: lines.join(" ") };
     }
     case "hansard": {
       // A Hansard answer found in its video and cut (2026-12-10).

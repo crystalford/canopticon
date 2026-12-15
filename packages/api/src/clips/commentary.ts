@@ -279,6 +279,7 @@ export function notesPrompt(
   angle = "",
   tone = "",
   report = "",
+  viewers: string[] = [],
 ): string {
   const turns = parse<Array<{ name?: string; role?: string; party?: string }>>(c.turns, []);
   const who = [
@@ -301,6 +302,9 @@ export function notesPrompt(
     c.background ? `BACKGROUND: ${c.background}` : "",
     who.length ? `WHO SPEAKS: ${who.join("; ")}` : "",
     `THE CLIP'S CAPTIONS (${clipLength(c).toFixed(0)} seconds):\n${lines.join("\n")}`,
+    viewers.length
+      ? `WHAT VIEWERS ASK AND SAY (YouTube comments on this story; not facts, never quoted, never a commenter named; answer one if it fits the point):\n${viewers.join("\n")}`
+      : "",
   ];
   const file = fileOfStory(c.story);
   if (file) {
@@ -537,12 +541,16 @@ export async function writeNotes(
   const before = notesMetaOfRow(r);
   const draftId = before?.research?.draftId;
   const report = draftId ? await researchReport(env, draftId) : "";
+  const yi = await import("./yt-insights");
+  const viewers = c.story
+    ? yi.commentLines(await yi.storyComments(env, c.story, 6).catch(() => []))
+    : [];
   const res = await callClaude(
     env,
     {
       system: NOTES_SYSTEM,
       tool: NOTES_TOOL,
-      user: notesPrompt(c, cues, take, angle, tone, report),
+      user: notesPrompt(c, cues, take, angle, tone, report, viewers),
       maxTokens: 4000,
       webSearch: { maxUses: NOTES_SEARCHES },
     },
