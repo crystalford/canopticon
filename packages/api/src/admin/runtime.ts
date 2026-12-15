@@ -2601,8 +2601,46 @@ app.post("/clips/limits", async (c) => {
 });
 // YouTube insights (2026-12-15): read them now and say what came back, and
 // what each watched channel resolved to. Counts and public titles only.
+// ?job=1 files the Read now job, which outlives the probe's request; GET
+// shows what is stored without reading anything.
+app.get("/clips/youtube/insights", async (c) => {
+  const yi = await import("../clips/yt-insights.ts");
+  const { all } = await import("../lib/d1.ts");
+  const job = await all<{ status: string; line: string | null; finished_at: string | null }>(
+    c.env.DB,
+    "SELECT status, line, finished_at FROM admin_jobs WHERE kind = 'insights' ORDER BY created_at DESC LIMIT 1",
+  ).catch(() => []);
+  const counts = await all<{ radar: number; comments: number; retention: number }>(
+    c.env.DB,
+    `SELECT (SELECT COUNT(*) FROM yt_radar) AS radar, (SELECT COUNT(*) FROM yt_comments) AS comments,
+       (SELECT COUNT(*) FROM clip_moments WHERE yt_avg_pct IS NOT NULL) AS retention`,
+  ).catch(() => []);
+  return c.json({
+    job: job[0] ?? null,
+    counts: counts[0] ?? null,
+    analytics: await yi.analyticsGranted(c.env, 1),
+    channels: (await yi.radarChannels(c.env)).map((x) => ({
+      q: x.q,
+      title: x.title ?? null,
+      handle: x.handle ?? null,
+      missing: !!x.missing,
+    })),
+    top: (await yi.breakouts(c.env, 10)).map((b) => ({
+      ratio: b.ratio,
+      views: b.views,
+      channel: b.channel_title,
+      title: b.title,
+    })),
+  });
+});
 app.post("/clips/youtube/insights", async (c) => {
   const yi = await import("../clips/yt-insights.ts");
+  if (c.req.query("job") === "1") {
+    const { enqueue } = await import("../clips/jobs.ts");
+    return c.json(
+      await enqueue(c.env, "insights", null, "Reading YouTube", { page: "/admin/clips/youtube" }),
+    );
+  }
   const lines = await yi.readInsights(c.env, fetch, true);
   const channels = (await yi.radarChannels(c.env)).map((x) => ({
     q: x.q,
