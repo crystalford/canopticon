@@ -19,7 +19,7 @@
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
-import { type ClipRow, clipById, credited } from "./data";
+import { type ClipRow, clipById } from "./data";
 
 type Fetch = typeof fetch;
 
@@ -300,7 +300,9 @@ export async function sendYouTube(
   // A Short carries no address (2026-12-13): YouTube has made links in
   // Shorts descriptions unclickable since August 2023, and the author would
   // rather the site stay out of the videos. Ordinary videos keep theirs.
-  const description = short ? credited((r.post ?? r.dek ?? "").trim(), r) : uploadDescription(r);
+  // No "Video: <source>" line in posts (2026-12-16, the author: it wastes
+  // characters); the source stays burned on screen and in long descriptions.
+  const description = short ? (r.post ?? r.dek ?? "").trim() : uploadDescription(r);
   const channel: Channel = opts.channel === 2 ? 2 : 1;
   const up = await uploadVideo(
     env,

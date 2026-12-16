@@ -29,7 +29,7 @@
 import type { Env } from "../env";
 import { run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
-import { type ClipRow, clipById, credited } from "./data";
+import { type ClipRow, clipById } from "./data";
 
 type Fetch = typeof fetch;
 
@@ -800,7 +800,9 @@ export async function postClipTo(
   if (!r.public) return { ok: false, line: "Put the clip on the site first." };
   const file = fileFor(n, r);
   if (!file.ok) return { ok: false, line: file.reason };
-  const text = credited((r.post ?? r.quote ?? "").trim(), r);
+  // No "Video: <source>" line in posts (2026-12-16, the author: it wastes
+  // characters); the source stays burned on screen and in long descriptions.
+  const text = (r.post ?? r.quote ?? "").trim();
   const withLink = `${text}\n\nhttps://canopticon.com/clips/${r.id}`;
   const title = r.headline?.trim() || "A clip";
   let res: Done<Posted>;
