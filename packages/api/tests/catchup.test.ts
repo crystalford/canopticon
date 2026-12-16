@@ -269,9 +269,17 @@ describe("the main YouTube channel", () => {
       mainTakes(names, {
         quality: 8,
         headline: "The Prime Minister on the India deal",
-        turns: '[{"name":"Mark Carney"}]',
+        turns: '[{"speaker":"Mark Carney","party":null,"text":"We will"}]',
       }),
     ).toBe(true);
+    // What a guest says is not who speaks.
+    expect(
+      mainTakes(names, {
+        quality: 9,
+        headline: "Frank McKenna on why Canada should take a U.S. trade deal now",
+        turns: '[{"speaker":"Frank McKenna","party":null,"text":"Trump wants a deal"}]',
+      }),
+    ).toBe(false);
     // Whole words only.
     expect(bigPlayer(["Eby"], "Ebyline reports")).toBeNull();
     expect(parseNames("Trump, Carney\n trump \nJoly")).toEqual(["Trump", "Carney", "Joly"]);

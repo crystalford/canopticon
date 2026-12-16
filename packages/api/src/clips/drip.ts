@@ -503,7 +503,9 @@ export async function netPlan(
       ...(c.fresh ? { fresh: true } : {}),
     };
   });
-  const old = slots.filter((x) => !x.fresh);
+  // Older clips the spread rules let go today (a story's daily share held
+  // back is not counted as waiting for tomorrow).
+  const old = slots.filter((x) => !x.fresh && !r.later.has(x.id));
   const clearsAt = old.some((x) => x.at === null)
     ? null
     : old.reduce<string | null>((m, x) => (x.at && (!m || x.at > m) ? x.at : m), null);
