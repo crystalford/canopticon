@@ -670,6 +670,8 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     name: string;
     today: number;
     perDay: number;
+    /** Today's posts with the backlog's catch-up (clips/catchup.ts). */
+    dayCap: number;
     waiting: number;
     next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
     hand?: boolean;
@@ -682,6 +684,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
         : DRIP_NAMES[u.net],
     today: u.today,
     perDay: u.pace.perDay,
+    dayCap: Math.max(u.pace.perDay, u.dayCap ?? 0),
     waiting: u.waiting,
     next: u.next,
   }));
@@ -692,6 +695,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       name: "X",
       today: xToday,
       perDay: pace.x.perDay,
+      dayCap: Math.max(pace.x.perDay, xToday + xSlots.filter((x) => x.at !== null).length),
       waiting: xSlots.length,
       next: first
         ? { id: first.id, headline: first.headline, score: first.score, at: first.at }
@@ -714,14 +718,14 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       u.next
         ? `<a href="/admin/clips/${u.next.id}" class="un-t">${esc(u.next.headline ?? "A clip")}</a>${u.next.score == null ? "" : `<span class="ap-sc" title="Posting score">${u.next.score}</span>`}`
         : '<span class="un-t un-none">Nothing waiting it can take</span><span></span>'
-    }${when(u)}<span class="un-n" title="Posted today against its pace">${u.today} of ${u.perDay}${u.waiting > 1 ? `<span class="adm-k">, ${u.waiting} waiting</span>` : ""}</span>${
+    }${when(u)}<span class="un-n" title="${u.dayCap > u.perDay ? `Posted today. Its pace is ${u.perDay} a day, raised to ${u.dayCap} today to catch up on older clips waiting.` : "Posted today against its pace"}">${u.today} of ${u.dayCap}${u.dayCap > u.perDay ? '<span class="adm-k">, catching up</span>' : ""}${u.waiting > 1 ? `<span class="adm-k">, ${u.waiting} waiting</span>` : ""}</span>${
       u.hand && u.next
         ? `<form method="post" action="/op/admin/clips/hold" class="un-hold"><input type="hidden" name="id" value="${u.next.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>`
         : ""
     }</li>`;
   const moreHand = hand.slice(1);
   const upNextList = ups.length
-    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Each network takes its next clip at its own pace. Times are estimates: a stronger new cut can go first.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
+    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Each network takes its next clip at its own pace. Today's news goes first and sooner; when older clips pile up, a network posts a few more that day to catch up. Times are estimates.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
         moreHand.length
           ? `<p class="ap-more">You also queued for X: ${moreHand.map((h) => `<a href="/admin/clips/${h.id}" class="ulink">${esc(h.headline)}</a>`).join(", ")}.</p>`
           : ""
@@ -767,7 +771,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
 <li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
 <li><strong>Choosing.</strong> Claude reads each recording, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> Each network keeps its own pace (the table above): its posts a day, spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, and the lowest score it takes. At each half-hourly check every network takes the best clip it has not had yet, today's first, the news channels' own clips needing ${NEWS_EXTRA} point more; a big one (a lead scored ${LEAD_MIN_SCORE} or more) goes within half an hour. A post you make by hand counts toward that network's day. A story gets two posts a day on a network, three while every outlet is on it, never two in a row, and a cut that repeats one already posted there is skipped. The main YouTube channel takes its few, at least three hours apart; the second channel takes what the main one does not. Each check reads every upload's YouTube views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day, each a clip with its piece. A clip waits up to ${KEEP_DAYS} days.</li>
+<li><strong>Posting.</strong> Each network keeps its own pace (the table above): its posts a day, spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, and the lowest score it takes. At each half-hourly check every network takes the best clip it has not had yet, the news channels' own clips needing ${NEWS_EXTRA} point more. Today's news goes first: a clip recorded today (or last night and cut since) may go half a gap after the last post and a few past the day's pace, and a big one (a lead scored ${LEAD_MIN_SCORE} or more) within half an hour. When more older clips wait than the rest of the day holds, a network posts up to half again its pace that day, spread over the hours left and never closer than an hour, keeping one post free for today's news. A post you make by hand counts toward that network's day. A story gets two posts a day on a network, three while every outlet is on it, never two in a row, and a cut that repeats one already posted there is skipped. The main YouTube channel takes its few, at least three hours apart; the second channel takes what the main one does not. Each check reads every upload's YouTube views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day, each a clip with its piece. A clip waits up to ${KEEP_DAYS} days.</li>
 </ul>`;
   const perDay = live.reduce((n, o) => n + (o.pace?.perDay ?? 0), 0) + (a.x ? pace.x.perDay : 0);
   const sub = on
