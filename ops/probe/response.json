@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-16T23:55:35Z",
-  "run_id": "49936288000",
+  "requested_at": "2026-12-16T23:55:59Z",
+  "run_id": "49936352066",
   "method": "GET",
-  "path": "/v1/admin/clips/closeup",
+  "path": "/v1/admin/clips/substack",
   "status": 200,
-  "body": "{\n  \"tests\": [\n    {\n      \"id\": \"31ca7f01f13f4a54\",\n      \"at\": \"2026-12-16T23:51:12.555Z\",\n      \"focus\": 0.65,\n      \"frames\": 2,\n      \"found\": 2,\n      \"seconds\": 40.02,\n      \"tight\": 40.02,\n      \"removed\": 0\n    },\n    {\n      \"id\": \"e0c9a39fbf5b4683\",\n      \"at\": \"2026-12-16T23:47:07.811Z\",\n      \"focus\": 0.413,\n      \"frames\": 2,\n      \"found\": 2,\n      \"seconds\": 119.26,\n      \"tight\": 110.62,\n      \"removed\": 8.64\n    }\n  ]\n}"
+  "body": "{\n  \"today\": {\n    \"n\": 0,\n    \"last\": null\n  },\n  \"lane\": [],\n  \"next\": null\n}"
 }
