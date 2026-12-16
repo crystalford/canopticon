@@ -548,6 +548,25 @@
   ],
   "kept": "the claim"
  },
+ "articles/india-trade-deals-and-mobility": {
+  "unit": "bars",
+  "subj": "Moving people in India's trade deals",
+  "max": 70000,
+  "rows": [
+   [
+    "Britain's quota, a year",
+    1800,
+    "1,800",
+    true
+   ],
+   [
+    "Indian economic immigrants to Canada, 2025",
+    68085,
+    "68,085",
+    false
+   ]
+  ]
+ },
  "articles/car-deals-ottawa-and-ontario-split": {
   "unit": "pairs",
   "subj": "The car deals Ottawa and Ontario split",
@@ -857,18 +876,18 @@
  },
  "articles/bank-of-canada-mandate-and-the-december-decision": {
   "unit": "pairs",
-  "subj": "a 2.75% policy rate",
+  "subj": "a 2.5% policy rate",
   "rows": [
    [
     "against total CPI",
-    "about −0.35%",
+    "about −0.6% real",
     0.2,
     true
    ],
    [
     "against CPI-trim",
-    "about +0.95%",
-    0.8,
+    "about +0.7% real",
+    0.7,
     false
    ]
   ]
