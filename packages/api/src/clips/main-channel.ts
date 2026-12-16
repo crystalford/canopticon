@@ -89,11 +89,24 @@ export function bigPlayer(
   return null;
 }
 
+/** The speakers in a clip's stored turns: their names and roles, never
+ *  what they said (a guest who mentions Trump is not Trump; the first pass
+ *  matched the words and queued Frank McKenna). */
+export function speakersOf(turns: string | null): string[] {
+  try {
+    const t = JSON.parse(turns || "[]") as Array<{ speaker?: string | null; name?: string | null }>;
+    if (!Array.isArray(t)) return [];
+    return t.flatMap((x) => [x?.speaker ?? "", x?.name ?? ""]).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 /** Whether the main channel may take a clip. */
 export function mainTakes(
   names: string[],
   c: { quality: number | null; headline: string | null; turns: string | null },
 ): boolean {
   if ((c.quality ?? 0) < MAIN_QUALITY_MIN) return false;
-  return bigPlayer(names, c.headline, c.turns) !== null;
+  return bigPlayer(names, c.headline, ...speakersOf(c.turns)) !== null;
 }
