@@ -24,6 +24,13 @@ export interface Correction {
 
 export const CORRECTIONS: Correction[] = [
   {
+    date: "2026-12-16",
+    kind: "Corrected",
+    title: "India's share of Canada's economic immigration",
+    route: "/articles/a-third-of-the-places",
+    what: "Argued that Canada should \"keep visa terms out of trade deals\". Canada's own trade deals already let business people from many partners work here without a Labour Market Impact Assessment, so that was never Canada's practice. The argument now asks for no immigration terms for one country in a trade deal (yearly quotas, set numbers of work visas, post-study rights, working holidays), beyond the business entry Canada gives every partner, and links the new brief on India's trade deals.",
+  },
+  {
     date: "2026-12-11",
     kind: "Corrected",
     title: "Ottawa's battery bet",
