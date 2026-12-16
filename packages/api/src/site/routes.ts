@@ -1398,6 +1398,9 @@ app.get("/admin/clips", async (c) => {
       pipeline: await clipsPipeline(c.env).catch(() => undefined),
       outlets: await (await import("../clips/outlets")).outlets(c.env).catch(() => []),
       pace: await (await import("../clips/drip")).paces(c.env).catch(() => undefined),
+      mainNames: await (await import("../clips/main-channel"))
+        .mainNames(c.env)
+        .catch(() => undefined),
       upNext: await (await import("../clips/drip")).upNext(c.env).catch(() => undefined),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),

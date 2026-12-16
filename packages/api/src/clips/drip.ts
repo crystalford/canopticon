@@ -24,13 +24,21 @@
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
-import { type Room, dayRoom, isFresh, laneOrder, schedule, slotFor } from "./catchup";
+import {
+  CLEAR_BY,
+  LATE_UNTIL,
+  type Room,
+  dayRoom,
+  isFresh,
+  laneOrder,
+  schedule,
+  slotFor,
+} from "./catchup";
 import {
   GAP_SLACK_MIN,
   HELD,
   KEEP_DAYS,
   LEAD_MIN_SCORE,
-  LEAD_SHORT_GAP_MIN,
   POST_FROM,
   POST_UNTIL,
   TIKTOK_PER_DAY,
@@ -39,6 +47,7 @@ import {
   mayPost,
   oldestDay,
   ottawaAt,
+  ottawaClock,
   ottawaDay,
   shortsGapMin,
 } from "./queue";
@@ -185,10 +194,12 @@ export async function routes(env: Env): Promise<Partial<Record<DripNet, Route>>>
   ]);
   if (buf.includes("tiktok")) out.tiktok = "buffer";
   if (yt) out.youtube = "youtube";
+  // Connected directly first; otherwise through Buffer when Buffer has it
+  // (2026-12-16: Facebook, LinkedIn, Bluesky and Mastodon through Buffer too).
   for (const n of ["instagram", "threads", "facebook", "bluesky", "mastodon", "linkedin"] as const)
     if (direct[n]) {
       if (await autoOn(env, n)) out[n] = "direct";
-    } else if ((n === "instagram" || n === "threads") && buf.includes(n)) out[n] = "buffer";
+    } else if (buf.includes(n)) out[n] = "buffer";
   return out;
 }
 
@@ -209,6 +220,9 @@ type Row = {
   clip_end: number | null;
   buffer_sent: string | null;
   cut_at: string | null;
+  /** The quality score alone, without timing points. */
+  quality: number | null;
+  turns: string | null;
 };
 
 export type DripCand = LaneCand & {
@@ -254,17 +268,20 @@ export function sentAt(raw: string | null, net: string): number | null {
 export function fits(
   net: DripNet,
   r: Pick<Row, "vertical_key" | "clip_key" | "clip_start" | "clip_end">,
+  route?: Route,
 ): boolean {
   if (net === "x" || net === "youtube2") return true;
   const f = FITS[net];
   const s = Math.max(0, (r.clip_end ?? 0) - (r.clip_start ?? 0));
+  // Buffer takes the vertical, three minutes at most but on TikTok.
+  if (route === "buffer" && net !== "tiktok") return !!r.vertical_key && s <= 180;
   if (s > f.maxS) return false;
   return f.vertical ? !!r.vertical_key : !!(r.clip_key || r.vertical_key);
 }
 
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
 const SCORE = "(post_score + COALESCE(post_timing, 0))";
-const COLS = `id, day, ${BIG} AS lead, headline, ${SCORE} AS post_score, story, source_id, start_s, end_s, segments, vertical_key, clip_key, clip_start, clip_end, buffer_sent, cut_at`;
+const COLS = `id, day, ${BIG} AS lead, headline, ${SCORE} AS post_score, story, source_id, start_s, end_s, segments, vertical_key, clip_key, clip_start, clip_end, buffer_sent, cut_at, post_score AS quality, turns`;
 
 /** One network's waiting clips in its order, and what went to it. */
 export async function netLane(
@@ -272,6 +289,7 @@ export async function netLane(
   net: DripNet,
   pace: Pace,
   now: Date,
+  route?: Route,
 ): Promise<{ cands: DripCand[]; past: LanePast[] }> {
   const bars = await sourceBars(env);
   const since = ottawaDay(new Date(now.getTime() - (KEEP_DAYS + 1) * 86400_000));
@@ -292,8 +310,12 @@ export async function netLane(
   ]);
   const today = ottawaDay(now);
   const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
+  // The main YouTube channel: the big players only (main-channel.ts).
+  const { mainNames, mainTakes } = await import("./main-channel");
+  const names = net === "youtube" ? await mainNames(env) : [];
   const cands = rows
-    .filter((r) => !sentTo(r.buffer_sent, net) && fits(net, r))
+    .filter((r) => !sentTo(r.buffer_sent, net) && fits(net, r, route))
+    .filter((r) => net !== "youtube" || mainTakes(names, r))
     .map((r) => ({
       id: r.id,
       day: r.day,
@@ -339,6 +361,8 @@ export function laneRoom<T extends LaneCand & { fresh?: boolean }>(
   ceiling: number,
   now: Date,
   baseGap = gapFor(perDay),
+  /** Fresh cuts this network is expected to take later today (`freshFlow`). */
+  expected = 0,
 ): {
   room: Room;
   order: T[];
@@ -346,11 +370,14 @@ export function laneRoom<T extends LaneCand & { fresh?: boolean }>(
   sofar: { n: number; last: number | null };
   from: number;
   until: number;
+  lateUntil: number;
+  backlog: number;
 } {
   const today = ottawaDay(now);
   const dayStart = ottawaAt(today, "00:00").getTime();
   const from = ottawaAt(today, POST_FROM).getTime();
   const until = ottawaAt(today, POST_UNTIL).getTime();
+  const lateUntil = ottawaAt(today, LATE_UNTIL).getTime();
   const sofar = netToday(l.past, now);
   const top = Math.max(0, ceiling - sofar.n);
   const { order, later } = arrange(l.cands, l.past, dayStart, top);
@@ -360,12 +387,65 @@ export function laneRoom<T extends LaneCand & { fresh?: boolean }>(
     ceiling,
     postedToday: sofar.n,
     backlog,
+    expected,
     baseGap,
     now: now.getTime(),
     from,
     until,
+    clearBy: ottawaAt(today, CLEAR_BY).getTime(),
   });
-  return { room, order, later, sofar, from, until };
+  return { room, order, later, sofar, from, until, lateUntil, backlog };
+}
+
+/** How many fresh cuts a network can expect later today (2026-12-16, the
+ *  author asked for the backlog to be weighed against what is still coming):
+ *  over the last seven days, the cuts recorded that day, put on the site and
+ *  cut between this time of day and 11 pm, at or over a posting score,
+ *  averaged a day. Read once and kept ten minutes per isolate. */
+let flowCache: {
+  at: number;
+  day: string;
+  hm: string;
+  rows: Array<{ day: string; t: number; s: number }>;
+} | null = null;
+export async function freshFlow(env: Env, now = new Date()): Promise<(bar: number) => number> {
+  const today = ottawaDay(now);
+  const hm = ottawaClock(now).slice(11, 16);
+  if (!flowCache || flowCache.day !== today || now.getTime() - flowCache.at > 10 * 60_000) {
+    const since = ottawaDay(new Date(now.getTime() - 7 * 86400_000));
+    const rows = await all<{ day: string; cut_at: string; s: number }>(
+      env.DB,
+      `SELECT day, cut_at, ${SCORE} AS s FROM clip_moments
+       WHERE public = 1 AND status = 'cut' AND post_score IS NOT NULL AND cut_at IS NOT NULL
+         AND day >= ? AND day < ? AND COALESCE(kind, 'clip') NOT IN ('week', 'commentary', 'package', 'essay', 'practice')`,
+      [since, today],
+    ).catch(() => []);
+    flowCache = {
+      at: now.getTime(),
+      day: today,
+      hm,
+      rows: rows.map((r) => ({
+        day: r.day,
+        t: Date.parse(`${r.cut_at.replace(" ", "T")}Z`),
+        s: r.s,
+      })),
+    };
+  }
+  const rows = flowCache.rows;
+  const days = Array.from({ length: 7 }, (_, i) =>
+    ottawaDay(new Date(now.getTime() - (i + 1) * 86400_000)),
+  );
+  const windows = new Map(
+    days.map((d) => [d, [ottawaAt(d, hm).getTime(), ottawaAt(d, POST_UNTIL).getTime()]] as const),
+  );
+  return (bar: number) => {
+    let n = 0;
+    for (const r of rows) {
+      const w = windows.get(r.day);
+      if (w && r.t >= w[0] && r.t <= w[1] && r.s >= bar) n++;
+    }
+    return n / days.length;
+  };
 }
 
 /** Each network's posts in the order and at the times autopilot would make
@@ -376,17 +456,28 @@ export async function netPlan(
   pace: Pace,
   now: Date,
   gapMin = gapFor(pace.perDay),
+  expected = 0,
+  route?: Route,
 ): Promise<{
   today: number;
   /** Today's posts with the backlog's catch-up (catchup.ts), at least the pace. */
   dayCap: number;
-  slots: Array<{ id: string; headline: string | null; at: string | null; score: number | null }>;
+  /** Older cuts waiting, and when the last of them goes today (null: some wait for tomorrow). */
+  backlog: number;
+  clearsAt: string | null;
+  slots: Array<{
+    id: string;
+    headline: string | null;
+    at: string | null;
+    score: number | null;
+    fresh?: boolean;
+  }>;
 }> {
-  const lane = await netLane(env, net, pace, now);
+  const lane = await netLane(env, net, pace, now, route);
   const today = ottawaDay(now);
   // The main channel keeps its own three a day, three hours apart.
   const ceiling = net === "youtube" ? pace.perDay : maxPerDay(net);
-  const r = laneRoom(lane, pace.perDay, ceiling, now, gapMin);
+  const r = laneRoom(lane, pace.perDay, ceiling, now, gapMin, expected);
   const main = net === "youtube";
   const times = schedule(
     r.order.map((c) => ({ ...c, lead: !main && c.lead === 1 && c.day === today })),
@@ -398,6 +489,7 @@ export async function netPlan(
       now: now.getTime(),
       from: r.from,
       until: r.until,
+      lateUntil: main ? r.until : r.lateUntil,
     },
     GAP_SLACK_MIN,
   );
@@ -408,9 +500,20 @@ export async function netPlan(
       headline: c.headline,
       at: at === null ? null : new Date(at).toISOString(),
       score: c.post_score,
+      ...(c.fresh ? { fresh: true } : {}),
     };
   });
-  return { today: r.sofar.n, dayCap: main ? pace.perDay : r.room.cap, slots };
+  const old = slots.filter((x) => !x.fresh);
+  const clearsAt = old.some((x) => x.at === null)
+    ? null
+    : old.reduce<string | null>((m, x) => (x.at && (!m || x.at > m) ? x.at : m), null);
+  return {
+    today: r.sofar.n,
+    dayCap: main ? pace.perDay : r.room.cap,
+    backlog: old.length,
+    clearsAt,
+    slots,
+  };
 }
 
 /** What each network posts next (2026-12-14, the author asked why the Clips
@@ -426,11 +529,16 @@ export type UpNext = {
   /** Today's posts with any catch-up (catchup.ts); the pace when none. */
   dayCap: number;
   waiting: number;
+  /** Older cuts waiting, when the last goes today (null: not all today), and
+   *  the fresh cuts expected later today. */
+  backlog?: number;
+  clearsAt?: string | null;
+  expected?: number;
   next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
 };
 
 export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
-  const [p, r] = await Promise.all([paces(env), routes(env)]);
+  const [p, r, flow] = await Promise.all([paces(env), routes(env), freshFlow(env, now)]);
   const out: UpNext[] = [];
   for (const net of DRIP_NETS) {
     if (net === "x" || net === "youtube2" || !r[net]) continue;
@@ -442,7 +550,8 @@ export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
       gap = MAIN_GAP_MIN;
       full = (await mainChannelOpen(env, now)).dayFull;
     }
-    const plan = await netPlan(env, net, p[net], now, gap).catch(() => null);
+    const expected = flow(p[net].min);
+    const plan = await netPlan(env, net, p[net], now, gap, expected, r[net]).catch(() => null);
     if (!plan) continue;
     const first = plan.slots[0] ?? null;
     out.push({
@@ -451,6 +560,9 @@ export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
       pace: p[net],
       dayCap: plan.dayCap,
       waiting: plan.slots.length,
+      backlog: plan.backlog,
+      clearsAt: plan.clearsAt,
+      expected: Math.round(expected * 10) / 10,
       next: first && full ? { ...first, at: null } : first,
     });
   }
@@ -459,7 +571,7 @@ export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
     const l = await yt.secondLane(env, now).catch(() => null);
     if (l) {
       const c = yt.pickSecond(l.cands, l.stories);
-      const nx = await yt.secondNext(l, c, now);
+      const nx = await yt.secondNext(env, l, c, now);
       out.splice(r.youtube ? out.findIndex((u) => u.net === "youtube") + 1 : 0, 0, {
         net: "youtube2",
         today: l.n,
@@ -499,7 +611,7 @@ async function postOne(
     [`%:${net}`, net],
   ).catch(() => null);
   if (pending) return null;
-  const lane = await netLane(env, net, pace, now);
+  const lane = await netLane(env, net, pace, now, route);
   // A clip whose post to this network failed as a job is not offered again.
   if (route === "direct") {
     const failed = await all<{ target: string }>(
@@ -515,10 +627,19 @@ async function postOne(
   const lead = c.lead === 1 && c.day === ottawaDay(now);
   const sofar = netToday(lane.past, now);
   // Today's news sooner and past the pace; the backlog caught up (catchup.ts).
-  const room = laneRoom(lane, pace.perDay, maxPerDay(net), now).room;
+  const flow = await freshFlow(env, now);
+  const room = laneRoom(
+    lane,
+    pace.perDay,
+    maxPerDay(net),
+    now,
+    gapFor(pace.perDay),
+    flow(pace.min),
+  ).room;
   const slot = slotFor(room, { fresh: c.fresh, lead });
-  let gapMin = lead ? LEAD_SHORT_GAP_MIN : slot.gapMin;
+  let gapMin = slot.gapMin;
   let cap = slot.limit;
+  let late = slot.fresh;
   if (net === "youtube") {
     // The main channel's own room: its posts a day and three hours apart,
     // hand uploads and waiting jobs counted (queue.ts `mainChannelOpen`).
@@ -527,8 +648,9 @@ async function postOne(
     if (!(await mainChannelOpen(env, now)).open) return null;
     gapMin = MAIN_GAP_MIN;
     cap = pace.perDay;
+    late = false;
   }
-  if (!mayPost(now, { postedToday: sofar.n, cap, last: sofar.last, gapMin })) return null;
+  if (!mayPost(now, { postedToday: sofar.n, cap, last: sofar.last, gapMin, late })) return null;
   if (!(await claim(env, `lane:${net}`, 10))) return null;
   const name = DRIP_NAMES[net];
   if (route === "direct") {

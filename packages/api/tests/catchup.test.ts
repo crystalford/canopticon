@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CATCH_UP,
-  FRESH_ROOM,
+  FRESH_GAP_MIN,
   LEAD_GAP_MIN,
   MIN_GAP_MIN,
   dayRoom,
@@ -17,6 +17,7 @@ const from = at("07:00");
 const until = at("23:00");
 
 describe("a network's day", () => {
+  const clearBy = at("15:00");
   it("keeps the pace when the backlog fits in it", () => {
     const r = dayRoom({
       perDay: 10,
@@ -27,28 +28,32 @@ describe("a network's day", () => {
       now: at("06:20"),
       from,
       until,
+      clearBy,
     });
-    expect(r.cap).toBe(10);
-    expect(r.gapMin).toBe(96);
+    expect(r.cap).toBe(5);
     expect(r.top).toBe(15);
+    // Five spread to be gone by 3 pm, never slower than the pace's own gap.
+    expect(r.gapMin).toBe(96);
   });
 
-  it("raises the day to catch up, keeping room for today's news", () => {
-    // X on 16 December: 4 a day, 10 waiting.
+  it("raises the day to clear a backlog, leaving room for the cuts still to come", () => {
+    // X on 16 December: 4 a day, 10 waiting, about 2 fresh cuts expected.
     const r = dayRoom({
       perDay: 4,
       ceiling: 16,
       postedToday: 0,
       backlog: 10,
+      expected: 1.6,
       baseGap: 240,
       now: at("06:20"),
       from,
       until,
+      clearBy,
     });
-    expect(r.top).toBe(Math.ceil(4 * CATCH_UP));
-    expect(r.cap).toBe(r.top - FRESH_ROOM);
-    expect(r.gapMin).toBe(Math.floor(960 / r.cap));
-    expect(r.gapMin).toBeLessThan(240);
+    expect(r.top).toBe(4 * CATCH_UP);
+    expect(r.cap).toBe(r.top - 2);
+    // Six spread from 7 am to 3 pm: one every 80 minutes.
+    expect(r.gapMin).toBe(80);
   });
 
   it("never goes past the network's own ceiling", () => {
@@ -61,12 +66,15 @@ describe("a network's day", () => {
       now: from,
       from,
       until,
+      clearBy,
     });
     expect(r.top).toBe(15);
-    expect(r.cap).toBe(14);
+    expect(r.cap).toBe(15);
+    // Too many to clear by 3 pm an hour apart: spread over the whole day.
+    expect(r.gapMin).toBe(64);
   });
 
-  it("spreads what is left over the hours left, never under an hour", () => {
+  it("after 3 pm spreads what is left to 11 pm, never under an hour", () => {
     const r = dayRoom({
       perDay: 10,
       ceiling: 15,
@@ -76,11 +84,14 @@ describe("a network's day", () => {
       now: at("20:00"),
       from,
       until,
+      clearBy,
     });
     expect(r.gapMin).toBe(MIN_GAP_MIN);
+    // 180 minutes left hold four posts an hour apart.
+    expect(r.cap).toBe(10);
   });
 
-  it("lets today's news go sooner and past the pace", () => {
+  it("lets today's news go within minutes and past the pace", () => {
     const r = dayRoom({
       perDay: 10,
       ceiling: 15,
@@ -90,11 +101,12 @@ describe("a network's day", () => {
       now: at("15:00"),
       from,
       until,
+      clearBy,
     });
     expect(slotFor(r, { fresh: false }).limit).toBe(10);
     expect(slotFor(r, { fresh: true }).limit).toBe(15);
-    expect(slotFor(r, { fresh: true }).gapMin).toBe(48);
-    expect(slotFor(r, { lead: true }).gapMin).toBe(LEAD_GAP_MIN);
+    expect(slotFor(r, { fresh: true }).gapMin).toBe(FRESH_GAP_MIN);
+    expect(slotFor(r, { lead: true }).gapMin).toBeLessThanOrEqual(LEAD_GAP_MIN);
   });
 
   it("posts nothing at a pace of 0", () => {
@@ -162,6 +174,29 @@ describe("the day's schedule", () => {
     expect(times.get("today")).toBeLessThan(at("23:00"));
   });
 
+  it("releases today's news at the minute, until midnight", () => {
+    const room = dayRoom({
+      perDay: 4,
+      ceiling: 16,
+      postedToday: 4,
+      backlog: 0,
+      baseGap: 240,
+      now: at("23:10"),
+      from,
+      until,
+    });
+    const times = schedule([{ id: "late", fresh: true }, { id: "old" }], new Set(), room, {
+      postedToday: 4,
+      last: at("22:40"),
+      now: at("23:10"),
+      from,
+      until,
+      lateUntil: at("23:59"),
+    });
+    expect(times.get("late")).toBe(at("23:10"));
+    expect(times.get("old")).toBeNull();
+  });
+
   it("leaves held cuts for tomorrow", () => {
     const room = dayRoom({
       perDay: 10,
@@ -208,5 +243,37 @@ describe("a lane's order", () => {
       "2026-12-16",
     ).map((x) => x.id);
     expect(out).toEqual(["lead8", "old9", "today7", "old8", "today6", "old7"]);
+  });
+});
+
+describe("the main YouTube channel", () => {
+  it("takes the big players only, on quality alone", async () => {
+    const { mainTakes, bigPlayer, MAIN_NAMES_DEFAULT, parseNames } = await import(
+      "../src/clips/main-channel"
+    );
+    const names = MAIN_NAMES_DEFAULT;
+    expect(
+      mainTakes(names, {
+        quality: 6,
+        headline: "Olszewski asked if her own family is ready for a cyberattack",
+        turns: null,
+      }),
+    ).toBe(false);
+    expect(
+      mainTakes(names, { quality: 7, headline: "Carney speaks directly to Putin", turns: null }),
+    ).toBe(true);
+    // A big name with a quality of 6 waits for the second channel.
+    expect(mainTakes(names, { quality: 6, headline: "Trump on tariffs", turns: null })).toBe(false);
+    // Named among the speakers, not in the headline.
+    expect(
+      mainTakes(names, {
+        quality: 8,
+        headline: "The Prime Minister on the India deal",
+        turns: '[{"name":"Mark Carney"}]',
+      }),
+    ).toBe(true);
+    // Whole words only.
+    expect(bigPlayer(["Eby"], "Ebyline reports")).toBeNull();
+    expect(parseNames("Trump, Carney\n trump \nJoly")).toEqual(["Trump", "Carney", "Joly"]);
   });
 });

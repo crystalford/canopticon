@@ -123,7 +123,7 @@ export async function outlets(env: Env, now = new Date()): Promise<Outlet[]> {
   });
   for (const n of NETWORKS) {
     if (n.id === "instagram") continue;
-    const viaBuffer = n.id === "threads" && buf.includes("threads");
+    const viaBuffer = buf.includes(n.id);
     out.push({
       id: n.id,
       name: n.name,

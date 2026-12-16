@@ -501,36 +501,44 @@ export async function secondLane(
 /** The second channel's room today and when its next cut may go (null: not
  *  today): its pace raised to catch up a backlog, today's news sooner. */
 export async function secondNext(
+  env: Env | null,
   l: Awaited<ReturnType<typeof secondLane>>,
   c: Yt2Cand | null,
   now: Date,
 ): Promise<{ at: number | null; due: boolean; dayCap: number }> {
   const { POST_FROM, POST_UNTIL, ottawaAt, ottawaDay } = await import("./queue");
-  const { gapFor, PACE_BOUNDS } = await import("./drip");
-  const { dayRoom, slotFor } = await import("./catchup");
+  const { gapFor, PACE_BOUNDS, freshFlow } = await import("./drip");
+  const { CLEAR_BY, LATE_UNTIL, dayRoom, slotFor } = await import("./catchup");
   const today = ottawaDay(now);
   const from = ottawaAt(today, POST_FROM).getTime();
   const until = ottawaAt(today, POST_UNTIL).getTime();
+  const lateUntil = ottawaAt(today, LATE_UNTIL).getTime();
+  const flow = env ? await freshFlow(env, now) : (_bar: number) => 0;
   const room = dayRoom({
     perDay: l.pace.perDay,
     ceiling: PACE_BOUNDS.perDay.max,
     postedToday: l.n,
     backlog: l.cands.filter((x) => !x.fresh).length,
+    expected: flow(l.pace.min),
     baseGap: gapFor(l.pace.perDay),
     now: now.getTime(),
     from,
     until,
+    clearBy: ottawaAt(today, CLEAR_BY).getTime(),
   });
   if (!c) return { at: null, due: false, dayCap: room.cap };
   const slot = slotFor(room, { fresh: c.fresh });
   if (l.n >= slot.limit) return { at: null, due: false, dayCap: room.cap };
-  const check = (x: number) => Math.ceil(x / 1_800_000) * 1_800_000;
+  const round = slot.fresh
+    ? (x: number) => Math.ceil(x / 60_000) * 60_000
+    : (x: number) => Math.ceil(x / 1_800_000) * 1_800_000;
+  const end = slot.fresh ? lateUntil : until;
   const free = Math.max(from, l.last ? l.last + (slot.gapMin - 5) * 60_000 : 0);
-  const at = check(Math.max(now.getTime(), free));
+  const at = round(Math.max(now.getTime(), free));
   const t = now.getTime();
   return {
-    at: at <= until ? at : null,
-    due: t >= free && t >= from && t <= until,
+    at: at <= end ? at : null,
+    due: t >= free && t >= from && t <= end,
     dayCap: room.cap,
   };
 }
@@ -554,7 +562,7 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
   if (!c) return [];
   // Its pace, caught up and with today's news sooner (catchup.ts): the next
   // free time is now or past.
-  const next = await secondNext(lane, c, now);
+  const next = await secondNext(env, lane, c, now);
   if (!next.due) return [];
   if (!(await claim(env, "lane:youtube2", 10))) return [];
   const { enqueue } = await import("./jobs");

@@ -110,8 +110,89 @@ function shareRow(n: "bluesky" | "mastodon", a: SocialArgs): string {
     : `<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>${title}</strong> is not connected. It uses the same account as sharing pieces: connect it under <a href="#set-share" class="ulink">Posting new pieces</a> below, and clips can go there too.</span></li>`;
 }
 
+/** Which way to reach each network (2026-12-16, the author plans to set up
+ *  Buffer for what cannot be connected directly, and everything else here).
+ *  Autopilot uses a direct connection when there is one, else Buffer's. */
+const ROUTES: Array<{ net: string; direct: string; buffer: string; pick: string }> = [
+  {
+    net: "X",
+    direct: "Connected here (OAuth 2.0). Full control, views read back.",
+    buffer: "Buffer can post to X too.",
+    pick: "Direct",
+  },
+  {
+    net: "YouTube, both channels",
+    direct:
+      "Connected here. Up to 100 uploads a day for the app, both channels together; views and watch time read back.",
+    buffer: "Buffer refused a fourth YouTube post in a day.",
+    pick: "Direct",
+  },
+  {
+    net: "TikTok",
+    direct: "Not possible for us: TikTok keeps an unaudited app's posts private.",
+    buffer: "Works. About 15 posts a day from one account is TikTok's own limit.",
+    pick: "Buffer",
+  },
+  {
+    net: "Instagram",
+    direct:
+      "Possible: one Meta app in development mode, your account added as Instagram Tester. Steps below.",
+    buffer: "Works: posted as a Reel, also shown in the feed.",
+    pick: "Direct if you set up the Meta app, else Buffer",
+  },
+  {
+    net: "Facebook Page",
+    direct: "Possible with the same Meta app. The Page's key does not run out.",
+    buffer: "Works: a Reel up to 90 seconds, a video post past that.",
+    pick: "Direct if you set up the Meta app, else Buffer",
+  },
+  {
+    net: "Threads",
+    direct: "Possible with the same Meta app, your account a Threads Tester.",
+    buffer: "Works.",
+    pick: "Either",
+  },
+  {
+    net: "Bluesky",
+    direct: "Connected with an app password. Nothing expires.",
+    buffer: "Works.",
+    pick: "Direct",
+  },
+  {
+    net: "Mastodon",
+    direct: "An access token from your server's settings. Nothing expires.",
+    buffer: "Works.",
+    pick: "Direct",
+  },
+  {
+    net: "LinkedIn",
+    direct: "Possible, but LinkedIn's key lasts 60 days and you approve it again each time.",
+    buffer: "Works.",
+    pick: "Either",
+  },
+  {
+    net: "Substack Notes",
+    direct: "No API.",
+    buffer: "Works: a Note with the clip and the piece behind it.",
+    pick: "Buffer",
+  },
+  {
+    net: "Rumble",
+    direct: "No upload API.",
+    buffer: "Not offered.",
+    pick: "By hand, from To upload",
+  },
+];
+
+export function routesTable(): string {
+  return `<div class="ap-lh"><h3>Direct or through Buffer</h3><span class="adm-k">When a network is connected both ways, autopilot uses the direct one. Through Buffer a clip goes as the vertical version, three minutes at most (TikTok ten).</span></div><table class="tbl"><thead><tr><th scope="col">Network</th><th scope="col">Connected here</th><th scope="col">Through Buffer</th><th scope="col">Best</th></tr></thead><tbody>${ROUTES.map(
+    (r) =>
+      `<tr><th scope="row">${esc(r.net)}</th><td>${esc(r.direct)}</td><td>${esc(r.buffer)}</td><td>${esc(r.pick)}</td></tr>`,
+  ).join("")}</tbody></table>`;
+}
+
 export function socialSection(a: SocialArgs): string {
-  return `<ul class="sh-accs">${oauthRow("instagram", a)}${oauthRow("facebook", a)}${oauthRow("threads", a)}${oauthRow("linkedin", a)}${shareRow("bluesky", a)}${shareRow("mastodon", a)}
+  return `${routesTable()}<ul class="sh-accs">${oauthRow("instagram", a)}${oauthRow("facebook", a)}${oauthRow("threads", a)}${oauthRow("linkedin", a)}${shareRow("bluesky", a)}${shareRow("mastodon", a)}
 <li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>TikTok</strong> stays with Buffer. TikTok keeps every app's posts private until the app passes TikTok's own audit, and its guidelines say it turns down tools that only post to their own accounts. Buffer has passed it. Buffer's paid plan lifts the free plan's limits.</span></li>
 <li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>Rumble</strong> has no upload API: it offers only search and reading to its partners. Upload to Rumble by hand from <a href="/admin/clips/uploads" class="ulink">To upload</a>, where each clip's files, title and description are ready.</span></li></ul>
 <p class="adm-k">A connected network shows a button on every clip. Autopilot posts to it as well when you let it, with the short-video lane: one clip at a time, the best first.</p>`;

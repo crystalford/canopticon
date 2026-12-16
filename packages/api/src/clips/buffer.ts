@@ -104,12 +104,20 @@ export function postInput(
   text: string,
   videoUrl: string,
   title: string,
+  /** The video's length, for Facebook's reel or post. */
+  seconds?: number,
 ): Record<string, unknown> {
   const t = title.slice(0, 100);
   const metadata: Record<string, unknown> = {};
   if (channel.service === "youtube")
     metadata.youtube = { title: t, categoryId: "25", madeForKids: false };
   if (channel.service === "tiktok") metadata.tiktok = { title: t };
+  // Instagram and Facebook name the kind of post, Instagram whether it also
+  // shows in the feed (Buffer's PostInputMetaData; both required, 2026-12-16).
+  if (channel.service === "instagram")
+    metadata.instagram = { type: "reel", shouldShareToFeed: true };
+  if (channel.service === "facebook")
+    metadata.facebook = { type: (seconds ?? 0) > 0 && (seconds ?? 0) <= 90 ? "reel" : "post" };
   return {
     channelId: channel.id,
     text,

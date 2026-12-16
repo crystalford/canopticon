@@ -822,6 +822,16 @@ app.post("/admin/clips/limits", async (c) => {
 });
 
 // Each network's pace and bar (2026-12-13, the drip: clips/drip.ts).
+app.post("/admin/clips/main-names", async (c) => {
+  const b = await c.req.parseBody();
+  const { saveMainNames } = await import("../../clips/main-channel");
+  const names = await saveMainNames(c.env, String(b.names ?? ""));
+  return c.redirect(
+    back("done", `The main YouTube channel now takes ${names.length} names.`, "main-names"),
+    303,
+  );
+});
+
 app.post("/admin/clips/pace", async (c) => {
   const b = await c.req.parseBody();
   const { DRIP_NETS, DRIP_NAMES, setPaces, paceWords } = await import("../../clips/drip");
