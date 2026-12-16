@@ -86,6 +86,7 @@ export const ROOMS: Array<{ id: Room; name: string }> = [
   { id: "cpac", name: "CPAC" },
   { id: "pmo", name: "Prime Minister" },
   { id: "wh", name: "White House" },
+  { id: "state", name: "State Department" },
   { id: "boc", name: "Bank of Canada" },
   { id: "news", name: "News commentary" },
 ];

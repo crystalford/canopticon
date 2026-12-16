@@ -327,8 +327,8 @@ describe("where the videos come from", () => {
     const html = sourcesSection(new Map([["house", 12]]));
     expect(html).toContain('id="sources"');
     expect(html).toContain('<a href="/videos?in=house">12 clips here</a>');
-    expect((html.match(/class="tm"/g) ?? []).length).toBe(1); // committees
-    expect((html.match(/class="src-logo"/g) ?? []).length).toBe(CLIP_SOURCES.length - 1);
+    expect((html.match(/class="tm"/g) ?? []).length).toBe(2); // committees, State
+    expect((html.match(/class="src-logo"/g) ?? []).length).toBe(CLIP_SOURCES.length - 2);
     expect(html).toContain("none of them endorses this site");
   });
 });

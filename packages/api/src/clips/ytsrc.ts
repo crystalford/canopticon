@@ -26,7 +26,7 @@
 //   cuts are posted like any clip and tagged in Admin as commentary
 //   candidates (`commentary`).
 
-export type YtSource = "pmo" | "boc" | "wh" | "cbc" | "ctv" | "global";
+export type YtSource = "pmo" | "boc" | "wh" | "state" | "cbc" | "ctv" | "global";
 
 export interface YtChannel {
   source: YtSource;
@@ -47,6 +47,13 @@ const WH_SPEAKS =
 /** …and not a ceremony, a party or a performance, even when it says remarks. */
 const WH_NOT =
   /\b(?:ball|tree lighting|lighting of|turkey|pardon|tour|holiday reception|Christmas party|Hanukkah|performance|concert|choir|arrival ceremony|wreath|Easter egg)\b/i;
+
+/** The State Department's videos worth reading (2026-12-16, the author: the
+ *  Secretary of State's "No U.S.-Canada deal by G20" broke out on another
+ *  channel and the clipper had no State Department source): the Secretary
+ *  and the spokesperson speaking, never a ceremony. */
+const STATE_SPEAKS =
+  /\b(?:briefing|remarks|press availability|press conference|joint press|statement|interview|delivers|meets with|Q&A|testif(?:y|ies)|speaks)\b/i;
 
 export const YT_CHANNELS: readonly YtChannel[] = [
   {
@@ -70,6 +77,14 @@ export const YT_CHANNELS: readonly YtChannel[] = [
     commentary: false,
     perDay: 3,
     speaks: WH_SPEAKS,
+  },
+  {
+    source: "state",
+    channel: "UC6ZhpmNnLxlOYipqh8wbM3A",
+    name: "U.S. Department of State",
+    commentary: false,
+    perDay: 3,
+    speaks: STATE_SPEAKS,
   },
   {
     source: "cbc",
@@ -167,7 +182,9 @@ export function worthyOn(ch: { source: string }, v: Pick<YtVideo, "title">): boo
   if (!isWorthy(v)) return false;
   const c = channelOf(ch.source);
   if (!c?.speaks) return true;
-  return c.speaks.test(v.title) && !(c.source === "wh" && WH_NOT.test(v.title));
+  return (
+    c.speaks.test(v.title) && !((c.source === "wh" || c.source === "state") && WH_NOT.test(v.title))
+  );
 }
 
 /** The news channels' political shows (2026-12-11, the author: the Sunday
@@ -233,6 +250,7 @@ export const ytCredit = (source: string) => channelOf(source)?.name ?? "YouTube"
 export function ytFrom(source: string): string {
   if (source === "pmo") return "the Prime Minister's channel";
   if (source === "wh") return "the White House";
+  if (source === "state") return "the US Department of State";
   if (source === "boc") return "the Bank of Canada";
   return ytCredit(source);
 }
@@ -244,6 +262,8 @@ export function ytSetting(source: string, title: string): string {
     return `a video from the Prime Minister's own channel (${title}): an announcement, a speech or a press conference with reporters' questions; the words were transcribed by machine and only English speech was kept, so names and words can be misheard`;
   if (source === "wh")
     return `a video from the White House's own channel (${title}): a press briefing, the President's remarks, a press conference or an interview; the words were transcribed by machine, so names and words can be misheard, and speakers are named only where the words or the title name them`;
+  if (source === "state")
+    return `a video from the US Department of State's own channel (${title}): the Secretary of State's remarks, a press availability, a joint press conference with a foreign minister or the spokesperson's briefing; the words were transcribed by machine, so names and words can be misheard, and speakers are named only where the words or the title name them`;
   if (source === "boc")
     return `a video from the Bank of Canada (${title}): the Governor or a deputy governor, a press conference after a rate decision or a speech; the words were transcribed by machine and only English speech was kept`;
   return `a news video from ${ch?.name ?? "a news outlet"} (${title}): a report, an interview or a press conference the outlet carried. Cut what a viewer would want to see: a politician's or official's own words, a claim, a figure, a clash, a statement that stands on its own; prefer the people speaking over the reporter's narration, and leave out the anchor's links. The outlet is named on screen and in every post. The words were transcribed by machine and only English speech was kept, so names and words can be misheard`;
@@ -255,6 +275,8 @@ export function ytNote(source: string): string {
     return "Video from the Prime Minister of Canada's own channel, reproduced with credit for non-commercial use. The words above were transcribed by machine and can contain errors.";
   if (source === "wh")
     return "Video from the White House, a work of the US government, which has no copyright; cut to length. The White House does not endorse this site. The words above were transcribed by machine and can contain errors.";
+  if (source === "state")
+    return "Video from the US Department of State, a work of the US government, which has no copyright; cut to length. The Department does not endorse this site. The words above were transcribed by machine and can contain errors.";
   if (source === "boc")
     return "Video from the Bank of Canada, used with credit under its terms; cut to length. The Bank does not endorse this site. The words above were transcribed by machine and can contain errors.";
   return `A short excerpt from ${ytCredit(source)}, shown for news reporting with the outlet named; the full video is on its YouTube channel, and it is taken down if the outlet asks. The words above were transcribed by machine and can contain errors.`;

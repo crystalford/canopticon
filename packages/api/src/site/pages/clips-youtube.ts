@@ -6,6 +6,7 @@
 // list of channels.
 
 import { type NetSummary, netName } from "../../clips/buffer-stats";
+import type { Rule } from "../../clips/review";
 import type {
   BreakoutRow,
   RadarChannel,
@@ -28,6 +29,12 @@ export interface YouTubePage {
   reading: boolean;
   /** The week through Buffer, by network (2026-12-16, buffer-stats.ts). */
   networks?: NetSummary[];
+  /** The weekly review (2026-12-16, review.ts): its rules and last summary. */
+  review?: {
+    rules: Array<Rule & { retire_suggested?: number }>;
+    last: { week: string; summary: string; clips: number; cents: number } | null;
+    running: boolean;
+  };
   flash: { error?: string | undefined; done?: string | undefined };
 }
 
@@ -112,6 +119,29 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
       : '<p class="adm-q">No numbers from Buffer yet. They are read with the next full check.</p>'
   }</section>`;
 
+  // The weekly review (2026-12-16): proposed rules wait for the author.
+  const rv = a.review;
+  const ruleForm = (id: string, act: string, label: string, primary = false) =>
+    `<form method="post" action="/op/admin/clips/rules" class="yt-rf"><input type="hidden" name="id" value="${esc(id)}"><input type="hidden" name="act" value="${act}"><button type="submit" class="btn sm${primary ? " primary" : " ghost"}">${label}</button></form>`;
+  const ruleItem = (r: Rule & { retire_suggested?: number }) =>
+    `<li class="yt-rule"><p class="yt-rule-t"><b>${esc(r.rule)}</b></p>${r.why ? `<p class="adm-k">${esc(r.why)}</p>` : ""}${r.evidence ? `<p class="adm-k">The numbers: ${esc(r.evidence)}</p>` : ""}${r.status === "on" && r.retire_suggested ? '<p class="adm-q">The latest review found this week\'s numbers go against it.</p>' : ""}<div class="yt-rb">${
+      r.status === "proposed"
+        ? ruleForm(r.id, "on", "Approve", true) + ruleForm(r.id, "dismiss", "Dismiss")
+        : r.status === "on"
+          ? ruleForm(r.id, "off", "Turn off")
+          : ruleForm(r.id, "on", "Turn on again")
+    }</div></li>`;
+  const proposed = (rv?.rules ?? []).filter((r) => r.status === "proposed");
+  const onRules = (rv?.rules ?? []).filter((r) => r.status === "on");
+  const offRules = (rv?.rules ?? []).filter((r) => r.status === "off");
+  const review = rv
+    ? `<section class="adm-card yt-card" id="review"><h2>Weekly review</h2><p class="adm-k">Every Monday from 9 am, Claude reads how the last week's clips did on YouTube and TikTok (views, how long people stayed, the first words, length, headline, post and score) and proposes changes to how the editor cuts, titles and scores. Nothing changes until you approve a rule; approved rules go to the editor with every plan.</p>${
+        rv.last
+          ? `<p><b>Week of ${esc(rv.last.week)}</b>, ${rv.last.clips} clips read: ${esc(rv.last.summary)}</p>`
+          : '<p class="adm-q">No review yet. The first runs on Monday, or press Run the review now.</p>'
+      }${proposed.length ? `<h3>Waiting for you</h3><ul class="yt-rules">${proposed.map(ruleItem).join("")}</ul>` : ""}${onRules.length ? `<h3>In effect</h3><ul class="yt-rules">${onRules.map(ruleItem).join("")}</ul>` : ""}${offRules.length ? `<details><summary>Turned off (${offRules.length})</summary><ul class="yt-rules">${offRules.map(ruleItem).join("")}</ul></details>` : ""}<form method="post" action="/op/admin/clips/review"><button type="submit" class="btn sm"${rv.running ? " disabled" : ""}>${rv.running ? "Reviewing…" : "Run the review now"}</button></form></section>`
+    : "";
+
   const boRows = a.breakouts
     .map(
       (b) =>
@@ -157,7 +187,7 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     "Clips",
     "What YouTube tells the clipper: how long people watch your clips, what is breaking out on other channels, and what viewers ask.",
     readBtn,
-  )}${clipsTabs("youtube")}${note}${strip}${last}${retention}${networks}${radar}${comments}`;
+  )}${clipsTabs("youtube")}${note}${strip}${last}${review}${retention}${networks}${radar}${comments}`;
   return shell({
     title: "YouTube",
     description: "What YouTube tells the clipper.",

@@ -2635,6 +2635,20 @@ app.post("/clips/limits", async (c) => {
     await setPostingLimits(c.env, x ? Number(x) : now.x, shorts ? Number(shorts) : now.shorts),
   );
 });
+// The weekly review (2026-12-16, review.ts): POST files it as a job (a
+// Claude call outlasts the probe); GET shows the rules and the last review.
+app.post("/clips/review", async (c) => {
+  const { enqueue } = await import("../clips/jobs.ts");
+  return c.json(
+    await enqueue(c.env, "review", null, "The weekly review", {
+      page: "/admin/clips/youtube#review",
+    }),
+  );
+});
+app.get("/clips/review", async (c) => {
+  const rv = await import("../clips/review.ts");
+  return c.json({ last: await rv.lastReview(c.env), rules: await rv.rules(c.env) });
+});
 // How clips did through Buffer (2026-12-16): read now, and the week by
 // network. Counts and headlines only.
 app.post("/clips/buffer/stats", async (c) => {

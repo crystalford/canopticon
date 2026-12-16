@@ -1597,6 +1597,18 @@ app.get("/admin/clips/youtube", async (c) => {
       lastRead,
       reading: jobs.length > 0,
       networks: await (await import("../clips/buffer-stats")).networkWeek(c.env).catch(() => []),
+      review: await (async () => {
+        const rv = await import("../clips/review");
+        const running = await all<{ id: string }>(
+          c.env.DB,
+          "SELECT id FROM admin_jobs WHERE kind = 'review' AND status IN ('queued', 'running')",
+        ).catch(() => []);
+        return {
+          rules: await rv.rules(c.env),
+          last: await rv.lastReview(c.env),
+          running: running.length > 0,
+        };
+      })(),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

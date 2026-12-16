@@ -18,6 +18,7 @@ export type SourceKey =
   | "cpac"
   | "boc"
   | "wh"
+  | "state"
   | "ussen"
   | "fed"
   | "pentagon"
@@ -148,6 +149,19 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
     room: "wh",
     downloader: true,
     how: "Reads the White House's YouTube feed each check and keeps only videos where someone speaks (briefings, remarks, press conferences, interviews, meetings with leaders), never a ball or a ceremony. Up to three a day are downloaded on your computer, transcribed and planned.",
+  },
+  {
+    key: "state",
+    perDay: 3,
+    name: "U.S. Department of State",
+    symbol: "Sd",
+    group: "world",
+    what: "The Secretary of State's remarks and press availabilities, and the spokesperson's briefings.",
+    terms: "A work of the US government, with no copyright.",
+    href: "https://www.state.gov",
+    room: "state",
+    downloader: true,
+    how: "Reads the State Department's YouTube feed each check and keeps only videos where someone speaks (remarks, press availabilities, joint press conferences, briefings), never a ceremony. Up to three a day are downloaded on your computer, transcribed and planned; a video breaking out on YouTube gets past the day's three.",
   },
   {
     key: "ussen",

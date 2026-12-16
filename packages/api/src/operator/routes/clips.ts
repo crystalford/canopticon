@@ -576,6 +576,40 @@ app.post("/admin/clips/youtube/insights", async (c) => {
     303,
   );
 });
+// The weekly review (2026-12-16, clips/review.ts): run it now, and approve,
+// turn off or dismiss a rule.
+app.post("/admin/clips/review", async (c) => {
+  const j = await enqueue(c.env, "review", null, "The weekly review", {
+    page: "/admin/clips/youtube#review",
+  });
+  return c.redirect(
+    toYouTube(
+      "done",
+      j.already
+        ? "The review is already running."
+        : `Claude is reading the week's numbers.${LEAVE}`,
+    ),
+    303,
+  );
+});
+app.post("/admin/clips/rules", async (c) => {
+  const f = await c.req.formData();
+  const id = String(f.get("id") ?? "");
+  const act = String(f.get("act") ?? "");
+  const status =
+    act === "on" ? "on" : act === "off" ? "off" : act === "dismiss" ? "dismissed" : null;
+  if (!/^[a-f0-9]{16}$/.test(id) || !status)
+    return c.redirect(toYouTube("error", "That rule could not be changed."), 303);
+  const { setRule } = await import("../../clips/review");
+  await setRule(c.env, id, status);
+  const said =
+    status === "on"
+      ? "Approved: the editor follows it from the next plan."
+      : status === "off"
+        ? "Turned off: the editor no longer gets it."
+        : "Dismissed.";
+  return c.redirect(toYouTube("done", said), 303);
+});
 app.post("/admin/clips/youtube/radar", async (c) => {
   const f = await c.req.formData();
   const yi = await import("../../clips/yt-insights");

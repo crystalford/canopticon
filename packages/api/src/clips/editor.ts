@@ -314,6 +314,7 @@ export function editorPrompt(
     event?: { when: string; watch: string[] };
   }> = [],
   insights: { retention: string[]; breakouts: string[] } = { retention: [], breakouts: [] },
+  rules: string[] = [],
 ): string {
   const figs = figures.length
     ? `\n\nFigures on the record, for graphics (id, story, figure, what it is):
@@ -361,6 +362,13 @@ ${insights.retention.join("\n")}
     ? `
 Breaking out on other Canadian politics and news channels this week (views against the channel's usual). This is what people are watching now: a cut on the same subject or with the same kind of moment scores higher. Never copy a title:
 ${insights.breakouts.join("\n")}
+`
+    : ""
+}${
+  rules.length
+    ? `
+Rules from the weekly review of how the clips did, approved by the author. Follow them when you choose, cut, title, write the post and score:
+${rules.join("\n")}
 `
     : ""
 }
