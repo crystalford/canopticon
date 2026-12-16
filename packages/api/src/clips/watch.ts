@@ -131,6 +131,7 @@ import {
   channelOf,
   isPoliticsShow,
   listChannel,
+  looksFrench,
   newsRank,
   newsWorthy,
   worthyOn,
@@ -1088,6 +1089,57 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           [`yt:${v.id}`, ch.source, v.title, v.day, v.url, v.description.slice(0, 400)],
         );
     }
+    // Breakouts on the channels read here (2026-12-16, the author: the radar
+    // spotted CPAC's Carney on Brazil and Global's Macklem "keep cash on
+    // hand" breaking out, and neither was downloaded): a video of the last
+    // two days with three times its channel's usual views (yt-insights.ts)
+    // is added if the feed missed it, set waiting again if it was set aside,
+    // and asked for first, past the channel's allowance.
+    const breaking = new Set<string>();
+    {
+      const yi = await import("./yt-insights");
+      const byId = new Map(YT_CHANNELS.map((c) => [c.channel, c]));
+      const hot = await all<{
+        video_id: string;
+        channel_id: string;
+        title: string;
+        published_at: string;
+        ratio: number;
+      }>(
+        env.DB,
+        `SELECT video_id, channel_id, title, published_at, ratio FROM yt_radar
+         WHERE published_at >= ? AND ratio >= ? AND views >= ?`,
+        [
+          new Date(now.getTime() - 2 * 86400_000).toISOString(),
+          yi.BREAKOUT_RATIO,
+          yi.BREAKOUT_MIN_VIEWS,
+        ],
+      ).catch(() => []);
+      for (const b of hot) {
+        const ch = byId.get(b.channel_id);
+        if (!ch || !want(ch.source) || looksFrench(b.title)) continue;
+        const id = `yt:${b.video_id}`;
+        const note = `Breaking out on YouTube: ${Math.round(b.ratio)} times the channel's usual views`;
+        await run(
+          env.DB,
+          "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, ?, ?, ?, ?, ?)",
+          [
+            id,
+            ch.source,
+            b.title,
+            ottawaDay(new Date(b.published_at)),
+            `https://www.youtube.com/watch?v=${b.video_id}`,
+            note,
+          ],
+        );
+        await run(
+          env.DB,
+          "UPDATE clip_sources SET status = 'seen', note = ? WHERE id = ? AND status = 'skipped' AND id NOT IN (SELECT source_id FROM fetch_jobs)",
+          [note, id],
+        );
+        breaking.add(id);
+      }
+    }
     // Today's requests by channel: the political shows (Question Period,
     // The West Block, Rosemary Barton Live, Power & Politics, Power Play)
     // count against their own allowance, SHOWS_PER_DAY, not the channel's.
@@ -1166,10 +1218,20 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     );
     fresh.sort(
       (a, b) =>
+        Number(breaking.has(b.id)) - Number(breaking.has(a.id)) ||
         Number(isPoliticsShow(b.title)) - Number(isPoliticsShow(a.title)) ||
         (rankOf.get(b.id) ?? 0) - (rankOf.get(a.id) ?? 0) ||
         b.day.localeCompare(a.day),
     );
+    // Breakouts asked for today, by channel.
+    const breakoutsAsked = new Map<string, number>();
+    for (const a of await all<{ source: string }>(
+      env.DB,
+      `SELECT s.source FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id
+       WHERE j.created_at >= ? AND s.note LIKE 'Breaking out on YouTube%'`,
+      [ottawaMidnightSql(ottawaDay(now))],
+    ))
+      breakoutsAsked.set(a.source, (breakoutsAsked.get(a.source) ?? 0) + 1);
     for (const next of fresh) {
       const ch = channelOf(next.source);
       if (!ch || !want(ch.source)) continue;
@@ -1181,6 +1243,17 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           next.id,
         ]);
         continue;
+      }
+      // A breakout is asked for whatever the allowance and the title rules
+      // say: people are already watching it (BREAKOUT_EXTRA a channel a day).
+      if (breaking.has(next.id)) {
+        const used = breakoutsAsked.get(ch.source) ?? 0;
+        if (used < BREAKOUT_EXTRA) {
+          await hf.requestFetch(env, next.id, next.page_url ?? "");
+          breakoutsAsked.set(ch.source, used + 1);
+          lines.push(`Asked the home downloader for ${ch.name}'s breakout: ${next.title}`);
+          continue;
+        }
       }
       const show = ch.commentary && isPoliticsShow(next.title);
       if (show) {
@@ -1243,6 +1316,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       const chan = channelOf(next.source);
       if (
         chan &&
+        !next.note?.startsWith("Breaking out on YouTube") &&
         (!worthyOn(chan, next) ||
           (chan.commentary && !newsWorthy(next.title) && !isPoliticsShow(next.title)))
       ) {
@@ -1598,6 +1672,12 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       ...(await readInsights(env, f).catch((e: Error) => [`YouTube insights: ${e.message}`])),
     );
   }
+  // 4c. The weekly review (2026-12-16): Monday from 9 am Ottawa, once a week.
+  {
+    const { maybeReview } = await import("./review");
+    const line = await maybeReview(env, f, now).catch((e: Error) => `Weekly review: ${e.message}`);
+    if (line) lines.push(line);
+  }
   return picked ? { lines, picked } : { lines };
 }
 
@@ -1610,6 +1690,10 @@ async function shortsLessons(env: Env): Promise<string[]> {
   ]);
   return [...(yt.length ? ["On YouTube:", ...yt] : []), ...tt];
 }
+
+/** Breakouts on our own channels asked for a day, per channel, past the
+ *  channel's allowance (2026-12-16). */
+export const BREAKOUT_EXTRA = 3;
 
 interface MomentRow {
   id: string;
@@ -2492,6 +2576,7 @@ export async function planSession(
         await (await import("./yt-insights"))
           .insightLessons(env)
           .catch(() => ({ retention: [], breakouts: [] })),
+        await (await import("./review")).activeRules(env).catch(() => []),
       ),
       maxTokens: 16000,
     },

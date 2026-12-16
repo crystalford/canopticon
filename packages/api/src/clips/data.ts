@@ -372,6 +372,7 @@ export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">)
   }
   if (r.source === "pmo") return "the Prime Minister's channel";
   if (r.source === "wh") return "the White House";
+  if (r.source === "state") return "the US Department of State";
   if (r.source === "boc") return "the Bank of Canada";
   if (r.source === "cbc") return "CBC News";
   if (r.source === "ctv") return "CTV News";
@@ -482,6 +483,7 @@ export type Room =
   | "ussen"
   | "pmo"
   | "wh"
+  | "state"
   | "boc"
   | "news";
 
@@ -489,6 +491,7 @@ const roomOfSource = (source: string, title: string): Room => {
   if (source === "cpac") return "cpac";
   if (source === "pmo") return "pmo";
   if (source === "wh") return "wh";
+  if (source === "state") return "state";
   if (source === "boc") return "boc";
   if (source === "cbc" || source === "ctv" || source === "global") return "news";
   if (source === "fed") return "fed";
@@ -547,6 +550,7 @@ export function credited(post: string, r: Pick<ClipRow, "source" | "segments">):
   const yt: Record<string, string> = {
     pmo: "Prime Minister of Canada",
     wh: "The White House",
+    state: "U.S. Department of State",
     boc: "Bank of Canada",
     cbc: "CBC News",
     ctv: "CTV News",
@@ -584,7 +588,7 @@ export function sourceLink(r: ClipRow): { href: string; label: string } | null {
   if (r.source === "nasa") return { href: r.page_url, label: "The full video in NASA's library" };
   if (r.source === "ussen")
     return { href: r.page_url, label: "The full hearing on the committee's site" };
-  if (["pmo", "wh", "boc", "cbc", "ctv", "global"].includes(r.source))
+  if (["pmo", "wh", "state", "boc", "cbc", "ctv", "global"].includes(r.source))
     return {
       href: `${r.page_url}&t=${Math.floor(r.start_s)}s`,
       label: "The full video on YouTube",

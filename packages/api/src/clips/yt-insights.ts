@@ -24,6 +24,7 @@ import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
 import { recentBig, storyFor, wordsOf } from "./bigtoday";
 import { type Channel, youtubeAccess } from "./youtube";
+import { YT_CHANNELS } from "./ytsrc";
 
 type Fetch = typeof fetch;
 
@@ -533,9 +534,22 @@ export async function readRadar(
   const next: RadarChannel[] = [];
   let videos = 0;
   let breakouts = 0;
-  for (const c0 of list) {
-    const c = await resolveChannel(c0, access, f);
-    next.push(c);
+  // The channels the clipper itself reads are always watched too
+  // (2026-12-16), so a breakout there can be fetched at once (watch.ts);
+  // they are not added to the list on the page, so removing one there
+  // cannot switch that off. A channel's uploads playlist is its id with UU
+  // for UC, so they cost no lookup.
+  const own = new Set(list.map((c) => c.id ?? c.q));
+  const extras: RadarChannel[] = YT_CHANNELS.filter((c) => !own.has(c.channel)).map((c) => ({
+    q: c.channel,
+    id: c.channel,
+    title: c.name,
+    uploads: `UU${c.channel.slice(2)}`,
+  }));
+  for (const c0 of [...list, ...extras]) {
+    const isExtra = extras.includes(c0);
+    const c = isExtra ? c0 : await resolveChannel(c0, access, f);
+    if (!isExtra) next.push(c);
     if (!c.uploads || !c.id) continue;
     const pl = await getJson<{ items?: Array<{ contentDetails?: { videoId?: string } }> }>(
       f,
