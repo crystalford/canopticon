@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-16T22:36:17Z",
-  "run_id": "49922452496",
+  "requested_at": "2026-12-16T23:02:32Z",
+  "run_id": "49927187605",
   "method": "POST",
-  "path": "/v1/admin/clips/buffer/stats",
+  "path": "/v1/admin/clips/run?only=state",
   "status": 200,
-  "body": "{\n  \"line\": \"Buffer stats: 85 posts read for 55 clips.\",\n  \"week\": [\n    {\n      \"net\": \"tiktok\",\n      \"posts\": 51,\n      \"views\": 38127,\n      \"median\": 286,\n      \"avg_s\": 21,\n      \"best\": {\n        \"id\": \"e0c9a39fbf5b4683\",\n        \"headline\": \"Trump asked about the new Canada, Brazil and Mexico group\",\n        \"views\": 6282\n      },\n      \"byScore\": [\n        {\n          \"score\": \"6\",\n          \"posts\": 13,\n          \"median\": 322\n        },\n        {\n          \"score\": \"7\",\n          \"posts\": 28,\n          \"median\": 263\n        },\n        {\n          \"score\": \"8\",\n          \"posts\": 7,\n          \"median\": 1244\n        }\n      ]\n    },\n    {\n      \"net\": \"threads\",\n      \"posts\": 34,\n      \"views\": 1813,\n      \"median\": 5,\n      \"avg_s\": null,\n      \"best\": {\n        \"id\": \"4d595eb6e0984416\",\n        \"headline\": \"Carney pays tribute to former PM Paul Martin\",\n        \"views\": 438\n      },\n      \"byScore\": [\n        {\n          \"score\": \"6\",\n          \"posts\": 9,\n          \"median\": 7\n        },\n        {\n          \"score\": \"7\",\n          \"posts\": 21,\n          \"median\": 7\n        },\n        {\n          \"score\": \"8\",\n          \"posts\": 4,\n          \"median\": 0\n        }\n      ]\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"1 words from today's headlines; 601 from this site's pieces. On the event radar now: G20 leaders' summit, Trump National Doral, Miami.\"\n  ]\n}"
 }
