@@ -2635,6 +2635,25 @@ app.post("/clips/limits", async (c) => {
     await setPostingLimits(c.env, x ? Number(x) : now.x, shorts ? Number(shorts) : now.shorts),
   );
 });
+// A network's pace and bar, as the Clips page's Pace form sets them
+// (?net=youtube&perDay=0&min=8; either number may be left out). GET shows
+// every network's. 2026-12-16: the main channel rested, the second's bar raised.
+app.get("/clips/pace", async (c) => {
+  const { paces } = await import("../clips/drip.ts");
+  return c.json(await paces(c.env));
+});
+app.post("/clips/pace", async (c) => {
+  const { DRIP_NETS, setPaces } = await import("../clips/drip.ts");
+  const net = c.req.query("net") ?? "";
+  if (!(DRIP_NETS as string[]).includes(net)) return c.json({ ok: false, reason: "unknown net" });
+  const perDay = c.req.query("perDay");
+  const min = c.req.query("min");
+  const change = {
+    ...(perDay ? { perDay: Number(perDay) } : {}),
+    ...(min ? { min: Number(min) } : {}),
+  };
+  return c.json({ ok: true, paces: await setPaces(c.env, { [net]: change }) });
+});
 // YouTube insights (2026-12-15): read them now and say what came back, and
 // what each watched channel resolved to. Counts and public titles only.
 // ?job=1 files the Read now job, which outlives the probe's request; GET
