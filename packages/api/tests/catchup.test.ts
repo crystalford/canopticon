@@ -184,3 +184,29 @@ describe("the day's schedule", () => {
     expect(times.get("b")).toBe(from);
   });
 });
+
+describe("a lane's order", () => {
+  it("puts today's leads first, then the best, today's news ranked up a point", async () => {
+    const { laneOrder } = await import("../src/clips/catchup");
+    const c = (id: string, day: string, s: number, fresh = false, lead = 0) => ({
+      id,
+      day,
+      s,
+      fresh,
+      lead,
+    });
+    const out = laneOrder(
+      [
+        c("today7", "2026-12-16", 7, true),
+        c("old9", "2026-12-14", 9),
+        c("old8", "2026-12-15", 8),
+        c("today6", "2026-12-16", 6, true),
+        c("lead8", "2026-12-16", 8, true, 1),
+        c("old7", "2026-12-15", 7),
+      ],
+      (x) => x.s,
+      "2026-12-16",
+    ).map((x) => x.id);
+    expect(out).toEqual(["lead8", "old9", "today7", "old8", "today6", "old7"]);
+  });
+});

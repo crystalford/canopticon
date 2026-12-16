@@ -88,6 +88,29 @@ export function isFresh(
   return c.cut_at >= sqlTime(now - FRESH_HOURS * 3600_000);
 }
 
+/** Points a fresh cut is ranked up by in its lane: today's 7 goes beside
+ *  an older 8, an older 9 still goes ahead of it. */
+export const FRESH_BONUS = 1;
+
+/** A lane's order (2026-12-16): today's leads, then by posting score with
+ *  FRESH_BONUS for today's news, fresh first on a tie, then the newest day;
+ *  otherwise the lane's own order (a stable sort). The live check showed the
+ *  newest-day-first order sending today's 7s ahead of the G20's 9s, which
+ *  then aged out. */
+export function laneOrder<
+  T extends { day: string; fresh?: boolean | undefined; lead?: number | boolean | undefined },
+>(cands: T[], score: (c: T) => number | null | undefined, today: string): T[] {
+  const lead = (c: T) => (c.day === today && (c.lead === 1 || c.lead === true) ? 1 : 0);
+  const rank = (c: T) => (score(c) ?? 0) + (c.fresh ? FRESH_BONUS : 0);
+  return [...cands].sort(
+    (a, b) =>
+      lead(b) - lead(a) ||
+      rank(b) - rank(a) ||
+      Number(!!b.fresh) - Number(!!a.fresh) ||
+      b.day.localeCompare(a.day),
+  );
+}
+
 /** The limit and gap for one cut given the day's room. */
 export function slotFor(
   room: Room,

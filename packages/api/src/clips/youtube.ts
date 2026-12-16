@@ -494,8 +494,8 @@ export async function secondLane(
   const { isFresh } = await import("./catchup");
   const yesterday = ottawaDay(new Date(t - 86400_000));
   for (const c of cands) c.fresh = isFresh(c, today, yesterday, t);
-  cands.sort((a, b) => Number(b.fresh) - Number(a.fresh));
-  return { n, last, stories, pace, cands };
+  const { laneOrder } = await import("./catchup");
+  return { n, last, stories, pace, cands: laneOrder(cands, (c) => c.s, today) };
 }
 
 /** The second channel's room today and when its next cut may go (null: not
