@@ -2129,6 +2129,28 @@ app.get("/clips/big", async (c) => {
   return c.json({ ok: true, cards: await b.bigCards(c.env) });
 });
 
+// Recordings by title (2026-12-16): what was seen, read or set aside for an
+// event, with how many cuts each gave. Read-only.
+app.get("/clips/recordings", async (c) => {
+  const days = Math.min(30, Math.max(1, Number(c.req.query("days")) || 7));
+  const q = `%${(c.req.query("q") ?? "").slice(0, 60)}%`;
+  const rows = await all(
+    c.env.DB,
+    `SELECT s.id, s.source, s.title, s.day, s.status, substr(s.note, 1, 200) AS note,
+            (SELECT COUNT(*) FROM clip_moments m WHERE m.source_id = s.id AND m.status = 'cut') AS cuts,
+            (SELECT COUNT(*) FROM clip_moments m WHERE m.source_id = s.id AND m.status = 'planned') AS planned
+     FROM clip_sources s WHERE s.day >= date('now', ?) AND s.title LIKE ?
+     ORDER BY s.day DESC, s.seen_at DESC LIMIT 300`,
+    [`-${days} day`, q],
+  ).catch((e) => [{ error: String(e) }]);
+  const fetches = await all(
+    c.env.DB,
+    `SELECT j.source_id, j.status, substr(j.error, 1, 160) AS error FROM fetch_jobs j
+     JOIN clip_sources s ON s.id = j.source_id WHERE s.day >= date('now', ?) AND s.title LIKE ?`,
+    [`-${days} day`, q],
+  ).catch(() => []);
+  return c.json({ ok: true, n: rows.length, recordings: rows, fetches });
+});
 app.get("/clips/today", async (c) => {
   const { ottawaMidnightSql } = await import("../clips/data.ts");
   const { ottawaDay } = await import("../clips/watch.ts");
