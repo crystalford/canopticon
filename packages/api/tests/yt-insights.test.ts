@@ -214,6 +214,16 @@ describe("YouTube insights: where they show", () => {
     expect(youtubeRow(null, null, null)).not.toContain("Reconnect YouTube");
   });
 
+  it("keeps the second channel's Reconnect until that channel can read too", () => {
+    const half = youtubeRow("Canopticon", "thecanopticon", true, null);
+    expect(half).toContain('name="reconnect" value="2"');
+    expect(half).not.toContain('name="reconnect" value="1"');
+    expect(half).toContain("still needs reconnecting");
+    const both = youtubeRow("Canopticon", "thecanopticon", true, true);
+    expect(both).not.toContain('name="reconnect"');
+    expect(both).toContain("Watch time</strong> is read");
+  });
+
   it("draws the page with every part, or says what is missing", () => {
     const html = renderYouTubePage(
       {

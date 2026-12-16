@@ -24,6 +24,9 @@ export interface SettingsArgs {
   /** Whether the main channel's key may read YouTube Analytics (2026-12-15):
    *  null when not known yet. */
   ytAnalytics?: boolean | null;
+  /** The same for the second channel's key (2026-12-16): each channel is
+   *  reconnected on its own, so the fold stays until both can read. */
+  ytAnalytics2?: boolean | null;
   /** The home downloader (2026-12-11): its status, and its install command
    *  right after it is set up. */
   fetcher?: { status: AgentStatus; hasToken: boolean; setup?: string | null };
@@ -72,19 +75,24 @@ export function youtubeRow(
   channel: string | null | undefined,
   second: string | null | undefined = null,
   analytics: boolean | null = true,
+  analytics2: boolean | null = true,
 ): string {
+  // Each channel's key is approved on its own (2026-12-16: the fold had
+  // gone once the main channel was reconnected, taking the second's button).
+  const need1 = analytics !== true;
+  const need2 = !!second && analytics2 !== true;
   // Watch time (2026-12-15): YouTube Analytics needs its own API switched on
   // in the Google project and a fresh approval with the new permission.
   const watchRow =
-    channel && analytics !== true
-      ? `<li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>Watch time</strong>: the site can't read how long people watch yet. <span class="ulink">Turn it on</span></summary>
+    channel && (need1 || need2)
+      ? `<li class="sh-acc">${mark(false)}<details class="sh-con"${need1 ? "" : " open"}><summary><strong>Watch time</strong>: ${need1 ? "the site can't read how long people watch yet" : `read for ${esc(channel)}; ${esc(second ?? "the second channel")} still needs reconnecting`}. <span class="ulink">${need1 ? "Turn it on" : "Reconnect it"}</span></summary>
 <ol class="cl-steps">
 <li>Go to <strong>console.cloud.google.com</strong>, signed in with the account that owns the channel, and pick the project you made for Canopticon at the top of the page.</li>
 <li>Open <strong>APIs &amp; Services → Library</strong>, search for <strong>YouTube Analytics API</strong>, open it and press <strong>Enable</strong>. (This is a different API from the YouTube Data API you enabled before.)</li>
 <li>Come back here and press <strong>Reconnect YouTube</strong>. On Google's screen pick <strong>${esc(channel)}</strong>, press Advanced and Go to canopticon.com if Google warns, tick every permission (including <strong>View YouTube Analytics reports</strong>) and press Continue.</li>
 ${second ? `<li>Then press <strong>Reconnect the second channel</strong> and pick <strong>${esc(second)}</strong> the same way.</li>` : ""}
 </ol>
-<div class="sh-btns"><form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="reconnect" value="1"><button type="submit" class="btn sm primary">Reconnect YouTube</button></form>${second ? '<form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="reconnect" value="2"><button type="submit" class="btn sm">Reconnect the second channel</button></form>' : ""}</div></details></li>`
+<div class="sh-btns">${need1 ? '<form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="reconnect" value="1"><button type="submit" class="btn sm primary">Reconnect YouTube</button></form>' : ""}${need2 ? `<form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="reconnect" value="2"><button type="submit" class="btn sm${need1 ? "" : " primary"}">Reconnect the second channel</button></form>` : ""}</div></details></li>`
       : channel
         ? `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Watch time</strong> is read from YouTube Analytics for each upload, for the editor and the YouTube page</span></li>`
         : "";
@@ -126,7 +134,7 @@ export function renderSettings(a: SettingsArgs): string {
     `<section class="adm-card adm-set" aria-labelledby="set-${id}"><div class="adm-set-h"><h2 id="set-${id}">${esc(title)}</h2><p>${note}</p></div>${inner}</section>`;
   const body = `${adminHead("Settings", "Connections and keys. Each is tested when you paste it, stored encrypted and never shown again.")}${flash}
 ${section("clips", "Clips and research", `Claude reads each Question Period, plans the cuts and runs the writing workspace (${claude}). X posts the clips you or autopilot queue, at most four a weekday. Apify reads CPAC's YouTube videos, which YouTube will not serve to the site directly.`, clipConnections(a))}
-${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null))}
+${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null, a.ytAnalytics2 ?? null))}
 ${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}
 ${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
 ${section("share", "Posting new pieces", "Bluesky and Mastodon post a new piece from the Share page with one button.", accountsSection({ accounts: a.accounts }))}
