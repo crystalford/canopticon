@@ -340,7 +340,7 @@ async function keepMoments(env: Env, sourceId: string, day: string, ms: Moment[]
   return top.length;
 }
 
-interface SourceRow {
+export interface SourceRow {
   id: string;
   source: string;
   title: string;
@@ -3660,15 +3660,36 @@ export { VERTICAL_MAX_S };
 /** The vertical version (2026-12-08): the same stretch and the same timed
  *  captions, laid out 1080×1920 with the headline above, kept at
  *  clips/<id>-v.mp4. Made at the cut, and again by hand. */
-export async function cutVertical(
+export interface VerticalParts {
+  ok: true;
+  m: {
+    clip_start: number;
+    clip_end: number;
+    burn_cues: string | null;
+    headline: string | null;
+    source_id: string;
+    speaker: string | null;
+    day: string;
+    segments: string | null;
+    cards: string | null;
+  };
+  s: SourceRow;
+  cutSegs: Array<{ start_s: number; duration_s: number; url: string }>;
+  cues: unknown[];
+  source: string;
+  overlays: ReturnType<typeof overlaysFor>;
+  cards: ReturnType<typeof cardsOf>;
+  chapters: Array<{ t: number; title: string }>;
+}
+
+/** What a vertical version is cut from (2026-12-16, shared by the vertical
+ *  and the close-up): the recording, the stretches as cut, the burned
+ *  captions, the source line, the graphics and the cards. */
+export async function verticalParts(
   env: Env,
   id: string,
   f: Fetch = fetch,
-): Promise<{ ok: boolean; line: string }> {
-  if (!costSource()) {
-    const k = await keyOfClip(env, id);
-    if (k) return forSource(k, () => cutVertical(env, id, f));
-  }
+): Promise<VerticalParts | { ok: false; line: string }> {
   const m = await one<{
     clip_start: number | null;
     clip_end: number | null;
@@ -3742,6 +3763,31 @@ export async function cutVertical(
     );
   } catch {}
   const cards = cardsOf(m.cards);
+  return {
+    ok: true,
+    m: { ...m, clip_start: m.clip_start, clip_end: m.clip_end },
+    s,
+    cutSegs,
+    cues,
+    source,
+    overlays,
+    cards,
+    chapters,
+  };
+}
+
+export async function cutVertical(
+  env: Env,
+  id: string,
+  f: Fetch = fetch,
+): Promise<{ ok: boolean; line: string }> {
+  if (!costSource()) {
+    const k = await keyOfClip(env, id);
+    if (k) return forSource(k, () => cutVertical(env, id, f));
+  }
+  const p = await verticalParts(env, id, f);
+  if (!p.ok) return p;
+  const { m, s, cutSegs, cues, source, overlays, cards, chapters } = p;
   const res = cutSegs.length
     ? await video(
         env,

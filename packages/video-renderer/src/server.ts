@@ -140,6 +140,8 @@ app.post("/multi", async (req, reply) => {
   reply
     .code(200)
     .header("content-type", "video/mp4")
+    .header("x-duration-s", result.seconds.toFixed(2))
+    .header("x-removed-s", result.removed.toFixed(2))
     .header("x-walltime-ms", String(result.ms))
     .header("x-est-cost-cents", estimateContainerCostCents(result.ms).toFixed(4));
   return result.mp4;

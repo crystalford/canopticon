@@ -402,6 +402,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   return `${head}${[...lines, ...src, ...hook, ...ovl, ...wash, ...cardLines, ...endLines].join("\n")}\n`;
 }
 
+/** The close-up's places (2026-12-16): the headline ends at headBottom, a
+ *  graphic starts at graphY, the captions start at capTop (below a face
+ *  framed in the upper middle, above TikTok's and Shorts' buttons). */
+export const CLOSEUP = { headBottom: 470, graphY: 230, capTop: 1290 } as const;
+
 /** Where the video sits in the vertical frame: 1080 wide, 608 tall. */
 export const VERTICAL = { w: 1080, h: 1920, videoY: 600, videoH: 608 } as const;
 
@@ -415,10 +420,18 @@ export function buildVerticalAss(
   title: string,
   duration: number,
   source = "",
-  opts: { endCard?: boolean; cards?: Card[]; overlays?: Overlay[]; chapters?: Chapter[] } = {},
+  opts: {
+    endCard?: boolean;
+    cards?: Card[];
+    overlays?: Overlay[];
+    chapters?: Chapter[];
+    closeup?: boolean;
+  } = {},
 ): string {
   const { w, videoY, videoH } = VERTICAL;
-  const capTop = videoY + videoH + 70;
+  // The close-up fills the frame: the captions sit below the face, clear
+  // of the platforms' buttons, and the headline at the top.
+  const capTop = opts.closeup ? CLOSEUP.capTop : videoY + videoH + 70;
   const head = `[Script Info]
 ScriptType: v4.00+
 PlayResX: ${w}
@@ -467,14 +480,25 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
       pieces.push([x, cuts[i + 1] as number, label]);
     }
   }
-  for (const [a, b, label] of pieces) ev.push(...verticalHeadEvents(title, label, a, b, a === 0));
+  for (const [a, b, label] of pieces)
+    ev.push(
+      ...verticalHeadEvents(
+        title,
+        label,
+        a,
+        b,
+        a === 0,
+        opts.closeup ? CLOSEUP.headBottom : videoY - 44,
+        !!opts.closeup,
+      ),
+    );
   for (const o of overlays)
     ev.push(
       ...lookOverlay(o, {
         x: 54,
         // Resting on the video's top edge, overlapping it a little: the
         // card is drawn larger than on the wide frame so it reads on a phone.
-        y: videoY + 40,
+        y: opts.closeup ? CLOSEUP.graphY : videoY + 40,
         w: w - 108,
         k: 1.65,
         bottom: true,
@@ -501,16 +525,20 @@ function verticalHeadEvents(
   a: number,
   b: number,
   first: boolean,
+  bottom: number = VERTICAL.videoY - 44,
+  glow = false,
 ): string[] {
-  const { w, videoY } = VERTICAL;
+  const { w } = VERTICAL;
   const fade = `\\fad(${first ? 0 : 260},220)`;
   const size = 60;
   const lh = 70;
   const max = w - 140;
   const lines = title ? clampLines(captionLines(title, size, 700, max), 4, size, 700, max) : [];
   const out: string[] = [];
-  const shadow = "\\bord0\\shad0\\blur0";
-  let y = videoY - 44 - lines.length * lh;
+  // Over the footage itself (the close-up) the words carry the captions'
+  // soft glow so they read on a white shirt or a bright wall.
+  const shadow = glow ? "\\bord5\\3c&H000000&\\3a&H50&\\blur12\\shad0" : "\\bord0\\shad0\\blur0";
+  let y = bottom - lines.length * lh;
   if (source) {
     out.push(
       `Dialogue: 1,${assTime(a)},${assTime(b)},Look,,0,0,0,,{\\an1\\pos(70,${y - 14})${fade}\\fnGeist\\fs30\\b500\\1c&HFFFFFF&\\1a&H50&${shadow}}${assText(source)}`,
@@ -637,9 +665,23 @@ export function verticalArgs(req: ClipRequest, out: string, assPath: string | nu
  *  Senate; without one it is cut from `url`. */
 export interface MultiRequest {
   url: string;
-  segments: Array<{ start_s: number; duration_s: number; url?: string }>;
+  /** `keep` is filled in by the cutter when `tighten` is set: the parts of
+   *  the stretch kept, in its own seconds, its long pauses shortened. */
+  segments: Array<{
+    start_s: number;
+    duration_s: number;
+    url?: string;
+    keep?: Array<[number, number]>;
+  }>;
   cues: Cue[];
-  layout: "wide" | "vertical";
+  /** "closeup" (2026-12-16): a true 9:16 crop on the speaker, filling the
+   *  frame, the headline at the top and the captions below the face. */
+  layout: "wide" | "vertical" | "closeup";
+  /** Where the speaker stands across the frame, 0 (left) to 1 (right). */
+  focus_x?: number;
+  /** Shorten pauses over PAUSE_MIN_S to PAUSE_KEEP_S (2026-12-16). Only
+   *  silence is taken out; every word stays, at its own speed. */
+  tighten?: boolean;
   title?: string;
   source?: string;
   end_card?: boolean;
@@ -689,11 +731,120 @@ export function validMulti(body: unknown): MultiRequest | string {
     ...(overlays.length ? { overlays } : {}),
     segments,
     cues,
-    layout: b.layout === "vertical" ? "vertical" : "wide",
+    layout: b.layout === "vertical" || b.layout === "closeup" ? b.layout : "wide",
+    ...(b.layout === "closeup"
+      ? { focus_x: Math.min(1, Math.max(0, Number.isFinite(b.focus_x) ? Number(b.focus_x) : 0.5)) }
+      : {}),
+    ...(b.tighten === true ? { tighten: true } : {}),
     ...(title ? { title } : {}),
     ...(source ? { source } : {}),
     ...(b.end_card === true ? { end_card: true } : {}),
   };
+}
+
+/** Pauses (2026-12-16): a silence of PAUSE_MIN_S or more inside a stretch is
+ *  cut down to PAUSE_KEEP_S, half left after the last word and half before
+ *  the next, so no word is touched and the speech keeps its breath. */
+export const PAUSE_MIN_S = 0.7;
+export const PAUSE_KEEP_S = 0.3;
+/** Quieter than this counts as silence: the room's hum, not a voice. */
+export const SILENCE_DB = -32;
+
+/** ffmpeg's silencedetect lines, as [start, end] in the stretch's seconds. */
+export function parseSilences(stderr: string, duration: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  let open: number | null = null;
+  for (const line of stderr.split("\n")) {
+    const a = /silence_start: (-?[\d.]+)/.exec(line);
+    if (a) open = Math.max(0, Number(a[1]));
+    const b = /silence_end: ([\d.]+)/.exec(line);
+    if (b && open !== null) {
+      out.push([open, Number(b[1])]);
+      open = null;
+    }
+  }
+  if (open !== null) out.push([open, duration]);
+  return out;
+}
+
+/** The parts of a stretch to keep: everything but the middle of each long
+ *  pause. A pause at either end is left as cut (the cut already chose its
+ *  first and last words). */
+export function keepParts(
+  silences: Array<[number, number]>,
+  duration: number,
+): Array<[number, number]> {
+  const keep: Array<[number, number]> = [];
+  let from = 0;
+  for (const [a, b] of silences) {
+    if (a < 0.2 || b > duration - 0.2 || b - a < PAUSE_MIN_S) continue;
+    const cutFrom = a + PAUSE_KEEP_S / 2;
+    const cutTo = b - PAUSE_KEEP_S / 2;
+    if (cutFrom <= from) continue;
+    keep.push([from, cutFrom]);
+    from = cutTo;
+  }
+  keep.push([from, duration]);
+  return keep.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]);
+}
+
+/** What was taken out, on the joined timeline, in order. */
+export function removedSpans(segments: MultiRequest["segments"]): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  let at = 0;
+  for (const g of segments) {
+    let prev = 0;
+    for (const [a, b] of g.keep ?? [[0, g.duration_s]]) {
+      if (a > prev) out.push([at + prev, at + a]);
+      prev = b;
+    }
+    at += g.duration_s;
+  }
+  return out;
+}
+
+/** A moment on the joined timeline, moved to where it falls once the pauses
+ *  are shortened; a moment inside a removed span goes to its start. */
+export function remapTime(t: number, removed: Array<[number, number]>): number {
+  let less = 0;
+  for (const [a, b] of removed) {
+    if (t >= b) less += b - a;
+    else if (t > a) less += t - a;
+  }
+  return Math.round((t - less) * 1000) / 1000;
+}
+
+/** The request on the shortened timeline: captions, graphics and chapters
+ *  moved, and the total. */
+export function tightened(req: MultiRequest): {
+  req: MultiRequest;
+  total: number;
+  removed: number;
+} {
+  const spans = removedSpans(req.segments);
+  const full = req.segments.reduce((n, x) => n + x.duration_s, 0);
+  const removed = spans.reduce((n, [a, b]) => n + (b - a), 0);
+  if (!spans.length) return { req, total: full, removed: 0 };
+  const m = (t: number) => remapTime(t, spans);
+  return {
+    req: {
+      ...req,
+      cues: req.cues.map((c) => ({ ...c, t0: m(c.t0), t1: m(c.t1) })).filter((c) => c.t1 > c.t0),
+      ...(req.overlays
+        ? { overlays: req.overlays.map((o) => ({ ...o, t0: m(o.t0), t1: m(o.t1) })) }
+        : {}),
+      ...(req.chapters ? { chapters: req.chapters.map((c) => ({ ...c, t: m(c.t) })) } : {}),
+    },
+    total: Math.round((full - removed) * 1000) / 1000,
+    removed: Math.round(removed * 1000) / 1000,
+  };
+}
+
+/** The close-up's frame: a 9:16 window 608 wide on the 1920×1080 joined
+ *  picture, centred on the speaker and kept inside it. */
+export function closeupX(focus = 0.5): number {
+  const x = Math.round(focus * 1920 - 304);
+  return Math.min(1920 - 608, Math.max(0, x - (x % 2)));
 }
 
 export function multiArgs(req: MultiRequest, out: string, assPath: string | null): string[] {
@@ -707,21 +858,30 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
   ]);
   const n = req.segments.length;
   // Every stretch is fitted to 1280×720, so recordings of different sizes
-  // can be joined.
+  // can be joined; a close-up to 1920×1080, so its crop keeps what a
+  // 1080p recording has.
+  const [fw, fh] = req.layout === "closeup" ? [1920, 1080] : [1280, 720];
   const each = req.segments
-    .map(
-      (_, i) =>
-        `[${i}:v:0]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v${i}];[${i}:a:0]aresample=44100,aformat=channel_layouts=stereo[a${i}]`,
-    )
+    .map((g, i) => {
+      const parts = g.keep && g.keep.length > 1 ? g.keep : null;
+      const sel = parts
+        ? parts.map(([a, b]) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`).join("+")
+        : "";
+      const vsel = sel ? `,select='${sel}',setpts=N/30/TB` : "";
+      const asel = sel ? `aselect='${sel}',asetpts=N/SR/TB,` : "";
+      return `[${i}:v:0]fps=30${vsel},scale=${fw}:${fh}:force_original_aspect_ratio=decrease,pad=${fw}:${fh}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}];[${i}:a:0]${asel}aresample=44100,aformat=channel_layouts=stereo[a${i}]`;
+    })
     .join(";");
   const joined = `${req.segments.map((_, i) => `[v${i}][a${i}]`).join("")}concat=n=${n}:v=1:a=1[cv][ca]`;
   const subs = assPath ? `,subtitles=${assPath}` : "";
   const { w, h, videoY } = VERTICAL;
   const hold = heldFor(req) ? `tpad=stop_mode=clone:stop_duration=${heldFor(req)}` : "null";
   const out_ =
-    req.layout === "vertical"
-      ? `[cv]${hold},split[c1][c2];[c1]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg];[c2]scale=${w}:-2,setsar=1[fg];[bg][fg]overlay=0:${videoY}${subs},setsar=1[v]`
-      : `[cv]${hold}${subs}[v]`;
+    req.layout === "closeup"
+      ? `[cv]${hold},crop=608:1080:${closeupX(req.focus_x)}:0,scale=1080:1920:flags=lanczos,unsharp=5:5:0.5,setsar=1${subs}[v]`
+      : req.layout === "vertical"
+        ? `[cv]${hold},split[c1][c2];[c1]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg];[c2]scale=${w}:-2,setsar=1[fg];[bg][fg]overlay=0:${videoY}${subs},setsar=1[v]`
+        : `[cv]${hold}${subs}[v]`;
   const audio = heldFor(req) ? `;[ca]apad=pad_dur=${heldFor(req)}[ca2]` : "";
   return [
     "-hide_banner",
@@ -740,18 +900,62 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
   ];
 }
 
+/** A stretch's silences, from its sound alone (fast: no picture is decoded). */
+export async function findSilences(
+  url: string,
+  start: number,
+  duration: number,
+): Promise<Array<[number, number]>> {
+  const err = await runStderr("ffmpeg", [
+    "-hide_banner",
+    "-nostats",
+    "-ss",
+    start.toFixed(2),
+    "-t",
+    duration.toFixed(2),
+    "-i",
+    url,
+    "-map",
+    "0:a:0",
+    "-vn",
+    "-af",
+    `silencedetect=noise=${SILENCE_DB}dB:d=${PAUSE_MIN_S}`,
+    "-f",
+    "null",
+    "-",
+  ]);
+  return parseSilences(err, duration);
+}
+
 export async function cutMulti(
-  req: MultiRequest,
-): Promise<{ ok: true; mp4: Buffer; ms: number } | { ok: false; error: string }> {
+  input: MultiRequest,
+): Promise<
+  | { ok: true; mp4: Buffer; ms: number; seconds: number; removed: number }
+  | { ok: false; error: string }
+> {
+  let req = input;
   const dir = await mkdtemp(join(tmpdir(), "multi-"));
   const started = Date.now();
   try {
-    const total = req.segments.reduce((n, x) => n + x.duration_s, 0);
+    let removed = 0;
+    let total = req.segments.reduce((n, x) => n + x.duration_s, 0);
+    if (req.tighten) {
+      const segments = [];
+      for (const g of req.segments) {
+        const silences = await findSilences(g.url ?? req.url, g.start_s, g.duration_s);
+        segments.push({ ...g, keep: keepParts(silences, g.duration_s) });
+      }
+      const t = tightened({ ...req, segments });
+      req = t.req;
+      total = t.total;
+      removed = t.removed;
+    }
     const assPath = join(dir, "c.ass");
     await writeFile(
       assPath,
-      req.layout === "vertical"
+      req.layout !== "wide"
         ? buildVerticalAss(req.cues, req.title ?? "", total, req.source ?? "", {
+            ...(req.layout === "closeup" ? { closeup: true } : {}),
             ...(req.end_card ? { endCard: true } : {}),
             ...(req.cards ? { cards: req.cards } : {}),
             ...(req.overlays ? { overlays: req.overlays } : {}),
@@ -771,7 +975,13 @@ export async function cutMulti(
     const out = join(dir, "multi.mp4");
     const err = await run("ffmpeg", multiArgs(req, out, assPath));
     if (err) return { ok: false, error: `ffmpeg: ${err}` };
-    return { ok: true, mp4: await readFile(out), ms: Date.now() - started };
+    return {
+      ok: true,
+      mp4: await readFile(out),
+      ms: Date.now() - started,
+      seconds: total,
+      removed,
+    };
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
@@ -823,6 +1033,19 @@ export function run(cmd: string, args: string[]): Promise<string | null> {
       stderr += chunk.toString("utf8");
     });
     child.on("close", (code) => resolve(code === 0 ? null : stderr.slice(-400) || `exit ${code}`));
+    child.on("error", (e: Error) => resolve(e.message));
+  });
+}
+
+/** Like run, but hands back everything ffmpeg wrote to stderr. */
+export function runStderr(cmd: string, args: string[]): Promise<string> {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.on("data", (chunk: Buffer) => {
+      stderr += chunk.toString("utf8");
+    });
+    child.on("close", () => resolve(stderr));
     child.on("error", (e: Error) => resolve(e.message));
   });
 }
