@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-16T23:55:59Z",
-  "run_id": "49936352066",
+  "requested_at": "2026-12-16T23:56:15Z",
+  "run_id": "49936398386",
   "method": "GET",
-  "path": "/v1/admin/clips/substack",
+  "path": "/v1/admin/clips/buffer/channels",
   "status": 200,
-  "body": "{\n  \"today\": {\n    \"n\": 0,\n    \"last\": null\n  },\n  \"lane\": [],\n  \"next\": null\n}"
+  "body": "{\n  \"ok\": true,\n  \"org\": \"647008903459a6320dce2f0f\",\n  \"channels\": [\n    {\n      \"id\": \"6b1e9756ce80d47a499c1d7a\",\n      \"name\": \"canopticon\",\n      \"service\": \"threads\"\n    },\n    {\n      \"id\": \"6b1c95825ead0a865da07cde\",\n      \"name\": \"Canopticon\",\n      \"service\": \"substack\"\n    },\n    {\n      \"id\": \"647008ca228d0213e118529a\",\n      \"name\": \"thecanopticon\",\n      \"service\": \"tiktok\"\n    }\n  ]\n}"
 }
