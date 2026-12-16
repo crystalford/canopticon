@@ -9,8 +9,11 @@ dek: "Every federal grant and contribution to a business since 2017, counted: wh
 news: true
 zoom_out: "ottawas-battery-bet"
 date: "2026-12-06"
-follow_up: "2026-12-12"
-follow_up_note: "Stellantis's default deadline; then whether Ottawa says how the Volkswagen delay changes its per-battery payments"
+follow_up: "2026-12-18"
+follow_up_note: "whether Ottawa withdraws its notice of default to Stellantis after the 11 December agreement; whether Ottawa says how the Volkswagen delay changes its per-battery payments"
+updates:
+  - date: "2026-12-11"
+    text: "On 11 December Stellantis, Ottawa, Ontario and Unifor signed a three-year agreement: Stellantis keeps the Brampton plant and the sale to Roshel is dropped. The Canadian Press reported $477 million over three years with no production asked in the first 18 months, $207 million more this year, and up to $550 million more from Ottawa for new investment ([CP24](https://www.cp24.com/news/canada/2026/12/11/stellantis-agrees-to-reverse-sale-of-idled-ontario-assembly-plant-says-union/)). Whether Ottawa withdraws its notice of default, and what becomes of the $222 million paid, has not been said."
 thesis: "Of about $79 billion in grants and contributions Ottawa has promised to businesses since 2017, about $30.7 billion, 39%, is for the electric vehicle battery supply chain, and two per-battery agreements (NextStar and Volkswagen's PowerCo) account for 36% on their own; the rest is concentrated too, with the largest 1% of about 88,400 recipients promised 81%. The Public Accounts show about $1.26 billion paid to the battery deals by March 2026: Northvolt and Ford's electric line were never paid, and about $522 million went to GM, Stellantis and Umicore before their plants stopped, defaulted or paused, with nothing recovered. The per-battery payments, $97 million so far, are listed under \"name withheld\"; NextStar's per-battery contract does not require repayment of amounts paid, asks only \"commercially reasonable efforts\" on jobs where its construction deal required 2,500, and the plant's sale to LG for $100 came with no published conditions. The rates were set to match a US tax credit. On the author's reading, Ottawa took part in an auction against Washington and publishes what it promised the winners but not what the money bought."
 cite: "Telford, C. (2026). Ottawa's grants to business. Canopticon. canopticon.com/articles/who-runs-on-public-money"
 glance_words: "Ottawa's grants to business"
@@ -89,7 +92,7 @@ The battery supply chain was promised about $30.7 billion, 39% of everything pro
 |---|---|---|---|---|
 | NextStar Energy, Windsor (LG, Stellantis until 2026) | $15.06 billion | $588 million | Making cells since November 2025, including storage batteries. Stellantis sold its 49% to LG for $100 in February 2026 [4] | None sought |
 | PowerCo (Volkswagen), St. Thomas | $13.85 billion | $27 million | Start of production moved from 2027 to 2029, announced 24 September 2026 [5] | None sought |
-| Stellantis, Windsor and Brampton | $529 million | $222 million | Jeep Compass moved to Illinois; Ottawa declared a default [6] | Stellantis offered $24 million; the deadline is 12 December |
+| Stellantis, Windsor and Brampton | $529 million | $222 million | Jeep Compass moved to Illinois; Ottawa declared a default [6] | Stellantis offered $24 million; a three-year agreement of 11 December keeps the plant, and whether the default stands has not been said |
 | General Motors, CAMI and Oshawa | $259 million | $242 million | BrightDrop van production ended October 2025; an Oshawa shift cut [7] | Ottawa is seeking part of it [7] |
 | Umicore, Loyalist | $551 million | $58 million (Umicore says it drew nothing [21]) | Construction paused November 2024; project suspended September 2026 [8] [21] | None sought |
 | Ultium CAM (GM and Posco), Bécancour | $148 million | $127 million | Expansion halted October 2025 [9] | None sought |
