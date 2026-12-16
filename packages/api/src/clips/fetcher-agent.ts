@@ -5,7 +5,7 @@
 // the Startup folder, hidden, one copy at a time (a named mutex), and fetches
 // yt-dlp and ffmpeg into its own folder the first time.
 
-import { AGENT_VERSION, PART_BYTES } from "./homefetch";
+import { AGENT_VERSION, PART_BYTES, YT_MAX_MIN } from "./homefetch";
 
 export const SITE = "https://canopticon.com";
 
@@ -21,6 +21,7 @@ $ProgressPreference = 'SilentlyContinue'
 $Version = '${AGENT_VERSION}'
 $Site = '${SITE}'
 $PartBytes = ${PART_BYTES}
+$YtMaxMs = ${YT_MAX_MIN} * 60000
 $Bin = Join-Path $Dir 'bin'
 $Tmp = Join-Path $Dir 'tmp'
 $Log = Join-Path $Dir 'fetcher.log'
@@ -47,21 +48,21 @@ function Ensure-Tools {
   if (-not (Test-Path $deno)) {
     Log 'Fetching deno'
     $dz = Join-Path $Tmp 'deno.zip'
-    Invoke-WebRequest -UseBasicParsing 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -OutFile $dz
+    Invoke-WebRequest -TimeoutSec 900 -UseBasicParsing 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -OutFile $dz
     Expand-Archive -Path $dz -DestinationPath $Bin -Force
     Remove-Item -Force $dz
   }
   $yt = Join-Path $Bin 'yt-dlp.exe'
   if (-not (Test-Path $yt)) {
     Log 'Fetching yt-dlp'
-    Invoke-WebRequest -UseBasicParsing 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe' -OutFile $yt
+    Invoke-WebRequest -TimeoutSec 900 -UseBasicParsing 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe' -OutFile $yt
   }
   $ff = Join-Path $Bin 'ffmpeg.exe'
   if (-not (Test-Path $ff)) {
     Log 'Fetching ffmpeg'
     $zip = Join-Path $Tmp 'ffmpeg.zip'
     $out = Join-Path $Tmp 'ff'
-    Invoke-WebRequest -UseBasicParsing 'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip' -OutFile $zip
+    Invoke-WebRequest -TimeoutSec 900 -UseBasicParsing 'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip' -OutFile $zip
     Expand-Archive -Path $zip -DestinationPath $out -Force
     Get-ChildItem -Path $out -Recurse -Filter 'ffmpeg.exe' | Select-Object -First 1 | Copy-Item -Destination $ff
     Get-ChildItem -Path $out -Recurse -Filter 'ffprobe.exe' | Select-Object -First 1 | Copy-Item -Destination (Join-Path $Bin 'ffprobe.exe')
@@ -71,7 +72,7 @@ function Ensure-Tools {
 
 function Post([string]$path, $body) {
   $json = if ($body) { $body | ConvertTo-Json -Compress } else { '{}' }
-  Invoke-RestMethod -Method Post -Uri "$Site$path" -Headers $Headers -ContentType 'application/json' -Body $json
+  Invoke-RestMethod -TimeoutSec 60 -Method Post -Uri "$Site$path" -Headers $Headers -ContentType 'application/json' -Body $json
 }
 
 # Read exactly $n bytes (fewer only at the end of the file).
@@ -99,7 +100,26 @@ function Run-Job($job) {
   # first warning line as a fatal error and stopped the download (version 3,
   # 2026-12-12). Here a warning is only logged.
   $ErrorActionPreference = 'Continue'
-  $said = @(& $yt --no-playlist --no-progress --no-part -f $fmt --merge-output-format mp4 --ffmpeg-location $Bin -o $out $job.url 2>&1 | ForEach-Object { $l = "$_"; Log $l; $l })
+  # Version 4 (2026-12-16): the agent went silent for a day and a half with
+  # the computer on, most likely stuck on one download (a stream still live
+  # can run for hours) or a request that never answered. Now yt-dlp runs as
+  # its own process with a time limit and is stopped, with what it started,
+  # when it runs over; a video still live is set aside by yt-dlp at once
+  # (the site waits and tries again later); every request to the site has a
+  # time limit; and "--" keeps the address from being read as an option.
+  $ytArgs = @('--no-playlist', '--no-progress', '--no-part', '--socket-timeout', '30', '--match-filter', '!is_live', '-f', $fmt, '--merge-output-format', 'mp4', '--ffmpeg-location', $Bin, '-o', $out, '--', $job.url)
+  $argLine = ($ytArgs | ForEach-Object { '"' + ($_ -replace '"', '\"') + '"' }) -join ' '
+  $so = Join-Path $Tmp ("{0}.out.txt" -f $job.id)
+  $se = Join-Path $Tmp ("{0}.err.txt" -f $job.id)
+  $p = Start-Process -FilePath $yt -ArgumentList $argLine -NoNewWindow -PassThru -RedirectStandardOutput $so -RedirectStandardError $se
+  if (-not $p.WaitForExit($YtMaxMs)) {
+    Log ("yt-dlp ran over {0} minutes; stopping it" -f ($YtMaxMs / 60000))
+    & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null
+    Remove-Item -Force -ErrorAction SilentlyContinue $out
+    "ERROR: The download ran over the time limit and was stopped" | Add-Content -Path $se
+  }
+  $said = @((Get-Content -ErrorAction SilentlyContinue $so) + (Get-Content -ErrorAction SilentlyContinue $se) | Where-Object { $_ } | ForEach-Object { $l = "$_"; Log $l; $l })
+  Remove-Item -Force -ErrorAction SilentlyContinue $so, $se
   if (-not (Test-Path $out)) {
     # The line that says why: yt-dlp's last ERROR, else its last line.
     $why = ($said | Where-Object { $_ -cmatch '^ERROR' } | Select-Object -Last 1)
@@ -118,7 +138,7 @@ function Run-Job($job) {
       $n++
       for ($t = 0; $t -lt 4; $t++) {
         try {
-          Invoke-RestMethod -Method Put -Uri ("{0}/fetcher/{1}/part/{2}" -f $Site, $job.id, $n) -Headers $Headers -ContentType 'application/octet-stream' -Body $bytes | Out-Null
+          Invoke-RestMethod -TimeoutSec 300 -Method Put -Uri ("{0}/fetcher/{1}/part/{2}" -f $Site, $job.id, $n) -Headers $Headers -ContentType 'application/octet-stream' -Body $bytes | Out-Null
           break
         } catch {
           if ($t -eq 3) { throw }
@@ -141,10 +161,10 @@ while ($true) {
       & { $ErrorActionPreference = 'Continue'; & (Join-Path $Bin 'yt-dlp.exe') -U 2>&1 | ForEach-Object { Log "$_" } }
       $updated = Get-Date
     }
-    $next = Invoke-RestMethod -Uri ("{0}/fetcher/next?v={1}" -f $Site, $Version) -Headers $Headers
+    $next = Invoke-RestMethod -TimeoutSec 60 -Uri ("{0}/fetcher/next?v={1}" -f $Site, $Version) -Headers $Headers
     if ($next.agent -and $next.agent -ne $Version) {
       Log ("Updating to version {0}" -f $next.agent)
-      Invoke-WebRequest -UseBasicParsing "$Site/fetcher/agent.ps1" -OutFile (Join-Path $Dir 'agent.ps1')
+      Invoke-WebRequest -TimeoutSec 60 -UseBasicParsing "$Site/fetcher/agent.ps1" -OutFile (Join-Path $Dir 'agent.ps1')
       $mutex.ReleaseMutex()
       Start-Process -WindowStyle Hidden powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Dir 'agent.ps1'))
       exit 0

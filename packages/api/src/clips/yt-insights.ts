@@ -726,9 +726,61 @@ export async function readInsights(env: Env, f: Fetch = fetch, force = false): P
     () => readRetention(env, f),
     () => readRadar(env, f, new Date(), force),
     () => readComments(env, f),
+    () => boostFromBreakouts(env),
   ])
     lines.push(await step().catch((e: Error) => `YouTube insights: ${e.message}`));
   return lines;
+}
+
+// ---------------------------------------------------------------------------
+// Riding the wave (2026-12-16): a moment we cut that other channels' videos of
+// are breaking out with is one people are watching now. Carney's reply to
+// Putin at the G20 went round every network while our cut of it sat at a 7
+// with 12 views. Such a cut gets the two timing points a story every outlet
+// is on gets, with the breakout named as the reason.
+
+/** Words too common to tie a cut to another channel's video on their own. */
+const WAVE_COMMON = new Set(
+  wordsOf(
+    "canada canadian trump carney poilievre government minister prime president federal ottawa pm says said news live watch video full breaking update new",
+  ),
+);
+
+/** The breakout a cut's headline is about: two shared words, one of them not
+ *  a common one, the biggest breakout first. Pure. */
+export function breakoutFor<B extends { title: string; ratio: number | null }>(
+  headline: string,
+  breakouts: B[],
+): B | null {
+  const h = wordsOf(headline);
+  for (const b of [...breakouts].sort((x, y) => (y.ratio ?? 0) - (x.ratio ?? 0))) {
+    const shared = wordsOf(b.title).filter((w) => h.includes(w));
+    if (shared.length >= 2 && shared.some((w) => !WAVE_COMMON.has(w))) return b;
+  }
+  return null;
+}
+
+export async function boostFromBreakouts(env: Env): Promise<string> {
+  const bo = await breakouts(env, 60);
+  if (!bo.length) return "Riding the wave: nothing breaking out.";
+  const cuts = await all<{ id: string; headline: string | null; story: string | null }>(
+    env.DB,
+    `SELECT id, headline, story FROM clip_moments
+     WHERE status = 'cut' AND public = 1 AND day >= date('now', '-3 day')
+       AND COALESCE(kind, 'clip') IN ('clip', 'exchange', 'thread', 'pair')
+       AND COALESCE(post_timing, 0) < 2 AND headline IS NOT NULL`,
+  ).catch(() => []);
+  let n = 0;
+  for (const c of cuts) {
+    const b = breakoutFor(c.headline ?? "", bo);
+    if (!b) continue;
+    await run(env.DB, "UPDATE clip_moments SET post_timing = 2, timing_why = ? WHERE id = ?", [
+      `Breaking out elsewhere: "${b.title.slice(0, 90)}" on ${b.channel_title ?? "another channel"}, ${b.ratio}× its usual views`,
+      c.id,
+    ]);
+    n++;
+  }
+  return `Riding the wave: ${n} cut${n === 1 ? "" : "s"} on a breakout given timing points.`;
 }
 
 // ---------------------------------------------------------------------------

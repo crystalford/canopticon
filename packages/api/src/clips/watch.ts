@@ -23,7 +23,15 @@ import {
 } from "./across";
 import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
 import { costSource, forSource } from "./attribution";
-import { BIG_COUNTS, BIG_RANK, latestBig, recentBig, refreshBig, storyFor } from "./bigtoday";
+import {
+  BIG_COUNTS,
+  BIG_RANK,
+  eventStory,
+  latestBig,
+  recentBig,
+  refreshBig,
+  storyFor,
+} from "./bigtoday";
 import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "./cpac";
 import {
   floorOf as cpacFloor,
@@ -62,6 +70,7 @@ import {
   fetchVideo as fetchEuVideo,
   listVideos as listEuVideos,
 } from "./eu";
+import { liveEvents, windowOf } from "./events";
 import { FED, fetchPressConference, listPressConferences, playable } from "./fed";
 import { type Candidate, type PastClip, callClaude, judge } from "./judge";
 import { indexFootage } from "./library";
@@ -404,7 +413,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   ).slice(0, BIG_COUNTS);
   const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)), big };
   lines.push(
-    `${ctx.news.length} words from today's headlines; ${ctx.record.length} from this site's pieces.${big[0] ? ` Biggest story: ${big[0].title} (${big[0].outlets.length} outlets).` : ""}`,
+    `${ctx.news.length} words from today's headlines; ${ctx.record.length} from this site's pieces.${big[0] ? (big[0].event ? ` On the event radar now: ${big[0].title}.` : ` Biggest story: ${big[0].title} (${big[0].outlets.length} outlets).`) : ""}`,
   );
 
   // 1a. ParlVU, for the House and (since 2026-12-08) the Senate: the same
@@ -1136,6 +1145,18 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     const onBig = new Set(
       fresh.filter((r) => storyFor(`${r.title} ${noteLead(r.note)}`, ctx.big)).map((r) => r.id),
     );
+    // On an event on the radar (events.ts, 2026-12-16: the White House's
+    // closing press conference and both day-two plenaries of the G20 waited
+    // behind a channel's allowance of three): EVENT_EXTRA more a channel a
+    // day, yesterday's too while the event is being harvested.
+    const evStories = ctx.big.filter((b) => b.event);
+    const onEvent = new Set(
+      evStories.length
+        ? fresh
+            .filter((r) => storyFor(`${r.title} ${noteLead(r.note)}`, evStories))
+            .map((r) => r.id)
+        : [],
+    );
     const rankOf = new Map(
       fresh.map((r) => [
         r.id,
@@ -1170,7 +1191,8 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         continue;
       }
       const old = next.day < todayDay;
-      if (old && (oldLeft.get(ch.source) ?? 0) <= 0) continue;
+      const ev = onEvent.has(next.id);
+      if (old && !ev && (oldLeft.get(ch.source) ?? 0) <= 0) continue;
       // The day's top story gets through once the allowance is spent:
       // TOP_STORY_EXTRA more a channel for a video ranked TOP_STORY_RANK.
       const rank = topRank(next, rankOf.get(next.id) ?? 0);
@@ -1179,6 +1201,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       // outlet is on (a P.E.I. drug bust had passed on its rank alone).
       if (
         room <= 0 &&
+        !(ev && room > -EVENT_EXTRA) &&
         !(!old && room > -TOP_STORY_EXTRA && rank >= TOP_STORY_RANK && onBig.has(next.id))
       )
         continue;
@@ -2423,7 +2446,13 @@ export async function planSession(
   // The stories every outlet is on now (bigtoday.ts): the editor is told
   // them, and a cut on one is planned and posted on a lower bar.
   const fresh = s.day >= ottawaDay(new Date(Date.now() - 86400_000));
-  const bigNow = fresh ? await recentBig(env).catch(() => []) : [];
+  // An older recording of an event still being harvested (a late upload, or
+  // one the home downloader fetched days after) is planned as on the event.
+  const bigNow = fresh
+    ? await recentBig(env).catch(() => [])
+    : liveEvents()
+        .filter((e) => s.day >= windowOf(e).from && s.day <= e.end)
+        .map((e) => eventStory(e, new Date().toISOString()));
   const res = await callClaude(
     env,
     {
@@ -3854,6 +3883,9 @@ export const OLD_PER_DAY = 1;
  *  TOP_STORY_RANK or higher (`topRank`: the title's rank, with a leader
  *  named in the description's first lines counted too). */
 export const TOP_STORY_EXTRA = 2;
+/** Downloads past a channel's daily allowance for videos on an event on the
+ *  radar while it is on or being harvested (2026-12-16). */
+export const EVENT_EXTRA = 8;
 export const TOP_STORY_RANK = 6;
 
 /** A video description without the channel's own lines (subscribe, follow,

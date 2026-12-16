@@ -441,6 +441,41 @@ app.post("/admin/clips/stories/write", async (c) => {
   return c.redirect(`/admin/write/${draft.id}?start=1`, 303);
 });
 
+// An event on the radar starts its research conversation (2026-12-16);
+// pressed again, it opens that one.
+app.post("/admin/clips/events/prep", async (c) => {
+  const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  const id = String(form.id ?? "");
+  const back = (m: string) => c.redirect(`/admin/clips/events?error=${encodeURIComponent(m)}`, 303);
+  const ev = await import("../../clips/events");
+  const e = ev.EVENTS.find((x) => x.id === id);
+  if (!e) return back("No such event on the radar.");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  if (!userId) return back("Sign in again.");
+  const { markStory } = await import("../../clips/desk");
+  const key = `event:${e.id}`;
+  const had = await c.env.DB.prepare("SELECT draft_id FROM story_desk WHERE story = ?")
+    .bind(key)
+    .first<{ draft_id: string | null }>()
+    .catch(() => null);
+  const drafts = d1Drafts(c.env, userId);
+  if (had?.draft_id && (await drafts.get(had.draft_id).catch(() => null)))
+    return c.redirect(`/admin/write/${had.draft_id}`, 303);
+  // The site's pieces on it: those the event's words put on it.
+  const { catalog } = await import("../../site/catalog");
+  const { eventStory, onStory } = await import("../../clips/bigtoday");
+  const story = eventStory(e, new Date().toISOString());
+  const pieces = catalog()
+    .filter((i) => ["essay", "brief", "theory", "report", "proposal"].includes(i.type))
+    .filter((i) => onStory(i.title, story))
+    .slice(0, 12)
+    .map((i) => ({ route: i.route, title: i.title }));
+  const draft = await drafts.create("research");
+  await drafts.save(draft.id, { meta: { ...draft.meta, seed: ev.eventBrief(e, pieces) } });
+  await markStory(c.env, key, "drafting", draft.id);
+  return c.redirect(`/admin/write/${draft.id}?start=1`, 303);
+});
+
 app.post("/admin/clips/stories/mark", async (c) => {
   const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
   const story = String(form.story ?? "").trim();

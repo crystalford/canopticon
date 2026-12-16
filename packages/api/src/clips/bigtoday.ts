@@ -18,6 +18,7 @@
 
 import type { Env } from "../env";
 import { all, run } from "../lib/d1";
+import { type ClipEvent, liveEvents, whenWords } from "./events";
 
 type Fetch = typeof fetch;
 
@@ -43,6 +44,8 @@ export interface BigStory {
   /** Its place in Google News' Canadian top stories, 1 first; null if absent. */
   top: number | null;
   score: number;
+  /** Set when this is an event on the radar (events.ts), not a news story. */
+  event?: { id: string; when: string; where: string; why: string; watch: string[] };
 }
 
 const UA = { "user-agent": "Mozilla/5.0" };
@@ -507,8 +510,9 @@ export async function refreshBig(
   f: Fetch = fetch,
   now = new Date(),
 ): Promise<Array<BigStory & { rank: number }>> {
-  const last = await latestBig(env).catch(() => []);
-  const at = last[0]?.taken_at;
+  const snap = await latestSnapshot(env).catch(() => []);
+  const last = withEvents(snap, now);
+  const at = snap[0]?.taken_at;
   if (at && now.getTime() - Date.parse(at) < BIG_EVERY_MIN * 60_000) return last;
   const stories = (await readBig(f)).slice(0, 12);
   if (!stories.length) return last;
@@ -548,11 +552,64 @@ export async function refreshBig(
   await run(env.DB, "DELETE FROM news_stories WHERE taken_at < ?", [
     new Date(now.getTime() - 30 * 86400_000).toISOString(),
   ]).catch(() => {});
-  return stories.map((s, i) => ({ ...s, rank: i + 1 }));
+  return withEvents(
+    stories.map((s, i) => ({ ...s, rank: i + 1, taken_at: taken })),
+    now,
+  );
 }
 
-/** The latest snapshot, biggest first. */
+/** An event on the radar as a story (2026-12-16, events.ts): its strong
+ *  words fill the three places a single word is enough, its pair words follow
+ *  (two needed), so onStory and storyFor treat it as they treat the news. */
+export function eventStory(
+  e: ClipEvent,
+  takenAt: string,
+): BigStory & { rank: number; taken_at: string } {
+  const strong = [...new Set(e.strong.flatMap((w) => wordsOf(w)))].slice(0, 3);
+  // Places a word can never fill, so a pair word is never enough alone.
+  while (strong.length < 3) strong.push(`\u0000${strong.length}`);
+  const pairs = [...new Set(e.pairs.flatMap((w) => wordsOf(w)))].filter((w) => !strong.includes(w));
+  return {
+    title: `${e.name}, ${e.where}`,
+    link: e.link,
+    outlets: [],
+    articles: [],
+    terms: [...strong.filter((w) => !w.startsWith("\u0000")), ...pairs],
+    keys: [...strong, ...pairs],
+    politics: 0,
+    top: null,
+    score: 0,
+    rank: 0,
+    taken_at: takenAt,
+    event: { id: e.id, when: whenWords(e), where: e.where, why: e.why, watch: e.watch },
+  };
+}
+
+/** The live events first, then the news stories not on one of them. */
+export function withEvents<T extends BigStory & { rank: number }>(
+  stories: T[],
+  now = new Date(),
+  events = liveEvents(now),
+): Array<T | (BigStory & { rank: number; taken_at: string })> {
+  if (!events.length) return stories;
+  const at = (stories[0] as { taken_at?: string } | undefined)?.taken_at ?? now.toISOString();
+  const evs = events.map((e) => eventStory(e, at));
+  const rest = stories.filter((s) => !evs.some((e) => onStory(s.title, e)));
+  return [...evs, ...rest];
+}
+
+/** The latest snapshot, biggest first, with any event on now leading. */
 export async function latestBig(
+  env: Env,
+  now = new Date(),
+): Promise<Array<BigStory & { rank: number; taken_at: string }>> {
+  return withEvents(await latestSnapshot(env), now) as Array<
+    BigStory & { rank: number; taken_at: string }
+  >;
+}
+
+/** The latest snapshot of the news alone. */
+async function latestSnapshot(
   env: Env,
 ): Promise<Array<BigStory & { rank: number; taken_at: string }>> {
   // The latest full snapshot (with Google's top stories) of the last
@@ -589,7 +646,7 @@ export async function recentBig(
   const out: Array<BigStory & { rank: number; taken_at: string }> = [];
   for (const r of use.map(fromRow))
     if (!out.some((o) => o.keys.some((k) => r.keys.includes(k)))) out.push(r);
-  return out;
+  return withEvents(out, now) as Array<BigStory & { rank: number; taken_at: string }>;
 }
 
 /** One big story as the Overview's Big today card shows it: the clips on it,
