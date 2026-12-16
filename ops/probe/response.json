@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-16T23:46:13Z",
-  "run_id": "49934789425",
-  "method": "POST",
-  "path": "/v1/admin/clips/closeup?ids=e0c9a39fbf5b4683,31ca7f01f13f4a54,33526436d5b348a5",
+  "requested_at": "2026-12-16T23:55:35Z",
+  "run_id": "49936288000",
+  "method": "GET",
+  "path": "/v1/admin/clips/closeup",
   "status": 200,
-  "body": "{\n  \"ids\": [\n    \"e0c9a39fbf5b4683\",\n    \"31ca7f01f13f4a54\",\n    \"33526436d5b348a5\"\n  ],\n  \"jobs\": [\n    {\n      \"id\": \"aeb50958c26248a6\",\n      \"already\": false\n    },\n    {\n      \"id\": \"c398a2c62d1f448c\",\n      \"already\": false\n    },\n    {\n      \"id\": \"b8401a192713419a\",\n      \"already\": false\n    }\n  ]\n}"
+  "body": "{\n  \"tests\": [\n    {\n      \"id\": \"31ca7f01f13f4a54\",\n      \"at\": \"2026-12-16T23:51:12.555Z\",\n      \"focus\": 0.65,\n      \"frames\": 2,\n      \"found\": 2,\n      \"seconds\": 40.02,\n      \"tight\": 40.02,\n      \"removed\": 0\n    },\n    {\n      \"id\": \"e0c9a39fbf5b4683\",\n      \"at\": \"2026-12-16T23:47:07.811Z\",\n      \"focus\": 0.413,\n      \"frames\": 2,\n      \"found\": 2,\n      \"seconds\": 119.26,\n      \"tight\": 110.62,\n      \"removed\": 8.64\n    }\n  ]\n}"
 }
