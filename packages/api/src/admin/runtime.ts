@@ -2635,6 +2635,26 @@ app.post("/clips/limits", async (c) => {
     await setPostingLimits(c.env, x ? Number(x) : now.x, shorts ? Number(shorts) : now.shorts),
   );
 });
+// One YouTube source's feed as the Worker sees it (2026-12-16, read-only):
+// the answer's status and each video's title, day and whether it is kept.
+app.get("/clips/ytfeed", async (c) => {
+  const ys = await import("../clips/ytsrc.ts");
+  const ch = ys.channelOf(c.req.query("source") ?? "");
+  if (!ch) return c.json({ ok: false, reason: "unknown source" });
+  const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${ch.channel}`);
+  const text = await res.text();
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const vids = res.ok ? ys.parseFeed(text, day) : [];
+  const author = /<author>\s*<name>([^<]+)<\/name>/.exec(text)?.[1] ?? null;
+  return c.json({
+    ok: res.ok,
+    status: res.status,
+    channel: author,
+    videos: vids
+      .slice(0, 15)
+      .map((v) => ({ title: v.title, day: v.day, kept: ys.worthyOn(ch, v) })),
+  });
+});
 // The weekly review (2026-12-16, review.ts): POST files it as a job (a
 // Claude call outlasts the probe); GET shows the rules and the last review.
 app.post("/clips/review", async (c) => {
