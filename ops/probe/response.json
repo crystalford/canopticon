@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-16T23:12:06Z",
-  "run_id": "49928958668",
-  "method": "GET",
-  "path": "/v1/admin/clips/ytfeed?source=state",
+  "requested_at": "2026-12-16T23:12:31Z",
+  "run_id": "49929027236",
+  "method": "POST",
+  "path": "/v1/admin/clips/review",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": 200,\n  \"channel\": \"U.S. Department of State\",\n  \"videos\": [\n    {\n      \"title\": \"Bill of Rights Day\",\n      \"day\": \"2026-12-16\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"Secretary of State Marco Rubio Accepts Patriot of the Year Award\",\n      \"day\": \"2026-12-15\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"The American People Make This Country Great\",\n      \"day\": \"2026-12-10\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"Marxism is Completely Incompatible with America\",\n      \"day\": \"2026-12-10\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"Secretary Rubio Delivers Remarks to the Press\",\n      \"day\": \"2026-12-09\",\n      \"kept\": true\n    },\n    {\n      \"title\": \"Secretary Rubio delivers remarks to the press - 12:30 PM\",\n      \"day\": \"2026-12-09\",\n      \"kept\": true\n    },\n    {\n      \"title\": \"We will Triumph\",\n      \"day\": \"2026-12-08\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"NATO is the Most Effective Defensive Alliance in the World.\",\n      \"day\": \"2026-12-03\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"Secretary Rubio meets with NATO Secretary General Mark Rutte\",\n      \"day\": \"2026-12-02\",\n      \"kept\": true\n    },\n    {\n      \"title\": \"The core issue here is the national security of the United States.\",\n      \"day\": \"2026-12-02\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"Happy Thanksgiving.\",\n      \"day\": \"2026-11-26\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"Secretary Rubio with Qatari Prime Minister and Foreign Minister Mohammed bin Abdulrahman Al Thani\",\n      \"day\": \"2026-11-23\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"Our laws were written for a people called upwards and outwards.\",\n      \"day\": \"2026-11-23\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"The American Story is exceptional.\",\n      \"day\": \"2026-11-19\",\n      \"kept\": false\n    },\n    {\n      \"title\": \"Ours is the inheritance of great heroes. Americans should be proud of where we come from.\",\n      \"day\": \"2026-11-17\",\n      \"kept\": false\n    }\n  ]\n}"
+  "body": "{\n  \"id\": \"0b3a98781e3049ae\",\n  \"already\": false\n}"
 }
