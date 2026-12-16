@@ -413,6 +413,9 @@ export interface Yt2Cand {
   story: string | null;
   headline: string | null;
   s: number;
+  cut_at?: string | null;
+  /** Today's news (catchup.ts): first, sooner, past the pace. */
+  fresh?: boolean;
 }
 
 /** Which waiting cut goes next on the second channel, or null: pure. */
@@ -478,7 +481,7 @@ export async function secondLane(
   const news = `COALESCE((SELECT source FROM clip_sources x WHERE x.id = clip_moments.source_id), '') IN (${NEWS_SOURCES.map((k) => `'${k}'`).join(", ")})`;
   const cands = await all<Yt2Cand>(
     env.DB,
-    `SELECT id, day, story, headline, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
+    `SELECT id, day, story, headline, cut_at, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL
        AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'essay', 'package', 'practice')
        AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
@@ -487,7 +490,49 @@ export async function secondLane(
      ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
     [oldestDay(now), pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],
   ).catch(() => []);
+  // Today's news first (catchup.ts), the rest in the lane's order.
+  const { isFresh } = await import("./catchup");
+  const yesterday = ottawaDay(new Date(t - 86400_000));
+  for (const c of cands) c.fresh = isFresh(c, today, yesterday, t);
+  cands.sort((a, b) => Number(b.fresh) - Number(a.fresh));
   return { n, last, stories, pace, cands };
+}
+
+/** The second channel's room today and when its next cut may go (null: not
+ *  today): its pace raised to catch up a backlog, today's news sooner. */
+export async function secondNext(
+  l: Awaited<ReturnType<typeof secondLane>>,
+  c: Yt2Cand | null,
+  now: Date,
+): Promise<{ at: number | null; due: boolean; dayCap: number }> {
+  const { POST_FROM, POST_UNTIL, ottawaAt, ottawaDay } = await import("./queue");
+  const { gapFor, PACE_BOUNDS } = await import("./drip");
+  const { dayRoom, slotFor } = await import("./catchup");
+  const today = ottawaDay(now);
+  const from = ottawaAt(today, POST_FROM).getTime();
+  const until = ottawaAt(today, POST_UNTIL).getTime();
+  const room = dayRoom({
+    perDay: l.pace.perDay,
+    ceiling: PACE_BOUNDS.perDay.max,
+    postedToday: l.n,
+    backlog: l.cands.filter((x) => !x.fresh).length,
+    baseGap: gapFor(l.pace.perDay),
+    now: now.getTime(),
+    from,
+    until,
+  });
+  if (!c) return { at: null, due: false, dayCap: room.cap };
+  const slot = slotFor(room, { fresh: c.fresh });
+  if (l.n >= slot.limit) return { at: null, due: false, dayCap: room.cap };
+  const check = (x: number) => Math.ceil(x / 1_800_000) * 1_800_000;
+  const free = Math.max(from, l.last ? l.last + (slot.gapMin - 5) * 60_000 : 0);
+  const at = check(Math.max(now.getTime(), free));
+  const t = now.getTime();
+  return {
+    at: at <= until ? at : null,
+    due: t >= free && t >= from && t <= until,
+    dayCap: room.cap,
+  };
 }
 
 export async function autoSecondYouTube(env: Env, now = new Date()): Promise<string[]> {
@@ -503,12 +548,14 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
     "SELECT id FROM admin_jobs WHERE kind = 'youtube' AND status IN ('queued', 'running') LIMIT 1",
   ).catch(() => null);
   if (busy) return [];
-  const { n, last, stories, pace, cands } = await secondLane(env, now);
-  const { gapFor } = await import("./drip");
-  if (pace.perDay <= 0 || n >= pace.perDay) return [];
-  if (last && t - last < (gapFor(pace.perDay) - 5) * 60_000) return [];
-  const c = pickSecond(cands, stories);
+  const lane = await secondLane(env, now);
+  if (lane.pace.perDay <= 0) return [];
+  const c = pickSecond(lane.cands, lane.stories);
   if (!c) return [];
+  // Its pace, caught up and with today's news sooner (catchup.ts): the next
+  // free time is now or past.
+  const next = await secondNext(lane, c, now);
+  if (!next.due) return [];
   if (!(await claim(env, "lane:youtube2", 10))) return [];
   const { enqueue } = await import("./jobs");
   await enqueue(env, "youtube", c.id, "Uploading a clip to the second YouTube channel", {

@@ -22,6 +22,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
+import { isFresh, schedule, slotFor } from "./catchup";
 import { HOUSE_SQL, SHORT_FORM_MAX_S, clipById, clipTitle, credited } from "./data";
 import { HOUSE_AWAY_UNTIL } from "./editor";
 import { KEY_SQL } from "./source-registry";
@@ -365,9 +366,12 @@ export interface LaneClip {
   lead: number;
   headline: string | null;
   post_score?: number | null;
+  /** Today's news (catchup.ts `isFresh`): first, sooner, past the pace. */
+  fresh?: boolean;
 }
 
 type LaneRow = LaneClip & {
+  cut_at: string | null;
   story: string | null;
   source_id: string;
   start_s: number;
@@ -376,7 +380,7 @@ type LaneRow = LaneClip & {
 };
 type Lane = LaneClip & LaneCand;
 
-const LANE_COLS = `id, day, ${BIG} AS lead, headline, ${WITH_TIMING} AS post_score, story, source_id, start_s, end_s, segments`;
+const LANE_COLS = `id, day, ${BIG} AS lead, headline, ${WITH_TIMING} AS post_score, story, source_id, start_s, end_s, segments, cut_at`;
 const asCand = (r: LaneRow): Lane => ({
   id: r.id,
   day: r.day,
@@ -412,10 +416,25 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
       [sinceDay(now)],
     ).catch(() => []),
   ]);
+  // Today's news first (catchup.ts), the rest in the lane's order.
+  const today = ottawaDay(now);
+  const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
+  const cands = rows.map((r) => ({
+    ...asCand(r),
+    fresh: isFresh(r, today, yesterday, now.getTime()),
+  }));
+  cands.sort((a, b) => Number(b.fresh) - Number(a.fresh));
   return {
-    cands: await withWaves(env, rows.map(asCand), now),
+    cands: await withWaves(env, cands, now),
     past: done.map((r) => ({ story: r.story, spans: spansOf(r), at: r.t ? Date.parse(r.t) : 0 })),
   };
+}
+
+/** X's room today (catchup.ts): its pace raised to catch up a backlog, with
+ *  room kept for today's news. */
+async function xRoom(l: { cands: Lane[]; past: LanePast[] }, now: Date, perDay: number) {
+  const { laneRoom, maxPerDay } = await import("./drip");
+  return laneRoom(l, perDay, maxPerDay("x"), now, shortsGapMin(perDay));
 }
 
 /** Marks the cuts on the stories every outlet is on now (the three biggest
@@ -446,7 +465,15 @@ const dayStartOf = (now: Date) => ottawaAt(ottawaDay(now), "00:00").getTime();
 function firstSpread(l: { cands: Lane[]; past: LanePast[] }, now: Date): LaneClip | null {
   const { order, later } = arrange(l.cands, l.past, dayStartOf(now), 1);
   const c = order.find((x) => !later.has(x.id));
-  return c ? { id: c.id, day: c.day, lead: c.lead, headline: c.headline } : null;
+  return c
+    ? {
+        id: c.id,
+        day: c.day,
+        lead: c.lead,
+        headline: c.headline,
+        ...(c.fresh ? { fresh: true } : {}),
+      }
+    : null;
 }
 
 /** The next clip for X. */
@@ -505,17 +532,20 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
 
   // X.
   if (await xKeys(env)) {
-    const c = await nextForX(env, now);
+    const xl = await xLane(env, now);
+    const c = firstSpread(xl, now);
     const ready = c ? xEarliest(c, now) : null;
     if (c && ready !== null && now.getTime() >= ready) {
       const lead = c.lead === 1 && c.day === today;
       const sofar = await xToday(env, now);
+      // Today's news sooner and past the pace; the backlog caught up.
+      const slot = slotFor((await xRoom(xl, now, caps.x)).room, { fresh: c.fresh, lead });
       if (
         mayPost(now, {
           postedToday: sofar.n,
-          cap: caps.x,
+          cap: slot.limit,
           last: sofar.last,
-          gapMin: lead ? LEAD_GAP_MIN : shortsGapMin(caps.x),
+          gapMin: lead ? LEAD_GAP_MIN : slot.gapMin,
         }) &&
         (await claim(env, "lane:x", 10))
       ) {
@@ -650,35 +680,31 @@ export async function lineUp(
   const until = ottawaAt(today, POST_UNTIL).getTime();
   const from = ottawaAt(today, POST_FROM).getTime();
   const check = (t: number) => Math.ceil(t / 1_800_000) * 1_800_000;
-  const plan = (
+  // Each lane's day (catchup.ts): its pace raised to catch up a backlog,
+  // today's news first and sooner, a lead half an hour after the last post.
+  const plan = async (
     lane: { cands: Lane[]; past: LanePast[] },
     sofar: { n: number; last: number | null },
-    cap: number,
-    gap: (c: LaneClip) => number,
+    perDay: number,
+    ceiling: number,
+    leadGap: number,
     earliest: (c: LaneClip) => number | null = () => from,
   ) => {
+    const { laneRoom } = await import("./drip");
+    const r = laneRoom(lane, perDay, ceiling, now, shortsGapMin(perDay));
+    const held = new Set(r.later);
+    for (const c of r.order) if (earliest(c) === null) held.add(c.id);
+    const times = schedule(
+      r.order.map((c) => ({ ...c, lead: c.lead === 1 && c.day === today })),
+      held,
+      r.room,
+      { postedToday: sofar.n, last: sofar.last, now: now.getTime(), from, until },
+      GAP_SLACK_MIN,
+      leadGap,
+    );
     const out = new Map<string, LanePlace>();
-    let left = Math.max(0, cap - sofar.n);
-    let last = sofar.last;
-    const { order: clips, later } = arrange(lane.cands, lane.past, dayStartOf(now), left);
-    clips.forEach((c, i) => {
-      let at: number | null = null;
-      const floor = earliest(c);
-      if (left > 0 && !later.has(c.id) && floor !== null) {
-        const t = check(
-          Math.max(
-            now.getTime(),
-            from,
-            floor,
-            last === null ? 0 : last + (gap(c) - GAP_SLACK_MIN) * 60_000,
-          ),
-        );
-        if (t <= until) {
-          at = t;
-          last = t;
-          left--;
-        } else left = 0;
-      }
+    r.order.forEach((c, i) => {
+      const at = times.get(c.id) ?? null;
       out.set(c.id, {
         pos: i + 1,
         at: at === null ? null : new Date(at).toISOString(),
@@ -699,18 +725,10 @@ export async function lineUp(
     (o, r) => ({ n: o.n + 1, last: Math.max(o.last ?? 0, check(Date.parse(r.t))) }),
     xo,
   );
-  const isLead = (c: LaneClip) => c.lead === 1 && c.day === today;
+  const { maxPerDay } = await import("./drip");
   return {
-    x: plan(
-      xl,
-      xByHand,
-      caps.x,
-      (c) => (isLead(c) ? LEAD_GAP_MIN : shortsGapMin(caps.x)),
-      (c) => xEarliest(c, now),
-    ),
-    shorts: plan(sl, so, caps.shorts, (c) =>
-      isLead(c) ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts),
-    ),
+    x: await plan(xl, xByHand, caps.x, maxPerDay("x"), LEAD_GAP_MIN, (c) => xEarliest(c, now)),
+    shorts: await plan(sl, so, caps.shorts, maxPerDay("tiktok"), LEAD_SHORT_GAP_MIN),
   };
 }
 
