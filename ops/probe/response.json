@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-16T23:02:32Z",
-  "run_id": "49927187605",
-  "method": "POST",
-  "path": "/v1/admin/clips/run?only=state",
+  "requested_at": "2026-12-16T23:03:07Z",
+  "run_id": "49927257617",
+  "method": "GET",
+  "path": "/v1/admin/clips/recordings?q=Rubio&days=3",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"1 words from today's headlines; 601 from this site's pieces. On the event radar now: G20 leaders' summit, Trump National Doral, Miami.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": []\n}"
 }
