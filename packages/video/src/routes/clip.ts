@@ -40,7 +40,13 @@ async function forward(
       }),
     );
     const headers = new Headers();
-    for (const h of ["content-type", "x-walltime-ms", "x-est-cost-cents"]) {
+    for (const h of [
+      "content-type",
+      "x-walltime-ms",
+      "x-est-cost-cents",
+      "x-duration-s",
+      "x-removed-s",
+    ]) {
       const v = res.headers.get(h);
       if (v) headers.set(h, v);
     }

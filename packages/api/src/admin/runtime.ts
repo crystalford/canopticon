@@ -2665,6 +2665,26 @@ app.post("/clips/review", async (c) => {
     }),
   );
 });
+// Close-up tests (2026-12-16, closeup.ts): POST ?ids=a,b,c files one job
+// each; GET lists what was made.
+app.post("/clips/closeup", async (c) => {
+  const { enqueue } = await import("../clips/jobs.ts");
+  const ids = (c.req.query("ids") ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => /^[a-f0-9]{16}$/.test(x))
+    .slice(0, 6);
+  const out = [];
+  for (const id of ids)
+    out.push(
+      await enqueue(c.env, "closeup", id, "A close-up test", { page: "/admin/clips/closeups" }),
+    );
+  return c.json({ ids, jobs: out });
+});
+app.get("/clips/closeup", async (c) => {
+  const { closeupTests } = await import("../clips/closeup.ts");
+  return c.json({ tests: await closeupTests(c.env) });
+});
 app.get("/clips/review", async (c) => {
   const rv = await import("../clips/review.ts");
   return c.json({ last: await rv.lastReview(c.env), rules: await rv.rules(c.env) });

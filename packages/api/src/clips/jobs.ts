@@ -45,7 +45,8 @@ export type JobKind =
   | "social"
   | "ideas"
   | "insights"
-  | "review";
+  | "review"
+  | "closeup";
 
 export interface Job {
   id: string;
@@ -84,6 +85,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   ideas: 90,
   insights: 60,
   review: 90,
+  closeup: 240,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -106,6 +108,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   ideas: "Claude is reading the site",
   insights: "Reading YouTube",
   review: "Claude is reading the week's numbers",
+  closeup: "Finding the speaker",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -304,6 +307,12 @@ async function runOne(
     }
     case "vertical":
       return cutVertical(env, id, f);
+    case "closeup": {
+      // A close-up test (2026-12-16): the 9:16 crop, with and without the
+      // long pauses.
+      const { makeCloseup } = await import("./closeup");
+      return makeCloseup(env, id, f, stage);
+    }
     case "social": {
       // The target is "<clip>:<network>" so one clip can go to several at once.
       const [clip, net] = id.split(":");

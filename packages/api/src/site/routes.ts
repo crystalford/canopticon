@@ -1307,6 +1307,13 @@ app.get("/clips/:file", async (c) => {
   const file = c.req.param("file");
   // <id>.mp4, <id>.jpg, and the vertical version <id>-v.mp4 (2026-12-08).
   const media = /^([a-f0-9]{16})(-v)?\.(mp4|jpg)$/.exec(file);
+  // The close-up tests (2026-12-16): <id>-c.mp4 and <id>-ct.mp4, for the
+  // author only.
+  const test = /^([a-f0-9]{16})-(c|ct)\.mp4$/.exec(file);
+  if (test) {
+    if (!signedIn(c)) return c.notFound();
+    return fromR2(c.env.FILES, `clips/${file}`, c.req.header("range"), "video/mp4");
+  }
   const id = media ? (media[1] ?? "") : file;
   const row = await clipById(c.env, id);
   if (!row || !row.clip_key || (!row.public && !signedIn(c))) return c.notFound();
@@ -1430,6 +1437,18 @@ async function clipsPipeline(env: Env): Promise<import("./pages/clips-pipeline")
   ]);
   return pipelineParts(p, { agentOnline: agentOnline(agent), now });
 }
+
+// The close-up tests (2026-12-16): each beside the letterboxed vertical.
+app.get("/admin/clips/closeups", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/closeups"), { status: 401 });
+  const { closeupTests } = await import("../clips/closeup");
+  const { renderCloseups } = await import("./pages/clips-closeups");
+  const tests = await closeupTests(c.env).catch(() => []);
+  const rows = await Promise.all(
+    tests.map(async (t) => ({ ...t, clip: await clipById(c.env, t.id).catch(() => null) })),
+  );
+  return html(renderCloseups(rows));
+});
 
 app.get("/admin/clips/week", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/week"), { status: 401 });
