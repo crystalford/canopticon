@@ -1596,6 +1596,7 @@ app.get("/admin/clips/youtube", async (c) => {
       comments,
       lastRead,
       reading: jobs.length > 0,
+      networks: await (await import("../clips/buffer-stats")).networkWeek(c.env).catch(() => []),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

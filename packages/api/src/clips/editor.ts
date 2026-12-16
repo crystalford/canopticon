@@ -345,7 +345,7 @@ ${cutToday.join("\n")}
 }${
   lessons.length
     ? `
-How recent clips did as YouTube Shorts (views, likes, the posting score each was given, length, where, headline). Views take a day or two to settle. Let this shape your posting scores: score a cut by how like the most watched it is, and mark down what resembles the least watched, whatever its subject's importance:
+How recent clips did as Shorts on YouTube and on TikTok (views, likes, on TikTok the seconds watched on average, the posting score each was given, length, where, headline). TikTok is where most of the audience is. Views take a day or two to settle. Let this shape your posting scores: score a cut by how like the most watched it is, and mark down what resembles the least watched, whatever its subject's importance:
 ${lessons.join("\n")}
 `
     : ""

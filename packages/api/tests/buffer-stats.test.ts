@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import {
+  bufferPosts,
+  netLessonLines,
+  parseMetrics,
+  statsLines,
+  statsQuery,
+  summarize,
+  viewsWords,
+} from "../src/clips/buffer-stats";
+
+// Buffer's answer for one TikTok post, as read live on 16 December 2026.
+const TIKTOK = [
+  { type: "reactions", value: 73 },
+  { type: "comments", value: 49 },
+  { type: "engagementRate", value: 2.05 },
+  { type: "views", value: 6282 },
+  { type: "shares", value: 7 },
+  { type: "reach", value: 0 },
+  { type: "totalTimeWatched", value: 6076.15 },
+  { type: "averageTimeWatched", value: 47.59 },
+];
+
+describe("Buffer stats", () => {
+  it("reads Buffer's metrics into views, likes, comments, shares and watch time", () => {
+    const s = parseMetrics(TIKTOK, "2026-12-16T15:17:07.584Z");
+    expect(s).toEqual({
+      views: 6282,
+      likes: 73,
+      comments: 49,
+      shares: 7,
+      avg_s: 47.6,
+      at: "2026-12-16T15:17:07.584Z",
+    });
+    expect(parseMetrics([])).toBeNull();
+    expect(parseMetrics(null)).toBeNull();
+  });
+
+  it("takes only the posts Buffer made, one per network", () => {
+    const sent = JSON.stringify([
+      { service: "tiktok", name: "thecanopticon", id: "6b21cfe7cb7ccd93779f94b9" },
+      { service: "threads", name: "canopticon", id: "6b21cff647f497f32760ec53" },
+      { service: "bluesky", name: "direct", id: "at://did:plc:x/app.bsky.feed.post/1" },
+      { service: "youtube2", name: "direct", id: "2IcVNWqp7GM" },
+      { service: "failed", id: "abc123abc" },
+      { service: "instagram", name: "x", id: 'bad"id' },
+    ]);
+    expect(bufferPosts(sent)).toEqual([
+      { net: "tiktok", id: "6b21cfe7cb7ccd93779f94b9" },
+      { net: "threads", id: "6b21cff647f497f32760ec53" },
+    ]);
+    expect(bufferPosts(null)).toEqual([]);
+    expect(bufferPosts("not json")).toEqual([]);
+  });
+
+  it("asks for several posts in one query by alias", () => {
+    const q = statsQuery(["aaaaaa1", "bbbbbb2"]);
+    expect(q).toContain('p0: post(input: { id: "aaaaaa1" })');
+    expect(q).toContain('p1: post(input: { id: "bbbbbb2" })');
+    expect(q).toContain("metrics { type value }");
+  });
+
+  it("says each network's views, most first, and a line per network for a clip's page", () => {
+    const stats = {
+      threads: { views: 438, likes: 36, comments: 2, shares: 1 },
+      tiktok: { views: 6282, likes: 73, comments: 49, shares: 7, avg_s: 47.6 },
+      instagram: { views: 0, likes: 0, comments: 0, shares: 0 },
+    };
+    expect(viewsWords(stats)).toEqual(["6,282 views on TikTok", "438 views on Threads"]);
+    expect(statsLines(stats)[0]).toBe(
+      "On TikTok: 6,282 views, 73 likes, 49 comments, 7 shares, 48 seconds watched on average.",
+    );
+  });
+
+  it("gives the editor TikTok's most and least watched once there are six", () => {
+    const row = (views: number, score: number, h: string) => ({
+      headline: h,
+      post_score: score,
+      clip_start: 0,
+      clip_end: 70,
+      title: "Question Period",
+      net_stats: JSON.stringify({ tiktok: { views, likes: 1, comments: 0, shares: 0, avg_s: 30 } }),
+    });
+    expect(netLessonLines([row(10, 7, "a")])).toEqual([]);
+    const rows = [6282, 5596, 2337, 900, 375, 0, 12, 40, 3000, 2].map((v, i) =>
+      row(v, 7, `clip ${i}`),
+    );
+    const lines = netLessonLines(rows);
+    expect(lines[0]).toBe("On TikTok, most watched:");
+    expect(lines[1]).toContain("6,282 views, 30 s watched on average");
+    expect(lines).toContain("On TikTok, least watched:");
+  });
+
+  it("sums the week by network, with the typical post by score", () => {
+    const r = (id: string, score: number, views: number) => ({
+      id,
+      headline: id,
+      post_score: score,
+      net_stats: JSON.stringify({ tiktok: { views, likes: 0, comments: 0, shares: 0 } }),
+    });
+    const [t] = summarize([r("a", 8, 1635), r("b", 8, 2000), r("c", 7, 430), r("d", 6, 339)]);
+    expect(t?.net).toBe("tiktok");
+    expect(t?.posts).toBe(4);
+    expect(t?.views).toBe(4404);
+    expect(t?.best?.id).toBe("b");
+    expect(t?.byScore.find((b) => b.score === "8")?.median).toBe(1818);
+  });
+});

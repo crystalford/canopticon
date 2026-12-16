@@ -9,6 +9,7 @@
 //    the caption that goes with it everywhere, posting, trimming by buttons
 //    ("start 2 s earlier"), the page a reader sees, and the words.
 
+import { statsLines, statsOf, viewsWords } from "../../clips/buffer-stats";
 import type { CommentaryRow } from "../../clips/commentary";
 import {
   type AdminClips,
@@ -303,6 +304,8 @@ function standing(r: ClipRow): string {
     tags.push(
       `<span class="adm-tag ok">${r.yt_views.toLocaleString("en-CA")} views on YouTube</span>`,
     );
+  for (const w of viewsWords(statsOf(r.net_stats)))
+    tags.push(`<span class="adm-tag ok">${esc(w)}</span>`);
   const sent = bufferOf(r);
   if (sent.some((b) => b.service === "failed"))
     tags.push('<span class="adm-tag bad">Buffer failed</span>');
@@ -1109,7 +1112,11 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
           (a.buffer || a.youtube || Object.keys(a.networks ?? {}).length)
             ? '<div class="cc-acts"><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now" title="TikTok, YouTube and every network switched on for autopilot">Post now to every network</button></div>'
             : ""
-        }${len !== null && len > X_MAX_S ? '<p class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}${r.yt_views != null ? `<p class="adm-k">On YouTube: ${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, ${r.yt_comments ?? 0} comments.</p>` : ""}`;
+        }${len !== null && len > X_MAX_S ? '<p class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}${r.yt_views != null ? `<p class="adm-k">On YouTube: ${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, ${r.yt_comments ?? 0} comments.</p>` : ""}${statsLines(
+          statsOf(r.net_stats),
+        )
+          .map((l) => `<p class="adm-k">${esc(l)}</p>`)
+          .join("")}`;
   let sub: { at?: string | null; piece?: string; failed?: string } | null = null;
   try {
     sub = r.substack_sent ? JSON.parse(r.substack_sent) : null;

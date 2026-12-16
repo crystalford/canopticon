@@ -1584,6 +1584,12 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       await readBackYouTube(env, f).catch((e: Error) => `YouTube read-back: ${e.message}`),
     );
   }
+  // 4a. How the clips did through Buffer (2026-12-16): TikTok, Threads,
+  // Instagram and the rest, read back from Buffer's own numbers.
+  {
+    const { readBufferStats } = await import("./buffer-stats");
+    lines.push(await readBufferStats(env, f).catch((e: Error) => `Buffer stats: ${e.message}`));
+  }
   // 4b. What YouTube says beyond views (2026-12-15): watch time, what is
   // breaking out elsewhere, viewers' comments. Each at most every six hours.
   {
@@ -1593,6 +1599,16 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     );
   }
   return picked ? { lines, picked } : { lines };
+}
+
+/** How recent clips did as Shorts, for the editor: YouTube's numbers and,
+ *  since 2026-12-16, TikTok's through Buffer, each under its own heading. */
+async function shortsLessons(env: Env): Promise<string[]> {
+  const [yt, tt] = await Promise.all([
+    import("./youtube").then((m) => m.youtubeLessons(env)).catch(() => [] as string[]),
+    import("./buffer-stats").then((m) => m.tiktokLessons(env)).catch(() => [] as string[]),
+  ]);
+  return [...(yt.length ? ["On YouTube:", ...yt] : []), ...tt];
 }
 
 interface MomentRow {
@@ -2470,7 +2486,7 @@ export async function planSession(
         pieces,
         await runningStories(env),
         figures,
-        await (await import("./youtube")).youtubeLessons(env).catch(() => []),
+        await shortsLessons(env),
         await cutTodayElsewhere(env, sourceId),
         bigNow.slice(0, 3),
         await (await import("./yt-insights"))

@@ -133,7 +133,7 @@ describe("YouTube numbers read back (2026-12-12)", () => {
     expect(lines).toContain("Least watched:");
     expect(lines.at(-1)).toContain("0 views");
     const p = editorPrompt("QP", "12 December 2026", [], [], [], [], [], lines);
-    expect(p).toContain("How recent clips did as YouTube Shorts");
+    expect(p).toContain("How recent clips did as Shorts on YouTube and on TikTok");
     expect(p).toContain("1:31");
     expect(editorPrompt("QP", "12 December 2026", [], [], [])).not.toContain("YouTube Shorts");
   });

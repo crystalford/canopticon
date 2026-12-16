@@ -39,6 +39,8 @@ export interface ClipRow {
   yt_views?: number | null;
   yt_likes?: number | null;
   yt_comments?: number | null;
+  /** How it did through Buffer (2026-12-16), JSON by network (buffer-stats.ts). */
+  net_stats?: string | null;
   error: string | null;
   updated_at: string | null;
   /** When the row was made, and when it was cut (SQLite UTC text). */

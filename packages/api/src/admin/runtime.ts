@@ -2635,6 +2635,13 @@ app.post("/clips/limits", async (c) => {
     await setPostingLimits(c.env, x ? Number(x) : now.x, shorts ? Number(shorts) : now.shorts),
   );
 });
+// How clips did through Buffer (2026-12-16): read now, and the week by
+// network. Counts and headlines only.
+app.post("/clips/buffer/stats", async (c) => {
+  const bs = await import("../clips/buffer-stats.ts");
+  const line = await bs.readBufferStats(c.env);
+  return c.json({ line, week: await bs.networkWeek(c.env) });
+});
 // A network's pace and bar, as the Clips page's Pace form sets them
 // (?net=youtube&perDay=0&min=8; either number may be left out). GET shows
 // every network's. 2026-12-16: the main channel rested, the second's bar raised.
