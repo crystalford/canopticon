@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-16T21:38:41Z",
-  "run_id": "49911182863",
+  "requested_at": "2026-12-16T21:39:04Z",
+  "run_id": "49911352710",
   "method": "POST",
-  "path": "/v1/admin/clips/youtube/insights",
-  "status": 0,
-  "body": ""
+  "path": "/v1/admin/clips/youtube/insights?job=1",
+  "status": 200,
+  "body": "{\n  \"id\": \"7527d1e1c7f54e5f\",\n  \"already\": false\n}"
 }
