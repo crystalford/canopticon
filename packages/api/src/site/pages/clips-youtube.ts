@@ -5,6 +5,7 @@
 // given all three; this page is where the author sees them and edits the
 // list of channels.
 
+import { type NetSummary, netName } from "../../clips/buffer-stats";
 import type {
   BreakoutRow,
   RadarChannel,
@@ -25,6 +26,8 @@ export interface YouTubePage {
   comments: Array<ViewerComment & { story: string | null; clip_id: string | null }>;
   lastRead: string | null;
   reading: boolean;
+  /** The week through Buffer, by network (2026-12-16, buffer-stats.ts). */
+  networks?: NetSummary[];
   flash: { error?: string | undefined; done?: string | undefined };
 }
 
@@ -96,6 +99,19 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
         : '<p class="adm-q">No watch time yet. YouTube reports it a day or two after upload.</p>'
   }</section>`;
 
+  // The week on the other networks, read back through Buffer (2026-12-16).
+  const nets = a.networks ?? [];
+  const networks = `<section class="adm-card yt-card"><h2>The week on TikTok, Threads and the rest</h2><p class="adm-k">Views, likes and watch time for every clip Buffer posted in the last seven days, read back from Buffer each check (Buffer collects them once a day, so a new post shows 0 at first). The editor is shown TikTok's most and least watched beside YouTube's.</p>${
+    nets.length
+      ? `<div class="sx-tw"><table class="sx-t yt-t"><thead><tr><th>Network</th><th>Posts</th><th>Views</th><th>Typical post</th><th>Watched</th><th>Typical by score</th><th>Best</th></tr></thead><tbody>${nets
+          .map(
+            (n) =>
+              `<tr><td><b>${esc(netName(n.net))}</b></td><td>${n.posts}</td><td>${n.views.toLocaleString("en-CA")}</td><td>${n.median.toLocaleString("en-CA")}</td><td>${n.avg_s != null ? `${n.avg_s} s` : ""}</td><td>${n.byScore.map((b) => `${esc(b.score)}: ${b.median.toLocaleString("en-CA")}`).join(", ")}</td><td>${n.best ? `<a href="/admin/clips/${esc(n.best.id)}" class="ulink">${esc((n.best.headline ?? "Untitled").slice(0, 70))}</a> (${n.best.views.toLocaleString("en-CA")})` : ""}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`
+      : '<p class="adm-q">No numbers from Buffer yet. They are read with the next full check.</p>'
+  }</section>`;
+
   const boRows = a.breakouts
     .map(
       (b) =>
@@ -141,7 +157,7 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     "Clips",
     "What YouTube tells the clipper: how long people watch your clips, what is breaking out on other channels, and what viewers ask.",
     readBtn,
-  )}${clipsTabs("youtube")}${note}${strip}${last}${retention}${radar}${comments}`;
+  )}${clipsTabs("youtube")}${note}${strip}${last}${retention}${networks}${radar}${comments}`;
   return shell({
     title: "YouTube",
     description: "What YouTube tells the clipper.",
