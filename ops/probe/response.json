@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-16T23:03:07Z",
-  "run_id": "49927257617",
+  "requested_at": "2026-12-16T23:03:41Z",
+  "run_id": "49927392407",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?q=Rubio&days=3",
+  "path": "/v1/admin/clips/recordings?q=Secretary&days=4",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 2,\n  \"recordings\": [\n    {\n      \"id\": \"yt:pLyUmtXYYYs\",\n      \"source\": \"wh\",\n      \"title\": \"President Trump Participates in a Bilateral Signing Ceremony with the General Secretary of Vietnam\",\n      \"day\": \"2026-12-14\",\n      \"status\": \"read\",\n      \"note\": \"462 lines transcribed (English only)\",\n      \"cuts\": 1,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:aAtLYpFgU1Y\",\n      \"source\": \"cbc\",\n      \"title\": \"Is the UN in decline? Here's what the outgoing secretary general thinks\",\n      \"day\": \"2026-12-13\",\n      \"status\": \"read\",\n      \"note\": \"18 lines transcribed (English only); a commentary candidate\",\n      \"cuts\": 0,\n      \"planned\": 0\n    }\n  ],\n  \"fetches\": [\n    {\n      \"source_id\": \"yt:aAtLYpFgU1Y\",\n      \"status\": \"done\",\n      \"error\": null\n    },\n    {\n      \"source_id\": \"yt:pLyUmtXYYYs\",\n      \"status\": \"done\",\n      \"error\": null\n    }\n  ]\n}"
 }
