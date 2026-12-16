@@ -2151,6 +2151,20 @@ app.get("/clips/recordings", async (c) => {
   ).catch(() => []);
   return c.json({ ok: true, n: rows.length, recordings: rows, fetches });
 });
+// Read-only: what each network has waiting, posted today, is expected to
+// get later today, and when its older clips clear (2026-12-16).
+app.get("/clips/flow", async (c) => {
+  const { upNext, freshFlow } = await import("../clips/drip.ts");
+  const now = new Date();
+  const flow = await freshFlow(c.env, now);
+  const nets = await upNext(c.env, now).catch((e: Error) => e.message);
+  return c.json({
+    ok: true,
+    at: now.toISOString(),
+    expectedLaterToday: { at6: flow(6), at7: flow(7), at8: flow(8) },
+    nets,
+  });
+});
 app.get("/clips/today", async (c) => {
   const { ottawaMidnightSql } = await import("../clips/data.ts");
   const { ottawaDay } = await import("../clips/watch.ts");
