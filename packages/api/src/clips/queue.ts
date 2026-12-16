@@ -22,7 +22,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
-import { isFresh, schedule, slotFor } from "./catchup";
+import { isFresh, laneOrder, schedule, slotFor } from "./catchup";
 import { HOUSE_SQL, SHORT_FORM_MAX_S, clipById, clipTitle, credited } from "./data";
 import { HOUSE_AWAY_UNTIL } from "./editor";
 import { KEY_SQL } from "./source-registry";
@@ -423,9 +423,12 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
     ...asCand(r),
     fresh: isFresh(r, today, yesterday, now.getTime()),
   }));
-  cands.sort((a, b) => Number(b.fresh) - Number(a.fresh));
   return {
-    cands: await withWaves(env, cands, now),
+    cands: await withWaves(
+      env,
+      laneOrder(cands, (c) => c.post_score, today),
+      now,
+    ),
     past: done.map((r) => ({ story: r.story, spans: spansOf(r), at: r.t ? Date.parse(r.t) : 0 })),
   };
 }

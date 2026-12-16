@@ -24,7 +24,7 @@
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
-import { type Room, dayRoom, isFresh, schedule, slotFor } from "./catchup";
+import { type Room, dayRoom, isFresh, laneOrder, schedule, slotFor } from "./catchup";
 import {
   GAP_SLACK_MIN,
   HELD,
@@ -304,13 +304,13 @@ export async function netLane(
       spans: spansOf(r),
       fresh: isFresh(r, today, yesterday, now.getTime()),
     }));
-  // Today's news first, then the rest in the lane's order (a stable sort).
-  cands.sort((a, b) => Number(b.fresh) - Number(a.fresh));
+  // Today's leads, then the best, today's news ranked up (catchup.ts).
+  const ordered = laneOrder(cands, (c) => c.post_score, today);
   const past = done
     .map((r) => ({ story: r.story, spans: spansOf(r), at: sentAt(r.buffer_sent, net) ?? 0 }))
     .filter((p) => p.at > 0);
   const { withWaves } = await import("./queue");
-  return { cands: await withWaves(env, cands, now), past };
+  return { cands: await withWaves(env, ordered, now), past };
 }
 
 /** Posts to a network today and the time of the last (autopilot's and by
