@@ -471,6 +471,9 @@ app.get("/admin/settings", async (c) => {
       ytAnalytics: await (await import("../clips/yt-insights"))
         .analyticsGranted(c.env, 1)
         .catch(() => null),
+      ytAnalytics2: await (await import("../clips/yt-insights"))
+        .analyticsGranted(c.env, 2)
+        .catch(() => null),
       social: await (async () => {
         const so = await import("../clips/social");
         const connected = await so.connectedNetworks(c.env);
