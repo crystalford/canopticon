@@ -23,7 +23,7 @@ import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
 import { LATE_UNTIL, isFresh, laneOrder, schedule, slotFor } from "./catchup";
-import { HOUSE_SQL, SHORT_FORM_MAX_S, clipById, clipTitle, credited } from "./data";
+import { HOUSE_SQL, SHORT_FORM_MAX_S, clipById, clipTitle } from "./data";
 import { HOUSE_AWAY_UNTIL } from "./editor";
 import { KEY_SQL } from "./source-registry";
 import { sourceBars } from "./source-state";
@@ -868,7 +868,9 @@ export async function postToX(
   if (text) await run(env.DB, "UPDATE clip_moments SET post = ? WHERE id = ?", [caption, id]);
   const mp4 = await env.FILES.get(r.clip_key);
   if (!mp4) return { ok: false, line: "The video file is missing." };
-  const res = await postVideo(keys, await mp4.arrayBuffer(), credited(caption || clipTitle(r), r));
+  // No "Video: <source>" line in posts (2026-12-16, the author: it wastes
+  // characters); the source stays burned on screen and in long descriptions.
+  const res = await postVideo(keys, await mp4.arrayBuffer(), caption || clipTitle(r));
   if (!res.ok) return { ok: false, line: `X: ${res.reason}` };
   await spend(env, "x-post", 1.5);
   await run(
@@ -1274,7 +1276,9 @@ export async function sendShorts(
   if (!shorts.length)
     return { ok: /Uploading|Posting/.test(ytLine), line: `${ytNote}${ytLine}`.trim() };
   const url = `https://canopticon.com/clips/${id}-v.mp4`;
-  const text = credited((r.post ?? r.quote ?? "").trim(), r);
+  // No "Video: <source>" line in posts (2026-12-16, the author: it wastes
+  // characters); the source stays burned on screen and in long descriptions.
+  const text = (r.post ?? r.quote ?? "").trim();
   const title = r.headline?.trim() || clipTitle(r);
   const sent: Array<{ service: string; name: string; id: string; queued?: boolean; at: string }> =
     [];
