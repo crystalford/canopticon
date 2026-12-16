@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-16T23:12:31Z",
-  "run_id": "49929027236",
-  "method": "POST",
+  "requested_at": "2026-12-16T23:15:50Z",
+  "run_id": "49929617680",
+  "method": "GET",
   "path": "/v1/admin/clips/review",
   "status": 200,
-  "body": "{\n  \"id\": \"0b3a98781e3049ae\",\n  \"already\": false\n}"
+  "body": "{\n  \"last\": null,\n  \"rules\": []\n}"
 }
