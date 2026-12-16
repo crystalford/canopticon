@@ -49,11 +49,23 @@ export const OUTSIDE_PLAN_MIN = 7;
 export const WAVE_PLAN_MIN = 6;
 
 /** The stories every outlet is on, for the editor. */
-export function waveText(waves: Array<{ title: string; outlets: string[] }>): string {
+export function waveText(
+  waves: Array<{ title: string; outlets: string[]; event?: { when: string; watch: string[] } }>,
+): string {
   if (!waves.length) return "";
-  return `
+  const events = waves.filter((w) => w.event);
+  const news = waves.filter((w) => !w.event);
+  const eventText = events.length
+    ? `
+AN EVENT ON NOW (from the event radar: the kind of day this site prepares for, so harvest it):
+${events.map((w) => `- ${w.title}, ${w.event?.when}. Look for: ${(w.event?.watch ?? []).join("; ")}.`).join("\n")}
+A session from this event is worth more than an ordinary one: plan every moment in it that a viewer would stop for (a leader's charged line, a clash at the table, an admission, a figure, a sharp answer at a press conference), long exchanges included, each on its own merits, and score them honestly. A cut on it is planned from ${WAVE_PLAN_MIN}.
+`
+    : "";
+  if (!news.length) return eventText;
+  return `${eventText}
 THE STORIES EVERYONE IS ON RIGHT NOW (from Google News and the politics feeds; outlets carrying each):
-${waves.map((w) => `- ${w.title} (${w.outlets.length} outlets)`).join("\n")}
+${news.map((w) => `- ${w.title} (${w.outlets.length} outlets)`).join("\n")}
 People are searching for these stories now and the platforms serve more of them for a day or two, then the wave passes. If this session has someone people know speaking on one of them in their own words (the clearest statement of what happened, a reaction with an edge, a figure, a hard answer), plan the best one or two such moments even though the story has been covered, and even if a cut on it was made today from another recording, as long as this one is a different voice or says something new. A cut on one of these stories is planned from ${WAVE_PLAN_MIN}. Score it honestly for the moment itself; the wave is added to its posting score separately. Still never plan the anchor or a reporter reading the news, a moment with nothing in it, or the same words again.
 `;
 }
@@ -296,7 +308,11 @@ export function editorPrompt(
   figures: EditorFigure[] = [],
   lessons: string[] = [],
   cutToday: string[] = [],
-  waves: Array<{ title: string; outlets: string[] }> = [],
+  waves: Array<{
+    title: string;
+    outlets: string[];
+    event?: { when: string; watch: string[] };
+  }> = [],
   insights: { retention: string[]; breakouts: string[] } = { retention: [], breakouts: [] },
 ): string {
   const figs = figures.length

@@ -19,7 +19,9 @@ import { getSecret, putSecret } from "../write/stored-key";
 /** The agent's version: a newer one is fetched and restarted by the agent. */
 // 2 (2026-12-11): fetches Deno, which yt-dlp now needs for YouTube, and
 // reports yt-dlp's own error line.
-export const AGENT_VERSION = "3";
+export const AGENT_VERSION = "4";
+/** The longest one download may run before the agent stops it (version 4). */
+export const YT_MAX_MIN = 90;
 /** Bytes in each uploaded part but the last (R2 wants equal parts). */
 export const PART_BYTES = 20 * 1024 * 1024;
 /** A claimed job not finished in this long goes back on the queue. */
@@ -191,6 +193,9 @@ export async function readSoon(env: Env, jobId: string): Promise<void> {
  *  days", "Premieres in 27 hours"), in seconds, else null. The wait adds an
  *  hour and a half for the recording to be archived. */
 export function upcomingWait(error: string): number | null {
+  // A stream still live (version 4 sets these aside with --match-filter):
+  // wait two hours for it to end and be archived.
+  if (/!is_live|is live now|currently live/i.test(error)) return 2 * 3600;
   if (!/live event will begin|premieres in|premiere will begin/i.test(error)) return null;
   const m = /in (\d+) (minute|hour|day)s?/i.exec(error);
   const unit = { minute: 60, hour: 3600, day: 86400 } as const;

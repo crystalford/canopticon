@@ -4,6 +4,7 @@
 // out next, the day's best clips, then what is coming up and what ran.
 
 import { type ClipRow, clipHeadline, dayWords, setting } from "../../clips/data";
+import { countdown, daysUntil, soonEvents } from "../../clips/events";
 import { type LanePlace, slotWords } from "../../clips/queue";
 import type { ActivityItem } from "../admin-activity";
 import type { Home } from "../admin-home";
@@ -38,18 +39,31 @@ const UP_SHOWN = 6;
 
 function comingUp(now?: Date): string {
   const due = followUps(now).filter((d) => !d.overdue);
-  const rows = due.length
-    ? due
-        .slice(0, UP_SHOWN)
-        .map(
-          (d) =>
-            `<li><time>${esc(shortDay(d.date))}</time><a href="/articles/${esc(d.slug)}">${esc(d.title)}</a>${d.note ? `<span>${esc(d.note)}</span>` : ""}</li>`,
-        )
-        .join("")
-    : "";
+  // Events in their run-up (2026-12-16, clips/events.ts), rate decisions
+  // only in their last week, before the follow-ups.
+  const evs = soonEvents(now ?? new Date())
+    .filter((e) => e.kind !== "Central bank" || daysUntil(e, now ?? new Date()) <= 7)
+    .slice(0, 4);
+  const evRows = evs
+    .map(
+      (e) =>
+        `<li><time>${esc(shortDay(e.start))}</time><a href="/admin/clips/events#${esc(e.id)}">${esc(e.name)}</a><span>${esc(e.where)}. ${esc(countdown(e, now ?? new Date()))}.</span></li>`,
+    )
+    .join("");
+  const rows =
+    due.length || evRows
+      ? evRows +
+        due
+          .slice(0, UP_SHOWN)
+          .map(
+            (d) =>
+              `<li><time>${esc(shortDay(d.date))}</time><a href="/articles/${esc(d.slug)}">${esc(d.title)}</a>${d.note ? `<span>${esc(d.note)}</span>` : ""}</li>`,
+          )
+          .join("")
+      : "";
   const more =
     due.length > UP_SHOWN ? `<p class="adm-q adm-more">And ${due.length - UP_SHOWN} more.</p>` : "";
-  return `<section class="adm-card adm-up"><h2>Coming up</h2>${rows ? `<ol class="adm-up-l">${rows}</ol>${more}` : '<p class="adm-q">Nothing dated in the next two weeks.</p>'}</section>`;
+  return `<section class="adm-card adm-up"><h2>Coming up</h2>${rows ? `<ol class="adm-up-l">${rows}</ol>${more}` : '<p class="adm-q">Nothing dated in the next two weeks.</p>'}<p class="adm-q adm-more"><a href="/admin/clips/events" class="ulink">Every event on the radar</a></p></section>`;
 }
 
 function log(items: ActivityItem[]): string {
@@ -277,11 +291,15 @@ function bigToday(cards: NonNullable<Home["big"]>): string {
       )}<button type="submit" class="btn sm${primary ? " primary" : ""}">${esc(label)}</button></form>`;
   const one = (c: NonNullable<Home["big"]>[number]) => {
     const s = c.story;
-    const facts = [
-      `${s.outlets.length} outlets`,
-      `${s.politics} politics headline${s.politics === 1 ? "" : "s"}`,
-      s.top === 1 ? "Google's top story" : s.top ? `number ${s.top} on Google News` : "",
-    ].filter(Boolean);
+    const facts = (
+      s.event
+        ? ["On the event radar", s.event.when]
+        : [
+            `${s.outlets.length} outlets`,
+            `${s.politics} politics headline${s.politics === 1 ? "" : "s"}`,
+            s.top === 1 ? "Google's top story" : s.top ? `number ${s.top} on Google News` : "",
+          ]
+    ).filter(Boolean);
     const clips = c.clips.length
       ? `<ul class="hm-big-l">${c.clips
           .map(

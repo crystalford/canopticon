@@ -1498,6 +1498,56 @@ app.get("/admin/clips/sources", async (c) => {
   );
 });
 
+// The event radar (2026-12-16, clips/events.ts).
+app.get("/admin/clips/events", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/events"), { status: 401 });
+  const ev = await import("../clips/events");
+  const { CLIP_SOURCES } = await import("../clips/source-registry");
+  const { sourcesOff } = await import("../clips/source-state");
+  const { one, all } = await import("../lib/d1");
+  const { renderEventsPage } = await import("./pages/clips-events");
+  const now = new Date();
+  const names = Object.fromEntries(CLIP_SOURCES.map((s) => [s.key, s.name]));
+  const off = await sourcesOff(c.env).catch(() => new Set<string>());
+  const prepRows = await all<{ story: string; draft_id: string | null }>(
+    c.env.DB,
+    "SELECT story, draft_id FROM story_desk WHERE story LIKE 'event:%'",
+  ).catch(() => []);
+  const prep = Object.fromEntries(
+    prepRows.filter((r) => r.draft_id).map((r) => [r.story.slice(6), r.draft_id as string]),
+  );
+  const stats: Record<string, { recordings: number; read: number; cuts: number }> = {};
+  for (const e of ev.EVENTS) {
+    const st = ev.stateOf(e, now);
+    if (!["on", "harvest", "past"].includes(st) || ev.daysUntil(e, now) < -60) continue;
+    const t = ev.eventTitleSql(e);
+    if (!t) continue;
+    const w = ev.windowOf(e);
+    const r = await one<{ recordings: number; read: number; cuts: number }>(
+      c.env.DB,
+      `SELECT COUNT(*) AS recordings, SUM(CASE WHEN s.status = 'read' THEN 1 ELSE 0 END) AS read,
+              (SELECT COUNT(*) FROM clip_moments m JOIN clip_sources s2 ON s2.id = m.source_id
+                WHERE m.status = 'cut' AND s2.day BETWEEN ? AND ? AND ${t.where.replaceAll("s.title", "s2.title")}) AS cuts
+         FROM clip_sources s WHERE s.day BETWEEN ? AND ? AND ${t.where}`,
+      [w.from, w.to, ...t.args, w.from, w.to, ...t.args],
+    ).catch(() => null);
+    if (r) stats[e.id] = { recordings: r.recordings ?? 0, read: r.read ?? 0, cuts: r.cuts ?? 0 };
+  }
+  return html(
+    renderEventsPage(
+      {
+        events: ev.EVENTS,
+        names,
+        off,
+        prep,
+        stats,
+        flash: { error: c.req.query("error"), done: c.req.query("done") },
+      },
+      now,
+    ),
+  );
+});
+
 // What YouTube tells the clipper (2026-12-15, clips/yt-insights.ts).
 app.get("/admin/clips/youtube", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/youtube"), { status: 401 });

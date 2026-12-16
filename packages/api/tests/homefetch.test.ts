@@ -168,9 +168,23 @@ describe("the agent, version 3 (2026-12-12)", () => {
   it("logs yt-dlp's warnings instead of stopping on the first one", () => {
     const run = AGENT_PS1.slice(AGENT_PS1.indexOf("function Run-Job"));
     expect(run.indexOf("$ErrorActionPreference = 'Continue'")).toBeGreaterThan(-1);
-    expect(run.indexOf("$ErrorActionPreference = 'Continue'")).toBeLessThan(run.indexOf("& $yt "));
+    expect(run.indexOf("$ErrorActionPreference = 'Continue'")).toBeLessThan(
+      run.indexOf("Start-Process -FilePath $yt"),
+    );
     expect(run).toContain("-cmatch '^ERROR'");
-    expect(AGENT_VERSION).toBe("3");
+  });
+
+  it("version 4 (2026-12-16): no download or request can hang the agent", () => {
+    const run = AGENT_PS1.slice(AGENT_PS1.indexOf("function Run-Job"));
+    expect(AGENT_VERSION).toBe("4");
+    expect(run).toContain("$p.WaitForExit($YtMaxMs)");
+    expect(run).toContain("taskkill.exe /T /F /PID $p.Id");
+    expect(run).toContain("'--match-filter', '!is_live'");
+    expect(run).toContain("'--', $job.url");
+    expect(AGENT_PS1).toContain("$YtMaxMs = 90 * 60000");
+    expect(AGENT_PS1).toContain("$next = Invoke-RestMethod -TimeoutSec 60");
+    expect(AGENT_PS1).not.toMatch(/Invoke-(RestMethod|WebRequest) (?!-TimeoutSec)/);
+    expect(upcomingWait("[download] x does not pass filter (!is_live), skipping ..")).toBe(7200);
   });
 
   it("waits for a livestream or premiere that has not happened, without counting a failure", () => {

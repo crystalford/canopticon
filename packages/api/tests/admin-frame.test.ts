@@ -192,6 +192,7 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Clips",
       "Sources",
       "YouTube",
+      "Events",
       "Footage",
     ]);
     expect(TAB_GROUPS.writing.map((t) => t.label)).toContain("Stories from the clips");

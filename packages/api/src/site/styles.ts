@@ -15,6 +15,7 @@
 
 import { BRAND_CSS } from "./pages/brand-css";
 import {
+  EVENTS_CSS,
   PIPELINE_CSS,
   SOURCES_ADMIN_CSS,
   SOURCES_CSS,
@@ -3084,6 +3085,7 @@ ${SOURCES_CSS}
 ${SOURCES_ADMIN_CSS}
 ${PIPELINE_CSS}
 ${YT_INSIGHTS_CSS}
+${EVENTS_CSS}
 .rail-cover { background: var(--cv-card); }
 
 /* Wide tables and reference lists (2026-12-02). A table of five or more

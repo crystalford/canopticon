@@ -131,6 +131,28 @@ export const YT_INSIGHTS_CSS = `
 }
 `;
 
+/** Admin's Events tab (clips-events.ts, 2026-12-16). */
+export const EVENTS_CSS = `
+.ev-h { font-size: var(--t-md); margin: 26px 0 10px; }
+.ev-card { margin-bottom: 14px; }
+.ev-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.ev-top h2 { margin: 0; font-size: var(--t-md); }
+.ev-when { margin: 2px 0 0; color: var(--muted); font-size: var(--t-sm); }
+.ev-chip { flex: none; font-size: var(--t-sm); font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--ground); color: var(--ink); white-space: nowrap; }
+.ev-chip.ev-on { background: var(--cobalt); color: var(--on-ink); }
+.ev-chip.ev-soon { color: var(--cobalt-ink); }
+.ev-why { margin: 10px 0 0; }
+.ev-stat { margin: 8px 0 0; font-size: var(--t-sm); color: var(--muted); }
+.ev-cols { display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.ev-sec h3 { font-size: var(--t-sm); color: var(--muted); font-weight: 650; margin: 14px 0 6px; }
+.ev-sec ul { margin: 0; padding-left: 18px; font-size: var(--t-sm); line-height: 1.5; }
+.ev-src { font-size: var(--t-sm); margin: 12px 0 0; }
+.ev-off { color: var(--muted); text-decoration: line-through; }
+.ev-act { display: flex; align-items: center; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
+.ev-past { margin-top: 22px; }
+.ev-past summary { cursor: pointer; font-weight: 600; margin-bottom: 12px; }
+`;
+
 export const PIPELINE_CSS = `
 .pl { margin-bottom: 16px; }
 .pl-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
