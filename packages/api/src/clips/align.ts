@@ -94,6 +94,19 @@ export function spokenAt(
   return spoken[Math.min(spoken.length - 1, best.i + want.length - 1)]?.t1 ?? null;
 }
 
+/** Where a cut may end after its last word: a second of air, but never
+ *  into the next words spoken (2026-12-17: Poilievre's clip on the IRGC
+ *  ended on "Kick them out." and the second of air carried "Secondly",
+ *  said 0.4 s later, so the clip ended on a point it never made). */
+export function airAfter(last: number, words: Word[], audioStart: number, air = 1.2): number {
+  const next = words
+    .map((w) => audioStart + w.start)
+    .filter((t) => t > last + 0.05)
+    .sort((a, b) => a - b)[0];
+  if (next === undefined) return last + air;
+  return Math.max(last + 0.25, Math.min(last + air, next - 0.15));
+}
+
 /** A lag for each caption line: the line's first words found among the spoken
  *  words (in order, never earlier than the line before), and lines not found
  *  given the lag of their nearest found neighbours. The captioner's delay
