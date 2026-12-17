@@ -398,6 +398,8 @@ export async function runClipWatch(env: Env, opts: WatchOpts = {}): Promise<Watc
 }
 
 async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
+  // Seconds of audio transcribed this check (HEAR_PER_CHECK_S).
+  let heard = 0;
   const f = opts.f ?? fetch;
   const now = opts.now ?? new Date();
   // Which sources this check looks at: one, when Admin's Check now asks for
@@ -1329,6 +1331,8 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         ]);
         continue;
       }
+      if (heard >= HEAR_PER_CHECK_S) break;
+      heard += Math.min(next.seconds ?? YT_MAX_S, YT_MAX_S);
       await forSource(next.source, async () => {
         const media = hf.fetchedUrl(next.token);
         const secs = Math.min(next.seconds ?? YT_MAX_S, YT_MAX_S);
@@ -1430,6 +1434,8 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
               );
               continue;
             }
+            if (heard >= HEAR_PER_CHECK_S) break;
+            heard += Math.min(e.seconds, CPAC_WEB_MAX_S);
             room--;
             const floor = await cpacFloor(e.media, f).catch(() => e.media);
             const ws = await transcribeWhole(
@@ -2415,7 +2421,11 @@ export const EU_PER_DAY = 2;
  *  seconds transcribed of each, at most. */
 export const CPAC_WEB_PER_DAY = 20;
 export const CPAC_WEB_PER_CHECK = 4;
-export const CPAC_WEB_MAX_S = 2700;
+export const CPAC_WEB_MAX_S = 7200;
+/** Audio one check transcribes, at most, across CPAC and the YouTube
+ *  channels; what is left waits for the next check (half an hour). Whisper
+ *  takes about a minute for every ten of audio. */
+export const HEAR_PER_CHECK_S = 3 * 3600;
 /** Only so much of a long press conference is transcribed: the opening
  *  statement and the first questions. */
 export const EU_MAX_S = 1800;

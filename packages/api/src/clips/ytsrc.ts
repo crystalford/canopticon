@@ -115,8 +115,10 @@ export const COMMENTARY_CANDIDATES = new Set<string>(
 );
 export const channelOf = (source: string) => YT_CHANNELS.find((c) => c.source === source);
 
-/** The seconds read from a fetched video, at most. */
-export const YT_MAX_S = 2700;
+/** The seconds read from a fetched video, at most (two hours since
+ *  2026-12-17: at 45 minutes, Carney's year-end news conference was cut off
+ *  before the question on a "lopsided" India deal on autos, at 45:04). */
+export const YT_MAX_S = 7200;
 
 export interface YtVideo {
   id: string;
