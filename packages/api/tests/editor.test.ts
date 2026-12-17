@@ -661,3 +661,65 @@ describe("the India trade deal, missed (2026-12-12)", () => {
     expect(topRank({ title: "Carney on the deal", note: "Carney says" }, 4)).toBe(4);
   });
 });
+
+describe("openings (2026-12-16)", () => {
+  it("knows a run-up from a line with something in it", async () => {
+    const { isRunUp } = await import("../src/clips/editor");
+    for (const t of [
+      "Thank you very much.",
+      "Next question.",
+      "Good morning, Kat Tunney from CBC.",
+      ">> Mr. Speaker,",
+      "I'm Sarah Ritchie from The Canadian Press.",
+      "Okay.",
+    ])
+      expect(isRunUp(t)).toBe(true);
+    for (const t of [
+      "This Prime Minister has no shame.",
+      "Merry Christmas, everyone but the Prime Minister delivered another lump of coal.",
+      "Thank you for nothing, Prime Minister, your plan has failed.",
+      "Good morning, and today we are cutting taxes for nine million Canadians.",
+    ])
+      expect(isRunUp(t)).toBe(false);
+  });
+});
+
+describe("a cut's opening is trimmed of run-ups", () => {
+  it("skips a greeting before the question", async () => {
+    const { parsePlan } = await import("../src/clips/editor");
+    const mk = (n: number, text: string, turn: number) => ({
+      n,
+      t0: n * 5,
+      t1: n * 5 + 5,
+      speaker: turn ? "Reporter" : "Mark Carney",
+      party: null,
+      text,
+      french: false,
+      turn,
+    });
+    const lines = [
+      mk(1, "Next question.", 0),
+      mk(2, "Good morning, Kat Tunney from CBC.", 1),
+      mk(3, "Who oversees the new foreign spy service?", 1),
+      mk(4, "Parliament will, through a committee of members.", 2),
+      mk(5, "And the Federal Court will review warrants.", 2),
+      mk(6, "That is stronger oversight than any ally has.", 2),
+      mk(7, "Nobody will be above the law in this country.", 2),
+    ];
+    const { items } = parsePlan(
+      {
+        items: [
+          {
+            kind: "clip",
+            headline: "Carney on oversight",
+            score: 8,
+            segments: [{ first: 1, last: 7 }],
+          },
+        ],
+      },
+      lines,
+      [],
+    );
+    expect(items[0]?.segments[0]?.first).toBe(3);
+  });
+});

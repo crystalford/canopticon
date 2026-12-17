@@ -170,6 +170,7 @@ export const POST_SCORE_RULES = `Score each cut from 1 to 10 for how worth posti
 - 5 to 6: a solid exchange on a real issue that stands alone but is unlikely to travel far; a calm explanation, an expert or panel guest, or a little-known speaker is 6 at most unless what they say is startling.
 - 3 to 4: routine back-and-forth, talking points traded, process answers, or a light moment with little at stake.
 - 1 to 2: Members' statements that are tributes, jokes, poems, holiday greetings or party cheerleading; procedure; anything that needs context it does not carry.
+What travels in political short video (studies of hundreds of thousands of political TikToks, and our own clips): a direct attack on the other side with something behind it, a scolding, open anger or contempt, a pointed challenge put to a known name, a line people will repeat. Calm explanations, good news, thanks, tributes and process travel least, however important. Whichever side is attacking, score it the same.
 What raises a score: something real is at stake (money, a law, a public service, a scandal), a known name, a direct question met by an answer or a dodge, a figure people have not heard, and it stands alone from its first seconds. What lowers it: a point already cut today, a slow start, no claim, nothing at stake, gloating about polls or the other side with nothing behind it, a stunt. Never raise or lower a score because of the speaker's party.`;
 
 /** The editor's instructions for one setting ("Question Period in Canada's
@@ -187,7 +188,7 @@ Three kinds of cut:
 A clip may also sit inside an exchange or a thread; cut both when both are worth it. Never make the same cut twice.
 
 Where each stretch starts and ends (give sentence numbers):
-- Start on the first sentence of a turn, or on a sentence that works on its own in the first three seconds. Leave out "Mr. Speaker," openings only if the next sentence starts cleanly.
+- Start on the line that grabs: the jab, the charge, the pointed question to a known name, the figure, the admission. The first three seconds decide whether anyone stays. Never open on a greeting, a thank-you, a reporter introducing themselves, "next question", or a sentence that carries on a thought from before ("But again", "And so", "That's why"): start at the beginning of the thought instead, even if that means a later turn. Leave out "Mr. Speaker," openings only if the next sentence starts cleanly.
 - End only where the speaker has finished the thought: after the point lands, at the end of an answer or a question. Never end in the middle of an answer, a list, or a sentence that sets up the next one. If in doubt, end later.
 - Never include a sentence marked [FR]: it was spoken in French and the English video carries only the interpreter's voice. Leave such an exchange out rather than cut its French half.
 - The Speaker's own lines are not in the transcript; a stretch from one turn to the next will carry them, and that is fine.
@@ -526,6 +527,37 @@ export function storyName(v: unknown): string {
  *  order, no French, each kind within its length, a stretch that ends on a
  *  finished sentence (extended within its turn when the captions cut one
  *  short), and no cut made twice. What is dropped is said, a line each. */
+/** A line that only warms up: a greeting, thanks, a self-introduction,
+ *  "next question", the chair's name alone. Never a line with a claim. */
+export function isRunUp(text: string): boolean {
+  const t = text
+    .replace(/^>>\s*/, "")
+    .replace(/^[A-Z][\w.' -]{1,40}:\s+/, "")
+    .trim();
+  const words = t.split(/\s+/).filter(Boolean).length;
+  if (!t) return true;
+  if (
+    /^(thank you|thanks|merci)( (very|so) much)?( (sir|madam|minister|prime minister|everyone|all|for (that|the question|having me)))?[.!,]*$/i.test(
+      t,
+    )
+  )
+    return true;
+  if (
+    /^(next question|okay|ok|all right|alright|yes|yeah|go ahead|please go ahead|over to you|sure|right)[.!,]*$/i.test(
+      t,
+    )
+  )
+    return true;
+  if (/^(mr\.?|madam) (speaker|chair)[.!,]*$/i.test(t)) return true;
+  if (
+    /^(good (morning|afternoon|evening)|hi|hello|bonjour)\b/i.test(t) &&
+    (words <= 6 || (words <= 12 && / (from|with) /i.test(t)))
+  )
+    return true;
+  if (words <= 14 && /^(my name is|i'?m [a-z]+( [a-z]+)? (from|with) )/i.test(t)) return true;
+  return false;
+}
+
 export function parsePlan(
   input: unknown,
   lines: ScriptLine[],
@@ -557,7 +589,7 @@ export function parsePlan(
     let bad = "";
     for (const s0 of Array.isArray(r.segments) ? r.segments : []) {
       const s = s0 as { first?: unknown; last?: unknown };
-      const first = Number(s.first);
+      let first = Number(s.first);
       let last = Number(s.last);
       const a = byN.get(first);
       let b = byN.get(last);
@@ -574,6 +606,13 @@ export function parsePlan(
         b = nx;
       }
       if (!b) break;
+      // The opening decides whether anyone stays (2026-12-16: the clips that
+      // fell flat opened on greetings, introductions and run-ups): the cut's
+      // first stretch skips up to three such lines.
+      for (let k = 0; segs.length === 0 && k < 3 && first < last; k++) {
+        if (!isRunUp(byN.get(first)?.text ?? "")) break;
+        first += 1;
+      }
       const span = lines.slice(first - 1, last);
       if (span.some((l) => l.french)) {
         bad = "it includes French heard through the interpreter";
