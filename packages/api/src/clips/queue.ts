@@ -433,11 +433,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
   return {
     cands: await withWaves(
       env,
-      await (await import("./predict")).byForecast(
-        env,
-        laneOrder(cands, (c) => c.post_score, today),
-        today,
-      ),
+      laneOrder(cands, (c) => c.post_score, today),
       now,
     ),
     past: done.map((r) => ({ story: r.story, spans: spansOf(r), at: r.t ? Date.parse(r.t) : 0 })),

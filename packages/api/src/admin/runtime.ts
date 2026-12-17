@@ -2710,6 +2710,13 @@ app.post("/clips/buffer/stats", async (c) => {
 // A network's pace and bar, as the Clips page's Pace form sets them
 // (?net=youtube&perDay=0&min=8; either number may be left out). GET shows
 // every network's. 2026-12-16: the main channel rested, the second's bar raised.
+// What caught on (2026-12-16, caught-on.ts): the lines the editor reads, each
+// clip against its platform's typical clip. Read-only.
+app.get("/clips/caught-on", async (c) => {
+  const { caughtOn } = await import("../clips/caught-on.ts");
+  return c.json({ lines: await caughtOn(c.env) });
+});
+
 // The forecast (2026-12-16, predict.ts): how many clips it learned from, how
 // well it ranks clips it was not fitted on, its effects as times the typical
 // post, and today's waiting cuts with their forecasts. Read-only.
