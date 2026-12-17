@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T22:18:57Z",
-  "run_id": "50171374610",
+  "requested_at": "2026-12-17T22:19:19Z",
+  "run_id": "50171437827",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?q=Commonwealth&days=60",
+  "path": "/v1/admin/clips/footage?source=cpac:cc1680be-20b6-470c-bc6a-3853d2c70dd0",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": []\n}"
+  "body": "{\n  \"source\": \"cpac:cc1680be-20b6-470c-bc6a-3853d2c70dd0\",\n  \"lines\": []\n}"
 }
