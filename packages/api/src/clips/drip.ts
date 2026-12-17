@@ -236,7 +236,17 @@ export type DripCand = LaneCand & {
   post_score: number | null;
   /** Today's news (catchup.ts `isFresh`): first, sooner, past the pace. */
   fresh?: boolean;
+  /** Goes first on this network and as soon as it is cut, like a lead
+   *  (`FIRST_ON`: Poilievre on TikTok). */
+  first?: boolean;
 };
+
+/** Names whose clips go first on a network, as soon as they are cut
+ *  (2026-12-17, the author: his TikTok following was built on Poilievre and
+ *  Conservative clips, "anything poilievre really, should just go straight
+ *  to TikTok"). Ordering and timing only: the posting score and the bar
+ *  are the same for everyone. */
+export const FIRST_ON: Partial<Record<DripNet, string[]>> = { tiktok: ["Poilievre"] };
 
 /** The services in a clip's record that count as sent to `net`: its own,
  *  a failure kept for it, and for YouTube either channel. */
@@ -318,6 +328,8 @@ export async function netLane(
   // The main YouTube channel: the big players only (main-channel.ts).
   const { mainNames, mainTakes } = await import("./main-channel");
   const names = net === "youtube" ? await mainNames(env) : [];
+  const { bigPlayer, speakersOf } = await import("./main-channel");
+  const firstNames = FIRST_ON[net] ?? [];
   const cands = rows
     .filter((r) => !sentTo(r.buffer_sent, net) && fits(net, r, route))
     .filter((r) => net !== "youtube" || mainTakes(names, r))
@@ -330,6 +342,8 @@ export async function netLane(
       story: r.story,
       spans: spansOf(r),
       fresh: isFresh(r, today, yesterday, now.getTime()),
+      first:
+        firstNames.length > 0 && bigPlayer(firstNames, r.headline, ...speakersOf(r.turns)) !== null,
     }));
   // Today's leads, then the best, today's news ranked up (catchup.ts).
   const ordered = laneOrder(cands, (c) => c.post_score, today);
@@ -485,7 +499,10 @@ export async function netPlan(
   const r = laneRoom(lane, pace.perDay, ceiling, now, gapMin, expected);
   const main = net === "youtube";
   const times = schedule(
-    r.order.map((c) => ({ ...c, lead: !main && c.lead === 1 && c.day === today })),
+    r.order.map((c) => ({
+      ...c,
+      lead: !main && ((c.lead === 1 && c.day === today) || !!c.first),
+    })),
     r.later,
     main ? { cap: pace.perDay, top: pace.perDay, gapMin, freshGapMin: gapMin } : r.room,
     {
@@ -652,7 +669,7 @@ async function postOne(
   }
   const c = nextFor(lane, now);
   if (!c) return null;
-  const lead = c.lead === 1 && c.day === ottawaDay(now);
+  const lead = (c.lead === 1 && c.day === ottawaDay(now)) || !!c.first;
   const sofar = netToday(lane.past, now);
   // Today's news sooner and past the pace; the backlog caught up (catchup.ts).
   const flow = await freshFlow(env, now);

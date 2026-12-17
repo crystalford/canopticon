@@ -62,6 +62,37 @@ export function episodeOf(it: Record<string, unknown>): CpacEpisode | null {
   };
 }
 
+/** An episode read from its own page on cpac.ca, for an older episode no
+ *  longer in the program's list (2026-12-17: Carney in Antigua on 3
+ *  November, asked whether he had disclosed his friendship with Telesat's
+ *  CEO, the day the ethics commissioner's fine made it news). The page
+ *  carries the list's fields as data attributes. */
+export function episodeFromPage(html: string, id: string): CpacEpisode | null {
+  const attr = (k: string) => {
+    const m = new RegExp(`data-${k}="([^"]*)"`, "i").exec(html);
+    return m?.[1] ? m[1].replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "'") : "";
+  };
+  const desc = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? "";
+  return episodeOf({
+    episodeId: id,
+    videoUrl: attr("videourl"),
+    videoDuration: attr("videoduration"),
+    liveDateTime: attr("livedatetime"),
+    title_en_t: attr("title_en_t"),
+    description_en_t: desc.replace(/&#39;|&rsquo;/g, "'").replace(/&amp;/g, "&"),
+  });
+}
+
+export async function fetchEpisode(id: string, f: Fetch = fetch): Promise<CpacEpisode | null> {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const res = await f(`${CPAC_WEB}/episode?id=${id}`, {
+    headers: { "user-agent": UA, accept: "text/html" },
+    redirect: "follow",
+  });
+  if (!res.ok) return null;
+  return episodeFromPage(await res.text(), id);
+}
+
 /** Worth reading: an archived episode of some length, not a party or a
  *  ceremony. The editor still judges what is said. */
 export const isWorthy = (e: Pick<CpacEpisode, "title" | "seconds" | "archived">) =>

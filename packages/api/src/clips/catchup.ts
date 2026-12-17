@@ -115,9 +115,15 @@ export const FRESH_BONUS = 1;
  *  newest-day-first order sending today's 7s ahead of the G20's 9s, which
  *  then aged out. */
 export function laneOrder<
-  T extends { day: string; fresh?: boolean | undefined; lead?: number | boolean | undefined },
+  T extends {
+    day: string;
+    fresh?: boolean | undefined;
+    lead?: number | boolean | undefined;
+    first?: boolean | undefined;
+  },
 >(cands: T[], score: (c: T) => number | null | undefined, today: string): T[] {
-  const lead = (c: T) => (c.day === today && (c.lead === 1 || c.lead === true) ? 1 : 0);
+  const lead = (c: T) =>
+    c.first || (c.day === today && (c.lead === 1 || c.lead === true)) ? 1 : 0;
   const rank = (c: T) => (score(c) ?? 0) + (c.fresh ? FRESH_BONUS : 0);
   return [...cands].sort(
     (a, b) =>

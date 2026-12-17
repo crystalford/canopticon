@@ -283,3 +283,31 @@ describe("the main YouTube channel", () => {
     expect(parseNames("Trump, Carney\n trump \nJoly")).toEqual(["Trump", "Carney", "Joly"]);
   });
 });
+
+describe("a clip marked first goes first (2026-12-17)", () => {
+  it("puts it ahead of a higher score and today's news", async () => {
+    const { laneOrder, slotFor } = await import("../src/clips/catchup");
+    const today = "2026-12-17";
+    const order = laneOrder(
+      [
+        { id: "a", day: today, fresh: true, post_score: 9 },
+        { id: "p", day: "2026-12-16", fresh: false, post_score: 7, first: true },
+      ],
+      (c) => c.post_score,
+      today,
+    );
+    expect(order.map((c) => c.id)).toEqual(["p", "a"]);
+    const room = { cap: 10, top: 15, gapMin: 96, freshGapMin: 20 };
+    expect(slotFor(room, { lead: true }).limit).toBe(15);
+  });
+
+  it("names Poilievre for TikTok only", async () => {
+    const { FIRST_ON } = await import("../src/clips/drip");
+    const { bigPlayer } = await import("../src/clips/main-channel");
+    expect(bigPlayer(FIRST_ON.tiktok ?? [], "Poilievre on Carney's $100 ethics fine")).toBe(
+      "Poilievre",
+    );
+    expect(bigPlayer(FIRST_ON.tiktok ?? [], "Carney asked whether pharmacare is dead")).toBeNull();
+    expect(FIRST_ON.youtube).toBeUndefined();
+  });
+});

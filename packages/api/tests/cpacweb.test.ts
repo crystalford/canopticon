@@ -72,3 +72,23 @@ describe("CPAC from its own site", () => {
     expect(credited("Poilievre on bail.", { source: "parlvu" })).toBe("Poilievre on bail.");
   });
 });
+
+describe("an older episode read from its page (2026-12-17)", () => {
+  it("takes the list's fields from the page's data attributes", async () => {
+    const { episodeFromPage } = await import("../src/clips/cpacweb");
+    const id = "cc1680be-20b6-470c-bc6a-3853d2c70dd0";
+    const html = `<meta name="description" content="Prime Minister Mark Carney speaks with reporters in St. John&#39;s."/>
+      <div data-type="video"
+         data-videourl="https://cpac-vod.cdn.vustreams.com/cpac/vod/${id}/${id}_nodrm_aa8c5027-d60e-4e23-862f-af93cc920551.ism/.m3u8"
+         data-videoduration="00:18:06"
+         data-livedatetime="2026-11-03T00:00:00.000Z"
+         data-title_en_t="PM Carney Discusses Commonwealth Summit, New Investments and Trade Negotiations"></div>`;
+    const e = episodeFromPage(html, id);
+    expect(e?.day).toBe("2026-11-03");
+    expect(e?.seconds).toBe(1086);
+    expect(e?.archived).toBe(true);
+    expect(e?.title).toContain("Commonwealth Summit");
+    expect(e?.description).toContain("St. John's");
+    expect(episodeFromPage("<html></html>", id)).toBeNull();
+  });
+});
