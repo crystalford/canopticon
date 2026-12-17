@@ -43,6 +43,7 @@ import {
   POST_UNTIL,
   TIKTOK_PER_DAY,
   claim,
+  keptSql,
   laneBarSql,
   mayPost,
   oldestDay,
@@ -302,6 +303,7 @@ export async function netLane(
       `SELECT ${COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND post_score IS NOT NULL
          AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'practice')
+         AND ${keptSql(now)}
          AND ${laneBarSql(pace.min, bars, NEWS_EXTRA)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 80`,
       [oldestDay(now), HELD, ottawaDay(now)],

@@ -36,8 +36,8 @@ describe("a network's day", () => {
     expect(r.gapMin).toBe(96);
   });
 
-  it("raises the day to clear a backlog, leaving room for the cuts still to come", () => {
-    // X on 16 December: 4 a day, 10 waiting, about 2 fresh cuts expected.
+  it("keeps older clips to the pace, however many wait (2026-12-17)", () => {
+    // X on 16 December: 4 a day, 10 waiting.
     const r = dayRoom({
       perDay: 4,
       ceiling: 16,
@@ -51,12 +51,11 @@ describe("a network's day", () => {
       clearBy,
     });
     expect(r.top).toBe(4 * CATCH_UP);
-    expect(r.cap).toBe(r.top - 2);
-    // Six spread from 7 am to 3 pm: one every 80 minutes.
-    expect(r.gapMin).toBe(80);
+    expect(r.cap).toBe(4);
+    expect(r.gapMin).toBe(240);
   });
 
-  it("never goes past the network's own ceiling", () => {
+  it("never goes past the pace for older clips, under the network's own ceiling", () => {
     const r = dayRoom({
       perDay: 12,
       ceiling: 15,
@@ -69,12 +68,11 @@ describe("a network's day", () => {
       clearBy,
     });
     expect(r.top).toBe(15);
-    expect(r.cap).toBe(15);
-    // Too many to clear by 3 pm an hour apart: spread over the whole day.
-    expect(r.gapMin).toBe(64);
+    expect(r.cap).toBe(12);
+    expect(r.gapMin).toBe(80);
   });
 
-  it("after 3 pm spreads what is left to 11 pm, never under an hour", () => {
+  it("late in the day fits what the hours hold, never under an hour apart", () => {
     const r = dayRoom({
       perDay: 10,
       ceiling: 15,
@@ -88,7 +86,7 @@ describe("a network's day", () => {
     });
     expect(r.gapMin).toBe(MIN_GAP_MIN);
     // 180 minutes left hold four posts an hour apart.
-    expect(r.cap).toBe(10);
+    expect(r.cap).toBe(8);
   });
 
   it("lets today's news go within minutes and past the pace", () => {

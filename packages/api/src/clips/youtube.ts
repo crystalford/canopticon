@@ -443,7 +443,7 @@ export async function secondLane(
   pace: { perDay: number; min: number };
   cands: Yt2Cand[];
 }> {
-  const { oldestDay, ottawaAt, ottawaDay } = await import("./queue");
+  const { keptSql, oldestDay, ottawaAt, ottawaDay } = await import("./queue");
   const today = ottawaDay(now);
   const t = now.getTime();
   // Today's uploads to the second channel: how many, when the last, which stories.
@@ -489,6 +489,7 @@ export async function secondLane(
        AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
        AND post_score + COALESCE(post_timing, 0) < CASE WHEN ${news} THEN ? ELSE ? END
        AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
+       AND ${keptSql(now)}
      ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
     [oldestDay(now), pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],
   ).catch(() => []);
