@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T21:21:59Z",
-  "run_id": "50160641488",
-  "method": "GET",
-  "path": "/v1/admin/clips/ytstatus?ids=rCpB6INzSJI,q_GpybICaRU,y_pvFv0nv0M,kuYFy7pr7Ko,xSd0Ps6-YGE",
+  "requested_at": "2026-12-17T21:26:45Z",
+  "run_id": "50161534802",
+  "method": "POST",
+  "path": "/v1/admin/clips/youtube/send?id=4cd39b5337374d26&channel=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"channel1\": [\n    {\n      \"id\": \"kuYFy7pr7Ko\",\n      \"status\": {\n        \"uploadStatus\": \"processed\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"PT55S\",\n      \"views\": \"753\"\n    },\n    {\n      \"id\": \"xSd0Ps6-YGE\",\n      \"status\": {\n        \"uploadStatus\": \"processed\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false,\n        \"selfDeclaredMadeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"PT2M\",\n      \"views\": \"931\"\n    }\n  ],\n  \"channel2\": [\n    {\n      \"id\": \"kuYFy7pr7Ko\",\n      \"status\": {\n        \"uploadStatus\": \"processed\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false,\n        \"selfDeclaredMadeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"PT55S\",\n      \"views\": \"753\"\n    },\n    {\n      \"id\": \"xSd0Ps6-YGE\",\n      \"status\": {\n        \"uploadStatus\": \"processed\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"PT2M\",\n      \"views\": \"931\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"ab237fb68ff6401c\",\n    \"already\": false\n  }\n}"
 }
