@@ -8,26 +8,30 @@
 // under every story, read as spam): what was said (the clip's dek), the
 // point of the piece behind it (its newest update when recent, else its
 // opening), and the piece's address. A clip with no published piece behind
-// it is not posted there: Substack's readers come for reading. At most
-// SUBSTACK_PER_DAY a day, the best first, spread out.
+// it goes too (2026-12-16, the author: "we don't need it to be linked to a
+// published article"; the rule had kept the lane empty for days): what was
+// said, the background in a sentence or two, and the clip's own page. At
+// most SUBSTACK_PER_DAY a day, the best first, spread out.
 
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { type PieceUpdate, article } from "../site/content/store";
 import { getSecret } from "../write/stored-key";
 import { type BufferChannel, bufferChannels, postToChannel } from "./buffer";
-import { HOUSE_SQL, clipById } from "./data";
+import { clipById } from "./data";
 import { topOf } from "./package";
-import { OUTSIDE_MIN_SCORE, ottawaAt, ottawaDay } from "./queue";
+import { ottawaAt, ottawaDay } from "./queue";
 
-/** Notes a day, at most: three, four hours apart, each scored 8 or more,
- *  since the evening of 2026-12-12 (the author's three a day on every
- *  network; it had been 2, then 16 the same morning). */
+/** Notes a day, at most: three, four hours apart (since the evening of
+ *  2026-12-12, the author's three a day on every network). */
 export const SUBSTACK_PER_DAY = 3;
 /** Hours between two Notes from autopilot. */
 export const SUBSTACK_GAP_H = 4;
-/** A clip goes to Substack only when scored this or more. */
-export const SUBSTACK_MIN_SCORE = 8;
+/** A clip goes to Substack when its posting score with timing is this or
+ *  more (2026-12-16: 7, from 8 with no timing); the news channels' own
+ *  footage needs one more, as on every network. */
+export const SUBSTACK_MIN_SCORE = 7;
+const NEWS_KEYS = "('cbc', 'ctv', 'global')";
 /** Notes go out between these hours, Ottawa. */
 export const SUBSTACK_FROM = "09:00";
 export const SUBSTACK_UNTIL = "21:00";
@@ -101,14 +105,21 @@ export function sentencesUpTo(text: string, max: number): string {
   return out.trim() || `${text.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
-/** A Note's text: what was said, the point of the piece behind it, and the
- *  one address. Plain text, a few lines: the video carries the rest. */
+/** A Note's text: what was said, the point of the piece behind it (else the
+ *  clip's background), and the one address. Plain text, a few lines: the
+ *  video carries the rest. */
 export function noteText(
-  clip: { id: string; headline: string | null; dek?: string | null },
-  piece: { slug: string; title: string; body: string; updates?: PieceUpdate[] },
+  clip: { id: string; headline: string | null; dek?: string | null; background?: string | null },
+  piece: { slug: string; title: string; body: string; updates?: PieceUpdate[] } | null,
   now: Date = new Date(),
 ): string {
   const said = plainLine(clip.dek ?? "") || plainLine(clip.headline ?? "");
+  if (!piece) {
+    const why = sentencesUpTo(plainLine(clip.background ?? ""), NOTE_POINT_MAX);
+    return [said, why === said ? "" : why, `More: https://canopticon.com/clips/${clip.id}`]
+      .filter(Boolean)
+      .join("\n\n");
+  }
   const since = ottawaDay(new Date(now.getTime() - UPDATE_LEAD_DAYS * 86400_000));
   const latest = (piece.updates ?? [])
     .filter((u) => u.date >= since)
@@ -120,43 +131,97 @@ export function noteText(
     .join("\n\n");
 }
 
-interface SubRow {
+export interface SubRow {
   id: string;
   day: string;
   headline: string | null;
   dek: string | null;
   related: string | null;
+  story: string | null;
   post_score: number | null;
   substack_sent: string | null;
 }
 
-/** Today's and yesterday's best clips with a published piece behind them,
- *  not on Substack yet; a piece already posted in the last three days is
- *  not posted again. */
+/** Today's and yesterday's best clips not on Substack yet. A piece already
+ *  posted in the last three days, or a story posted in the last day, is not
+ *  posted again. */
 export async function substackLane(env: Env, now = new Date()): Promise<SubRow[]> {
   const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
+  const score = "(COALESCE(post_score, 0) + COALESCE(post_timing, 0))";
   const rows = await all<SubRow>(
     env.DB,
-    `SELECT id, day, headline, dek, related, post_score, substack_sent FROM clip_moments
+    `SELECT id, day, headline, dek, related, story, ${score} AS post_score, substack_sent FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND substack_sent IS NULL
+       AND post_score IS NOT NULL
        AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= 900
-       AND COALESCE(post_score, 0) >= ${SUBSTACK_MIN_SCORE}
-       AND (${HOUSE_SQL} OR COALESCE(post_score, 0) >= ${OUTSIDE_MIN_SCORE})
-       AND related LIKE '%/articles/%'
-     ORDER BY day DESC, post_score DESC, score DESC LIMIT 30`,
+       AND ${score} >= CASE WHEN (SELECT source FROM clip_sources s WHERE s.id = clip_moments.source_id) IN ${NEWS_KEYS}
+         THEN ${SUBSTACK_MIN_SCORE + 1} ELSE ${SUBSTACK_MIN_SCORE} END
+     ORDER BY day DESC, ${score} DESC, score DESC LIMIT 30`,
     [yesterday],
   ).catch(() => []);
-  const recent = await all<{ related: string | null }>(
+  const recent = await all<{ related: string | null; story: string | null; substack_sent: string }>(
     env.DB,
-    "SELECT related FROM clip_moments WHERE substack_sent IS NOT NULL AND day >= ?",
+    "SELECT related, story, substack_sent FROM clip_moments WHERE substack_sent IS NOT NULL AND day >= ?",
     [ottawaDay(new Date(now.getTime() - 3 * 86400_000))],
   ).catch(() => []);
   const used = new Set(recent.flatMap((r) => piecesOf(r.related).map((p) => p.slug)));
+  const dayAgo = now.getTime() - 86400_000;
+  const storyKey = (x: string | null) => (x ?? "").trim().toLowerCase();
+  const stories = new Set(
+    recent
+      .filter((r) => {
+        try {
+          return Date.parse((JSON.parse(r.substack_sent) as { at?: string }).at ?? "") >= dayAgo;
+        } catch {
+          return false;
+        }
+      })
+      .map((r) => storyKey(r.story))
+      .filter(Boolean),
+  );
   // Today's first, then yesterday's: the query put the newest day first.
   return rows.filter((r) => {
     const p = piecesOf(r.related);
-    return p.length > 0 && !p.every((x) => used.has(x.slug));
+    if (p.length > 0 && p.every((x) => used.has(x.slug))) return false;
+    return !storyKey(r.story) || !stories.has(storyKey(r.story));
   });
+}
+
+/** Substack's place in the Clips page's Up next: today's Notes, how many
+ *  wait, the next one and when it can go (null: not today). */
+export async function substackNext(
+  env: Env,
+  now = new Date(),
+): Promise<{
+  today: number;
+  perDay: number;
+  waiting: number;
+  next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
+}> {
+  const [sofar, lane] = await Promise.all([substackToday(env, now), substackLane(env, now)]);
+  const c = lane[0];
+  const today = ottawaDay(now);
+  const from = ottawaAt(today, SUBSTACK_FROM).getTime();
+  const until = ottawaAt(today, SUBSTACK_UNTIL).getTime();
+  let at = Math.max(
+    now.getTime(),
+    from,
+    sofar.last === null ? 0 : sofar.last + SUBSTACK_GAP_H * 3600_000,
+  );
+  if (sofar.n >= SUBSTACK_PER_DAY || at > until) at = Number.NaN;
+  return {
+    today: sofar.n,
+    perDay: SUBSTACK_PER_DAY,
+    waiting: lane.length,
+    next: c
+      ? {
+          id: c.id,
+          headline: c.headline,
+          score: c.post_score,
+          at: Number.isFinite(at) ? new Date(at).toISOString() : null,
+        }
+      : null,
+  };
 }
 
 /** Notes sent today and the time of the last one. */
@@ -193,19 +258,17 @@ export async function sendSubstack(
   const r = await clipById(env, id);
   if (!r?.clip_key) return { ok: false, line: "That clip has not been cut." };
   if (!r.public) return { ok: false, line: "Put the clip on the site first." };
-  const piece = piecesOf(r.related ?? null)[0];
-  if (!piece)
-    return {
-      ok: false,
-      line: "No published piece is linked to this clip, so it has nothing to read behind it.",
-    };
+  const piece = piecesOf(r.related ?? null)[0] ?? null;
   const token = (await getSecret(env, "buffer_token")).value;
   if (!token) return { ok: false, line: "Buffer is not connected." };
   const list = await bufferChannels(token, f);
   if (!list.ok) return { ok: false, line: `Buffer: ${list.reason}` };
   const ch = list.channels.find(isSubstack);
   if (!ch) return { ok: false, line: "No Substack account in Buffer." };
-  const text = noteText({ id, headline: r.headline ?? null, dek: r.dek ?? null }, piece);
+  const text = noteText(
+    { id, headline: r.headline ?? null, dek: r.dek ?? null, background: r.background ?? null },
+    piece,
+  );
   const res = await postToChannel(
     token,
     {
@@ -226,10 +289,13 @@ export async function sendSubstack(
   );
   if (!res.ok) return { ok: false, line: `Substack: ${res.reason}` };
   await run(env.DB, "UPDATE clip_moments SET substack_sent = ? WHERE id = ?", [
-    JSON.stringify({ id: res.id, piece: piece.slug, at: new Date().toISOString() }),
+    JSON.stringify({ id: res.id, piece: piece?.slug ?? null, at: new Date().toISOString() }),
     id,
   ]);
-  return { ok: true, line: `Posted to Substack with "${piece.title}" behind it.` };
+  return {
+    ok: true,
+    line: piece ? `Posted to Substack with "${piece.title}" behind it.` : "Posted to Substack.",
+  };
 }
 
 /** The week's post as a Note: its title, its opening paragraph and the
@@ -290,8 +356,7 @@ export async function sendWeekNote(
   return { ok: true, line: "Posted the week to Substack." };
 }
 
-/** Autopilot's Substack lane: one Note a run at most, the day's best clip
- *  with a piece behind it, SUBSTACK_PER_DAY a day, SUBSTACK_GAP_H apart,
+/** Autopilot's Substack lane: one Note a run at most, the day's best clip, SUBSTACK_PER_DAY a day, SUBSTACK_GAP_H apart,
  *  between SUBSTACK_FROM and SUBSTACK_UNTIL. */
 export async function autoSubstack(env: Env, now = new Date()): Promise<string[]> {
   const today = ottawaDay(now);

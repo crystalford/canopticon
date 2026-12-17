@@ -1412,6 +1412,11 @@ app.get("/admin/clips", async (c) => {
         .mainNames(c.env)
         .catch(() => undefined),
       upNext: await (await import("../clips/drip")).upNext(c.env).catch(() => undefined),
+      substack: await (async () => {
+        const o = await (await import("../clips/outlets")).outlets(c.env).catch(() => []);
+        if (!o.some((x) => x.id === "substack" && x.via)) return undefined;
+        return (await import("../clips/substack")).substackNext(c.env).catch(() => undefined);
+      })(),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

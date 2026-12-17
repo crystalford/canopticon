@@ -87,4 +87,18 @@ describe("Substack Notes", () => {
     expect(piecesOf(related).map((p) => p.slug)).toEqual([a.slug]);
     expect(piecesOf(null)).toEqual([]);
   });
+  it("writes a Note for a clip with no piece behind it, pointing at the clip's page", () => {
+    const t = noteText(
+      {
+        id: "abc",
+        headline: "H",
+        dek: "What was said.",
+        background: "Why it matters. More detail here.",
+      },
+      null,
+    );
+    expect(t).toBe(
+      "What was said.\n\nWhy it matters. More detail here.\n\nMore: https://canopticon.com/clips/abc",
+    );
+  });
 });

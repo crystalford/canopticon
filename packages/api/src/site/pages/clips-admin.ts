@@ -108,6 +108,20 @@ export interface ClipsAdminArgs {
   mainNames?: string[] | undefined;
   /** Each network's next post (clips/drip.ts `upNext`). */
   upNext?: UpNext[] | undefined;
+  /** Substack's Notes (clips/substack.ts `substackNext`), when connected. */
+  substack?:
+    | {
+        today: number;
+        perDay: number;
+        waiting: number;
+        next: {
+          id: string;
+          headline: string | null;
+          score: number | null;
+          at: string | null;
+        } | null;
+      }
+    | undefined;
   /** The week's count and the day's spend, drawn (shown in the Today fold). */
   stats?: string;
 }
@@ -711,6 +725,16 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       ...(first?.hand ? { hand: true } : {}),
     });
   }
+  if (a.substack)
+    ups.push({
+      net: "substack",
+      name: "Substack Notes",
+      today: a.substack.today,
+      perDay: a.substack.perDay,
+      dayCap: a.substack.perDay,
+      waiting: a.substack.waiting,
+      next: a.substack.next,
+    });
   const when = (u: UpRow) =>
     !u.next
       ? "<span></span>"
