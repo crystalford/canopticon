@@ -655,6 +655,7 @@ a.pb-n.done:hover { text-decoration: underline; }
 .un-list { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); }
 .un-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto 92px 120px auto; align-items: center; gap: 6px 14px; padding: 10px 14px; font-size: var(--t-ui); }
 .un-row + .un-row { border-top: 1px solid var(--hair); }
+.un-held { grid-column: 1 / -1; margin: -2px 0 0; color: var(--muted); }
 .un-net { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .un-net b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .un-t { color: var(--ink); text-decoration: none; min-width: 0; }

@@ -16,14 +16,15 @@ import { laneBarSql, ottawaAt } from "../src/clips/queue";
 
 describe("the drip (2026-12-13): each network at its own pace", () => {
   it("starts each network at the pace agreed", () => {
-    expect(PACE_DEFAULTS.tiktok).toEqual({ perDay: 10, min: 6 });
+    // 2026-12-16: the catch-all networks take everything cut (PLAN_MIN, 7).
+    expect(PACE_DEFAULTS.tiktok).toEqual({ perDay: 10, min: 7 });
     expect(PACE_DEFAULTS.youtube).toEqual({ perDay: 3, min: 8 });
-    expect(PACE_DEFAULTS.youtube2).toEqual({ perDay: 10, min: 6 });
-    expect(PACE_DEFAULTS.threads).toEqual({ perDay: 8, min: 6 });
+    expect(PACE_DEFAULTS.youtube2).toEqual({ perDay: 5, min: 7 });
+    expect(PACE_DEFAULTS.threads).toEqual({ perDay: 8, min: 7 });
     expect(PACE_DEFAULTS.bluesky).toEqual({ perDay: 6, min: 7 });
     expect(PACE_DEFAULTS.x).toEqual({ perDay: 4, min: 7 });
     expect(DRIP_NETS).toContain("instagram");
-    expect(NEWS_EXTRA).toBe(1);
+    expect(NEWS_EXTRA).toBe(0);
   });
 
   it("spreads each network's posts over the posting hours", () => {
@@ -41,8 +42,8 @@ describe("the drip (2026-12-13): each network at its own pace", () => {
     expect(paceWords({ perDay: 8, min: 6 })).toBe("8 a day, scored 6 or more");
   });
 
-  it("holds the news channels' own clips one point higher", () => {
-    const sql = laneBarSql(6, {}, NEWS_EXTRA);
+  it("can hold the news channels' own clips higher (no longer by default)", () => {
+    const sql = laneBarSql(6, {}, 1);
     expect(sql).toContain("WHEN 'cbc' THEN 7");
     expect(sql).toContain("WHEN 'global' THEN 7");
     expect(sql).toContain("ELSE 6 END");

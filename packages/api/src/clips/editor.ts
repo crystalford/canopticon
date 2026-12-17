@@ -35,8 +35,12 @@ export const MAX_ITEMS = 8;
 /** Nothing is cut that scores under this, in the House or anywhere
  *  (2026-12-12, the author: "raise the bar across the board for finding
  *  stories and clipping"; autopilot posts 8 and up, the second YouTube
- *  channel 6 and 7, so a cut under 6 went nowhere and cost the cutting). */
-export const PLAN_MIN = 6;
+ *  channel 6 and 7, so a cut under 6 went nowhere and cost the cutting).
+ *  7 since 2026-12-16 (the author: a 6 was cut and then posted nowhere,
+ *  "what's the point of clipping and scoring it", and "increase the overall
+ *  quality of the clips"): whatever is cut is posted somewhere, so the bar
+ *  to cut is the catch-all networks' bar to post. */
+export const PLAN_MIN = 7;
 /** Outside the House's Question Period the editor plans at most this many
  *  cuts, and none it scores under OUTSIDE_PLAN_MIN (2026-12-09, the author:
  *  a very high bar for the Senate and the other sources, and no resources
@@ -46,7 +50,7 @@ export const OUTSIDE_PLAN_MIN = 7;
 /** A cut on one of the stories everyone is on right now is planned from this
  *  score (2026-12-13, the author: the India deal ran for days and nothing was
  *  posted; "we have to treat it like surfing these waves, as they come"). */
-export const WAVE_PLAN_MIN = 6;
+export const WAVE_PLAN_MIN = 7;
 
 /** The stories every outlet is on, for the editor. */
 export function waveText(
@@ -70,7 +74,7 @@ People are searching for these stories now and the platforms serve more of them 
 `;
 }
 /** Said to the editor for every session outside the House. */
-export const OUTSIDE_BAR = `This session is not the House of Commons' Question Period, so hold it to a much higher bar than a Question Period: plan at most ${OUTSIDE_MAX_ITEMS} cuts, and only moments that would stand beside the best of a day's House exchanges (real stakes, a figure people have not heard, an admission, a sharp clash). Most of these sessions give one or two such moments, and many give none: then plan none. Score as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut, and one under 8 will not be posted automatically.`;
+export const OUTSIDE_BAR = `This session is not the House of Commons' Question Period, so hold it to a much higher bar than a Question Period: plan at most ${OUTSIDE_MAX_ITEMS} cuts, and only moments that would stand beside the best of a day's House exchanges (real stakes, a figure people have not heard, an admission, a sharp clash). Most of these sessions give one or two such moments, and many give none: then plan none. Score as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut.`;
 
 /** The day the House of Commons sits again after its winter break. */
 export const HOUSE_AWAY_UNTIL = "2027-01-25";
@@ -257,6 +261,11 @@ export const PLAN_TOOL = {
             shorts: {
               type: "boolean",
               description: "Works as a short vertical video with no context, 90 seconds or less.",
+            },
+            relayed: {
+              type: "boolean",
+              description:
+                "In a news outlet's video only: true when this is footage of an event the outlet is relaying (a press conference, a summit, a speech, the House, a scrum), false when it is the outlet's own interview, panel or reporting.",
             },
             overlays: {
               type: "array",
@@ -489,6 +498,9 @@ export interface PlannedCut {
   lead: boolean;
   /** Fit for short vertical video. */
   shorts: boolean;
+  /** A news outlet relaying an event: cut from the original when we have it
+   *  (original.ts). */
+  relayed?: boolean;
   /** How worth posting it is, 1 to 10 (null when the editor gave none). */
   score: number | null;
   scoreWhy: string;
@@ -678,6 +690,7 @@ export function parsePlan(
       seconds,
       lead: r.lead === true && items.filter((i) => i.lead).length < MAX_LEADS && kind !== "thread",
       shorts: r.shorts === true && kind !== "thread" && seconds <= SHORTS_MAX_S,
+      ...(r.relayed === true ? { relayed: true } : {}),
       score: postScore(r.score),
       scoreWhy: String(r.score_why ?? "")
         .trim()

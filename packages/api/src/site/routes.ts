@@ -1412,6 +1412,7 @@ app.get("/admin/clips", async (c) => {
         .mainNames(c.env)
         .catch(() => undefined),
       upNext: await (await import("../clips/drip")).upNext(c.env).catch(() => undefined),
+      places: await (await import("../clips/drip")).linePlaces(c.env).catch(() => undefined),
       substack: await (async () => {
         const o = await (await import("../clips/outlets")).outlets(c.env).catch(() => []);
         if (!o.some((x) => x.id === "substack" && x.via)) return undefined;

@@ -135,7 +135,13 @@ describe("where each cut is headed", () => {
       clip_end: 100,
       public: 1,
     };
-    const long = { ...cut, id: "6c7a73cd0a364877", clip_end: 700, vertical_key: null };
+    const long = {
+      ...cut,
+      id: "6c7a73cd0a364877",
+      clip_end: 700,
+      vertical_key: null,
+      post_score: 8,
+    };
     const at = "2026-12-10T00:00:00.000Z";
     const html = renderClipsAdmin({
       m: {
@@ -155,13 +161,21 @@ describe("where each cut is headed", () => {
       autopilot: true,
       line: {
         x: new Map([[cut.id, { pos: 1, at, headline: "A" }]]),
-        shorts: new Map([[cut.id, { pos: 2, at: null, headline: "A" }]]),
+        shorts: new Map(),
       },
+      places: new Map([
+        [
+          cut.id,
+          [
+            { net: "threads" as const, place: 3 },
+            { net: "tiktok" as const, place: 1 },
+          ],
+        ],
+      ]),
       flash: {},
     });
-    expect(html).toContain("X: next, about 7:00 pm.");
-    expect(html).toContain("TikTok and Shorts: 2nd in line, tomorrow or later.");
-    expect(html).toContain("X: too long (X takes up to 2:20).");
-    expect(html).toContain("too long for a vertical video");
+    // From each network's own line (2026-12-16).
+    expect(html).toContain("Waiting: X next, about 7:00 pm; TikTok next, Threads 3rd in line.");
+    expect(html).toContain("Too long for a vertical video.");
   });
 });

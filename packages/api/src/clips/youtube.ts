@@ -560,6 +560,12 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
   if (busy) return [];
   const lane = await secondLane(env, now);
   if (lane.pace.perDay <= 0) return [];
+  // The brake (yt-brake.ts): paused while Shorts draw no views, then one new
+  // cut as a test, and only cuts made since once it opens again.
+  const brake = await import("./yt-brake");
+  const g = await brake.gate(env, 2, now);
+  if (!g.may) return [];
+  lane.cands = brake.afterSince(lane.cands, g.since);
   const c = pickSecond(lane.cands, lane.stories);
   if (!c) return [];
   // Its pace, caught up and with today's news sooner (catchup.ts): the next
@@ -572,7 +578,10 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
     args: { channel: 2 },
     page: `/admin/clips/${c.id}`,
   });
-  return [`Autopilot, second YouTube channel: ${c.headline ?? c.id}: uploading.`];
+  if (g.testing) await brake.markTest(env, 2, c.id, now);
+  return [
+    `Autopilot, second YouTube channel${g.testing ? " (a test after a pause)" : ""}: ${c.headline ?? c.id}: uploading.`,
+  ];
 }
 
 /** How the clips on YouTube did (2026-12-12, the author: "can you actually
