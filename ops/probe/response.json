@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T22:57:14Z",
-  "run_id": "50178116226",
+  "requested_at": "2026-12-17T22:57:33Z",
+  "run_id": "50178165472",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=91828f061e284962&headline=Carney%20asked%20about%20a%20lopsided%20India%20trade%20deal%20on%20autos&dek=At%20his%20year-end%20news%20conference%2C%20Joanna%20Smith%20of%20The%20Logic%20asked%20why%20India%27s%20summaries%20of%20the%20trade%20deal%20give%20Indian%20auto%20parts%20duty-free%20access%20to%20Canada%20while%20India%27s%20own%20auto%20market%20stays%20closed.%20%22It%27s%20quite%20modest%2C%22%20Carney%20said.&background=India%27s%20government%20published%20summaries%20of%20the%20Canada-India%20trade%20agreement%20that%20highlight%20duty-free%20access%20for%20Indian%20auto%20parts%20to%20Canada%2C%20including%20EV%20parts%20and%20batteries%2C%20and%20say%20India%27s%20own%20auto%20market%20will%20remain%20closed%3B%20Canada%27s%20publications%20did%20not%20mention%20it.%20Carney%20says%20tariffs%20are%20cut%20or%20eliminated%20in%2097%25%20of%20the%20areas%20where%20Canada%20trades%20with%20India%2C%20and%20that%20the%20full%20text%20will%20show%20the%20orders%20of%20magnitude.&story=Canada-India%20trade%20deal&post=Asked%20why%20India%27s%20summaries%20of%20the%20trade%20deal%20open%20Canada%20to%20Indian%20auto%20parts%20and%20keep%20India%27s%20own%20auto%20market%20closed%2C%20Carney%3A%20%22It%27s%20quite%20modest%E2%80%A6%20trade%20agreements%2C%20one%20views%20in%20the%20round%E2%80%A6%20It%27s%20this%20sort%20of%20nature%20of%20trade%20deal%2C%20I%27m%20afraid.%22",
+  "path": "/v1/admin/clips/job?kind=cut&target=91828f061e284962",
   "status": 200,
-  "body": "{\n  \"line\": \"Changed headline, dek, background, post, story.\",\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"22dc932380ec4e2f\",\n    \"already\": false\n  }\n}"
 }
