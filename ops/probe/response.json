@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T23:16:10Z",
-  "run_id": "50181300422",
+  "requested_at": "2026-12-17T23:16:50Z",
+  "run_id": "50181366207",
   "method": "POST",
-  "path": "/v1/admin/clips/youtube/send?id=91828f061e284962&channel=2",
+  "path": "/v1/admin/clips/queue?shorts=c3eb912fe57d4ebb&when=now&only=tiktok",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"ed097c4c480b484a\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Sent to tiktok.\"\n}"
 }
