@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T22:51:43Z",
-  "run_id": "50177188746",
-  "method": "POST",
-  "path": "/v1/admin/clips/job?kind=cut&target=c3eb912fe57d4ebb",
+  "requested_at": "2026-12-17T22:52:08Z",
+  "run_id": "50177238238",
+  "method": "GET",
+  "path": "/v1/admin/clips/footage?source=yt:jb4p6vL4lBw&from=2660&to=2800",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"5a0bf2b1c29b4678\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"source\": \"yt:jb4p6vL4lBw\",\n  \"lines\": [\n    {\n      \"t\": 2663.3,\n      \"t_end\": 2667.7,\n      \"speaker\": \"\",\n      \"text\": \"And we need to be diligent with Putin's regime.\"\n    },\n    {\n      \"t\": 2668.8,\n      \"t_end\": 2671.6,\n      \"speaker\": \"\",\n      \"text\": \"Hello, Prime Minister.\"\n    },\n    {\n      \"t\": 2672.9,\n      \"t_end\": 2686.7,\n      \"speaker\": \"\",\n      \"text\": \"Here is from the Modi government in India of the CEPA deal highlight duty -free access for Indian auto parts to Canada, including EV parts and batteries.\"\n    },\n    {\n      \"t\": 2683.3,\n      \"t_end\": 2686.7,\n      \"speaker\": \"\",\n      \"text\": \"These are published by the Indian government.\"\n    },\n    {\n      \"t\": 2686.7,\n      \"t_end\": 2690,\n      \"speaker\": \"\",\n      \"text\": \"They weren't mentioned in Canada's publications.\"\n    },\n    {\n      \"t\": 2690.4,\n      \"t_end\": 2695.7,\n      \"speaker\": \"\",\n      \"text\": \"It also highlights that India's own auto market will remain closed.\"\n    },\n    {\n      \"t\": 2695.7,\n      \"t_end\": 2699.9,\n      \"speaker\": \"\",\n      \"text\": \"So I'd like to understand Your government's rationale.\"\n    }\n  ]\n}"
 }
