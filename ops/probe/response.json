@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T23:17:23Z",
-  "run_id": "50181473303",
+  "requested_at": "2026-12-17T23:17:38Z",
+  "run_id": "50181551684",
   "method": "POST",
-  "path": "/v1/admin/clips/queue?shorts=c3eb912fe57d4ebb&when=now&only=threads",
+  "path": "/v1/admin/clips/queue?shorts=c3eb912fe57d4ebb&when=now&only=bluesky",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Sent to threads.\"\n}"
+  "body": "{\n  \"ok\": false,\n  \"line\": \"No bluesky account is connected in Buffer.\"\n}"
 }
