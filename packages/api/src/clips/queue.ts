@@ -397,6 +397,13 @@ const asCand = (r: LaneRow): Lane => ({
   story: r.story,
   spans: spansOf(r),
 });
+/** A cut leaves every posting line a day after it was cut (2026-12-17, the
+ *  author, with 18 waiting on X and 14 on the second YouTube channel: "i
+ *  still see a huge backlog"). What has not gone out by then is old news, so
+ *  it drops rather than piling up; posting it by hand still works. */
+export const KEEP_HOURS = 24;
+export const keptSql = (now: Date) =>
+  `COALESCE(cut_at, created_at) >= '${new Date(now.getTime() - KEEP_HOURS * 3600_000).toISOString().slice(0, 19).replace("T", " ")}'`;
 const sinceDay = (now: Date) => ottawaDay(new Date(now.getTime() - (KEEP_DAYS + 1) * 86400_000));
 
 /** X's waiting cuts in its order (today's leads, then the newest day, best
@@ -412,6 +419,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
       `SELECT ${LANE_COLS} FROM clip_moments
        WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= ?
+         AND ${keptSql(now)}
          AND post_score IS NOT NULL AND ${laneBarSql(pace.min, bars, NEWS_EXTRA)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
       [oldestDay(now), X_MAX_S, ottawaDay(now)],

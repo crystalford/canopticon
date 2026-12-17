@@ -740,23 +740,32 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
             : u.next?.at
               ? `<time class="un-at" datetime="${esc(u.next.at)}">${esc(whenWords(u.next.at < nextCheck ? nextCheck : u.next.at, now))}</time>`
               : '<span class="un-at off">Tomorrow</span>';
-  const upRow = (u: UpRow) =>
-    `<li class="un-row"><span class="un-net">${networkIcon(u.net, 20)}<b>${esc(u.name)}</b></span>${
-      u.next
-        ? `<a href="/admin/clips/${u.next.id}" class="un-t">${esc(u.next.headline ?? "A clip")}</a>${u.next.score == null ? "" : `<span class="ap-sc" title="Posting score">${u.next.score}</span>`}`
-        : '<span class="un-t un-none">Nothing waiting it can take</span><span></span>'
-    }${when(u)}${u.held ? `<span class="un-held adm-k">${esc(u.held)}</span>` : ""}<span class="un-n" title="${u.dayCap > u.perDay ? `Posted today. Its pace is ${u.perDay} a day, raised to ${u.dayCap} today to catch up on older clips waiting.` : "Posted today against its pace"}">${u.today} of ${u.dayCap}${u.dayCap > u.perDay ? '<span class="adm-k">, catching up</span>' : ""}${u.waiting > 1 ? `<span class="adm-k">, ${u.waiting} waiting</span>` : ""}${
+  // One row a network: its name, then the clip with today's count (and why
+  // it is held) under it, the score, the time, Hold. The count sits under the
+  // headline so it wraps there instead of running past the card's edge.
+  const counts = (u: UpRow) =>
+    `${u.today} of ${u.dayCap} today${u.waiting > 1 ? `, ${u.waiting} waiting` : ""}${
       on && u.backlog
-        ? `<span class="adm-k">, ${u.clearsAt ? `older clips cleared by ${esc(clockWords(new Date(u.clearsAt)))}` : "older clips run into tomorrow"}</span>`
+        ? `, ${u.clearsAt ? `older clips out by ${esc(clockWords(new Date(u.clearsAt)))}` : "older clips run into tomorrow"}`
         : ""
-    }</span>${
+    }`;
+  const upRow = (u: UpRow) =>
+    `<li class="un-row"><span class="un-net">${networkIcon(u.net, 20)}<b>${esc(u.name)}</b></span><div class="un-main">${
+      u.next
+        ? `<a href="/admin/clips/${u.next.id}" class="un-t">${esc(u.next.headline ?? "A clip")}</a>`
+        : '<span class="un-t un-none">Nothing waiting it can take</span>'
+    }<span class="un-n">${counts(u)}</span>${u.held ? `<span class="un-held">${esc(u.held)}</span>` : ""}</div>${
+      u.next?.score == null
+        ? "<span></span>"
+        : `<span class="ap-sc" title="Posting score">${u.next.score}</span>`
+    }${when(u)}${
       u.hand && u.next
         ? `<form method="post" action="/op/admin/clips/hold" class="un-hold"><input type="hidden" name="id" value="${u.next.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>`
-        : ""
+        : "<span></span>"
     }</li>`;
   const moreHand = hand.slice(1);
   const upNextList = ups.length
-    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Today's news goes out within minutes of being cut. Older clips are spread to be cleared by 3 pm, with room kept for the clips a day like today usually brings. Times are estimates.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
+    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Today's news goes out within minutes of being cut. Everything else goes at each network's pace, and a clip leaves the line a day after it was cut. Times are estimates.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
         moreHand.length
           ? `<p class="ap-more">You also queued for X: ${moreHand.map((h) => `<a href="/admin/clips/${h.id}" class="ulink">${esc(h.headline)}</a>`).join(", ")}.</p>`
           : ""

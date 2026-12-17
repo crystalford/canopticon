@@ -74,16 +74,17 @@ export function dayRoom(o: {
   const minutesLeft = Math.max(0, (o.until - start) / 60_000);
   // Posts the rest of the day can hold at the closest gap, under the top.
   const slots = Math.min(top - o.postedToday, Math.floor(minutesLeft / MIN_GAP_MIN) + 1);
-  const paceLeft = Math.max(0, o.perDay - o.postedToday);
-  const spare = Math.max(0, slots - Math.ceil(o.expected ?? 0));
-  const take = Math.min(o.backlog, Math.max(paceLeft, spare));
+  // Older cuts fill the pace and no more (2026-12-17: the day was raised to
+  // clear a backlog, and the backlog stayed; cuts now leave the lines a day
+  // after they were cut, queue.ts KEEP_HOURS). Only today's news goes past
+  // the pace, up to the top.
+  const paceLeft = Math.max(0, Math.min(slots, o.perDay - o.postedToday));
+  const take = Math.min(o.backlog, paceLeft);
   const cap = o.postedToday + take;
   let gapMin = o.baseGap;
-  if (take > 0 && o.backlog > 0) {
-    // Gone by CLEAR_BY when it fits; otherwise by the end of the day.
-    const by = o.clearBy && o.clearBy > start ? o.clearBy : o.until;
-    let spread = Math.floor((by - start) / 60_000 / take);
-    if (spread < MIN_GAP_MIN) spread = Math.floor(minutesLeft / take);
+  if (take > 0) {
+    // Spread over the hours left, at the pace's own gap or closer late in the day.
+    const spread = Math.floor(minutesLeft / take);
     gapMin = Math.min(o.baseGap, Math.max(MIN_GAP_MIN, spread));
   }
   return { cap, top, gapMin, freshGapMin: Math.min(FRESH_GAP_MIN, o.baseGap) };
