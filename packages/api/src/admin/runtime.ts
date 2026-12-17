@@ -3247,6 +3247,31 @@ app.post("/clips/queue", async (c) => {
   return c.json(await queueForX(c.env, (c.req.query("ids") ?? "").split(",").filter(Boolean)));
 });
 
+// Upload one clip to YouTube by hand: ?id=&channel=1|2[&form=short|video]
+// (2026-12-17, the author asked for one clip on each channel now). Files the
+// same job as the clip page's button; a hand upload is never held by the
+// main channel's pace or the brake.
+app.post("/clips/youtube/send", async (c) => {
+  const { enqueue } = await import("../clips/jobs.ts");
+  const id = c.req.query("id") ?? "";
+  if (!id) return c.json({ ok: false, line: "No clip." });
+  const channel = c.req.query("channel") === "2" ? 2 : 1;
+  const form = c.req.query("form");
+  const job = await enqueue(
+    c.env,
+    "youtube",
+    id,
+    channel === 2
+      ? "Uploading a clip to the second YouTube channel"
+      : "Uploading a clip to YouTube",
+    {
+      args: { channel, ...(form === "short" || form === "video" ? { form } : {}) },
+      page: `/admin/clips/${id}`,
+    },
+  );
+  return c.json({ ok: true, job });
+});
+
 // The schedule's heartbeat and the posting step: GET says when the
 // every-minute schedule last ran, the locks held and the latest jobs; POST
 // runs the posting step now (clips due on X, then autopilot's lanes).
