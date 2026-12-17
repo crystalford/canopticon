@@ -189,7 +189,7 @@ A clip may also sit inside an exchange or a thread; cut both when both are worth
 
 Where each stretch starts and ends (give sentence numbers):
 - Start on the line that grabs: the jab, the charge, the pointed question to a known name, the figure, the admission. The first three seconds decide whether anyone stays. Never open on a greeting, a thank-you, a reporter introducing themselves, "next question", or a sentence that carries on a thought from before ("But again", "And so", "That's why"): start at the beginning of the thought instead, even if that means a later turn. Leave out "Mr. Speaker," openings only if the next sentence starts cleanly.
-- End only where the speaker has finished the thought: after the point lands, at the end of an answer or a question. Never end in the middle of an answer, a list, or a sentence that sets up the next one. If in doubt, end later.
+- End only where the speaker has finished the thought: after the point lands, at the end of an answer or a question. Never end in the middle of an answer, a list, or a sentence that sets up the next one. When the speaker says "first" or makes a list ("Secondly", "two things"), keep every point of it. If in doubt, end later.
 - Never include a sentence marked [FR]: it was spoken in French and the English video carries only the interpreter's voice. Leave such an exchange out rather than cut its French half.
 - The Speaker's own lines are not in the transcript; a stretch from one turn to the next will carry them, and that is fine.
 
@@ -558,6 +558,17 @@ export function isRunUp(text: string): boolean {
   return false;
 }
 
+/** A line that opens the next point of a list the speaker is making. */
+export function isNextPoint(text: string): boolean {
+  const t = text
+    .replace(/^>>\s*/, "")
+    .replace(/^[A-Z][\w.' -]{1,40}:\s+/, "")
+    .trim();
+  return /^(and |but |now,? )?(secondly|second(?=,)|thirdly|third(?=,)|lastly|finally,|number (two|three)|the (second|third|other) (thing|point))\b/i.test(
+    t,
+  );
+}
+
 export function parsePlan(
   input: unknown,
   lines: ScriptLine[],
@@ -606,6 +617,17 @@ export function parsePlan(
         b = nx;
       }
       if (!b) break;
+      // A point the speaker has announced is part of the thought: when the
+      // stretch stops just before "Secondly" in the same turn, carry on to
+      // the end of that point (2026-12-17: the IRGC clip ended on "Kick them
+      // out." and the next words were "Secondly, anyone who's committed an
+      // offense should immediately be arrested").
+      for (let k = 0; k < 3; k++) {
+        const nx = byN.get(last + 1);
+        if (!nx || nx.turn !== b.turn || !isNextPoint(nx.text) || nx.t1 - nx.t0 > 30) break;
+        last += 1;
+        b = nx;
+      }
       // The opening decides whether anyone stays (2026-12-16: the clips that
       // fell flat opened on greetings, introductions and run-ups): the cut's
       // first stretch skips up to three such lines.

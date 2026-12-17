@@ -21,7 +21,7 @@ import {
   parseAcross,
   sourcesLine,
 } from "./across";
-import { DEFAULT_LAG, type Word, captionLag, cueLags, spokenAt } from "./align";
+import { DEFAULT_LAG, type Word, airAfter, captionLag, cueLags, spokenAt } from "./align";
 import { costSource, forSource } from "./attribution";
 import {
   BIG_COUNTS,
@@ -1910,6 +1910,8 @@ export async function alignStretch(
   const lags = inside.map(() => lag);
   let first: number | null = null;
   let last: number | null = null;
+  // The words the last sentence was found among, to end before the next.
+  let heard: { words: Word[]; from: number } = { words: head, from: headFrom };
   if (head.length) {
     const headCues = inside.filter((c) => c.t <= headFrom + headDur);
     lag = captionLag(headCues, head, headFrom).lag;
@@ -1945,12 +1947,16 @@ export async function alignStretch(
         for (let i = 0; i < tl.length; i++) if (tl[i] !== undefined) lags[k + i] = tl[i] as number;
       }
       last = findLast(tail, tailFrom);
+      heard = { words: tail, from: tailFrom };
     }
   }
   const endLag = lags[lags.length - 1] ?? lag;
   // A second of air before the first word and after the last.
   const start = Math.max(0, (first ?? seg.from - lag) - 1.1);
-  const end = Math.max(start + 3, (last ?? seg.to - endLag + 0.6) + 1.2);
+  const end = Math.max(
+    start + 3,
+    last !== null ? airAfter(last, heard.words, heard.from) : seg.to - endLag + 0.6 + 1.2,
+  );
   return { start, end, lags, lag, found: (first !== null ? 1 : 0) + (last !== null ? 1 : 0) };
 }
 
@@ -4367,6 +4373,7 @@ export async function cutMoment(
     let lags: number[] | null = null;
     let first: number | null = null;
     let last: number | null = null;
+    let lastEnd: number | null = null;
     if (chamberOf(s.source)) {
       // Spoken in French, a moment is heard on the English video only in the
       // interpreter's voice. The captions mark most of these; the floor's own
@@ -4411,11 +4418,12 @@ export async function cutMoment(
         // The moment's first and last words, found among the spoken words.
         first = spokenAt(m.text, words, from, inside[0]?.t ?? m.start_s);
         last = spokenAt(m.text, words, from, inside[inside.length - 1]?.end ?? m.end_s, true);
+        if (last !== null) lastEnd = airAfter(last, words, from);
       } else lag = 4.5;
     }
     // A second of air before the first word and after the last.
     const start = Math.max(0, (first ?? m.start_s - lag) - 1.1);
-    const end = (last ?? m.end_s - lag) + 1.2;
+    const end = lastEnd ?? (last ?? m.end_s - lag) + 1.2;
     const dur = Math.min(140, end - start);
     const burned = burnCues(cues, m.start_s, m.end_s, lags ?? lag, start);
     const res = await video(

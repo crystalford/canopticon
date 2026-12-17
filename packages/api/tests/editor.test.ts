@@ -723,3 +723,75 @@ describe("a cut's opening is trimmed of run-ups", () => {
     expect(items[0]?.segments[0]?.first).toBe(3);
   });
 });
+
+describe("a cut keeps a point the speaker announced (2026-12-17)", () => {
+  it("knows the next point of a list", async () => {
+    const { isNextPoint } = await import("../src/clips/editor");
+    for (const t of [
+      "Secondly, anyone who's committed an offense should be arrested.",
+      "And second, the deficit.",
+      ">> Pierre Poilievre: Thirdly, the carbon tax.",
+      "The other thing is the border.",
+    ])
+      expect(isNextPoint(t)).toBe(true);
+    for (const t of [
+      "Second reading passed last week.",
+      "Finally we have a deal.",
+      "Kick them out.",
+    ])
+      expect(isNextPoint(t)).toBe(false);
+  });
+
+  it("carries a clip on past Secondly in the same turn", async () => {
+    const { parsePlan } = await import("../src/clips/editor");
+    const mk = (n: number, text: string, turn: number) => ({
+      n,
+      t0: n * 5,
+      t1: n * 5 + 5,
+      speaker: "Pierre Poilievre",
+      party: null,
+      text,
+      french: false,
+      turn,
+    });
+    const lines = [
+      mk(1, "Mark Carney has to explain how he let these terrorists into our country.", 0),
+      mk(2, "Identify every visiting member of the IRGC and kick them out of Canada.", 0),
+      mk(3, "Kick them out.", 0),
+      mk(4, "Secondly, anyone who's committed an offense should immediately be arrested.", 0),
+      mk(5, "By the way, we need to pass the one law for all act.", 0),
+    ];
+    const { items } = parsePlan(
+      {
+        items: [
+          {
+            kind: "clip",
+            headline: "Poilievre on the IRGC",
+            score: 8,
+            segments: [{ first: 1, last: 3 }],
+          },
+        ],
+      },
+      lines,
+      [],
+    );
+    expect(items[0]?.segments[0]?.last).toBe(4);
+  });
+});
+
+describe("a cut ends before the next words (2026-12-17)", () => {
+  it("keeps a second of air only up to the next word", async () => {
+    const { airAfter } = await import("../src/clips/align");
+    const words = [
+      { word: "Kick", start: 0, end: 0.3 },
+      { word: "them", start: 0.3, end: 0.5 },
+      { word: "out.", start: 0.5, end: 1 },
+      { word: "Secondly,", start: 1.4, end: 2 },
+    ];
+    expect(airAfter(101, words, 100)).toBeCloseTo(101.25);
+    expect(airAfter(101, words.slice(0, 3), 100)).toBeCloseTo(102.2);
+    expect(
+      airAfter(101, [...words.slice(0, 3), { word: "So", start: 3, end: 3.2 }], 100),
+    ).toBeCloseTo(102.2);
+  });
+});
