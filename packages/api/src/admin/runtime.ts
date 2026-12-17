@@ -2549,17 +2549,28 @@ app.post("/clips/substack", async (c) => {
   return c.json(await sendSubstack(c.env, c.req.query("id") ?? ""));
 });
 app.get("/clips/substack", async (c) => {
-  const { substackLane, substackToday, piecesOf, noteText } = await import("../clips/substack.ts");
+  const { substackLane, substackToday, substackNext, piecesOf, noteText } = await import(
+    "../clips/substack.ts"
+  );
+  const { clipById } = await import("../clips/data.ts");
   const lane = await substackLane(c.env);
   const first = lane[0];
-  const piece = first ? piecesOf(first.related)[0] : undefined;
+  const row = first ? await clipById(c.env, first.id) : null;
   return c.json({
     today: await substackToday(c.env),
+    up: await substackNext(c.env),
     lane: lane.map((r) => ({ id: r.id, day: r.day, score: r.post_score, headline: r.headline })),
-    next:
-      first && piece
-        ? noteText({ id: first.id, headline: first.headline, dek: first.dek }, piece)
-        : null,
+    next: first
+      ? noteText(
+          {
+            id: first.id,
+            headline: first.headline,
+            dek: first.dek,
+            background: row?.background ?? null,
+          },
+          piecesOf(first.related)[0] ?? null,
+        )
+      : null,
   });
 });
 
