@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T23:18:19Z",
-  "run_id": "50181600514",
+  "requested_at": "2026-12-17T23:19:05Z",
+  "run_id": "50181728284",
   "method": "POST",
-  "path": "/v1/admin/clips/youtube/send?id=c3eb912fe57d4ebb&channel=2",
+  "path": "/v1/admin/clips/buffer/stats",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"252a3c39ad7c4257\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"line\": \"Buffer stats: 3 posts read for 2 clips.\",\n  \"week\": [\n    {\n      \"net\": \"tiktok\",\n      \"posts\": 63,\n      \"views\": 50008,\n      \"median\": 359,\n      \"avg_s\": 21,\n      \"best\": {\n        \"id\": \"e0c9a39fbf5b4683\",\n        \"headline\": \"Trump asked about the new Canada, Brazil and Mexico group\",\n        \"views\": 6750\n      },\n      \"byScore\": [\n        {\n          \"score\": \"6\",\n          \"posts\": 13,\n          \"median\": 362\n        },\n        {\n          \"score\": \"7\",\n          \"posts\": 36,\n          \"median\": 343\n        },\n        {\n          \"score\": \"8\",\n          \"posts\": 10,\n          \"median\": 756\n        }\n      ]\n    },\n    {\n      \"net\": \"threads\",\n      \"posts\": 43,\n      \"views\": 1904,\n      \"median\": 5,\n      \"avg_s\": null,\n      \"best\": {\n        \"id\": \"4d595eb6e0984416\",\n        \"headline\": \"Carney pays tribute to former PM Paul Martin\",\n        \"views\": 438\n      },\n      \"byScore\": [\n        {\n          \"score\": \"6\",\n          \"posts\": 10,\n          \"median\": 7\n        },\n        {\n          \"score\": \"7\",\n          \"posts\": 27,\n          \"median\": 5\n        },\n        {\n          \"score\": \"8\",\n          \"posts\": 5,\n          \"median\": 3\n        }\n      ]\n    }\n  ]\n}"
 }
