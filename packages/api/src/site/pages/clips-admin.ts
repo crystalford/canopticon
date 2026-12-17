@@ -22,7 +22,6 @@ import {
   clipHeadline,
   clipTitle,
   dayWords,
-  isHouse,
   setting,
   speakerParts,
   turnsOf,
@@ -37,7 +36,7 @@ import {
   type UpNext,
   gapFor,
 } from "../../clips/drip";
-import { KIND_WORDS } from "../../clips/editor";
+import { KIND_WORDS, PLAN_MIN } from "../../clips/editor";
 import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import { MAIN_NAMES_DEFAULT, MAIN_QUALITY_MIN } from "../../clips/main-channel";
 import type { Outlet } from "../../clips/outlets";
@@ -51,12 +50,10 @@ import {
   POST_FROM,
   POST_UNTIL,
   X_MAX_S,
-  X_MIN_SCORE,
   type lineUp,
   networkName,
   type nextUp,
   ottawaDay,
-  outsideMin,
   slotWords,
 } from "../../clips/queue";
 import { NETWORKS, type Network, openNetworks } from "../../clips/social";
@@ -71,6 +68,8 @@ import { clipsFilter, clipsTabs } from "./clips-tabs";
 import { commentaryCard } from "./commentary";
 
 export interface ClipsAdminArgs {
+  /** Each waiting cut's place in every network's line (drip.ts `linePlaces`). */
+  places?: Map<string, Array<{ net: DripNet; place: number }>> | undefined;
   m: AdminClips;
   /** The list's order: the newest cuts first (default), or by the day recorded. */
   order?: "newest" | "day";
@@ -142,49 +141,40 @@ function scoreLine(r: ClipRow): string {
   return `<p class="cq-plan"><span class="cq-score${total < MIN_POST_SCORE ? " low" : ""}">${total} of 10</span>${t ? ` <span class="adm-k">(${r.post_score}, plus ${t} for timing)</span>` : ""}${r.post_why ? ` ${esc(r.post_why)}` : ""}${t && r.timing_why ? ` ${esc(r.timing_why)}` : ""}</p>`;
 }
 
-/** Where a cut is headed on X and on TikTok and Shorts, in one plain line,
- *  so it is clear what autopilot will do with it and when. */
+/** Where a cut is headed (2026-12-16, rewritten from the drip's own lines,
+ *  the author having found a row giving a rule from before them): its place
+ *  in each network's line, else the one reason autopilot leaves it. */
+const ordinal = (n: number) =>
+  n === 1
+    ? "next"
+    : `${n}${n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : n % 10 === 1 && n % 100 !== 11 ? "st" : "th"} in line`;
 function headed(r: ClipRow, a: ClipsAdminArgs): string {
   if (!r.clip_key || r.status !== "cut") return "";
-  const len = length(r);
-  const off = !a.autopilot;
-  const low = (r.post_score ?? MIN_POST_SCORE) < MIN_POST_SCORE;
-  const outside = !isHouse(r.source, r.source_title);
-  const outsideWords = `not posted automatically (outside the House it takes ${outsideMin()} or more; post it by hand if you want it)`;
-  let x = "";
-  if (r.x_id || r.x_queue_at) x = "";
-  else if (low) x = "not posted automatically (a low score; post it by hand if you want it)";
-  else if (len !== null && len > X_MAX_S) x = "too long (X takes up to 2:20)";
-  else if (!r.public) x = "not posted while it is off the site";
-  else if (!a.x) x = "X is not connected";
-  else if (off) x = "waiting for autopilot to be turned on";
-  else
-    x =
-      placeWords(a.line?.x.get(r.id)) ??
-      (outside && (r.post_score ?? 0) < outsideMin()
-        ? outsideWords
-        : (r.post_score ?? 0) < X_MIN_SCORE
-          ? `not posted automatically (X takes ${X_MIN_SCORE} or more; post it by hand if you want it)`
-          : "not going out (X takes only the day's best, on its day)");
-  const sent = bufferOf(r);
-  let sh = "";
-  if (sent.length) sh = "";
-  else if (low) sh = "not posted automatically (a low score)";
-  else if (!r.vertical_key)
-    sh =
-      len !== null && len > VERTICAL_MAX_S
-        ? "too long for a vertical video"
-        : "no vertical version, and none is being made (Make it on the clip's page)";
-  else if (!a.buffer) sh = "Buffer is not connected";
-  else if (off) sh = "waiting for autopilot to be turned on";
-  else
-    sh =
-      placeWords(a.line?.shorts.get(r.id)) ??
-      (outside && (r.post_score ?? 0) < outsideMin()
-        ? outsideWords
-        : "not going out (older than three days)");
-  const parts = [x ? `X: ${x}.` : "", sh ? `TikTok and Shorts: ${sh}.` : ""].filter(Boolean);
-  return `${scoreLine(r)}${parts.length ? `<p class="cq-plan">${esc(parts.join(" "))}</p>` : ""}`;
+  const parts: string[] = [];
+  const x = !r.x_id && !r.x_queue_at ? placeWords(a.line?.x.get(r.id)) : null;
+  if (x) parts.push(`X ${x}`);
+  const places = (a.places?.get(r.id) ?? []).sort((p, q) => p.place - q.place);
+  if (places.length)
+    parts.push(places.map((p) => `${DRIP_NAMES[p.net]} ${ordinal(p.place)}`).join(", "));
+  let line = parts.length ? `Waiting: ${parts.join("; ")}.` : "";
+  if (!line && !bufferOf(r).length && !r.x_id) {
+    const total = (r.post_score ?? 0) + (r.post_timing ?? 0);
+    const len = length(r);
+    line = !r.public
+      ? "Off the site, so autopilot leaves it."
+      : !a.autopilot
+        ? "Waiting for autopilot to be turned on."
+        : r.post_score === null || r.post_score === undefined
+          ? "Not scored, so autopilot leaves it. Post it by hand if you want it."
+          : total < PLAN_MIN
+            ? `Scored ${total}; autopilot posts ${PLAN_MIN} and up. Post it by hand if you want it.`
+            : !r.vertical_key
+              ? len !== null && len > VERTICAL_MAX_S
+                ? "Too long for a vertical video."
+                : "No vertical version yet (Make it on the clip's page)."
+              : "Older than three days, or every network has had its fill of this story today.";
+  }
+  return `${scoreLine(r)}${line ? `<p class="cq-plan">${esc(line)}</p>` : ""}`;
 }
 
 const clockOf = (s: number) =>
@@ -696,6 +686,8 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     clearsAt?: string | null;
     next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
     hand?: boolean;
+    /** Why autopilot is holding this network (the YouTube brake). */
+    held?: string;
   };
   const ups: UpRow[] = (a.upNext ?? []).map((u) => ({
     net: u.net,
@@ -709,6 +701,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     waiting: u.waiting,
     ...(u.backlog !== undefined ? { backlog: u.backlog, clearsAt: u.clearsAt ?? null } : {}),
     next: u.next,
+    ...(u.held ? { held: u.held } : {}),
   }));
   if (a.x) {
     const first = xSlots[0];
@@ -736,21 +729,23 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       next: a.substack.next,
     });
   const when = (u: UpRow) =>
-    !u.next
-      ? "<span></span>"
-      : !on && !u.hand
-        ? '<span class="un-at off">Paused</span>'
-        : u.perDay <= 0
-          ? '<span class="un-at off">Off</span>'
-          : u.next?.at
-            ? `<time class="un-at" datetime="${esc(u.next.at)}">${esc(whenWords(u.next.at < nextCheck ? nextCheck : u.next.at, now))}</time>`
-            : '<span class="un-at off">Tomorrow</span>';
+    u.held
+      ? '<span class="un-at off">Held</span>'
+      : !u.next
+        ? "<span></span>"
+        : !on && !u.hand
+          ? '<span class="un-at off">Paused</span>'
+          : u.perDay <= 0
+            ? '<span class="un-at off">Off</span>'
+            : u.next?.at
+              ? `<time class="un-at" datetime="${esc(u.next.at)}">${esc(whenWords(u.next.at < nextCheck ? nextCheck : u.next.at, now))}</time>`
+              : '<span class="un-at off">Tomorrow</span>';
   const upRow = (u: UpRow) =>
     `<li class="un-row"><span class="un-net">${networkIcon(u.net, 20)}<b>${esc(u.name)}</b></span>${
       u.next
         ? `<a href="/admin/clips/${u.next.id}" class="un-t">${esc(u.next.headline ?? "A clip")}</a>${u.next.score == null ? "" : `<span class="ap-sc" title="Posting score">${u.next.score}</span>`}`
         : '<span class="un-t un-none">Nothing waiting it can take</span><span></span>'
-    }${when(u)}<span class="un-n" title="${u.dayCap > u.perDay ? `Posted today. Its pace is ${u.perDay} a day, raised to ${u.dayCap} today to catch up on older clips waiting.` : "Posted today against its pace"}">${u.today} of ${u.dayCap}${u.dayCap > u.perDay ? '<span class="adm-k">, catching up</span>' : ""}${u.waiting > 1 ? `<span class="adm-k">, ${u.waiting} waiting</span>` : ""}${
+    }${when(u)}${u.held ? `<span class="un-held adm-k">${esc(u.held)}</span>` : ""}<span class="un-n" title="${u.dayCap > u.perDay ? `Posted today. Its pace is ${u.perDay} a day, raised to ${u.dayCap} today to catch up on older clips waiting.` : "Posted today against its pace"}">${u.today} of ${u.dayCap}${u.dayCap > u.perDay ? '<span class="adm-k">, catching up</span>' : ""}${u.waiting > 1 ? `<span class="adm-k">, ${u.waiting} waiting</span>` : ""}${
       on && u.backlog
         ? `<span class="adm-k">, ${u.clearsAt ? `older clips cleared by ${esc(clockWords(new Date(u.clearsAt)))}` : "older clips run into tomorrow"}</span>`
         : ""

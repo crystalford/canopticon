@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { afterSince, brakeWords, decide } from "../src/clips/yt-brake";
+
+const H = 3600_000;
+const now = Date.parse("2026-12-16T23:00:00Z");
+const up = (clip: string, hoursAgo: number, views: number | null) => ({
+  clip,
+  video: `v${clip}`,
+  at: now - hoursAgo * H,
+  views,
+});
+
+describe("the YouTube brake", () => {
+  it("pauses for a day when the last two Shorts drew almost nothing", () => {
+    const d = decide({ state: "open" }, [up("c", 0.5, 0), up("b", 2, 0), up("a", 3, 4)], now);
+    expect(d.may).toBe(false);
+    expect(d.brake.state).toBe("paused");
+    expect(Date.parse(d.brake.until as string)).toBe(now - 0.5 * H + 24 * H);
+    expect(brakeWords(d.brake, now)).toContain("0 and 4");
+  });
+  it("stays open while either of the last two drew views", () => {
+    const d = decide({ state: "open" }, [up("b", 2, 0), up("a", 3, 400)], now);
+    expect(d.may).toBe(true);
+    expect(d.brake.state).toBe("open");
+  });
+  it("after the pause, tests with one new clip and keeps out what waited", () => {
+    const b = {
+      state: "paused" as const,
+      since: "2026-12-15T22:00:00Z",
+      until: "2026-12-16T22:00:00Z",
+    };
+    const d = decide(b, [], now);
+    expect(d).toMatchObject({ may: true, testing: true });
+    expect(d.since).toBe(Date.parse("2026-12-15T22:00:00Z"));
+    const cands = [
+      { id: "old", day: "2026-12-15", cut_at: "2026-12-15 20:00:00" },
+      { id: "new", day: "2026-12-16", cut_at: "2026-12-16 21:00:00" },
+    ];
+    expect(afterSince(cands, d.since).map((c) => c.id)).toEqual(["new"]);
+  });
+  it("opens again when the test drew views, pauses again when it did not", () => {
+    const testing = {
+      state: "testing" as const,
+      since: "2026-12-15T22:00:00Z",
+      test: { clip: "t", at: new Date(now - 2 * H).toISOString() },
+    };
+    const good = decide(testing, [up("t", 2, 140)], now);
+    expect(good.brake.state).toBe("open");
+    expect(good.since).toBe(now - 2 * H);
+    const bad = decide(testing, [up("t", 2, 3)], now);
+    expect(bad.brake.state).toBe("paused");
+    expect(bad.may).toBe(false);
+    const young = decide(testing, [up("t", 0.5, 0)], now);
+    expect(young).toMatchObject({ may: false, testing: false });
+  });
+});

@@ -75,12 +75,15 @@ export interface Pace {
 
 /** The pace each network starts at (2026-12-13, the author's "go ahead" on
  *  the per-network plan). Saved changes on the Clips page override these. */
+// The catch-all networks' bar is PLAN_MIN, the editor's bar to cut, so
+// whatever is cut is posted somewhere (2026-12-16); the score decides the
+// order. X, LinkedIn and the main YouTube channel stay picky.
 export const PACE_DEFAULTS: Record<DripNet, Pace> = {
-  tiktok: { perDay: 10, min: 6 },
+  tiktok: { perDay: 10, min: 7 },
   youtube: { perDay: 3, min: 8 },
-  youtube2: { perDay: 10, min: 6 },
-  instagram: { perDay: 8, min: 6 },
-  threads: { perDay: 8, min: 6 },
+  youtube2: { perDay: 5, min: 7 },
+  instagram: { perDay: 8, min: 7 },
+  threads: { perDay: 8, min: 7 },
   facebook: { perDay: 6, min: 7 },
   bluesky: { perDay: 6, min: 7 },
   mastodon: { perDay: 6, min: 7 },
@@ -112,7 +115,7 @@ export const maxPerDay = (n: DripNet) =>
   n === "tiktok" ? TIKTOK_PER_DAY : n === "youtube" ? 6 : PACE_BOUNDS.perDay.max;
 
 /** The news channels' own footage needs this much more than a network's bar. */
-export const NEWS_EXTRA = 1;
+export const NEWS_EXTRA = 0;
 export const NEWS_SOURCES = ["cbc", "ctv", "global"] as const;
 
 /** A network's spacing: the posting hours shared out by its posts a day,
@@ -537,6 +540,8 @@ export type UpNext = {
   clearsAt?: string | null;
   expected?: number;
   next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
+  /** Why the network is held (the YouTube brake), when it is. */
+  held?: string;
 };
 
 export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
@@ -591,6 +596,16 @@ export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
       });
     }
   }
+  // The YouTube brake, said on its row (no call to YouTube here).
+  const brake = await import("./yt-brake");
+  for (const u of out)
+    if (u.net === "youtube" || u.net === "youtube2") {
+      const w = brake.brakeWords(
+        await brake.brakeOf(env, u.net === "youtube" ? 1 : 2),
+        now.getTime(),
+      );
+      if (w) u.held = w;
+    }
   return out;
 }
 
@@ -614,6 +629,15 @@ async function postOne(
   ).catch(() => null);
   if (pending) return null;
   const lane = await netLane(env, net, pace, now, route);
+  // The main YouTube channel's brake, as the second's (yt-brake.ts).
+  let testing = false;
+  if (net === "youtube") {
+    const brake = await import("./yt-brake");
+    const g = await brake.gate(env, 1, now);
+    if (!g.may) return null;
+    testing = g.testing;
+    lane.cands = brake.afterSince(lane.cands, g.since);
+  }
   // A clip whose post to this network failed as a job is not offered again.
   if (route === "direct") {
     const failed = await all<{ target: string }>(
@@ -671,6 +695,7 @@ async function postOne(
       args: { channel: 1 },
       page: `/admin/clips/${c.id}`,
     });
+    if (testing) await (await import("./yt-brake")).markTest(env, 1, c.id, now);
     return `Autopilot, YouTube${lead ? " (lead)" : ""}: ${c.headline ?? c.id}: uploading.`;
   }
   const { sendShorts } = await import("./queue");
@@ -719,4 +744,36 @@ export async function dripAll(env: Env, now = new Date()): Promise<string[]> {
     if (line) lines.push(line);
   }
   return lines;
+}
+
+/** Where each waiting cut stands in every network's line (2026-12-16, the
+ *  author found a row saying "outside the House it takes 7", a rule from
+ *  before the drip): clip id → each network and its place, 1 being next.
+ *  X has its own lane and is not here. */
+export async function linePlaces(
+  env: Env,
+  now = new Date(),
+): Promise<Map<string, Array<{ net: DripNet; place: number }>>> {
+  const out = new Map<string, Array<{ net: DripNet; place: number }>>();
+  const add = (id: string, net: DripNet, place: number) => {
+    const l = out.get(id) ?? [];
+    l.push({ net, place });
+    out.set(id, l);
+  };
+  const [p, r] = await Promise.all([paces(env), routes(env)]);
+  const dayStart = ottawaAt(ottawaDay(now), "00:00").getTime();
+  for (const net of DRIP_NETS) {
+    if (net === "x" || net === "youtube2" || !r[net] || p[net].perDay <= 0) continue;
+    const lane = await netLane(env, net, p[net], now, r[net]).catch(() => null);
+    if (!lane) continue;
+    const { order, later } = arrange(lane.cands, lane.past, dayStart, 99);
+    let n = 0;
+    for (const c of order) if (!later.has(c.id)) add(c.id, net, ++n);
+  }
+  const yt = await import("./youtube");
+  if (p.youtube2.perDay > 0 && (await yt.youtubeConnected(env, 2).catch(() => false))) {
+    const l = await yt.secondLane(env, now).catch(() => null);
+    if (l) l.cands.forEach((c, i) => add(c.id, "youtube2", i + 1));
+  }
+  return out;
 }

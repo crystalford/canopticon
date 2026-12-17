@@ -211,9 +211,11 @@ describe("riding the wave (2026-12-13)", () => {
     expect(withBig({ points: 2, why: "Hot." }, s).points).toBe(2);
     expect(withBig(null, s, true).why).toContain("biggest story in the news right now");
   });
-  it("tells the editor the stories everyone is on, and plans them from 6", async () => {
-    const { waveText, WAVE_PLAN_MIN, OUTSIDE_PLAN_MIN } = await import("../src/clips/editor");
-    expect(WAVE_PLAN_MIN).toBeLessThan(OUTSIDE_PLAN_MIN);
+  it("tells the editor the stories everyone is on, planned at the ordinary bar", async () => {
+    // 2026-12-16: a cut on the wave is held to the bar everything is (7), so
+    // whatever is cut is posted somewhere; the wave adds timing points.
+    const { waveText, WAVE_PLAN_MIN, PLAN_MIN } = await import("../src/clips/editor");
+    expect(WAVE_PLAN_MIN).toBe(PLAN_MIN);
     expect(waveText([])).toBe("");
     const t = waveText([{ title: "Canada, India clinch trade deal", outlets: ["a", "b"] }]);
     expect(t).toContain("Canada, India clinch trade deal (2 outlets)");

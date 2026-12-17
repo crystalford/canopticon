@@ -50,6 +50,7 @@ import {
   type EditorFigure,
   HOUSE_AWAY_UNTIL,
   OUTSIDE_PLAN_MIN,
+  PLAN_MIN,
   PLAN_TOOL,
   POST_SCORE_RULES,
   type PlannedCut,
@@ -93,6 +94,7 @@ import {
   turnsOf,
 } from "./moments";
 import { fetchVideo as fetchNasaVideo, listVideos as listNasaVideos } from "./nasa";
+import { RELAYED_MARK, originalFirst } from "./original";
 import {
   type Chamber,
   type Cue,
@@ -2590,7 +2592,11 @@ export async function planSession(
     keyOfRecording(s.source, s.title)
   ]?.bar;
   const outside = !isHouse(s.source, s.title);
-  const planMin = ownBar !== undefined ? Math.min(OUTSIDE_PLAN_MIN, ownBar) : OUTSIDE_PLAN_MIN;
+  // Never under PLAN_MIN: whatever is cut must be something a network posts.
+  const planMin = Math.max(
+    PLAN_MIN,
+    ownBar !== undefined ? Math.min(OUTSIDE_PLAN_MIN, ownBar) : OUTSIDE_PLAN_MIN,
+  );
   const plan = parsePlan(
     res.input,
     script,
@@ -2679,7 +2685,7 @@ async function keepPlanned(
       it.text.slice(0, 20000),
       first.firstText.slice(0, 200),
       rank,
-      JSON.stringify([`Planned by the editor: ${it.why}`]),
+      JSON.stringify([`Planned by the editor: ${it.why}`, ...(it.relayed ? [RELAYED_MARK] : [])]),
       JSON.stringify(it.related),
       it.kind,
       JSON.stringify(it.segments),
@@ -3394,16 +3400,44 @@ export async function cutNextPlanned(
     env.DB,
     "UPDATE clip_moments SET status = 'planned' WHERE status = 'cutting' AND updated_at < datetime('now', '-40 minutes')",
   ).catch(() => null);
+  const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
+  // Nothing is cut without a posting score (2026-12-16, the author: a cut no
+  // network takes is wasted): a joined cut planned with none (across
+  // recordings, who said what) is scored first, and a cut scored under
+  // PLAN_MIN is set aside. The week's programme has its own place.
+  const unscored = await one<{ n: number }>(
+    env.DB,
+    `SELECT COUNT(*) AS n FROM clip_moments WHERE status = 'planned' AND post_score IS NULL
+       AND COALESCE(kind, 'clip') != 'week' AND day >= ?`,
+    [since],
+  ).catch(() => null);
+  if (unscored?.n) await rescoreClips(env, f, 3).catch(() => null);
+  await run(
+    env.DB,
+    `UPDATE clip_moments SET status = 'dismissed', why = COALESCE(why, '') || ' (Set aside: scored under ${PLAN_MIN}.)'
+     WHERE status = 'planned' AND COALESCE(kind, 'clip') != 'week' AND day >= ?
+       AND post_score IS NOT NULL AND post_score + COALESCE(post_timing, 0) < ${PLAN_MIN}`,
+    [since],
+  ).catch(() => null);
   // Today's leads first, then the rest, newest day first, best first; a plan
   // older than the posting line (three days) is left.
   const rows = await all<{ id: string; headline: string | null }>(
     env.DB,
     `SELECT id, headline FROM clip_moments WHERE status = 'planned' AND segments IS NOT NULL AND day >= ?
+       AND (kind = 'week' OR post_score IS NOT NULL)
      ORDER BY day DESC, lead DESC, score DESC LIMIT ?`,
-    [ottawaDay(new Date(now.getTime() - 2 * 86400_000)), n],
+    [since, n * 4],
   ).catch(() => []);
   const lines: string[] = [];
+  let cut = 0;
   for (const r of rows) {
+    if (cut >= n) break;
+    // A news outlet relaying an event: cut from the original recording when
+    // it is in the library, or wait for it a while (original.ts).
+    const o = await originalFirst(env, r.id, now).catch(() => "as-planned" as const);
+    if (o === "wait") continue;
+    if (o === "moved") lines.push(`${r.headline ?? r.id}: moved to the original recording.`);
+    cut++;
     // Claimed, so a run started meanwhile does not cut it too.
     const got = await run(
       env.DB,
