@@ -3243,7 +3243,11 @@ app.post("/clips/queue", async (c) => {
   }
   const shorts = c.req.query("shorts");
   if (shorts)
-    return c.json(await sendShorts(c.env, shorts, c.req.query("when") === "now" ? "now" : "queue"));
+    return c.json(
+      await sendShorts(c.env, shorts, c.req.query("when") === "now" ? "now" : "queue", {
+        ...(c.req.query("only") ? { only: c.req.query("only") as string } : {}),
+      }),
+    );
   return c.json(await queueForX(c.env, (c.req.query("ids") ?? "").split(",").filter(Boolean)));
 });
 
