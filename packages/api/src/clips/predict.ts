@@ -3,20 +3,22 @@
 // going to be bangers, vs, not … tiktok and youtube … are the best gauges
 // for what pops … follow that formula").
 //
-// What a posted clip drew is read from TikTok (Buffer's numbers) and the
-// second YouTube channel (the Data API; the main channel is left out, its
-// Shorts having been held back from 12 December whatever they were). Each
-// clip's result is its views against the network's typical post, in log
-// terms, averaged where it went to both. An additive model is fitted to those
+// What a posted clip drew is read from TikTok (Buffer's numbers) and YouTube
+// (the Data API, both channels), uploads under FAIR_START left out as never
+// having had a start. Each clip's result is its views against the platform's
+// typical clip, in log terms, averaged where it went to both. An additive model is fitted to those
 // results: who speaks, where it is from, its length, its kind and its score,
 // each effect shrunk toward nothing by how few clips stand behind it, so one
 // lucky clip moves little. A new cut's forecast is the sum of its effects:
 // 0 is a typical post, +0.3 about twice the views, -0.3 about half.
 //
-// The forecast orders every network's line. It drops a cut from the lines
-// only when it has been shown to rank past clips better than chance: each
-// clip forecast from the others (leave one out) and compared with what it
-// drew (Spearman's rank correlation at least TRUST_RHO).
+// It was put in charge of every network's posting order the same day and
+// taken out again on the author's word that what is learned belongs in the
+// clipping ("ideally we are clipping bangers that are going to pop
+// regardless"): what caught on goes to the editor (caught-on.ts), and the
+// forecast is a report, read with the probe. Each model is scored by leave
+// one out: each clip forecast from the others and compared with what it drew
+// (Spearman's rank correlation; TRUST_RHO is where it would be worth using).
 
 import type { Env } from "../env";
 import { all } from "../lib/d1";
@@ -28,13 +30,8 @@ export const MIN_HISTORY = 30;
 export const SHRINK = 4;
 /** The forecast leaves out cuts only once it ranks past clips this well. */
 export const TRUST_RHO = 0.25;
-/** Under this forecast a cut is dropped from the lines (about 0.6 times the
- *  typical post), when the forecast is trusted. */
-export const DROP_BELOW = -0.22;
 /** A clip's numbers count from this age. */
 const SETTLE_H = 20;
-/** From then the main channel's Shorts were held back (CLAUDE.md, 2026-12-13). */
-const MAIN_HELD_FROM = Date.parse("2026-12-12T22:00:00Z");
 
 export interface Feats {
   who: string;
@@ -219,7 +216,7 @@ export function build(rows: Measured[]): Model {
   };
 }
 
-interface HistRow {
+export interface HistRow {
   id: string;
   headline: string | null;
   story?: string | null;
@@ -237,13 +234,26 @@ const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length ? (s[Math.floor(s.length / 2)] as number) : 0;
 };
-const lg = (v: number) => Math.log10(v + 10);
 
-/** Each posted clip's result: views against the network's median, in log10,
- *  averaged over TikTok and the second YouTube channel. Pure. */
-export function results(rows: HistRow[], now: number): Measured[] {
-  const tik: Array<[string, number]> = [];
-  const yt: Array<[string, number]> = [];
+/** Under this many views an upload never got a start (a held channel, a
+ *  platform that showed it to nobody): it says nothing about the clip, so it
+ *  is left out of what is learned (2026-12-16, the author: "ignore the 0 or
+ *  super low view counts as they didn't really get any traction"). */
+export const FAIR_START = 25;
+
+export interface PlatformResult {
+  net: "tiktok" | "youtube";
+  views: number;
+  /** Views against the platform's typical clip with a fair start. */
+  times: number;
+}
+
+/** Each posted clip's views on TikTok (Buffer's numbers) and on YouTube
+ *  (both channels summed), each measured against that platform's typical
+ *  clip, uploads under FAIR_START left out, counted once a day old. Pure. */
+export function measure(rows: HistRow[], now: number): Map<string, PlatformResult[]> {
+  const sets: Record<"tiktok" | "youtube", Array<[string, number]>> = { tiktok: [], youtube: [] };
+  const settled = (t: number | null) => t !== null && now - t > SETTLE_H * 3600_000;
   for (const r of rows) {
     let sent: Array<{ service?: string; at?: string }> = [];
     try {
@@ -253,38 +263,42 @@ export function results(rows: HistRow[], now: number): Measured[] {
       const e = sent.find((x) => x.service === svc && x.at);
       return e?.at ? Date.parse(e.at) : null;
     };
-    const tAt = at("tiktok");
-    if (tAt && now - tAt > SETTLE_H * 3600_000) {
+    if (settled(at("tiktok"))) {
       try {
         const v = (JSON.parse(r.net_stats || "{}") as { tiktok?: { views?: number } }).tiktok
           ?.views;
-        if (typeof v === "number") tik.push([r.id, lg(v)]);
+        if (typeof v === "number" && v >= FAIR_START) sets.tiktok.push([r.id, v]);
       } catch {}
     }
-    // YouTube's numbers are both channels summed; counted only when the
-    // clip went to the second channel alone, or to the main one before it
-    // was held back.
-    const y2 = at("youtube2");
     const y1 = at("youtube");
-    const ok = (y2 && !y1) || (y1 && !y2 && y1 < MAIN_HELD_FROM);
-    const yAt = y2 ?? y1;
-    if (ok && yAt && now - yAt > SETTLE_H * 3600_000 && typeof r.yt_views === "number")
-      yt.push([r.id, lg(r.yt_views)]);
+    const y2 = at("youtube2");
+    const yAt = y1 !== null && y2 !== null ? Math.min(y1, y2) : (y1 ?? y2);
+    if (settled(yAt) && typeof r.yt_views === "number" && r.yt_views >= FAIR_START)
+      sets.youtube.push([r.id, r.yt_views]);
   }
-  const by = new Map<string, number[]>();
-  for (const set of [tik, yt]) {
-    const m = median(set.map((x) => x[1]));
-    for (const [id, v] of set) by.set(id, [...(by.get(id) ?? []), v - m]);
+  const out = new Map<string, PlatformResult[]>();
+  for (const net of ["tiktok", "youtube"] as const) {
+    const m = median(sets[net].map((x) => x[1]));
+    if (!m) continue;
+    for (const [id, views] of sets[net])
+      out.set(id, [...(out.get(id) ?? []), { net, views, times: views / m }]);
   }
+  return out;
+}
+
+/** A clip's result in log terms: its views against each platform's typical
+ *  clip, averaged where it went to both. */
+export const resultOf = (ps: PlatformResult[]) =>
+  ps.reduce((a, p) => a + Math.log10(p.times), 0) / ps.length;
+
+/** Each posted clip's result, with what the forecast reads of it. Pure. */
+export function results(rows: HistRow[], now: number): Measured[] {
+  const by = measure(rows, now);
   const out: Measured[] = [];
   for (const r of rows) {
-    const ys = by.get(r.id);
-    if (!ys?.length) continue;
-    out.push({
-      id: r.id,
-      y: ys.reduce((a, b) => a + b, 0) / ys.length,
-      ...featsOf(r),
-    });
+    const ps = by.get(r.id);
+    if (!ps?.length) continue;
+    out.push({ id: r.id, y: resultOf(ps), ...featsOf(r) });
   }
   return out;
 }
@@ -361,33 +375,6 @@ export async function forecasts(env: Env, ids: string[]): Promise<Map<string, nu
     for (const r of rows) out.set(r.id, forecast(m.effects, featsOf(r), m.keys));
   }
   return out;
-}
-
-/** A lane's cuts in forecast order (leads first, as before), the weak ones
- *  dropped once the forecast is trusted. Unchanged without enough history. */
-export async function byForecast<
-  T extends {
-    id: string;
-    day: string;
-    lead?: number | boolean | undefined;
-    fresh?: boolean | undefined;
-  },
->(env: Env, cands: T[], today: string): Promise<T[]> {
-  if (!cands.length) return cands;
-  const m = await model(env).catch(() => null);
-  if (!m || m.n < MIN_HISTORY) return cands;
-  const f = await forecasts(
-    env,
-    cands.map((c) => c.id),
-  ).catch(() => new Map<string, number>());
-  const lead = (c: T) => (c.day === today && (c.lead === 1 || c.lead === true) ? 1 : 0);
-  const kept = m.trusted ? cands.filter((c) => lead(c) || (f.get(c.id) ?? 0) >= DROP_BELOW) : cands;
-  // Today's news keeps a small head start (catchup.ts' FRESH_BONUS in score
-  // terms is one point; here a tenth of a log, about a quarter more views).
-  const val = (c: T) => (f.get(c.id) ?? 0) + (c.fresh ? 0.1 : 0);
-  return [...kept].sort(
-    (a, b) => lead(b) - lead(a) || val(b) - val(a) || b.day.localeCompare(a.day),
-  );
 }
 
 /** The model in words, for the probe and the Clips page. */

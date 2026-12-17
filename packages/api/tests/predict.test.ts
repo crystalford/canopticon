@@ -77,7 +77,7 @@ describe("the forecast", () => {
     expect(build(noise).trusted).toBe(false);
     expect(spearman([1, 2, 3, 4, 5], [5, 4, 3, 2, 1])).toBeCloseTo(-1);
   });
-  it("reads TikTok and the second YouTube channel, not the held main channel", () => {
+  it("reads TikTok and both YouTube channels, leaving out uploads that never got a start", () => {
     const now = Date.parse("2026-12-16T12:00:00Z");
     const old = "2026-12-14T12:00:00Z";
     const rows = [
@@ -108,5 +108,7 @@ describe("the forecast", () => {
     ];
     const r = results(rows, now);
     expect(r.map((x) => x.id)).toEqual(["a"]);
+    const main = { ...rows[1], id: "c", yt_views: 400 } as (typeof rows)[number];
+    expect(results([...rows, main], now).map((x) => x.id)).toEqual(["a", "c"]);
   });
 });

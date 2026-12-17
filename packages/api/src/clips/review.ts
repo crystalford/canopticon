@@ -12,6 +12,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { statsOf } from "./buffer-stats";
 import { callClaude } from "./judge";
+import { FAIR_START } from "./predict";
 
 type Fetch = typeof fetch;
 import { keptAt } from "./yt-insights";
@@ -112,44 +113,48 @@ export async function reviewClips(env: Env, days = 7): Promise<ReviewClip[]> {
        AND (m.yt_views IS NOT NULL OR m.net_stats IS NOT NULL OR m.x_views IS NOT NULL)
      ORDER BY m.day DESC LIMIT 120`,
   ).catch(() => []);
-  return rows.map((r) => {
-    const seconds =
-      r.clip_end != null && r.clip_start != null ? Math.max(0, r.clip_end - r.clip_start) : null;
-    let curve: number[] = [];
-    try {
-      curve = r.yt_curve ? (JSON.parse(r.yt_curve) as number[]) : [];
-    } catch {}
-    let opening: string | null = null;
-    try {
-      const cues = JSON.parse(r.burn_cues ?? "[]") as Array<{ text?: string }>;
-      opening =
-        cues
-          .slice(0, 3)
-          .map((c) => c.text ?? "")
-          .join(" ")
-          .trim() || null;
-    } catch {}
-    const tt = statsOf(r.net_stats).tiktok;
-    return {
-      id: r.id,
-      day: r.day,
-      kind: r.kind,
-      headline: r.headline,
-      post: r.post,
-      post_score: r.post_score,
-      post_timing: r.post_timing,
-      source_title: r.source_title,
-      story: r.story,
-      seconds,
-      yt_views: r.yt_views,
-      yt_avg_pct: r.yt_avg_pct,
-      kept3: curve.length && seconds ? keptAt(curve, 3, seconds) : null,
-      tiktok_views: tt ? tt.views : null,
-      tiktok_avg_s: tt?.avg_s ?? null,
-      x_views: r.x_views,
-      opening,
-    };
-  });
+  // A count under FAIR_START is an upload nobody was shown: no lesson.
+  const fair = (v: number | null | undefined) => (v != null && v >= FAIR_START ? v : null);
+  return rows
+    .map((r) => {
+      const seconds =
+        r.clip_end != null && r.clip_start != null ? Math.max(0, r.clip_end - r.clip_start) : null;
+      let curve: number[] = [];
+      try {
+        curve = r.yt_curve ? (JSON.parse(r.yt_curve) as number[]) : [];
+      } catch {}
+      let opening: string | null = null;
+      try {
+        const cues = JSON.parse(r.burn_cues ?? "[]") as Array<{ text?: string }>;
+        opening =
+          cues
+            .slice(0, 3)
+            .map((c) => c.text ?? "")
+            .join(" ")
+            .trim() || null;
+      } catch {}
+      const tt = statsOf(r.net_stats).tiktok;
+      return {
+        id: r.id,
+        day: r.day,
+        kind: r.kind,
+        headline: r.headline,
+        post: r.post,
+        post_score: r.post_score,
+        post_timing: r.post_timing,
+        source_title: r.source_title,
+        story: r.story,
+        seconds,
+        yt_views: fair(r.yt_views),
+        yt_avg_pct: r.yt_avg_pct,
+        kept3: curve.length && seconds ? keptAt(curve, 3, seconds) : null,
+        tiktok_views: fair(tt?.views),
+        tiktok_avg_s: tt?.avg_s ?? null,
+        x_views: r.x_views,
+        opening,
+      };
+    })
+    .filter((r) => r.yt_views != null || r.tiktok_views != null || r.x_views != null);
 }
 
 export const REVIEW_SYSTEM = `You review a week of short political video clips for Canopticon, an independent research publication by Chris Telford. The clips are cut by an editor (another model) from Parliament, press conferences and news channels, and posted to YouTube (as Shorts), TikTok and X. You are given every clip of the last seven days that has numbers: views on each network, on YouTube the average share watched and how many were still there three seconds in, on TikTok the average seconds watched, and each clip's first words, length, headline, post and the posting score the editor gave it (1 to 10, plus up to 2 timing points).
@@ -159,7 +164,7 @@ Find what separates the clips people watched from the ones they skipped, and pro
 - rest on the numbers given: name the clips by their [number] and the figures that show it, comparing like with like (the same network, similar lengths);
 - be honest about how sure it is: a week is a small sample, so say so where the pattern rests on a few clips, and never invent a figure;
 - never ask for anything misleading: no clickbait wording, no cutting someone's words so they mean something else, no party favoured.
-TikTok is where most of the audience is. A view count of 0 a day after posting can mean the network has not reported it yet.
+TikTok is where most of the audience is. Uploads that drew under 25 views on a network are left out for that network: they were shown to almost nobody, which says nothing about the clip.
 If a rule already in effect (listed) is contradicted by this week's numbers, say so and propose retiring it. If the week shows nothing clear, propose fewer rules; never pad.
 Answer with the propose_rules tool.`;
 

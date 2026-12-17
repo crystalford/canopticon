@@ -355,7 +355,7 @@ ${cutToday.join("\n")}
 }${
   lessons.length
     ? `
-How recent clips did as Shorts on YouTube and on TikTok (views, likes, on TikTok the seconds watched on average, the posting score each was given, length, where, headline). TikTok is where most of the audience is. Views take a day or two to settle. Let this shape your posting scores: score a cut by how like the most watched it is, and mark down what resembles the least watched, whatever its subject's importance:
+What caught on. Each of our recent clips is measured against what is normal on the platform it went to (TikTok against TikTok, YouTube against YouTube); uploads that were shown to almost nobody are left out, so every clip below had a fair start. Each line gives how it did, its length, kind, where it was from, our headline and the words it opened on. Learn from the clips themselves, not the subjects alone: who was speaking, what kind of moment it was, how it opened and how long it ran. Choose and cut moments that would stand among the first list, open them the way those opened, and leave out moments like the second list however important their subject; score each cut by how close it comes to the first list:
 ${lessons.join("\n")}
 `
     : ""
