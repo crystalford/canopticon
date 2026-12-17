@@ -3247,6 +3247,20 @@ app.post("/clips/queue", async (c) => {
   return c.json(await queueForX(c.env, (c.req.query("ids") ?? "").split(",").filter(Boolean)));
 });
 
+// Queue one Admin job by hand: ?kind=cut|vertical|choose&target=<clip id>
+// (2026-12-17: a cut runs longer than a request lasts).
+app.post("/clips/job", async (c) => {
+  const { enqueue } = await import("../clips/jobs.ts");
+  const kind = c.req.query("kind") ?? "";
+  const target = c.req.query("target") ?? "";
+  if (!["cut", "vertical", "choose"].includes(kind) || !/^[a-f0-9]{16}$/.test(target))
+    return c.json({ ok: false, line: "kind must be cut, vertical or choose, target a clip id." });
+  const job = await enqueue(c.env, kind as "cut", target, `${kind} ${target} (by hand)`, {
+    page: `/admin/clips/${target}`,
+  });
+  return c.json({ ok: true, job });
+});
+
 // Hear one stretch of a recording again in English and replace its lines:
 // ?source=&from=&to= (seconds, under 170).
 app.post("/clips/rehear", async (c) => {
