@@ -36,6 +36,7 @@ import { COST, download, groupCues, isEnglish, listUploads, transcripts } from "
 import {
   floorOf as cpacFloor,
   isWorthy as cpacWorthy,
+  fetchEpisode as fetchCpacEpisode,
   listEpisodes as listCpacEpisodes,
 } from "./cpacweb";
 import {
@@ -1367,6 +1368,25 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       try {
         const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
         const listed = (await listCpacEpisodes(f)).filter((e) => e.day >= since);
+        // An older episode asked for by id (`run?ids=cpac:<uuid>`) is read
+        // from its own page, first, whatever its day.
+        const asked: string[] = [];
+        for (const id of opts.ids ?? []) {
+          const m = /^cpac:([0-9a-f-]{36})$/.exec(id);
+          if (!m?.[1] || listed.some((e) => e.id === m[1])) continue;
+          const e = await fetchCpacEpisode(m[1], f).catch(() => null);
+          if (!e) {
+            lines.push(`CPAC episode ${m[1]}: not found on cpac.ca.`);
+            continue;
+          }
+          listed.push(e);
+          asked.push(id);
+          await run(
+            env.DB,
+            "UPDATE clip_sources SET status = 'seen' WHERE id = ? AND status = 'skipped'",
+            [id],
+          );
+        }
         const byId = new Map(listed.map((e) => [`cpac:${e.id}`, e]));
         for (const e of listed)
           await run(
@@ -1380,15 +1400,22 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           [ottawaMidnightSql(ottawaDay(now))],
         );
         let room = Math.min(CPAC_WEB_PER_CHECK, cap("cpac", CPAC_WEB_PER_DAY) - (read?.n ?? 0));
+        if (asked.length) room = Math.max(room, asked.length);
         if (room > 0) {
           const waiting = await all<SourceRow>(
             env.DB,
             "SELECT * FROM clip_sources WHERE source = 'cpac' AND page_url LIKE '%cpac.ca%' AND status = 'seen' AND day >= ? ORDER BY day DESC, seen_at DESC LIMIT 20",
             [since],
           );
-          // The day's biggest stories first.
+          for (const id of asked) {
+            const row = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [
+              id,
+            ]);
+            if (row?.status === "seen") waiting.unshift(row);
+          }
+          // The day's biggest stories first, an episode asked for by id before all.
           const onBig = (r: SourceRow) =>
-            Number(Boolean(storyFor(`${r.title} ${r.note ?? ""}`, big)));
+            asked.includes(r.id) ? 9 : Number(Boolean(storyFor(`${r.title} ${r.note ?? ""}`, big)));
           waiting.sort((a, b) => onBig(b) - onBig(a));
           for (const next of waiting) {
             if (room <= 0) break;
