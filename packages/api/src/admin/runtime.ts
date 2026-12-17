@@ -3247,6 +3247,20 @@ app.post("/clips/queue", async (c) => {
   return c.json(await queueForX(c.env, (c.req.query("ids") ?? "").split(",").filter(Boolean)));
 });
 
+// Hear one stretch of a recording again in English and replace its lines:
+// ?source=&from=&to= (seconds, under 170).
+app.post("/clips/rehear", async (c) => {
+  const { rehear } = await import("../clips/watch.ts");
+  return c.json(
+    await rehear(
+      c.env,
+      c.req.query("source") ?? "",
+      Number(c.req.query("from")),
+      Number(c.req.query("to")),
+    ),
+  );
+});
+
 // Read recordings by id in the background: ?ids=cpac:<uuid>[&only=cpac]
 // (2026-12-17: an 18-minute CPAC episode took longer to transcribe than a
 // request lasts, so `run?ids=` was cut off). Files a check job.
