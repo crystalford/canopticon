@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T22:46:19Z",
-  "run_id": "50176242347",
+  "requested_at": "2026-12-17T22:51:43Z",
+  "run_id": "50177188746",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=c3eb912fe57d4ebb&headline=Carney%20in%20November%20on%20disclosing%20his%20Telesat%20friendship&dek=In%20Antigua%20on%203%20November%2C%20a%20reporter%20asked%20Carney%20whether%20he%20had%20disclosed%20his%20relationship%20with%20Telesat%20CEO%20Dan%20Goldberg%20to%20the%20ethics%20commissioner.%20%22We%20disclosed%20two%20things.%20One%2C%20yes%2C%22%20he%20said.&background=Telesat%20won%20a%20%242.3-billion%20contract%20to%20provide%20satellite%20communications%20to%20the%20Canadian%20Armed%20Forces.%20On%2016%20December%20the%20ethics%20commissioner%20fined%20Carney%20%24100%20for%20not%20disclosing%20his%20friendship%20with%20Goldberg%20in%20his%20earlier%20filings.%20In%20this%20answer%20Carney%20says%20the%20decisions%20on%20Telesat%20were%20made%20through%20defence%20procurement%2C%20on%20a%20decision%20taken%20by%20the%20previous%20government%20before%20the%20pandemic%2C%20and%20that%20he%20was%20not%20involved%20in%20them.&story=Carney%20ethics%20fine&post=3%20November%2C%20Antigua%3A%20asked%20whether%20he%20had%20disclosed%20his%20friendship%20with%20Telesat%20CEO%20Dan%20Goldberg%20to%20the%20ethics%20commissioner%2C%20Carney%20said%20%22We%20disclosed%20two%20things.%20One%2C%20yes.%22%20On%2016%20December%20the%20commissioner%20fined%20him%20%24100%20for%20not%20disclosing%20that%20friendship%20in%20his%20earlier%20filings.",
+  "path": "/v1/admin/clips/job?kind=cut&target=c3eb912fe57d4ebb",
   "status": 200,
-  "body": "{\n  \"line\": \"Changed headline, dek, background, post, story.\",\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"5a0bf2b1c29b4678\",\n    \"already\": false\n  }\n}"
 }
