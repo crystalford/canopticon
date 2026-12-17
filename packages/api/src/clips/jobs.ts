@@ -342,7 +342,15 @@ async function runOne(
         // A target names one source (Admin's Sources page, Check now).
         const { SOURCE_KEYS } = await import("./source-registry");
         const only = id && SOURCE_KEYS.has(id) ? (id as SourceKey) : undefined;
-        const r = await runClipWatch(env, { f, ...(only ? { only } : {}) });
+        // Recordings asked for by id (`POST /v1/admin/clips/read?ids=`): a
+        // long one is transcribed for minutes, longer than a request lasts.
+        const a = JSON.parse(j.args || "{}") as { ids?: unknown };
+        const ids = Array.isArray(a.ids) ? a.ids.map(String).slice(0, 5) : [];
+        const r = await runClipWatch(env, {
+          f,
+          ...(only ? { only } : {}),
+          ...(ids.length ? { ids } : {}),
+        });
         return { ok: true, line: r.lines.join(" ") || "Nothing new." };
       } finally {
         await release(env, "watch");

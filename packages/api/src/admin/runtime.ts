@@ -3247,6 +3247,25 @@ app.post("/clips/queue", async (c) => {
   return c.json(await queueForX(c.env, (c.req.query("ids") ?? "").split(",").filter(Boolean)));
 });
 
+// Read recordings by id in the background: ?ids=cpac:<uuid>[&only=cpac]
+// (2026-12-17: an 18-minute CPAC episode took longer to transcribe than a
+// request lasts, so `run?ids=` was cut off). Files a check job.
+app.post("/clips/read", async (c) => {
+  const { enqueue } = await import("../clips/jobs.ts");
+  const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean).slice(0, 5);
+  if (!ids.length) return c.json({ ok: false, line: "No ids." });
+  const job = await enqueue(
+    c.env,
+    "check",
+    c.req.query("only") ?? null,
+    "Reading recordings by id",
+    {
+      args: { ids },
+    },
+  );
+  return c.json({ ok: true, job });
+});
+
 // Upload one clip to YouTube by hand: ?id=&channel=1|2[&form=short|video]
 // (2026-12-17, the author asked for one clip on each channel now). Files the
 // same job as the clip page's button; a hand upload is never held by the
