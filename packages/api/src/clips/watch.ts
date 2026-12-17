@@ -4558,7 +4558,12 @@ export async function rehear(
     s.source === "cpac" && /vustreams\.com/.test(s.media_url)
       ? await cpacFloor(s.media_url, f).catch(() => s.media_url as string)
       : (floorStream(s.media_url) ?? s.media_url);
-  const aud = await video(env, "/clip/audio", { url: media, start_s: from, duration_s: to - from }, f);
+  const aud = await video(
+    env,
+    "/clip/audio",
+    { url: media, start_s: from, duration_s: to - from },
+    f,
+  );
   if (!aud.ok) return { ok: false, line: `The audio could not be read (${aud.status}).` };
   const bytes = new Uint8Array(await aud.arrayBuffer());
   await spend(env, "whisper", whisperCents(bytes.length)).catch(() => {});
@@ -4572,7 +4577,8 @@ export async function rehear(
   const words: Word[] = [];
   for (const seg of out.segments ?? []) {
     if (seg.words?.length)
-      for (const w of seg.words) words.push({ word: w.word, start: w.start + from, end: w.end + from });
+      for (const w of seg.words)
+        words.push({ word: w.word, start: w.start + from, end: w.end + from });
     else if (seg.text?.trim() && seg.start !== undefined && seg.end !== undefined) {
       // No word times: spread the segment's words over its span.
       const ws = seg.text.trim().split(/\s+/);
