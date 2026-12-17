@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T22:17:35Z",
-  "run_id": "50171040304",
-  "method": "POST",
-  "path": "/v1/admin/clips/run?ids=cpac:cc1680be-20b6-470c-bc6a-3853d2c70dd0&only=cpac",
-  "status": 0,
-  "body": ""
+  "requested_at": "2026-12-17T22:18:57Z",
+  "run_id": "50171374610",
+  "method": "GET",
+  "path": "/v1/admin/clips/recordings?q=Commonwealth&days=60",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": []\n}"
 }
