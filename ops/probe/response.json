@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T23:17:38Z",
-  "run_id": "50181551684",
+  "requested_at": "2026-12-17T23:18:19Z",
+  "run_id": "50181600514",
   "method": "POST",
-  "path": "/v1/admin/clips/queue?shorts=c3eb912fe57d4ebb&when=now&only=bluesky",
+  "path": "/v1/admin/clips/youtube/send?id=c3eb912fe57d4ebb&channel=2",
   "status": 200,
-  "body": "{\n  \"ok\": false,\n  \"line\": \"No bluesky account is connected in Buffer.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"252a3c39ad7c4257\",\n    \"already\": false\n  }\n}"
 }
