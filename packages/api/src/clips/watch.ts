@@ -4536,3 +4536,71 @@ async function readBack(env: Env, keys: XKeys, f: Fetch): Promise<string> {
 }
 
 export { PARLVU };
+
+/** One stretch of a recording heard again, in English, its transcript lines
+ *  replaced (2026-12-17: in CPAC's 3 November press conference in Antigua,
+ *  Whisper ran Carney's French answer on hockey into the English question
+ *  on Telesat and his answer, so the stored line read "… la guerre illég
+ *  things, one, yes, and secondly …" and would have been burned in that
+ *  way). Whisper large v3 turbo, told the language, hears it whole. */
+export async function rehear(
+  env: Env,
+  sourceId: string,
+  from: number,
+  to: number,
+  f: Fetch = fetch,
+): Promise<{ ok: boolean; line: string; cues?: Cue[] }> {
+  if (!(to > from) || to - from > 170)
+    return { ok: false, line: "The stretch must be under 170 seconds, its end after its start." };
+  const s = await sourceRow(env, sourceId, f);
+  if (!s?.media_url || !s.cues_key) return { ok: false, line: "That recording has not been read." };
+  const media =
+    s.source === "cpac" && /vustreams\.com/.test(s.media_url)
+      ? await cpacFloor(s.media_url, f).catch(() => s.media_url as string)
+      : (floorStream(s.media_url) ?? s.media_url);
+  const aud = await video(
+    env,
+    "/clip/audio",
+    { url: media, start_s: from, duration_s: to - from },
+    f,
+  );
+  if (!aud.ok) return { ok: false, line: `The audio could not be read (${aud.status}).` };
+  const bytes = new Uint8Array(await aud.arrayBuffer());
+  await spend(env, "whisper", whisperCents(bytes.length)).catch(() => {});
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const out = (await env.AI.run(
+    "@cf/openai/whisper-large-v3-turbo" as never,
+    { audio: btoa(bin), language: "en" } as never,
+  )) as { segments?: Array<{ start?: number; end?: number; text?: string; words?: Word[] }> };
+  const words: Word[] = [];
+  for (const seg of out.segments ?? []) {
+    if (seg.words?.length)
+      for (const w of seg.words)
+        words.push({ word: w.word, start: w.start + from, end: w.end + from });
+    else if (seg.text?.trim() && seg.start !== undefined && seg.end !== undefined) {
+      // No word times: spread the segment's words over its span.
+      const ws = seg.text.trim().split(/\s+/);
+      const step = (seg.end - seg.start) / ws.length;
+      ws.forEach((w, i) =>
+        words.push({
+          word: w,
+          start: from + (seg.start as number) + i * step,
+          end: from + (seg.start as number) + (i + 1) * step,
+        }),
+      );
+    }
+  }
+  if (!words.length) return { ok: false, line: "Whisper heard nothing there." };
+  const fresh = wordsToCues(words);
+  const old = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
+  const kept = old.filter((c) => c.end <= from || c.t >= to);
+  const cues = [...kept, ...fresh].sort((a, b) => a.t - b.t);
+  await storeCues(env, sourceId, cues);
+  return {
+    ok: true,
+    line: `Heard ${Math.round(to - from)} s again: ${fresh.length} lines replaced ${old.length - kept.length}.`,
+    cues: fresh,
+  };
+}
