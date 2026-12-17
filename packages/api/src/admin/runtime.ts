@@ -2710,6 +2710,31 @@ app.post("/clips/buffer/stats", async (c) => {
 // A network's pace and bar, as the Clips page's Pace form sets them
 // (?net=youtube&perDay=0&min=8; either number may be left out). GET shows
 // every network's. 2026-12-16: the main channel rested, the second's bar raised.
+// The forecast (2026-12-16, predict.ts): how many clips it learned from, how
+// well it ranks clips it was not fitted on, its effects as times the typical
+// post, and today's waiting cuts with their forecasts. Read-only.
+app.get("/clips/forecast", async (c) => {
+  const p = await import("../clips/predict.ts");
+  const m = await p.model(c.env, Date.now(), true);
+  const waiting = await all<{ id: string; headline: string | null; post_score: number | null }>(
+    c.env.DB,
+    "SELECT id, headline, post_score FROM clip_moments WHERE status = 'cut' AND public = 1 AND day >= date('now', '-3 day') ORDER BY day DESC LIMIT 80",
+  ).catch(() => []);
+  const f = await p.forecasts(
+    c.env,
+    waiting.map((w) => w.id),
+  );
+  return c.json({
+    ...p.explain(m),
+    waiting: waiting
+      .map((w) => ({
+        headline: w.headline,
+        score: w.post_score,
+        times: f.has(w.id) ? Math.round(10 ** (f.get(w.id) as number) * 100) / 100 : null,
+      }))
+      .sort((a, b) => (b.times ?? 0) - (a.times ?? 0)),
+  });
+});
 app.get("/clips/pace", async (c) => {
   const { paces } = await import("../clips/drip.ts");
   return c.json(await paces(c.env));

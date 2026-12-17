@@ -330,7 +330,13 @@ export async function netLane(
       fresh: isFresh(r, today, yesterday, now.getTime()),
     }));
   // Today's leads, then the best, today's news ranked up (catchup.ts).
-  const ordered = laneOrder(cands, (c) => c.post_score, today);
+  // Forecast order, the weak dropped once the forecast is trusted (predict.ts).
+  const { byForecast } = await import("./predict");
+  const ordered = await byForecast(
+    env,
+    laneOrder(cands, (c) => c.post_score, today),
+    today,
+  );
   const past = done
     .map((r) => ({ story: r.story, spans: spansOf(r), at: sentAt(r.buffer_sent, net) ?? 0 }))
     .filter((p) => p.at > 0);
