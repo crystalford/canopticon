@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T23:14:38Z",
-  "run_id": "50180959377",
+  "requested_at": "2026-12-17T23:15:29Z",
+  "run_id": "50181107029",
   "method": "POST",
-  "path": "/v1/admin/clips/queue?shorts=91828f061e284962&when=now&only=tiktok",
+  "path": "/v1/admin/clips/queue?shorts=91828f061e284962&when=now&only=threads",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Sent to tiktok.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Sent to threads.\"\n}"
 }
