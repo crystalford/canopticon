@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-17T01:01:02Z",
-  "run_id": "49946714856",
+  "requested_at": "2026-12-17T01:22:54Z",
+  "run_id": "49950052187",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=%22speak%20directly%20to%20President%20Putin%22",
+  "path": "/v1/admin/clips/pace",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 77706,\n    \"recordings\": 246\n  },\n  \"hits\": [\n    {\n      \"text\": \"And let me speak directly to President Putin quoting Article 1.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"cpac:a8ea5597-390f-4494-af15-db4a52e3dd59\",\n      \"t\": 46,\n      \"t_end\": 54.1,\n      \"turn_t0\": 0,\n      \"turn_t1\": 315,\n      \"title\": \"G20 Summit: PM Carney Speaks at Plenary Session\",\n      \"day\": \"2026-12-14\",\n      \"source\": \"cpac\",\n      \"page_url\": \"https://www.cpac.ca/headline-politics/episode/g20-summit-pm-carney-speaks-at-plenary-session?id=a8ea5597-390f-4494-af15-db4a52e3dd59\"\n    },\n    {\n      \"text\": \"And let me speak directly to President Putin, quoting article one.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:vpA9H89lktE\",\n      \"t\": 47.5,\n      \"t_end\": 54.3,\n      \"turn_t0\": 0,\n      \"turn_t1\": 315.6,\n      \"title\": \"G20 summit: Carney directly addresses Putin on Ukraine, warns about AI cyberattack \\\"crisis\\\"\",\n      \"day\": \"2026-12-14\",\n      \"source\": \"global\",\n      \"page_url\": \"https://www.youtube.com/watch?v=vpA9H89lktE\"\n    }\n  ]\n}"
+  "body": "{\n  \"tiktok\": {\n    \"perDay\": 10,\n    \"min\": 6\n  },\n  \"youtube\": {\n    \"perDay\": 0,\n    \"min\": 8\n  },\n  \"youtube2\": {\n    \"perDay\": 10,\n    \"min\": 7\n  },\n  \"instagram\": {\n    \"perDay\": 8,\n    \"min\": 6\n  },\n  \"threads\": {\n    \"perDay\": 8,\n    \"min\": 6\n  },\n  \"facebook\": {\n    \"perDay\": 6,\n    \"min\": 7\n  },\n  \"bluesky\": {\n    \"perDay\": 6,\n    \"min\": 7\n  },\n  \"mastodon\": {\n    \"perDay\": 6,\n    \"min\": 7\n  },\n  \"linkedin\": {\n    \"perDay\": 2,\n    \"min\": 8\n  },\n  \"x\": {\n    \"perDay\": 4,\n    \"min\": 7\n  }\n}"
 }
