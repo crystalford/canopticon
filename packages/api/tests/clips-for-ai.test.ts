@@ -135,6 +135,18 @@ describe("playlists by story", () => {
       ["b", null],
     ]);
     expect(g.has("other")).toBe(false);
+    const twice = uploadsByStory(
+      [
+        {
+          id: "e",
+          story: "X",
+          buffer_sent: `[${sent("v9").slice(1, -1)},{"service":"youtube","id":"v9"}]`,
+          day: "2026-12-17",
+        },
+      ],
+      1,
+    );
+    expect(twice.get("x")).toHaveLength(1);
     expect(playlistTitle("telesat fine")).toBe("Telesat fine");
   });
 

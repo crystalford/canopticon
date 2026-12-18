@@ -78,6 +78,7 @@ export function uploadsByStory(
     for (const s of parse(r.buffer_sent)) {
       if (s.service !== serviceOf(ch) || typeof s.id !== "string" || !s.id) continue;
       const k = storyKey(r.story);
+      if ((out.get(k) ?? []).some((x) => x.video === s.id)) continue;
       out.set(k, [
         ...(out.get(k) ?? []),
         {
@@ -98,7 +99,7 @@ async function call(
   path: string,
   body: unknown,
   f: Fetch,
-): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
+): Promise<{ ok: true; id: string } | { ok: false; reason: string; status?: number }> {
   const res = await f(`${API}/${path}`, {
     method: "POST",
     headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
@@ -108,6 +109,7 @@ async function call(
     const t = (await res.text()).replace(/\s+/g, " ").slice(0, 200);
     return {
       ok: false,
+      status: res.status,
       reason: /insufficient/i.test(t)
         ? "YouTube needs the playlist permission: press Reconnect on Settings."
         : `YouTube answered ${res.status}: ${t}`,
@@ -204,8 +206,9 @@ export async function filePlaylists(
   const max = opts.max ?? 20;
   let filed = 0;
   let made = 0;
+  let gone = 0;
   for (const [, list] of groups) {
-    if (list.length < PLAYLIST_MIN) continue;
+    if (list.filter((x) => x.pl !== "gone").length < PLAYLIST_MIN) continue;
     const todo = list.filter((x) => !x.pl);
     if (!todo.length) continue;
     if (inserts >= max) break;
@@ -230,12 +233,19 @@ export async function filePlaylists(
         f,
       );
       inserts++;
-      if (!added.ok) return `Playlists, channel ${ch}: ${added.reason}`;
+      // A video deleted from the channel (404) is marked and skipped; one
+      // already in the playlist (409) counts as filed.
+      if (!added.ok && added.status === 404) {
+        await markFiled(env, x.clip, ch, x.video, "gone");
+        gone++;
+        continue;
+      }
+      if (!added.ok && added.status !== 409) return `Playlists, channel ${ch}: ${added.reason}`;
       await markFiled(env, x.clip, ch, x.video, pl.id);
       filed++;
     }
   }
-  return `Playlists, channel ${ch}: ${filed} filed${made ? `, ${made} made` : ""}.`;
+  return `Playlists, channel ${ch}: ${filed} filed${made ? `, ${made} made` : ""}${gone ? `, ${gone} deleted from YouTube skipped` : ""}.`;
 }
 
 /** After an upload: file it if its story now has two on that channel. */
