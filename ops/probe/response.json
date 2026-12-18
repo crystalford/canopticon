@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:58:31Z",
-  "run_id": "50406200109",
+  "requested_at": "2026-12-18T22:58:49Z",
+  "run_id": "50406240234",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=4039ef50288443c6&background=Kapelos%20put%20the%20figure%20at%20%24423%20million%20for%20Stellantis%2C%20with%20a%20second%20payment%20tied%20to%20an%20industrial%20plan%20and%20an%20agreement%20with%20Unifor%20within%2018%20months.%20She%20noted%20that%2031%20days%20earlier%20Carney%20had%20said%20the%20company%20betrayed%20workers%3B%20in%20this%20interview%20he%20said%20the%20path%20it%20was%20going%20down%20was%20going%20to%20betray%20workers.",
+  "path": "/v1/admin/clips/thennow?id=de1490a93d134082",
   "status": 200,
-  "body": "{\n  \"line\": \"Changed background.\",\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": false,\n  \"line\": \"Nothing earlier from Carney on this subject, in Hansard or our recordings.\"\n}"
 }
