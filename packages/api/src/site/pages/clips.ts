@@ -33,6 +33,7 @@ import { UNIFEED_NOTE } from "../../clips/unifeed";
 import { USSEN_NOTE } from "../../clips/ussenate";
 import { YT_SOURCES, ytFrom, ytNote } from "../../clips/ytsrc";
 import { catalog } from "../catalog";
+import { clipEmbedControl, clipHead, clipPlayer } from "../clip-embed";
 import { fileOfStory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { sourcesSection } from "./clip-sources";
@@ -278,7 +279,7 @@ export function renderClips(
   const body = `${pageHead({
     title: "Videos",
     label: "Videos",
-    dek: "Clips from Parliament, the Prime Minister, the White House, the United Nations and the other public recordings below, with who spoke, the words as captioned, the background and a link to the full recording.",
+    dek: 'Clips from Parliament, the Prime Minister, the White House, the United Nations and the other public recordings below, with who spoke, the words as captioned, the background and a link to the full recording. <a href="/said" class="ulink">Search what was said</a> to find who said something.',
   })}<div class="col-wide">${filter}${
     rows.length
       ? body_
@@ -337,6 +338,7 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
     description: r.dek ?? r.quote ?? r.text.slice(0, 200),
     uploadDate: r.day,
     contentUrl: `https://canopticon.com/clips/${r.id}.mp4`,
+    embedUrl: clipPlayer(r.id),
     thumbnailUrl: `https://canopticon.com/clips/${r.id}.jpg`,
     ...(dur ? { duration: `PT${dur}S` } : {}),
     transcript: turns.map((t) => `${speakerParts(t).name}: ${t.text}`).join("\n"),
@@ -422,7 +424,7 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
     },
     cap(where),
   )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>
-<figure class="clip-v"><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4"></video><figcaption>${esc(cap(where))}, ${esc(dayWords(r.day))}${clock ? `, ${esc(clock)}` : ""}${dur ? `. ${runTime(dur)}` : ""}.${src ? ` <a href="${esc(src.href)}" rel="noopener">${esc(src.label)}</a>.` : ""}</figcaption></figure>
+<figure class="clip-v"><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4"></video><figcaption>${esc(cap(where))}, ${esc(dayWords(r.day))}${clock ? `, ${esc(clock)}` : ""}${dur ? `. ${runTime(dur)}` : ""}.${src ? ` <a href="${esc(src.href)}" rel="noopener">${esc(src.label)}</a>.` : ""}</figcaption></figure>${clipEmbedControl(r)}
 <div class="rr"><div class="col prose clip-body">
 <h2>The exchange</h2>
 <ol class="clip-ex">${ex}</ol>
@@ -444,7 +446,8 @@ ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${e
     signedIn: opts.signedIn ?? false,
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
 <meta property="og:video" content="https://canopticon.com/clips/${r.id}.mp4" />
-<meta property="og:video:type" content="video/mp4" />`,
+<meta property="og:video:type" content="video/mp4" />
+${clipHead(r)}`,
     body,
   });
 }

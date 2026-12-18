@@ -876,6 +876,66 @@ app.get("/news-sitemap.xml", () => {
   );
 });
 
+// Search what was said (2026-12-17, clips/said.ts, pages/said.ts).
+app.get("/said", async (c) => {
+  const { renderSaid } = await import("./pages/said");
+  const q = (c.req.query("q") ?? "").trim().slice(0, 200);
+  const where = c.req.query("in");
+  const w = where === "hansard" || where === "video" ? where : "all";
+  if (!q) return html(renderSaid(null, { signedIn: signedIn(c), where: w }));
+  const { searchSaid } = await import("../clips/said");
+  const answer = await searchSaid(c.env, q, { who: c.req.query("who") ?? "", where: w });
+  return html(renderSaid(answer, { signedIn: signedIn(c), where: w }));
+});
+
+// ---- video sitemap, clip embeds and oEmbed (2026-12-17, site/clip-embed.ts) --
+app.get("/video-sitemap.xml", async (c) => {
+  const { videoSitemap } = await import("./clip-embed");
+  return new Response(videoSitemap(await publicClips(c.env, 1000)), {
+    headers: {
+      "content-type": "application/xml; charset=utf-8",
+      "cache-control": "public, max-age=900",
+    },
+  });
+});
+
+// A clip alone, for another site's iframe. Frameable by anyone, never indexed.
+app.get("/embed/clips/:id{[a-f0-9]{16}}", async (c) => {
+  const row = await clipById(c.env, c.req.param("id"));
+  if (!row || !row.clip_key || !row.public) return c.notFound();
+  const { renderClipEmbed } = await import("./clip-embed");
+  return new Response(renderClipEmbed(row), {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=3600",
+      "x-robots-tag": "noindex",
+      link: `<https://canopticon.com/clips/${row.id}>; rel="canonical"`,
+    },
+  });
+});
+
+app.get("/oembed", async (c) => {
+  const ce = await import("./clip-embed");
+  const id = ce.clipIdOf(c.req.query("url") ?? "");
+  const fmt = c.req.query("format") ?? "json";
+  const cors = { "access-control-allow-origin": "*" };
+  if (fmt !== "json") return new Response("Only json is offered.", { status: 501, headers: cors });
+  const row = id ? await clipById(c.env, id) : null;
+  if (!row || !row.clip_key || !row.public)
+    return new Response("Not found.", { status: 404, headers: cors });
+  const w = Number(c.req.query("maxwidth"));
+  return new Response(
+    JSON.stringify(ce.clipOembed(row, Number.isFinite(w) && w > 0 ? w : undefined)),
+    {
+      headers: {
+        ...cors,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "public, max-age=3600",
+      },
+    },
+  );
+});
+
 // ---- sitemap -------------------------------------------------------------------
 
 /** Every public page, from the same store the pages render from. Search
@@ -886,6 +946,7 @@ app.get("/sitemap.xml", async (c) => {
   const urls: Array<[string, string]> = [
     ["/", ""],
     ["/videos", clips[0]?.day ?? ""],
+    ["/said", ""],
     ...clips.map((r): [string, string] => [`/clips/${r.id}`, r.day]),
     ["/library", ""],
     ["/theories", ""],

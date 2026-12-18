@@ -285,6 +285,7 @@ app.get("/robots.txt", () => {
       "",
       "Sitemap: https://canopticon.com/sitemap.xml",
       "Sitemap: https://canopticon.com/news-sitemap.xml",
+      "Sitemap: https://canopticon.com/video-sitemap.xml",
       "",
     ].join("\n"),
     {

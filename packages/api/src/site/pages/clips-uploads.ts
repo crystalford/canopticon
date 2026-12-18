@@ -5,6 +5,7 @@
 // a description to copy, and a button to mark it uploaded to YouTube.
 
 import { type ClipRow, credited, setting, sourceLink } from "../../clips/data";
+import { fileOfStory } from "../content/store";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipsFilter, clipsTabs } from "./clips-tabs";
@@ -41,6 +42,25 @@ export function uploadTitle(r: ClipRow): string {
   return t.length > 100 ? `${t.slice(0, 99).trimEnd()}…` : t;
 }
 
+/** The pieces a clip bears on and its story file, as lines with their
+ *  addresses, or "" when there are none. */
+export function readMore(r: ClipRow): string {
+  let rel: Array<{ route: string; title: string }> = [];
+  try {
+    rel = JSON.parse(r.related || "[]");
+  } catch {}
+  const lines = rel
+    .filter((x) => x.route?.startsWith("/") && x.title)
+    .slice(0, 3)
+    .map((x) => `${x.title}: https://canopticon.com${x.route}`);
+  const file = fileOfStory(r.story);
+  if (file)
+    lines.push(
+      `The story so far, with what each side has said: https://canopticon.com/files/${file.slug}`,
+    );
+  return lines.length ? `Read more:\n${lines.join("\n")}` : "";
+}
+
 /** The description: the dek and background, where and when, the source and
  *  its terms, and the clip's page with the full exchange. */
 export function uploadDescription(r: ClipRow): string {
@@ -57,6 +77,11 @@ export function uploadDescription(r: ClipRow): string {
     terms,
     src ? `Source: ${src.href}` : "",
     `The full exchange and its background: https://canopticon.com/clips/${r.id}`,
+    // What the clip bears on (2026-12-17, the author's "let's do all of
+    // them" on getting traffic from video): a long video's description is
+    // the one place on YouTube a link can be clicked, so it names the pieces
+    // and the story file behind it.
+    readMore(r),
   ].filter(Boolean);
   return credited(parts.join("\n\n"), r);
 }

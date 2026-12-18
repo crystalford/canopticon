@@ -1165,6 +1165,33 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .clip-v video, .ca-v { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #000; display: block; }
 .clip-v figcaption { margin-top: 10px; font-family: var(--sans); font-size: var(--t-ui); line-height: 1.5; color: var(--muted); }
 .clip-v figcaption a { color: var(--ink-2); }
+/* A clip's embed (2026-12-17, site/clip-embed.ts). */
+.clip-emb { margin-top: 12px; }
+body.clip-embed { margin: 0; background: #fff; }
+.emb-clip { margin: 0; padding: 0; }
+.emb-clip video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.emb-clip-c { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; margin: 0; padding: 8px 12px; font-family: var(--sans); font-size: var(--t-sm); line-height: 1.4; color: var(--muted); }
+.emb-clip-c a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.emb-clip-c a:hover { text-decoration: underline; }
+/* Search what was said (2026-12-17, pages/said.ts). */
+.said-f { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: end; padding: 16px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
+.said-f label { display: flex; flex-direction: column; gap: 4px; font-size: var(--t-sm); color: var(--muted); }
+.said-f small { font-size: var(--t-xs); }
+.said-f input, .said-f select { font: inherit; font-size: var(--t-ui); color: var(--ink); padding: 9px 11px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); min-width: 0; }
+@media (max-width: 720px) { .said-f { grid-template-columns: 1fr; } }
+.said-s { margin-top: 28px; }
+.said-s h2, .said-tips h2 { font-size: var(--t-lg); margin: 0 0 12px; }
+.said-tips { margin-top: 24px; }
+.said-ex { display: flex; flex-wrap: wrap; gap: 8px; }
+.said-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.said-l li { padding: 14px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); }
+.said-l blockquote { margin: 0 0 8px; font-size: var(--t-body); line-height: 1.55; color: var(--ink); }
+.said-l mark { background: var(--cobalt-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
+.said-m { margin: 0; font-size: var(--t-sm); color: var(--ink); }
+.said-m span, .said-t { color: var(--muted); }
+.said-t { margin: 2px 0 0; font-size: var(--t-sm); }
+.said-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.said-none { color: var(--muted); }
 .clip-page > .rr { margin-top: 40px; }
 .clip-body > h2:first-child { margin-top: 0; }
 .clip-ex { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 22px; }
