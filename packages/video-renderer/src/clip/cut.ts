@@ -900,7 +900,7 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
   // The joined length once pauses are taken out (each stretch's kept parts).
   const speech = req.segments.reduce(
     (n, g) =>
-      n + (g.keep && g.keep.length ? g.keep.reduce((m, [x, y]) => m + (y - x), 0) : g.duration_s),
+      n + (g.keep?.length ? g.keep.reduce((m, [x, y]) => m + (y - x), 0) : g.duration_s),
     0,
   );
   const audio = `;[ca]${endAudio(speech, heldFor(req))}[ca2]`;
