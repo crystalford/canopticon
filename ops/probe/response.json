@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:47:57Z",
-  "run_id": "50404677905",
+  "requested_at": "2026-12-18T22:51:34Z",
+  "run_id": "50405209553",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?q=Antigua&days=60",
+  "path": "/v1/admin/clips/library?q=betrayed%20workers",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": []\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 89785,\n    \"recordings\": 317\n  },\n  \"hits\": [\n    {\n      \"text\": \"A 31 days before that announcement was made, you said that the company had betrayed workers.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:mzyoCjvtq-E\",\n      \"t\": 298.4,\n      \"t_end\": 304.6,\n      \"turn_t0\": 0,\n      \"turn_t1\": 821.8,\n      \"title\": \"One-on-one with Mark Carney: PM says he was ‘not involved in any discussions’ with Telesat\",\n      \"day\": \"2026-12-17\",\n      \"source\": \"ctv\",\n      \"page_url\": \"https://www.youtube.com/watch?v=mzyoCjvtq-E\"\n    },\n    {\n      \"text\": \"So a couple of things, the path they were going down was going to betray workers.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:mzyoCjvtq-E\",\n      \"t\": 310.1,\n      \"t_end\": 317,\n      \"turn_t0\": 0,\n      \"turn_t1\": 821.8,\n      \"title\": \"One-on-one with Mark Carney: PM says he was ‘not involved in any discussions’ with Telesat\",\n      \"day\": \"2026-12-17\",\n      \"source\": \"ctv\",\n      \"page_url\": \"https://www.youtube.com/watch?v=mzyoCjvtq-E\"\n    },\n    {\n      \"text\": \"He went to his friend trump and quietly dropped tariffs leaving our steel and aluminum workers blindsided and betrayed.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"parlvu:43220\",\n      \"t\": 1848.8,\n      \"t_end\": 1859.7,\n      \"turn_t0\": 1833.1,\n      \"turn_t1\": 1869.6,\n      \"title\": \"Question Period for HoC Sitting No. 8\",\n      \"day\": \"2025-06-04\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20250604/-1/43220\"\n    }\n  ]\n}"
 }
