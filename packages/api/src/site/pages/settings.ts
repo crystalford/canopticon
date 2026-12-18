@@ -42,6 +42,10 @@ export interface SettingsArgs {
     error?: string | null;
     /** Search Console on the same key (2026-12-17). */
     sc?: { granted: boolean; site: string | null; error: string | null };
+    /** Google Trends on the same key (2026-12-18, clips/trends.ts). */
+    trends?:
+      | { granted: boolean; at: string | null; error: string | null; terms: number }
+      | undefined;
   } | null;
   /** The home downloader (2026-12-11): its status, and its install command
    *  right after it is set up. */
@@ -181,7 +185,24 @@ export function gaRow(ga: SettingsArgs["ga"], youtube: boolean): string {
       : ga.properties.length
         ? "is connected. Choose which property is canopticon.com's."
         : "is connected, but that account can read no Analytics property. Disconnect and connect with the account that owns it."
-  }</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="ga_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>${scRow(ga.sc)}</ul>${choose}`;
+  }</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="ga_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>${scRow(ga.sc)}${trendsRow(ga.trends)}</ul>${choose}`;
+}
+
+/** Google Trends through BigQuery, on the same Google key (2026-12-18).
+ *  Pure. */
+export function trendsRow(
+  t: { granted: boolean; at: string | null; error: string | null; terms: number } | undefined,
+): string {
+  const steps = `<ol class="cl-steps"><li>Open <a href="https://console.cloud.google.com/apis/library/bigquery.googleapis.com" class="ulink" rel="noopener">Google Cloud → APIs &amp; Services → Library → BigQuery API</a>, in the same project as YouTube (the project menu at the top), and press <strong>Enable</strong>. It may already say Manage: then it is on.</li><li>Open <a href="https://console.cloud.google.com/bigquery" class="ulink" rel="noopener">BigQuery</a> once in that project, so Google sets up its free sandbox if the project has no billing. Nothing needs doing there; close it when it has loaded.</li><li>Press <strong>Reconnect Google</strong> below and pick the same account as before. Google asks for one more permission, to view your data in Google BigQuery: tick it and press <strong>Continue</strong>. (If it says the app isn't verified, press <strong>Advanced</strong>, then <strong>Go to</strong> the app.)</li><li>Back here, press <strong>Read now</strong>. The searches show on Clips → YouTube.</li></ol><p class="cl-p">Each read scans a few days of Google's public Trends tables, twice a day, inside BigQuery's free terabyte a month; a single read is capped so it can never run large.</p>`;
+  const reconnect =
+    '<form method="post" action="/op/admin/ga/start"><button type="submit" class="btn sm primary">Reconnect Google</button></form>';
+  const read =
+    '<form method="post" action="/op/admin/trends/read"><button type="submit" class="btn sm primary">Read now</button></form>';
+  if (!t?.granted)
+    return `<li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>Google Trends</strong> is not added yet: what Canadians search on Google, to rank clips. <span class="ulink">How to add it</span></summary>${steps}${reconnect}</details></li>`;
+  if (!t.terms)
+    return `<li class="sh-acc">${mark(false)}<details class="sh-con" open><summary><strong>Google Trends</strong> is approved${t.error ? ", but the last read failed." : ", and nothing is read yet."}</summary>${t.error ? `<p class="adm-q">Google said: ${esc(t.error)}</p>` : ""}${steps.replace(/<li>Press <strong>Reconnect[\s\S]*?<\/li>/, "")}<div class="sh-btns">${read}</div></details></li>`;
+  return `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Google Trends</strong> is connected: ${t.terms} Canadian searches${t.at ? `, read ${esc(t.at)}` : ""}. <a href="/admin/clips/youtube#searches" class="ulink">See them</a></span>${read.replace("btn sm primary", "btn sm ghost")}</li>`;
 }
 
 /** Search Console, on the same Google key (2026-12-17). Pure. */

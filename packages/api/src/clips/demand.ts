@@ -296,7 +296,23 @@ export function clipDemand(
   return { story: s, points: s ? demandPoints(s.vph, top) : 0 };
 }
 
-/** A line's rank values by id: quality plus demand. */
+/** The points a clip's words earn: the larger of its story's YouTube demand
+ *  and the Google search it carries (trends.ts), never over DEMAND_MAX_PTS.
+ *  Pure. */
+export function clipPoints(
+  text: string,
+  stories: StoryDemand[],
+  trends: import("./trends").Trend[],
+  clipSearch: typeof import("./trends").clipSearch,
+): number {
+  return Math.min(
+    DEMAND_MAX_PTS,
+    Math.max(clipDemand(text, stories).points, clipSearch(text, trends).points),
+  );
+}
+
+/** A line's rank values by id: quality plus demand (YouTube views on its
+ *  story, or the Google search it carries, whichever is more). */
 export async function demandRanks<
   T extends {
     id: string;
@@ -307,11 +323,13 @@ export async function demandRanks<
   },
 >(env: Env, rows: T[]): Promise<Map<string, number>> {
   const stories = await currentDemand(env).catch(() => []);
+  const t = await import("./trends");
+  const trends = await t.currentTrends(env).catch(() => []);
   return new Map(
     rows.map((r) => [
       r.id,
       (r.quality ?? r.post_score ?? 0) +
-        clipDemand(`${r.headline ?? ""}\n${r.story ?? ""}`, stories).points,
+        clipPoints(`${r.headline ?? ""}\n${r.story ?? ""}`, stories, trends, t.clipSearch),
     ]),
   );
 }

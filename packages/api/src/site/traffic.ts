@@ -45,6 +45,9 @@ export interface GaKey {
    *  why none was found. */
   scSite?: string;
   scError?: string;
+  /** Google Trends (clips/trends.ts, 2026-12-18): the Google Cloud project
+   *  BigQuery queries run in, found on the first read. */
+  bqProject?: string;
 }
 
 export function gaAuthorizeUrl(a: { clientId: string; state: string; callback: string }): string {
@@ -52,7 +55,7 @@ export function gaAuthorizeUrl(a: { clientId: string; state: string; callback: s
     client_id: a.clientId,
     redirect_uri: a.callback,
     response_type: "code",
-    scope: `${GA_SCOPE} https://www.googleapis.com/auth/webmasters`,
+    scope: `${GA_SCOPE} https://www.googleapis.com/auth/webmasters https://www.googleapis.com/auth/bigquery.readonly`,
     access_type: "offline",
     prompt: "select_account consent",
     state: a.state,

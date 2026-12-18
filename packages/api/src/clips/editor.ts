@@ -326,7 +326,12 @@ export function editorPrompt(
     outlets: string[];
     event?: { when: string; watch: string[] };
   }> = [],
-  insights: { retention: string[]; breakouts: string[]; demand?: string[] } = {
+  insights: {
+    retention: string[];
+    breakouts: string[];
+    demand?: string[];
+    searches?: string[];
+  } = {
     retention: [],
     breakouts: [],
   },
@@ -385,6 +390,13 @@ ${insights.breakouts.join("\n")}
     ? `
 What people are watching now, by story: the views an hour that videos on each story are drawing on YouTube in Canada, measured in the last few hours. This is the demand for a story. Look hardest for moments on the stories at the top, and when two moments are equally good, cut the one on the story more people are watching. A strong moment on a story nobody is watching still counts; score the moment itself, not the story:
 ${insights.demand.join("\n")}
+`
+    : ""
+}${
+  insights.searches?.length
+    ? `
+What Canadians are searching on Google today (Google Trends' top and rising searches for Canada; most are sport, shows and weather, so most will have nothing to do with this material). When a speaker here speaks to one of them, that moment has people looking for it: say the searched words plainly in its headline. Score the moment itself:
+${insights.searches.join("\n")}
 `
     : ""
 }${

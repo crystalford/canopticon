@@ -27,7 +27,7 @@ describe("reading Google Analytics", () => {
       gaAuthorizeUrl({ clientId: "id", state: "s", callback: "https://canopticon.com/cb" }),
     );
     expect(u.searchParams.get("scope")).toBe(
-      `${GA_SCOPE} https://www.googleapis.com/auth/webmasters`,
+      `${GA_SCOPE} https://www.googleapis.com/auth/webmasters https://www.googleapis.com/auth/bigquery.readonly`,
     );
     expect(GA_SCOPE).toContain("analytics.readonly");
     expect(u.searchParams.get("redirect_uri")).toBe("https://canopticon.com/cb");

@@ -2824,6 +2824,18 @@ app.post("/clips/demand", async (c) => {
   const lines = await d.measureDemand(c.env);
   return c.json({ ok: true, lines, stories: await d.currentDemand(c.env) });
 });
+// What Canadians are searching on Google (2026-12-18, trends.ts): GET the
+// newest read and when it ran; POST reads now. Search terms and counts only.
+app.get("/clips/trends", async (c) => {
+  const t = await import("../clips/trends.ts");
+  const trends = await t.currentTrends(c.env);
+  return c.json({ ok: true, last: await t.lastTrendsRead(c.env), trends });
+});
+app.post("/clips/trends", async (c) => {
+  const t = await import("../clips/trends.ts");
+  const lines = await t.readTrends(c.env, fetch, { force: true });
+  return c.json({ ok: true, lines, trends: await t.currentTrends(c.env) });
+});
 
 app.get("/clips/youtube/insights", async (c) => {
   const yi = await import("../clips/yt-insights.ts");
