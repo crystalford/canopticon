@@ -14,6 +14,7 @@ import { all, one, run } from "../lib/d1";
 import type { PlannedSegment } from "./editor";
 import { POST_SCORE_RULES } from "./editor";
 import { type HansardHit, hansardLink, searchHansard } from "./hansard";
+import { bigPlayer } from "./main-channel";
 import { ottawaDay } from "./queue";
 
 type Fetch = typeof fetch;
@@ -22,9 +23,18 @@ type Fetch = typeof fetch;
 export const THEN_MIN_DAYS = 60;
 /** Earlier answers offered per speaker. */
 export const PER_SPEAKER = 8;
-/** Autopilot: tries a day, and the score a clip needs to be tried. */
-export const PAIR_TRIES_PER_DAY = 2;
+/** When a story breaks (a clip on one of the stories every outlet is on),
+ *  earlier words count from this many days before (2026-12-17: Carney's
+ *  3 November "We disclosed two things. One, yes." was the best clip of the
+ *  Telesat fine, six weeks later). */
+export const THEN_MIN_DAYS_BREAKING = 14;
+/** Autopilot: tries a day, pairs a day, and the score a clip needs to be
+ *  tried (a House clip; a clip on a breaking story from anywhere needs
+ *  PAIR_BREAKING_MIN_SCORE). */
+export const PAIR_TRIES_PER_DAY = 4;
+export const PAIRS_PER_DAY = 2;
 export const PAIR_AUTO_MIN_SCORE = 8;
+export const PAIR_BREAKING_MIN_SCORE = 7;
 /** What the attempts are booked as in clip_spend (one row per clip tried). */
 export const PAIR_SPEND = "claude-thennow";
 
@@ -168,17 +178,106 @@ export function subjectSearches(
 
 export interface ThenCandidate extends HansardHit {
   n: number;
+  /** Words from our own recordings (the footage library), not Hansard: the
+   *  stretch to cut, and the recording's title for the prompt. */
+  footage?: { source: string; from: number; to: number; title: string };
+}
+
+/** The people a clip is about: its speakers, then anyone on the main
+ *  channel's list of big names whom its headline names (Poilievre on
+ *  Carney's fine is about Carney's own words). Two at most. */
+export function peopleOf(
+  c: Pick<NowClip, "turns" | "text" | "speaker" | "party" | "headline">,
+  bigNames: string[],
+): string[] {
+  const out = speakersOf(c);
+  for (const n of bigNames) {
+    if (out.length >= 3) break;
+    if (bigPlayer([n], c.headline) && !out.some((x) => x.toLowerCase().includes(n.toLowerCase())))
+      out.push(n);
+  }
+  return out.slice(0, 3);
+}
+
+const surnameOf = (n: string) => n.trim().split(/\s+/).pop()?.toLowerCase() ?? "";
+
+/** Earlier words from our own recordings: lines on the subject spoken by one
+ *  of the people (by the speaker's name, or a recording titled with it, as
+ *  CPAC's are: "PM Carney Speaks with Reporters"), before a day. Each hit
+ *  becomes the stretch around it. */
+export async function footageCandidates(
+  env: Env,
+  names: string[],
+  searches: string[],
+  before: string,
+  startN: number,
+  f: { search?: typeof import("./library").searchFootage } = {},
+): Promise<ThenCandidate[]> {
+  const L = await import("./library");
+  const search = f.search ?? L.searchFootage;
+  const out: ThenCandidate[] = [];
+  const seen = new Set<string>();
+  for (const name of names) {
+    const sur = surnameOf(name);
+    if (!sur) continue;
+    let mine = 0;
+    for (const q of searches) {
+      const hits = await search(env, q, 40).catch(() => []);
+      for (const h of hits) {
+        if (mine >= 3) break;
+        if (!h.day || h.day > before) continue;
+        const by = `${h.speaker ?? ""} ${h.title ?? ""}`.toLowerCase();
+        if (!by.includes(sur)) continue;
+        const { from, to } = L.stretchFor(h);
+        const key = `${h.source_id}:${Math.round(from / 30)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const lines = await all<{ text: string }>(
+          env.DB,
+          "SELECT text FROM footage WHERE source_id = ? AND t >= ? AND t < ? ORDER BY t",
+          [h.source_id, from, to],
+        ).catch(() => [] as Array<{ text: string }>);
+        const text = (lines.length ? lines.map((l) => l.text).join(" ") : h.text).slice(0, 2400);
+        out.push({
+          sitting: "",
+          day: h.day,
+          clock: "",
+          name,
+          detail: h.title ?? "",
+          party: h.party ?? "",
+          subject: "",
+          lang: "EN",
+          kind: "footage",
+          person_id: "",
+          item_id: `footage:${h.source_id}:${Math.round(from)}`,
+          text,
+          snippet: h.text,
+          n: startN + out.length,
+          footage: { source: h.source_id, from, to, title: h.title ?? "" },
+        });
+        mine++;
+      }
+      if (mine >= 3) break;
+    }
+  }
+  return out;
 }
 
 /** Earlier English answers by the clip's speakers on its subject, newest
  *  first within each speaker, at most PER_SPEAKER each. */
-export async function thenCandidates(env: Env, c: NowClip): Promise<ThenCandidate[]> {
+export async function thenCandidates(
+  env: Env,
+  c: NowClip,
+  opts: { minDays?: number; bigNames?: string[] } = {},
+): Promise<ThenCandidate[]> {
   const before = ottawaDay(
-    new Date(new Date(`${c.day}T12:00:00Z`).getTime() - THEN_MIN_DAYS * 86400_000),
+    new Date(
+      new Date(`${c.day}T12:00:00Z`).getTime() - (opts.minDays ?? THEN_MIN_DAYS) * 86400_000,
+    ),
   );
   const out: ThenCandidate[] = [];
   const seen = new Set<string>();
-  const names = speakersOf(c);
+  const names = peopleOf(c, opts.bigNames ?? []);
   // People the captions name only by role, named from the record.
   for (const role of rolesOf(c)) {
     if (names.length >= 2) break;
@@ -199,18 +298,26 @@ export async function thenCandidates(env: Env, c: NowClip): Promise<ThenCandidat
     mine.sort((a, b) => b.day.localeCompare(a.day));
     for (const h of mine.slice(0, PER_SPEAKER)) out.push({ ...h, n: out.length + 1 });
   }
-  return out;
+  // And what they said in our own recordings (press conferences, scrums).
+  const searches = subjectSearches(c.story, c.headline, names);
+  const own = await footageCandidates(env, names, searches, before, out.length + 1).catch(
+    () => [] as ThenCandidate[],
+  );
+  return [...out, ...own.filter((x) => x.footage?.source !== c.source_id)].map((x, i) => ({
+    ...x,
+    n: i + 1,
+  }));
 }
 
 export const THEN_SYSTEM = `You are the video editor for Canopticon, an independent research publication. You make "Said then, said now" videos: a member of Canada's House of Commons speaking today, beside what the same person said in Question Period years before, with nothing added but the two dates.
 
-You are given today's exchange (live captions, so a word may be misheard) and a numbered list of earlier answers by the same people, from Hansard, the House's official record. Choose at most one earlier answer, and only when a viewer who sees the two one after the other would see how they relate without being told:
+You are given today's exchange (live captions, so a word may be misheard) and a numbered list of earlier words by the same people: answers from Hansard, the House's official record, and lines from our own recordings of press conferences and scrums (machine transcripts, marked "Our recording"). Today's clip may be about someone who is not speaking in it (an opposition leader on the Prime Minister's fine); then that person's own earlier words are the ones to pair, and the dek says plainly who speaks in each part. Choose at most one earlier answer, and only when a viewer who sees the two one after the other would see how they relate without being told:
 - "changed": the person argued one position then and the opposite now (on a policy, a bill, a number, a practice).
 - "repeated": the person made the same promise, target or claim then, so today's sounds like a repeat (say so only from the texts: whether it was delivered is not in them).
 - "contradicts": what was said then is contradicted by what is said now, on a matter of fact.
 
 Rules:
-- The same person must speak in both. A change of role (opposition then, minister now) is fine and must be stated plainly in the dek.
+- The earlier words must be the person's own: a speaker in today's clip, or the person it is about. A change of role (opposition then, minister now) is fine and must be stated plainly in the dek.
 - A shared topic is not enough. If the two would only be "about the same thing", choose none. None is often the right answer.
 - If circumstances plainly changed between the two (a new law, a pandemic, a new government), say so in "risk", and choose none if the change alone explains the difference.
 - Write only from the two texts. No opinion, no verdict words ("flip-flop", "hypocrisy", "U-turn"), no claim about what happened in between.
@@ -258,12 +365,13 @@ export function thenPrompt(c: NowClip, setting: string, cands: ThenCandidate[]):
     )
     .join("\n");
   const then = cands
-    .map(
-      (h) =>
-        `[${h.n}] ${dayWords(h.day)}. ${[h.name, h.detail, h.party].filter(Boolean).join(", ")}${h.subject ? `. Subject: ${h.subject}` : ""}\n${clip(h.text, 1100)}`,
+    .map((h) =>
+      h.footage
+        ? `[${h.n}] ${dayWords(h.day)}. Our recording: ${h.footage.title}. Said by or to ${h.name}\n${clip(h.text, 1400)}`
+        : `[${h.n}] ${dayWords(h.day)}. ${[h.name, h.detail, h.party].filter(Boolean).join(", ")}${h.subject ? `. Subject: ${h.subject}` : ""}\n${clip(h.text, 1100)}`,
     )
     .join("\n\n");
-  return `TODAY, ${dayWords(c.day)}, ${setting}${c.headline ? ` (cut as "${c.headline}")` : ""}:\n${now}\n\nEARLIER ANSWERS BY THE SAME PEOPLE (Hansard):\n${then}`;
+  return `TODAY, ${dayWords(c.day)}, ${setting}${c.headline ? ` (cut as "${c.headline}")` : ""}:\n${now}\n\nEARLIER WORDS BY THE SAME PEOPLE (Hansard, and our own recordings):\n${then}`;
 }
 
 export interface ThenChoice {
@@ -389,7 +497,7 @@ export async function makeThenNow(
   env: Env,
   clipId: string,
   f: Fetch = fetch,
-  opts: { redo?: boolean } = {},
+  opts: { redo?: boolean; minDays?: number } = {},
 ): Promise<{ ok: boolean; line: string; id?: string }> {
   const c = await one<NowClip & { source: string; source_title: string; reasons: string }>(
     env.DB,
@@ -411,14 +519,19 @@ export async function makeThenNow(
     ]);
   else if (made)
     return { ok: true, line: "A then-and-now video of this clip is already made.", id: made.id };
-  const who = [...speakersOf(c), ...rolesOf(c)];
+  const { mainNames } = await import("./main-channel");
+  const bigNames = await mainNames(env).catch(() => [] as string[]);
+  const who = [...peopleOf(c, bigNames), ...rolesOf(c)];
   if (!who.length)
     return { ok: false, line: "Nobody in this clip is named, so there is no one to look up." };
-  const cands = await thenCandidates(env, c);
+  const cands = await thenCandidates(env, c, {
+    bigNames,
+    ...(opts.minDays ? { minDays: opts.minDays } : {}),
+  });
   if (!cands.length)
     return {
       ok: false,
-      line: `Hansard has nothing earlier from ${who.join(" or ")} on this subject in English.`,
+      line: `Nothing earlier from ${who.join(" or ")} on this subject, in Hansard or our recordings.`,
     };
   const W = await import("./watch");
   const { callClaude } = await import("./judge");
@@ -439,10 +552,20 @@ export async function makeThenNow(
   const { choice, why } = parseThen(res.input, cands);
   const cost = `${res.cents.toFixed(1)} cents`;
   if (!choice) return { ok: false, line: `No earlier answer to pair (${cost}): ${why}` };
-  const { locateHansard } = await import("./hansard-video");
-  const at = await locateHansard(env, choice.item.item_id, f);
-  if ("error" in at)
-    return { ok: false, line: `Chose ${dayWords(choice.item.day)}, but: ${at.error}` };
+  let at: { sourceId: string; from: number; to: number };
+  if (choice.item.footage) {
+    at = {
+      sourceId: choice.item.footage.source,
+      from: choice.item.footage.from,
+      to: choice.item.footage.to,
+    };
+  } else {
+    const { locateHansard } = await import("./hansard-video");
+    const found = await locateHansard(env, choice.item.item_id, f);
+    if ("error" in found)
+      return { ok: false, line: `Chose ${dayWords(choice.item.day)}, but: ${found.error}` };
+    at = found;
+  }
   const segs = pairSegments(
     {
       source: at.sourceId,
@@ -478,7 +601,7 @@ export async function makeThenNow(
       JSON.stringify([
         "Said then, said now",
         `then-now:${clipId}`,
-        `hansard:${choice.item.item_id}`,
+        choice.item.footage ? choice.item.item_id : `hansard:${choice.item.item_id}`,
         choice.relation,
       ]),
       c.related ?? "[]",
@@ -491,7 +614,9 @@ export async function makeThenNow(
       c.story,
       choice.score,
       choice.scoreWhy || null,
-      `${choice.why} The earlier answer in Hansard: ${hansardLink(choice.item)}`,
+      choice.item.footage
+        ? `${choice.why} The earlier words: ${choice.item.footage.title}, ${dayWords(choice.item.day)}.`
+        : `${choice.why} The earlier answer in Hansard: ${hansardLink(choice.item)}`,
     ],
   );
   const { enqueue } = await import("./jobs");
@@ -505,9 +630,12 @@ export async function makeThenNow(
   };
 }
 
-/** Autopilot's evening try: today's best House clips scored
- *  PAIR_AUTO_MIN_SCORE or more, not tried before, until one pair is made or
- *  PAIR_TRIES_PER_DAY clips have been tried. */
+/** Autopilot's try at each full check (2026-12-17: also when a story
+ *  breaks): today's clips, not tried before, best first: House clips scored
+ *  PAIR_AUTO_MIN_SCORE or more, and clips from any source on one of the
+ *  three stories every outlet is on scored PAIR_BREAKING_MIN_SCORE or more,
+ *  those searched back THEN_MIN_DAYS_BREAKING days. Until PAIRS_PER_DAY
+ *  pairs are made or PAIR_TRIES_PER_DAY clips have been tried. */
 export async function autoThenNow(env: Env, f: Fetch = fetch, now = new Date()): Promise<string[]> {
   const today = ottawaDay(now);
   const madeToday = await one<{ n: number }>(
@@ -515,7 +643,7 @@ export async function autoThenNow(env: Env, f: Fetch = fetch, now = new Date()):
     "SELECT COUNT(*) AS n FROM clip_moments WHERE kind = 'pair' AND day = ?",
     [today],
   );
-  if ((madeToday?.n ?? 0) > 0) return [];
+  if ((madeToday?.n ?? 0) >= PAIRS_PER_DAY) return [];
   const tried = await one<{ n: number }>(
     env.DB,
     "SELECT COUNT(*) AS n FROM clip_spend WHERE day = ? AND what LIKE ?",
@@ -524,26 +652,51 @@ export async function autoThenNow(env: Env, f: Fetch = fetch, now = new Date()):
   let left = PAIR_TRIES_PER_DAY - (tried?.n ?? 0);
   if (left <= 0) return [];
   const { HOUSE_SQL } = await import("./data");
-  const rows = await all<{ id: string; headline: string | null }>(
+  const rows = await all<{
+    id: string;
+    headline: string | null;
+    story: string | null;
+    house: number;
+    post_score: number | null;
+  }>(
     env.DB,
-    `SELECT id, headline FROM clip_moments
+    `SELECT id, headline, story, post_score, (${HOUSE_SQL}) AS house FROM clip_moments
      WHERE day = ? AND status = 'cut' AND public = 1 AND COALESCE(kind, 'clip') IN ('clip', 'exchange')
-       AND COALESCE(post_score, 0) >= ? AND ${HOUSE_SQL}
+       AND COALESCE(post_score, 0) >= ?
        AND NOT EXISTS (SELECT 1 FROM clip_spend WHERE what = '${PAIR_SPEND}:' || clip_moments.id)
-     ORDER BY post_score DESC, score DESC LIMIT 6`,
-    [today, PAIR_AUTO_MIN_SCORE],
+     ORDER BY post_score DESC, score DESC LIMIT 20`,
+    [today, Math.min(PAIR_AUTO_MIN_SCORE, PAIR_BREAKING_MIN_SCORE)],
   ).catch(() => []);
+  const { recentBig, storyFor } = await import("./bigtoday");
+  const big = (await recentBig(env, 36, now).catch(() => [])).slice(0, 3);
+  const picks = rows
+    .map((r) => ({
+      ...r,
+      breaking: big.length > 0 && !!storyFor(`${r.story ?? ""} ${r.headline ?? ""}`, big),
+    }))
+    .filter(
+      (r) =>
+        (r.breaking && (r.post_score ?? 0) >= PAIR_BREAKING_MIN_SCORE) ||
+        (r.house && (r.post_score ?? 0) >= PAIR_AUTO_MIN_SCORE),
+    )
+    .sort((a, b) => Number(b.breaking) - Number(a.breaking));
   const lines: string[] = [];
-  for (const r of rows) {
-    if (left <= 0) break;
-    const res = await makeThenNow(env, r.id, f).catch((e: Error) => ({
+  let made = madeToday?.n ?? 0;
+  for (const r of picks) {
+    if (left <= 0 || made >= PAIRS_PER_DAY) break;
+    const res = await makeThenNow(
+      env,
+      r.id,
+      f,
+      r.breaking ? { minDays: THEN_MIN_DAYS_BREAKING } : {},
+    ).catch((e: Error) => ({
       ok: false,
       line: e.message,
     }));
     lines.push(`Said then, said now (${r.headline ?? r.id}): ${res.line}`);
     // Only a call to Claude counts as a try; a clip with nobody named costs nothing.
     if (/cents|^Chose/.test(res.line)) left--;
-    if (res.ok) break;
+    if (res.ok && !/already made/.test(res.line)) made++;
   }
   return lines;
 }

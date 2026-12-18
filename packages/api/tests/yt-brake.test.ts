@@ -12,14 +12,14 @@ const up = (clip: string, hoursAgo: number, views: number | null) => ({
 
 describe("the YouTube brake", () => {
   it("pauses for a day when the last two Shorts drew almost nothing", () => {
-    const d = decide({ state: "open" }, [up("c", 0.5, 0), up("b", 2, 0), up("a", 3, 4)], now);
+    const d = decide({ state: "open" }, [up("c", 0.5, 0), up("b", 25, 0), up("a", 27, 4)], now);
     expect(d.may).toBe(false);
     expect(d.brake.state).toBe("paused");
     expect(Date.parse(d.brake.until as string)).toBe(now - 0.5 * H + 24 * H);
     expect(brakeWords(d.brake, now)).toContain("0 and 4");
   });
   it("stays open while either of the last two drew views", () => {
-    const d = decide({ state: "open" }, [up("b", 2, 0), up("a", 3, 400)], now);
+    const d = decide({ state: "open" }, [up("b", 25, 0), up("a", 27, 400)], now);
     expect(d.may).toBe(true);
     expect(d.brake.state).toBe("open");
   });
@@ -42,15 +42,20 @@ describe("the YouTube brake", () => {
     const testing = {
       state: "testing" as const,
       since: "2026-12-15T22:00:00Z",
-      test: { clip: "t", at: new Date(now - 2 * H).toISOString() },
+      test: { clip: "t", at: new Date(now - 25 * H).toISOString() },
     };
-    const good = decide(testing, [up("t", 2, 140)], now);
+    const good = decide(testing, [up("t", 25, 140)], now);
     expect(good.brake.state).toBe("open");
-    expect(good.since).toBe(now - 2 * H);
-    const bad = decide(testing, [up("t", 2, 3)], now);
+    expect(good.since).toBe(now - 25 * H);
+    const bad = decide(testing, [up("t", 25, 3)], now);
     expect(bad.brake.state).toBe("paused");
     expect(bad.may).toBe(false);
     const young = decide(testing, [up("t", 0.5, 0)], now);
     expect(young).toMatchObject({ may: false, testing: false });
+  });
+  it("judges nothing younger than a day (2026-12-17)", () => {
+    const d = decide({ state: "open" }, [up("b", 3, 0), up("a", 5, 0)], now);
+    expect(d).toMatchObject({ may: true });
+    expect(d.brake.state).toBe("open");
   });
 });

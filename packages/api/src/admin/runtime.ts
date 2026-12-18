@@ -3298,6 +3298,17 @@ app.post("/clips/read", async (c) => {
   return c.json({ ok: true, job });
 });
 
+// A YouTube channel's brake: GET shows both; POST ?ch=1|2&open=1 opens one.
+app.get("/clips/brake", async (c) => {
+  const { brakeOf } = await import("../clips/yt-brake.ts");
+  return c.json({ ok: true, ch1: await brakeOf(c.env, 1), ch2: await brakeOf(c.env, 2) });
+});
+app.post("/clips/brake", async (c) => {
+  const { openBrake } = await import("../clips/yt-brake.ts");
+  if (c.req.query("open") !== "1") return c.json({ ok: false, line: "open=1 only." });
+  return c.json({ ok: true, brake: await openBrake(c.env, c.req.query("ch") === "1" ? 1 : 2) });
+});
+
 // Upload one clip to YouTube by hand: ?id=&channel=1|2[&form=short|video]
 // (2026-12-17, the author asked for one clip on each channel now). Files the
 // same job as the clip page's button; a hand upload is never held by the
