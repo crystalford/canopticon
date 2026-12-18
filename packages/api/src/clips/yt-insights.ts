@@ -317,6 +317,16 @@ async function getJson<T>(
   return { ok: true, body: (await res.json()) as T };
 }
 
+/** Google's own reason from an error answer ({"error":{"message":…}}), else
+ *  the answer's start. */
+export function googleMessage(text: string): string {
+  try {
+    const m = (JSON.parse(text) as { error?: { message?: string } }).error?.message;
+    if (m) return m.slice(0, 200);
+  } catch {}
+  return text.slice(0, 200);
+}
+
 /** Any connected channel's key, the main one first. */
 async function anyAccess(env: Env, f: Fetch): Promise<string | null> {
   for (const ch of [1, 2] as Channel[]) {
@@ -403,6 +413,10 @@ export async function readRetention(env: Env, f: Fetch = fetch, now = new Date()
       metrics: "views,averageViewDuration,averageViewPercentage",
       dimensions: "video",
       filters: `video==${ids.join(",")}`,
+      // Analytics answers a report by video only with a sort and at most 200
+      // rows (its "top videos" report); without the sort it answered 400 on
+      // every check from 15 to 18 December.
+      sort: "-views",
       maxResults: "200",
     });
     const r = await getJson<{ rows?: Array<[string, number, number, number]> }>(
@@ -414,7 +428,7 @@ export async function readRetention(env: Env, f: Fetch = fetch, now = new Date()
       if (r.status === 403 || r.status === 401) {
         await markAnalytics(env, ch, false);
         refused = "Reconnect YouTube on Settings to let the site read watch time.";
-      } else refused = `YouTube Analytics answered ${r.status}.`;
+      } else refused = `YouTube Analytics answered ${r.status}: ${googleMessage(r.text)}`;
       continue;
     }
     await markAnalytics(env, ch, true);

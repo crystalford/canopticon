@@ -6,6 +6,7 @@ import {
   demandOf,
   demandPoints,
   queryOf,
+  watchedVideos,
 } from "../src/clips/demand";
 
 const now = Date.parse("2026-12-18T12:00:00Z");
@@ -54,5 +55,52 @@ describe("story demand (2026-12-18)", () => {
     expect(m.points).toBe(DEMAND_MAX_PTS);
     expect(clipDemand("A bill on fisheries", [d, other]).points).toBe(0);
     expect(demandLines([d])[0]).toContain("4,000 views an hour");
+  });
+});
+
+describe("going after what people are watching (2026-12-18)", () => {
+  const v = (id: string, channelId: string | undefined, vph: number) => ({
+    id,
+    title: `Video ${id}`,
+    channel: "Someone",
+    ...(channelId ? { channelId } : {}),
+    publishedAt: "2026-12-18T10:00:00Z",
+    views: vph * 2,
+    hours: 2,
+    vph,
+  });
+  const s = (title: string, vph: number, top: ReturnType<typeof v>[]) => ({
+    title,
+    keys: [],
+    terms: [],
+    vph,
+    videos: top.length,
+    views: 0,
+    top,
+    at: "2026-12-18T12:00:00Z",
+  });
+  const ours = new Set(["UC_cbc", "UC_ctv"]);
+
+  it("takes the fastest videos on the two most watched stories, from channels read here", () => {
+    const got = watchedVideos(
+      [
+        s("Small story", 300, [v("a", "UC_cbc", 200)]),
+        s("Major projects bill becomes law", 2856, [
+          v("b", "UC_other", 1500),
+          v("c", "UC_cbc", 900),
+          v("d", undefined, 800),
+          v("e", "UC_ctv", 40),
+        ]),
+        s("Alberta cyberattack", 1386, [v("f", "UC_ctv", 600), v("c", "UC_cbc", 900)]),
+        s("Third story", 1000, [v("g", "UC_cbc", 700)]),
+      ],
+      ours,
+    );
+    expect(got.map((x) => x.video.id)).toEqual(["c", "f"]);
+    expect(got[0]?.story.title).toBe("Major projects bill becomes law");
+  });
+
+  it("leaves a story too few are watching", () => {
+    expect(watchedVideos([s("Quiet", 200, [v("a", "UC_cbc", 150)])], ours)).toEqual([]);
   });
 });
