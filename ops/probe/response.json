@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:01:17Z",
-  "run_id": "50397365909",
+  "requested_at": "2026-12-18T22:02:06Z",
+  "run_id": "50397452167",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=cpac:8772d7b1-7eee-475b-8e51-41a6fd71d67b&force=1",
+  "path": "/v1/admin/clips/plan?source=cpac:a0899653-9c04-410e-9b5b-fa6faa056416&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 445 sentences of Minister MacKinnon Announces Investments in Canada’s Transportation Network and planned 0 cuts for 11.1 cents.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 200 sentences of Conservative MP Garnett Genuis Holds a News Conference and planned 0 cuts for 11.0 cents. Set aside: Genuis asks what Ottawa did before a deportation to China: scored under 6, so not cut; Genuis on a Canadian's wife deported from Thailand to China: scored under 7, so not cut.\"\n  ]\n}"
 }
