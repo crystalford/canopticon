@@ -27,6 +27,13 @@ export interface SettingsArgs {
   /** The same for the second channel's key (2026-12-16): each channel is
    *  reconnected on its own, so the fold stays until both can read. */
   ytAnalytics2?: boolean | null;
+  /** Google Analytics (2026-12-17, site/traffic.ts): the property read and
+   *  the ones the approved account can choose from; null when not connected. */
+  ga?: {
+    property: string | null;
+    propertyName: string | null;
+    properties: Array<{ id: string; name: string; account: string }>;
+  } | null;
   /** The home downloader (2026-12-11): its status, and its install command
    *  right after it is set up. */
   fetcher?: { status: AgentStatus; hasToken: boolean; setup?: string | null };
@@ -117,6 +124,36 @@ ${second ? `<li>Then press <strong>Reconnect the second channel</strong> and pic
 <form method="post" action="/op/admin/clips/youtube/start" class="cl-keyform" autocomplete="off"><input name="clientId" type="text" placeholder="Client ID" required spellcheck="false" autocomplete="one-time-code" data-1p-ignore data-lpignore="true"><input name="clientSecret" type="text" placeholder="Client secret" required spellcheck="false" autocomplete="one-time-code" data-1p-ignore data-lpignore="true"><button type="submit" class="btn primary">Connect YouTube</button></form></details></li></ul>`;
 }
 
+/** Google Analytics: connect, choose the property, disconnect. Every step
+ *  Google needs first is written out (the author has found steps skipped). */
+export function gaRow(ga: SettingsArgs["ga"], youtube: boolean): string {
+  const steps = `<ol class="cl-steps"><li>Open <a href="https://console.cloud.google.com/apis/library" class="ulink" rel="noopener">Google Cloud → APIs &amp; Services → Library</a> and pick the same project as YouTube (the project menu at the top).</li><li>Search <strong>Google Analytics Data API</strong>, open it and press <strong>Enable</strong>.</li><li>Back in the Library, search <strong>Google Analytics Admin API</strong> and press <strong>Enable</strong> (it lists your properties).</li><li>Come back here and press <strong>Connect Google Analytics</strong>. On Google's screen pick the Google account that owns canopticon.com's Analytics property (it can differ from the YouTube channel's).</li><li>If Google says the app isn't verified, press <strong>Advanced</strong>, then <strong>Go to</strong> the app, as you did for YouTube. Tick the box to let it see your Analytics data, then <strong>Continue</strong>.</li></ol>`;
+  if (!ga)
+    return `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<details class="sh-con" open><summary><strong>Google Analytics</strong> is not connected. <span class="ulink">How to connect it</span></summary>${steps}${
+      youtube
+        ? '<form method="post" action="/op/admin/ga/start"><button type="submit" class="btn primary">Connect Google Analytics</button></form>'
+        : '<p class="adm-q">Connect YouTube first, under Short videos: Analytics uses the same Google app.</p>'
+    }</details></li></ul>`;
+  const choose =
+    ga.properties.length > 1 || !ga.property
+      ? `<form method="post" action="/op/admin/ga/property" class="cl-keyform"><select name="property" aria-label="Analytics property">${ga.properties
+          .map(
+            (p) =>
+              `<option value="${esc(p.id)}"${p.id === ga.property ? " selected" : ""}>${esc(p.name)}${p.account ? ` (${esc(p.account)})` : ""}</option>`,
+          )
+          .join(
+            "",
+          )}</select><button type="submit" class="btn${ga.property ? "" : " primary"}">Read this one</button></form>`
+      : "";
+  return `<ul class="sh-accs"><li class="sh-acc">${mark(!!ga.property)}<span class="sh-acc-n"><strong>Google Analytics</strong> ${
+    ga.property
+      ? `is connected: reading ${esc(ga.propertyName ?? ga.property)}. <a href="/admin/traffic" class="ulink">See the traffic</a>`
+      : ga.properties.length
+        ? "is connected. Choose which property is canopticon.com's."
+        : "is connected, but that account can read no Analytics property. Disconnect and connect with the account that owns it."
+  }</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="ga_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li></ul>${choose}`;
+}
+
 export function renderSettings(a: SettingsArgs): string {
   const flash = a.flash.error
     ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
@@ -137,6 +174,7 @@ ${section("clips", "Clips and research", `Claude reads each Question Period, pla
 ${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null, a.ytAnalytics2 ?? null))}
 ${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}
 ${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
+${section("traffic", "Site traffic", "Visitors, pages read and where readers came from, read from Google Analytics for the Traffic page.", gaRow(a.ga ?? null, !!a.youtube))}
 ${section("share", "Posting new pieces", "Bluesky and Mastodon post a new piece from the Share page with one button.", accountsSection({ accounts: a.accounts }))}
 ${section("email", "Email", "The weekly email to readers who follow the site.", email)}`;
   return shell({

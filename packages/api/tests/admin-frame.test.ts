@@ -181,6 +181,7 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
     const { TAB_GROUPS, clipsTabs, clipsFilter } = await import("../src/site/pages/clips-tabs");
     expect(ADMIN_PLACES.map((p) => p.name)).toEqual([
       "Overview",
+      "Traffic",
       "Writing",
       "Clips",
       "Studio",

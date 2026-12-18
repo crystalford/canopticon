@@ -410,6 +410,28 @@ app.get("/admin", async (c) => {
   );
 });
 
+// Traffic: who reads the site, from Google Analytics (2026-12-17,
+// site/traffic.ts).
+app.get("/admin/traffic", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/traffic"), { status: 401 });
+  const tr = await import("./traffic");
+  const { PERIODS, renderTraffic } = await import("./pages/traffic");
+  const asked = Number(c.req.query("days") ?? 28);
+  const days = (PERIODS as readonly number[]).includes(asked) ? asked : 28;
+  const key = await tr.gaKey(c.env);
+  const report = key?.property
+    ? await tr.traffic(c.env, days).catch((e: Error) => ({ ok: false as const, reason: e.message }))
+    : null;
+  return html(
+    renderTraffic({
+      report,
+      connected: !!key,
+      days,
+      flash: { done: c.req.query("done"), error: c.req.query("error") },
+    }),
+  );
+});
+
 // Writing: conversations with Claude, the composer, and uploads waiting.
 app.get("/admin/write", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/write"), { status: 401 });
@@ -468,6 +490,16 @@ app.get("/admin/settings", async (c) => {
       buffer: (await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
       youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
+      ga: await (async () => {
+        const k = await (await import("./traffic")).gaKey(c.env);
+        return k
+          ? {
+              property: k.property ?? null,
+              propertyName: k.propertyName ?? null,
+              properties: k.properties ?? [],
+            }
+          : null;
+      })(),
       ytAnalytics: await (await import("../clips/yt-insights"))
         .analyticsGranted(c.env, 1)
         .catch(() => null),

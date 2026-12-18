@@ -2151,6 +2151,21 @@ app.get("/clips/recordings", async (c) => {
   ).catch(() => []);
   return c.json({ ok: true, n: rows.length, recordings: rows, fetches });
 });
+// Read-only: site traffic from Google Analytics (2026-12-17, site/traffic.ts),
+// with which property is read. No tokens or account addresses are returned.
+app.get("/traffic", async (c) => {
+  const tr = await import("../site/traffic.ts");
+  const days = Math.min(365, Math.max(1, Number(c.req.query("days") ?? 28) || 28));
+  const k = await tr.gaKey(c.env);
+  if (!k) return c.json({ ok: false, connected: false });
+  const report = await tr.traffic(c.env, days, fetch, { fresh: c.req.query("fresh") === "1" });
+  return c.json({
+    connected: true,
+    property: k.propertyName ?? k.property ?? null,
+    properties: (k.properties ?? []).map((p) => p.name),
+    ...report,
+  });
+});
 // Read-only: what each network has waiting, posted today, is expected to
 // get later today, and when its older clips clear (2026-12-16).
 app.get("/clips/flow", async (c) => {

@@ -334,6 +334,23 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .hm-tv { display: flex; align-items: center; gap: 8px; font-size: var(--t-xl); font-weight: 650; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .hm-tv small { font-size: var(--t-ui); font-weight: 500; color: var(--muted); }
 .hm-ts { font-size: var(--t-xs); color: var(--muted); }
+/* Admin's Traffic page (2026-12-17, pages/traffic.ts). */
+.tr-per { display: flex; gap: 6px; }
+.tr-chart { margin: 8px 0 0; }
+.tr-chart svg { display: block; width: 100%; height: 140px; }
+.tr-bar:hover path { opacity: .72; }
+.tr-chart figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: var(--t-xs); color: var(--muted); }
+.tr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tr-bl { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.tr-bl li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: var(--t-sm); }
+.tr-bn { color: var(--ink); overflow-wrap: anywhere; }
+.tr-bv { font-variant-numeric: tabular-nums; color: var(--ink); }
+.tr-bv small { color: var(--muted); }
+.tr-bt { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--tint-2); overflow: hidden; }
+.tr-bt span { display: block; height: 100%; border-radius: 3px; background: var(--cobalt); }
+.tr-t td { font-variant-numeric: tabular-nums; }
+.tr-pg { white-space: normal !important; min-width: 220px; }
+.tr-pg small { display: block; color: var(--muted); font-size: var(--t-xs); overflow-wrap: anywhere; }
 .hm-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
 .hm-dot.on { background: var(--green); outline: 3px solid var(--green-wash); }
 .hm-h-a { margin-left: auto; font-size: var(--t-sm); font-weight: 500; color: var(--cobalt); text-decoration: none; }
