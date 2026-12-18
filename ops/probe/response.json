@@ -1,6 +1,6 @@
 {
-  "requested_at": "2026-12-18T10:32:25Z",
-  "run_id": "50276862515",
+  "requested_at": "2026-12-18T10:39:56Z",
+  "run_id": "50278068586",
   "method": "POST",
   "path": "/v1/admin/clips/trends",
   "status": 200,
