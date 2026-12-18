@@ -174,7 +174,10 @@ export const paceWords = (p: Pace) =>
  *  social.ts's `fileFor` before they are sent. */
 const FITS: Record<Exclude<DripNet, "x" | "youtube2">, { maxS: number; vertical: boolean }> = {
   tiktok: { maxS: 600, vertical: true },
-  youtube: { maxS: 3600, vertical: false },
+  // Shorts only on autopilot (2026-12-17): of the last two weeks' uploads,
+  // clips drew a typical 422 views and exchanges, mostly over three minutes
+  // and so ordinary videos, 16. A longer cut goes up by hand.
+  youtube: { maxS: 180, vertical: true },
   instagram: { maxS: 180, vertical: true },
   threads: { maxS: 180, vertical: true },
   facebook: { maxS: 1200, vertical: false },

@@ -20,6 +20,7 @@
 import { RUBRIC } from "./judge";
 import { GOVERNMENT_ROLE, type Turn, stripMarks } from "./moments";
 import { type Span, frenchShare } from "./parlvu";
+import { quoteTitleOf } from "./title-test";
 
 export type CutKind = "clip" | "exchange" | "thread";
 
@@ -200,6 +201,7 @@ ${POST_SCORE_RULES}
 
 For every cut, write:
 - "headline": under 70 characters, naming who and the subject, the way a person would say it ("Poilievre presses Carney on Stellantis", "Every question on the Stellantis plant, 8 December"). It names the subject and never carries a verdict or a finding; no colon, no quotation.
+- "quote_title": the speaker's own sharpest line as a title: their surname, a colon, then their exact words in double quotation marks (Poilievre: "Kick them out of the country."), under 90 characters in all. Copy the words exactly from the transcript; a shortened line may drop words only at its start or end. Empty when no single line stands on its own.
 - "story": the running subject it belongs to, one to four words, the way a newsroom would file it ("Stellantis", "Bail and repeat offenders", "Bill C-39", "Alto high-speed rail"). Cuts on the same subject take the same words; reuse a name from the stories already running when it fits.
 - "dek": one or two plain sentences: who asked whom about what, and what the answer said, from the transcript.
 - "post": the words posted with it on X, plain, the way a person would say it: who, where, the point. Quote only exact words from the transcript. No hashtags, emoji, judging adjectives, "watch" or questions asked to draw replies. Under 240 characters.
@@ -242,6 +244,7 @@ export const PLAN_TOOL = {
               },
             },
             headline: { type: "string" },
+            quote_title: { type: "string" },
             story: { type: "string" },
             dek: { type: "string" },
             post: { type: "string" },
@@ -484,6 +487,9 @@ export interface PlannedCut {
   kind: CutKind;
   segments: PlannedSegment[];
   headline: string;
+  /** The speaker's own line as a title, checked against the words
+   *  (title-test.ts); null when none. */
+  titleQuote?: string | null;
   /** The running subject, for grouping on the Videos page. */
   story: string;
   dek: string;
@@ -740,6 +746,7 @@ export function parsePlan(
       kind,
       segments: segs,
       headline,
+      titleQuote: quoteTitleOf(r.quote_title, text),
       story: storyName(r.story),
       dek: String(r.dek ?? "").trim(),
       post: String(r.post ?? "").trim(),

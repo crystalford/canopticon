@@ -73,7 +73,10 @@ describe("the drip (2026-12-13): each network at its own pace", () => {
     expect(fits("threads", { ...v, clip_end: 300 })).toBe(false);
     expect(fits("tiktok", { ...v, clip_end: 500 })).toBe(true);
     expect(fits("bluesky", { ...v, vertical_key: null })).toBe(false);
-    expect(fits("youtube", { ...v, vertical_key: null })).toBe(true);
+    // Shorts only on autopilot (2026-12-17).
+    expect(fits("youtube", { ...v, vertical_key: null })).toBe(false);
+    expect(fits("youtube", { ...v, clip_end: 300 })).toBe(false);
+    expect(fits("youtube", v)).toBe(true);
   });
 
   it("takes the best clip a network has not had, two a story a day, never two in a row", () => {

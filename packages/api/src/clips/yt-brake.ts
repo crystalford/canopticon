@@ -14,6 +14,15 @@
 //            enough and the channel opens again, taking only cuts made since
 //            the test, or under and it pauses again.
 // Uploads by hand are never stopped; they count like any other.
+//
+// A flatline (2026-12-17, the author: the second channel "is flatlined …
+// the system should have detected it … detect it's flatlined on recent
+// uploads. pause. wait, watch, wait a day, then try one"): its last four
+// Shorts drew 0 or 1 views hours after going up, while the rule above,
+// judging only uploads a day old, saw nothing. So an open channel also
+// pauses when its newest FLAT_RUN uploads, each at least FLAT_AFTER_MIN old,
+// all drew under FLAT_MAX_VIEWS; and a test that reaches BRAKE_MIN_VIEWS
+// opens the channel without waiting the whole day.
 
 import type { Env } from "../env";
 import { all } from "../lib/d1";
@@ -30,6 +39,12 @@ export const BRAKE_MIN_VIEWS = 25;
 export const BRAKE_AFTER_MIN = 24 * 60;
 /** How long a pause lasts, from the upload that tripped it. */
 export const BRAKE_PAUSE_H = 24;
+/** A flatline: this many newest uploads in a row … */
+export const FLAT_RUN = 3;
+/** … each at least this old (minutes) … */
+export const FLAT_AFTER_MIN = 180;
+/** … all under this many views. */
+export const FLAT_MAX_VIEWS = 10;
 
 export interface Brake {
   state: "open" | "paused" | "testing";
@@ -66,14 +81,38 @@ async function save(env: Env, ch: Channel, b: Brake): Promise<void> {
   await putSecret(env, keyOf(ch), JSON.stringify(b), "brake").catch(() => {});
 }
 
-/** Opens a channel's brake by hand, taking only cuts made from now. */
-export async function openBrake(env: Env, ch: Channel, now = new Date()): Promise<Brake> {
-  const b: Brake = { state: "open", since: now.toISOString(), why: "Opened by hand" };
+/** Opens a channel's brake by hand. It takes no "since": a hand opening of
+ *  17 December kept every cut made before it out, so a 7 cut afterwards went
+ *  ahead of a 9 cut an hour earlier. */
+export async function openBrake(env: Env, ch: Channel, _now = new Date()): Promise<Brake> {
+  const b: Brake = { state: "open", why: "Opened by hand" };
   await save(env, ch, b);
   return b;
 }
 
-const viewsWords = (us: Upload[]) => us.map((u) => `${u.views ?? 0}`).join(" and ");
+/** Pauses a channel by hand until a time; then it tests with one new cut,
+ *  like any pause. */
+export async function pauseBrake(
+  env: Env,
+  ch: Channel,
+  until: Date,
+  why = "Paused by hand",
+  now = new Date(),
+): Promise<Brake> {
+  const b: Brake = {
+    state: "paused",
+    since: now.toISOString(),
+    until: until.toISOString(),
+    why,
+  };
+  await save(env, ch, b);
+  return b;
+}
+
+const viewsWords = (us: Upload[]) => {
+  const v = us.map((u) => `${u.views ?? 0}`);
+  return v.length > 1 ? `${v.slice(0, -1).join(", ")} and ${v[v.length - 1]}` : (v[0] ?? "");
+};
 
 /** The next state, from the state and the channel's uploads (newest first,
  *  views read now). Pure. */
@@ -105,10 +144,13 @@ export function decide(
         since: b.since ? Date.parse(b.since) : null,
       };
     }
-    // Not up yet, or too young to judge: wait.
-    if (!t || t.views === null || now - Math.max(at, t.at) < BRAKE_AFTER_MIN * 60_000)
+    if (!t || t.views === null) return { brake: b, may: false, testing: false, since: null };
+    const age = now - Math.max(at, t.at);
+    const passed = t.views >= BRAKE_MIN_VIEWS && age >= FLAT_AFTER_MIN * 60_000;
+    // Too young to judge, and not yet drawing views: wait.
+    if (!passed && age < BRAKE_AFTER_MIN * 60_000)
       return { brake: b, may: false, testing: false, since: null };
-    if (t.views >= BRAKE_MIN_VIEWS) {
+    if (passed) {
       const open: Brake = {
         state: "open",
         since: new Date(t.at).toISOString(),
@@ -124,7 +166,26 @@ export function decide(
     };
     return { brake: paused, may: false, testing: false, since: null };
   }
-  // Open.
+  // Open. A flatline: the newest few, hours old, all near nothing.
+  const settled = uploads.filter((u) => now - u.at >= FLAT_AFTER_MIN * 60_000 && u.views !== null);
+  const run = settled.slice(0, FLAT_RUN);
+  if (
+    run.length === FLAT_RUN &&
+    run.every((u) => (u.views ?? 0) < FLAT_MAX_VIEWS) &&
+    // and nothing newer is drawing views yet
+    uploads
+      .filter((u) => u.at >= (run[run.length - 1]?.at ?? 0))
+      .every((u) => (u.views ?? 0) < FLAT_MAX_VIEWS)
+  ) {
+    const newest = Math.max(...uploads.map((u) => u.at));
+    const paused: Brake = {
+      state: "paused",
+      since: new Date(now).toISOString(),
+      until: new Date(newest + BRAKE_PAUSE_H * 3600_000).toISOString(),
+      why: `Paused: the last ${FLAT_RUN} Shorts drew ${viewsWords(run)} views after ${FLAT_AFTER_MIN / 60} hours`,
+    };
+    return { brake: paused, may: false, testing: false, since: null };
+  }
   const last2 = ripe.slice(0, 2);
   if (last2.length === 2 && last2.every((u) => (u.views ?? 0) < BRAKE_MIN_VIEWS)) {
     const newest = Math.max(...uploads.map((u) => u.at));

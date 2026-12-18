@@ -1794,6 +1794,10 @@ app.get("/admin/clips/youtube", async (c) => {
       lastRead,
       reading: jobs.length > 0,
       networks: await (await import("../clips/buffer-stats")).networkWeek(c.env).catch(() => []),
+      titles: await (async () => {
+        const t = await import("../clips/title-test");
+        return t.titleWords(await t.titleReport(c.env));
+      })().catch(() => undefined),
       review: await (async () => {
         const rv = await import("../clips/review");
         const running = await all<{ id: string }>(

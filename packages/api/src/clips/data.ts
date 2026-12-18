@@ -60,6 +60,8 @@ export interface ClipRow {
   kind?: string | null;
   /** The running subject (2026-12-09), for grouping on the Videos page. */
   story?: string | null;
+  /** The speaker's own line as a title (title-test.ts). */
+  title_quote?: string | null;
   /** A receipt's cards (2026-12-09), as JSON: kicker, quote, who, seconds. */
   cards?: string | null;
   /** One of its session's one or two biggest moments (migration 0087). */

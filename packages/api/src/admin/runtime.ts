@@ -3352,10 +3352,21 @@ app.get("/clips/brake", async (c) => {
   const { brakeOf } = await import("../clips/yt-brake.ts");
   return c.json({ ok: true, ch1: await brakeOf(c.env, 1), ch2: await brakeOf(c.env, 2) });
 });
+// ?ch=1|2&open=1, or &pause=1&until=<ISO> (then it tests with one new cut).
 app.post("/clips/brake", async (c) => {
-  const { openBrake } = await import("../clips/yt-brake.ts");
-  if (c.req.query("open") !== "1") return c.json({ ok: false, line: "open=1 only." });
-  return c.json({ ok: true, brake: await openBrake(c.env, c.req.query("ch") === "1" ? 1 : 2) });
+  const { openBrake, pauseBrake } = await import("../clips/yt-brake.ts");
+  const ch = c.req.query("ch") === "1" ? 1 : 2;
+  if (c.req.query("pause") === "1") {
+    const until = new Date(c.req.query("until") ?? "");
+    if (!Number.isFinite(until.getTime()))
+      return c.json({ ok: false, line: "until=<ISO> needed." });
+    return c.json({
+      ok: true,
+      brake: await pauseBrake(c.env, ch, until, c.req.query("why") || "Paused by hand"),
+    });
+  }
+  if (c.req.query("open") !== "1") return c.json({ ok: false, line: "open=1 or pause=1." });
+  return c.json({ ok: true, brake: await openBrake(c.env, ch) });
 });
 
 // Upload one clip to YouTube by hand: ?id=&channel=1|2[&form=short|video]
