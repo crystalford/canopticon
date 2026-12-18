@@ -1177,9 +1177,15 @@ export async function sendShorts(
       }
     })();
     const sentYt = sentTo.includes("youtube") || sentTo.includes("youtube2");
-    const room = direct ? await mainChannelOpen(env) : null;
+    // A button pressed by hand overrides the channels' day limits and the
+    // main channel's gap (2026-12-17, the author: "if i manually submit, that
+    // should override any sort of limit"); hand uploads still count, so
+    // autopilot waits after them. Only YouTube's own limit can refuse it.
+    const hand = !opts.auto;
+    const room = direct && !hand ? await mainChannelOpen(env) : null;
     const mainFull = !!room && !room.open;
-    const secondFull = second && ((await networkDay(env)).youtube2 ?? 0) >= YOUTUBE2_PER_DAY;
+    const secondFull =
+      !hand && second && ((await networkDay(env)).youtube2 ?? 0) >= YOUTUBE2_PER_DAY;
     const high = (r.post_score ?? 0) + (r.post_timing ?? 0) >= YOUTUBE_MIN_SCORE;
     const pick = youtubeChannel({
       only: opts.only === "youtube2" ? 2 : opts.only === "youtube" ? 1 : null,
