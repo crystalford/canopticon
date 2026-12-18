@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T00:09:38Z",
-  "run_id": "50189669133",
-  "method": "POST",
-  "path": "/v1/admin/clips/brake?ch=2&open=1",
+  "requested_at": "2026-12-18T00:52:04Z",
+  "run_id": "50196173242",
+  "method": "GET",
+  "path": "/v1/admin/traffic",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"brake\": {\n    \"state\": \"open\",\n    \"since\": \"2026-12-18T00:09:38.782Z\",\n    \"why\": \"Opened by hand\"\n  }\n}"
+  "body": "{\n  \"ok\": false,\n  \"connected\": false\n}"
 }
