@@ -38,6 +38,8 @@ export interface YouTubePage {
   searches?:
     | { trends: Trend[]; at: string | null; error: string | null; granted: boolean }
     | undefined;
+  /** The new ranking against the old rules (2026-12-18, shadow.ts). */
+  shadow?: { lines: string[]; recorded: number } | undefined;
   /** Quote titles against summary titles (2026-12-17, title-test.ts). */
   titles?: string | undefined;
   /** The weekly review (2026-12-16, review.ts): its rules and last summary. */
@@ -91,18 +93,24 @@ export function demandSection(stories: StoryDemand[]): string {
       return `<tr><td><b>${esc(s.title)}</b>${lead ? `<br><span class="adm-k">Fastest: ${esc(lead.title)}, ${esc(lead.channel)}, ${lead.vph.toLocaleString("en-CA")} an hour</span>` : ""}</td><td>${s.vph.toLocaleString("en-CA")}</td><td>${s.videos}</td><td>+${demandPoints(s.vph, top)}</td></tr>`;
     })
     .join("");
-  return `<section class="adm-card yt-card" id="demand"><h2>What people are watching now, by story</h2><p class="adm-k">For each story the outlets are on, the views an hour that videos about it are drawing on YouTube in Canada over the last two days, measured every few hours. Every network's line is ordered by the editor's score plus these points (the most watched story ${DEMAND_MAX_PTS}, a point less each time the views halve), and the editor is shown this list before it cuts. The editor's score still decides what may post at all.</p>${
+  return `<section class="adm-card yt-card" id="demand"><h2>What people are watching now, by story</h2><p class="adm-k">For each story the outlets are on, the views an hour that videos about it are drawing on YouTube in Canada over the last two days, measured every few hours. The new ranking being tested would add these points to a clip on the story (the most watched story ${DEMAND_MAX_PTS}, a point less each time the views halve). For now they change nothing: the lines go by the editor's score and the timing points, and the comparison above shows which order does better.</p>${
     stories.length
       ? `<div class="sx-tw"><table class="sx-t yt-t"><thead><tr><th>Story</th><th>Views an hour</th><th>Videos</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : '<p class="adm-q">Nothing measured in the last twelve hours. It measures at the next full check.</p>'
   }</section>`;
 }
 
+/** The new ranking against the old rules (shadow.ts). Pure. */
+export function shadowSection(s: YouTubePage["shadow"]): string {
+  if (!s) return "";
+  return `<section class="adm-card yt-card" id="shadow"><h2>Old rules against the new ranking</h2><p class="adm-k">Clips are chosen and posted by the rules of 16 December: the editor's score plus the timing points. The new ranking (what people are watching on YouTube and searching on Google) runs beside them and changes nothing. Each cut records the points the new ranking would have given it, and once a post is a day old the two orders are compared: when they would have put two clips in a different order, which one drew more views. If the new ranking wins clearly over a week or two, it can be switched on piece by piece.</p>${s.lines.map((l) => `<p>${esc(l)}</p>`).join("")}<p class="adm-k">${s.recorded} cuts recorded so far.</p></section>`;
+}
+
 /** Google Trends' top and rising searches for Canada. Pure. */
 export function searchSection(s: YouTubePage["searches"]): string {
   if (!s) return "";
   const head =
-    '<section class="adm-card yt-card" id="searches"><h2>What Canadians are searching on Google</h2><p class="adm-k">Google Trends\' top 25 and rising 25 searches in Canada for the newest day Google has published, read twice a day. A clip whose headline or story carries every telling word of one gets points by its rank (top five 3, to twelfth 2, else 1), and takes the larger of these and its story\'s YouTube points. The editor is shown the list too. Most are sport, shows and weather.</p>';
+    '<section class="adm-card yt-card" id="searches"><h2>What Canadians are searching on Google</h2><p class="adm-k">Google Trends\' top 25 and rising 25 searches in Canada for the newest day Google has published, read twice a day. The new ranking being tested would give a clip whose headline or story carries every telling word of one points by its rank (top five 3, to twelfth 2, else 1), the larger of these and its story\'s YouTube points. For now they change nothing. Most are sport, shows and weather.</p>';
   if (!s.granted)
     return `${head}<p class="adm-q">Not connected yet: Settings → Site traffic → Google Trends has the two steps.</p></section>`;
   if (!s.trends.length)
@@ -236,7 +244,7 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     "Clips",
     "What YouTube tells the clipper: how long people watch your clips, what is breaking out on other channels, and what viewers ask.",
     readBtn,
-  )}${clipsTabs("youtube")}${note}${strip}${last}${review}${demandSection(a.demand ?? [])}${searchSection(a.searches)}${a.titles ? `<section class="adm-card yt-card"><h2>Quote titles against summary titles</h2><p class="adm-k">Half the new cuts that have a quote title (the speaker's own line, word for word) go to YouTube under it, half under the headline, picked by the clip's id. Counted once an upload is a day old.</p><p>${esc(a.titles)}</p></section>` : ""}${retention}${networks}${radar}${comments}`;
+  )}${clipsTabs("youtube")}${note}${strip}${last}${review}${shadowSection(a.shadow)}${demandSection(a.demand ?? [])}${searchSection(a.searches)}${a.titles ? `<section class="adm-card yt-card"><h2>Quote titles against summary titles</h2><p class="adm-k">Half the new cuts that have a quote title (the speaker's own line, word for word) go to YouTube under it, half under the headline, picked by the clip's id. Counted once an upload is a day old.</p><p>${esc(a.titles)}</p></section>` : ""}${retention}${networks}${radar}${comments}`;
   return shell({
     title: "YouTube",
     description: "What YouTube tells the clipper.",

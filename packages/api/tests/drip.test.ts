@@ -16,20 +16,23 @@ import { laneBarSql, ottawaAt } from "../src/clips/queue";
 
 describe("the drip (2026-12-13): each network at its own pace", () => {
   it("starts each network at the pace agreed", () => {
-    // 2026-12-16: the catch-all networks take everything cut (PLAN_MIN, 7).
-    expect(PACE_DEFAULTS.tiktok).toEqual({ perDay: 10, min: 7 });
+    // The catch-all networks take everything cut (PLAN_MIN): 7 from
+    // 2026-12-16, back to 6 on 2026-12-18 with the 16 December rules.
+    expect(PACE_DEFAULTS.tiktok).toEqual({ perDay: 10, min: 6 });
     expect(PACE_DEFAULTS.youtube).toEqual({ perDay: 3, min: 8 });
-    expect(PACE_DEFAULTS.youtube2).toEqual({ perDay: 5, min: 7 });
-    expect(PACE_DEFAULTS.threads).toEqual({ perDay: 8, min: 7 });
+    expect(PACE_DEFAULTS.youtube2).toEqual({ perDay: 10, min: 6 });
+    expect(PACE_DEFAULTS.threads).toEqual({ perDay: 8, min: 6 });
     expect(PACE_DEFAULTS.bluesky).toEqual({ perDay: 6, min: 7 });
     expect(PACE_DEFAULTS.x).toEqual({ perDay: 4, min: 7 });
     expect(DRIP_NETS).toContain("instagram");
-    expect(NEWS_EXTRA).toBe(0);
+    expect(NEWS_EXTRA).toBe(1);
   });
 
-  it("posts each story as it is ready, an hour apart whatever the most a day (story-first)", () => {
-    expect(gapFor(10)).toBe(60);
-    expect(gapFor(4)).toBe(60);
+  it("spreads each network's posts over the posting hours", () => {
+    expect(gapFor(10)).toBe(96);
+    expect(gapFor(8)).toBe(120);
+    expect(gapFor(6)).toBe(160);
+    expect(gapFor(4)).toBe(240);
     expect(gapFor(40)).toBe(60);
   });
 
@@ -37,7 +40,7 @@ describe("the drip (2026-12-13): each network at its own pace", () => {
     expect(clampPace("tiktok", { perDay: 40, min: 2 })).toEqual({ perDay: 15, min: 5 });
     expect(clampPace("threads", { perDay: Number.NaN, min: 11 })).toEqual({ perDay: 8, min: 10 });
     expect(paceWords({ perDay: 0, min: 6 })).toBe("Off");
-    expect(paceWords({ perDay: 8, min: 6 })).toBe("one a story, at most 8 a day, scored 6 or more");
+    expect(paceWords({ perDay: 8, min: 6 })).toBe("8 a day, scored 6 or more");
   });
 
   it("can hold the news channels' own clips higher (no longer by default)", () => {

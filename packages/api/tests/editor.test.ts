@@ -152,10 +152,11 @@ describe("the editor's transcript", () => {
     const outside = parsePlan(input, lines, pieces, [], true, 8);
     expect(outside.items.map((i) => i.score)).toEqual([8]);
     expect(outside.dropped.join(" ")).toContain("scored under 8");
-    // In the House too, nothing under PLAN_MIN (7 since 2026-12-16) is cut.
-    const low = parsePlan({ items: [cut(1, 4, 8), cut(7, 10, 6)] }, lines, pieces);
+    // In the House too, nothing under PLAN_MIN (6; 7 from 2026-12-16 to
+    // 2026-12-18) is cut.
+    const low = parsePlan({ items: [cut(1, 4, 8), cut(7, 10, 5)] }, lines, pieces);
     expect(low.items.map((i) => i.score)).toEqual([8]);
-    expect(low.dropped.join(" ")).toContain("scored under 7");
+    expect(low.dropped.join(" ")).toContain("scored under 6");
     expect(editorSystem("a Senate sitting", true)).toContain(OUTSIDE_BAR);
     expect(EDITOR_SYSTEM).not.toContain(OUTSIDE_BAR);
     expect(isHouse("parlvu", "Question Period for HoC Sitting No. 180")).toBe(true);

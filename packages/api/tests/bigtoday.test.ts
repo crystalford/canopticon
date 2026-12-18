@@ -221,13 +221,12 @@ describe("riding the wave (2026-12-13)", () => {
     expect(t).toContain("Canada, India clinch trade deal (2 outlets)");
     expect(t).toContain(`planned from ${WAVE_PLAN_MIN}`);
   });
-  it("lets a wave story's strong second clip go, never twice in a row (story-first)", async () => {
+  it("lets a wave story post three times a day on a lane, never twice in a row", async () => {
     const { arrange } = await import("../src/clips/spread");
-    const c = (id: string, story: string, wave = false, from = 0, score = 8) => ({
+    const c = (id: string, story: string, wave = false, from = 0) => ({
       id,
       story,
       wave,
-      score,
       spans: [{ source: id, from, to: from + 30 }],
     });
     const cands = [
@@ -239,9 +238,9 @@ describe("riding the wave (2026-12-13)", () => {
     ];
     const now = (l: ReturnType<typeof arrange>) =>
       l.order.filter((x) => !l.later.has(x.id)).map((x) => x.id);
-    expect(now(arrange(cands, [], 0, 5))).toEqual(["a", "c", "b"]);
+    expect(now(arrange(cands, [], 0, 5))).toEqual(["a", "c", "b", "e", "d"]);
     const plain = cands.map((x) => ({ ...x, wave: false }));
-    expect(now(arrange(plain, [], 0, 5))).toEqual(["a", "c"]);
+    expect(now(arrange(plain, [], 0, 5))).toEqual(["a", "c", "b", "e"]);
   });
   it("reads a video's description without the channel's own lines", async () => {
     const { noteLead } = await import("../src/clips/watch");

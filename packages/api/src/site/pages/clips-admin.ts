@@ -29,6 +29,7 @@ import {
 import {
   DRIP_NAMES,
   type DripNet,
+  NEWS_EXTRA,
   PACE_BOUNDS,
   PACE_DEFAULTS,
   type Pace,
@@ -142,8 +143,9 @@ function placeWords(p: LanePlace | undefined): string | null {
 /** The posting score and what it rests on. */
 function scoreLine(r: ClipRow): string {
   if (r.post_score == null) return "";
-  const total = r.post_score;
-  return `<p class="cq-plan"><span class="cq-score${total < MIN_POST_SCORE ? " low" : ""}">${total} of 10</span>${r.post_why ? ` ${esc(r.post_why)}` : ""}</p>`;
+  const t = r.post_timing ?? 0;
+  const total = r.post_score + t;
+  return `<p class="cq-plan"><span class="cq-score${total < MIN_POST_SCORE ? " low" : ""}">${total} of 10</span>${t ? ` <span class="adm-k">(${r.post_score}, plus ${t} for timing)</span>` : ""}${r.post_why ? ` ${esc(r.post_why)}` : ""}${t && r.timing_why ? ` ${esc(r.timing_why)}` : ""}</p>`;
 }
 
 /** Where a cut is headed (2026-12-16, rewritten from the drip's own lines,
@@ -163,7 +165,7 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
     parts.push(places.map((p) => `${DRIP_NAMES[p.net]} ${ordinal(p.place)}`).join(", "));
   let line = parts.length ? `Waiting: ${parts.join("; ")}.` : "";
   if (!line && !bufferOf(r).length && !r.x_id) {
-    const total = r.post_score ?? 0;
+    const total = (r.post_score ?? 0) + (r.post_timing ?? 0);
     const len = length(r);
     line = !r.public
       ? "Off the site, so autopilot leaves it."
@@ -794,7 +796,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     }</li>`;
   const moreHand = hand.slice(1);
   const upNextList = ups.length
-    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">One clip a story on each network, the best one. Today's news goes out within minutes of being cut, the rest an hour apart, and a clip leaves the line a day after it was cut. Times are estimates.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
+    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Today's news goes out within minutes of being cut. Everything else goes at each network's pace, and a clip leaves the line a day after it was cut. Times are estimates.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
         moreHand.length
           ? `<p class="ap-more">You also queued for X: ${moreHand.map((h) => `<a href="/admin/clips/${h.id}" class="ulink">${esc(h.headline)}</a>`).join(", ")}.</p>`
           : ""
@@ -830,11 +832,11 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     .filter((n) => shown.has(n))
     .map(
       (n) =>
-        `<tr><th scope="row">${networkIcon(n, 18)} ${esc(DRIP_NAMES[n])}</th><td><input type="number" name="${n}_day" value="${pace[n].perDay}" min="${PACE_BOUNDS.perDay.min}" max="${n === "tiktok" ? 15 : PACE_BOUNDS.perDay.max}" aria-label="${esc(DRIP_NAMES[n])}: the most posts a day"></td><td><input type="number" name="${n}_min" value="${pace[n].min}" min="${PACE_BOUNDS.score.min}" max="${PACE_BOUNDS.score.max}" aria-label="${esc(DRIP_NAMES[n])}: lowest score"></td><td class="ap-pg">${pace[n].perDay ? (n === "youtube" ? "3 hours at least" : `${every(pace[n].perDay)} at least`) : "off"}</td></tr>`,
+        `<tr><th scope="row">${networkIcon(n, 18)} ${esc(DRIP_NAMES[n])}</th><td><input type="number" name="${n}_day" value="${pace[n].perDay}" min="${PACE_BOUNDS.perDay.min}" max="${n === "tiktok" ? 15 : PACE_BOUNDS.perDay.max}" aria-label="${esc(DRIP_NAMES[n])}: posts a day"></td><td><input type="number" name="${n}_min" value="${pace[n].min}" min="${PACE_BOUNDS.score.min}" max="${PACE_BOUNDS.score.max}" aria-label="${esc(DRIP_NAMES[n])}: lowest score"></td><td class="ap-pg">${pace[n].perDay ? (n === "youtube" ? "3 hours at least" : `about every ${every(pace[n].perDay)}`) : "off"}</td></tr>`,
     )
     .join("");
   const paceForm = paceRows
-    ? `<form method="post" action="/op/admin/clips/pace" class="ap-pace" id="pace"><div class="ap-lh"><h3>How often</h3><span class="adm-k">Each network posts one clip a story, the best one, as each story is ready, from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}. The day's stories set how many go; the number here is only the most in a day. 0 turns a network off.</span></div><table class="tbl"><thead><tr><th scope="col">Network</th><th scope="col">At most a day</th><th scope="col">Lowest score</th><th scope="col">Spacing</th></tr></thead><tbody>${paceRows}</tbody></table><button type="submit" class="btn sm primary">Save</button></form>`
+    ? `<form method="post" action="/op/admin/clips/pace" class="ap-pace" id="pace"><div class="ap-lh"><h3>How often</h3><span class="adm-k">Posts a day are spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}. The news channels' own clips need ${NEWS_EXTRA} point more. 0 a day turns a network off.</span></div><table class="tbl"><thead><tr><th scope="col">Network</th><th scope="col">A day</th><th scope="col">Lowest score</th><th scope="col">Spacing</th></tr></thead><tbody>${paceRows}</tbody></table><button type="submit" class="btn sm primary">Save the pace</button></form>`
     : "";
   // The main YouTube channel's names (2026-12-16, main-channel.ts).
   const namesForm = shown.has("youtube")
@@ -844,11 +846,11 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
 <li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
 <li><strong>Choosing.</strong> Claude reads each recording, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting, one clip a story.</strong> Each network posts the best clip of each story it has not covered today, as soon as the story is ready, an hour after its last post (today's news 20 minutes), from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, and only clips at or over its lowest score. So the day's stories set how many go out: five strong stories, five posts. A story gets a second post only when a better clip of it comes later, or when everyone is on it or watching it and the second clip scores 8 or more; never two in a row, and a cut that repeats one already posted there is skipped. The number in the table is only the most a network posts in a day. A post you make by hand counts toward that network's day. The main YouTube channel takes its few, at least three hours apart, and only the names listed under "Who the main YouTube channel takes"; the second channel takes what the main one does not. Each check reads every upload's YouTube views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day, each a clip with its piece. A clip waits up to ${KEEP_DAYS} days.</li>
+<li><strong>Posting.</strong> Each network keeps its own pace (the table above): its posts a day, spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, and the lowest score it takes. At each half-hourly check every network takes the best clip it has not had yet, the news channels' own clips needing ${NEWS_EXTRA} point more. Today's news goes out as it is cut: a clip recorded today (or last night and cut since) goes 20 minutes after that network's last post, past the day's pace up to twice it, until midnight, and the minute job looks for one between the half-hourly checks. Older clips fill the pace; when more wait than the pace holds, a network posts up to twice its pace that day, less the fresh clips a day like this one usually brings at this hour (from the last week), spread to be gone by 3 pm and never closer than an hour. A post you make by hand counts toward that network's day. A story gets two posts a day on a network, three while every outlet is on it, never two in a row, and a cut that repeats one already posted there is skipped. The main YouTube channel takes its few, at least three hours apart, and only the names listed under "Who the main YouTube channel takes"; the second channel takes what the main one does not. Each check reads every upload's YouTube views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day, each a clip with its piece. A clip waits up to ${KEEP_DAYS} days.</li>
 </ul>`;
   const perDay = live.reduce((n, o) => n + (o.pace?.perDay ?? 0), 0) + (a.x ? pace.x.perDay : 0);
   const sub = on
-    ? `Posting to ${live.length + (a.x ? 1 : 0)} networks, one clip a story, at most ${perDay} posts a day in all.`
+    ? `Drip-feeding ${live.length + (a.x ? 1 : 0)} networks, about ${perDay} posts a day in all, each at its own pace.`
     : "Paused. Nothing goes out unless you post it or queue it.";
   // One card for the top of the page (2026-12-13, the author: "very busy at
   // the top of clips page"): the state, the checks and today's count in two
@@ -872,7 +874,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     nets || paceForm
       ? fold(
           "Where clips go, and how often",
-          "one clip a story; each network's most a day and lowest score",
+          "each network's posts a day and lowest score",
           `${nets}${paceForm}${namesForm}`,
           "nets",
         )
@@ -1192,19 +1194,19 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     [
       "Posting score",
       r.post_score != null
-        ? `${r.post_score} of 10.${r.post_why ? ` ${r.post_why}` : ""}${r.post_score < MIN_POST_SCORE ? " Under 5, so autopilot leaves it; post it by hand if you want it out." : ""}`
+        ? `${r.post_score + (r.post_timing ?? 0)} of 10.${r.post_why ? ` ${r.post_why}` : ""}${r.timing_why ? ` Timing: ${r.timing_why}${r.post_timing ? ` (plus ${r.post_timing})` : ""}` : ""}${r.post_score + (r.post_timing ?? 0) < MIN_POST_SCORE ? " Under 5, so autopilot leaves it; post it by hand if you want it out." : ""}`
         : null,
     ],
     [
       "What people are watching on its story",
       a.demand
-        ? `${a.demand.title}: ${a.demand.vph.toLocaleString("en-CA")} views an hour across YouTube in Canada, so it ranks ${a.demand.points} point${a.demand.points === 1 ? "" : "s"} higher in every line.`
+        ? `${a.demand.title}: ${a.demand.vph.toLocaleString("en-CA")} views an hour on YouTube in Canada. The new ranking being tested would give it ${a.demand.points} more point${a.demand.points === 1 ? "" : "s"}; for now that does not change the order.`
         : null,
     ],
     [
       "What Canadians are searching",
       a.search
-        ? `“${a.search.term}” is number ${a.search.rank} in Google's ${a.search.kind} searches in Canada, worth ${a.search.points} point${a.search.points === 1 ? "" : "s"}. A clip takes the larger of this and its story's YouTube points.`
+        ? `“${a.search.term}” is number ${a.search.rank} in Google's ${a.search.kind} searches in Canada, The new ranking being tested would give it ${a.search.points} more point${a.search.points === 1 ? "" : "s"} (the larger of this and its story's YouTube points); for now that does not change the order.`
         : null,
     ],
     ["Why it was cut", r.why],
