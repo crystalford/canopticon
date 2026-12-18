@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:00:39Z",
-  "run_id": "50397279524",
+  "requested_at": "2026-12-18T22:01:17Z",
+  "run_id": "50397365909",
   "method": "POST",
-  "path": "/v1/admin/clips/pace?net=youtube2&min=6",
+  "path": "/v1/admin/clips/plan?source=cpac:8772d7b1-7eee-475b-8e51-41a6fd71d67b&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"paces\": {\n    \"tiktok\": {\n      \"perDay\": 8,\n      \"min\": 6\n    },\n    \"youtube\": {\n      \"perDay\": 0,\n      \"min\": 8\n    },\n    \"youtube2\": {\n      \"perDay\": 3,\n      \"min\": 6\n    },\n    \"instagram\": {\n      \"perDay\": 4,\n      \"min\": 6\n    },\n    \"threads\": {\n      \"perDay\": 3,\n      \"min\": 8\n    },\n    \"facebook\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"bluesky\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"mastodon\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"linkedin\": {\n      \"perDay\": 1,\n      \"min\": 8\n    },\n    \"x\": {\n      \"perDay\": 0,\n      \"min\": 7\n    }\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 445 sentences of Minister MacKinnon Announces Investments in Canada’s Transportation Network and planned 0 cuts for 11.1 cents.\"\n  ]\n}"
 }
