@@ -28,6 +28,7 @@ import {
 } from "../../clips/queue";
 import { ottawaDay, setPage } from "../../clips/watch";
 import { authorizeUrl, pkce, tokenRequest, whoAmI } from "../../clips/x";
+import type { Env } from "../../env";
 import { one, run } from "../../lib/d1";
 import { resolveOperatorId } from "../../public/data";
 import { d1Drafts } from "../../write/drafts";
@@ -1128,6 +1129,105 @@ app.get("/admin/clips/x/callback", async (c) => {
   );
 });
 
+// Google Analytics (2026-12-17, site/traffic.ts): approve read-only
+// Analytics access with the Google app kept for YouTube, through the same
+// callback (the one address registered on the app), then choose the property.
+const toTraffic = (kind: "done" | "error", msg: string) =>
+  `/admin/settings?${kind}=${encodeURIComponent(msg)}#traffic`;
+app.post("/admin/ga/start", async (c) => {
+  const kept = (await getSecret(c.env, "youtube_oauth")).value;
+  if (!kept)
+    return c.redirect(
+      toTraffic("error", "Connect YouTube first: Analytics uses the same Google app."),
+      303,
+    );
+  const m = JSON.parse(kept) as { clientId: string; clientSecret: string };
+  const state = crypto.randomUUID().replace(/-/g, "");
+  const saved = await putSecret(
+    c.env,
+    "youtube_oauth_pending",
+    JSON.stringify({
+      clientId: m.clientId,
+      clientSecret: m.clientSecret,
+      state,
+      at: Date.now(),
+      slot: "ga",
+    }),
+    "pending",
+  );
+  if (!saved.ok) return c.redirect(toTraffic("error", saved.reason), 303);
+  const { gaAuthorizeUrl } = await import("../../site/traffic");
+  const { YT_CALLBACK } = await import("../../clips/youtube");
+  return c.redirect(gaAuthorizeUrl({ clientId: m.clientId, state, callback: YT_CALLBACK }), 303);
+});
+
+/** Finishes an Analytics approval; the address to send the author to. */
+async function gaCallback(
+  env: Env,
+  query: (k: string) => string | undefined,
+  p: { clientId: string; clientSecret: string; state: string; at: number },
+): Promise<string> {
+  const tr = await import("../../site/traffic");
+  const yt = await import("../../clips/youtube");
+  if (query("state") !== p.state || Date.now() - p.at > 15 * 60_000)
+    return toTraffic("error", "That approval does not match or is too old. Start again.");
+  const t = await yt.tokenRequest(p, {
+    grant_type: "authorization_code",
+    code: query("code") ?? "",
+    redirect_uri: yt.YT_CALLBACK,
+  });
+  await dropSecret(env, "youtube_oauth_pending");
+  if (!t.ok) return toTraffic("error", `Google Analytics: ${t.reason}`);
+  if (!t.refresh)
+    return toTraffic(
+      "error",
+      "Google gave no refresh token. Remove the app's access in your Google account (Security, Third-party access) and connect again.",
+    );
+  if (t.scope && !t.scope.includes("analytics.readonly"))
+    return toTraffic(
+      "error",
+      "Google did not grant Analytics access. Tick the box on Google's screen.",
+    );
+  const listed = await tr.listProperties(t.access);
+  const properties = listed.ok ? listed.properties : [];
+  const pick = tr.pickProperty(properties);
+  const saved = await tr.saveGaKey(env, {
+    clientId: p.clientId,
+    clientSecret: p.clientSecret,
+    access: t.access,
+    refresh: t.refresh,
+    expires: t.expires,
+    properties,
+    ...(pick ? { property: pick.id, propertyName: pick.name } : {}),
+  });
+  if (!saved.ok) return toTraffic("error", saved.reason ?? "Not saved.");
+  if (!listed.ok) return toTraffic("error", listed.reason);
+  if (!properties.length)
+    return toTraffic(
+      "error",
+      "That Google account can read no Analytics property. Connect again and pick the account that owns canopticon.com's.",
+    );
+  return pick
+    ? `/admin/traffic?done=${encodeURIComponent(`Google Analytics is connected: ${pick.name}.`)}`
+    : toTraffic("done", "Connected. Choose which property is canopticon.com's.");
+}
+
+app.post("/admin/ga/property", async (c) => {
+  const tr = await import("../../site/traffic");
+  const b = await c.req.parseBody();
+  const want = String(b.property ?? "");
+  const k = await tr.gaKey(c.env);
+  if (!k) return c.redirect(toTraffic("error", "Connect Google Analytics first."), 303);
+  const a = await tr.gaAccess(c.env);
+  const listed = a.ok ? await tr.listProperties(a.access) : null;
+  const properties = listed?.ok ? listed.properties : (k.properties ?? []);
+  const p = properties.find((x) => x.id === want);
+  if (!p) return c.redirect(toTraffic("error", "That property is not on the list."), 303);
+  const fresh = (await tr.gaKey(c.env)) ?? k;
+  await tr.saveGaKey(c.env, { ...fresh, properties, property: p.id, propertyName: p.name });
+  return c.redirect(`/admin/traffic?done=${encodeURIComponent(`Reading ${p.name}.`)}`, 303);
+});
+
 // Direct YouTube uploads (2026-12-11, clips/youtube.ts): keep the Google
 // OAuth client with a one-time state, send the author to Google to approve,
 // keep the tokens.
@@ -1183,8 +1283,9 @@ app.get("/admin/clips/youtube/callback", async (c) => {
     clientSecret: string;
     state: string;
     at: number;
-    slot?: number;
+    slot?: number | string;
   };
+  if (p.slot === "ga") return c.redirect(await gaCallback(c.env, (k) => c.req.query(k), p), 303);
   const slot: 1 | 2 = p.slot === 2 ? 2 : 1;
   if (c.req.query("state") !== p.state || Date.now() - p.at > 15 * 60_000)
     return c.redirect(
@@ -1404,7 +1505,8 @@ app.post("/admin/clips/keys/drop", async (c) => {
     name === "apify_token" ||
     name === "buffer_token" ||
     name === "youtube_oauth" ||
-    name === "youtube2_oauth"
+    name === "youtube2_oauth" ||
+    name === "ga_oauth"
   )
     await dropSecret(c.env, name);
   return c.redirect(toSettings("done", "Removed."), 303);
