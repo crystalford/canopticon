@@ -901,14 +901,23 @@ app.post("/admin/clips/main-names", async (c) => {
 app.post("/admin/clips/pace", async (c) => {
   const b = await c.req.parseBody();
   const { DRIP_NETS, DRIP_NAMES, setPaces, paceWords } = await import("../../clips/drip");
-  const changes: Record<string, { perDay?: number; min?: number }> = {};
+  const changes: Record<string, { gapMin?: number; from?: string; until?: string; min?: number }> =
+    {};
+  const field = (k: string) => {
+    const v = b[k];
+    return v === undefined || String(v) === "" ? undefined : String(v);
+  };
   for (const n of DRIP_NETS) {
-    const d = b[`${n}_day`];
-    const m = b[`${n}_min`];
-    if (d === undefined && m === undefined) continue;
+    const g = field(`${n}_gap`);
+    const f = field(`${n}_from`);
+    const u = field(`${n}_until`);
+    const m = field(`${n}_min`);
+    if (g === undefined && f === undefined && u === undefined && m === undefined) continue;
     changes[n] = {
-      ...(d !== undefined && String(d) !== "" ? { perDay: Number(d) } : {}),
-      ...(m !== undefined && String(m) !== "" ? { min: Number(m) } : {}),
+      ...(g !== undefined ? { gapMin: Number(g) } : {}),
+      ...(f !== undefined ? { from: f } : {}),
+      ...(u !== undefined ? { until: u } : {}),
+      ...(m !== undefined ? { min: Number(m) } : {}),
     };
   }
   const now = await setPaces(c.env, changes);

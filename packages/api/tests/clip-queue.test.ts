@@ -94,10 +94,12 @@ describe("connecting X by OAuth 2.0", () => {
 
 describe("day limits", () => {
   it("uses the defaults when nothing has been saved", async () => {
-    const { postingLimits, X_PER_DAY, SHORTS_PER_DAY } = await import("../src/clips/queue");
+    const { postingLimits } = await import("../src/clips/queue");
+    const { PACE_DEFAULTS } = await import("../src/clips/drip");
     const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => null }) }) } };
     const l = await postingLimits(env as never);
-    expect(l).toEqual({ x: X_PER_DAY, shorts: SHORTS_PER_DAY });
+    // Each network's rhythm since 2026-12-18: its hours over its gap.
+    expect(l).toEqual({ x: PACE_DEFAULTS.x.perDay, shorts: PACE_DEFAULTS.tiktok.perDay });
     expect(l.x).toBeGreaterThan(0);
   });
 });

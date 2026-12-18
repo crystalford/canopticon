@@ -320,12 +320,10 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
     const { beat } = await import("./clips/queue.ts");
     ctx.waitUntil(beat(env, controller.cron).catch(() => undefined));
     ctx.waitUntil(runJobs(env).catch(() => undefined));
-    if (new Date(controller.scheduledTime).getUTCMinutes() % 30 !== 0) {
-      // Between the half-hourly checks: today's news out as soon as it is cut.
-      const { releaseFresh } = await import("./clips/queue.ts");
-      ctx.waitUntil(releaseFresh(env).catch(() => undefined));
-      return;
-    }
+    // Between the half-hourly checks only the jobs run: posting keeps each
+    // network's rhythm at the half-hourly check (clips/rhythm.ts, 2026-12-18;
+    // today's news had been released here within minutes of being cut).
+    if (new Date(controller.scheduledTime).getUTCMinutes() % 30 !== 0) return;
     const { autoQueue, claim, inWatchWindow, postDue, release, watchHours } = await import(
       "./clips/queue.ts"
     );

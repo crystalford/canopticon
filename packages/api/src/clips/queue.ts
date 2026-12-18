@@ -22,9 +22,9 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
-import { LATE_UNTIL, isFresh, laneOrder, schedule, slotFor } from "./catchup";
 import { HOUSE_SQL, SHORT_FORM_MAX_S, clipById, clipTitle } from "./data";
 import { HOUSE_AWAY_UNTIL } from "./editor";
+import { isFresh, laneOrder, schedule } from "./rhythm";
 import { KEY_SQL } from "./source-registry";
 import { sourceBars } from "./source-state";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
@@ -40,7 +40,6 @@ import { postVideo } from "./x";
  *  so the limit is a pace, and the bar (AUTO_MIN_SCORE) does the work. */
 export const X_PER_DAY = 4;
 export const X_GAP_MIN = 60;
-export const LEAD_GAP_MIN = 20;
 /** The Ottawa hours clips may go out in. */
 export const POST_FROM = "07:00";
 export const POST_UNTIL = "23:00";
@@ -63,7 +62,6 @@ export const SHORTS_PER_DAY = 10;
  *  tomorrow. */
 export const TIKTOK_PER_DAY = 15;
 export const SHORTS_GAP_MIN = 60;
-export const LEAD_SHORT_GAP_MIN = 30;
 /** A gap counts as kept this many minutes early: posting runs at the
  *  half-hourly check, a few seconds after the hour, so an hour's gap after
  *  a post at 7:00:20 had not passed at 8:00:05 and the clip waited for the
@@ -277,8 +275,9 @@ export function shortsGapMin(cap: number): number {
   return Math.max(SHORTS_GAP_MIN, Math.floor(window / Math.max(1, cap)));
 }
 
-/** Whether a lane may post now: inside the posting hours, under the day's
- *  limit, and long enough after the last post. */
+/** Whether a line may post now: inside its posting hours (POST_FROM to
+ *  POST_UNTIL unless given), under the day's limit, and a gap after the last
+ *  post. */
 export function mayPost(
   now: Date,
   o: {
@@ -286,14 +285,15 @@ export function mayPost(
     cap: number;
     last: number | null;
     gapMin: number;
-    /** Today's news: may go until LATE_UNTIL (catchup.ts), not POST_UNTIL. */
-    late?: boolean;
+    /** The network's own hours, "HH:MM" Ottawa time. */
+    from?: string;
+    until?: string;
   },
 ): boolean {
   const today = ottawaDay(now);
   const t = now.getTime();
-  const end = ottawaAt(today, o.late ? LATE_UNTIL : POST_UNTIL).getTime();
-  if (t < ottawaAt(today, POST_FROM).getTime() || t > end) return false;
+  if (t < ottawaAt(today, o.from ?? POST_FROM).getTime()) return false;
+  if (t > ottawaAt(today, o.until ?? POST_UNTIL).getTime()) return false;
   if (o.postedToday >= o.cap) return false;
   return o.last === null || t - o.last >= (o.gapMin - GAP_SLACK_MIN) * 60_000;
 }
@@ -375,7 +375,7 @@ export interface LaneClip {
   lead: number;
   headline: string | null;
   post_score?: number | null;
-  /** Today's news (catchup.ts `isFresh`): first, sooner, past the pace. */
+  /** Today's news (rhythm.ts `isFresh`): ahead in the line at the same score. */
   fresh?: boolean;
 }
 
@@ -433,7 +433,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
       [sinceDay(now)],
     ).catch(() => []),
   ]);
-  // Today's news first (catchup.ts), the rest in the lane's order.
+  // Today's news first (rhythm.ts), the rest in the lane's order.
   const today = ottawaDay(now);
   const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
   const cands = rows.map((r) => ({
@@ -448,14 +448,6 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
     ),
     past: done.map((r) => ({ story: r.story, spans: spansOf(r), at: r.t ? Date.parse(r.t) : 0 })),
   };
-}
-
-/** X's room today (catchup.ts): its pace raised to catch up a backlog, with
- *  room kept for today's news. */
-async function xRoom(env: Env, l: { cands: Lane[]; past: LanePast[] }, now: Date, perDay: number) {
-  const { laneRoom, maxPerDay, freshFlow, paces } = await import("./drip");
-  const [flow, p] = await Promise.all([freshFlow(env, now), paces(env)]);
-  return laneRoom(l, perDay, maxPerDay("x"), now, shortsGapMin(perDay), flow(p.x.min));
 }
 
 /** Marks the cuts on the stories every outlet is on now (the three biggest
@@ -537,32 +529,6 @@ async function shortsToday(env: Env, now: Date): Promise<{ n: number; last: numb
 /** Autopilot's pass (each check and each half-hourly run): clips queued by
  *  hand more than KEEP_DAYS ago come off the queue; then at most one clip
  *  to X and one short to Buffer, each when its lane allows. */
-/** Release on arrival (2026-12-16, the author: "as soon as we get them, we
- *  basically release them … even scheduling some of these out for later at
- *  night when it's like breaking news, we might wanna get the timing as fast
- *  as possible"). The minute job calls this between the half-hourly checks:
- *  while a cut of today's news landed in the last FRESH_LOOK_MIN minutes,
- *  autopilot gets a turn, at most every two minutes, so a fresh cut goes out
- *  on every network that has room within a minute or two of being cut,
- *  instead of waiting up to half an hour. */
-export const FRESH_LOOK_MIN = 60;
-export async function releaseFresh(env: Env, now = new Date()): Promise<string[]> {
-  if (!(await autopilotOn(env))) return [];
-  const { sqlTime } = await import("./catchup");
-  const hit = await one<{ id: string }>(
-    env.DB,
-    `SELECT id FROM clip_moments WHERE status = 'cut' AND public = 1 AND post_score IS NOT NULL
-       AND cut_at >= ? AND day >= ? LIMIT 1`,
-    [
-      sqlTime(now.getTime() - FRESH_LOOK_MIN * 60_000),
-      ottawaDay(new Date(now.getTime() - 86400_000)),
-    ],
-  ).catch(() => null);
-  if (!hit) return [];
-  if (!(await claim(env, "fresh", 2))) return [];
-  return autoQueue(env, now);
-}
-
 export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
   if (!(await autopilotOn(env))) return [];
   const lines: string[] = [];
@@ -575,7 +541,6 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
   const dropped = (stale as { meta?: { changes?: number } } | null)?.meta?.changes ?? 0;
   if (dropped)
     lines.push(`Autopilot: ${dropped} clip(s) older than ${KEEP_DAYS} days taken off the X queue.`);
-  const caps = await postingLimits(env);
 
   // X.
   if (await xKeys(env)) {
@@ -585,15 +550,16 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
     if (c && ready !== null && now.getTime() >= ready) {
       const lead = c.lead === 1 && c.day === today;
       const sofar = await xToday(env, now);
-      // Today's news sooner and past the pace; the backlog caught up.
-      const slot = slotFor((await xRoom(env, xl, now, caps.x)).room, { fresh: c.fresh, lead });
+      // X's rhythm (rhythm.ts): one gap after its last post, inside its hours.
+      const px = (await (await import("./drip")).paces(env)).x;
       if (
         mayPost(now, {
           postedToday: sofar.n,
-          cap: slot.limit,
+          cap: px.perDay,
           last: sofar.last,
-          gapMin: lead ? LEAD_GAP_MIN : slot.gapMin,
-          late: slot.fresh,
+          gapMin: px.gapMin,
+          from: px.from,
+          until: px.until,
         }) &&
         (await claim(env, "lane:x", 10))
       ) {
@@ -657,14 +623,20 @@ export async function nextUp(
 }> {
   const caps = await postingLimits(env);
   const today = ottawaDay(now);
-  const when = (o: { n: number; last: number | null }, cap: number, gap: number): string | null => {
-    if (o.n >= cap) return null;
-    const from = ottawaAt(today, POST_FROM).getTime();
-    const until = ottawaAt(today, POST_UNTIL).getTime();
+  const { paces } = await import("./drip");
+  const pc = await paces(env);
+  // Each network's rhythm (rhythm.ts): a gap after its last post, inside its hours.
+  const when = (
+    o: { n: number; last: number | null },
+    p: { perDay: number; gapMin: number; from: string; until: string },
+  ): string | null => {
+    if (o.n >= p.perDay) return null;
+    const from = ottawaAt(today, p.from).getTime();
+    const until = ottawaAt(today, p.until).getTime();
     const at = Math.max(
       now.getTime(),
       from,
-      o.last === null ? 0 : o.last + (gap - GAP_SLACK_MIN) * 60_000,
+      o.last === null ? 0 : o.last + (p.gapMin - GAP_SLACK_MIN) * 60_000,
     );
     return at <= until ? new Date(at).toISOString() : null;
   };
@@ -674,27 +646,10 @@ export async function nextUp(
     xToday(env, now),
     shortsToday(env, now),
   ]);
-  const xLead = xc?.lead === 1 && xc.day === today;
-  const sLead = sc?.lead === 1 && sc.day === today;
   return {
     caps,
-    x: {
-      clip: xc,
-      at: (() => {
-        const ready = xc ? xEarliest(xc, now) : null;
-        const t =
-          xc && ready !== null
-            ? when(xs, caps.x, xLead ? LEAD_GAP_MIN : shortsGapMin(caps.x))
-            : null;
-        return t && ready !== null ? new Date(Math.max(Date.parse(t), ready)).toISOString() : null;
-      })(),
-      today: xs.n,
-    },
-    shorts: {
-      clip: sc,
-      at: sc ? when(ss, caps.shorts, sLead ? LEAD_SHORT_GAP_MIN : shortsGapMin(caps.shorts)) : null,
-      today: ss.n,
-    },
+    x: { clip: xc, at: xc ? when(xs, pc.x) : null, today: xs.n },
+    shorts: { clip: sc, at: sc ? when(ss, pc.tiktok) : null, today: ss.n },
   };
 }
 
@@ -717,7 +672,6 @@ export async function lineUp(
   env: Env,
   now = new Date(),
 ): Promise<{ x: Map<string, LanePlace>; shorts: Map<string, LanePlace> }> {
-  const caps = await postingLimits(env);
   const today = ottawaDay(now);
   const [xl, sl, xo, so] = await Promise.all([
     xLane(env, now),
@@ -728,39 +682,38 @@ export async function lineUp(
   const until = ottawaAt(today, POST_UNTIL).getTime();
   const from = ottawaAt(today, POST_FROM).getTime();
   const check = (t: number) => Math.ceil(t / 1_800_000) * 1_800_000;
-  // Each lane's day (catchup.ts): its pace raised to catch up a backlog,
-  // today's news first and sooner, a lead half an hour after the last post.
-  const plan = async (
+  // Each line's day (rhythm.ts): one gap apart from the last post, inside
+  // the network's hours, up to the most it posts in a day.
+  const plan = (
     lane: { cands: Lane[]; past: LanePast[] },
     sofar: { n: number; last: number | null },
-    perDay: number,
-    ceiling: number,
-    leadGap: number,
-    bar: number,
+    p: { perDay: number; gapMin: number; from: string; until: string },
     earliest: (c: LaneClip) => number | null = () => from,
   ) => {
-    const { laneRoom, freshFlow } = await import("./drip");
-    const flow = await freshFlow(env, now);
-    const r = laneRoom(lane, perDay, ceiling, now, shortsGapMin(perDay), flow(bar));
-    const held = new Set(r.later);
-    for (const c of r.order) if (earliest(c) === null) held.add(c.id);
+    const { order, later } = arrange(
+      lane.cands,
+      lane.past,
+      ottawaAt(today, "00:00").getTime(),
+      Math.max(0, p.perDay - sofar.n),
+    );
+    const held = new Set(later);
+    for (const c of order) if (earliest(c) === null) held.add(c.id);
     const times = schedule(
-      r.order.map((c) => ({ ...c, lead: c.lead === 1 && c.day === today })),
+      order,
       held,
-      r.room,
       {
+        cap: p.perDay,
+        gapMin: p.gapMin,
         postedToday: sofar.n,
         last: sofar.last,
         now: now.getTime(),
-        from,
-        until,
-        lateUntil: r.lateUntil,
+        from: ottawaAt(today, p.from).getTime(),
+        until: ottawaAt(today, p.until).getTime(),
       },
       GAP_SLACK_MIN,
-      leadGap,
     );
     const out = new Map<string, LanePlace>();
-    r.order.forEach((c, i) => {
+    order.forEach((c, i) => {
       const at = times.get(c.id) ?? null;
       out.set(c.id, {
         pos: i + 1,
@@ -782,13 +735,11 @@ export async function lineUp(
     (o, r) => ({ n: o.n + 1, last: Math.max(o.last ?? 0, check(Date.parse(r.t))) }),
     xo,
   );
-  const { maxPerDay, paces } = await import("./drip");
+  const { paces } = await import("./drip");
   const pc = await paces(env);
   return {
-    x: await plan(xl, xByHand, caps.x, maxPerDay("x"), LEAD_GAP_MIN, pc.x.min, (c) =>
-      xEarliest(c, now),
-    ),
-    shorts: await plan(sl, so, caps.shorts, maxPerDay("tiktok"), LEAD_SHORT_GAP_MIN, pc.tiktok.min),
+    x: plan(xl, xByHand, pc.x, (c) => xEarliest(c, now)),
+    shorts: plan(sl, so, pc.tiktok),
   };
 }
 
