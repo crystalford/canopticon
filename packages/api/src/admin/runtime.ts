@@ -2652,7 +2652,11 @@ app.get("/clips/stories/brief", async (c) => {
 app.post("/clips/thennow", async (c) => {
   const { makeThenNow } = await import("../clips/then-now");
   return c.json(
-    await makeThenNow(c.env, c.req.query("id") ?? "", fetch, { redo: c.req.query("redo") === "1" }),
+    await makeThenNow(c.env, c.req.query("id") ?? "", fetch, {
+      redo: c.req.query("redo") === "1",
+      // ?days= looks back that far at least (default THEN_MIN_DAYS, 60).
+      ...(Number(c.req.query("days")) > 0 ? { minDays: Number(c.req.query("days")) } : {}),
+    }),
   );
 });
 

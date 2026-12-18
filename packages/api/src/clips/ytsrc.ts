@@ -197,7 +197,20 @@ export function worthyOn(ch: { source: string }, v: Pick<YtVideo, "title">): boo
  *  a channel a day beside its own allowance. */
 export const SHOWS_PER_DAY = 6;
 export function isPoliticsShow(title: string): boolean {
-  return /\b(?:question period|west block|rosemary barton|power\s*(?:&|and)\s*politics|power play)\b/i.test(
+  return (
+    /\b(?:question period|west block|rosemary barton|power\s*(?:&|and)\s*politics|power play)\b/i.test(
+      title,
+    ) || isFullInterview(title)
+  );
+}
+
+/** An outlet's full interview or full event (2026-12-18, the author: two
+ *  Carney clips were cut from CTV's two-minute reports on its year-end
+ *  interview, anchor and all, while the full one-on-one waited unread; "we
+ *  should prioritize getting the source material"): asked for like a
+ *  political show, first and on the shows' allowance, and never set aside. */
+export function isFullInterview(title: string): boolean {
+  return /(?:^|\|\s*)FULL\b|\bone[- ]on[- ]one\b|\b(?:full|extended|exclusive)\s+interview\b|\bsit[- ]?down\b|\bsits down with\b/i.test(
     title,
   );
 }

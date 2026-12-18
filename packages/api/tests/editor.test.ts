@@ -790,9 +790,10 @@ describe("a cut ends before the next words (2026-12-17)", () => {
       { word: "Secondly,", start: 1.4, end: 2 },
     ];
     expect(airAfter(101, words, 100)).toBeCloseTo(101.25);
-    expect(airAfter(101, words.slice(0, 3), 100)).toBeCloseTo(102.2);
+    // A second and a half of air since 2026-12-18 (a second before).
+    expect(airAfter(101, words.slice(0, 3), 100)).toBeCloseTo(102.6);
     expect(
       airAfter(101, [...words.slice(0, 3), { word: "So", start: 3, end: 3.2 }], 100),
-    ).toBeCloseTo(102.2);
+    ).toBeCloseTo(102.6);
   });
 });
