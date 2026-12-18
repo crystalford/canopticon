@@ -79,7 +79,10 @@ describe("going after what people are watching (2026-12-18)", () => {
     top,
     at: "2026-12-18T12:00:00Z",
   });
-  const ours = new Set(["UC_cbc", "UC_ctv"]);
+  const ours = [
+    { channel: "UC_cbc", name: "CBC News" },
+    { channel: "UC_ctv", name: "CTV News" },
+  ];
 
   it("takes the fastest videos on the two most watched stories, from channels read here", () => {
     const got = watchedVideos(
@@ -98,6 +101,32 @@ describe("going after what people are watching (2026-12-18)", () => {
     );
     expect(got.map((x) => x.video.id)).toEqual(["c", "f"]);
     expect(got[0]?.story.title).toBe("Major projects bill becomes law");
+  });
+
+  it("knows a channel by its name when the measurement kept no id, and dates by age", () => {
+    const old = {
+      id: "h",
+      title: "Major projects bill",
+      channel: "CBC News",
+      views: 2000,
+      hours: 2,
+      vph: 1000,
+    };
+    const got = watchedVideos(
+      [
+        {
+          ...s("Major projects bill becomes law", 2856, []),
+          top: [old],
+          at: "2026-12-18 13:30:23",
+        },
+      ],
+      ours,
+    );
+    expect(got).toHaveLength(1);
+    expect(got[0]?.channel).toBe("UC_cbc");
+    expect(got[0]?.published).toBe("2026-12-18T11:30:23.000Z");
+    // A different channel that happens to share no id is never matched by name.
+    expect(watchedVideos([s("X", 900, [v("z", "UC_other", 800)])], ours)).toEqual([]);
   });
 
   it("leaves a story too few are watching", () => {

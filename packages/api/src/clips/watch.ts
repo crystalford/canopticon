@@ -1203,11 +1203,11 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       // The most watched stories (demand.ts, 2026-12-18): their fastest
       // videos from a channel read here, asked for the same way.
       const dm = await import("./demand");
-      for (const { video, story } of dm.watchedVideos(
+      for (const { video, story, channel, published } of dm.watchedVideos(
         await dm.currentDemand(env).catch(() => []),
-        new Set(byId.keys()),
+        YT_CHANNELS,
       )) {
-        const ch = byId.get(video.channelId ?? "");
+        const ch = byId.get(channel);
         if (!ch || !want(ch.source) || looksFrench(video.title)) continue;
         const id = `yt:${video.id}`;
         const note = `Most watched on YouTube: ${video.vph.toLocaleString("en-CA")} views an hour, on ${story.title}`;
@@ -1218,7 +1218,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
             id,
             ch.source,
             video.title,
-            ottawaDay(new Date(video.publishedAt ?? now.toISOString())),
+            ottawaDay(new Date(published)),
             `https://www.youtube.com/watch?v=${video.id}`,
             note,
           ],
