@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T01:21:09Z",
-  "run_id": "50200342411",
+  "requested_at": "2026-12-18T01:21:31Z",
+  "run_id": "50200400073",
   "method": "GET",
-  "path": "/oembed?url=https%3A%2F%2Fcanopticon.com%2Fclips%2F7f285f8769e14ba0&format=json",
+  "path": "/embed/clips/7f285f8769e14ba0",
   "status": 200,
-  "body": "{\n  \"version\": \"1.0\",\n  \"type\": \"video\",\n  \"provider_name\": \"Canopticon\",\n  \"provider_url\": \"https://canopticon.com/\",\n  \"title\": \"Hajdu on the unions' war on Bill C-39\",\n  \"author_name\": \"Canopticon\",\n  \"author_url\": \"https://canopticon.com/videos\",\n  \"width\": 640,\n  \"height\": 420,\n  \"html\": \"<iframe src=\\\"https://canopticon.com/embed/clips/7f285f8769e14ba0\\\" title=\\\"Hajdu on the unions&#39; war on Bill C-39\\\" width=\\\"640\\\" height=\\\"420\\\" style=\\\"border:0\\\" allow=\\\"fullscreen; picture-in-picture\\\" loading=\\\"lazy\\\"></iframe>\",\n  \"thumbnail_url\": \"https://canopticon.com/clips/7f285f8769e14ba0.jpg\",\n  \"thumbnail_width\": 1280,\n  \"thumbnail_height\": 720\n}"
+  "body": "<!doctype html>\n<html lang=\"en\" data-theme=\"light\" class=\"embed\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" />\n<title>Hajdu on the unions&#39; war on Bill C-39 · Canopticon</title>\n<meta name=\"robots\" content=\"noindex\" />\n<link rel=\"canonical\" href=\"https://canopticon.com/clips/7f285f8769e14ba0\" />\n<base target=\"_blank\" />\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Geist:wght@300..900&amp;display=swap\" />\n<link rel=\"stylesheet\" href=\"/site.css?v=vpya5s\" />\n</head>\n<body class=\"embed clip-embed\">\n<main class=\"emb-clip\">\n<video controls playsinline preload=\"metadata\" poster=\"/clips/7f285f8769e14ba0.jpg\" src=\"/clips/7f285f8769e14ba0.mp4\"></video>\n<p class=\"emb-clip-c\"><a href=\"https://canopticon.com/clips/7f285f8769e14ba0\">Hajdu on the unions&#39; war on Bill C-39</a><span>CBC News, 17 December 2026. Via Canopticon.</span></p>\n</main>\n</body>\n</html>"
 }
