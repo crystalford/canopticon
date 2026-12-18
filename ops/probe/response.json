@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:02:06Z",
-  "run_id": "50397452167",
+  "requested_at": "2026-12-18T22:02:36Z",
+  "run_id": "50397590437",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=cpac:a0899653-9c04-410e-9b5b-fa6faa056416&force=1",
+  "path": "/v1/admin/clips/plan?source=dvids:1033842&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 200 sentences of Conservative MP Garnett Genuis Holds a News Conference and planned 0 cuts for 11.0 cents. Set aside: Genuis asks what Ottawa did before a deportation to China: scored under 6, so not cut; Genuis on a Canadian's wife deported from Thailand to China: scored under 7, so not cut.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 333 sentences of Hegseth Speaks at Annual Convention and planned 0 cuts for 9.0 cents.\"\n  ]\n}"
 }
