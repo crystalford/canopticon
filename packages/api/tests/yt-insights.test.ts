@@ -14,6 +14,7 @@ import {
   googleMessage,
   isBreakout,
   isQuestion,
+  isVideoId,
   isoSeconds,
   keptAt,
   retentionLines,
@@ -35,6 +36,18 @@ describe("YouTube insights: retention", () => {
       ),
     ).toBe("The query is not supported.");
     expect(googleMessage("Bad gateway")).toBe("Bad gateway");
+    // Cut at 300 characters, the answer no longer parses.
+    expect(
+      googleMessage(
+        '{\n  "error": {\n    "code": 400,\n    "message": "Invalid value (6b1b3863530e41ba4fe24d79) given in field parameters.filters.",\n    "errors": [ {"mess',
+      ),
+    ).toBe("Invalid value (6b1b3863530e41ba4fe24d79) given in field parameters.filters.");
+  });
+
+  it("asks Analytics only for YouTube video ids, never Buffer's post ids", () => {
+    expect(isVideoId("dQw4w9WgXcQ")).toBe(true);
+    expect(isVideoId("6b1b3863530e41ba4fe24d79")).toBe(false);
+    expect(isVideoId(undefined)).toBe(false);
   });
 
   it("asks for the report by video with a sort, which Analytics requires", async () => {
