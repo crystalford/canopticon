@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T03:00:13Z",
-  "run_id": "50213690922",
+  "requested_at": "2026-12-18T03:04:52Z",
+  "run_id": "50214333467",
   "method": "POST",
-  "path": "/v1/admin/clips/buffer/stats",
+  "path": "/v1/admin/clips/brake?ch=2&pause=1&until=2026-12-18T16:00:00Z&why=Paused%3A%20flatlined%20on%2016%20and%2017%20December",
   "status": 200,
-  "body": "{\n  \"line\": \"Buffer stats: 2 posts read for 1 clips.\",\n  \"week\": [\n    {\n      \"net\": \"tiktok\",\n      \"posts\": 58,\n      \"views\": 42589,\n      \"median\": 282,\n      \"avg_s\": 21,\n      \"best\": {\n        \"id\": \"e0c9a39fbf5b4683\",\n        \"headline\": \"Trump asked about the new Canada, Brazil and Mexico group\",\n        \"views\": 6750\n      },\n      \"byScore\": [\n        {\n          \"score\": \"6\",\n          \"posts\": 14,\n          \"median\": 361\n        },\n        {\n          \"score\": \"7\",\n          \"posts\": 33,\n          \"median\": 244\n        },\n        {\n          \"score\": \"8\",\n          \"posts\": 8,\n          \"median\": 749\n        }\n      ]\n    },\n    {\n      \"net\": \"threads\",\n      \"posts\": 44,\n      \"views\": 1904,\n      \"median\": 5,\n      \"avg_s\": null,\n      \"best\": {\n        \"id\": \"4d595eb6e0984416\",\n        \"headline\": \"Carney pays tribute to former PM Paul Martin\",\n        \"views\": 438\n      },\n      \"byScore\": [\n        {\n          \"score\": \"6\",\n          \"posts\": 10,\n          \"median\": 7\n        },\n        {\n          \"score\": \"7\",\n          \"posts\": 28,\n          \"median\": 4\n        },\n        {\n          \"score\": \"8\",\n          \"posts\": 6,\n          \"median\": 2\n        }\n      ]\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"brake\": {\n    \"state\": \"paused\",\n    \"since\": \"2026-12-18T03:04:52.623Z\",\n    \"until\": \"2026-12-18T16:00:00.000Z\",\n    \"why\": \"Paused: flatlined on 16 and 17 December\"\n  }\n}"
 }
