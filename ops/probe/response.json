@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:58:49Z",
-  "run_id": "50406240234",
+  "requested_at": "2026-12-18T23:11:40Z",
+  "run_id": "50408095394",
   "method": "POST",
-  "path": "/v1/admin/clips/thennow?id=de1490a93d134082",
+  "path": "/v1/admin/clips/thennow?id=de1490a93d134082&days=30",
   "status": 200,
   "body": "{\n  \"ok\": false,\n  \"line\": \"Nothing earlier from Carney on this subject, in Hansard or our recordings.\"\n}"
 }
