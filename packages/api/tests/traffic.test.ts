@@ -22,11 +22,13 @@ const row = (dims: string[], mets: number[]) => ({
 });
 
 describe("reading Google Analytics", () => {
-  it("asks only for read-only Analytics, through the registered callback", () => {
+  it("asks for read-only Analytics and Search Console, through the registered callback", () => {
     const u = new URL(
       gaAuthorizeUrl({ clientId: "id", state: "s", callback: "https://canopticon.com/cb" }),
     );
-    expect(u.searchParams.get("scope")).toBe(GA_SCOPE);
+    expect(u.searchParams.get("scope")).toBe(
+      `${GA_SCOPE} https://www.googleapis.com/auth/webmasters`,
+    );
     expect(GA_SCOPE).toContain("analytics.readonly");
     expect(u.searchParams.get("redirect_uri")).toBe("https://canopticon.com/cb");
     expect(u.searchParams.get("access_type")).toBe("offline");

@@ -422,11 +422,17 @@ app.get("/admin/traffic", async (c) => {
   const report = key?.property
     ? await tr.traffic(c.env, days).catch((e: Error) => ({ ok: false as const, reason: e.message }))
     : null;
+  const search = key
+    ? await (await import("./search-console"))
+        .searchReport(c.env, days)
+        .catch((e: Error) => ({ ok: false as const, reason: e.message }))
+    : null;
   return html(
     renderTraffic({
       report,
       connected: !!key,
       days,
+      search,
       flash: { done: c.req.query("done"), error: c.req.query("error") },
     }),
   );
@@ -498,6 +504,11 @@ app.get("/admin/settings", async (c) => {
               propertyName: k.propertyName ?? null,
               properties: k.properties ?? [],
               error: k.listError ?? null,
+              sc: {
+                granted: (await import("./search-console")).scGranted(k),
+                site: k.scSite ?? null,
+                error: k.scError ?? null,
+              },
             }
           : null;
       })(),

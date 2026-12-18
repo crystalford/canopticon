@@ -351,6 +351,13 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .tr-t td { font-variant-numeric: tabular-nums; }
 .tr-pg { white-space: normal !important; min-width: 220px; }
 .tr-pg small { display: block; color: var(--muted); font-size: var(--t-xs); overflow-wrap: anywhere; }
+.tr-sf { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.tr-sf li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: var(--t-sm); }
+.tr-sf small, .tr-smn small { color: var(--muted); font-size: var(--t-xs); }
+.tr-sm { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.tr-sm li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tr-smn { display: grid; gap: 2px; min-width: 0; }
+.tr-in input { flex: 1 1 220px; min-width: 0; }
 .hm-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
 .hm-dot.on { background: var(--green); outline: 3px solid var(--green-wash); }
 .hm-h-a { margin-left: auto; font-size: var(--t-sm); font-weight: 500; color: var(--cobalt); text-decoration: none; }
