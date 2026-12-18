@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:47:33Z",
-  "run_id": "50404624582",
+  "requested_at": "2026-12-18T22:47:57Z",
+  "run_id": "50404677905",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=Telesat%20disclosed",
+  "path": "/v1/admin/clips/recordings?q=Antigua&days=60",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 89785,\n    \"recordings\": 317\n  },\n  \"hits\": [\n    {\n      \"text\": \"Mark Carney is speaking for the first time about his failure to disclose his friendship with TELESAT CEO Dan Goldberg.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:Ii6OSUdDFdQ\",\n      \"t\": 2.5,\n      \"t_end\": 8.2,\n      \"turn_t0\": 0,\n      \"turn_t1\": 57.4,\n      \"title\": \"Carney admits mistake over Telesat error\",\n      \"day\": \"2026-12-17\",\n      \"source\": \"ctv\",\n      \"page_url\": \"https://www.youtube.com/watch?v=Ii6OSUdDFdQ\"\n    },\n    {\n      \"text\": \"Conservative leader Pierre Paulier criticized the Prime Minister today over his failure to disclose his friendship with the CEO of TeleSat to the ethics commissioner.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:3pzx5tNU-uE\",\n      \"t\": 583.1,\n      \"t_end\": 591.1,\n      \"turn_t0\": 0,\n      \"turn_t1\": 1449,\n      \"title\": \"U.S. ambassador warns Canadians must take 50% tariff threat seriously | Power & Politics\",\n      \"day\": \"2026-12-17\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=3pzx5tNU-uE\"\n    },\n    {\n      \"text\": \"The opposition leader is taking issue with the ethics commissioners decision to find the prime minister just $100 for failing to disclose his friendship with TELESAT CEO Dan Goldberg.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:uwW7YM_qICs\",\n      \"t\": 656,\n      \"t_end\": 667.3,\n      \"turn_t0\": 0,\n      \"turn_t1\": 1342.3,\n      \"title\": \"Global National: Dec. 17, 2026 | Congress overrides Trump's veto to release Epstein Files\",\n      \"day\": \"2026-12-17\",\n      \"source\": \"global\",\n      \"page_url\": \"https://www.youtube.com/watch?v=uwW7YM_qICs\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": []\n}"
 }
