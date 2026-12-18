@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:03:58Z",
-  "run_id": "50397744342",
+  "requested_at": "2026-12-18T22:04:34Z",
+  "run_id": "50397893830",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=cpac:fcc72f95-5bf6-4cf1-843c-986c1ef7348e&force=1",
-  "status": 0,
-  "body": ""
+  "path": "/v1/admin/clips/plan?source=yt:K5xd5nj93qQ&force=1",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 98 sentences of Is the Senate Centrist Coalition just another Liberal caucus? | Power & Politics and planned 0 cuts for 7.1 cents.\"\n  ]\n}"
 }
