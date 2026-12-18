@@ -162,6 +162,15 @@ describe("the Traffic page and its setting", () => {
       },
       true,
     );
+    const none = gaRow(
+      { property: null, propertyName: null, properties: [], error: "Admin API off" },
+      true,
+    );
+    expect(none).toContain("Look again");
+    expect(none).toContain("Google Analytics Admin API");
+    expect(none).toContain("Google said: Admin API off");
+    expect(none).not.toContain("Connect Google Analytics</button>");
+    expect(none).not.toContain("Read this one");
     expect(on).toContain("/op/admin/ga/property");
     expect(on).toContain("Choose which property");
   });

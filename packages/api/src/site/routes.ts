@@ -497,6 +497,7 @@ app.get("/admin/settings", async (c) => {
               property: k.property ?? null,
               propertyName: k.propertyName ?? null,
               properties: k.properties ?? [],
+              error: k.listError ?? null,
             }
           : null;
       })(),

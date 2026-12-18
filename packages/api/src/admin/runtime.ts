@@ -2175,6 +2175,14 @@ app.get("/traffic", async (c) => {
   const days = Math.min(365, Math.max(1, Number(c.req.query("days") ?? 28) || 28));
   const k = await tr.gaKey(c.env);
   if (!k) return c.json({ ok: false, connected: false });
+  if (c.req.query("look") === "1") {
+    const a = await tr.gaAccess(c.env);
+    const listed = a.ok ? await tr.listProperties(a.access) : a;
+    return c.json({
+      connected: true,
+      look: listed.ok ? listed.properties.map((p) => p.name) : listed.reason,
+    });
+  }
   const report = await tr.traffic(c.env, days, fetch, { fresh: c.req.query("fresh") === "1" });
   return c.json({
     connected: true,

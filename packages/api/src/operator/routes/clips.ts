@@ -1199,6 +1199,7 @@ async function gaCallback(
     expires: t.expires,
     properties,
     ...(pick ? { property: pick.id, propertyName: pick.name } : {}),
+    ...(listed.ok ? {} : { listError: listed.reason }),
   });
   if (!saved.ok) return toTraffic("error", saved.reason ?? "Not saved.");
   if (!listed.ok) return toTraffic("error", listed.reason);
@@ -1211,6 +1212,41 @@ async function gaCallback(
     ? `/admin/traffic?done=${encodeURIComponent(`Google Analytics is connected: ${pick.name}.`)}`
     : toTraffic("done", "Connected. Choose which property is canopticon.com's.");
 }
+
+// Look for the account's properties again (2026-12-17: the author connected
+// before switching on the Admin API, and the list came back empty).
+app.post("/admin/ga/look", async (c) => {
+  const tr = await import("../../site/traffic");
+  const a = await tr.gaAccess(c.env);
+  if (!a.ok) return c.redirect(toTraffic("error", a.reason), 303);
+  const listed = await tr.listProperties(a.access);
+  const fresh = (await tr.gaKey(c.env)) ?? a.key;
+  if (!listed.ok) {
+    await tr.saveGaKey(c.env, { ...fresh, listError: listed.reason });
+    return c.redirect(toTraffic("error", listed.reason), 303);
+  }
+  const pick = tr.pickProperty(listed.properties);
+  const { listError: _e, ...rest } = fresh;
+  await tr.saveGaKey(c.env, {
+    ...rest,
+    properties: listed.properties,
+    ...(pick && !fresh.property ? { property: pick.id, propertyName: pick.name } : {}),
+  });
+  if (!listed.properties.length)
+    return c.redirect(
+      toTraffic(
+        "error",
+        "Google answered, and this account can read no Analytics property. Connect with the account that owns canopticon.com's.",
+      ),
+      303,
+    );
+  return c.redirect(
+    pick
+      ? `/admin/traffic?done=${encodeURIComponent(`Reading ${pick.name}.`)}`
+      : toTraffic("done", "Found them. Choose which property is canopticon.com's."),
+    303,
+  );
+});
 
 app.post("/admin/ga/property", async (c) => {
   const tr = await import("../../site/traffic");
