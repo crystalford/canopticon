@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T01:48:09Z",
-  "run_id": "50204147235",
+  "requested_at": "2026-12-18T01:53:17Z",
+  "run_id": "50204834646",
   "method": "GET",
-  "path": "/v1/admin/traffic",
+  "path": "/v1/admin/traffic?look=1",
   "status": 200,
-  "body": "{\n  \"connected\": true,\n  \"property\": null,\n  \"properties\": [],\n  \"ok\": false,\n  \"reason\": \"Choose which Analytics property to read on Settings.\"\n}"
+  "body": "{\n  \"connected\": true,\n  \"look\": \"The Google Analytics Admin API is switched off in your Google project. Switch it on in Google Cloud (APIs & Services → Library), wait a minute and try again.\"\n}"
 }
