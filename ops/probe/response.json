@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:58:06Z",
-  "run_id": "50406141755",
+  "requested_at": "2026-12-18T22:58:31Z",
+  "run_id": "50406200109",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=de1490a93d134082&headline=Carney%20on%20telling%20a%20reporter%20he%20had%20already%20disclosed%20the%20friendship&dek=CTV%27s%20Vassy%20Kapelos%20put%20it%20to%20Carney%20that%20on%203%20November%20he%20told%20a%20reporter%20he%20had%20disclosed%20his%20friendship%20with%20Telesat%27s%20CEO%2C%20a%20day%20before%20it%20was%20filed.%20He%20called%20it%20a%20timing%20error%20and%20his%20mistake.&background=On%203%20November%20in%20Antigua%2C%20asked%20whether%20he%20had%20disclosed%20his%20friendship%20with%20Telesat%20CEO%20Dan%20Goldberg%20to%20the%20ethics%20commissioner%2C%20Carney%20said%20%22We%20disclosed%20two%20things.%20One%2C%20yes.%22%20The%20disclosure%20was%20filed%20the%20next%20day.%20On%2016%20December%20the%20commissioner%20fined%20him%20%24100.&story=Carney%20ethics%20fine&post=Carney%20on%20what%20he%20told%20a%20reporter%20in%20Antigua%20on%203%20November%3A%20%22It%20was%20formally%20filed%20the%20next%20day%2C%20so%20it%20was%20an%20error.%22%20CTV%27s%20year-end%20interview%2C%2017%20December.",
+  "path": "/v1/admin/clips/page?id=4039ef50288443c6&background=Kapelos%20put%20the%20figure%20at%20%24423%20million%20for%20Stellantis%2C%20with%20a%20second%20payment%20tied%20to%20an%20industrial%20plan%20and%20an%20agreement%20with%20Unifor%20within%2018%20months.%20She%20noted%20that%2031%20days%20earlier%20Carney%20had%20said%20the%20company%20betrayed%20workers%3B%20in%20this%20interview%20he%20said%20the%20path%20it%20was%20going%20down%20was%20going%20to%20betray%20workers.",
   "status": 200,
-  "body": "{\n  \"line\": \"Changed headline, dek, background, post, story.\",\n  \"ok\": true\n}"
+  "body": "{\n  \"line\": \"Changed background.\",\n  \"ok\": true\n}"
 }
