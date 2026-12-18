@@ -211,6 +211,8 @@ For every cut, write:
 - "related": numbers of this site's pieces that are about what the cut says (it will show on their pages); none rather than one that only shares a word.
 - "score": the posting score, 1 to 10, by the rules above; "score_why": one short line saying what it rests on ("Leader pressing the PM on the rate hike, a direct dodge").
 - "lead": true only for a moment that would lead the national news tonight (a party leader in a sharp exchange on the day's top story, a figure or admission people will talk about), never just the best of a quiet session: these are posted within minutes, and only when scored 8 or more. Most sessions have none; committees and Senate sittings rarely do.
+- "clash": true when the cut is two sides going at each other (a pointed question and the answer to it, an attack and a reply, someone challenged to their face), false for a statement, an explanation or a speech with no one pushing back.
+- "opens_strong": true when the cut's first sentence is itself the jab, the charge, the figure or the pointed question; false when it opens on context, a run-up or a polite opening.
 - "shorts": true when it works as a short vertical video for TikTok and YouTube Shorts: it makes sense with no context, the first three seconds hold attention, and it runs about a minute and a half or less.
 
 In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party.${outside ? `\n\n${recess ? OUTSIDE_RECESS_BAR : OUTSIDE_BAR}` : ""} Use the plan_cuts tool.`;
@@ -265,6 +267,14 @@ export const PLAN_TOOL = {
             shorts: {
               type: "boolean",
               description: "Works as a short vertical video with no context, 90 seconds or less.",
+            },
+            clash: {
+              type: "boolean",
+              description: "Two sides going at each other in the cut itself.",
+            },
+            opens_strong: {
+              type: "boolean",
+              description: "Its first sentence is the jab, charge, figure or pointed question.",
             },
             relayed: {
               type: "boolean",
@@ -505,6 +515,9 @@ export interface PlannedCut {
   lead: boolean;
   /** Fit for short vertical video. */
   shorts: boolean;
+  /** Marked by the editor for ranking (rank.ts); undefined when not given. */
+  clash?: boolean;
+  opensStrong?: boolean;
   /** A news outlet relaying an event: cut from the original when we have it
    *  (original.ts). */
   relayed?: boolean;
@@ -758,6 +771,8 @@ export function parsePlan(
       seconds,
       lead: r.lead === true && items.filter((i) => i.lead).length < MAX_LEADS && kind !== "thread",
       shorts: r.shorts === true && kind !== "thread" && seconds <= SHORTS_MAX_S,
+      ...(typeof r.clash === "boolean" ? { clash: r.clash } : {}),
+      ...(typeof r.opens_strong === "boolean" ? { opensStrong: r.opens_strong } : {}),
       ...(r.relayed === true ? { relayed: true } : {}),
       score: postScore(r.score),
       scoreWhy: String(r.score_why ?? "")
