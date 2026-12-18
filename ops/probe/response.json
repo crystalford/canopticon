@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T02:05:02Z",
-  "run_id": "50206439926",
+  "requested_at": "2026-12-18T02:43:26Z",
+  "run_id": "50211586203",
   "method": "GET",
-  "path": "/v1/admin/traffic?days=28",
+  "path": "/v1/admin/clips/brake",
   "status": 200,
-  "body": "{\n  \"connected\": true,\n  \"property\": \"Canopticon\",\n  \"properties\": [\n    \"crystal-ford\",\n    \"Canopticon\"\n  ],\n  \"ok\": false,\n  \"reason\": \"The Google Analytics Data API is switched off in your Google project. Switch it on in Google Cloud (APIs & Services → Library), wait a minute and try again.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"ch1\": {\n    \"state\": \"open\"\n  },\n  \"ch2\": {\n    \"state\": \"open\",\n    \"since\": \"2026-12-18T00:09:38.782Z\",\n    \"why\": \"Opened by hand\"\n  }\n}"
 }
