@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T01:38:33Z",
-  "run_id": "50202820759",
+  "requested_at": "2026-12-18T01:42:13Z",
+  "run_id": "50203294242",
   "method": "POST",
-  "path": "/v1/admin/clips/youtube/playlists",
+  "path": "/v1/admin/clips/youtube/playlists?days=30",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"Channel 1: not granted yet (Reconnect on Settings).\",\n    \"Channel 2: not granted yet (Reconnect on Settings).\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"Playlists, channel 1: YouTube answered 404: { \\\"error\\\": { \\\"code\\\": 404, \\\"message\\\": \\\"Video not found.\\\", \\\"errors\\\": [ { \\\"message\\\": \\\"Video not found.\\\", \\\"domain\\\": \\\"youtube.playlistItem\\\", \\\"reason\\\": \\\"videoNotFound\\\" } ] } } \",\n    \"Playlists, channel 2: YouTube answered 409: { \\\"error\\\": { \\\"code\\\": 409, \\\"message\\\": \\\"Requested entity already exists\\\", \\\"errors\\\": [ { \\\"message\\\": \\\"Requested entity already exists\\\", \\\"domain\\\": \\\"global\\\", \\\"reason\\\": \\\"alreadyExists\\\" } ], \\\"status\\\": \\\"ALREAD\"\n  ]\n}"
 }
