@@ -306,13 +306,12 @@ export async function sendYouTube(
   // characters); the source stays burned on screen and in long descriptions.
   const description = short ? (r.post ?? r.dek ?? "").trim() : uploadDescription(r);
   const channel: Channel = opts.channel === 2 ? 2 : 1;
-  const up = await uploadVideo(
-    env,
-    key,
-    { title: uploadTitle(r), description, tags: tagsOf(r) },
-    opts.f,
-    channel,
-  );
+  // Quote titles against summary titles (title-test.ts): half the clips
+  // with a quote title go up under it.
+  const { titleStyle } = await import("./title-test");
+  const style = titleStyle(r);
+  const title = style === "quote" && r.title_quote ? r.title_quote : uploadTitle(r);
+  const up = await uploadVideo(env, key, { title, description, tags: tagsOf(r) }, opts.f, channel);
   if (!up.ok) return { ok: false, line: up.reason };
   let before: Array<{ service?: string }> = [];
   try {
@@ -327,6 +326,7 @@ export async function sendYouTube(
       name: "direct",
       id: up.id,
       short,
+      ...(r.title_quote ? { title: style } : {}),
       at: new Date().toISOString(),
     },
   ];
@@ -415,6 +415,12 @@ export const YT2_AUTO_PER_DAY = 10;
  *  fixed gap before. */
 export const YT2_GAP_MIN = 110;
 export const YT2_STORY_PER_DAY = 2;
+/** No bursts on YouTube (2026-12-17): twice a channel's Shorts went flat
+ *  after a day of uploads close together (the second channel took about 15
+ *  on 16 December, some 20 minutes apart, when today's news was let past the
+ *  pace). The second channel now keeps its pace exactly, today's news
+ *  included, and never less than this many minutes between two uploads. */
+export const YT2_MIN_GAP_MIN = 180;
 
 export interface Yt2Cand {
   id: string;
@@ -496,6 +502,7 @@ export async function secondLane(
        AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
        AND post_score + COALESCE(post_timing, 0) < CASE WHEN ${news} THEN ? ELSE ? END
        AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
+       AND vertical_key IS NOT NULL AND COALESCE(clip_end, 0) - COALESCE(clip_start, 0) <= ${SHORT_MAX_S}
        AND ${keptSql(now)}
      ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
     [oldestDay(now), pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],
@@ -538,18 +545,20 @@ export async function secondNext(
   });
   if (!c) return { at: null, due: false, dayCap: room.cap };
   const slot = slotFor(room, { fresh: c.fresh });
-  if (l.n >= slot.limit) return { at: null, due: false, dayCap: room.cap };
+  const limit = Math.min(slot.limit, l.pace.perDay);
+  const gapMin = Math.max(slot.gapMin, YT2_MIN_GAP_MIN);
+  if (l.n >= limit) return { at: null, due: false, dayCap: Math.min(room.cap, l.pace.perDay) };
   const round = slot.fresh
     ? (x: number) => Math.ceil(x / 60_000) * 60_000
     : (x: number) => Math.ceil(x / 1_800_000) * 1_800_000;
   const end = slot.fresh ? lateUntil : until;
-  const free = Math.max(from, l.last ? l.last + (slot.gapMin - 5) * 60_000 : 0);
+  const free = Math.max(from, l.last ? l.last + (gapMin - 5) * 60_000 : 0);
   const at = round(Math.max(now.getTime(), free));
   const t = now.getTime();
   return {
     at: at <= end ? at : null,
     due: t >= free && t >= from && t <= end,
-    dayCap: room.cap,
+    dayCap: Math.min(room.cap, l.pace.perDay),
   };
 }
 

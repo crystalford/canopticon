@@ -2726,8 +2726,8 @@ async function keepPlanned(
     env.DB,
     `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
      status, kind, segments, headline, dek, background, post, why, risk, story, lead, shorts_fit, post_score, post_why,
-     post_timing, timing_why)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?)`,
+     post_timing, timing_why, title_quote)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'planned', ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, ''), ?, ?, ?)`,
     [
       newId(),
       s.id,
@@ -2756,6 +2756,7 @@ async function keepPlanned(
       it.scoreWhy,
       timing?.points ?? null,
       timing?.why ?? null,
+      it.titleQuote ?? null,
     ],
   );
 }

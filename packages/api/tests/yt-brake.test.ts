@@ -58,4 +58,34 @@ describe("the YouTube brake", () => {
     expect(d).toMatchObject({ may: true });
     expect(d.brake.state).toBe("open");
   });
+  it("pauses on a flatline: the newest three, hours old, all near nothing (2026-12-17)", () => {
+    const d = decide(
+      { state: "open" },
+      [up("d", 1, 0), up("c", 3.5, 1), up("b", 5, 0), up("a", 7, 1), up("z", 30, 900)],
+      now,
+    );
+    expect(d.brake.state).toBe("paused");
+    expect(d.brake.why).toContain("last 3 Shorts drew 1, 0 and 1 views");
+    expect(Date.parse(d.brake.until as string)).toBe(now - 1 * H + 24 * H);
+  });
+  it("no flatline while one of them, or a newer one, draws views", () => {
+    const one = decide({ state: "open" }, [up("c", 3.5, 1), up("b", 5, 40), up("a", 7, 1)], now);
+    expect(one.brake.state).toBe("open");
+    const newer = decide(
+      { state: "open" },
+      [up("d", 1, 60), up("c", 3.5, 1), up("b", 5, 0), up("a", 7, 1)],
+      now,
+    );
+    expect(newer.brake.state).toBe("open");
+  });
+  it("a test drawing views opens the channel before the day is out", () => {
+    const testing = {
+      state: "testing" as const,
+      since: "2026-12-15T22:00:00Z",
+      test: { clip: "t", at: new Date(now - 4 * H).toISOString() },
+    };
+    expect(decide(testing, [up("t", 4, 80)], now).brake.state).toBe("open");
+    expect(decide(testing, [up("t", 4, 2)], now)).toMatchObject({ may: false });
+    expect(decide(testing, [up("t", 4, 2)], now).brake.state).toBe("testing");
+  });
 });

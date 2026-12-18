@@ -29,6 +29,8 @@ export interface YouTubePage {
   reading: boolean;
   /** The week through Buffer, by network (2026-12-16, buffer-stats.ts). */
   networks?: NetSummary[];
+  /** Quote titles against summary titles (2026-12-17, title-test.ts). */
+  titles?: string | undefined;
   /** The weekly review (2026-12-16, review.ts): its rules and last summary. */
   review?: {
     rules: Array<Rule & { retire_suggested?: number }>;
@@ -187,7 +189,7 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     "Clips",
     "What YouTube tells the clipper: how long people watch your clips, what is breaking out on other channels, and what viewers ask.",
     readBtn,
-  )}${clipsTabs("youtube")}${note}${strip}${last}${review}${retention}${networks}${radar}${comments}`;
+  )}${clipsTabs("youtube")}${note}${strip}${last}${review}${a.titles ? `<section class="adm-card yt-card"><h2>Quote titles against summary titles</h2><p class="adm-k">Half the new cuts that have a quote title (the speaker's own line, word for word) go to YouTube under it, half under the headline, picked by the clip's id. Counted once an upload is a day old.</p><p>${esc(a.titles)}</p></section>` : ""}${retention}${networks}${radar}${comments}`;
   return shell({
     title: "YouTube",
     description: "What YouTube tells the clipper.",
