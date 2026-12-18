@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T21:59:56Z",
-  "run_id": "50397157174",
+  "requested_at": "2026-12-18T22:00:17Z",
+  "run_id": "50397205833",
   "method": "POST",
-  "path": "/v1/admin/clips/pace?net=tiktok&min=6",
+  "path": "/v1/admin/clips/pace?net=instagram&min=6",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"paces\": {\n    \"tiktok\": {\n      \"perDay\": 8,\n      \"min\": 6\n    },\n    \"youtube\": {\n      \"perDay\": 0,\n      \"min\": 8\n    },\n    \"youtube2\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"instagram\": {\n      \"perDay\": 4,\n      \"min\": 7\n    },\n    \"threads\": {\n      \"perDay\": 3,\n      \"min\": 8\n    },\n    \"facebook\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"bluesky\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"mastodon\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"linkedin\": {\n      \"perDay\": 1,\n      \"min\": 8\n    },\n    \"x\": {\n      \"perDay\": 0,\n      \"min\": 7\n    }\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"paces\": {\n    \"tiktok\": {\n      \"perDay\": 8,\n      \"min\": 6\n    },\n    \"youtube\": {\n      \"perDay\": 0,\n      \"min\": 8\n    },\n    \"youtube2\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"instagram\": {\n      \"perDay\": 4,\n      \"min\": 6\n    },\n    \"threads\": {\n      \"perDay\": 3,\n      \"min\": 8\n    },\n    \"facebook\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"bluesky\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"mastodon\": {\n      \"perDay\": 3,\n      \"min\": 7\n    },\n    \"linkedin\": {\n      \"perDay\": 1,\n      \"min\": 8\n    },\n    \"x\": {\n      \"perDay\": 0,\n      \"min\": 7\n    }\n  }\n}"
 }
