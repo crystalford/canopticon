@@ -4,7 +4,7 @@
 // you're not a bot"), so both go through Apify actors, paid per use, with the
 // author's own Apify token (pasted in Admin, stored encrypted).
 //   - transcript: dltik/youtube-transcript-scraper, about $0.005 to $0.025 a video
-//   - video:      lurkapi/youtube-video-downloader, about $0.008 a minute at 720p
+//   - video:      johnvc/youtube-download-api, about $0.00001 a minute at 720p
 // Both are called only for what the clipper needs: transcripts for the day's
 // new English uploads (capped), video only for a moment chosen to be cut.
 
@@ -125,11 +125,12 @@ export async function transcripts(
 }
 
 interface DownloadItem {
-  status?: string;
+  resultType?: string;
   videoId?: string;
-  videoFileUrl?: string;
-  duration?: number;
+  fileUrl?: string;
+  durationSeconds?: number;
   error?: string;
+  errorMessage?: string;
 }
 
 /** One video at 720p, stored on Apify; the address the clip cutter reads. */
@@ -140,31 +141,29 @@ export async function download(
 ): Promise<{ url: string; minutes: number }> {
   const items = await runActor<DownloadItem>(
     token,
-    "lurkapi~youtube-video-downloader",
+    "johnvc~youtube-download-api",
     {
       videoUrls: [`https://www.youtube.com/watch?v=${id}`],
+      format: "video",
       quality: "720p",
-      format: "mp4",
-      includeSubtitles: false,
-      maxVideosPerUrl: 1,
+      videoCodec: "h264",
     },
     f,
     300,
   );
   const it = items[0];
-  if (!it?.videoFileUrl)
-    throw new Error(`Apify download failed: ${it?.error ?? it?.status ?? "no file"}`);
-  // A key-value store record may need the token to read.
-  const url = it.videoFileUrl.includes("token=")
-    ? it.videoFileUrl
-    : `${it.videoFileUrl}${it.videoFileUrl.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`;
-  return { url, minutes: Math.ceil((it.duration ?? 0) / 60) };
+  if (!it?.fileUrl)
+    throw new Error(
+      `Apify download failed: ${it?.errorMessage ?? it?.error ?? it?.resultType ?? "no file"}`,
+    );
+  // fileUrl is a public link, so the token stays out of it.
+  return { url: it.fileUrl, minutes: Math.ceil((it.durationSeconds ?? 0) / 60) };
 }
 
 /** What a call costs, in cents, at the actors' listed prices. */
 export const COST = {
   transcript: 2.5,
-  minute720: 0.8,
+  minute720: 0.0011,
 };
 
 /** YouTube's own captions have little punctuation; group them into spans of
