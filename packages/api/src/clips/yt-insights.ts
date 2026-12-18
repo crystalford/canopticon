@@ -324,7 +324,9 @@ export function googleMessage(text: string): string {
     const m = (JSON.parse(text) as { error?: { message?: string } }).error?.message;
     if (m) return m.slice(0, 200);
   } catch {}
-  return text.slice(0, 200);
+  // The answer is cut at 300 characters, so it may not parse.
+  const m = /"message"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(text)?.[1];
+  return (m ?? text).replace(/\s+/g, " ").trim().slice(0, 200);
 }
 
 /** Any connected channel's key, the main one first. */
@@ -366,16 +368,23 @@ async function markAnalytics(env: Env, ch: Channel, ok: boolean): Promise<void> 
 
 type Upload = { clip: string; video: string; ch: Channel };
 
+/** A YouTube video id (11 letters, digits, "-" and "_"). */
+export const isVideoId = (id: unknown): id is string =>
+  typeof id === "string" && /^[A-Za-z0-9_-]{11}$/.test(id);
+
 /** Our uploads, from each clip's record. */
 function uploadsOf(rows: Array<{ id: string; buffer_sent: string | null }>): Upload[] {
   const out: Upload[] = [];
   for (const r of rows) {
     try {
+      // A YouTube video id is 11 characters; a post sent through Buffer
+      // keeps Buffer's own id (24 hex characters), which Analytics refuses
+      // and which made it refuse the whole report (400, 15 to 18 December).
       for (const x of JSON.parse(r.buffer_sent ?? "[]") as Array<{
         service?: string;
         id?: string;
       }>)
-        if ((x.service === "youtube" || x.service === "youtube2") && x.id)
+        if ((x.service === "youtube" || x.service === "youtube2") && isVideoId(x.id))
           out.push({ clip: r.id, video: x.id, ch: x.service === "youtube2" ? 2 : 1 });
     } catch {}
   }
