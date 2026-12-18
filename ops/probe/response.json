@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T10:39:56Z",
-  "run_id": "50278068586",
-  "method": "POST",
+  "requested_at": "2026-12-18T11:07:42Z",
+  "run_id": "50282522346",
+  "method": "GET",
   "path": "/v1/admin/clips/trends",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [],\n  \"trends\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"last\": {\n    \"at\": null,\n    \"error\": null\n  },\n  \"trends\": []\n}"
 }
