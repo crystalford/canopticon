@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:38:30Z",
-  "run_id": "50403269218",
-  "method": "POST",
-  "path": "/v1/admin/clips/fetch?ids=yt:mzyoCjvtq-E",
+  "requested_at": "2026-12-18T22:38:47Z",
+  "run_id": "50403312631",
+  "method": "GET",
+  "path": "/v1/admin/clips/hansard?q=ally&name=Carney",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"One-on-one with Mark Carney: PM says he was ‘not involved in any discussions’ with Telesat: asked for\"\n  ]\n}"
+  "body": "{\n  \"size\": [\n    {\n      \"session\": \"421\",\n      \"sittings\": 438,\n      \"items\": 36458,\n      \"first\": \"2015-12-03\",\n      \"last\": \"2019-06-20\"\n    },\n    {\n      \"session\": \"431\",\n      \"sittings\": 45,\n      \"items\": 2862,\n      \"first\": \"2019-12-05\",\n      \"last\": \"2020-08-12\"\n    },\n    {\n      \"session\": \"432\",\n      \"sittings\": 124,\n      \"items\": 10504,\n      \"first\": \"2020-09-23\",\n      \"last\": \"2021-06-23\"\n    },\n    {\n      \"session\": \"441\",\n      \"sittings\": 391,\n      \"items\": 33144,\n      \"first\": \"2021-11-22\",\n      \"last\": \"2024-12-17\"\n    },\n    {\n      \"session\": \"451\",\n      \"sittings\": 182,\n      \"items\": 15142,\n      \"first\": \"2025-05-26\",\n      \"last\": \"2026-12-09\"\n    }\n  ],\n  \"hits\": []\n}"
 }
