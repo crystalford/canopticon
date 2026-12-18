@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T23:13:06Z",
-  "run_id": "50408327779",
+  "requested_at": "2026-12-18T23:13:41Z",
+  "run_id": "50408414081",
   "method": "POST",
-  "path": "/v1/admin/clips/thennow?id=de1490a93d134082&days=30",
+  "path": "/v1/admin/clips/rescore?days=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"e4115d6a29304356\",\n  \"line\": \"Paired with Carney on 3 November 2026 (contradicts, 3.3 cents); cutting it now.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Scored 3 of 3 cuts (1.9 cents).\"\n}"
 }
