@@ -46,7 +46,8 @@ export type JobKind =
   | "ideas"
   | "insights"
   | "review"
-  | "closeup";
+  | "closeup"
+  | "find";
 
 export interface Job {
   id: string;
@@ -86,6 +87,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   insights: 60,
   review: 90,
   closeup: 240,
+  find: 180,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -109,6 +111,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   insights: "Reading YouTube",
   review: "Claude is reading the week's numbers",
   closeup: "Finding the speaker",
+  find: "Finding the words",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -367,6 +370,14 @@ async function runOne(
     case "commentary":
     case "practice": {
       const r = await renderCommentary(env, id, f);
+      return { ok: r.ok, line: r.line };
+    }
+    case "find": {
+      // Find this moment (2026-12-17): read the linked recording if need
+      // be, find the words, cut the stretch around them.
+      const a = JSON.parse(j.args || "{}") as { quote?: string; link?: string };
+      const { findMoment } = await import("./find");
+      const r = await findMoment(env, { quote: a.quote ?? "", link: a.link }, f);
       return { ok: r.ok, line: r.line };
     }
     case "stretch": {

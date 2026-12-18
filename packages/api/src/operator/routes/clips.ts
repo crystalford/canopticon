@@ -389,6 +389,37 @@ app.post("/admin/clips/library/cut", async (c) => {
   );
 });
 
+// Find this moment (2026-12-17): words he heard, and the recording's link if
+// he has one; read, found and cut as one job.
+app.post("/admin/clips/find", async (c) => {
+  const b = await c.req.parseBody();
+  const quote = String(b.quote ?? "")
+    .trim()
+    .slice(0, 600);
+  const link = String(b.link ?? "")
+    .trim()
+    .slice(0, 400);
+  const page = "/admin/clips/library";
+  if (!quote && !link)
+    return c.redirect(`${page}?error=${encodeURIComponent("Paste the words you heard.")}`, 303);
+  const { linkSource } = await import("../../clips/find");
+  if (link && !linkSource(link))
+    return c.redirect(
+      `${page}?error=${encodeURIComponent("That link is not a CPAC, YouTube or ParlVU recording.")}`,
+      303,
+    );
+  const target = `${linkSource(link) ?? "any"}:${quote.slice(0, 40)}`;
+  const j = await enqueue(c.env, "find", target, `Finding: ${quote.slice(0, 50) || link}`, {
+    args: { quote, link },
+    page: "/admin/clips",
+    expect: link ? 300 : 90,
+  });
+  return c.redirect(
+    `${page}?done=${encodeURIComponent(j.already ? "Already looking for that." : `Looking for it, reading the recording first if it has not been read. The clip shows on the Clips page when it is cut.${LEAVE}`)}`,
+    303,
+  );
+});
+
 // A Hansard answer, cut from its video (2026-12-10).
 app.post("/admin/clips/library/hansard", async (c) => {
   const b = await c.req.parseBody();

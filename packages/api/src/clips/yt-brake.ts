@@ -6,7 +6,7 @@
 // videos or again pause").
 //
 // Each channel is open, paused or testing:
-//   open     the last two uploads at least BRAKE_AFTER_MIN old both under
+//   open     the last two uploads at least BRAKE_AFTER_MIN (a day) old both under
 //            BRAKE_MIN_VIEWS views → paused for BRAKE_PAUSE_H from the newest.
 //   paused   nothing goes to the channel until the pause ends; then testing.
 //   testing  one new cut goes up (cut since the pause began, never one that
@@ -24,8 +24,10 @@ export type Channel = 1 | 2;
 
 /** Under this many views an upload counts as not shown. */
 export const BRAKE_MIN_VIEWS = 25;
-/** How old an upload must be before its views count. */
-export const BRAKE_AFTER_MIN = 90;
+/** How old an upload must be before its views count: a day (2026-12-17,
+ *  the author's "go" after the main channel's Trump Short sat near zero for
+ *  hours and then reached 972; at 90 minutes the brake judged noise). */
+export const BRAKE_AFTER_MIN = 24 * 60;
 /** How long a pause lasts, from the upload that tripped it. */
 export const BRAKE_PAUSE_H = 24;
 
@@ -62,6 +64,13 @@ export async function brakeOf(env: Env, ch: Channel): Promise<Brake> {
 
 async function save(env: Env, ch: Channel, b: Brake): Promise<void> {
   await putSecret(env, keyOf(ch), JSON.stringify(b), "brake").catch(() => {});
+}
+
+/** Opens a channel's brake by hand, taking only cuts made from now. */
+export async function openBrake(env: Env, ch: Channel, now = new Date()): Promise<Brake> {
+  const b: Brake = { state: "open", since: now.toISOString(), why: "Opened by hand" };
+  await save(env, ch, b);
+  return b;
 }
 
 const viewsWords = (us: Upload[]) => us.map((u) => `${u.views ?? 0}`).join(" and ");
@@ -135,7 +144,7 @@ export async function uploadsOf(env: Env, ch: Channel, f: Fetch = fetch): Promis
   const service = ch === 1 ? "youtube" : "youtube2";
   const rows = await all<{ id: string; buffer_sent: string }>(
     env.DB,
-    `SELECT id, buffer_sent FROM clip_moments WHERE buffer_sent LIKE ? AND day >= date('now', '-4 day')`,
+    `SELECT id, buffer_sent FROM clip_moments WHERE buffer_sent LIKE ? AND day >= date('now', '-6 day')`,
     [`%"${service}"%`],
   ).catch(() => []);
   const ups: Upload[] = [];
@@ -151,7 +160,7 @@ export async function uploadsOf(env: Env, ch: Channel, f: Fetch = fetch): Promis
     } catch {}
   }
   ups.sort((a, b) => b.at - a.at);
-  const recent = ups.slice(0, 6);
+  const recent = ups.slice(0, 20);
   if (!recent.length) return [];
   const { youtubeAccess } = await import("./youtube");
   const access = await youtubeAccess(env, f, ch).catch(() => null);

@@ -152,3 +152,52 @@ describe("said then, said now", () => {
     ]);
   });
 });
+
+describe("said then when a story breaks (2026-12-17)", () => {
+  it("adds the big name a clip's headline is about", async () => {
+    const { peopleOf } = await import("../src/clips/then-now");
+    const c = {
+      turns: null,
+      text: "",
+      speaker: null,
+      party: null,
+      headline: "Poilievre on Carney's $100 ethics fine over Telesat",
+    };
+    expect(peopleOf(c, ["Trump", "Carney", "Poilievre"])).toEqual(["Carney", "Poilievre"]);
+    expect(peopleOf({ ...c, headline: "MacKinnon on C-39" }, ["Carney"])).toEqual([]);
+  });
+
+  it("finds earlier words in our own recordings by a recording titled with the name", async () => {
+    const { footageCandidates } = await import("../src/clips/then-now");
+    const hit = {
+      text: "We disclosed two things. One, yes.",
+      speaker: null,
+      party: null,
+      source_id: "cpac:cc16",
+      t: 724.7,
+      t_end: 730.8,
+      turn_t0: 0,
+      turn_t1: 1080,
+      title: "PM Carney Discusses Commonwealth Summit",
+      day: "2026-11-03",
+      source: "cpac",
+      page_url: null,
+    };
+    const later = { ...hit, source_id: "cpac:new", day: "2026-12-16" };
+    const other = { ...hit, source_id: "cpac:x", title: "Ford Speaks with Reporters" };
+    const env = {
+      DB: {
+        prepare: () => ({
+          bind: () => ({ all: async () => ({ results: [{ text: hit.text }] }) }),
+        }),
+      },
+    } as never;
+    const out = await footageCandidates(env, ["Carney"], ["Telesat"], "2026-12-03", 5, {
+      search: async () => [hit, later, other] as never,
+    });
+    expect(out.map((c) => [c.day, c.footage?.source, c.n])).toEqual([
+      ["2026-11-03", "cpac:cc16", 5],
+    ]);
+    expect(out[0]?.footage?.from).toBeCloseTo(719.7);
+  });
+});

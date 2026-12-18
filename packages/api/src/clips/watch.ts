@@ -1566,7 +1566,12 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       lines: [`Who said what today failed: ${e.message}`],
     }));
     lines.push(...w.lines);
-    // And one "said then, said now" from the day's strongest clip.
+  }
+
+  // 1c''. Said then, said now, at every full check (2026-12-17): when a story
+  // breaks, what the people in today's clips said about it before, from
+  // Hansard and our own recordings; and the day's strongest House clips.
+  {
     const { autoThenNow } = await import("./then-now");
     lines.push(
       ...(await autoThenNow(env, f, now).catch((e: Error) => [

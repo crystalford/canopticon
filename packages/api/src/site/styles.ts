@@ -316,6 +316,10 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .adm-flash { margin: 0 0 20px; padding: 10px 14px; border: 1px solid var(--green-line); border-radius: 10px; background: var(--green-bg); font-size: var(--t-ui); color: var(--green-ink); }
 .adm-flash.bad { border-color: var(--brick); background: var(--red-wash); color: var(--brick); }
 .fl-form { display: flex; gap: 8px; margin: 0 0 18px; }
+.fl-findf { display: grid; gap: 8px; margin-top: 10px; }
+.ap-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fl-findf textarea, .fl-findf input { width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.fl-findf .btn { justify-self: start; }
 .fl-tabs { display: flex; gap: 4px; margin: 0 0 14px; }
 .sd .sd-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .sd .sd-c { margin: 8px 0; padding-left: 18px; }
