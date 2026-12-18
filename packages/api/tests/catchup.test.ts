@@ -16,98 +16,69 @@ const at = (hm: string) => Date.parse(`2026-12-16T${hm}:00-05:00`);
 const from = at("07:00");
 const until = at("23:00");
 
-describe("a network's day", () => {
-  const clearBy = at("15:00");
-  it("keeps the pace when the backlog fits in it", () => {
+describe("a network's day, story-first (2026-12-18)", () => {
+  it("takes as many older clips as wait, up to the most a day", () => {
     const r = dayRoom({
       perDay: 10,
       ceiling: 15,
       postedToday: 0,
       backlog: 5,
-      baseGap: 96,
+      baseGap: 60,
       now: at("06:20"),
       from,
       until,
-      clearBy,
     });
     expect(r.cap).toBe(5);
-    expect(r.top).toBe(15);
-    // Five spread to be gone by 3 pm, never slower than the pace's own gap.
-    expect(r.gapMin).toBe(96);
+    expect(r.top).toBe(10);
+    expect(r.gapMin).toBe(60);
   });
 
-  it("keeps older clips to the pace, however many wait (2026-12-17)", () => {
-    // X on 16 December: 4 a day, 10 waiting.
-    const r = dayRoom({
-      perDay: 4,
-      ceiling: 16,
-      postedToday: 0,
-      backlog: 10,
-      expected: 1.6,
-      baseGap: 240,
-      now: at("06:20"),
-      from,
-      until,
-      clearBy,
-    });
-    expect(r.top).toBe(4 * CATCH_UP);
-    expect(r.cap).toBe(4);
-    expect(r.gapMin).toBe(240);
-  });
-
-  it("never goes past the pace for older clips, under the network's own ceiling", () => {
+  it("never goes past the most a day, nor the network's own ceiling", () => {
     const r = dayRoom({
       perDay: 12,
       ceiling: 15,
       postedToday: 0,
       backlog: 40,
-      baseGap: 80,
+      baseGap: 60,
       now: from,
       from,
       until,
-      clearBy,
     });
-    expect(r.top).toBe(15);
     expect(r.cap).toBe(12);
-    expect(r.gapMin).toBe(80);
-  });
-
-  it("late in the day fits what the hours hold, never under an hour apart", () => {
-    const r = dayRoom({
-      perDay: 10,
+    expect(r.top).toBe(12);
+    const t = dayRoom({
+      perDay: 16,
       ceiling: 15,
-      postedToday: 4,
-      backlog: 20,
-      baseGap: 96,
-      now: at("20:00"),
+      postedToday: 0,
+      backlog: 40,
+      baseGap: 60,
+      now: from,
       from,
       until,
-      clearBy,
     });
-    expect(r.gapMin).toBe(MIN_GAP_MIN);
-    // 180 minutes left hold four posts an hour apart.
-    expect(r.cap).toBe(8);
+    expect(t.top).toBe(15);
+    expect(CATCH_UP).toBe(1);
   });
 
-  it("lets today's news go within minutes and past the pace", () => {
+  it("lets today's news go within minutes, inside the same most a day", () => {
     const r = dayRoom({
       perDay: 10,
       ceiling: 15,
-      postedToday: 10,
+      postedToday: 6,
       backlog: 0,
-      baseGap: 96,
+      baseGap: 60,
       now: at("15:00"),
       from,
       until,
-      clearBy,
     });
-    expect(slotFor(r, { fresh: false }).limit).toBe(10);
-    expect(slotFor(r, { fresh: true }).limit).toBe(15);
+    expect(slotFor(r, { fresh: false }).limit).toBe(6);
+    expect(slotFor(r, { fresh: true }).limit).toBe(10);
     expect(slotFor(r, { fresh: true }).gapMin).toBe(FRESH_GAP_MIN);
     expect(slotFor(r, { lead: true }).gapMin).toBeLessThanOrEqual(LEAD_GAP_MIN);
+    expect(MIN_GAP_MIN).toBe(60);
   });
 
-  it("posts nothing at a pace of 0", () => {
+  it("posts nothing at 0", () => {
     const r = dayRoom({
       perDay: 0,
       ceiling: 15,
@@ -151,13 +122,13 @@ describe("today's news", () => {
 });
 
 describe("the day's schedule", () => {
-  it("puts today's news in after the backlog has filled the pace", () => {
+  it("puts today's news in after older clips, an hour apart", () => {
     const room = dayRoom({
-      perDay: 2,
+      perDay: 6,
       ceiling: 16,
       postedToday: 2,
       backlog: 3,
-      baseGap: 480,
+      baseGap: 60,
       now: at("15:00"),
       from,
       until,
@@ -170,15 +141,16 @@ describe("the day's schedule", () => {
     );
     expect(times.get("today")).not.toBeNull();
     expect(times.get("today")).toBeLessThan(at("23:00"));
+    expect(times.get("old1")).not.toBeNull();
   });
 
   it("releases today's news at the minute, until midnight", () => {
     const room = dayRoom({
-      perDay: 4,
+      perDay: 6,
       ceiling: 16,
       postedToday: 4,
       backlog: 0,
-      baseGap: 240,
+      baseGap: 60,
       now: at("23:10"),
       from,
       until,

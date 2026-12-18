@@ -51,7 +51,7 @@ describe("spreading a lane", () => {
     expect(order.map((c) => c.id)).toEqual(["other"]);
   });
 
-  it(`gives a story at most ${STORY_PER_DAY} posts a day and never two in a row`, () => {
+  it(`gives a story ${STORY_PER_DAY} post a day, so the day's stories set the count`, () => {
     const cands = [
       cand("crime1", "Crime", 0, 60),
       cand("crime2", "crime", 100, 160),
@@ -60,8 +60,53 @@ describe("spreading a lane", () => {
       cand("envoy", "Oceans envoy", 400, 460),
     ];
     const { order, later } = arrange(cands, [], DAY, 5);
-    expect(order.map((c) => c.id).slice(0, 4)).toEqual(["crime1", "port", "crime2", "envoy"]);
-    expect([...later].sort()).toEqual(["crime3"]);
+    expect(order.map((c) => c.id).slice(0, 3)).toEqual(["crime1", "port", "envoy"]);
+    expect([...later].sort()).toEqual(["crime2", "crime3"]);
+  });
+
+  it("gives a story a second post for a better clip, or a big story's 8, never two in a row", () => {
+    const sc = (id: string, story: string, score: number, from: number, wave = false) => ({
+      ...cand(id, story, from, from + 60),
+      score,
+      wave,
+    });
+    // A better clip of a story already out today goes too.
+    const past = [{ story: "crime", spans: span(900, 960), at: DAY + 1000, score: 7 }];
+    const a = arrange(
+      [
+        sc("port", "Port strike", 7, 300),
+        sc("crime9", "Crime", 9, 0),
+        sc("crime7", "Crime", 7, 100),
+      ],
+      past,
+      DAY,
+      5,
+    );
+    expect(a.order.filter((c) => !a.later.has(c.id)).map((c) => c.id)).toEqual(["port", "crime9"]);
+    // A big story's second clip goes at 8, not at 7; never a third.
+    const b = arrange(
+      [
+        sc("i1", "India deal", 9, 0, true),
+        sc("x", "Other", 7, 500),
+        sc("i2", "India deal", 8, 100, true),
+        sc("i3", "India deal", 8, 200, true),
+      ],
+      [],
+      DAY,
+      5,
+    );
+    expect(b.order.filter((c) => !b.later.has(c.id)).map((c) => c.id)).toEqual(["i1", "x", "i2"]);
+    const c = arrange(
+      [
+        sc("i1", "India deal", 9, 0, true),
+        sc("x", "Other", 7, 500),
+        sc("i2", "India deal", 7, 100, true),
+      ],
+      [],
+      DAY,
+      5,
+    );
+    expect(c.later.has("i2")).toBe(true);
   });
 
   it("counts what went out today, and only today", () => {

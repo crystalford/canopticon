@@ -219,7 +219,7 @@ describe("where clips go, on the Clips page", () => {
     expect(html).toContain('<span class="un-at off">Tomorrow</span>');
     expect(html.match(/un-at off">Tomorrow/g)?.length).toBe(1);
     expect(html).toContain("Nothing waiting it can take");
-    expect(html).toContain("each network's posts a day and lowest score");
+    expect(html).toContain("one clip a story; each network's most a day and lowest score");
     // The networks and the pace fold away under one line (2026-12-13).
     expect(html).toContain('<details class="ap-fold" id="nets">');
     expect(html).toContain('id="pace"');

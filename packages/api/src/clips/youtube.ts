@@ -414,7 +414,8 @@ export const YT2_AUTO_PER_DAY = 10;
  *  drip (2026-12-13, clips/drip.ts, which also holds its pace); this was the
  *  fixed gap before. */
 export const YT2_GAP_MIN = 110;
-export const YT2_STORY_PER_DAY = 2;
+/** One a story a day, as on every network (story-first, 2026-12-18). */
+export const YT2_STORY_PER_DAY = 1;
 /** No bursts on YouTube (2026-12-17): twice a channel's Shorts went flat
  *  after a day of uploads close together (the second channel took about 15
  *  on 16 December, some 20 minutes apart, when today's news was let past the
