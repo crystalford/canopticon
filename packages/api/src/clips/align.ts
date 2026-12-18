@@ -94,11 +94,12 @@ export function spokenAt(
   return spoken[Math.min(spoken.length - 1, best.i + want.length - 1)]?.t1 ?? null;
 }
 
-/** Where a cut may end after its last word: a second of air, but never
+/** Where a cut may end after its last word: a second and a half of air (a
+ *  second until 2026-12-18, when the author found clips ended abruptly), never
  *  into the next words spoken (2026-12-17: Poilievre's clip on the IRGC
  *  ended on "Kick them out." and the second of air carried "Secondly",
  *  said 0.4 s later, so the clip ended on a point it never made). */
-export function airAfter(last: number, words: Word[], audioStart: number, air = 1.2): number {
+export function airAfter(last: number, words: Word[], audioStart: number, air = 1.6): number {
   const next = words
     .map((w) => audioStart + w.start)
     .filter((t) => t > last + 0.05)

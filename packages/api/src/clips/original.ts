@@ -12,8 +12,15 @@
 // in order, in one recording from the last two days. Found for every
 // stretch, the cut is moved to that recording before it is cut, and credited
 // to it. Not found, a relayed cut waits up to ORIGINAL_WAIT_H for the
-// original to be read, then is cut from the outlet as before. An outlet's
-// own interview or panel is cut from the outlet.
+// original to be read, then is cut from the outlet as before.
+//
+// The fuller version (2026-12-18, the author: clips cut from a news report
+// about an interview, with the anchor coming in at the end; "we should
+// prioritize getting the source material and cutting from the source
+// material"): any outlet cut, relayed or not, is also looked for in every
+// other recording of the last two days, and moved to the longest one holding
+// its words when that one is at least FULLER_RATIO times as long (CTV's full
+// one-on-one, say, for a clip planned from CTV's report on it).
 
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
@@ -63,29 +70,57 @@ interface Hit {
   t_end: number;
 }
 
-async function hits(env: Env, text: string, since: string): Promise<Hit[]> {
+/** Where to look: the originals only, or any recording but the cut's own
+ *  (the fuller version, 2026-12-18). */
+interface Look {
+  sources: readonly string[] | null;
+  exclude?: string;
+}
+
+async function hits(env: Env, text: string, since: string, look: Look): Promise<Hit[]> {
   const p = phraseOf(text);
   const match = p ? ftsQuery(p) : null;
   if (!match) return [];
+  const where = look.sources
+    ? `AND s.source IN (${look.sources.map((k) => `'${k}'`).join(", ")})`
+    : "";
   return all<Hit>(
     env.DB,
     `SELECT f.source_id, f.t, f.t_end FROM footage f JOIN clip_sources s ON s.id = f.source_id
-      WHERE footage MATCH ? AND s.source IN (${ORIGINALS.map((k) => `'${k}'`).join(", ")}) AND s.day >= ?
+      WHERE footage MATCH ? ${where} AND s.day >= ? AND f.source_id != ?
       LIMIT 40`,
-    [match, since],
+    [match, since, look.exclude ?? ""],
   ).catch(() => []);
 }
+
+/** How many lines of a recording the library holds: its length, near enough. */
+async function linesOf(env: Env, sourceId: string): Promise<number> {
+  const r = await one<{ n: number }>(
+    env.DB,
+    "SELECT COUNT(*) AS n FROM footage WHERE source_id = ?",
+    [sourceId],
+  ).catch(() => null);
+  return r?.n ?? 0;
+}
+
+/** A recording counts as the fuller version when it holds at least this many
+ *  times the lines of the one the cut was planned from. */
+export const FULLER_RATIO = 2;
 
 /** The stretches found in one original recording, or null. */
 export async function findOriginal(
   env: Env,
   segs: PlannedSegment[],
   since: string,
+  look: Look = { sources: ORIGINALS },
 ): Promise<{ source: string; segs: PlannedSegment[] } | null> {
   if (!segs.length) return null;
   const found: Array<Map<string, { from: number; to: number }>> = [];
   for (const g of segs) {
-    const [a, b] = await Promise.all([hits(env, g.firstText, since), hits(env, g.lastText, since)]);
+    const [a, b] = await Promise.all([
+      hits(env, g.firstText, since, look),
+      hits(env, g.lastText, since, look),
+    ]);
     const per = new Map<string, { from: number; to: number }>();
     for (const x of a) {
       const end = b
@@ -96,7 +131,15 @@ export async function findOriginal(
     found.push(per);
   }
   const shared = [...(found[0]?.keys() ?? [])].filter((k) => found.every((m) => m.has(k)));
-  const source = shared[0];
+  let source = shared[0];
+  // Looking anywhere, take the longest recording, and only one that is
+  // really fuller than the cut's own (a full interview, not another report).
+  if (!look.sources && shared.length) {
+    const own = look.exclude ? await linesOf(env, look.exclude) : 0;
+    const sized = await Promise.all(shared.map(async (k) => ({ k, n: await linesOf(env, k) })));
+    const best = sized.sort((x, y) => y.n - x.n)[0];
+    source = best && best.n >= Math.max(1, own) * FULLER_RATIO ? best.k : undefined;
+  }
   if (!source) return null;
   return {
     source,
@@ -129,7 +172,6 @@ export async function originalFirst(
   ).catch(() => null);
   if (!m || !RELAYING.includes(m.src ?? "") || !m.segments) return "as-planned";
   const relayed = (m.reasons ?? "").includes(RELAYED_MARK);
-  if (!relayed) return "as-planned";
   let segs: PlannedSegment[] = [];
   try {
     segs = JSON.parse(m.segments) as PlannedSegment[];
@@ -139,7 +181,18 @@ export async function originalFirst(
   const since = new Date(Date.parse(`${m.day}T12:00:00Z`) - 2 * 86400_000)
     .toISOString()
     .slice(0, 10);
-  const o = await findOriginal(env, segs, since);
+  // A relayed event: the institution's own recording first. Then, for any
+  // outlet cut, the fuller recording of the same words anywhere (2026-12-18:
+  // two Carney clips came from CTV's two-minute reports on its interview,
+  // anchor and all, while CTV's full interview was in the library).
+  let kind = "the original recording";
+  let o = relayed
+    ? await findOriginal(env, segs, since, { sources: ORIGINALS, exclude: m.source_id })
+    : null;
+  if (!o) {
+    o = await findOriginal(env, segs, since, { sources: null, exclude: m.source_id });
+    kind = "a fuller recording";
+  }
   if (o) {
     await run(
       env.DB,
@@ -150,12 +203,13 @@ export async function originalFirst(
         JSON.stringify(o.segs),
         Math.min(...o.segs.map((g) => g.from)),
         Math.max(...o.segs.map((g) => g.to)),
-        `Moved from ${m.source_id} to the original recording`,
+        `Moved from ${m.source_id} to ${kind}`,
         id,
       ],
     );
     return "moved";
   }
+  if (!relayed) return "as-planned";
   const made = m.created_at
     ? Date.parse(`${m.created_at.replace(" ", "T")}${/Z$/.test(m.created_at) ? "" : "Z"}`)
     : 0;

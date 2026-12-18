@@ -624,3 +624,13 @@ describe("said then, said now", () => {
     expect(box.x + box.w).toBeLessThanOrEqual(1280);
   });
 });
+
+describe("the end fades out (2026-12-18)", () => {
+  it("fades the sound over the speech's last moments, then holds silence", async () => {
+    const { endAudio, FADE_OUT_S } = await import("../src/clip/cut");
+    expect(endAudio(40, 1.6)).toBe(
+      `afade=t=out:st=${(40 - FADE_OUT_S).toFixed(2)}:d=${FADE_OUT_S},apad=pad_dur=1.6`,
+    );
+    expect(endAudio(40, 0)).not.toContain("apad");
+  });
+});

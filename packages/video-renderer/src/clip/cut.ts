@@ -553,6 +553,19 @@ function verticalHeadEvents(
   return out;
 }
 
+/** Seconds the sound fades out over at the end of the speech (2026-12-18,
+ *  the author: clips stopped dead and jumped to the logo; "let it breathe"). */
+export const FADE_OUT_S = 0.7;
+
+/** The sound's filter: a fade over the speech's last FADE_OUT_S seconds,
+ *  then silence for whatever is held after it. `speech` is the cut's length
+ *  before anything is held. */
+export function endAudio(speech: number, held: number): string {
+  const st = Math.max(0, speech - FADE_OUT_S);
+  const fade = `afade=t=out:st=${st.toFixed(2)}:d=${FADE_OUT_S}`;
+  return held ? `${fade},apad=pad_dur=${held}` : fade;
+}
+
 export function ffmpegArgs(req: ClipRequest, out: string, assPath: string | null): string[] {
   if (req.layout === "vertical") return verticalArgs(req, out, assPath);
   const vf = ["scale=-2:720", "setsar=1"];
@@ -577,7 +590,8 @@ export function ffmpegArgs(req: ClipRequest, out: string, assPath: string | null
     "0:a:0?",
     "-vf",
     vf.join(","),
-    ...(req.end_card ? ["-af", `apad=pad_dur=${END_CARD_S}`] : []),
+    "-af",
+    endAudio(req.duration_s, req.end_card ? END_CARD_S : 0),
     "-c:v",
     "libx264",
     "-preset",
@@ -653,7 +667,8 @@ export function verticalArgs(req: ClipRequest, out: string, assPath: string | nu
     "[v]",
     "-map",
     "0:a:0?",
-    ...(held ? ["-af", `apad=pad_dur=${held}`] : []),
+    "-af",
+    endAudio(req.duration_s, held),
     ...ENCODE,
     out,
   ];
@@ -882,7 +897,13 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
       : req.layout === "vertical"
         ? `[cv]${hold},split[c1][c2];[c1]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=36:2,eq=brightness=-0.32:saturation=0.75[bg];[c2]scale=${w}:-2,setsar=1[fg];[bg][fg]overlay=0:${videoY}${subs},setsar=1[v]`
         : `[cv]${hold}${subs}[v]`;
-  const audio = heldFor(req) ? `;[ca]apad=pad_dur=${heldFor(req)}[ca2]` : "";
+  // The joined length once pauses are taken out (each stretch's kept parts).
+  const speech = req.segments.reduce(
+    (n, g) =>
+      n + (g.keep && g.keep.length ? g.keep.reduce((m, [x, y]) => m + (y - x), 0) : g.duration_s),
+    0,
+  );
+  const audio = `;[ca]${endAudio(speech, heldFor(req))}[ca2]`;
   return [
     "-hide_banner",
     "-loglevel",
@@ -894,7 +915,7 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
     "-map",
     "[v]",
     "-map",
-    audio ? "[ca2]" : "[ca]",
+    "[ca2]",
     ...ENCODE,
     out,
   ];
