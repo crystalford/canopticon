@@ -37,7 +37,7 @@ export const TRENDS_MAX_BYTES = 30_000_000_000;
 
 /** Words that say nothing alone: a term made only of them matches nothing. */
 const GENERIC = new Set(
-  "canada canadian news today live weather video update ontario quebec alberta toronto vancouver montreal ottawa calgary edmonton election vote poll trade deal tax bill law court budget price job economy public world global national new time near game score".split(
+  "canada canadian news today live weather video update ontario quebec alberta toronto vancouver montreal ottawa calgary edmonton election vote poll trade deal tax bill law court budget price job economy public world global national new time near game score death dead dies died school schools stock stocks shooting crash fire storm snow killed police hospital family people life money home house car war attack security safety vs".split(
     " ",
   ),
 );

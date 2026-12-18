@@ -62,6 +62,11 @@ describe("Google Trends", () => {
   it("matches a clip only when it carries every telling word of a search", () => {
     const trends = [t("weather toronto", 1), t("lutnick nvidia", 3), t("carney", 9), t("c-39", 20)];
     expect(termWords("weather toronto")).toEqual([]);
+    expect(termWords("death")).toEqual([]);
+    expect(termWords("school")).toEqual([]);
+    expect(
+      clipSearch("Ottawa on the security clearance backlog", [t("security clearance", 7)]).points,
+    ).toBe(2);
     const m = clipSearch("Warren grills Lutnick on Nvidia chips for China", trends);
     expect(m.trend?.term).toBe("lutnick nvidia");
     expect(m.points).toBe(3);
