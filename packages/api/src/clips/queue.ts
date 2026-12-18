@@ -439,6 +439,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
   const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
   const cands = rows.map((r) => ({
     ...asCand(r),
+    score: r.post_score,
     fresh: isFresh(r, today, yesterday, now.getTime()),
   }));
   // The editor's score plus what people are watching on the story (demand.ts).
@@ -449,20 +450,26 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
       laneOrder(cands, (c) => ranks.get(c.id) ?? c.post_score, today),
       now,
     ),
-    past: done.map((r) => ({ story: r.story, spans: spansOf(r), at: r.t ? Date.parse(r.t) : 0 })),
+    past: done.map((r) => ({
+      story: r.story,
+      spans: spansOf(r),
+      at: r.t ? Date.parse(r.t) : 0,
+      score: r.post_score,
+    })),
   };
 }
 
 /** X's room today (catchup.ts): its pace raised to catch up a backlog, with
  *  room kept for today's news. */
 async function xRoom(env: Env, l: { cands: Lane[]; past: LanePast[] }, now: Date, perDay: number) {
-  const { laneRoom, maxPerDay, freshFlow, paces } = await import("./drip");
+  const { laneRoom, maxPerDay, freshFlow, paces, gapFor } = await import("./drip");
   const [flow, p] = await Promise.all([freshFlow(env, now), paces(env)]);
-  return laneRoom(l, perDay, maxPerDay("x"), now, shortsGapMin(perDay), flow(p.x.min));
+  return laneRoom(l, perDay, maxPerDay("x"), now, gapFor(perDay), flow(p.x.min));
 }
 
 /** Marks the cuts on the stories every outlet is on now (the three biggest
- *  of the last 36 hours), which may post twice a day on a lane. */
+ *  of the last 36 hours), whose second cut may post too when it scores 8 or
+ *  more (spread.ts, story-first). */
 export async function withWaves<T extends LaneCand & { headline: string | null }>(
   env: Env,
   cands: T[],
@@ -742,9 +749,9 @@ export async function lineUp(
     bar: number,
     earliest: (c: LaneClip) => number | null = () => from,
   ) => {
-    const { laneRoom, freshFlow } = await import("./drip");
+    const { laneRoom, freshFlow, gapFor } = await import("./drip");
     const flow = await freshFlow(env, now);
-    const r = laneRoom(lane, perDay, ceiling, now, shortsGapMin(perDay), flow(bar));
+    const r = laneRoom(lane, perDay, ceiling, now, gapFor(perDay), flow(bar));
     const held = new Set(r.later);
     for (const c of r.order) if (earliest(c) === null) held.add(c.id);
     const times = schedule(
