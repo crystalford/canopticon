@@ -263,7 +263,7 @@ function bestClips(list: ClipRow[]): string {
     return `<section class="adm-card"><h2>Best clips, last two days</h2><p class="adm-q">Nothing cut in the last two days. The House sits again on 25 January; press conferences and the Senate are read as they come.</p></section>`;
   const cards = list
     .map((r) => {
-      const score = (r.post_score ?? 0) + (r.post_timing ?? 0);
+      const score = r.post_score ?? 0;
       return `<a href="/admin/clips/${r.id}" class="hm-clip"><img src="/clips/${r.id}.jpg" alt="" width="320" height="180" loading="lazy"><span class="hm-clip-m"><span class="adm-k">${esc(setting(r).replace(/^the /, "The "))}, ${esc(dayWords(r.day))}</span><b>${esc(clipHeadline(r))}</b><span class="hm-clip-s"><span class="ap-sc">${score}</span>${r.x_id ? '<span class="adm-tag ok">X</span>' : ""}${r.buffer_sent ? '<span class="adm-tag ok">Buffer</span>' : ""}</span></span></a>`;
     })
     .join("");

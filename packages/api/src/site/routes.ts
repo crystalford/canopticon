@@ -1794,6 +1794,7 @@ app.get("/admin/clips/youtube", async (c) => {
       lastRead,
       reading: jobs.length > 0,
       networks: await (await import("../clips/buffer-stats")).networkWeek(c.env).catch(() => []),
+      demand: await (await import("../clips/demand")).currentDemand(c.env).catch(() => []),
       titles: await (async () => {
         const t = await import("../clips/title-test");
         return t.titleWords(await t.titleReport(c.env));
@@ -2086,6 +2087,12 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       commentary: await commentariesOf(c.env, row.id),
       jobs: await jobsNow(c.env),
       outlets: await (await import("../clips/outlets")).outlets(c.env).catch(() => []),
+      demand: await (async () => {
+        const d = await import("../clips/demand");
+        const stories = await d.currentDemand(c.env);
+        const m = d.clipDemand(`${row.headline ?? ""}\n${row.story ?? ""}`, stories);
+        return m.story ? { title: m.story.title, vph: m.story.vph, points: m.points } : null;
+      })().catch(() => null),
       factChecks: await (async () => {
         const fc = await import("../clips/factcheck");
         return {

@@ -693,7 +693,7 @@ export async function bigCards(env: Env, now = new Date()): Promise<BigCard[]> {
     source_id: string;
   }>(
     env.DB,
-    `SELECT id, headline, story, COALESCE(post_score, 0) + COALESCE(post_timing, 0) AS score,
+    `SELECT id, headline, story, COALESCE(post_score, 0) AS score,
             day, kind, source_id
        FROM clip_moments
       WHERE day >= ? AND status = 'cut' AND public = 1

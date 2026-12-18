@@ -326,7 +326,10 @@ export function editorPrompt(
     outlets: string[];
     event?: { when: string; watch: string[] };
   }> = [],
-  insights: { retention: string[]; breakouts: string[] } = { retention: [], breakouts: [] },
+  insights: { retention: string[]; breakouts: string[]; demand?: string[] } = {
+    retention: [],
+    breakouts: [],
+  },
   rules: string[] = [],
 ): string {
   const figs = figures.length
@@ -375,6 +378,13 @@ ${insights.retention.join("\n")}
     ? `
 Breaking out on other Canadian politics and news channels this week (views against the channel's usual). This is what people are watching now: a cut on the same subject or with the same kind of moment scores higher. Never copy a title:
 ${insights.breakouts.join("\n")}
+`
+    : ""
+}${
+  insights.demand?.length
+    ? `
+What people are watching now, by story: the views an hour that videos on each story are drawing on YouTube in Canada, measured in the last few hours. This is the demand for a story. Look hardest for moments on the stories at the top, and when two moments are equally good, cut the one on the story more people are watching. A strong moment on a story nobody is watching still counts; score the moment itself, not the story:
+${insights.demand.join("\n")}
 `
     : ""
 }${

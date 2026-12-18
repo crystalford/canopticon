@@ -96,6 +96,8 @@ export interface ClipsAdminArgs {
   commentary?: CommentaryRow[];
   /** Published fact-checks found for the clip (2026-12-17, clips/factcheck.ts). */
   factChecks?: { key: boolean; checks: FactCheck[]; looked: string | null };
+  /** What people are watching on the clip's story (demand.ts), if measured. */
+  demand?: { title: string; vph: number; points: number } | null;
   /** What is running in the background (cutting, checks, planning). */
   jobs?: Job[];
   /** Each lane's line, in autopilot's order, with when each should go. */
@@ -139,9 +141,8 @@ function placeWords(p: LanePlace | undefined): string | null {
 /** The posting score and what it rests on. */
 function scoreLine(r: ClipRow): string {
   if (r.post_score == null) return "";
-  const t = r.post_timing ?? 0;
-  const total = r.post_score + t;
-  return `<p class="cq-plan"><span class="cq-score${total < MIN_POST_SCORE ? " low" : ""}">${total} of 10</span>${t ? ` <span class="adm-k">(${r.post_score}, plus ${t} for timing)</span>` : ""}${r.post_why ? ` ${esc(r.post_why)}` : ""}${t && r.timing_why ? ` ${esc(r.timing_why)}` : ""}</p>`;
+  const total = r.post_score;
+  return `<p class="cq-plan"><span class="cq-score${total < MIN_POST_SCORE ? " low" : ""}">${total} of 10</span>${r.post_why ? ` ${esc(r.post_why)}` : ""}</p>`;
 }
 
 /** Where a cut is headed (2026-12-16, rewritten from the drip's own lines,
@@ -161,7 +162,7 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
     parts.push(places.map((p) => `${DRIP_NAMES[p.net]} ${ordinal(p.place)}`).join(", "));
   let line = parts.length ? `Waiting: ${parts.join("; ")}.` : "";
   if (!line && !bufferOf(r).length && !r.x_id) {
-    const total = (r.post_score ?? 0) + (r.post_timing ?? 0);
+    const total = r.post_score ?? 0;
     const len = length(r);
     line = !r.public
       ? "Off the site, so autopilot leaves it."
@@ -1190,7 +1191,13 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     [
       "Posting score",
       r.post_score != null
-        ? `${r.post_score + (r.post_timing ?? 0)} of 10.${r.post_why ? ` ${r.post_why}` : ""}${r.timing_why ? ` Timing: ${r.timing_why}${r.post_timing ? ` (plus ${r.post_timing})` : ""}` : ""}${r.post_score + (r.post_timing ?? 0) < MIN_POST_SCORE ? " Under 5, so autopilot leaves it; post it by hand if you want it out." : ""}`
+        ? `${r.post_score} of 10.${r.post_why ? ` ${r.post_why}` : ""}${r.post_score < MIN_POST_SCORE ? " Under 5, so autopilot leaves it; post it by hand if you want it out." : ""}`
+        : null,
+    ],
+    [
+      "What people are watching on its story",
+      a.demand
+        ? `${a.demand.title}: ${a.demand.vph.toLocaleString("en-CA")} views an hour across YouTube in Canada, so it ranks ${a.demand.points} point${a.demand.points === 1 ? "" : "s"} higher in every line.`
         : null,
     ],
     ["Why it was cut", r.why],

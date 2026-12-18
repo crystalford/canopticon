@@ -312,10 +312,13 @@ export const AUTO_MIN_SCORE = 8;
  *  onto the news clips… unless there is something really big dropping"). */
 export const NEWS_MIN_SCORE = 9;
 const NEWS_KEYS = ["cbc", "ctv", "global"] as const;
-/** The posting score the lanes go by: the editor's, plus the timing points
- *  (src/clips/timing.ts) for a subject in today's news nobody has quoted. */
-const SCORE = `(COALESCE(post_score, ${MIN_POST_SCORE}) + COALESCE(post_timing, 0))`;
-const WITH_TIMING = "(post_score + COALESCE(post_timing, 0))";
+/** The posting score the lanes' bars go by: the editor's alone. The timing
+ *  points (timing.ts) left the bars and the order on 18 December 2026: over
+ *  the two weeks before, clips with two of them and with none drew the same
+ *  typical views on YouTube. A line is ordered by this plus what people are
+ *  watching on the clip's story (demand.ts). */
+const SCORE = `COALESCE(post_score, ${MIN_POST_SCORE})`;
+const WITH_TIMING = "post_score";
 /** A lead goes out first only when it scored this high (2026-12-09: every
  *  session marks its own one or two leads, so a Senate committee's best
  *  moment, scored 6, had jumped ahead of the House's 7s on TikTok). */
@@ -438,10 +441,12 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
     ...asCand(r),
     fresh: isFresh(r, today, yesterday, now.getTime()),
   }));
+  // The editor's score plus what people are watching on the story (demand.ts).
+  const ranks = await (await import("./demand")).demandRanks(env, cands);
   return {
     cands: await withWaves(
       env,
-      laneOrder(cands, (c) => c.post_score, today),
+      laneOrder(cands, (c) => ranks.get(c.id) ?? c.post_score, today),
       now,
     ),
     past: done.map((r) => ({ story: r.story, spans: spansOf(r), at: r.t ? Date.parse(r.t) : 0 })),
@@ -1186,7 +1191,7 @@ export async function sendShorts(
     const mainFull = !!room && !room.open;
     const secondFull =
       !hand && second && ((await networkDay(env)).youtube2 ?? 0) >= YOUTUBE2_PER_DAY;
-    const high = (r.post_score ?? 0) + (r.post_timing ?? 0) >= YOUTUBE_MIN_SCORE;
+    const high = (r.post_score ?? 0) >= YOUTUBE_MIN_SCORE;
     const pick = youtubeChannel({
       only: opts.only === "youtube2" ? 2 : opts.only === "youtube" ? 1 : null,
       sent: sentYt,
@@ -1281,7 +1286,7 @@ export async function sendShorts(
   // YouTube only while today's three are not used, and from autopilot only
   // for a cut scored YOUTUBE_MIN_SCORE or more.
   const ytFull = (await youtubeToday(env)) >= YOUTUBE_PER_DAY;
-  const ytLow = !!opts.auto && (r.post_score ?? 0) + (r.post_timing ?? 0) < YOUTUBE_MIN_SCORE;
+  const ytLow = !!opts.auto && (r.post_score ?? 0) < YOUTUBE_MIN_SCORE;
   const { shorts, note: ytNote } = shortsChannels(all_, {
     long: (r.clip_end ?? 0) - (r.clip_start ?? 0) > SHORT_FORM_MAX_S,
     ytFull,
