@@ -37,6 +37,7 @@ import {
   gapFor,
 } from "../../clips/drip";
 import { KIND_WORDS, PLAN_MIN } from "../../clips/editor";
+import { type FactCheck, ratingLine } from "../../clips/factcheck";
 import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import { MAIN_NAMES_DEFAULT, MAIN_QUALITY_MIN } from "../../clips/main-channel";
 import type { Outlet } from "../../clips/outlets";
@@ -93,6 +94,8 @@ export interface ClipsAdminArgs {
   flash: { error?: string | undefined; done?: string | undefined };
   /** The commentaries recorded on this clip (a clip's own page). */
   commentary?: CommentaryRow[];
+  /** Published fact-checks found for the clip (2026-12-17, clips/factcheck.ts). */
+  factChecks?: { key: boolean; checks: FactCheck[]; looked: string | null };
   /** What is running in the background (cutting, checks, planning). */
   jobs?: Job[];
   /** Each lane's line, in autopilot's order, with when each should go. */
@@ -238,6 +241,30 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
  *  and the container are estimated from Cloudflare's published rates; the
  *  container's is an upper figure for the time it worked). */
 /** Said then, said now on a clip's Admin page (2026-12-10). */
+/** Published fact-checks found for this clip, each to show or dismiss. Pure. */
+export function factCheckCard(
+  r: ClipRow,
+  fc: { key: boolean; checks: FactCheck[]; looked: string | null } | undefined,
+): string {
+  if (!fc) return "";
+  const hid = `<input type="hidden" name="id" value="${r.id}">`;
+  const head =
+    "<h2>Fact-checks by others</h2><p class=\"adm-q\">Fact-checks newsrooms have published on claims like these, from Google's Fact Check Tools. A match is a lead: read it before showing it. Only those you show appear on the clip's page.</p>";
+  if (!fc.key)
+    return `<section class="adm-card" id="fc">${head}<p class="adm-k">Connect it on <a href="/admin/settings#set-factcheck" class="ulink">Settings</a>.</p></section>`;
+  const set = (k: FactCheck, to: string, label: string, cls = "ghost") =>
+    `<form method="post" action="/op/admin/factcheck/set">${hid}<input type="hidden" name="url" value="${esc(k.url)}"><input type="hidden" name="to" value="${to}"><button type="submit" class="btn sm ${cls}">${label}</button></form>`;
+  const list = fc.checks.length
+    ? `<ul class="fc-l">${fc.checks
+        .map(
+          (k) =>
+            `<li${k.status === "shown" ? ' class="on"' : ""}><p class="fc-q">"${esc(k.claim)}"${k.claimant ? ` <span>(${esc(k.claimant)})</span>` : ""}</p><p><a href="${esc(k.url)}" class="ulink" rel="noopener">${esc(ratingLine(k))}</a></p><p class="adm-k">${Math.round(k.overlap * 100)}% of the claim's words are in the clip.${k.status === "shown" ? " Shown on the clip's page." : ""}</p><div class="sh-btns">${k.status === "shown" ? set(k, "found", "Take it off the page") : set(k, "shown", "Show on the clip's page", "primary")}${set(k, "dismissed", "Dismiss")}</div></li>`,
+        )
+        .join("")}</ul>`
+    : `<p class="adm-k">${fc.looked ? "None found when it was looked up." : "Not looked up yet: new clips are looked up at the next full check."}</p>`;
+  return `<section class="adm-card" id="fc">${head}${list}<form method="post" action="/op/admin/factcheck/look">${hid}<button type="submit" class="btn sm">${fc.looked ? "Look again" : "Look it up now"}</button></form></section>`;
+}
+
 function thenNowCard(r: ClipRow): string {
   if (!r.clip_key || !["clip", "exchange", "thread", undefined, null].includes(r.kind)) return "";
   return `<section class="adm-card"><h2>Said then, said now</h2><p class="adm-q">Looks in Hansard (2016 on) for what the people in this clip said in Question Period before on the same subject. If one earlier answer plainly relates (a position changed, the same promise made, a contradiction), it is cut with this one: the earlier answer first under its date, then today's. If none does, nothing is made.</p><div class="cc-acts"><form method="post" action="/op/admin/clips/thennow"><input type="hidden" name="id" value="${esc(r.id)}"><button type="submit" class="btn sm">Find what they said before</button></form></div></section>`;
@@ -1195,7 +1222,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
 <div class="cqd-h"><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div><h1>${esc(clipHeadline(r))}</h1>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key ? `<p class="cqd-links"><a href="/clips/${r.id}" class="ulink">The clip's page on the site</a></p>` : ""}</div>${note}
 ${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn sm primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
 ${videos}
-${thenNowCard(r)}${commentaryCard(r, a.commentary ?? [])}
+${thenNowCard(r)}${commentaryCard(r, a.commentary ?? [])}${factCheckCard(r, a.factChecks)}
 <section class="adm-card cqd-post"><h2>The caption</h2><p class="adm-q">Goes with the video on X, TikTok, YouTube and Instagram. Say what happened, plainly.</p>
 <form method="post" action="/op/admin/clips/save" data-share>${hid}<div class="sh-l"><label for="cap-${r.id}" class="adm-k">Caption</label><span class="sh-c" data-count-out>${caption.length} of 280</span></div><textarea id="cap-${r.id}" name="text" rows="3" spellcheck="true" data-count>${esc(caption)}</textarea>
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>

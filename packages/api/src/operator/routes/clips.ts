@@ -1277,6 +1277,65 @@ app.post("/admin/ga/property", async (c) => {
   return c.redirect(`/admin/traffic?done=${encodeURIComponent(`Reading ${p.name}.`)}`, 303);
 });
 
+// Fact-checks (2026-12-17, clips/factcheck.ts): the key, looking a clip up
+// again, and showing or dismissing one check.
+app.post("/admin/factcheck/key", async (c) => {
+  const b = await c.req.parseBody();
+  const key = String(b.key ?? "").trim();
+  const back = (kind: "done" | "error", msg: string) =>
+    `/admin/settings?${kind}=${encodeURIComponent(msg)}#set-factcheck`;
+  if (!key) return c.redirect(back("error", "Paste the key."), 303);
+  const fc = await import("../../clips/factcheck");
+  const t = await fc.testKey(key);
+  if (!t.ok) return c.redirect(back("error", t.reason), 303);
+  const saved = await putSecret(c.env, fc.FC_SECRET, key, `…${key.slice(-4)}`);
+  return c.redirect(
+    saved.ok
+      ? back("done", "Fact-checks are connected. New clips are looked up at the next check.")
+      : back("error", saved.reason),
+    303,
+  );
+});
+app.post("/admin/factcheck/look", async (c) => {
+  const { id } = await idOf(c);
+  const r = id ? await (await import("../../clips/data")).clipById(c.env, id) : null;
+  if (!r) return c.redirect("/admin/clips?error=No%20clip.", 303);
+  const fc = await import("../../clips/factcheck");
+  const res = await fc.lookClip(c.env, {
+    id: r.id,
+    speaker: r.speaker,
+    text: r.text,
+    headline: r.headline ?? null,
+    dek: r.dek ?? null,
+    story: r.story ?? null,
+  });
+  const msg = res.ok
+    ? res.found
+      ? `Found ${res.found} published fact-check${res.found === 1 ? "" : "s"} to look at.`
+      : "No published fact-check matches this clip."
+    : res.reason;
+  return c.redirect(
+    `/admin/clips/${r.id}?${res.ok ? "done" : "error"}=${encodeURIComponent(msg)}#fc`,
+    303,
+  );
+});
+app.post("/admin/factcheck/set", async (c) => {
+  const { id, body } = await idOf(c);
+  const url = String(body.url ?? "");
+  const to = String(body.to ?? "");
+  if (!id || !url || !["shown", "found", "dismissed"].includes(to))
+    return c.redirect("/admin/clips?error=Nothing%20to%20change.", 303);
+  const fc = await import("../../clips/factcheck");
+  await fc.setStatus(c.env, id, url, to as "shown" | "found" | "dismissed");
+  const msg =
+    to === "shown"
+      ? "Shown on the clip's page."
+      : to === "dismissed"
+        ? "Dismissed."
+        : "Taken off the clip's page.";
+  return c.redirect(`/admin/clips/${id}?done=${encodeURIComponent(msg)}#fc`, 303);
+});
+
 // Search Console (2026-12-17, site/search-console.ts): look for the
 // property again, send a sitemap, check one page.
 const toSearch = (kind: "done" | "error", msg: string) =>
@@ -1590,7 +1649,8 @@ app.post("/admin/clips/keys/drop", async (c) => {
     name === "buffer_token" ||
     name === "youtube_oauth" ||
     name === "youtube2_oauth" ||
-    name === "ga_oauth"
+    name === "ga_oauth" ||
+    name === "factcheck_key"
   )
     await dropSecret(c.env, name);
   return c.redirect(toSettings("done", "Removed."), 303);

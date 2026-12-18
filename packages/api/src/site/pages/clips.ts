@@ -25,6 +25,7 @@ import {
 } from "../../clips/data";
 import { DVIDS_NOTE } from "../../clips/dvids";
 import { EU_NOTE } from "../../clips/eu";
+import { type FactCheck, ratingLine } from "../../clips/factcheck";
 import { FED_NOTE } from "../../clips/fed";
 import { NASA_NOTE } from "../../clips/nasa";
 import { clipCardHtml, runTime } from "../../clips/shelf";
@@ -317,7 +318,21 @@ function recordCards(r: ClipRow): string {
     .join("")}`;
 }
 
-export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): string {
+/** Fact-checks the author chose to show (2026-12-17, clips/factcheck.ts). Pure. */
+export function factChecksBlock(checks: FactCheck[]): string {
+  if (!checks.length) return "";
+  return `<h2>Fact-checks by others</h2><p class="clip-fcn">Published fact-checks of claims like the ones made here. They are the publishers' own ratings.</p><ul class="clip-fc">${checks
+    .map(
+      (k) =>
+        `<li><p class="clip-fcq">"${esc(k.claim)}"${k.claimant ? ` <span>(${esc(k.claimant)})</span>` : ""}</p><p><a href="${esc(k.url)}" class="ulink" rel="noopener">${esc(ratingLine(k))}</a></p></li>`,
+    )
+    .join("")}</ul>`;
+}
+
+export function renderClip(
+  r: ClipRow,
+  opts: { signedIn?: boolean; factChecks?: FactCheck[] } = {},
+): string {
   const title = clipHeadline(r);
   const src = sourceLink(r);
   const rel = related(r);
@@ -433,7 +448,7 @@ export function renderClip(r: ClipRow, opts: { signedIn?: boolean } = {}): strin
 <h2>The exchange</h2>
 <ol class="clip-ex">${ex}</ol>
 ${recordCards(r)}
-${background}
+${background}${factChecksBlock(opts.factChecks ?? [])}
 ${r.next ? `<h2>What happens next</h2>${paras(r.next)}` : ""}
 ${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href="/files/${esc(fileOfStory(r.story)?.slug ?? "")}" class="ulink">${esc(fileOfStory(r.story)?.title ?? "")}</a>, with what each side has said and the figures.</p>` : ""}
 ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}

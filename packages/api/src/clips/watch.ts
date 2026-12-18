@@ -1722,6 +1722,12 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       ...(await readInsights(env, f).catch((e: Error) => [`YouTube insights: ${e.message}`])),
     );
   }
+  // 4b'. Fact-checks already published (2026-12-17, clips/factcheck.ts):
+  // the newest clips looked up once each, filed on their Admin page.
+  {
+    const { lookRecent } = await import("./factcheck");
+    lines.push(...(await lookRecent(env, f).catch((e: Error) => [`Fact-checks: ${e.message}`])));
+  }
   // 4c. The weekly review (2026-12-16): Monday from 9 am Ottawa, once a week.
   {
     const { maybeReview } = await import("./review");

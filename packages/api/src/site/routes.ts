@@ -496,6 +496,7 @@ app.get("/admin/settings", async (c) => {
       buffer: (await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
       youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
+      factcheck: (await getSecret(c.env, "factcheck_key")).hint,
       ga: await (async () => {
         const k = await (await import("./traffic")).gaKey(c.env);
         return k
@@ -1499,7 +1500,10 @@ app.get("/clips/:file", async (c) => {
       media[3] === "mp4" ? "video/mp4" : "image/jpeg",
     );
   }
-  return html(renderClip(row, { signedIn: signedIn(c) }));
+  const factChecks = await (await import("../clips/factcheck"))
+    .checksOf(c.env, row.id, true)
+    .catch(() => []);
+  return html(renderClip(row, { signedIn: signedIn(c), factChecks }));
 });
 
 // The brand book (2026-12-10): the mark, the words and everything made.
@@ -2078,6 +2082,14 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       commentary: await commentariesOf(c.env, row.id),
       jobs: await jobsNow(c.env),
       outlets: await (await import("../clips/outlets")).outlets(c.env).catch(() => []),
+      factChecks: await (async () => {
+        const fc = await import("../clips/factcheck");
+        return {
+          key: !!(await getSecret(c.env, fc.FC_SECRET)).hint,
+          checks: await fc.checksOf(c.env, row.id).catch(() => []),
+          looked: await fc.lookedAt(c.env, row.id).catch(() => null),
+        };
+      })(),
     }),
   );
 });
