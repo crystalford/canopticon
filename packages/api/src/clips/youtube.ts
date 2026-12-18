@@ -429,7 +429,7 @@ export interface Yt2Cand {
   headline: string | null;
   s: number;
   cut_at?: string | null;
-  /** Today's news (catchup.ts): first, sooner, past the pace. */
+  /** Today's news (rhythm.ts): ahead in the line at the same score. */
   fresh?: boolean;
 }
 
@@ -453,7 +453,7 @@ export async function secondLane(
   n: number;
   last: number;
   stories: Map<string, number>;
-  pace: { perDay: number; min: number };
+  pace: import("./drip").Pace;
   cands: Yt2Cand[];
 }> {
   const { keptSql, oldestDay, ottawaAt, ottawaDay } = await import("./queue");
@@ -507,68 +507,38 @@ export async function secondLane(
      ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
     [oldestDay(now), pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],
   ).catch(() => []);
-  // Today's news first (catchup.ts), the rest in the lane's order.
-  const { isFresh } = await import("./catchup");
+  // Today's news first (rhythm.ts), the rest in the lane's order.
+  const { isFresh, laneOrder } = await import("./rhythm");
   const yesterday = ottawaDay(new Date(t - 86400_000));
   for (const c of cands) c.fresh = isFresh(c, today, yesterday, t);
-  const { laneOrder } = await import("./catchup");
   return { n, last, stories, pace, cands: laneOrder(cands, (c) => c.s, today) };
 }
 
-/** The second channel's room today and when its next cut may go (null: not
- *  today): its pace raised to catch up a backlog, today's news sooner. */
+/** When the second channel's next cut may go (null: not today): its
+ *  rhythm's gap after its last upload (never set under YT2_MIN_GAP_MIN,
+ *  drip.ts `clampPace`), inside its hours, up to the most it posts in a day
+ *  (rhythm.ts). */
 export async function secondNext(
-  env: Env | null,
+  _env: Env | null,
   l: Awaited<ReturnType<typeof secondLane>>,
   c: Yt2Cand | null,
   now: Date,
 ): Promise<{ at: number | null; due: boolean; dayCap: number }> {
-  const { POST_FROM, POST_UNTIL, ottawaAt, ottawaDay } = await import("./queue");
-  const { gapFor, PACE_BOUNDS, freshFlow } = await import("./drip");
-  const { CLEAR_BY, LATE_UNTIL, dayRoom, slotFor } = await import("./catchup");
+  const { ottawaAt, ottawaDay } = await import("./queue");
   const today = ottawaDay(now);
-  const from = ottawaAt(today, POST_FROM).getTime();
-  const until = ottawaAt(today, POST_UNTIL).getTime();
-  const lateUntil = ottawaAt(today, LATE_UNTIL).getTime();
-  const flow = env ? await freshFlow(env, now) : (_bar: number) => 0;
-  const room = dayRoom({
-    perDay: l.pace.perDay,
-    ceiling: PACE_BOUNDS.perDay.max,
-    postedToday: l.n,
-    backlog: l.cands.filter((x) => !x.fresh).length,
-    expected: flow(l.pace.min),
-    baseGap: gapFor(l.pace.perDay),
-    now: now.getTime(),
-    from,
-    until,
-    clearBy: ottawaAt(today, CLEAR_BY).getTime(),
-  });
-  if (!c) return { at: null, due: false, dayCap: room.cap };
-  const slot = slotFor(room, { fresh: c.fresh });
-  const limit = Math.min(slot.limit, l.pace.perDay);
-  const gapMin = Math.max(slot.gapMin, YT2_MIN_GAP_MIN);
-  if (l.n >= limit) return { at: null, due: false, dayCap: Math.min(room.cap, l.pace.perDay) };
-  const round = slot.fresh
-    ? (x: number) => Math.ceil(x / 60_000) * 60_000
-    : (x: number) => Math.ceil(x / 1_800_000) * 1_800_000;
-  const end = slot.fresh ? lateUntil : until;
-  const free = Math.max(from, l.last ? l.last + (gapMin - 5) * 60_000 : 0);
-  const at = round(Math.max(now.getTime(), free));
+  const from = ottawaAt(today, l.pace.from).getTime();
+  const until = ottawaAt(today, l.pace.until).getTime();
+  const dayCap = l.pace.perDay;
+  if (!c || l.n >= dayCap) return { at: null, due: false, dayCap };
+  const free = Math.max(from, l.last ? l.last + (l.pace.gapMin - 5) * 60_000 : 0);
+  const at = Math.ceil(Math.max(now.getTime(), free) / 1_800_000) * 1_800_000;
   const t = now.getTime();
-  return {
-    at: at <= end ? at : null,
-    due: t >= free && t >= from && t <= end,
-    dayCap: Math.min(room.cap, l.pace.perDay),
-  };
+  return { at: at <= until ? at : null, due: t >= free && t >= from && t <= until, dayCap };
 }
 
 export async function autoSecondYouTube(env: Env, now = new Date()): Promise<string[]> {
   if (!(await youtubeConnected(env, 2))) return [];
-  const { POST_FROM, POST_UNTIL, ottawaAt, ottawaDay, claim } = await import("./queue");
-  const today = ottawaDay(now);
-  const t = now.getTime();
-  if (t < ottawaAt(today, POST_FROM).getTime() || t > ottawaAt(today, POST_UNTIL).getTime())
-    return [];
+  const { claim } = await import("./queue");
   // One upload at a time: wait while a YouTube job is queued or running.
   const busy = await one<{ id: string }>(
     env.DB,
@@ -585,8 +555,7 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
   lane.cands = brake.afterSince(lane.cands, g.since);
   const c = pickSecond(lane.cands, lane.stories);
   if (!c) return [];
-  // Its pace, caught up and with today's news sooner (catchup.ts): the next
-  // free time is now or past.
+  // Its rhythm (rhythm.ts): the next free time is now or past, inside its hours.
   const next = await secondNext(env, lane, c, now);
   if (!next.due) return [];
   if (!(await claim(env, "lane:youtube2", 10))) return [];

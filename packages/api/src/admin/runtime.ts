@@ -2200,19 +2200,13 @@ app.get("/traffic", async (c) => {
     ...report,
   });
 });
-// Read-only: what each network has waiting, posted today, is expected to
-// get later today, and when its older clips clear (2026-12-16).
+// Read-only: what each network has waiting, has posted today, and its next
+// clip with its time, at each network's rhythm (2026-12-18).
 app.get("/clips/flow", async (c) => {
-  const { upNext, freshFlow } = await import("../clips/drip.ts");
+  const { upNext } = await import("../clips/drip.ts");
   const now = new Date();
-  const flow = await freshFlow(c.env, now);
   const nets = await upNext(c.env, now).catch((e: Error) => e.message);
-  return c.json({
-    ok: true,
-    at: now.toISOString(),
-    expectedLaterToday: { at6: flow(6), at7: flow(7), at8: flow(8) },
-    nets,
-  });
+  return c.json({ ok: true, at: now.toISOString(), nets });
 });
 app.get("/clips/today", async (c) => {
   const { ottawaMidnightSql } = await import("../clips/data.ts");
@@ -2760,9 +2754,9 @@ app.post("/clips/buffer/stats", async (c) => {
   const line = await bs.readBufferStats(c.env);
   return c.json({ line, week: await bs.networkWeek(c.env) });
 });
-// A network's pace and bar, as the Clips page's Pace form sets them
-// (?net=youtube&perDay=0&min=8; either number may be left out). GET shows
-// every network's. 2026-12-16: the main channel rested, the second's bar raised.
+// A network's rhythm and bar, as the Clips page's form sets them
+// (?net=tiktok&gap=120&from=07:00&until=23:00&min=6; any may be left out;
+// perDay= is still taken and turned into a gap). GET shows every network's.
 // What caught on (2026-12-16, caught-on.ts): the lines the editor reads, each
 // clip against its platform's typical clip. Read-only.
 app.get("/clips/caught-on", async (c) => {
@@ -2803,11 +2797,13 @@ app.post("/clips/pace", async (c) => {
   const { DRIP_NETS, setPaces } = await import("../clips/drip.ts");
   const net = c.req.query("net") ?? "";
   if (!(DRIP_NETS as string[]).includes(net)) return c.json({ ok: false, reason: "unknown net" });
-  const perDay = c.req.query("perDay");
-  const min = c.req.query("min");
+  const q = (k: string) => c.req.query(k);
   const change = {
-    ...(perDay ? { perDay: Number(perDay) } : {}),
-    ...(min ? { min: Number(min) } : {}),
+    ...(q("gap") ? { gapMin: Number(q("gap")) } : {}),
+    ...(q("perDay") && !q("gap") ? { perDay: Number(q("perDay")) } : {}),
+    ...(q("from") ? { from: String(q("from")) } : {}),
+    ...(q("until") ? { until: String(q("until")) } : {}),
+    ...(q("min") ? { min: Number(q("min")) } : {}),
   };
   return c.json({ ok: true, paces: await setPaces(c.env, { [net]: change }) });
 });

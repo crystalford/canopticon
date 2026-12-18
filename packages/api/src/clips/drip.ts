@@ -8,8 +8,10 @@
  * week, YouTube clips scored 6 and 7 drew 1,264 and 1,170 views while two
  * scored 9 drew 0 and 2.
  *
- * Now each network has its own pace (posts a day, spread over the posting
- * hours) and its own bar (the lowest posting score, quality plus timing),
+ * Now each network has its own rhythm (since 2026-12-18 a gap between
+ * posts and posting hours, rhythm.ts; it had been posts a day with
+ * catch-up and early release for today's news) and its own bar (the lowest
+ * posting score, quality plus timing),
  * and picks its own next clip: the best it has not had yet from the last
  * KEEP_DAYS days, the newest day first, today's leads ahead. The news
  * channels' own footage (CBC, CTV, Global) needs one point more than the
@@ -25,22 +27,10 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
 import {
-  CLEAR_BY,
-  LATE_UNTIL,
-  type Room,
-  dayRoom,
-  isFresh,
-  laneOrder,
-  schedule,
-  slotFor,
-} from "./catchup";
-import {
   GAP_SLACK_MIN,
   HELD,
   KEEP_DAYS,
   LEAD_MIN_SCORE,
-  POST_FROM,
-  POST_UNTIL,
   TIKTOK_PER_DAY,
   claim,
   keptSql,
@@ -48,10 +38,10 @@ import {
   mayPost,
   oldestDay,
   ottawaAt,
-  ottawaClock,
   ottawaDay,
   shortsGapMin,
 } from "./queue";
+import { isFresh, laneOrder, minutesOf, postsADay, schedule } from "./rhythm";
 import { sourceBars } from "./source-state";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
 
@@ -68,28 +58,42 @@ export type DripNet =
   | "x";
 
 export interface Pace {
-  /** Posts a day, spread over the posting hours. */
-  perDay: number;
+  /** Minutes between two posts on this network; 0 turns it off. */
+  gapMin: number;
+  /** The posting hours, Ottawa time ("HH:MM"). */
+  from: string;
+  until: string;
   /** The lowest posting score (quality plus timing) autopilot sends. */
   min: number;
+  /** The most it posts in a day: its hours over its gap, never past the
+   *  network's own ceiling (rhythm.ts `postsADay`). Worked out, not saved. */
+  perDay: number;
 }
 
-/** The pace each network starts at (2026-12-13, the author's "go ahead" on
- *  the per-network plan). Saved changes on the Clips page override these. */
-// The catch-all networks' bar is PLAN_MIN, the editor's bar to cut, so
-// whatever is cut is posted somewhere (2026-12-16); the score decides the
-// order. X, LinkedIn and the main YouTube channel stay picky.
+const rhythmOf = (gapMin: number, min: number, from = "07:00", until = "23:00"): Pace => ({
+  gapMin,
+  from,
+  until,
+  min,
+  perDay: postsADay({ gapMin, from, until }),
+});
+
+/** The rhythm each network starts at (2026-12-18, the plan "The clipper,
+ *  rebuilt as one system"): each network posts at its own gap, inside its
+ *  hours, and nothing else decides when. Saved changes on the Clips page
+ *  override these. The main YouTube channel keeps its three a day, three
+ *  hours apart, as its hours and gap. */
 export const PACE_DEFAULTS: Record<DripNet, Pace> = {
-  tiktok: { perDay: 10, min: 6 },
-  youtube: { perDay: 3, min: 8 },
-  youtube2: { perDay: 10, min: 6 },
-  instagram: { perDay: 8, min: 6 },
-  threads: { perDay: 8, min: 6 },
-  facebook: { perDay: 6, min: 7 },
-  bluesky: { perDay: 6, min: 7 },
-  mastodon: { perDay: 6, min: 7 },
-  linkedin: { perDay: 2, min: 8 },
-  x: { perDay: 4, min: 7 },
+  tiktok: rhythmOf(120, 6),
+  youtube: rhythmOf(180, 8, "09:00", "18:00"),
+  youtube2: rhythmOf(320, 6),
+  instagram: rhythmOf(240, 6),
+  threads: rhythmOf(320, 8),
+  facebook: rhythmOf(320, 7),
+  bluesky: rhythmOf(320, 7),
+  mastodon: rhythmOf(320, 7),
+  linkedin: rhythmOf(960, 8),
+  x: rhythmOf(240, 7),
 };
 
 /** The order networks are shown and posted in. */
@@ -111,19 +115,34 @@ export const DRIP_NAMES: Record<DripNet, string> = {
 /** What can be set. TikTok takes about 15 a day from one account through
  *  its API (TIKTOK_PER_DAY); YouTube's app quota is 100 uploads a day for
  *  both channels together. */
-export const PACE_BOUNDS = { perDay: { min: 0, max: 16 }, score: { min: 5, max: 10 } } as const;
+export const PACE_BOUNDS = { gapMin: { min: 30, max: 1440 }, score: { min: 5, max: 10 } } as const;
+/** youtube.ts YT2_MIN_GAP_MIN, kept here so drip.ts imports nothing from it. */
+const YT2_MIN_GAP = 180;
 export const maxPerDay = (n: DripNet) =>
-  n === "tiktok" ? TIKTOK_PER_DAY : n === "youtube" ? 6 : PACE_BOUNDS.perDay.max;
+  n === "tiktok" ? TIKTOK_PER_DAY : n === "youtube" ? 6 : 32;
 
 /** The news channels' own footage needs this much more than a network's bar. */
 export const NEWS_EXTRA = 1;
 export const NEWS_SOURCES = ["cbc", "ctv", "global"] as const;
 
-/** A network's spacing: the posting hours shared out by its posts a day,
- *  never closer than an hour. */
-export const gapFor = (perDay: number) => shortsGapMin(perDay);
+/** A gap in words: "2 hours", "90 minutes", "5 hours 20 minutes". */
+export function gapWords(m: number): string {
+  if (m <= 0) return "off";
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  const hours = h === 1 ? "1 hour" : `${h} hours`;
+  if (!h) return `${mm} minutes`;
+  return mm ? `${hours} ${mm} minutes` : h === 1 ? "hour" : hours;
+}
 
 const PACE_KEY = "clips_pace";
+
+/** A saved pace from before 18 December 2026 carried posts a day; its gap
+ *  is the posting hours shared out by them, as the drip spaced them. */
+function legacy(v: Partial<Pace>): Partial<Pace> {
+  if (v.gapMin !== undefined || v.perDay === undefined) return v;
+  return { ...v, gapMin: v.perDay <= 0 ? 0 : shortsGapMin(v.perDay) };
+}
 
 /** Every network's pace: the defaults with any saved changes. */
 export async function paces(env: Env): Promise<Record<DripNet, Pace>> {
@@ -135,22 +154,43 @@ export async function paces(env: Env): Promise<Record<DripNet, Pace>> {
       for (const n of DRIP_NETS) {
         const v = saved[n];
         if (!v) continue;
-        out[n] = clampPace(n, { ...out[n], ...v });
+        out[n] = clampPace(n, { ...out[n], ...legacy(v) });
       }
     } catch {}
   return out;
 }
 
-export function clampPace(n: DripNet, p: Pace): Pace {
-  const c = (x: number, lo: number, hi: number, d: number) =>
-    Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : d;
+export function clampPace(n: DripNet, p: Partial<Pace>): Pace {
+  const d = PACE_DEFAULTS[n];
+  const c = (x: unknown, lo: number, hi: number, dflt: number) =>
+    typeof x === "number" && Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : dflt;
+  // The second YouTube channel never closer than three hours (2026-12-17:
+  // its Shorts flatlined after a day of uploads twenty minutes apart).
+  const lo = n === "youtube2" ? YT2_MIN_GAP : PACE_BOUNDS.gapMin.min;
+  const gap =
+    typeof p.gapMin === "number" && p.gapMin <= 0
+      ? 0
+      : c(p.gapMin, lo, PACE_BOUNDS.gapMin.max, d.gapMin);
+  let from = typeof p.from === "string" && minutesOf(p.from) !== null ? p.from : d.from;
+  let until = typeof p.until === "string" && minutesOf(p.until) !== null ? p.until : d.until;
+  if ((minutesOf(until) ?? 0) <= (minutesOf(from) ?? 0)) {
+    from = d.from;
+    until = d.until;
+  }
+  const hm = (x: string) => {
+    const m = minutesOf(x) ?? 0;
+    return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  };
+  const r = { gapMin: gap, from: hm(from), until: hm(until) };
   return {
-    perDay: c(p.perDay, PACE_BOUNDS.perDay.min, maxPerDay(n), PACE_DEFAULTS[n].perDay),
-    min: c(p.min, PACE_BOUNDS.score.min, PACE_BOUNDS.score.max, PACE_DEFAULTS[n].min),
+    ...r,
+    min: c(p.min, PACE_BOUNDS.score.min, PACE_BOUNDS.score.max, d.min),
+    perDay: postsADay(r, maxPerDay(n)),
   };
 }
 
-/** Saves the pace of the networks given; the rest keep theirs. */
+/** Saves the pace of the networks given; the rest keep theirs. A change may
+ *  give posts a day instead of a gap (the probe's older form). */
 export async function setPaces(
   env: Env,
   changes: Partial<Record<DripNet, Partial<Pace>>>,
@@ -158,16 +198,35 @@ export async function setPaces(
   const now = await paces(env);
   for (const n of DRIP_NETS) {
     const v = changes[n];
-    if (v) now[n] = clampPace(n, { ...now[n], ...v });
+    if (v) {
+      const { perDay: _p, ...rest } = now[n];
+      now[n] = clampPace(n, { ...rest, ...legacy(v) });
+    }
   }
-  const json = JSON.stringify(now);
-  await putSecret(env, PACE_KEY, json, "pace");
+  const save = Object.fromEntries(
+    DRIP_NETS.map((n) => {
+      const { perDay: _p, ...rest } = now[n];
+      return [n, rest];
+    }),
+  );
+  await putSecret(env, PACE_KEY, JSON.stringify(save), "pace");
   return now;
+}
+
+/** "07:00" as "7 am", "23:00" as "11 pm", "09:30" as "9:30 am". */
+export function hourWords(hm: string): string {
+  const m = minutesOf(hm) ?? 0;
+  const h = Math.floor(m / 60) % 24;
+  const mm = m % 60;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}${mm ? `:${String(mm).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;
 }
 
 /** The pace in a few words, for the Clips page and Overview. */
 export const paceWords = (p: Pace) =>
-  p.perDay === 0 ? "Off" : `${p.perDay} a day, scored ${p.min} or more`;
+  p.perDay === 0
+    ? "Off"
+    : `Every ${gapWords(p.gapMin)}, ${hourWords(p.from)} to ${hourWords(p.until)}, scored ${p.min} or more`;
 
 /** What each network takes: the longest clip, and whether it needs the
  *  vertical version. Networks posted to directly also go through
@@ -237,7 +296,7 @@ export type DripCand = LaneCand & {
   lead: number;
   headline: string | null;
   post_score: number | null;
-  /** Today's news (catchup.ts `isFresh`): first, sooner, past the pace. */
+  /** Today's news (rhythm.ts `isFresh`): ahead in the line at the same score. */
   fresh?: boolean;
   /** Goes first on this network and as soon as it is cut, like a lead
    *  (`FIRST_ON`: Poilievre on TikTok). */
@@ -352,7 +411,7 @@ export async function netLane(
       first:
         firstNames.length > 0 && bigPlayer(firstNames, r.headline, ...speakersOf(r.turns)) !== null,
     }));
-  // Today's leads, then the best, today's news ranked up (catchup.ts).
+  // Today's leads, then the best, today's news ranked up (rhythm.ts).
   const ordered = laneOrder(cands, (c) => c.post_score, today);
   const past = done
     .map((r) => ({ story: r.story, spans: spansOf(r), at: sentAt(r.buffer_sent, net) ?? 0 }))
@@ -378,119 +437,20 @@ export function nextFor(l: { cands: DripCand[]; past: LanePast[] }, now: Date): 
   return order.find((c) => !later.has(c.id)) ?? null;
 }
 
-/** A network's room today (catchup.ts): its pace, raised to catch up when
- *  more older cuts wait than the day's pace holds, with room kept for
- *  today's news. The order and held-back cuts come with it. */
-export function laneRoom<T extends LaneCand & { fresh?: boolean }>(
-  l: { cands: T[]; past: LanePast[] },
-  perDay: number,
-  ceiling: number,
-  now: Date,
-  baseGap = gapFor(perDay),
-  /** Fresh cuts this network is expected to take later today (`freshFlow`). */
-  expected = 0,
-): {
-  room: Room;
-  order: T[];
-  later: Set<string>;
-  sofar: { n: number; last: number | null };
-  from: number;
-  until: number;
-  lateUntil: number;
-  backlog: number;
-} {
-  const today = ottawaDay(now);
-  const dayStart = ottawaAt(today, "00:00").getTime();
-  const from = ottawaAt(today, POST_FROM).getTime();
-  const until = ottawaAt(today, POST_UNTIL).getTime();
-  const lateUntil = ottawaAt(today, LATE_UNTIL).getTime();
-  const sofar = netToday(l.past, now);
-  const top = Math.max(0, ceiling - sofar.n);
-  const { order, later } = arrange(l.cands, l.past, dayStart, top);
-  const backlog = order.filter((c) => !later.has(c.id) && !c.fresh).length;
-  const room = dayRoom({
-    perDay,
-    ceiling,
-    postedToday: sofar.n,
-    backlog,
-    expected,
-    baseGap,
-    now: now.getTime(),
-    from,
-    until,
-    clearBy: ottawaAt(today, CLEAR_BY).getTime(),
-  });
-  return { room, order, later, sofar, from, until, lateUntil, backlog };
-}
-
-/** How many fresh cuts a network can expect later today (2026-12-16, the
- *  author asked for the backlog to be weighed against what is still coming):
- *  over the last seven days, the cuts recorded that day, put on the site and
- *  cut between this time of day and 11 pm, at or over a posting score,
- *  averaged a day. Read once and kept ten minutes per isolate. */
-let flowCache: {
-  at: number;
-  day: string;
-  hm: string;
-  rows: Array<{ day: string; t: number; s: number }>;
-} | null = null;
-export async function freshFlow(env: Env, now = new Date()): Promise<(bar: number) => number> {
-  const today = ottawaDay(now);
-  const hm = ottawaClock(now).slice(11, 16);
-  if (!flowCache || flowCache.day !== today || now.getTime() - flowCache.at > 10 * 60_000) {
-    const since = ottawaDay(new Date(now.getTime() - 7 * 86400_000));
-    const rows = await all<{ day: string; cut_at: string; s: number }>(
-      env.DB,
-      `SELECT day, cut_at, ${SCORE} AS s FROM clip_moments
-       WHERE public = 1 AND status = 'cut' AND post_score IS NOT NULL AND cut_at IS NOT NULL
-         AND day >= ? AND day < ? AND COALESCE(kind, 'clip') NOT IN ('week', 'commentary', 'package', 'essay', 'practice')`,
-      [since, today],
-    ).catch(() => []);
-    flowCache = {
-      at: now.getTime(),
-      day: today,
-      hm,
-      rows: rows.map((r) => ({
-        day: r.day,
-        t: Date.parse(`${r.cut_at.replace(" ", "T")}Z`),
-        s: r.s,
-      })),
-    };
-  }
-  const rows = flowCache.rows;
-  const days = Array.from({ length: 7 }, (_, i) =>
-    ottawaDay(new Date(now.getTime() - (i + 1) * 86400_000)),
-  );
-  const windows = new Map(
-    days.map((d) => [d, [ottawaAt(d, hm).getTime(), ottawaAt(d, POST_UNTIL).getTime()]] as const),
-  );
-  return (bar: number) => {
-    let n = 0;
-    for (const r of rows) {
-      const w = windows.get(r.day);
-      if (w && r.t >= w[0] && r.t <= w[1] && r.s >= bar) n++;
-    }
-    return n / days.length;
-  };
-}
-
 /** Each network's posts in the order and at the times autopilot would make
- *  them today (an estimate: new cuts can come ahead), for the Clips page. */
+ *  them today (an estimate: new cuts can come ahead), for the Clips page:
+ *  one gap apart from the network's last post, inside its hours, up to the
+ *  most it posts in a day (rhythm.ts). */
 export async function netPlan(
   env: Env,
   net: DripNet,
   pace: Pace,
   now: Date,
-  gapMin = gapFor(pace.perDay),
-  expected = 0,
   route?: Route,
 ): Promise<{
   today: number;
-  /** Today's posts with the backlog's catch-up (catchup.ts), at least the pace. */
+  /** The most this network posts today. */
   dayCap: number;
-  /** Older cuts waiting, and when the last of them goes today (null: some wait for tomorrow). */
-  backlog: number;
-  clearsAt: string | null;
   slots: Array<{
     id: string;
     headline: string | null;
@@ -501,49 +461,40 @@ export async function netPlan(
 }> {
   const lane = await netLane(env, net, pace, now, route);
   const today = ottawaDay(now);
-  // The main channel keeps its own three a day, three hours apart.
-  const ceiling = net === "youtube" ? pace.perDay : maxPerDay(net);
-  const r = laneRoom(lane, pace.perDay, ceiling, now, gapMin, expected);
-  const main = net === "youtube";
+  const sofar = netToday(lane.past, now);
+  const { order, later } = arrange(
+    lane.cands,
+    lane.past,
+    ottawaAt(today, "00:00").getTime(),
+    Math.max(0, pace.perDay - sofar.n),
+  );
   const times = schedule(
-    r.order.map((c) => ({
-      ...c,
-      lead: !main && ((c.lead === 1 && c.day === today) || !!c.first),
-    })),
-    r.later,
-    main ? { cap: pace.perDay, top: pace.perDay, gapMin, freshGapMin: gapMin } : r.room,
+    order,
+    later,
     {
-      postedToday: r.sofar.n,
-      last: r.sofar.last,
+      cap: pace.perDay,
+      gapMin: pace.gapMin,
+      postedToday: sofar.n,
+      last: sofar.last,
       now: now.getTime(),
-      from: r.from,
-      until: r.until,
-      lateUntil: main ? r.until : r.lateUntil,
+      from: ottawaAt(today, pace.from).getTime(),
+      until: ottawaAt(today, pace.until).getTime(),
     },
     GAP_SLACK_MIN,
   );
-  const slots = r.order.map((c) => {
-    const at = times.get(c.id) ?? null;
-    return {
-      id: c.id,
-      headline: c.headline,
-      at: at === null ? null : new Date(at).toISOString(),
-      score: c.post_score,
-      ...(c.fresh ? { fresh: true } : {}),
-    };
-  });
-  // Older clips the spread rules let go today (a story's daily share held
-  // back is not counted as waiting for tomorrow).
-  const old = slots.filter((x) => !x.fresh && !r.later.has(x.id));
-  const clearsAt = old.some((x) => x.at === null)
-    ? null
-    : old.reduce<string | null>((m, x) => (x.at && (!m || x.at > m) ? x.at : m), null);
   return {
-    today: r.sofar.n,
-    dayCap: main ? pace.perDay : r.room.cap,
-    backlog: old.length,
-    clearsAt,
-    slots,
+    today: sofar.n,
+    dayCap: pace.perDay,
+    slots: order.map((c) => {
+      const at = times.get(c.id) ?? null;
+      return {
+        id: c.id,
+        headline: c.headline,
+        at: at === null ? null : new Date(at).toISOString(),
+        score: c.post_score,
+        ...(c.fresh ? { fresh: true } : {}),
+      };
+    }),
   };
 }
 
@@ -557,34 +508,25 @@ export type UpNext = {
   net: DripNet;
   today: number;
   pace: Pace;
-  /** Today's posts with any catch-up (catchup.ts); the pace when none. */
+  /** The most this network posts today. */
   dayCap: number;
   waiting: number;
-  /** Older cuts waiting, when the last goes today (null: not all today), and
-   *  the fresh cuts expected later today. */
-  backlog?: number;
-  clearsAt?: string | null;
-  expected?: number;
   next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
   /** Why the network is held (the YouTube brake), when it is. */
   held?: string;
 };
 
 export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
-  const [p, r, flow] = await Promise.all([paces(env), routes(env), freshFlow(env, now)]);
+  const [p, r] = await Promise.all([paces(env), routes(env)]);
   const out: UpNext[] = [];
   for (const net of DRIP_NETS) {
     if (net === "x" || net === "youtube2" || !r[net]) continue;
-    let gap = gapFor(p[net].perDay);
     let full = false;
     if (net === "youtube") {
       const { mainChannelOpen } = await import("./queue");
-      const { MAIN_GAP_MIN } = await import("./youtube");
-      gap = MAIN_GAP_MIN;
       full = (await mainChannelOpen(env, now)).dayFull;
     }
-    const expected = flow(p[net].min);
-    const plan = await netPlan(env, net, p[net], now, gap, expected, r[net]).catch(() => null);
+    const plan = await netPlan(env, net, p[net], now, r[net]).catch(() => null);
     if (!plan) continue;
     const first = plan.slots[0] ?? null;
     out.push({
@@ -593,9 +535,6 @@ export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
       pace: p[net],
       dayCap: plan.dayCap,
       waiting: plan.slots.length,
-      backlog: plan.backlog,
-      clearsAt: plan.clearsAt,
-      expected: Math.round(expected * 10) / 10,
       next: first && full ? { ...first, at: null } : first,
     });
   }
@@ -678,31 +617,24 @@ async function postOne(
   if (!c) return null;
   const lead = (c.lead === 1 && c.day === ottawaDay(now)) || !!c.first;
   const sofar = netToday(lane.past, now);
-  // Today's news sooner and past the pace; the backlog caught up (catchup.ts).
-  const flow = await freshFlow(env, now);
-  const room = laneRoom(
-    lane,
-    pace.perDay,
-    maxPerDay(net),
-    now,
-    gapFor(pace.perDay),
-    flow(pace.min),
-  ).room;
-  const slot = slotFor(room, { fresh: c.fresh, lead });
-  let gapMin = slot.gapMin;
-  let cap = slot.limit;
-  let late = slot.fresh;
+  // The main YouTube channel also counts hand uploads and jobs still waiting
+  // (queue.ts `mainChannelOpen`).
   if (net === "youtube") {
-    // The main channel's own room: its posts a day and three hours apart,
-    // hand uploads and waiting jobs counted (queue.ts `mainChannelOpen`).
     const { mainChannelOpen } = await import("./queue");
-    const { MAIN_GAP_MIN } = await import("./youtube");
     if (!(await mainChannelOpen(env, now)).open) return null;
-    gapMin = MAIN_GAP_MIN;
-    cap = pace.perDay;
-    late = false;
   }
-  if (!mayPost(now, { postedToday: sofar.n, cap, last: sofar.last, gapMin, late })) return null;
+  // The network's rhythm, and nothing else, decides when (rhythm.ts).
+  if (
+    !mayPost(now, {
+      postedToday: sofar.n,
+      cap: pace.perDay,
+      last: sofar.last,
+      gapMin: pace.gapMin,
+      from: pace.from,
+      until: pace.until,
+    })
+  )
+    return null;
   if (!(await claim(env, `lane:${net}`, 10))) return null;
   const name = DRIP_NAMES[net];
   if (route === "direct") {

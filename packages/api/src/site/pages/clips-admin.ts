@@ -34,7 +34,7 @@ import {
   PACE_DEFAULTS,
   type Pace,
   type UpNext,
-  gapFor,
+  gapWords,
 } from "../../clips/drip";
 import { KIND_WORDS, PLAN_MIN } from "../../clips/editor";
 import { type FactCheck, ratingLine } from "../../clips/factcheck";
@@ -44,12 +44,9 @@ import type { Outlet } from "../../clips/outlets";
 import { clockWords } from "../../clips/pipeline";
 import {
   HELD,
-  KEEP_DAYS,
   LEAD_MIN_SCORE,
   type LanePlace,
   MIN_POST_SCORE,
-  POST_FROM,
-  POST_UNTIL,
   X_MAX_S,
   type lineUp,
   networkName,
@@ -692,12 +689,6 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const outs = a.outlets ?? [];
   const live = outs.filter((o) => o.via && o.auto && o.id !== "substack");
   const pace = a.pace ?? PACE_DEFAULTS;
-  const every = (n: number) => {
-    const m = gapFor(n);
-    return m % 60 === 0
-      ? `${m / 60} hour${m === 60 ? "" : "s"}`
-      : `${Math.floor(m / 60)} h ${m % 60} min`;
-  };
   const empty = (t: string) => `<p class="ap-empty">${t}</p>`;
   const xSlots = [...hand, ...(on ? fromLine(a.line?.x) : [])].sort(byTime);
   const xToday = n?.x.today ?? 0;
@@ -709,12 +700,9 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     name: string;
     today: number;
     perDay: number;
-    /** Today's posts with the backlog's catch-up (clips/catchup.ts). */
+    /** The most this network posts today (its rhythm, clips/rhythm.ts). */
     dayCap: number;
     waiting: number;
-    /** Older clips waiting and when the last of them goes (null: not all today). */
-    backlog?: number;
-    clearsAt?: string | null;
     next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
     hand?: boolean;
     /** Why autopilot is holding this network (the YouTube brake). */
@@ -728,9 +716,8 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
         : DRIP_NAMES[u.net],
     today: u.today,
     perDay: u.pace.perDay,
-    dayCap: Math.max(u.pace.perDay, u.dayCap ?? 0),
+    dayCap: u.dayCap ?? u.pace.perDay,
     waiting: u.waiting,
-    ...(u.backlog !== undefined ? { backlog: u.backlog, clearsAt: u.clearsAt ?? null } : {}),
     next: u.next,
     ...(u.held ? { held: u.held } : {}),
   }));
@@ -741,7 +728,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       name: "X",
       today: xToday,
       perDay: pace.x.perDay,
-      dayCap: Math.max(pace.x.perDay, xToday + xSlots.filter((x) => x.at !== null).length),
+      dayCap: pace.x.perDay,
       waiting: xSlots.length,
       next: first
         ? { id: first.id, headline: first.headline, score: first.score, at: first.at }
@@ -775,11 +762,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   // it is held) under it, the score, the time, Hold. The count sits under the
   // headline so it wraps there instead of running past the card's edge.
   const counts = (u: UpRow) =>
-    `${u.today} of ${u.dayCap} today${u.waiting > 1 ? `, ${u.waiting} waiting` : ""}${
-      on && u.backlog
-        ? `, ${u.clearsAt ? `older clips out by ${esc(clockWords(new Date(u.clearsAt)))}` : "older clips run into tomorrow"}`
-        : ""
-    }`;
+    `${u.today} of ${u.dayCap} today${u.waiting > 1 ? `, ${u.waiting} waiting` : ""}`;
   const upRow = (u: UpRow) =>
     `<li class="un-row"><span class="un-net">${networkIcon(u.net, 20)}<b>${esc(u.name)}</b></span><div class="un-main">${
       u.next
@@ -796,7 +779,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     }</li>`;
   const moreHand = hand.slice(1);
   const upNextList = ups.length
-    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Today's news goes out within minutes of being cut. Everything else goes at each network's pace, and a clip leaves the line a day after it was cut. Times are estimates.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
+    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Each network posts at its own rhythm: one gap after its last post, yours by hand included. Today's news goes to the front of the line, never sooner. A clip leaves the line a day after it was cut. Times are estimates.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
         moreHand.length
           ? `<p class="ap-more">You also queued for X: ${moreHand.map((h) => `<a href="/admin/clips/${h.id}" class="ulink">${esc(h.headline)}</a>`).join(", ")}.</p>`
           : ""
@@ -828,15 +811,26 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   // Each network's pace, editable (2026-12-13, the drip).
   const shown = new Set(outs.filter((o) => o.via && o.pace).map((o) => o.id as DripNet));
   if (a.x) shown.add("x");
+  const gapChoices = [0, 30, 45, 60, 90, 120, 150, 180, 240, 320, 360, 480, 720, 960, 1440];
+  const gapSelect = (n: DripNet) => {
+    const now = pace[n].gapMin;
+    const opts = [...new Set([...gapChoices, now])].sort((x, y) => x - y);
+    return `<select name="${n}_gap" aria-label="${esc(DRIP_NAMES[n])}: time between posts">${opts
+      .map(
+        (m) =>
+          `<option value="${m}"${m === now ? " selected" : ""}>${m === 0 ? "Off" : `Every ${gapWords(m)}`}</option>`,
+      )
+      .join("")}</select>`;
+  };
   const paceRows = (Object.keys(DRIP_NAMES) as DripNet[])
     .filter((n) => shown.has(n))
     .map(
       (n) =>
-        `<tr><th scope="row">${networkIcon(n, 18)} ${esc(DRIP_NAMES[n])}</th><td><input type="number" name="${n}_day" value="${pace[n].perDay}" min="${PACE_BOUNDS.perDay.min}" max="${n === "tiktok" ? 15 : PACE_BOUNDS.perDay.max}" aria-label="${esc(DRIP_NAMES[n])}: posts a day"></td><td><input type="number" name="${n}_min" value="${pace[n].min}" min="${PACE_BOUNDS.score.min}" max="${PACE_BOUNDS.score.max}" aria-label="${esc(DRIP_NAMES[n])}: lowest score"></td><td class="ap-pg">${pace[n].perDay ? (n === "youtube" ? "3 hours at least" : `about every ${every(pace[n].perDay)}`) : "off"}</td></tr>`,
+        `<tr><th scope="row">${networkIcon(n, 18)} ${esc(DRIP_NAMES[n])}</th><td>${gapSelect(n)}</td><td class="ap-hrs"><input type="time" name="${n}_from" value="${esc(pace[n].from)}" step="1800" aria-label="${esc(DRIP_NAMES[n])}: first post from"> to <input type="time" name="${n}_until" value="${esc(pace[n].until)}" step="1800" aria-label="${esc(DRIP_NAMES[n])}: last post by"></td><td><input type="number" name="${n}_min" value="${pace[n].min}" min="${PACE_BOUNDS.score.min}" max="${PACE_BOUNDS.score.max}" aria-label="${esc(DRIP_NAMES[n])}: lowest score"></td><td class="ap-pg">${pace[n].perDay ? `at most ${pace[n].perDay} a day` : "off"}</td></tr>`,
     )
     .join("");
   const paceForm = paceRows
-    ? `<form method="post" action="/op/admin/clips/pace" class="ap-pace" id="pace"><div class="ap-lh"><h3>How often</h3><span class="adm-k">Posts a day are spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}. The news channels' own clips need ${NEWS_EXTRA} point more. 0 a day turns a network off.</span></div><table class="tbl"><thead><tr><th scope="col">Network</th><th scope="col">A day</th><th scope="col">Lowest score</th><th scope="col">Spacing</th></tr></thead><tbody>${paceRows}</tbody></table><button type="submit" class="btn sm primary">Save the pace</button></form>`
+    ? `<form method="post" action="/op/admin/clips/pace" class="ap-pace" id="pace"><div class="ap-lh"><h3>How often</h3><span class="adm-k">Each network posts once per gap, inside its hours, counting posts you make by hand. A slow day leaves a slot empty; a busy day changes which clip goes, never how many. The news channels' own clips need ${NEWS_EXTRA} point more. Off turns a network off.</span></div><table class="tbl"><thead><tr><th scope="col">Network</th><th scope="col">Time between posts</th><th scope="col">Hours</th><th scope="col">Lowest score</th><th scope="col">In a day</th></tr></thead><tbody>${paceRows}</tbody></table><button type="submit" class="btn sm primary">Save</button></form>`
     : "";
   // The main YouTube channel's names (2026-12-16, main-channel.ts).
   const namesForm = shown.has("youtube")
@@ -846,11 +840,11 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
 <li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
 <li><strong>Choosing.</strong> Claude reads each recording, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> Each network keeps its own pace (the table above): its posts a day, spread from ${clock(POST_FROM)} to ${clock(POST_UNTIL)}, and the lowest score it takes. At each half-hourly check every network takes the best clip it has not had yet, the news channels' own clips needing ${NEWS_EXTRA} point more. Today's news goes out as it is cut: a clip recorded today (or last night and cut since) goes 20 minutes after that network's last post, past the day's pace up to twice it, until midnight, and the minute job looks for one between the half-hourly checks. Older clips fill the pace; when more wait than the pace holds, a network posts up to twice its pace that day, less the fresh clips a day like this one usually brings at this hour (from the last week), spread to be gone by 3 pm and never closer than an hour. A post you make by hand counts toward that network's day. A story gets two posts a day on a network, three while every outlet is on it, never two in a row, and a cut that repeats one already posted there is skipped. The main YouTube channel takes its few, at least three hours apart, and only the names listed under "Who the main YouTube channel takes"; the second channel takes what the main one does not. Each check reads every upload's YouTube views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day, each a clip with its piece. A clip waits up to ${KEEP_DAYS} days.</li>
+<li><strong>Posting.</strong> Each network has its own rhythm (the table above): the time between posts, its hours and the lowest score it takes. Nothing else decides when a clip goes out. At each half-hourly check, a network whose gap has passed since its last post (yours by hand included) takes the best clip waiting for it: today's leads first, then by score, today's news ahead at the same score. If nothing clears its score, the slot stays empty. A story gets two posts a day on a network, three while every outlet is on it, never two in a row, and a cut that repeats one already posted there is skipped. The main YouTube channel takes only the names listed under "Who the main YouTube channel takes"; the second channel takes what the main one does not. Each check reads every upload's views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day. A clip leaves the line a day after it was cut.</li>
 </ul>`;
   const perDay = live.reduce((n, o) => n + (o.pace?.perDay ?? 0), 0) + (a.x ? pace.x.perDay : 0);
   const sub = on
-    ? `Drip-feeding ${live.length + (a.x ? 1 : 0)} networks, about ${perDay} posts a day in all, each at its own pace.`
+    ? `Posting to ${live.length + (a.x ? 1 : 0)} networks, each at its own rhythm, at most ${perDay} posts a day in all.`
     : "Paused. Nothing goes out unless you post it or queue it.";
   // One card for the top of the page (2026-12-13, the author: "very busy at
   // the top of clips page"): the state, the checks and today's count in two
@@ -886,11 +880,6 @@ ${stat ? `<p class="ap-stat">${stat}</p>` : ""}
 ${upNextList}
 <div class="ap-folds">${folds}</div></section>`;
 }
-
-const clock = (hhmm: string) => {
-  const h = Number(hhmm.slice(0, 2));
-  return `${h % 12 || 12}:${hhmm.slice(3)}${h < 12 ? " am" : " pm"}`;
-};
 
 /** The clip's page, editable: what a reader sees around the video. */
 function pageForm(r: ClipRow): string {
