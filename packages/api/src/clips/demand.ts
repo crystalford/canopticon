@@ -304,21 +304,38 @@ export const WATCHED_VIDEO_MIN_VPH = 100;
 /** Going after what people are watching (2026-12-18, the author's "go" after
  *  the major projects bill drew about 2,900 views an hour on YouTube and
  *  nothing read was on it): the fastest videos on the most watched stories
- *  that come from a channel this site already reads (`channels`, by id), to
- *  be fetched like a breakout. Pure. */
+ *  that come from a channel this site already reads, to be fetched like a
+ *  breakout. A channel is known by its id, or by its exact name where the
+ *  measurement has no id (measurements before the afternoon of 18 December
+ *  kept only the name, and a day's searches can run out before the next).
+ *  Pure. */
 export function watchedVideos(
   stories: StoryDemand[],
-  channels: Set<string>,
-): Array<{ video: DemandVideo; story: StoryDemand }> {
-  const out: Array<{ video: DemandVideo; story: StoryDemand }> = [];
+  channels: ReadonlyArray<{ channel: string; name: string }>,
+): Array<{ video: DemandVideo; story: StoryDemand; channel: string; published: string }> {
+  const ids = new Set(channels.map((c) => c.channel));
+  const byName = new Map(channels.map((c) => [c.name.toLowerCase(), c.channel]));
+  const out: Array<{ video: DemandVideo; story: StoryDemand; channel: string; published: string }> =
+    [];
   const seen = new Set<string>();
   for (const story of [...stories].sort((a, b) => b.vph - a.vph).slice(0, WATCHED_STORIES)) {
     if (story.vph < WATCHED_MIN_VPH) continue;
     for (const video of story.top) {
-      if (!video.channelId || !channels.has(video.channelId) || !video.publishedAt) continue;
+      const channel =
+        video.channelId && ids.has(video.channelId)
+          ? video.channelId
+          : !video.channelId
+            ? byName.get(video.channel.trim().toLowerCase())
+            : undefined;
+      // Older measurements kept the video's age, not its date.
+      const at = Date.parse(story.at.includes("T") ? story.at : `${story.at.replace(" ", "T")}Z`);
+      const published =
+        video.publishedAt ??
+        (Number.isFinite(at) ? new Date(at - video.hours * 3600_000).toISOString() : "");
+      if (!channel || !published) continue;
       if (video.vph < WATCHED_VIDEO_MIN_VPH || seen.has(video.id)) continue;
       seen.add(video.id);
-      out.push({ video, story });
+      out.push({ video, story, channel, published });
     }
   }
   return out;
