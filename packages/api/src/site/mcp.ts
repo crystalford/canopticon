@@ -52,11 +52,46 @@ export const MCP_TOOLS = [
     name: "read_page",
     title: "Read a page",
     description:
-      "Read a Canopticon page in full as Markdown, with its sources. Takes an address on canopticon.com (https://canopticon.com/articles/… or /theories/…, /methods/…, /papers/…, /proposals/…, /probes/…, /p/…).",
+      "Read a Canopticon page in full as Markdown, with its sources. Takes an address on canopticon.com (https://canopticon.com/articles/… or /theories/…, /methods/…, /papers/…, /proposals/…, /probes/…, /p/…, or a video at /clips/…).",
     inputSchema: {
       type: "object",
       properties: { url: { type: "string", description: "The page's address or path." } },
       required: ["url"],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "search_videos",
+    title: "Search Canopticon's videos",
+    description:
+      "Find video clips on Canopticon: moments from Canada's House of Commons and Senate, the Prime Minister, the White House, the US Senate, the United Nations and other public recordings, each with who spoke, where and when, and its address. Call with no query for the newest. Read one in full (the exchange word for word, the background, the source) with read_page.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Words to look for: a name, a subject, words said." },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "what_was_said",
+    title: "Find who said something",
+    description:
+      "Search what was said: every Question Period in Canada's House of Commons since 2016 (Hansard, the official record, each answer linked), and the lines spoken in the recordings Canopticon has read (Parliament, the US government, the United Nations and others), each linked to the video. Use to find who said something, when, and in what words.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Words someone said. Put a phrase in quotation marks.",
+        },
+        who: {
+          type: "string",
+          description: "Optional: a surname, to find only what one person said.",
+        },
+        where: { type: "string", description: "Optional: all (default), hansard or video." },
+      },
+      required: ["query"],
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
@@ -76,7 +111,7 @@ export const MCP_TOOLS = [
 ];
 
 const INSTRUCTIONS =
-  "Canopticon is an independent research publication by Chris Telford, licensed CC BY 4.0. Use search or list_recent to find pieces, read_page to read one in full, and get_method to run one of its methods. When you use something from it, cite the page's address.";
+  "Canopticon is an independent research publication by Chris Telford, licensed CC BY 4.0. Use search or list_recent to find pieces, read_page to read one in full, and get_method to run one of its methods. For video, search_videos finds clips from Parliament and other public recordings, and what_was_said finds who said something (Hansard since 2016 and the recordings). When you use something from it, cite the page's address.";
 
 interface Hit {
   title: string;
@@ -142,6 +177,7 @@ const PAGE_PREFIXES = [
   "/proposals/",
   "/probes/",
   "/p/",
+  "/clips/",
 ];
 
 /** The Markdown twin's path for an address on the site, or null. */
@@ -217,6 +253,21 @@ async function callTool(
         : md,
     );
   }
+  if (name === "search_videos") {
+    const q = String(args.query ?? "").trim();
+    const md = await read(`/videos.md${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+    return text(md ?? "The videos could not be read just now.", !md);
+  }
+  if (name === "what_was_said") {
+    const q = String(args.query ?? "").trim();
+    if (!q) return text("Give the words to look for.", true);
+    const who = String(args.who ?? "").trim();
+    const where = ["hansard", "video"].includes(String(args.where)) ? String(args.where) : "all";
+    const md = await read(
+      `/said.md?q=${encodeURIComponent(q)}${who ? `&who=${encodeURIComponent(who)}` : ""}&in=${where}`,
+    );
+    return text(md ?? "The search could not be run just now.", !md);
+  }
   if (name === "get_method") {
     const slug = args.slug ? String(args.slug) : "";
     const methods = allMethods();
@@ -261,7 +312,7 @@ export async function mcpAnswer(
       return ok({
         protocolVersion: MCP_VERSIONS.includes(asked) ? asked : MCP_VERSIONS[1],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "canopticon", title: "Canopticon", version: "1.0.0" },
+        serverInfo: { name: "canopticon", title: "Canopticon", version: "1.1.0" },
         instructions: INSTRUCTIONS,
       });
     }

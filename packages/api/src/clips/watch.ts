@@ -1697,6 +1697,16 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     lines.push(
       await readBackYouTube(env, f).catch((e: Error) => `YouTube read-back: ${e.message}`),
     );
+    // Playlists by story (2026-12-17): uploads not yet filed, once a
+    // channel's key has the permission.
+    const pl = await import("./yt-playlists");
+    for (const ch of [1, 2] as const)
+      if ((await pl.playlistsGranted(env, ch)) === true)
+        lines.push(
+          await pl
+            .filePlaylists(env, ch, { days: 30, max: 10, f })
+            .catch((e: Error) => `Playlists: ${e.message}`),
+        );
   }
   // 4a. How the clips did through Buffer (2026-12-16): TikTok, Threads,
   // Instagram and the rest, read back from Buffer's own numbers.

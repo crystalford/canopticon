@@ -279,6 +279,7 @@ export function renderClips(
   const body = `${pageHead({
     title: "Videos",
     label: "Videos",
+    follow: { rss: "/videos/feed.xml" },
     dek: 'Clips from Parliament, the Prime Minister, the White House, the United Nations and the other public recordings below, with who spoke, the words as captioned, the background and a link to the full recording. <a href="/said" class="ulink">Search what was said</a> to find who said something.',
   })}<div class="col-wide">${filter}${
     rows.length
@@ -293,6 +294,9 @@ export function renderClips(
     nav: "videos",
     signedIn: opts.signedIn ?? false,
     noindex: Boolean(opts.room),
+    head: `<link rel="alternate" type="application/rss+xml" title="Canopticon videos" href="/videos/feed.xml" />
+<link rel="alternate" type="application/feed+json" title="Canopticon videos" href="/videos/feed.json" />
+<link rel="alternate" type="text/markdown" href="/videos.md" />`,
     body,
   });
 }
@@ -447,7 +451,8 @@ ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${e
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
 <meta property="og:video" content="https://canopticon.com/clips/${r.id}.mp4" />
 <meta property="og:video:type" content="video/mp4" />
-${clipHead(r)}`,
+${clipHead(r)}
+<link rel="alternate" type="text/markdown" href="/clips/${r.id}.md" />`,
     body,
   });
 }
