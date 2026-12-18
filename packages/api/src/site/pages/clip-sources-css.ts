@@ -111,6 +111,12 @@ export const YT_INSIGHTS_CSS = `
 .yt-ro { grid-area: o; font-size: var(--t-sm); color: var(--muted); font-style: italic; }
 .yt-curve { grid-area: c; display: block; }
 .yt-t td:first-child { width: 1%; }
+.yt-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 10px 0 12px; }
+.yt-two h3 { margin: 0 0 6px; font-size: var(--t-sm); font-weight: 650; color: var(--muted); }
+.yt-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--t-sm); }
+.yt-tl li { overflow-wrap: anywhere; }
+.yt-tr { display: inline-block; min-width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .yt-two { grid-template-columns: 1fr; } }
 .yt-x { display: inline-block; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--cobalt-ink); }
 .cu-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 12px 0 6px; }
 .cu-row figure { margin: 0; }

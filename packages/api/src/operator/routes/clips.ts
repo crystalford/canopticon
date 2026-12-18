@@ -1357,6 +1357,18 @@ app.post("/admin/sc/look", async (c) => {
     303,
   );
 });
+// Google Trends (2026-12-18, clips/trends.ts): read Canada's searches now.
+app.post("/admin/trends/read", async (c) => {
+  const t = await import("../../clips/trends");
+  const lines = await t.readTrends(c.env, fetch, { force: true });
+  const line = lines[0] ?? "Google Trends is not approved yet: press Reconnect Google.";
+  const bad = !lines.length || /^Google Trends: (?!\d)/.test(line);
+  const to = (k: "done" | "error", m: string) =>
+    c.req.query("back") === "youtube"
+      ? `/admin/clips/youtube?${k}=${encodeURIComponent(m)}#searches`
+      : toTraffic(k, m);
+  return c.redirect(to(bad ? "error" : "done", line), 303);
+});
 app.post("/admin/sc/sitemap", async (c) => {
   const sc = await import("../../site/search-console");
   const b = await c.req.parseBody();

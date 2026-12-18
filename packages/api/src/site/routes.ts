@@ -510,6 +510,23 @@ app.get("/admin/settings", async (c) => {
                 site: k.scSite ?? null,
                 error: k.scError ?? null,
               },
+              trends: await (async () => {
+                const t = await import("../clips/trends");
+                const last = await t.lastTrendsRead(c.env);
+                return {
+                  granted: t.trendsGranted(k),
+                  at: last.at
+                    ? new Date(`${last.at.replace(" ", "T")}Z`).toLocaleString("en-CA", {
+                        timeZone: "America/Toronto",
+                        weekday: "short",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })
+                    : null,
+                  error: last.error,
+                  terms: (await t.currentTrends(c.env)).length,
+                };
+              })().catch(() => undefined),
             }
           : null;
       })(),
@@ -1795,6 +1812,24 @@ app.get("/admin/clips/youtube", async (c) => {
       reading: jobs.length > 0,
       networks: await (await import("../clips/buffer-stats")).networkWeek(c.env).catch(() => []),
       demand: await (await import("../clips/demand")).currentDemand(c.env).catch(() => []),
+      searches: await (async () => {
+        const t = await import("../clips/trends");
+        const k = await (await import("./traffic")).gaKey(c.env);
+        const last = await t.lastTrendsRead(c.env);
+        return {
+          trends: await t.currentTrends(c.env),
+          at: last.at
+            ? new Date(`${last.at.replace(" ", "T")}Z`).toLocaleString("en-CA", {
+                timeZone: "America/Toronto",
+                weekday: "short",
+                hour: "numeric",
+                minute: "2-digit",
+              })
+            : null,
+          error: last.error,
+          granted: t.trendsGranted(k),
+        };
+      })().catch(() => undefined),
       titles: await (async () => {
         const t = await import("../clips/title-test");
         return t.titleWords(await t.titleReport(c.env));
@@ -2092,6 +2127,16 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
         const stories = await d.currentDemand(c.env);
         const m = d.clipDemand(`${row.headline ?? ""}\n${row.story ?? ""}`, stories);
         return m.story ? { title: m.story.title, vph: m.story.vph, points: m.points } : null;
+      })().catch(() => null),
+      search: await (async () => {
+        const t = await import("../clips/trends");
+        const m = t.clipSearch(
+          `${row.headline ?? ""}\n${row.story ?? ""}`,
+          await t.currentTrends(c.env),
+        );
+        return m.trend
+          ? { term: m.trend.term, rank: m.trend.rank, kind: m.trend.kind, points: m.points }
+          : null;
       })().catch(() => null),
       factChecks: await (async () => {
         const fc = await import("../clips/factcheck");

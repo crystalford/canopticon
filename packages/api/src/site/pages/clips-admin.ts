@@ -98,6 +98,8 @@ export interface ClipsAdminArgs {
   factChecks?: { key: boolean; checks: FactCheck[]; looked: string | null };
   /** What people are watching on the clip's story (demand.ts), if measured. */
   demand?: { title: string; vph: number; points: number } | null;
+  /** The Google search in Canada its words carry (trends.ts), if any. */
+  search?: { term: string; rank: number; kind: "top" | "rising"; points: number } | null;
   /** What is running in the background (cutting, checks, planning). */
   jobs?: Job[];
   /** Each lane's line, in autopilot's order, with when each should go. */
@@ -1198,6 +1200,12 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
       "What people are watching on its story",
       a.demand
         ? `${a.demand.title}: ${a.demand.vph.toLocaleString("en-CA")} views an hour across YouTube in Canada, so it ranks ${a.demand.points} point${a.demand.points === 1 ? "" : "s"} higher in every line.`
+        : null,
+    ],
+    [
+      "What Canadians are searching",
+      a.search
+        ? `“${a.search.term}” is number ${a.search.rank} in Google's ${a.search.kind} searches in Canada, worth ${a.search.points} point${a.search.points === 1 ? "" : "s"}. A clip takes the larger of this and its story's YouTube points.`
         : null,
     ],
     ["Why it was cut", r.why],

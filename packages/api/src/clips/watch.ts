@@ -428,6 +428,16 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         .measureDemand(env, f, now)
         .catch((e: Error) => [`Story demand: ${e.message}`])),
     );
+  // What Canadians are searching on Google (trends.ts): Google Trends' daily
+  // top and rising searches, read twice a day from BigQuery once approved.
+  if (!opts.only)
+    lines.push(
+      ...(await (
+        await import("./trends")
+      )
+        .readTrends(env, f)
+        .catch((e: Error) => [`Google Trends: ${e.message}`])),
+    );
   lines.push(
     `${ctx.news.length} words from today's headlines; ${ctx.record.length} from this site's pieces.${big[0] ? (big[0].event ? ` On the event radar now: ${big[0].title}.` : ` Biggest story: ${big[0].title} (${big[0].outlets.length} outlets).`) : ""}`,
   );
@@ -2648,6 +2658,10 @@ export async function planSession(
           demand: await (async () => {
             const d = await import("./demand");
             return d.demandLines(await d.currentDemand(env));
+          })().catch(() => [] as string[]),
+          searches: await (async () => {
+            const t = await import("./trends");
+            return t.trendLines(await t.currentTrends(env));
           })().catch(() => [] as string[]),
         },
         await (await import("./review")).activeRules(env).catch(() => []),
