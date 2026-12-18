@@ -312,13 +312,12 @@ export const AUTO_MIN_SCORE = 8;
  *  onto the news clips… unless there is something really big dropping"). */
 export const NEWS_MIN_SCORE = 9;
 const NEWS_KEYS = ["cbc", "ctv", "global"] as const;
-/** The posting score the lanes' bars go by: the editor's alone. The timing
- *  points (timing.ts) left the bars and the order on 18 December 2026: over
- *  the two weeks before, clips with two of them and with none drew the same
- *  typical views on YouTube. A line is ordered by this plus what people are
- *  watching on the clip's story (demand.ts). */
-const SCORE = `COALESCE(post_score, ${MIN_POST_SCORE})`;
-const WITH_TIMING = "post_score";
+/** The posting score the lanes go by: the editor's, plus the timing points
+ *  (src/clips/timing.ts) for a subject in today's news nobody has quoted.
+ *  (Taken out on 18 December 2026 for what people are watching, demand.ts,
+ *  and put back the same evening; the new ranking runs beside, shadow.ts.) */
+const SCORE = `(COALESCE(post_score, ${MIN_POST_SCORE}) + COALESCE(post_timing, 0))`;
+const WITH_TIMING = "(post_score + COALESCE(post_timing, 0))";
 /** A lead goes out first only when it scored this high (2026-12-09: every
  *  session marks its own one or two leads, so a Senate committee's best
  *  moment, scored 6, had jumped ahead of the House's 7s on TikTok). */
@@ -439,37 +438,28 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
   const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
   const cands = rows.map((r) => ({
     ...asCand(r),
-    score: r.post_score,
     fresh: isFresh(r, today, yesterday, now.getTime()),
   }));
-  // The editor's score plus what people are watching on the story (demand.ts).
-  const ranks = await (await import("./demand")).demandRanks(env, cands);
   return {
     cands: await withWaves(
       env,
-      laneOrder(cands, (c) => ranks.get(c.id) ?? c.post_score, today),
+      laneOrder(cands, (c) => c.post_score, today),
       now,
     ),
-    past: done.map((r) => ({
-      story: r.story,
-      spans: spansOf(r),
-      at: r.t ? Date.parse(r.t) : 0,
-      score: r.post_score,
-    })),
+    past: done.map((r) => ({ story: r.story, spans: spansOf(r), at: r.t ? Date.parse(r.t) : 0 })),
   };
 }
 
 /** X's room today (catchup.ts): its pace raised to catch up a backlog, with
  *  room kept for today's news. */
 async function xRoom(env: Env, l: { cands: Lane[]; past: LanePast[] }, now: Date, perDay: number) {
-  const { laneRoom, maxPerDay, freshFlow, paces, gapFor } = await import("./drip");
+  const { laneRoom, maxPerDay, freshFlow, paces } = await import("./drip");
   const [flow, p] = await Promise.all([freshFlow(env, now), paces(env)]);
-  return laneRoom(l, perDay, maxPerDay("x"), now, gapFor(perDay), flow(p.x.min));
+  return laneRoom(l, perDay, maxPerDay("x"), now, shortsGapMin(perDay), flow(p.x.min));
 }
 
 /** Marks the cuts on the stories every outlet is on now (the three biggest
- *  of the last 36 hours), whose second cut may post too when it scores 8 or
- *  more (spread.ts, story-first). */
+ *  of the last 36 hours), which may post twice a day on a lane. */
 export async function withWaves<T extends LaneCand & { headline: string | null }>(
   env: Env,
   cands: T[],
@@ -749,9 +739,9 @@ export async function lineUp(
     bar: number,
     earliest: (c: LaneClip) => number | null = () => from,
   ) => {
-    const { laneRoom, freshFlow, gapFor } = await import("./drip");
+    const { laneRoom, freshFlow } = await import("./drip");
     const flow = await freshFlow(env, now);
-    const r = laneRoom(lane, perDay, ceiling, now, gapFor(perDay), flow(bar));
+    const r = laneRoom(lane, perDay, ceiling, now, shortsGapMin(perDay), flow(bar));
     const held = new Set(r.later);
     for (const c of r.order) if (earliest(c) === null) held.add(c.id);
     const times = schedule(
@@ -1198,7 +1188,7 @@ export async function sendShorts(
     const mainFull = !!room && !room.open;
     const secondFull =
       !hand && second && ((await networkDay(env)).youtube2 ?? 0) >= YOUTUBE2_PER_DAY;
-    const high = (r.post_score ?? 0) >= YOUTUBE_MIN_SCORE;
+    const high = (r.post_score ?? 0) + (r.post_timing ?? 0) >= YOUTUBE_MIN_SCORE;
     const pick = youtubeChannel({
       only: opts.only === "youtube2" ? 2 : opts.only === "youtube" ? 1 : null,
       sent: sentYt,
@@ -1293,7 +1283,7 @@ export async function sendShorts(
   // YouTube only while today's three are not used, and from autopilot only
   // for a cut scored YOUTUBE_MIN_SCORE or more.
   const ytFull = (await youtubeToday(env)) >= YOUTUBE_PER_DAY;
-  const ytLow = !!opts.auto && (r.post_score ?? 0) < YOUTUBE_MIN_SCORE;
+  const ytLow = !!opts.auto && (r.post_score ?? 0) + (r.post_timing ?? 0) < YOUTUBE_MIN_SCORE;
   const { shorts, note: ytNote } = shortsChannels(all_, {
     long: (r.clip_end ?? 0) - (r.clip_start ?? 0) > SHORT_FORM_MAX_S,
     ytFull,

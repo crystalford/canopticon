@@ -107,7 +107,7 @@ export async function uploadClips(env: Env, since: string): Promise<ClipRow[]> {
   return all<ClipRow>(
     env.DB,
     `${SELECT} WHERE m.public = 1 AND m.clip_key IS NOT NULL AND m.status = 'cut' AND m.day >= ?
-     ORDER BY COALESCE(m.post_score, 0) DESC, m.day DESC, m.created_at DESC
+     ORDER BY (COALESCE(m.post_score, 0) + COALESCE(m.post_timing, 0)) DESC, m.day DESC, m.created_at DESC
      LIMIT 200`,
     [since],
   ).catch(() => []);

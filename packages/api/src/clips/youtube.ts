@@ -414,8 +414,7 @@ export const YT2_AUTO_PER_DAY = 10;
  *  drip (2026-12-13, clips/drip.ts, which also holds its pace); this was the
  *  fixed gap before. */
 export const YT2_GAP_MIN = 110;
-/** One a story a day, as on every network (story-first, 2026-12-18). */
-export const YT2_STORY_PER_DAY = 1;
+export const YT2_STORY_PER_DAY = 2;
 /** No bursts on YouTube (2026-12-17): twice a channel's Shorts went flat
  *  after a day of uploads close together (the second channel took about 15
  *  on 16 December, some 20 minutes apart, when today's news was let past the
@@ -497,11 +496,11 @@ export async function secondLane(
   const news = `COALESCE((SELECT source FROM clip_sources x WHERE x.id = clip_moments.source_id), '') IN (${NEWS_SOURCES.map((k) => `'${k}'`).join(", ")})`;
   const cands = await all<Yt2Cand>(
     env.DB,
-    `SELECT id, day, story, headline, cut_at, post_score AS s FROM clip_moments
+    `SELECT id, day, story, headline, cut_at, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL
        AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'essay', 'package', 'practice')
-       AND post_score >= CASE WHEN ${news} THEN ? ELSE ? END
-       AND post_score < CASE WHEN ${news} THEN ? ELSE ? END
+       AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
+       AND post_score + COALESCE(post_timing, 0) < CASE WHEN ${news} THEN ? ELSE ? END
        AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
        AND vertical_key IS NOT NULL AND COALESCE(clip_end, 0) - COALESCE(clip_start, 0) <= ${SHORT_MAX_S}
        AND ${keptSql(now)}
@@ -513,18 +512,7 @@ export async function secondLane(
   const yesterday = ottawaDay(new Date(t - 86400_000));
   for (const c of cands) c.fresh = isFresh(c, today, yesterday, t);
   const { laneOrder } = await import("./catchup");
-  // The editor's score plus what people are watching on the story (demand.ts).
-  const ranks = await (await import("./demand")).demandRanks(
-    env,
-    cands.map((c) => ({ ...c, quality: c.s })),
-  );
-  return {
-    n,
-    last,
-    stories,
-    pace,
-    cands: laneOrder(cands, (c) => ranks.get(c.id) ?? c.s, today),
-  };
+  return { n, last, stories, pace, cands: laneOrder(cands, (c) => c.s, today) };
 }
 
 /** The second channel's room today and when its next cut may go (null: not

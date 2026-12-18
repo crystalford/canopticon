@@ -147,7 +147,7 @@ export interface SubRow {
  *  posted again. */
 export async function substackLane(env: Env, now = new Date()): Promise<SubRow[]> {
   const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
-  const score = "COALESCE(post_score, 0)";
+  const score = "(COALESCE(post_score, 0) + COALESCE(post_timing, 0))";
   const rows = await all<SubRow>(
     env.DB,
     `SELECT id, day, headline, dek, related, story, ${score} AS post_score, substack_sent FROM clip_moments

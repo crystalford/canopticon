@@ -1830,6 +1830,11 @@ app.get("/admin/clips/youtube", async (c) => {
           granted: t.trendsGranted(k),
         };
       })().catch(() => undefined),
+      shadow: await (async () => {
+        const sh = await import("../clips/shadow");
+        const r = await sh.shadowReport(c.env);
+        return { lines: r.duels.map(sh.duelWords), recorded: r.recorded };
+      })().catch(() => undefined),
       titles: await (async () => {
         const t = await import("../clips/title-test");
         return t.titleWords(await t.titleReport(c.env));

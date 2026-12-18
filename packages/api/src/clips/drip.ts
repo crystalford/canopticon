@@ -19,12 +19,6 @@
  *
  * X keeps its own lane in queue.ts and the second YouTube channel its own in
  * youtube.ts; both read their pace from here. Substack is unchanged.
- *
- * Story-first since 2026-12-18 (the author: "if there are five really killer
- * stories in one day … all five should be covered … just the 5 clips"): a
- * network posts one clip a story a day, the best, as each story is ready, an
- * hour apart (`STORY_GAP_MIN`); its number is only the most in a day
- * (catchup.ts `dayRoom`), and the story rules are spread.ts's.
  */
 
 import type { Env } from "../env";
@@ -56,6 +50,7 @@ import {
   ottawaAt,
   ottawaClock,
   ottawaDay,
+  shortsGapMin,
 } from "./queue";
 import { sourceBars } from "./source-state";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
@@ -73,8 +68,7 @@ export type DripNet =
   | "x";
 
 export interface Pace {
-  /** The most posts a day (story-first since 2026-12-18: one a story, as
-   *  each is ready; it had been a count spread over the day). */
+  /** Posts a day, spread over the posting hours. */
   perDay: number;
   /** The lowest posting score (quality plus timing) autopilot sends. */
   min: number;
@@ -86,11 +80,11 @@ export interface Pace {
 // whatever is cut is posted somewhere (2026-12-16); the score decides the
 // order. X, LinkedIn and the main YouTube channel stay picky.
 export const PACE_DEFAULTS: Record<DripNet, Pace> = {
-  tiktok: { perDay: 10, min: 7 },
+  tiktok: { perDay: 10, min: 6 },
   youtube: { perDay: 3, min: 8 },
-  youtube2: { perDay: 5, min: 7 },
-  instagram: { perDay: 8, min: 7 },
-  threads: { perDay: 8, min: 7 },
+  youtube2: { perDay: 10, min: 6 },
+  instagram: { perDay: 8, min: 6 },
+  threads: { perDay: 8, min: 6 },
   facebook: { perDay: 6, min: 7 },
   bluesky: { perDay: 6, min: 7 },
   mastodon: { perDay: 6, min: 7 },
@@ -122,20 +116,14 @@ export const maxPerDay = (n: DripNet) =>
   n === "tiktok" ? TIKTOK_PER_DAY : n === "youtube" ? 6 : PACE_BOUNDS.perDay.max;
 
 /** The news channels' own footage needs this much more than a network's bar. */
-export const NEWS_EXTRA = 0;
+export const NEWS_EXTRA = 1;
 export const NEWS_SOURCES = ["cbc", "ctv", "global"] as const;
 
-/** Minutes between two posts on one network (story-first, 2026-12-18): a
- *  story goes out as soon as it is ready, an hour after the network's last
- *  post (today's news 20 minutes). It had been the posting hours shared out
- *  by the posts a day. */
-export const STORY_GAP_MIN = 60;
-export const gapFor = (_perDay: number) => STORY_GAP_MIN;
+/** A network's spacing: the posting hours shared out by its posts a day,
+ *  never closer than an hour. */
+export const gapFor = (perDay: number) => shortsGapMin(perDay);
 
 const PACE_KEY = "clips_pace";
-
-/** Watching or searching points that make a story big (demand.ts). */
-export const BIG_DEMAND_PTS = 2;
 
 /** Every network's pace: the defaults with any saved changes. */
 export async function paces(env: Env): Promise<Record<DripNet, Pace>> {
@@ -179,7 +167,7 @@ export async function setPaces(
 
 /** The pace in a few words, for the Clips page and Overview. */
 export const paceWords = (p: Pace) =>
-  p.perDay === 0 ? "Off" : `one a story, at most ${p.perDay} a day, scored ${p.min} or more`;
+  p.perDay === 0 ? "Off" : `${p.perDay} a day, scored ${p.min} or more`;
 
 /** What each network takes: the longest clip, and whether it needs the
  *  vertical version. Networks posted to directly also go through
@@ -309,9 +297,11 @@ export function fits(
 }
 
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
-/** The editor's score alone (the timing points left on 18 December 2026;
- *  the order adds what people are watching on the story, demand.ts). */
-const SCORE = "post_score";
+/** The editor's score plus the timing points (timing.ts). On 18 December
+ *  2026 the timing points left and what people are watching (demand.ts)
+ *  ordered the lines; the same evening the rules went back to 16 December's
+ *  and the new ranking runs beside them as a comparison (shadow.ts). */
+const SCORE = "(post_score + COALESCE(post_timing, 0))";
 const COLS = `id, day, ${BIG} AS lead, headline, ${SCORE} AS post_score, story, source_id, start_s, end_s, segments, vertical_key, clip_key, clip_start, clip_end, buffer_sent, cut_at, post_score AS quality, turns`;
 
 /** One network's waiting clips in its order, and what went to it. */
@@ -358,30 +348,17 @@ export async function netLane(
       post_score: r.post_score,
       story: r.story,
       spans: spansOf(r),
-      score: r.post_score,
       fresh: isFresh(r, today, yesterday, now.getTime()),
       first:
         firstNames.length > 0 && bigPlayer(firstNames, r.headline, ...speakersOf(r.turns)) !== null,
     }));
   // Today's leads, then the best, today's news ranked up (catchup.ts).
-  // The editor's score plus what people are watching on the story now.
-  const ranks = await (await import("./demand")).demandRanks(env, cands);
-  const ordered = laneOrder(cands, (c) => ranks.get(c.id) ?? c.post_score, today);
+  const ordered = laneOrder(cands, (c) => c.post_score, today);
   const past = done
-    .map((r) => ({
-      story: r.story,
-      spans: spansOf(r),
-      at: sentAt(r.buffer_sent, net) ?? 0,
-      score: r.post_score,
-    }))
+    .map((r) => ({ story: r.story, spans: spansOf(r), at: sentAt(r.buffer_sent, net) ?? 0 }))
     .filter((p) => p.at > 0);
   const { withWaves } = await import("./queue");
-  // A story people are watching or searching for in large numbers (2 points
-  // or more, demand.ts) counts as big, like one every outlet is on.
-  const waved = (await withWaves(env, ordered, now)).map((c) =>
-    (ranks.get(c.id) ?? 0) - (c.post_score ?? 0) >= BIG_DEMAND_PTS ? { ...c, wave: true } : c,
-  );
-  return { cands: waved, past };
+  return { cands: await withWaves(env, ordered, now), past };
 }
 
 /** Posts to a network today and the time of the last (autopilot's and by

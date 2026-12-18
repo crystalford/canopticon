@@ -40,8 +40,10 @@ export const MAX_ITEMS = 8;
  *  7 since 2026-12-16 (the author: a 6 was cut and then posted nowhere,
  *  "what's the point of clipping and scoring it", and "increase the overall
  *  quality of the clips"): whatever is cut is posted somewhere, so the bar
- *  to cut is the catch-all networks' bar to post. */
-export const PLAN_MIN = 7;
+ *  to cut is the catch-all networks' bar to post. Back to 6 on 2026-12-18
+ *  with those networks' bars (the author, after a quiet day gave one cut:
+ *  the rules went back to 16 December's). */
+export const PLAN_MIN = 6;
 /** Outside the House's Question Period the editor plans at most this many
  *  cuts, and none it scores under OUTSIDE_PLAN_MIN (2026-12-09, the author:
  *  a very high bar for the Senate and the other sources, and no resources
@@ -51,7 +53,7 @@ export const OUTSIDE_PLAN_MIN = 7;
 /** A cut on one of the stories everyone is on right now is planned from this
  *  score (2026-12-13, the author: the India deal ran for days and nothing was
  *  posted; "we have to treat it like surfing these waves, as they come"). */
-export const WAVE_PLAN_MIN = 7;
+export const WAVE_PLAN_MIN = 6;
 
 /** The stories every outlet is on, for the editor. */
 export function waveText(
@@ -367,7 +369,7 @@ ${cutToday.join("\n")}
 }${
   lessons.length
     ? `
-What caught on. Each of our recent clips is measured against what is normal on the platform it went to (TikTok against TikTok, YouTube against YouTube); uploads that were shown to almost nobody are left out, so every clip below had a fair start. Each line gives how it did, its length, kind, where it was from, our headline and the words it opened on. Learn from the clips themselves, not the subjects alone: who was speaking, what kind of moment it was, how it opened and how long it ran. Choose and cut moments that would stand among the first list, open them the way those opened, and leave out moments like the second list however important their subject; score each cut by how close it comes to the first list:
+How recent clips did as Shorts on YouTube and on TikTok (views, likes, on TikTok the seconds watched on average, the posting score each was given, length, where, headline). TikTok is where most of the audience is. Views take a day or two to settle. Let this shape your posting scores: score a cut by how like the most watched it is, and mark down what resembles the least watched, whatever its subject's importance:
 ${lessons.join("\n")}
 `
     : ""

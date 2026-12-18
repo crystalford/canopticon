@@ -144,8 +144,9 @@ import {
 } from "./ytsrc";
 
 /** How much a YouTube video carrying one of Canada's top or rising Google
- *  searches is ranked up in the reading order (2026-12-18, trends.ts): less
- *  than a big story's BIG_RANK, and it never passes a channel's allowance. */
+ *  searches would be ranked up in the reading order (2026-12-18, trends.ts).
+ *  Not used since the same evening: the rules went back to 16 December's and
+ *  the searches run beside them as a comparison (shadow.ts). */
 export const SEARCH_RANK = 3;
 
 export const APIFY_DAILY_CENTS = 100;
@@ -438,22 +439,10 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   const big = (
     opts.only ? await latestBig(env).catch(() => []) : await refreshBig(env, f, now).catch(() => [])
   ).slice(0, BIG_COUNTS);
-  // The day's headline words: the politics feeds, and every headline on the
-  // big stories (2026-12-18: with Google's search feed refusing the Worker,
-  // the feeds alone gave 2 to 11 words a check).
-  const ctx = {
-    record: recordContext(),
-    news: headlineTerms([
-      ...(await headlines(f)),
-      ...big.flatMap((b) => [b.title, ...b.articles.map((a) => a.title)]),
-    ]),
-    big,
-  };
-  // What Canadians are searching on Google (trends.ts, 2026-12-18): a video
-  // or CPAC episode that carries a top or rising search is read sooner.
-  const searches = await (await import("./trends")).currentTrends(env).catch(() => []);
-  const { clipSearch } = await import("./trends");
-  const searched = (text: string) => clipSearch(text, searches).points > 0;
+  // The day's headline words: the politics feeds. (Every headline on the big
+  // stories was added on 2026-12-18 and taken out the same evening: it let
+  // two-minute reporter pieces on the top story take the download slots.)
+  const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)), big };
   // What people are watching on those stories (demand.ts): YouTube's views an
   // hour on each, measured again every few hours, for the editor and the lines.
   if (!opts.only)
@@ -473,6 +462,16 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       )
         .readTrends(env, f)
         .catch((e: Error) => [`Google Trends: ${e.message}`])),
+    );
+  // The new ranking beside the old (shadow.ts): its points for each new cut,
+  // recorded for the comparison; they change nothing.
+  if (!opts.only)
+    lines.push(
+      ...(await (
+        await import("./shadow")
+      )
+        .recordShadow(env, now)
+        .catch((e: Error) => [`Comparison: ${e.message}`])),
     );
   lines.push(
     `${ctx.news.length} words from today's headlines; ${ctx.record.length} from this site's pieces.${big[0] ? (big[0].event ? ` On the event radar now: ${big[0].title}.` : ` Biggest story: ${big[0].title} (${big[0].outlets.length} outlets).`) : ""}`,
@@ -1304,8 +1303,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       fresh.map((r) => [
         r.id,
         newsRank(r.title, storyTouches(`${r.title} ${noteLead(r.note)}`, ctx).length) +
-          (onBig.has(r.id) ? BIG_RANK : 0) +
-          (searched(`${r.title} ${noteLead(r.note)}`) ? SEARCH_RANK : 0),
+          (onBig.has(r.id) ? BIG_RANK : 0),
       ]),
     );
     fresh.sort(
@@ -1509,10 +1507,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           }
           // The day's biggest stories first, an episode asked for by id before all.
           const onBig = (r: SourceRow) =>
-            asked.includes(r.id)
-              ? 9
-              : Number(Boolean(storyFor(`${r.title} ${r.note ?? ""}`, big))) +
-                Number(searched(`${r.title} ${r.note ?? ""}`));
+            asked.includes(r.id) ? 9 : Number(Boolean(storyFor(`${r.title} ${r.note ?? ""}`, big)));
           waiting.sort((a, b) => onBig(b) - onBig(a));
           for (const next of waiting) {
             if (room <= 0) break;
@@ -1828,6 +1823,16 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     if (line) lines.push(line);
   }
   return picked ? { lines, picked } : { lines };
+}
+
+/** How recent clips did as Shorts, for the editor: YouTube's numbers and,
+ *  since 2026-12-16, TikTok's through Buffer, each under its own heading. */
+async function shortsLessons(env: Env): Promise<string[]> {
+  const [yt, tt] = await Promise.all([
+    import("./youtube").then((m) => m.youtubeLessons(env)).catch(() => [] as string[]),
+    import("./buffer-stats").then((m) => m.tiktokLessons(env)).catch(() => [] as string[]),
+  ]);
+  return [...(yt.length ? ["On YouTube:", ...yt] : []), ...tt];
 }
 
 /** Breakouts on our own channels asked for a day, per channel, past the
@@ -2719,7 +2724,7 @@ export async function planSession(
         pieces,
         await runningStories(env),
         figures,
-        await (await import("./caught-on")).caughtOn(env).catch(() => [] as string[]),
+        await shortsLessons(env),
         await cutTodayElsewhere(env, sourceId),
         bigNow.slice(0, 3),
         {
@@ -2728,14 +2733,10 @@ export async function planSession(
           )
             .insightLessons(env)
             .catch(() => ({ retention: [], breakouts: [] }))),
-          demand: await (async () => {
-            const d = await import("./demand");
-            return d.demandLines(await d.currentDemand(env));
-          })().catch(() => [] as string[]),
-          searches: await (async () => {
-            const t = await import("./trends");
-            return t.trendLines(await t.currentTrends(env));
-          })().catch(() => [] as string[]),
+          // What people are watching (demand.ts) and searching (trends.ts) were
+          // given here on 18 December 2026 and taken out the same evening: the
+          // editor planned nothing on a quiet day. They run beside as a
+          // comparison (shadow.ts).
         },
         await (await import("./review")).activeRules(env).catch(() => []),
       ),

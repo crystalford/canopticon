@@ -23,9 +23,8 @@
  *  Pure: no database, no clock of its own. The main YouTube channel keeps
  *  its own three a day and three hours apart (queue.ts `mainChannelOpen`). */
 
-/** How far a backlog could raise a day, before story-first (2026-12-18):
- *  no longer used; a network's number is now the most it posts. */
-export const CATCH_UP = 1;
+/** How far a backlog may raise a day: this many times the pace. */
+export const CATCH_UP = 2;
 /** A cut recorded yesterday counts as today's news this long after it is cut. */
 export const FRESH_HOURS = 12;
 /** Never closer than this between two backlog posts on one network. */
@@ -51,35 +50,44 @@ export interface Room {
 }
 
 export function dayRoom(o: {
-  /** The most this network posts in a day (story-first since 2026-12-18). */
+  /** The network's pace: posts a day. */
   perDay: number;
-  /** The network's own limit (TikTok's 15), else the setting's bound. */
+  /** The network's own limit (TikTok's 15), else the pace's bound. */
   ceiling: number;
   postedToday: number;
   /** Older cuts waiting that the spread rules would let go today. */
   backlog: number;
-  /** Kept for older callers; the day no longer bends to them. */
+  /** Fresh cuts this network is expected to take later today. */
   expected?: number;
-  /** Minutes between two posts on this network. */
+  /** The pace's own gap, in minutes. */
   baseGap: number;
   now: number;
+  /** The posting hours today, as times. */
   from: number;
   until: number;
+  /** When the backlog should be gone (CLEAR_BY today), as a time. */
   clearBy?: number;
 }): Room {
   if (o.perDay <= 0) return { cap: 0, top: 0, gapMin: o.baseGap, freshGapMin: o.baseGap };
-  // Story-first (2026-12-18): the network's number is the most it posts in a
-  // day, never a count to fill. The day's stories decide how many go (one a
-  // story, spread.ts), as soon as each is ready, a gap apart. Older cuts and
-  // today's news share the same most; today's news comes sooner.
-  const top = Math.min(o.ceiling, o.perDay);
-  const take = Math.min(o.backlog, Math.max(0, top - o.postedToday));
-  return {
-    cap: o.postedToday + take,
-    top,
-    gapMin: o.baseGap,
-    freshGapMin: Math.min(FRESH_GAP_MIN, o.baseGap),
-  };
+  const top = Math.max(o.perDay, Math.min(o.ceiling, Math.ceil(o.perDay * CATCH_UP)));
+  const start = Math.max(o.now, o.from);
+  const minutesLeft = Math.max(0, (o.until - start) / 60_000);
+  // Posts the rest of the day can hold at the closest gap, under the top.
+  const slots = Math.min(top - o.postedToday, Math.floor(minutesLeft / MIN_GAP_MIN) + 1);
+  // Older cuts fill the pace and no more (2026-12-17: the day was raised to
+  // clear a backlog, and the backlog stayed; cuts now leave the lines a day
+  // after they were cut, queue.ts KEEP_HOURS). Only today's news goes past
+  // the pace, up to the top.
+  const paceLeft = Math.max(0, Math.min(slots, o.perDay - o.postedToday));
+  const take = Math.min(o.backlog, paceLeft);
+  const cap = o.postedToday + take;
+  let gapMin = o.baseGap;
+  if (take > 0) {
+    // Spread over the hours left, at the pace's own gap or closer late in the day.
+    const spread = Math.floor(minutesLeft / take);
+    gapMin = Math.min(o.baseGap, Math.max(MIN_GAP_MIN, spread));
+  }
+  return { cap, top, gapMin, freshGapMin: Math.min(FRESH_GAP_MIN, o.baseGap) };
 }
 
 /** "YYYY-MM-DD HH:MM:SS" (SQLite's CURRENT_TIMESTAMP, UTC) for a time. */
