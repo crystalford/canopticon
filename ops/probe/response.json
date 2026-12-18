@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T23:12:36Z",
-  "run_id": "50408273805",
+  "requested_at": "2026-12-18T23:13:06Z",
+  "run_id": "50408327779",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=de1490a93d134082&headline=Carney%20on%20when%20he%20disclosed%20his%20Telesat%20relationship",
+  "path": "/v1/admin/clips/thennow?id=de1490a93d134082&days=30",
   "status": 200,
-  "body": "{\n  \"line\": \"Changed headline.\",\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"e4115d6a29304356\",\n  \"line\": \"Paired with Carney on 3 November 2026 (contradicts, 3.3 cents); cutting it now.\"\n}"
 }
