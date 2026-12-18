@@ -496,11 +496,11 @@ export async function secondLane(
   const news = `COALESCE((SELECT source FROM clip_sources x WHERE x.id = clip_moments.source_id), '') IN (${NEWS_SOURCES.map((k) => `'${k}'`).join(", ")})`;
   const cands = await all<Yt2Cand>(
     env.DB,
-    `SELECT id, day, story, headline, cut_at, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
+    `SELECT id, day, story, headline, cut_at, post_score AS s FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL
        AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'essay', 'package', 'practice')
-       AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
-       AND post_score + COALESCE(post_timing, 0) < CASE WHEN ${news} THEN ? ELSE ? END
+       AND post_score >= CASE WHEN ${news} THEN ? ELSE ? END
+       AND post_score < CASE WHEN ${news} THEN ? ELSE ? END
        AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
        AND vertical_key IS NOT NULL AND COALESCE(clip_end, 0) - COALESCE(clip_start, 0) <= ${SHORT_MAX_S}
        AND ${keptSql(now)}
@@ -512,7 +512,18 @@ export async function secondLane(
   const yesterday = ottawaDay(new Date(t - 86400_000));
   for (const c of cands) c.fresh = isFresh(c, today, yesterday, t);
   const { laneOrder } = await import("./catchup");
-  return { n, last, stories, pace, cands: laneOrder(cands, (c) => c.s, today) };
+  // The editor's score plus what people are watching on the story (demand.ts).
+  const ranks = await (await import("./demand")).demandRanks(
+    env,
+    cands.map((c) => ({ ...c, quality: c.s })),
+  );
+  return {
+    n,
+    last,
+    stories,
+    pace,
+    cands: laneOrder(cands, (c) => ranks.get(c.id) ?? c.s, today),
+  };
 }
 
 /** The second channel's room today and when its next cut may go (null: not

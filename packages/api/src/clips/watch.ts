@@ -418,6 +418,16 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     opts.only ? await latestBig(env).catch(() => []) : await refreshBig(env, f, now).catch(() => [])
   ).slice(0, BIG_COUNTS);
   const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)), big };
+  // What people are watching on those stories (demand.ts): YouTube's views an
+  // hour on each, measured again every few hours, for the editor and the lines.
+  if (!opts.only)
+    lines.push(
+      ...(await (
+        await import("./demand")
+      )
+        .measureDemand(env, f, now)
+        .catch((e: Error) => [`Story demand: ${e.message}`])),
+    );
   lines.push(
     `${ctx.news.length} words from today's headlines; ${ctx.record.length} from this site's pieces.${big[0] ? (big[0].event ? ` On the event radar now: ${big[0].title}.` : ` Biggest story: ${big[0].title} (${big[0].outlets.length} outlets).`) : ""}`,
   );
@@ -2629,9 +2639,17 @@ export async function planSession(
         await (await import("./caught-on")).caughtOn(env).catch(() => [] as string[]),
         await cutTodayElsewhere(env, sourceId),
         bigNow.slice(0, 3),
-        await (await import("./yt-insights"))
-          .insightLessons(env)
-          .catch(() => ({ retention: [], breakouts: [] })),
+        {
+          ...(await (
+            await import("./yt-insights")
+          )
+            .insightLessons(env)
+            .catch(() => ({ retention: [], breakouts: [] }))),
+          demand: await (async () => {
+            const d = await import("./demand");
+            return d.demandLines(await d.currentDemand(env));
+          })().catch(() => [] as string[]),
+        },
         await (await import("./review")).activeRules(env).catch(() => []),
       ),
       maxTokens: 16000,
@@ -3471,7 +3489,7 @@ export async function cutNextPlanned(
     env.DB,
     `UPDATE clip_moments SET status = 'dismissed', why = COALESCE(why, '') || ' (Set aside: scored under ${PLAN_MIN}.)'
      WHERE status = 'planned' AND COALESCE(kind, 'clip') != 'week' AND day >= ?
-       AND post_score IS NOT NULL AND post_score + COALESCE(post_timing, 0) < ${PLAN_MIN}`,
+       AND post_score IS NOT NULL AND post_score < ${PLAN_MIN}`,
     [since],
   ).catch(() => null);
   // Today's leads first, then the rest, newest day first, best first; a plan

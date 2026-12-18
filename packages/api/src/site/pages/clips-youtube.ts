@@ -6,6 +6,7 @@
 // list of channels.
 
 import { type NetSummary, netName } from "../../clips/buffer-stats";
+import { DEMAND_MAX_PTS, type StoryDemand, demandPoints } from "../../clips/demand";
 import type { Rule } from "../../clips/review";
 import type {
   BreakoutRow,
@@ -29,6 +30,8 @@ export interface YouTubePage {
   reading: boolean;
   /** The week through Buffer, by network (2026-12-16, buffer-stats.ts). */
   networks?: NetSummary[];
+  /** What people are watching, by story (2026-12-18, demand.ts). */
+  demand?: StoryDemand[];
   /** Quote titles against summary titles (2026-12-17, title-test.ts). */
   titles?: string | undefined;
   /** The weekly review (2026-12-16, review.ts): its rules and last summary. */
@@ -71,6 +74,23 @@ const age = (iso: string, now: Date) => {
   const h = Math.max(0, (now.getTime() - Date.parse(iso)) / 3600_000);
   return h < 24 ? `${Math.round(h)} h old` : `${Math.round(h / 24)} d old`;
 };
+
+/** The stories the outlets are on, with the views an hour their videos draw
+ *  on YouTube in Canada: what orders every line. Pure. */
+export function demandSection(stories: StoryDemand[]): string {
+  const top = stories[0]?.vph ?? 0;
+  const rows = stories
+    .map((s) => {
+      const lead = s.top[0];
+      return `<tr><td><b>${esc(s.title)}</b>${lead ? `<br><span class="adm-k">Fastest: ${esc(lead.title)}, ${esc(lead.channel)}, ${lead.vph.toLocaleString("en-CA")} an hour</span>` : ""}</td><td>${s.vph.toLocaleString("en-CA")}</td><td>${s.videos}</td><td>+${demandPoints(s.vph, top)}</td></tr>`;
+    })
+    .join("");
+  return `<section class="adm-card yt-card" id="demand"><h2>What people are watching now, by story</h2><p class="adm-k">For each story the outlets are on, the views an hour that videos about it are drawing on YouTube in Canada over the last two days, measured every few hours. Every network's line is ordered by the editor's score plus these points (the most watched story ${DEMAND_MAX_PTS}, a point less each time the views halve), and the editor is shown this list before it cuts. The editor's score still decides what may post at all.</p>${
+    stories.length
+      ? `<div class="sx-tw"><table class="sx-t yt-t"><thead><tr><th>Story</th><th>Views an hour</th><th>Videos</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : '<p class="adm-q">Nothing measured in the last twelve hours. It measures at the next full check.</p>'
+  }</section>`;
+}
 
 export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
   const note = a.flash.error
@@ -189,7 +209,7 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     "Clips",
     "What YouTube tells the clipper: how long people watch your clips, what is breaking out on other channels, and what viewers ask.",
     readBtn,
-  )}${clipsTabs("youtube")}${note}${strip}${last}${review}${a.titles ? `<section class="adm-card yt-card"><h2>Quote titles against summary titles</h2><p class="adm-k">Half the new cuts that have a quote title (the speaker's own line, word for word) go to YouTube under it, half under the headline, picked by the clip's id. Counted once an upload is a day old.</p><p>${esc(a.titles)}</p></section>` : ""}${retention}${networks}${radar}${comments}`;
+  )}${clipsTabs("youtube")}${note}${strip}${last}${review}${demandSection(a.demand ?? [])}${a.titles ? `<section class="adm-card yt-card"><h2>Quote titles against summary titles</h2><p class="adm-k">Half the new cuts that have a quote title (the speaker's own line, word for word) go to YouTube under it, half under the headline, picked by the clip's id. Counted once an upload is a day old.</p><p>${esc(a.titles)}</p></section>` : ""}${retention}${networks}${radar}${comments}`;
   return shell({
     title: "YouTube",
     description: "What YouTube tells the clipper.",

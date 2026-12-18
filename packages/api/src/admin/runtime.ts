@@ -2811,6 +2811,20 @@ app.post("/clips/pace", async (c) => {
 // what each watched channel resolved to. Counts and public titles only.
 // ?job=1 files the Read now job, which outlives the probe's request; GET
 // shows what is stored without reading anything.
+// What people are watching, by story (2026-12-18, demand.ts): GET the stories
+// measured in the last twelve hours; POST measures the ones due now (YouTube
+// searches, 100 quota units each, within the day's allowance).
+app.get("/clips/demand", async (c) => {
+  const d = await import("../clips/demand.ts");
+  const stories = await d.currentDemand(c.env);
+  return c.json({ ok: true, stories, lines: d.demandLines(stories) });
+});
+app.post("/clips/demand", async (c) => {
+  const d = await import("../clips/demand.ts");
+  const lines = await d.measureDemand(c.env);
+  return c.json({ ok: true, lines, stories: await d.currentDemand(c.env) });
+});
+
 app.get("/clips/youtube/insights", async (c) => {
   const yi = await import("../clips/yt-insights.ts");
   const { all } = await import("../lib/d1.ts");

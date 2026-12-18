@@ -297,7 +297,9 @@ export function fits(
 }
 
 const BIG = `(lead = 1 AND COALESCE(post_score, 0) >= ${LEAD_MIN_SCORE})`;
-const SCORE = "(post_score + COALESCE(post_timing, 0))";
+/** The editor's score alone (the timing points left on 18 December 2026;
+ *  the order adds what people are watching on the story, demand.ts). */
+const SCORE = "post_score";
 const COLS = `id, day, ${BIG} AS lead, headline, ${SCORE} AS post_score, story, source_id, start_s, end_s, segments, vertical_key, clip_key, clip_start, clip_end, buffer_sent, cut_at, post_score AS quality, turns`;
 
 /** One network's waiting clips in its order, and what went to it. */
@@ -349,7 +351,9 @@ export async function netLane(
         firstNames.length > 0 && bigPlayer(firstNames, r.headline, ...speakersOf(r.turns)) !== null,
     }));
   // Today's leads, then the best, today's news ranked up (catchup.ts).
-  const ordered = laneOrder(cands, (c) => c.post_score, today);
+  // The editor's score plus what people are watching on the story now.
+  const ranks = await (await import("./demand")).demandRanks(env, cands);
+  const ordered = laneOrder(cands, (c) => ranks.get(c.id) ?? c.post_score, today);
   const past = done
     .map((r) => ({ story: r.story, spans: spansOf(r), at: sentAt(r.buffer_sent, net) ?? 0 }))
     .filter((p) => p.at > 0);
