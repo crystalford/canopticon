@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T01:54:18Z",
-  "run_id": "50204918249",
-  "method": "POST",
-  "path": "/v1/admin/clips/youtube/playlists?days=30",
+  "requested_at": "2026-12-18T02:05:02Z",
+  "run_id": "50206439926",
+  "method": "GET",
+  "path": "/v1/admin/traffic?days=28",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"Playlists, channel 1: 3 filed, 1 made.\",\n    \"Playlists, channel 2: 22 filed, 4 made, 1 deleted from YouTube skipped.\"\n  ]\n}"
+  "body": "{\n  \"connected\": true,\n  \"property\": \"Canopticon\",\n  \"properties\": [\n    \"crystal-ford\",\n    \"Canopticon\"\n  ],\n  \"ok\": false,\n  \"reason\": \"The Google Analytics Data API is switched off in your Google project. Switch it on in Google Cloud (APIs & Services → Library), wait a minute and try again.\"\n}"
 }
