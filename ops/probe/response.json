@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T17:50:21Z",
-  "run_id": "50353700222",
-  "method": "POST",
-  "path": "/v1/admin/clips/run?only=cbc",
+  "requested_at": "2026-12-18T17:50:56Z",
+  "run_id": "50353847257",
+  "method": "GET",
+  "path": "/v1/admin/clips/recordings?q=projects&days=3",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"13 words from today's headlines; 51 from this site's pieces. On the event radar now: G20 leaders' summit, Trump National Doral, Miami.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 4,\n  \"recordings\": [\n    {\n      \"id\": \"yt:K-AV8Bm7dzk\",\n      \"source\": \"ctv\",\n      \"title\": \"Senate passes major projects Bill C-39 | Power Play for Dec. 16, 2026\",\n      \"day\": \"2026-12-16\",\n      \"status\": \"read\",\n      \"note\": \"737 lines transcribed (English only); a commentary candidate\",\n      \"cuts\": 1,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:0GBmzIux8uQ\",\n      \"source\": \"cbc\",\n      \"title\": \"Controversial major projects bill passes Senate without amendments\",\n      \"day\": \"2026-12-16\",\n      \"status\": \"read\",\n      \"note\": \"82 lines transcribed (English only); a commentary candidate\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:wbaG0CMpMDc\",\n      \"source\": \"ctv\",\n      \"title\": \"Senate passes PM Carney's major projects Bill C-39\",\n      \"day\": \"2026-12-16\",\n      \"status\": \"seen\",\n      \"note\": \"Bill C-39, the major projects bill, has passed without amendments in the Senate.\\n\\nMORE DETAILS: https://www.ctvnews.ca/politics/article/senate-passes-major-projects-bill-c-39/\\n\\nSubscribe to CTV News t\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:_xPqaAhxWls\",\n      \"source\": \"ctv\",\n      \"title\": \"Mining innovation accelerator gets $45M to fund future projects\",\n      \"day\": \"2026-12-15\",\n      \"status\": \"seen\",\n      \"note\": \"The Centre for Excellence in Mining Innovation in Sudbury will receive $45 million over five years for the second phase of its Mining Innovation Commercialization Accelerator, supporting 40 late-stage\",\n      \"cuts\": 0,\n      \"planned\": 0\n    }\n  ],\n  \"fetches\": [\n    {\n      \"source_id\": \"yt:0GBmzIux8uQ\",\n      \"status\": \"done\",\n      \"error\": null\n    },\n    {\n      \"source_id\": \"yt:K-AV8Bm7dzk\",\n      \"status\": \"done\",\n      \"error\": null\n    }\n  ]\n}"
 }
