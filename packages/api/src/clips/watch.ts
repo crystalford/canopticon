@@ -143,6 +143,11 @@ import {
   ytSetting,
 } from "./ytsrc";
 
+/** The note on a YouTube video asked for by hand (`POST /v1/admin/clips/fetch`,
+ *  2026-12-18, the author: "lets just find what the best stories of the day
+ *  are"): downloaded past the channel's allowance and never set aside after. */
+export const ASKED_BY_HAND = "Asked for by hand";
+
 /** How much a YouTube video carrying one of Canada's top or rising Google
  *  searches would be ranked up in the reading order (2026-12-18, trends.ts).
  *  Not used since the same evening: the rules went back to 16 December's and
@@ -1410,6 +1415,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         chan &&
         !next.note?.startsWith("Breaking out on YouTube") &&
         !next.note?.startsWith("Most watched on YouTube") &&
+        !next.note?.startsWith(ASKED_BY_HAND) &&
         (!worthyOn(chan, next) ||
           (chan.commentary && !newsWorthy(next.title) && !isPoliticsShow(next.title)))
       ) {

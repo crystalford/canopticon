@@ -3357,6 +3357,35 @@ app.post("/clips/rehear", async (c) => {
 // Read recordings by id in the background: ?ids=cpac:<uuid>[&only=cpac]
 // (2026-12-17: an 18-minute CPAC episode took longer to transcribe than a
 // request lasts, so `run?ids=` was cut off). Files a check job.
+// Ask the home downloader for YouTube videos the clipper has seen, by id
+// (2026-12-18): past each channel's allowance, then read and planned as usual
+// once downloaded. Only videos already listed from a watched channel.
+app.post("/clips/fetch", async (c) => {
+  const { requestFetch } = await import("../clips/homefetch.ts");
+  const { ASKED_BY_HAND } = await import("../clips/watch.ts");
+  const ids = (c.req.query("ids") ?? "")
+    .split(",")
+    .filter((x) => /^yt:[\w-]{11}$/.test(x))
+    .slice(0, 10);
+  const out: string[] = [];
+  for (const id of ids) {
+    const r = await c.env.DB.prepare("SELECT id, title, status FROM clip_sources WHERE id = ?")
+      .bind(id)
+      .first<{ id: string; title: string; status: string }>();
+    if (!r) {
+      out.push(`${id}: not listed`);
+      continue;
+    }
+    await c.env.DB.prepare(
+      "UPDATE clip_sources SET status = 'seen', note = ? WHERE id = ? AND status IN ('seen', 'skipped')",
+    )
+      .bind(ASKED_BY_HAND, id)
+      .run();
+    await requestFetch(c.env, id, `https://www.youtube.com/watch?v=${id.slice(3)}`);
+    out.push(`${r.title}: asked for`);
+  }
+  return c.json({ ok: true, lines: out });
+});
 app.post("/clips/read", async (c) => {
   const { enqueue } = await import("../clips/jobs.ts");
   const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean).slice(0, 5);
