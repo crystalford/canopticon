@@ -358,6 +358,14 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .tr-sm li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tr-smn { display: grid; gap: 2px; min-width: 0; }
 .tr-in input { flex: 1 1 220px; min-width: 0; }
+.fc-l { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 12px; }
+.fc-l li { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 4px; }
+.fc-l li.on { border-color: var(--cobalt); }
+.fc-q, .clip-fcq { margin: 0; font-weight: 500; }
+.fc-q span, .clip-fcq span { color: var(--muted); font-weight: 400; }
+.clip-fc { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+.clip-fc li p { margin: 0 0 2px; }
+.clip-fcn { color: var(--muted); font-size: var(--t-sm); }
 .hm-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
 .hm-dot.on { background: var(--green); outline: 3px solid var(--green-wash); }
 .hm-h-a { margin-left: auto; font-size: var(--t-sm); font-weight: 500; color: var(--cobalt); text-decoration: none; }

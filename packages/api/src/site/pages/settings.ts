@@ -30,6 +30,8 @@ export interface SettingsArgs {
   /** Whether each channel's key may make playlists (2026-12-17). */
   ytPlaylists?: boolean | null;
   ytPlaylists2?: boolean | null;
+  /** The Fact Check Tools key's hint (2026-12-17, clips/factcheck.ts). */
+  factcheck?: string | null;
   /** Google Analytics (2026-12-17, site/traffic.ts): the property read and
    *  the ones the approved account can choose from; null when not connected. */
   ga?: {
@@ -196,6 +198,13 @@ export function scRow(
   return `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Search Console</strong> is connected: reading ${esc(sc.site)}. <a href="/admin/traffic#search" class="ulink">See searches</a></span></li>`;
 }
 
+/** The Fact Check Tools key (2026-12-17, clips/factcheck.ts). Pure. */
+export function factcheckRow(hint: string | null): string {
+  if (hint)
+    return `<ul class="sh-accs"><li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Fact-checks</strong> are connected. Each new clip is looked up once; matches wait on the clip's Admin page.</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="factcheck_key"><button type="submit" class="btn sm ghost">Disconnect</button></form></li></ul>`;
+  return `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>Fact-checks</strong> are not connected. <span class="ulink">How to connect them</span></summary><ol class="cl-steps"><li>Open <a href="https://console.cloud.google.com/apis/library/factchecktools.googleapis.com" class="ulink" rel="noopener">Google Cloud → APIs &amp; Services → Library → Fact Check Tools API</a>, in the same project as YouTube, and press <strong>Enable</strong>.</li><li>Open <a href="https://console.cloud.google.com/apis/credentials" class="ulink" rel="noopener">APIs &amp; Services → Credentials</a>, press <strong>Create credentials</strong>, then <strong>API key</strong>. Google shows the key: copy it.</li><li>Press <strong>Edit API key</strong> (or open the key from the list). Under <strong>API restrictions</strong> choose <strong>Restrict key</strong>, tick <strong>Fact Check Tools API</strong> only, and press <strong>Save</strong>. The key then can do nothing else.</li><li>Paste it here and press <strong>Connect and test</strong>.</li></ol><form method="post" action="/op/admin/factcheck/key" class="cl-keyform" autocomplete="off"><input name="key" type="text" placeholder="Fact Check Tools API key" required spellcheck="false" autocomplete="one-time-code" data-1p-ignore data-lpignore="true"><button type="submit" class="btn primary">Connect and test</button></form></details></li></ul>`;
+}
+
 export function renderSettings(a: SettingsArgs): string {
   const flash = a.flash.error
     ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
@@ -216,6 +225,7 @@ ${section("clips", "Clips and research", `Claude reads each Question Period, pla
 ${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null, a.ytAnalytics2 ?? null, a.ytPlaylists ?? null, a.ytPlaylists2 ?? null))}
 ${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}
 ${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
+${section("factcheck", "Fact-checks", "Published fact-checks from newsrooms, looked up for each new clip. A match waits on the clip's Admin page until you choose to show it.", factcheckRow(a.factcheck ?? null))}
 ${section("traffic", "Site traffic", "Visitors, pages read and where readers came from, read from Google Analytics for the Traffic page.", gaRow(a.ga ?? null, !!a.youtube))}
 ${section("share", "Posting new pieces", "Bluesky and Mastodon post a new piece from the Share page with one button.", accountsSection({ accounts: a.accounts }))}
 ${section("email", "Email", "The weekly email to readers who follow the site.", email)}`;
