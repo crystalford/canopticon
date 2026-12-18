@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T01:47:51Z",
-  "run_id": "50204018317",
-  "method": "POST",
-  "path": "/v1/admin/clips/youtube/playlists?days=30",
-  "status": 0,
-  "body": ""
+  "requested_at": "2026-12-18T01:48:09Z",
+  "run_id": "50204147235",
+  "method": "GET",
+  "path": "/v1/admin/traffic",
+  "status": 200,
+  "body": "{\n  \"connected\": true,\n  \"property\": null,\n  \"properties\": [],\n  \"ok\": false,\n  \"reason\": \"Choose which Analytics property to read on Settings.\"\n}"
 }
