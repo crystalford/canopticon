@@ -37,6 +37,8 @@ export interface GaKey {
   property?: string;
   propertyName?: string;
   properties?: GaProperty[];
+  /** Why the last look for properties failed. */
+  listError?: string;
 }
 
 export function gaAuthorizeUrl(a: { clientId: string; state: string; callback: string }): string {

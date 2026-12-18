@@ -36,6 +36,8 @@ export interface SettingsArgs {
     property: string | null;
     propertyName: string | null;
     properties: Array<{ id: string; name: string; account: string }>;
+    /** Why the last look for properties failed, in Google's words. */
+    error?: string | null;
   } | null;
   /** The home downloader (2026-12-11): its status, and its install command
    *  right after it is set up. */
@@ -156,8 +158,10 @@ export function gaRow(ga: SettingsArgs["ga"], youtube: boolean): string {
         ? '<form method="post" action="/op/admin/ga/start"><button type="submit" class="btn primary">Connect Google Analytics</button></form>'
         : '<p class="adm-q">Connect YouTube first, under Short videos: Analytics uses the same Google app.</p>'
     }</details></li></ul>`;
+  if (!ga.property && !ga.properties.length)
+    return `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<details class="sh-con" open><summary><strong>Google Analytics</strong> is connected, but no Analytics property was found yet.</summary>${ga.error ? `<p class="adm-q">Google said: ${esc(ga.error)}</p>` : ""}<p class="cl-p">Usually one of the two APIs below is not switched on yet. Check both, then press <strong>Look again</strong>.</p>${steps.replace(/<li>Come back here[\s\S]*$/, "</ol>")}<p class="cl-p">If both are on and it still finds nothing, the property belongs to a different Google account: press Disconnect, then Connect again and pick that account on Google's screen.</p><div class="sh-btns"><form method="post" action="/op/admin/ga/look"><button type="submit" class="btn sm primary">Look again</button></form><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="ga_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></div></details></li></ul>`;
   const choose =
-    ga.properties.length > 1 || !ga.property
+    ga.properties.length > 1 || (!ga.property && ga.properties.length)
       ? `<form method="post" action="/op/admin/ga/property" class="cl-keyform"><select name="property" aria-label="Analytics property">${ga.properties
           .map(
             (p) =>
