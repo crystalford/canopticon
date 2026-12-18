@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:54:21Z",
-  "run_id": "50405545533",
+  "requested_at": "2026-12-18T22:55:13Z",
+  "run_id": "50405665244",
   "method": "POST",
-  "path": "/v1/admin/clips/stretch?source=yt:mzyoCjvtq-E&from=704&to=747",
+  "path": "/v1/admin/clips/stretch?source=yt:mzyoCjvtq-E&from=242&to=277",
   "status": 0,
   "body": ""
 }
