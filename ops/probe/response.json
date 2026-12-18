@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-18T22:02:36Z",
-  "run_id": "50397590437",
+  "requested_at": "2026-12-18T22:02:56Z",
+  "run_id": "50397671732",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=dvids:1033842&force=1",
+  "path": "/v1/admin/clips/plan?source=cpac:62c2aee9-bde9-48e0-9144-57fb7609256d&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 333 sentences of Hegseth Speaks at Annual Convention and planned 0 cuts for 9.0 cents.\"\n  ]\n}"
+  "body": "{\n  \"ok\": false,\n  \"lines\": [\n    \"Too little was said in Reactions to Supreme Court Ruling on Random Police Stops.\"\n  ]\n}"
 }
