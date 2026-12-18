@@ -2169,7 +2169,8 @@ app.post("/clips/youtube/playlists", async (c) => {
   return c.json({ ok: true, lines: out });
 });
 // Read-only: site traffic from Google Analytics (2026-12-17, site/traffic.ts),
-// with which property is read. No tokens or account addresses are returned.
+// with which property is read; `?search=1` gives Search Console's report.
+// No tokens or account addresses are returned.
 app.get("/traffic", async (c) => {
   const tr = await import("../site/traffic.ts");
   const days = Math.min(365, Math.max(1, Number(c.req.query("days") ?? 28) || 28));
@@ -2181,6 +2182,14 @@ app.get("/traffic", async (c) => {
     return c.json({
       connected: true,
       look: listed.ok ? listed.properties.map((p) => p.name) : listed.reason,
+    });
+  }
+  if (c.req.query("search") === "1") {
+    const sc = await import("../site/search-console.ts");
+    return c.json({
+      granted: sc.scGranted(k),
+      site: k.scSite ?? null,
+      ...(await sc.searchReport(c.env, days, fetch, { fresh: c.req.query("fresh") === "1" })),
     });
   }
   const report = await tr.traffic(c.env, days, fetch, { fresh: c.req.query("fresh") === "1" });

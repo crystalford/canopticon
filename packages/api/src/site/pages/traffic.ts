@@ -4,6 +4,7 @@
 // their countries.
 
 import { esc, shell } from "../layout";
+import { OUR_SITEMAPS, type ScReport, type ScRow, type ScTotals } from "../search-console";
 import { type TrafficReport, change } from "../traffic";
 import { adminFrame, adminHead } from "./admin-frame";
 
@@ -12,6 +13,9 @@ export interface TrafficPage {
   report: TrafficReport | { ok: false; reason: string } | null;
   connected: boolean;
   days: number;
+  /** Search Console (2026-12-17): the report, why it failed, or null when
+   *  Google is not connected. */
+  search?: ScReport | { ok: false; reason: string; needs?: "reconnect" | "site" } | null;
   flash: { error?: string | undefined; done?: string | undefined };
 }
 
@@ -66,6 +70,79 @@ function barList(rows: Array<{ name: string; value: number; sub?: string }>): st
         `<li><span class="tr-bn">${esc(r.name)}</span><span class="tr-bv">${n(r.value)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ""}</span><span class="tr-bt" aria-hidden="true"><span style="width:${((r.value / top) * 100).toFixed(1)}%"></span></span></li>`,
     )
     .join("")}</ol>`;
+}
+
+const pct = (v: number) => `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`;
+const pos = (v: number) => (v ? v.toFixed(1) : "–");
+const day = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleDateString("en-CA", {
+        timeZone: "America/Toronto",
+        month: "short",
+        day: "numeric",
+      })
+    : "never";
+
+function scTable(rows: ScRow[], first: string, link: boolean): string {
+  if (!rows.length) return '<p class="adm-q">Nothing yet.</p>';
+  return `<div class="sx-tw"><table class="sx-t tr-t"><thead><tr><th>${esc(first)}</th><th>Clicks</th><th>Shown</th><th>Click rate</th><th>Position</th></tr></thead><tbody>${rows
+    .map(
+      (r) =>
+        `<tr><td class="tr-pg">${link ? `<a href="${esc(r.key)}" class="ulink">${esc(r.key)}</a>` : esc(r.key)}</td><td>${n(r.clicks)}</td><td>${n(r.impressions)}</td><td>${pct(r.ctr)}</td><td>${pos(r.position)}</td></tr>`,
+    )
+    .join("")}</tbody></table></div>`;
+}
+
+const surface = (name: string, t: ScTotals, note: string) =>
+  `<li><strong>${esc(name)}</strong><span>${n(t.clicks)} clicks, shown ${n(t.impressions)} times</span><small>${esc(note)}</small></li>`;
+
+/** The Search Console part of the page. Pure. */
+export function searchSection(s: TrafficPage["search"]): string {
+  const head =
+    '<h2>From Google Search</h2><p class="adm-k">What people searched on Google before they came, from Search Console. Google takes two or three days to settle the latest numbers.</p>';
+  if (!s)
+    return `<section class="adm-card" id="search">${head}<p class="adm-q">Connect Google on Settings first.</p></section>`;
+  if (!s.ok) {
+    const act =
+      s.needs === "reconnect"
+        ? '<p><a href="/admin/settings#traffic" class="btn primary">Add Search Console on Settings</a></p>'
+        : s.needs === "site"
+          ? '<div class="sh-btns"><form method="post" action="/op/admin/sc/look"><button type="submit" class="btn sm primary">Look again</button></form><a href="/admin/settings#traffic" class="btn sm ghost">Settings</a></div>'
+          : "";
+    return `<section class="adm-card" id="search">${head}<p class="adm-q">${esc(s.reason)}</p>${act}</section>`;
+  }
+  const t = s.totals;
+  const b = s.before;
+  const tile = (k: string, v: string, sub: string) =>
+    `<div class="hm-t"><span class="hm-tk">${esc(k)}</span><span class="hm-tv">${esc(v)}</span><span class="hm-ts">${esc(sub)}</span></div>`;
+  const posSub = b.position
+    ? t.position && t.position < b.position
+      ? `higher than ${pos(b.position)} the period before`
+      : t.position > b.position
+        ? `lower than ${pos(b.position)} the period before`
+        : "the same as the period before"
+    : "average place in the results";
+  const strip = `<div class="hm-strip">${[
+    tile("Clicks from Google", n(t.clicks), delta(t.clicks, b.clicks)),
+    tile("Shown in results", n(t.impressions), delta(t.impressions, b.impressions)),
+    tile("Click rate", pct(t.ctr), "of the times it was shown"),
+    tile("Average position", pos(t.position), posSub),
+  ].join("")}</div>`;
+  const elsewhere = `<ul class="tr-sf">${surface("Videos tab", s.video, "clips found in Google's video search")}${surface("Discover", s.discover, "the feed on Google's app and Android home screen")}${surface("Google News", s.news, "the News tab and news.google.com")}</ul>`;
+  const known = new Map(s.sitemaps.map((m) => [m.path.replace(/^https?:\/\/[^/]+\//, ""), m]));
+  const maps = `<ol class="tr-sm">${OUR_SITEMAPS.map((name) => {
+    const m = known.get(name);
+    const state = m
+      ? `${m.pending ? "waiting for Google to read it" : `read ${day(m.lastDownloaded)}`}; ${n(m.submitted)} addresses${m.indexed !== null ? `, ${n(m.indexed)} indexed` : ""}${m.errors ? `; ${n(m.errors)} errors` : ""}${m.warnings ? `; ${n(m.warnings)} warnings` : ""}`
+      : "not sent to Google yet";
+    return `<li><span class="tr-smn"><strong>${esc(name)}</strong><small>${esc(state)}</small></span><form method="post" action="/op/admin/sc/sitemap"><input type="hidden" name="name" value="${esc(name)}"><button type="submit" class="btn sm${m ? " ghost" : " primary"}">${m ? "Send again" : "Send to Google"}</button></form></li>`;
+  }).join("")}</ol>`;
+  const inspect = `<form method="post" action="/op/admin/sc/inspect" class="cl-keyform tr-in"><input type="text" name="url" placeholder="/articles/… or a full canopticon.com address" aria-label="Page to check" autocomplete="off"><button type="submit" class="btn">Check on Google</button></form>`;
+  return `<section class="adm-card" id="search">${head}${strip}${elsewhere}</section>
+<div class="tr-two"><section class="adm-card"><h2>What they searched</h2>${scTable(s.queries, "Search", false)}</section><section class="adm-card"><h2>Pages Google sent them to</h2>${scTable(s.pages, "Page", true)}</section></div>
+<section class="adm-card"><h2>Clips in Google's video search</h2><p class="adm-k">Pages shown in the Videos tab. The video sitemap is how Google finds the clips.</p>${scTable(s.videoPages, "Page", true)}</section>
+<div class="tr-two"><section class="adm-card"><h2>Sitemaps</h2><p class="adm-k">The lists of pages the site gives Google.</p>${maps}</section><section class="adm-card"><h2>Is a page on Google?</h2><p class="adm-k">Asks Google what it knows about one page: whether it is indexed, when it was last crawled, and which address it treats as the main one.</p>${inspect}</section></div>
+<p class="adm-k">Search Console: ${esc(s.site)}, ${esc(s.start)} to ${esc(s.end)}.</p>`;
 }
 
 export function renderTraffic(a: TrafficPage): string {
@@ -130,7 +207,7 @@ export function renderTraffic(a: TrafficPage): string {
       hour: "numeric",
       minute: "2-digit",
     });
-    body = `${strip}${chart}<div class="tr-two">${channels}${sources}</div>${pages}${countries}<p class="adm-k">Read from ${esc(r.propertyName)} at ${esc(when)} (Ottawa time); kept five minutes. Google Analytics can take a day to settle the latest numbers.</p>`;
+    body = `${strip}${chart}<div class="tr-two">${channels}${sources}</div>${pages}${countries}${a.search !== undefined ? searchSection(a.search) : ""}<p class="adm-k">Read from ${esc(r.propertyName)} at ${esc(when)} (Ottawa time); kept five minutes. Google Analytics can take a day to settle the latest numbers.</p>`;
   }
   return shell({
     title: "Traffic",

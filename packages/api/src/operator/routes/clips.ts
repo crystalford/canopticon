@@ -1191,6 +1191,9 @@ async function gaCallback(
   const listed = await tr.listProperties(t.access);
   const properties = listed.ok ? listed.properties : [];
   const pick = tr.pickProperty(properties);
+  const sc = await import("../../site/search-console");
+  const sites = t.scope?.includes("auth/webmasters") ? await sc.listSites(t.access) : null;
+  const scSite = sites?.ok ? sc.pickSite(sites.sites) : null;
   const saved = await tr.saveGaKey(env, {
     clientId: p.clientId,
     clientSecret: p.clientSecret,
@@ -1198,8 +1201,18 @@ async function gaCallback(
     refresh: t.refresh,
     expires: t.expires,
     properties,
+    ...(t.scope ? { scope: t.scope } : {}),
     ...(pick ? { property: pick.id, propertyName: pick.name } : {}),
     ...(listed.ok ? {} : { listError: listed.reason }),
+    ...(scSite ? { scSite: scSite.url } : {}),
+    ...(sites && !sites.ok
+      ? { scError: sites.reason }
+      : sites?.ok && !scSite
+        ? {
+            scError:
+              "That Google account sees no verified Search Console property for canopticon.com.",
+          }
+        : {}),
   });
   if (!saved.ok) return toTraffic("error", saved.reason ?? "Not saved.");
   if (!listed.ok) return toTraffic("error", listed.reason);
@@ -1262,6 +1275,49 @@ app.post("/admin/ga/property", async (c) => {
   const fresh = (await tr.gaKey(c.env)) ?? k;
   await tr.saveGaKey(c.env, { ...fresh, properties, property: p.id, propertyName: p.name });
   return c.redirect(`/admin/traffic?done=${encodeURIComponent(`Reading ${p.name}.`)}`, 303);
+});
+
+// Search Console (2026-12-17, site/search-console.ts): look for the
+// property again, send a sitemap, check one page.
+const toSearch = (kind: "done" | "error", msg: string) =>
+  `/admin/traffic?${kind}=${encodeURIComponent(msg)}#search`;
+app.post("/admin/sc/look", async (c) => {
+  const sc = await import("../../site/search-console");
+  const r = await sc.findSite(c.env);
+  const back = c.req.query("back") === "settings" ? toTraffic : toSearch;
+  if (!r.ok) return c.redirect(back("error", r.reason), 303);
+  return c.redirect(
+    r.site
+      ? back("done", `Search Console: reading ${r.site.url}.`)
+      : back(
+          "error",
+          r.sites.length
+            ? "That account sees Search Console properties, but none for canopticon.com it has verified."
+            : "That Google account has no Search Console property. Add canopticon.com in Search Console with it, then look again.",
+        ),
+    303,
+  );
+});
+app.post("/admin/sc/sitemap", async (c) => {
+  const sc = await import("../../site/search-console");
+  const b = await c.req.parseBody();
+  const name = String(b.name ?? "");
+  const r = await sc.submitSitemap(c.env, name);
+  return c.redirect(
+    r.ok ? toSearch("done", `Sent ${name} to Google.`) : toSearch("error", r.reason),
+    303,
+  );
+});
+app.post("/admin/sc/inspect", async (c) => {
+  const sc = await import("../../site/search-console");
+  const b = await c.req.parseBody();
+  const url = sc.inspectUrlOf(String(b.url ?? ""));
+  if (!url) return c.redirect(toSearch("error", "Type a canopticon.com address or path."), 303);
+  const r = await sc.inspectUrl(c.env, url);
+  return c.redirect(
+    r.ok ? toSearch("done", sc.inspectionWords(r.result)) : toSearch("error", r.reason),
+    303,
+  );
 });
 
 // Direct YouTube uploads (2026-12-11, clips/youtube.ts): keep the Google

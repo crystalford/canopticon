@@ -38,6 +38,8 @@ export interface SettingsArgs {
     properties: Array<{ id: string; name: string; account: string }>;
     /** Why the last look for properties failed, in Google's words. */
     error?: string | null;
+    /** Search Console on the same key (2026-12-17). */
+    sc?: { granted: boolean; site: string | null; error: string | null };
   } | null;
   /** The home downloader (2026-12-11): its status, and its install command
    *  right after it is set up. */
@@ -177,7 +179,21 @@ export function gaRow(ga: SettingsArgs["ga"], youtube: boolean): string {
       : ga.properties.length
         ? "is connected. Choose which property is canopticon.com's."
         : "is connected, but that account can read no Analytics property. Disconnect and connect with the account that owns it."
-  }</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="ga_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li></ul>${choose}`;
+  }</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="ga_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>${scRow(ga.sc)}</ul>${choose}`;
+}
+
+/** Search Console, on the same Google key (2026-12-17). Pure. */
+export function scRow(
+  sc: { granted: boolean; site: string | null; error: string | null } | undefined,
+): string {
+  const steps = `<ol class="cl-steps"><li>Open <a href="https://search.google.com/search-console" class="ulink" rel="noopener">Search Console</a> with the same Google account you used for Analytics. If canopticon.com is not listed there, add it (Add property → URL prefix → <code>https://canopticon.com/</code>; choose the Google Tag Manager or Google Analytics way to verify, since the site already carries your tag).</li><li>Open <a href="https://console.cloud.google.com/apis/library/searchconsole.googleapis.com" class="ulink" rel="noopener">Google Cloud → APIs &amp; Services → Library → Google Search Console API</a>, in the same project as YouTube, and press <strong>Enable</strong>.</li><li>Press <strong>Reconnect Google</strong> below and pick the same account. Google now asks for one more permission, to see and manage your Search Console data: tick it and press <strong>Continue</strong>. (If it says the app isn't verified, press <strong>Advanced</strong>, then <strong>Go to</strong> the app.)</li></ol>`;
+  const reconnect =
+    '<form method="post" action="/op/admin/ga/start"><button type="submit" class="btn sm primary">Reconnect Google</button></form>';
+  if (!sc?.granted)
+    return `<li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>Search Console</strong> is not added yet. <span class="ulink">How to add it</span></summary>${steps}${reconnect}</details></li>`;
+  if (!sc.site)
+    return `<li class="sh-acc">${mark(false)}<details class="sh-con" open><summary><strong>Search Console</strong> is approved, but no property for canopticon.com was found.</summary>${sc.error ? `<p class="adm-q">Google said: ${esc(sc.error)}</p>` : ""}${steps.replace(/<li>Press <strong>Reconnect[\s\S]*$/, "</ol>")}<div class="sh-btns"><form method="post" action="/op/admin/sc/look?back=settings"><button type="submit" class="btn sm primary">Look again</button></form></div></details></li>`;
+  return `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Search Console</strong> is connected: reading ${esc(sc.site)}. <a href="/admin/traffic#search" class="ulink">See searches</a></span></li>`;
 }
 
 export function renderSettings(a: SettingsArgs): string {

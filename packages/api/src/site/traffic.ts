@@ -39,6 +39,12 @@ export interface GaKey {
   properties?: GaProperty[];
   /** Why the last look for properties failed. */
   listError?: string;
+  /** The scopes Google granted (2026-12-17); Search Console needs webmasters. */
+  scope?: string;
+  /** Search Console (site/search-console.ts): canopticon.com's property, or
+   *  why none was found. */
+  scSite?: string;
+  scError?: string;
 }
 
 export function gaAuthorizeUrl(a: { clientId: string; state: string; callback: string }): string {
@@ -46,7 +52,7 @@ export function gaAuthorizeUrl(a: { clientId: string; state: string; callback: s
     client_id: a.clientId,
     redirect_uri: a.callback,
     response_type: "code",
-    scope: GA_SCOPE,
+    scope: `${GA_SCOPE} https://www.googleapis.com/auth/webmasters`,
     access_type: "offline",
     prompt: "select_account consent",
     state: a.state,
@@ -134,6 +140,8 @@ export function pickProperty(ps: GaProperty[]): GaProperty | null {
 /** Google's error in plain words, with the API to switch on when that is it. */
 export function googleWhy(status: number, body: string): string {
   if (/SERVICE_DISABLED|has not been used in project|it is disabled/i.test(body)) {
+    if (/searchconsole|webmasters/i.test(body))
+      return "The Google Search Console API is switched off in your Google project. Switch it on in Google Cloud (APIs & Services → Library), wait a minute and try again.";
     const api = /analyticsadmin/i.test(body)
       ? "Google Analytics Admin API"
       : "Google Analytics Data API";
