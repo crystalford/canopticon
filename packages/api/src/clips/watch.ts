@@ -142,6 +142,11 @@ import {
   ytSetting,
 } from "./ytsrc";
 
+/** How much a YouTube video carrying one of Canada's top or rising Google
+ *  searches is ranked up in the reading order (2026-12-18, trends.ts): less
+ *  than a big story's BIG_RANK, and it never passes a channel's allowance. */
+export const SEARCH_RANK = 3;
+
 export const APIFY_DAILY_CENTS = 100;
 export const CPAC_DAILY_TRANSCRIPTS = 12;
 export const KEEP_PER_SOURCE = 12;
@@ -418,6 +423,11 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     opts.only ? await latestBig(env).catch(() => []) : await refreshBig(env, f, now).catch(() => [])
   ).slice(0, BIG_COUNTS);
   const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)), big };
+  // What Canadians are searching on Google (trends.ts, 2026-12-18): a video
+  // or CPAC episode that carries a top or rising search is read sooner.
+  const searches = await (await import("./trends")).currentTrends(env).catch(() => []);
+  const { clipSearch } = await import("./trends");
+  const searched = (text: string) => clipSearch(text, searches).points > 0;
   // What people are watching on those stories (demand.ts): YouTube's views an
   // hour on each, measured again every few hours, for the editor and the lines.
   if (!opts.only)
@@ -1238,7 +1248,8 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       fresh.map((r) => [
         r.id,
         newsRank(r.title, storyTouches(`${r.title} ${noteLead(r.note)}`, ctx).length) +
-          (onBig.has(r.id) ? BIG_RANK : 0),
+          (onBig.has(r.id) ? BIG_RANK : 0) +
+          (searched(`${r.title} ${noteLead(r.note)}`) ? SEARCH_RANK : 0),
       ]),
     );
     fresh.sort(
@@ -1439,7 +1450,10 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           }
           // The day's biggest stories first, an episode asked for by id before all.
           const onBig = (r: SourceRow) =>
-            asked.includes(r.id) ? 9 : Number(Boolean(storyFor(`${r.title} ${r.note ?? ""}`, big)));
+            asked.includes(r.id)
+              ? 9
+              : Number(Boolean(storyFor(`${r.title} ${r.note ?? ""}`, big))) +
+                Number(searched(`${r.title} ${r.note ?? ""}`));
           waiting.sort((a, b) => onBig(b) - onBig(a));
           for (const next of waiting) {
             if (room <= 0) break;

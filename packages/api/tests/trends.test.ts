@@ -132,4 +132,11 @@ describe("Google Trends", () => {
       "50 Canadian searches",
     );
   });
+
+  it("reads a video carrying a Canadian search sooner, less than a big story", async () => {
+    const { SEARCH_RANK } = await import("../src/clips/watch");
+    const { BIG_RANK } = await import("../src/clips/bigtoday");
+    expect(SEARCH_RANK).toBeGreaterThan(0);
+    expect(SEARCH_RANK).toBeLessThan(BIG_RANK);
+  });
 });
