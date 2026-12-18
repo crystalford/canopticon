@@ -2151,6 +2151,23 @@ app.get("/clips/recordings", async (c) => {
   ).catch(() => []);
   return c.json({ ok: true, n: rows.length, recordings: rows, fetches });
 });
+// Playlists by story (2026-12-17, clips/yt-playlists.ts): file the uploads
+// of the last `days` days now. Uses YouTube quota (50 units an insert).
+app.post("/clips/youtube/playlists", async (c) => {
+  const pl = await import("../clips/yt-playlists.ts");
+  const days = Math.min(120, Math.max(1, Number(c.req.query("days") ?? 30) || 30));
+  const only = c.req.query("ch");
+  const chans =
+    only === "2" ? [2 as const] : only === "1" ? [1 as const] : [1 as const, 2 as const];
+  const out: string[] = [];
+  for (const ch of chans)
+    out.push(
+      (await pl.playlistsGranted(c.env, ch)) === true
+        ? await pl.filePlaylists(c.env, ch, { days, max: 30 })
+        : `Channel ${ch}: not granted yet (Reconnect on Settings).`,
+    );
+  return c.json({ ok: true, lines: out });
+});
 // Read-only: site traffic from Google Analytics (2026-12-17, site/traffic.ts),
 // with which property is read. No tokens or account addresses are returned.
 app.get("/traffic", async (c) => {

@@ -26,9 +26,11 @@ type Fetch = typeof fetch;
 export const YT_CALLBACK = "https://canopticon.com/op/admin/clips/youtube/callback";
 /** Uploading, reading the channel's videos and comments, and (2026-12-15)
  *  YouTube Analytics' watch time, for the editor's lessons. A key approved
- *  before then lacks the last; Settings offers Reconnect. */
+ *  before then lacks the last; Settings offers Reconnect. The plain
+ *  `youtube` permission (2026-12-17) lets the site make playlists by story
+ *  (yt-playlists.ts); keys approved before it are reconnected the same way. */
 export const YT_SCOPES =
-  "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly";
+  "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly https://www.googleapis.com/auth/youtube";
 /** How many a day the site uploads to the main YouTube channel directly:
  *  three, at least MAIN_GAP_MIN apart, counting uploads made by hand
  *  (2026-12-13, the author: "1-3 spaced out" with a high bar). On 12 December
@@ -288,7 +290,7 @@ export async function sendYouTube(
   env: Env,
   id: string,
   opts: { form?: "short" | "video"; f?: Fetch; channel?: Channel } = {},
-): Promise<{ ok: boolean; line: string; videoId?: string }> {
+): Promise<{ ok: boolean; line: string; videoId?: string; playlists?: string }> {
   const r = await clipById(env, id);
   if (!r) return { ok: false, line: "No such clip." };
   if (!r.public) return { ok: false, line: "Put the clip on the site first." };
@@ -332,9 +334,14 @@ export async function sendYouTube(
     JSON.stringify(merged),
     id,
   ]);
+  // Into its story's playlist, once the story has two uploads here.
+  const filed = await (await import("./yt-playlists"))
+    .fileUpload(env, id, channel, opts.f)
+    .catch(() => null);
   return {
     ok: true,
     videoId: up.id,
+    ...(filed ? { playlists: filed } : {}),
     line: `Uploaded to ${channel === 2 ? "the second YouTube channel" : "YouTube"} as ${short ? "a Short" : "a video"}: https://youtu.be/${up.id}`,
   };
 }

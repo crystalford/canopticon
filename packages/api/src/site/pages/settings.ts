@@ -27,6 +27,9 @@ export interface SettingsArgs {
   /** The same for the second channel's key (2026-12-16): each channel is
    *  reconnected on its own, so the fold stays until both can read. */
   ytAnalytics2?: boolean | null;
+  /** Whether each channel's key may make playlists (2026-12-17). */
+  ytPlaylists?: boolean | null;
+  ytPlaylists2?: boolean | null;
   /** Google Analytics (2026-12-17, site/traffic.ts): the property read and
    *  the ones the approved account can choose from; null when not connected. */
   ga?: {
@@ -83,6 +86,8 @@ export function youtubeRow(
   second: string | null | undefined = null,
   analytics: boolean | null = true,
   analytics2: boolean | null = true,
+  playlists: boolean | null = true,
+  playlists2: boolean | null = true,
 ): string {
   // Each channel's key is approved on its own (2026-12-16: the fold had
   // gone once the main channel was reconnected, taking the second's button).
@@ -103,13 +108,30 @@ ${second ? `<li>Then press <strong>Reconnect the second channel</strong> and pic
       : channel
         ? `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Watch time</strong> is read from YouTube Analytics for each upload, for the editor and the YouTube page</span></li>`
         : "";
+  // Playlists by story (2026-12-17, clips/yt-playlists.ts): the plain
+  // youtube permission, granted by a fresh approval. No new API to enable.
+  const p1 = playlists !== true;
+  const p2 = !!second && playlists2 !== true;
+  const playlistRow =
+    channel && (p1 || p2)
+      ? `<li class="sh-acc">${mark(false)}<details class="sh-con" open><summary><strong>Playlists by story</strong>: ${p1 ? "YouTube needs one more permission before the site can make them" : `on for ${esc(channel)}; ${esc(second ?? "the second channel")} still needs reconnecting`}. <span class="ulink">Reconnect</span></summary>
+<p class="cl-p">Once a story has two uploads on a channel, the site makes a playlist for it there and files each new upload on that story in it. It needs YouTube's permission to manage the channel's playlists. Nothing new to switch on in Google Cloud: the YouTube Data API is already on.</p>
+<ol class="cl-steps">
+${p1 ? `<li>Press <strong>Reconnect YouTube</strong>. On Google's screen pick <strong>${esc(channel)}</strong>, press Advanced and Go to canopticon.com if Google warns, tick every permission (including <strong>Manage your YouTube account</strong>) and press Continue.</li>` : ""}
+${p2 ? `<li>Press <strong>Reconnect the second channel</strong> and pick <strong>${esc(second ?? "")}</strong> the same way.</li>` : ""}
+<li>The uploads already made are filed into their playlists at the next check.</li>
+</ol>
+<div class="sh-btns">${p1 ? '<form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="reconnect" value="1"><button type="submit" class="btn sm primary">Reconnect YouTube</button></form>' : ""}${p2 ? `<form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="reconnect" value="2"><button type="submit" class="btn sm${p1 ? "" : " primary"}">Reconnect the second channel</button></form>` : ""}</div></details></li>`
+      : channel
+        ? `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Playlists by story</strong>: once a story has two uploads on a channel, they are filed in a playlist for it</span></li>`
+        : "";
   // The second channel (2026-12-12): same Google app, picked on Google's
   // channel screen; its key uploads only there.
   const secondRow = second
     ? `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Second channel</strong>: <strong>${esc(second)}</strong> takes the clips scored 5 or 6, and the 7s and up once ${esc(channel ?? "the main channel")} has had its 10 for the day</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube2_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`
     : `<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>Second channel</strong> for the clips scored 5 or 6, which skip ${esc(channel ?? "the main channel")}. Press Connect, then on Google's screen pick the other channel, not ${esc(channel ?? "the main one")}. Google's screen lists your own account (your name) and then each extra channel, sometimes under a name it had before you renamed it; count down your channels in YouTube's Switch account list to tell which is which. Settings then shows the channel's @handle so you can check.</span><form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="second" value="1"><button type="submit" class="btn sm primary">Connect a second channel</button></form></li>`;
   return channel
-    ? `<ul class="sh-accs"><li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>YouTube</strong> uploads directly to <strong>${esc(channel)}</strong>, so YouTube no longer goes through Buffer</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>${secondRow}${watchRow}</ul>`
+    ? `<ul class="sh-accs"><li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>YouTube</strong> uploads directly to <strong>${esc(channel)}</strong>, so YouTube no longer goes through Buffer</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>${secondRow}${watchRow}${playlistRow}</ul>`
     : `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>YouTube</strong> is not connected directly, so YouTube goes through Buffer (three a day). <span class="ulink">Connect it</span></summary>
 <ol class="cl-steps">
 <li>Go to <strong>console.cloud.google.com</strong>, signed in with the Google account that owns the channel, and create a project (any name, such as Canopticon).</li>
@@ -171,7 +193,7 @@ export function renderSettings(a: SettingsArgs): string {
     `<section class="adm-card adm-set" aria-labelledby="set-${id}"><div class="adm-set-h"><h2 id="set-${id}">${esc(title)}</h2><p>${note}</p></div>${inner}</section>`;
   const body = `${adminHead("Settings", "Connections and keys. Each is tested when you paste it, stored encrypted and never shown again.")}${flash}
 ${section("clips", "Clips and research", `Claude reads each Question Period, plans the cuts and runs the writing workspace (${claude}). X posts the clips you or autopilot queue, at most four a weekday. Apify reads CPAC's YouTube videos, which YouTube will not serve to the site directly.`, clipConnections(a))}
-${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null, a.ytAnalytics2 ?? null))}
+${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null, a.ytAnalytics2 ?? null, a.ytPlaylists ?? null, a.ytPlaylists2 ?? null))}
 ${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}
 ${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
 ${section("traffic", "Site traffic", "Visitors, pages read and where readers came from, read from Google Analytics for the Traffic page.", gaRow(a.ga ?? null, !!a.youtube))}

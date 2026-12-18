@@ -506,6 +506,12 @@ app.get("/admin/settings", async (c) => {
       ytAnalytics2: await (await import("../clips/yt-insights"))
         .analyticsGranted(c.env, 2)
         .catch(() => null),
+      ytPlaylists: await (await import("../clips/yt-playlists"))
+        .playlistsGranted(c.env, 1)
+        .catch(() => null),
+      ytPlaylists2: await (await import("../clips/yt-playlists"))
+        .playlistsGranted(c.env, 2)
+        .catch(() => null),
       social: await (async () => {
         const so = await import("../clips/social");
         const connected = await so.connectedNetworks(c.env);
@@ -1255,6 +1261,52 @@ app.get("/videos", async (c) =>
   ),
 );
 app.get("/clips", (c) => c.redirect("/videos", 301));
+
+// Clips for AI tools and feed readers (2026-12-17, site/clip-text.ts).
+const mdText = (body: string) =>
+  new Response(body, {
+    headers: {
+      "content-type": "text/markdown; charset=utf-8",
+      "cache-control": "public, max-age=300",
+    },
+  });
+app.get("/videos.md", async (c) => {
+  const ct = await import("./clip-text");
+  const q = (c.req.query("q") ?? "").trim().slice(0, 200);
+  const rows = ct.matchClips(await publicClips(c.env, q ? 500 : 60), q).slice(0, q ? 30 : 60);
+  return mdText(ct.videosMarkdown(rows, q));
+});
+app.get("/said.md", async (c) => {
+  const q = (c.req.query("q") ?? "").trim().slice(0, 200);
+  if (!q)
+    return mdText(
+      "# What was said\n\nAdd ?q=<words>, and optionally &who=<name> and &in=hansard|video.\n",
+    );
+  const { searchSaid } = await import("../clips/said");
+  const where = c.req.query("in");
+  const w = where === "hansard" || where === "video" ? where : "all";
+  const a = await searchSaid(c.env, q, { who: c.req.query("who") ?? "", where: w });
+  return mdText((await import("./clip-text")).saidMarkdown(a, w));
+});
+app.get("/videos/feed.xml", async (c) => {
+  const { clipsRss } = await import("./clip-text");
+  return new Response(clipsRss(await publicClips(c.env, 50)), {
+    headers: {
+      "content-type": "application/rss+xml; charset=utf-8",
+      "cache-control": "public, max-age=600",
+    },
+  });
+});
+app.get("/videos/feed.json", async (c) => {
+  const { clipsJsonFeed } = await import("./clip-text");
+  return new Response(JSON.stringify(clipsJsonFeed(await publicClips(c.env, 50))), {
+    headers: {
+      "content-type": "application/feed+json; charset=utf-8",
+      "cache-control": "public, max-age=600",
+      "access-control-allow-origin": "*",
+    },
+  });
+});
 // The sources' logos (site/source-logos.ts), for /videos and Admin's Sources.
 app.get("/sources/logo/:file", async (c) => {
   const { SOURCE_LOGOS, logoKey } = await import("./source-logos");
@@ -1407,9 +1459,20 @@ app.get("/clips/:file", async (c) => {
     if (!signedIn(c)) return c.notFound();
     return fromR2(c.env.FILES, `clips/${file}`, c.req.header("range"), "video/mp4");
   }
-  const id = media ? (media[1] ?? "") : file;
+  // A clip as Markdown (2026-12-17, site/clip-text.ts), for AI tools.
+  const asMd = /^([a-f0-9]{16})\.md$/.exec(file);
+  const id = media ? (media[1] ?? "") : asMd ? (asMd[1] ?? "") : file;
   const row = await clipById(c.env, id);
   if (!row || !row.clip_key || (!row.public && !signedIn(c))) return c.notFound();
+  if (asMd) {
+    const { clipMarkdown } = await import("./clip-text");
+    return new Response(clipMarkdown(row), {
+      headers: {
+        "content-type": "text/markdown; charset=utf-8",
+        "cache-control": "public, max-age=300",
+      },
+    });
+  }
   if (media) {
     const vertical = media[2] === "-v";
     if (vertical && (media[3] !== "mp4" || !row.vertical_key)) return c.notFound();

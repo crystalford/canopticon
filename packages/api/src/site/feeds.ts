@@ -321,7 +321,9 @@ export function llmsTxt(): string {
       .map((f) => f.name)
       .join(
         ", ",
-      )}), each with a feed under ${SITE}/feeds/, and carry open tags, each with a page and feed under ${SITE}/tags. Every document has a Markdown twin: add .md to its address. Full text of every theory, essay, brief and paper: ${SITE}/llms-full.txt. Every coined term with its definition: ${SITE}/lexicon. Tables in essays and briefs download as CSV under each table (/articles/<slug>/table-<n>.csv). MCP server (search, read pages, run methods): ${SITE}/mcp`,
+      )}), each with a feed under ${SITE}/feeds/, and carry open tags, each with a page and feed under ${SITE}/tags. Every document has a Markdown twin: add .md to its address. Full text of every theory, essay, brief and paper: ${SITE}/llms-full.txt. Every coined term with its definition: ${SITE}/lexicon. Tables in essays and briefs download as CSV under each table (/articles/<slug>/table-<n>.csv). MCP server (search, read pages, run methods, find videos and who said what): ${SITE}/mcp`,
+    "",
+    `Videos: clips from the House of Commons, the Senate, the Prime Minister, the White House, the US Senate, the United Nations and other public recordings, each with who spoke, the words as captioned and its source, at ${SITE}/videos (as Markdown: ${SITE}/videos.md?q=<words>; each clip at ${SITE}/clips/<id>.md; feeds ${SITE}/videos/feed.xml and ${SITE}/videos/feed.json). Find who said something, in Hansard's Question Period since 2016 and in the recordings: ${SITE}/said (as Markdown: ${SITE}/said.md?q=<words>&who=<name>).`,
     "",
   ];
   for (const [topic, list] of order) {

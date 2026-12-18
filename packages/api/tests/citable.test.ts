@@ -61,7 +61,7 @@ describe("the news sitemap", () => {
 });
 
 describe("the MCP server", () => {
-  it("initializes and lists its four read-only tools", async () => {
+  it("initializes and lists its read-only tools", async () => {
     const init = (await (
       await rpc({
         jsonrpc: "2.0",
@@ -79,6 +79,8 @@ describe("the MCP server", () => {
       "search",
       "list_recent",
       "read_page",
+      "search_videos",
+      "what_was_said",
       "get_method",
     ]);
     expect(list.result.tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
