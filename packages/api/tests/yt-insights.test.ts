@@ -11,6 +11,7 @@ import {
   commentLines,
   curveOf,
   formOf,
+  googleMessage,
   isBreakout,
   isQuestion,
   isoSeconds,
@@ -27,6 +28,26 @@ const now = new Date("2026-12-15T20:00:00Z");
 const daysAgo = (d: number) => new Date(now.getTime() - d * 86400_000).toISOString();
 
 describe("YouTube insights: retention", () => {
+  it("says Google's own reason when Analytics refuses (2026-12-18)", () => {
+    expect(
+      googleMessage(
+        JSON.stringify({ error: { code: 400, message: "The query is not supported." } }),
+      ),
+    ).toBe("The query is not supported.");
+    expect(googleMessage("Bad gateway")).toBe("Bad gateway");
+  });
+
+  it("asks for the report by video with a sort, which Analytics requires", async () => {
+    const src = await import("node:fs").then((fs) =>
+      fs.readFileSync(new URL("../src/clips/yt-insights.ts", import.meta.url), "utf8"),
+    );
+    const q = src.slice(
+      src.indexOf('dimensions: "video"'),
+      src.indexOf('dimensions: "video"') + 400,
+    );
+    expect(q).toContain('sort: "-views"');
+  });
+
   it("asks Google for the Analytics permission with the upload ones", () => {
     expect(YT_SCOPES).toContain(ANALYTICS_SCOPE);
     const u = new URL(authorizeUrl({ clientId: "x", state: "s" }));

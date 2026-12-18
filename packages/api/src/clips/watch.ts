@@ -11,7 +11,7 @@
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { catalog } from "../site/catalog";
-import { allFiles, article } from "../site/content/store";
+import { allArticles, allFiles, allTheories, article, publicResearch } from "../site/content/store";
 import { getSecret, loadStoredKey, putSecret } from "../write/stored-key";
 import {
   ACROSS_SYSTEM,
@@ -85,6 +85,7 @@ import {
   exchangesFor,
   findMoments,
   headlineTerms,
+  lowercaseWords,
   matchTerms,
   membersFromXml,
   ministerFor,
@@ -314,11 +315,26 @@ export async function headlines(f: Fetch = fetch): Promise<string[]> {
   return [...new Set(out)].slice(0, 60);
 }
 
+/** Every word the site writes in lowercase, from its pieces' whole text:
+ *  what tells an ordinary word from a name (`titleNames`). Read once an
+ *  isolate; the pieces change only with a deploy. */
+let siteLower: Set<string> | null = null;
+function siteLowercase(pieces: Array<{ title: string; dek: string }>): Set<string> {
+  if (!siteLower)
+    siteLower = lowercaseWords([
+      ...pieces.flatMap((p) => [p.title, p.dek]),
+      ...allArticles().map((a) => a.body),
+      ...allTheories().map((t) => t.body),
+      ...publicResearch().map((d) => d.body),
+    ]);
+  return siteLower;
+}
+
 function recordContext() {
   const pieces = catalog()
     .filter((i) => ["essay", "brief", "theory", "report", "proposal"].includes(i.type))
-    .map((i) => ({ route: i.route, title: i.title, tags: i.tags }));
-  return recordTerms(pieces);
+    .map((i) => ({ route: i.route, title: i.title, dek: i.dek, tags: i.tags }));
+  return recordTerms(pieces, siteLowercase(pieces));
 }
 
 async function keepMoments(env: Env, sourceId: string, day: string, ms: Moment[]): Promise<number> {
@@ -422,7 +438,17 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   const big = (
     opts.only ? await latestBig(env).catch(() => []) : await refreshBig(env, f, now).catch(() => [])
   ).slice(0, BIG_COUNTS);
-  const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)), big };
+  // The day's headline words: the politics feeds, and every headline on the
+  // big stories (2026-12-18: with Google's search feed refusing the Worker,
+  // the feeds alone gave 2 to 11 words a check).
+  const ctx = {
+    record: recordContext(),
+    news: headlineTerms([
+      ...(await headlines(f)),
+      ...big.flatMap((b) => [b.title, ...b.articles.map((a) => a.title)]),
+    ]),
+    big,
+  };
   // What Canadians are searching on Google (trends.ts, 2026-12-18): a video
   // or CPAC episode that carries a top or rising search is read sooner.
   const searches = await (await import("./trends")).currentTrends(env).catch(() => []);
@@ -1174,6 +1200,36 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         );
         breaking.add(id);
       }
+      // The most watched stories (demand.ts, 2026-12-18): their fastest
+      // videos from a channel read here, asked for the same way.
+      const dm = await import("./demand");
+      for (const { video, story } of dm.watchedVideos(
+        await dm.currentDemand(env).catch(() => []),
+        new Set(byId.keys()),
+      )) {
+        const ch = byId.get(video.channelId ?? "");
+        if (!ch || !want(ch.source) || looksFrench(video.title)) continue;
+        const id = `yt:${video.id}`;
+        const note = `Most watched on YouTube: ${video.vph.toLocaleString("en-CA")} views an hour, on ${story.title}`;
+        await run(
+          env.DB,
+          "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, ?, ?, ?, ?, ?)",
+          [
+            id,
+            ch.source,
+            video.title,
+            ottawaDay(new Date(video.publishedAt ?? now.toISOString())),
+            `https://www.youtube.com/watch?v=${video.id}`,
+            note,
+          ],
+        );
+        await run(
+          env.DB,
+          "UPDATE clip_sources SET status = 'seen', note = ? WHERE id = ? AND status = 'skipped' AND id NOT IN (SELECT source_id FROM fetch_jobs)",
+          [note, id],
+        );
+        breaking.add(id);
+      }
     }
     // Today's requests by channel: the political shows (Question Period,
     // The West Block, Rosemary Barton Live, Power & Politics, Power Play)
@@ -1264,7 +1320,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     for (const a of await all<{ source: string }>(
       env.DB,
       `SELECT s.source FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id
-       WHERE j.created_at >= ? AND s.note LIKE 'Breaking out on YouTube%'`,
+       WHERE j.created_at >= ? AND (s.note LIKE 'Breaking out on YouTube%' OR s.note LIKE 'Most watched on YouTube%')`,
       [ottawaMidnightSql(ottawaDay(now))],
     ))
       breakoutsAsked.set(a.source, (breakoutsAsked.get(a.source) ?? 0) + 1);
@@ -1287,7 +1343,9 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         if (used < BREAKOUT_EXTRA) {
           await hf.requestFetch(env, next.id, next.page_url ?? "");
           breakoutsAsked.set(ch.source, used + 1);
-          lines.push(`Asked the home downloader for ${ch.name}'s breakout: ${next.title}`);
+          lines.push(
+            `Asked the home downloader for ${ch.name}'s ${next.note?.startsWith("Most watched") ? "most watched video on a story" : "breakout"}: ${next.title}`,
+          );
           continue;
         }
       }
@@ -1353,6 +1411,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       if (
         chan &&
         !next.note?.startsWith("Breaking out on YouTube") &&
+        !next.note?.startsWith("Most watched on YouTube") &&
         (!worthyOn(chan, next) ||
           (chan.commentary && !newsWorthy(next.title) && !isPoliticsShow(next.title)))
       ) {

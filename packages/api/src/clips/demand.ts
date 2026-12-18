@@ -47,6 +47,9 @@ export interface DemandVideo {
   id: string;
   title: string;
   channel: string;
+  /** The channel's id (from 18 December; older measurements lack it). */
+  channelId?: string;
+  publishedAt?: string;
   views: number;
   hours: number;
   vph: number;
@@ -79,6 +82,7 @@ export function demandOf(
     title: string;
     description?: string;
     channel: string;
+    channelId?: string;
     publishedAt: string;
     views: number;
   }>,
@@ -92,6 +96,8 @@ export function demandOf(
         id: v.id,
         title: v.title,
         channel: v.channel,
+        ...(v.channelId ? { channelId: v.channelId } : {}),
+        publishedAt: v.publishedAt,
         views: v.views,
         hours: Math.round(hours * 10) / 10,
         vph: Math.round(v.views / hours),
@@ -158,6 +164,7 @@ export async function measureStory(
         title?: string;
         description?: string;
         channelTitle?: string;
+        channelId?: string;
         publishedAt?: string;
       };
     }>;
@@ -170,6 +177,7 @@ export async function measureStory(
             title: decode(i.snippet.title ?? ""),
             description: decode(i.snippet.description ?? ""),
             channel: decode(i.snippet.channelTitle ?? ""),
+            ...(i.snippet.channelId ? { channelId: i.snippet.channelId } : {}),
             publishedAt: i.snippet.publishedAt,
           },
         ]
@@ -284,6 +292,36 @@ export async function measureDemand(
     );
   }
   return lines;
+}
+
+/** The stories people are watching most whose videos are worth fetching. */
+export const WATCHED_STORIES = 2;
+/** Views an hour a story needs before its videos are fetched for it. */
+export const WATCHED_MIN_VPH = 500;
+/** A video's own views an hour before it is fetched for its story. */
+export const WATCHED_VIDEO_MIN_VPH = 100;
+
+/** Going after what people are watching (2026-12-18, the author's "go" after
+ *  the major projects bill drew about 2,900 views an hour on YouTube and
+ *  nothing read was on it): the fastest videos on the most watched stories
+ *  that come from a channel this site already reads (`channels`, by id), to
+ *  be fetched like a breakout. Pure. */
+export function watchedVideos(
+  stories: StoryDemand[],
+  channels: Set<string>,
+): Array<{ video: DemandVideo; story: StoryDemand }> {
+  const out: Array<{ video: DemandVideo; story: StoryDemand }> = [];
+  const seen = new Set<string>();
+  for (const story of [...stories].sort((a, b) => b.vph - a.vph).slice(0, WATCHED_STORIES)) {
+    if (story.vph < WATCHED_MIN_VPH) continue;
+    for (const video of story.top) {
+      if (!video.channelId || !channels.has(video.channelId) || !video.publishedAt) continue;
+      if (video.vph < WATCHED_VIDEO_MIN_VPH || seen.has(video.id)) continue;
+      seen.add(video.id);
+      out.push({ video, story });
+    }
+  }
+  return out;
 }
 
 /** A clip's story by its words, and the points its demand adds. Pure. */

@@ -747,16 +747,66 @@ export function headlineTerms(titles: string[], min = 2): string[] {
   return [...count].filter(([, n]) => n >= min).map(([w]) => w);
 }
 
+/** Months and days: capitalised wherever they are written, never a subject. */
+const CALENDAR = new Set(
+  "january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday".split(
+    " ",
+  ),
+);
+
+/** Every word written in lowercase somewhere in these texts: a capitalised
+ *  title word found here is an ordinary word ("Less", "Morning",
+ *  "Influencer"), one never written in lowercase is a name ("Roshel",
+ *  "Stellantis", "Brampton"). */
+export function lowercaseWords(texts: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const t of texts) {
+    // Addresses, paths and file names are left out: "stellantis.com",
+    // "/articles/roshel-and-the-brampton-plant" and "ontario.ca" write names
+    // in lowercase.
+    const prose = t.replace(
+      /\S*[/@]\S*|\S+\.(?:com|ca|org|gov|net|edu|io|uk|int|pdf|html?|md)\b\S*|`[^`]*`/gi,
+      " ",
+    );
+    for (const m of prose.matchAll(/(?<![\w.-])[a-zà-ÿ][a-zà-ÿ']{2,}(?![\w.-])/g)) out.add(m[0]);
+  }
+  return out;
+}
+
+/** The names in one title: bills and acronyms always, and a capitalised
+ *  word of four letters or more that is never written in lowercase in the
+ *  site's own text (`lower`: its pieces' titles, summaries and bodies). Until 2026-12-18 every capital
+ *  counted, and Title Case report titles ("Choosing Less to Keep a Small
+ *  Sum") filled the list with "Less", "Terms", "Coverage", "Morning" and
+ *  "Influencer", so CTV's profile of a beauty influencer and two UN clips
+ *  read as on this site's subjects. */
+export function titleNames(title: string, lower: Set<string>): string[] {
+  const out: string[] = [];
+  for (const raw of title.replace(/[“”"’']/g, "'").split(/[\s,:;()|/—–]+/)) {
+    const w = raw
+      .replace(/^['"]+|['"]+$/g, "")
+      .replace(/'s$/, "")
+      .replace(/[.!?]+$/, "");
+    if (/^[CS]-\d{1,3}$/.test(w) || /^[A-Z]{3,6}$/.test(w)) out.push(w);
+    else if (/^[A-Z][a-zà-ÿ]{3,}$/.test(w)) {
+      const k = w.toLowerCase();
+      if (!lower.has(k) && !STOP.has(k) && !CALENDAR.has(k)) out.push(w);
+    }
+  }
+  return [...new Set(out)];
+}
+
 /** Terms from this site's own pieces: the names, bills and acronyms in their
- *  titles and tags, each pointing back to the pieces that use it. A term
- *  used by more than five pieces is too general to mean anything. */
+ *  titles (`titleNames`) and tags, each pointing back to the pieces that use
+ *  it. A term used by more than five pieces is too general to mean anything. */
 export function recordTerms(
-  pieces: Array<{ route: string; title: string; tags?: string[] }>,
+  pieces: Array<{ route: string; title: string; dek?: string; tags?: string[] }>,
+  lower: Set<string> = lowercaseWords(pieces.flatMap((p) => [p.title, p.dek ?? ""])),
 ): Term[] {
   const map = new Map<string, Array<{ route: string; title: string }>>();
   for (const p of pieces) {
     const terms = new Set([
-      ...headlineTerms([p.title], 1),
+      ...titleNames(p.title, lower),
       ...(p.tags ?? []).filter((t) => /[A-Z0-9]/.test(t)),
     ]);
     for (const t of terms) {

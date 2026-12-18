@@ -11,12 +11,14 @@ import {
   figuresIn,
   findMoments,
   headlineTerms,
+  lowercaseWords,
   membersFromXml,
   ministerFor,
   ministersFromXml,
   pickDay,
   questionPeriod,
   recordTerms,
+  titleNames,
   turnsOf,
 } from "../src/clips/moments";
 import {
@@ -183,6 +185,28 @@ describe("turns and moments", () => {
     const t = recordTerms([{ route: "/a", title: "Ottawa's battery bet", tags: ["Stellantis"] }]);
     expect(t.map((x) => x.term)).toContain("Stellantis");
     expect(t.map((x) => x.term)).not.toContain("Ottawa");
+  });
+
+  it("keeps a title's names and leaves its ordinary words, Title Case or not (2026-12-18)", () => {
+    const lower = lowercaseWords([
+      "how an influencer earns money each morning, with less coverage and three terms",
+      "See stellantis.com and https://www.ontario.ca/page for the figures.",
+    ]);
+    const names = titleNames(
+      "How an Ontario Man Became an Accidental Beauty Influencer: Coverage, Terms and Less Money Each Morning, with Stellantis and C-39 in December",
+      lower,
+    );
+    expect(names).toEqual(expect.arrayContaining(["Ontario", "Stellantis", "C-39"]));
+    for (const w of ["Influencer", "Coverage", "Terms", "Less", "Money", "Morning", "December"])
+      expect(names).not.toContain(w);
+    // The pieces' own text decides: a word never written in lowercase is a name.
+    const t = recordTerms(
+      [{ route: "/a", title: "Roshel and the Brampton Plant Choosing Less" }],
+      lowercaseWords(["choosing less, the plant said"]),
+    ).map((x) => x.term);
+    expect(t).toEqual(expect.arrayContaining(["Roshel", "Brampton"]));
+    expect(t).not.toContain("Choosing");
+    expect(t).not.toContain("Plant");
   });
 });
 
