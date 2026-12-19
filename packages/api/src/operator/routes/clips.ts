@@ -372,7 +372,7 @@ app.post("/admin/clips/library/cut", async (c) => {
   const to = Number(b.to);
   const q = String(b.q ?? "").slice(0, 200);
   const page = `/admin/clips/library?q=${encodeURIComponent(q)}`;
-  if (!/^[a-z]+:[\w-]+$/.test(source) || !(to > from) || to - from > 120)
+  if (!/^[a-z0-9]+:[\w:.-]+$/.test(source) || !(to > from) || to - from > 120)
     return c.redirect(`${page}&error=${encodeURIComponent("That stretch cannot be cut.")}`, 303);
   const j = await enqueue(
     c.env,
