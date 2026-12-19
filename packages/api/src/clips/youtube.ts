@@ -360,6 +360,8 @@ export function tagsOf(r: Pick<ClipRow, "story" | "speaker">): string[] {
  *  upload was tried before (any YouTube job for it) is left for the button. */
 export async function autoWeekYouTube(env: Env, now = new Date()): Promise<string[]> {
   if (!(await youtubeConnected(env))) return [];
+  const { editOn } = await import("./edits-state");
+  if (!(await editOn(env, "week"))) return [];
   const { ottawaDay } = await import("./queue");
   const since = ottawaDay(new Date(now.getTime() - 6 * 86400_000));
   const weeks = await all<{

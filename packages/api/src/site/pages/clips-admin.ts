@@ -127,6 +127,22 @@ export interface ClipsAdminArgs {
     | undefined;
   /** The week's count and the day's spend, drawn (shown in the Today fold). */
   stats?: string;
+  /** The automatic edits and whether each is on (clips/edits-state.ts). */
+  edits?: Array<{ key: string; name: string; what: string; on: boolean }>;
+}
+
+/** The automatic edits, each with its switch (2026-12-19): what the clipper
+ *  assembles by itself, so it is visible and can be switched off. */
+export function editsCard(edits: ClipsAdminArgs["edits"]): string {
+  if (!edits?.length) return "";
+  const on = edits.filter((e) => e.on).length;
+  const rows = edits
+    .map(
+      (e) =>
+        `<li class="ed-row"><div><strong>${esc(e.name)}</strong> <span class="adm-tag${e.on ? " ok" : ""}">${e.on ? "On" : "Off"}</span><p class="adm-k">${esc(e.what)}</p></div><form method="post" action="/op/admin/clips/edits/toggle"><input type="hidden" name="key" value="${esc(e.key)}"><input type="hidden" name="on" value="${e.on ? "0" : "1"}"><button class="sx-sw${e.on ? " on" : ""}" role="switch" aria-checked="${e.on}" aria-label="${esc(`${e.name}: ${e.on ? "on, switch off" : "off, switch on"}`)}"><i></i></button></form></li>`,
+    )
+    .join("");
+  return `<details class="adm-card cq-fold" id="edits"><summary><h2>Automatic edits <span class="adm-k">${on} of ${edits.length} on</span></h2></summary><p class="adm-k">Videos the clipper puts together by itself from several stretches or recordings. Switched off, a check never starts one; what it already made stays.</p><ul class="ed-list">${rows}</ul></details>`;
 }
 
 /** When a clip in a lane goes, in words: "next, about 7:00 pm". */
@@ -1098,6 +1114,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
     : '<p class="adm-q">None since yesterday.</p>';
   const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${clipsTabs("today")}${note}
 ${autopilotCard({ ...a, stats })}
+${editsCard(a.edits)}
 ${clipsFilter("all")}
 ${orderSwitch(a.order ?? "newest")}
 ${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}

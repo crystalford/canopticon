@@ -372,7 +372,8 @@ export async function autoSubstack(env: Env, now = new Date()): Promise<string[]
     "SELECT id, headline FROM clip_moments WHERE kind = 'week' AND status = 'cut' AND public = 1 AND substack_sent IS NULL AND day >= ? ORDER BY day DESC LIMIT 1",
     [ottawaDay(new Date(now.getTime() - 2 * 86400_000))],
   ).catch(() => null);
-  if (week) {
+  const { editOn } = await import("./edits-state");
+  if (week && (await editOn(env, "week"))) {
     const r = await sendWeekNote(env, week.id);
     if (!r.ok && /^(No Substack account|Buffer is not connected|Buffer:)/.test(r.line)) return [];
     if (!r.ok)
