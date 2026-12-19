@@ -144,7 +144,7 @@ ${a.noindex ? '<meta name="robots" content="noindex,follow" />\n' : ""}<meta pro
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="color-scheme" content="light dark" />
 <script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
-${googleTag(a)}${a.head ?? ""}
+${googleTag(a)}${adsTag(a)}${a.head ?? ""}
 <script defer src="/site.js?v=${siteStylesHash()}"></script>
 </head>
 <body${a.app ? ' class="app"' : ""}>
@@ -239,6 +239,7 @@ function footer(): string {
     ...(SUPPORT_URL ? ([[esc(SUPPORT_URL), "Support the work"]] as Array<[string, string]>) : []),
     ["/corrections", "Corrections"],
     ["/privacy", "Privacy"],
+    ["/about#m-author", "Contact"],
   ])}</nav><div class="ftr-bot"><span>Text and figures CC BY 4.0, Chris Telford</span><span><a href="/llms.txt">llms.txt</a> <a href="/about#use">canopticon.com/mcp</a></span></div></div></footer>`;
 }
 
@@ -252,6 +253,24 @@ export const GTM_ID = "GTM-MR4VTXPW";
 export const SUPPORT_URL = "";
 export const GTAG_INIT =
   "window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());";
+/** Google AdSense, as the author supplied it (2026-12-18). The publisher id is
+ *  public. Never on a page that shows a House, Senate, CPAC or news-outlet clip:
+ *  the House's and Senate's terms bar use of their video for financial gain, and
+ *  CPAC's and the outlets' clips are used as fair dealing, never monetised. */
+export const ADSENSE_CLIENT = "ca-pub-7885903182885218";
+const NO_ADS_PATHS = /^\/(clips|videos|embed|said|files|admin|op|card)(\/|$|\.|\?)/;
+export function adsAllowed(
+  a: Pick<ShellArgs, "path" | "body" | "signedIn" | "app" | "noindex">,
+): boolean {
+  if (a.signedIn || a.app || a.noindex) return false;
+  if (NO_ADS_PATHS.test(a.path)) return false;
+  // A clip card, a clip's video or an embedded player anywhere on the page.
+  return !/class="clip-|<video\b|\/embed\/clips\//.test(a.body);
+}
+function adsTag(a: ShellArgs): string {
+  if (!adsAllowed(a)) return "";
+  return `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}" crossorigin="anonymous"></script>\n`;
+}
 function googleTag(a: ShellArgs): string {
   if (a.signedIn || a.app) return "";
   return `<script async src="https://www.googletagmanager.com/gtm.js?id=${GTM_ID}"></script>\n<script>${GTAG_INIT}</script>\n`;

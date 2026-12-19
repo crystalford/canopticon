@@ -86,7 +86,7 @@ import {
   theoryMarkdown,
   topicsFromParam,
 } from "./feeds";
-import { esc, html, setWaiting } from "./layout";
+import { ADSENSE_CLIENT, esc, html, setWaiting } from "./layout";
 import { type InlineLink, glossaryLinks } from "./links";
 import { type ReadPath, mcpAnswer } from "./mcp";
 import { passageHref } from "./md";
@@ -971,6 +971,13 @@ app.get("/oembed", async (c) => {
     },
   );
 });
+
+// ---- ads.txt (2026-12-18): Google AdSense checks it before serving ads -------------
+app.get("/ads.txt", (c) =>
+  c.text(`google.com, ${ADSENSE_CLIENT.replace(/^ca-/, "")}, DIRECT, f08c47fec0942fa0\n`, 200, {
+    "cache-control": "public, max-age=3600",
+  }),
+);
 
 // ---- sitemap -------------------------------------------------------------------
 

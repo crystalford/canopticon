@@ -25,7 +25,11 @@ ${sec(
 )}
 ${sec(
   "Visit statistics",
-  '<p>Public pages load Google Analytics, through Google Tag Manager, to count visits: the pages viewed, the site that sent you, your approximate location, and your device and browser. Google sets cookies to do this. The figures show which pieces are read and where readers come from. No advertising is shown and nothing is sold.</p><p>To opt out, block cookies for this site in your browser, or install <a href="https://tools.google.com/dlpage/gaoptout" class="ulink">Google\'s opt-out add-on</a>.</p>',
+  '<p>Public pages load Google Analytics, through Google Tag Manager, to count visits: the pages viewed, the site that sent you, your approximate location, and your device and browser. Google sets cookies to do this. The figures show which pieces are read and where readers come from. Nothing is sold.</p><p>To opt out, block cookies for this site in your browser, or install <a href="https://tools.google.com/dlpage/gaoptout" class="ulink">Google\'s opt-out add-on</a>.</p>',
+)}
+${sec(
+  "Advertising",
+  '<p>Some pages show ads through Google AdSense. Third-party vendors, including Google, use cookies to serve ads based on your earlier visits to this site and to other sites. Google\'s advertising cookies let it and its partners serve ads to you based on those visits. <a href="https://policies.google.com/technologies/partner-sites" class="ulink">How Google uses information from sites that use its services</a> explains more.</p><p>You can turn off personalised ads in <a href="https://adssettings.google.com" class="ulink">Google\'s Ads Settings</a>, and opt out of other vendors\' cookies at <a href="https://youradchoices.ca" class="ulink">YourAdChoices.ca</a> or <a href="https://www.aboutads.info/choices" class="ulink">aboutads.info</a>.</p><p>Pages that show video from Parliament, CPAC or news outlets carry no ads.</p>',
 )}
 ${sec(
   "The weekly email",
