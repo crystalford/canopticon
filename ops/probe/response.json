@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:42:28Z",
-  "run_id": "50426954254",
+  "requested_at": "2026-12-19T01:43:08Z",
+  "run_id": "50427003576",
   "method": "POST",
-  "path": "/v1/admin/clips/turns?id=324a1a59574f4de8",
+  "path": "/v1/admin/clips/page?id=ab9c84a5dcb44fb6&names=Professor%20Stuart%20Russell%3DDario%20Amodei",
   "status": 200,
-  "body": "{\n  \"line\": \"1 turn(s): Dario Amodei\",\n  \"ok\": true\n}"
+  "body": "{\n  \"line\": \"Changed turns.\",\n  \"ok\": true\n}"
 }
