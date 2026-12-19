@@ -150,3 +150,39 @@ describe("choosing the news videos worth downloading", () => {
     expect(OUTSIDE_RECESS_BAR).toMatch(/never the anchor/);
   });
 });
+
+describe("an older hearing archived without captions (2026-12-18)", () => {
+  it("reads where the hearing starts in the recording, and the recording's length", async () => {
+    const U = await import("../src/clips/ussenate");
+    const html =
+      '<meta property="og:title" content="Oversight of A.I.: Principles for Regulation"><iframe src="https://www.judiciary.senate.gov/isvp/?auto_play=false&amp;comm=judiciary&amp;filename=judiciary072523&amp;stt=21:20"></iframe>';
+    const hp = U.parseHearingPage(html);
+    expect(hp?.start).toBe(1280);
+    expect(hp?.day).toBe("2023-07-25");
+    const f = (async (url: string) => {
+      if (url.endsWith("master.m3u8"))
+        return new Response("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nmaster/index_1.m3u8\n");
+      return new Response("#EXTM3U\n#EXTINF:6.0,\na.ts\n#EXTINF:4.5,\nb.ts\n#EXT-X-ENDLIST\n");
+    }) as unknown as typeof fetch;
+    expect(await U.hlsSeconds("https://x.test/hls/master.m3u8", f)).toBe(10.5);
+    expect(U.HEAR_PART_S).toBeLessThanOrEqual(3600);
+  });
+
+  it("names the speakers from the printed record's turns", async () => {
+    const { speakerStarts, wordsToCues } = await import("../src/clips/unifeed");
+    const ws =
+      "Thank you. Mr. Amodei, we will begin with you. Chairman Blumenthal, Ranking Member Hawley, thank you"
+        .split(" ")
+        .map((w, i) => ({ word: w, start: i, end: i + 0.5 }));
+    const starts = speakerStarts(ws, [
+      { who: "Chair Blumenthal", text: "Thank you. Mr. Amodei, we'll begin", language: "English" },
+      {
+        who: "Dario Amodei",
+        text: "Chairman Blumenthal, Ranking Member Hawley",
+        language: "English",
+      },
+    ]);
+    const cues = wordsToCues(ws, starts);
+    expect(cues.some((c) => c.text.startsWith(">> Dario Amodei: Chairman Blumenthal"))).toBe(true);
+  });
+});
