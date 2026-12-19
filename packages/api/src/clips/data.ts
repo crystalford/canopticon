@@ -242,14 +242,19 @@ export async function todayWork(env: Env, today: string): Promise<TodayWork> {
 
 export async function adminClips(env: Env, today: string): Promise<AdminClips> {
   const since = new Date(Date.parse(`${today}T12:00:00Z`) - 86400_000).toISOString().slice(0, 10);
+  const twoWeeks = new Date(Date.parse(`${today}T12:00:00Z`) - 14 * 86400_000)
+    .toISOString()
+    .slice(0, 10);
   const [chosen, planned, queue, candidates, sources, spentToday, month, day, week] =
     await Promise.all([
       all<ClipRow>(
         env.DB,
         // Every cut of the last two weeks (it had stopped at 60, so the page
         // showed two sittings' cuts while Videos listed 149; 2026-12-10).
-        `${SELECT} WHERE (m.status IN ('chosen','cut','failed','interpreted') OR m.x_id IS NOT NULL) AND m.day >= ? ORDER BY m.day DESC, m.score DESC LIMIT 800`,
-        [new Date(Date.parse(`${today}T12:00:00Z`) - 14 * 86400_000).toISOString().slice(0, 10)],
+        // A cut of an older recording counts by when it was cut (2026-12-19:
+        // the 2023 Senate hearing's clips, cut that week, were not listed).
+        `${SELECT} WHERE (m.status IN ('chosen','cut','failed','interpreted') OR m.x_id IS NOT NULL) AND (m.day >= ? OR COALESCE(m.cut_at, m.created_at) >= ?) ORDER BY m.day DESC, m.score DESC LIMIT 800`,
+        [twoWeeks, twoWeeks],
       ),
       all<ClipRow>(
         env.DB,
