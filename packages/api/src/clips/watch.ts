@@ -451,7 +451,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   const ctx = { record: recordContext(), news: headlineTerms(await headlines(f)), big };
   // What people are watching on those stories (demand.ts): YouTube's views an
   // hour on each, measured again every few hours, for the editor and the lines.
-  if (!opts.only)
+  if (!opts.only && FIND_EXTRAS)
     lines.push(
       ...(await (
         await import("./demand")
@@ -461,7 +461,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     );
   // What Canadians are searching on Google (trends.ts): Google Trends' daily
   // top and rising searches, read twice a day from BigQuery once approved.
-  if (!opts.only)
+  if (!opts.only && FIND_EXTRAS)
     lines.push(
       ...(await (
         await import("./trends")
@@ -471,7 +471,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     );
   // The new ranking beside the old (shadow.ts): its points for each new cut,
   // recorded for the comparison; they change nothing.
-  if (!opts.only)
+  if (!opts.only && FIND_EXTRAS)
     lines.push(
       ...(await (
         await import("./shadow")
@@ -1188,7 +1188,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     // is added if the feed missed it, set waiting again if it was set aside,
     // and asked for first, past the channel's allowance.
     const breaking = new Set<string>();
-    {
+    if (FIND_EXTRAS) {
       const yi = await import("./yt-insights");
       const byId = new Map(YT_CHANNELS.map((c) => [c.channel, c]));
       const hot = await all<{
@@ -1385,6 +1385,15 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         await hf.requestFetch(env, next.id, next.page_url ?? "");
         showsLeft.set(ch.source, (showsLeft.get(ch.source) ?? 0) - 1);
         lines.push(`Asked the home downloader for ${ch.name}'s show: ${next.title}`);
+        continue;
+      }
+      // The news outlets' everyday uploads are not read (2026-12-19): only
+      // their politics shows and full interviews, taken above.
+      if (ch.commentary && NEWS_SHOWS_ONLY) {
+        await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
+          "An everyday upload: only the politics shows and full interviews are read",
+          next.id,
+        ]);
         continue;
       }
       const old = next.day < todayDay;
@@ -1881,6 +1890,16 @@ async function shortsLessons(env: Env): Promise<string[]> {
 /** Breakouts on our own channels asked for a day, per channel, past the
  *  channel's allowance (2026-12-16). */
 export const BREAKOUT_EXTRA = 3;
+/** Finding, trimmed back (2026-12-19, the author: "we overengineered and
+ *  overcomplicated things"). Over the twelve days before, the clips scored 8
+ *  or more came from Question Period, press conferences, the White House and
+ *  hearings, and none from the layers added on 16 to 18 December: breakouts
+ *  and "most watched" downloads, story demand, Google searches and the shadow
+ *  comparison. With this false they do not run; the code stays. */
+export const FIND_EXTRAS = false;
+/** From CBC, CTV and Global only the politics shows and full interviews are
+ *  read (`isPoliticsShow`), never their everyday uploads and newscasts. */
+export const NEWS_SHOWS_ONLY = true;
 
 interface MomentRow {
   id: string;
