@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:27:35Z",
-  "run_id": "50425318030",
+  "requested_at": "2026-12-19T01:28:16Z",
+  "run_id": "50425388998",
   "method": "POST",
-  "path": "/v1/admin/clips/stretch?job=1&source=ussen:judiciary:judiciary072523&from=4103.2&to=4220.6&post=Senator%20Hawley%20asks%20Dario%20Amodei%20about%20Google%27s%20stake%20in%20Anthropic%2C%20July%202023.%20%22Sounds%20broadly%20correct.%22%20Plans%20to%20put%20it%20in%20Google%20search%3F%20%22Not%20occurring%20at%20the%20present%20time.%22",
+  "path": "/v1/admin/clips/turns?id=3b7860c510d34fc8",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"d719a33acc2642a5\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"line\": \"2 turn(s): Dario Amodei; Professor Stuart Russell\",\n  \"ok\": true\n}"
 }
