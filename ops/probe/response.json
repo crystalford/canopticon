@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T00:35:04Z",
-  "run_id": "50419054939",
-  "method": "POST",
-  "path": "/v1/admin/clips/hearing?page=https://www.judiciary.senate.gov/committee-activity/hearings/oversight-of-ai-principles-for-regulation",
+  "requested_at": "2026-12-19T00:42:10Z",
+  "run_id": "50419957847",
+  "method": "GET",
+  "path": "/v1/admin/clips/recordings?q=Oversight&days=2000",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"ussen:judiciary:judiciary072523\",\n  \"title\": \"Oversight of A.I.: Principles for Regulation\",\n  \"day\": \"2023-07-25\",\n  \"start\": 1280,\n  \"row\": {\n    \"status\": \"seen\",\n    \"note\": null\n  },\n  \"job\": {\n    \"id\": \"c738343c1d1041ae\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 3,\n  \"recordings\": [\n    {\n      \"id\": \"ussen:banking:banking121726\",\n      \"source\": \"ussen\",\n      \"title\": \"Banking: Oversight of U.S. Export Controls\",\n      \"day\": \"2026-12-17\",\n      \"status\": \"read\",\n      \"note\": \"6431 caption lines, 12 moments kept\",\n      \"cuts\": 2,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"ussen:banking:banking121526\",\n      \"source\": \"ussen\",\n      \"title\": \"Banking: Oversight of Prudential Regulators\",\n      \"day\": \"2026-12-15\",\n      \"status\": \"read\",\n      \"note\": \"3726 caption lines, 12 moments kept\",\n      \"cuts\": 1,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"ussen:banking:banking120326\",\n      \"source\": \"ussen\",\n      \"title\": \"Banking: Protecting America’s AI Advantage: Oversight of U.S. Export Controls\",\n      \"day\": \"2026-12-03\",\n      \"status\": \"skipped\",\n      \"note\": \"Never archived with captions\",\n      \"cuts\": 0,\n      \"planned\": 0\n    }\n  ],\n  \"fetches\": []\n}"
 }
