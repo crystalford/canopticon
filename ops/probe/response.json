@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:36:15Z",
-  "run_id": "50426271916",
+  "requested_at": "2026-12-19T01:36:36Z",
+  "run_id": "50426312308",
   "method": "POST",
-  "path": "/v1/admin/clips/stretch?job=1&source=ussen:judiciary:judiciary072523&from=8583.5&to=8614.0&post=Dario%20Amodei%20to%20the%20Senate%20in%202023%2C%20on%20testing%20AI%3A%20imagine%20the%20first%20years%20of%20flying.%20%22How%20do%20we%20know%20if%20this%20thing%20is%20going%20to%20crash%3F%20Right%20now%20we%20know%20very%20little.%22",
+  "path": "/v1/admin/clips/hide?id=0f5e075ef5224d0a&dismiss=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"d7c214a7abd84e85\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true\n}"
 }
