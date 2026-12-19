@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T23:52:18Z",
-  "run_id": "50556052273",
+  "requested_at": "2026-12-19T23:52:46Z",
+  "run_id": "50556089608",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=3657418f79524535&headline=Carney+on+India%3A+security+talks+and+the+trade+deal&dek=Asked+about+India%2C+Carney+said+Canada+holds+formal+national+security+and+law+enforcement+talks+with+India%2C+alongside+what+he+called+the+most+comprehensive+trade+deal+India+has+done.&background=From+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.&story=G20",
+  "path": "/v1/admin/clips/page?id=4ba255803f184441&headline=Carney+on+the+Stellantis+deal&dek=Asked+to+justify+the+money+for+Stellantis%2C+Carney+said+the+deal+keeps+more+than+7%2C000+jobs+in+Brampton+and+Windsor+and+keeps+Stellantis%27s+obligations+under+the+existing+agreement.&background=From+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.+The+reporter%27s+question+is+heard+as+%22%241+million%22+in+the+captions%3B+the+sum+in+the+question+is+not+confirmed+here.&story=G20",
   "status": 200,
   "body": "{\n  \"line\": \"Changed headline, dek, background, story.\",\n  \"ok\": true\n}"
 }
