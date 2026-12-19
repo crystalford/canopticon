@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:27:12Z",
-  "run_id": "50425273800",
+  "requested_at": "2026-12-19T01:27:35Z",
+  "run_id": "50425318030",
   "method": "POST",
-  "path": "/v1/admin/clips/stretch?job=1&source=ussen:judiciary:judiciary072523&from=8535.8&to=8620.7&post=Dario%20Amodei%20to%20the%20Senate%20in%202023%2C%20on%20testing%20AI%3A%20imagine%20the%20first%20years%20of%20flying.%20%22How%20do%20we%20know%20if%20this%20thing%20is%20going%20to%20crash%3F%20Right%20now%20we%20know%20very%20little.%22",
+  "path": "/v1/admin/clips/stretch?job=1&source=ussen:judiciary:judiciary072523&from=4103.2&to=4220.6&post=Senator%20Hawley%20asks%20Dario%20Amodei%20about%20Google%27s%20stake%20in%20Anthropic%2C%20July%202023.%20%22Sounds%20broadly%20correct.%22%20Plans%20to%20put%20it%20in%20Google%20search%3F%20%22Not%20occurring%20at%20the%20present%20time.%22",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"724e6b8a0bca4536\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"d719a33acc2642a5\",\n    \"already\": false\n  }\n}"
 }
