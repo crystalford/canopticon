@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T02:51:24Z",
-  "run_id": "50434063046",
-  "method": "POST",
-  "path": "/v1/admin/clips/queue?shorts=001df99671bf4f16&when=now&only=tiktok",
+  "requested_at": "2026-12-19T13:01:03Z",
+  "run_id": "50490447611",
+  "method": "GET",
+  "path": "/v1/admin/clips/pace",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Sent to tiktok.\"\n}"
+  "body": "{\n  \"tiktok\": {\n    \"gapMin\": 120,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 6,\n    \"perDay\": 8\n  },\n  \"youtube\": {\n    \"gapMin\": 0,\n    \"from\": \"09:00\",\n    \"until\": \"18:00\",\n    \"min\": 8,\n    \"perDay\": 0\n  },\n  \"youtube2\": {\n    \"gapMin\": 320,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 6,\n    \"perDay\": 3\n  },\n  \"instagram\": {\n    \"gapMin\": 240,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 6,\n    \"perDay\": 4\n  },\n  \"threads\": {\n    \"gapMin\": 320,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 8,\n    \"perDay\": 3\n  },\n  \"facebook\": {\n    \"gapMin\": 320,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 3\n  },\n  \"bluesky\": {\n    \"gapMin\": 320,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 3\n  },\n  \"mastodon\": {\n    \"gapMin\": 320,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 3\n  },\n  \"linkedin\": {\n    \"gapMin\": 960,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 8,\n    \"perDay\": 1\n  },\n  \"x\": {\n    \"gapMin\": 0,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 0\n  }\n}"
 }
