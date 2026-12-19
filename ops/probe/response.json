@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T23:46:15Z",
-  "run_id": "50555496529",
+  "requested_at": "2026-12-19T23:46:34Z",
+  "run_id": "50555523843",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=5b107dff03cb48fc&headline=Meloni+proposes+limits+on+AI+where+humans+could+lose+control&dek=Meloni+asked+the+G20+to+start+work+on+commitments+between+governments+and+AI+developers%2C+including+pauses%2C+for+nuclear+weapons%2C+biological+and+chemical+weapons%2C+attacks+on+infrastructure+and+AI+that+improves+itself.&background=From+CPAC%27s+video+of+the+G20%27s+third+plenary+session+at+Trump+National+Doral+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.&story=G20",
+  "path": "/v1/admin/clips/page?id=240094fceed64dbe&headline=Meloni+on+AI+and+children&dek=Meloni+said+it+should+be+up+to+platforms+to+prove+their+AI+services+are+safe+for+children%2C+not+up+to+families+to+find+out+they+are+not.&background=From+CPAC%27s+video+of+the+G20%27s+third+plenary+session+at+Trump+National+Doral+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.&story=G20",
   "status": 200,
   "body": "{\n  \"line\": \"Changed headline, dek, background, story.\",\n  \"ok\": true\n}"
 }
