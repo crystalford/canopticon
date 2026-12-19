@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:33:18Z",
-  "run_id": "50425948366",
-  "method": "GET",
-  "path": "/v1/admin/clips/recordings?q=Oversight%20of%20A.I&source=ussen:judiciary:judiciary072523",
+  "requested_at": "2026-12-19T01:33:42Z",
+  "run_id": "50425997047",
+  "method": "POST",
+  "path": "/v1/admin/clips/turns?id=45146e027d904560",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"45146e027d904560\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 4103.2,\n      \"end_s\": 4220.6,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-19 01:29:52\"\n    },\n    {\n      \"id\": \"0f5e075ef5224d0a\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 8535.8,\n      \"end_s\": 8620.7,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-19 01:28:12\"\n    },\n    {\n      \"id\": \"e748263496184509\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 5954.6,\n      \"end_s\": 6010.2,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-19 01:27:03\"\n    },\n    {\n      \"id\": \"3b7860c510d34fc8\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 8241.4,\n      \"end_s\": 8326.6,\n      \"headline\": \"Dario Amodei to the Senate in 2023: without testing AI, \\\"we're blind\\\"\",\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-19 01:17:52\"\n    }\n  ]\n}"
+  "body": "{\n  \"line\": \"8 turn(s): Senator Hawley; Dario Amodei; Senator Hawley; Dario Amodei; Senator Hawley; Dario Amodei; Senator Hawley; Dario Amodei\",\n  \"ok\": true\n}"
 }
