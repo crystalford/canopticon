@@ -4254,6 +4254,10 @@ export async function setRelated(
   };
 }
 
+/** A stretch chosen by hand may run this long: a whole exchange, question
+ *  and answer (the editor's exchanges run to 300 s too). */
+export const HAND_MAX_S = 300;
+
 /** A clip of a stretch the author chose by its caption times, from a
  *  recording already read: made a moment, marked chosen and cut. For the
  *  days when the finder missed the moment, or there are two worth cutting. */
@@ -4270,8 +4274,8 @@ export async function cutStretch(
     const k = await keyOfSource(env, sourceId);
     if (k) return forSource(k, () => cutStretch(env, sourceId, from, to, post, f, routes));
   }
-  if (!(to > from) || to - from > 120)
-    return { line: "The stretch must be under two minutes, its end after its start.", ok: false };
+  if (!(to > from) || to - from > HAND_MAX_S)
+    return { line: "The stretch must be under five minutes, its end after its start.", ok: false };
   const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [sourceId]);
   if (!s?.cues_key) return { line: "That recording has not been read yet.", ok: false };
   const cues = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
@@ -4713,7 +4717,8 @@ export async function cutMoment(
     // A second of air before the first word and after the last.
     const start = Math.max(0, (first ?? m.start_s - lag) - 1.1);
     const end = lastEnd ?? (last ?? m.end_s - lag) + 1.2;
-    const dur = Math.min(140, end - start);
+    const byHand = (m.reasons ?? "").includes("Chosen by hand");
+    const dur = Math.min(byHand ? HAND_MAX_S + 4 : 140, end - start);
     const burned = burnCues(cues, m.start_s, m.end_s, lags ?? lag, start);
     const res = await video(
       env,
