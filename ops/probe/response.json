@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:28:16Z",
-  "run_id": "50425388998",
+  "requested_at": "2026-12-19T01:28:51Z",
+  "run_id": "50425450286",
   "method": "POST",
-  "path": "/v1/admin/clips/turns?id=3b7860c510d34fc8",
+  "path": "/v1/admin/clips/page?id=3b7860c510d34fc8&headline=Dario%20Amodei%20to%20the%20Senate%20in%202023%3A%20without%20testing%20AI%2C%20%22we%27re%20blind%22&dek=Anthropic%27s%20chief%20executive%20told%20senators%20in%20July%202023%20that%20AI%20needs%20a%20testing%20and%20auditing%20regime%2C%20compared%20AI%20models%20to%20cars%20and%20airplanes%2C%20and%20put%20the%20biological%20risk%20at%202025%20or%202026%2C%20maybe%20even%202024.&background=From%20%22Oversight%20of%20A.I.%3A%20Principles%20for%20Regulation%22%2C%20a%20hearing%20of%20the%20Senate%20Judiciary%20Subcommittee%20on%20Privacy%2C%20Technology%2C%20and%20the%20Law%20on%2025%20July%202023%2C%20chaired%20by%20Senator%20Richard%20Blumenthal%2C%20with%20Senator%20Josh%20Hawley%20as%20ranking%20member.%20Amodei%20testified%20beside%20Yoshua%20Bengio%20and%20Stuart%20Russell.%20The%20Senate%27s%20archive%20keeps%20this%20recording%20without%20captions%2C%20so%20the%20words%20here%20were%20transcribed%20by%20machine%20and%20checked%20against%20the%20printed%20hearing%20record.%20Canopticon%27s%20clips%20are%20chosen%20and%20cut%20with%20help%20from%20Claude%2C%20a%20model%20made%20by%20Anthropic%2C%20the%20company%20Amodei%20runs.&story=AI%20safety&names=Professor%20Stuart%20Russell%3DDario%20Amodei",
   "status": 200,
-  "body": "{\n  \"line\": \"2 turn(s): Dario Amodei; Professor Stuart Russell\",\n  \"ok\": true\n}"
+  "body": "{\n  \"line\": \"Changed headline, dek, background, story, turns.\",\n  \"ok\": true\n}"
 }
