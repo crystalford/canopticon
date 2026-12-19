@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:41:47Z",
-  "run_id": "50426881143",
+  "requested_at": "2026-12-19T01:42:05Z",
+  "run_id": "50426912407",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=324a1a59574f4de8&headline=Dario%20Amodei%20in%202023%3A%20autonomous%20AI%20%22might%20not%20be%20a%20whole%20lot%20more%22%20than%20two%20to%20three%20years%20away&dek=Asked%20by%20Senator%20Blumenthal%20whether%20countermeasures%20are%20within%20reach%2C%20Anthropic%27s%20chief%20executive%20said%20in%20July%202023%20that%20the%20biological%20risk%20was%20likely%20in%20two%20to%20three%20years%2C%20truly%20autonomous%20models%20not%20much%20later%2C%20and%20that%20without%20measurement%20regulation%20would%20be%20%22a%20rubber%20stamp%22.&background=From%20%22Oversight%20of%20A.I.%3A%20Principles%20for%20Regulation%22%2C%20a%20hearing%20of%20the%20Senate%20Judiciary%20Subcommittee%20on%20Privacy%2C%20Technology%2C%20and%20the%20Law%20on%2025%20July%202023%2C%20chaired%20by%20Senator%20Richard%20Blumenthal.%20Amodei%20testified%20beside%20Yoshua%20Bengio%20and%20Stuart%20Russell.%20The%20Senate%27s%20archive%20keeps%20this%20recording%20without%20captions%2C%20so%20the%20words%20here%20were%20transcribed%20by%20machine%20and%20checked%20against%20the%20printed%20hearing%20record.%20Canopticon%27s%20clips%20are%20chosen%20and%20cut%20with%20help%20from%20Claude%2C%20a%20model%20made%20by%20Anthropic%2C%20the%20company%20Amodei%20runs.&story=AI%20safety&names=Professor%20Stuart%20Russell%3DDario%20Amodei%7CSenator%20Blumenthal%3DDario%20Amodei",
+  "path": "/v1/admin/clips/turns?id=ab9c84a5dcb44fb6",
   "status": 200,
-  "body": "{\n  \"line\": \"Changed headline, dek, background, story, turns.\",\n  \"ok\": true\n}"
+  "body": "{\n  \"line\": \"1 turn(s): Professor Stuart Russell\",\n  \"ok\": true\n}"
 }
