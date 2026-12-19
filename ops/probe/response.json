@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T23:48:20Z",
-  "run_id": "50555684114",
+  "requested_at": "2026-12-19T23:48:41Z",
+  "run_id": "50555719772",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=1ced1cb7a032421a&headline=Vance+on+Starbucks&dek=Vance+set+Starbucks%27s+Race+Together+campaign+beside+what+he+said+was+its+later+retaliation+against+baristas+who+talked+about+organizing+for+better+wages.&background=From+the+video+of+Vice+President+JD+Vance%27s+speech+to+the+Business+Roundtable.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.+What+he+says+about+others+is+his+claim.&story=Vance+on+AI+and+workers",
+  "path": "/v1/admin/clips/page?id=596f93e4d1f54843&headline=Vance+on+socialism+and+Mamdani&dek=Vance+told+executives+that+rising+interest+in+socialism+comes+from+people+not+seeing+growth+in+their+own+lives%2C+and+attacked+New+York%27s+mayor%2C+Zohran+Mamdani.&background=From+the+video+of+Vice+President+JD+Vance%27s+speech+to+the+Business+Roundtable.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.+What+he+says+about+others+is+his+claim.&story=Vance+on+AI+and+workers",
   "status": 200,
   "body": "{\n  \"line\": \"Changed headline, dek, background, story.\",\n  \"ok\": true\n}"
 }
