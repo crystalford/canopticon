@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:33:42Z",
-  "run_id": "50425997047",
+  "requested_at": "2026-12-19T01:34:02Z",
+  "run_id": "50426029268",
   "method": "POST",
-  "path": "/v1/admin/clips/turns?id=45146e027d904560",
+  "path": "/v1/admin/clips/turns?id=0f5e075ef5224d0a",
   "status": 200,
-  "body": "{\n  \"line\": \"8 turn(s): Senator Hawley; Dario Amodei; Senator Hawley; Dario Amodei; Senator Hawley; Dario Amodei; Senator Hawley; Dario Amodei\",\n  \"ok\": true\n}"
+  "body": "{\n  \"line\": \"1 turn(s): Professor Stuart Russell\",\n  \"ok\": true\n}"
 }
