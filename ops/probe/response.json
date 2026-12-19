@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:34:45Z",
-  "run_id": "50426072261",
+  "requested_at": "2026-12-19T01:35:17Z",
+  "run_id": "50426163730",
   "method": "POST",
-  "path": "/v1/admin/clips/turns?id=e748263496184509",
+  "path": "/v1/admin/clips/stretch?job=1&source=ussen:judiciary:judiciary072523&from=5965.7&to=6010.2&post=Dario%20Amodei%2C%20July%202023%3A%20the%20biological%20risk%20in%20two%20to%20three%20years%2C%20truly%20autonomous%20models%20%22might%20not%20be%20a%20whole%20lot%20more%20than%20that%22%2C%20and%20without%20measurement%2C%20regulation%20is%20%22a%20rubber%20stamp%22.",
   "status": 200,
-  "body": "{\n  \"line\": \"1 turn(s): Dario Amodei\",\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"0a32b38613e64f53\",\n    \"already\": false\n  }\n}"
 }
