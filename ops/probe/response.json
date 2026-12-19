@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T01:17:23Z",
-  "run_id": "50424164973",
+  "requested_at": "2026-12-19T01:18:21Z",
+  "run_id": "50424220838",
   "method": "POST",
-  "path": "/v1/admin/clips/stretch?source=ussen:judiciary:judiciary072523&from=8202.8&to=8326.6&post=Dario%20Amodei%20to%20the%20US%20Senate%20in%20July%202023%3A%20without%20testing%2C%20%22we%27re%20blind%22.%20He%20put%20the%20biological%20risk%20at%202025%20or%202026%2C%20maybe%20even%202024.",
-  "status": 200,
-  "body": "{\n  \"line\": \"The stretch must be under two minutes, its end after its start.\",\n  \"ok\": false\n}"
+  "path": "/v1/admin/clips/stretch?source=ussen:judiciary:judiciary072523&from=8241.4&to=8326.6&post=Dario%20Amodei%20to%20the%20US%20Senate%20in%20July%202023%3A%20without%20testing%2C%20%22we%27re%20blind%22.%20He%20put%20the%20biological%20risk%20at%202025%20or%202026%2C%20maybe%20even%202024.",
+  "status": 0,
+  "body": ""
 }
