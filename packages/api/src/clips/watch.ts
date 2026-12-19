@@ -66,6 +66,7 @@ import {
   sessionScript,
   storyName,
 } from "./editor";
+import { editOn, editsOff } from "./edits-state";
 import {
   EU_PAGE,
   englishWordShare,
@@ -658,7 +659,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         }));
         lines.push(...plan.lines);
       }
-      if (/^Question Period/i.test(rec.title)) {
+      if (/^Question Period/i.test(rec.title) && (await editOn(env, "supercut"))) {
         for (const m of SUPERCUT_MEMBERS) {
           const r = await cutSupercut(env, s.id, m, f).catch((e: Error) => ({
             ok: false,
@@ -1674,24 +1675,30 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
 
   // 1c. In the evening, once a day, the pass that joins cuts across
   // recordings (the House, the Senate, committees, earlier days).
+  // Each automatic edit runs only while its switch is on (edits-state.ts).
+  const edits = await editsOff(env);
   if (ottawaHour(now) >= ACROSS_HOUR) {
-    const r = await planAcross(env, f, { now }).catch((e: Error) => ({
-      ok: false,
-      lines: [`Joining across recordings failed: ${e.message}`],
-    }));
-    lines.push(...r.lines);
+    if (!edits.has("across")) {
+      const r = await planAcross(env, f, { now }).catch((e: Error) => ({
+        ok: false,
+        lines: [`Joining across recordings failed: ${e.message}`],
+      }));
+      lines.push(...r.lines);
+    }
     // Then today's who said what, across every source.
-    const w = await planRoundup(env, f, { now }).catch((e: Error) => ({
-      ok: false,
-      lines: [`Who said what today failed: ${e.message}`],
-    }));
-    lines.push(...w.lines);
+    if (!edits.has("roundup")) {
+      const w = await planRoundup(env, f, { now }).catch((e: Error) => ({
+        ok: false,
+        lines: [`Who said what today failed: ${e.message}`],
+      }));
+      lines.push(...w.lines);
+    }
   }
 
   // 1c''. Said then, said now, at every full check (2026-12-17): when a story
   // breaks, what the people in today's clips said about it before, from
   // Hansard and our own recordings; and the day's strongest House clips.
-  {
+  if (!edits.has("thennow")) {
     const { autoThenNow } = await import("./then-now");
     lines.push(
       ...(await autoThenNow(env, f, now).catch((e: Error) => [
@@ -1701,7 +1708,11 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   }
 
   // 1c'. On Friday afternoon, once a week, This week in Parliament.
-  if (new Date(`${today}T12:00:00Z`).getUTCDay() === 5 && ottawaHour(now) >= 15) {
+  if (
+    !edits.has("week") &&
+    new Date(`${today}T12:00:00Z`).getUTCDay() === 5 &&
+    ottawaHour(now) >= 15
+  ) {
     const r = await planWeek(env, f, { now }).catch((e: Error) => ({
       ok: false,
       lines: [`This week in Parliament failed: ${e.message}`],

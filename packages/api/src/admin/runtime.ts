@@ -2249,6 +2249,18 @@ app.get("/clips/row", async (c) => {
   return c.json({ ok: true, row, jobs });
 });
 
+// The automatic edits' switches (2026-12-19, clips/edits-state.ts): GET lists
+// them; POST ?key=&on=0|1 switches one.
+app.get("/clips/edits", async (c) => {
+  const { editStates } = await import("../clips/edits-state.ts");
+  return c.json({ ok: true, edits: await editStates(c.env) });
+});
+app.post("/clips/edits", async (c) => {
+  const { editStates, setEditOn } = await import("../clips/edits-state.ts");
+  const ok = await setEditOn(c.env, c.req.query("key") ?? "", c.req.query("on") === "1");
+  return c.json({ ok, edits: await editStates(c.env) });
+});
+
 app.get("/clips/today", async (c) => {
   const { ottawaMidnightSql } = await import("../clips/data.ts");
   const { ottawaDay } = await import("../clips/watch.ts");

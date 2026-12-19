@@ -550,6 +550,19 @@ app.post("/admin/clips/week", async (c) => {
 
 // The Sources page (2026-12-11): switch a source on or off, check one now,
 // and choose when the clipper looks.
+app.post("/admin/clips/edits/toggle", async (c) => {
+  const f = await c.req.formData();
+  const key = String(f.get("key") ?? "");
+  const on = f.get("on") === "1";
+  const { EDITS, setEditOn } = await import("../../clips/edits-state");
+  const e = EDITS.find((x) => x.key === key);
+  if (!e || !(await setEditOn(c.env, key, on)))
+    return c.redirect(`/admin/clips?error=${encodeURIComponent("No such edit.")}#edits`, 303);
+  const text = on
+    ? `${e.name} is on: the next check may make one.`
+    : `${e.name} is off: no check starts one until you switch it on. What it already made stays.`;
+  return c.redirect(`/admin/clips?done=${encodeURIComponent(text)}#edits`, 303);
+});
 const toSources = (kind: "done" | "error", text: string, key?: string) =>
   `/admin/clips/sources?${kind}=${encodeURIComponent(text)}${key ? `#src-${key}` : ""}`;
 app.post("/admin/clips/sources/toggle", async (c) => {

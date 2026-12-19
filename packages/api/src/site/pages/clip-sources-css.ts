@@ -45,6 +45,10 @@ export const SOURCES_ADMIN_CSS = `
 .sx-sw.on { background: var(--cobalt); }
 .sx-sw.on i { left: 21px; }
 .sx-sw:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.ed-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.ed-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--hair); }
+.ed-row p { margin: 4px 0 0; }
+.ed-row form { margin: 0; flex: none; }
 @media (prefers-reduced-motion: reduce) { .sx-sw i { transition: none; } }
 .sx-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hair); }
 .sx-m { display: flex; flex-direction: column; min-width: 0; }

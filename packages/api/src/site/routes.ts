@@ -1598,6 +1598,7 @@ app.get("/admin/clips", async (c) => {
       youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
       networks: await (await import("../clips/social")).connectedNetworks(c.env),
       autopilot: await autopilotOn(c.env),
+      edits: await (await import("../clips/edits-state")).editStates(c.env),
       next: await nextUp(c.env).catch(() => undefined),
       line: await lineUp(c.env).catch(() => undefined),
       jobs: await jobsNow(c.env),
