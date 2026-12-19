@@ -2219,6 +2219,36 @@ app.get("/clips/flow", async (c) => {
   const nets = await upNext(c.env, now).catch((e: Error) => e.message);
   return c.json({ ok: true, at: now.toISOString(), nets });
 });
+// Read-only (2026-12-19): one cut's row and the Admin jobs near it, to find
+// what made a cut. Text fields are cut short; no tokens or addresses.
+app.get("/clips/row", async (c) => {
+  const id = c.req.query("id") ?? "";
+  const row = await one<Record<string, unknown>>(
+    c.env.DB,
+    `SELECT id, kind, status, source_id, start_s, end_s, created_at, cut_at, updated_at,
+            substr(quote, 1, 300) AS quote, substr(reasons, 1, 400) AS reasons,
+            substr(segments, 1, 600) AS segments, headline, post_score, story, public
+       FROM clip_moments WHERE id = ?`,
+    [id],
+  ).catch((e) => ({ error: String(e) }));
+  const at = String(
+    (row as { cut_at?: string; created_at?: string })?.cut_at ??
+      (row as { created_at?: string })?.created_at ??
+      "",
+  );
+  const jobs = at
+    ? await all(
+        c.env.DB,
+        `SELECT id, kind, target, label, status, substr(line, 1, 200) AS line, created_at, finished_at
+           FROM admin_jobs
+          WHERE target LIKE ? OR (created_at BETWEEN datetime(?, '-20 minutes') AND datetime(?, '+5 minutes'))
+          ORDER BY created_at DESC LIMIT 20`,
+        [`%${id}%`, at, at],
+      ).catch((e) => [{ error: String(e) }])
+    : [];
+  return c.json({ ok: true, row, jobs });
+});
+
 app.get("/clips/today", async (c) => {
   const { ottawaMidnightSql } = await import("../clips/data.ts");
   const { ottawaDay } = await import("../clips/watch.ts");
