@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T23:51:33Z",
-  "run_id": "50555988086",
+  "requested_at": "2026-12-19T23:51:55Z",
+  "run_id": "50556023799",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=d7c1ac0ea91b4ffe&headline=Carney+on+AI+cyber+attacks+and+a+technology+stability+board&dek=Carney+said+cyber+attacks+have+probably+gone+up+tenfold+in+recent+months%2C+AI-enabled+with+a+human+in+the+loop%2C+and+that+he+would+propose+a+technology+stability+board.+He+borrowed+the+phrase+pacing+the+frontier+from+Anthropic%27s+Dario+Amodei.&background=From+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.+Claude%2C+which+helps+choose+and+cut+these+clips%2C+is+made+by+Anthropic.&story=G20",
+  "path": "/v1/admin/clips/page?id=e7e840778d7d4072&headline=Carney+on+climate+at+the+G20&dek=Carney+said+Canada+regrets+that+climate+is+not+at+the+centre+of+the+G20%2C+the+table+where+more+than+85%25+of+emissions+come+from.&background=From+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.&story=G20",
   "status": 200,
   "body": "{\n  \"line\": \"Changed headline, dek, background, story.\",\n  \"ok\": true\n}"
 }
