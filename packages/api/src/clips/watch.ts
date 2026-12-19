@@ -4258,6 +4258,10 @@ export async function setRelated(
  *  and answer (the editor's exchanges run to 300 s too). */
 export const HAND_MAX_S = 300;
 
+/** The single cutter takes up to 140 s with its air; a longer stretch is cut
+ *  as a planned exchange (the container's joined cut). */
+export const SINGLE_MAX_S = 120;
+
 /** A clip of a stretch the author chose by its caption times, from a
  *  recording already read: made a moment, marked chosen and cut. For the
  *  days when the finder missed the moment, or there are two worth cutting. */
@@ -4288,6 +4292,47 @@ export async function cutStretch(
     .join(" ");
   const quote = turns[0]?.sentences.find((x) => x.t1 > from)?.text ?? text.slice(0, 200);
   const id = newId();
+  const speaker =
+    speakers.length === 1 ? (speakers[0] ?? null) : speakers.length ? speakers.join(" and ") : null;
+  const party = parties.length === 1 ? (parties[0] ?? null) : null;
+  if (to - from > SINGLE_MAX_S) {
+    // Past what the single cutter takes: one stretch cut the way the
+    // editor's exchanges are (aligned, joined, captioned), up to five minutes.
+    const inside = turns.flatMap((t) => t.sentences.filter((x) => x.t1 > from && x.t0 < to));
+    const seg: PlannedSegment = {
+      from,
+      to,
+      first: 1,
+      last: Math.max(1, inside.length),
+      firstText: inside[0]?.text ?? quote,
+      lastText: inside[inside.length - 1]?.text ?? "",
+      speaker,
+      party,
+    };
+    await run(
+      env.DB,
+      `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
+       status, kind, segments, post)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, '[]', 'planned', 'exchange', ?, ?)`,
+      [
+        id,
+        sourceId,
+        s.day,
+        from,
+        to,
+        speaker,
+        party,
+        text,
+        quote,
+        JSON.stringify(["Chosen by hand"]),
+        JSON.stringify(relatedOf(routes)),
+        JSON.stringify([seg]),
+        post ?? quote,
+      ],
+    );
+    const cut = await cutPlanned(env, id, f);
+    return { line: cut.line, ok: cut.ok, id };
+  }
   await run(
     env.DB,
     `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around, status, post)
@@ -4298,12 +4343,8 @@ export async function cutStretch(
       s.day,
       from,
       to,
-      speakers.length === 1
-        ? (speakers[0] ?? null)
-        : speakers.length
-          ? speakers.join(" and ")
-          : null,
-      parties.length === 1 ? (parties[0] ?? null) : null,
+      speaker,
+      party,
       text,
       quote,
       JSON.stringify(["Chosen by hand"]),
@@ -4717,8 +4758,7 @@ export async function cutMoment(
     // A second of air before the first word and after the last.
     const start = Math.max(0, (first ?? m.start_s - lag) - 1.1);
     const end = lastEnd ?? (last ?? m.end_s - lag) + 1.2;
-    const byHand = (m.reasons ?? "").includes("Chosen by hand");
-    const dur = Math.min(byHand ? HAND_MAX_S + 4 : 140, end - start);
+    const dur = Math.min(140, end - start);
     const burned = burnCues(cues, m.start_s, m.end_s, lags ?? lag, start);
     const res = await video(
       env,
