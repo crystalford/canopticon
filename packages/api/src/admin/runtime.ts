@@ -2149,7 +2149,18 @@ app.get("/clips/recordings", async (c) => {
      JOIN clip_sources s ON s.id = j.source_id WHERE s.day >= date('now', ?) AND s.title LIKE ?`,
     [`-${days} day`, q],
   ).catch(() => []);
-  return c.json({ ok: true, n: rows.length, recordings: rows, fetches });
+  // &source=<id> also lists that recording's cuts, whatever its day.
+  const source = c.req.query("source");
+  const moments = source
+    ? await all(
+        c.env.DB,
+        `SELECT id, kind, status, start_s, end_s, headline, post_score, substr(error, 1, 160) AS error,
+                created_at FROM clip_moments WHERE source_id = ? AND status IN ('cut', 'planned', 'chosen', 'cutting', 'failed')
+         ORDER BY created_at DESC LIMIT 40`,
+        [source],
+      ).catch((e) => [{ error: String(e) }])
+    : undefined;
+  return c.json({ ok: true, n: rows.length, recordings: rows, fetches, moments });
 });
 // Playlists by story (2026-12-17, clips/yt-playlists.ts): file the uploads
 // of the last `days` days now. Uses YouTube quota (50 units an insert).
@@ -2313,6 +2324,28 @@ app.get("/clips/health", async (c) => {
 app.post("/clips/stretch", async (c) => {
   const { cutStretch } = await import("../clips/watch.ts");
   const q = (k: string) => c.req.query(k) ?? "";
+  // &job=1 cuts it as a background job (a cut outlasts the probe's request).
+  if (q("job")) {
+    const { enqueue } = await import("../clips/jobs.ts");
+    const from = Number(q("from"));
+    const job = await enqueue(
+      c.env,
+      "stretch",
+      `${q("source")}@${Math.round(from)}`,
+      "Cutting a stretch",
+      {
+        args: {
+          source: q("source"),
+          from,
+          to: Number(q("to")),
+          post: q("post") || undefined,
+          related: q("related").split(",").filter(Boolean),
+        },
+        page: "/admin/clips",
+      },
+    );
+    return c.json({ ok: true, job });
+  }
   return c.json(
     await cutStretch(
       c.env,

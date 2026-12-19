@@ -382,14 +382,21 @@ async function runOne(
     }
     case "stretch": {
       // A stretch found in the footage library, cut as a clip of its own.
-      const a = JSON.parse(j.args || "{}") as { source?: string; from?: number; to?: number };
+      const a = JSON.parse(j.args || "{}") as {
+        source?: string;
+        from?: number;
+        to?: number;
+        post?: string;
+        related?: string[];
+      };
       const r = await cutStretch(
         env,
         String(a.source ?? ""),
         Number(a.from),
         Number(a.to),
-        null,
+        a.post || null,
         f,
+        a.related ?? [],
       );
       return { ok: r.ok, line: r.line };
     }
