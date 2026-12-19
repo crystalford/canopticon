@@ -161,6 +161,9 @@ export interface HearingPage {
   day: string | null;
   /** The page's own words, for setting names in ordinary case. */
   text: string;
+  /** Where the hearing starts in the recording, in seconds (the player's
+   *  `stt`, "21:20"), else 0. */
+  start: number;
 }
 
 const unhtml = (s: string) =>
@@ -204,7 +207,46 @@ export function parseHearingPage(html: string): HearingPage | null {
     .replace(/^(?:TIME CHANGE|RESCHEDULED|POSTPONED|UPDATED?|NEW TIME|LOCATION CHANGE)\s*:\s*/i, "")
     .trim();
   const body = /<main[\s\S]*?<\/main>/i.exec(html)?.[0] ?? html;
-  return { comm, filename, title, day: dayOfFile(filename), text: unhtml(body).slice(0, 20000) };
+  const stt = /^(\d+):(\d{2})$/.exec(q.get("stt") ?? "");
+  return {
+    comm,
+    filename,
+    title,
+    day: dayOfFile(filename),
+    text: unhtml(body).slice(0, 20000),
+    start: stt ? Number(stt[1]) * 60 + Number(stt[2]) : 0,
+  };
+}
+
+/** A recording's length in seconds, from its first variant's playlist, or
+ *  null. */
+export async function hlsSeconds(master: string, f: Fetch = fetch): Promise<number | null> {
+  const m = await f(master).catch(() => null);
+  if (!m?.ok) return null;
+  const variant = (await m.text())
+    .split("\n")
+    .map((l) => l.trim())
+    .find((l) => l && !l.startsWith("#"));
+  if (!variant) return null;
+  const v = await f(new URL(variant, master).toString()).catch(() => null);
+  if (!v?.ok) return null;
+  let s = 0;
+  for (const x of (await v.text()).matchAll(/#EXTINF:([\d.]+)/g)) s += Number(x[1]);
+  return s > 0 ? s : null;
+}
+
+/** An older hearing archived without captions (the Senate's recordings
+ *  before about 2024) is transcribed with Whisper instead, this many
+ *  seconds of audio a check, so no one check outlasts its run; what was
+ *  heard is kept in R2 between checks (2026-12-18, the author asked for
+ *  Dario Amodei's July 2023 testimony). */
+export const HEAR_PART_S = 3000;
+
+/** A speaker's turn from the printed record, to name who speaks where: the
+ *  name to show and the turn's first words. */
+export interface RecordTurn {
+  who: string;
+  text: string;
 }
 
 export const streamBase = (comm: string, filename: string) =>
@@ -301,6 +343,9 @@ export interface HearingRead {
   cues: Cue[];
 }
 
+/** What `readHearing` says of a recording archived without captions. */
+export const NO_CAPTIONS = "The stream has no captions.";
+
 /** A hearing's stream and captions, once it is over and archived; else the
  *  reason to wait. */
 export async function readHearing(
@@ -315,7 +360,7 @@ export async function readHearing(
   if (!master.ok) return { wait: `The stream answered ${master.status}.` };
   const m = await master.text();
   const subs = /TYPE=SUBTITLES[^\n]*URI="([^"]+)"/.exec(m)?.[1];
-  if (!subs) return { wait: "The stream has no captions." };
+  if (!subs) return { wait: NO_CAPTIONS };
   const subUrl = new URL(subs, `${base}/master.m3u8`).toString();
   const list = await f(subUrl);
   if (!list.ok) return { wait: `The captions answered ${list.status}.` };

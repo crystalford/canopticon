@@ -919,13 +919,27 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           "SELECT COUNT(*) AS n FROM clip_sources WHERE source = 'ussen' AND status = 'read' AND read_at >= ?",
           [ottawaMidnightSql(ottawaDay(now))],
         );
-        if ((read?.n ?? 0) < cap("ussen", U.USSEN_PER_DAY)) {
-          const since = ottawaDay(new Date(now.getTime() - 3 * 86400_000));
-          const waiting = await all<SourceRow>(
+        // A hearing asked for by id (`POST /v1/admin/clips/hearing`) is read
+        // first, whatever its day and the day's limit.
+        const asked: SourceRow[] = [];
+        for (const id of opts.ids ?? []) {
+          if (!id.startsWith("ussen:")) continue;
+          const row = await one<SourceRow>(
             env.DB,
-            "SELECT * FROM clip_sources WHERE source = 'ussen' AND status = 'seen' AND day >= ? AND day <= ? ORDER BY day DESC, seen_at DESC LIMIT 3",
-            [since, today],
+            "SELECT * FROM clip_sources WHERE id = ? AND status = 'seen'",
+            [id],
           );
+          if (row) asked.push(row);
+        }
+        if (asked.length || (read?.n ?? 0) < cap("ussen", U.USSEN_PER_DAY)) {
+          const since = ottawaDay(new Date(now.getTime() - 3 * 86400_000));
+          const waiting = asked.length
+            ? asked
+            : await all<SourceRow>(
+                env.DB,
+                "SELECT * FROM clip_sources WHERE source = 'ussen' AND status = 'seen' AND day >= ? AND day <= ? ORDER BY day DESC, seen_at DESC LIMIT 3",
+                [since, today],
+              );
           for (const next of waiting) {
             const [, comm = "", filename = ""] = next.id.split(":");
             const page = next.page_url
@@ -937,6 +951,18 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
             const rec = await U.readHearing(comm, filename, `${next.title}. ${text}`, f).catch(
               (e: Error) => ({ wait: e.message }),
             );
+            if ("wait" in rec && rec.wait === U.NO_CAPTIONS && asked.includes(next)) {
+              // An older hearing with no captions: heard with Whisper, a
+              // part a check, the speakers named from the printed record.
+              lines.push(
+                ...(await hearUncaptioned(env, next, comm, filename, {
+                  ctx,
+                  mps,
+                  f,
+                }).catch((e: Error) => [`US Senate ${next.title}: ${e.message}`])),
+              );
+              break;
+            }
             if ("wait" in rec) {
               lines.push(`US Senate ${next.title}: ${rec.wait}`);
               continue;
@@ -2518,11 +2544,14 @@ export async function transcribeWhole(
   seconds: number,
   f: Fetch,
   keep: (text: string) => boolean = () => true,
+  /** Where to begin, in the recording's seconds; `seconds` are heard from there. */
+  startAt = 0,
 ): Promise<Word[]> {
   const out: Word[] = [];
   const STEP = 170;
-  for (let from = 0; from < seconds; from += STEP) {
-    const dur = Math.min(STEP, seconds - from);
+  const end = startAt + seconds;
+  for (let from = startAt; from < end; from += STEP) {
+    const dur = Math.min(STEP, end - from);
     if (dur < 1) break;
     const aud = await video(
       env,
@@ -2554,6 +2583,65 @@ export const HEAR_PER_CHECK_S = 3 * 3600;
 /** Only so much of a long press conference is transcribed: the opening
  *  statement and the first questions. */
 export const EU_MAX_S = 1800;
+
+/** An older US Senate hearing archived without captions, heard with Whisper
+ *  a part (`HEAR_PART_S`) a check from where the hearing starts; what was
+ *  heard waits in R2 (`hearing/<id>.json`) until the end, then the speakers
+ *  are named from the printed record's turns (`hearing/<id>-turns.json`,
+ *  sent with the request; `speakerStarts` finds each turn's first words) and
+ *  the recording is kept and planned like any transcribed one. Each call
+ *  hears one part; the next call goes on from there. */
+export async function hearUncaptioned(
+  env: Env,
+  row: SourceRow,
+  comm: string,
+  filename: string,
+  o: {
+    ctx: Parameters<typeof findMoments>[1];
+    mps: Parameters<typeof findMoments>[2];
+    f: Fetch;
+  },
+): Promise<string[]> {
+  const U = await import("./ussenate");
+  const media = `${U.streamBase(comm, filename)}/master.m3u8`;
+  const key = `hearing/${row.id}.json`;
+  type Progress = { next: number; total: number; words: Word[] };
+  const saved = (await (await env.FILES.get(key))?.json<Progress>().catch(() => null)) ?? null;
+  const turnsObj = await env.FILES.get(`hearing/${row.id}-turns.json`);
+  const turns = turnsObj
+    ? ((await turnsObj.json<{ start?: number; turns?: Array<{ who: string; text: string }> }>()) ??
+      {})
+    : {};
+  const total = saved?.total ?? (await U.hlsSeconds(media, o.f));
+  if (!total) return [`US Senate ${row.title}: the recording's length could not be read.`];
+  const next = saved?.next ?? Math.max(0, turns.start ?? 0);
+  const upto = Math.min(total, next + U.HEAR_PART_S);
+  const ws = await transcribeWhole(env, media, upto - next, o.f, () => true, next);
+  const words = [...(saved?.words ?? []), ...ws];
+  if (upto < total) {
+    await env.FILES.put(key, JSON.stringify({ next: upto, total, words }));
+    const note = `Transcribing: ${Math.round(upto / 60)} of ${Math.round(total / 60)} minutes heard`;
+    await run(env.DB, "UPDATE clip_sources SET note = ? WHERE id = ?", [note, row.id]);
+    return [`US Senate ${row.title}: ${note}. Ask again to go on.`];
+  }
+  const starts = speakerStarts(
+    words,
+    (turns.turns ?? []).map((t) => ({ who: t.who, text: t.text, language: "English" })),
+  );
+  const cues = wordsToCues(words, starts);
+  const out = await keepTranscribed(env, row, {
+    media,
+    title: row.title,
+    day: row.day,
+    cues,
+    note: `Heard with Whisper (no captions in the archive), ${starts.size} speakers' turns named from the printed record`,
+    ctx: o.ctx,
+    mps: o.mps,
+    f: o.f,
+  });
+  await env.FILES.delete(key).catch(() => undefined);
+  return [`US Senate ${row.title}: read.`, ...out];
+}
 
 /** A transcribed recording kept and planned: its lines stored, its moments
  *  kept, the source marked read, and the editor run. Too little said, and

@@ -3402,6 +3402,54 @@ app.post("/clips/read", async (c) => {
   return c.json({ ok: true, job });
 });
 
+// An older US Senate hearing by its page (2026-12-18, the author asked for
+// Dario Amodei's July 2023 testimony): ?page=<the committee's hearing page>.
+// The body may carry the printed record's turns, {turns: [{who, text}]},
+// each turn's first words, which name the speakers once the hearing is
+// heard. A hearing archived without captions is heard with Whisper a part
+// a check (ussenate.ts HEAR_PART_S); ask again to go on. Files a check job.
+app.post("/clips/hearing", async (c) => {
+  const U = await import("../clips/ussenate.ts");
+  const { enqueue } = await import("../clips/jobs.ts");
+  const page = c.req.query("page") ?? "";
+  if (!/^https:\/\/www\.[a-z]+\.senate\.gov\//.test(page))
+    return c.json({ ok: false, line: "Give a senate.gov committee hearing page." });
+  const res = await fetch(page, { headers: { "user-agent": "Mozilla/5.0" } }).catch(() => null);
+  const hp = res?.ok ? U.parseHearingPage(await res.text()) : null;
+  if (!hp?.day) return c.json({ ok: false, line: "No Senate player found on that page." });
+  const id = `ussen:${hp.comm}:${hp.filename}`;
+  await run(
+    c.env.DB,
+    "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url) VALUES (?, 'ussen', ?, ?, ?)",
+    [id, `${U.committeeName(hp.comm)}: ${hp.title}`.slice(0, 300), hp.day, page],
+  );
+  await run(
+    c.env.DB,
+    "UPDATE clip_sources SET status = 'seen' WHERE id = ? AND status = 'skipped'",
+    [id],
+  );
+  const body = (await c.req.json().catch(() => ({}))) as { turns?: unknown };
+  const turns = Array.isArray(body.turns)
+    ? body.turns
+        .map((t) => t as { who?: unknown; text?: unknown })
+        .filter((t) => typeof t.who === "string" && typeof t.text === "string")
+        .map((t) => ({ who: String(t.who).slice(0, 80), text: String(t.text).slice(0, 200) }))
+        .slice(0, 800)
+    : null;
+  const turnsKey = `hearing/${id}-turns.json`;
+  if (turns || !(await c.env.FILES.head(turnsKey)))
+    await c.env.FILES.put(turnsKey, JSON.stringify({ start: hp.start, turns: turns ?? [] }));
+  const job = await enqueue(c.env, "check", "ussen", `Reading the hearing ${hp.title}`, {
+    args: { ids: [id] },
+  });
+  const row = await one<{ status: string; note: string | null }>(
+    c.env.DB,
+    "SELECT status, note FROM clip_sources WHERE id = ?",
+    [id],
+  );
+  return c.json({ ok: true, id, title: hp.title, day: hp.day, start: hp.start, row, job });
+});
+
 // A YouTube channel's brake: GET shows both; POST ?ch=1|2&open=1 opens one.
 app.get("/clips/brake", async (c) => {
   const { brakeOf } = await import("../clips/yt-brake.ts");
