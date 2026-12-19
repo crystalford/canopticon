@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T23:15:31Z",
-  "run_id": "50552553934",
+  "requested_at": "2026-12-19T23:15:53Z",
+  "run_id": "50552594546",
   "method": "POST",
-  "path": "/v1/admin/clips/stretch?job=1&source=yt:CxT4AePfLvo&from=1011.5&to=1158",
+  "path": "/v1/admin/clips/stretch?job=1&source=yt:BBqtdu4nmqI&from=1334.5&to=1428&post=Putin%20at%20the%20G20%3A%20%22it%27s%20not%20an%20invasion%22",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"bb1b5d77fbe9428b\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"95a6a8cbef5b440d\",\n    \"already\": false\n  }\n}"
 }
