@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T23:09:40Z",
-  "run_id": "50551985431",
+  "requested_at": "2026-12-19T23:10:14Z",
+  "run_id": "50552013638",
   "method": "POST",
-  "path": "/v1/admin/clips/stretch?job=1&source=yt:CxT4AePfLvo&from=765.5&to=877",
+  "path": "/v1/admin/clips/rehear?source=yt:CxT4AePfLvo&from=1030&to=1062",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"f75e621dc1d8431c\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 32 s again: 9 lines replaced 13.\",\n  \"cues\": [\n    {\n      \"t\": 1030,\n      \"end\": 1034.68,\n      \"text\": \"century, the railroads arrived with the latest and greatest technology,\"\n    },\n    {\n      \"t\": 1034.86,\n      \"end\": 1040.2,\n      \"text\": \"the steam drill. They said that it could outwork any man alive.\"\n    },\n    {\n      \"t\": 1040.56,\n      \"end\": 1044.26,\n      \"text\": \"And as legend has it, John Henry said, okay, we'll see about\"\n    },\n    {\n      \"t\": 1044.26,\n      \"end\": 1048.42,\n      \"text\": \"that. So he picked up his hammer and he literally raced the machine.\"\n    },\n    {\n      \"t\": 1048.52,\n      \"end\": 1050.66,\n      \"text\": \"He wanted to see who could do more.\"\n    },\n    {\n      \"t\": 1050.84,\n      \"end\": 1053.4,\n      \"text\": \"And shockingly, he actually won.\"\n    },\n    {\n      \"t\": 1053.64,\n      \"end\": 1056.98,\n      \"text\": \"But then he lay down and died with his hammer still in his hand.\"\n    },\n    {\n      \"t\": 1057.88,\n      \"end\": 1060.7,\n      \"text\": \"Now, I've always thought John Henry died of a broken heart or\"\n    },\n    {\n      \"t\": 1060.7,\n      \"end\": 1061.96,\n      \"text\": \"maybe of exhaustion.\"\n    }\n  ]\n}"
 }
