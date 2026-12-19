@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-19T23:51:55Z",
-  "run_id": "50556023799",
+  "requested_at": "2026-12-19T23:52:18Z",
+  "run_id": "50556052273",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=e7e840778d7d4072&headline=Carney+on+climate+at+the+G20&dek=Carney+said+Canada+regrets+that+climate+is+not+at+the+centre+of+the+G20%2C+the+table+where+more+than+85%25+of+emissions+come+from.&background=From+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.&story=G20",
+  "path": "/v1/admin/clips/page?id=3657418f79524535&headline=Carney+on+India%3A+security+talks+and+the+trade+deal&dek=Asked+about+India%2C+Carney+said+Canada+holds+formal+national+security+and+law+enforcement+talks+with+India%2C+alongside+what+he+called+the+most+comprehensive+trade+deal+India+has+done.&background=From+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.&story=G20",
   "status": 200,
   "body": "{\n  \"line\": \"Changed headline, dek, background, story.\",\n  \"ok\": true\n}"
 }
