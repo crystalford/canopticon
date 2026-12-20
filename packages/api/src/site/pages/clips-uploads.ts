@@ -141,7 +141,7 @@ function row(r: ClipRow, rank: number, youtube = false): string {
     : yt
       ? ""
       : youtube && !r.youtube_manual_at
-        ? `<form method="post" action="/op/admin/clips/youtube/send"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="from" value="uploads"><input type="hidden" name="form" value="${r.vertical_key && (len ?? 999) <= 180 ? "short" : "video"}"><button type="submit" class="btn sm primary">Upload to YouTube</button></form>`
+        ? `<form method="post" action="/op/admin/clips/youtube/send"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="from" value="uploads"><input type="hidden" name="form" value="${(len ?? 999) <= 180 ? "short" : "video"}"><button type="submit" class="btn sm primary">${(len ?? 999) <= 180 ? "Upload to YouTube as a Short" : "Upload to YouTube as a video"}</button></form>`
         : "";
   return `<li class="up-r" id="u-${r.id}"><div class="up-h"><span class="up-n">${rank}</span><div><a href="/admin/clips/${r.id}" class="ulink"><b>${esc(uploadTitle(r))}</b></a><p class="adm-k">${esc(dayWords(r.day))} · ${esc(setting(r))} · ${runTime(len)} · scored ${score}${r.post_timing ? ` (with ${r.post_timing} for timing)` : ""}${sent.length ? ` · already on ${esc(sent.join(", "))}` : ""}</p></div></div>
 <video class="up-v" controls preload="none" playsinline poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4" aria-label="${esc(uploadTitle(r))}"></video>
