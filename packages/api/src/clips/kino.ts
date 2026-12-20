@@ -286,8 +286,7 @@ export async function hearKinoPart(
       `Hearing ${Math.round(next / 60)} to ${Math.round(upto / 60)} of ${Math.round(total / 60)} minutes`,
       10,
     );
-    const { transcribeWhole } = await import("./watch");
-    const ws = await transcribeWhole(env, media, upto - next, f, () => true, next);
+    const ws = await hearParallel(env, media, next, upto, f);
     const words = [...(saved?.words ?? []), ...ws];
     const part = (saved?.part ?? 0) + 1;
     if (upto < total) {
@@ -341,6 +340,49 @@ export async function hearKinoPart(
       line: `Heard all ${Math.round(total / 60)} minutes (${cues.length} lines); the plan is filed.`,
     };
   });
+}
+
+/** Pieces heard at once: each is a call to the cutter for the sound and one
+ *  to Whisper; one at a time took about 27 seconds a piece. */
+export const HEAR_AT_ONCE = 3;
+
+/** [from, upto) of a recording through Whisper, in pieces of under three
+ *  minutes, HEAR_AT_ONCE at a time, as words in the recording's seconds. */
+export async function hearParallel(
+  env: Env,
+  media: string,
+  from: number,
+  upto: number,
+  f: Fetch = fetch,
+): Promise<Word[]> {
+  const STEP = 170;
+  const pieces: Array<[number, number]> = [];
+  for (let a = from; a < upto; a += STEP) {
+    const dur = Math.min(STEP, upto - a);
+    if (dur >= 1) pieces.push([a, dur]);
+  }
+  const { video, whisperWords } = await import("./watch");
+  const heard: Word[][] = new Array(pieces.length);
+  let i = 0;
+  const worker = async () => {
+    while (i < pieces.length) {
+      const k = i++;
+      const [a, dur] = pieces[k] as [number, number];
+      const aud = await video(
+        env,
+        "/clip/audio",
+        { url: media, start_s: a, duration_s: dur },
+        f,
+      ).catch(() => null);
+      if (!aud?.ok) continue;
+      const ws = await whisperWords(env, await aud.arrayBuffer()).catch(() => [] as Word[]);
+      heard[k] = ws
+        .filter((w) => w.start < dur)
+        .map((w) => ({ ...w, start: w.start + a, end: w.end + a }));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(HEAR_AT_ONCE, pieces.length) }, worker));
+  return heard.flatMap((x) => x ?? []);
 }
 
 /** What the scan looks for, and how it answers. */
