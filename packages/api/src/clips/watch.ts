@@ -57,6 +57,7 @@ import {
   type PlannedCut,
   type PlannedSegment,
   type SegmentOverlay,
+  TOP_STORY_OUTLETS,
   WAVE_PLAN_MIN,
   editorPrompt,
   editorSystem,
@@ -2831,6 +2832,16 @@ export async function planSession(
     : liveEvents()
         .filter((e) => s.day >= windowOf(e).from && s.day <= e.end)
         .map((e) => eventStory(e, new Date().toISOString()));
+  // The day's top story or an event on the radar is harvested: no cap of
+  // two cuts outside the House, the same bar (editor.ts, TOP_STORY_OUTLETS).
+  const harvest =
+    !isHouse(s.source, s.title) &&
+    !!storyFor(
+      s.title,
+      bigNow.filter(
+        (b) => !!(b as { event?: unknown }).event || b.outlets.length >= TOP_STORY_OUTLETS,
+      ),
+    );
   const res = await callClaude(
     env,
     {
@@ -2838,6 +2849,7 @@ export async function planSession(
         settingOf(s.source, s.title),
         !isHouse(s.source, s.title),
         ottawaDay() < HOUSE_AWAY_UNTIL,
+        harvest,
       ),
       tool: PLAN_TOOL,
       user: editorPrompt(
@@ -2888,6 +2900,7 @@ export async function planSession(
     figures,
     outside,
     bigNow.length ? Math.min(planMin, WAVE_PLAN_MIN) : planMin,
+    harvest,
   );
   // Under the ordinary bar, only a cut on one of the big stories stays.
   if (outside && bigNow.length) {

@@ -42,8 +42,11 @@ export const MAX_ITEMS = 8;
  *  quality of the clips"): whatever is cut is posted somewhere, so the bar
  *  to cut is the catch-all networks' bar to post. Back to 6 on 2026-12-18
  *  with those networks' bars (the author, after a quiet day gave one cut:
- *  the rules went back to 16 December's). */
-export const PLAN_MIN = 6;
+ *  the rules went back to 16 December's). 7 again on 2026-12-19 (the author,
+ *  after Winger's 6 from a CTV interview went to the second YouTube channel:
+ *  "then why are we clipping it in the first place"): nothing is cut that
+ *  no network would post, anywhere, on a wave or not. */
+export const PLAN_MIN = 7;
 /** Outside the House's Question Period the editor plans at most this many
  *  cuts, and none it scores under OUTSIDE_PLAN_MIN (2026-12-09, the author:
  *  a very high bar for the Senate and the other sources, and no resources
@@ -53,7 +56,13 @@ export const OUTSIDE_PLAN_MIN = 7;
 /** A cut on one of the stories everyone is on right now is planned from this
  *  score (2026-12-13, the author: the India deal ran for days and nothing was
  *  posted; "we have to treat it like surfing these waves, as they come"). */
-export const WAVE_PLAN_MIN = 6;
+export const WAVE_PLAN_MIN = 7;
+/** A story leading the national news: carried by at least this many outlets
+ *  (the India deal had 39; a quiet Saturday's third story had 3). A session on
+ *  it, or on an event on the radar, is harvested: no cap of OUTSIDE_MAX_ITEMS,
+ *  every moment that clears the bar, up to MAX_ITEMS (2026-12-19, the author:
+ *  the G20's plenaries gave nothing while a slow day's small stories were cut). */
+export const TOP_STORY_OUTLETS = 10;
 
 /** The stories every outlet is on, for the editor. */
 export function waveText(
@@ -76,6 +85,10 @@ ${news.map((w) => `- ${w.title} (${w.outlets.length} outlets)`).join("\n")}
 People are searching for these stories now and the platforms serve more of them for a day or two, then the wave passes. If this session has someone people know speaking on one of them in their own words (the clearest statement of what happened, a reaction with an edge, a figure, a hard answer), plan the best one or two such moments even though the story has been covered, and even if a cut on it was made today from another recording, as long as this one is a different voice or says something new. A cut on one of these stories is planned from ${WAVE_PLAN_MIN}. Score it honestly for the moment itself; the wave is added to its posting score separately. Still never plan the anchor or a reporter reading the news, a moment with nothing in it, or the same words again.
 `;
 }
+/** Said instead of the outside bar when the session is on an event on the
+ *  radar or the story leading the national news. */
+export const HARVEST_BAR = `This session is on the day's top story (an event on the radar or the story leading the national news), so harvest it: plan every moment in it a viewer would stop for, each on its own merits, up to ${MAX_ITEMS} cuts (a leader's charged line, a clash at the table, an admission, a figure, a sharp answer to a hard question, long exchanges included). The bar is not lower: a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut, so do not plan one. Take the people's own words, never an anchor or a reporter reading the news.`;
+
 /** Said to the editor for every session outside the House. */
 export const OUTSIDE_BAR = `This session is not the House of Commons' Question Period, so hold it to a much higher bar than a Question Period: plan at most ${OUTSIDE_MAX_ITEMS} cuts, and only moments that would stand beside the best of a day's House exchanges (real stakes, a figure people have not heard, an admission, a sharp clash). Most of these sessions give one or two such moments, and many give none: then plan none. Score as you would score Question Period; a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut.`;
 
@@ -182,6 +195,7 @@ export const editorSystem = (
   setting: string,
   outside = false,
   recess = false,
+  harvest = false,
 ) => `You are the video editor for Canopticon, an independent research publication. You have the transcript of ${setting}, sentence by sentence, from the official closed captions (a long sitting is given only around its likeliest moments, so numbers may jump in time). Plan every cut worth making from it today. There is no fixed number: a dull day may give two, a heated one ten or more. Make none that is not worth watching.
 
 Three kinds of cut:
@@ -216,7 +230,7 @@ For every cut, write:
 - "lead": true only for a moment that would lead the national news tonight (a party leader in a sharp exchange on the day's top story, a figure or admission people will talk about), never just the best of a quiet session: these are posted within minutes, and only when scored 8 or more. Most sessions have none; committees and Senate sittings rarely do.
 - "shorts": true when it works as a short vertical video for TikTok and YouTube Shorts: it makes sense with no context, the first three seconds hold attention, and it runs about a minute and a half or less.
 
-In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party.${outside ? `\n\n${recess ? OUTSIDE_RECESS_BAR : OUTSIDE_BAR}` : ""} Use the plan_cuts tool.`;
+In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party.${outside ? `\n\n${harvest ? HARVEST_BAR : recess ? OUTSIDE_RECESS_BAR : OUTSIDE_BAR}` : ""} Use the plan_cuts tool.`;
 
 export const EDITOR_SYSTEM = editorSystem("Question Period in Canada's House of Commons");
 
@@ -607,8 +621,9 @@ export function parsePlan(
   figures: EditorFigure[] = [],
   outside = false,
   planMin: number = OUTSIDE_PLAN_MIN,
+  harvest = false,
 ): { items: PlannedCut[]; dropped: string[] } {
-  const cap = outside ? OUTSIDE_MAX_ITEMS : MAX_ITEMS;
+  const cap = outside && !harvest ? OUTSIDE_MAX_ITEMS : MAX_ITEMS;
   const raw = (input as { items?: unknown } | null)?.items;
   const items: PlannedCut[] = [];
   const dropped: string[] = [];

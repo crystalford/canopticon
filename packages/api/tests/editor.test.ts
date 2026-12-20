@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isHouse } from "../src/clips/data";
 import {
   EDITOR_SYSTEM,
+  HARVEST_BAR,
   OUTSIDE_BAR,
   PLAN_TOOL,
   editorPrompt,
@@ -152,11 +153,17 @@ describe("the editor's transcript", () => {
     const outside = parsePlan(input, lines, pieces, [], true, 8);
     expect(outside.items.map((i) => i.score)).toEqual([8]);
     expect(outside.dropped.join(" ")).toContain("scored under 8");
-    // In the House too, nothing under PLAN_MIN (6; 7 from 2026-12-16 to
-    // 2026-12-18) is cut.
-    const low = parsePlan({ items: [cut(1, 4, 8), cut(7, 10, 5)] }, lines, pieces);
+    // In the House too, nothing under PLAN_MIN (7 since 2026-12-19) is cut.
+    const low = parsePlan({ items: [cut(1, 4, 8), cut(7, 10, 6)] }, lines, pieces);
     expect(low.items.map((i) => i.score)).toEqual([8]);
-    expect(low.dropped.join(" ")).toContain("scored under 6");
+    expect(low.dropped.join(" ")).toContain("scored under 7");
+    // Outside the House, two cuts at most, unless the session is the day's
+    // top story or an event on the radar: then every cut that clears the bar.
+    const three = { items: [cut(1, 2, 8), cut(4, 5, 7), cut(7, 8, 7)] };
+    expect(parsePlan(three, lines, pieces, [], true, 7).items).toHaveLength(2);
+    expect(parsePlan(three, lines, pieces, [], true, 7, true).items).toHaveLength(3);
+    expect(editorSystem("a G20 plenary", true, true, true)).toContain(HARVEST_BAR);
+    expect(editorSystem("a G20 plenary", true, true, true)).not.toContain(OUTSIDE_BAR);
     expect(editorSystem("a Senate sitting", true)).toContain(OUTSIDE_BAR);
     expect(EDITOR_SYSTEM).not.toContain(OUTSIDE_BAR);
     expect(isHouse("parlvu", "Question Period for HoC Sitting No. 180")).toBe(true);
