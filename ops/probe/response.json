@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:50:34Z",
-  "run_id": "50561513048",
+  "requested_at": "2026-12-20T00:51:03Z",
+  "run_id": "50561586237",
   "method": "POST",
-  "path": "/v1/admin/clips/rehear?source=parlvu:39591&from=16295&to=16336",
+  "path": "/v1/admin/clips/stretch?job=1&source=parlvu:39591&from=15837&to=16002",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 41 s again: 7 lines replaced 9.\",\n  \"cues\": [\n    {\n      \"t\": 16295,\n      \"end\": 16300.6,\n      \"text\": \"This is our country. We must be united for our home and for each\"\n    },\n    {\n      \"t\": 16300.6,\n      \"end\": 16308.7,\n      \"text\": \"other. Let us all lock arms and join hands in condemning this\"\n    },\n    {\n      \"t\": 16308.7,\n      \"end\": 16313.2,\n      \"text\": \"murder, standing with the family and friends of its victim.\"\n    },\n    {\n      \"t\": 16314.54,\n      \"end\": 16320.2,\n      \"text\": \"Let us all put aside our differences to stand up for the rule\"\n    },\n    {\n      \"t\": 16320.2,\n      \"end\": 16324.1,\n      \"text\": \"of law. One law for all of our people.\"\n    },\n    {\n      \"t\": 16324.38,\n      \"end\": 16329.28,\n      \"text\": \"A law made in this chamber by Canadians for Canadians.\"\n    },\n    {\n      \"t\": 16329.54,\n      \"end\": 16330.12,\n      \"text\": \"Thank you.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"3dfb1122074e4c6a\",\n    \"already\": false\n  }\n}"
 }
