@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:58:49Z",
-  "run_id": "50562270598",
+  "requested_at": "2026-12-20T00:59:08Z",
+  "run_id": "50562297385",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=b4a2e167fa0541fb&headline=Trudeau+tells+the+House+of+a+possible+link+between+India+and+Nijjar%27s+killing&dek=On+18+September+2023%2C+Trudeau+told+the+House+that+Canadian+security+agencies+were+pursuing+credible+allegations+of+a+potential+link+between+agents+of+the+Government+of+India+and+the+killing+of+Hardeep+Singh+Nijjar%2C+and+that+he+had+raised+it+with+Modi+at+the+G20.&background=From+the+House+of+Commons%27+recording+of+18+September+2023%2C+read+from+ParlVU%27s+archive.+Trudeau+gave+the+second+half+of+the+statement+in+French%3B+this+clip+is+the+English+half.&story=Canada+and+India&names=Michael%3DJustin+Trudeau",
+  "path": "/v1/admin/clips/page?id=8e1c5d9f38164568&headline=Poilievre+replies+to+Trudeau%27s+statement+on+Nijjar&dek=Replying+moments+later%2C+Poilievre+said+that+if+the+allegations+were+true+they+were+an+outrageous+affront+to+Canada%27s+sovereignty%2C+called+on+India+to+act+with+the+utmost+transparency+and+appealed+for+calm.&background=From+the+House+of+Commons%27+recording+of+18+September+2023%2C+read+from+ParlVU%27s+archive.+The+captions+misspell+Nijjar%27s+name.&story=Canada+and+India",
   "status": 200,
-  "body": "{\n  \"line\": \"Changed headline, dek, background, story, turns.\",\n  \"ok\": true\n}"
+  "body": "{\n  \"line\": \"Changed headline, dek, background, story.\",\n  \"ok\": true\n}"
 }
