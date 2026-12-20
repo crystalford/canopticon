@@ -177,7 +177,7 @@ describe("the agent, version 3 (2026-12-12)", () => {
 
   it("version 4 (2026-12-16): no download or request can hang the agent", () => {
     const run = AGENT_PS1.slice(AGENT_PS1.indexOf("function Run-Yt"));
-    expect(AGENT_VERSION).toBe("5");
+    expect(AGENT_VERSION).toBe("6");
     expect(run).toContain("$p.WaitForExit($YtMaxMs)");
     expect(run).toContain("taskkill.exe /T /F /PID $p.Id");
     expect(run).toContain("'--match-filter', '!is_live'");

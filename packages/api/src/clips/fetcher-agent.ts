@@ -172,7 +172,8 @@ function Run-Job($job) {
   }
 
   # A whole stream's sound only, for transcribing: the smallest copy, then
-  # its sound as mono AAC at 32 kb/s (about 15 MB an hour).
+  # its sound as mono MP3 at 32 kb/s (about 15 MB an hour), which can be
+  # entered anywhere without reading an index (version 6).
   if ($mode -eq 'audio') {
     $raw = Join-Path $Tmp ("{0}.raw.mp4" -f $job.id)
     Remove-Item -Force -ErrorAction SilentlyContinue $raw
@@ -182,7 +183,7 @@ function Run-Job($job) {
       return
     }
     $ErrorActionPreference = 'Continue'
-    & (Join-Path $Bin 'ffmpeg.exe') -v error -y -i $raw -vn -ac 1 -ar 16000 -c:a aac -b:a 32k -f mp4 $out 2>&1 | ForEach-Object { Log "$_" }
+    & (Join-Path $Bin 'ffmpeg.exe') -v error -y -i $raw -vn -ac 1 -ar 16000 -c:a libmp3lame -b:a 32k -f mp3 $out 2>&1 | ForEach-Object { Log "$_" }
     Remove-Item -Force -ErrorAction SilentlyContinue $raw
     if (-not (Test-Path $out)) {
       Post ("/fetcher/{0}/fail" -f $job.id) @{ error = 'ffmpeg could not take the sound out' } | Out-Null

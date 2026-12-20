@@ -20,8 +20,8 @@ import { getSecret, putSecret } from "../write/stored-key";
 // 2 (2026-12-11): fetches Deno, which yt-dlp now needs for YouTube, and
 // reports yt-dlp's own error line. 5 (2026-12-20, Kino Casino from Kick):
 // a job has a mode: a channel's list of streams, a stream's sound only, or
-// the video of one stretch.
-export const AGENT_VERSION = "5";
+// the video of one stretch. 6 (same day): a stream's sound as MP3.
+export const AGENT_VERSION = "6";
 /** The longest one download may run before the agent stops it (version 4). */
 export const YT_MAX_MIN = 90;
 /** Bytes in each uploaded part but the last (R2 wants equal parts). */
@@ -154,8 +154,10 @@ export async function claimNext(env: Env, version: string): Promise<FetchJob | n
   return next;
 }
 
-// A stream's sound is kept as AAC in an MP4 file (.m4a), so the address
-// the cutter reads it at, which ends in .mp4, holds what it says.
+// A stream's sound is MP3 since version 6 (2026-12-20: in an MP4 the
+// whole index of a thirteen-hour stream was read for every three-minute
+// piece heard, and one 90-minute part took over twenty minutes); MP3 can be
+// entered anywhere. The key keeps .mp4; the address says which.
 const keyOf = (id: string) => `fetched/${id}.mp4`;
 
 /** Start the upload of a fetched video. */
@@ -163,7 +165,7 @@ export async function beginUpload(env: Env, id: string): Promise<{ ok: boolean; 
   const j = await one<FetchJob>(env.DB, "SELECT * FROM fetch_jobs WHERE id = ?", [id]);
   if (!j || j.status !== "claimed") return { ok: false, line: "No such job waiting." };
   const up = await env.FILES.createMultipartUpload(keyOf(id), {
-    httpMetadata: { contentType: j.mode === "audio" ? "audio/mp4" : "video/mp4" },
+    httpMetadata: { contentType: j.mode === "audio" ? "audio/mpeg" : "video/mp4" },
   });
   await run(env.DB, "UPDATE fetch_jobs SET upload_id = ?, parts = '[]', key = ? WHERE id = ?", [
     up.uploadId,
@@ -273,8 +275,9 @@ export async function failFetch(env: Env, id: string, error: string): Promise<vo
   );
 }
 
-/** Where the cutter reads a fetched file. */
-export const fetchedUrl = (token: string) => `https://canopticon.com/clips/home/${token}.mp4`;
+/** Where the cutter reads a fetched file (a Kino stream's sound as .mp3). */
+export const fetchedUrl = (token: string, ext: "mp4" | "mp3" = "mp4") =>
+  `https://canopticon.com/clips/home/${token}.${ext}`;
 
 export interface AgentStatus {
   seenAt: string | null;
