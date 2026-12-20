@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:45:47Z",
-  "run_id": "50561092104",
-  "method": "GET",
-  "path": "/v1/admin/clips/footage?source=parlvu:39591&from=15830&to=16400",
+  "requested_at": "2026-12-20T00:46:45Z",
+  "run_id": "50561140014",
+  "method": "POST",
+  "path": "/v1/admin/clips/rehear?source=parlvu:39591&from=15838&to=15900",
   "status": 200,
-  "body": "{\n  \"source\": \"parlvu:39591\",\n  \"lines\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 62 s again: 14 lines replaced 15.\",\n  \"cues\": [\n    {\n      \"t\": 15838,\n      \"end\": 15843.94,\n      \"text\": \"Mr. Speaker, today I'm rising to inform the House of an extremely\"\n    },\n    {\n      \"t\": 15843.94,\n      \"end\": 15847.7,\n      \"text\": \"serious matter. I just informed the leaders of the opposition\"\n    },\n    {\n      \"t\": 15847.7,\n      \"end\": 15851.32,\n      \"text\": \"directly, but I want now to speak with all Canadians.\"\n    },\n    {\n      \"t\": 15852.36,\n      \"end\": 15856.78,\n      \"text\": \"Over the past number of weeks, Canadian security agencies have\"\n    },\n    {\n      \"t\": 15856.78,\n      \"end\": 15861.32,\n      \"text\": \"been actively pursuing credible allegations of a potential link\"\n    },\n    {\n      \"t\": 15861.32,\n      \"end\": 15865.92,\n      \"text\": \"between agents of the government of India and the killing of\"\n    },\n    {\n      \"t\": 15865.92,\n      \"end\": 15869.12,\n      \"text\": \"a Canadian citizen, Hardeep Singh Nijjar.\"\n    },\n    {\n      \"t\": 15871.98,\n      \"end\": 15873.98,\n      \"text\": \"Canada is a rule -of -law country.\"\n    },\n    {\n      \"t\": 15874.34,\n      \"end\": 15877.86,\n      \"text\": \"The protection of our citizens and defence of our sovereignty\"\n    },\n    {\n      \"t\": 15877.86,\n      \"end\": 15883.16,\n      \"text\": \"are fundamental. Our top priorities have therefore been, one,\"\n    },\n    {\n      \"t\": 15883.48,\n      \"end\": 15888,\n      \"text\": \"that our law enforcement and security agencies ensure the continued\"\n    },\n    {\n      \"t\": 15888,\n      \"end\": 15890.92,\n      \"text\": \"safety of all Canadians, and, two,\"\n    },\n    {\n      \"t\": 15891.96,\n      \"end\": 15897.18,\n      \"text\": \"that all steps be taken to hold perpetrators of this murder to\"\n    },\n    {\n      \"t\": 15897.18,\n      \"end\": 15899.96,\n      \"text\": \"account. Canada has... Canada has...\"\n    }\n  ]\n}"
 }
