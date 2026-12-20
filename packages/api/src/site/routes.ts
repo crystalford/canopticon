@@ -1451,7 +1451,8 @@ app.put("/fetcher/:id{[a-f0-9]{16}}/part/:n{[0-9]{1,5}}", async (c) => {
 });
 // A fetched video, for the cutter, at its unlisted address.
 app.get("/clips/home/:file", async (c) => {
-  const m = /^([a-f0-9]{40})\.mp4$/.exec(c.req.param("file"));
+  // A Kino stream's sound is MP3 (kino.ts, version 6 of the downloader).
+  const m = /^([a-f0-9]{40})\.(mp4|mp3)$/.exec(c.req.param("file"));
   if (!m) return c.notFound();
   const j = await one<{ key: string | null }>(
     c.env.DB,
@@ -1459,7 +1460,12 @@ app.get("/clips/home/:file", async (c) => {
     [m[1]],
   ).catch(() => null);
   if (!j?.key) return c.notFound();
-  return fromR2(c.env.FILES, j.key, c.req.header("range"), "video/mp4");
+  return fromR2(
+    c.env.FILES,
+    j.key,
+    c.req.header("range"),
+    m[2] === "mp3" ? "audio/mpeg" : "video/mp4",
+  );
 });
 app.get("/clips/rec/:file", async (c) => {
   const m = /^([a-f0-9]{48})\.(mp4|webm)$/.exec(c.req.param("file"));

@@ -173,7 +173,7 @@ describe("Kino Casino from Kick", () => {
   });
 
   it("gives the home downloader the new kinds of work", () => {
-    expect(AGENT_VERSION).toBe("5");
+    expect(AGENT_VERSION).toBe("6");
     for (const m of ["'list'", "'audio'", "'section'", "--flat-playlist", "--download-sections"])
       expect(AGENT_PS1).toContain(m);
     // No template interpolation leaked into the PowerShell.

@@ -61,8 +61,9 @@ export const LIST_EVERY_H = 2;
 export const KICK_KEEP_DAYS = 7;
 /** Streams asked for (their sound) a check, at most. */
 export const AUDIO_PER_CHECK = 2;
-/** Seconds of a stream heard in one Admin job (about eight minutes of work). */
-export const HEAR_PART_S = 5400;
+/** Seconds of a stream heard in one Admin job (a few minutes of work; a
+ *  90-minute part ran past twenty minutes on the first stream). */
+export const HEAR_PART_S = 1800;
 /** The longest stream read, in seconds. */
 export const KINO_MAX_S = 14 * 3600;
 /** Sentences the scan reads in one call. */
@@ -266,13 +267,16 @@ export async function hearKinoPart(
       [id],
     );
     if (!row || row.status !== "seen") return { ok: true, line: "Already read." };
-    const job = await one<{ token: string | null; seconds: number | null }>(
+    const job = await one<{ id: string; token: string | null; seconds: number | null }>(
       env.DB,
-      "SELECT token, seconds FROM fetch_jobs WHERE source_id = ? AND mode = 'audio' AND status = 'done'",
+      "SELECT id, token, seconds FROM fetch_jobs WHERE source_id = ? AND mode = 'audio' AND status = 'done'",
       [id],
     );
     if (!job?.token) return { ok: false, line: "Its sound has not arrived." };
-    const media = fetchedUrl(job.token);
+    const head = await env.FILES.head(`fetched/${job.id}.mp4`).catch(() => null);
+    const mime = head?.httpMetadata?.contentType ?? "";
+    // Sound fetched by version 6 is MP3; the first stream's was MP4.
+    const media = fetchedUrl(job.token, mime.includes("mpeg") ? "mp3" : "mp4");
     const saved = await (await env.FILES.get(progressKey(id)))?.json<Progress>().catch(() => null);
     const total = Math.min(saved?.total ?? job.seconds ?? 0, KINO_MAX_S);
     if (!total) return { ok: false, line: "The length of its sound is not known." };
