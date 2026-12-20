@@ -142,13 +142,19 @@ export async function kinoStep(
   o: { now: Date; f: Fetch; ottawaDay: (d?: Date) => string },
 ): Promise<string[]> {
   const lines: string[] = [];
+  // Held (2026-12-20, Chris: stop after the first batch so he can watch it
+  // and give feedback): no new list and no new stream asked for; streams
+  // already asked for are still heard, planned and cut.
+  const held = await kinoHeld(env);
+  if (held)
+    lines.push("Kino Casino: held, finishing the streams already started and taking no new ones.");
   // One list a two-hour slot, and none while one waits for the computer.
   const waiting = await one<{ n: number }>(
     env.DB,
     "SELECT COUNT(*) AS n FROM fetch_jobs WHERE mode = 'list' AND status IN ('queued', 'claimed') AND source_id LIKE ?",
     [`kick-list:${KINO.slug}:%`],
   ).catch(() => null);
-  if (!waiting?.n) await requestFetch(env, listKey(o.now), `${KINO.page}/videos`, "list");
+  if (!waiting?.n && !held) await requestFetch(env, listKey(o.now), `${KINO.page}/videos`, "list");
   const listed = await one<{ result: string | null; done_at: string | null }>(
     env.DB,
     "SELECT result, done_at FROM fetch_jobs WHERE mode = 'list' AND status = 'done' AND source_id LIKE ? ORDER BY done_at DESC LIMIT 1",
@@ -194,7 +200,7 @@ export async function kinoStep(
     `SELECT id, page_url, title FROM clip_sources s WHERE source = 'kino' AND id LIKE 'kick:%' AND status = 'seen'
        AND NOT EXISTS (SELECT 1 FROM fetch_jobs j WHERE j.source_id = s.id)
      ORDER BY day DESC LIMIT ?`,
-    [inPipe?.n ? 0 : AUDIO_PER_CHECK],
+    [inPipe?.n || held ? 0 : AUDIO_PER_CHECK],
   ).catch(() => []);
   for (const w of want) {
     await requestFetch(env, w.id, w.page_url, "audio");
@@ -832,4 +838,17 @@ export async function setKinoPace(env: Env, p: Partial<KinoPace>): Promise<KinoP
   const { putSecret } = await import("../write/stored-key");
   await putSecret(env, "kino_pace", JSON.stringify(next), "set");
   return next;
+}
+
+/** Kino held: no new streams listed or asked for (kept as `kino_hold`). */
+export async function kinoHeld(env: Env): Promise<boolean> {
+  const { getSecret } = await import("../write/stored-key");
+  const s = await getSecret(env, "kino_hold").catch(() => ({ value: null }));
+  return s?.value === "1";
+}
+
+export async function setKinoHeld(env: Env, on: boolean): Promise<boolean> {
+  const { putSecret } = await import("../write/stored-key");
+  await putSecret(env, "kino_hold", on ? "1" : "0", "set");
+  return on;
 }
