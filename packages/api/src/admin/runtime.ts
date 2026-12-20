@@ -3437,9 +3437,14 @@ app.post("/clips/archive", async (c) => {
     ).catch(() => null);
     if (r?.ok) {
       const xml = await r.text();
-      names.push(
-        ...[...xml.matchAll(/<Affiliation[^>]*>([^<]*)<\/Affiliation>/g)].map((x) => x[1] ?? ""),
-      );
+      // Members' names only: no titles ("The Speaker", "Right Hon.") or roles.
+      for (const x of xml.matchAll(/<Affiliation[^>]*>([^<]*)<\/Affiliation>/g)) {
+        const n = (x[1] ?? "")
+          .replace(/\(.*$/, "")
+          .replace(/\b(The|Right|Hon|Mr|Mrs|Ms|Dr|Speaker|Acting|Deputy|Assistant)\b\.?/g, "")
+          .trim();
+        if (n) names.push(n);
+      }
       texts.push(xml.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " "));
     }
   }
