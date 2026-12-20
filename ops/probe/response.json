@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T22:22:42Z",
-  "run_id": "50688018989",
+  "requested_at": "2026-12-20T22:23:08Z",
+  "run_id": "50688066023",
   "method": "GET",
-  "path": "/v1/admin/clips/frames?id=f799a2982b414f6e&at=5&v=1",
+  "path": "/v1/admin/clips/frames?id=c8d4d8a641a74305&at=5&v=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"url\": \"https://canopticon.com/clips/f799a2982b414f6e-v.mp4\",\n  \"frames\": [\n    {\n      \"at\": 5,\n      \"error\": \"500 {\\\"ok\\\":false,\\\"error\\\":\\\"ffmpeg: https://canopticon.com/clips/f799a2982b414f6e-v.mp4: Server returned 404 Not Found\\\\n\\\"}\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"url\": \"https://canopticon.com/clips/c8d4d8a641a74305-v.mp4\",\n  \"frames\": [\n    {\n      \"at\": 5,\n      \"error\": \"500 {\\\"ok\\\":false,\\\"error\\\":\\\"ffmpeg: https://canopticon.com/clips/c8d4d8a641a74305-v.mp4: Server returned 404 Not Found\\\\n\\\"}\"\n    }\n  ]\n}"
 }
