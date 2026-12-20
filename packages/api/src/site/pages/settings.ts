@@ -21,6 +21,8 @@ export interface SettingsArgs {
   youtube?: string | null;
   /** The second YouTube channel's name, when connected (2026-12-12). */
   youtube2?: string | null;
+  /** The Kino Casino channel (kino.ts). */
+  youtube3?: string | null;
   /** Whether the main channel's key may read YouTube Analytics (2026-12-15):
    *  null when not known yet. */
   ytAnalytics?: boolean | null;
@@ -88,6 +90,25 @@ export function fetcherRow(f: NonNullable<SettingsArgs["fetcher"]>): string {
     ? `${mark(on)}<span class="sh-acc-n"><strong>Home downloader</strong> ${on ? `is running (asked for work ${esc(agoWords(st.seenAt))}, version ${esc(st.version ?? "?")})` : st.seenAt ? `last asked for work ${esc(agoWords(st.seenAt))}: is the computer on?` : "is set up but has not asked for work yet"}. This week: ${st.done} downloaded, ${st.queued} waiting${st.failed ? `, ${st.failed} failed` : ""}.</span>`
     : `${mark(false)}<span class="sh-acc-n"><strong>Home downloader</strong> is not set up. It runs on your Windows computer and downloads the YouTube videos the clipper asks for (YouTube refuses cloud servers), for free.</span>`;
   return `<ul class="sh-accs"><li class="sh-acc">${status}<form method="post" action="/op/admin/fetcher/setup"><button type="submit" class="btn sm${f.hasToken ? " ghost" : " primary"}">${f.hasToken ? "Make a new key" : "Set it up"}</button></form></li></ul>${setup}${recent}<p class="adm-k">To remove it from the computer: <code>powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://canopticon.com/fetcher/uninstall.ps1 | iex"</code></p>`;
+}
+
+/** The Kino Casino channel (2026-12-20, clips/kino.ts): a third channel
+ *  under the same Google login, for Kino Casino's clips only. */
+export function kinoChannelRow(
+  main: string | null | undefined,
+  kino: string | null | undefined,
+): string {
+  if (kino)
+    return `<ul class="sh-accs"><li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Kino Casino channel</strong>: <strong>${esc(kino)}</strong> takes Kino Casino's clips, and nothing else goes there</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="youtube3_oauth"><button type="submit" class="btn sm ghost">Disconnect</button></form></li></ul>`;
+  if (!main)
+    return `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>Kino Casino channel</strong>: connect the main YouTube channel first; the Kino channel uses the same Google app.</span></li></ul>`;
+  return `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>Kino Casino channel</strong> is not connected, so Kino Casino's clips wait in Admin. <span class="ulink">Connect it</span></summary>
+<ol class="cl-steps">
+<li>In YouTube, make the channel if it is not made yet: signed in with the same Google account as ${esc(main)}, open your picture, then <strong>Settings → Add or manage your channels → Create a channel</strong>, and give it its name. (Or rename a channel you already have, under YouTube Studio's <strong>Customisation → Basic info</strong>.)</li>
+<li>Back here, press <strong>Connect the Kino channel</strong>. Google's screen lists your own account and then each channel: pick the Kino channel, not ${esc(main)} or the second channel. Press Advanced and Go to canopticon.com if Google warns, tick every permission and press Continue.</li>
+<li>Settings then shows the channel's name and @handle so you can check it is the right one. Nothing to paste: it uses the Google app you already connected.</li>
+</ol>
+<form method="post" action="/op/admin/clips/youtube/start"><input type="hidden" name="kino" value="1"><button type="submit" class="btn sm primary">Connect the Kino channel</button></form></details></li></ul>`;
 }
 
 /** Direct YouTube uploads (clips/youtube.ts): connected, or how to connect. */
@@ -243,7 +264,7 @@ export function renderSettings(a: SettingsArgs): string {
     `<section class="adm-card adm-set" aria-labelledby="set-${id}"><div class="adm-set-h"><h2 id="set-${id}">${esc(title)}</h2><p>${note}</p></div>${inner}</section>`;
   const body = `${adminHead("Settings", "Connections and keys. Each is tested when you paste it, stored encrypted and never shown again.")}${flash}
 ${section("clips", "Clips and research", `Claude reads each Question Period, plans the cuts and runs the writing workspace (${claude}). X posts the clips you or autopilot queue, at most four a weekday. Apify reads CPAC's YouTube videos, which YouTube will not serve to the site directly.`, clipConnections(a))}
-${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null, a.ytAnalytics2 ?? null, a.ytPlaylists ?? null, a.ytPlaylists2 ?? null))}
+${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null, a.ytAnalytics2 ?? null, a.ytPlaylists ?? null, a.ytPlaylists2 ?? null) + kinoChannelRow(a.youtube, a.youtube3))}
 ${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}
 ${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
 ${section("factcheck", "Fact-checks", "Published fact-checks from newsrooms, looked up for each new clip. A match waits on the clip's Admin page until you choose to show it.", factcheckRow(a.factcheck ?? null))}

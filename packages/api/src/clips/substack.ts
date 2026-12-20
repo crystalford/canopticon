@@ -152,7 +152,7 @@ export async function substackLane(env: Env, now = new Date()): Promise<SubRow[]
     env.DB,
     `SELECT id, day, headline, dek, related, story, ${score} AS post_score, substack_sent FROM clip_moments
      WHERE day >= ? AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND substack_sent IS NULL
-       AND post_score IS NOT NULL
+       AND post_score IS NOT NULL AND source_id NOT LIKE 'kick%'
        AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= 900
        AND ${score} >= CASE WHEN (SELECT source FROM clip_sources s WHERE s.id = clip_moments.source_id) IN ${NEWS_KEYS}
          THEN ${SUBSTACK_MIN_SCORE + 1} ELSE ${SUBSTACK_MIN_SCORE} END

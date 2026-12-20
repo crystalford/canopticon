@@ -366,6 +366,7 @@ const SENATE_COMMITTEES: Record<string, string> = {
 
 /** Where it was said, in words. */
 export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">): string {
+  if (r.source === "kino") return "Kino Casino";
   if (r.source === "cpac") return r.source_title.replace(/\s+[–-]\s+\w+ \d{1,2}, \d{4}$/, "");
   if (r.source === "fed") return "the US Federal Reserve's press conference";
   if (r.source === "un") return "the UN Security Council";
@@ -492,9 +493,11 @@ export type Room =
   | "wh"
   | "state"
   | "boc"
-  | "news";
+  | "news"
+  | "kino";
 
 const roomOfSource = (source: string, title: string): Room => {
+  if (source === "kino") return "kino";
   if (source === "cpac") return "cpac";
   if (source === "pmo") return "pmo";
   if (source === "wh") return "wh";
@@ -510,6 +513,12 @@ const roomOfSource = (source: string, title: string): Room => {
   if (source === "senvu") return /^Senate sitting/i.test(title) ? "senate" : "committees";
   return /^(?:Question Period|HoC Sitting)/i.test(title) ? "house" : "committees";
 };
+
+/** Kino Casino's recordings (kino.ts): a stream ("kick:") or a stretch of
+ *  one ("kicks:"). Its cuts go to the Kino channel only, so every other
+ *  posting line and the Parliament passes leave them out. */
+export const NOT_KINO = "source_id NOT LIKE 'kick%'";
+export const KINO_ONLY = "source_id LIKE 'kick%'";
 
 export function roomsOf(
   r: Pick<ClipRow, "source" | "source_title" | "segments" | "source_id">,
@@ -562,6 +571,7 @@ export function credited(post: string, r: Pick<ClipRow, "source" | "segments">):
     cbc: "CBC News",
     ctv: "CTV News",
     global: "Global News",
+    kino: "Kino Casino",
   };
   const name = fromCpac ? "CPAC" : yt[r.source];
   if (!name || post.includes(name)) return post;
@@ -595,6 +605,7 @@ export function sourceLink(r: ClipRow): { href: string; label: string } | null {
   if (r.source === "nasa") return { href: r.page_url, label: "The full video in NASA's library" };
   if (r.source === "ussen")
     return { href: r.page_url, label: "The full hearing on the committee's site" };
+  if (r.source === "kino") return { href: r.page_url, label: "The full stream on Kick" };
   if (["pmo", "wh", "state", "boc", "cbc", "ctv", "global"].includes(r.source))
     return {
       href: `${r.page_url}&t=${Math.floor(r.start_s)}s`,

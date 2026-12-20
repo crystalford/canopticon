@@ -47,7 +47,8 @@ export type JobKind =
   | "insights"
   | "review"
   | "closeup"
-  | "find";
+  | "find"
+  | "kino";
 
 export interface Job {
   id: string;
@@ -88,6 +89,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   review: 90,
   closeup: 240,
   find: 180,
+  kino: 240,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -112,6 +114,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   review: "Claude is reading the week's numbers",
   closeup: "Finding the speaker",
   find: "Finding the words",
+  kino: "Hearing the stream",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -326,11 +329,11 @@ async function runOne(
     case "youtube": {
       const { sendYouTube } = await import("./youtube");
       let form: "short" | "video" | undefined;
-      let channel: 1 | 2 = 1;
+      let channel: 1 | 2 | 3 = 1;
       try {
         const a = JSON.parse(j.args ?? "{}") as { form?: string; channel?: number };
         if (a.form === "short" || a.form === "video") form = a.form;
-        if (a.channel === 2) channel = 2;
+        if (a.channel === 2 || a.channel === 3) channel = a.channel;
       } catch {}
       return sendYouTube(env, id, { f, channel, ...(form ? { form } : {}) });
     }
@@ -371,6 +374,12 @@ async function runOne(
     case "practice": {
       const r = await renderCommentary(env, id, f);
       return { ok: r.ok, line: r.line };
+    }
+    case "kino": {
+      // Kino Casino (kino.ts): one part of a stream heard; the last part
+      // plans the cuts. The target is "<recording>#<part>".
+      const { hearKinoPart } = await import("./kino");
+      return hearKinoPart(env, String(j.target ?? ""), f, stage);
     }
     case "find": {
       // Find this moment (2026-12-17): read the linked recording if need

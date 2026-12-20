@@ -28,9 +28,10 @@ export type SourceKey =
   | "nasa"
   | "cbc"
   | "ctv"
-  | "global";
+  | "global"
+  | "kino";
 
-export type SourceGroup = "canada" | "world" | "commentary";
+export type SourceGroup = "canada" | "world" | "commentary" | "shows";
 
 export interface ClipSource {
   key: SourceKey;
@@ -286,6 +287,18 @@ export const CLIP_SOURCES: readonly ClipSource[] = [
     room: "news",
     downloader: true,
     how: "Reads Global News's YouTube feed each check and asks for a video only when it is a national story that touches this site's subjects or today's headlines (never local, weather, crime or sport): three a day, downloaded on your computer, transcribed and planned. Its cuts go out like any clip and are marked as commentary candidates.",
+  },
+  {
+    key: "kino",
+    name: "Kino Casino (Kick)",
+    symbol: "Kc",
+    group: "shows",
+    what: "PPP's rants and the show's segments on DarkSydePhil and Jeremy Hambly, from its streams on Kick.",
+    terms: "Clipped with the show's permission; Kino Casino named on screen.",
+    href: "https://kick.com/kinocasinogaming",
+    room: "kino",
+    downloader: true,
+    how: "Every two hours your computer reads the channel's list of past streams on Kick (with yt-dlp) and downloads the sound of each new one. The sound is transcribed here a part at a time, a cheap scan marks where PPP rants or the hosts talk about DSP or The Quartering, and Claude plans the cuts from those stretches only, scored 7 or more. Your computer then downloads the video of each planned stretch, and it is cut. Kick keeps a replay seven days. Its cuts go only to the Kino channel.",
   },
 ];
 

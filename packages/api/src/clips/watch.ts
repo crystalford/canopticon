@@ -40,6 +40,7 @@ import {
   listEpisodes as listCpacEpisodes,
 } from "./cpacweb";
 import {
+  NOT_KINO,
   type RoundupNote,
   SHORT_FORM_MAX_S,
   VERTICAL_MAX_S,
@@ -1492,6 +1493,20 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     lines.push(`YouTube sources failed: ${(err as Error).message}`);
   }
 
+  // 1b (Kino Casino from Kick, 2026-12-20, kino.ts): the channel's list
+  // read on the author's computer, each new stream's sound fetched and heard
+  // a part at a time as Admin jobs, the stretches the editor planned fetched
+  // and cut. Its cuts go to the Kino channel only.
+  if (want("kino"))
+    await forSource("kino", async () => {
+      try {
+        const { kinoStep } = await import("./kino");
+        lines.push(...(await kinoStep(env, { now, f, ottawaDay })));
+      } catch (err) {
+        lines.push(`Kino Casino failed: ${(err as Error).message}`);
+      }
+    });
+
   // 1b (CPAC's own site, 2026-12-10): press conferences from Headline
   // Politics, the Canadian politics there is while the House is away. Read
   // when archived, at most CPAC_WEB_PER_CHECK a check and CPAC_WEB_PER_DAY a
@@ -2228,7 +2243,7 @@ export async function rescoreClips(
     env.DB,
     `SELECT id, day, kind, headline, dek, why, speaker, start_s, end_s, clip_start, clip_end FROM clip_moments
      WHERE status IN ('cut', 'planned', 'cutting') AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week')
-       AND day >= date('now', ?) ${all_ ? "" : "AND post_score IS NULL"} ORDER BY day DESC LIMIT 80`,
+       AND ${NOT_KINO} AND day >= date('now', ?) ${all_ ? "" : "AND post_score IS NULL"} ORDER BY day DESC LIMIT 80`,
     [`-${days} days`],
   ).catch(() => []);
   if (!rows.length) return { ok: true, line: "Every recent cut already has a score." };
@@ -2469,27 +2484,29 @@ export function settingOf(source: string, title: string): string {
 
 /** The name burned into the video's corner as its source. */
 export const sourceName = (source: string) =>
-  YT_SOURCES.has(source)
-    ? ytCredit(source)
-    : source === "cpac"
-      ? "CPAC"
-      : source === "ussen"
-        ? "US Senate"
-        : source === "senvu"
-          ? "Senate of Canada"
-          : source === "fed"
-            ? "Federal Reserve"
-            : source === "un"
-              ? "UN Web TV"
-              : source === "dvids"
-                ? "US Department of War"
-                : source === "unifeed"
-                  ? "United Nations"
-                  : source === "eu"
-                    ? "European Commission (© European Union, CC BY 4.0)"
-                    : source === "nasa"
-                      ? "NASA"
-                      : "House of Commons";
+  source === "kino"
+    ? "Kino Casino"
+    : YT_SOURCES.has(source)
+      ? ytCredit(source)
+      : source === "cpac"
+        ? "CPAC"
+        : source === "ussen"
+          ? "US Senate"
+          : source === "senvu"
+            ? "Senate of Canada"
+            : source === "fed"
+              ? "Federal Reserve"
+              : source === "un"
+                ? "UN Web TV"
+                : source === "dvids"
+                  ? "US Department of War"
+                  : source === "unifeed"
+                    ? "United Nations"
+                    : source === "eu"
+                      ? "European Commission (© European Union, CC BY 4.0)"
+                      : source === "nasa"
+                        ? "NASA"
+                        : "House of Commons";
 
 /** A cut goes on the site when made, every source alike (since 2026-12-11,
  *  when news outlets' cuts stopped being commentary only; ytsrc.ts). */
@@ -2956,7 +2973,7 @@ export async function planSession(
   };
 }
 
-async function keepPlanned(
+export async function keepPlanned(
   env: Env,
   s: SourceRow,
   it: PlannedCut,
@@ -3034,7 +3051,7 @@ async function joinableItems(
     `SELECT m.id, m.kind, m.day, m.source_id, s.title, s.source, m.headline, m.dek, m.story, m.related, m.segments
      FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
      WHERE m.day >= ? AND m.day <= ? AND m.status IN ('cut', 'planned') AND m.segments IS NOT NULL
-       AND COALESCE(m.kind, 'clip') IN ('clip', 'exchange', 'thread')
+       AND COALESCE(m.kind, 'clip') IN ('clip', 'exchange', 'thread') AND m.${NOT_KINO}
      ORDER BY m.day DESC, m.score DESC LIMIT 60`,
     [since, today],
   ).catch(() => []);
@@ -3706,7 +3723,7 @@ export async function cutNextPlanned(
   const unscored = await one<{ n: number }>(
     env.DB,
     `SELECT COUNT(*) AS n FROM clip_moments WHERE status = 'planned' AND post_score IS NULL
-       AND COALESCE(kind, 'clip') != 'week' AND day >= ?`,
+       AND COALESCE(kind, 'clip') != 'week' AND day >= ? AND ${NOT_KINO}`,
     [since],
   ).catch(() => null);
   if (unscored?.n) await rescoreClips(env, f, 3).catch(() => null);
@@ -3722,7 +3739,7 @@ export async function cutNextPlanned(
   const rows = await all<{ id: string; headline: string | null }>(
     env.DB,
     `SELECT id, headline FROM clip_moments WHERE status = 'planned' AND segments IS NOT NULL AND day >= ?
-       AND (kind = 'week' OR post_score IS NOT NULL)
+       AND (kind = 'week' OR post_score IS NOT NULL) AND ${NOT_KINO}
      ORDER BY day DESC, lead DESC, score DESC LIMIT ?`,
     [since, n * 4],
   ).catch(() => []);

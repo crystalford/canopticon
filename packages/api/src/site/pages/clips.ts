@@ -43,6 +43,10 @@ import { kindLine } from "./head";
 
 const SPEAKER_NOTE =
   "House of Commons proceedings, reproduced under the Speaker's permission. This is not an official record; the official record is Hansard.";
+/** Kino Casino's clips (kino.ts), cut from its Kick streams with the show's
+ *  permission. */
+const KINO_NOTE =
+  "Cut from Kino Casino's stream on Kick, with the show's permission. The words above were transcribed by machine from the sound, so names and words can be misheard.";
 const SENATE_NOTE =
   "Senate of Canada proceedings, reproduced under the Senate's permission. This is not an official record; the official record is the Debates of the Senate and the committees' transcripts.";
 
@@ -91,6 +95,7 @@ export const ROOMS: Array<{ id: Room; name: string }> = [
   { id: "state", name: "State Department" },
   { id: "boc", name: "Bank of Canada" },
   { id: "news", name: "News commentary" },
+  { id: "kino", name: "Kino Casino" },
 ];
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -248,11 +253,15 @@ export function renderClips(
   const counts = new Map<Room, number>();
   for (const r of rows) for (const x of roomsOf(r)) counts.set(x, (counts.get(x) ?? 0) + 1);
   const room = ROOMS.find((x) => x.id === opts.room && counts.get(x.id))?.id;
-  const shown = newestFirst(room ? rows.filter((r) => roomsOf(r).includes(room)) : rows);
+  // Kino Casino's clips (kino.ts) show in their own room only: the page
+  // opens on the news.
+  const shown = newestFirst(
+    room ? rows.filter((r) => roomsOf(r).includes(room)) : rows.filter((r) => r.source !== "kino"),
+  );
   const rooms = ROOMS.filter((x) => counts.get(x.id));
   const filter =
     rooms.length > 1
-      ? `<nav class="seg clip-rooms" aria-label="Where it was said"><a href="/videos"${room ? "" : ' aria-current="true"'}>All <span class="n">${rows.length}</span></a>${rooms
+      ? `<nav class="seg clip-rooms" aria-label="Where it was said"><a href="/videos"${room ? "" : ' aria-current="true"'}>All news <span class="n">${rows.filter((r) => r.source !== "kino").length}</span></a>${rooms
           .map(
             (x) =>
               `<a href="/videos?in=${x.id}"${room === x.id ? ' aria-current="true"' : ""}>${esc(x.name)} <span class="n">${counts.get(x.id)}</span></a>`,
@@ -276,6 +285,7 @@ export function renderClips(
     ...(rows.some((r) => roomsOf(r).includes("fed")) ? [FED_NOTE] : []),
     ...(rows.some((r) => roomsOf(r).includes("un")) ? [UN_NOTE] : []),
     ...(rows.some((r) => roomsOf(r).includes("pentagon")) ? [DVIDS_NOTE] : []),
+    ...(rows.some((r) => r.source === "kino") ? [KINO_NOTE] : []),
   ];
   const body = `${pageHead({
     title: "Videos",
@@ -392,7 +402,7 @@ export function renderClip(
       "Captions",
       us
         ? "The US Senate's live captions"
-        : yt
+        : yt || r.source === "kino"
           ? "A machine transcript of the video's sound"
           : ns
             ? "NASA's captions"
@@ -439,7 +449,9 @@ export function renderClip(
                     ? "From the US Senate"
                     : YT_SOURCES.has(r.source)
                       ? `From ${ytFrom(r.source)}`
-                      : "From CPAC",
+                      : r.source === "kino"
+                        ? "From Kino Casino"
+                        : "From CPAC",
     },
     cap(where),
   )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>
@@ -454,7 +466,7 @@ ${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href=
 ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}
 <h2>Source</h2>
 <p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
-<p class="clip-src">${yt ? esc(ytNote(r.source)) : us ? esc(USSEN_NOTE) : ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
+<p class="clip-src">${r.source === "kino" ? esc(KINO_NOTE) : yt ? esc(ytNote(r.source)) : us ? esc(USSEN_NOTE) : ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
 </div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div></article>`;
   return shell({
     title,
