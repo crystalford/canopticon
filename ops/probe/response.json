@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:40:33Z",
-  "run_id": "50560554930",
-  "method": "GET",
-  "path": "/v1/admin/clips/recordings?q=zzqqzz&days=1&source=yt:x8xIwWxRfBM",
+  "requested_at": "2026-12-20T00:42:05Z",
+  "run_id": "50560726172",
+  "method": "POST",
+  "path": "/v1/admin/clips/archive?event=39591&day=2023-09-18&han=441/219",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"4ba255803f184441\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 636.5,\n      \"end_s\": 749.5,\n      \"headline\": \"Carney on the Stellantis deal\",\n      \"post_score\": 7,\n      \"error\": null,\n      \"created_at\": \"2026-12-19 23:30:21\"\n    },\n    {\n      \"id\": \"3657418f79524535\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 575.5,\n      \"end_s\": 636,\n      \"headline\": \"Carney on India: security talks and the trade deal\",\n      \"post_score\": 5,\n      \"error\": null,\n      \"created_at\": \"2026-12-19 23:29:09\"\n    },\n    {\n      \"id\": \"e7e840778d7d4072\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 263.5,\n      \"end_s\": 294,\n      \"headline\": \"Carney on climate at the G20\",\n      \"post_score\": 5,\n      \"error\": null,\n      \"created_at\": \"2026-12-19 23:28:27\"\n    },\n    {\n      \"id\": \"d7c1ac0ea91b4ffe\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 153.5,\n      \"end_s\": 264,\n      \"headline\": \"Carney on AI cyber attacks and a technology stability board\",\n      \"post_score\": 6,\n      \"error\": null,\n      \"created_at\": \"2026-12-19 23:26:31\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"source\": \"parlvu:39591\",\n  \"start_s\": 39615,\n  \"lines\": 15399,\n  \"hansard\": true\n}"
 }
