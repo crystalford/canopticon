@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:04:26Z",
-  "run_id": "50557201062",
+  "requested_at": "2026-12-20T00:04:44Z",
+  "run_id": "50557230019",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=e7e840778d7d4072&background=From+CBC+News%27s+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.",
+  "path": "/v1/admin/clips/page?id=3657418f79524535&background=From+CBC+News%27s+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.",
   "status": 200,
   "body": "{\n  \"line\": \"Changed background.\",\n  \"ok\": true\n}"
 }
