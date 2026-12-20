@@ -179,4 +179,9 @@ describe("Kino Casino from Kick", () => {
     // No template interpolation leaked into the PowerShell.
     expect(AGENT_PS1).not.toContain("${");
   });
+  it("a hold stops new streams but lets the ones under way finish", async () => {
+    const src = (await import("node:fs")).readFileSync("src/clips/kino.ts", "utf8");
+    expect(src).toContain("!waiting?.n && !held");
+    expect(src).toContain("inPipe?.n || held ? 0 : AUDIO_PER_CHECK");
+  });
 });

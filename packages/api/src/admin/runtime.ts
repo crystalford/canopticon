@@ -2886,6 +2886,11 @@ app.get("/clips/kino", async (c) => {
   return c.json({ ok: true, pace: await kinoPace(c.env), streams, jobs, cuts });
 });
 // The Kino channel's pace: ?gap=&from=&until=&min= (gap 0 turns it off).
+// Hold Kino (2026-12-20): no new streams; what is under way finishes.
+app.post("/clips/kino/hold", async (c) => {
+  const k = await import("../clips/kino.ts");
+  return c.json({ ok: true, held: await k.setKinoHeld(c.env, c.req.query("on") !== "0") });
+});
 app.post("/clips/kino/pace", async (c) => {
   const { setKinoPace } = await import("../clips/kino");
   const q = (k: string) => c.req.query(k);
