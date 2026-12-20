@@ -2227,7 +2227,8 @@ app.get("/clips/row", async (c) => {
     c.env.DB,
     `SELECT id, kind, status, source_id, start_s, end_s, created_at, cut_at, updated_at,
             substr(quote, 1, 300) AS quote, substr(reasons, 1, 400) AS reasons,
-            substr(segments, 1, 600) AS segments, headline, post_score, story, public
+            substr(segments, 1, 600) AS segments, headline, post_score, story, public,
+            clip_start, clip_end, vertical_key, clip_key, kind AS cut_kind
        FROM clip_moments WHERE id = ?`,
     [id],
   ).catch((e) => ({ error: String(e) }));
