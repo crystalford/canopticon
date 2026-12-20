@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:42:05Z",
-  "run_id": "50560726172",
+  "requested_at": "2026-12-20T00:42:53Z",
+  "run_id": "50560763071",
   "method": "POST",
-  "path": "/v1/admin/clips/archive?event=39591&day=2023-09-18&han=441/219",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"source\": \"parlvu:39591\",\n  \"start_s\": 39615,\n  \"lines\": 15399,\n  \"hansard\": true\n}"
+  "path": "/v1/admin/clips/rehear?source=parlvu:39591&from=15834&to=16004",
+  "status": 0,
+  "body": ""
 }
