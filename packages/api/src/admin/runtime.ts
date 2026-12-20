@@ -3415,6 +3415,45 @@ app.post("/clips/job", async (c) => {
   return c.json({ ok: true, job });
 });
 
+// Read any archived House recording by its ParlVU number (2026-12-19, the
+// retrace: Trudeau's statement on Nijjar, 18 September 2023, was not an
+// Oral Questions answer, so Hansard's own route could not reach it):
+// ?event=39591&day=2023-09-18&han=441/219. Captions written in capitals are
+// set back in ordinary case from that sitting's Hansard. Nothing is planned.
+app.post("/clips/archive", async (c) => {
+  const { readArchive, lexiconOf } = await import("../clips/hansard-video.ts");
+  const event = c.req.query("event") ?? "";
+  const day = c.req.query("day") ?? "";
+  const han = c.req.query("han") ?? "";
+  if (!/^\d{4,6}$/.test(event) || !/^\d{4}-\d{2}-\d{2}$/.test(day))
+    return c.json({ ok: false, line: "event must be a ParlVU number, day YYYY-MM-DD." });
+  const texts: string[] = [];
+  const names: string[] = [];
+  const m = /^(\d{3})\/(\d{1,3})$/.exec(han);
+  if (m) {
+    const n = (m[2] ?? "").padStart(3, "0");
+    const r = await fetch(
+      `https://www.ourcommons.ca/Content/House/${m[1]}/Debates/${n}/HAN${n}-E.XML`,
+    ).catch(() => null);
+    if (r?.ok) {
+      const xml = await r.text();
+      names.push(
+        ...[...xml.matchAll(/<Affiliation[^>]*>([^<]*)<\/Affiliation>/g)].map((x) => x[1] ?? ""),
+      );
+      texts.push(xml.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " "));
+    }
+  }
+  const r = await readArchive(c.env, event, day, lexiconOf(texts, names));
+  if ("error" in r) return c.json({ ok: false, line: r.error });
+  return c.json({
+    ok: true,
+    source: r.sourceId,
+    start_s: r.startS,
+    lines: r.cues.length,
+    hansard: texts.length > 0,
+  });
+});
+
 // Hear one stretch of a recording again in English and replace its lines:
 // ?source=&from=&to= (seconds, under 170).
 app.post("/clips/rehear", async (c) => {
