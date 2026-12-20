@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:59:08Z",
-  "run_id": "50562297385",
-  "method": "POST",
-  "path": "/v1/admin/clips/page?id=8e1c5d9f38164568&headline=Poilievre+replies+to+Trudeau%27s+statement+on+Nijjar&dek=Replying+moments+later%2C+Poilievre+said+that+if+the+allegations+were+true+they+were+an+outrageous+affront+to+Canada%27s+sovereignty%2C+called+on+India+to+act+with+the+utmost+transparency+and+appealed+for+calm.&background=From+the+House+of+Commons%27+recording+of+18+September+2023%2C+read+from+ParlVU%27s+archive.+The+captions+misspell+Nijjar%27s+name.&story=Canada+and+India",
+  "requested_at": "2026-12-20T01:09:26Z",
+  "run_id": "50563279313",
+  "method": "GET",
+  "path": "/v1/admin/clips/brake",
   "status": 200,
-  "body": "{\n  \"line\": \"Changed headline, dek, background, story.\",\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"ch1\": {\n    \"state\": \"open\"\n  },\n  \"ch2\": {\n    \"state\": \"testing\",\n    \"since\": \"2026-12-19T16:30:03.362Z\",\n    \"why\": \"Testing with one new clip\",\n    \"test\": {\n      \"clip\": \"945c71d3bde24794\",\n      \"at\": \"2026-12-19T21:30:02.731Z\"\n    }\n  }\n}"
 }
