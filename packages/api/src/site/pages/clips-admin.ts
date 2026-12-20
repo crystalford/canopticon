@@ -56,6 +56,7 @@ import {
 } from "../../clips/queue";
 import { NETWORKS, type Network, openNetworks } from "../../clips/social";
 import { CLIP_SOURCES, type SourceKey, keyOfRecording } from "../../clips/source-registry";
+import { wantsShort } from "../../clips/youtube";
 import { COMMENTARY_CANDIDATES } from "../../clips/ytsrc";
 import { esc, shell } from "../layout";
 import { networkIcon } from "../network-icons";
@@ -474,11 +475,16 @@ export function postChips(
         ...(was.id ? { href: `https://youtu.be/${was.id}` } : {}),
       });
     if (!channel || !r.public) return;
+    // Say which it will be (2026-12-20): a Short (its vertical made first
+    // when missing) up to three minutes, an ordinary video past that.
+    const short = wantsShort(r);
     add({
       id: n,
-      label,
+      label: `${label} ${short ? "Short" : "video"}`,
       state: "go",
-      title: `Upload to ${channel}`,
+      title: short
+        ? `Upload to ${channel} as a Short${r.vertical_key ? "" : " (the vertical is made first)"}`
+        : `Upload to ${channel} as an ordinary video: over three minutes, too long for a Short`,
       action: "/op/admin/clips/youtube/send",
       ...(n === "youtube2" ? { name: "channel", value: "2" } : {}),
     });

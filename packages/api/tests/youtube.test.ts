@@ -138,3 +138,19 @@ describe("YouTube numbers read back (2026-12-12)", () => {
     expect(editorPrompt("QP", "12 December 2026", [], [], [])).not.toContain("YouTube Shorts");
   });
 });
+
+describe("Short or video (2026-12-20)", () => {
+  it("a clip of three minutes or less is a Short, whatever files it has", async () => {
+    const { wantsShort } = await import("../src/clips/youtube");
+    expect(wantsShort({ clip_start: 491.9, clip_end: 590.7, kind: "clip" })).toBe(true);
+    expect(wantsShort({ clip_start: 37.4, clip_end: 240.5, kind: "exchange" })).toBe(false);
+    expect(wantsShort({ clip_start: 0, clip_end: 90, kind: "week" })).toBe(false);
+    expect(wantsShort({ clip_start: 0, clip_end: 300, kind: "clip" }, "short")).toBe(true);
+    expect(wantsShort({ clip_start: 0, clip_end: 60, kind: "clip" }, "video")).toBe(false);
+  });
+  it("the upload makes a missing vertical before a Short instead of sending the wide file", async () => {
+    const src = (await import("node:fs")).readFileSync("src/clips/youtube.ts", "utf8");
+    expect(src).toContain("wantsShort(r, opts.form) && !r.vertical_key");
+    expect(src).toContain("cutVertical(env, id, opts.f)");
+  });
+});

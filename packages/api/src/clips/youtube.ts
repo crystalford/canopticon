@@ -293,15 +293,45 @@ export function youtubeForm(r: Pick<ClipRow, "vertical_key" | "clip_start" | "cl
     : { key: "wide", short: false };
 }
 
+/** Whether an upload should be a Short: asked for, or (no form given) a
+ *  clip of three minutes or less that is not the week's programme. */
+export function wantsShort(
+  r: Pick<ClipRow, "clip_start" | "clip_end" | "kind">,
+  form?: "short" | "video",
+): boolean {
+  if (form) return form === "short";
+  if (r.kind === "week") return false;
+  return (r.clip_end ?? 0) - (r.clip_start ?? 0) <= SHORT_MAX_S;
+}
+
 /** Send one clip to YouTube directly and record it. */
 export async function sendYouTube(
   env: Env,
   id: string,
   opts: { form?: "short" | "video"; f?: Fetch; channel?: Channel } = {},
 ): Promise<{ ok: boolean; line: string; videoId?: string; playlists?: string }> {
-  const r = await clipById(env, id);
+  let r = await clipById(env, id);
   if (!r) return { ok: false, line: "No such clip." };
   if (!r.public) return { ok: false, line: "Put the clip on the site first." };
+  // A Short needs the vertical (2026-12-20, the author found three clips
+  // under two minutes uploaded as ordinary videos: their vertical had not
+  // been made, and the upload fell back to the wide file without a word).
+  // A clip of three minutes or less with no vertical gets one made first.
+  if (wantsShort(r, opts.form) && !r.vertical_key) {
+    const { cutVertical } = await import("./watch");
+    const made = await cutVertical(env, id, opts.f).catch((e: Error) => ({
+      ok: false,
+      line: e.message,
+    }));
+    if (!made.ok)
+      return {
+        ok: false,
+        line: `Not uploaded: the vertical for a Short could not be made (${made.line}).`,
+      };
+    r = await clipById(env, id);
+    if (!r?.vertical_key)
+      return { ok: false, line: "Not uploaded: the vertical was not recorded." };
+  }
   const auto = youtubeForm(r);
   const short = opts.form ? opts.form === "short" && !!r.vertical_key : auto.short;
   const key = short ? r.vertical_key : r.clip_key;
