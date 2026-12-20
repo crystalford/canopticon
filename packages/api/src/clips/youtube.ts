@@ -458,7 +458,7 @@ export async function secondLane(
   pace: import("./drip").Pace;
   cands: Yt2Cand[];
 }> {
-  const { keptSql, oldestDay, ottawaAt, ottawaDay } = await import("./queue");
+  const { keptSql, oldestDay, ottawaAt, ottawaDay, recentlyCut } = await import("./queue");
   const today = ottawaDay(now);
   const t = now.getTime();
   // Today's uploads to the second channel: how many, when the last, which stories.
@@ -466,7 +466,7 @@ export async function secondLane(
   const sent = await all<{ story: string | null; buffer_sent: string }>(
     env.DB,
     `SELECT story, buffer_sent FROM clip_moments
-     WHERE buffer_sent LIKE '%"youtube2"%' AND day >= ?`,
+     WHERE buffer_sent LIKE '%"youtube2"%' AND (day >= ? OR ${recentlyCut(new Date(t))})`,
     [oldestDay(new Date(t - 3 * 86400_000))],
   ).catch(() => []);
   let n = 0;
@@ -499,7 +499,7 @@ export async function secondLane(
   const cands = await all<Yt2Cand>(
     env.DB,
     `SELECT id, day, story, headline, cut_at, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
-     WHERE day >= ? AND status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL
+     WHERE status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL
        AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'essay', 'package', 'practice')
        AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
        AND post_score + COALESCE(post_timing, 0) < CASE WHEN ${news} THEN ? ELSE ? END
@@ -507,7 +507,7 @@ export async function secondLane(
        AND vertical_key IS NOT NULL AND COALESCE(clip_end, 0) - COALESCE(clip_start, 0) <= ${SHORT_MAX_S}
        AND ${keptSql(now)}
      ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
-    [oldestDay(now), pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],
+    [pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],
   ).catch(() => []);
   // Today's news first (rhythm.ts), the rest in the lane's order.
   const { isFresh, laneOrder } = await import("./rhythm");

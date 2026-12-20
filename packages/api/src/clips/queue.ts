@@ -399,11 +399,18 @@ const asCand = (r: LaneRow): Lane => ({
   story: r.story,
   spans: spansOf(r),
 });
-/** A cut leaves every posting line a day after it was cut (2026-12-17, the
- *  author, with 18 waiting on X and 14 on the second YouTube channel: "i
- *  still see a huge backlog"). What has not gone out by then is old news, so
- *  it drops rather than piling up; posting it by hand still works. */
-export const KEEP_HOURS = 24;
+/** The hopper (2026-12-19, the author: "drip out evenly… more like slots…
+ *  a banger story… bumps it down the list of the hopper"): a cut stays in
+ *  every posting line for a week from when it was cut, whatever day it was
+ *  recorded (the G20 retrace cut clips of recordings days old). Each line's
+ *  order still puts today's news and leads first, so a new story takes the
+ *  next slot and the rest wait; the networks' own paces keep it a drip.
+ *  (2026-12-17 to 19 it was a day: "i still see a huge backlog".) */
+export const KEEP_HOURS = 7 * 24;
+/** Cut in the last eight days: a post counted toward today's pace may be of
+ *  a clip recorded long ago, so counting goes by when it was cut as well. */
+export const recentlyCut = (now: Date) =>
+  `COALESCE(cut_at, created_at) >= '${new Date(now.getTime() - 8 * 86400_000).toISOString().slice(0, 19).replace("T", " ")}'`;
 export const keptSql = (now: Date) =>
   `COALESCE(cut_at, created_at) >= '${new Date(now.getTime() - KEEP_HOURS * 3600_000).toISOString().slice(0, 19).replace("T", " ")}'`;
 const sinceDay = (now: Date) => ottawaDay(new Date(now.getTime() - (KEEP_DAYS + 1) * 86400_000));
@@ -419,17 +426,17 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
     all<LaneRow>(
       env.DB,
       `SELECT ${LANE_COLS} FROM clip_moments
-       WHERE day >= ? AND status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
+       WHERE status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= ?
          AND ${keptSql(now)}
          AND post_score IS NOT NULL AND ${laneBarSql(pace.min, bars, NEWS_EXTRA)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, ${BIG} DESC, score DESC LIMIT 60`,
-      [oldestDay(now), X_MAX_S, ottawaDay(now)],
+      [X_MAX_S, ottawaDay(now)],
     ).catch(() => []),
     all<LaneRow & { t: string | null }>(
       env.DB,
       `SELECT ${LANE_COLS}, COALESCE(x_posted_at, x_queue_at) AS t FROM clip_moments
-       WHERE day >= ? AND (x_id IS NOT NULL OR x_queue_at LIKE '20%')`,
+       WHERE (day >= ? OR ${recentlyCut(now)}) AND (x_id IS NOT NULL OR x_queue_at LIKE '20%')`,
       [sinceDay(now)],
     ).catch(() => []),
   ]);
@@ -518,7 +525,7 @@ async function shortsToday(env: Env, now: Date): Promise<{ n: number; last: numb
   const since = ottawaAt(ottawaDay(now), "00:00").getTime();
   const rows = await all<{ buffer_sent: string }>(
     env.DB,
-    "SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%\"tiktok\"%' AND day >= ?",
+    `SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%"tiktok"%' AND (day >= ? OR ${recentlyCut(now)})`,
     [ottawaDay(new Date(now.getTime() - 14 * 86400_000))],
   ).catch(() => []);
   const times = rows.map((r) => sentAt(r.buffer_sent, "tiktok")).filter((t): t is number => !!t);
@@ -883,7 +890,7 @@ export async function youtubeToday(env: Env, now = new Date(), calendar = false)
     : now.getTime() - 24 * 3600_000;
   const rows = await all<{ buffer_sent: string }>(
     env.DB,
-    "SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%\"youtube\"%' AND day >= ?",
+    `SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%"youtube"%' AND (day >= ? OR ${recentlyCut(now)})`,
     [ottawaDay(new Date(now.getTime() - 14 * 86400_000))],
   ).catch(() => []);
   return countYoutube(
@@ -966,7 +973,7 @@ export async function mainChannelOpen(
   const since = now.getTime() - 26 * 3600_000;
   const rows = await all<{ buffer_sent: string }>(
     env.DB,
-    "SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%\"youtube\"%' AND day >= ?",
+    `SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%"youtube"%' AND (day >= ? OR ${recentlyCut(now)})`,
     [ottawaDay(new Date(now.getTime() - 14 * 86400_000))],
   ).catch(() => []);
   const times: number[] = [];
@@ -1008,7 +1015,7 @@ export async function networkDay(env: Env, now = new Date()): Promise<Record<str
   const since = Date.parse(ottawaAt(ottawaDay(now), "00:00").toISOString());
   const rows = await all<{ buffer_sent: string | null; x_posted_at: string | null }>(
     env.DB,
-    "SELECT buffer_sent, x_posted_at FROM clip_moments WHERE (buffer_sent IS NOT NULL OR x_posted_at IS NOT NULL) AND day >= ?",
+    `SELECT buffer_sent, x_posted_at FROM clip_moments WHERE (buffer_sent IS NOT NULL OR x_posted_at IS NOT NULL) AND (day >= ? OR ${recentlyCut(now)})`,
     [ottawaDay(new Date(now.getTime() - 14 * 86400_000))],
   ).catch(() => []);
   return countByNetwork(rows, since);

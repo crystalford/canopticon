@@ -36,9 +36,9 @@ import {
   keptSql,
   laneBarSql,
   mayPost,
-  oldestDay,
   ottawaAt,
   ottawaDay,
+  recentlyCut,
   shortsGapMin,
 } from "./queue";
 import { isFresh, laneOrder, minutesOf, postsADay, schedule } from "./rhythm";
@@ -377,17 +377,18 @@ export async function netLane(
     all<Row>(
       env.DB,
       `SELECT ${COLS} FROM clip_moments
-       WHERE day >= ? AND status = 'cut' AND public = 1 AND post_score IS NOT NULL
+       WHERE status = 'cut' AND public = 1 AND post_score IS NOT NULL
          AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'practice')
          AND ${keptSql(now)}
          AND ${laneBarSql(pace.min, bars, NEWS_EXTRA)}
        ORDER BY (day = ? AND ${BIG}) DESC, day DESC, ${SCORE} DESC, shorts_fit DESC, score DESC LIMIT 80`,
-      [oldestDay(now), HELD, ottawaDay(now)],
+      [HELD, ottawaDay(now)],
     ).catch(() => [] as Row[]),
-    all<Row>(env.DB, `SELECT ${COLS} FROM clip_moments WHERE day >= ? AND buffer_sent LIKE ?`, [
-      since,
-      `%"${net}"%`,
-    ]).catch(() => [] as Row[]),
+    all<Row>(
+      env.DB,
+      `SELECT ${COLS} FROM clip_moments WHERE (day >= ? OR ${recentlyCut(now)}) AND buffer_sent LIKE ?`,
+      [since, `%"${net}"%`],
+    ).catch(() => [] as Row[]),
   ]);
   const today = ottawaDay(now);
   const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
