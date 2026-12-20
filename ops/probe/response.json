@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:44:17Z",
-  "run_id": "50560918063",
+  "requested_at": "2026-12-20T00:45:47Z",
+  "run_id": "50561092104",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=parlvu:39591&from=15830&to=16700",
+  "path": "/v1/admin/clips/footage?source=parlvu:39591&from=15830&to=16400",
   "status": 200,
   "body": "{\n  \"source\": \"parlvu:39591\",\n  \"lines\": []\n}"
 }
