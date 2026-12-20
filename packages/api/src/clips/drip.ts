@@ -377,7 +377,7 @@ export async function netLane(
     all<Row>(
       env.DB,
       `SELECT ${COLS} FROM clip_moments
-       WHERE status = 'cut' AND public = 1 AND post_score IS NOT NULL
+       WHERE status = 'cut' AND public = 1 AND post_score IS NOT NULL AND source_id NOT LIKE 'kick%'
          AND COALESCE(x_queue_at, '') != ? AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'practice')
          AND ${keptSql(now)}
          AND ${laneBarSql(pace.min, bars, NEWS_EXTRA)}

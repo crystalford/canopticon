@@ -82,6 +82,8 @@ export interface ClipsAdminArgs {
   youtube?: string | null;
   /** The second YouTube channel, for the lower-scored clips (2026-12-12). */
   youtube2?: string | null;
+  /** The Kino Casino channel (kino.ts). */
+  youtube3?: string | null;
   /** More networks connected directly (clips/social.ts). */
   networks?: Partial<Record<Network, string>>;
   /** Autopilot posts the best clips by itself. */
@@ -504,6 +506,29 @@ export function postChips(
       });
   };
 
+  // Kino Casino's clips (kino.ts) go to the Kino channel only.
+  if (r.source === "kino") {
+    const was = sentOf("youtube3");
+    if (was)
+      add({
+        id: "youtube3",
+        label: "Kino channel",
+        state: "sent",
+        title: `On ${a.youtube3 ?? "the Kino Casino channel"}${r.yt_views != null ? `, ${r.yt_views.toLocaleString("en-CA")} views on YouTube` : ""}`,
+        ...(was.id ? { href: `https://youtu.be/${was.id}` } : {}),
+      });
+    else if (a.youtube3 && r.public)
+      add({
+        id: "youtube3",
+        label: "Kino channel",
+        state: "go",
+        title: `Upload to ${a.youtube3}`,
+        action: "/op/admin/clips/youtube/send",
+        name: "channel",
+        value: "3",
+      });
+    return { chips, vertical: false };
+  }
   buffered("tiktok");
   if (a.youtube || sentOf("youtube")?.id) tube("youtube");
   else buffered("youtube");

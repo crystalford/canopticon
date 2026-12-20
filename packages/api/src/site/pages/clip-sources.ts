@@ -18,7 +18,12 @@ export { CLIP_SOURCES };
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const FAMILY: Record<SourceGroup, string> = { canada: "voice", world: "krasis", commentary: "" };
+const FAMILY: Record<SourceGroup, string> = {
+  canada: "voice",
+  world: "krasis",
+  commentary: "",
+  shows: "",
+};
 
 /** A source's logo, else its placeholder mark, `size` pixels square. */
 export function sourceMark(s: Pick<ClipSource, "key" | "symbol" | "group">, size = 40): string {
@@ -32,6 +37,7 @@ export const GROUPS: Array<{ id: SourceGroup; name: string }> = [
   { id: "canada", name: "In Canada" },
   { id: "world", name: "Elsewhere" },
   { id: "commentary", name: "News outlets" },
+  { id: "shows", name: "Shows" },
 ];
 
 /** The section at the foot of /videos; `counts` are clips on the site by room. */

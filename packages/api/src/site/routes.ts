@@ -496,6 +496,7 @@ app.get("/admin/settings", async (c) => {
       buffer: (await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
       youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
+      youtube3: (await getSecret(c.env, "youtube3_oauth")).hint,
       factcheck: (await getSecret(c.env, "factcheck_key")).hint,
       ga: await (async () => {
         const k = await (await import("./traffic")).gaKey(c.env);
@@ -1389,9 +1390,30 @@ app.get("/fetcher/next", async (c) => {
   if (!(await hf.fetcherAuthed(c.env, c.req.header("authorization"))))
     return c.json({ error: "Not this one." }, 403);
   const job = await hf.claimNext(c.env, c.req.query("v") ?? "");
-  return c.json(
-    job ? { agent: hf.AGENT_VERSION, id: job.id, url: job.url } : { agent: hf.AGENT_VERSION },
-  );
+  if (!job) return c.json({ agent: hf.AGENT_VERSION });
+  // A Kick list, a stream's sound or one stretch (kino.ts): the mode and,
+  // for a stretch, its seconds.
+  let args: { from?: number; to?: number } = {};
+  try {
+    args = JSON.parse(job.args || "{}");
+  } catch {}
+  return c.json({
+    agent: hf.AGENT_VERSION,
+    id: job.id,
+    url: job.url,
+    mode: job.mode ?? "video",
+    ...(job.mode === "section" ? { from: Number(args.from), to: Number(args.to) } : {}),
+  });
+});
+// What a list job read (yt-dlp's JSON for a Kick channel's streams).
+app.post("/fetcher/:id{[a-f0-9]{16}}/result", async (c) => {
+  const hf = await import("../clips/homefetch");
+  if (!(await hf.fetcherAuthed(c.env, c.req.header("authorization"))))
+    return c.json({ error: "Not this one." }, 403);
+  const id = c.req.param("id");
+  const r = await hf.keepResult(c.env, id, await c.req.text());
+  if (r.ok) await hf.readSoon(c.env, id).catch(() => undefined);
+  return c.json(r);
 });
 app.post("/fetcher/:id{[a-f0-9]{16}}/:step{begin|finish|fail}", async (c) => {
   const hf = await import("../clips/homefetch");
@@ -1596,6 +1618,7 @@ app.get("/admin/clips", async (c) => {
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
       youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
+      youtube3: (await getSecret(c.env, "youtube3_oauth")).hint,
       networks: await (await import("../clips/social")).connectedNetworks(c.env),
       autopilot: await autopilotOn(c.env),
       edits: await (await import("../clips/edits-state")).editStates(c.env),
@@ -2130,6 +2153,7 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       buffer: !!(await getSecret(c.env, "buffer_token")).hint,
       youtube: (await getSecret(c.env, "youtube_oauth")).hint,
       youtube2: (await getSecret(c.env, "youtube2_oauth")).hint,
+      youtube3: (await getSecret(c.env, "youtube3_oauth")).hint,
       networks: await (await import("../clips/social")).connectedNetworks(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),

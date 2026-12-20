@@ -255,7 +255,7 @@ export async function weekItems(
     `SELECT m.id, m.kind, m.day, m.source_id, s.title, s.source, m.headline, m.dek, m.story, m.related, m.segments, m.post_score
      FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
      WHERE m.day >= ? AND m.day <= ? AND m.status = 'cut' AND m.public = 1 AND m.segments IS NOT NULL
-       AND COALESCE(m.kind, 'clip') IN ('clip', 'exchange', 'thread') AND COALESCE(m.post_score, 0) >= 5
+       AND COALESCE(m.kind, 'clip') IN ('clip', 'exchange', 'thread') AND COALESCE(m.post_score, 0) >= 5 AND m.source_id NOT LIKE 'kick%'
      ORDER BY (s.title LIKE 'Question Period%') DESC, m.post_score DESC, m.score DESC LIMIT 50`,
     [monday, today],
   ).catch(() => []);

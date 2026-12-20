@@ -2864,6 +2864,51 @@ app.get("/clips/forecast", async (c) => {
       .sort((a, b) => (b.times ?? 0) - (a.times ?? 0)),
   });
 });
+// Kino Casino (2026-12-20, clips/kino.ts), read-only: the latest list the
+// home downloader read, its streams and where each stands, the downloader's
+// Kick jobs and the planned and made cuts. No tokens or addresses.
+app.get("/clips/kino", async (c) => {
+  const { kinoPace } = await import("../clips/kino");
+  const jobs = await all(
+    c.env.DB,
+    `SELECT id, source_id, mode, status, error, tries, bytes, seconds, created_at, done_at FROM fetch_jobs
+      WHERE source_id LIKE 'kick%' ORDER BY created_at DESC LIMIT 30`,
+  ).catch((e) => [{ error: String(e) }]);
+  const streams = await all(
+    c.env.DB,
+    "SELECT id, title, day, status, note, read_at FROM clip_sources WHERE source = 'kino' AND id LIKE 'kick:%' ORDER BY day DESC LIMIT 20",
+  ).catch((e) => [{ error: String(e) }]);
+  const cuts = await all(
+    c.env.DB,
+    `SELECT id, source_id, status, kind, headline, story, post_score, post_why, error, buffer_sent, cut_at FROM clip_moments
+      WHERE source_id LIKE 'kick%' ORDER BY created_at DESC LIMIT 40`,
+  ).catch((e) => [{ error: String(e) }]);
+  return c.json({ ok: true, pace: await kinoPace(c.env), streams, jobs, cuts });
+});
+// The Kino channel's pace: ?gap=&from=&until=&min= (gap 0 turns it off).
+app.post("/clips/kino/pace", async (c) => {
+  const { setKinoPace } = await import("../clips/kino");
+  const q = (k: string) => c.req.query(k);
+  return c.json({
+    ok: true,
+    pace: await setKinoPace(c.env, {
+      ...(q("gap") ? { gapMin: Number(q("gap")) } : {}),
+      ...(q("from") ? { from: String(q("from")) } : {}),
+      ...(q("until") ? { until: String(q("until")) } : {}),
+      ...(q("min") ? { min: Number(q("min")) } : {}),
+    }),
+  });
+});
+// Plan one heard stream again (the cuts not made yet are replaced), and ask
+// for the stretches.
+app.post("/clips/kino/plan", async (c) => {
+  const id = c.req.query("id") ?? "";
+  if (!id.startsWith("kick:")) return c.json({ ok: false, reason: "id=kick:<stream>" });
+  await run(c.env.DB, "DELETE FROM clip_moments WHERE source_id = ? AND status = 'planned'", [id]);
+  const { planKino, askSections } = await import("../clips/kino");
+  const p = await planKino(c.env, id);
+  return c.json({ ...p, asked: await askSections(c.env) });
+});
 app.get("/clips/pace", async (c) => {
   const { paces } = await import("../clips/drip.ts");
   return c.json(await paces(c.env));

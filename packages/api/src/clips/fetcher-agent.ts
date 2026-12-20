@@ -90,47 +90,45 @@ function Read-Full($fs, [int]$n) {
   return ,$out
 }
 
-function Run-Job($job) {
+# Run yt-dlp as its own process with a time limit (version 4, 2026-12-16:
+# the agent went silent for a day and a half, most likely stuck on one
+# download). yt-dlp writes warnings to stderr; with 'Stop' PowerShell took the
+# first warning as fatal (version 3), so here a warning is only logged. "--"
+# keeps the address from being read as an option. Returns what it printed.
+function Run-Yt($id, [string[]]$ytArgs) {
   $yt = Join-Path $Bin 'yt-dlp.exe'
-  $out = Join-Path $Tmp ("{0}.mp4" -f $job.id)
-  Remove-Item -Force -ErrorAction SilentlyContinue $out
-  Log ("Fetching {0}" -f $job.url)
-  $fmt = 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b'
-  # yt-dlp writes its warnings to stderr; with 'Stop' PowerShell took the
-  # first warning line as a fatal error and stopped the download (version 3,
-  # 2026-12-12). Here a warning is only logged.
   $ErrorActionPreference = 'Continue'
-  # Version 4 (2026-12-16): the agent went silent for a day and a half with
-  # the computer on, most likely stuck on one download (a stream still live
-  # can run for hours) or a request that never answered. Now yt-dlp runs as
-  # its own process with a time limit and is stopped, with what it started,
-  # when it runs over; a video still live is set aside by yt-dlp at once
-  # (the site waits and tries again later); every request to the site has a
-  # time limit; and "--" keeps the address from being read as an option.
-  $ytArgs = @('--no-playlist', '--no-progress', '--no-part', '--socket-timeout', '30', '--match-filter', '!is_live', '-f', $fmt, '--merge-output-format', 'mp4', '--ffmpeg-location', $Bin, '-o', $out, '--', $job.url)
   $argLine = ($ytArgs | ForEach-Object { '"' + ($_ -replace '"', '\"') + '"' }) -join ' '
-  $so = Join-Path $Tmp ("{0}.out.txt" -f $job.id)
-  $se = Join-Path $Tmp ("{0}.err.txt" -f $job.id)
+  $so = Join-Path $Tmp ("{0}.out.txt" -f $id)
+  $se = Join-Path $Tmp ("{0}.err.txt" -f $id)
   $p = Start-Process -FilePath $yt -ArgumentList $argLine -NoNewWindow -PassThru -RedirectStandardOutput $so -RedirectStandardError $se
+  $over = $false
   if (-not $p.WaitForExit($YtMaxMs)) {
     Log ("yt-dlp ran over {0} minutes; stopping it" -f ($YtMaxMs / 60000))
     & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null
-    Remove-Item -Force -ErrorAction SilentlyContinue $out
-    "ERROR: The download ran over the time limit and was stopped" | Add-Content -Path $se
+    $over = $true
   }
-  $said = @((Get-Content -ErrorAction SilentlyContinue $so) + (Get-Content -ErrorAction SilentlyContinue $se) | Where-Object { $_ } | ForEach-Object { $l = "$_"; Log $l; $l })
+  $out = if (Test-Path $so) { [IO.File]::ReadAllText($so) } else { '' }
+  $err = @(Get-Content -ErrorAction SilentlyContinue $se | Where-Object { $_ })
+  if ($over) { $err += 'ERROR: The download ran over the time limit and was stopped' }
+  $err | ForEach-Object { Log "$_" }
   Remove-Item -Force -ErrorAction SilentlyContinue $so, $se
-  if (-not (Test-Path $out)) {
-    # The line that says why: yt-dlp's last ERROR, else its last line.
-    $why = ($said | Where-Object { $_ -cmatch '^ERROR' } | Select-Object -Last 1)
-    if (-not $why) { $why = ($said | Select-Object -Last 1) }
-    if (-not $why) { $why = 'yt-dlp made no file' }
-    Post ("/fetcher/{0}/fail" -f $job.id) @{ error = "$why" } | Out-Null
-    return
-  }
-  $secs = & (Join-Path $Bin 'ffprobe.exe') -v error -show_entries format=duration -of csv=p=0 $out
+  return @{ out = $out; err = $err }
+}
+
+# The line that says why: yt-dlp's last ERROR, else its last line.
+function Why($said, [string]$fallback) {
+  $why = ($said | Where-Object { $_ -cmatch '^ERROR' } | Select-Object -Last 1)
+  if (-not $why) { $why = ($said | Select-Object -Last 1) }
+  if (-not $why) { $why = $fallback }
+  return "$why"
+}
+
+# Upload a finished file in equal parts, then say it is whole.
+function Upload-File($job, [string]$path) {
+  $secs = & (Join-Path $Bin 'ffprobe.exe') -v error -show_entries format=duration -of csv=p=0 $path
   Post ("/fetcher/{0}/begin" -f $job.id) $null | Out-Null
-  $fs = [IO.File]::OpenRead($out)
+  $fs = [IO.File]::OpenRead($path)
   $n = 0
   try {
     while ($fs.Position -lt $fs.Length) {
@@ -149,7 +147,73 @@ function Run-Job($job) {
   } finally { $fs.Close() }
   $r = Post ("/fetcher/{0}/finish" -f $job.id) @{ seconds = [double]$secs; parts = $n }
   Log ("Uploaded {0}: {1}" -f $job.id, $r.line)
+  Remove-Item -Force -ErrorAction SilentlyContinue $path
+}
+
+function Run-Job($job) {
+  $mode = if ($job.mode) { "$($job.mode)" } else { 'video' }
+  $out = Join-Path $Tmp ("{0}.mp4" -f $job.id)
   Remove-Item -Force -ErrorAction SilentlyContinue $out
+  Log ("Job {0}: {1} {2}" -f $job.id, $mode, $job.url)
+  $common = @('--no-playlist', '--no-progress', '--no-part', '--socket-timeout', '30', '--match-filter', '!is_live')
+
+  # Version 5 (2026-12-20): a Kick channel's past streams, read by yt-dlp
+  # (it reads Kick's pages the way a browser does) and sent back as JSON.
+  if ($mode -eq 'list') {
+    $r = Run-Yt $job.id @('--flat-playlist', '-J', '--no-progress', '--socket-timeout', '30', '--', $job.url)
+    $json = "$($r.out)".Trim()
+    if (-not $json.StartsWith('{')) {
+      Post ("/fetcher/{0}/fail" -f $job.id) @{ error = (Why $r.err 'yt-dlp read no list') } | Out-Null
+      return
+    }
+    $res = Invoke-RestMethod -TimeoutSec 120 -Method Post -Uri ("{0}/fetcher/{1}/result" -f $Site, $job.id) -Headers $Headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
+    Log ("Sent the list {0}: {1}" -f $job.id, $res.line)
+    return
+  }
+
+  # A whole stream's sound only, for transcribing: the smallest copy, then
+  # its sound as mono AAC at 32 kb/s (about 15 MB an hour).
+  if ($mode -eq 'audio') {
+    $raw = Join-Path $Tmp ("{0}.raw.mp4" -f $job.id)
+    Remove-Item -Force -ErrorAction SilentlyContinue $raw
+    $r = Run-Yt $job.id ($common + @('-N', '8', '-f', 'ba/worst', '--ffmpeg-location', $Bin, '-o', $raw, '--', $job.url))
+    if (-not (Test-Path $raw)) {
+      Post ("/fetcher/{0}/fail" -f $job.id) @{ error = (Why $r.err 'yt-dlp made no file') } | Out-Null
+      return
+    }
+    $ErrorActionPreference = 'Continue'
+    & (Join-Path $Bin 'ffmpeg.exe') -v error -y -i $raw -vn -ac 1 -ar 16000 -c:a aac -b:a 32k -f mp4 $out 2>&1 | ForEach-Object { Log "$_" }
+    Remove-Item -Force -ErrorAction SilentlyContinue $raw
+    if (-not (Test-Path $out)) {
+      Post ("/fetcher/{0}/fail" -f $job.id) @{ error = 'ffmpeg could not take the sound out' } | Out-Null
+      return
+    }
+    Upload-File $job $out
+    return
+  }
+
+  # The video of one stretch, at 720p at most, cut where it was asked.
+  if ($mode -eq 'section') {
+    $from = [double]$job.from
+    $to = [double]$job.to
+    $sec = "*{0}-{1}" -f [Math]::Floor($from), [Math]::Ceiling($to)
+    $r = Run-Yt $job.id ($common + @('-N', '8', '-f', 'bv*[height<=720]+ba/b[height<=720]/b', '--download-sections', $sec, '--force-keyframes-at-cuts', '--merge-output-format', 'mp4', '--ffmpeg-location', $Bin, '-o', $out, '--', $job.url))
+    if (-not (Test-Path $out)) {
+      Post ("/fetcher/{0}/fail" -f $job.id) @{ error = (Why $r.err 'yt-dlp made no file') } | Out-Null
+      return
+    }
+    Upload-File $job $out
+    return
+  }
+
+  # A whole video, 720p at most.
+  $fmt = 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b'
+  $r = Run-Yt $job.id ($common + @('-f', $fmt, '--merge-output-format', 'mp4', '--ffmpeg-location', $Bin, '-o', $out, '--', $job.url))
+  if (-not (Test-Path $out)) {
+    Post ("/fetcher/{0}/fail" -f $job.id) @{ error = (Why $r.err 'yt-dlp made no file') } | Out-Null
+    return
+  }
+  Upload-File $job $out
 }
 
 Log ("Started, version {0}" -f $Version)

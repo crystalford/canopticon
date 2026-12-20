@@ -50,11 +50,17 @@ export const MAIN_GAP_MIN = 180;
  *  cuts scored under YOUTUBE_MIN_SCORE (5 and 6: autopilot posts nothing
  *  under 5) and the 7s and up once the main channel has had its day. */
 export const YOUTUBE2_PER_DAY = 40;
-export type Channel = 1 | 2;
+/** Channel 3 is Kino Casino's (2026-12-20, kino.ts): its own content, its
+ *  own lane (autoKinoYouTube), and nothing else goes there. */
+export type Channel = 1 | 2 | 3;
 /** Where each channel's key is kept, and the service name its uploads are
  *  recorded under in a clip's record. */
-export const secretOf = (c: Channel) => (c === 2 ? "youtube2_oauth" : "youtube_oauth");
-export const serviceOf = (c: Channel) => (c === 2 ? "youtube2" : "youtube");
+export const secretOf = (c: Channel) =>
+  c === 3 ? "youtube3_oauth" : c === 2 ? "youtube2_oauth" : "youtube_oauth";
+export const serviceOf = (c: Channel) => (c === 3 ? "youtube3" : c === 2 ? "youtube2" : "youtube");
+/** A channel in words. */
+export const channelWords = (c: Channel) =>
+  c === 3 ? "the Kino Casino channel" : c === 2 ? "the second YouTube channel" : "YouTube";
 /** Past this, a vertical is not a Short. */
 export const SHORT_MAX_S = 180;
 
@@ -161,9 +167,11 @@ export async function youtubeAccess(
     return {
       ok: false,
       reason:
-        channel === 2
-          ? "The second YouTube channel is not connected."
-          : "YouTube is not connected.",
+        channel === 3
+          ? "The Kino Casino channel is not connected."
+          : channel === 2
+            ? "The second YouTube channel is not connected."
+            : "YouTube is not connected.",
     };
   const o = JSON.parse(s.value) as YouTubeOAuth;
   if (o.expires - Date.now() > 5 * 60_000) return { ok: true, access: o.access };
@@ -304,14 +312,32 @@ export async function sendYouTube(
   // rather the site stay out of the videos. Ordinary videos keep theirs.
   // No "Video: <source>" line in posts (2026-12-16, the author: it wastes
   // characters); the source stays burned on screen and in long descriptions.
-  const description = short ? (r.post ?? r.dek ?? "").trim() : uploadDescription(r);
-  const channel: Channel = opts.channel === 2 ? 2 : 1;
+  const channel: Channel = opts.channel === 3 ? 3 : opts.channel === 2 ? 2 : 1;
+  // Kino Casino (kino.ts): the show named and its stream linked, not the
+  // House's terms; filed under Entertainment.
+  const kino = r.source === "kino";
+  const description = kino
+    ? kinoDescription(r, short)
+    : short
+      ? (r.post ?? r.dek ?? "").trim()
+      : uploadDescription(r);
   // Quote titles against summary titles (title-test.ts): half the clips
   // with a quote title go up under it.
   const { titleStyle } = await import("./title-test");
   const style = titleStyle(r);
   const title = style === "quote" && r.title_quote ? r.title_quote : uploadTitle(r);
-  const up = await uploadVideo(env, key, { title, description, tags: tagsOf(r) }, opts.f, channel);
+  const up = await uploadVideo(
+    env,
+    key,
+    {
+      title,
+      description,
+      tags: kino ? [r.story ?? "", "Kino Casino"].filter(Boolean) : tagsOf(r),
+      ...(kino ? { categoryId: "24" } : {}),
+    },
+    opts.f,
+    channel,
+  );
   if (!up.ok) return { ok: false, line: up.reason };
   let before: Array<{ service?: string }> = [];
   try {
@@ -342,8 +368,25 @@ export async function sendYouTube(
     ok: true,
     videoId: up.id,
     ...(filed ? { playlists: filed } : {}),
-    line: `Uploaded to ${channel === 2 ? "the second YouTube channel" : "YouTube"} as ${short ? "a Short" : "a video"}: https://youtu.be/${up.id}`,
+    line: `Uploaded to ${channelWords(channel)} as ${short ? "a Short" : "a video"}: https://youtu.be/${up.id}`,
   };
+}
+
+/** A Kino Casino upload's description: what is said, then the show and its
+ *  stream (a long video only; a Short's links do nothing). */
+export function kinoDescription(
+  r: Pick<ClipRow, "post" | "dek" | "background" | "page_url">,
+  short: boolean,
+): string {
+  const top = (r.post ?? r.dek ?? "").trim();
+  if (short) return top;
+  return [
+    top,
+    r.background?.trim() ?? "",
+    `Clipped from Kino Casino's stream on Kick, with the show's permission.${r.page_url ? ` The full stream: ${r.page_url}` : ""}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 /** A few tags: the story and the speaker. */
@@ -499,7 +542,7 @@ export async function secondLane(
   const cands = await all<Yt2Cand>(
     env.DB,
     `SELECT id, day, story, headline, cut_at, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
-     WHERE status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL
+     WHERE status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL AND source_id NOT LIKE 'kick%'
        AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'essay', 'package', 'practice')
        AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
        AND post_score + COALESCE(post_timing, 0) < CASE WHEN ${news} THEN ? ELSE ? END
@@ -708,4 +751,56 @@ export function lessonLines(
     ...top.map((r) => `- ${line(r)}`),
     ...(bottom.length ? ["Least watched:", ...bottom.map((r) => `- ${line(r)}`)] : []),
   ];
+}
+
+/** The Kino Casino channel's lane (2026-12-20, kino.ts): Kino's cuts only,
+ *  scored at its bar or more, best first, newest day first among equals,
+ *  one upload a gap apart inside its hours. A cut of three minutes or less
+ *  with a vertical goes up as a Short, anything longer as a video. */
+export async function autoKinoYouTube(env: Env, now = new Date()): Promise<string[]> {
+  if (!(await youtubeConnected(env, 3))) return [];
+  const { kinoPace } = await import("./kino");
+  const pace = await kinoPace(env);
+  if (pace.gapMin <= 0) return [];
+  const { ottawaAt, ottawaDay } = await import("./queue");
+  const day = ottawaDay(now);
+  const from = ottawaAt(day, pace.from).getTime();
+  const until = ottawaAt(day, pace.until).getTime();
+  const t = now.getTime();
+  if (t < from || t > until) return [];
+  const busy = await one<{ id: string }>(
+    env.DB,
+    "SELECT id FROM admin_jobs WHERE kind = 'youtube' AND status IN ('queued', 'running') LIMIT 1",
+  ).catch(() => null);
+  if (busy) return [];
+  const sent = await all<{ buffer_sent: string }>(
+    env.DB,
+    "SELECT buffer_sent FROM clip_moments WHERE buffer_sent LIKE '%\"youtube3\"%' AND COALESCE(cut_at, created_at) >= datetime('now', '-30 days')",
+  ).catch(() => []);
+  let last = 0;
+  for (const r of sent) {
+    try {
+      for (const x of JSON.parse(r.buffer_sent) as Array<{ service?: string; at?: string }>)
+        if (x.service === "youtube3" && x.at) last = Math.max(last, Date.parse(x.at));
+    } catch {}
+  }
+  if (last && t - last < (pace.gapMin - 5) * 60_000) return [];
+  const c = await one<{ id: string; headline: string | null }>(
+    env.DB,
+    `SELECT id, headline FROM clip_moments
+     WHERE status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND source_id LIKE 'kick%'
+       AND COALESCE(post_score, 0) >= ? AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube3"%'
+       AND COALESCE(cut_at, created_at) >= datetime('now', '-14 days')
+     ORDER BY post_score DESC, day DESC, cut_at DESC LIMIT 1`,
+    [pace.min],
+  ).catch(() => null);
+  if (!c) return [];
+  const { claim } = await import("./queue");
+  if (!(await claim(env, "lane:youtube3", 10))) return [];
+  const { enqueue } = await import("./jobs");
+  await enqueue(env, "youtube", c.id, "Uploading a clip to the Kino Casino channel", {
+    args: { channel: 3 },
+    page: `/admin/clips/${c.id}`,
+  });
+  return [`Autopilot, Kino Casino channel: ${c.headline ?? c.id}: uploading.`];
 }

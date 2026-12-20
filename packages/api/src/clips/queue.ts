@@ -426,7 +426,7 @@ async function xLane(env: Env, now: Date): Promise<{ cands: Lane[]; past: LanePa
     all<LaneRow>(
       env.DB,
       `SELECT ${LANE_COLS} FROM clip_moments
-       WHERE status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL
+       WHERE status = 'cut' AND public = 1 AND x_id IS NULL AND x_queue_at IS NULL AND source_id NOT LIKE 'kick%'
          AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week') AND clip_end - clip_start <= ?
          AND ${keptSql(now)}
          AND post_score IS NOT NULL AND ${laneBarSql(pace.min, bars, NEWS_EXTRA)}
@@ -599,6 +599,13 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
     const { autoSecondYouTube } = await import("./youtube");
     lines.push(
       ...(await autoSecondYouTube(env, now).catch((e: Error) => [`Second YouTube: ${e.message}`])),
+    );
+  }
+  // The Kino Casino channel's lane (2026-12-20, kino.ts): Kino's cuts only.
+  {
+    const { autoKinoYouTube } = await import("./youtube");
+    lines.push(
+      ...(await autoKinoYouTube(env, now).catch((e: Error) => [`Kino channel: ${e.message}`])),
     );
   }
   // Substack Notes (2026-12-10): the best clip with a piece behind it.

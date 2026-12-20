@@ -18,8 +18,10 @@ import { getSecret, putSecret } from "../write/stored-key";
 
 /** The agent's version: a newer one is fetched and restarted by the agent. */
 // 2 (2026-12-11): fetches Deno, which yt-dlp now needs for YouTube, and
-// reports yt-dlp's own error line.
-export const AGENT_VERSION = "4";
+// reports yt-dlp's own error line. 5 (2026-12-20, Kino Casino from Kick):
+// a job has a mode: a channel's list of streams, a stream's sound only, or
+// the video of one stretch.
+export const AGENT_VERSION = "5";
 /** The longest one download may run before the agent stops it (version 4). */
 export const YT_MAX_MIN = 90;
 /** Bytes in each uploaded part but the last (R2 wants equal parts). */
@@ -29,10 +31,19 @@ export const CLAIM_TIMEOUT_MIN = 90;
 /** A job failing this many times is given up. */
 export const MAX_TRIES = 3;
 
+/** What a job asks of the downloader: a whole video (null), a Kick
+ *  channel's list of past streams ('list', sent back as JSON), a stream's
+ *  sound only ('audio') or the video of one stretch ('section'). */
+export type FetchMode = "list" | "audio" | "section";
+
 export interface FetchJob {
   id: string;
   source_id: string;
   url: string;
+  mode?: FetchMode | null;
+  /** For a section: {"from", "to"} in seconds. */
+  args?: string | null;
+  result?: string | null;
   status: "queued" | "claimed" | "done" | "failed";
   key: string | null;
   upload_id: string | null;
@@ -71,13 +82,44 @@ export async function fetcherAuthed(env: Env, given: string | null | undefined):
   return diff === 0;
 }
 
-/** Ask for a video to be fetched (once per source). */
-export async function requestFetch(env: Env, sourceId: string, url: string): Promise<void> {
-  await run(env.DB, "INSERT OR IGNORE INTO fetch_jobs (id, source_id, url) VALUES (?, ?, ?)", [
-    rand(8),
-    sourceId,
-    url,
-  ]);
+/** Ask for a video to be fetched (once per source, or per key: a list or a
+ *  section is filed under its own key). */
+export async function requestFetch(
+  env: Env,
+  sourceId: string,
+  url: string,
+  mode: FetchMode | null = null,
+  args: Record<string, unknown> | null = null,
+): Promise<void> {
+  await run(
+    env.DB,
+    "INSERT OR IGNORE INTO fetch_jobs (id, source_id, url, mode, args) VALUES (?, ?, ?, ?, ?)",
+    [rand(8), sourceId, url, mode, args ? JSON.stringify(args) : null],
+  );
+}
+
+/** What a 'list' job sent back (yt-dlp's JSON), kept on the job. At most
+ *  2 MB; anything that is not JSON is refused. */
+export async function keepResult(
+  env: Env,
+  id: string,
+  text: string,
+): Promise<{ ok: boolean; line: string }> {
+  const j = await one<FetchJob>(env.DB, "SELECT * FROM fetch_jobs WHERE id = ?", [id]);
+  if (!j || j.status !== "claimed" || j.mode !== "list")
+    return { ok: false, line: "No such list waiting." };
+  if (text.length > 2_000_000) return { ok: false, line: "Too long." };
+  try {
+    JSON.parse(text);
+  } catch {
+    return { ok: false, line: "That is not JSON." };
+  }
+  await run(
+    env.DB,
+    "UPDATE fetch_jobs SET status = 'done', result = ?, done_at = CURRENT_TIMESTAMP, error = NULL WHERE id = ?",
+    [text, id],
+  );
+  return { ok: true, line: "Kept." };
 }
 
 export const fetchOf = (env: Env, sourceId: string) =>
@@ -100,7 +142,8 @@ export async function claimNext(env: Env, version: string): Promise<FetchJob | n
   );
   const next = await one<FetchJob>(
     env.DB,
-    "SELECT * FROM fetch_jobs WHERE status = 'queued' AND (not_before IS NULL OR not_before <= datetime('now')) ORDER BY created_at LIMIT 1",
+    // A list or a stretch is small and something waits on it: first.
+    "SELECT * FROM fetch_jobs WHERE status = 'queued' AND (not_before IS NULL OR not_before <= datetime('now')) ORDER BY CASE mode WHEN 'list' THEN 0 WHEN 'section' THEN 1 ELSE 2 END, created_at LIMIT 1",
   );
   if (!next) return null;
   await run(
@@ -111,6 +154,8 @@ export async function claimNext(env: Env, version: string): Promise<FetchJob | n
   return next;
 }
 
+// A stream's sound is kept as AAC in an MP4 file (.m4a), so the address
+// the cutter reads it at, which ends in .mp4, holds what it says.
 const keyOf = (id: string) => `fetched/${id}.mp4`;
 
 /** Start the upload of a fetched video. */
@@ -118,7 +163,7 @@ export async function beginUpload(env: Env, id: string): Promise<{ ok: boolean; 
   const j = await one<FetchJob>(env.DB, "SELECT * FROM fetch_jobs WHERE id = ?", [id]);
   if (!j || j.status !== "claimed") return { ok: false, line: "No such job waiting." };
   const up = await env.FILES.createMultipartUpload(keyOf(id), {
-    httpMetadata: { contentType: "video/mp4" },
+    httpMetadata: { contentType: j.mode === "audio" ? "audio/mp4" : "video/mp4" },
   });
   await run(env.DB, "UPDATE fetch_jobs SET upload_id = ?, parts = '[]', key = ? WHERE id = ?", [
     up.uploadId,
@@ -173,12 +218,15 @@ export async function finishUpload(
 /** A download just finished: file a check of its source alone, which reads
  *  it (and any other downloaded video of that source) and cuts what it plans. */
 export async function readSoon(env: Env, jobId: string): Promise<void> {
-  const r = await one<{ source: string }>(
+  const r = await one<{ source: string | null; source_id: string }>(
     env.DB,
-    "SELECT s.source AS source FROM fetch_jobs j JOIN clip_sources s ON s.id = j.source_id WHERE j.id = ?",
+    "SELECT s.source AS source, j.source_id AS source_id FROM fetch_jobs j LEFT JOIN clip_sources s ON s.id = j.source_id WHERE j.id = ?",
     [jobId],
   );
   if (!r) return;
+  // Kick's lists and stretches are filed under their own keys (kino.ts).
+  if (!r.source && r.source_id.startsWith("kick")) r.source = "kino";
+  if (!r.source) return;
   const { sourceSpec } = await import("./source-registry");
   const { enqueue } = await import("./jobs");
   const spec = sourceSpec(r.source);

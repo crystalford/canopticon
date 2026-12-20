@@ -265,7 +265,7 @@ export async function lookRecent(env: Env, f: Fetch = fetch): Promise<string[]> 
     `SELECT m.id, m.speaker, m.text, m.headline, m.dek, m.story FROM clip_moments m
      LEFT JOIN clip_factcheck_looks l ON l.clip_id = m.id
      WHERE m.clip_key IS NOT NULL AND l.clip_id IS NULL
-       AND COALESCE(m.cut_at, m.created_at) >= datetime('now', ?)
+       AND COALESCE(m.cut_at, m.created_at) >= datetime('now', ?) AND m.source_id NOT LIKE 'kick%'
      ORDER BY COALESCE(m.post_score, 0) DESC LIMIT ?`,
     [`-${FC_DAYS} days`, FC_PER_RUN],
   ).catch(() => []);

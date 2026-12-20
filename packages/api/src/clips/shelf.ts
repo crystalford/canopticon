@@ -74,7 +74,8 @@ export function toCard(r: ClipRow): ClipCard {
 export async function refreshClips(env: Env): Promise<void> {
   if (Date.now() - fetchedAt < TTL_MS) return;
   fetchedAt = Date.now();
-  cards = (await publicClips(env, 60)).map(toCard);
+  // Kino Casino's clips (kino.ts) stay off News and the pieces' pages.
+  cards = (await publicClips(env, 60)).filter((r) => r.source !== "kino").map(toCard);
 }
 
 /** For tests and the isolate that just cut a clip. */

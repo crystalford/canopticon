@@ -166,7 +166,8 @@ describe("the agent, version 2", () => {
 
 describe("the agent, version 3 (2026-12-12)", () => {
   it("logs yt-dlp's warnings instead of stopping on the first one", () => {
-    const run = AGENT_PS1.slice(AGENT_PS1.indexOf("function Run-Job"));
+    // Version 5 runs yt-dlp through one function, Run-Yt.
+    const run = AGENT_PS1.slice(AGENT_PS1.indexOf("function Run-Yt"));
     expect(run.indexOf("$ErrorActionPreference = 'Continue'")).toBeGreaterThan(-1);
     expect(run.indexOf("$ErrorActionPreference = 'Continue'")).toBeLessThan(
       run.indexOf("Start-Process -FilePath $yt"),
@@ -175,8 +176,8 @@ describe("the agent, version 3 (2026-12-12)", () => {
   });
 
   it("version 4 (2026-12-16): no download or request can hang the agent", () => {
-    const run = AGENT_PS1.slice(AGENT_PS1.indexOf("function Run-Job"));
-    expect(AGENT_VERSION).toBe("4");
+    const run = AGENT_PS1.slice(AGENT_PS1.indexOf("function Run-Yt"));
+    expect(AGENT_VERSION).toBe("5");
     expect(run).toContain("$p.WaitForExit($YtMaxMs)");
     expect(run).toContain("taskkill.exe /T /F /PID $p.Id");
     expect(run).toContain("'--match-filter', '!is_live'");

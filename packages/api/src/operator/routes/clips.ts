@@ -1423,16 +1423,22 @@ app.post("/admin/clips/youtube/start", async (c) => {
   // Reconnect (2026-12-15): approve again with the Google app already kept,
   // so a key can take a new permission (YouTube Analytics) without pasting.
   const again = String(b.reconnect ?? "");
-  const slot = String(b.second ?? "") === "1" || again === "2" ? 2 : 1;
+  // The Kino Casino channel (2026-12-20, kino.ts): a third, the same way.
+  const slot =
+    String(b.kino ?? "") === "1" || again === "3"
+      ? 3
+      : String(b.second ?? "") === "1" || again === "2"
+        ? 2
+        : 1;
   let clientId = String(b.clientId ?? "").trim();
   let clientSecret = String(b.clientSecret ?? "").trim();
-  if (again === "1" || again === "2") {
+  if (again === "1" || again === "2" || again === "3") {
     const kept = (await getSecret(c.env, "youtube_oauth")).value;
     if (!kept) return c.redirect(toSettings("error", "Connect YouTube first."), 303);
     const m = JSON.parse(kept) as { clientId: string; clientSecret: string };
     clientId = m.clientId;
     clientSecret = m.clientSecret;
-  } else if (slot === 2) {
+  } else if (slot === 2 || slot === 3) {
     const main = (await getSecret(c.env, "youtube_oauth")).value;
     if (!main)
       return c.redirect(toSettings("error", "Connect the main YouTube channel first."), 303);
@@ -1471,7 +1477,7 @@ app.get("/admin/clips/youtube/callback", async (c) => {
     slot?: number | string;
   };
   if (p.slot === "ga") return c.redirect(await gaCallback(c.env, (k) => c.req.query(k), p), 303);
-  const slot: 1 | 2 = p.slot === 2 ? 2 : 1;
+  const slot: 1 | 2 | 3 = p.slot === 3 ? 3 : p.slot === 2 ? 2 : 1;
   if (c.req.query("state") !== p.state || Date.now() - p.at > 15 * 60_000)
     return c.redirect(
       toSettings("error", "That approval does not match or is too old. Start again."),
@@ -1494,16 +1500,18 @@ app.get("/admin/clips/youtube/callback", async (c) => {
     );
   const info = await yt.channelInfo(t.access);
   const name = info?.title ?? "connected";
-  // Each key belongs to the one channel picked at Google; the two must differ.
-  const other = await yt.youtubeAccess(c.env, fetch, slot === 2 ? 1 : 2);
-  if (info && other.ok && (await yt.channelInfo(other.access))?.id === info.id)
-    return c.redirect(
-      toSettings(
-        "error",
-        `That is ${name}, already connected as the ${slot === 2 ? "main" : "second"} channel. Press Connect again and pick the other channel on Google's screen.`,
-      ),
-      303,
-    );
+  // Each key belongs to the one channel picked at Google; they must differ.
+  for (const o of ([1, 2, 3] as const).filter((x) => x !== slot)) {
+    const other = await yt.youtubeAccess(c.env, fetch, o);
+    if (info && other.ok && (await yt.channelInfo(other.access))?.id === info.id)
+      return c.redirect(
+        toSettings(
+          "error",
+          `That is ${name}, already connected as the ${o === 1 ? "main" : o === 2 ? "second" : "Kino Casino"} channel. Press Connect again and pick the other channel on Google's screen.`,
+        ),
+        303,
+      );
+  }
   const saved = await putSecret(
     c.env,
     yt.secretOf(slot),
@@ -1523,9 +1531,11 @@ app.get("/admin/clips/youtube/callback", async (c) => {
     saved.ok
       ? toSettings(
           "done",
-          slot === 2
-            ? `The second YouTube channel is connected: ${name}. Clips scored 5 or 6 go there.`
-            : `YouTube is connected: ${name}.`,
+          slot === 3
+            ? `The Kino Casino channel is connected: ${name}. Kino Casino's clips go there, and nothing else.`
+            : slot === 2
+              ? `The second YouTube channel is connected: ${name}. Clips scored 5 or 6 go there.`
+              : `YouTube is connected: ${name}.`,
         )
       : toSettings("error", saved.reason),
     303,
@@ -1538,7 +1548,8 @@ app.post("/admin/clips/youtube/send", async (c) => {
   const { id, body } = await idOf(c);
   if (!id) return c.redirect("/admin/clips?error=No%20clip.", 303);
   const form = String(body.form ?? "");
-  const channel = String(body.channel ?? "") === "2" ? 2 : 1;
+  const channel =
+    String(body.channel ?? "") === "3" ? 3 : String(body.channel ?? "") === "2" ? 2 : 1;
   const { youtubeConnected } = await import("../../clips/youtube");
   if (!(await youtubeConnected(c.env, channel)))
     return c.redirect(toSettings("error", "Connect YouTube first."), 303);
@@ -1549,18 +1560,22 @@ app.post("/admin/clips/youtube/send", async (c) => {
     c.env,
     "youtube",
     id,
-    channel === 2
-      ? "Uploading a clip to the second YouTube channel"
-      : "Uploading a clip to YouTube",
+    channel === 3
+      ? "Uploading a clip to the Kino Casino channel"
+      : channel === 2
+        ? "Uploading a clip to the second YouTube channel"
+        : "Uploading a clip to YouTube",
     {
       args: { channel, ...(form === "short" || form === "video" ? { form } : {}) },
       page: `/admin/clips/${id}`,
     },
   );
   const msg =
-    channel === 2
-      ? "Uploading to the second YouTube channel in the background."
-      : "Uploading to YouTube in the background.";
+    channel === 3
+      ? "Uploading to the Kino Casino channel in the background."
+      : channel === 2
+        ? "Uploading to the second YouTube channel in the background."
+        : "Uploading to YouTube in the background.";
   if (String(body.from ?? "") === "uploads")
     return c.redirect(`/admin/clips/uploads?done=${encodeURIComponent(msg)}#u-${id}`, 303);
   return c.redirect(after(body, id, "done", msg), 303);
