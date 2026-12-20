@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:04:44Z",
-  "run_id": "50557230019",
+  "requested_at": "2026-12-20T00:05:12Z",
+  "run_id": "50557257792",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=3657418f79524535&background=From+CBC+News%27s+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.",
+  "path": "/v1/admin/clips/page?id=4ba255803f184441&background=From+CBC+News%27s+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.+The+reporter%27s+question+is+heard+as+%22%241+million%22+in+the+captions%3B+the+sum+in+the+question+is+not+confirmed+here.",
   "status": 200,
   "body": "{\n  \"line\": \"Changed background.\",\n  \"ok\": true\n}"
 }
