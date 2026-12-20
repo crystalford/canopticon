@@ -59,8 +59,10 @@ export const KINO = {
 export const LIST_EVERY_H = 2;
 /** Kick keeps a replay seven days on a channel that is not verified. */
 export const KICK_KEEP_DAYS = 7;
-/** Streams asked for (their sound) a check, at most. */
-export const AUDIO_PER_CHECK = 2;
+/** One stream at a time (2026-12-20, the author: "it would have been better
+ *  to just do one at a time"): the next stream's sound is asked for only
+ *  once the one before is heard. */
+export const AUDIO_PER_CHECK = 1;
 /** Seconds of a stream heard in one Admin job (a few minutes of work; a
  *  90-minute part ran past twenty minutes on the first stream). */
 export const HEAR_PART_S = 1800;
@@ -180,13 +182,19 @@ export async function kinoStep(
       ? `Kino Casino: ${vods.length} streams listed (read ${listed.done_at}), ${added} new.`
       : `Kino Casino: no list read yet${failed?.error ? ` (the last try: ${failed.error})` : "; asked the home downloader"}.`,
   );
-  // New streams: ask for their sound, newest first.
+  // New streams: ask for the newest one's sound, once none is between being
+  // asked for and being heard.
+  const inPipe = await one<{ n: number }>(
+    env.DB,
+    `SELECT COUNT(*) AS n FROM clip_sources s WHERE source = 'kino' AND id LIKE 'kick:%' AND status = 'seen'
+       AND EXISTS (SELECT 1 FROM fetch_jobs j WHERE j.source_id = s.id AND j.status != 'failed')`,
+  ).catch(() => null);
   const want = await all<{ id: string; page_url: string; title: string }>(
     env.DB,
     `SELECT id, page_url, title FROM clip_sources s WHERE source = 'kino' AND id LIKE 'kick:%' AND status = 'seen'
        AND NOT EXISTS (SELECT 1 FROM fetch_jobs j WHERE j.source_id = s.id)
      ORDER BY day DESC LIMIT ?`,
-    [AUDIO_PER_CHECK],
+    [inPipe?.n ? 0 : AUDIO_PER_CHECK],
   ).catch(() => []);
   for (const w of want) {
     await requestFetch(env, w.id, w.page_url, "audio");
@@ -198,11 +206,13 @@ export async function kinoStep(
     `UPDATE clip_sources SET status = 'skipped', note = 'The home downloader could not fetch its sound: ' || COALESCE((SELECT error FROM fetch_jobs j WHERE j.source_id = clip_sources.id), '')
      WHERE source = 'kino' AND status = 'seen' AND id IN (SELECT source_id FROM fetch_jobs WHERE mode = 'audio' AND status = 'failed')`,
   ).catch(() => null);
-  // Sound that arrived: start transcribing it, as Admin jobs a part each.
+  // Sound that arrived: transcribe it, as Admin jobs a part each, one
+  // stream at a time (the first to arrive; each part files the next).
   const ready = await all<{ id: string; title: string }>(
     env.DB,
     `SELECT s.id, s.title FROM clip_sources s JOIN fetch_jobs j ON j.source_id = s.id
-     WHERE s.source = 'kino' AND s.status = 'seen' AND j.mode = 'audio' AND j.status = 'done'`,
+     WHERE s.source = 'kino' AND s.status = 'seen' AND j.mode = 'audio' AND j.status = 'done'
+     ORDER BY j.done_at LIMIT 1`,
   ).catch(() => []);
   const { enqueue } = await import("./jobs");
   for (const r of ready) {
