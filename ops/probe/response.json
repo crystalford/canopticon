@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:04:06Z",
-  "run_id": "50557163903",
+  "requested_at": "2026-12-20T00:04:26Z",
+  "run_id": "50557201062",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=d7c1ac0ea91b4ffe&background=From+CBC+News%27s+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.+The+captions+misspell+Dario+Amodei%27s+name.+Claude%2C+which+helps+choose+and+cut+these+clips%2C+is+made+by+Anthropic.",
+  "path": "/v1/admin/clips/page?id=e7e840778d7d4072&background=From+CBC+News%27s+video+of+Mark+Carney%27s+press+conference+at+the+G20+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.",
   "status": 200,
   "body": "{\n  \"line\": \"Changed background.\",\n  \"ok\": true\n}"
 }
