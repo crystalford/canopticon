@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:03:12Z",
-  "run_id": "50557081803",
+  "requested_at": "2026-12-20T00:03:46Z",
+  "run_id": "50557111810",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=178bb996f35b48bb&headline=Trump+on+superintelligence+and+regulation&dek=Trump+said+the+United+States+rejects+any+global+regime+to+restrict+or+over-regulate+superintelligence%2C+and+that+he+will+talk+to+President+Xi+about+guardrails.&background=From+the+White+House%27s+video+of+a+G20+session+at+Trump+National+Doral+in+Miami.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.&story=G20",
+  "path": "/v1/admin/clips/page?id=ab4a52b83c2b4333&headline=Vance+on+John+Henry+and+AI&dek=Vance+told+business+leaders+he+doubts+AI+will+take+all+the+jobs%2C+and+said+what+matters+is+who+the+machine+works+for+and+who+owns+what+it+makes.&background=From+the+video+of+Vice+President+JD+Vance%27s+speech+to+the+Business+Roundtable.+The+captions+were+made+by+machine+from+the+sound+and+may+misspell+names.&story=Vance+on+AI+and+workers",
   "status": 200,
   "body": "{\n  \"line\": \"Changed headline, dek, background, story.\",\n  \"ok\": true\n}"
 }
