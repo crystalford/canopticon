@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-20T00:51:22Z",
-  "run_id": "50561615453",
-  "method": "POST",
-  "path": "/v1/admin/clips/stretch?job=1&source=parlvu:39591&from=16195.5&to=16331",
+  "requested_at": "2026-12-20T00:57:45Z",
+  "run_id": "50562178395",
+  "method": "GET",
+  "path": "/v1/admin/clips/recordings?q=zzqqzz&days=1&source=parlvu:39591",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"faf1036dbc5d4812\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"8e1c5d9f38164568\",\n      \"kind\": \"exchange\",\n      \"status\": \"cut\",\n      \"start_s\": 16195.5,\n      \"end_s\": 16331,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-20 00:55:55\"\n    },\n    {\n      \"id\": \"b4a2e167fa0541fb\",\n      \"kind\": \"exchange\",\n      \"status\": \"cut\",\n      \"start_s\": 15837,\n      \"end_s\": 16002,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-20 00:52:03\"\n    }\n  ]\n}"
 }
