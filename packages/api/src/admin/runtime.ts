@@ -3443,7 +3443,12 @@ app.post("/clips/archive", async (c) => {
           .replace(/\(.*$/, "")
           .replace(/\b(The|Right|Hon|Mr|Mrs|Ms|Dr|Speaker|Acting|Deputy|Assistant)\b\.?/g, "")
           .trim();
-        if (n) names.push(n);
+        // Initials ("A.") would capitalise every "a".
+        const full = n
+          .split(/\s+/)
+          .filter((w) => w.replace(/\./g, "").length > 2)
+          .join(" ");
+        if (full) names.push(full);
       }
       texts.push(xml.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " "));
     }
