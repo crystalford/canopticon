@@ -48,6 +48,7 @@ import {
   type LanePlace,
   MIN_POST_SCORE,
   X_MAX_S,
+  X_VIA_BUFFER,
   type lineUp,
   networkName,
   type nextUp,
@@ -357,7 +358,8 @@ function standing(r: ClipRow): string {
     );
   for (const w of viewsWords(statsOf(r.net_stats)))
     tags.push(`<span class="adm-tag ok">${esc(w)}</span>`);
-  const sent = bufferOf(r);
+  // X through Buffer shows as On X above (2026-12-21).
+  const sent = bufferOf(r).filter((b) => !/^(twitter|x)$/i.test(b.service));
   if (sent.some((b) => b.service === "failed"))
     tags.push('<span class="adm-tag bad">Buffer failed</span>');
   else if (sent.length) {
@@ -976,7 +978,9 @@ export function clipConnections(a: Pick<ClipsAdminArgs, "claude" | "apify" | "x"
     ? `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>Apify</strong> token ending ${esc(a.apify)}</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="apify_token"><button type="submit" class="btn sm ghost">Remove</button></form></li>`
     : `<li class="sh-acc"><span class="cl-mark" aria-hidden="true">–</span><details class="sh-con"><summary><strong>Apify</strong> is not connected, so CPAC is skipped. <span class="ulink">Connect it</span></summary><p class="cl-p">In Apify, open <strong>Settings → API &amp; Integrations</strong> and copy your personal API token. CPAC transcripts cost about half a cent to two and a half cents a video, and video about $0.008 a minute; the clipper stops for the day at $1.</p><form method="post" action="/op/admin/clips/keys/apify" class="cl-keyform" autocomplete="off"><input name="token" type="text" placeholder="apify_api_…" required spellcheck="false" autocomplete="one-time-code" data-1p-ignore data-lpignore="true"><button type="submit" class="btn primary">Connect and test</button></form></details></li>`;
   const x = a.x
-    ? `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>X</strong> posts as <code>@${esc(a.x)}</code></span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="x_keys"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`
+    ? a.x === X_VIA_BUFFER
+      ? `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>X</strong> posts through Buffer's X channel</span></li>`
+      : `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>X</strong> posts as <code>@${esc(a.x)}</code></span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="x_keys"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`
     : `<li class="sh-acc"><span class="cl-mark" aria-hidden="true">–</span><details class="sh-con"><summary><strong>X</strong> is not connected. <span class="ulink">Connect it</span></summary>
 <ol class="cl-steps">
 <li>At <strong>console.x.com</strong>, open your app. If it asks which environment, choose <strong>Production</strong>. The Consumer Key, Consumer Secret and Bearer Token it showed when you made the app are not used here.</li>

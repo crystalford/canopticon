@@ -44,6 +44,7 @@ const NAMES: Record<string, string> = {
   bluesky: "Bluesky",
   mastodon: "Mastodon",
   substack: "Substack",
+  twitter: "X",
   youtube: "YouTube",
 };
 export const netName = (n: string) => NAMES[n] ?? n;
