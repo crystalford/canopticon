@@ -236,11 +236,27 @@ export async function setAutopilot(env: Env, on: boolean): Promise<void> {
 /** The X account's name, as stored when X was connected (no call to X:
  *  the Clips pages had asked X on every load). Null when not connected. */
 export async function xHandle(env: Env): Promise<string | null> {
+  if ((await xRoute(env)) === "buffer") return X_VIA_BUFFER;
   for (const name of ["x_oauth2", "x_keys"]) {
     const h = (await getSecret(env, name).catch(() => ({ hint: null }))).hint;
     if (h) return h.startsWith("@") ? h.slice(1) : h;
   }
   return null;
+}
+
+/** What xHandle says when X goes through Buffer. */
+export const X_VIA_BUFFER = "through Buffer";
+
+/** Buffer's name for an X channel. Pure. */
+export const isXService = (service: string): boolean => /^(twitter|x)$/i.test(service);
+
+/** How X is reached (2026-12-21, the author: X through Buffer, so as not to
+ *  pay for X's API as well): Buffer when its channel list has an X channel,
+ *  else X's own API when its keys are kept, else not at all. */
+export async function xRoute(env: Env): Promise<"buffer" | "api" | null> {
+  const { bufferServices } = await import("./outlets");
+  if ((await bufferServices(env).catch(() => [] as string[])).some(isXService)) return "buffer";
+  return (await xKeys(env)) ? "api" : null;
 }
 
 export async function postingLimits(env: Env): Promise<{ x: number; shorts: number }> {
@@ -550,7 +566,7 @@ export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
     lines.push(`Autopilot: ${dropped} clip(s) older than ${KEEP_DAYS} days taken off the X queue.`);
 
   // X.
-  if (await xKeys(env)) {
+  if (await xRoute(env)) {
     const xl = await xLane(env, now);
     const c = firstSpread(xl, now);
     const ready = c ? xEarliest(c, now) : null;
@@ -837,10 +853,13 @@ export async function postToX(
   if (r.x_id) return { ok: false, line: "That clip is already on X." };
   if (r.clip_start !== null && r.clip_end !== null && r.clip_end - r.clip_start > X_MAX_S)
     return { ok: false, line: "Longer than 2:20, the most X takes from an ordinary account." };
-  const keys = await xKeys(env);
-  if (!keys) return { ok: false, line: "X is not connected." };
+  const route = await xRoute(env);
+  if (!route) return { ok: false, line: "X is not connected." };
   const caption = (text ?? r.post ?? "").trim();
   if (text) await run(env.DB, "UPDATE clip_moments SET post = ? WHERE id = ?", [caption, id]);
+  if (route === "buffer") return postToXViaBuffer(env, r, caption);
+  const keys = await xKeys(env);
+  if (!keys) return { ok: false, line: "X is not connected." };
   const mp4 = await env.FILES.get(r.clip_key);
   if (!mp4) return { ok: false, line: "The video file is missing." };
   // No "Video: <source>" line in posts (2026-12-16, the author: it wastes
@@ -856,6 +875,47 @@ export async function postToX(
   return { ok: true, line: "Posted to X." };
 }
 
+/** One clip to X through Buffer's X channel (2026-12-21): the wide video by
+ *  its canopticon.com address, posted at once, kept as the clip's X post (so
+ *  X's rhythm counts it) and in its Buffer record (so Buffer's numbers are
+ *  read back for it). */
+async function postToXViaBuffer(
+  env: Env,
+  r: NonNullable<Awaited<ReturnType<typeof clipById>>>,
+  caption: string,
+): Promise<{ ok: boolean; line: string }> {
+  const token = (await getSecret(env, "buffer_token")).value;
+  if (!token) return { ok: false, line: "Buffer is not connected." };
+  const list = await bufferChannels(token);
+  if (!list.ok) return { ok: false, line: `Buffer: ${list.reason}` };
+  const ch = list.channels.find((c) => isXService(c.service));
+  if (!ch) return { ok: false, line: "Buffer has no X channel." };
+  const len = r.clip_start !== null && r.clip_end !== null ? r.clip_end - r.clip_start : undefined;
+  const res = await postToChannel(
+    token,
+    postInput(
+      ch,
+      caption || clipTitle(r),
+      `https://canopticon.com/clips/${r.id}.mp4`,
+      clipTitle(r),
+      len,
+    ),
+  );
+  if (!res.ok) return { ok: false, line: `X through Buffer: ${res.reason}` };
+  const at = new Date().toISOString();
+  let sent: unknown[] = [];
+  try {
+    sent = r.buffer_sent ? (JSON.parse(r.buffer_sent) as unknown[]) : [];
+  } catch {}
+  sent.push({ service: ch.service, name: ch.name, id: res.id, at });
+  await run(
+    env.DB,
+    "UPDATE clip_moments SET x_id = ?, x_url = NULL, x_queue_at = NULL, x_posted_at = ?, buffer_sent = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [`buffer:${res.id}`, at, JSON.stringify(sent), r.id],
+  );
+  return { ok: true, line: "Posted to X through Buffer." };
+}
+
 /** The half-hourly check: the one queued clip whose slot has come, if any. A
  *  failure takes it off the queue with the reason, so it is not tried again
  *  and again. */
@@ -866,7 +926,7 @@ export async function postDue(env: Env, now = new Date()): Promise<string> {
     [now.toISOString(), oldestDay(now)],
   ).catch(() => null);
   if (!due) return "Nothing due.";
-  if (!(await xKeys(env))) return "A clip is due but X is not connected; it waits.";
+  if (!(await xRoute(env))) return "A clip is due but X is not connected; it waits.";
   const r = await postToX(env, due.id);
   if (!r.ok)
     await run(env.DB, "UPDATE clip_moments SET x_queue_at = NULL, error = ? WHERE id = ?", [

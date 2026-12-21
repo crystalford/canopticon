@@ -4850,7 +4850,7 @@ export async function cutMoment(
 async function readBack(env: Env, keys: XKeys, f: Fetch): Promise<string> {
   const rows = await all<{ id: string; x_id: string }>(
     env.DB,
-    `SELECT id, x_id FROM clip_moments WHERE x_id IS NOT NULL AND day >= date('now', '-7 day')
+    `SELECT id, x_id FROM clip_moments WHERE x_id IS NOT NULL AND x_id NOT LIKE 'buffer:%' AND day >= date('now', '-7 day')
      AND (x_checked_at IS NULL OR x_checked_at < datetime('now', '-20 hour'))`,
   );
   if (!rows.length) return "No posted clips to read back.";
