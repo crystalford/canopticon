@@ -48,6 +48,11 @@ export async function gql<T>(
   return { ok: true, data: body.data };
 }
 
+/** Whether Buffer refused for too many requests (its API limit). Pure. */
+export function rateLimited(reason: string): boolean {
+  return /answered 429|too many requests/i.test(reason);
+}
+
 /** The account's channels, for testing a key and for choosing where to post. */
 export async function bufferChannels(
   token: string,

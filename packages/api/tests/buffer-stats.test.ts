@@ -106,3 +106,23 @@ describe("Buffer stats", () => {
     expect(t?.byScore.find((b) => b.score === "8")?.median).toBe(1818);
   });
 });
+
+describe("Buffer's request limit (2026-12-21)", () => {
+  it("stops reading at the first 429 instead of asking post by post", async () => {
+    const { readPosts } = await import("../src/clips/buffer-stats");
+    const { rateLimited } = await import("../src/clips/buffer");
+    let calls = 0;
+    const f = (async () => {
+      calls++;
+      return new Response('{"errors":[{"message":"Too many requests from this client."}]}', {
+        status: 429,
+      });
+    }) as unknown as typeof fetch;
+    const ids = Array.from({ length: 30 }, (_, i) => `p${i}`);
+    const got = await readPosts("t", ids, f);
+    expect(got.limited).toBe(true);
+    expect(calls).toBe(1);
+    expect(rateLimited("Buffer answered 429: …")).toBe(true);
+    expect(rateLimited("Buffer answered 500: …")).toBe(false);
+  });
+});

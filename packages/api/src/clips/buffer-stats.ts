@@ -11,7 +11,7 @@
 import type { Env } from "../env";
 import { all, run } from "../lib/d1";
 import { getSecret } from "../write/stored-key";
-import { type Fetch, gql } from "./buffer";
+import { type Fetch, gql, rateLimited } from "./buffer";
 
 export interface NetStat {
   views: number;
@@ -111,11 +111,21 @@ type PostAnswer = {
 
 /** Reads the posts' numbers from Buffer, ten a request; a request Buffer
  *  refuses (one post gone, say) is asked again post by post. */
-async function readPosts(token: string, ids: string[], f: Fetch): Promise<Map<string, NetStat>> {
-  const out = new Map<string, NetStat>();
+export async function readPosts(
+  token: string,
+  ids: string[],
+  f: Fetch,
+): Promise<Map<string, NetStat> & { limited?: boolean }> {
+  const out: Map<string, NetStat> & { limited?: boolean } = new Map();
   const ask = async (batch: string[]) => {
     const r = await gql<Record<string, PostAnswer>>(token, statsQuery(batch), {}, f);
-    if (!r.ok) return false;
+    if (!r.ok) {
+      // Buffer's request limit (2026-12-21): stop at once. Asking post by post
+      // after a refusal had sent ten more requests for each refused one, which
+      // kept the account over its limit and hid the TikTok button.
+      if (rateLimited(r.reason)) out.limited = true;
+      return false;
+    }
     batch.forEach((id, i) => {
       const p = r.data[`p${i}`];
       const s = parseMetrics(p?.metrics, p?.metricsUpdatedAt ?? null);
@@ -123,9 +133,13 @@ async function readPosts(token: string, ids: string[], f: Fetch): Promise<Map<st
     });
     return true;
   };
-  for (let k = 0; k < ids.length; k += POSTS_PER_QUERY) {
+  for (let k = 0; k < ids.length && !out.limited; k += POSTS_PER_QUERY) {
     const batch = ids.slice(k, k + POSTS_PER_QUERY);
-    if (!(await ask(batch)) && batch.length > 1) for (const id of batch) await ask([id]);
+    if (!(await ask(batch)) && batch.length > 1)
+      for (const id of batch) {
+        if (out.limited) break;
+        await ask([id]);
+      }
   }
   return out;
 }
@@ -151,6 +165,10 @@ export async function readBufferStats(env: Env, f: Fetch = fetch): Promise<strin
     wanted.flatMap((r) => r.posts.map((p) => p.id)),
     f,
   );
+  // Refused for too many requests: keep nothing as read, so these are asked
+  // again next time, and say so.
+  if (got.limited)
+    return `Buffer stats: Buffer refused for too many requests after ${got.size} posts; stopped until the next check.`;
   let posts = 0;
   for (const r of wanted) {
     let stats: NetStats = {};
