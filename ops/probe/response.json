@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-21T09:40:19Z",
-  "run_id": "50772171014",
+  "requested_at": "2026-12-21T09:56:27Z",
+  "run_id": "50774939479",
   "method": "GET",
   "path": "/v1/admin/clips/buffer/channels",
   "status": 200,
-  "body": "{\n  \"ok\": false,\n  \"reason\": \"Buffer answered 429: too many requests.\"\n}"
+  "body": "{\n  \"ok\": false,\n  \"reason\": \"Buffer answered 429: too many requests. (retry-after: 1527805; ratelimit: \\\"15m\\\"; r=149; t=900, \\\"24h\\\"; r=193; t=21851, \\\"30d\\\"; r=0; t=1527805; ratelimit-policy: \\\"15m\\\"; q=150; w=900; pk=:MWVhNDY5NWZjNTNj:, \\\"24h\\\"; q=600; w=86400; pk=:MWVhNDY5NWZjNTNj:, \\\"30d\\\"; q=3000; w=2592000; pk=:MWVhNDY5NWZjNTNj:)\"\n}"
 }
