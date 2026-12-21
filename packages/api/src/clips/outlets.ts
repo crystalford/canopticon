@@ -10,7 +10,7 @@
 
 import type { Env } from "../env";
 import { all } from "../lib/d1";
-import { getSecret } from "../write/stored-key";
+import { getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort } from "./buffer";
 import { type DripNet, type Pace, paceWords, paces } from "./drip";
 import { networkDay, ottawaAt, ottawaDay } from "./queue";
@@ -39,14 +39,31 @@ export interface Outlet {
 }
 
 let bufferCache: { at: number; services: string[] } | null = null;
+let bufferLastGood: string[] | null = null;
 
+/** The networks Buffer has, kept ten minutes per isolate. When Buffer cannot
+ *  be read (2026-12-21: it answered 429), the last list read is used and
+ *  Buffer is asked again in two minutes, so the buttons do not vanish. */
 export async function bufferServices(env: Env): Promise<string[]> {
-  if (bufferCache && Date.now() - bufferCache.at < 10 * 60_000) return bufferCache.services;
+  if (bufferCache && Date.now() < bufferCache.at) return bufferCache.services;
   const token = (await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value;
   if (!token) return [];
   const list = await bufferChannels(token).catch(() => null);
-  const services = list?.ok ? [...new Set(list.channels.map((c) => c.service))] : [];
-  bufferCache = { at: Date.now(), services };
+  if (!bufferLastGood) {
+    const v = (await getSecret(env, "buffer_services_last").catch(() => ({ value: null }))).value;
+    bufferLastGood = v ? v.split(",").filter(Boolean) : null;
+  }
+  if (list?.ok) {
+    const services = [...new Set(list.channels.map((c) => c.service))];
+    const kept = services.join(",");
+    if (bufferLastGood?.join(",") !== kept)
+      await putSecret(env, "buffer_services_last", kept, kept).catch(() => {});
+    bufferLastGood = services;
+    bufferCache = { at: Date.now() + 10 * 60_000, services };
+    return services;
+  }
+  const services = bufferLastGood ?? [];
+  bufferCache = { at: Date.now() + 2 * 60_000, services };
   return services;
 }
 
