@@ -3,7 +3,7 @@
 // personal key we already keep: views, likes, comments, shares and, for
 // TikTok, total and average watch time. Buffer collects them once a day and
 // refreshes a post for 30 days (90 for YouTube, 20 for X), so a post is read
-// at most every six hours while it is under 30 days old. Each clip keeps its
+// at most once a day while it is under 30 days old (every six hours until 2026-12-21, when the account hit Buffer's request limit). Each clip keeps its
 // numbers per network in clip_moments.net_stats (JSON), so every page that
 // reads a clip row has them. YouTube is left out (read from YouTube itself),
 // as are networks posted directly, which Buffer does not see.
@@ -29,11 +29,11 @@ export type NetStats = Record<string, NetStat>;
 /** How many posts go in one request: Buffer caps the aliases a query may carry. */
 export const POSTS_PER_QUERY = 10;
 /** A post is read again at most this often. */
-export const STATS_EVERY_H = 6;
+export const STATS_EVERY_H = 24;
 /** And while it is this young: Buffer stops refreshing after 30 days. */
 export const STATS_DAYS = 30;
 /** At most this many clips a run, so a check never spends long here. */
-export const CLIPS_PER_RUN = 80;
+export const CLIPS_PER_RUN = 40;
 
 const NAMES: Record<string, string> = {
   tiktok: "TikTok",
@@ -135,17 +135,25 @@ export async function readPosts(
   };
   for (let k = 0; k < ids.length && !out.limited; k += POSTS_PER_QUERY) {
     const batch = ids.slice(k, k + POSTS_PER_QUERY);
-    if (!(await ask(batch)) && batch.length > 1)
-      for (const id of batch) {
-        if (out.limited) break;
-        await ask([id]);
-      }
+    // A refused batch (one post gone, say) is split in halves, not asked
+    // post by post: a few requests rather than ten.
+    const split = async (b: string[]): Promise<void> => {
+      if (out.limited || (await ask(b)) || b.length < 2) return;
+      const h = Math.ceil(b.length / 2);
+      await split(b.slice(0, h));
+      await split(b.slice(h));
+    };
+    if (!(await ask(batch)) && batch.length > 1 && !out.limited) {
+      const h = Math.ceil(batch.length / 2);
+      await split(batch.slice(0, h));
+      await split(batch.slice(h));
+    }
   }
   return out;
 }
 
 /** Each full check: the clips Buffer posted in the last 30 days whose
- *  numbers are older than six hours, read and kept. */
+ *  numbers are a day old, read and kept. */
 export async function readBufferStats(env: Env, f: Fetch = fetch): Promise<string> {
   const token = (await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value;
   if (!token) return "Buffer stats: Buffer is not connected.";

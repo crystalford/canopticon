@@ -35,6 +35,20 @@ export async function gql<T>(
     body: JSON.stringify({ query, variables }),
   }).catch((e: Error) => ({ ok: false, status: 0, text: async () => e.message }) as Response);
   const text = await res.text();
+  if (res.status === 429) {
+    // Buffer's own request limit (2026-12-21): say which window and when.
+    let wait = "";
+    try {
+      const x = (
+        JSON.parse(text) as {
+          errors?: Array<{ extensions?: { limitType?: string; retryAfter?: number } }>;
+        }
+      ).errors?.[0]?.extensions;
+      if (x?.retryAfter)
+        wait = ` Try again in about ${Math.ceil(x.retryAfter / 60)} minutes${x.limitType ? ` (${x.limitType})` : ""}.`;
+    } catch {}
+    return { ok: false, reason: `Buffer answered 429: too many requests.${wait}` };
+  }
   if (!res.ok) return { ok: false, reason: `Buffer answered ${res.status}: ${text.slice(0, 200)}` };
   let body: { data?: T; errors?: Array<{ message?: string }> };
   try {

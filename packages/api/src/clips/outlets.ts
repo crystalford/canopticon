@@ -41,7 +41,7 @@ export interface Outlet {
 let bufferCache: { at: number; services: string[] } | null = null;
 let bufferLastGood: string[] | null = null;
 
-/** The networks Buffer has, kept ten minutes per isolate. When Buffer cannot
+/** The networks Buffer has, kept thirty minutes per isolate. When Buffer cannot
  *  be read (2026-12-21: it answered 429), the last list read is used and
  *  Buffer is asked again in two minutes, so the buttons do not vanish. */
 export async function bufferServices(env: Env): Promise<string[]> {
@@ -59,7 +59,7 @@ export async function bufferServices(env: Env): Promise<string[]> {
     if (bufferLastGood?.join(",") !== kept)
       await putSecret(env, "buffer_services_last", kept, kept).catch(() => {});
     bufferLastGood = services;
-    bufferCache = { at: Date.now() + 10 * 60_000, services };
+    bufferCache = { at: Date.now() + 30 * 60_000, services };
     return services;
   }
   const services = bufferLastGood ?? [];
