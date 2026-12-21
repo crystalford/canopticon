@@ -47,7 +47,16 @@ export async function gql<T>(
       if (x?.retryAfter)
         wait = ` Try again in about ${Math.ceil(x.retryAfter / 60)} minutes${x.limitType ? ` (${x.limitType})` : ""}.`;
     } catch {}
-    return { ok: false, reason: `Buffer answered 429: too many requests.${wait}` };
+    // Buffer's RateLimit headers say which window and what is left.
+    const h = ["retry-after", "ratelimit", "ratelimit-policy"]
+      .map((k) => [k, res.headers?.get?.(k)] as const)
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join("; ");
+    return {
+      ok: false,
+      reason: `Buffer answered 429: too many requests.${wait}${h ? ` (${h})` : ""}`,
+    };
   }
   if (!res.ok) return { ok: false, reason: `Buffer answered ${res.status}: ${text.slice(0, 200)}` };
   let body: { data?: T; errors?: Array<{ message?: string }> };

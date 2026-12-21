@@ -363,6 +363,10 @@ export async function autoSubstack(env: Env, now = new Date()): Promise<string[]
   const t = now.getTime();
   if (t < ottawaAt(today, SUBSTACK_FROM).getTime() || t > ottawaAt(today, SUBSTACK_UNTIL).getTime())
     return [];
+  // No Substack channel in Buffer (2026-12-21: replaced by X): nothing to
+  // ask Buffer, from the site's kept channel list.
+  const { bufferServices } = await import("./outlets");
+  if (!(await bufferServices(env)).some((s) => /substack/i.test(s))) return [];
   const sofar = await substackToday(env, now);
   if (sofar.n >= SUBSTACK_PER_DAY) return [];
   if (sofar.last !== null && t - sofar.last < SUBSTACK_GAP_H * 3600_000) return [];

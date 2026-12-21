@@ -2827,7 +2827,7 @@ app.get("/clips/review", async (c) => {
 // network. Counts and headlines only.
 app.post("/clips/buffer/stats", async (c) => {
   const bs = await import("../clips/buffer-stats.ts");
-  const line = await bs.readBufferStats(c.env);
+  const line = await bs.readBufferStats(c.env, fetch, { force: true });
   return c.json({ line, week: await bs.networkWeek(c.env) });
 });
 // A network's rhythm and bar, as the Clips page's form sets them

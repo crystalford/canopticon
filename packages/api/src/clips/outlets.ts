@@ -39,31 +39,67 @@ export interface Outlet {
 }
 
 let bufferCache: { at: number; services: string[] } | null = null;
-let bufferLastGood: string[] | null = null;
 
-/** The networks Buffer has, kept thirty minutes per isolate. When Buffer cannot
- *  be read (2026-12-21: it answered 429), the last list read is used and
- *  Buffer is asked again in two minutes, so the buttons do not vanish. */
+/** How long Buffer's channel list is kept for the whole site, and how long
+ *  after a refusal before Buffer is asked again. */
+export const BUFFER_LIST_FRESH_MIN = 30;
+export const BUFFER_LIST_RETRY_MIN = 10;
+
+type KeptList = { at: number; tried?: number; services: string[] };
+
+/** The list kept in D1 (as `buffer_services_last`; a bare comma list from
+ *  before 2026-12-21 reads as old). Pure. */
+export function keptList(v: string | null): KeptList | null {
+  if (!v) return null;
+  try {
+    if (v.startsWith("{")) {
+      const o = JSON.parse(v) as KeptList;
+      return Array.isArray(o.services) ? o : null;
+    }
+  } catch {
+    return null;
+  }
+  return { at: 0, services: v.split(",").filter(Boolean) };
+}
+
+/** Whether the kept list is to be used without asking Buffer. Pure. */
+export function listFresh(k: KeptList | null, now: number): boolean {
+  if (!k) return false;
+  if (now - k.at < BUFFER_LIST_FRESH_MIN * 60_000) return true;
+  return k.tried != null && now - k.tried < BUFFER_LIST_RETRY_MIN * 60_000;
+}
+
+/** The networks Buffer has (2026-12-21: Buffer answered 429, and each copy
+ *  of the Worker had been asking for its own list every ten minutes). One
+ *  list is kept for the whole site in D1 and Buffer is asked at most every
+ *  30 minutes, or 10 after a refusal; a refusal keeps the last list, so the
+ *  buttons do not vanish. Each copy holds it a minute between reads. */
 export async function bufferServices(env: Env): Promise<string[]> {
-  if (bufferCache && Date.now() < bufferCache.at) return bufferCache.services;
+  const now = Date.now();
+  if (bufferCache && now < bufferCache.at) return bufferCache.services;
   const token = (await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value;
   if (!token) return [];
+  const kept = keptList(
+    (await getSecret(env, "buffer_services_last").catch(() => ({ value: null }))).value,
+  );
+  if (kept && listFresh(kept, now)) {
+    bufferCache = { at: now + 60_000, services: kept.services };
+    return kept.services;
+  }
   const list = await bufferChannels(token).catch(() => null);
-  if (!bufferLastGood) {
-    const v = (await getSecret(env, "buffer_services_last").catch(() => ({ value: null }))).value;
-    bufferLastGood = v ? v.split(",").filter(Boolean) : null;
-  }
-  if (list?.ok) {
-    const services = [...new Set(list.channels.map((c) => c.service))];
-    const kept = services.join(",");
-    if (bufferLastGood?.join(",") !== kept)
-      await putSecret(env, "buffer_services_last", kept, kept).catch(() => {});
-    bufferLastGood = services;
-    bufferCache = { at: Date.now() + 30 * 60_000, services };
-    return services;
-  }
-  const services = bufferLastGood ?? [];
-  bufferCache = { at: Date.now() + 2 * 60_000, services };
+  const services = list?.ok
+    ? [...new Set(list.channels.map((c) => c.service))]
+    : (kept?.services ?? []);
+  const next: KeptList = list?.ok
+    ? { at: now, services }
+    : { at: kept?.at ?? 0, tried: now, services };
+  await putSecret(
+    env,
+    "buffer_services_last",
+    JSON.stringify(next),
+    services.join(",") || "none",
+  ).catch(() => {});
+  bufferCache = { at: now + 60_000, services };
   return services;
 }
 
