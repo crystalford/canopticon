@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-21T21:20:56Z",
-  "run_id": "50901804629",
+  "requested_at": "2026-12-21T21:21:21Z",
+  "run_id": "50901938423",
   "method": "POST",
-  "path": "/v1/admin/productions",
+  "path": "/v1/admin/productions/pictures?slug=whey-in-hot-coffee&n=2&count=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"91fd672e66b4a5e5\",\n  \"line\": \"13 shots laid out.\"\n}"
+  "body": "[\n  {\n    \"ok\": true,\n    \"ids\": [\n      \"81d6fee2c73f747e\"\n    ],\n    \"line\": \"1 picture for shot 2.\"\n  }\n]"
 }
