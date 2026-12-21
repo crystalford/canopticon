@@ -216,6 +216,12 @@ app.get(
     }),
 );
 
+app.get("/productions.js", async () => {
+  const { PRODUCTIONS_JS } = await import("./pages/productions");
+  return new Response(PRODUCTIONS_JS, {
+    headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" },
+  });
+});
 app.get("/practice.js", async () => {
   const { PRACTICE_JS } = await import("./pages/practice");
   return new Response(PRACTICE_JS, {
@@ -1909,6 +1915,71 @@ app.get("/admin/clips/uploads", async (c) => {
 
 // Video essays (2026-12-10): the pieces to make one from, and one essay's
 // own page (the package page, started from a piece).
+// Productions (2026-12-21, productions/productions.ts): the videos being made,
+// one video shot by shot, and its pictures and recorded lines.
+app.get("/admin/productions", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const { productions, shotsOf } = await import("../productions/productions");
+  const { renderProductions } = await import("./pages/productions");
+  const list = await productions(c.env);
+  return html(
+    renderProductions(
+      await Promise.all(list.map(async (p) => ({ p, shots: await shotsOf(c.env, p.id) }))),
+      { error: c.req.query("error"), done: c.req.query("done") },
+    ),
+  );
+});
+app.get("/admin/productions/picture/:id{[a-f0-9]{16}}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const { picture } = await import("../productions/productions");
+  const p = await picture(c.env, c.req.param("id"));
+  if (!p) return c.notFound();
+  const r = await fromR2(c.env.FILES, p.key, undefined, p.mime);
+  r.headers.set("cache-control", "private, max-age=31536000, immutable");
+  return r;
+});
+app.get("/admin/productions/voice/:id{[a-f0-9]{16}}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const { shot } = await import("../productions/productions");
+  const s = await shot(c.env, c.req.param("id"));
+  if (!s?.voice_key) return c.notFound();
+  const r = await fromR2(
+    c.env.FILES,
+    s.voice_key,
+    c.req.header("range"),
+    s.voice_mime ?? "audio/mp4",
+  );
+  r.headers.set("cache-control", "private, max-age=3600");
+  return r;
+});
+app.get("/admin/productions/:slug{[a-z0-9-]+}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const { picturesOf, production, shotsOf } = await import("../productions/productions");
+  const { renderProduction } = await import("./pages/productions");
+  const { jobsNow } = await import("../clips/jobs");
+  const p = await production(c.env, c.req.param("slug"));
+  if (!p) return c.redirect("/admin/productions?error=No%20such%20video.", 302);
+  const [shots, pictures, jobs] = await Promise.all([
+    shotsOf(c.env, p.id),
+    picturesOf(c.env, p.id),
+    jobsNow(c.env),
+  ]);
+  const busy = new Set(
+    jobs
+      .filter((j) => j.kind === "picture" && (j.status === "queued" || j.status === "running"))
+      .map((j) => j.target ?? ""),
+  );
+  return html(
+    renderProduction({
+      p,
+      shots,
+      pictures,
+      busy,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
 // Speaking practice (2026-12-10, practice/practice.ts): every piece and take,
 // then one step on one piece.
 app.get("/admin/practice", async (c) => {

@@ -216,5 +216,42 @@ export const STUDIO_CSS = `
 .rd-lines li::marker { color: var(--ink-2); font-size: 18px; font-weight: 600; }
 .rd-w { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
 .rd-lines p { margin: 0; font-size: clamp(26px, 6.4vw, 36px); line-height: 1.35; font-weight: 500; color: var(--ink); letter-spacing: -0.005em; }
+.pd-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.pd-card { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; }
+.pd-card:hover { border-color: var(--cobalt-line); }
+.pd-film { display: flex; gap: 4px; height: 120px; overflow: hidden; border-radius: 10px; background: #0b0c0f; margin-bottom: 6px; }
+.pd-film img { height: 100%; flex: 1 1 0; min-width: 0; object-fit: cover; }
+.pd-cut { display: grid; gap: 18px; }
+@media (min-width: 720px) { .pd-cut { grid-template-columns: 270px 1fr; align-items: center; } }
+.pd-screen { position: relative; width: 100%; max-width: 270px; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #0b0c0f; margin: 0 auto; }
+.pd-screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pd-screen p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 48px 14px 20px; color: #fff; font-weight: 600; font-size: var(--t-sm); line-height: 1.4; text-align: center; background: linear-gradient(transparent, rgba(0, 0, 0, .78)); }
+.pd-facts { display: grid; gap: 0; margin: 0 0 16px; }
+.pd-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: var(--t-ui); }
+.pd-facts dt { color: var(--ink-2); }
+.pd-facts dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pd-count { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.pd-read { margin: 8px 0 18px; font-size: clamp(22px, 5vw, 30px); line-height: 1.35; font-weight: 500; color: var(--ink); max-width: 32ch; min-height: 4em; }
+.pd-shots { list-style: none; margin: 0; padding: 0; display: grid; }
+.pd-shot { display: grid; grid-template-columns: minmax(96px, 170px) minmax(0, 1fr); gap: 18px; padding: 20px 0; border-top: 1px solid var(--hair); scroll-margin-top: 80px; }
+.pd-shot:first-child { border-top: 0; padding-top: 0; }
+.pd-pic img, .pd-none { width: 100%; aspect-ratio: 9 / 16; border-radius: 12px; object-fit: cover; display: grid; place-items: center; background: #0b0c0f; color: #c9ced8; font-size: var(--t-sm); text-align: center; }
+.pd-top { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; font-size: var(--t-sm); color: var(--ink-2); }
+.pd-top b { color: var(--ink); }
+.pd-line { margin: 0 0 6px; font-size: var(--t-md); line-height: 1.45; font-weight: 500; color: var(--ink); max-width: 58ch; }
+.pd-todo { margin: 10px 0 12px; padding-left: 1.2em; font-size: var(--t-sm); color: var(--ink-2); }
+.pd-ok { margin: 10px 0 12px; font-size: var(--t-sm); font-weight: 600; color: #1f9d55; }
+.pd-thumbs { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pd-thumbs img { width: 56px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; display: block; }
+.pd-thumbs .on img { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.pd-thumbs button { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; }
+.pd-thumbs button:focus-visible { outline: var(--halo); }
+.pd-change { display: flex; gap: 8px; margin: 12px 0 0; max-width: 480px; }
+.pd-change .st-input { padding: 6px 10px; font-size: var(--t-ui); }
+.pd-change .btn { flex: none; }
+.pd-more { margin-top: 12px; font-size: var(--t-ui); }
+.pd-more summary { cursor: pointer; color: var(--ink-2); }
+.pd-more form { margin-top: 12px; }
+.pd-notes p { margin: 0 0 8px; font-size: var(--t-ui); line-height: 1.55; color: var(--ink-2); max-width: 75ch; }
 .rd-end { margin: 48px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
 `;

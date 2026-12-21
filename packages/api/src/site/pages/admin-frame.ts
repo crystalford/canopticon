@@ -29,9 +29,9 @@ const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: 
   { id: "clips", href: "/admin/clips", name: "Clips", note: "The cuts and the footage" },
   {
     id: "studio",
-    href: "/admin/clips/essays",
+    href: "/admin/productions",
     name: "Studio",
-    note: "What you record yourself: video essays, commentary, practice",
+    note: "Videos you make: productions, video essays, commentary, practice",
   },
   { id: "send", href: "/admin/share", name: "Send out", note: "Posts and the weekly email" },
   {

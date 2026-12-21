@@ -197,7 +197,11 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Footage",
     ]);
     expect(TAB_GROUPS.writing.map((t) => t.label)).toContain("Stories from the clips");
-    expect(TAB_GROUPS.studio.map((t) => t.label)).toEqual(["Video essays", "Practice"]);
+    expect(TAB_GROUPS.studio.map((t) => t.label)).toEqual([
+      "Productions",
+      "Video essays",
+      "Practice",
+    ]);
     expect(TAB_GROUPS.send.map((t) => t.label)).toEqual(["Posts", "Weekly email"]);
     // To upload and This week light Clips; nothing points off to the site.
     expect(clipsTabs("upload")).toContain('href="/admin/clips" class="ctab on"');

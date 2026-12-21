@@ -48,7 +48,8 @@ export type JobKind =
   | "review"
   | "closeup"
   | "find"
-  | "kino";
+  | "kino"
+  | "picture";
 
 export interface Job {
   id: string;
@@ -90,6 +91,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   closeup: 240,
   find: 180,
   kino: 240,
+  picture: 40,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -115,6 +117,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   closeup: "Finding the speaker",
   find: "Finding the words",
   kino: "Hearing the stream",
+  picture: "Making the pictures",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -371,6 +374,12 @@ async function runOne(
       return { ok: r.ok, line: r.lines.join(" ") };
     }
     case "commentary":
+    case "picture": {
+      // The Productions page (productions/productions.ts): stills for a shot.
+      const { makePictures } = await import("../productions/productions");
+      const a = JSON.parse(j.args ?? "{}") as { count?: number; change?: string };
+      return makePictures(env, id, a);
+    }
     case "practice": {
       const r = await renderCommentary(env, id, f);
       return { ok: r.ok, line: r.line };

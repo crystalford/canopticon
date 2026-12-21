@@ -3797,6 +3797,67 @@ app.post("/ai-run", async (c) => {
   }
 });
 
+/** Productions (2026-12-21): lay a video out from a plan (the JSON body), make
+ *  pictures for its shots (`?slug=&n=1,2&count=2`, at once, or `&job=1` in the
+ *  background), look at them, and keep one. */
+app.get("/productions", async (c) => {
+  const p = await import("../productions/productions");
+  const slug = c.req.query("slug") ?? "";
+  if (!slug) return c.json({ productions: await p.productions(c.env) });
+  const v = await p.production(c.env, slug);
+  if (!v) return c.json({ error: "No such video." }, 404);
+  const shots = await p.shotsOf(c.env, v.id);
+  const pics = await p.picturesOf(c.env, v.id);
+  return c.json({
+    title: v.title,
+    shots: shots.map((s) => ({
+      n: s.n,
+      id: s.id,
+      line: s.line,
+      how: s.how,
+      seconds: p.secondsOf(s),
+      todo: p.readyFor(s),
+      kept: s.picture_id,
+      pictures: pics.filter((x) => x.shot_id === s.id).map((x) => x.id),
+    })),
+  });
+});
+app.post("/productions", async (c) => {
+  const p = await import("../productions/productions");
+  return c.json(await p.layOut(c.env, (await c.req.json().catch(() => ({}))) as never));
+});
+app.post("/productions/pictures", async (c) => {
+  const p = await import("../productions/productions");
+  const v = await p.production(c.env, c.req.query("slug") ?? "");
+  if (!v) return c.json({ error: "No such video." }, 404);
+  const want = (c.req.query("n") ?? "").split(",").map(Number);
+  const count = Number(c.req.query("count")) || 2;
+  const shots = (await p.shotsOf(c.env, v.id)).filter((s) => want.includes(s.n));
+  if (c.req.query("job") === "1") {
+    const { enqueue } = await import("../clips/jobs");
+    for (const s of shots)
+      await enqueue(c.env, "picture", s.id, `Pictures for shot ${s.n}`, {
+        args: { count },
+        page: `/admin/productions/${v.slug}`,
+      });
+    return c.json({ queued: shots.length });
+  }
+  return c.json(await Promise.all(shots.map((s) => p.makePictures(c.env, s.id, { count }))));
+});
+app.get("/productions/picture", async (c) => {
+  const p = await import("../productions/productions");
+  const pic = await p.picture(c.env, c.req.query("id") ?? "");
+  const o = pic ? await c.env.FILES.get(pic.key) : null;
+  if (!pic || !o) return c.json({ error: "No such picture." }, 404);
+  const { Buffer } = await import("node:buffer");
+  return c.json({ mime: pic.mime, b64: Buffer.from(await o.arrayBuffer()).toString("base64") });
+});
+app.post("/productions/keep", async (c) => {
+  const p = await import("../productions/productions");
+  const ids = (c.req.query("ids") ?? "").split(",");
+  return c.json({ kept: await Promise.all(ids.map((id) => p.choose(c.env, id))) });
+});
+
 /** How the workspace's conversations actually behaved, from their stored
  *  messages: model calls per message, tools used and how much each returned,
  *  pages fetched more than once, whole-report rewrites against passage edits,

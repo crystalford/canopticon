@@ -18,6 +18,7 @@ export type ClipsTab =
   | "events"
   | "conversations"
   | "stories"
+  | "productions"
   | "essays"
   | "practice"
   | "posts"
@@ -38,6 +39,7 @@ export const TAB_GROUPS: Record<"clips" | "writing" | "studio" | "send", Tab[]> 
     { id: "stories", label: "Stories from the clips", href: "/admin/clips/stories" },
   ],
   studio: [
+    { id: "productions", label: "Productions", href: "/admin/productions" },
     { id: "essays", label: "Video essays", href: "/admin/clips/essays" },
     { id: "practice", label: "Practice", href: "/admin/practice" },
   ],
