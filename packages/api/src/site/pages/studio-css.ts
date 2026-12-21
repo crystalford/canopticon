@@ -252,6 +252,7 @@ export const STUDIO_CSS = `
 .pd-more { margin-top: 12px; font-size: var(--t-ui); }
 .pd-more summary { cursor: pointer; color: var(--ink-2); }
 .pd-more form { margin-top: 12px; }
+@media (max-width: 560px) { .pd-shot { grid-template-columns: 1fr; gap: 12px; } .pd-pic { max-width: 210px; } }
 .pd-notes p { margin: 0 0 8px; font-size: var(--t-ui); line-height: 1.55; color: var(--ink-2); max-width: 75ch; }
 .rd-end { margin: 48px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
 `;

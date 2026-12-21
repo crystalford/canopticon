@@ -123,9 +123,9 @@ export function renderProduction(a: {
     title: p.title,
     status,
     steps: stepsOf([
-      ["shots", "Pictures", all(pictured)],
+      ["cut", "Rough cut", all(pictured)],
       ["voice", "Your voice", all(voiced)],
-      ["cut", "Rough cut", all(settled)],
+      ["shots", "Shots settled", all(settled)],
     ]),
   })}${studioFlash(a.flash)}${studioPanel(1, "cut", "Rough cut", esc(p.point ?? ""), roughCut)}${studioPanel(2, "voice", "Your voice", "One line at a time, any line again as often as you like. Each shot then lasts exactly as long as you take to say it.", record)}${studioPanel(3, "shots", "Shots", "Every shot is settled here before any motion is paid for. A picture costs about 2 cents.", `<ol class="pd-shots">${shots.map((s) => shotCard(s, a.pictures, a.busy.has(s.id))).join("")}</ol>`)}${
     p.notes
