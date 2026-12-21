@@ -113,10 +113,10 @@ export function readyFor(s: Shot): string[] {
 // ---- reading -------------------------------------------------------------------------
 
 export const productions = (env: Env) =>
-  all<Production>(env.DB, "SELECT * FROM productions ORDER BY created_at");
+  all<Production>(env.DB, "SELECT * FROM video_productions ORDER BY created_at");
 
 export const production = (env: Env, slug: string) =>
-  one<Production>(env.DB, "SELECT * FROM productions WHERE slug = ?", [slug]);
+  one<Production>(env.DB, "SELECT * FROM video_productions WHERE slug = ?", [slug]);
 
 export const shotsOf = (env: Env, id: string) =>
   all<Shot>(env.DB, "SELECT * FROM production_shots WHERE production_id = ? ORDER BY n", [id]);
@@ -137,7 +137,7 @@ export const picture = (env: Env, id: string) =>
 const productionOfShot = (env: Env, shotId: string) =>
   one<Production>(
     env.DB,
-    "SELECT p.* FROM productions p JOIN production_shots s ON s.production_id = p.id WHERE s.id = ?",
+    "SELECT p.* FROM video_productions p JOIN production_shots s ON s.production_id = p.id WHERE s.id = ?",
     [shotId],
   );
 
@@ -172,13 +172,13 @@ export async function layOut(
   if (had)
     await run(
       env.DB,
-      "UPDATE productions SET title = ?, point = ?, look = ?, article = ?, notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      "UPDATE video_productions SET title = ?, point = ?, look = ?, article = ?, notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
       [...vals, id],
     );
   else
     await run(
       env.DB,
-      "INSERT INTO productions (title, point, look, article, notes, id, slug) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO video_productions (title, point, look, article, notes, id, slug) VALUES (?, ?, ?, ?, ?, ?, ?)",
       [...vals, id, slug],
     );
   const old = new Map((await shotsOf(env, id)).map((s) => [s.n, s]));

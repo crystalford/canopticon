@@ -21,7 +21,7 @@ const ok = (v: unknown) => (/^[a-f0-9]{16}$/.test(String(v ?? "")) ? String(v) :
 async function to(env: Env, shotId: string, kind: "done" | "error", msg: string) {
   const r = await one<{ slug: string }>(
     env.DB,
-    "SELECT p.slug FROM productions p JOIN production_shots s ON s.production_id = p.id WHERE s.id = ?",
+    "SELECT p.slug FROM video_productions p JOIN production_shots s ON s.production_id = p.id WHERE s.id = ?",
     [shotId],
   );
   return `/admin/productions${r ? `/${r.slug}` : ""}?${kind}=${encodeURIComponent(msg)}${r ? `#s-${shotId}` : ""}`;

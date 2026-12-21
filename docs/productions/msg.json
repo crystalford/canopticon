@@ -1,0 +1,94 @@
+{
+  "slug": "msg-and-ai-chips",
+  "title": "The MSG company and the AI chips",
+  "article": "/articles/ai-data-centres-descended",
+  "look": "Dark cinematic macro photograph, near-black background, one soft cool key light from the left and a faint edge light from behind, very shallow depth of field, soft bokeh, natural film grain, real materials. Tall vertical frame, the subject in the middle, dark empty space at the bottom. No writing, no logos, no people's faces.",
+  "point": "Reports said the food company behind the film in AI chips raised its price by 30%. Its own documents say it did not, and the engineer who made the film now runs the company.",
+  "shots": [
+    {
+      "line": "This is MSG, the seasoning. It's made by a Japanese food company called Ajinomoto.",
+      "shows": "A pile of crystals, the camera drifting in",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/crystals.jpg"
+    },
+    {
+      "line": "The same company makes a plastic film that sits under the most advanced computer chips. By its own count it has more than 95 percent of that market.",
+      "shows": "Focus moves from the crystals to a chip in front of them",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/loop.jpg"
+    },
+    {
+      "line": "In the 1960s its chemists were looking for other uses for what they learned making MSG, and that got them into resins.",
+      "shows": "Clear resin folding into a glass dish",
+      "how": "generate",
+      "picture": "Thick clear honey-like colourless resin falling in one slow ribbon from above into a shallow glass laboratory dish, folding into soft loops where it lands.",
+      "motion": "The ribbon of resin keeps falling and its folds slowly settle. The camera holds still.",
+      "ends_on": "The dish filled a little higher, the ribbon thinner, the folds sunk flat",
+      "liquid": 1
+    },
+    {
+      "line": "In 1996 a chip maker needed a better way to insulate the tiny copper wires under a processor. The ink they used went on wet, dried slowly and picked up dirt.",
+      "shows": "Wet ink over copper wiring, specks caught in it",
+      "how": "generate",
+      "picture": "Extreme close-up of parallel polished copper wires on a dark green circuit board, half covered by a thick wet glossy dark green liquid coating with an uneven creeping edge, a few specks of dust stuck in the wet surface.",
+      "motion": "The edge of the wet coating creeps slowly forward over the wires. The camera holds still.",
+      "ends_on": "The coating has covered two more wires, the same dust specks in the same places",
+      "liquid": 1
+    },
+    {
+      "line": "An engineer at Ajinomoto and his team made it a dry film instead. It took them four months.",
+      "shows": "The film being laid over the copper",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/film.jpg"
+    },
+    {
+      "line": "You lay it over the wiring, put more copper on top, and do it again. In 1999 a chip had three layers of it.",
+      "shows": "Three layers under a chip",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/three.jpg"
+    },
+    {
+      "line": "Now it's eleven.",
+      "shows": "The stack grows to eleven and floats apart",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/stack.jpg"
+    },
+    {
+      "line": "This March an investor told Ajinomoto to use its position and raise the price by 30 percent or more.",
+      "shows": "+30% in front of the layers",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/price.jpg"
+    },
+    {
+      "line": "In May, reports said it had. The company put out a statement saying there was no truth to them. A lot of articles still say it happened. One of them was mine.",
+      "shows": "The company's sentence, lit",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/notice.jpg"
+    },
+    {
+      "line": "The reports of plants running flat out don't fit either. In June the company said it makes the film's raw material on one eight-hour shift a day.",
+      "shows": "A day as a ring, one third of it lit",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/clock.jpg"
+    },
+    {
+      "line": "Its president said he wouldn't raise the price just because he could. Push it too far and customers go looking for a way around the film.",
+      "shows": "The chip alone, light crossing it",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/chip.jpg"
+    },
+    {
+      "line": "His name is Shigeo Nakamura. He's the engineer who made the film.",
+      "shows": "The film again, settling flat",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/film.jpg"
+    },
+    {
+      "line": "And the company he runs is still best known for this.",
+      "shows": "Focus moves back to the crystals, and it loops",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/loop.jpg"
+    }
+  ],
+  "notes": "The sources and what someone could push back on are in the doc, First two videos.\nOver 95%, three layers to eleven: the company's investor briefing, 30 June 2026. One eight-hour shift: the same briefing, said again on 9 November 2026. The denial: Ajinomoto Fine-Techno, 15 May 2026.\nThe president's words on price come from a Wall Street Journal interview read through other outlets, so the line is a paraphrase."
+}

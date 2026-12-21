@@ -1,0 +1,101 @@
+{
+  "slug": "whey-in-hot-coffee",
+  "title": "Whey protein in hot coffee",
+  "article": "/articles/whey-protein-in-hot-black-coffee",
+  "look": "Dark cinematic macro photograph, near-black background, one soft cool key light from the left and a faint edge light from behind, very shallow depth of field, soft bokeh, natural film grain, real materials. Tall vertical frame, the subject in the middle, dark empty space at the bottom. No writing, no logos, no people's faces.",
+  "point": "Collagen vanishes into a hot black coffee and whey turns to lumps, because heat undoes the protein and coffee has almost exactly the acidity that makes it stick together.",
+  "shots": [
+    {
+      "line": "Stir collagen into a hot black coffee and it disappears.",
+      "shows": "A spoon of white powder going into black coffee",
+      "how": "film",
+      "picture": "A clear glass mug of black coffee, thin steam rising, a small steel spoon of fine white powder tipping over the surface, the first powder just reaching the coffee.",
+      "motion": "The powder slides off the spoon.",
+      "ends_on": "Clear black coffee, no powder left",
+      "liquid": 1
+    },
+    {
+      "line": "Stir in whey and you get this.",
+      "shows": "Pale lumps floating in the mug",
+      "how": "film",
+      "picture": "Looking down at an angle into a clear glass mug of coffee gone cloudy pale brown, with many small soft white curdled lumps floating at the surface and clinging to the glass, a steel spoon lifting a few wet lumps.",
+      "motion": "The spoon lifts the lumps slowly out.",
+      "ends_on": "The spoon above the mug, lumps on it",
+      "liquid": 1
+    },
+    {
+      "line": "Whey protein is a long chain folded up into a tight little ball. It stays that way as long as it's cool.",
+      "shows": "One folded protein, inside the coffee",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/whey/fold.jpg"
+    },
+    {
+      "line": "Somewhere past 70 degrees, the ball comes undone. Coffee is brewed at over 90.",
+      "shows": "The ball unravelling",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/whey/unfold.jpg"
+    },
+    {
+      "line": "Now you've got loose, sticky chains. Normally they'd still push each other away, because they all carry the same charge.",
+      "shows": "Loose chains drifting apart",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/whey/unfold.jpg"
+    },
+    {
+      "line": "Acid takes that charge away, and black coffee is almost exactly acidic enough to do it. So they grab on to each other.",
+      "shows": "The chains catching into a clump",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/whey/tangle.jpg"
+    },
+    {
+      "line": "That's how you make ricotta. Hot whey and a bit of acid. You've made a little cheese in your cup.",
+      "shows": "Fresh ricotta lifted in a ladle",
+      "how": "generate",
+      "picture": "A perforated steel ladle lifting soft white fresh ricotta curds out of a dark pot of cloudy hot whey, whey dripping through the holes, steam drifting.",
+      "motion": "Whey drips from the ladle and steam drifts. The camera pushes in slowly.",
+      "ends_on": "The same ladle and curds, closer, the dripping almost stopped",
+      "liquid": 1
+    },
+    {
+      "line": "Collagen gets away with it because it's already been cooked and cut into short pieces. There's nothing left to come undone.",
+      "shows": "Fine powder falling through light",
+      "how": "generate",
+      "picture": "Very fine white powder falling like light snow through a narrow beam of cool light against black, a low smooth mound of the powder below, slightly out of focus.",
+      "motion": "The powder keeps falling gently through the beam. The camera holds still."
+    },
+    {
+      "line": "You can cut whey up the same way, and that kind survives boiling water. But cutting it up is what makes it bitter.",
+      "shows": "Whey in a glass of steaming water, clear",
+      "how": "generate",
+      "picture": "A tall clear glass of steaming hot water turned a clear pale straw colour, perfectly smooth with no lumps, a small mound of cream coloured powder and a steel scoop on dark stone beside it.",
+      "motion": "Steam rises from the glass. The camera pushes in slowly."
+    },
+    {
+      "line": "The instant kind doesn't fix it. That only helps the powder get wet.",
+      "shows": "A dry clump on the water",
+      "how": "generate",
+      "picture": "Macro side view through clear glass of a floating clump of cream coloured powder on still water, its outside wet and glossy, a crack in it showing perfectly dry powder inside, small air bubbles underneath.",
+      "motion": "One small bubble rises from the clump. The camera holds still.",
+      "ends_on": "The same clump, one bubble fewer",
+      "liquid": 1
+    },
+    {
+      "line": "So the big coffee chains put their whey in milk or in cold foam, and leave black coffee alone.",
+      "shows": "Cold foam sitting on iced coffee",
+      "how": "generate",
+      "picture": "A clear plain glass of iced dark coffee with ice cubes, a thick smooth layer of white cold foam on top just starting to bleed down into the dark coffee in soft trails, cold droplets on the glass.",
+      "motion": "The foam bleeds slowly down into the coffee. The camera holds still.",
+      "ends_on": "The pale trails have reached halfway down the glass, the foam a little thinner",
+      "liquid": 1
+    },
+    {
+      "line": "Iced coffee is fine, by the way. Shake it up and it stays mixed. It's only the hot cup that does this.",
+      "shows": "Back to the hot mug and the spoon, and it loops",
+      "how": "film",
+      "picture": "A clear glass mug of black coffee, thin steam rising, seen from the side at table height, an empty steel spoon resting beside a small open jar of fine white powder.",
+      "motion": "Steam rises.",
+      "ends_on": "The first frame of the video"
+    }
+  ],
+  "notes": "Coffee's acidity, pH 4.85 to 5.13 for hot and cold brews: Rao and Fuller, Scientific Reports, 2018.\nWhey's main protein carries no net charge at about pH 5.1 to 5.2, and clumps readily from about 4.8 to 5.3: U.S. Dairy Export Council technical report on whey protein heat stability, and the studies of beta-lactoglobulin.\nThe temperature: the article says above about 65 °C. The studies checked for this video put it higher, about 67 to 78 °C depending on acidity and method, so the line says somewhere past 70.\nStill to check before recording: the coffee chains' current protein drinks, that iced coffee with whey stays mixed (test it on camera), and that a hydrolysed whey does survive a hot black coffee.\nShots 1, 2 and 12 are yours to film. Their pictures are only a guide to framing: a made picture of lumps is not evidence that whey makes them."
+}
