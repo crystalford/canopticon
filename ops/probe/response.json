@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-21T21:21:21Z",
-  "run_id": "50901938423",
+  "requested_at": "2026-12-21T21:21:53Z",
+  "run_id": "50902061739",
   "method": "POST",
-  "path": "/v1/admin/productions/pictures?slug=whey-in-hot-coffee&n=2&count=1",
+  "path": "/v1/admin/productions/pictures?slug=whey-in-hot-coffee&n=1,2,7,8,9,10,11,12&count=2&job=1",
   "status": 200,
-  "body": "[\n  {\n    \"ok\": true,\n    \"ids\": [\n      \"81d6fee2c73f747e\"\n    ],\n    \"line\": \"1 picture for shot 2.\"\n  }\n]"
+  "body": "{\n  \"queued\": 8\n}"
 }
