@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-21T21:35:17Z",
-  "run_id": "50904573065",
+  "requested_at": "2026-12-21T21:35:51Z",
+  "run_id": "50904690839",
   "method": "POST",
-  "path": "/v1/admin/productions",
+  "path": "/v1/admin/productions/pictures?slug=msg-and-ai-chips&n=5&count=2",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"91fd672e66b4a5e5\",\n  \"line\": \"14 shots laid out, 12 with a rendered frame.\"\n}"
+  "body": "[\n  {\n    \"ok\": true,\n    \"ids\": [\n      \"40ae5b25465bbd87\",\n      \"137f31e0382c89c1\"\n    ],\n    \"line\": \"2 pictures for shot 5.\"\n  }\n]"
 }
