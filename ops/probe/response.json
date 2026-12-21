@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-21T21:20:13Z",
-  "run_id": "50901721216",
+  "requested_at": "2026-12-21T21:20:56Z",
+  "run_id": "50901804629",
   "method": "POST",
   "path": "/v1/admin/productions",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"7fd35246d3d23611\",\n  \"line\": \"12 shots laid out.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"91fd672e66b4a5e5\",\n  \"line\": \"13 shots laid out.\"\n}"
 }
