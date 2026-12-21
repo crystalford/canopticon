@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-21T21:14:07Z",
-  "run_id": "50900509232",
+  "requested_at": "2026-12-21T21:14:47Z",
+  "run_id": "50900623086",
   "method": "POST",
-  "path": "/v1/admin/productions",
+  "path": "/v1/admin/productions/pictures?slug=whey-in-hot-coffee&n=2&count=1",
   "status": 500,
-  "body": "{\n  \"error\": {\n    \"code\": \"internal_error\",\n    \"message\": \"Internal server error\",\n    \"trace_id\": \"8baf8d13-4cf0-42dd-99ec-e79387e1974f\"\n  }\n}"
+  "body": "{\n  \"error\": {\n    \"code\": \"internal_error\",\n    \"message\": \"Internal server error\",\n    \"trace_id\": \"43a6e8ef-1394-4713-bb58-9def7a269e34\"\n  }\n}"
 }
