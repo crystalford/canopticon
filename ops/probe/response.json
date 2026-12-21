@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-21T20:28:35Z",
-  "run_id": "50891826357",
-  "method": "GET",
-  "path": "/v1/admin/clips/buffer/stats",
-  "status": 404,
-  "body": "{\n  \"error\": {\n    \"code\": \"not_found\",\n    \"message\": \"Not found\",\n    \"trace_id\": \"851b17d7-d7ad-48c1-a96d-db876ac52e98\"\n  }\n}"
+  "requested_at": "2026-12-21T21:14:07Z",
+  "run_id": "50900509232",
+  "method": "POST",
+  "path": "/v1/admin/productions",
+  "status": 500,
+  "body": "{\n  \"error\": {\n    \"code\": \"internal_error\",\n    \"message\": \"Internal server error\",\n    \"trace_id\": \"8baf8d13-4cf0-42dd-99ec-e79387e1974f\"\n  }\n}"
 }
