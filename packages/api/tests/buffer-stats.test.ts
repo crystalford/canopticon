@@ -126,3 +126,17 @@ describe("Buffer's request limit (2026-12-21)", () => {
     expect(rateLimited("Buffer answered 500: …")).toBe(false);
   });
 });
+
+describe("Buffer's channel list, kept for the whole site (2026-12-21)", () => {
+  it("reads the kept list and asks Buffer at most every 30 minutes, 10 after a refusal", async () => {
+    const { keptList, listFresh } = await import("../src/clips/outlets");
+    const now = Date.parse("2026-12-21T10:00:00Z");
+    expect(keptList(null)).toBeNull();
+    expect(keptList("tiktok,youtube")).toEqual({ at: 0, services: ["tiktok", "youtube"] });
+    const k = keptList(JSON.stringify({ at: now - 20 * 60_000, services: ["tiktok"] }));
+    expect(listFresh(k, now)).toBe(true);
+    expect(listFresh({ at: now - 40 * 60_000, services: [] }, now)).toBe(false);
+    expect(listFresh({ at: 0, tried: now - 5 * 60_000, services: ["tiktok"] }, now)).toBe(true);
+    expect(listFresh({ at: 0, tried: now - 15 * 60_000, services: ["tiktok"] }, now)).toBe(false);
+  });
+});

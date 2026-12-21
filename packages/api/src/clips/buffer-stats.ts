@@ -10,7 +10,7 @@
 
 import type { Env } from "../env";
 import { all, run } from "../lib/d1";
-import { getSecret } from "../write/stored-key";
+import { getSecret, putSecret } from "../write/stored-key";
 import { type Fetch, gql, rateLimited } from "./buffer";
 
 export interface NetStat {
@@ -33,7 +33,7 @@ export const STATS_EVERY_H = 24;
 /** And while it is this young: Buffer stops refreshing after 30 days. */
 export const STATS_DAYS = 30;
 /** At most this many clips a run, so a check never spends long here. */
-export const CLIPS_PER_RUN = 40;
+export const CLIPS_PER_RUN = 200;
 
 const NAMES: Record<string, string> = {
   tiktok: "TikTok",
@@ -153,10 +153,22 @@ export async function readPosts(
 }
 
 /** Each full check: the clips Buffer posted in the last 30 days whose
- *  numbers are a day old, read and kept. */
-export async function readBufferStats(env: Env, f: Fetch = fetch): Promise<string> {
+ *  numbers are a day old, read and kept, once a day. */
+export async function readBufferStats(
+  env: Env,
+  f: Fetch = fetch,
+  opts: { force?: boolean; now?: Date } = {},
+): Promise<string> {
   const token = (await getSecret(env, "buffer_token").catch(() => ({ value: null }))).value;
   if (!token) return "Buffer stats: Buffer is not connected.";
+  // Once an Ottawa day for the whole site (2026-12-21: read every half hour,
+  // it helped put the account over Buffer's request limit).
+  const { ottawaDay } = await import("./queue");
+  const day = ottawaDay(opts.now ?? new Date());
+  if (!opts.force) {
+    const last = (await getSecret(env, "buffer_stats_day").catch(() => ({ value: null }))).value;
+    if (last === day) return "Buffer stats: read once today already.";
+  }
   const rows = await all<{ id: string; buffer_sent: string | null; net_stats: string | null }>(
     env.DB,
     `SELECT id, buffer_sent, net_stats FROM clip_moments
@@ -167,7 +179,10 @@ export async function readBufferStats(env: Env, f: Fetch = fetch): Promise<strin
   const wanted = rows
     .map((r) => ({ ...r, posts: bufferPosts(r.buffer_sent) }))
     .filter((r) => r.posts.length);
-  if (!wanted.length) return "Buffer stats: nothing to read.";
+  if (!wanted.length) {
+    await putSecret(env, "buffer_stats_day", day, day).catch(() => {});
+    return "Buffer stats: nothing to read.";
+  }
   const got = await readPosts(
     token,
     wanted.flatMap((r) => r.posts.map((p) => p.id)),
@@ -196,6 +211,7 @@ export async function readBufferStats(env: Env, f: Fetch = fetch): Promise<strin
       [JSON.stringify(stats), r.id],
     ).catch(() => {});
   }
+  await putSecret(env, "buffer_stats_day", day, day).catch(() => {});
   return `Buffer stats: ${posts} posts read for ${wanted.length} clips.`;
 }
 
