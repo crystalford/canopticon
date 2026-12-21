@@ -27,7 +27,13 @@
       "liquid": 1
     },
     {
-      "line": "In 1996 a chip maker needed a better way to insulate the tiny copper wires under a processor. The ink they used went on wet, dried slowly and picked up dirt.",
+      "line": "In 1996 a chip maker needed a better way to insulate the tiny copper wires under a processor.",
+      "shows": "The bare copper wiring",
+      "how": "render",
+      "frame": "https://raw.githubusercontent.com/crystalford/canopticon/main/docs/productions/msg/wires.jpg"
+    },
+    {
+      "line": "The ink they used went on wet, dried slowly and picked up dirt.",
       "shows": "Wet ink over copper wiring, specks caught in it",
       "how": "generate",
       "picture": "Extreme close-up of parallel polished copper wires on a dark green circuit board, half covered by a thick wet glossy dark green liquid coating with an uneven creeping edge, a few specks of dust stuck in the wet surface.",

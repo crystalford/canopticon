@@ -3852,6 +3852,34 @@ app.get("/productions/picture", async (c) => {
   const { Buffer } = await import("node:buffer");
   return c.json({ mime: pic.mime, b64: Buffer.from(await o.arrayBuffer()).toString("base64") });
 });
+/** Every picture tried for up to six shots, small, on one sheet: a row a shot. */
+app.get("/productions/sheet", async (c) => {
+  const p = await import("../productions/productions");
+  const v = await p.production(c.env, c.req.query("slug") ?? "");
+  if (!v) return c.json({ error: "No such video." }, 404);
+  const want = (c.req.query("n") ?? "").split(",").map(Number);
+  const shots = (await p.shotsOf(c.env, v.id)).filter((s) => want.includes(s.n)).slice(0, 6);
+  const pics = await p.picturesOf(c.env, v.id);
+  const { Buffer } = await import("node:buffer");
+  let cells = "";
+  let x = 0;
+  const order: string[] = [];
+  for (const s of shots)
+    for (const pic of pics.filter((q) => q.shot_id === s.id).slice(0, 4)) {
+      const o = await c.env.FILES.get(pic.key);
+      if (!o) continue;
+      const b64 = Buffer.from(await o.arrayBuffer()).toString("base64");
+      cells += `<image x="${x}" y="0" width="216" height="384" href="data:${pic.mime};base64,${b64}"/>`;
+      order.push(`${s.n}:${pic.id}`);
+      x += 220;
+    }
+  if (!order.length) return c.json({ error: "No pictures." }, 404);
+  const { renderPng } = await import("../site/og/render");
+  const png = await renderPng(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${x}" height="384">${cells}</svg>`,
+  );
+  return c.json({ order, mime: "image/png", b64: Buffer.from(png).toString("base64") });
+});
 app.post("/productions/keep", async (c) => {
   const p = await import("../productions/productions");
   const ids = (c.req.query("ids") ?? "").split(",");
