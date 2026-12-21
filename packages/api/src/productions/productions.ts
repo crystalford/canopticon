@@ -208,11 +208,18 @@ export async function layOut(
         [...row, sid, id, i + 1],
       );
     const frame = String(s.frame ?? "");
-    if (frame.startsWith(FRAMES)) {
+    const name = `Rendered: ${frame.split("/").pop()}`;
+    // Laid out again, a frame already on the shot is not brought in twice.
+    const have = await one(
+      env.DB,
+      "SELECT id FROM production_pictures WHERE shot_id = ? AND prompt = ? LIMIT 1",
+      [sid, name],
+    );
+    if (frame.startsWith(FRAMES) && !have) {
       const r = await f(frame);
       if (r.ok) {
         const pid = await keepBytes(env, sid, new Uint8Array(await r.arrayBuffer()), {
-          prompt: `Rendered: ${frame.split("/").pop()}`,
+          prompt: name,
           model: "blender",
           cents: 0,
         });
