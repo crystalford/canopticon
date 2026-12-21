@@ -42,8 +42,8 @@ let bufferCache: { at: number; services: string[] } | null = null;
 
 /** How long Buffer's channel list is kept for the whole site, and how long
  *  after a refusal before Buffer is asked again. */
-export const BUFFER_LIST_FRESH_MIN = 30;
-export const BUFFER_LIST_RETRY_MIN = 10;
+export const BUFFER_LIST_FRESH_MIN = 360;
+export const BUFFER_LIST_RETRY_MIN = 60;
 
 type KeptList = { at: number; tried?: number; services: string[] };
 
@@ -72,7 +72,7 @@ export function listFresh(k: KeptList | null, now: number): boolean {
 /** The networks Buffer has (2026-12-21: Buffer answered 429, and each copy
  *  of the Worker had been asking for its own list every ten minutes). One
  *  list is kept for the whole site in D1 and Buffer is asked at most every
- *  30 minutes, or 10 after a refusal; a refusal keeps the last list, so the
+ *  six hours, or an hour after a refusal; a refusal keeps the last list, so the
  *  buttons do not vanish. Each copy holds it a minute between reads. */
 export async function bufferServices(env: Env): Promise<string[]> {
   const now = Date.now();
