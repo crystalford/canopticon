@@ -2997,6 +2997,112 @@ a.lad-s:nth-child(6) .lad-i { background: var(--sand-wash); color: var(--ink); }
 .cs-r input { accent-color: var(--cobalt); }
 .cs-t .cs-p { display: block; font-size: var(--t-sm); color: var(--muted); }
 .td-foot { max-width: 760px; margin: 24px 0 0; font-size: var(--t-sm); line-height: 1.55; color: var(--muted); }
+/* The tax account (2026-12-22): the line-by-line proposal as four screens. */
+.ta-tabs { display: flex; gap: 6px; margin: 0 0 20px; padding: 4px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); overflow-x: auto; scrollbar-width: none; }
+.ta-tabs a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; font-size: var(--t-ui); font-weight: 600; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.ta-tabs a span { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--tint); font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ta-tabs a:hover { background: var(--tint); }
+.ta-tabs a[aria-current] { background: var(--ink); color: var(--on-ink); }
+.ta-tabs a[aria-current] span { background: var(--on-ink); color: var(--ink); }
+.ta-grid { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+.ta-out { position: static; }
+.ta-one .ta-out { max-width: 880px; }
+.ta-form { position: sticky; top: 76px; }
+.ta-field { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--hair); }
+.ta-field:first-of-type { border-top: 0; padding-top: 0; }
+.ta-field label { font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
+.ta-field small { font-size: var(--t-sm); color: var(--muted); }
+.ta-field .td-dollar input { width: 11ch; }
+.ta-levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ta-level { padding: 16px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); }
+.ta-level.ta-wide { grid-column: 1 / -1; }
+.ta-level h3 { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.ta-big { margin: 4px 0 12px; font-size: var(--t-xl); font-weight: 700; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ta-empty p { margin: 8px 0 0; font-size: var(--t-ui); line-height: 1.5; color: var(--ink-2); }
+.ta-fine { margin: 10px 0 0; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
+.ta-split { margin: 0; }
+.ta-split div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
+.ta-split dt { color: var(--ink-2); }
+.ta-split dd { margin: 0; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ta-leg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; }
+.ta-leg dt { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); color: var(--muted); }
+.ta-leg dd { margin: 4px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.ta-leg dd b { font-size: var(--t-md); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ta-leg dd span { font-size: var(--t-sm); line-height: 1.4; color: var(--ink-2); }
+.ta-b-law { background: var(--rule-2); }
+.ta-b-ess { background: var(--ink-2); }
+.ta-b-open { background: var(--cobalt); }
+.ta-b-int { background: var(--cobalt-line); }
+.ta-h3 { margin: 28px 0 4px; font-size: var(--t-md); font-weight: 700; letter-spacing: -.01em; color: var(--ink); scroll-margin-top: 80px; }
+.ta-count { margin: 0 0 12px; font-size: var(--t-ui); color: var(--ink-2); }
+.ta-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0 0 6px; }
+.ta-q { flex: 1 1 220px; display: grid; gap: 6px; }
+.ta-q span, .ta-sel span { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.ta-q input, .ta-sel select, .ta-hh input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); font: inherit; font-size: var(--t-ui); color: var(--ink); }
+.ta-q input:focus, .ta-sel select:focus, .ta-hh input:focus { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.ta-sel { display: grid; gap: 6px; }
+.ta-search .btn { height: 40px; }
+.ta-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.ta-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what cost" "tag cost"; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--hair); }
+.ta-what { grid-area: what; display: grid; gap: 2px; min-width: 0; }
+.ta-what b { font-size: var(--t-ui); font-weight: 600; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.ta-what span, .ta-cost span { font-size: var(--t-sm); line-height: 1.4; color: var(--muted); }
+.ta-cost { grid-area: cost; display: grid; gap: 2px; align-content: start; text-align: right; font-variant-numeric: tabular-nums; }
+.ta-cost b { font-size: var(--t-body); font-weight: 700; color: var(--ink); }
+.ta-tag { grid-area: tag; justify-self: start; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--rule); font-size: var(--t-sm); color: var(--ink-2); }
+.ta-tag.ta-open { border-color: var(--cobalt-line); background: var(--cobalt-soft); color: var(--cobalt-ink); }
+.ta-tag.ta-essential { border-color: var(--ink-2); color: var(--ink); }
+.ta-pick li { grid-template-areas: "what cost"; align-items: center; }
+.ta-add { grid-area: cost; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.ta-pager { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--hair); font-size: var(--t-sm); color: var(--muted); }
+.ta-pager span { margin-right: auto; }
+.ta-lead { margin-top: 0; }
+.ta-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
+.ta-mode { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 4px 10px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); text-decoration: none; color: var(--ink-2); }
+.ta-mode b { font-size: var(--t-ui); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.ta-mode b + span { grid-column: 2; font-size: var(--t-sm); line-height: 1.4; }
+.ta-radio { width: 18px; height: 18px; margin-top: 1px; border: 2px solid var(--rule-2); border-radius: 50%; }
+.ta-mode:hover { border-color: var(--cobalt-line); }
+.ta-mode[aria-current] { border-color: var(--cobalt); background: var(--cobalt-soft); }
+.ta-mode[aria-current] .ta-radio { border-color: var(--cobalt); background: radial-gradient(circle, var(--cobalt) 0 45%, transparent 50%); }
+.ta-pane { margin-top: 18px; padding-top: 2px; }
+.ta-meter { margin: 0 0 16px; }
+.ta-meter .td-mini { height: 8px; border-radius: 4px; margin: 0 0 8px; }
+.ta-meter .td-mini span { border-radius: 4px; }
+.ta-meter p { margin: 0; font-size: var(--t-ui); color: var(--ink-2); }
+.ta-meter b { color: var(--ink); }
+.ta-mine li { grid-template-areas: "what cost" "acts acts"; }
+.ta-acts { grid-area: acts; display: flex; flex-wrap: wrap; gap: 6px; }
+.ta-if { color: var(--ink-2); }
+.ta-k { display: none; font-weight: 600; color: var(--ink); }
+.ta-labels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+.ta-labels div { padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
+.ta-labels dt { font-size: var(--t-ui); font-weight: 700; color: var(--ink); }
+.ta-labels dd { margin: 4px 0 0; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+.ta-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 20px; }
+.ta-tiles div { padding: 14px 16px; border-radius: 12px; background: var(--tint); }
+.ta-tiles b { display: block; font-size: var(--t-lg); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.ta-tiles span { font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+.ta-ledger th, .ta-ledger td, .ta-debt th, .ta-debt td { text-align: left; }
+.ta-ledger td, .ta-debt td { color: var(--ink-2); }
+.ta-hh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; }
+.ta-hh label { font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
+.ta-hh input { width: 8ch; }
+@media (max-width: 860px) {
+  .ta-form { position: static; }
+  .ta-leg, .ta-labels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ta-modes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .ta-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ta-tabs a { justify-content: flex-start; padding: 0 10px; }
+  .ta-levels, .ta-tiles { grid-template-columns: minmax(0, 1fr); }
+  .ta-ledger thead { display: none; }
+  .ta-ledger tr { display: block; padding: 10px 0; border-top: 1px solid var(--hair); }
+  .ta-ledger th, .ta-ledger td { display: block; padding: 2px 0; border: 0; }
+  .ta-ledger td:last-child { display: block; }
+  .ta-k { display: inline; }
+}
 @media (max-width: 860px) {
   .td-grid { grid-template-columns: minmax(0, 1fr); }
   .td-out { position: static; }

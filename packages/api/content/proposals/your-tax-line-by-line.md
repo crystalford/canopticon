@@ -5,6 +5,7 @@ topic: "Canadian economy & policy"
 date: "2026-12-22"
 glance_words: "a receipt, a say, a return and a debt line"
 glance_sentence: "Show each taxpayer every program their tax paid for at all three levels of government, let them move an equal share of the money between federal programs, and print what was borrowed in their name on the same page."
+demo: "Enter the tax you paid and see it as a receipt down to the federal program, place your share of the open money, and read what came back and the debt line."
 ---
 
 Every year the federal government publishes what each of its programs cost. Ontario does the same, and so does every city. This proposal starts from those lists. It would show each taxpayer where their tax went, line by line, and let them move part of it.

@@ -151,6 +151,7 @@ import { renderShare } from "./pages/share";
 import { SHARE_DEMO_SLUG, renderShareDemo } from "./pages/share-demo";
 import { withSpoken } from "./pages/spoken";
 import { renderStatic } from "./pages/static";
+import { ACCOUNT_SLUG, renderTaxAccount } from "./pages/tax-account";
 import { TAX_DEMO_SLUG, renderTaxDemo } from "./pages/tax-demo";
 import { renderTheories, theoriesMarkdown } from "./pages/theories";
 import { renderTheory } from "./pages/theory";
@@ -2870,6 +2871,11 @@ app.get("/proposals.md", () => new Response(proposalsMarkdown(), { headers: mdHe
 app.get(`/proposals/${TAX_DEMO_SLUG}/demo`, (c) =>
   proposal(TAX_DEMO_SLUG)
     ? html(renderTaxDemo(c.req.query(), { signedIn: signedIn(c) }))
+    : c.notFound(),
+);
+app.get(`/proposals/${ACCOUNT_SLUG}/demo`, (c) =>
+  proposal(ACCOUNT_SLUG)
+    ? html(renderTaxAccount(c.req.query(), { signedIn: signedIn(c) }))
     : c.notFound(),
 );
 app.get(`/proposals/${CAPACITY_DEMO_SLUG}/demo`, (c) =>
