@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T13:47:33Z",
-  "run_id": "51073499164",
+  "requested_at": "2026-12-22T13:47:57Z",
+  "run_id": "51073584879",
   "method": "POST",
-  "path": "/v1/admin/clips/job?kind=cut&target=16b0f6f5f0fa4593",
+  "path": "/v1/admin/clips/page?id=fdbb7a12048f4220&headline=Immigration%20minister%20asked%20why%20India%20deal%20details%20are%20under%20wraps&dek=Lena%20Diab%20says%20the%20trade%20agreement%20with%20India%20will%20have%20no%20significant%20impact%20on%20immigration%20numbers%2C%20and%20that%20her%20department%20is%20keeping%20nothing%20under%20wraps.&background=Diab%20took%20the%20question%20in%20Halifax%20on%2021%20December%202026%2C%20at%20an%20announcement%20about%20hate%20crime%20training%20for%20police.",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"1bbd25416bc34830\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"line\": \"Changed headline, dek, background.\",\n  \"ok\": true\n}"
 }
