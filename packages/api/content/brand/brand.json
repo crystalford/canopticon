@@ -71,6 +71,20 @@
     {
       "date": "2026-12-22",
       "kind": "Video",
+      "title": "Original videos, fourth pass: the film asks the piece's question",
+      "note": "Whey in hot coffee, rebuilt around why no whey dissolves in hot coffee and what it would take: a lump cut open to show its dry core, the molecules as one space the camera travels through, the acid scale under the chains it acts on, the fixes that exist and what each costs, what labs are trying, and that nobody has made it yet.",
+      "files": [
+        { "file": "dots4-1-lump.jpg", "label": "A lump cut open" },
+        { "file": "dots4-2-acid.jpg", "label": "The acid scale under the chains" },
+        { "file": "dots4-3-cut.jpg", "label": "Whey cut like collagen" },
+        { "file": "dots4-4-cooked.jpg", "label": "Whey cooked first" },
+        { "file": "dots4-5-sugar.jpg", "label": "Sugar bonded to the chain" },
+        { "file": "dots4-6-end.jpg", "label": "The cup it ends on" }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "Video",
       "title": "Original videos, third pass: one take, a frame for every shot",
       "note": "No cuts: the camera cranes over the cup, pushes into a lump until it is among the proteins, and pulls back out to a second cup, ending on the frame it opened on. Every shot wears the same frame: the mark and wordmark top left, one stop for each sentence top right, labels on the sentence's margin. Whey in hot coffee, now twelve sentences with an ending.",
       "files": [

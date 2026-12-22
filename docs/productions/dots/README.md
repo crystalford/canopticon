@@ -20,10 +20,17 @@ scene. The logo is a c and a full stop. In these videos the full stop is the mat
    "what is the cut even for?") A video is one take. The camera cranes, pushes in and pulls back,
    and a change of scale is a move the viewer can follow: push into the lump until it fills the
    frame and you are among its proteins; pull back out and you are over the cup again. Where two
-   scenes meet they share the move, a moment out of focus and a short dissolve. The one bright shot
-   arrives as a flash of the thing being talked about (the charge) and leaves as the lights go down.
+   scenes of one scale meet there is no join at all: the molecules are one space with stations in
+   it, and the camera travels from one to the next (fourth pass: a dissolve "still kind of looks
+   like a cheap kind of cut"). A change of scale passes through the thing itself: the lump fills
+   the frame on the way in, the coffee on the way out. A scale or a graph lives in the same space
+   as what it measures, with no change of scene.
 5. **No two shots in a row look alike.** Change at least two of: scale, camera, light, number of dots, shot type.
-6. **One bright shot.** One card in a dark video is white, for the fact it turns on.
+6. **A bright shot only if the piece turns on one fact.** The whey film dropped its white table in
+   the fourth pass, so the acid scale could sit under the chains it acts on.
+0. **The video answers the piece's question.** Before any picture, write the sentences, and check
+   the last ones against what the piece is for. The whey piece asks why no whey dissolves in hot
+   coffee and what it would take. Three passes ended on a tip (let the cup cool) and lost that.
 7. **Colour means something.** White is the thing itself, cobalt what we are counting or the charge,
    red heat or danger. No amber.
 8. **It loops, and it ends.** The last sentence is what to do about it. Then the camera returns,
@@ -56,7 +63,9 @@ dot above it is mirrored; `sim.py` works out the protein chains. A video is a fi
     python3 run.py whey stills out 1.6,3.6,7.0        # look at stills first
     python3 run.py whey film part 0 2 & python3 run.py whey film part 1 2 ; join the parts
 
-`whey3.py` is the one-take form: each scene is a function of time that returns its picture and its
+`whey4.py` is the current whey film (84 seconds, seventeen sentences: the two failures, the fixes
+that exist and what each costs, what labs are trying, and that nobody has made it yet).
+`whey3.py` is the first one-take form: each scene is a function of time that returns its picture and its
 labels, cameras run on smooth paths through keys (`spl`, which never overshoots), `frame` joins the
 scenes where they overlap and draws the frame, the labels and the sentence last.
 
