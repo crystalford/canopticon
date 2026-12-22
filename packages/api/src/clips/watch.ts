@@ -4975,6 +4975,9 @@ export function correctedCues(old: Cue[], from: number, to: number, lines: unkno
     const text = typeof l?.text === "string" ? l.text.trim().slice(0, 600) : "";
     if (!text || typeof l.t !== "number" || typeof l.end !== "number") return null;
     if (!(l.end > l.t) || l.t < from || l.end > to) return null;
+    // The burner shows a line for six seconds at most, so a long one would
+    // leave the rest of its sentence with no caption.
+    if (l.end - l.t > 8) return null;
     fresh.push({ t: l.t, end: l.end, text });
   }
   const kept = old.filter((c) => c.t < from || c.t >= to);
@@ -4993,7 +4996,11 @@ export async function correctCaptions(
   if (!s?.cues_key) return { ok: false, line: "That recording has not been read." };
   const old = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
   const cues = correctedCues(old, from, to, lines);
-  if (!cues) return { ok: false, line: "The lines do not hold up: each needs t, end and text." };
+  if (!cues)
+    return {
+      ok: false,
+      line: "The lines do not hold up: each needs t, end and text, eight seconds or less.",
+    };
   await storeCues(env, sourceId, cues);
   return { ok: true, line: `${(lines as unknown[]).length} corrected lines kept.` };
 }

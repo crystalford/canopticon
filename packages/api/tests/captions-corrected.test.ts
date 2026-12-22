@@ -17,5 +17,6 @@ describe("captions corrected by hand", () => {
     expect(correctedCues(old, 9, 13, [{ t: 10, end: 9, text: "x" }])).toBeNull();
     expect(correctedCues(old, 9, 13, [{ t: 15, end: 16, text: "x" }])).toBeNull();
     expect(correctedCues(old, 9, 13, [{ t: 10, end: 12, text: " " }])).toBeNull();
+    expect(correctedCues(old, 9, 40, [{ t: 10, end: 38, text: "a long sentence" }])).toBeNull();
   });
 });
