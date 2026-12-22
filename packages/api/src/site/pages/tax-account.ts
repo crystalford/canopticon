@@ -3,7 +3,8 @@
 // invented service with its own look, marked a concept, and it borrows nothing
 // from a government page.
 //
-//   receipt  what you paid, at three levels, the federal one down to the program
+//   receipt  where your tax went (the word "receipt" is never shown: the author
+//            found it a metaphor nobody would follow), at three levels, the federal one down to the program
 //   say      an equal share, three ways to use it, and what the choice does
 //   back     loans, guarantees and investments, with what has come back
 //   debt     what was borrowed in your name, and what is owed
@@ -220,7 +221,7 @@ function carried(a: Account, keys: readonly string[]): string {
 }
 
 const TABS: ReadonlyArray<readonly [View, string]> = [
-  ["receipt", "Your receipt"],
+  ["receipt", "Where your tax went"],
   ["say", "Your say"],
   ["back", "What came back"],
   ["debt", "The debt line"],
@@ -353,7 +354,7 @@ function receipt(a: Account): string {
     ? `<ol class="ta-list" start="${(page - 1) * PER_PAGE + 1}">${rows}</ol>${pager(a, found.length)}`
     : `<p class="td-n">No program matches. Try one word, such as a department's name.</p>`;
 
-  return `<h2 class="td-h">Your receipt for 2025–26</h2>
+  return `<h2 class="td-h">Where your tax went in 2025–26</h2>
 <div class="ta-levels">${federal}${ontario}${local}</div>
 <h3 class="ta-h3" id="lines">Ottawa's part, line by line</h3>
 <p class="ta-count">${count}. Beside each: what it cost you, and what it cost in all.</p>
@@ -369,7 +370,7 @@ function receiptForm(a: Account): string {
 ${field("ta-tax", "tax", "Federal income tax", a.tax, "Line 42000 of your return.")}
 ${field("ta-on", "on", "Ontario income tax", a.ontario, "Optional.")}
 ${field("ta-prop", "prop", "Property tax", a.property, "Optional. Renters pay it inside the rent.")}
-<div class="td-go"><button type="submit" class="btn primary" data-demo-go>Show my receipt</button><a class="btn quiet" href="${ROUTE}">Reset</a></div>
+<div class="td-go"><button type="submit" class="btn primary" data-demo-go>Show where it went</button><a class="btn quiet" href="${ROUTE}">Reset</a></div>
 </form>`;
 }
 
@@ -502,7 +503,7 @@ function back(): string {
     ],
   ];
   return `<h2 class="td-h">What came back</h2>
-<p class="td-n ta-lead">Every line of the receipt would carry one of four labels. Once a year, one statement would list each loan, guarantee and investment with what was paid out, what came back and what was written off. No such statement exists today.</p>
+<p class="td-n ta-lead">Every program on the list would carry one of four labels. Once a year, one statement would list each loan, guarantee and investment with what was paid out, what came back and what was written off. No such statement exists today.</p>
 <dl class="ta-labels">${labels.map(([l, w]) => `<div><dt>${l}</dt><dd>${w}</dd></div>`).join("")}</dl>
 <div class="ta-tiles"><div><b>$341.1 billion</b><span>in loans, investments and advances on Ottawa's books for 2025–26</span></div><div><b>$618.3 billion</b><span>in guarantees outstanding</span></div></div>
 <table class="td-t ta-ledger cs-t"><caption>Four lines, from the government's own pages</caption><thead><tr><th scope="col">Line</th><th scope="col">Amount</th><th scope="col">Label</th><th scope="col">What has come back</th></tr></thead><tbody>${rows
@@ -512,7 +513,7 @@ function back(): string {
     )
     .join("")}</tbody></table>
 <p class="td-n">We don't know whether Ottawa's loans and investments have earned or lost money overall. In 2014 the Auditor General could not work out what the rescue of GM and Chrysler had recovered and lost. The ledger is how that would be found out.</p>
-<p class="td-n">Gains that have been collected would show on your receipt and be set against the year's borrowing. A payment to each person would be made only in a year with no deficit.</p>`;
+<p class="td-n">Gains that have been collected would be shown with your tax and set against the year's borrowing. A payment to each person would be made only in a year with no deficit.</p>`;
 }
 
 // ---- 4. the debt line ----------------------------------------------------------
@@ -537,7 +538,7 @@ ${form}
 // ---- the page ------------------------------------------------------------------
 
 const TITLES: Record<View, string> = {
-  receipt: "Your receipt",
+  receipt: "Where your tax went",
   say: "Your say",
   back: "What came back",
   debt: "The debt line",
@@ -560,7 +561,7 @@ export function renderTaxAccount(
   const body = `<div class="td ta">
 <header class="td-head">${kindLine("Demo", { href: PIECE, name: "Where your tax goes, line by line" })}
 <h1 class="h-display">The tax account</h1>
-<p class="dek">The proposal <a class="ulink" href="${PIECE}">Where your tax goes, line by line</a>, laid out as a service you could open: a receipt, a say, what came back, and the debt line.</p>
+<p class="dek">The proposal <a class="ulink" href="${PIECE}">Where your tax goes, line by line</a>, laid out as something you could open: where your tax went, where you would send your share, what the government lent and got back, and what it borrowed.</p>
 <p class="td-note"><b>A concept, not a government service.</b> No such system exists. The program list and its costs are the federal government's own for 2025–26. Nothing you enter is kept.</p>
 </header>
 ${tabs(a)}
@@ -570,7 +571,7 @@ ${tabs(a)}
   return shell({
     title: `${TITLES[a.view]}: the tax account, a demo`,
     description:
-      "The proposal Where your tax goes, line by line, as a working page: a receipt down to the federal program, an equal share to place, what Ottawa's loans brought back, and the debt line. A concept, not a government service.",
+      "The proposal Where your tax goes, line by line, as a working page: where your tax went, down to the federal program, an equal share to place, what Ottawa's loans brought back, and the debt line. A concept, not a government service.",
     path: ROUTE,
     nav: "proposals",
     signedIn: opts.signedIn ?? false,
