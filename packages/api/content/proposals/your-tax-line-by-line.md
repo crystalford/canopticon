@@ -52,7 +52,7 @@ Half of all programs cost about $50 million or less.
 
 A program is the right size of line for a say. The individual grants under it are too many and too short-lived to vote on, and Ottawa already publishes each grant over $25,000 with its recipient and purpose. Those would show under each program as what it paid for.
 
-The list has a weakness. A department can redraw it. The count fell from 825 programs in 2024–25 to 794 in 2025–26. Global Affairs alone went from 43 programs to 8, and the rest of government added four [1]. In 2024–25 a reader could see humanitarian assistance ($841 million), aid to sub-Saharan Africa ($669 million) and multilateral assistance ($2.4 billion) as separate lines. In 2025–26 they are inside one line, "Development, Humanitarian, and Peace and Security Programming", at $5.8 billion [1]. The aid that draws the most argument is the aid the list now shows in the least detail.
+The list has a weakness. A department can redraw it. The count fell from 825 programs in 2024–25 to 794 in 2025–26. Global Affairs alone went from 43 programs to 8, and the rest of government added four [1]. In 2024–25 a reader could see humanitarian assistance ($841 million), aid to sub-Saharan Africa ($669 million) and multilateral assistance ($2.4 billion) as separate lines. In 2025–26 they are inside one line, "Development, Humanitarian, and Peace and Security Programming", at $5.8 billion [1]. The aid that draws the most argument is the aid the list now shows in the least detail. In its 2026–27 plan the department says it streamlined its results framework, from 46 indicators to 28, to fit a new organizational structure [23].
 
 So the list cannot be left to the departments. In this proposal the Parliamentary Budget Officer keeps it, and a department that wants to merge lines has to give notice and reasons. A British experiment gives a second reason. People sent the government's own tax summary, with one large "welfare" category, guessed a higher welfare share and agreed less with the spending than people sent a version that split the category up [15]. Whoever draws the lines shapes what people conclude.
 
@@ -77,9 +77,13 @@ After the fourth year Parliament has to vote in the open to keep the program or 
 
 **No quiet refill.** If Parliament wants to give a program more than the page gave it, that takes a recorded vote, and the top-up is printed on the next year's receipt.
 
-**The blank page.** Most people would leave the page blank, so what a blank page does decides most of the money. When a company signed new employees up for its savings plan unless they said no, the share saving rose by 48 points, and most stayed at the rate and fund the company had picked [14]. This proposal gives a blank page to Parliament's budget, as the first version did. It then follows that a program falls only as far as the people who fill in the page move money away. If a quarter of filers fill it in and none of them funds a program, that program gets 95% of what Parliament planned in the first year (this proposal's arithmetic). The stronger rule is Italy's, where money left unchosen follows the people who chose. That gives the page full force, and it lets a minority of filers decide for everyone.
+**If you skip the page.** Most people would skip it, so what happens to a skipped share decides most of the money. When a company signed new employees up for its savings plan unless they said no, the share saving rose by 48 points, and most stayed at the rate and fund the company had picked [14]. In this proposal a skipped share goes where Parliament's budget put it, as in the first version.
 
-**Help with 722 lines.** Any party, member of Parliament or organization could publish a split, and a filer could adopt one with a single mark and then change any line. The page shows each program's reported results beside its cost.
+The page also has two boxes for people who do not want to go line by line. One says: follow Parliament's budget. The other says: follow the people who chose, so your share is divided the way everyone who filled in the page divided theirs. Italy uses that second rule for everyone who makes no choice [22].
+
+The two boxes lead to different results. Say a quarter of filers fill in the page and none of them funds a program. If the other three-quarters skip the page or follow Parliament, that program gets 95% of what Parliament planned in the first year. If they all tick "follow the people who chose", it gets 80%, its floor (this proposal's arithmetic).
+
+**Help with 722 lines.** Any party, member of Parliament or organization could publish a split, and a filer could adopt one with a single tick and then change any line. The page shows each program's reported results beside its cost.
 
 **What law it takes.** Under sections 53 and 54 of the Constitution Act, 1867, only the House of Commons can start a spending bill and only on the Crown's recommendation [17]. So the page can bind only if the government itself passes an Act that pays programs by a formula built from the page, the way Old Age Security is paid by a formula. A later Parliament could repeal that Act.
 
@@ -129,7 +133,7 @@ This proposal takes the Swiss form: a spending ceiling set by a formula, an acco
 
 1. **People who pay more tax would direct more.** Each filer gets the same share.
 2. **Small programs that matter would starve.** The essential mark protects them. Protecting them is cheap: the 503 programs under $100 million cost 3.1% of the money [1].
-3. **Nobody will fill in 722 lines.** Most will not, which is why the blank-page rule matters most and why published splits are part of the design [14].
+3. **Nobody will fill in 722 lines.** Most will not [14]. That is why a skipped share has a stated rule, and why the page has the two boxes and the published splits.
 4. **Parliament could refill a line taxpayers emptied.** Only by a recorded vote that is printed on the next receipt.
 5. **Budgets would swing from year to year.** The floor limits a program's fall to a fifth in the first year and a half in any later year.
 6. **Organized campaigns and better-off filers would dominate.** In one study of citizen budgeting in Indonesia, spending favoured districts with fewer poor people, because poor residents made fewer proposals [21]. Equal shares answer part of this. Who fills in the page does not have an answer here.
@@ -140,7 +144,7 @@ This proposal takes the Swiss form: a spending ceiling set by a formula, an acco
 
 - City and regional budgets, and Ontario's spending below the level of its ministries, were not gathered program by program. The household table above shows a property tax bill, not a budget.
 - No line has been marked essential, so $41.4 billion is the most the open pool could be.
-- How many people would fill in the page. No country has tried this.
+- How many people would fill in the page, or tick either box. No country has tried this.
 - What Ottawa's loans and investments have returned.
 - Whether a referendum could protect the Act from repeal by a later Parliament without a constitutional amendment.
 
@@ -171,3 +175,5 @@ This proposal takes the Swiss form: a spending ceiling set by a formula, an acco
 19. Alaska Beacon (19 September 2025). Alaska's 2025 Permanent Fund dividend will be $1,000. Read as a summary. https://alaskabeacon.com/2025/09/19/alaskas-2025-permanent-fund-dividend-will-be-1000-and-arrives-starting-oct-2/
 20. Buchanan, J. M., & Wagner, R. E. (1977). *Democracy in Deficit: The Political Legacy of Lord Keynes*. Academic Press. Cited from prior reading, not opened for this proposal.
 21. Grillos, T. (2017). Participatory budgeting and the poor: tracing bias in a multi-staged process in Solo, Indonesia. *World Development*, 96, 343–358. Read as a summary. https://www.sciencedirect.com/science/article/abs/pii/S0305750X17300815
+22. Wikipedia. Eight per thousand (Otto per mille), with figures from the Italian Ministry of Economy and Finance: the money of taxpayers who make no choice is shared out in the proportions of the choices made. https://en.wikipedia.org/wiki/Eight_per_thousand
+23. Global Affairs Canada. 2026–27 Departmental Plan, summary of changes to the reporting framework. Read as a summary. https://international.canada.ca/en/global-affairs/transparency/departmental-plans/2026-2027

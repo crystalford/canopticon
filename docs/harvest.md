@@ -355,3 +355,72 @@ whether the per-battery payments cover it; nothing found on that question.
 2. **Check: what Alberta would have to publish for anyone to know if it works.** The CCSA's condition is Canadian evaluation; the studies' harm signal is in the two weeks after release (Sweden 14 against 4 per 100 person-years). A short list of the numbers (applications, orders, renewals, length held, deaths and overdoses within 30 days of release) against what the government has committed to publish (nothing found). Cheap. Follow-up when the regulations appear.
 3. **Commentary angle (the coverage):** the "helped 390" count against Edmonton police's 559 admissions; the word "helped" is undefined. Fits the commentary studio over the Smith clip. Cheap.
 4. **Follow-ups:** the regulations (spring 2027), the start in May 2027, the first court challenge. Bill 39's text on non-refusable medication not yet read.
+
+### One account for every tax dollar (2026-12-22)
+
+`content/research/one-account-for-every-tax-dollar.md`, run for the proposal
+*Where your tax goes, line by line* (`content/proposals/your-tax-line-by-line.md`),
+which is its first yield. Searches run: Global Affairs' program inventory
+change (the department's own 2026-27 plan says it "streamlined" its framework,
+46 indicators to 28, five core responsibilities to two; no coverage of the
+program list falling from 43 to 8 was found); the 2025-26 deficit against its
+forecasts (already joined: Finance's own Annual Financial Report states the
+$27.5 billion gap to the spring update, and The Logic and The Canadian Press
+covered the April revision; a count over many years was not searched).
+
+1. **Check: Global Affairs' program list, 43 lines to 8.** From Treasury
+   Board's open data (counted for the proposal): in 2024-25 the department
+   reported humanitarian assistance, five regional aid lines, multilateral
+   assistance and peace operations separately; in 2025-26 all aid is one
+   $5.8 billion line, and its 2026-27 plan cuts that line to $3.8 billion and
+   its indicators from 46 to 28. New: the count, and that the list got coarser
+   the year before the cut. Joins *The retired measure* (swapped and dropped)
+   and *Ottawa's yearly performance targets*. Cheap: the data is in hand; the
+   indicators file would show which measures stopped. **Top three.**
+2. **Analysis: Canada's support for Ukraine, by label.** "Over $25.5 billion"
+   against $12.2 billion in loans outstanding with debt service suspended to
+   February 2030, $4.9 billion of it to be repaid from frozen Russian assets;
+   Finance's August 2022 release saying one $450 million payment met two
+   announcements; Kiel's count against Ottawa's. New: each announcement sorted
+   into gift, loan or guarantee with what was paid and what is owed back.
+   Joins *Roshel and the Brampton plant*. Medium: needs the announcements
+   listed and Kiel's database opened. **Top three.**
+3. **Essay: Ottawa as an investor, and the ledger nobody keeps.** GM and
+   Chrysler (the Auditor General could not total it), Air Canada (a $126
+   million profit), Trans Mountain (no impairment recorded against the PBO's
+   valuation), the Strategic Innovation Fund (about 40% repayable, no figure
+   for what was repaid), $341 billion in loans and investments and $618
+   billion in guarantees, and the Canada Strong Fund seeded in a deficit year.
+   New: the cases set side by side with what each returned. Joins *Pay on
+   proof*, *Ottawa's grants to business* and *Absorbed support*. Medium.
+   **Top three.**
+4. **Checked piece: the deficit forecast against the result, year by year.**
+   2025-26: $78.3 billion (budget), $66.9 billion (spring), $39.3 billion
+   (accounts). The single year is covered; a run of years from the Fiscal
+   Reference Tables was not searched. Medium.
+5. **Brief: who does what, and who gets blamed.** The three levels' duties and
+   transfers beside the Leger and Ipsos polls on housing. Explainers exist; the
+   money table for one household is the new part. Cheap to medium.
+6. **Canopticon feature: the receipt as a demo.** The four parts as a working
+   page for one household, from the program data, Ontario's accounts and a
+   municipal return, marked a concept. Big: a build, and the municipal layer
+   has to be gathered.
+7. **Method: label the line.** A paste-in procedure for reading any spending
+   announcement: gift, loan, guarantee or investment; new money or money
+   announced before; committed or paid. Joins *Pay on proof*. Cheap.
+8. **Check: the mocked grants against their files.** The report's table of
+   grants held up as waste, each read against its project file, with the
+   Auditor General's 2023 finding that the department could not show results.
+   Each side in its own words. Medium.
+9. **Theory candidate: a penalty its targets can amend.** Manitoba's and
+   British Columbia's salary penalties were rewritten when deficits came;
+   Switzerland's rule, adopted by referendum, held. Prior work on fiscal rules
+   and escape clauses is large and was not searched. Medium.
+10. **Open questions.** What have Ottawa's loans and investments returned in
+    all? How much Strategic Innovation Fund money has been repaid?
+11. **Update to a live piece.** *Choose where your tax goes* uses 2024-25
+    figures; 2025-26 is out ($565.7 billion spent; the fixed part about 57%).
+    Left as dated; the fuller version uses the new year.
+12. **Video.** The fuller pitch as its own film, in its own style, once the
+    piece is settled.
+
