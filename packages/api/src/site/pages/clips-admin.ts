@@ -385,7 +385,8 @@ const thumb = (r: ClipRow, cutting = false) =>
 type Chip = {
   id: string;
   label: string;
-  state: "sent" | "go" | "queued";
+  /** "hand": the button hands over the video and caption to post by hand. */
+  state: "sent" | "go" | "queued" | "hand";
   title: string;
   href?: string;
   action?: string;
@@ -455,6 +456,15 @@ export function postChips(
       return;
     }
     if (long && n !== "tiktok") return;
+    const rest = a.outlets?.find((o) => o.id === n)?.resting;
+    if (rest)
+      return add({
+        id: n,
+        label: `Share to ${name(n)}`,
+        state: "hand",
+        title: `Buffer takes no posts until ${dayWords(ottawaDay(new Date(rest)))}: gives you the vertical video and copies the caption`,
+        href: `/clips/${r.id}-v.mp4`,
+      });
     add({
       id: n,
       label: name(n),
@@ -561,6 +571,8 @@ export function chipStrip(r: ClipRow, a: Omit<ClipsAdminArgs, "m">, label = "Pos
     const inner = `${networkIcon(c.id, 18)}<span>${esc(c.label)}</span>${c.state === "sent" ? '<span class="pb-ok" aria-label="sent">✓</span>' : ""}`;
     if (c.state === "go")
       return `<button type="submit" class="pb-n" formaction="${esc(c.action ?? "")}"${c.name ? ` name="${c.name}" value="${esc(c.value ?? "")}"` : ""} title="${esc(c.title)}">${inner}</button>`;
+    if (c.state === "hand")
+      return `<a class="pb-n" href="${esc(c.href ?? "")}" download="canopticon-clip-${r.id}-vertical.mp4" data-share-video data-share-text="${esc(r.post ?? r.quote ?? "")}" title="${esc(c.title)}">${networkIcon(c.id, 18)}<span data-share-label>${esc(c.label)}</span></a>`;
     const cls = `pb-n ${c.state === "sent" ? "done" : "q"}`;
     return c.href
       ? `<a class="${cls}" href="${esc(c.href)}" rel="noopener" target="_blank" title="${esc(c.title)}">${inner}</a>`
@@ -579,7 +591,7 @@ export function chipStrip(r: ClipRow, a: Omit<ClipsAdminArgs, "m">, label = "Pos
       ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/vertical">Make the vertical for TikTok and Instagram</button>'
       : "",
   ].join("");
-  const anyGo = chips.some((c) => c.state === "go");
+  const anyGo = chips.some((c) => c.state === "go" || c.state === "hand");
   return `<div class="pb"><span class="pb-k">${anyGo ? label : "Sent to"}</span>${chips.map(one).join("")}${extra}</div>`;
 }
 
@@ -1212,7 +1224,12 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
           (a.buffer || a.youtube || Object.keys(a.networks ?? {}).length)
             ? '<div class="cc-acts"><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now" title="TikTok, YouTube and every network switched on for autopilot">Post now to every network</button></div>'
             : ""
-        }${len !== null && len > X_MAX_S ? '<p class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}${r.yt_views != null ? `<p class="adm-k">On YouTube: ${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, ${r.yt_comments ?? 0} comments.</p>` : ""}${statsLines(
+        }${(() => {
+          const rest = a.outlets?.find((o) => o.id === "tiktok")?.resting;
+          return rest && r.vertical_key && !okSent.some((b) => b.service === "tiktok")
+            ? `<p class="adm-k">Buffer's monthly allowance is used up until ${esc(dayWords(ottawaDay(new Date(rest))))}. Until then Share to TikTok gives you the vertical video and copies the caption, and you post it in TikTok.</p>`
+            : "";
+        })()}${len !== null && len > X_MAX_S ? '<p class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}${r.yt_views != null ? `<p class="adm-k">On YouTube: ${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, ${r.yt_comments ?? 0} comments.</p>` : ""}${statsLines(
           statsOf(r.net_stats),
         )
           .map((l) => `<p class="adm-k">${esc(l)}</p>`)

@@ -339,6 +339,30 @@ describe("the posting strip (2026-12-12)", () => {
     expect(html.match(/class="net-ic"/g)?.length).toBe(5);
   });
 
+  it("hands over the video while Buffer refuses posts (2026-12-22)", () => {
+    const unsent = { ...(clip as object), buffer_sent: null, post: 'He said "no"' } as never;
+    const rest = {
+      ...(args as object),
+      outlets: [
+        {
+          id: "tiktok",
+          name: "TikTok",
+          via: "Buffer",
+          auto: true,
+          today: 0,
+          limit: 15,
+          rule: "",
+          resting: "2027-01-08T02:00:00Z",
+        },
+      ],
+    } as never;
+    expect(postChips(unsent, rest).chips.find((c) => c.id === "tiktok")?.state).toBe("hand");
+    const html = chipStrip(unsent, rest);
+    expect(html).toContain("Share to TikTok");
+    expect(html).toContain('href="/clips/abcdefabcdefabcd-v.mp4"');
+    expect(html).toContain('data-share-text="He said &quot;no&quot;"');
+  });
+
   it("offers the vertical when a Buffer network needs it", () => {
     const flat = { ...(clip as object), vertical_key: null, buffer_sent: null } as never;
     const out = postChips(flat, args);
