@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NEWS_BAR, editorSystem } from "../src/clips/editor";
+import { callClaude } from "../src/clips/judge";
 import { namesSomeone } from "../src/clips/ytsrc";
 
 describe("the news of the day", () => {
@@ -22,5 +23,26 @@ describe("the news of the day", () => {
   it("tells the editor outside the House only", () => {
     expect(editorSystem("a press conference", true, true)).toContain(NEWS_BAR);
     expect(editorSystem("Question Period")).not.toContain(NEWS_BAR);
+  });
+});
+
+describe("an answer in words", () => {
+  it("is asked once more for the tool", async () => {
+    const sent: Array<{ messages: unknown[] }> = [];
+    const f = (async (_u: string, init: { body: string }) => {
+      sent.push(JSON.parse(init.body));
+      const content =
+        sent.length === 1
+          ? [{ type: "text", text: "Nothing here." }]
+          : [{ type: "tool_use", input: { items: [] } }];
+      return new Response(JSON.stringify({ content, stop_reason: "end_turn", usage: {} }));
+    }) as unknown as typeof fetch;
+    const r = await callClaude(
+      { ANTHROPIC_API_KEY: "k" } as never,
+      { system: "s", tool: { name: "plan_cuts" }, user: "u", maxTokens: 10 },
+      f,
+    );
+    expect(r).toMatchObject({ input: { items: [] } });
+    expect(sent[1]?.messages).toHaveLength(3);
   });
 });
