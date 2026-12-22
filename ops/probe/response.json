@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T13:39:22Z",
-  "run_id": "51071752011",
+  "requested_at": "2026-12-22T13:40:03Z",
+  "run_id": "51071869108",
   "method": "POST",
-  "path": "/v1/admin/clips/rehear?source=cpac:40b90385-6cc0-4c27-987e-15b64a90de19&from=955&to=1000",
+  "path": "/v1/admin/clips/rehear?source=cpac:40b90385-6cc0-4c27-987e-15b64a90de19&from=995&to=1040",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 45 s again: 1 lines replaced 0.\",\n  \"cues\": [\n    {\n      \"t\": 955,\n      \"end\": 987.24,\n      \"text\": \"Thank you.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 45 s again: 4 lines replaced 4.\",\n  \"cues\": [\n    {\n      \"t\": 995,\n      \"end\": 1010.24,\n      \"text\": \"Thank you.\"\n    },\n    {\n      \"t\": 1032.66,\n      \"end\": 1035.74,\n      \"text\": \"Your government agreed to a new arrangement with India on immigration\"\n    },\n    {\n      \"t\": 1035.74,\n      \"end\": 1038.56,\n      \"text\": \"under SIPA that impacts entries for workers and students.\"\n    },\n    {\n      \"t\": 1038.86,\n      \"end\": 1039.98,\n      \"text\": \"What is Canada's...\"\n    }\n  ]\n}"
 }
