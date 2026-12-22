@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T15:03:22Z",
-  "run_id": "51090149637",
+  "requested_at": "2026-12-22T15:03:46Z",
+  "run_id": "51090281992",
   "method": "POST",
-  "path": "/v1/admin/clips/captions?source=cpac:40b90385-6cc0-4c27-987e-15b64a90de19&from=212.6&to=226",
+  "path": "/v1/admin/clips/job?kind=cut&target=16b0f6f5f0fa4593",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"1 corrected lines kept.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"4788368ed0e749c2\",\n    \"already\": false\n  }\n}"
 }
