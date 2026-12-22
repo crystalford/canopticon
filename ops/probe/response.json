@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T13:46:13Z",
-  "run_id": "51073118463",
-  "method": "POST",
-  "path": "/v1/admin/clips/stretch?source=cpac:40b90385-6cc0-4c27-987e-15b64a90de19&from=1032&to=1157&post=Immigration%20Minister%20Lena%20Diab%20is%20asked%20why%20Ottawa%20is%20keeping%20the%20details%20of%20its%20immigration%20arrangement%20with%20India%20under%20wraps.%20Her%20answer%3A%20%22we%27ve%20been%20keeping%20absolutely%20nothing%20under%20wraps.%22&related=/articles/a-third-of-the-places",
-  "status": 0,
-  "body": ""
+  "requested_at": "2026-12-22T13:46:39Z",
+  "run_id": "51073311125",
+  "method": "GET",
+  "path": "/v1/admin/clips/recordings?q=Diab&days=3",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"n\": 1,\n  \"recordings\": [\n    {\n      \"id\": \"cpac:40b90385-6cc0-4c27-987e-15b64a90de19\",\n      \"source\": \"cpac\",\n      \"title\": \"Minister Diab Announces Funding to Combat Hate Crimes\",\n      \"day\": \"2026-12-21\",\n      \"status\": \"read\",\n      \"note\": \"256 lines transcribed from the room's sound (English only)\",\n      \"cuts\": 1,\n      \"planned\": 0\n    }\n  ],\n  \"fetches\": []\n}"
 }
