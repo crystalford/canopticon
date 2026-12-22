@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T13:38:49Z",
-  "run_id": "51071668753",
+  "requested_at": "2026-12-22T13:39:22Z",
+  "run_id": "51071752011",
   "method": "POST",
-  "path": "/v1/admin/clips/rehear?source=cpac:40b90385-6cc0-4c27-987e-15b64a90de19&from=915&to=960",
+  "path": "/v1/admin/clips/rehear?source=cpac:40b90385-6cc0-4c27-987e-15b64a90de19&from=955&to=1000",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 45 s again: 3 lines replaced 3.\",\n  \"cues\": [\n    {\n      \"t\": 916.52,\n      \"end\": 921.46,\n      \"text\": \"And it's established and there will be funding across the country,\"\n    },\n    {\n      \"t\": 921.5,\n      \"end\": 924.48,\n      \"text\": \"of course, really happen to see.\"\n    },\n    {\n      \"t\": 952,\n      \"end\": 953.02,\n      \"text\": \"Thank you.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 45 s again: 1 lines replaced 0.\",\n  \"cues\": [\n    {\n      \"t\": 955,\n      \"end\": 987.24,\n      \"text\": \"Thank you.\"\n    }\n  ]\n}"
 }
