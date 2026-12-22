@@ -138,6 +138,10 @@ describe("Buffer's channel list, kept for the whole site (2026-12-21)", () => {
     expect(listFresh({ at: now - 400 * 60_000, services: [] }, now)).toBe(false);
     expect(listFresh({ at: 0, tried: now - 50 * 60_000, services: ["tiktok"] }, now)).toBe(true);
     expect(listFresh({ at: 0, tried: now - 70 * 60_000, services: ["tiktok"] }, now)).toBe(false);
+    expect(listFresh({ at: 0, tried: now - 6 * 60_000, services: [] }, now)).toBe(false);
+    expect(listFresh({ at: 0, tried: now - 6 * 60_000, until: now + 1, services: [] }, now)).toBe(
+      true,
+    );
   });
   it("reads until when Buffer refuses from its own answer", async () => {
     const { refusedUntil } = await import("../src/clips/outlets");
