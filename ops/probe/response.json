@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T13:11:08Z",
-  "run_id": "51065850710",
+  "requested_at": "2026-12-22T13:11:40Z",
+  "run_id": "51066010079",
   "method": "POST",
-  "path": "/v1/admin/clips/plan?source=yt:OQKfzNOFz8g&force=1",
+  "path": "/v1/admin/clips/plan?source=yt:A0ZlnXbBIZ0&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 129 sentences of A message from U.S. President Donald Trump's point man in Ottawa | Power & Politics and planned 1 cuts (1 clip) for 8.6 cents.\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 86 sentences of Is AI-driven cyber chaos the new normal? | Power & Politics and planned 0 cuts for 6.5 cents.\"\n  ]\n}"
 }
