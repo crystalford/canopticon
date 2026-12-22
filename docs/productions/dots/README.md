@@ -33,8 +33,13 @@ scene. The logo is a c and a full stop. In these videos the full stop is the mat
    coffee and what it would take. Three passes ended on a tip (let the cup cool) and lost that.
 7. **Colour means something.** White is the thing itself, cobalt what we are counting or the charge,
    red heat or danger. No amber.
-8. **It loops, and it ends.** The last sentence is what to do about it. Then the camera returns,
-   with nothing on screen, to the exact frame the video opened on.
+8. **It loops, and it ends on its last fact.** No closing line that sums up or signs off (the
+   author: "this whole summarizing at the end thing … I don't like that"). After the last sentence
+   the camera returns, with nothing on screen, to the exact frame the video opened on.
+11. **The sentences are how he would say it aloud.** Whole spoken sentences in plain English, as
+    he'd explain it to someone, never clipped one-fact lines ("video script, social media script,
+    speak") and never a word that has to be decoded ("mark one X"). A long sentence is shown in two
+    parts, the first ending in its comma with no stop. Played straight: no jokes unless he asks.
 9. **Every fact on screen is in the piece** it comes from, with its source.
 10. **One frame for every shot.** Top left, the mark (the c and its stop) with the wordmark, small.
     Top right, one stop for each sentence: said ones white, the current one cobalt. The sentence
@@ -47,6 +52,9 @@ scene. The logo is a c and a full stop. In these videos the full stop is the mat
 Object (the thing, whole) · Inside (one small part, close) · Measure (a scale filling as it changes)
 · Count (a figure as that many dots) · Card (the bright shot) · Side by side (two things, same light)
 · Many (a crowd acting on each other) · Come apart (the object stops being one)
+
+· Desk (papers you could hold, a ballot, a form, a card, lying on a dark table, with the beads
+resting on them and on the table)
 
 A real clip, a document or his face to camera cuts in between these as itself, never redrawn in dots.
 
@@ -62,6 +70,19 @@ dot above it is mirrored; `sim.py` works out the protein chains. A video is a fi
     gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC cup.c -o cup.so -lm
     python3 run.py whey stills out 1.6,3.6,7.0        # look at stills first
     python3 run.py whey film part 0 2 & python3 run.py whey film part 1 2 ; join the parts
+
+`share.py` is *A second say on the tax return* (about two and a half minutes, 26 spoken parts,
+from the proposal *Choose where your tax goes*): one table and one take. A ballot; the year's
+spending as 547 beads, one a billion dollars, sorted into what is committed and what departments
+spend; ten areas drawn equal with a floor at 80 percent and the fifth above it in cobalt; an
+invented page for the return ("Your directed share", marked a concept, not a government form) with
+87 beads, one ten dollars; cards for Italy, Japan and one experiment. `desk()` draws the table and
+the sheets (each a picture laid flat, lit by a pool of light that follows the camera, blurred by
+depth), the beads are drawn over it with their shadows, `KEYS` is the camera's whole route, and
+`U` is the spoken text with its timings (set them to his recording).
+
+    python3 share.py stills out 4.6,63.5,82,97,141.5     # look at stills first
+    python3 share.py film SS 0 2 & python3 share.py film SS 1 2 ; join the parts
 
 `whey4.py` is the current whey film (84 seconds, seventeen sentences: the two failures, the fixes
 that exist and what each costs, what labs are trying, and that nobody has made it yet).

@@ -71,6 +71,20 @@
     {
       "date": "2026-12-22",
       "kind": "Video",
+      "title": "Original videos: the desk, for A second say on the tax return",
+      "note": "A new kind of shot for the dots look: papers you could hold (a ballot, a tax return, an invented page marked as a concept, cards for Italy, Japan and an experiment) lying on a dark table, with the money as beads on and around them. One bead is a billion dollars on the table and ten dollars on the page. One take round the table, the light following the camera. The spoken text is written as the author would say it, with no closing line.",
+      "files": [
+        { "file": "desk-1-ballot.jpg", "label": "The ballot" },
+        { "file": "desk-2-year.jpg", "label": "The year's spending, one bead a billion dollars" },
+        { "file": "desk-3-fifth.jpg", "label": "The fifth taxpayers would direct" },
+        { "file": "desk-4-page.jpg", "label": "The page on the return" },
+        { "file": "desk-5-italy.jpg", "label": "Italy's card" },
+        { "file": "desk-6-floor.jpg", "label": "The 80 percent floor" }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "Video",
       "title": "Original videos, fourth pass: the film asks the piece's question",
       "note": "Whey in hot coffee, rebuilt around why no whey dissolves in hot coffee and what it would take: a lump cut open to show its dry core, the molecules as one space the camera travels through, the acid scale under the chains it acts on, the fixes that exist and what each costs, what labs are trying, and that nobody has made it yet.",
       "files": [
