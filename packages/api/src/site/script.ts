@@ -156,6 +156,40 @@ export const SITE_JS = `(function () {
     });
   });
 
+  // ---- share a clip's vertical by hand while Buffer refuses posts ---------------
+  // On a phone: the caption is copied, the video fetched, and the phone's own
+  // share sheet opened with the file (a second tap when the browser wants
+  // one). Anywhere else the link downloads the file.
+  d.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-share-video]");
+    if (!b) return;
+    var lab = b.querySelector("[data-share-label]");
+    var was = b.getAttribute("data-was") || lab.textContent;
+    b.setAttribute("data-was", was);
+    var say = function (t, back) { lab.textContent = t; if (back) setTimeout(function () { lab.textContent = was; }, 3500); };
+    var text = b.getAttribute("data-share-text") || "";
+    if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+    var phone = window.matchMedia && matchMedia("(pointer: coarse)").matches && navigator.share && navigator.canShare && window.File;
+    if (!phone) { say("Downloading, caption copied", true); return; }
+    e.preventDefault();
+    if (b._busy) return;
+    var share = function () {
+      navigator.share({ files: [b._file] }).then(function () { say("Shared, caption copied", true); }, function (err) {
+        if (err && err.name === "AbortError") say(was); else say("Ready, tap to share");
+      });
+    };
+    if (b._file) { share(); return; }
+    b._busy = true;
+    say("Getting the video\u2026");
+    fetch(b.href).then(function (r) { if (!r.ok) throw new Error(); return r.blob(); }).then(function (v) {
+      b._busy = false;
+      var f = new File([v], b.getAttribute("download") || "clip.mp4", { type: "video/mp4" });
+      if (!navigator.canShare({ files: [f] })) { location.href = b.href; return; }
+      b._file = f;
+      share();
+    }).catch(function () { b._busy = false; say("Could not get the video", true); });
+  });
+
   // ---- Send it out: the count under a post, and the links built on its words ----
   d.addEventListener("input", function (e) {
     var t = e.target;

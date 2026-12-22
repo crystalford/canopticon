@@ -677,8 +677,8 @@ button.is-busy { opacity: 0.7; }
 .pb-k { margin-right: 2px; font-size: var(--t-sm); color: var(--muted); }
 .pb-n { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 11px 3px 4px; border: 1px solid var(--rule); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; font-size: var(--t-sm); font-weight: 550; line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .pb-n .net-ic { border-radius: 99px; }
-button.pb-n:hover { border-color: var(--cobalt); color: var(--cobalt); }
-button.pb-n:focus-visible { outline: var(--halo); }
+button.pb-n:hover, a[data-share-video]:hover { border-color: var(--cobalt); color: var(--cobalt); }
+button.pb-n:focus-visible, a[data-share-video]:focus-visible { outline: var(--halo); }
 .pb-n.done { border-color: transparent; background: var(--green-bg); color: var(--green); cursor: default; }
 a.pb-n.done { cursor: pointer; }
 a.pb-n.done:hover { text-decoration: underline; }

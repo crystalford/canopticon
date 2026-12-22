@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   bufferPosts,
   netLessonLines,
@@ -138,5 +138,48 @@ describe("Buffer's channel list, kept for the whole site (2026-12-21)", () => {
     expect(listFresh({ at: now - 400 * 60_000, services: [] }, now)).toBe(false);
     expect(listFresh({ at: 0, tried: now - 50 * 60_000, services: ["tiktok"] }, now)).toBe(true);
     expect(listFresh({ at: 0, tried: now - 70 * 60_000, services: ["tiktok"] }, now)).toBe(false);
+  });
+  it("reads until when Buffer refuses from its own answer", async () => {
+    const { refusedUntil } = await import("../src/clips/outlets");
+    expect(refusedUntil("Buffer answered 429: x (retry-after: 1445402; r=0)", 0)).toBe(1445402000);
+    expect(refusedUntil("Buffer answered 429: x. Try again in about 5 minutes.", 0)).toBe(300_000);
+    expect(refusedUntil("Buffer answered 500: retry-after: 9", 0)).toBeUndefined();
+  });
+
+  it("keeps TikTok when Buffer refused before it ever gave a list (2026-12-22)", async () => {
+    vi.resetModules();
+    vi.doMock("../src/write/stored-key", () => ({
+      getSecret: async (_: unknown, n: string) =>
+        n === "buffer_token"
+          ? { value: "k", hint: "k" }
+          : n === "buffer_services_last"
+            ? {
+                value: JSON.stringify({
+                  at: 0,
+                  tried: Date.now(),
+                  until: Date.now() + 86400_000,
+                  services: [],
+                }),
+                hint: "none",
+              }
+            : { value: null, hint: null },
+      putSecret: async () => {},
+      dropSecret: async () => {},
+    }));
+    const { bufferState, outlets } = await import("../src/clips/outlets");
+    const st = await bufferState({} as never);
+    expect(st.known).toBe(false);
+    expect(st.services).toEqual([]);
+    const DB = {
+      prepare: () => ({
+        bind: () => ({ all: async () => ({ results: [] }), first: async () => null }),
+        all: async () => ({ results: [] }),
+        first: async () => null,
+      }),
+    };
+    const t = (await outlets({ DB } as never)).find((o) => o.id === "tiktok");
+    expect(t?.via).toBe("Buffer");
+    expect(t?.resting).toBeTruthy();
+    vi.doUnmock("../src/write/stored-key");
   });
 });
