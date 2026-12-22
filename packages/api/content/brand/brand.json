@@ -69,6 +69,20 @@
   ],
   "entries": [
     {
+      "date": "2026-12-22",
+      "kind": "Video",
+      "title": "Original videos, made of the full stop",
+      "note": "Every object is built from one glossy dot, the full stop of the logo: a cup, a protein, a car, a thermometer. Where a dot can count for something it does, one for every million dollars. The sentence is on screen whole and ends in a cobalt stop, which opens into the next shot. Two samples: whey in hot coffee, and Stellantis.",
+      "files": [
+        { "file": "dots-1-lumps.jpg", "label": "Whey in the cup" },
+        { "file": "dots-2-protein.jpg", "label": "One protein" },
+        { "file": "dots-3-heat.jpg", "label": "One dot a degree" },
+        { "file": "dots-4-card.jpg", "label": "The bright shot" },
+        { "file": "dots-5-count.jpg", "label": "One dot a million dollars" },
+        { "file": "dots-6-car.jpg", "label": "$477 million as a car" }
+      ]
+    },
+    {
       "date": "2026-12-09",
       "kind": "Clips",
       "title": "Clips in the site's look",
