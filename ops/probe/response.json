@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T15:17:24Z",
-  "run_id": "51093398605",
+  "requested_at": "2026-12-22T15:17:46Z",
+  "run_id": "51093507279",
   "method": "POST",
-  "path": "/v1/admin/clips/job?kind=cut&target=fdbb7a12048f4220",
+  "path": "/v1/admin/clips/job?kind=cut&target=16b0f6f5f0fa4593",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"e277c3602cfc43cf\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"f234eb8e159f490d\",\n    \"already\": false\n  }\n}"
 }
