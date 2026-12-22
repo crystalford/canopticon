@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T15:28:23Z",
-  "run_id": "51095932877",
-  "method": "POST",
-  "path": "/v1/admin/clips/job?kind=vertical&target=78b311f1d0e140c6",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"29f858e3b6b549c2\",\n    \"already\": false\n  }\n}"
+  "requested_at": "2026-12-22T15:42:41Z",
+  "run_id": "51099211311",
+  "method": "GET",
+  "path": "/v1/admin/productions?slug=whey-protein-in-hot-coffee",
+  "status": 404,
+  "body": "{\n  \"error\": \"No such video.\"\n}"
 }
