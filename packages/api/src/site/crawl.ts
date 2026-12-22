@@ -35,6 +35,8 @@ export const LIST_PARAMS = [
 /** The robots.txt lines every crawler gets after its own Disallow lines. */
 export const CRAWL_SKIP: string[] = [
   "Disallow: /search?",
+  // The tax account demo: every search, page and placed line is another address.
+  "Disallow: /proposals/your-tax-line-by-line/demo?",
   ...LIST_PARAMS.flatMap((p) => [`Disallow: /*?${p}=`, `Disallow: /*&${p}=`]),
 ];
 
