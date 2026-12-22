@@ -3538,6 +3538,22 @@ app.post("/clips/rehear", async (c) => {
   );
 });
 
+// Correct a recording's transcript by hand, before its clips are cut again:
+// ?source=&from=&to= with the body {lines: [{t, end, text}]}.
+app.post("/clips/captions", async (c) => {
+  const { correctCaptions } = await import("../clips/watch.ts");
+  const b = (await c.req.json().catch(() => ({}))) as { lines?: unknown };
+  return c.json(
+    await correctCaptions(
+      c.env,
+      c.req.query("source") ?? "",
+      Number(c.req.query("from")),
+      Number(c.req.query("to")),
+      b.lines,
+    ),
+  );
+});
+
 // Read recordings by id in the background: ?ids=cpac:<uuid>[&only=cpac]
 // (2026-12-17: an 18-minute CPAC episode took longer to transcribe than a
 // request lasts, so `run?ids=` was cut off). Files a check job.
