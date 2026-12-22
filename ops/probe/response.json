@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T14:55:06Z",
-  "run_id": "51088346623",
+  "requested_at": "2026-12-22T14:55:56Z",
+  "run_id": "51088415442",
   "method": "POST",
-  "path": "/v1/admin/clips/job?kind=cut&target=16b0f6f5f0fa4593",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"8c7cefa410db4b74\",\n    \"already\": false\n  }\n}"
+  "path": "/v1/admin/clips/receipt?from=16b0f6f5f0fa4593&start=226.2&end=271.6&cards=%5B%7B%22kicker%22%3A%20%22The%20plan%20this%20money%20comes%20from%22%2C%20%22quote%22%3A%20%22It%20says%20hate%20is%20%5Cu201crooted%20in%20white%20supremacy%2C%20racism%2C%20colonialism%5Cu201d.%20Its%20list%20also%20names%20antisemitism%2C%20Islamophobia%2C%20misogyny%20and%20homophobia.%22%2C%20%22who%22%3A%20%22Canada%27s%20Action%20Plan%20on%20Combatting%20Hate%2C%20page%204%22%7D%5D&headline=Police%20hate%20crime%20training%2C%20and%20what%20the%20federal%20plan%20behind%20it%20says&dek=Immigration%20Minister%20Lena%20Diab%20announces%20%24708%2C000%20to%20train%20Halifax%20police%20on%20hate%20crimes.%20The%20federal%20plan%20the%20money%20comes%20from%20says%20where%20it%20believes%20hate%20is%20rooted.&post=Ottawa%20is%20giving%20Halifax%20police%20%24708%2C000%20for%20hate%20crime%20training.%20The%20federal%20plan%20behind%20it%20says%20hate%20is%20%22rooted%20in%20white%20supremacy%2C%20racism%2C%20colonialism%22%2C%20and%20also%20names%20antisemitism%2C%20Islamophobia%2C%20misogyny%20and%20homophobia.",
+  "status": 0,
+  "body": ""
 }
