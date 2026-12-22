@@ -368,7 +368,7 @@ forecasts (already joined: Finance's own Annual Financial Report states the
 $27.5 billion gap to the spring update, and The Logic and The Canadian Press
 covered the April revision; a count over many years was not searched).
 
-1. **Check: Global Affairs' program list, 43 lines to 8.** From Treasury
+1. **Done 2026-12-22** (the brief *Global Affairs Canada's program list, 2024 to 2026*; the merge came before the budget that cut aid, which the first note here had backwards). **Check: Global Affairs' program list, 43 lines to 8.** From Treasury
    Board's open data (counted for the proposal): in 2024-25 the department
    reported humanitarian assistance, five regional aid lines, multilateral
    assistance and peace operations separately; in 2025-26 all aid is one

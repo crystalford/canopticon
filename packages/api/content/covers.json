@@ -2446,6 +2446,25 @@
    ]
   ]
  },
+ "articles/global-affairs-program-list": {
+  "unit": "bars",
+  "subj": "Global Affairs Canada's program list",
+  "max": 45,
+  "rows": [
+   [
+    "2024-25",
+    43,
+    "43 programs",
+    false
+   ],
+   [
+    "2025-26",
+    8,
+    "8 programs",
+    true
+   ]
+  ]
+ },
  "articles/ottawa-targets-follow-results": {
   "unit": "bars",
   "subj": "What happened to a target the next year",
