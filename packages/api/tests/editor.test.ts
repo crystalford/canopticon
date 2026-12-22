@@ -154,6 +154,20 @@ describe("the editor's transcript", () => {
     expect(outside.items.map((i) => i.score)).toEqual([8]);
     expect(outside.dropped.join(" ")).toContain("scored under 8");
     // In the House too, nothing under PLAN_MIN (7 since 2026-12-19) is cut.
+    // The news of the day is cut from 5, marked, past the two-cut cap.
+    const news = parsePlan(
+      { items: [{ ...cut(1, 4, 5), news: true }, cut(7, 10, 6)] },
+      lines,
+      pieces,
+      [],
+      true,
+      7,
+    );
+    expect(news.items).toHaveLength(1);
+    expect(news.items[0]?.news).toBe(true);
+    expect(
+      parsePlan({ items: [{ ...cut(1, 4, 4), news: true }] }, lines, pieces, [], true, 7).items,
+    ).toHaveLength(0);
     const low = parsePlan({ items: [cut(1, 4, 8), cut(7, 10, 6)] }, lines, pieces);
     expect(low.items.map((i) => i.score)).toEqual([8]);
     expect(low.dropped.join(" ")).toContain("scored under 7");

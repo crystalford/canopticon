@@ -63,6 +63,7 @@ export const WAVE_PLAN_MIN = 7;
  *  every moment that clears the bar, up to MAX_ITEMS (2026-12-19, the author:
  *  the G20's plenaries gave nothing while a slow day's small stories were cut). */
 export const TOP_STORY_OUTLETS = 10;
+export const TOP_STORY_FIRST_OUTLETS = 3;
 
 /** The stories every outlet is on, for the editor. */
 export function waveText(
@@ -87,6 +88,20 @@ People are searching for these stories now and the platforms serve more of them 
 }
 /** Said instead of the outside bar when the session is on an event on the
  *  radar or the story leading the national news. */
+/** News of the day (2026-12-22, the author: "if there's a story of the day,
+ *  then we should cover the story of the day, even if it's not a banger … if
+ *  Carney spoke yesterday about something, we should probably clip it"; on 21
+ *  December five recordings were read and nothing was cut). Outside the
+ *  House, a session on one of the day's stories, or in which someone in
+ *  office or leading a party speaks, gives its best one or two moments from
+ *  NEWS_PLAN_MIN, marked `news`; the bar for everything else is unchanged.
+ *  Autopilot's posting bars do not move: these are cut for him to choose. */
+export const NEWS_PLAN_MIN = 5;
+export const NEWS_MAX_ITEMS = 2;
+/** Kept in a cut's reasons: cut as the news of the day. */
+export const NEWS_MARK = "News of the day: cut on the lower bar";
+export const NEWS_BAR = `The news of the day is always covered. If a prime minister, president, party leader, minister, premier, ambassador or central bank governor speaks in this session in their own words, or someone directly involved speaks to one of the day's biggest stories, plan their one best moment (two if they said two different new things) even when it is solid news and not a great clip: what did they say today that was not known yesterday? Mark it "news": true, and still score it honestly; a 5 or 6 is fine for it. This overrides "plan none". Never mark a cut news for an anchor, a reporter, a panel guest or an expert commenting, a ceremony or a holiday greeting, or a point already cut today.`;
+
 export const HARVEST_BAR = `This session is on the day's top story (an event on the radar or the story leading the national news), so harvest it: plan every moment in it a viewer would stop for, each on its own merits, up to ${MAX_ITEMS} cuts (a leader's charged line, a clash at the table, an admission, a figure, a sharp answer to a hard question, long exchanges included). The bar is not lower: a cut scored under ${OUTSIDE_PLAN_MIN} will not be cut, so do not plan one. Take the people's own words, never an anchor or a reporter reading the news.`;
 
 /** Said to the editor for every session outside the House. */
@@ -230,7 +245,7 @@ For every cut, write:
 - "lead": true only for a moment that would lead the national news tonight (a party leader in a sharp exchange on the day's top story, a figure or admission people will talk about), never just the best of a quiet session: these are posted within minutes, and only when scored 8 or more. Most sessions have none; committees and Senate sittings rarely do.
 - "shorts": true when it works as a short vertical video for TikTok and YouTube Shorts: it makes sense with no context, the first three seconds hold attention, and it runs about a minute and a half or less.
 
-In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party.${outside ? `\n\n${harvest ? HARVEST_BAR : recess ? OUTSIDE_RECESS_BAR : OUTSIDE_BAR}` : ""} Use the plan_cuts tool.`;
+In a committee, an "exchange" is a member's round of questions to a witness with the answers; a sharp answer from an official, a figure or an admission is what counts. List the cuts best first. Never prefer or avoid a moment because of the speaker's party.${outside ? `\n\n${harvest ? HARVEST_BAR : recess ? OUTSIDE_RECESS_BAR : OUTSIDE_BAR}\n\n${NEWS_BAR}` : ""} Use the plan_cuts tool.`;
 
 export const EDITOR_SYSTEM = editorSystem("Question Period in Canada's House of Commons");
 
@@ -287,6 +302,11 @@ export const PLAN_TOOL = {
               type: "boolean",
               description:
                 "In a news outlet's video only: true when this is footage of an event the outlet is relaying (a press conference, a summit, a speech, the House, a scrum), false when it is the outlet's own interview, panel or reporting.",
+            },
+            news: {
+              type: "boolean",
+              description:
+                "True for the news of the day: someone in office, leading a party or directly involved saying something new in their own words, cut even when it scores 5 or 6.",
             },
             overlays: {
               type: "array",
@@ -547,6 +567,8 @@ export interface PlannedCut {
   /** A news outlet relaying an event: cut from the original when we have it
    *  (original.ts). */
   relayed?: boolean;
+  /** The news of the day, cut from NEWS_PLAN_MIN. */
+  news?: boolean;
   /** How worth posting it is, 1 to 10 (null when the editor gave none). */
   score: number | null;
   scoreWhy: string;
@@ -630,8 +652,9 @@ export function parsePlan(
   const byN = new Map(lines.map((l) => [l.n, l]));
   const seen = new Set<string>();
   for (const r0 of Array.isArray(raw) ? raw : []) {
-    if (items.length >= cap) break;
     const r = r0 as Record<string, unknown>;
+    const news = outside && r.news === true && items.filter((i) => i.news).length < NEWS_MAX_ITEMS;
+    if (items.length >= cap && !news) continue;
     let kind = (["clip", "exchange", "thread"] as const).find((k) => k === r.kind);
     const headline = String(r.headline ?? "")
       .trim()
@@ -773,8 +796,9 @@ export function parsePlan(
     const related = (Array.isArray(r.related) ? r.related : [])
       .map((n) => pieces[Number(n) - 1])
       .filter((p): p is { route: string; title: string } => Boolean(p));
-    if (outside && (postScore(r.score) ?? 0) < planMin) {
-      dropped.push(`${name}: scored under ${planMin}, so not cut`);
+    const min = news ? Math.min(planMin, NEWS_PLAN_MIN) : planMin;
+    if (outside && (postScore(r.score) ?? 0) < min) {
+      dropped.push(`${name}: scored under ${min}, so not cut`);
       continue;
     }
     const sc = postScore(r.score);
@@ -799,6 +823,7 @@ export function parsePlan(
       lead: r.lead === true && items.filter((i) => i.lead).length < MAX_LEADS && kind !== "thread",
       shorts: r.shorts === true && kind !== "thread" && seconds <= SHORTS_MAX_S,
       ...(r.relayed === true ? { relayed: true } : {}),
+      ...(news ? { news: true } : {}),
       score: postScore(r.score),
       scoreWhy: String(r.score_why ?? "")
         .trim()

@@ -51,6 +51,7 @@ import { DVIDS, fetchVideo, listVideos } from "./dvids";
 import {
   type EditorFigure,
   HOUSE_AWAY_UNTIL,
+  NEWS_MARK,
   OUTSIDE_PLAN_MIN,
   PLAN_MIN,
   PLAN_TOOL,
@@ -58,6 +59,7 @@ import {
   type PlannedCut,
   type PlannedSegment,
   type SegmentOverlay,
+  TOP_STORY_FIRST_OUTLETS,
   TOP_STORY_OUTLETS,
   WAVE_PLAN_MIN,
   editorPrompt,
@@ -139,6 +141,7 @@ import {
   isPoliticsShow,
   listChannel,
   looksFrench,
+  namesSomeone,
   newsRank,
   newsWorthy,
   worthyOn,
@@ -1390,10 +1393,16 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         continue;
       }
       // The news outlets' everyday uploads are not read (2026-12-19): only
-      // their politics shows and full interviews, taken above.
-      if (ch.commentary && NEWS_SHOWS_ONLY) {
+      // their politics shows and full interviews, taken above, and since
+      // 2026-12-22 a video on one of the day's stories, or one naming or
+      // quoting someone in office, which goes on to the ordinary rules.
+      if (
+        ch.commentary &&
+        NEWS_SHOWS_ONLY &&
+        !(newsWorthy(next.title) && (onBig.has(next.id) || namesSomeone(next.title)))
+      ) {
         await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
-          "An everyday upload: only the politics shows and full interviews are read",
+          "An everyday upload: not a politics show, an interview, the day's story or someone in office",
           next.id,
         ]);
         continue;
@@ -1415,7 +1424,8 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         continue;
       if (
         ch.commentary &&
-        (!newsWorthy(next.title) || (rankOf.get(next.id) ?? 0) < NEWS_READ_MIN_RANK)
+        (!newsWorthy(next.title) ||
+          ((rankOf.get(next.id) ?? 0) < NEWS_READ_MIN_RANK && !namesSomeone(next.title)))
       ) {
         await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
           !newsWorthy(next.title)
@@ -2856,7 +2866,13 @@ export async function planSession(
     !!storyFor(
       s.title,
       bigNow.filter(
-        (b) => !!(b as { event?: unknown }).event || b.outlets.length >= TOP_STORY_OUTLETS,
+        (b, i) =>
+          !!(b as { event?: unknown }).event ||
+          b.outlets.length >= TOP_STORY_OUTLETS ||
+          // With Google refusing the Worker a story counts a handful of
+          // outlets at most, so ten was never reached: the day's first story
+          // counts from TOP_STORY_FIRST_OUTLETS (2026-12-22).
+          (i === 0 && b.outlets.length >= TOP_STORY_FIRST_OUTLETS),
       ),
     );
   const res = await callClaude(
@@ -2923,6 +2939,7 @@ export async function planSession(
   if (outside && bigNow.length) {
     const kept = plan.items.filter(
       (it) =>
+        it.news ||
         (it.score ?? 0) >= planMin ||
         !!storyFor(`${it.story ?? ""} ${it.headline}`, bigNow.slice(0, 3)),
     );
@@ -2999,7 +3016,11 @@ export async function keepPlanned(
       it.text.slice(0, 20000),
       first.firstText.slice(0, 200),
       rank,
-      JSON.stringify([`Planned by the editor: ${it.why}`, ...(it.relayed ? [RELAYED_MARK] : [])]),
+      JSON.stringify([
+        `Planned by the editor: ${it.why}`,
+        ...(it.relayed ? [RELAYED_MARK] : []),
+        ...(it.news ? [NEWS_MARK] : []),
+      ]),
       JSON.stringify(it.related),
       it.kind,
       JSON.stringify(it.segments),
@@ -3731,7 +3752,8 @@ export async function cutNextPlanned(
     env.DB,
     `UPDATE clip_moments SET status = 'dismissed', why = COALESCE(why, '') || ' (Set aside: scored under ${PLAN_MIN}.)'
      WHERE status = 'planned' AND COALESCE(kind, 'clip') != 'week' AND day >= ?
-       AND post_score IS NOT NULL AND post_score < ${PLAN_MIN}`,
+       AND post_score IS NOT NULL AND post_score < ${PLAN_MIN}
+       AND COALESCE(reasons, '') NOT LIKE '%${NEWS_MARK}%'`,
     [since],
   ).catch(() => null);
   // Today's leads first, then the rest, newest day first, best first; a plan
