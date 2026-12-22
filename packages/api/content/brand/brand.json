@@ -71,6 +71,20 @@
     {
       "date": "2026-12-22",
       "kind": "Video",
+      "title": "Original videos, second pass: a real cup, pearl dots",
+      "note": "The thing you can hold is now drawn smooth and real (porcelain, coffee that ripples and mirrors, steam), and what it is made of is the dot, now a pearl bead with a softbox highlight and a cobalt edge. The bright shot stands on a white table with soft shadows. Whey in hot coffee is the sample.",
+      "files": [
+        { "file": "dots2-1-cup.jpg", "label": "The cup" },
+        { "file": "dots2-2-lumps.jpg", "label": "Whey in the cup" },
+        { "file": "dots2-3-protein.jpg", "label": "One protein" },
+        { "file": "dots2-4-heat.jpg", "label": "One dot a degree" },
+        { "file": "dots2-5-charge.jpg", "label": "Charge as a cobalt field" },
+        { "file": "dots2-6-bright.jpg", "label": "The bright shot" }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "Video",
       "title": "Original videos, made of the full stop",
       "note": "Every object is built from one glossy dot, the full stop of the logo: a cup, a protein, a car, a thermometer. Where a dot can count for something it does, one for every million dollars. The sentence is on screen whole and ends in a cobalt stop, which opens into the next shot. Two samples: whey in hot coffee, and Stellantis.",
       "files": [
