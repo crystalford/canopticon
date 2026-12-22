@@ -4963,3 +4963,37 @@ export async function rehear(
     cues: fresh,
   };
 }
+
+/** The transcript with the lines between two times replaced by corrected ones
+ *  (2026-12-22, the author's go-ahead: the Diab clips' burned captions read
+ *  "SIPA" for CEPA and "Revesties" for Refugees). Null when a line falls
+ *  outside the stretch, is empty, or ends before it starts. Pure. */
+export function correctedCues(old: Cue[], from: number, to: number, lines: unknown): Cue[] | null {
+  if (!(to > from) || !Array.isArray(lines) || !lines.length || lines.length > 200) return null;
+  const fresh: Cue[] = [];
+  for (const l of lines as Array<Partial<Cue>>) {
+    const text = typeof l?.text === "string" ? l.text.trim().slice(0, 600) : "";
+    if (!text || typeof l.t !== "number" || typeof l.end !== "number") return null;
+    if (!(l.end > l.t) || l.t < from || l.end > to) return null;
+    fresh.push({ t: l.t, end: l.end, text });
+  }
+  const kept = old.filter((c) => c.t < from || c.t >= to);
+  return [...kept, ...fresh].sort((a, b) => a.t - b.t);
+}
+
+/** Correct a recording's transcript by hand; cut the clip again to burn it. */
+export async function correctCaptions(
+  env: Env,
+  sourceId: string,
+  from: number,
+  to: number,
+  lines: unknown,
+): Promise<{ ok: boolean; line: string }> {
+  const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [sourceId]);
+  if (!s?.cues_key) return { ok: false, line: "That recording has not been read." };
+  const old = JSON.parse((await (await env.FILES.get(s.cues_key))?.text()) ?? "[]") as Cue[];
+  const cues = correctedCues(old, from, to, lines);
+  if (!cues) return { ok: false, line: "The lines do not hold up: each needs t, end and text." };
+  await storeCues(env, sourceId, cues);
+  return { ok: true, line: `${(lines as unknown[]).length} corrected lines kept.` };
+}
