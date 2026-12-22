@@ -260,6 +260,7 @@ export async function callClaude(
   ];
   let cents = 0;
   let searches = 0;
+  let asked = false;
   const searched: Searched[] = [];
   for (let round = 0; round < 4; round++) {
     const res = await f(url, {
@@ -300,8 +301,20 @@ export async function callClaude(
             searched.push({ url: r.url, title: r.title ?? r.url });
     const use = body.content?.find((b) => b.type === "tool_use");
     if (use) return { input: use.input, cents, searched, searches };
-    if (body.stop_reason !== "pause_turn") break;
-    messages.push({ role: "assistant", content: body.content ?? [] });
+    if (body.stop_reason === "pause_turn") {
+      messages.push({ role: "assistant", content: body.content ?? [] });
+      continue;
+    }
+    // Answered in words: asked once more for the tool (2026-12-22: the full
+    // Hoekstra interview was read, answered in words, and never tried again).
+    if (asked || body.stop_reason === "refusal") break;
+    asked = true;
+    const said = body.content?.filter((b) => b.type !== "thinking") ?? [];
+    if (said.length) messages.push({ role: "assistant", content: said });
+    messages.push({
+      role: "user",
+      content: `Record your answer with the ${(args.tool as { name?: string }).name ?? "given"} tool now. An empty list is a valid answer when nothing fits.`,
+    });
   }
   return { error: "Claude answered without using the tool" };
 }
