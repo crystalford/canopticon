@@ -16,14 +16,24 @@ scene. The logo is a c and a full stop. In these videos the full stop is the mat
    caption says they count.
 3. **The sentence is on screen, whole,** upper left in Geist SemiBold, a word at a time as it is
    spoken. It makes sense with the sound off. It ends in a cobalt full stop.
-4. **The full stop is the cut.** On two or three cuts a video, the stop opens into the next shot.
-   The rest are straight cuts, so the device stays special.
+4. **No cuts. One camera move.** (Third pass, the same day: the author found the cuts cheap,
+   "what is the cut even for?") A video is one take. The camera cranes, pushes in and pulls back,
+   and a change of scale is a move the viewer can follow: push into the lump until it fills the
+   frame and you are among its proteins; pull back out and you are over the cup again. Where two
+   scenes meet they share the move, a moment out of focus and a short dissolve. The one bright shot
+   arrives as a flash of the thing being talked about (the charge) and leaves as the lights go down.
 5. **No two shots in a row look alike.** Change at least two of: scale, camera, light, number of dots, shot type.
 6. **One bright shot.** One card in a dark video is white, for the fact it turns on.
 7. **Colour means something.** White is the thing itself, cobalt what we are counting or the charge,
    red heat or danger. No amber.
-8. **It loops.** The last shot's camera ends where the first begins.
+8. **It loops, and it ends.** The last sentence is what to do about it. Then the camera returns,
+   with nothing on screen, to the exact frame the video opened on.
 9. **Every fact on screen is in the piece** it comes from, with its source.
+10. **One frame for every shot.** Top left, the mark (the c and its stop) with the wordmark, small.
+    Top right, one stop for each sentence: said ones white, the current one cobalt. The sentence
+    under them. Labels are Geist SemiBold 42 on the sentence's left margin, above the thing they
+    name, with no leader lines. Nothing that matters sits in the bottom sixth or the right-hand
+    strip, where the apps put their own buttons and captions.
 
 ## Shot types
 
@@ -46,7 +56,14 @@ dot above it is mirrored; `sim.py` works out the protein chains. A video is a fi
     python3 run.py whey stills out 1.6,3.6,7.0        # look at stills first
     python3 run.py whey film part 0 2 & python3 run.py whey film part 1 2 ; join the parts
 
-A shot is `(function, seconds)`. Set the seconds to his recorded line and the words follow. No model
+`whey3.py` is the one-take form: each scene is a function of time that returns its picture and its
+labels, cameras run on smooth paths through keys (`spl`, which never overshoots), `frame` joins the
+scenes where they overlap and draws the frame, the labels and the sentence last.
+
+    python3 whey3.py stills out 0,9.2,23.1,36.4,47.6,59.1    # look at the joins first
+    python3 whey3.py film V 0 2 & python3 whey3.py film V 1 2 ; join the parts
+
+In `run.py`'s older form a shot is `(function, seconds)`. Set the seconds to his recorded line and the words follow. No model
 is called and nothing is bought: half a second a frame for the dots and about four for the cup,
 on one core. The whey film's 38 seconds take about a quarter of an hour on two.
 

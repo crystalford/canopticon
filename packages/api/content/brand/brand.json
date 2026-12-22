@@ -71,6 +71,20 @@
     {
       "date": "2026-12-22",
       "kind": "Video",
+      "title": "Original videos, third pass: one take, a frame for every shot",
+      "note": "No cuts: the camera cranes over the cup, pushes into a lump until it is among the proteins, and pulls back out to a second cup, ending on the frame it opened on. Every shot wears the same frame: the mark and wordmark top left, one stop for each sentence top right, labels on the sentence's margin. Whey in hot coffee, now twelve sentences with an ending.",
+      "files": [
+        { "file": "dots3-1-open.jpg", "label": "The opening and closing frame" },
+        { "file": "dots3-2-dive.jpg", "label": "Pushing into a lump" },
+        { "file": "dots3-3-heat.jpg", "label": "One dot a degree" },
+        { "file": "dots3-4-curd.jpg", "label": "The curd" },
+        { "file": "dots3-5-cut.jpg", "label": "Collagen, and whey cut the same way" },
+        { "file": "dots3-6-cool.jpg", "label": "The next cup, cooled first" }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "Video",
       "title": "Original videos, second pass: a real cup, pearl dots",
       "note": "The thing you can hold is now drawn smooth and real (porcelain, coffee that ripples and mirrors, steam), and what it is made of is the dot, now a pearl bead with a softbox highlight and a cobalt edge. The bright shot stands on a white table with soft shadows. Whey in hot coffee is the sample.",
       "files": [
