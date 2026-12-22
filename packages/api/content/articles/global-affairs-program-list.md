@@ -10,8 +10,6 @@ dek: "Every federal department publishes a list of its programs, with what each 
 date: "2026-12-22"
 news: true
 theory: "the-retired-measure"
-follow_up: "2027-03-15"
-follow_up_note: "the 2027-28 departmental plan, and whether the department has said where the aid reductions fall"
 thesis: "Treasury Board's open data lists every federal program with its spending, targets and results. In 2024-25 Global Affairs Canada reported 43 programs outside its internal services, fourteen of them aid programs by region and kind. In 2025-26 it reported 8, with all aid in one line of $5.8 billion, the largest one-year merge of any department's list since 2018-19. The department says the list was revised to match its reorganization. The budget of November 2025 then reduced aid by $2.7 billion over four years, and the plan for the one aid line fell from $5.0 billion to $3.8 billion without the list showing which region or kind of aid is reduced. The measures attached to the programs fell from 71 to 20; one missed target was lowered and then dropped, and measures the department met were dropped about as often as those it missed."
 cite: "Telford, C. (2026). Global Affairs Canada's program list, 2024 to 2026. Canopticon. canopticon.com/articles/global-affairs-program-list"
 glance_words: "Global Affairs Canada's program list"
