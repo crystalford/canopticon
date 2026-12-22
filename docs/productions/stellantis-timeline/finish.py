@@ -29,7 +29,7 @@ def finish(src,cap,num,out):
     sf.flush(); cv2.imwrite(out,a[:,:,:3])
 F={'cars':(['In July 2023 a condition was added:','if Brampton closes before 2036,','Stellantis is in default, with some exceptions.'],None),
 'last':(['In December 2023, the Brampton plant','built its last car.'],None),
-'stop':(['By then Ottawa had paid $222 million','for the Windsor and Brampton plants.'],('20','months without a car')),
+'stop':(['By March 2025 Ottawa had paid $222 million','for the Windsor and Brampton plants.'],('20','months without a car')),
 'clip':(['"$831 million is on the table," the industry minister tells the House on December 8.'],('36','months without a car')),
 'gap':(['More than 2,200 Brampton workers','are still laid off.'],('31','months without a car')),
 'future':(['For the first 18 months of the new deal,',"the plant doesn't have to make anything."],('36','months without a car'))}
