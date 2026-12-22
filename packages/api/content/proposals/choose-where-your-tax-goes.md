@@ -83,6 +83,10 @@ A sixth objection is that Canada is a representative democracy and Parliament, n
 
 A worksheet, clearly a concept and not a government form: enter a federal tax amount, see the part that pays for the fixed core, and split the directed share between the ten areas. It shows what each area would receive from that taxpayer, and from a million taxpayers who chose the same way. It leaves out the opt-in plans, whose prices would need costing first.
 
+## Is there a fuller version?
+
+Yes. [Where your tax goes, line by line](/proposals/your-tax-line-by-line) goes from ten areas to the government's own list of programs, lets the floor fall year by year, gives every filer the same share, and adds what Ottawa's loans brought back and what was borrowed in each person's name.
+
 ## Sources
 
 1. Wikipedia. Eight per thousand (Otto per mille), with figures from the Italian Ministry of Economy and Finance. https://en.wikipedia.org/wiki/Eight_per_thousand

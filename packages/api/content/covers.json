@@ -117,6 +117,31 @@
    ]
   ]
  },
+ "proposals/your-tax-line-by-line": {
+  "unit": "bars",
+  "subj": "where your tax goes, line by line",
+  "max": 520,
+  "rows": [
+   [
+    "under $100 million",
+    503,
+    "503 programs",
+    false
+   ],
+   [
+    "$100 million to $1 billion",
+    230,
+    "230 programs",
+    false
+   ],
+   [
+    "over $1 billion",
+    61,
+    "61 programs",
+    true
+   ]
+  ]
+ },
  "theories/absorbed-support": {
   "unit": "flow",
   "subj": "absorbed support",
