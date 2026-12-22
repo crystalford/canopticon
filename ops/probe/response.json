@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T13:38:26Z",
-  "run_id": "51071569803",
+  "requested_at": "2026-12-22T13:38:49Z",
+  "run_id": "51071668753",
   "method": "POST",
-  "path": "/v1/admin/clips/rehear?source=cpac:40b90385-6cc0-4c27-987e-15b64a90de19&from=880&to=925",
+  "path": "/v1/admin/clips/rehear?source=cpac:40b90385-6cc0-4c27-987e-15b64a90de19&from=915&to=960",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 45 s again: 6 lines replaced 6.\",\n  \"cues\": [\n    {\n      \"t\": 880,\n      \"end\": 885.04,\n      \"text\": \"Some very, I would say, unsettling situations that have occurred\"\n    },\n    {\n      \"t\": 885.04,\n      \"end\": 891.52,\n      \"text\": \"that obviously have required a very specific police response\"\n    },\n    {\n      \"t\": 891.52,\n      \"end\": 895.84,\n      \"text\": \"that has had a very, I think, negative effect on certain members\"\n    },\n    {\n      \"t\": 895.84,\n      \"end\": 896.6,\n      \"text\": \"of our community.\"\n    },\n    {\n      \"t\": 916.38,\n      \"end\": 921.48,\n      \"text\": \"And it's established and there will be funding across the country,\"\n    },\n    {\n      \"t\": 921.52,\n      \"end\": 924.5,\n      \"text\": \"of course, really happen to see.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 45 s again: 3 lines replaced 3.\",\n  \"cues\": [\n    {\n      \"t\": 916.52,\n      \"end\": 921.46,\n      \"text\": \"And it's established and there will be funding across the country,\"\n    },\n    {\n      \"t\": 921.5,\n      \"end\": 924.48,\n      \"text\": \"of course, really happen to see.\"\n    },\n    {\n      \"t\": 952,\n      \"end\": 953.02,\n      \"text\": \"Thank you.\"\n    }\n  ]\n}"
 }
