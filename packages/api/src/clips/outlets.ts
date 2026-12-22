@@ -79,7 +79,9 @@ export function keptList(v: string | null): KeptList | null {
 export function listFresh(k: KeptList | null, now: number): boolean {
   if (!k) return false;
   if (now - k.at < BUFFER_LIST_FRESH_MIN * 60_000) return true;
-  return k.tried != null && now - k.tried < BUFFER_LIST_RETRY_MIN * 60_000;
+  // No list yet and no word on when Buffer returns: ask again in five minutes.
+  const wait = !k.at && !k.services.length && !k.until ? 5 : BUFFER_LIST_RETRY_MIN;
+  return k.tried != null && now - k.tried < wait * 60_000;
 }
 
 /** The networks Buffer has (2026-12-21: Buffer answered 429, and each copy
