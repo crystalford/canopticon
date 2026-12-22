@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-22T13:10:23Z",
-  "run_id": "51065747049",
+  "requested_at": "2026-12-22T13:11:08Z",
+  "run_id": "51065850710",
   "method": "POST",
-  "path": "/v1/admin/clips/fetch?ids=yt:Iq13zC-i6FA,yt:9LnwusSzKBA,yt:qQU7sVfRxXQ,yt:07W3EJWK3OA,yt:KzEqHVNZ3Z0,yt:p_pEZl-i4jY,yt:kZ9I-2FYwxQ",
+  "path": "/v1/admin/clips/plan?source=yt:OQKfzNOFz8g&force=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"‘We had tough and important conversations’: Hoekstra reflects on 2026 and Canada-U.S. relations: asked for\",\n    \"Smith defends using real data in program that was hacked: asked for\",\n    \"Are Canadians in for more cyberattacks in 2027?: asked for\",\n    \"Global National: Dec. 21, 2026 | Is your money protected if your bank is hit by a cybertattack?: asked for\",\n    \"Trump describes Taiwan manufactured advanced chips as \\\"made in China\\\": asked for\",\n    \"Premier's Year in Review: Urgent care centre approach working despite staffing challenges, Moe says: asked for\",\n    \"President Trump Makes an Announcement on Trump Accounts: asked for\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"The editor read 129 sentences of A message from U.S. President Donald Trump's point man in Ottawa | Power & Politics and planned 1 cuts (1 clip) for 8.6 cents.\"\n  ]\n}"
 }
