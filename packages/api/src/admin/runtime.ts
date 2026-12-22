@@ -2252,6 +2252,13 @@ app.get("/clips/row", async (c) => {
 
 // The automatic edits' switches (2026-12-19, clips/edits-state.ts): GET lists
 // them; POST ?key=&on=0|1 switches one.
+// Automatic posting, on or off (the Clips page's own switch).
+app.post("/clips/autopilot", async (c) => {
+  const { autopilotOn, setAutopilot } = await import("../clips/queue.ts");
+  const on = c.req.query("on");
+  if (on === "0" || on === "1") await setAutopilot(c.env, on === "1");
+  return c.json({ ok: true, on: await autopilotOn(c.env) });
+});
 app.get("/clips/edits", async (c) => {
   const { editStates } = await import("../clips/edits-state.ts");
   return c.json({ ok: true, edits: await editStates(c.env) });
@@ -2265,7 +2272,9 @@ app.post("/clips/edits", async (c) => {
 app.get("/clips/today", async (c) => {
   const { ottawaMidnightSql } = await import("../clips/data.ts");
   const { ottawaDay } = await import("../clips/watch.ts");
-  const since = ottawaMidnightSql(ottawaDay());
+  // ?day=YYYY-MM-DD starts from an earlier day's midnight.
+  const day = /^\d{4}-\d\d-\d\d$/.test(c.req.query("day") ?? "") ? c.req.query("day") : null;
+  const since = ottawaMidnightSql(day ?? ottawaDay());
   const q = (sql: string) => all(c.env.DB, sql, [since]).catch((e) => [{ error: String(e) }]);
   const recordings = await q(
     `SELECT id, source, title, day, status, note, seen_at, read_at FROM clip_sources

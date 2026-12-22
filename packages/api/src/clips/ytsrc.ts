@@ -228,6 +228,16 @@ const LOCAL_CAST =
  *  downloaded: what it touches on this site and in today's headlines, a
  *  person's own words in quotation marks, and someone in office or in the
  *  news by role. */
+/** Someone in national or provincial office, or an ambassador, named in a
+ *  title: enough on its own for a news outlet's video to be read (2026-12-22:
+ *  Hoekstra's year-end interview and Premier Smith on the hacked data were
+ *  set aside as everyday uploads). A mayor or a chief is not. */
+export function namesSomeone(title: string): boolean {
+  return /\b(?:prime minister|premier|ambassador|finance minister|cabinet minister|Carney|Poilievre|Joly|Champagne|Anand|Hoekstra|LeBlanc|Freeland|Lewis|Blanchet|Doug Ford|Premier Ford|Eby|Danielle Smith|Smith (?:says|defends|on|responds|warns|announces)|Scott Moe|Moe (?:says|on)|Kinew|Fr[eé]chette|Legault|Macklem|Trump|Rubio|Vance|Hegseth|Lutnick|Greer|Putin|Zelensky|Starmer|Macron|Netanyahu)\b/i.test(
+    title,
+  );
+}
+
 export function newsRank(title: string, touches: number): number {
   let r = Math.min(touches, 4) * 2;
   if (/[‘“"'][^‘’“”"']{8,}[’”"']\s*:/.test(title) || /^[‘“"]/.test(title)) r += 3;
