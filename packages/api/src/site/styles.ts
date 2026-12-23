@@ -3074,6 +3074,7 @@ a.lad-s:nth-child(6) .lad-i { background: var(--sand-wash); color: var(--ink); }
 .ta-mine li { grid-template-areas: "what cost" "acts acts"; }
 .ta-acts { grid-area: acts; display: flex; flex-wrap: wrap; gap: 6px; }
 .ta-if { color: var(--ink-2); }
+.ta-what .ta-last { color: var(--cobalt-ink); font-weight: 600; }
 .ta-k { display: none; font-weight: 600; color: var(--ink); }
 .ta-labels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
 .ta-labels div { padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
@@ -3098,6 +3099,8 @@ a.lad-s:nth-child(6) .lad-i { background: var(--sand-wash); color: var(--ink); }
 }
 @media (max-width: 600px) {
   .ta-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ta-pick li { grid-template-columns: minmax(0, 1fr); grid-template-areas: "what" "cost"; }
+  .ta-pick .ta-add { justify-content: flex-start; margin-top: 4px; }
   .ta-tabs a { justify-content: flex-start; padding: 0 10px; }
   .ta-levels, .ta-tiles { grid-template-columns: minmax(0, 1fr); }
   .ta-ledger thead { display: none; }

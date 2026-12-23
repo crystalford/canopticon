@@ -15,6 +15,7 @@ import {
   account,
   cash,
   costTo,
+  matchAmount,
   matching,
   placedFrom,
 } from "../src/site/pages/tax-account";
@@ -123,6 +124,23 @@ describe("choosing from what you already paid for", () => {
     expect(html).toContain("starting with the ones your tax paid the most into");
     expect(html).toContain("Federal income tax you paid last year");
     expect(await page("?v=say&tax=9000")).toContain("From your tax last year");
+  });
+
+  it("offers to match last year on each program, in whole dollars within the share", async () => {
+    const first = OPEN[0];
+    if (!first) throw new Error("no open programs");
+    const same = matchAmount(9000, first);
+    expect(same).toBe(Math.round(costTo(9000, first)));
+    const html = await page("?v=say&m=own&tax=9000");
+    expect(html).toContain(`Match last year, $${same}`);
+    expect(html).toContain(`p=${first.code}.${same}`);
+    expect(html).toContain('class="ta-last"');
+    // A large tax bill cannot put more than the share on one program.
+    const big = await page("?v=say&m=own&tax=500000");
+    expect(big).toContain("Match last year, $1,250");
+    // A program that cost this taxpayer under a dollar has no such button.
+    const tiny = await page("?v=say&m=own&tax=20");
+    expect(tiny).not.toContain("Match last year");
   });
 
   it("says nothing about last year when no tax is entered", async () => {
