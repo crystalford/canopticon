@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T16:26:47Z",
-  "run_id": "51381528491",
+  "requested_at": "2026-12-23T16:27:10Z",
+  "run_id": "51381608807",
   "method": "GET",
-  "path": "/v1/admin/records?q=CACF%20loans",
+  "path": "/v1/admin/records?q=CACF%20concessional",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"CACF loans\"\n  },\n  \"ms\": 45,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"CACF concessional\"\n  },\n  \"ms\": 100,\n  \"count\": 1,\n  \"total\": 132900000,\n  \"rows\": [\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"064-2020-2021-Q4-00437\",\n      \"recipient\": \"African Development Bank Group\",\n      \"title\": \"P006570001: Canada AfDB Climate Fund P006570002: Canada AfDB Climate Fund (CACF)\",\n      \"value\": 132900000,\n      \"start\": \"2021-03-31\"\n    }\n  ]\n}"
 }
