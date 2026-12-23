@@ -319,14 +319,18 @@ function duo(
   top: number,
   bottom: number,
 ): string {
-  const y = (top + bottom) / 2 - 24;
-  const size = Math.min(14, fit(from[0], 132, 14), fit(to[0], 132, 14));
+  // Taller cards and larger words (2026-12-22): two words were all a cover
+  // held, in cards a third of its height.
+  const H = 72;
+  const y = (top + bottom) / 2 - H / 2;
+  const size = Math.min(16.5, fit(from[0], 132, 16.5), fit(to[0], 132, 16.5));
   const ghost = to[1] === "ghost";
-  return `<rect x="28.5" y="${f1(y + 0.5)}" width="151" height="47" rx="9" fill="#ffffff" stroke="${SOFT}"/>${T(c, 104, y + 24 + size * 0.36, from[0], size, INKD, 600, "middle")}<path d="M188 ${f1(y + 24)}h18" stroke="${SOFT}" stroke-width="1.6"/><path d="M212 ${f1(y + 24)}l-7 -4v8z" fill="${SOFT}"/>${
+  const mid = y + H / 2;
+  return `<rect x="28.5" y="${f1(y + 0.5)}" width="151" height="${H - 1}" rx="11" fill="#ffffff" stroke="${SOFT}"/>${T(c, 104, mid + size * 0.36, from[0], size, INKD, 600, "middle")}<path d="M188 ${f1(mid)}h18" stroke="${SOFT}" stroke-width="1.6"/><path d="M212 ${f1(mid)}l-7 -4v8z" fill="${SOFT}"/>${
     ghost
-      ? `<rect x="220.5" y="${f1(y + 0.5)}" width="151" height="47" rx="9" fill="#ffffff" stroke="${NEUTRAL}" stroke-dasharray="3 3"/>`
-      : `<rect x="220" y="${f1(y)}" width="152" height="48" rx="9" fill="${c.chip}"/>`
-  }${T(c, 296, y + 24 + size * 0.36, to[0], size, ghost ? MUTED : c.acc, 600, "middle")}`;
+      ? `<rect x="220.5" y="${f1(y + 0.5)}" width="151" height="${H - 1}" rx="11" fill="#ffffff" stroke="${NEUTRAL}" stroke-dasharray="3 3"/>`
+      : `<rect x="220" y="${f1(y)}" width="152" height="${H}" rx="11" fill="${c.chip}"/>`
+  }${T(c, 296, mid + size * 0.36, to[0], size, ghost ? MUTED : c.acc, 600, "middle")}`;
 }
 
 /** Three or four short steps along a line, their names beneath, the point's
@@ -447,47 +451,52 @@ function sum(c: Ctx, a: Args): string {
  *  its words; the point's row in the band. A row with no value is dashed.
  *  rows: [label, value or null, its words, lit]. */
 function bars(c: Ctx, a: Args): string {
+  // Redrawn 2026-12-22: each row is its label and its figure on one line with
+  // the bar under them, as `pairs` is, so a long label keeps its size (it had
+  // been shrunk into a 76-unit column, to a size nobody could read) and the
+  // rows fill the card's height.
   const rows = (Array.isArray(a.rows) ? a.rows : []) as Array<
     [string, number | null, string, boolean]
   >;
   const max = num(a.max, 100);
   const tick = str(a.tick);
-  const x0 = 122;
-  const W = 150;
-  const h = Math.min(34, 128 / rows.length);
-  let y = 70;
+  const x0 = 40;
+  const axis = 18;
+  const h = Math.min(56, (floor(a) - 66 - axis) / Math.max(1, rows.length));
+  // Rows that reach the foot of the card stop short of the logomark's corner.
+  const low = 62 + (floor(a) - 62 - axis - rows.length * h) / 2 + rows.length * h + axis > 204;
+  const W = low ? 296 : 320;
+  const big = h >= 40;
+  const type = big ? 13.5 : Math.max(10.5, h * 0.36);
+  const thick = big ? 11 : Math.max(6, h * 0.24);
+  let y = 62 + (floor(a) - 62 - axis - rows.length * h) / 2;
   let o = "";
   for (const [label, v, words, hot] of rows) {
-    const cy = y + h / 2;
-    if (hot) o += band(c, 28, y + 2, 344, h - 4);
+    const line = y + h / 2 - (big ? 6 : 3);
+    const barY = y + h / 2 + (big ? 3 : 2);
+    if (hot) o += band(c, 28, y + 3, W + 24, h - 6);
+    const wordSize = Math.min(type, fit(words, 130, type));
+    const room = W - Math.min(130, tw(words, wordSize)) - 14;
     o += T(
       c,
-      38,
-      cy + 4.5,
+      x0,
+      line,
       label,
-      Math.min(12.5, fit(label, 76, 12.5)),
-      hot ? c.acc : INKD,
-      hot ? 600 : 500,
-    );
-    if (v === null)
-      o += `<rect x="${x0 + 0.5}" y="${f1(cy - 5.5)}" width="${W - 1}" height="11" rx="5.5" fill="#ffffff" stroke="${NEUTRAL}" stroke-dasharray="3 3"/>`;
-    else
-      o +=
-        cap(x0, cy - 6, W, 12, hot ? "#ffffff" : PALE) +
-        cap(x0, cy - 6, (W * v) / max, 12, hot ? c.acc : SOFT);
-    o += T(
-      c,
-      x0 + W + 10,
-      cy + 4.5,
-      words,
-      Math.min(11.5, fit(words, 86, 11.5)),
+      Math.min(type, fit(label, room, type)),
       hot ? c.acc : MUTED,
       hot ? 600 : 500,
     );
+    o += T(c, x0 + W, line, words, wordSize, hot ? c.acc : INKD, 600, "end");
+    if (v === null)
+      o += `<rect x="${x0 + 0.5}" y="${f1(barY + 0.5)}" width="${W - 1}" height="${f1(thick - 1)}" rx="${f1((thick - 1) / 2)}" fill="#ffffff" stroke="${NEUTRAL}" stroke-dasharray="3 3"/>`;
+    else
+      o +=
+        cap(x0, barY, W, thick, hot ? "#ffffff" : PALE) +
+        cap(x0, barY, (W * v) / max, thick, hot ? c.acc : SOFT);
     y += h;
   }
   o +=
-    axisLabel(x0, y + 14, `0${tick}`, "start") + axisLabel(x0 + W, y + 14, `${max}${tick}`, "end");
+    axisLabel(x0, y + 13, `0${tick}`, "start") + axisLabel(x0 + W, y + 13, `${max}${tick}`, "end");
   return o + noteLine(c, a);
 }
 
@@ -846,6 +855,68 @@ export interface CoverSpec {
 /** One cover as a whole SVG, with every string it drew (for the check that
  *  each is the piece's own). `uid` makes its ids unique on the page; `topic`
  *  gives the accent. */
+/** The units whose body is moved to the middle of the card when it leaves
+ *  the lower part empty. The others place themselves (bars, pairs) or are
+ *  anchored to the card's top and foot (a report's title and its sources). */
+const SETTLED = new Set([
+  "flow",
+  "paths",
+  "sum",
+  "checklist",
+  "lists",
+  "handoff",
+  "steps",
+  "tracks",
+  "numline",
+]);
+
+/** Where a drawn body sits, top to bottom, read from its own marks: each
+ *  rectangle, circle, line of type and path start. Good enough to centre it. */
+function extent(body: string): { top: number; bottom: number; right: number } | null {
+  let top = Number.POSITIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  let right = 0;
+  const n = (s: string | undefined) => Number(s ?? Number.NaN);
+  const see = (y0: number, y1: number, x1: number) => {
+    if (!Number.isFinite(y0) || !Number.isFinite(y1)) return;
+    top = Math.min(top, y0);
+    bottom = Math.max(bottom, y1);
+    if (Number.isFinite(x1)) right = Math.max(right, x1);
+  };
+  for (const m of body.matchAll(
+    /<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.-]+)" height="([\d.-]+)"/g,
+  ))
+    see(n(m[2]), n(m[2]) + n(m[4]), n(m[1]) + n(m[3]));
+  for (const m of body.matchAll(
+    /<text x="([\d.-]+)" y="([\d.-]+)" font-size="([\d.-]+)"[^>]*text-anchor="(\w+)"[^>]*>([^<]*)</g,
+  )) {
+    const size = n(m[3]);
+    const w = tw(m[5] ?? "", size);
+    const x = n(m[1]);
+    see(
+      n(m[2]) - size * 0.8,
+      n(m[2]) + size * 0.25,
+      m[4] === "start" ? x + w : m[4] === "middle" ? x + w / 2 : x,
+    );
+  }
+  for (const m of body.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.-]+)"/g))
+    see(n(m[2]) - n(m[3]), n(m[2]) + n(m[3]), n(m[1]) + n(m[3]));
+  for (const m of body.matchAll(/<path d="M([\d.-]+) ([\d.-]+)/g)) see(n(m[2]), n(m[2]), n(m[1]));
+  return Number.isFinite(top) ? { top, bottom, right } : null;
+}
+
+/** A body that leaves the lower part of the card empty is moved down to sit
+ *  in the middle of the space under the subject (2026-12-22: on most covers
+ *  the chart filled the top half and the bottom was blank). One that reaches
+ *  the corner's side stops short of the logomark. */
+function settle(body: string): string {
+  const e = extent(body);
+  if (!e) return body;
+  const floorY = e.right > 352 ? 208 : 236;
+  const dy = (floorY - e.bottom - (e.top - 62)) / 2;
+  return dy > 10 ? `<g transform="translate(0 ${f1(Math.min(dy, 64))})">${body}</g>` : body;
+}
+
 export function drawCover(
   spec: CoverSpec,
   uid: string,
@@ -857,8 +928,8 @@ export function drawCover(
   const id = uid.replace(/[^A-Za-z0-9_-]/g, "");
   const hue = hueFor(seed ?? subj ?? unit);
   const c: Ctx = { id, acc: POINT, chip: POINT_BAND, chipLine: POINT_BAND, texts: [] };
-  const head = subj ? T(c, 28, 42, subj, Math.max(14, fit(subj, 340, 21)), INKD, 650) : "";
-  const body = draw(c, args);
+  const head = subj ? T(c, 28, 42, subj, Math.max(14, fit(subj, 340, 22)), INKD, 650) : "";
+  const body = SETTLED.has(unit) ? settle(draw(c, args)) : draw(c, args);
   // A card within a card: the wash, then a white card that holds the subject
   // and the figure (drawn on a 400 by 250 field, set a little smaller), with
   // the logomark in the card's corner.
