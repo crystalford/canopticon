@@ -31,7 +31,8 @@ const port = (server.address() as { port: number }).port;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 // LOOK_DARK=1 looks at the site as a device set to dark does.
 const page = await browser.newPage({
-  viewport: { width: Number(width), height: 900 },
+  // LOOK_HEIGHT: a taller window, for Admin pages, which scroll inside their frame.
+  viewport: { width: Number(width), height: Number(process.env.LOOK_HEIGHT ?? 900) },
   ...(process.env.LOOK_DARK ? { colorScheme: "dark" as const } : {}),
 });
 // LOOK_AS_OPERATOR=1 signs the browser in, so /admin renders rather than its

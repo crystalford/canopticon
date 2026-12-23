@@ -28,6 +28,7 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 | Kino Casino | `docs/areas/kino.md` |
 | His own videos: commentary, packages, video essays, Practice, Productions, the films | `docs/areas/studio.md`, `docs/commentary-voice.md`, `docs/productions/` |
 | Admin: Overview, Traffic, Settings, Send it out, the brand book, the upload desk | `docs/areas/admin.md` |
+| The Records desk: federal grants and contributions, how the file is loaded, cards made from one record | `docs/areas/records-desk.md` |
 | The writing workspace, the research engines, Read it | `docs/areas/workspace.md` |
 | Research reports he hands over | `docs/harvest.md` (publish, then harvest, every time) |
 | Finding what to write next | `docs/scouting.md`, `docs/research-angles.md` |
@@ -222,6 +223,7 @@ stalled the project twice.** Leave it alone.
 
 ```
 Record:  DB (D1 canopticon) · FILES (R2) · EMBEDDINGS (Vectorize) · AI
+Records: RECORDS (D1 canopticon-records; loaded by records-load.yml, by hand)
 Studio:  DB (D1 canopticon-studio) · FILES (R2) · AI
 Secrets: ANTHROPIC_API_KEY (optional) · RESEND_API_KEY (optional) · CRON_SECRET
          CF_ACCESS_CLIENT_ID · CF_ACCESS_CLIENT_SECRET (admin probe)

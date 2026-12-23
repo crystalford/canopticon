@@ -1,0 +1,114 @@
+name: Load the records database
+
+# Fills the Records desk (canopticon.com/admin/records) from the Government
+# of Canada's grants and contributions file: about 2.5 GB, 1.4 million rows.
+# packages/api/src/records/shape.ts says what is kept and why.
+#
+# Runs ONLY when started by hand (standing rule 4: nothing runs unattended).
+# The desk's Refresh button links here. A load goes into the slot the desk
+# is not reading and the desk is switched over by the last statement, so a
+# run that fails part-way leaves the desk on what it had.
+#
+# While a file is being imported the records database answers nothing; the
+# site's own database is a different one and is not touched.
+#
+# Required repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "full: the government's whole file. sample: the 233 rows kept in the repo, to prove the load works."
+        required: true
+        default: "full"
+        type: choice
+        options: [full, sample]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: records-load
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GRANTS_URL: https://open.canada.ca/data/dataset/432527ab-7aac-45b5-81d6-7597107a7013/resource/1d15a62f-5656-49ad-8c88-f40ce689d831/download/grants.csv
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Find the records database
+        working-directory: packages/api
+        run: |
+          set +e
+          output=$(pnpm exec wrangler d1 create canopticon-records 2>&1)
+          code=$?
+          if [ $code -ne 0 ] && ! echo "$output" | grep -qiE "already exists|already created|duplicate"; then
+            echo "$output"; exit $code
+          fi
+          set -e
+          REC_ID=$(pnpm exec wrangler d1 list --json | jq -r '.[] | select(.name=="canopticon-records") | .uuid')
+          if [ -z "$REC_ID" ] || [ "$REC_ID" = "null" ]; then
+            echo "Failed to resolve the records database_id"; exit 1
+          fi
+          sed -i "s/RECORDS_ID_FILLED_BY_THE_DEPLOY/$REC_ID/" wrangler.toml
+          # The site's own database id is not needed here, but wrangler reads
+          # the whole file: give it a well-formed id.
+          sed -i "s/PLACEHOLDER_FILLED_BY_DEPLOY_WORKFLOW/00000000-0000-0000-0000-000000000000/" wrangler.toml
+
+      - name: Choose the slot the desk is not reading
+        id: slot
+        working-directory: packages/api
+        run: |
+          set +e
+          current=$(pnpm exec wrangler d1 execute canopticon-records --remote --json --command "SELECT v FROM meta WHERE k = 'slot'" 2>/dev/null | jq -r '.[0].results[0].v // empty' 2>/dev/null)
+          set -e
+          if [ "$current" = "a" ]; then next=b; else next=a; fi
+          echo "The desk reads slot '${current:-none}'; loading slot '$next'."
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Download the file
+        if: inputs.source == 'full'
+        run: |
+          curl --fail --location --retry 5 --retry-delay 20 --silent --show-error -o "$RUNNER_TEMP/grants.csv" "$GRANTS_URL"
+          ls -la "$RUNNER_TEMP/grants.csv"
+
+      - name: Use the sample
+        if: inputs.source == 'sample'
+        run: cp packages/api/scripts/records/sample-grants.csv "$RUNNER_TEMP/grants.csv"
+
+      - name: Build the SQL
+        working-directory: packages/api
+        run: |
+          NODE_OPTIONS=--max-old-space-size=6144 pnpm tsx scripts/records/build.mts "$RUNNER_TEMP/grants.csv" "$RUNNER_TEMP/records" "${{ steps.slot.outputs.next }}"
+          rm -f "$RUNNER_TEMP/grants.csv"
+
+      - name: Import, one file at a time
+        working-directory: packages/api
+        run: |
+          for f in $(ls "$RUNNER_TEMP/records"/*.sql | sort); do
+            echo "::group::$(basename "$f")"
+            pnpm exec wrangler d1 execute canopticon-records --remote --yes --file "$f"
+            echo "::endgroup::"
+          done
+
+      - name: What the desk now reads
+        working-directory: packages/api
+        run: pnpm exec wrangler d1 execute canopticon-records --remote --json --command "SELECT k, v FROM meta ORDER BY k" | jq -r '.[0].results[] | "\(.k): \(.v)"'

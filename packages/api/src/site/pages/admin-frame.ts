@@ -13,6 +13,7 @@ export type AdminPlace =
   | "writing"
   | "clips"
   | "studio"
+  | "records"
   | "send"
   | "brand"
   | "settings";
@@ -32,6 +33,12 @@ const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: 
     href: "/admin/productions",
     name: "Studio",
     note: "Videos you make: productions, video essays, commentary, practice",
+  },
+  {
+    id: "records",
+    href: "/admin/records",
+    name: "Records",
+    note: "Every federal grant and contribution, searchable",
   },
   { id: "send", href: "/admin/share", name: "Send out", note: "Posts and the weekly email" },
   {

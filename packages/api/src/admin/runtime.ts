@@ -3994,6 +3994,39 @@ app.get("/turns", async (c) => {
   return c.json({ kind, conversations: out });
 });
 
+/** The Records desk, as a probe can read it (2026-12-22): what is loaded,
+ *  and the first rows of a search asked the way the page asks it. Public
+ *  government records only. Read-only. */
+app.get("/records", async (c) => {
+  const store = await import("../records/store.ts");
+  const { askOf } = await import("../site/pages/records.ts");
+  const at = await store.loaded(c.env);
+  if (!at) return c.json({ loaded: null, bound: !!c.env.RECORDS });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+  const ask = askOf((k) => c.req.query(k), today);
+  const started = Date.now();
+  try {
+    const found = await store.search(c.env, at, ask);
+    return c.json({
+      loaded: at,
+      ask,
+      ms: Date.now() - started,
+      count: found.count,
+      total: found.total,
+      rows: found.rows.slice(0, 8).map((r) => ({
+        org: r.org,
+        ref: r.ref,
+        recipient: r.recipient,
+        title: r.title,
+        value: r.value,
+        start: r.start,
+      })),
+    });
+  } catch (e) {
+    return c.json({ loaded: at, ask, error: (e as Error).message }, 500);
+  }
+});
+
 /** The workspace's conversations, newest first: id, kind, title, spend.
  *  Read-only; no text. */
 app.get("/write/list", async (c) => {

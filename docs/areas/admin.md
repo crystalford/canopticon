@@ -9,6 +9,8 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Records is a ninth place** (2026-12-22; `site/pages/admin-frame.ts`): Overview · Traffic · Writing · Clips · Studio · **Records** · Send out · Brand · Settings. The desk itself is in `docs/areas/records-desk.md`.
+
 ## Entries moved from CLAUDE.md
 
 - **Taking over a workspace conversation** (2026-12-13, the author: a research run on Alberta's Compassionate Intervention Act cost $9.42 and he wants the credits for clips; "take over from here … then clear it from the admin"): probes `GET /v1/admin/write/list`, `GET /v1/admin/write/draft?id=` (body, notes, what he typed), `POST /v1/admin/write/stop?id=[&close=1]` (Stop; `close` sets `meta.closed`, which takes it off Admin's Your work while its spend still counts), `GET /v1/admin/upload/text?id=` and `POST /v1/admin/upload/remove?id=[&execute=1]` (an upload by id or slug; the workspace names uploads by slug). The report was finished in a Claude Code session from the Gemini draft, the run's 48 notes and the primary studies, and published as `content/research/alberta-compassionate-intervention-act.md`; both waiting copies were removed from Admin.
