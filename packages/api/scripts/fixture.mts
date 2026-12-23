@@ -1346,6 +1346,12 @@ function makeDb(): D1Database {
         // The sample clips: every list of public cuts, newest day first.
         if (/FROM clip_moments m JOIN clip_sources s/i.test(sql) && /m\.public = 1/i.test(sql))
           return { results: CLIPS };
+        // Admin's Clips list: every cut of the last two weeks.
+        if (
+          /FROM clip_moments m JOIN clip_sources s/i.test(sql) &&
+          /m\.status IN \('chosen',\s*'cut'/i.test(sql)
+        )
+          return { results: CLIPS };
         if (/FROM drafts WHERE user_id/i.test(sql))
           return { results: [READ_ROW, RESEARCH_ROW, DRAFT_ROW] };
         if (/FROM draft_messages/i.test(sql))
