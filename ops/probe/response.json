@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T15:49:27Z",
-  "run_id": "51373474609",
+  "requested_at": "2026-12-23T15:49:59Z",
+  "run_id": "51373573959",
   "method": "GET",
-  "path": "/v1/admin/records?q=International%20Bank%20for%20Reconstruction&org=dfatd-maecd&from=2025-10-01&min=5000000&sort=new",
+  "path": "/v1/admin/records?q=BlueOrchard&org=dfatd-maecd&from=2025-10-01&min=5000000&sort=new",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"International Bank for Reconstruction\",\n    \"org\": \"dfatd-maecd\",\n    \"min\": 5000000,\n    \"from\": \"2025-10-01\"\n  },\n  \"ms\": 99,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"BlueOrchard\",\n    \"org\": \"dfatd-maecd\",\n    \"min\": 5000000,\n    \"from\": \"2025-10-01\"\n  },\n  \"ms\": 19,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
 }
