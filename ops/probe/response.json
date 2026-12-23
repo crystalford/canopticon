@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T16:57:01Z",
-  "run_id": "51387888193",
+  "requested_at": "2026-12-23T16:57:26Z",
+  "run_id": "51388003493",
   "method": "GET",
-  "path": "/v1/admin/records?q=coffee%20Hortons&org=dfatd-maecd&sort=largest",
+  "path": "/v1/admin/records?q=coffee%20private&org=dfatd-maecd&sort=largest",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"coffee Hortons\",\n    \"org\": \"dfatd-maecd\",\n    \"sort\": \"largest\"\n  },\n  \"ms\": 114,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"coffee private\",\n    \"org\": \"dfatd-maecd\",\n    \"sort\": \"largest\"\n  },\n  \"ms\": 94,\n  \"count\": 2,\n  \"total\": 22500000,\n  \"rows\": [\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"GC-2018-Q2-00014\",\n      \"recipient\": \"CARE Canada\",\n      \"title\": \"Promoting Rural Economic Development for Women and Youth in the Lempa Region - PROLEMPA\",\n      \"value\": 12000000,\n      \"start\": \"2017-07-18\"\n    },\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"064-2021-2022-Q4-00071\",\n      \"recipient\": \"SOCODEVI - Canadian Cooperation Society for International Development\",\n      \"title\": \"SABORES de Honduras: Empowering Women and Youth in Coffee and Honey Value Chains\",\n      \"value\": 10500000,\n      \"start\": \"2022-02-18\"\n    }\n  ]\n}"
 }
