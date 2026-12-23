@@ -3278,6 +3278,22 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
 ${coverRules()}
 ${STUDIO_CSS}
 ${BRAND_CSS}
+/* Lists on a phone (2026-12-22): the first piece sooner. The intro keeps its
+   first sentence, the count is said once (above the list), and a row is its
+   words alone: a cover at thumbnail size could not be read. */
+@media (max-width: 640px) {
+  .ph { padding: 18px 0 16px; margin-bottom: 14px; }
+  .ph-t { margin-top: 10px; }
+  .ph-d { margin-top: 10px; font-size: var(--t-body); }
+  .ph-d2 { display: none; }
+  .ph-a { margin-top: 12px; }
+  .ph-f { display: none; }
+  .fbar { margin-bottom: 10px; }
+  .lst-h { margin-bottom: 8px; }
+  .entr { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 14px 16px; }
+  .entr .ent-c { display: none; }
+  .entr-b .ent-s { font-size: var(--t-ui); line-height: 1.5; color: var(--ink-2); }
+}
 ${SOURCES_CSS}
 ${SOURCES_ADMIN_CSS}
 ${PIPELINE_CSS}
