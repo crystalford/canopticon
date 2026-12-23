@@ -1,0 +1,25 @@
+# What Canopticon is
+
+**Work in progress. Nothing here is decided, and nothing is to be built from it until Chris says so.** It is written down so the question does not have to be started from nothing each time it comes back. Entries are dated; the later one wins.
+
+## 23 December 2026
+
+The question came up again while the Records desk was being built. Chris: "it doesn't have a clear purpose, or it's not even clear what it is. Like, I guess it's kind of a publication, but I don't really necessarily want it to be a publication"; "it has to have vision. Like it has to be something." And: "I can't quite rest at just having it as a content creation. Like at least it should be a content creation engine or something like that", "usable by other people too."
+
+**The story.** The name comes from the panopticon: a prison where one hidden watcher sees every cell and no one in a cell can see the watcher. Canopticon is the view from the cell, looking back at the tower. The tower is anything that shapes people without being seen: where public money goes, how a story is framed, a habit of the brain, a claim nobody tested. Chris: "I do think that that's kind of like a good angle for it, which is more of like in the story and the conceptual angle too."
+
+**What it could be as something other people use.** A place where anyone can look up what their government said and what it paid, and make something from it. Most of the machinery exists for Chris alone: the clipper finds the moment in the House, the Records desk finds the payment, the card and the clip turn either into something to post. Three sizes were put to him:
+
+1. Search and share: anyone searches federal records and House video and makes a card or a clip. Free, with limits.
+2. Watch: an account that follows a name, a company or a topic and says when it comes up in the House or gets money.
+3. Open a file: one page that gathers everything on a story (timeline, records, clips, how it was covered).
+
+His answer: "it's kind of there", "mark it as like, work in progress. I don't think we're going to get anywhere anytime soon."
+
+**His first idea of it.** "When we first started building this … I was thinking it was a research and development platform, because like we could build an actual research kind of agent type thing. I still think that's a good idea. But it's obviously a little bit far out … that just seems like part of it."
+
+**What he keeps coming back to.** The parts do not hold together: "it's all just fragmented and there's no coherence across"; in Admin "there's a lot of stuff going on. I feel like everything should just be kind of one thing." Video is where he thinks it comes together ("everything will be a video"; "the video to me is the most important, because it can get that attention"). The tax proposal with its demo is his example of the other thing it can do: research and ideas that build something, "an interesting thing that we could build a campaign around."
+
+**Known limits on a public version.** Searching the records is cheap; cutting video is the costly part. Clips from the House and Senate can never be charged for (standing rule 10).
+
+**Earlier words for it**, all his: "an extension of my attention"; a probe; "a banner or concept more than a person"; "the architecture of understanding"; an independent research publication (the public description now in use).

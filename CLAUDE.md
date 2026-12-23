@@ -34,6 +34,7 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 | Finding what to write next | `docs/scouting.md`, `docs/research-angles.md` |
 | The pipeline, corpus guards and old operator surface from before October 2026 | `docs/areas/record.md` |
 | The design spec and its prototypes | `docs/blackbox/` |
+| What Canopticon is, as a concept and as something other people could use (work in progress, nothing decided) | `docs/what-canopticon-is.md` |
 
 ## Keeping this written down
 
