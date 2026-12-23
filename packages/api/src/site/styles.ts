@@ -1869,7 +1869,10 @@ a.xl.term { border-bottom-color: var(--rule-2); }
 /* Dated updates on a piece (2026-12-05): what changed after it was published,
    above the short version, with a cobalt edge. */
 .upd { margin: 18px 0 6px; padding: 14px 18px; border: 1px solid var(--hair); border-left: 3px solid var(--cobalt); border-radius: 10px; background: var(--card); }
-.upd p { margin: 0; font-size: var(--t-read); line-height: 1.55; color: var(--body); }
+.upd p { margin: 0; font-size: var(--t-md); line-height: 1.55; color: var(--body); }
+.upd-more { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair); }
+.upd-more summary { cursor: pointer; font-size: var(--t-sm); font-weight: 600; color: var(--cobalt-ink); }
+.upd-more[open] summary { margin-bottom: 10px; }
 .upd p + p { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair); }
 .upd strong { color: var(--ink); font-weight: 600; }
 /* A sequence (2026-12-05): the story as an ordered list of sourced facts. A
@@ -1932,6 +1935,22 @@ a.xl.term { border-bottom-color: var(--rule-2); }
    carries the argument: each section with what it answers. */
 .rpage { max-width: calc(var(--read) + 72px + var(--rail)); }
 .rpage > .rr { margin-top: 44px; }
+/* The short version after the opening (2026-12-22): one card in the reading
+   column, with the lines that say what the piece belongs to. */
+.rp-short { margin: 36px 0 40px; }
+.rp-short > .glance.short { margin-top: 0; }
+.rp-short .glance p, .rp-short .build p { margin: 0; }
+.rp-short .glance ul, .rp-short .glance li { margin: 0; padding: 0; }
+.rp-short .sv-fig { flex: 1 1 270px; padding: 14px; }
+.rp-short .sv-say { flex: 1 1 320px; padding: 22px 24px; gap: 12px; }
+.rp-short .sv-w { font-size: var(--t-xl); }
+.rp-short .glance.short .gl-s { font-size: var(--t-md); line-height: 1.55; }
+.rp-short .based { margin-top: 14px; flex-wrap: nowrap; align-items: baseline; gap: 10px; }
+.rp-short .based-l { flex: 0 0 auto; }
+.rp-short > .pr-demo { margin-top: 12px; }
+.rp-short .pr-demo p { margin: 0; }
+.rp-short > :last-child { margin-bottom: 0; }
+.rpage > .rr:has(.rp-short) { margin-top: 30px; }
 .kline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: var(--t-ui); color: var(--muted); }
 .kline b { color: var(--cobalt-ink); font-weight: 600; }
 .kline i { font-style: normal; color: var(--hint); }
