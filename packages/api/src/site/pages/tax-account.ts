@@ -396,6 +396,10 @@ function modeCards(a: Account): string {
 const lastYear = (a: Account, p: Program) =>
   a.tax > 0 ? `Last year, ${cash(costTo(a.tax, p))} of your tax went here.` : "";
 
+/** The whole dollars a "Match last year" button puts on a program: what this
+ *  taxpayer's tax paid into it last year. Nothing under a dollar. */
+export const matchAmount = (tax: number, p: Program) => Math.round(costTo(tax, p));
+
 function sayParliament(a: Account): string {
   const rows = OPEN.slice(0, 8)
     .map(
@@ -429,7 +433,8 @@ function sayOwn(a: Account): string {
           const less = Math.max(x.amount - 50, 0);
           const more = x.amount + Math.min(50, left);
           const name = esc(x.program.name);
-          return `<li><div class="ta-what"><b>${name}</b><span>${esc(x.program.dept)}, ${money(x.program.cost)} a year</span>${a.tax > 0 ? `<span class="ta-if">${lastYear(a, x.program)} With your choice, ${cash(costTo(a.tax, x.program) + x.amount)}.</span>` : ""}<span class="ta-if">If a million people did the same: ${money(million)} more, ${pct(million / x.program.cost)} of its budget.</span></div><div class="ta-cost"><b>${money(x.amount)}</b><span>from you</span></div><div class="ta-acts"><a class="btn sm" href="${esc(href(a, { p: withLine(x.program.code, less) }))}" aria-label="$50 less for ${name}">−$50</a>${left > 0 ? `<a class="btn sm" href="${esc(href(a, { p: withLine(x.program.code, more) }))}" aria-label="$50 more for ${name}">+$50</a>` : ""}<a class="btn sm quiet" href="${esc(href(a, { p: withLine(x.program.code, 0) }))}" aria-label="Remove ${name}">Remove</a></div></li>`;
+          const same = Math.min(matchAmount(a.tax, x.program), x.amount + left);
+          return `<li><div class="ta-what"><b>${name}</b><span>${esc(x.program.dept)}, ${money(x.program.cost)} a year</span>${a.tax > 0 ? `<span class="ta-last">${lastYear(a, x.program)} With your choice, ${cash(costTo(a.tax, x.program) + x.amount)}.</span>` : ""}<span class="ta-if">If a million people did the same: ${money(million)} more, ${pct(million / x.program.cost)} of its budget.</span></div><div class="ta-cost"><b>${money(x.amount)}</b><span>from you</span></div><div class="ta-acts"><a class="btn sm" href="${esc(href(a, { p: withLine(x.program.code, less) }))}" aria-label="$50 less for ${name}">−$50</a>${left > 0 ? `<a class="btn sm" href="${esc(href(a, { p: withLine(x.program.code, more) }))}" aria-label="$50 more for ${name}">+$50</a>` : ""}${same >= 1 && same !== x.amount ? `<a class="btn sm" href="${esc(href(a, { p: withLine(x.program.code, same) }))}" aria-label="Match last year for ${name}: ${money(same)}">Match last year, ${money(same)}</a>` : ""}<a class="btn sm quiet" href="${esc(href(a, { p: withLine(x.program.code, 0) }))}" aria-label="Remove ${name}">Remove</a></div></li>`;
         })
         .join("")}</ol>`
     : `<p class="td-n">You have not placed anything yet. Search below and add a program.</p>`;
@@ -447,11 +452,20 @@ function sayOwn(a: Account): string {
     ].join("_");
     return `<a class="btn sm" href="${esc(href(a, { p: next, pg: 1 }))}" aria-label="Add ${money(give)} to ${esc(p.name)}">Add ${money(give)}</a>`;
   };
+  const match = (p: Program) => {
+    const give = Math.min(matchAmount(a.tax, p), left);
+    if (give < 1) return "";
+    const next = [
+      ...a.placed.map((x) => `${x.program.code}.${x.amount}`),
+      `${p.code}.${give}`,
+    ].join("_");
+    return `<a class="btn sm primary" href="${esc(href(a, { p: next, pg: 1 }))}" aria-label="Match last year for ${esc(p.name)}: add ${money(give)}">Match last year, ${money(give)}</a>`;
+  };
   const rows = found
     .slice((page - 1) * PER_PAGE, page * PER_PAGE)
     .map(
       (p) =>
-        `<li><div class="ta-what"><b>${esc(p.name)}</b><span>${esc(p.dept)}, ${money(p.cost)} a year</span>${a.tax > 0 ? `<span class="ta-if">${lastYear(a, p)}</span>` : ""}</div><div class="ta-add">${left > 0 ? `${add(p, 50)}${left > 50 ? add(p, 250) : ""}` : ""}</div></li>`,
+        `<li><div class="ta-what"><b>${esc(p.name)}</b><span>${esc(p.dept)}, ${money(p.cost)} a year</span>${a.tax > 0 ? `<span class="ta-last">${lastYear(a, p)}</span>` : ""}</div><div class="ta-add">${left > 0 ? `${match(p)}${add(p, 50)}${left > 50 ? add(p, 250) : ""}` : ""}</div></li>`,
     )
     .join("");
   const picker =
