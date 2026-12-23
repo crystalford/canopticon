@@ -70,16 +70,54 @@
   "entries": [
     {
       "date": "2026-12-22",
+      "kind": "Covers",
+      "title": "Covers: one deep colour, drawn in white",
+      "note": "Every cover redrawn from a blank page after the author asked for the design to be improved dramatically and not held to the earlier one. Each piece stands on one deep colour and is drawn in white: the quieter shapes are a lighter shade of the same colour, the point is the one solid white shape, and the piece's name is a caption at the foot beside the mark. Six colours, all cool (navy, cobalt, ocean, plum, slate, ink), fixed by a piece's address so a list comes out varied without turning into a rainbow. The same kind of data has more than one drawing: a small count is the things counted, amounts are slabs, columns or circles, shares are a dial, a chain ends in one large disc or climbs as steps, a procedure is a numbered list with its result in a white band, and a report is its title with one dot for each source. Covers look the same in light and dark mode.",
+      "files": [
+        {
+          "file": "plates-1-library.jpg",
+          "label": "The Library"
+        },
+        {
+          "file": "plates-2-theories.jpg",
+          "label": "Theories"
+        },
+        {
+          "file": "plates-3-essays.jpg",
+          "label": "Essays and briefs"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-22",
       "kind": "Video",
       "title": "Original videos: the desk, for A second say on the tax return",
       "note": "A new kind of shot for the dots look: papers you could hold (a ballot, a tax return, an invented page marked as a concept, cards for Italy, Japan and an experiment) lying on a dark table, with the money as beads on and around them. One bead is a billion dollars on the table and ten dollars on the page. One take round the table, the light following the camera. The spoken text is written as the author would say it, with no closing line.",
       "files": [
-        { "file": "desk-1-ballot.jpg", "label": "The ballot" },
-        { "file": "desk-2-year.jpg", "label": "The year's spending, one bead a billion dollars" },
-        { "file": "desk-3-fifth.jpg", "label": "The fifth taxpayers would direct" },
-        { "file": "desk-4-page.jpg", "label": "The page on the return" },
-        { "file": "desk-5-italy.jpg", "label": "Italy's card" },
-        { "file": "desk-6-floor.jpg", "label": "The 80 percent floor" }
+        {
+          "file": "desk-1-ballot.jpg",
+          "label": "The ballot"
+        },
+        {
+          "file": "desk-2-year.jpg",
+          "label": "The year's spending, one bead a billion dollars"
+        },
+        {
+          "file": "desk-3-fifth.jpg",
+          "label": "The fifth taxpayers would direct"
+        },
+        {
+          "file": "desk-4-page.jpg",
+          "label": "The page on the return"
+        },
+        {
+          "file": "desk-5-italy.jpg",
+          "label": "Italy's card"
+        },
+        {
+          "file": "desk-6-floor.jpg",
+          "label": "The 80 percent floor"
+        }
       ]
     },
     {
@@ -88,12 +126,30 @@
       "title": "Original videos, fourth pass: the film asks the piece's question",
       "note": "Whey in hot coffee, rebuilt around why no whey dissolves in hot coffee and what it would take: a lump cut open to show its dry core, the molecules as one space the camera travels through, the acid scale under the chains it acts on, the fixes that exist and what each costs, what labs are trying, and that nobody has made it yet.",
       "files": [
-        { "file": "dots4-1-lump.jpg", "label": "A lump cut open" },
-        { "file": "dots4-2-acid.jpg", "label": "The acid scale under the chains" },
-        { "file": "dots4-3-cut.jpg", "label": "Whey cut like collagen" },
-        { "file": "dots4-4-cooked.jpg", "label": "Whey cooked first" },
-        { "file": "dots4-5-sugar.jpg", "label": "Sugar bonded to the chain" },
-        { "file": "dots4-6-end.jpg", "label": "The cup it ends on" }
+        {
+          "file": "dots4-1-lump.jpg",
+          "label": "A lump cut open"
+        },
+        {
+          "file": "dots4-2-acid.jpg",
+          "label": "The acid scale under the chains"
+        },
+        {
+          "file": "dots4-3-cut.jpg",
+          "label": "Whey cut like collagen"
+        },
+        {
+          "file": "dots4-4-cooked.jpg",
+          "label": "Whey cooked first"
+        },
+        {
+          "file": "dots4-5-sugar.jpg",
+          "label": "Sugar bonded to the chain"
+        },
+        {
+          "file": "dots4-6-end.jpg",
+          "label": "The cup it ends on"
+        }
       ]
     },
     {
@@ -102,12 +158,30 @@
       "title": "Original videos, third pass: one take, a frame for every shot",
       "note": "No cuts: the camera cranes over the cup, pushes into a lump until it is among the proteins, and pulls back out to a second cup, ending on the frame it opened on. Every shot wears the same frame: the mark and wordmark top left, one stop for each sentence top right, labels on the sentence's margin. Whey in hot coffee, now twelve sentences with an ending.",
       "files": [
-        { "file": "dots3-1-open.jpg", "label": "The opening and closing frame" },
-        { "file": "dots3-2-dive.jpg", "label": "Pushing into a lump" },
-        { "file": "dots3-3-heat.jpg", "label": "One dot a degree" },
-        { "file": "dots3-4-curd.jpg", "label": "The curd" },
-        { "file": "dots3-5-cut.jpg", "label": "Collagen, and whey cut the same way" },
-        { "file": "dots3-6-cool.jpg", "label": "The next cup, cooled first" }
+        {
+          "file": "dots3-1-open.jpg",
+          "label": "The opening and closing frame"
+        },
+        {
+          "file": "dots3-2-dive.jpg",
+          "label": "Pushing into a lump"
+        },
+        {
+          "file": "dots3-3-heat.jpg",
+          "label": "One dot a degree"
+        },
+        {
+          "file": "dots3-4-curd.jpg",
+          "label": "The curd"
+        },
+        {
+          "file": "dots3-5-cut.jpg",
+          "label": "Collagen, and whey cut the same way"
+        },
+        {
+          "file": "dots3-6-cool.jpg",
+          "label": "The next cup, cooled first"
+        }
       ]
     },
     {
@@ -116,12 +190,30 @@
       "title": "Original videos, second pass: a real cup, pearl dots",
       "note": "The thing you can hold is now drawn smooth and real (porcelain, coffee that ripples and mirrors, steam), and what it is made of is the dot, now a pearl bead with a softbox highlight and a cobalt edge. The bright shot stands on a white table with soft shadows. Whey in hot coffee is the sample.",
       "files": [
-        { "file": "dots2-1-cup.jpg", "label": "The cup" },
-        { "file": "dots2-2-lumps.jpg", "label": "Whey in the cup" },
-        { "file": "dots2-3-protein.jpg", "label": "One protein" },
-        { "file": "dots2-4-heat.jpg", "label": "One dot a degree" },
-        { "file": "dots2-5-charge.jpg", "label": "Charge as a cobalt field" },
-        { "file": "dots2-6-bright.jpg", "label": "The bright shot" }
+        {
+          "file": "dots2-1-cup.jpg",
+          "label": "The cup"
+        },
+        {
+          "file": "dots2-2-lumps.jpg",
+          "label": "Whey in the cup"
+        },
+        {
+          "file": "dots2-3-protein.jpg",
+          "label": "One protein"
+        },
+        {
+          "file": "dots2-4-heat.jpg",
+          "label": "One dot a degree"
+        },
+        {
+          "file": "dots2-5-charge.jpg",
+          "label": "Charge as a cobalt field"
+        },
+        {
+          "file": "dots2-6-bright.jpg",
+          "label": "The bright shot"
+        }
       ]
     },
     {
@@ -130,12 +222,30 @@
       "title": "Original videos, made of the full stop",
       "note": "Every object is built from one glossy dot, the full stop of the logo: a cup, a protein, a car, a thermometer. Where a dot can count for something it does, one for every million dollars. The sentence is on screen whole and ends in a cobalt stop, which opens into the next shot. Two samples: whey in hot coffee, and Stellantis.",
       "files": [
-        { "file": "dots-1-lumps.jpg", "label": "Whey in the cup" },
-        { "file": "dots-2-protein.jpg", "label": "One protein" },
-        { "file": "dots-3-heat.jpg", "label": "One dot a degree" },
-        { "file": "dots-4-card.jpg", "label": "The bright shot" },
-        { "file": "dots-5-count.jpg", "label": "One dot a million dollars" },
-        { "file": "dots-6-car.jpg", "label": "$477 million as a car" }
+        {
+          "file": "dots-1-lumps.jpg",
+          "label": "Whey in the cup"
+        },
+        {
+          "file": "dots-2-protein.jpg",
+          "label": "One protein"
+        },
+        {
+          "file": "dots-3-heat.jpg",
+          "label": "One dot a degree"
+        },
+        {
+          "file": "dots-4-card.jpg",
+          "label": "The bright shot"
+        },
+        {
+          "file": "dots-5-count.jpg",
+          "label": "One dot a million dollars"
+        },
+        {
+          "file": "dots-6-car.jpg",
+          "label": "$477 million as a car"
+        }
       ]
     },
     {
@@ -269,7 +379,7 @@
       "date": "2026-11-29",
       "kind": "Covers",
       "title": "Covers: a white card on a soft wash",
-      "note": "The fourth pass, the author's choice after type-as-image read as goofy and flat grey charts as too muted. The subject is the card's heading; charts in soft grey on pale tracks with the point in cobalt; four washes, blue, violet, teal and rose, fixed by a piece's address.",
+      "note": "The fourth pass, the author's choice after type-as-image read as goofy and flat grey charts as too muted. The subject is the card's heading; charts in soft grey on pale tracks with the point in cobalt; four washes, blue, violet, teal and rose, fixed by a piece's address. Replaced on 2026-12-22 by the deep-colour covers.",
       "live": "covers"
     },
     {

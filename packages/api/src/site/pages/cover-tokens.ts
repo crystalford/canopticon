@@ -10,26 +10,31 @@
 
 /** name → [the colour covers.ts draws with, its dark counterpart]. */
 export const COVER_TOKENS = {
-  card: ["#ffffff", "#15171c"],
-  ink: ["#1d2026", "#eceef2"],
-  muted: ["#5d6472", "#9aa0ad"],
-  neutral: ["#8f97a6", "#7a8191"],
-  soft: ["#c9cfdb", "#454b58"],
-  pale: ["#eef0f4", "#242830"],
-  grid: ["#e6e9ee", "#2a2e37"],
-  point: ["#2b50d6", "#86a2ff"],
-  band: ["#e6ecff", "#1e2a52"],
-  "blue-a": ["#f1f5ff", "#141929"],
-  "blue-b": ["#dbe5ff", "#1e2848"],
-  "violet-a": ["#f6f2ff", "#1a1729"],
-  "violet-b": ["#e4dafd", "#2a234c"],
-  "teal-a": ["#ecfaf5", "#11201c"],
-  "teal-b": ["#cfeee2", "#183730"],
-  "rose-a": ["#fff3ef", "#261815"],
-  "rose-b": ["#fbdcd2", "#41251e"],
-  // The mark in the corner inverts, as the header's button does.
-  "mark-bg": ["#0b0c0f", "#eef0f3"],
-  "mark-fg": ["#ffffff", "#0b0c0f"],
+  // The plates (2026-12-22) stand on their own deep colours in either theme,
+  // so each token's dark value is its light one.
+  card: ["#ffffff", "#ffffff"],
+  shade: ["#000000", "#000000"],
+  "navy-a": ["#1b2550", "#1b2550"],
+  "navy-b": ["#0e1430", "#0e1430"],
+  "navy-t": ["#6f80c8", "#6f80c8"],
+  "cobalt-a": ["#2a52db", "#2a52db"],
+  "cobalt-b": ["#1836a6", "#1836a6"],
+  "cobalt-t": ["#a3b7fc", "#a3b7fc"],
+  "ocean-a": ["#0d6078", "#0d6078"],
+  "ocean-b": ["#07404f", "#07404f"],
+  "ocean-t": ["#62b6cc", "#62b6cc"],
+  "plum-a": ["#52308a", "#52308a"],
+  "plum-b": ["#371f62", "#371f62"],
+  "plum-t": ["#a58ad6", "#a58ad6"],
+  "slate-a": ["#343d4b", "#343d4b"],
+  "slate-b": ["#1f252f", "#1f252f"],
+  "slate-t": ["#8e98a8", "#8e98a8"],
+  "ink-a": ["#22252c", "#22252c"],
+  "ink-b": ["#101216", "#101216"],
+  "ink-t": ["#8b919c", "#8b919c"],
+  // The mark is a white tile with a dark letter on every plate.
+  "mark-bg": ["#0b0c0f", "#0b0c0f"],
+  "mark-fg": ["#ffffff", "#ffffff"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type CoverToken = keyof typeof COVER_TOKENS;

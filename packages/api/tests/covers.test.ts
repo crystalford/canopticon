@@ -105,7 +105,7 @@ describe("covers", () => {
   it("carries the logomark in its corner", () => {
     for (const spec of Object.values(SPECS))
       expect(drawCover(spec, "t").svg).toContain(
-        '<g class="cv-mk" transform="translate(346 198) scale(0.3750)">',
+        '<g class="cv-mk" transform="translate(354 216) scale(0.3438)">',
       );
   });
 
@@ -117,14 +117,39 @@ describe("covers", () => {
     for (const [key, spec] of Object.entries(SPECS)) expect(UNIT_NAMES, key).toContain(spec.unit);
   });
 
-  it("keeps every chosen cover's subject on one line, clear of the corner", () => {
+  it("names every chosen cover in a caption at its foot, on one line, clear of the mark", () => {
     for (const [key, spec] of Object.entries(SPECS)) {
       expect(spec.subj, key).toBeTruthy();
       const size = Number(
-        /<text x="28\.0" y="42\.0" font-size="([\d.]+)"/.exec(drawCover(spec, "t").svg)?.[1],
+        /<text x="24\.0" y="231\.5" font-size="([\d.]+)"/.exec(drawCover(spec, "t").svg)?.[1],
       );
-      expect(size, key).toBeGreaterThanOrEqual(14);
+      expect(size, key).toBeGreaterThanOrEqual(10);
+      expect(size, key).toBeLessThanOrEqual(12.5);
     }
+  });
+
+  it("draws each piece on one deep field in white, the same in either theme", () => {
+    for (const [key, spec] of Object.entries(SPECS)) {
+      const svg = drawCover(spec, "t", key).svg;
+      const hue = HUES.find((h) => svg.includes(`stop-color="${h.a}"`));
+      expect(hue, key).toBeTruthy();
+      // The caption's strip, and nothing drawn in the old card's greys.
+      expect(svg, key).toContain('<rect y="204" width="400" height="46" fill="#000000"');
+      for (const old of ["#1d2026", "#5d6472", "#c9cfdb", "#eef0f4", "#2b50d6", "#e6ecff"])
+        expect(svg, `${key}: ${old}`).not.toContain(old);
+    }
+  });
+
+  it("gives the same kind of data more than one drawing", () => {
+    const kinds = (unit: string) =>
+      new Set(
+        Object.entries(SPECS)
+          .filter(([, s]) => s.unit === unit)
+          .map(([key, spec]) => drawCover(spec, "t", key).kind),
+      );
+    expect(kinds("bars").size).toBeGreaterThanOrEqual(3);
+    expect(kinds("flow").size).toBeGreaterThanOrEqual(2);
+    expect(kinds("pairs").size).toBeGreaterThanOrEqual(2);
   });
 
   it("draws no two methods alike", () => {
