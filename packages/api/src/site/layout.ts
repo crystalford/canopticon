@@ -288,6 +288,28 @@ function beacon(token: string | undefined): string {
  *  title size, one intro paragraph, a line of facts with Follow and RSS, and
  *  a rule under it. Pages outside the Library (Search, About, Follow,
  *  Privacy) carry a plain label. Detail pages keep their own header. */
+/** An index page's intro in two parts (2026-12-22): its first sentence, and
+ *  the rest, which a phone leaves out so the list starts sooner. A sentence
+ *  is never cut, and the whole intro is in the page either way. `dek` is
+ *  HTML; the split never falls inside a tag. */
+export function dekParts(dek: string): string {
+  let depth = 0;
+  for (let i = 0; i < dek.length - 2; i++) {
+    const c = dek[i];
+    if (c === "<") depth++;
+    else if (c === ">") depth = Math.max(0, depth - 1);
+    else if (c === "." && depth === 0 && dek[i + 1] === " " && i > 40) {
+      // Not inside a link or other element that is still open.
+      const before = dek.slice(0, i + 1);
+      const open = (before.match(/<[a-z][^>]*>/gi) ?? []).length;
+      const closed = (before.match(/<\/[a-z]+>/gi) ?? []).length;
+      if (open !== closed) continue;
+      return `${before}<span class="ph-d2">${dek.slice(i + 1)}</span>`;
+    }
+  }
+  return dek;
+}
+
 export function pageHead(a: {
   title: string;
   dek?: string;
@@ -320,7 +342,7 @@ export function pageHead(a: {
             : ""
         }${f?.rss ? `<a href="${esc(f.rss)}" class="btn sm ghost">RSS</a>` : ""}</div>`
       : "";
-  return `<header class="ph">${k}<h1 class="ph-t">${esc(a.title)}</h1>${a.dek ? `<p class="ph-d">${a.dek}</p>` : ""}${acts}${a.after ?? ""}</header>`;
+  return `<header class="ph">${k}<h1 class="ph-t">${esc(a.title)}</h1>${a.dek ? `<p class="ph-d">${dekParts(a.dek)}</p>` : ""}${acts}${a.after ?? ""}</header>`;
 }
 
 /** "19 theories, newest 1 Dec": how many, and the newest date. */
