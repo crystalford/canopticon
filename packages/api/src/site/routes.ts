@@ -426,16 +426,17 @@ app.get("/admin/records", async (c) => {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
   const ask = askOf((k) => c.req.query(k), today);
   const at = await store.loaded(c.env);
-  if (!at) return html(renderRecords({ at: null, ask, orgs: [], found: null, today }));
+  const cards = (await (await import("../records/cards")).listCards(c.env.DB)).length;
+  if (!at) return html(renderRecords({ at: null, ask, orgs: [], found: null, today, cards }));
   try {
     const [orgs, found] = await Promise.all([
       store.orgs(c.env, at.slot),
       store.search(c.env, at, ask),
     ]);
-    return html(renderRecords({ at, ask, orgs, found, today }));
+    return html(renderRecords({ at, ask, orgs, found, today, cards }));
   } catch (e) {
     return html(
-      renderRecords({ at, ask, orgs: [], found: null, today, error: (e as Error).message }),
+      renderRecords({ at, ask, orgs: [], found: null, today, cards, error: (e as Error).message }),
     );
   }
 });
@@ -447,10 +448,53 @@ app.get("/admin/records/record", async (c) => {
   const at = await store.loaded(c.env);
   const org = (c.req.query("org") ?? "").slice(0, 40);
   const ref = (c.req.query("ref") ?? "").slice(0, 120);
+  const cards = await import("../records/cards");
+  const card = org && ref ? await cards.cardFor(c.env.DB, org, ref) : null;
+  // A record that has left the file still shows from its card's own copy.
   const record =
-    at && org && ref ? await store.record(c.env, at, org, ref).catch(() => null) : null;
+    (at && org && ref ? await store.record(c.env, at, org, ref).catch(() => null) : null) ??
+    card?.record ??
+    null;
   const same = at && record ? await store.sameRecipient(c.env, at, record).catch(() => []) : [];
-  return html(renderRecord({ record, same }), { status: record ? 200 : 404 });
+  return html(
+    renderRecord({
+      record,
+      same,
+      card,
+      flash: { done: c.req.query("done"), error: c.req.query("error") },
+      typed: c.req.query("error")
+        ? { context: c.req.query("context"), piece: c.req.query("piece") }
+        : {},
+    }),
+    { status: record ? 200 : 404 },
+  );
+});
+
+// A record's card as a picture (records/card.ts). Drawn from the card's own
+// stored copy of the record, for the signed-in author to download and post.
+app.get("/admin/records/card.png", async (c) => {
+  if (!signedIn(c)) return c.notFound();
+  const { cardFor } = await import("../records/cards");
+  const card = await cardFor(c.env.DB, c.req.query("org") ?? "", c.req.query("ref") ?? "");
+  if (!card) return c.notFound();
+  const { recordCardSvg } = await import("../records/card");
+  try {
+    const { renderPng } = await import("./og/render");
+    const png = await renderPng(recordCardSvg(card.record, card.context));
+    return new Response(png, {
+      headers: { "content-type": "image/png", "cache-control": "private, max-age=3600" },
+    });
+  } catch (e) {
+    console.error("record card render failed", card.id, e);
+    return c.notFound();
+  }
+});
+
+app.get("/admin/records/cards", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/records/cards"), { status: 401 });
+  const { listCards } = await import("../records/cards");
+  const { renderCards } = await import("./pages/records");
+  return html(renderCards(await listCards(c.env.DB), { done: c.req.query("done") }));
 });
 
 // Traffic: who reads the site, from Google Analytics (2026-12-17,

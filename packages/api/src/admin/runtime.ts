@@ -4027,6 +4027,50 @@ app.get("/records", async (c) => {
   }
 });
 
+/** The cards made from records: what each says. Read-only. */
+app.get("/records/cards", async (c) => {
+  const { listCards } = await import("../records/cards.ts");
+  const cards = await listCards(c.env.DB);
+  return c.json(
+    cards.map((k) => ({
+      org: k.org,
+      ref: k.ref,
+      recipient: k.record.recipient,
+      value: k.record.value,
+      context: k.context,
+      piece: k.piece,
+      updated: k.updatedAt,
+    })),
+  );
+});
+
+/** Make or change a record's card: {org, ref, context, piece}. The same
+ *  checks as the page's form. The card waits in Admin; nothing is posted. */
+app.post("/records/card", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const org = String(body.org ?? "").slice(0, 40);
+  const ref = String(body.ref ?? "").slice(0, 120);
+  const context = String(body.context ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const piece = String(body.piece ?? "").trim();
+  const store = await import("../records/store.ts");
+  const cards = await import("../records/cards.ts");
+  const at = await store.loaded(c.env);
+  const r = at ? await store.record(c.env, at, org, ref).catch(() => null) : null;
+  if (!r) return c.json({ error: "That record is not in the file." }, 404);
+  const problem = cards.cardProblem(context, piece);
+  if (problem) return c.json({ error: problem }, 400);
+  const card = await cards.saveCard(c.env.DB, r, context, piece);
+  return c.json({
+    saved: !!card,
+    org,
+    ref,
+    context: card?.context ?? "",
+    piece: card?.piece ?? "",
+  });
+});
+
 /** The workspace's conversations, newest first: id, kind, title, spend.
  *  Read-only; no text. */
 app.get("/write/list", async (c) => {

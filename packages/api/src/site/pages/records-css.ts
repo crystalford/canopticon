@@ -61,6 +61,23 @@ export const RECORDS_CSS = `
 .rc-t th { padding: 0 12px 8px 0; text-align: left; font-size: var(--t-xs); font-weight: 500; color: var(--muted); }
 .rc-t td { padding: 9px 12px 9px 0; border-top: 1px solid var(--hair); color: var(--ink); font-variant-numeric: tabular-nums; }
 .rc-t th:last-child, .rc-t td:last-child { padding-right: 0; text-align: right; }
+.rc-make { margin-bottom: 16px; }
+.rc-quiet.first { margin: 0 0 16px !important; max-width: 64ch; }
+.rc-card { margin: 0 0 18px; }
+.rc-card img, .rc-cards img { display: block; width: 100%; max-width: 640px; height: auto; border-radius: 12px; border: 1px solid var(--hair); }
+.rc-card figcaption { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rc-cf { display: grid; gap: 12px; max-width: 640px; }
+.rc-cf label { display: grid; gap: 5px; }
+.rc-cf label > span { font-size: var(--t-xs); font-weight: 500; color: var(--muted); }
+.rc-cf textarea, .rc-cf input[type="text"] { width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: var(--t-md); line-height: 1.45; resize: vertical; }
+.rc-cf textarea:focus-visible, .rc-cf input:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 1px; border-color: var(--cobalt); }
+.rc-cf .rc-acts { margin: 2px 0 0; }
+.rc-rm { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.rc-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px 20px; }
+.rc-cards img { max-width: none; }
+.rc-cw { margin: 10px 0 0; font-size: var(--t-md); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.rc-cm { margin: 2px 0 0; font-size: var(--t-xs); color: var(--muted); }
+.rc-cards .rc-acts { margin-top: 10px; }
 @media (max-width: 640px) {
   .rc-q { flex-wrap: wrap; }
   .rc-q .btn { flex: 1 1 100%; }
