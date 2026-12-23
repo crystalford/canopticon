@@ -24,6 +24,13 @@ export interface Correction {
 
 export const CORRECTIONS: Correction[] = [
   {
+    date: "2026-12-23",
+    kind: "Corrected",
+    title: "Canada's $180 million for a World Bank climate fund",
+    route: "/articles/canada-world-bank-climate-fund-loans",
+    what: "Said the government's public record leaves out that most of the money is repayable. That is true of the federal grants record. A Global Affairs Canada briefing document for a parliamentary committee appearance in November 2025, before the agreement was signed, calls up to $170 million of it an unconditionally repayable contribution, and it is posted online. The piece now says so and refers to the grants record by name. The figures are unchanged.",
+  },
+  {
     date: "2026-12-16",
     kind: "Corrected",
     title: "India's share of Canada's economic immigration",
