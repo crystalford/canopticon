@@ -119,9 +119,11 @@ describe("the page", () => {
     }
   });
 
-  it("opens on the receipt, and is kept out of the index once it has a query", async () => {
+  it("opens on where the tax went, and is kept out of the index once it has a query", async () => {
     const first = await page();
-    expect(first).toContain("Your receipt for 2025–26");
+    expect(first).toContain("Where your tax went in 2025–26");
+    // The author found "receipt" a metaphor a listener would not follow.
+    expect(first.replace(/value="receipt"/g, "")).not.toMatch(/receipt/i);
     expect(first).toContain("All 794 programs, largest first");
     expect(first).toContain("Old Age Security");
     expect(first).not.toContain('content="noindex');
