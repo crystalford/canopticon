@@ -111,4 +111,5 @@ jobs:
 
       - name: What the desk now reads
         working-directory: packages/api
-        run: pnpm exec wrangler d1 execute canopticon-records --remote --json --command "SELECT k, v FROM meta ORDER BY k" | jq -r '.[0].results[] | "\(.k): \(.v)"'
+        run: |
+          pnpm exec wrangler d1 execute canopticon-records --remote --json --command "SELECT k, v FROM meta ORDER BY k" | jq -r '.[0].results[] | "\(.k) = \(.v)"'

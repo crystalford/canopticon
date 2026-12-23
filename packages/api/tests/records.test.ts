@@ -318,6 +318,16 @@ describe("how the file is loaded", () => {
     expect(wf).not.toMatch(/^\s*push:/m);
   });
 
+  it("keeps every one-line command free of a colon and a space", () => {
+    // GitHub read the file as having no manual trigger when a one-line `run:`
+    // held ": " (2026-12-22): in YAML that starts a new key. A command that
+    // needs one goes in a block (`run: |`).
+    for (const line of wf.split("\n")) {
+      const m = /^\s+run: (?![|>])(.*)$/.exec(line);
+      if (m) expect(m[1], line).not.toContain(": ");
+    }
+  });
+
   it("loads a database of its own, never the site's", () => {
     expect(toml).toContain('binding = "RECORDS"');
     expect(toml).toContain('database_name = "canopticon-records"');
