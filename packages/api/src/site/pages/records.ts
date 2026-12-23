@@ -3,7 +3,8 @@
 // department, amount, date and words, and one page for a single record.
 // Built as a finished page: it works with no script, and on a phone.
 
-import type { GrantRecord } from "../../records/shape";
+import { CONTEXT_MAX, type RecordCard } from "../../records/cards";
+import { type GrantRecord, placeOf } from "../../records/shape";
 import {
   type Ask,
   type Found,
@@ -83,8 +84,7 @@ export const RECIPIENT_TYPES: Record<string, string> = {
   S: "Academia",
 };
 
-const place = (r: { city: string; province: string; country: string }) =>
-  [r.city, r.province, r.country && r.country !== "CA" ? r.country : ""].filter(Boolean).join(", ");
+const place = placeOf;
 
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
@@ -199,6 +199,8 @@ export interface RecordsPage {
   today: string;
   /** Why the database could not answer, in its own words. */
   error?: string;
+  /** How many cards have been made. */
+  cards?: number;
 }
 
 function option(
@@ -306,9 +308,7 @@ export function renderRecords(p: RecordsPage): string {
   const head = adminHead(
     "Records",
     line,
-    p.at
-      ? `<a class="btn" href="${REFRESH_URL}" rel="noopener" title="Starts on GitHub: the job downloads the file again and reloads it">Refresh</a>`
-      : "",
+    `${p.cards ? `<a class="btn" href="/admin/records/cards">Cards (${p.cards})</a>` : ""}${p.at ? `<a class="btn" href="${REFRESH_URL}" rel="noopener" title="Starts on GitHub: the job downloads the file again and reloads it">Refresh</a>` : ""}`,
   );
   const body = p.at
     ? `${form(p)}${chips(p)}${p.error ? `<section class="adm-card rc-none"><h2>The search did not run</h2><p class="rc-err">${esc(p.error)}</p><p>If the file is being reloaded right now, the database is busy until it finishes. Try again in a few minutes.</p></section>` : results(p)}`
@@ -330,8 +330,34 @@ export function renderRecords(p: RecordsPage): string {
 export interface RecordPage {
   record: GrantRecord | null;
   same: Row[];
-  /** What goes under the record's actions (the card form, once there is one). */
-  extra?: string;
+  /** The record's card, if one has been made. */
+  card?: RecordCard | null;
+  flash?: { error?: string | undefined; done?: string | undefined };
+  /** What was typed, when a save was refused. */
+  typed?: { context?: string | undefined; piece?: string | undefined };
+}
+
+export const cardPng = (org: string, ref: string, v = "") =>
+  `/admin/records/card.png?org=${encodeURIComponent(org)}&ref=${encodeURIComponent(ref)}${v ? `&v=${encodeURIComponent(v)}` : ""}`;
+
+/** A file name for a downloaded card. */
+export const cardFile = (ref: string) =>
+  `canopticon-record-${ref
+    .replace(/[^a-z0-9]+/gi, "-")
+    .replace(/^-|-$/g, "")
+    .toLowerCase()}.png`;
+
+/** The record's card: the picture once there is one, and the two things the
+ *  author writes. Everything else on the card comes from the record. */
+function cardSection(r: GrantRecord, p: RecordPage): string {
+  const card = p.card ?? null;
+  const context = p.typed?.context ?? card?.context ?? "";
+  const piece = p.typed?.piece ?? card?.piece ?? "";
+  const hidden = `<input type="hidden" name="org" value="${esc(r.org)}"><input type="hidden" name="ref" value="${esc(r.ref)}">`;
+  const picture = card
+    ? `<figure class="rc-card"><img src="${esc(cardPng(r.org, r.ref, card.updatedAt))}" width="1200" height="675" alt="The card: ${esc(money(r.value))} to ${esc(r.recipient)}${card.context ? `. ${esc(card.context)}` : ""}"><figcaption><a class="btn primary" href="${esc(cardPng(r.org, r.ref, card.updatedAt))}" download="${esc(cardFile(r.ref))}">Download the picture</a>${card.piece ? `<a class="btn" href="${esc(card.piece)}">Open the piece it goes with</a>` : ""}</figcaption></figure>`
+    : "";
+  return `<section class="adm-card rc-make" id="card"><h2>${card ? "The card" : "Make a card"}</h2>${card ? "" : `<p class="rc-quiet first">A picture of this record to post: the amount, the recipient, the department and the dates come from the record. You write one thing, what the record leaves out.</p>`}${picture}<form method="post" action="/op/records/card" class="rc-cf">${hidden}<label><span>What the record leaves out</span><textarea name="context" rows="3" maxlength="${CONTEXT_MAX}" placeholder="One or two plain sentences. About 200 characters fit on the card.">${esc(context)}</textarea></label><label><span>The piece it goes with, if there is one</span><input type="text" name="piece" value="${esc(piece)}" placeholder="/essays/the-name" autocomplete="off"></label><p class="rc-acts"><button class="btn primary" type="submit">${card ? "Save the changes" : "Make the card"}</button></p></form>${card ? `<form method="post" action="/op/records/card/remove" class="rc-rm">${hidden}<button class="btn warn" type="submit">Remove the card</button></form>` : ""}</section>`;
 }
 
 function fact(name: string, value: string, raw = false): string {
@@ -356,6 +382,11 @@ export function renderRecord(p: RecordPage): string {
       ),
     });
   }
+  const flash = p.flash?.error
+    ? `<div class="adm-flash bad">${esc(p.flash.error)}</div>`
+    : p.flash?.done
+      ? `<div class="adm-flash">${esc(p.flash.done)}</div>`
+      : "";
   const source = sourceUrl(r.org, r.ref);
   const top = `<header class="rc-top"><p class="rc-kind">${esc(KINDS[r.kind] ?? "Transfer payment")} · ${esc(r.orgTitle)}</p><p class="rc-big${r.value === null ? " none" : ""}">${esc(money(r.value))}</p>${r.value !== null && exact(r.value) !== money(r.value) ? `<p class="rc-exact">${esc(exact(r.value))}</p>` : ""}<h1>${esc(r.recipient || "No recipient named")}</h1>${r.title && r.title !== r.agreementNumber ? `<p class="rc-title">${esc(r.title)}</p>` : ""}<p class="rc-acts"><a class="btn" href="${esc(source)}" rel="noopener">See it on the government's site</a></p></header>`;
 
@@ -405,6 +436,43 @@ export function renderRecord(p: RecordPage): string {
     signedIn: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("records", `${back}${top}${p.extra ?? ""}${facts}${text}${amended}${same}`),
+    body: adminFrame(
+      "records",
+      `${back}${flash}${top}${cardSection(r, p)}${facts}${text}${amended}${same}`,
+    ),
+  });
+}
+
+// ---- the cards made ---------------------------------------------------------
+
+export function renderCards(
+  cards: RecordCard[],
+  flash: { done?: string | undefined } = {},
+): string {
+  const head = adminHead(
+    "Cards",
+    "Pictures made from single records. Each shows the record and what it leaves out.",
+  );
+  const back = `<p class="rc-back"><a href="/admin/records">‹ Records</a></p>`;
+  const list = cards.length
+    ? `<ul class="rc-cards">${cards
+        .map(
+          (c) =>
+            `<li><a href="${esc(recordHref(c.org, c.ref))}#card"><img loading="lazy" src="${esc(cardPng(c.org, c.ref, c.updatedAt))}" width="1200" height="675" alt="${esc(money(c.record.value))} to ${esc(c.record.recipient)}"></a><p class="rc-cw">${esc(c.record.recipient)}</p><p class="rc-cm">${esc(money(c.record.value))} · ${esc(c.record.orgTitle)} · made ${esc(day(c.createdAt.slice(0, 10)))}</p><p class="rc-acts"><a class="btn sm primary" href="${esc(cardPng(c.org, c.ref, c.updatedAt))}" download="${esc(cardFile(c.ref))}">Download</a><a class="btn sm" href="${esc(recordHref(c.org, c.ref))}#card">Change it</a>${c.piece ? `<a class="btn sm" href="${esc(c.piece)}">The piece</a>` : ""}</p></li>`,
+        )
+        .join("")}</ul>`
+    : `<section class="adm-card rc-none"><h2>No cards yet</h2><p>Open a record and choose Make a card.</p><p><a class="btn primary" href="/admin/records">Search the records</a></p></section>`;
+  return shell({
+    title: "Cards",
+    description: "Admin: cards made from federal records.",
+    path: "/admin/records/cards",
+    noindex: true,
+    signedIn: true,
+    app: true,
+    mainClass: "adm-page",
+    body: adminFrame(
+      "records",
+      `${back}${head}${flash.done ? `<div class="adm-flash">${esc(flash.done)}</div>` : ""}${list}`,
+    ),
   });
 }

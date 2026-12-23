@@ -19,13 +19,42 @@ const server = http.createServer(async (req, res) => {
   try {
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
-    const r = await app.fetch(new Request(`http://local${req.url ?? "/"}`, { headers }), env);
+    let r = await app.fetch(new Request(`http://local${req.url ?? "/"}`, { headers }), env);
+    // A record's card is drawn by resvg compiled to WebAssembly, which the
+    // Worker's bundler loads and this script's runner cannot. Draw it here
+    // with the same library and fonts, so the picture in the page is the
+    // picture the site serves.
+    if (r.status === 404 && (req.url ?? "").startsWith("/admin/records/card.png")) {
+      const png = await recordCardPng(new URL(`http://local${req.url}`).searchParams);
+      if (png) r = new Response(png, { headers: { "content-type": "image/png" } });
+    }
     res.writeHead(r.status, Object.fromEntries(r.headers));
     res.end(Buffer.from(await r.arrayBuffer()));
   } catch (e) {
     res.writeHead(500).end(String(e));
   }
 });
+async function recordCardPng(q: URLSearchParams): Promise<Uint8Array | null> {
+  const { readFileSync } = await import("node:fs");
+  const { createRequire } = await import("node:module");
+  const { Resvg, initWasm } = await import("@resvg/resvg-wasm");
+  const { cardFor } = await import("../src/records/cards.ts");
+  const { recordCardSvg } = await import("../src/records/card.ts");
+  const card = await cardFor(env.DB, q.get("org") ?? "", q.get("ref") ?? "");
+  if (!card) return null;
+  await initWasm(
+    readFileSync(createRequire(import.meta.url).resolve("@resvg/resvg-wasm/index_bg.wasm")),
+  ).catch(() => undefined); // already started
+  const fonts = ["Regular", "Medium", "SemiBold"].map(
+    (w) =>
+      new Uint8Array(readFileSync(new URL(`../src/site/og/fonts/Geist-${w}.ttf`, import.meta.url))),
+  );
+  return new Resvg(recordCardSvg(card.record, card.context), {
+    font: { fontBuffers: fonts, loadSystemFonts: false, defaultFontFamily: "Geist" },
+  })
+    .render()
+    .asPng();
+}
 await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
 const port = (server.address() as { port: number }).port;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });

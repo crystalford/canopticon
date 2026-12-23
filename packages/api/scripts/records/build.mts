@@ -153,7 +153,9 @@ export async function build(
     finishSql(slot, {
       rows,
       sourceRows,
-      loaded: opts.loaded ?? new Date().toISOString().slice(0, 10),
+      // The day in Toronto, where the author reads it.
+      loaded:
+        opts.loaded ?? new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" }),
     }),
   );
   work.close();

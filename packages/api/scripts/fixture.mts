@@ -11,7 +11,11 @@
 
 import type { D1Database } from "@cloudflare/workers-types";
 import { CLIPS, CLIP_FILES } from "./fixture-clips.mts";
-import { fixtureRecords } from "./fixture-records.mts";
+import { fixtureCardRow, fixtureRecords } from "./fixture-records.mts";
+
+// The Records desk's database and one card made from it (fixture-records.mts).
+const RECORDS_DB = await fixtureRecords();
+const RECORD_CARD = await fixtureCardRow(RECORDS_DB);
 
 const ESSAYS = [
   [
@@ -1265,6 +1269,9 @@ function makeDb(): D1Database {
         // The sample clips (fixture-clips.mts): one by id.
         if (/FROM clip_moments m JOIN clip_sources s/i.test(sql) && /m\.id = \?/i.test(sql))
           return CLIPS.find((c) => c.id === bound[0]) ?? null;
+        // The one record card: by its record's department and reference.
+        if (/FROM record_cards/i.test(sql))
+          return bound[0] === RECORD_CARD.org && bound[1] === RECORD_CARD.ref ? RECORD_CARD : null;
         // getResearchStatus binds [userId, label]; the brief download binds
         // [userId, final_piece_id]. Anything else gets the run in flight.
         if (/FROM research_runs/i.test(sql)) {
@@ -1344,6 +1351,7 @@ function makeDb(): D1Database {
         return null;
       },
       async all() {
+        if (/FROM record_cards/i.test(sql)) return { results: [RECORD_CARD] };
         // The sample clips: every list of public cuts, newest day first.
         if (/FROM clip_moments m JOIN clip_sources s/i.test(sql) && /m\.public = 1/i.test(sql))
           return { results: CLIPS };
@@ -1768,7 +1776,7 @@ const env = {
   DB: makeDb(),
   FILES: CLIP_FILES,
   // The Records desk's database: real rows, real SQL (fixture-records.mts).
-  RECORDS: await fixtureRecords(),
+  RECORDS: RECORDS_DB,
   // Workers AI and Vectorize, as far as the search page needs them: a fixed
   // embedding, a fixed answer set, and a rerank that keeps the order. Nothing
   // else at render time calls either (standing rule 5), so a page that starts

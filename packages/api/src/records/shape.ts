@@ -164,6 +164,22 @@ export function english(s: string | undefined): string {
   return tidy((s ?? "").split("|")[0], 300);
 }
 
+/** A place name as it is written, where the file shouts it ("TORONTO"). */
+export function properCase(s: string): string {
+  if (!s || s !== s.toUpperCase() || !/\p{L}{3}/u.test(s)) return s;
+  return s
+    .toLowerCase()
+    .replace(/(^|[\s\-'’.(])(\p{L})/gu, (_m, lead: string, ch: string) => lead + ch.toUpperCase());
+}
+
+/** Where a recipient is: the city, then the province, or the country's code
+ *  where it is not Canada. */
+export function placeOf(r: { city: string; province: string; country: string }): string {
+  return [properCase(r.city), r.province || (r.country && r.country !== "CA" ? r.country : "")]
+    .filter(Boolean)
+    .join(", ");
+}
+
 /** One version of an agreement, as read from one row. */
 export interface Version
   extends Omit<GrantRecord, "amendments" | "firstValue" | "amended" | "history"> {
