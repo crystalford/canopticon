@@ -1,13 +1,14 @@
-// / — the front page (2026-11-29, from the "Next Front" design the author
-// approved; brought up to the Library, fields, collections and methods on
-// 2026-12-02): the masthead with the seven sections and the Library; the
-// newest theory as one panel; News and the newest pieces as cards; one chain
-// from a question to a method; theories and the methods built from them; one
-// panel to follow along; the author's picked essays and briefs as rows; the
-// Checked series beside the proposals; the seven fields; the words coined
-// here. A card is a piece in miniature: its drawing on a wash, then what it
-// is, its title and sentence. On a phone each row of cards scrolls sideways.
+// / — the front page. Rebuilt on 2026-12-22 around what is newest, after the
+// author asked for an upgrade across the site: a short masthead with the
+// signup in it; the newest news piece beside the newest video (the page had
+// shown no video, though clips are most of the daily work); a dated list of
+// everything else that is new; then the standing work: theories, methods, one
+// chain from a question to a method, the author's picked essays, the Checked
+// series beside the proposals, and the ways in by kind and by field. On a
+// phone the first piece is on the first screen. No piece is shown twice.
 
+import { dayWords } from "../../clips/data";
+import { type ClipCard, recentClips, runTime } from "../../clips/shelf";
 import { AUTHOR } from "../author";
 import { catalog } from "../catalog";
 import type { Article, Paper, Theory } from "../content/store";
@@ -20,7 +21,7 @@ import {
   libraryItems,
   term,
 } from "../content/store";
-import { allTags, libraryRowForRoute, writingFor } from "../data";
+import { libraryRowForRoute, writingFor } from "../data";
 import { SITE_HEAD, SITE_LINE, SITE_SUB, esc, shell } from "../layout";
 import { inline } from "../md";
 import { termMark } from "../term-mark";
@@ -31,6 +32,7 @@ import { coverFor } from "./covers";
 import {
   type Entry,
   entryCard,
+  entryDate,
   entryList,
   entryOfItem,
   entryOfMethod,
@@ -82,26 +84,84 @@ function writingEntry(a: Article | Paper): Entry {
 
 const live = (a: Article) => !a.withdrawn;
 
-/** The newest theory, as one panel: its chart, its few words, its
- *  sentence and what helps. */
-function featured(t: Theory): string {
-  // Its chart, as on every cover (covers.ts): the emblem's washes and glows
-  // belonged to the earlier style.
-  const fig = coverFor(entryOfTheory(t).subject, `ft-${t.slug}`);
-  return `<a href="/theories/${esc(t.slug)}" class="ft" aria-label="${esc(t.title)}, the newest theory"><span class="ft-fig">${fig}</span><span class="ft-say"><span class="ft-new">New theory</span>${t.glance_words ? `<span class="ft-w">${esc(t.glance_words)}</span>` : ""}<span class="ft-s"><b>${esc(t.title)}.</b> ${inline(t.glance_sentence ?? t.dek)}</span>${t.cycle_exit ? `<span class="sv-help"><b>What helps</b>${inline(t.cycle_exit)}</span>` : ""}</span></a>`;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The newest news piece, large: its cover, what it is, its title and its
+ *  sentence. Two more follow as plain lines. */
+function leadColumn(list: Entry[]): string {
+  const [lead, ...rest] = list;
+  if (!lead) return "";
+  const also = rest
+    .slice(0, 2)
+    .map(
+      (e) =>
+        `<a href="${esc(e.route)}" class="fp-also"><span class="fp-also-t">${esc(e.title)}</span><span class="fp-also-d">${esc(entryDate(e.date))}</span></a>`,
+    )
+    .join("");
+  return `<div class="fp-col"><div class="sec-h fp-sh"><h2 id="fp-news">News</h2><a href="/news" class="sec-a">All news</a></div><a href="${esc(lead.route)}" class="fp-lead"><span class="fp-lead-c">${coverFor(lead.subject, `fp-${lead.route.replace(/[^a-z0-9]+/gi, "-")}`)}</span><span class="fp-lead-b"><span class="ent-k"><b>${esc(lead.type)}</b>${esc([lead.facts, entryDate(lead.date)].filter(Boolean).join(", "))}</span><span class="fp-lead-t">${esc(lead.title)}</span>${lead.sentence ? `<span class="fp-lead-s">${inline(lead.sentence)}</span>` : ""}</span></a>${also ? `<div class="fp-alsos">${also}</div>` : ""}</div>`;
 }
 
-function newest(skip: Set<string>): { html: string; shown: Set<string> } {
-  // Essays, briefs, methods and proposals, from the Library's own list.
+/** The newest clips: one large still, then two as lines. The class names
+ *  begin "clip-", which is what keeps ads off any page that shows a clip
+ *  (adsAllowed in layout.ts). */
+function videoColumn(list: ClipCard[]): string {
+  const [top, ...rest] = list;
+  if (!top) return "";
+  const meta = (c: ClipCard) => `${esc(cap(c.where))}, ${esc(dayWords(c.day))}`;
+  const still = (c: ClipCard, w: number, h: number) =>
+    `<span class="clip-thumb"><img src="/clips/${esc(c.id)}.jpg" alt="" loading="lazy" width="${w}" height="${h}">${c.seconds ? `<span class="clip-dur">${runTime(c.seconds)}</span>` : ""}</span>`;
+  const more = rest
+    .slice(0, 2)
+    .map(
+      (c) =>
+        `<a href="/clips/${esc(c.id)}" class="clip-fp sm">${still(c, 160, 90)}<span class="clip-fp-b"><span class="clip-t">${esc(c.title)}</span><span class="clip-m">${meta(c)}</span></span></a>`,
+    )
+    .join("");
+  return `<div class="fp-col"><div class="sec-h fp-sh"><h2 id="fp-video">Video</h2><a href="/videos" class="sec-a">All videos</a></div><a href="/clips/${esc(top.id)}" class="clip-fp big">${still(top, 640, 360)}<span class="clip-fp-b"><span class="clip-t">${esc(top.title)}</span><span class="clip-m">${meta(top)}</span>${top.dek ? `<span class="clip-q">${esc(top.dek)}</span>` : ""}</span></a>${more}</div>`;
+}
+
+/** The top of the page: the newest news piece beside the newest video. With
+ *  no clip to show, the news piece takes the width. */
+function topSection(): { html: string; shown: Set<string> } {
+  const news = newsEntries().slice(0, 3);
+  const video = videoColumn(recentClips(3));
+  const lead = leadColumn(news);
+  if (!lead && !video) return { html: "", shown: new Set() };
+  return {
+    html: `<section class="fp-top${video && lead ? "" : " solo"}" aria-label="Newest">${lead}${video}</section>`,
+    shown: new Set(news.map((e) => e.route)),
+  };
+}
+
+/** Everything else that is new, as a dated list: a piece of any kind, its
+ *  date and what it is. */
+function latest(skip: Set<string>): { html: string; shown: Set<string> } {
   const all: Entry[] = catalog()
-    .filter((i) => ["essay", "brief", "method", "proposal"].includes(i.type) && !skip.has(i.route))
-    .slice(0, 3)
+    .filter(
+      (i) =>
+        ["essay", "brief", "theory", "method", "proposal", "report"].includes(i.type) &&
+        i.date &&
+        // Lab notes are research for the author's own products.
+        i.field !== "Lab notes" &&
+        !skip.has(i.route),
+    )
+    .slice(0, 8)
     .map((i) => i.entry);
-  const html = `<section class="sec" aria-labelledby="n-h"><div class="sec-h"><h2 id="n-h">Newest</h2><a href="/library" class="sec-a">The whole Library</a></div>${cards(all)}</section>`;
-  return { html, shown: new Set(all.map((e) => e.route)) };
+  if (!all.length) return { html: "", shown: new Set() };
+  const rows = all
+    .map(
+      (e) =>
+        `<a href="${esc(e.route)}" class="fp-r"><span class="fp-r-d">${esc(entryDate(e.date))}</span><span class="fp-r-k">${esc(e.type)}</span><span class="fp-r-t">${esc(e.title)}</span></a>`,
+    )
+    .join("");
+  return {
+    html: `<section class="sec fp-latest" aria-labelledby="n-h"><div class="sec-h fp-sh"><h2 id="n-h">Latest</h2><a href="/library" class="sec-a">The whole Library</a></div><div class="fp-rows">${rows}</div></section>`,
+    shown: new Set(all.map((e) => e.route)),
+  };
 }
 
-function theoriesSection(list: Theory[]): string {
+function theoriesSection(all: Theory[], skip: Set<string>): string {
+  const list = all.filter((x) => !skip.has(`/theories/${x.slug}`));
   if (!list.length) return "";
   return `<section class="sec" aria-labelledby="t-h"><div class="sec-h"><h2 id="t-h">Theories</h2><a href="/theories" class="sec-a">All ${allTheories().length} theories</a></div><p class="sec-p">Ideas with a name. Each says what happens, why, how well the evidence supports it, and what helps.</p>${cards(list.slice(0, 3).map(entryOfTheory))}</section>`;
 }
@@ -122,23 +182,13 @@ function chainSection(): string {
   return `<section class="sec" aria-labelledby="c-h"><div class="sec-h"><h2 id="c-h">From a question to a method</h2><a href="/about#how" class="sec-a">How a piece is built</a></div><p class="sec-p">Each piece here leaves something behind: a pattern with a name, a claim set against the figures, or steps anyone can run. One chain, start to finish:</p>${chainHtml()}</section>`;
 }
 
-/** News (2026-11-30): the three newest pieces on current stories. */
-function newsSection(): { html: string; shown: Set<string> } {
-  const list = newsEntries().slice(0, 3);
-  if (!list.length) return { html: "", shown: new Set() };
-  return {
-    html: `<section class="sec" aria-labelledby="nw-h"><div class="sec-h"><h2 id="nw-h">News</h2><a href="/news" class="sec-a">All news</a></div><p class="sec-p">Current stories in Canadian politics and the economy, with the figures in the coverage set side by side.</p>${cards(list)}</section>`,
-    shown: new Set(list.map((e) => e.route)),
-  };
-}
-
 function essaysSection(skip: Set<string>): string {
   const picks = FRONT_PICKS.flatMap((slug) => {
     const a = article(slug);
     return a && live(a) ? [writingEntry(a)] : [];
   })
     .filter((e) => !skip.has(e.route))
-    .slice(0, 6);
+    .slice(0, 5);
   if (!picks.length) return "";
   return `<section class="sec" aria-labelledby="w-h"><div class="sec-h"><h2 id="w-h">Essays and briefs</h2><a href="/essays" class="sec-a">All essays</a><a href="/research?type=brief" class="sec-a two">All briefs</a></div><p class="sec-p">Arguments, short and long, and briefs that each answer one question from the research. A few to start with:</p>${entryList(picks)}</section>`;
 }
@@ -180,22 +230,6 @@ function collectionsSection(): string {
   )}</section>`;
 }
 
-/** The seven fields (and the tags that run across them): the other way into
- *  the Library, by what a piece is about. */
-function fieldsSection(): string {
-  const tiles = fields()
-    .map(
-      (f) =>
-        `<a href="/topics/${esc(topicSlug(f.name))}" class="hp-f"><b>${esc(f.name)}</b><span>${esc(f.note)}</span></a>`,
-    )
-    .join("");
-  const tags = allTags()
-    .slice(0, 6)
-    .map((t) => t.name);
-  const tagTile = `<a href="/tags" class="hp-f t"><b>Tags</b><span>Places, people and subjects that run across the fields${tags.length ? `: ${esc(tags.join(", "))} and more.` : "."}</span></a>`;
-  return `<section class="sec" aria-labelledby="f-h"><div class="sec-h"><h2 id="f-h">Browse by field</h2><a href="/library" class="sec-a">The whole Library</a></div><p class="sec-p">Every piece is filed under one field, whatever kind of piece it is.</p><div class="hp-fs">${tiles}${tagTile}</div></section>`;
-}
-
 function wordsSection(): string {
   const terms = NAMED_HERE.flatMap((id) => {
     const t = term(id);
@@ -209,21 +243,12 @@ function wordsSection(): string {
   return `<section class="sec" aria-labelledby="l-h"><div class="sec-h"><h2 id="l-h">Words coined here</h2><a href="/lexicon" class="sec-a">The Lexicon</a></div><div class="wds">${terms.join("")}<a href="/questions" class="wd q"><span class="wd-t"><b>Open questions</b><span>${open} the research raised and could not settle</span></span></a></div></section>`;
 }
 
-/** The signup the hero features (2026-12-02): the dark Follow panel, stood
- *  beside the site line, with the ways to follow only part of the site. */
-function signup(): string {
-  const only = (
-    [
-      ["/follow?kind=theory", "New theories"],
-      ["/follow?kind=method", "New methods"],
-      ["/follow?kind=news", "News"],
-      ["/follow", "Choose fields"],
-      ["/feed.xml", "RSS"],
-    ] as const
-  )
-    .map(([href, label]) => `<a href="${href}">${label}</a>`)
-    .join("");
-  return `<div class="fl hero-f"><span class="fl-l"><b>New work, once a week</b><span>One email, sent only when something new is published. Free, and one click to stop.</span></span><form class="fl-f" method="get" action="/follow" aria-label="Follow by email"><label for="home-email" class="vh">Email address</label><input id="home-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit">Follow along</button></form><span class="fl-k"><span>Or only part of it:</span>${only}</span></div>`;
+/** The masthead (2026-12-22): what the site is, in its own plain words, and
+ *  the signup beside it, short enough that the first piece is on the first
+ *  screen of a phone. The dark Follow panel the author chose stays; its links
+ *  to follow part of the site are one link to Follow. */
+function masthead(): string {
+  return `<section class="fp-mast" aria-labelledby="mast-h"><div class="fp-mast-l"><h1 id="mast-h" class="fp-h">${esc(SITE_HEAD)}</h1><p class="fp-sub">${esc(SITE_SUB)}</p></div><div class="fp-follow"><b>New work, once a week</b><form class="fl-f" method="get" action="/follow" aria-label="Follow by email"><label for="home-email" class="vh">Email address</label><input id="home-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit">Follow along</button></form><span class="fp-follow-k">Free, and one click to stop. <a href="/follow">Follow only part of the site</a></span></div></section>`;
 }
 
 /** One small drawing per section, in the line weight of the theory figures:
@@ -256,15 +281,9 @@ const ICONS = {
   ),
 };
 
-/** The hero (2026-12-02, the author's ask): what the site is, in its own
- *  plain words, beside a signup. The section tiles that stood here moved
- *  down the page (sectionsSection). */
-function hero(): string {
-  return `<section class="mast hero" aria-labelledby="mast-h"><div class="hero-l"><h1 id="mast-h" class="mast-h">${esc(SITE_HEAD)}</h1><p class="mast-p">${esc(SITE_SUB)}</p><p class="hero-go"><a href="/theories" class="btn tall">Start with the theories</a><a href="/library" class="btn tall">Browse the Library</a><a href="/about" class="btn tall ghost">About</a></p></div>${signup()}</section>`;
-}
-
-/** The seven sections and the Library, as tiles: what a section is for.
- *  No counts: what a section is for says more than how full it is. */
+/** The ways in (2026-12-22): the seven sections and the Library as tiles,
+ *  then the seven fields and the tags as one line of links. No counts: what
+ *  a section is for says more than how full it is. */
 function sectionsSection(): string {
   const steps: Array<[string, string, string, string]> = [
     [
@@ -312,7 +331,11 @@ function sectionsSection(): string {
         `<a href="${href}" class="lad-s${href === "/library" ? " lad-lib" : ""}"><span class="lad-i" aria-hidden="true">${icon}</span><span class="lad-t">${name}</span><span class="lad-d">${what}</span></a>`,
     )
     .join("");
-  return `<section class="sec" aria-labelledby="k-h"><div class="sec-h"><h2 id="k-h">What’s here</h2><a href="/about" class="sec-a">About the site</a></div><p class="sec-p">Eight ways in, by the kind of piece.</p><nav class="lad" aria-label="Sections">${strip}</nav></section>`;
+  const byField = [
+    ...fields().map((f) => `<a href="/topics/${esc(topicSlug(f.name))}">${esc(f.name)}</a>`),
+    `<a href="/tags">Tags</a>`,
+  ].join("");
+  return `<section class="sec fp-dir" aria-labelledby="k-h"><div class="sec-h"><h2 id="k-h">What’s here</h2><a href="/about" class="sec-a">About the site</a></div><nav class="lad" aria-label="Sections">${strip}</nav><nav class="fp-fields" aria-label="Fields"><span>By field</span>${byField}</nav></section>`;
 }
 
 export function renderFront(opts: { signedIn?: boolean } = {}): string {
@@ -350,13 +373,11 @@ export function renderFront(opts: { signedIn?: boolean } = {}): string {
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
     body: (() => {
       const theories = [...allTheories()].sort((a, b) => b.date.localeCompare(a.date));
-      const top = theories[0];
-      const skip = new Set(top ? [`/theories/${top.slug}`] : []);
-      const nw = newsSection();
-      for (const r of nw.shown) skip.add(r);
-      const n = newest(skip);
-      for (const r of nw.shown) n.shown.add(r);
-      return `${hero()}${top ? featured(top) : ""}${nw.html}${n.html}${chainSection()}${theoriesSection(theories.slice(1))}${methodsSection(n.shown)}${essaysSection(n.shown)}${collectionsSection()}${sectionsSection()}${fieldsSection()}${wordsSection()}`;
+      const top = topSection();
+      const shown = new Set(top.shown);
+      const l = latest(shown);
+      for (const r of l.shown) shown.add(r);
+      return `${masthead()}${top.html}${l.html}${theoriesSection(theories, shown)}${methodsSection(shown)}${chainSection()}${essaysSection(shown)}${collectionsSection()}${sectionsSection()}${wordsSection()}`;
     })(),
   });
 }
