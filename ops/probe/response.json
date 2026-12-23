@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T17:14:26Z",
-  "run_id": "51391590049",
+  "requested_at": "2026-12-23T17:15:04Z",
+  "run_id": "51391690635",
   "method": "GET",
-  "path": "/v1/admin/records?q=coffee%20Guatemala&sort=largest",
+  "path": "/v1/admin/records?q=coffee%20Honduras&sort=oldest",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"coffee Guatemala\",\n    \"sort\": \"largest\"\n  },\n  \"ms\": 19,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"coffee Honduras\",\n    \"sort\": \"oldest\"\n  },\n  \"ms\": 92,\n  \"count\": 4,\n  \"total\": 34263970,\n  \"rows\": [\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"GC-2018-Q2-00014\",\n      \"recipient\": \"CARE Canada\",\n      \"title\": \"Promoting Rural Economic Development for Women and Youth in the Lempa Region - PROLEMPA\",\n      \"value\": 12000000,\n      \"start\": \"2017-07-18\"\n    },\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"064-2021-2022-Q4-00071\",\n      \"recipient\": \"SOCODEVI - Canadian Cooperation Society for International Development\",\n      \"title\": \"SABORES de Honduras: Empowering Women and Youth in Coffee and Honey Value Chains\",\n      \"value\": 10500000,\n      \"start\": \"2022-02-18\"\n    },\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"064-2024-2025-Q2-00083\",\n      \"recipient\": \"Mennonite Economic Development\",\n      \"title\": \"Opportunities for Circular and Inclusive Diversification in Agriculture\",\n      \"value\": 11730000,\n      \"start\": \"2024-01-31\"\n    },\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"064-2024-2025-Q3-CFLI-0083\",\n      \"recipient\": \"Educate2Envision International\",\n      \"title\": \"Contribution to Educate2Envision International\",\n      \"value\": 33970,\n      \"start\": \"2024-10-29\"\n    }\n  ]\n}"
 }
