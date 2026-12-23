@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T16:08:06Z",
-  "run_id": "51377468069",
+  "requested_at": "2026-12-23T16:08:35Z",
+  "run_id": "51377571627",
   "method": "GET",
-  "path": "/v1/admin/records?q=loans%20CESR&org=dfatd-maecd&from=2026-03-13&to=2026-03-13",
+  "path": "/v1/admin/records?q=lending%20CESR&org=dfatd-maecd&from=2026-03-13&to=2026-03-13",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"loans CESR\",\n    \"org\": \"dfatd-maecd\",\n    \"from\": \"2026-03-13\",\n    \"to\": \"2026-03-13\"\n  },\n  \"ms\": 81,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"lending CESR\",\n    \"org\": \"dfatd-maecd\",\n    \"from\": \"2026-03-13\",\n    \"to\": \"2026-03-13\"\n  },\n  \"ms\": 83,\n  \"count\": 1,\n  \"total\": 180000000,\n  \"rows\": [\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"064-2025-2026-Q4-0212\",\n      \"recipient\": \"IBRD Trust Funds - World Bank\",\n      \"title\": \"WORLD BANK CLEAN ENERGY AND SIDS RESILIENCE FACILITY (CESR)\",\n      \"value\": 180000000,\n      \"start\": \"2026-03-13\"\n    }\n  ]\n}"
 }
