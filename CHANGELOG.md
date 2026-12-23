@@ -21,6 +21,15 @@ product became the publication.
 - `packages/api/tests/instructions.test.ts` keeps `CLAUDE.md` under 40 KB and
   checks every area file it names exists.
 
+- The same day, fifteen source files that nothing in the running app, its
+  scripts or its probes reached were removed (1,720 lines: the graph era's
+  `roles/`, `consolidation.ts`, `standing-answer.ts`, `openparliament.ts`,
+  `resurface.ts`, `operator/data.ts`, `piece-figures.ts`) with the one test of
+  them. Found by following every import from `src/index.ts` and `scripts/`.
+  The old public site (`src/public`, about 11,000 lines) and the graph-era
+  `/v1` routes are still mounted behind the new site and were left alone:
+  taking them out means retiring routes one at a time.
+
 ## 2026-11-05, evening — Research writes from notes, section by section
 
 - New research conversations work the way research agents that do this
