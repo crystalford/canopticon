@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T15:49:59Z",
-  "run_id": "51373573959",
+  "requested_at": "2026-12-23T15:50:25Z",
+  "run_id": "51373677249",
   "method": "GET",
-  "path": "/v1/admin/records?q=BlueOrchard&org=dfatd-maecd&from=2025-10-01&min=5000000&sort=new",
+  "path": "/v1/admin/records?q=Alinea&org=dfatd-maecd&from=2025-10-01&min=5000000&sort=new",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"BlueOrchard\",\n    \"org\": \"dfatd-maecd\",\n    \"min\": 5000000,\n    \"from\": \"2025-10-01\"\n  },\n  \"ms\": 19,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"Alinea\",\n    \"org\": \"dfatd-maecd\",\n    \"min\": 5000000,\n    \"from\": \"2025-10-01\"\n  },\n  \"ms\": 80,\n  \"count\": 2,\n  \"total\": 14700000,\n  \"rows\": [\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"064-2025-2026-Q4-0201\",\n      \"recipient\": \"Alinea International Ltd\",\n      \"title\": \"Women’s Employment in Green Economy Enterprises (WE-GREEN)\",\n      \"value\": 9700000,\n      \"start\": \"2026-03-11\"\n    },\n    {\n      \"org\": \"dfatd-maecd\",\n      \"ref\": \"064-2026-2027-Q1-0083\",\n      \"recipient\": \"Alinea International Ltd\",\n      \"title\": \"Ukraine Ministry of Veterans Affairs Institutional Strengthening (Vet-IS)\",\n      \"value\": 5000000,\n      \"start\": \"2026-05-15\"\n    }\n  ]\n}"
 }
