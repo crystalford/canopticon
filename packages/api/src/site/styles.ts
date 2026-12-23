@@ -3088,6 +3088,9 @@ a.lad-s:nth-child(6) .lad-i { background: var(--sand-wash); color: var(--ink); }
 .ta-hh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; }
 .ta-hh label { font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
 .ta-hh input { width: 8ch; }
+.ta-hh .td-dollar input { width: 9ch; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.ta-hh .td-dollar input:focus { outline: none; }
+.ta-modes { margin-top: 4px; }
 @media (max-width: 860px) {
   .ta-form { position: static; }
   .ta-leg, .ta-labels { grid-template-columns: repeat(2, minmax(0, 1fr)); }

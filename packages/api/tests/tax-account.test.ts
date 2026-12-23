@@ -109,6 +109,29 @@ describe("the say", () => {
   });
 });
 
+describe("choosing from what you already paid for", () => {
+  it("shows on every program what your own tax put there last year", async () => {
+    const first = OPEN[0];
+    const second = OPEN[1];
+    if (!first || !second) throw new Error("no open programs");
+    const html = await page(`?v=say&m=own&tax=9000&p=${first.code}.50`);
+    const paid = costTo(9000, first);
+    expect(html).toContain(
+      `Last year, ${cash(paid)} of your tax went here. With your choice, ${cash(paid + 50)}.`,
+    );
+    expect(html).toContain(`Last year, ${cash(costTo(9000, second))} of your tax went here.`);
+    expect(html).toContain("starting with the ones your tax paid the most into");
+    expect(html).toContain("Federal income tax you paid last year");
+    expect(await page("?v=say&tax=9000")).toContain("From your tax last year");
+  });
+
+  it("says nothing about last year when no tax is entered", async () => {
+    const html = await page(`?v=say&m=own&tax=0&p=${OPEN[0]?.code}.50`);
+    expect(html).not.toContain("Last year,");
+    expect(html).toContain("largest first");
+  });
+});
+
 describe("the page", () => {
   it("is marked a concept and wears no government name of its own", async () => {
     for (const q of ["", "?v=say", "?v=back", "?v=debt"]) {
