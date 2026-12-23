@@ -40,6 +40,16 @@ database_name = "canopticon"
 database_id = "PLACEHOLDER_FILLED_BY_DEPLOY_WORKFLOW"
 migrations_dir = "../../supabase/migrations"
 
+# The records desk's database (2026-12-22, src/records/shape.ts): federal
+# grants and contributions, about 1.4 million rows. Apart from `canopticon`
+# because an import blocks a database while it runs. Created and its id
+# filled in by the deploy workflow, as above. It has no migrations: the
+# loader (.github/workflows/records-load.yml) makes its tables on each load.
+[[d1_databases]]
+binding = "RECORDS"
+database_name = "canopticon-records"
+database_id = "RECORDS_ID_FILLED_BY_THE_DEPLOY"
+
 # R2 buckets — created via deploy workflow with
 # `wrangler r2 bucket create canopticon-files`.
 [[r2_buckets]]

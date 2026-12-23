@@ -6,6 +6,11 @@ export interface Env {
   FILES: R2Bucket;
   EMBEDDINGS: VectorizeIndex;
   AI: Ai;
+  // The records desk's own database (2026-12-22, src/records/shape.ts):
+  // federal grants and contributions. Apart from DB because loading the
+  // file blocks a database while it runs. Missing until the deploy has
+  // created it; the desk then says nothing is loaded.
+  RECORDS?: D1Database;
 
   // Anthropic — optional escape hatch. When unset, Workers AI handles
   // every role.

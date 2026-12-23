@@ -417,6 +417,42 @@ app.get("/admin", async (c) => {
   );
 });
 
+// Records: every federal grant and contribution, searchable (2026-12-22,
+// src/records/). Reads the RECORDS database; writes nothing.
+app.get("/admin/records", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/records"), { status: 401 });
+  const store = await import("../records/store");
+  const { askOf, renderRecords } = await import("./pages/records");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+  const ask = askOf((k) => c.req.query(k), today);
+  const at = await store.loaded(c.env);
+  if (!at) return html(renderRecords({ at: null, ask, orgs: [], found: null, today }));
+  try {
+    const [orgs, found] = await Promise.all([
+      store.orgs(c.env, at.slot),
+      store.search(c.env, at, ask),
+    ]);
+    return html(renderRecords({ at, ask, orgs, found, today }));
+  } catch (e) {
+    return html(
+      renderRecords({ at, ask, orgs: [], found: null, today, error: (e as Error).message }),
+    );
+  }
+});
+
+app.get("/admin/records/record", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/records"), { status: 401 });
+  const store = await import("../records/store");
+  const { renderRecord } = await import("./pages/records");
+  const at = await store.loaded(c.env);
+  const org = (c.req.query("org") ?? "").slice(0, 40);
+  const ref = (c.req.query("ref") ?? "").slice(0, 120);
+  const record =
+    at && org && ref ? await store.record(c.env, at, org, ref).catch(() => null) : null;
+  const same = at && record ? await store.sameRecipient(c.env, at, record).catch(() => []) : [];
+  return html(renderRecord({ record, same }), { status: record ? 200 : 404 });
+});
+
 // Traffic: who reads the site, from Google Analytics (2026-12-17,
 // site/traffic.ts).
 app.get("/admin/traffic", async (c) => {

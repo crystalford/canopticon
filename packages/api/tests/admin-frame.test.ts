@@ -185,6 +185,7 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Writing",
       "Clips",
       "Studio",
+      "Records",
       "Send out",
       "Brand",
       "Settings",

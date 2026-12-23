@@ -80,6 +80,28 @@ jobs:
         working-directory: packages/api
         run: pnpm exec wrangler d1 migrations apply canopticon --remote
 
+      # --- The records desk's database (2026-12-22) -------------------
+      # Federal grants and contributions, in a database of its own. Created
+      # here if missing; its tables are made by records-load.yml, not by
+      # migrations.
+      - name: Ensure the records database and patch wrangler.toml
+        working-directory: packages/api
+        run: |
+          set +e
+          output=$(pnpm exec wrangler d1 create canopticon-records 2>&1)
+          code=$?
+          echo "$output"
+          if [ $code -ne 0 ] && ! echo "$output" | grep -qiE "already exists|already created|duplicate"; then
+            exit $code
+          fi
+          set -e
+          REC_ID=$(pnpm exec wrangler d1 list --json | jq -r '.[] | select(.name=="canopticon-records") | .uuid')
+          if [ -z "$REC_ID" ] || [ "$REC_ID" = "null" ]; then
+            echo "Failed to resolve the records database_id"; exit 1
+          fi
+          echo "Using records database_id=$REC_ID"
+          sed -i "s/RECORDS_ID_FILLED_BY_THE_DEPLOY/$REC_ID/" wrangler.toml
+
       # --- R2 bucket -------------------------------------------------
       - name: Ensure R2 bucket
         working-directory: packages/api

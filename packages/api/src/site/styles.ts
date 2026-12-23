@@ -24,6 +24,7 @@ import {
 import { coverRules, coverTokens } from "./pages/cover-tokens";
 import { emblemRules, emblemTokens } from "./pages/emblems";
 import { FRONT_CSS } from "./pages/front-css";
+import { RECORDS_CSS } from "./pages/records-css";
 import { STUDIO_CSS } from "./pages/studio-css";
 
 export const SITE_CSS = `
@@ -3304,6 +3305,7 @@ ${BRAND_CSS}
   .entr-b .ent-s { font-size: var(--t-ui); line-height: 1.5; color: var(--ink-2); }
 }
 ${FRONT_CSS}
+${RECORDS_CSS}
 ${SOURCES_CSS}
 ${SOURCES_ADMIN_CSS}
 ${PIPELINE_CSS}

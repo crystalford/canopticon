@@ -11,6 +11,7 @@
 
 import type { D1Database } from "@cloudflare/workers-types";
 import { CLIPS, CLIP_FILES } from "./fixture-clips.mts";
+import { fixtureRecords } from "./fixture-records.mts";
 
 const ESSAYS = [
   [
@@ -1766,6 +1767,8 @@ const env = {
   SESSION_SECRET,
   DB: makeDb(),
   FILES: CLIP_FILES,
+  // The Records desk's database: real rows, real SQL (fixture-records.mts).
+  RECORDS: await fixtureRecords(),
   // Workers AI and Vectorize, as far as the search page needs them: a fixed
   // embedding, a fixed answer set, and a rerank that keeps the order. Nothing
   // else at render time calls either (standing rule 5), so a page that starts
