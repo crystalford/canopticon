@@ -10,6 +10,7 @@
 // real app render something worth looking at.
 
 import type { D1Database } from "@cloudflare/workers-types";
+import { CLIPS, CLIP_FILES } from "./fixture-clips.mts";
 
 const ESSAYS = [
   [
@@ -1260,6 +1261,9 @@ function makeDb(): D1Database {
         return stmt;
       },
       async first() {
+        // The sample clips (fixture-clips.mts): one by id.
+        if (/FROM clip_moments m JOIN clip_sources s/i.test(sql) && /m\.id = \?/i.test(sql))
+          return CLIPS.find((c) => c.id === bound[0]) ?? null;
         // getResearchStatus binds [userId, label]; the brief download binds
         // [userId, final_piece_id]. Anything else gets the run in flight.
         if (/FROM research_runs/i.test(sql)) {
@@ -1339,6 +1343,9 @@ function makeDb(): D1Database {
         return null;
       },
       async all() {
+        // The sample clips: every list of public cuts, newest day first.
+        if (/FROM clip_moments m JOIN clip_sources s/i.test(sql) && /m\.public = 1/i.test(sql))
+          return { results: CLIPS };
         if (/FROM drafts WHERE user_id/i.test(sql))
           return { results: [READ_ROW, RESEARCH_ROW, DRAFT_ROW] };
         if (/FROM draft_messages/i.test(sql))
@@ -1752,6 +1759,7 @@ const env = {
   LOG_LEVEL: "error",
   SESSION_SECRET,
   DB: makeDb(),
+  FILES: CLIP_FILES,
   // Workers AI and Vectorize, as far as the search page needs them: a fixed
   // embedding, a fixed answer set, and a rerank that keeps the order. Nothing
   // else at render time calls either (standing rule 5), so a page that starts
