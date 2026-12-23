@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T16:26:25Z",
-  "run_id": "51381442829",
+  "requested_at": "2026-12-23T16:26:47Z",
+  "run_id": "51381528491",
   "method": "GET",
-  "path": "/v1/admin/records?q=CACF%20lending",
+  "path": "/v1/admin/records?q=CACF%20loans",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"CACF lending\"\n  },\n  \"ms\": 73,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"CACF loans\"\n  },\n  \"ms\": 45,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
 }
