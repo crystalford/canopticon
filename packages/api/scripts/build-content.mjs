@@ -618,7 +618,7 @@ function checkablePieces(articles, theories) {
  *  banners, cover styles and clip looks made to show what Canopticon is.
  *  Every file named must be in content/brand/files; dates are real; a line's
  *  status and an entry's kind come from fixed lists. */
-const BRAND_KINDS = ["Logo", "Banner", "Covers", "Clips", "Site", "Ad", "Video"];
+const BRAND_KINDS = ["Logo", "Banner", "Covers", "Cards", "Clips", "Site", "Ad", "Video"];
 const LINE_STATUS = ["in use", "on banners", "tried", "dropped"];
 function brandBook(failures) {
   const path = join(CONTENT, "brand", "brand.json");
