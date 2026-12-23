@@ -390,15 +390,21 @@ function modeCards(a: Account): string {
     .join("")}</div>`;
 }
 
-function sayParliament(): string {
+/** What this taxpayer's own tax put into a program last year, as a sentence.
+ *  The choosing page shows it on every line, so a choice starts from what the
+ *  person already paid for (the author: adding $50 or $250 felt blind). */
+const lastYear = (a: Account, p: Program) =>
+  a.tax > 0 ? `Last year, ${cash(costTo(a.tax, p))} of your tax went here.` : "";
+
+function sayParliament(a: Account): string {
   const rows = OPEN.slice(0, 8)
     .map(
       (p) =>
-        `<tr><th scope="row">${esc(p.name)}<span class="cs-p">${esc(p.dept)}</span></th><td>${cash((SHARE * p.cost) / OPEN_TOTAL)}</td></tr>`,
+        `<tr><th scope="row">${esc(p.name)}<span class="cs-p">${esc(p.dept)}</span></th>${a.tax > 0 ? `<td>${cash(costTo(a.tax, p))}</td>` : ""}<td>${cash((SHARE * p.cost) / OPEN_TOTAL)}</td></tr>`,
     )
     .join("");
   return `<p class="td-n">Your ${money(SHARE)} is spread over the ${OPEN.length} open programs in the same proportions as Parliament's budget. Nothing changes. These are the eight largest:</p>
-<table class="td-t cs-t"><thead><tr><th scope="col">Program</th><th scope="col">From your share</th></tr></thead><tbody>${rows}</tbody></table>`;
+<table class="td-t cs-t"><thead><tr><th scope="col">Program</th>${a.tax > 0 ? '<th scope="col">From your tax last year</th>' : ""}<th scope="col">From your share</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function sayCrowd(): string {
@@ -423,7 +429,7 @@ function sayOwn(a: Account): string {
           const less = Math.max(x.amount - 50, 0);
           const more = x.amount + Math.min(50, left);
           const name = esc(x.program.name);
-          return `<li><div class="ta-what"><b>${name}</b><span>${esc(x.program.dept)}, ${money(x.program.cost)} a year</span><span class="ta-if">If a million people did the same: ${money(million)} more, ${pct(million / x.program.cost)} of its budget.</span></div><div class="ta-cost"><b>${money(x.amount)}</b><span>from you</span></div><div class="ta-acts"><a class="btn sm" href="${esc(href(a, { p: withLine(x.program.code, less) }))}" aria-label="$50 less for ${name}">−$50</a>${left > 0 ? `<a class="btn sm" href="${esc(href(a, { p: withLine(x.program.code, more) }))}" aria-label="$50 more for ${name}">+$50</a>` : ""}<a class="btn sm quiet" href="${esc(href(a, { p: withLine(x.program.code, 0) }))}" aria-label="Remove ${name}">Remove</a></div></li>`;
+          return `<li><div class="ta-what"><b>${name}</b><span>${esc(x.program.dept)}, ${money(x.program.cost)} a year</span>${a.tax > 0 ? `<span class="ta-if">${lastYear(a, x.program)} With your choice, ${cash(costTo(a.tax, x.program) + x.amount)}.</span>` : ""}<span class="ta-if">If a million people did the same: ${money(million)} more, ${pct(million / x.program.cost)} of its budget.</span></div><div class="ta-cost"><b>${money(x.amount)}</b><span>from you</span></div><div class="ta-acts"><a class="btn sm" href="${esc(href(a, { p: withLine(x.program.code, less) }))}" aria-label="$50 less for ${name}">−$50</a>${left > 0 ? `<a class="btn sm" href="${esc(href(a, { p: withLine(x.program.code, more) }))}" aria-label="$50 more for ${name}">+$50</a>` : ""}<a class="btn sm quiet" href="${esc(href(a, { p: withLine(x.program.code, 0) }))}" aria-label="Remove ${name}">Remove</a></div></li>`;
         })
         .join("")}</ol>`
     : `<p class="td-n">You have not placed anything yet. Search below and add a program.</p>`;
@@ -445,13 +451,13 @@ function sayOwn(a: Account): string {
     .slice((page - 1) * PER_PAGE, page * PER_PAGE)
     .map(
       (p) =>
-        `<li><div class="ta-what"><b>${esc(p.name)}</b><span>${esc(p.dept)}, ${money(p.cost)} a year</span></div><div class="ta-add">${left > 0 ? `${add(p, 50)}${left > 50 ? add(p, 250) : ""}` : ""}</div></li>`,
+        `<li><div class="ta-what"><b>${esc(p.name)}</b><span>${esc(p.dept)}, ${money(p.cost)} a year</span>${a.tax > 0 ? `<span class="ta-if">${lastYear(a, p)}</span>` : ""}</div><div class="ta-add">${left > 0 ? `${add(p, 50)}${left > 50 ? add(p, 250) : ""}` : ""}</div></li>`,
     )
     .join("");
   const picker =
     left > 0
       ? `<h3 class="ta-h3" id="add">Add a program</h3>
-<p class="ta-count">${found.length} open programs${a.q ? " match" : ", largest first"}.</p>
+<p class="ta-count">${found.length} open programs${a.q ? " match" : a.tax > 0 ? ", starting with the ones your tax paid the most into" : ", largest first"}.</p>
 ${searchForm(a, false, "Search the open programs")}
 ${found.length ? `<ol class="ta-list ta-pick" start="${(page - 1) * PER_PAGE + 1}">${rows}</ol>${pager(a, found.length)}` : `<p class="td-n">No open program matches. A line fixed by law or marked essential cannot be chosen.</p>`}`
       : `<p class="td-n">Your share is fully placed. Take some off a line to add another.</p>`;
@@ -460,9 +466,12 @@ ${found.length ? `<ol class="ta-list ta-pick" start="${(page - 1) * PER_PAGE + 1
 }
 
 function say(a: Account): string {
-  const body = a.mode === "own" ? sayOwn(a) : a.mode === "crowd" ? sayCrowd() : sayParliament();
+  const body = a.mode === "own" ? sayOwn(a) : a.mode === "crowd" ? sayCrowd() : sayParliament(a);
+  const taxForm = `<form class="ta-hh" method="get" action="${ROUTE}">${carried(a, ["v", "on", "prop", "m", "p"])}
+<label for="ta-say-tax">Federal income tax you paid last year</label><span class="td-dollar"><span aria-hidden="true">$</span><input type="number" id="ta-say-tax" name="tax" min="0" step="1" inputmode="numeric" value="${a.tax || ""}" placeholder="0" /></span><button type="submit" class="btn">Update</button></form>`;
   return `<h2 class="td-h">Your say: ${money(SHARE)}</h2>
 <p class="td-n ta-lead">Every person who files a return gets the same share, whatever tax they paid. It comes from the ${OPEN.length} open programs, which each keep 80% of last year's budget. The other fifth, ${money(POOL)}, is divided between everyone who files.</p>
+${taxForm}
 ${modeCards(a)}
 <div class="ta-pane">${body}</div>`;
 }
