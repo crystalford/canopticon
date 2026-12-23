@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T16:06:32Z",
-  "run_id": "51377130362",
+  "requested_at": "2026-12-23T16:07:26Z",
+  "run_id": "51377218405",
   "method": "GET",
-  "path": "/v1/admin/records?q=repay%20CESR&org=dfatd-maecd&from=2026-03-13&to=2026-03-13",
+  "path": "/v1/admin/records?q=reimburse%20CESR&org=dfatd-maecd&from=2026-03-13&to=2026-03-13",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"repay CESR\",\n    \"org\": \"dfatd-maecd\",\n    \"from\": \"2026-03-13\",\n    \"to\": \"2026-03-13\"\n  },\n  \"ms\": 86,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"reimburse CESR\",\n    \"org\": \"dfatd-maecd\",\n    \"from\": \"2026-03-13\",\n    \"to\": \"2026-03-13\"\n  },\n  \"ms\": 97,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
 }
