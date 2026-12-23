@@ -187,7 +187,7 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
     line = !r.public
       ? "Off the site, so autopilot leaves it."
       : !a.autopilot
-        ? "Waiting for autopilot to be turned on."
+        ? "Not posted yet."
         : r.post_score === null || r.post_score === undefined
           ? "Not scored, so autopilot leaves it. Post it by hand if you want it."
           : total < PLAN_MIN
@@ -1117,6 +1117,19 @@ function waitingGroup(planned: ClipRow[], a: ClipsAdminArgs): string {
   return `<details class="cq-day"><summary class="adm-sec">Waiting to be cut <span class="adm-k">${list.length}</span></summary><ol class="cq-list">${list.map((r, k) => row(r, k + 1, a)).join("")}</ol></details>`;
 }
 
+/** Where things stand while he posts by hand (2026-12-22): the last and next
+ *  check and today's cuts in one line, and the way to a moment he saw. */
+function handLine(a: ClipsAdminArgs): string {
+  const today = a.m.todayWork ? todayParts(a.m.todayWork, a.m.today) : null;
+  const stat = [
+    a.pipeline ? a.pipeline.status : "",
+    today ? `<b>Today:</b> ${esc(today.line)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return `<section class="adm-card cq-hand" aria-label="Where things stand"><div class="cq-hand-t"><p><b>You are posting by hand.</b> Each cut has a button for every network it can go to.</p>${stat ? `<p class="cq-hand-s">${stat}</p>` : ""}</div><a href="/admin/clips/library#find" class="btn sm">Find a moment you saw</a></section>`;
+}
+
 export function renderClipsAdmin(a: ClipsAdminArgs): string {
   const { m } = a;
   const note = a.flash.error
@@ -1159,12 +1172,17 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         )
         .join("")}</ul>`
     : '<p class="adm-q">None since yesterday.</p>';
-  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${clipsTabs("today")}${note}
-${autopilotCard({ ...a, stats })}
-${editsCard(a.edits)}
-${clipsFilter("all")}
+  const cuts = `${clipsFilter("all")}
 ${orderSwitch(a.order ?? "newest")}
-${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}
+${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}`;
+  const auto = `${autopilotCard({ ...a, stats })}
+${editsCard(a.edits)}`;
+  // Posting by hand (2026-12-22): with autopilot off, the cuts are what the
+  // page is for, so they come first, under one line saying where things
+  // stand; the autopilot card and its settings follow the list. With
+  // autopilot on, its schedule leads as before.
+  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${clipsTabs("today")}${note}
+${a.autopilot ? `${auto}\n${cuts}` : `${handLine(a)}\n${cuts}\n${auto}`}
 <details class="adm-card cq-fold"><summary><h2>Behind the scenes</h2></summary>
 <form method="post" action="/op/admin/clips/check" class="cq-replan"><button type="submit" class="btn sm">Look for new videos now</button><span class="adm-k">Autopilot looks every half hour; this looks right away, at Parliament, CPAC and the other sources.</span></form>
 <p class="cq-replan"><a href="/admin/clips/week" class="ulink">This week in Parliament</a> <span class="adm-k">the week's programme and its Substack post.</span></p>

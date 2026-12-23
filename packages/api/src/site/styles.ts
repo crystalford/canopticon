@@ -733,6 +733,14 @@ a.un-t:hover { text-decoration: underline; }
 .cq-plan { margin: 6px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
 .cq-score { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 99px; background: var(--cobalt-soft); color: var(--cobalt-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .cq-score.low { background: var(--tint); color: var(--muted); }
+.cq-hand { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 18px; margin-bottom: 14px; }
+.cq-hand-t { flex: 1 1 320px; min-width: 0; }
+.cq-hand p { margin: 0; font-size: var(--t-ui); line-height: 1.5; color: var(--body); }
+.cq-hand p b { color: var(--ink); }
+.cq-hand .cq-hand-s { margin-top: 4px; font-size: var(--t-sm); color: var(--muted); }
+@media (max-width: 640px) {
+  .adm-page:has(.cq-hand) .adm-h p { display: none; }
+}
 .cq-sum { margin: 14px 2px 0; font-size: var(--t-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
 .cq-sub { margin: 18px 0 8px; font-size: var(--t-ui); font-weight: 600; }
 .cq-replan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 4px; }
