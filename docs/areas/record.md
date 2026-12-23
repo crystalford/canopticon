@@ -1,0 +1,403 @@
+# The record: the September 2026 product description
+
+The publication as it was described before the Black Box site (11 October 2026): the essay convention, the pipeline, the corpus guards, the old operator surface. Parts are superseded; `site.md` and `admin.md` win where they disagree. The standing rules are kept current in `CLAUDE.md`; the copy below is as it stood.
+
+> Moved here from `CLAUDE.md` on 2026-12-22, text unchanged.
+
+## The primary product: the record
+
+> **`docs/the-record.md` is the product definition; `docs/HANDOFF.md` is where
+> the build stands; `docs/DESIGN-BRIEF.md` is the briefing for the redesign;
+> `CHANGELOG.md` says what changed when; `docs/README.md` says which
+> documents are current and which are history.** This file is the engineering source of truth and is
+> being brought into line with them (2026-09-24).
+
+**A research record that compounds — a mind you can cite.** Drop a `.md`,
+`.txt`, `.pdf`, `.docx` or `.zip` on `/library` and it is live at `/p/<slug>`
+at once — upload *is* publication. Then the pipeline reads it, one step per
+request while the library tab is open, and the record says what it noticed:
+contradictions, unsourced figures, open questions, **bridges** (a subject
+shared by documents filed under different sections), and the operator's own
+**readings**. Each is a button that starts research; the brief it produces is
+a child of the document that raised it. Two kinds of thing get published:
+
+- **Research** — a primary document, kept whole. Indexed at `/research` and
+  under its section hub `/research/<section>`.
+- **Essays** — arguments written to the convention below. Indexed at `/essays`.
+  A model may *draft* one from a reading; the draft is a labelled file the
+  operator rewrites and uploads under their own name.
+
+```
+UPLOAD ──▶ pieces row (published) ──▶ /p/<slug>
+             │
+             ├─ pipeline: title → digest → findings → passage → section → og → index → done
+             │            (graph/lib/processing.ts, one step per POST /op/process/advance)
+             ├─ /p/<slug>.md · JSON-LD · /sitemap.xml · /llms.txt · /llms-full.txt · /feed.json
+             ├─ /q/<id>      verified quote receipts (readings are quotes too)
+             └─ /search      "Ask the record": passages with receipts, then documents
+```
+
+**The goal is citability** — by people and by answer engines, with the
+provenance intact. `docs/the-record.md` §1b names this NEO.
+
+## The essay convention
+
+An essay is a Markdown file. Its shape *is* the page's shape — the table of
+contents, the section anchors, the Q&A structured data and the source links
+are all derived from it, and **nothing calls a model at any point.**
+
+```
+# Title
+A one-line dek.
+
+A summary paragraph that stands alone.
+
+## A question ending in a question mark?
+The answer, in the first sentence or two.
+Supporting paragraphs after that, citing sources as [1].
+
+## Sources
+1. Author. Title. Publisher, 2026.
+```
+
+An upload is classified as an essay when a majority of its `##` headings are
+questions — that contract is exactly what the essay template and the FAQ
+markup need. `packages/api/src/lib/essay.ts` is the parser, the classifier
+and an advisory lint (opening paragraphs over 70 words, uncited sources).
+**The lint never blocks a publish.** Notes are stored in the piece's metadata
+and shown in `/library`.
+
+## Questions are a worklist, not a page type
+
+Tried and cut back. Questions ARE extracted from documents and they do merge
+across them — but they get **no public URL**. They live in `/library` as the
+operator's research queue: a question the documents provoked, with what is
+missing attached, which is a far better research prompt than a topic.
+
+Why the public pages went, having been built:
+
+- **The evidence graded them moderate.** The commissioned research put
+  *statistics with a named source and date* top (GEO, 3 of 9 tactics) and
+  *question + sourced answer* only moderate. The spine was built on the weaker
+  finding.
+- **They compete with the documents.** Retrieval is passage-level, and a
+  site's own pages displace each other rather than compounding. 50 dense
+  documents are already bags of citable passages; a 2-4 sentence answer page
+  is thin beside a 45KB dossier and takes queries from it.
+
+**Find patterns across the corpus; never let repeatability be the mechanism
+that decides what matters.** Cross-document detection is most of why extraction
+exists. But frequency is a tally standing in for a quality judgement, and a
+question worth chasing is worth chasing the first time it is asked. It is a
+especially bad proxy here: the documents are the operator's own research
+output, not independent sources, so three of them "agreeing" may be one
+upstream page echoing three times. The queue is therefore ordered recent-first
+— a list order, not a ranking.
+
+The signals that ARE about quality are not counts: sources contradicting each
+other, a figure carrying a named source and a date, and the corpus raising
+something it cannot answer.
+
+What survives publicly is on the document's own page and creates no new URL:
+the **lead passage** (selected verbatim, never composed) and the **findings**
+block.
+
+`/numbers` was built and removed for the same reason `/answers` was. An index
+of every verified figure is the strongest-evidenced primitive *on paper*, and
+it did not survive contact with this corpus: the documents span media theory,
+public health, housing, polling method and carbon finance, so one global list
+stacks an overdose statistic beside a mortgage rate and asks a reader to make
+sense of it. It was also a second copy of findings that already render beside
+the thing they are about. **Two derived indexes built, two removed — the
+pattern to notice is that a page the evidence supports in the abstract can
+still be incoherent for the reader this corpus actually has.**
+
+## Standing rules — non-negotiable## Standing rules — non-negotiable
+
+1. **Verification is mechanical, never vouched for.** Every published quote
+   is checked as a literal substring of a stored source, with its byte offset
+   recorded, by code — not by an operator's say-so. Quotes that fail are
+   dropped. `/q/<id>` is the public receipt.
+2. **Nothing publishes without Publish** (since 2026-10-11, the Black Box
+   Admin page; this replaces "upload is authorization"). A file dropped on `/admin`
+   is read, sorted by its shape (`lib/sort-upload.ts`: research, paper,
+   article, or personal — held private) and waits as working-material. One
+   button publishes it; the pipeline and IndexNow run then, not on the drop.
+   Every decision has an Undo except Remove.
+3. **Nothing is written twice.** A page, its `.md` twin, its JSON-LD, the
+   sitemap, `llms.txt` and the feed are all generated from one query over one
+   table. They cannot drift apart because there is only one of them. New
+   surfaces go in `public/machine.ts`, not into a second renderer.
+4. **Nothing runs unattended, except the clipper.** Since 2026-12-08, at the
+   author's request, the clipper's four weekday schedules run (below), and a
+   half-hourly check posts clips he queued, or autopilot queued once he
+   switched it on ("a newsroom system that kind of figures that out for me"),
+   at most four a weekday on X and two shorts a day to Buffer; every other
+   schedule stays off. The old cron was disabled (`packages/api/wrangler.toml`:
+   `crons = []` — commenting the block out did NOT remove the deployed
+   schedule, which ran every two minutes until 2026-11-07; the handler also
+   returns at once unless `CRON_ENABLED = "1"`).
+   Work happens when a person does something. If you need a queue drained,
+   add a button, not a schedule — an idle site should cost nothing.
+5. **AI output is an input artifact, never a function.** Nothing calls a model
+   at render time. If a model wrote something, it was frozen into a row first.
+6. **Say what is true.** If a date is unknown, the page says so. If extraction
+   only read part of a document, don't imply full coverage. An honest gap
+   beats a confident guess — this is a record.
+7. **No JavaScript required to read.** Every public page server-renders
+   complete. A crawler that runs no JS must see everything a reader sees.
+
+## The prioritisation function
+
+> **Would I publish something here today, and would it be a pleasant ten
+> minutes?**
+
+Then: is it findable, is it quotable, does the provenance survive? A green
+test suite answers none of those.
+
+## What's built
+
+`packages/api` — its own Worker, own D1 (`canopticon`), own R2, own Vectorize.
+
+**Public** — `public/routes.ts` (every public route) · `public/layout.ts`
+(the shell: head, OG/canonical, nav, footer with the trust line, mailing-list
+form) · `public/machine.ts` (JSON-LD, the `.md` twin, APA/BibTeX, llms.txt,
+feed) · `public/data.ts` (all piece queries) · `public/styles.ts` (one
+stylesheet, served at `/styles.css`) · `public/render/` (`indexes.ts`,
+`front.ts`, `about.ts`, `piece-template.ts`, `markdown.ts`, `receipts.ts`,
+`quote-receipt.ts`, `search.ts`, `investigations.ts` — which is `/library`).
+
+**Retired rooms redirect, never render.** A sweep on 2026-09-23 found six
+routes still resolving as full pages, none linked, each describing a part of
+the product that no longer exists — and `/how-it-works` printing six stat
+tiles that read `undefined`. Now: `/how-it-works` → `/method`,
+`/investigations` and `/patterns` → `/research`, `/watchlist` → `/library`,
+`/videos` → `/`, and the `/op/design` prototype is unmounted. Their renderers
+stay in the tree, unwired. On 2026-09-24 the rest of the graph era followed —
+subject pages, the thirteen arrangement prefixes, records, briefs, topics,
+activity, instruments, studio-produce, and every operator screen for signed
+readings, proposals, faces, synthesis and outputs — each 301ing to the live
+surface that does its job (`docs/the-record.md` §9 is the list and the plan
+this is part of). `/method` was rewritten
+to describe what is actually in the record; it had described a second-judge
+model and "signed analyses" that were never built.
+
+**A document page is assembled, not copied.** `lib/document-structure.ts`
+promotes the document's own summary table and its "gaps" section to the top
+and cuts them from the body (nothing is written twice). `receipts.ts`
+splices verified quotes into the prose as links to their `/q/` receipts, and
+`graph/lib/crosslinks.ts` splices phrases that link to the OTHER documents
+sharing that subject — a query over the typed graph, no model, so it is free,
+deterministic and always current. Both are placed in ONE pass and a receipt
+wins any contested span: proof before navigation. `lib/title.ts` flags a
+working title and `lib/title-candidates.ts` offers replacements selected
+verbatim from the document, never composed. `graph/lib/topics.ts` files each
+document into one of a CLOSED list of eight sections (free naming produced
+forty near-duplicate buckets); "Everything else" is a real answer.
+
+**Ingest** — `operator/routes.ts`'s `createAndExtract()` is the spine:
+SHA-256 dedup → R2 → `uploaded_files` → `extract.ts` → a published `pieces`
+row — then **the pipeline** (`graph/lib/processing.ts`, migration 0060,
+2026-09-24): `title → digest(i/n) → findings → passage → section → done`, one
+state machine per document, one step per `POST /op/process/advance`, pressed
+by `/library`'s poller while the tab is open (`public/render/process-live.ts`).
+The browser is the scheduler; nothing runs unattended. It replaced five
+separate passes with five triggers, of which only the first tick of the first
+ever ran by itself. `docs/the-record.md` §4 is the definition. `graph/lib/digestion-typed.ts` pulls verified quotes and typed nodes out
+of the text; `graph/lib/aeo-extract.ts` pulls findings (a figure with its
+source and date) and answered questions. `graph/lib/ingestion-receipt.ts`
+reports, per document, what was read (`EXTRACTION_CHAR_CEILING` = 70,400 —
+not 72,000, chunks overlap) and what survived verification. It returns null
+when nothing ran, so "not extracted" never renders as confident zeros.
+
+**Leads** — `graph/lib/leads.ts`: where the corpus is strange. Two documents
+that contradict each other; a figure with no source named anywhere. Each is a
+QUERY over the graph — no model, no count, ordered by recency and never by
+frequency (the documents are the operator's own output, so three agreeing may
+be one upstream page echoing). `graph/lib/answer-lead.ts` settles a
+contradiction from the two documents already held: three sentences, up to
+four quotes each located verbatim by `locateVerbatim`, and the number of
+proposed quotes that FAILED that check shown in red. Small enough to check in
+half a minute instead of having to be trusted. An answer with no surviving
+quote becomes "not settled" — a finding, not an error. Stored in
+`lead_answers`, keyed on a hash of the lead, so it vanishes when the lead does.
+
+**Research on demand** — `graph/lib/deep-research.ts` is a state machine, one
+model-heavy step per Worker execution: bank sources → write → one follow-up
+search at a time → final brief. It was two passes that each ran an expand AND
+a synthesis in one execution, and both stalled past Cloudflare's ceiling
+("Sources banked, but no brief written"). `followup_queries` is the PLAN and
+is never consumed; `followups_done` records what ran. Nothing drains it on a
+schedule (rule 4) — `POST /op/research/advance` does one step, and the
+workspace's poller presses it while the tab is open. **The browser is the
+scheduler**: attended by construction, nothing when idle. The writer is
+`@cf/openai/gpt-oss-120b` unless `RESEARCH_LLM_PROVIDER=anthropic` +
+`ANTHROPIC_API_KEY` + a `cost_whitelists` row for `anthropic.research_writer`,
+in which case it is Opus 5. **Since 2026-09-24 the preferred writer — and the
+model for every judgement step in the pipeline — is Claude through
+Cloudflare AI Gateway Unified Billing (`llm/claude-gateway.ts`) whenever
+`AI_GATEWAY_ID` is set; Workers AI otherwise, and `/library` names which.**
+Its budget is the honest limit: 5,000 chars per source, 12 sources, 4,000
+output tokens. Deeper than that means more calls, not a bigger one. A run
+records the document that started it (`research_runs.parent_piece_id`); the
+brief is that document's child.
+
+**The operator surface** — `/library` is the working page: upload first, the
+documents, each with its receipt and its leads, the answered-questions index
+below. `/op/research?q=` is the research workspace: the plan, the sources as
+they land, two numbers, the one next action — rendered COMPLETE on the
+server, the poller only keeps it current. Sign-in is `/op/login`, inside the
+prefix Cloudflare Access protects (`/auth/login` sits outside it and could
+never mint a session). `operator/operator-styles.ts` has its own token NAMES
+for its thousand lines of console CSS, but every VALUE now resolves to the
+publication's palette and the public names are aliased — one product.
+
+**Design** — dark ground, one red accent (`#e0433c`), Archivo + JetBrains
+Mono, Newsreader for reading columns. ONE shell width (`--shell`, `--gutter`)
+for nav, content and footer; ONE panel treatment; a dashed border only on
+`.chip.draft` and `.killed`. `tests/stylesheet-invariants.test.ts` pins all
+of it, plus no backtick in the template literal (four separate build breaks,
+always inside a CSS comment) and balanced braces. Six superseded design
+systems were deleted from `styles.ts` in September 2026 — 500 rules that no
+markup referenced; the current system is what remains.
+
+**Looking at it** — `packages/api/scripts/look.mts` serves the real app
+against a seeded in-memory D1 (`scripts/fixture.mts`) and screenshots
+thirteen pages, including `/library` and the research workspace signed in.
+There is no local dev server; this is the fastest way to see a change without
+deploying, and it has caught more than the tests have. **If a state cannot
+appear in a screenshot, it is not checked** — seed the fixture.
+
+**The archive** — `/op/export` (linked from `/library` as "Download as .zip")
+lists the reports as several downloads, and `GET /op/export/research.zip?part=N`
+returns one of them: markdown, one `.md` per document plus an `INDEX.md`, each
+body untouched under a small front-matter block. **At most 15 documents per
+zip, dealt out evenly** (52 reports come out as four zips of 13), because
+Claude Design reads about twenty files from a zip and silently drops the rest —
+a single 53-file archive arrived as roughly its first twenty with nothing to
+say the others were cut. Own uploads only (`OWN_UPLOADS_SQL`), read-only,
+behind Access. The reports exist only in the live D1, so this is the one way
+to get them out without a request per document. Built by
+`lib/research-archive.ts`, which is pure and tested by unzipping its real
+output. Parts are stable only while the corpus is: upload something between
+two downloads and later parts shift by one, so re-download from the top. Mounted
+at `/export/...` and not `/library/export.zip`: the `/library/:slug` redirect is
+registered first and would swallow it. A missing or impossible `part` redirects
+to the list rather than erroring.
+
+**Probes** — `/v1/admin/runtime`, `/v1/admin/corpus-split`,
+`/v1/admin/research-runs` (where every research run stopped, and how many are
+waiting for the button). Read-only. Reach them through the admin-probe
+workflow; the sandbox cannot.
+
+## Known gaps, stated plainly
+
+- **AI crawlers get through — checked by the operator 2026-09-15.** Cloudflare
+  blocks them by default on zones created after July 2025, and a `robots.txt`
+  that invites them cannot overrule the edge: with *Block AI Bots* on, they get
+  a 403 before the Worker runs and the whole AEO effort is decorative. It is
+  off for the canopticon.com zone, so the premise holds. Worth re-checking
+  after any zone-settings change, since nothing in the repo would show it
+  breaking: `curl -A GPTBot https://canopticon.com/`. **Only the operator can
+  run this** — an agent sandbox's egress policy denies canopticon.com, and a
+  403 from that proxy looks nothing like a 403 from Cloudflare.
+- **Extraction reads at most ~72KB of any document** — `MAX_CHUNKS = 3` in
+  **`graph/lib/aeo-extract.ts`**, against `chunkText`'s 24KB default. (This
+  file used to credit `digestion-typed.ts`; that module exports a `MAX_CHUNKS`
+  too, but nothing imports it, and the real chunker is `digestion.ts` at 3,000
+  chars × 32.) Fine for timelines and quotes; don't imply the graph has read a
+  whole book.
+- **`quotes.byte_offset` is not a document position and must never be used as
+  one.** It is measured against whatever string the writer happened to hold:
+  a ~3,000-char chunk in `digestion-typed.ts` (the bulk of the corpus, and the
+  chunk index is never stored), one of three 24KB chunks in `aeo-extract.ts`,
+  and only in `lede.ts` a true prefix of `body_md`. `chunkText` also re-joins
+  blocks with `"\n\n"` and carries an 800-char overlap, so a chunk is not even
+  a contiguous slice — the offset can be wrong in principle, not merely
+  shifted. They are character indices, not bytes. **To find a quote inside a
+  document, call `locateVerbatim(body_md, verbatim_text)` at render time**, as
+  `public/render/receipts.ts` does. `/q/<id>` used to tell readers the offset
+  was "the exact position in the document", and that was false.
+- **Email is built but unconfigured.** `lib/email.ts` sends via Resend over
+  HTTP (a Worker cannot do SMTP). Signup now sends a confirmation, `/confirm`
+  spends the token, and `/v1/admin/announce?slug=…` mails one published piece
+  to CONFIRMED subscribers only — dry run unless `&execute=1`, because unlike
+  every other endpoint the effect is in other people's inboxes and there is no
+  undo. **Nothing sends until `RESEND_API_KEY` is set and the sending domain is
+  verified with the provider**; without the key every call returns a stated
+  reason and writes nothing, so an unconfigured deploy is inert rather than
+  half-working.
+- **The graph is real, not scaffolding.** Measured live 2026-09-14:
+  **13,075 nodes · 18,774 edges · 6,137 verified quotes · 1,902 assertions**
+  over 116 pieces. `docs/archive/canopticon-renovation.md` says it "has never eaten a
+  real corpus" and an earlier version of this file repeated that — both are
+  out of date. The legacy flat tables (`entities`, `topics`, `claims`) are at
+  zero; the typed graph is what carries content.
+
+## The corpus has more than one population — never treat them as one
+
+`pieces` holds several things the schema cannot tell apart. Measured live
+2026-09-15, after the purge below:
+
+| `ingested_from` | n | what | publish it? |
+|---|---|---|---|
+| `feed-upload` | 50 | the operator's own uploaded documents | yes — all published |
+| `deep-research` | 6 | the dormant research pipeline's own output — all `working-material` | **no** — unpublished 2026-09-16 |
+| `record-expand` | 0 | third-party pages the crawler banked before 2026-09-24 | **never** — purged |
+
+**Since 2026-09-24 the crawler writes `sources` only** (`graph/lib/record-builder.ts`),
+rejects bot-challenge and sub-400-character pages at fetch time, and research
+runs bank source ids (`research_runs.pass1_source_ids`, migration 0059). It
+had not been retired: "Dig here" and the research workspace still reached it,
+and every page it fetched became a `pieces` row in `/library`. Any row it left
+behind matches `WEB_FETCHED_SQL` and is purged the same way as before.
+
+The `record-expand` group was source material to quote from, never content.
+Publishing it would have put Wikipedia articles and copyrighted news text on
+canopticon.com as Canopticon's own work under the CC BY 4.0 `/about` asserts
+over everything, and bulk duplicated third-party text is what search engines
+penalise a whole domain for. **All 60 were deleted on 2026-09-15** (0 nodes
+and 0 quotes attached — they had never been digested, so no provenance was
+lost). The guard stays: the crawler is retired but unwired, not deleted.
+
+⚠ **`deep-research` is a third population and needs its own guard.** Neither
+the operator's uploads nor banked third-party pages, so `OWN_UPLOADS_SQL`
+excludes it and `WEB_FETCHED_SQL` does not match it — which is why the purge
+and the reslug both correctly stepped around it. Use `DEEP_RESEARCH_SQL`.
+
+Four of the six were published until 2026-09-16 and are now all
+`working-material`. They were ~2KB pass-1 summaries of third-party web pages
+with no quotes and no receipts, published under a CC BY byline: the weakest
+pages on a site whose whole argument is provenance. Two reasons they were thin,
+both worth remembering — their sources were Wikipedia and government bio pages,
+and pass 2 (the follow-up searches and re-synthesis) only ever ran from the
+cron, so with the cron off they were frozen mid-process and published anyway.
+Unpublished, not deleted; the rows are intact.
+
+Every query that acts on one population is guarded twice — on `ingested_from`
+and on the `web-fetched` tag — via `OWN_UPLOADS_SQL` / `WEB_FETCHED_SQL` in
+`admin/runtime.ts`, asserted by `tests/corpus-guards.test.ts`. **Do not write
+a new query over `pieces` that publishes or deletes without using them.**
+
+Admin endpoints (probe-reachable, `?confirm=1`):
+`/v1/admin/corpus-split` (read-only) · `/v1/admin/publish-uploads` ·
+`/v1/admin/purge-web-fetched` (dry run unless `&execute=1`).
+
+⚠ A purge deletes through `nodes`, never `pieces` alone: `nodes.piece_id` has
+no foreign key (migration 0027), so deleting a piece does **not** cascade and
+would leave its quotes alive but unmoored — a `/q/<id>` receipt with no
+document behind it. `purgeTypedGraphForPiece()` is the correct primitive.
+
+## What's next
+
+`docs/HANDOFF.md` is current. In short: merge what is open; press *Process
+everything* in `/library` with the tab open; create the AI Gateway with
+Unified Billing and set `AI_GATEWAY_ID` / `CLAUDE_MODEL`; then use it —
+upload, note passages, follow a bridge, publish a brief — before building
+more. "Resurface", the tetrad as a Markdown shape, "New version", narrow
+answers for unsourced figures and the sectioned research writer (Claude
+only: outline → one section per step → assemble, every quote located
+verbatim in a source's full text, the killed count in red) are built; what
+is left is use, and the configuration only the operator can do.
+
+---

@@ -1,7 +1,17 @@
 # docs/ — what is current, what is history
 
-Read in this order if you are new: `../CLAUDE.md` → `the-record.md` →
-`HANDOFF.md` → `DESIGN-BRIEF.md`. `../CHANGELOG.md` says what changed when.
+Read `../CLAUDE.md` first: it is short, and its table says which file in
+`areas/` covers what you are about to touch. `../CHANGELOG.md` says what
+changed when, at the level of decisions.
+
+## The areas: current, one file per part of the system
+
+`areas/` holds what used to be one 80,000-word `CLAUDE.md` (split on
+2026-12-22): `site.md`, `writing.md`, `pieces.md`, `clips.md`,
+`clips-sources.md`, `clips-editor.md`, `clips-posting.md`, `kino.md`,
+`studio.md`, `admin.md`, `workspace.md`, and `record.md` (the September 2026
+description, partly superseded). Each has a Log at its top where new entries
+go, newest first.
 
 ## Current — these bind
 

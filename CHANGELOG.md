@@ -6,6 +6,21 @@ product, the "Fabric" graph era, the film engine) are in `docs/archive/LINEAGE.m
 and `docs/archive/canopticon-changelog.md`; this file starts where the
 product became the publication.
 
+## 2026-12-22 — The instruction file split into areas
+
+- `CLAUDE.md` had grown to about 80,000 words (516 KB), and every coding
+  session read all of it before starting, so sessions ran out of room and lost
+  track of what the author had said. It is now about 12 KB: the standing rules,
+  what is switched on right now, how the author wants the work done, and a
+  table saying which file to read for which part of the system.
+- The detail moved, text unchanged, to `docs/areas/`: one file each for the
+  public site, how pieces are written, what has been published, the clipper
+  (four files), Kino, the Studio, Admin, the writing workspace, and the
+  September 2026 description of the record. New entries go at the top of the
+  matching file's Log, not in `CLAUDE.md`.
+- `packages/api/tests/instructions.test.ts` keeps `CLAUDE.md` under 40 KB and
+  checks every area file it names exists.
+
 ## 2026-11-05, evening — Research writes from notes, section by section
 
 - New research conversations work the way research agents that do this
