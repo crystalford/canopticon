@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T16:56:27Z",
-  "run_id": "51387770291",
+  "requested_at": "2026-12-23T16:57:01Z",
+  "run_id": "51387888193",
   "method": "GET",
-  "path": "/v1/admin/records?q=coffee%20Tim&org=dfatd-maecd&sort=largest",
+  "path": "/v1/admin/records?q=coffee%20Hortons&org=dfatd-maecd&sort=largest",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"coffee Tim\",\n    \"org\": \"dfatd-maecd\",\n    \"sort\": \"largest\"\n  },\n  \"ms\": 64,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"coffee Hortons\",\n    \"org\": \"dfatd-maecd\",\n    \"sort\": \"largest\"\n  },\n  \"ms\": 114,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
 }
