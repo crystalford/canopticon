@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-23T05:01:35Z",
-  "run_id": "51252201580",
-  "method": "GET",
-  "path": "/v1/admin/records?q=stellantis",
+  "requested_at": "2026-12-23T05:15:27Z",
+  "run_id": "51254423895",
+  "method": "POST",
+  "path": "/v1/admin/records/card",
   "status": 200,
-  "body": "{\n  \"loaded\": {\n    \"slot\": \"b\",\n    \"rows\": 1245161,\n    \"sourceRows\": 1383317,\n    \"loaded\": \"2026-12-23\"\n  },\n  \"ask\": {\n    \"q\": \"stellantis\"\n  },\n  \"ms\": 35,\n  \"count\": 0,\n  \"total\": 0,\n  \"rows\": []\n}"
+  "body": "{\n  \"saved\": true,\n  \"org\": \"dfatd-maecd\",\n  \"ref\": \"064-2025-2026-Q4-0095\",\n  \"context\": \"This is Canada's stake in an investment fund run by Deetken Impact, a Canadian firm. Ottawa announced it at COP30 in November 2025 as $106 million; a second record of $6 million makes up the rest.\",\n  \"piece\": \"\"\n}"
 }
