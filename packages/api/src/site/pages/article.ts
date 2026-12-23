@@ -245,6 +245,36 @@ export function articleFiguresHtml(a: Article): string {
   return articleBodyHtml(a, articleHtml(a.body, { docTitle }).html);
 }
 
+/** A piece's text in two parts: what comes before its first section heading
+ *  (the opening) and the rest. An opening under 40 words is no opening: the
+ *  whole text is the rest, and the short version leads. */
+export function splitOpening(html: string): { html: string; rest: string } {
+  const at = html.search(/<h2[\s>]/);
+  if (at <= 0) return { html: "", rest: html };
+  const head = html.slice(0, at);
+  return plainWords(head).length >= 40
+    ? { html: head, rest: html.slice(at) }
+    : { html: "", rest: html };
+}
+
+const plainWords = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .toLowerCase()
+    .match(/[a-z0-9$%.-]{4,}/g) ?? [];
+
+/** Whether the opening already says what the dek says: six in ten of the
+ *  dek's longer words are in it. The dek stays in cards, feeds and the page's
+ *  description either way. */
+export function repeatsOpening(dek: string, openingHtml: string): boolean {
+  if (!openingHtml) return false;
+  const want = [...new Set(plainWords(dek))];
+  if (want.length < 4) return false;
+  const have = new Set(plainWords(openingHtml));
+  return want.filter((w) => have.has(w)).length / want.length >= 0.6;
+}
+
 export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): string {
   const a = { ...a0, topic: topicOf(a0) };
   const titleOf = opts.docTitle ?? docTitle;
@@ -274,8 +304,12 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   // Named sources may carry <em> and nothing else.
   const sourceHtml = (s: string) => esc(s).replace(/&lt;(\/?)em&gt;/g, "<$1em>");
 
-  // The reading page (2026-11-29): a line of facts in words, the title and
-  // dek, then the short version as one panel. The thesis folds into it.
+  // The reading page (2026-11-29, reordered 2026-12-22): a line of facts in
+  // words, the title and the byline, then the piece's own opening. The short
+  // version follows the opening; the dek is left out where the opening says
+  // the same thing, so nothing is read twice before the text begins.
+  const opening = splitOpening(body.html);
+  const said = repeatsOpening(a.dek, opening.html);
   const top = [
     extras.pair
       ? `<div class="pair-note"><strong>One of a pair.</strong> ${esc(extras.pair.before)} <a href="${esc(extras.pair.route)}">${esc(extras.pair.label)}</a>${esc(extras.pair.after)}</div>`
@@ -288,7 +322,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
       a.series === "checked" ? [{ href: "/checked", name: "Checked" }] : [],
     )}`,
     `<h1 class="h-display${a.title.length > 70 ? " long" : ""}">${esc(a.title)}</h1>`,
-    `<p class="dek">${esc(a.dek)}</p>`,
+    said ? "" : `<p class="dek">${esc(a.dek)}</p>`,
     byline([
       `<time datetime="${esc(a.date)}">${esc(longDate(a.date))}</time>`,
       ...(changed > a.date
@@ -299,6 +333,10 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     ]),
     "</header>",
     updatesHtml(a),
+  ].join("");
+  // The short version and how the piece is built stand after the opening
+  // (2026-12-22), with the lines that say what the piece belongs to.
+  const header = [
     shortVersion(a, {
       cover: coverFor(
         { route: `/articles/${a.slug}`, kind: "Article", title: a.title, topic: a.topic },
@@ -307,8 +345,6 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
       ...(a.thesis ? { thesis: a.thesis } : {}),
     }),
     buildBlock(a),
-  ].join("");
-  const header = [
     zoomHtml(a),
     fileLinesHtml(a.slug),
     drawn
@@ -321,8 +357,10 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
             .map((b) => `<a href="/p/${esc(b.id)}">${esc(b.label)}</a>`)
             .join("")}</div>`
         : "",
-    a.why ? `<div class="aside-box"><strong>Why I asked.</strong> ${inline(a.why)}</div>` : "",
   ].join("");
+  const why = a.why
+    ? `<div class="aside-box"><strong>Why I asked.</strong> ${inline(a.why)}</div>`
+    : "";
 
   const sources = `<section class="panel cols" aria-label="Sources and citation">${
     based.length
@@ -361,7 +399,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
             `<div class="corrnote"><strong>${esc(c.kind)} ${esc(longDate(c.date))}.</strong> ${esc(c.what)} <a href="/corrections" class="ulink">All corrections</a></div>`,
         )
         .join("");
-  const col = `<article class="col prose">${withdrawn}${corrected}${header}${body.html}${clipsBlock(`/articles/${a.slug}`)}${thread(extras.thread)}${emailPanel(topicOf(a))}${sources}</article>`;
+  const col = `<article class="col prose">${withdrawn}${corrected}${why}${opening.html}<div class="rp-short">${header}</div>${opening.rest}${clipsBlock(`/articles/${a.slug}`)}${thread(extras.thread)}${emailPanel(topicOf(a))}${sources}</article>`;
   // The byline under the dek gives the date, length and sources; the side
   // column keeps only what the byline does not.
   const facts = `${
@@ -418,12 +456,15 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
 export function updatesHtml(a: Pick<Article, "updates">): string {
   const ups = [...(a.updates ?? [])].sort((x, y) => y.date.localeCompare(x.date));
   if (!ups.length) return "";
-  return `<aside class="upd" aria-label="Updates">${ups
-    .map(
-      (u) =>
-        `<p><strong>Update, <time datetime="${esc(u.date)}">${esc(longDate(u.date))}</time>.</strong> ${inline(u.text)}</p>`,
-    )
-    .join("")}</aside>`;
+  const one = (u: { date: string; text: string }) =>
+    `<p><strong>Update, <time datetime="${esc(u.date)}">${esc(longDate(u.date))}</time>.</strong> ${inline(u.text)}</p>`;
+  const [newest, ...earlier] = ups;
+  // The newest is shown whole; earlier ones fold away (2026-12-22), so the
+  // piece's own text is not pushed down a screen by its history.
+  const more = earlier.length
+    ? `<details class="upd-more"><summary>${earlier.length === 1 ? "1 earlier update" : `${earlier.length} earlier updates`}</summary>${earlier.map(one).join("")}</details>`
+    : "";
+  return `<aside class="upd" aria-label="Updates">${newest ? one(newest) : ""}${more}</aside>`;
 }
 
 /** Zoom levels (2026-12-06): the piece one level out and the pieces one

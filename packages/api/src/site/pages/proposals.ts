@@ -11,7 +11,7 @@ import { esc, shell } from "../layout";
 import { articleHtml, inline } from "../md";
 import { longDate, topicSlug } from "../theme";
 import { followLinks, trailTo } from "../types";
-import { argToc, citeBlock, sectionAnswers } from "./article";
+import { argToc, citeBlock, repeatsOpening, sectionAnswers, splitOpening } from "./article";
 import { coverFor } from "./covers";
 import { shortVersion } from "./glance";
 import { byline, kindLine, tagsOf } from "./head";
@@ -80,24 +80,26 @@ export function renderProposal(p: Proposal, opts: { signedIn?: boolean } = {}): 
   const nSources = ((p.body.split(/^## Sources\s*$/m)[1] ?? "").match(/^\d+\.\s/gm) ?? []).length;
   const words = (p.body.split(/^## Sources\s*$/m)[0] ?? "").split(/\s+/).filter(Boolean).length;
   const minutes = Math.max(1, Math.round(words / 230));
+  const opening = splitOpening(body.html);
   const top = [
     `<header class="rp-head">${kindLine("Proposal", { href: `/topics/${topicSlug(p.topic)}`, name: p.topic }, "", tagsOf(p))}`,
     `<h1 class="h-display${p.title.length > 70 ? " long" : ""}">${esc(p.title)}</h1>`,
-    `<p class="dek">${esc(p.dek)}</p>`,
+    repeatsOpening(p.dek, opening.html) ? "" : `<p class="dek">${esc(p.dek)}</p>`,
     byline([
       `<time datetime="${esc(date)}">${esc(longDate(date))}</time>`,
       `${minutes} min read`,
       `${nSources} sources`,
     ]),
     "</header>",
-    shortVersion(p, {
-      cover: coverFor({ route, kind: "Proposal", title: p.title, topic: p.topic }, `sv-${p.slug}`),
-    }),
-    demoPanel(p),
   ].join("");
+  // The proposal's own opening comes first (2026-12-22); the short version
+  // and the demo follow it.
+  const short = `<div class="rp-short">${shortVersion(p, {
+    cover: coverFor({ route, kind: "Proposal", title: p.title, topic: p.topic }, `sv-${p.slug}`),
+  })}${demoPanel(p)}</div>`;
   const cite = `Telford, C. (${p.date.slice(0, 4)}). ${p.title}. Canopticon. canopticon.com/proposals/${p.slug}`;
   const foot = `<section class="panel cols" aria-label="Citation"><div><h3>Plain text</h3><div class="src-list"><a class="src-pill" href="${esc(route)}.md">This proposal as Markdown</a></div></div>${citeBlock(cite)}</section>`;
-  const col = `<article class="col prose">${body.html}${foot}</article>`;
+  const col = `<article class="col prose">${opening.html}${short}${opening.rest}${foot}</article>`;
   const answers = sectionAnswers(p.body);
   const heads = body.heads.filter((h) => h.text !== "Sources");
   const rail = `<aside class="rail"><div class="pfacts-a"><a class="btn sm" href="${esc(route)}.md">Markdown</a>${

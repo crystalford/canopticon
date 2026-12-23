@@ -13,7 +13,15 @@ import { esc, pill, shell } from "../layout";
 import { withGlossary } from "../links";
 import { articleHtml, articleQuotes, inline } from "../md";
 import { longDate, topicSlug } from "../theme";
-import { argToc, citationMeta, citeBlock, doiChip, jsonLd, sectionAnswers } from "./article";
+import {
+  argToc,
+  citationMeta,
+  citeBlock,
+  doiChip,
+  jsonLd,
+  repeatsOpening,
+  sectionAnswers,
+} from "./article";
 import { coverFor } from "./covers";
 import { shortVersion } from "./glance";
 import { byline, kindLine, tagsOf } from "./head";
@@ -249,19 +257,20 @@ export function renderTheory(t: Theory, opts: { signedIn?: boolean } = {}): stri
   // opening paragraph.
   const top = `<header class="rp-head">${kindLine("Theory", { href: `/topics/${topicSlug(t.topic)}`, name: t.topic }, "", tagsOf(t))}
 <h1 class="h-display">${esc(t.title)}</h1>
-<p class="dek">${esc(t.dek)}</p>
+${repeatsOpening(t.dek, inline(t.claim)) ? "" : `<p class="dek">${esc(t.dek)}</p>`}
 ${byline([
   `coined <time datetime="${esc(t.date)}">${esc(longDate(t.date))}</time>`,
   t.revised ? `revised <time datetime="${esc(t.revised)}">${esc(longDate(t.revised))}</time>` : "",
   `version ${version}`,
-])}</header>
-${shortVersion(t, {
-  cover: coverFor(
-    { route: `/theories/${t.slug}`, kind: "Theory", title: t.title, topic: t.topic },
-    `sv-${t.slug}`,
-  ),
-  ...(t.cycle_exit ? { help: t.cycle_exit } : {}),
-})}`;
+])}</header>`;
+  // The claim opens the page (2026-12-22); the short version follows it.
+  const short = `<div class="rp-short">${shortVersion(t, {
+    cover: coverFor(
+      { route: `/theories/${t.slug}`, kind: "Theory", title: t.title, topic: t.topic },
+      `sv-${t.slug}`,
+    ),
+    ...(t.cycle_exit ? { help: t.cycle_exit } : {}),
+  })}</div>`;
   const header = `<p class="claim">${inline(t.claim)}</p>
 <p class="claim-n">${esc(gradeCounts(t.propositions))} propositions, resting on ${refs.length} primary references${quotes ? ` and ${quotes} ${quotes === 1 ? "quote" : "quotes"}` : ""}. Strong means measured directly in at least two independent studies; moderate, that it follows from established findings but has not been tested as stated; proposed, not yet tested.${t.doi ? ` ${doiChip(t.doi)}` : ""}</p>`;
 
@@ -287,7 +296,7 @@ ${shortVersion(t, {
       : ""
   }${related ? `<div><h3>Elsewhere in the record</h3><div class="src-list">${related}</div></div>` : ""}${citeBlock(cite)}</section>`;
 
-  const col = `<article class="col prose theory">${header}${propositions(t.propositions)}${bodyHtml}${references(refs, t.propositions)}${sources}</article>`;
+  const col = `<article class="col prose theory">${header}${short}${propositions(t.propositions)}${bodyHtml}${references(refs, t.propositions)}${sources}</article>`;
   const answers = sectionAnswers(t.body);
   const facts = `<dl class="pfacts"><div><dt>Propositions</dt><dd>${t.propositions.length}</dd></div><div><dt>References</dt><dd>${refs.length}</dd></div>${
     t.coined ? `<div><dt>Coined</dt><dd>${esc(longDate(t.date))}</dd></div>` : ""
