@@ -37,16 +37,16 @@ const dateWords = (d: string) => {
 
 export const brandFile = (name: string) => `/admin/brand/files/${encodeURIComponent(name)}`;
 
-/** The palette as the covers and the clips draw it (light values). */
+/** The covers' six colours, the white of the point, and one lighter shade. */
 const SWATCHES: Array<[string, keyof typeof COVER_TOKENS]> = [
-  ["Ink", "ink"],
-  ["Cobalt, the point", "point"],
-  ["The point's band", "band"],
-  ["Blue wash", "blue-b"],
-  ["Violet wash", "violet-b"],
-  ["Teal wash", "teal-b"],
-  ["Rose wash", "rose-b"],
-  ["Soft grey", "soft"],
+  ["Navy", "navy-a"],
+  ["Cobalt", "cobalt-a"],
+  ["Ocean", "ocean-a"],
+  ["Plum", "plum-a"],
+  ["Slate", "slate-a"],
+  ["Ink", "ink-a"],
+  ["White, the point", "card"],
+  ["Cobalt's lighter shade", "cobalt-t"],
 ];
 
 function nowCard(): string {

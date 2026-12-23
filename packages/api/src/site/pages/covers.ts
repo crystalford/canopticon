@@ -1,14 +1,14 @@
-// Covers (2026-11-29, fourth pass). A piece's cover is its short version as
-// a small figure: its subject named at the top, then its point as chips
-// joined by arrows on a soft colour wash, or as a chart where the piece has
-// figures (bars on a real scale, a number line, two lines parting). The
-// author chose the short-version panel's look as the standard ("a subtle
-// gradient and nice pills, just needs the subject and the logo") after
-// finding type-as-image goofy and the flat grey charts too muted.
+// Covers. A piece's cover is its short version as a small figure: its point
+// drawn large, and its name as a caption at the foot beside the logomark.
 //
-// Colour: one of the site's own soft washes with its strong ink (HUES),
-// fixed by the piece's address so a list comes out varied. The logomark sits
-// in the bottom right corner.
+// The look (2026-12-22, replacing the white card on a soft wash of
+// 2026-11-29): each piece stands on one deep colour and is drawn in white.
+// Quieter shapes are a lighter shade of the same colour and the point is the
+// one solid white shape. The drawings are the "plates" below; a unit with no
+// plate keeps its earlier drawing, repainted for the field (onField).
+//
+// Colour: one of six cool colours (HUES), fixed by the piece's address so a
+// list comes out varied.
 //
 // One function decides a piece's cover (coverFor): its entry in
 // content/covers.json, else one drawn from its type's own fields. A chart
@@ -21,16 +21,18 @@ import { SEMIBOLD_CHARS, SEMIBOLD_WIDTHS } from "../og/metrics";
 
 // ---- colours ----------------------------------------------------------------
 
-/** A cover's colour: a soft wash (two stops, a faint diagonal) and one
- *  strong ink for the point, the arrows and the lit chip. They are the
- *  site's own pill and icon colours. A piece's colour is fixed by its
+/** A cover's colour: the field (two stops, a faint diagonal) and a lighter
+ *  shade of it for the quieter shapes. A piece's colour is fixed by its
  *  address, not its topic, so a list comes out varied (the author found
- *  colour-by-topic made every cover in a section look the same). */
-export const HUES: Array<{ name: string; a: string; b: string }> = [
-  { name: "blue", a: "#f1f5ff", b: "#dbe5ff" },
-  { name: "violet", a: "#f6f2ff", b: "#e4dafd" },
-  { name: "teal", a: "#ecfaf5", b: "#cfeee2" },
-  { name: "rose", a: "#fff3ef", b: "#fbdcd2" },
+ *  colour-by-topic made every cover in a section look the same). All six
+ *  are cool, so a full list does not read as a rainbow (his concern). */
+export const HUES: Array<{ name: string; a: string; b: string; tint: string }> = [
+  { name: "navy", a: "#1b2550", b: "#0e1430", tint: "#6f80c8" },
+  { name: "cobalt", a: "#2a52db", b: "#1836a6", tint: "#a3b7fc" },
+  { name: "ocean", a: "#0d6078", b: "#07404f", tint: "#62b6cc" },
+  { name: "plum", a: "#52308a", b: "#371f62", tint: "#a58ad6" },
+  { name: "slate", a: "#343d4b", b: "#1f252f", tint: "#8e98a8" },
+  { name: "ink", a: "#22252c", b: "#101216", tint: "#8b919c" },
 ];
 /** The one ink for the point on every cover: the site's cobalt, as on the
  *  method cards the author held up as the standard. */
@@ -51,7 +53,7 @@ function hashOf(s: string): number {
   h ^= h >>> 13;
   return h >>> 0;
 }
-const FIRST_HUE = { name: "blue", a: "#f1f5ff", b: "#dbe5ff" };
+const FIRST_HUE = { name: "navy", a: "#1b2550", b: "#0e1430", tint: "#6f80c8" };
 export const hueFor = (seed: string) => HUES[hashOf(seed) % HUES.length] ?? FIRST_HUE;
 
 const GROUND = "#ffffff"; // the chips, and a node's inside
@@ -96,6 +98,11 @@ interface Ctx {
   chip: string;
   chipLine: string;
   texts: string[];
+  /** The plate's field (its deeper stop) and the lighter shade of it. */
+  deep: string;
+  tint: string;
+  /** Which drawing the plate used ("slabs", "dial"), for the tests. */
+  kind?: string;
 }
 
 /** Marks on a word: * the point (accent), ! where it fails (accent, crossed),
@@ -843,6 +850,592 @@ const UNITS: Record<string, (c: Ctx, a: Args) => string> = {
 };
 export const UNIT_NAMES = Object.keys(UNITS);
 
+// ---- the plates (2026-12-22) ------------------------------------------------------
+// The cover redrawn from a blank page, after the author asked for a design
+// that was "improved dramatically" and not held to the earlier one: each
+// piece stands on one deep colour and is drawn in white, with the quieter
+// shapes in a lighter shade of the same colour and the point as the one
+// solid white shape. A count is the things counted, amounts are slabs,
+// columns or circles, shares are a dial, a chain ends in one large disc or
+// climbs as steps, a procedure is a numbered list. The piece's name is a
+// caption at the foot beside the mark. Which drawing a piece gets is fixed
+// by its data and its address, so a list comes out varied.
+
+const WHITE = "#ffffff";
+/** How solid a lighter shape is when a white figure sits inside it. At 0.45
+ *  white on it measures at least 3.7:1 on every one of the six colours
+ *  (cobalt is the weakest); at 0.62 cobalt fell to 3.0. */
+const QUIET = 0.45;
+/** Text on a plate. `quiet` text is furniture (a list number, "not yet") and
+ *  is not recorded as a word of the piece. */
+function P(
+  c: Ctx,
+  x: number,
+  y: number,
+  t: string,
+  size: number,
+  o: {
+    w?: number;
+    a?: "start" | "middle" | "end";
+    op?: number;
+    fill?: string;
+    quiet?: boolean;
+    tight?: number;
+  } = {},
+): string {
+  if (!o.quiet) c.texts.push(t);
+  const op = o.op !== undefined && o.op < 1 ? ` fill-opacity="${o.op}"` : "";
+  return `<text x="${f1(x)}" y="${f1(y)}" font-size="${f1(size)}" font-weight="${o.w ?? 500}" fill="${o.fill ?? WHITE}"${op} text-anchor="${o.a ?? "start"}" letter-spacing="${f1(-(o.tight ?? 0.012) * size)}" ${F}>${esc(t)}</text>`;
+}
+const box = (x: number, y: number, w: number, h: number, fill: string, op = 1, r = 0) =>
+  `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(w, 0))}" height="${f1(h)}" rx="${r}" fill="${fill}"${op < 1 ? ` fill-opacity="${op}"` : ""}/>`;
+const rule = (x1: number, y1: number, x2: number, y2: number, col = WHITE, op = 0.2, w = 1) =>
+  `<path d="M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}" stroke="${col}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"/>`;
+/** Words broken over lines no wider than `maxw`. */
+function lines(t: string, size: number, maxw: number, max = 3): string[] {
+  const out = [""];
+  for (const word of t.split(/\s+/)) {
+    const last = out[out.length - 1] ?? "";
+    const trial = last ? `${last} ${word}` : word;
+    if (!last || tw(trial, size) <= maxw) out[out.length - 1] = trial;
+    else out.push(word);
+  }
+  return out.slice(0, max);
+}
+const PM = 24; // the plate's margin
+const PTOP = 26;
+const PBOT = 190;
+
+type BarRow = [string, number | null, string, boolean];
+
+/** Small whole numbers, drawn as the things counted. */
+function counted(c: Ctx, rows: BarRow[]): string {
+  c.kind = "counted";
+  const most = Math.max(...rows.map((r) => r[1] ?? 0));
+  const [cols, s, gap] = most > 36 ? [12, 9.5, 3] : [9, 12.5, 3.5];
+  let o = "";
+  rows.slice(0, 2).forEach(([label, n, words, hot], i) => {
+    const x = PM + i * 184;
+    const m = /^(\$?[\d.,]+[a-zA-Z%]?)\s*(.*)$/.exec(words);
+    const figure = m?.[1] ?? words;
+    const unit = m?.[2] ?? "";
+    const col = hot ? WHITE : c.tint;
+    o += P(c, x, 46, label, Math.min(13, fit(label, 168, 13)), {
+      w: hot ? 600 : 500,
+      op: hot ? 1 : 0.8,
+    });
+    o += P(c, x, 104, figure, 62, { w: 650, fill: col, tight: 0.045 });
+    if (unit)
+      o += P(
+        c,
+        x + tw(figure, 62) * 0.94 + 8,
+        104,
+        unit,
+        Math.min(15, fit(unit, 168 - tw(figure, 62) - 10, 15)),
+        { fill: col },
+      );
+    for (let k = 0; k < (n ?? 0); k++)
+      o += box(
+        x + (k % cols) * (s + gap),
+        120 + Math.floor(k / cols) * (s + gap),
+        s,
+        s,
+        col,
+        hot ? 1 : 0.78,
+        2.6,
+      );
+  });
+  return o;
+}
+
+/** Amounts as slabs running in from the edge; the figure sits inside a slab
+ *  long enough to hold it, else at the margin. rows: [label, share, words, lit]. */
+function slabs(c: Ctx, rows: Array<[string, number, string, boolean]>): string {
+  c.kind = "slabs";
+  const n = rows.length;
+  const h = (PBOT - PTOP + 4) / n;
+  const thick = n <= 2 ? 46 : n === 3 ? 31 : n === 4 ? 22 : 14;
+  const val = n <= 2 ? 30 : n === 3 ? 23 : n === 4 ? 18 : 15;
+  const lab = n <= 3 ? 13 : n === 4 ? 12 : 11;
+  let o = "";
+  rows.forEach(([label, v, words, hot], i) => {
+    const by = PTOP + i * h + h - thick - 4;
+    const end = PM + 352 * Math.max(0, Math.min(v, 1));
+    const mid = by + thick / 2 + val * 0.35;
+    const size = Math.min(val, fit(words, 200, val));
+    o += P(c, PM, by - 7, label, Math.min(lab, fit(label, 352, lab)), {
+      w: hot ? 600 : 500,
+      op: hot ? 1 : 0.8,
+    });
+    o += box(-4, by, end + 4, thick, hot ? WHITE : c.tint, hot ? 1 : QUIET, 3);
+    if (end > 400 - PM - tw(words, size) - 14)
+      o += P(c, end - 12, mid, words, size, {
+        w: 650,
+        a: "end",
+        fill: hot ? c.deep : WHITE,
+        tight: 0.035,
+      });
+    else o += P(c, 400 - PM, mid, words, size, { w: 650, a: "end", tight: 0.035 });
+  });
+  return o;
+}
+
+/** Amounts as columns standing on the foot, each with its figure and name.
+ *  The columns share the plate's width. */
+function columns(c: Ctx, rows: BarRow[]): string {
+  c.kind = "columns";
+  const n = rows.length;
+  const gap = 14;
+  const w = (352 - (n - 1) * gap) / n;
+  const max = Math.max(...rows.map((r) => r[1] ?? 0), 1);
+  let o = "";
+  rows.forEach(([label, v, words, hot], i) => {
+    const x = PM + i * (w + gap);
+    const h = Math.max(6, (104 * (v ?? 0)) / max);
+    const y = 204 - h;
+    o += box(x, y, w, h + 4, hot ? WHITE : c.tint, hot ? 1 : 0.62, 3);
+    o += P(c, x, y - 9, words, Math.min(21, fit(words, w - 2, 21)), { w: 650, tight: 0.03 });
+    [...lines(label, 11.5, w - 2, 2)].reverse().forEach((ln, k) => {
+      o += P(c, x, y - 33 - k * 14, ln, 11.5, {
+        w: hot ? 600 : 500,
+        op: hot ? 1 : 0.8,
+        quiet: true,
+      });
+    });
+    c.texts.push(label);
+  });
+  return o;
+}
+
+/** Amounts as circles, their areas in proportion, standing on one line with
+ *  each one's name under it. A circle too small to hold its figure wears it
+ *  above. */
+function circles(c: Ctx, rows: BarRow[]): string {
+  c.kind = "circles";
+  const max = Math.max(...rows.map((r) => r[1] ?? 0), 1);
+  const share = rows.map((r) => Math.sqrt((r[1] ?? 0) / max));
+  const gap = 16;
+  const base = 158;
+  let R = 64;
+  const slots = () => share.map((s) => Math.max(2 * Math.max(13, R * s), 64));
+  while (R > 30 && slots().reduce((a, b) => a + b, 0) + (rows.length - 1) * gap > 352) R -= 2;
+  const slot = slots();
+  let x = PM + (352 - slot.reduce((a, b) => a + b, 0) - (rows.length - 1) * gap) / 2;
+  let o = rule(PM, base + 0.5, 400 - PM, base + 0.5, WHITE, 0.2);
+  rows.forEach(([label, , words, hot], i) => {
+    const r = Math.max(13, R * (share[i] ?? 0));
+    const w = slot[i] ?? 64;
+    const cx = x + w / 2;
+    const cy = base - r;
+    o += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="${hot ? WHITE : c.tint}"${hot ? "" : ` fill-opacity="${QUIET}"`}/>`;
+    o +=
+      r >= 30 && fit(words, 2 * r - 14, 19) >= 12.5
+        ? P(c, cx, cy + 6, words, Math.min(19, fit(words, 2 * r - 14, 19)), {
+            w: 650,
+            a: "middle",
+            fill: hot ? c.deep : WHITE,
+            tight: 0.03,
+          })
+        : P(c, cx, cy - r - 7, words, Math.min(14, fit(words, w + gap - 4, 14)), {
+            w: 650,
+            a: "middle",
+          });
+    lines(label, 11, w + gap - 6, 3).forEach((ln, k) => {
+      o += P(c, cx, base + 16 + k * 12.5, ln, 11, {
+        w: hot ? 600 : 500,
+        a: "middle",
+        op: hot ? 1 : 0.84,
+        quiet: true,
+      });
+    });
+    c.texts.push(label);
+    x += w + gap;
+  });
+  return o;
+}
+
+/** Shares as rings on a dial, with each one's name and words beside it.
+ *  rows: [label, words, share, lit]. */
+function dial(c: Ctx, rows: Array<[string, string, number, boolean]>): string {
+  c.kind = "dial";
+  const cx = 298;
+  const cy = 110;
+  const n = rows.length;
+  let o = "";
+  rows.forEach(([, , v, hot], i) => {
+    const r = 78 - i * 25;
+    const share = Math.max(0.004, Math.min(v, 0.9999));
+    const a = 2 * Math.PI * share;
+    o += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${WHITE}" stroke-opacity="0.11" stroke-width="17"/>`;
+    o += `<path d="M${cx} ${cy - r}A${r} ${r} 0 ${share > 0.5 ? 1 : 0} 1 ${f1(cx + r * Math.sin(a))} ${f1(cy - r * Math.cos(a))}" fill="none" stroke="${hot ? WHITE : c.tint}"${hot ? "" : ' stroke-opacity="0.8"'} stroke-width="17"/>`;
+  });
+  const block = n <= 2 ? 62 : 46;
+  let y = PTOP + (164 - n * block) / 2 + 6;
+  for (const [label, words, , hot] of rows) {
+    const vs = n <= 2 ? 34 : 25;
+    o += P(c, PM, y + 14, label, Math.min(13, fit(label, 180, 13)), {
+      w: hot ? 600 : 500,
+      op: hot ? 1 : 0.8,
+    });
+    o += P(c, PM, y + 18 + vs, words, Math.min(vs, fit(words, 180, vs)), {
+      w: 650,
+      fill: hot ? WHITE : c.tint,
+      tight: 0.04,
+    });
+    y += block + (n <= 2 ? 10 : 4);
+  }
+  return o;
+}
+
+/** A chain as small steps on a line that end in one large disc: the point.
+ *  The steps share the room left of the disc, each label inside its own share. */
+function chain(c: Ctx, nodes: string[], note = ""): string {
+  c.kind = "chain";
+  const cy = 108;
+  const R = 70;
+  const cx = 400 - PM - R + 26;
+  const small = nodes.length - 1;
+  const room = cx - R - 16 - PM;
+  const col = room / small;
+  const size = small === 1 ? 17 : small === 2 ? 13.5 : 12;
+  let o = `${rule(PM + 9.5, cy, cx - R - 12, cy, c.tint, 0.9, 2.2)}<path d="M${f1(cx - R - 3)} ${cy}l-10 -5.5v11z" fill="${c.tint}"/>`;
+  for (let i = 0; i < small; i++) {
+    const x = PM + 9.5 + i * col;
+    o += `<circle cx="${f1(x)}" cy="${cy}" r="9.5" fill="${c.deep}" stroke="${c.tint}" stroke-width="2.4"/>`;
+    lines(nodes[i] ?? "", size, col - 14, 4).forEach((ln, k) => {
+      o += P(c, x - 9, cy + 36 + k * (size + 4), ln, size, { op: 0.9, quiet: true });
+    });
+    c.texts.push(nodes[i] ?? "");
+  }
+  const last = nodes[nodes.length - 1] ?? "";
+  const big = last.length < 16 ? 17 : 15;
+  const ls = lines(last, big, 2 * R - 44, 4);
+  const y0 = cy - ((ls.length - 1) * (big + 4)) / 2 + big * 0.34;
+  o += `<circle cx="${f1(cx)}" cy="${cy}" r="${R}" fill="${WHITE}"/>`;
+  ls.forEach((ln, k) => {
+    o += P(c, cx - 11, y0 + k * (big + 4), ln, big, {
+      w: 650,
+      a: "middle",
+      fill: c.deep,
+      quiet: true,
+    });
+  });
+  c.texts.push(last);
+  if (note)
+    o += P(c, PM, 192, note, Math.min(12.5, fit(note, 2 * (cx - R) - 60, 12.5)), { op: 0.7 });
+  return o;
+}
+
+/** A chain as steps that climb to the point. */
+function stair(c: Ctx, nodes: string[]): string {
+  c.kind = "stair";
+  const n = nodes.length;
+  const sw = 352 / n;
+  const sh = n <= 3 ? 34 : 27;
+  let o = "";
+  nodes.forEach((t, i) => {
+    const hot = i === n - 1;
+    const x = PM + i * sw;
+    const top = 186 - (i + 1) * sh;
+    const size = n <= 3 ? 13 : 12;
+    o += box(
+      x,
+      top,
+      sw + (hot ? 40 : 0),
+      210 - top,
+      hot ? WHITE : c.tint,
+      hot ? 1 : 0.32 + 0.16 * i,
+    );
+    [...lines(t, size, sw - 10)].reverse().forEach((ln, k) => {
+      o += P(c, x + 2, top - 9 - k * (size + 3.5), ln, size, {
+        w: hot ? 650 : 500,
+        op: hot ? 1 : 0.88,
+        quiet: true,
+      });
+    });
+    c.texts.push(t);
+  });
+  return o;
+}
+
+/** One or two routes, each a line of steps joined by an arrow or a sign; the
+ *  point in a white pill. One route alone is set large enough to cross the
+ *  plate, and may carry a note under it. */
+function routes(c: Ctx, rows: string[], note = ""): string {
+  c.kind = "routes";
+  const n = rows.length;
+  const h = (PBOT - PTOP) / n;
+  let o = "";
+  rows.forEach((row, i) => {
+    const bits = row.split(/\s+([→+−=>])\s+/);
+    const parts = bits.filter((_, k) => k % 2 === 0).map((p) => mk(p.trim()));
+    const ops = bits.filter((_, k) => k % 2 === 1);
+    const marked = parts.some(([, m]) => m === "hot");
+    const y = PTOP + i * h + h / 2 - (note && n === 1 ? 10 : 0);
+    const total = parts.reduce((s, [t], k) => s + tw(t, 14) + (k ? 28 : 0), 0);
+    const size = Math.min(n === 1 ? 23 : 17, (14 * 322) / (total + 24));
+    const u = size / 14;
+    let x = PM;
+    parts.forEach(([t, m], k) => {
+      if (k) {
+        const op = ops[k - 1] ?? "→";
+        o +=
+          op === "→"
+            ? `${rule(x + 6 * u, y, x + 17 * u, y, c.tint, 0.95, 1.8 * u)}<path d="M${f1(x + 23 * u)} ${f1(y)}l${f1(-7 * u)} ${f1(-4 * u)}v${f1(8 * u)}z" fill="${c.tint}"/>`
+            : P(c, x + 14 * u, y + size * 0.35, op, size * 1.05, {
+                w: 600,
+                a: "middle",
+                fill: c.tint,
+                quiet: true,
+              });
+        x += 28 * u;
+      }
+      const w = tw(t, size);
+      if (m === "hot" || (!marked && k === parts.length - 1 && n === 1 && parts.length > 1)) {
+        o += box(x - 2, y - size * 1.05, w + size * 1.5, size * 2.1, WHITE, 1, size * 1.05);
+        o += P(c, x - 2 + size * 0.75, y + size * 0.35, t, size, { w: 650, fill: c.deep });
+        x += w + size * 1.5 + 2;
+      } else {
+        o += P(c, x, y + size * 0.35, t, size, { op: m === "fade" || m === "ghost" ? 0.55 : 0.92 });
+        x += w;
+      }
+    });
+    if (i < n - 1) o += rule(PM, PTOP + (i + 1) * h, 400 - PM, PTOP + (i + 1) * h, WHITE, 0.18);
+    if (note && n === 1)
+      o += P(c, PM, y + size * 2.6 + 6, note, Math.min(13, fit(note, 340, 13)), { op: 0.7 });
+  });
+  return o;
+}
+
+/** Rows under fine rules, the last a white band: a procedure and its result,
+ *  or a sum and what it comes to. */
+function ledger(
+  c: Ctx,
+  rows: Array<{
+    lead: string;
+    text: string;
+    dim?: boolean;
+    struck?: boolean;
+    tail?: "tick" | "notyet";
+  }>,
+  out: { lead: string; text: string },
+): string {
+  c.kind = "ledger";
+  const n = rows.length + 1;
+  const h = (204 - PTOP + 10) / n;
+  const y0 = PTOP - 10;
+  let o = "";
+  rows.forEach((r, i) => {
+    const y = y0 + i * h;
+    const base = y + h / 2 + 5.5;
+    const size = Math.min(15.5, fit(r.text, 250, 15.5));
+    if (i < n - 2) o += rule(PM, y + h, 400 - PM, y + h, WHITE, 0.2);
+    o += P(c, PM, base, r.lead, 17, { w: 600, fill: c.tint, quiet: true });
+    o += P(c, PM + 34, base, r.text, size, { op: r.dim ? 0.55 : 0.92 });
+    if (r.struck)
+      o += rule(PM + 34, base - 5, PM + 34 + tw(r.text, size), base - 5, WHITE, 0.55, 1.3);
+    if (r.tail === "tick")
+      o += `<path d="M${400 - PM - 15} ${f1(base - 5)}l4.4 4.4 8-9.6" fill="none" stroke="${c.tint}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (r.tail === "notyet")
+      o += P(c, 400 - PM, base, "not yet", 12.5, { a: "end", op: 0.55, quiet: true });
+  });
+  const y = y0 + (n - 1) * h;
+  const base = y + h / 2 + 5.5;
+  o += box(0, y + 2, 400, h - 2, WHITE);
+  o +=
+    out.lead === "="
+      ? P(c, PM, base, "=", 19, { w: 600, fill: c.deep, quiet: true })
+      : `<path d="M${PM} ${f1(base - 5)}h13m-5 -5l5 5-5 5" fill="none" stroke="${c.deep}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  o += P(c, PM + 34, base, out.text, Math.min(17, fit(out.text, 300, 17)), {
+    w: 650,
+    fill: c.deep,
+  });
+  return o;
+}
+
+/** Two short lists side by side under their headings; the point in a pill. */
+function twoLists(c: Ctx, a: Args): string {
+  c.kind = "twoLists";
+  let o = "";
+  const cols: Array<[string, string[], number]> = [
+    [str(a.lh), strs(a.left), PM],
+    [str(a.rh), strs(a.right), 212],
+  ];
+  for (const [head, items, x] of cols) {
+    o +=
+      P(c, x, 46, head, Math.min(12.5, fit(head, 160, 12.5)), { w: 600, op: 0.74 }) +
+      rule(x, 56, x + 164, 56, WHITE, 0.22);
+    items.slice(0, 4).forEach((it, k) => {
+      const [t, m] = mk(it);
+      const y = 82 + k * 30;
+      const size = Math.min(14.5, fit(t, 156, 14.5));
+      if (m === "hot")
+        o +=
+          box(x - 8, y - 19, 172, 28, WHITE, 1, 6) + P(c, x, y, t, size, { w: 650, fill: c.deep });
+      else o += P(c, x, y, t, size, { op: m === "fade" || m === "ghost" ? 0.55 : 0.92 });
+    });
+  }
+  return o;
+}
+
+/** A piece with no chart: what it is, its title set large, and, for a report,
+ *  one dot for each source it cites. */
+function titlePlate(c: Ctx, a: Args): string {
+  c.kind = "titlePlate";
+  const n = Number(/^(\d+) sources?$/.exec(str(a.note))?.[1] ?? 0);
+  const room = n ? 196 : 344;
+  const text = str(a.text);
+  const most = (s: number) => (n ? 4 : s > 24 ? 2 : s > 19 ? 3 : 4);
+  let size = n ? 21 : 30;
+  while (size > 14 && lines(text, size, room, 9).length > most(size)) size -= 1;
+  const ls = lines(text, size, room, 5);
+  let o = a.label ? P(c, PM, 44, str(a.label), 12.5, { w: 600, op: 0.74 }) : "";
+  c.texts.push(text);
+  ls.forEach((ln, k) => {
+    o += P(c, PM, 62 + size * 0.8 + k * size * 1.22, ln, size, {
+      w: 600,
+      tight: 0.022,
+      quiet: true,
+    });
+  });
+  if (a.note)
+    o += P(c, PM, 190, str(a.note), Math.min(13, fit(str(a.note), 344, 13)), { op: 0.85 });
+  if (n) {
+    const [s, gap] = n <= 110 ? [9, 4.6] : n <= 190 ? [7, 3.6] : [5.4, 2.8];
+    const cols = Math.floor((142 + gap) / (s + gap));
+    const shown = Math.min(n, cols * Math.floor(166 / (s + gap)));
+    const x0 = 400 - PM - (cols * (s + gap) - gap);
+    const y0 = 190 - (Math.ceil(shown / cols) * (s + gap) - gap);
+    for (let k = 0; k < shown; k++)
+      o += `<circle cx="${f1(x0 + (k % cols) * (s + gap) + s / 2)}" cy="${f1(y0 + Math.floor(k / cols) * (s + gap) + s / 2)}" r="${f1(s / 2)}" fill="${c.tint}" fill-opacity="0.9"/>`;
+  }
+  return o;
+}
+
+/** The plate for a spec, or null where the unit keeps its earlier drawing
+ *  (repainted for the field by `onField`). `h` is the piece's own number,
+ *  which picks between two drawings of the same data. */
+function plate(c: Ctx, unit: string, a: Args, h: number): string | null {
+  if (unit === "bars") {
+    const rows = (Array.isArray(a.rows) ? a.rows : []) as BarRow[];
+    if (!rows.length) return null;
+    const max = num(a.max, Math.max(...rows.map((r) => r[1] ?? 0), 1));
+    const whole = rows.every((r) => Number.isInteger(r[1]) && (r[1] ?? 0) > 0 && (r[1] ?? 0) <= 54);
+    if (whole && rows.length <= 2) return counted(c, rows);
+    const any = rows.every((r) => r[1] !== null);
+    const least = Math.min(...rows.map((r) => r[1] ?? 0)) / max;
+    if (any && h % 3 === 0 && rows.length <= 3 && least >= 0.004) return circles(c, rows);
+    if (
+      any &&
+      h % 3 === 1 &&
+      rows.length >= 3 &&
+      rows.length <= 4 &&
+      least >= 0.12 &&
+      rows.every((r) => r[0].length <= 22)
+    )
+      return columns(c, rows);
+    return slabs(
+      c,
+      rows.map((r) => [r[0], (r[1] ?? 0) / max, r[2], r[3]]),
+    );
+  }
+  if (unit === "pairs") {
+    const rows = (Array.isArray(a.rows) ? a.rows : []) as Array<[string, string, number, boolean]>;
+    if (!rows.length || a.note) return null;
+    const figures = rows.every((r) => /\d/.test(r[1]) && r[1].length <= 12);
+    if (figures && h % 2 === 1)
+      return slabs(
+        c,
+        rows.map((r) => [r[0], r[2], r[1], r[3]]),
+      );
+    return rows.length <= 3 ? dial(c, rows) : null;
+  }
+  if (unit === "flow") {
+    const items = strs(a.nodes).map(mk);
+    const plain = items.every(([, m], i) => m === "" || (m === "hot" && i === items.length - 1));
+    if (!plain || items.length < 2 || items.length > 4) return null;
+    if (a.note)
+      return items.length <= 3
+        ? chain(
+            c,
+            items.map(([t]) => t),
+            str(a.note),
+          )
+        : null;
+    const words = items.map(([t]) => t);
+    return items.length >= 3 && h % 2 === 0 ? stair(c, words) : chain(c, words);
+  }
+  if (unit === "paths") {
+    const rows = strs(a.rows);
+    if (!rows.length || rows.length > 2 || (a.note && rows.length > 1)) return null;
+    return routes(c, rows, str(a.note));
+  }
+  if (unit === "checklist") {
+    const items = strs(a.items);
+    const done = num(a.done, items.length);
+    if (!items.length || items.length > 5) return null;
+    return ledger(
+      c,
+      items.map((t, i) => ({
+        lead: String(i + 1),
+        text: t,
+        dim: i >= done,
+        tail: i < done ? "tick" : "notyet",
+      })),
+      { lead: "→", text: str(a.out) },
+    );
+  }
+  if (unit === "sum") {
+    const terms = strs(a.terms);
+    if (!terms.length || terms.length > 5) return null;
+    return ledger(
+      c,
+      terms.map((t) => {
+        const m = /^([+−-])?\s*(.*)$/.exec(t);
+        const sign = m?.[1] ?? "";
+        const [text, mark] = mk(m?.[2] ?? t);
+        const minus = sign === "−" || sign === "-";
+        return {
+          lead: sign,
+          text,
+          dim: minus || mark === "ghost" || mark === "fade",
+          struck: minus,
+        };
+      }),
+      { lead: "=", text: mk(str(a.result))[0] },
+    );
+  }
+  if (unit === "lists")
+    return strs(a.left).length <= 4 && strs(a.right).length <= 4 ? twoLists(c, a) : null;
+  if (unit === "titled") return a.hot ? null : titlePlate(c, a);
+  return null;
+}
+
+/** An earlier unit's drawing, made for a white card, repainted for the
+ *  field: ink becomes white, grey marks the lighter shade, the point white
+ *  on a faint band. */
+function onField(body: string, c: Ctx): string {
+  const shape: Record<string, [string, number]> = {
+    [GROUND]: [WHITE, 0.1],
+    [INKD]: [WHITE, 1],
+    [MUTED]: [WHITE, 0.8],
+    [NEUTRAL]: [c.tint, 1],
+    [AXIS]: [WHITE, 0.4],
+    [GRID]: [WHITE, 0.16],
+    [SOFT]: [c.tint, 0.7],
+    [PALE]: [WHITE, 0.12],
+    [POINT]: [WHITE, 1],
+    [POINT_BAND]: [WHITE, 0.16],
+  };
+  return body.replace(/<(\w+)\b[^>]*>/g, (tag, name: string) =>
+    tag.replace(/(fill|stroke)="(#[0-9a-fA-F]{6})"/g, (m: string, attr: string, hex: string) => {
+      if (name === "text" && hex === GROUND) return `${attr}="${c.deep}"`;
+      const to = shape[hex];
+      return to ? `${attr}="${to[0]}"${to[1] < 1 ? ` ${attr}-opacity="${to[1]}"` : ""}` : m;
+    }),
+  );
+}
+
 // ---- one cover --------------------------------------------------------------------
 
 export interface CoverSpec {
@@ -855,87 +1448,38 @@ export interface CoverSpec {
 /** One cover as a whole SVG, with every string it drew (for the check that
  *  each is the piece's own). `uid` makes its ids unique on the page; `topic`
  *  gives the accent. */
-/** The units whose body is moved to the middle of the card when it leaves
- *  the lower part empty. The others place themselves (bars, pairs) or are
- *  anchored to the card's top and foot (a report's title and its sources). */
-const SETTLED = new Set([
-  "flow",
-  "paths",
-  "sum",
-  "checklist",
-  "lists",
-  "handoff",
-  "steps",
-  "tracks",
-  "numline",
-]);
-
-/** Where a drawn body sits, top to bottom, read from its own marks: each
- *  rectangle, circle, line of type and path start. Good enough to centre it. */
-function extent(body: string): { top: number; bottom: number; right: number } | null {
-  let top = Number.POSITIVE_INFINITY;
-  let bottom = Number.NEGATIVE_INFINITY;
-  let right = 0;
-  const n = (s: string | undefined) => Number(s ?? Number.NaN);
-  const see = (y0: number, y1: number, x1: number) => {
-    if (!Number.isFinite(y0) || !Number.isFinite(y1)) return;
-    top = Math.min(top, y0);
-    bottom = Math.max(bottom, y1);
-    if (Number.isFinite(x1)) right = Math.max(right, x1);
-  };
-  for (const m of body.matchAll(
-    /<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.-]+)" height="([\d.-]+)"/g,
-  ))
-    see(n(m[2]), n(m[2]) + n(m[4]), n(m[1]) + n(m[3]));
-  for (const m of body.matchAll(
-    /<text x="([\d.-]+)" y="([\d.-]+)" font-size="([\d.-]+)"[^>]*text-anchor="(\w+)"[^>]*>([^<]*)</g,
-  )) {
-    const size = n(m[3]);
-    const w = tw(m[5] ?? "", size);
-    const x = n(m[1]);
-    see(
-      n(m[2]) - size * 0.8,
-      n(m[2]) + size * 0.25,
-      m[4] === "start" ? x + w : m[4] === "middle" ? x + w / 2 : x,
-    );
-  }
-  for (const m of body.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.-]+)"/g))
-    see(n(m[2]) - n(m[3]), n(m[2]) + n(m[3]), n(m[1]) + n(m[3]));
-  for (const m of body.matchAll(/<path d="M([\d.-]+) ([\d.-]+)/g)) see(n(m[2]), n(m[2]), n(m[1]));
-  return Number.isFinite(top) ? { top, bottom, right } : null;
-}
-
-/** A body that leaves the lower part of the card empty is moved down to sit
- *  in the middle of the space under the subject (2026-12-22: on most covers
- *  the chart filled the top half and the bottom was blank). One that reaches
- *  the corner's side stops short of the logomark. */
-function settle(body: string): string {
-  const e = extent(body);
-  if (!e) return body;
-  const floorY = e.right > 352 ? 208 : 236;
-  const dy = (floorY - e.bottom - (e.top - 62)) / 2;
-  return dy > 10 ? `<g transform="translate(0 ${f1(Math.min(dy, 64))})">${body}</g>` : body;
-}
-
 export function drawCover(
   spec: CoverSpec,
   uid: string,
   seed?: string | null,
-): { svg: string; texts: string[] } {
+): { svg: string; texts: string[]; kind: string } {
   const { unit, subj, ...args } = spec;
   const draw = UNITS[unit];
   if (!draw) throw new Error(`unknown cover unit: ${unit}`);
   const id = uid.replace(/[^A-Za-z0-9_-]/g, "");
-  const hue = hueFor(seed ?? subj ?? unit);
-  const c: Ctx = { id, acc: POINT, chip: POINT_BAND, chipLine: POINT_BAND, texts: [] };
-  const head = subj ? T(c, 28, 42, subj, Math.max(14, fit(subj, 340, 22)), INKD, 650) : "";
-  const body = SETTLED.has(unit) ? settle(draw(c, args)) : draw(c, args);
-  // A card within a card: the wash, then a white card that holds the subject
-  // and the figure (drawn on a 400 by 250 field, set a little smaller), with
-  // the logomark in the card's corner.
+  const key = seed ?? subj ?? unit;
+  const hue = hueFor(key);
+  const c: Ctx = {
+    id,
+    acc: POINT,
+    chip: POINT_BAND,
+    chipLine: POINT_BAND,
+    texts: [],
+    deep: hue.b,
+    tint: hue.tint,
+  };
+  // The plate (2026-12-22): the drawing fills a deep field, the piece's name
+  // is a caption in a darker strip at the foot, and the mark sits beside it.
+  // A unit with no plate of its own keeps its earlier drawing, repainted.
+  const drawn = plate(c, unit, args, hashOf(`${key}:${unit}`));
+  const body = drawn ?? `<g transform="translate(0 -36)">${onField(draw(c, args), c)}</g>`;
+  const caption = subj
+    ? P(c, PM, 231.5, subj, Math.max(10, fit(subj, 300, 12.5)), { op: 0.86 })
+    : "";
   return {
-    svg: `<svg class="cv-svg" viewBox="0 0 400 250" aria-hidden="true" focusable="false"><defs><linearGradient id="cvw-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hue.a}"/><stop offset="1" stop-color="${hue.b}"/></linearGradient></defs><rect width="400" height="250" fill="url(#cvw-${id})"/><rect x="18.5" y="16.5" width="363" height="217" rx="14" fill="#ffffff" stroke="${hue.b}"/><g transform="translate(22 15) scale(0.89)">${head}${body}</g>${markAt(346, 198, 24, true)}</svg>`,
+    svg: `<svg class="cv-svg" viewBox="0 0 400 250" aria-hidden="true" focusable="false"><defs><linearGradient id="cvw-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hue.a}"/><stop offset="1" stop-color="${hue.b}"/></linearGradient><pattern id="cvd-${id}" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#ffffff" fill-opacity="0.085"/></pattern><clipPath id="cvc-${id}"><rect width="400" height="204"/></clipPath></defs><rect width="400" height="250" fill="url(#cvw-${id})"/><rect width="400" height="204" fill="url(#cvd-${id})"/><g clip-path="url(#cvc-${id})">${body}</g><rect y="204" width="400" height="46" fill="#000000" fill-opacity="0.16"/>${caption}${markAt(354, 216, 22, false)}</svg>`,
     texts: c.texts,
+    kind: c.kind ?? unit,
   };
 }
 
