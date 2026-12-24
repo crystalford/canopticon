@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-24T18:59:33Z",
-  "run_id": "51648586833",
-  "method": "GET",
-  "path": "/v1/admin/clips/row?id=f42c424955fd4275",
+  "requested_at": "2026-12-24T18:59:58Z",
+  "run_id": "51648642337",
+  "method": "POST",
+  "path": "/v1/admin/clips/hide?id=f42c424955fd4275&dismiss=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"row\": {\n    \"id\": \"f42c424955fd4275\",\n    \"kind\": \"thread\",\n    \"status\": \"cut\",\n    \"source_id\": \"yt:9LnwusSzKBA\",\n    \"start_s\": 35.76,\n    \"end_s\": 53.98,\n    \"created_at\": \"2026-12-24 00:01:54\",\n    \"cut_at\": \"2026-12-24 00:02:45\",\n    \"updated_at\": \"2026-12-24 00:02:45\",\n    \"quote\": \"We are facing cyber threats every single day, multiple times a day, from multiple places.\",\n    \"reasons\": \"[\\\"Joined across recordings: Smith's defence of using real data, then officials two days later unable to confirm a sign-off for it and explaining why notices are delayed.\\\"]\",\n    \"segments\": \"[{\\\"from\\\":35.76,\\\"to\\\":53.98,\\\"first\\\":7,\\\"last\\\":11,\\\"firstText\\\":\\\"We are facing cyber threats every single day, multiple times a day, from multiple places.\\\",\\\"lastText\\\":\\\"We're still sorting through that.\\\",\\\"speaker\\\":null,\\\"party\\\":null,\\\"source\\\":\\\"yt:9LnwusSzKBA\\\",\\\"start_s\\\":34.76,\\\"duration_s\\\":20.42},{\\\"from\\\":790.22,\\\"to\\\":864.78,\\\"first\\\":140,\\\"last\\\":152,\\\"firstText\\\":\\\"So last week, during the first update, the province said it didn't really know why real info was being used by the training system, but Premier Daniel Smith said Saturday that it was on purpose to kind of ensure that the training system works with re\",\n    \"headline\": \"Alberta data breach with Smith and officials, 21 and 23 December\",\n    \"post_score\": 7,\n    \"story\": \"Alberta data breach\",\n    \"public\": 1,\n    \"clip_start\": 34.76,\n    \"clip_end\": 213.40000000000003,\n    \"vertical_key\": \"clips/f42c424955fd4275-v.mp4\",\n    \"clip_key\": \"clips/f42c424955fd4275.mp4\",\n    \"cut_kind\": \"thread\"\n  },\n  \"jobs\": []\n}"
+  "body": "{\n  \"ok\": true\n}"
 }
