@@ -192,14 +192,12 @@ function header(a: ShellArgs): string {
 
 /** What the site is, in words (2026-12-02: the author found "patterns given
  *  names, checked against the record, turned into methods anyone can run"
- *  did not sell it, and chose subjects first). The front page's hero and
- *  About's heading use the headline and the sentence under it; the footer,
+ *  did not sell it, and chose subjects first). About's heading uses
+ *  the headline (the front page did until 2026-12-24: site/heroes.ts); the footer,
  *  llms.txt, feeds and share descriptions use the one line, which keeps the
  *  site's name for itself, "An independent research publication by Chris
  *  Telford", since answer engines repeat a site's self-description. */
 export const SITE_HEAD = "Independent research on health, the economy, media and how people learn.";
-export const SITE_SUB =
-  "By Chris Telford. Each piece works one question through the studies and the figures, names the pattern behind it, and leaves a method you can use.";
 export const SITE_LINE =
   "An independent research publication by Chris Telford on health, the economy, media and how people learn. Each piece works one question through the studies and the figures, names the pattern behind it, and leaves a method you can use.";
 

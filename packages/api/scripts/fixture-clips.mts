@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // SAMPLE CLIPS for the seeded test copy (2026-12-22). The clipper's pages
 // (the front page's video, Videos, a clip's page, Admin's Clips) had never
 // appeared in a screenshot, because the test copy held no clips: a state that
@@ -348,6 +349,9 @@ export const CLIP_FILES = {
 };
 
 function stillOf(key: string): Uint8Array | null {
+  // The front page's photographs, from the repository.
+  if (/^brand\/hero-[a-z-]+\.webp$/.test(key))
+    return readFileSync(new URL(`../content/brand/files/${key.slice(6)}`, import.meta.url));
   const id = /^clips\/([a-f0-9]{16})\.jpg$/.exec(key)?.[1];
   const clip = id ? CLIPS.find((c) => c.id === id) : undefined;
   return clip ? bytes(STILLS[clip.still] as string) : null;

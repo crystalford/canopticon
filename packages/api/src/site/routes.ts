@@ -86,6 +86,7 @@ import {
   theoryMarkdown,
   topicsFromParam,
 } from "./feeds";
+import { heroAsked, heroFile } from "./heroes";
 import { ADSENSE_CLIENT, esc, html, setWaiting } from "./layout";
 import { type InlineLink, glossaryLinks } from "./links";
 import { type ReadPath, mcpAnswer } from "./mcp";
@@ -339,7 +340,20 @@ app.get("/theories/:slug/:file{figure\\.(png|svg)}", async (c) => {
   return keptPng(c, svg, `/theories/${t.slug}/figure.png`);
 });
 
-app.get("/", (c) => html(renderFront({ signedIn: signedIn(c) })));
+app.get("/", (c) =>
+  html(renderFront({ signedIn: signedIn(c), hero: heroAsked(c.req.query("hero")) })),
+);
+
+// The hero's photographs (site/heroes.ts), from storage. Only the names in
+// that file: the rest of brand/ stays behind sign-in.
+app.get("/hero/:name", async (c) => {
+  const key = heroFile(c.req.param("name"));
+  const obj = key ? await c.env.FILES.get(key) : null;
+  if (!obj) return c.text("No such picture.", 404);
+  return new Response(obj.body, {
+    headers: { "content-type": "image/webp", "cache-control": "public, max-age=604800" },
+  });
+});
 
 function libraryQuery(q: (k: string) => string | undefined): LibraryQuery {
   return {
