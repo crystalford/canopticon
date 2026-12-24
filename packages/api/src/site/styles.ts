@@ -2935,6 +2935,7 @@ a.wd:hover b { color: var(--cobalt); }
 /* A piece's photograph on its own page, with who took it (site/photos.ts). */
 .pho-fig { margin: 30px 0 0; }
 .pho-fig img { display: block; width: 100%; aspect-ratio: 21 / 9; object-fit: cover; border-radius: 16px; background: var(--tint); }
+.pho-fig + .glance { margin-top: 28px; }
 .pho-fig figcaption { margin-top: 9px; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
 .pho-fig figcaption a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .pho-fig figcaption a:hover { color: var(--ink); }

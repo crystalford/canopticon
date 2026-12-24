@@ -9,6 +9,7 @@ import type { Probe } from "../content/store";
 import { allProbes, theory } from "../content/store";
 import { esc, shell } from "../layout";
 import { type Head, articleHtml, inline } from "../md";
+import { photoFigure, photoFor } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import { trailTo } from "../types";
 import { argToc, citeBlock } from "./article";
@@ -198,16 +199,19 @@ export function renderProbe(p: Probe, opts: { signedIn?: boolean } = {}): string
       `${minutes} min read`,
     ]),
     "</header>",
+    photoFigure(route),
   ].join("");
   const facts = `<dl class="pfacts"><div><dt>Form</dt><dd>${esc(p.form)}</dd></div><div><dt>Stage</dt><dd>${esc(p.stage)}</dd></div>${
     t
       ? `<div><dt>Built on</dt><dd><a href="/theories/${esc(t.slug)}" class="ulink">${esc(t.title)}</a></dd></div>`
       : ""
   }</dl><div class="pfacts-a"><a class="btn sm" href="${esc(route)}.md">Markdown</a></div>`;
-  const rail = `<aside class="rail"><div class="rail-cover">${coverFor(
-    { route, kind: "Probe", title: p.title },
-    `rc-${p.slug}`,
-  )}</div>${facts}${body.heads.length > 1 ? argToc(body.heads, [], "In this probe") : ""}</aside>`;
+  // A probe with a photograph has it across the top; the side keeps a drawn
+  // cover only where there is none.
+  const drawn = photoFor(route)
+    ? ""
+    : `<div class="rail-cover">${coverFor({ route, kind: "Probe", title: p.title }, `rc-${p.slug}`)}</div>`;
+  const rail = `<aside class="rail">${drawn}${facts}${body.heads.length > 1 ? argToc(body.heads, [], "In this probe") : ""}</aside>`;
   const spark =
     p.sparked_by || t
       ? `<section class="panel cols" aria-label="Where it came from"><div><h3>Sparked by</h3>${

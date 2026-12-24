@@ -52,9 +52,9 @@ describe("every reading page opens the same way", () => {
     expect(html).toContain("Name check");
   });
 
-  it("puts a probe's cover and facts in the side column", async () => {
+  it("puts a probe's photograph across the top and its facts in the side column", async () => {
     const html = await text(`/probes/${first(allProbes()).slug}`);
-    expect(html).toContain('class="rail-cover"');
+    expect(html).toContain('<figure class="pho-fig">');
     expect(html).toContain("<dt>Stage</dt>");
   });
 
