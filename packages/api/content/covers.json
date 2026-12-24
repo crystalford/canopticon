@@ -2446,7 +2446,8 @@
    ]
   ]
  },
- "articles/canada-world-bank-climate-fund-loans": {"unit": "bars", "subj": "Canada's $180 million for a World Bank climate fund", "max": 180, "rows": [["For loans", 170, "$170 million", true], ["Grants", 10, "$10 million", false]]},
+ "articles/canadas-climate-loans-and-the-grants-record": {"unit": "bars", "subj": "Canada's climate loans", "max": 683, "rows": [["Four climate deals", 683, "$683 million", false], ["Repayable", 673, "$673 million", true]]},
+"articles/canada-world-bank-climate-fund-loans": {"unit": "bars", "subj": "Canada's $180 million for a World Bank climate fund", "max": 180, "rows": [["For loans", 170, "$170 million", true], ["Grants", 10, "$10 million", false]]},
 "articles/global-affairs-program-list": {
   "unit": "bars",
   "subj": "Global Affairs Canada's program list",
