@@ -625,6 +625,7 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
       refs ? `${refs} ${refs === 1 ? "reference" : "references"}` : "",
     ]),
     "</header>",
+    photoFigure(`/papers/${p.slug}`),
     shortVersion(p, {
       cover: coverFor(
         { route: `/papers/${p.slug}`, kind: "Paper", title: p.title, topic: p.topic },
