@@ -30,6 +30,7 @@ import {
 } from "../data";
 import { datasetsLd, pieceTables, withTableLinks } from "../datasets";
 import { embedControl } from "../embed";
+import { graphicHtml } from "../graphics";
 import { cardPath, esc, shell } from "../layout";
 import { withGlossary } from "../links";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
@@ -338,12 +339,18 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   ].join("");
   // The short version and how the piece is built stand after the opening
   // (2026-12-22), with the lines that say what the piece belongs to.
+  const graphic = graphicHtml(`/articles/${a.slug}`);
   const header = [
+    graphic,
     shortVersion(a, {
-      cover: coverFor(
-        { route: `/articles/${a.slug}`, kind: "Article", title: a.title, topic: a.topic },
-        `sv-${a.slug}`,
-      ),
+      ...(graphic
+        ? { alone: true }
+        : {
+            cover: coverFor(
+              { route: `/articles/${a.slug}`, kind: "Article", title: a.title, topic: a.topic },
+              `sv-${a.slug}`,
+            ),
+          }),
       ...(a.thesis ? { thesis: a.thesis } : {}),
     }),
     buildBlock(a),

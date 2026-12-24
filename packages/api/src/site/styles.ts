@@ -13,6 +13,7 @@
 //   - no backtick inside this template literal (it ends the string early);
 //   - the reading column is 720px and nothing inside it sets its own measure.
 
+import { GRAPHICS_CSS } from "./graphics";
 import { BRAND_CSS } from "./pages/brand-css";
 import {
   EVENTS_CSS,
@@ -3313,6 +3314,7 @@ ${BRAND_CSS}
   .entr-b .ent-s { font-size: var(--t-ui); line-height: 1.5; color: var(--ink-2); }
 }
 ${FRONT_CSS}
+${GRAPHICS_CSS}
 ${RECORDS_CSS}
 ${SOURCES_CSS}
 ${SOURCES_ADMIN_CSS}
