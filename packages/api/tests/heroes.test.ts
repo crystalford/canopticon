@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { HEROES, HERO_PHOTOS, heroAsked, heroFile, heroFor } from "../src/site/heroes";
+import { HEROES, HERO_PHOTOS, heroAsked, heroFile, heroFor, heroNear } from "../src/site/heroes";
+import { renderFront } from "../src/site/pages/front";
 
 const files = join(__dirname, "../content/brand/files");
 
@@ -38,6 +39,14 @@ describe("the front page's hero", () => {
     expect(heroFor(new Date(Date.UTC(2026, 11, 24 + HEROES.length, 17)))).toBe(HEROES[0]);
     expect(heroAsked("3")).toBe(HEROES[2]);
     expect(HEROES).toContain(heroAsked("nonsense"));
+  });
+
+  it("has arrows to the pair either side, going round at the ends", () => {
+    expect(heroNear(HEROES[0] as (typeof HEROES)[0])).toEqual({ before: HEROES.length, after: 2 });
+    expect(heroNear(HEROES[HEROES.length - 1] as (typeof HEROES)[0]).after).toBe(1);
+    const html = renderFront({ hero: HEROES[4] as (typeof HEROES)[0] });
+    expect(html).toContain('href="/?hero=4" rel="nofollow" aria-label="Previous line"');
+    expect(html).toContain('href="/?hero=6" rel="nofollow" aria-label="Next line"');
   });
 
   it("serves only its own pictures from storage", () => {

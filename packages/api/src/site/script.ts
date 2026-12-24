@@ -9,6 +9,7 @@
 //   passages     #q=<passage> (or ?q=) is found in the rendered text,
 //                whitespace- and quote-insensitively, marked and scrolled to —
 //                in every browser, not only those with text fragments
+//   hero         the front page's arrows change the line in place; a swipe too
 //   useful       "Mark useful" on library rows, kept in this browser only
 //
 // No backtick and no dollar-brace anywhere below: this is a template literal.
@@ -42,6 +43,68 @@ export const SITE_JS = `(function () {
       label();
     });
     if (mq && mq.addEventListener) mq.addEventListener("change", label);
+  }
+
+  // ---- the front page's hero ----------------------------------------------
+  // Its arrows are links (/?hero=2), so they work without this. Here the next
+  // one is fetched and put in the same place, with no reload and nothing
+  // moving by itself. A swipe does the same.
+  var hero = d.querySelector(".hero");
+  if (hero && window.fetch && window.DOMParser) {
+    var got = {}, busy = false;
+    var bring = function (href) {
+      if (!got[href]) {
+        got[href] = fetch(href)
+          .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+          .then(function (t) {
+            var h = new DOMParser().parseFromString(t, "text/html").querySelector(".hero");
+            if (!h) throw 0;
+            var small = window.matchMedia && matchMedia("(max-width: 700px)").matches;
+            var im = new Image();
+            im.src = small ? h.querySelector("source").getAttribute("srcset") : h.querySelector("img").getAttribute("src");
+            var ready = im.decode ? im.decode().catch(function () {}) : Promise.resolve();
+            return ready.then(function () { return h; });
+          });
+        got[href].catch(function () { delete got[href]; });
+      }
+      return got[href];
+    };
+    var arrows = function () { return hero.querySelectorAll(".hero-n a"); };
+    var turn = function (i) {
+      if (busy) return;
+      busy = true;
+      var href = arrows()[i].getAttribute("href");
+      bring(href).then(function (h) {
+        hero.classList.add("going");
+        setTimeout(function () {
+          ["picture", ".hero-h", ".hero-c"].forEach(function (s) {
+            var n = d.importNode(h.querySelector(s), true);
+            hero.querySelector(s).replaceWith(n);
+          });
+          var to = h.querySelectorAll(".hero-n a");
+          arrows().forEach(function (a, k) { a.setAttribute("href", to[k].getAttribute("href")); });
+          hero.querySelector(".hero-h").setAttribute("aria-live", "polite");
+          requestAnimationFrame(function () { hero.classList.remove("going"); busy = false; });
+          bring(arrows()[i].getAttribute("href")).catch(function () {});
+        }, 230);
+      }).catch(function () { location.href = href; });
+    };
+    arrows().forEach(function (a, i) {
+      a.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+        e.preventDefault();
+        turn(i);
+      });
+      a.addEventListener("pointerenter", function () { bring(a.getAttribute("href")).catch(function () {}); });
+    });
+    var sx = 0, sy = 0;
+    hero.addEventListener("touchstart", function (e) {
+      sx = e.changedTouches[0].clientX; sy = e.changedTouches[0].clientY;
+    }, { passive: true });
+    hero.addEventListener("touchend", function (e) {
+      var x = e.changedTouches[0].clientX - sx, y = e.changedTouches[0].clientY - sy;
+      if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5) turn(x < 0 ? 1 : 0);
+    }, { passive: true });
   }
 
   // ---- / focuses search ---------------------------------------------------

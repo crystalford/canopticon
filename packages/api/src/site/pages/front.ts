@@ -22,7 +22,7 @@ import {
   term,
 } from "../content/store";
 import { libraryRowForRoute, writingFor } from "../data";
-import { HERO_PHOTOS, type Hero, heroFor } from "../heroes";
+import { HERO_PHOTOS, type Hero, heroFor, heroNear } from "../heroes";
 import { SITE_LINE, esc, shell } from "../layout";
 import { inline } from "../md";
 import { termMark } from "../term-mark";
@@ -247,10 +247,15 @@ function wordsSection(): string {
 /** The hero (2026-12-24, site/heroes.ts): an archive photograph with the
  *  day's two sentences over it, and nothing else. The signup that was here is
  *  the Follow button in the top bar and the form in the footer. What the site
- *  is, in plain words, stays in the footer and the page's description. */
+ *  is, in plain words, stays in the footer and the page's description. The
+ *  arrows are links to the pairs either side, so they work without a script;
+ *  site.js changes the picture in place and adds the swipe. */
 function masthead(hero: Hero): string {
   const p = HERO_PHOTOS[hero.photo];
-  return `<section class="hero" aria-labelledby="mast-h"><picture><source media="(max-width: 700px)" srcset="/hero/${hero.photo}-phone.webp" /><img src="/hero/${hero.photo}.webp" alt="${esc(p.alt)}" style="object-position:${p.at}" fetchpriority="high" decoding="async" /></picture><h1 id="mast-h" class="hero-h">${esc(hero.line)} <span${hero.then.length < 16 ? ' class="nb"' : ""}>${esc(hero.then)}</span></h1><a class="hero-c" href="${esc(p.href)}" rel="noopener">${esc(p.credit)}</a></section>`;
+  const near = heroNear(hero);
+  const arrow = (n: number, words: string, d: string) =>
+    `<a href="/?hero=${n}" rel="nofollow" aria-label="${words}">${svg(`<path d="${d}"/>`)}</a>`;
+  return `<section class="hero" aria-labelledby="mast-h"><picture><source media="(max-width: 700px)" srcset="/hero/${hero.photo}-phone.webp" /><img src="/hero/${hero.photo}.webp" alt="${esc(p.alt)}" style="object-position:${p.at}" fetchpriority="high" decoding="async" /></picture><h1 id="mast-h" class="hero-h">${esc(hero.line)} <span${hero.then.length < 16 ? ' class="nb"' : ""}>${esc(hero.then)}</span></h1><a class="hero-c" href="${esc(p.href)}" rel="noopener">${esc(p.credit)}</a><nav class="hero-n" aria-label="More lines">${arrow(near.before, "Previous line", "M15 5l-7 7 7 7")}${arrow(near.after, "Next line", "M9 5l7 7-7 7")}</nav></section>`;
 }
 
 /** One small drawing per section, in the line weight of the theory figures:
