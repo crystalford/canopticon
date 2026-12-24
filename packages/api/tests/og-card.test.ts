@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { libraryItems } from "../src/site/content/store";
 import { cardPath } from "../src/site/layout";
-import { cardFromItem, cardSvg, measure, siteCard, topicCard, wrap } from "../src/site/og/card";
+import {
+  PHOTO_HREF,
+  cardFromItem,
+  cardSvg,
+  measure,
+  photoCardSvg,
+  siteCard,
+  topicCard,
+  wrap,
+} from "../src/site/og/card";
 
 describe("share card", () => {
   it("measures with Geist's own widths", () => {
@@ -37,10 +46,25 @@ describe("share card", () => {
     expect(topicCard("Housing", 3).stat).toBe("3 in the record");
   });
 
+  it("draws a piece's photograph with its title and sentence, and the front page's pair", () => {
+    const svg = photoCardSvg({ title: "The car deals Ottawa & Ontario split", line: "One line." });
+    expect(svg).toContain(`xlink:href="${PHOTO_HREF}"`);
+    expect(svg).toContain("&amp;");
+    expect(svg).toContain(">One line.</text>");
+    const pair = photoCardSvg({ title: "They have a database.", reply: "So do we." });
+    expect(pair).toMatch(
+      /database\. ?<tspan fill="#a9acb2">So do we\.<\/tspan>|<tspan[^>]*>So do we/,
+    );
+  });
+
   it("gives content pages their own card and everything else the record's", () => {
     expect(cardPath("/articles/krasis")).toBe("/card/articles/krasis.png");
     expect(cardPath("/p/some-doc?fresh=1")).toBe("/card/p/some-doc.png");
     expect(cardPath("/topics/housing")).toBe("/card/topics/housing.png");
+    // A proposal or a method has its own once it has a photograph.
+    expect(cardPath("/proposals/your-tax-line-by-line")).toBe(
+      "/card/proposals/your-tax-line-by-line.png",
+    );
     expect(cardPath("/library")).toBe("/card/index.png");
     expect(cardPath("/admin/write/x")).toBe("/card/index.png");
   });

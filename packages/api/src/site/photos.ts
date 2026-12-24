@@ -3,7 +3,8 @@
 // shows the thing it is about; a theory, method or essay may take an archive
 // photograph. The drawn cover stays inside the piece, where its number is.
 //
-// Adding one: photo-<name>.webp (1600 wide) and photo-<name>-s.webp (800) in
+// Adding one: photo-<name>.webp (1600 wide), photo-<name>-s.webp (800) and
+// photo-<name>-c.jpg (1200 by 630, for the link preview) in
 // content/brand/files, and an entry here. Open the photograph's own page first
 // and copy its author and licence from there. `shows` says what is pictured and
 // when, so an old or stand-in picture is never passed off as the event.
@@ -104,7 +105,7 @@ const PHOTOS: Record<string, Photo> = {
     licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
     href: "https://commons.wikimedia.org/wiki/File:Ottawa_-_ON_-_Bank_of_Canada.jpg",
     at: "50% 30%",
-    line: "The rate is 2.75%, and pay has trailed prices since July.",
+    line: "Whether that is high depends on the inflation figure. Pay has trailed prices since July.",
   },
   "/articles/ontarios-payments-to-car-and-battery-makers": {
     name: "windsor-1990",
