@@ -2959,6 +2959,8 @@ a.wd:hover b { color: var(--cobalt); }
 .entr { display: flex; gap: 10px 22px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--hair); color: inherit; text-decoration: none; }
 .entr:first-child { border-top: 0; }
 .entr .ent-c { flex: 0 0 168px; border-radius: 9px; }
+.entr-u { padding: 0 18px 14px; margin-top: -6px; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
+.entr-u a { color: var(--cobalt-ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .entr-b { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .entr-b .ent-t { font-size: var(--t-body); }
 .entr-f { flex: 0 0 190px; display: flex; flex-direction: column; gap: 2px; font-size: var(--t-sm); color: var(--muted); }
@@ -2968,6 +2970,8 @@ a.wd:hover b { color: var(--cobalt); }
   .ent.lead .ent-b { padding: 4px 8px 10px; }
   .entr { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; gap: 6px 14px; padding: 14px; }
   .entr .ent-c { grid-row: span 2; border-radius: 7px; }
+  .entr.nopic { grid-template-columns: minmax(0, 1fr); }
+  .entr-u { padding: 0 14px 14px; }
   .entr-f { flex-direction: row; flex-wrap: wrap; gap: 0 10px; }
 }
 
@@ -3299,8 +3303,9 @@ ${coverRules()}
 ${STUDIO_CSS}
 ${BRAND_CSS}
 /* Lists on a phone (2026-12-22): the first piece sooner. The intro keeps its
-   first sentence, the count is said once (above the list), and a row is its
-   words alone: a cover at thumbnail size could not be read. */
+   first sentence and the count is said once (above the list). Since
+   2026-12-24 a row with a photograph shows it small on the right; a row
+   without one is its words alone. */
 @media (max-width: 640px) {
   .ph { padding: 18px 0 16px; margin-bottom: 14px; }
   .ph-t { margin-top: 10px; }
@@ -3310,8 +3315,12 @@ ${BRAND_CSS}
   .ph-f { display: none; }
   .fbar { margin-bottom: 10px; }
   .lst-h { margin-bottom: 8px; }
-  .entr { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 14px 16px; }
-  .entr .ent-c { display: none; }
+  .entr { grid-template-columns: minmax(0, 1fr) 104px; gap: 6px 14px; padding: 14px 16px; }
+  .entr .ent-c { grid-column: 2; grid-row: 1; aspect-ratio: 1 / 1; }
+  .entr-b { grid-column: 1; grid-row: 1; }
+  .entr-f { grid-column: 1 / -1; }
+  .entr.nopic { grid-template-columns: minmax(0, 1fr); }
+  .entr-u { padding: 0 16px 14px; }
   .entr-b .ent-s { font-size: var(--t-ui); line-height: 1.5; color: var(--ink-2); }
 }
 ${FRONT_CSS}

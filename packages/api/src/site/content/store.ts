@@ -684,6 +684,33 @@ function libraryRank(slug: string): number {
   return i < 0 ? Number.MAX_SAFE_INTEGER : i;
 }
 
+/** The finished pieces written from a research report: the essays, briefs
+ *  and theories that name it under `based_on`, newest first. A report no
+ *  piece names has none; nothing is matched by title or by guess. A long
+ *  title is given up to its colon, which is where it names its subject. */
+const subjectOf = (title: string): string => {
+  const head = title.split(": ")[0] ?? title;
+  return title.length > 60 && head.length >= 12 ? head : title;
+};
+
+export function piecesFrom(reportId: string): Array<{ route: string; title: string }> {
+  const named = (p: { based_on?: BasedOn[] }) => (p.based_on ?? []).some((b) => b.id === reportId);
+  return [
+    ...allArticles()
+      .filter((a) => !a.withdrawn && named(a))
+      .map((a) => ({
+        route: `/articles/${a.slug}`,
+        title: subjectOf(shortTitleOf(a)),
+        date: a.date,
+      })),
+    ...allTheories()
+      .filter(named)
+      .map((t) => ({ route: `/theories/${t.slug}`, title: t.title, date: t.date })),
+  ]
+    .sort((x, y) => y.date.localeCompare(x.date))
+    .map(({ route, title }) => ({ route, title }));
+}
+
 export function theory(slug: string): Theory | null {
   return STORE.theories?.[slug] ?? null;
 }

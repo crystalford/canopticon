@@ -13,6 +13,7 @@ import {
   type Theory,
   article,
   paper,
+  piecesFrom,
   theory,
 } from "../content/store";
 import { esc } from "../layout";
@@ -228,6 +229,8 @@ export interface Entry {
   subject: CoverSubject;
   /** Theories only: what helps. */
   help?: string | undefined;
+  /** Reports only: the finished pieces written from it (store.piecesFrom). */
+  from?: Array<{ route: string; title: string }> | undefined;
 }
 
 /** "29 Nov", with the year when it is not this year. */
@@ -268,7 +271,22 @@ export function entryLead(e: Entry): string {
  *  its facts and date in their own column (under the sentence on a phone). */
 export function entryRow(e: Entry): string {
   const facts = [e.facts, entryDate(e.date)].filter(Boolean).map((f) => `<span>${esc(f)}</span>`);
-  return `<a href="${esc(e.route)}" class="entr">${coverHtml(e, "r")}<span class="entr-b"><span class="ent-t">${esc(e.title)}</span>${e.sentence ? `<span class="ent-s">${inline(e.sentence)}</span>` : ""}</span><span class="entr-f"><b>${esc(e.type)}</b>${facts.join("")}</span></a>`;
+  // A row carries a picture only where the piece has a photograph
+  // (2026-12-24). A research report, a term or a question is its words: the
+  // drawn tile is gone from lists, so a finished piece stands out from the
+  // documents under it. A report says which finished pieces came from it, on
+  // a line of its own under the row (a link cannot sit inside the row's link).
+  const p = photoFor(e.route);
+  const cover = p
+    ? `<span class="ent-c">${photoImg(p, "(max-width: 640px) 104px, 168px")}</span>`
+    : "";
+  const from = (e.from ?? []).slice(0, 2);
+  const made = from.length
+    ? `<div class="entr-u">${from.length > 1 ? "Finished pieces" : "Finished piece"}: ${from
+        .map((f) => `<a href="${esc(f.route)}">${esc(f.title)}</a>`)
+        .join(", ")}</div>`
+    : "";
+  return `<a href="${esc(e.route)}" class="entr${p ? "" : " nopic"}">${cover}<span class="entr-b"><span class="ent-t">${esc(e.title)}</span>${e.sentence ? `<span class="ent-s">${inline(e.sentence)}</span>` : ""}</span><span class="entr-f"><b>${esc(e.type)}</b>${facts.join("")}</span></a>${made}`;
 }
 
 /** Cards in a grid; the first may lead. */
@@ -330,6 +348,7 @@ export function entryOfItem(r: LibraryItem): Entry {
       stat: r.stat,
     },
     ...(t?.cycle_exit ? { help: t.cycle_exit } : {}),
+    ...(isReport && section === "p" ? { from: piecesFrom(slug) } : {}),
   };
 }
 
