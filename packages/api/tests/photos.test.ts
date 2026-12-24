@@ -16,6 +16,7 @@ describe("the photographs on pieces", () => {
         expect(existsSync(join(files, `photo-${f}`)), f).toBe(true);
         expect(photoFile(f)).toBe(`brand/photo-${f}`);
       }
+      expect(existsSync(join(files, `photo-${p.name}-c.jpg`)), p.name).toBe(true);
       expect(p.href).toMatch(/^https:\/\/(commons\.wikimedia\.org|www\.(flickr|loc)\.)/);
       // A Creative Commons licence is always linked.
       if (p.licence !== "no known restrictions") expect(p.licenceUrl, r).toMatch(/^https:/);

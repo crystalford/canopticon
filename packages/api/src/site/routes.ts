@@ -31,6 +31,7 @@ import { sourceTexts, sourceTitles } from "../write/sources";
 import { loadStoredKey } from "../write/stored-key";
 import { getSecret } from "../write/stored-key";
 import { adminModel, waitingCount } from "./admin-data";
+import { catalog } from "./catalog";
 import {
   allFiles,
   allMethods,
@@ -86,7 +87,7 @@ import {
   theoryMarkdown,
   topicsFromParam,
 } from "./feeds";
-import { heroAsked, heroFile } from "./heroes";
+import { HEROES, type Hero, heroAsked, heroFile } from "./heroes";
 import { ADSENSE_CLIENT, esc, html, setWaiting } from "./layout";
 import { type InlineLink, glossaryLinks } from "./links";
 import { type ReadPath, mcpAnswer } from "./mcp";
@@ -158,7 +159,7 @@ import { renderTheories, theoriesMarkdown } from "./pages/theories";
 import { renderTheory } from "./pages/theory";
 import { renderTags, renderTopic } from "./pages/topic";
 import { PREVIEW_FLAG, proposalCard, renderEmptyPreview, renderWorkspace } from "./pages/write";
-import { photoFile } from "./photos";
+import { photoFile, photoFor } from "./photos";
 import { SITE_JS } from "./script";
 import { shareModel } from "./share-data";
 import { SITE_CSS } from "./styles";
@@ -270,7 +271,7 @@ app.get(
 app.get("/card/*", async (c) => {
   const path = c.req.path.replace(/^\/card/, "").replace(/\.png$/, "");
   if (!/^\/[A-Za-z0-9/_-]*$/.test(path)) return c.notFound();
-  const { cardFromItem, cardSvg, siteCard, topicCard } = await import("./og/card");
+  const { cardFromItem, cardSvg, photoCardSvg, siteCard, topicCard } = await import("./og/card");
   const items = libraryItems();
   let data = siteCard();
   const topicMatch = /^\/topics\/([a-z0-9-]+)$/.exec(path);
@@ -288,6 +289,22 @@ app.get("/card/*", async (c) => {
     const { figureWide } = await import("./og/figure");
     return keptPng(c, figureWide(drawn), path);
   }
+  // A piece with a photograph shares it; so does the front page, and any
+  // page with no card of its own (/card/index.png).
+  const photo = photoFor(path);
+  const entry = photo ? catalog().find((i) => i.route === path)?.entry : undefined;
+  if (photo && entry)
+    return keptPng(c, photoCardSvg({ title: entry.title, line: photo.line }), path, {
+      photo: photo.name,
+      without: cardSvg(data),
+    });
+  if (path === "/index") {
+    const first = HEROES[0] as Hero;
+    return keptPng(c, photoCardSvg({ title: first.line, reply: first.then }), path, {
+      photo: first.photo,
+      without: cardSvg(data),
+    });
+  }
   return keptPng(c, cardSvg(data), path);
 });
 
@@ -297,8 +314,14 @@ async function keptPng(
   c: { env: Env; executionCtx: ExecutionContext; notFound: () => Response | Promise<Response> },
   svg: string,
   what: string,
+  /** The photograph a card is drawn over, and the card to draw instead while
+   *  its file is not in storage yet. */
+  over?: { photo: string; without: string },
 ): Promise<Response> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(svg));
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(over ? `${over.photo} ${svg}` : svg),
+  );
   const key = `cards/${[...new Uint8Array(digest)]
     .slice(0, 12)
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -306,9 +329,20 @@ async function keptPng(
   const headers = { "content-type": "image/png", "cache-control": "public, max-age=86400" };
   const kept = await c.env.FILES.get(key).catch(() => null);
   if (kept) return new Response(kept.body, { headers });
+  let drawn = svg;
+  if (over) {
+    const { PHOTO_HREF } = await import("./og/card");
+    const file = await c.env.FILES.get(`brand/photo-${over.photo}-c.jpg`).catch(() => null);
+    if (!file) return keptPng(c, over.without, what);
+    const bytes = new Uint8Array(await new Response(file.body).arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 8192)
+      bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    drawn = svg.replace(`"${PHOTO_HREF}"`, `"data:image/jpeg;base64,${btoa(bin)}"`);
+  }
   try {
     const { renderPng } = await import("./og/render");
-    const png = await renderPng(svg);
+    const png = await renderPng(drawn);
     c.executionCtx.waitUntil(
       c.env.FILES.put(key, png, { httpMetadata: { contentType: "image/png" } }).catch(
         () => undefined,

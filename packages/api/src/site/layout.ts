@@ -8,6 +8,7 @@
 
 import { fields } from "./content/store";
 import { markThemed } from "./mark";
+import { photoFor } from "./photos";
 import { siteStylesHash } from "./styles";
 import { kindLabel, shortDate, topicSlug } from "./theme";
 import { COLLECTION_LIST, type Crumb, SECTION_LIST } from "./types";
@@ -79,6 +80,8 @@ export function cardPath(path: string): string {
   const clean = path.split(/[?#]/)[0] ?? "/";
   if (/^\/(articles|papers|theories|p|concepts|open|topics)\/[A-Za-z0-9_-]+$/.test(clean))
     return `/card${clean}.png`;
+  // A proposal or a method has its own once it has a photograph.
+  if (photoFor(clean)) return `/card${clean}.png`;
   return "/card/index.png";
 }
 

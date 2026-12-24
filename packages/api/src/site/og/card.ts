@@ -237,6 +237,52 @@ export function cardSvg(d: CardData): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_W}" height="${CARD_H}" viewBox="0 0 ${CARD_W} ${CARD_H}"><rect width="${CARD_W}" height="${CARD_H}" fill="${PAPER}"/>${parts.join("")}</svg>`;
 }
 
+/** Where the photograph goes in a drawn card: routes.ts puts the stored file
+ *  in its place, only when the card is drawn. */
+export const PHOTO_HREF = "photo:";
+
+/** A piece with a photograph (site/photos.ts) shares it, with its title and
+ *  plain sentence over a dark foot, as on the front page (2026-12-24). A
+ *  second sentence (`reply`) is the front page's own pair, set in grey. */
+export function photoCardSvg(d: { title: string; line?: string; reply?: string }): string {
+  const text = d.reply ? `${d.title} ${d.reply}` : d.title;
+  const whiteWords = d.title.split(/\s+/).length;
+  const max = 3;
+  let size = 84;
+  let lines: string[] = [];
+  for (size of [84, 74, 66, 58]) {
+    lines = wrap(text, size, "SemiBold", 1060, 9, -size * 0.04);
+    if (lines.length <= max) break;
+  }
+  lines =
+    lines.length > max
+      ? wrap(text, size, "SemiBold", 1060, max, -size * 0.04)
+      : balanced(text, size, "SemiBold", 1060, max, -size * 0.04);
+  const line = d.line ? wrap(d.line, 31, "Medium", 1060, 2) : [];
+  const lead = Math.round(size * 1.02);
+  const base = 566;
+  const parts: string[] = [];
+  line.forEach((l, i) => {
+    parts.push(
+      `<text x="64" y="${base - (line.length - 1 - i) * 41}" font-family="Geist" font-weight="500" font-size="31" fill="#fff" fill-opacity=".88">${esc(l)}</text>`,
+    );
+  });
+  const foot = line.length ? base - line.length * 41 - 18 : base;
+  let seen = 0;
+  lines.forEach((l, i) => {
+    const words = l.split(" ");
+    const white = Math.max(0, Math.min(words.length, whiteWords - seen));
+    seen += words.length;
+    const first = esc(words.slice(0, white).join(" "));
+    const rest = esc(words.slice(white).join(" "));
+    const span = rest ? `${first}${first ? " " : ""}<tspan fill="#a9acb2">${rest}</tspan>` : first;
+    parts.push(
+      `<text xml:space="preserve" x="60" y="${foot - (lines.length - 1 - i) * lead}" font-family="Geist" font-weight="600" font-size="${size}" letter-spacing="${(-size * 0.04).toFixed(2)}" fill="#fff">${span}</text>`,
+    );
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${CARD_W}" height="${CARD_H}" viewBox="0 0 ${CARD_W} ${CARD_H}"><defs><linearGradient id="f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#05070c"/><stop offset=".3" stop-color="#05070c" stop-opacity=".84"/><stop offset=".62" stop-color="#05070c" stop-opacity=".4"/><stop offset=".85" stop-color="#05070c" stop-opacity=".12"/><stop offset="1" stop-color="#05070c" stop-opacity=".5"/></linearGradient></defs><rect width="${CARD_W}" height="${CARD_H}" fill="#05070c"/><image width="${CARD_W}" height="${CARD_H}" xlink:href="${PHOTO_HREF}"/><rect width="${CARD_W}" height="${CARD_H}" fill="url(#f)"/><text x="64" y="80" font-family="Geist" font-weight="600" font-size="30" letter-spacing="-0.9" fill="#fff">canopticon</text>${parts.join("")}</svg>`;
+}
+
 const AUTHOR = "Chris Telford";
 
 function longDate(iso: string): string {
