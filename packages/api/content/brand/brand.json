@@ -2,15 +2,147 @@
   "note": "The brand book (2026-12-10, the author's ask): every line, mark, banner, cover style and clip look made to show what Canopticon is, dated, so the style can be seen growing. When a session makes brand imagery or new marketing words, add the files to content/brand/files and an entry or a line here. Status of a line: in use (on the site now), on banners, tried, dropped.",
   "lines": [
     {
+      "date": "2026-12-24",
+      "text": "What surrounds you is the hardest thing to see. Look anyway.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "They have cameras everywhere. So do we.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "You were born in the middle of it. Stay until your eyes adjust.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "The oldest walls look like weather. Someone built the room you think in.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "They have a database. So do we.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "Whoever holds the lamp stands in the dark. Walk toward it.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "They learned your face. Learn theirs.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "It was written down. It was waiting.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "No one questions the air. Check it.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "The feed is reading you. Read it back.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "An instrument for seeing what you live inside. Point it at anything.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "They have facial recognition. So do we.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "Small print is still print. Get closer.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "Someone was always listening. Listen back.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "Someone is telling you what time it is. Check the clock.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "They kept a file on you. Keep one on them.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "Every map leaves something out. Go there.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "You trained the model. Ask what it learned.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "The signal comes from somewhere. Trace it.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "The camera was always pointed at you. Pick it up.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "Your television may be listening. Read the manual.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
+      "date": "2026-12-24",
+      "text": "They have artificial intelligence. So do we.",
+      "where": "The front page's hero, one a day",
+      "status": "in use"
+    },
+    {
       "date": "2026-12-08",
       "text": "An instrument for seeing what you live inside.",
-      "where": "X header and YouTube banner A",
+      "where": "X header, YouTube banner A, and the front page's hero",
       "status": "on banners"
     },
     {
       "date": "2026-12-08",
       "text": "What surrounds you is the hardest thing to see.",
-      "where": "X header and YouTube banner B",
+      "where": "X header, YouTube banner B, and the front page's hero",
       "status": "on banners"
     },
     {
@@ -28,14 +160,14 @@
     {
       "date": "2026-12-02",
       "text": "Independent research on health, the economy, media and how people learn.",
-      "where": "The front page's headline and About's heading",
+      "where": "About's heading; the front page's headline until 24 December",
       "status": "in use",
       "note": "Subjects first: the author's choice after the three-part line did not sell it."
     },
     {
       "date": "2026-12-02",
       "text": "By Chris Telford. Each piece works one question through the studies and the figures, names the pattern behind it, and leaves a method you can use.",
-      "where": "Under the front page's headline",
+      "where": "Under the front page's headline until 24 December, and in the footer's sentence",
       "status": "in use"
     },
     {
@@ -68,6 +200,78 @@
     }
   ],
   "entries": [
+    {
+      "date": "2026-12-24",
+      "kind": "Site",
+      "title": "The hero: archive photographs with two sentences",
+      "note": "One old photograph fills the top of the front page, darkened, with two short sentences over it in very large type: the first white, the second grey. A different pair each day. The photographs are historical and in black and white, from the Library of Congress and Library and Archives Canada. The author turned down drawn and 3D pictures, NASA pictures and anything that reads as stock. The lines are meant to be used for marketing too.",
+      "files": [
+        {
+          "file": "hero-eclipse.webp",
+          "label": "Eclipse"
+        },
+        {
+          "file": "hero-camera.webp",
+          "label": "Camera"
+        },
+        {
+          "file": "hero-ball.webp",
+          "label": "Ball"
+        },
+        {
+          "file": "hero-fog.webp",
+          "label": "Fog"
+        },
+        {
+          "file": "hero-cards.webp",
+          "label": "Cards"
+        },
+        {
+          "file": "hero-studio.webp",
+          "label": "Studio"
+        },
+        {
+          "file": "hero-class.webp",
+          "label": "Class"
+        },
+        {
+          "file": "hero-ballots.webp",
+          "label": "Ballots"
+        },
+        {
+          "file": "hero-gas.webp",
+          "label": "Gas"
+        },
+        {
+          "file": "hero-television.webp",
+          "label": "Television"
+        },
+        {
+          "file": "hero-telescope.webp",
+          "label": "Telescope"
+        },
+        {
+          "file": "hero-microscope.webp",
+          "label": "Microscope"
+        },
+        {
+          "file": "hero-switchboard.webp",
+          "label": "Switchboard"
+        },
+        {
+          "file": "hero-time.webp",
+          "label": "Time"
+        },
+        {
+          "file": "hero-survey.webp",
+          "label": "Survey"
+        },
+        {
+          "file": "hero-beacon.webp",
+          "label": "Beacon"
+        }
+      ]
+    },
     {
       "date": "2026-12-23",
       "kind": "Cards",

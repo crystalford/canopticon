@@ -22,7 +22,8 @@ import {
   term,
 } from "../content/store";
 import { libraryRowForRoute, writingFor } from "../data";
-import { SITE_HEAD, SITE_LINE, SITE_SUB, esc, shell } from "../layout";
+import { HERO_PHOTOS, type Hero, heroFor } from "../heroes";
+import { SITE_LINE, esc, shell } from "../layout";
 import { inline } from "../md";
 import { termMark } from "../term-mark";
 import { shortDate, topicSlug } from "../theme";
@@ -243,12 +244,13 @@ function wordsSection(): string {
   return `<section class="sec" aria-labelledby="l-h"><div class="sec-h"><h2 id="l-h">Words coined here</h2><a href="/lexicon" class="sec-a">The Lexicon</a></div><div class="wds">${terms.join("")}<a href="/questions" class="wd q"><span class="wd-t"><b>Open questions</b><span>${open} the research raised and could not settle</span></span></a></div></section>`;
 }
 
-/** The masthead (2026-12-22): what the site is, in its own plain words, and
- *  the signup beside it, short enough that the first piece is on the first
- *  screen of a phone. The dark Follow panel the author chose stays; its links
- *  to follow part of the site are one link to Follow. */
-function masthead(): string {
-  return `<section class="fp-mast" aria-labelledby="mast-h"><div class="fp-mast-l"><h1 id="mast-h" class="fp-h">${esc(SITE_HEAD)}</h1><p class="fp-sub">${esc(SITE_SUB)}</p></div><div class="fp-follow"><b>New work, once a week</b><form class="fl-f" method="get" action="/follow" aria-label="Follow by email"><label for="home-email" class="vh">Email address</label><input id="home-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit">Follow along</button></form><span class="fp-follow-k">Free, and one click to stop. <a href="/follow">Follow only part of the site</a></span></div></section>`;
+/** The hero (2026-12-24, site/heroes.ts): an archive photograph with the
+ *  day's two sentences over it, and nothing else. The signup that was here is
+ *  the Follow button in the top bar and the form in the footer. What the site
+ *  is, in plain words, stays in the footer and the page's description. */
+function masthead(hero: Hero): string {
+  const p = HERO_PHOTOS[hero.photo];
+  return `<section class="hero" aria-labelledby="mast-h"><picture><source media="(max-width: 700px)" srcset="/hero/${hero.photo}-phone.webp" /><img src="/hero/${hero.photo}.webp" alt="${esc(p.alt)}" style="object-position:${p.at}" fetchpriority="high" decoding="async" /></picture><h1 id="mast-h" class="hero-h">${esc(hero.line)} <span${hero.then.length < 16 ? ' class="nb"' : ""}>${esc(hero.then)}</span></h1><a class="hero-c" href="${esc(p.href)}" rel="noopener">${esc(p.credit)}</a></section>`;
 }
 
 /** One small drawing per section, in the line weight of the theory figures:
@@ -338,7 +340,7 @@ function sectionsSection(): string {
   return `<section class="sec fp-dir" aria-labelledby="k-h"><div class="sec-h"><h2 id="k-h">What’s here</h2><a href="/about" class="sec-a">About the site</a></div><nav class="lad" aria-label="Sections">${strip}</nav><nav class="fp-fields" aria-label="Fields"><span>By field</span>${byField}</nav></section>`;
 }
 
-export function renderFront(opts: { signedIn?: boolean } = {}): string {
+export function renderFront(opts: { signedIn?: boolean; hero?: Hero } = {}): string {
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
@@ -377,7 +379,7 @@ export function renderFront(opts: { signedIn?: boolean } = {}): string {
       const shown = new Set(top.shown);
       const l = latest(shown);
       for (const r of l.shown) shown.add(r);
-      return `${masthead()}${top.html}${l.html}${theoriesSection(theories, shown)}${methodsSection(shown)}${chainSection()}${essaysSection(shown)}${collectionsSection()}${sectionsSection()}${wordsSection()}`;
+      return `${masthead(opts.hero ?? heroFor())}${top.html}${l.html}${theoriesSection(theories, shown)}${methodsSection(shown)}${chainSection()}${essaysSection(shown)}${collectionsSection()}${sectionsSection()}${wordsSection()}`;
     })(),
   });
 }

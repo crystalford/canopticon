@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { setClipCards } from "../src/clips/shelf";
 import app from "../src/index";
 import { allProposals, checkedArticles, fields, newsArticles } from "../src/site/content/store";
+import { SITE_LINE } from "../src/site/layout";
 import { adsAllowed } from "../src/site/layout";
 
 const env = { LOG_LEVEL: "error" } as never;
@@ -27,21 +28,19 @@ const clip = (id: string, title: string) => ({
 afterEach(() => setClipCards([]));
 
 describe("the front page", () => {
-  it("opens on the site line with the signup beside it, and nothing else", async () => {
+  it("opens on the hero: a photograph, two sentences, its credit, no signup", async () => {
     const html = await front();
-    const mast = html.slice(
-      html.indexOf('class="fp-mast"'),
-      html.indexOf("</section>", html.indexOf('class="fp-mast"')),
+    const hero = html.slice(
+      html.indexOf('class="hero"'),
+      html.indexOf("</section>", html.indexOf('class="hero"')),
     );
-    expect(mast).toContain('<h1 id="mast-h" class="fp-h">');
-    expect(mast).toContain('action="/follow"');
-    expect(mast).toContain('type="email"');
-    expect(mast).toContain('href="/follow"');
-    // The first piece follows the masthead directly.
-    expect(mast).not.toContain('class="btn');
-    expect(mast).not.toContain('class="lad"');
-    // One signup on the page besides the footer's.
-    expect(html.match(/id="home-email"/g)?.length).toBe(1);
+    expect(hero).toContain('<h1 id="mast-h" class="hero-h">');
+    expect(hero).toMatch(/<img src="\/hero\/[a-z]+\.webp" alt="[^"]{10,}"/);
+    expect(hero).toMatch(/class="hero-c" href="https:\/\/[^"]+"[^>]*>[^<]*Librar/);
+    expect(hero).not.toContain("<form");
+    expect(html).not.toContain('id="home-email"');
+    // What the site is stays in the page's description and the footer.
+    expect(html.slice(html.indexOf("<footer"))).toContain(SITE_LINE);
   });
 
   it("leads with the newest news piece, and two more as lines", async () => {

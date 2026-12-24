@@ -3,20 +3,31 @@
 
 /** The page's styles, in the site's stylesheet. */
 export const FRONT_CSS = `
-html:has(.fp-mast), body:has(.fp-mast) { background: var(--ground); }
-body:has(.fp-mast) .hd { background: var(--ground-header); }
-body:has(.fp-mast) .hd-in { border-bottom-color: transparent; }
-.fp-mast { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px 56px; align-items: end; padding: 40px 0 0; }
-.fp-h { margin: 0; max-width: 24ch; font-size: clamp(27px, 3.1vw, 40px); line-height: 1.08; font-weight: 700; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
-.fp-sub { margin: 14px 0 0; max-width: 60ch; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); }
-.fp-follow { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 18px; border-radius: 18px; background: var(--panel); }
-.fp-follow b { font-size: var(--t-body); font-weight: 600; letter-spacing: -.01em; color: var(--on-panel); }
-.fp-follow .fl-f { flex: 0 0 auto; flex-wrap: nowrap; }
-.fp-follow .fl-f input { flex: 1 1 auto; padding: 10px 12px; }
-.fp-follow .fl-f button { padding: 10px 16px; white-space: nowrap; }
-.fp-follow-k { font-size: var(--t-sm); line-height: 1.5; color: var(--on-panel-2); }
-.fp-follow-k a { color: var(--on-panel); text-decoration: underline; text-decoration-color: var(--on-panel-line); text-underline-offset: 3px; }
-.fp-follow-k a:hover { text-decoration-color: var(--on-panel); }
+html:has(.hero), body:has(.hero) { background: var(--ground); }
+/* The bar is black over the hero in either theme: the dark theme's colours. */
+body:has(.hero) .hd { --ink: #eef0f3; --ink-2: #a6abb6; --muted: #b6bac4; --card: #17191f; --paper: #0b0c0f; --tint: #1b1e25; --rule: #272b33; --rule-2: #3b4049; --hair: #23262e; --cobalt: #8aa6ff; --cobalt-line: #2e3a63; color: var(--ink); background: #05070c; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body:has(.hero) .hd-in { border-bottom-color: transparent; }
+/* Quiet, so the sentence is the brightest thing on the screen. */
+body:has(.hero) .hd .wm, body:has(.hero) .hd .hd-follow { background: var(--card); color: var(--ink); }
+body:has(.hero) .hd .mk .mk-bg { fill: var(--ink); }
+body:has(.hero) .hd .mk .mk-fg { fill: var(--card); }
+body:has(.hero) .hd .hd-follow:hover { background: var(--rule); }
+body:has(.hero) .main { padding-top: 0; }
+.hero { position: relative; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; width: 100vw; min-height: clamp(440px, 40vw, 600px); margin: 0 calc(50% - 50vw); padding: 64px max(32px, calc(50vw - var(--frame) / 2 + 32px)); overflow: hidden; background: #05070c; }
+.hero img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgba(5, 7, 12, .72), rgba(5, 7, 12, .62)); }
+.hero-h { position: relative; z-index: 2; margin: 0; max-width: 13em; font-size: clamp(56px, 7.2vw, 100px); line-height: .98; font-weight: 700; letter-spacing: -.055em; color: #fff; text-wrap: balance; }
+.hero-h span { color: rgba(255, 255, 255, .56); }
+.hero-h .nb { white-space: nowrap; }
+a.hero-c { position: absolute; z-index: 2; right: 20px; bottom: 12px; font-size: 11px; line-height: 1.4; color: rgba(255, 255, 255, .72); text-decoration: none; text-shadow: 0 1px 5px #000; }
+a.hero-c:hover { color: #fff; text-decoration: underline; }
+@media (max-width: 700px) {
+  .hero { justify-content: flex-end; min-height: 510px; padding: 250px 16px 58px; }
+  .hero img { inset: 0 0 auto; height: 350px; }
+  .hero::before { background: linear-gradient(180deg, rgba(5, 7, 12, .3), rgba(5, 7, 12, .12) 80px, rgba(5, 7, 12, .3) 190px, #05070c 348px); }
+  .hero-h { font-size: clamp(38px, 11.8vw, 52px); }
+  a.hero-c { left: 16px; right: 16px; }
+}
 
 .fp-top { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px 44px; align-items: start; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--rule-2); }
 .fp-top.solo { grid-template-columns: minmax(0, 1fr); }
@@ -72,7 +83,6 @@ a.fp-r:hover .fp-r-t { color: var(--cobalt-ink); }
 .fp-fields a:hover { border-color: var(--rule-2); }
 
 @media (max-width: 900px) {
-  .fp-mast { grid-template-columns: minmax(0, 1fr); align-items: start; padding-top: 26px; gap: 18px; }
   .fp-top { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 28px; padding-top: 22px; }
   .fp-top.solo a.fp-lead { flex-direction: column; align-items: stretch; gap: 18px; }
   .fp-rows { grid-template-columns: minmax(0, 1fr); padding: 2px 16px; }
@@ -80,8 +90,6 @@ a.fp-r:hover .fp-r-t { color: var(--cobalt-ink); }
   .fp-rows a.fp-r:nth-last-child(2) { border-bottom: 1px solid var(--hair); }
 }
 @media (max-width: 640px) {
-  .fp-sub { margin-top: 10px; font-size: var(--t-md); }
-  .fp-follow { padding: 16px 16px 14px; border-radius: 16px; }
   .fp-lead-c { border-radius: 14px; }
   a.fp-r { grid-template-columns: 52px minmax(0, 1fr); }
   .fp-r-k { grid-column: 2; grid-row: 1; }
