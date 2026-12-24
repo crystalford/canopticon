@@ -12,6 +12,7 @@ import { docTitle } from "../data";
 import { esc, pill, shell } from "../layout";
 import { withGlossary } from "../links";
 import { articleHtml, articleQuotes, inline } from "../md";
+import { photoFigure } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import {
   argToc,
@@ -262,7 +263,7 @@ ${byline([
   `coined <time datetime="${esc(t.date)}">${esc(longDate(t.date))}</time>`,
   t.revised ? `revised <time datetime="${esc(t.revised)}">${esc(longDate(t.revised))}</time>` : "",
   `version ${version}`,
-])}</header>`;
+])}</header>${photoFigure(`/theories/${t.slug}`)}`;
   // The claim opens the page (2026-12-22); the short version follows it.
   const short = `<div class="rp-short">${shortVersion(t, {
     cover: coverFor(
