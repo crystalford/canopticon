@@ -165,6 +165,14 @@ export function heroAsked(q: string | undefined): Hero {
   return HEROES[Number(q) - 1] ?? heroFor();
 }
 
+/** The numbers of the pairs either side of this one, for the arrows. It goes
+ *  round: before the first is the last. */
+export function heroNear(hero: Hero): { before: number; after: number } {
+  const i = HEROES.indexOf(hero);
+  const n = HEROES.length;
+  return { before: ((i - 1 + n) % n) + 1, after: ((i + 1) % n) + 1 };
+}
+
 /** The stored file for /hero/<name>, or null for a name that is not one. */
 export function heroFile(name: string): string | null {
   const m = /^([a-z]+)(-phone)?\.webp$/.exec(name);

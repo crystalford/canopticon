@@ -21,12 +21,20 @@ body:has(.hero) .main { padding-top: 0; }
 .hero-h .nb { white-space: nowrap; }
 a.hero-c { position: absolute; z-index: 2; right: 20px; bottom: 12px; font-size: 11px; line-height: 1.4; color: rgba(255, 255, 255, .72); text-decoration: none; text-shadow: 0 1px 5px #000; }
 a.hero-c:hover { color: #fff; text-decoration: underline; }
+.hero-n { position: absolute; z-index: 3; left: max(32px, calc(50vw - var(--frame) / 2 + 32px)); bottom: 26px; display: flex; gap: 10px; }
+.hero-n a { display: grid; place-items: center; width: 46px; height: 46px; box-sizing: border-box; border: 1.5px solid rgba(255, 255, 255, .5); border-radius: 50%; background: rgba(5, 7, 12, .35); color: #fff; }
+.hero-n a:hover { background: #fff; border-color: #fff; color: #05070c; }
+.hero-n a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.hero img, .hero-h { transition: opacity .22s ease; }
+.hero.going img, .hero.going .hero-h { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .hero img, .hero-h { transition: none; } }
 @media (max-width: 700px) {
-  .hero { justify-content: flex-end; min-height: 510px; padding: 250px 16px 58px; }
+  .hero { justify-content: flex-end; min-height: 536px; padding: 250px 16px 84px; touch-action: pan-y; }
   .hero img { inset: 0 0 auto; height: 350px; }
   .hero::before { background: linear-gradient(180deg, rgba(5, 7, 12, .3), rgba(5, 7, 12, .12) 80px, rgba(5, 7, 12, .3) 190px, #05070c 348px); }
   .hero-h { font-size: clamp(38px, 11.8vw, 52px); }
-  a.hero-c { left: 16px; right: 16px; }
+  a.hero-c { left: 16px; right: 132px; bottom: 18px; }
+  .hero-n { left: auto; right: 16px; bottom: 16px; }
 }
 
 .fp-top { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px 44px; align-items: start; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--rule-2); }
