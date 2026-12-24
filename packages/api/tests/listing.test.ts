@@ -62,6 +62,35 @@ describe("the Library", () => {
     expect(await text("/research?kind=Investigation")).toContain("Working files");
   });
 
+  it("gives a row a picture only where the piece has a photograph", async () => {
+    const html = await text("/research");
+    const rows = [...html.matchAll(/<a href="([^"]+)" class="entr( nopic)?">([\s\S]*?)<\/a>/g)];
+    expect(rows.length).toBeGreaterThan(10);
+    for (const [, route, bare, inner = ""] of rows) {
+      expect(inner, route).not.toContain("<svg");
+      expect(inner.includes('<span class="ent-c"><img src="/photo/'), route).toBe(!bare);
+    }
+    // A research report is always its words.
+    for (const [, route, bare] of rows)
+      if (route?.startsWith("/p/")) expect(bare, route).toBe(" nopic");
+  });
+
+  it("says under a report which finished pieces were written from it", async () => {
+    const html = await text("/research?kind=Research&q=battery");
+    const at = html.indexOf('href="/p/canada-ev-battery-bet-2020-2026" class="entr nopic"');
+    expect(at).toBeGreaterThan(0);
+    const after = html.slice(html.indexOf("</a>", at), html.indexOf("</a>", at) + 400);
+    expect(after).toContain(
+      '<div class="entr-u">Finished piece: <a href="/articles/ottawas-battery-bet">',
+    );
+    // No link is ever inside the row's own link.
+    expect(html).not.toMatch(/class="entr(?: nopic)?">(?:(?!<\/a>)[\s\S])*<a /);
+    // A report no piece names says nothing.
+    const none = await text("/research?kind=Research&q=parlvu");
+    expect(none).toContain('href="/p/parlvu-test-new-clip-sources"');
+    expect(none).not.toContain("entr-u");
+  });
+
   it("switches between cards and rows", async () => {
     expect(await text("/library?view=cards")).toContain('class="ent-grid"');
     expect(await text("/library")).toContain('class="entr-list"');
