@@ -140,7 +140,7 @@ export const GRAPHICS_CSS = `
 .gfx-hs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px; }
 .gfx-h { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 5px 4px; }
 .gfx-h b, .gfx-h i { aspect-ratio: 3 / 5; border-radius: 1px; background: var(--off); }
-.gfx-h b { background: #f4f7ff; box-shadow: 0 0 9px var(--glow); }
+.gfx-h b { background: #f4f7ff; filter: drop-shadow(0 0 5px var(--glow)); }
 .prose .gfx .gfx-n { margin-top: 18px; font-size: clamp(30px, 4vw, 46px); line-height: 1; font-weight: 700; letter-spacing: -.04em; }
 .prose .gfx .gfx-w { margin-top: 7px; font-size: clamp(16px, 1.7vw, 20px); line-height: 1.25; }
 .gfx-p { display: grid; grid-template-columns: repeat(34, minmax(0, 1fr)); gap: 9px 6px; margin-bottom: 22px; }
