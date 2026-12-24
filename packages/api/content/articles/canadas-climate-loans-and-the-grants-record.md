@@ -8,7 +8,7 @@ series: "checked"
 title: "Canada's climate loans and the federal grants record"
 headline: "$673 million of Canada's climate deals has to be repaid"
 dek: "Global Affairs Canada put $683 million into four climate deals between November 2025 and March 2026. Its own briefing says $673 million of that is repayable. The federal grants record, where the public can look up the payments, does not say so for any of the four."
-date: "2026-12-23"
+date: "2026-12-24"
 news: true
 thesis: "Between November 2025 and March 2026 Global Affairs Canada signed four climate agreements worth $683 million with a United Nations farm fund, the World Bank, the African Development Bank and a Canadian investment firm. A departmental briefing of November 2025 calls $673 million of it unconditionally repayable. The federal grants and contributions record lists all four as contributions and mentions repayment for none. The government's announcement of two of them called the money an investment and did not mention loans. The department's accounts carry about $4.66 billion owed to Canada under contributions of this kind, and its own evaluation of climate finance recommended improving the transparency of these investments."
 cite: "Telford, C. (2026). Canada's climate loans and the federal grants record. Canopticon. canopticon.com/articles/canadas-climate-loans-and-the-grants-record"

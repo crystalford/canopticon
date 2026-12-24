@@ -29,6 +29,18 @@ export type Photo = {
 };
 
 const PHOTOS: Record<string, Photo> = {
+  "/articles/canadas-climate-loans-and-the-grants-record": {
+    name: "malawi-field",
+    alt: "A farmer bent over a hoe in a ploughed field, the low sun behind him",
+    shows:
+      "A farmer prepares his field near Lilongwe, Malawi, November 2009. The largest of the four deals is with a United Nations fund for small farmers; this field is not one of its projects.",
+    by: "Stephen Morrison/AusAID",
+    licence: "CC BY 2.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/2.0",
+    href: "https://commons.wikimedia.org/wiki/File:Africa_Food_Security_15_(10665294293).jpg",
+    at: "60% 12%",
+    line: "The public grants record does not mention repayment for any of the four.",
+  },
   "/articles/canada-world-bank-climate-fund-loans": {
     name: "world-bank",
     alt: "The World Bank headquarters in Washington against a deep blue sky",
