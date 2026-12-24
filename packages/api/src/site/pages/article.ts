@@ -33,6 +33,7 @@ import { embedControl } from "../embed";
 import { cardPath, esc, shell } from "../layout";
 import { withGlossary } from "../links";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
+import { photoFigure } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import { buildBlock } from "./build";
 import { coverFor } from "./covers";
@@ -332,6 +333,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
       `${tally[0]} ${tally[0] === "1" ? tally[1].toLowerCase().replace(/s$/, "") : tally[1].toLowerCase()}`,
     ]),
     "</header>",
+    photoFigure(`/articles/${a.slug}`),
     updatesHtml(a),
   ].join("");
   // The short version and how the piece is built stand after the opening

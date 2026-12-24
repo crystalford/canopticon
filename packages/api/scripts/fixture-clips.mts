@@ -350,7 +350,7 @@ export const CLIP_FILES = {
 
 function stillOf(key: string): Uint8Array | null {
   // The front page's photographs, from the repository.
-  if (/^brand\/hero-[a-z-]+\.webp$/.test(key))
+  if (/^brand\/(hero|photo)-[a-z0-9-]+\.webp$/.test(key))
     return readFileSync(new URL(`../content/brand/files/${key.slice(6)}`, import.meta.url));
   const id = /^clips\/([a-f0-9]{16})\.jpg$/.exec(key)?.[1];
   const clip = id ? CLIPS.find((c) => c.id === id) : undefined;

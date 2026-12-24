@@ -17,6 +17,7 @@ import {
 } from "../content/store";
 import { esc } from "../layout";
 import { inline } from "../md";
+import { photoFor, photoImg } from "../photos";
 import { kindColours, kindLabel, longDate, shortDate } from "../theme";
 import { type CoverSubject, coverFor } from "./covers";
 
@@ -241,6 +242,9 @@ export function entryDate(iso: string): string {
 const slugOf = (route: string) => route.replace(/^\//, "").replace(/[^A-Za-z0-9]+/g, "-");
 
 function coverHtml(e: Entry, density: string): string {
+  // A photograph where the piece has one (site/photos.ts), else its drawing.
+  const p = photoFor(e.route);
+  if (p) return `<span class="ent-c">${photoImg(p, "(max-width: 640px) 90vw, 480px")}</span>`;
   return `<span class="ent-c">${coverFor(e.subject, `${density}-${slugOf(e.route)}`)}</span>`;
 }
 

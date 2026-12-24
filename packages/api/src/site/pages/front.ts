@@ -25,11 +25,11 @@ import { libraryRowForRoute, writingFor } from "../data";
 import { HERO_PHOTOS, type Hero, heroFor, heroNear } from "../heroes";
 import { SITE_LINE, esc, shell } from "../layout";
 import { inline } from "../md";
+import { photoFor, photoImg } from "../photos";
 import { termMark } from "../term-mark";
 import { shortDate, topicSlug } from "../theme";
 import { chainHtml } from "./about";
 import { checkedEntries } from "./checked";
-import { coverFor } from "./covers";
 import {
   type Entry,
   entryCard,
@@ -87,67 +87,67 @@ const live = (a: Article) => !a.withdrawn;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The newest news piece, large: its cover, what it is, its title and its
- *  sentence. Two more follow as plain lines. */
-function leadColumn(list: Entry[]): string {
-  const [lead, ...rest] = list;
-  if (!lead) return "";
-  const also = rest
-    .slice(0, 2)
-    .map(
-      (e) =>
-        `<a href="${esc(e.route)}" class="fp-also"><span class="fp-also-t">${esc(e.title)}</span><span class="fp-also-d">${esc(entryDate(e.date))}</span></a>`,
-    )
-    .join("");
-  return `<div class="fp-col"><div class="sec-h fp-sh"><h2 id="fp-news">News</h2><a href="/news" class="sec-a">All news</a></div><a href="${esc(lead.route)}" class="fp-lead"><span class="fp-lead-c">${coverFor(lead.subject, `fp-${lead.route.replace(/[^a-z0-9]+/gi, "-")}`)}</span><span class="fp-lead-b"><span class="ent-k"><b>${esc(lead.type)}</b>${esc([lead.facts, entryDate(lead.date)].filter(Boolean).join(", "))}</span><span class="fp-lead-t">${esc(lead.title)}</span>${lead.sentence ? `<span class="fp-lead-s">${inline(lead.sentence)}</span>` : ""}</span></a>${also ? `<div class="fp-alsos">${also}</div>` : ""}</div>`;
+/** A piece as a photograph with its words over it (2026-12-24, the author:
+ *  "almost feel like thats better.. across the board"): what it is, its title
+ *  and one plain sentence (site/photos.ts). A piece with no photograph yet is
+ *  the same card on black, so the newest always shows. */
+function photoCard(e: Entry, lead = false): string {
+  const p = photoFor(e.route);
+  const sizes = lead ? "(max-width: 1240px) 100vw, 1180px" : "(max-width: 640px) 84vw, 580px";
+  const line = p?.line ?? e.sentence;
+  return `<a href="${esc(e.route)}" class="pho${lead ? " lead" : ""}${p ? "" : " bare"}">${p ? photoImg(p, sizes) : ""}<span class="pho-b"><span class="pho-k">${esc([e.type, entryDate(e.date)].filter(Boolean).join(", "))}</span><span class="pho-t">${esc(e.title)}</span>${line ? `<span class="pho-s">${inline(line)}</span>` : ""}</span></a>`;
 }
 
-/** The newest clips: one large still, then two as lines. The class names
+/** The newest clips: one large still, then three beside it. The class names
  *  begin "clip-", which is what keeps ads off any page that shows a clip
  *  (adsAllowed in layout.ts). */
-function videoColumn(list: ClipCard[]): string {
+function videoSection(list: ClipCard[]): string {
   const [top, ...rest] = list;
   if (!top) return "";
   const meta = (c: ClipCard) => `${esc(cap(c.where))}, ${esc(dayWords(c.day))}`;
   const still = (c: ClipCard, w: number, h: number) =>
     `<span class="clip-thumb"><img src="/clips/${esc(c.id)}.jpg" alt="" loading="lazy" width="${w}" height="${h}">${c.seconds ? `<span class="clip-dur">${runTime(c.seconds)}</span>` : ""}</span>`;
   const more = rest
-    .slice(0, 2)
+    .slice(0, 3)
     .map(
       (c) =>
         `<a href="/clips/${esc(c.id)}" class="clip-fp sm">${still(c, 160, 90)}<span class="clip-fp-b"><span class="clip-t">${esc(c.title)}</span><span class="clip-m">${meta(c)}</span></span></a>`,
     )
     .join("");
-  return `<div class="fp-col"><div class="sec-h fp-sh"><h2 id="fp-video">Video</h2><a href="/videos" class="sec-a">All videos</a></div><a href="/clips/${esc(top.id)}" class="clip-fp big">${still(top, 640, 360)}<span class="clip-fp-b"><span class="clip-t">${esc(top.title)}</span><span class="clip-m">${meta(top)}</span>${top.dek ? `<span class="clip-q">${esc(top.dek)}</span>` : ""}</span></a>${more}</div>`;
+  return `<section class="sec fp-video" aria-labelledby="fp-video"><div class="sec-h fp-sh"><h2 id="fp-video">Video</h2><a href="/videos" class="sec-a">All videos</a></div><div class="fp-v"><a href="/clips/${esc(top.id)}" class="clip-fp big">${still(top, 640, 360)}<span class="clip-fp-b"><span class="clip-t">${esc(top.title)}</span><span class="clip-m">${meta(top)}</span>${top.dek ? `<span class="clip-q">${esc(top.dek)}</span>` : ""}</span></a><div class="fp-v-s">${more}</div></div></section>`;
 }
 
-/** The top of the page: the newest news piece beside the newest video. With
- *  no clip to show, the news piece takes the width. */
+const KINDS = ["essay", "brief", "theory", "method", "proposal", "report"];
+
+/** Every piece, newest first. Lab notes are research for the author's own
+ *  products, so they stay out of what is new. */
+const newest = (): Entry[] =>
+  catalog()
+    .filter((i) => KINDS.includes(i.type) && i.date && i.field !== "Lab notes")
+    .map((i) => i.entry);
+
+/** The top of the page: the newest news piece across the width, then the four
+ *  newest pieces, two across (a research report is in Latest, below). On a phone the four are a row to swipe, so
+ *  the video under them is not five screens down. */
 function topSection(): { html: string; shown: Set<string> } {
-  const news = newsEntries().slice(0, 3);
-  const video = videoColumn(recentClips(3));
-  const lead = leadColumn(news);
-  if (!lead && !video) return { html: "", shown: new Set() };
+  const lead = newsEntries()[0];
+  const rest = newest()
+    .filter((e) => e.route !== lead?.route && !e.route.startsWith("/p/") && e.type !== "Report")
+    .slice(0, 4);
+  const all = [...(lead ? [lead] : []), ...rest];
+  if (!all.length) return { html: "", shown: new Set() };
   return {
-    html: `<section class="fp-top${video && lead ? "" : " solo"}" aria-label="Newest">${lead}${video}</section>`,
-    shown: new Set(news.map((e) => e.route)),
+    html: `<section class="fp-top" aria-labelledby="fp-new"><div class="sec-h fp-sh"><h2 id="fp-new">Newest</h2><a href="/news" class="sec-a">All news</a></div>${lead ? photoCard(lead, true) : ""}<div class="pho-row">${rest.map((e) => photoCard(e)).join("")}</div></section>`,
+    shown: new Set(all.map((e) => e.route)),
   };
 }
 
 /** Everything else that is new, as a dated list: a piece of any kind, its
  *  date and what it is. */
 function latest(skip: Set<string>): { html: string; shown: Set<string> } {
-  const all: Entry[] = catalog()
-    .filter(
-      (i) =>
-        ["essay", "brief", "theory", "method", "proposal", "report"].includes(i.type) &&
-        i.date &&
-        // Lab notes are research for the author's own products.
-        i.field !== "Lab notes" &&
-        !skip.has(i.route),
-    )
-    .slice(0, 8)
-    .map((i) => i.entry);
+  const all = newest()
+    .filter((e) => !skip.has(e.route))
+    .slice(0, 8);
   if (!all.length) return { html: "", shown: new Set() };
   const rows = all
     .map(
@@ -384,7 +384,7 @@ export function renderFront(opts: { signedIn?: boolean; hero?: Hero } = {}): str
       const shown = new Set(top.shown);
       const l = latest(shown);
       for (const r of l.shown) shown.add(r);
-      return `${masthead(opts.hero ?? heroFor())}${top.html}${l.html}${theoriesSection(theories, shown)}${methodsSection(shown)}${chainSection()}${essaysSection(shown)}${collectionsSection()}${sectionsSection()}${wordsSection()}`;
+      return `${masthead(opts.hero ?? heroFor())}${top.html}${videoSection(recentClips(4))}${l.html}${theoriesSection(theories, shown)}${methodsSection(shown)}${chainSection()}${essaysSection(shown)}${collectionsSection()}${sectionsSection()}${wordsSection()}`;
     })(),
   });
 }

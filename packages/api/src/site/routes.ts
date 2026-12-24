@@ -158,6 +158,7 @@ import { renderTheories, theoriesMarkdown } from "./pages/theories";
 import { renderTheory } from "./pages/theory";
 import { renderTags, renderTopic } from "./pages/topic";
 import { PREVIEW_FLAG, proposalCard, renderEmptyPreview, renderWorkspace } from "./pages/write";
+import { photoFile } from "./photos";
 import { SITE_JS } from "./script";
 import { shareModel } from "./share-data";
 import { SITE_CSS } from "./styles";
@@ -348,6 +349,16 @@ app.get("/", (c) =>
 // that file: the rest of brand/ stays behind sign-in.
 app.get("/hero/:name", async (c) => {
   const key = heroFile(c.req.param("name"));
+  const obj = key ? await c.env.FILES.get(key) : null;
+  if (!obj) return c.text("No such picture.", 404);
+  return new Response(obj.body, {
+    headers: { "content-type": "image/webp", "cache-control": "public, max-age=604800" },
+  });
+});
+
+// The photographs on pieces (site/photos.ts), the same way.
+app.get("/photo/:name", async (c) => {
+  const key = photoFile(c.req.param("name"));
   const obj = key ? await c.env.FILES.get(key) : null;
   if (!obj) return c.text("No such picture.", 404);
   return new Response(obj.body, {

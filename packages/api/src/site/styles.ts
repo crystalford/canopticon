@@ -2930,6 +2930,14 @@ a.wd:hover b { color: var(--cobalt); }
 .ent { display: flex; flex-direction: column; gap: 14px; min-width: 0; color: inherit; text-decoration: none; }
 .ent-c { display: block; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; outline: 1px solid var(--hair); outline-offset: -1px; }
 .ent-c svg { display: block; width: 100%; height: 100%; }
+.ent-c img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A piece's photograph on its own page, with who took it (site/photos.ts). */
+.pho-fig { margin: 30px 0 0; }
+.pho-fig img { display: block; width: 100%; aspect-ratio: 21 / 9; object-fit: cover; border-radius: 16px; background: var(--tint); }
+.pho-fig figcaption { margin-top: 9px; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
+.pho-fig figcaption a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.pho-fig figcaption a:hover { color: var(--ink); }
+@media (max-width: 640px) { .pho-fig { margin-top: 22px; } .pho-fig img { aspect-ratio: 16 / 9; border-radius: 12px; } }
 .ent-b { display: flex; flex-direction: column; gap: 6px; padding: 0 2px; min-width: 0; }
 .ent-k { font-size: var(--t-sm); color: var(--muted); }
 .ent-k b { font-weight: 600; color: var(--cobalt-ink); margin-right: 8px; }
