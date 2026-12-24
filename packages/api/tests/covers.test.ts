@@ -164,7 +164,7 @@ describe("the entry on the front page", () => {
   it("lists pieces as entries with covers, and every id on the page is its own", async () => {
     const html = await (await app.fetch(new Request("http://test/"), env)).text();
     expect(html).toContain('class="ent"');
-    expect(html).toContain('<span class="ent-c"><svg class="cv-svg"');
+    expect(html).toMatch(/<span class="ent-c">(<img src="\/photo\/|<svg class="cv-svg")/);
     expect(html).not.toContain('class="mc"');
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     expect(new Set(ids).size).toBe(ids.length);
