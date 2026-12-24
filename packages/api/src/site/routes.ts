@@ -159,7 +159,7 @@ import { renderTheories, theoriesMarkdown } from "./pages/theories";
 import { renderTheory } from "./pages/theory";
 import { renderTags, renderTopic } from "./pages/topic";
 import { PREVIEW_FLAG, proposalCard, renderEmptyPreview, renderWorkspace } from "./pages/write";
-import { photoFile, photoFor } from "./photos";
+import { photoFigure, photoFile, photoFor } from "./photos";
 import { SITE_JS } from "./script";
 import { shareModel } from "./share-data";
 import { SITE_CSS } from "./styles";
@@ -2852,7 +2852,7 @@ app.get("/papers/:slug", (c, next) => {
     if (built && !md) {
       const body = withGlance(
         withSpoken(withFigures(built.body, p), spokenCards(p.slug)),
-        glance(p) + buildBlock(p),
+        photoFigure(`/papers/${p.slug}`) + glance(p) + buildBlock(p),
       );
       // The hand-built page carries its own JSON-LD; the citation tags Google
       // Scholar reads and the Markdown twin's address are added here.
