@@ -281,14 +281,6 @@ app.get("/card/*", async (c) => {
     const row = items.find((i) => i.route === path);
     if (row) data = cardFromItem(row);
   }
-  // A theory with an emblem shares its drawing (og/figure.ts).
-  const th = /^\/theories\/([a-z0-9-]+)$/.exec(path);
-  const drawn = th ? theory(th[1] as string) : undefined;
-  const { emblem } = await import("./pages/emblems");
-  if (drawn && emblem(drawn.slug)) {
-    const { figureWide } = await import("./og/figure");
-    return keptPng(c, figureWide(drawn), path);
-  }
   // A piece with a photograph shares it; so does the front page, and any
   // page with no card of its own (/card/index.png).
   const photo = photoFor(path);
@@ -304,6 +296,14 @@ app.get("/card/*", async (c) => {
       photo: first.photo,
       without: cardSvg(data),
     });
+  }
+  // A theory with an emblem shares its drawing (og/figure.ts).
+  const th = /^\/theories\/([a-z0-9-]+)$/.exec(path);
+  const drawn = th ? theory(th[1] as string) : undefined;
+  const { emblem } = await import("./pages/emblems");
+  if (drawn && emblem(drawn.slug)) {
+    const { figureWide } = await import("./og/figure");
+    return keptPng(c, figureWide(drawn), path);
   }
   return keptPng(c, cardSvg(data), path);
 });
