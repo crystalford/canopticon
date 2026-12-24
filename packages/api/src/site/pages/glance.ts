@@ -62,7 +62,14 @@ export function chips(line: string): string {
  *  card on an index. */
 export function shortVersion(
   g: Glance,
-  opts: { figure?: string; cover?: string; thesis?: string; help?: string } = {},
+  opts: {
+    figure?: string;
+    cover?: string;
+    thesis?: string;
+    help?: string;
+    /** A graphic already stands above it (site/graphics.ts): words only. */
+    alone?: boolean;
+  } = {},
 ): string {
   if (!g.glance_words && !g.glance_sentence) return "";
   const lines = String(g.glance_formula ?? "")
@@ -74,19 +81,21 @@ export function shortVersion(
     : "";
   // The piece's chart (its cover, covers.ts) stands on the left; the formula
   // then sits with the words on the right.
-  const left = opts.cover
-    ? `<div class="sv-fig sv-cover">${opts.cover}</div>`
-    : opts.figure
-      ? `<div class="sv-fig">${opts.figure}</div>`
-      : formula
-        ? `<div class="sv-fig sv-fig-f">${formula}</div>`
-        : "";
+  const left = opts.alone
+    ? ""
+    : opts.cover
+      ? `<div class="sv-fig sv-cover">${opts.cover}</div>`
+      : opts.figure
+        ? `<div class="sv-fig">${opts.figure}</div>`
+        : formula
+          ? `<div class="sv-fig sv-fig-f">${formula}</div>`
+          : "";
   return `<section class="glance short" aria-label="The short version">
   ${left}
   <div class="sv-say">
   <p class="sv-l">The short version</p>
   ${g.glance_words ? `<p class="sv-w">${esc(g.glance_words)}</p>` : ""}
-  ${opts.figure || opts.cover ? formula : ""}
+  ${opts.figure || opts.cover || opts.alone ? formula : ""}
   ${g.glance_sentence ? `<p class="gl-s">${inline(g.glance_sentence)}</p>` : ""}
   ${opts.help ? `<p class="sv-help"><b>What helps</b>${inline(opts.help)}</p>` : ""}
   ${g.glance_aloud ? `<details class="gl-a"><summary>Say it in thirty seconds</summary><p>${inline(g.glance_aloud)}</p></details>` : ""}
