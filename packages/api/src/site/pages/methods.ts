@@ -10,6 +10,7 @@ import type { Method } from "../content/store";
 import { allMethods, theory } from "../content/store";
 import { esc, shell } from "../layout";
 import { articleHtml, inline } from "../md";
+import { photoFigure } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import { followLinks, trailTo } from "../types";
 import { argToc, citeBlock, sectionAnswers } from "./article";
@@ -101,6 +102,7 @@ export function renderMethod(m: Method, opts: { signedIn?: boolean } = {}): stri
       `version ${m.version}`,
     ]),
     "</header>",
+    photoFigure(route),
     briefPanel({
       cover: coverFor({ route, kind: "Method", title: m.title, topic: t?.topic }, `sv-${m.slug}`),
       label: "The method in brief",

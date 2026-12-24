@@ -9,6 +9,7 @@ import type { Proposal } from "../content/store";
 import { allProposals } from "../content/store";
 import { esc, shell } from "../layout";
 import { articleHtml, inline } from "../md";
+import { photoFigure } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import { followLinks, trailTo } from "../types";
 import { argToc, citeBlock, repeatsOpening, sectionAnswers, splitOpening } from "./article";
@@ -91,6 +92,7 @@ export function renderProposal(p: Proposal, opts: { signedIn?: boolean } = {}): 
       `${nSources} sources`,
     ]),
     "</header>",
+    photoFigure(route),
   ].join("");
   // The proposal's own opening comes first (2026-12-22); the short version
   // and the demo follow it.

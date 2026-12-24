@@ -1,6 +1,5 @@
 // The front page, rebuilt around what is newest (2026-12-22): a short
-// masthead with the signup in it, the newest news piece beside the newest
-// video, a dated list of everything else that is new, then the standing work.
+// hero, the newest pieces as photographs (2026-12-24), the newest video, a dated list of everything else that is new, then the standing work.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { setClipCards } from "../src/clips/shelf";
@@ -43,38 +42,44 @@ describe("the front page", () => {
     expect(html.slice(html.indexOf("<footer"))).toContain(SITE_LINE);
   });
 
-  it("leads with the newest news piece, and two more as lines", async () => {
+  it("leads with the newest news piece as a photograph, then four more pieces", async () => {
     const html = await front();
     const top = html.slice(html.indexOf('class="fp-top'), html.indexOf('id="n-h"'));
     const news = newsArticles();
-    expect(top).toContain(`<a href="/articles/${news[0]?.slug}" class="fp-lead">`);
-    expect(top.match(/class="fp-also"/g)?.length).toBe(2);
-    expect(top).toContain('href="/news" class="sec-a"');
+    expect(top).toMatch(
+      new RegExp(`<a href="/articles/${news[0]?.slug}" class="pho lead(?: bare)?">`),
+    );
+    expect(top.match(/class="pho(?: bare)?"/g)?.length).toBe(4);
+    // Every card says what it is, its title and a sentence, over the picture.
+    expect(top.match(/class="pho-s"/g)?.length).toBe(5);
+    // A research report is in Latest, never a card here.
+    expect(top).not.toContain(">Report,");
     expect(html.indexOf('class="fp-top')).toBeLessThan(html.indexOf('id="t-h"'));
   });
 
-  it("shows the newest video beside it, and keeps ads off the page when it does", async () => {
+  it("shows the newest video under them, and keeps ads off the page when it does", async () => {
     setClipCards([
       clip("aaaaaaaaaaaaaaa1", "The first clip"),
       clip("aaaaaaaaaaaaaaa2", "The second clip"),
       clip("aaaaaaaaaaaaaaa3", "The third clip"),
-      clip("aaaaaaaaaaaaaaa4", "A fourth, not shown"),
+      clip("aaaaaaaaaaaaaaa4", "The fourth clip"),
+      clip("aaaaaaaaaaaaaaa5", "A fifth, not shown"),
     ]);
     const html = await front();
-    const top = html.slice(html.indexOf('class="fp-top'), html.indexOf('id="n-h"'));
-    expect(top).toContain('<a href="/clips/aaaaaaaaaaaaaaa1" class="clip-fp big">');
-    expect(top.match(/class="clip-fp sm"/g)?.length).toBe(2);
-    expect(top).not.toContain("A fourth, not shown");
-    expect(top).toContain('href="/videos" class="sec-a"');
-    expect(top).toContain("1:24");
+    const video = section(html, "fp-video");
+    expect(video).toContain('<a href="/clips/aaaaaaaaaaaaaaa1" class="clip-fp big">');
+    expect(video.match(/class="clip-fp sm"/g)?.length).toBe(3);
+    expect(html).not.toContain("A fifth, not shown");
+    expect(video).toContain('href="/videos" class="sec-a"');
+    expect(video).toContain("1:24");
     // No page that shows a clip carries ads (layout.ts).
     expect(adsAllowed({ path: "/", body: html, signedIn: false })).toBe(false);
     expect(html).not.toContain("adsbygoogle");
   });
 
-  it("gives the news piece the width when there is no clip, and ads may load", async () => {
+  it("has no video section when there is no clip, and ads may load", async () => {
     const html = await front();
-    expect(html).toContain('class="fp-top solo"');
+    expect(html).not.toContain('id="fp-video"');
     expect(html).not.toContain('class="clip-');
     expect(html).toContain("adsbygoogle");
   });
@@ -92,9 +97,9 @@ describe("the front page", () => {
   it("never shows one piece twice above the picked essays", async () => {
     const html = await front();
     const upTo = html.slice(0, html.indexOf('id="c-h"'));
-    const routes = [
-      ...upTo.matchAll(/<a href="([^"]+)" class="(?:fp-lead|fp-also|fp-r|ent)"/g),
-    ].map((m) => m[1]);
+    const routes = [...upTo.matchAll(/<a href="([^"]+)" class="(?:pho[a-z ]*|fp-r|ent)"/g)].map(
+      (m) => m[1],
+    );
     expect(routes.length).toBeGreaterThan(14);
     expect(new Set(routes).size).toBe(routes.length);
   });
