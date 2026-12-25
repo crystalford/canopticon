@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T04:55:01Z",
-  "run_id": "51727831690",
+  "requested_at": "2026-12-25T04:55:24Z",
+  "run_id": "51727879810",
   "method": "GET",
-  "path": "/v1/admin/find?q=housing",
+  "path": "/v1/admin/find?q=carbon+tax+Poilievre",
   "status": 200,
-  "body": "{\n  \"q\": \"housing\",\n  \"ms\": 696,\n  \"money\": {\n    \"count\": 3283,\n    \"total\": 15369311469.19,\n    \"first\": [\n      \"Province of Quebec: 2664419020\",\n      \"Province of Quebec: 1009904980\",\n      \"Province of Quebec: 955034221\",\n      \"Ministère de la Santé et des Services sociaux: 572695820\"\n    ]\n  },\n  \"house\": {\n    \"count\": 40,\n    \"first\": [\n      \"2026-04-20 Gregor Robertson\",\n      \"2022-03-25 Soraya Martinez Ferrada\",\n      \"2023-10-05 Alexandre Boulerice\",\n      \"2026-10-21 Caroline Desrochers\"\n    ]\n  },\n  \"video\": {\n    \"count\": 40,\n    \"cut\": 3,\n    \"first\": [\n      \"2026-12-08 parlvu Government house Leader\",\n      \"2026-12-08 parlvu Government house Leader\",\n      \"2022-03-01 parlvu Minister for housing\",\n      \"2022-03-01 parlvu Minister for housing\"\n    ]\n  },\n  \"yours\": {\n    \"count\": 60,\n    \"clips\": 9,\n    \"pieces\": 5,\n    \"passages\": 46\n  }\n}"
+  "body": "{\n  \"q\": \"carbon tax Poilievre\",\n  \"ms\": 228,\n  \"money\": {\n    \"count\": 0,\n    \"total\": 0,\n    \"first\": []\n  },\n  \"house\": {\n    \"count\": 40,\n    \"first\": [\n      \"2018-04-26 Pierre Poilievre\",\n      \"2024-09-25 Pierre Poilievre\",\n      \"2018-05-23 Pierre Poilievre\",\n      \"2024-10-02 Pierre Poilievre\"\n    ]\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 3,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 3\n  }\n}"
 }
