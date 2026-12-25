@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T04:53:51Z",
-  "run_id": "51727669857",
+  "requested_at": "2026-12-25T04:54:14Z",
+  "run_id": "51727738918",
   "method": "GET",
-  "path": "/v1/admin/find?q=Canada+Water+Agency",
+  "path": "/v1/admin/find?q=%22supply+management%22",
   "status": 200,
-  "body": "{\n  \"q\": \"Canada Water Agency\",\n  \"ms\": 548,\n  \"money\": {\n    \"count\": 56,\n    \"total\": 119971049,\n    \"first\": [\n      \"ADRA - Adventist Development and Relief Agency Canada: 27224263\",\n      \"UNRWA - United Nations Relief and Works Agency for Palestine Refugees in the Near East: 20000000\",\n      \"Mennonite Central Committee Canada: 14753958\",\n      \"CARE Canada: 11375000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 39,\n    \"first\": [\n      \"2022-10-20 Elizabeth May\",\n      \"2020-10-19 Francis Scarpaleggia\",\n      \"2020-10-19 Jonathan Wilkinson\",\n      \"2022-10-20 Steven Guilbeault\"\n    ]\n  },\n  \"video\": {\n    \"count\": 8,\n    \"cut\": 1,\n    \"first\": [\n      \"2026-12-09 parlvu \",\n      \"2026-12-08 senvu Agriculture and Agri-Food Canad\",\n      \"2026-12-08 parlvu \",\n      \"2026-12-09 parlvu \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 2,\n    \"clips\": 2,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
+  "body": "{\n  \"q\": \"\\\"supply management\\\"\",\n  \"ms\": 519,\n  \"money\": {\n    \"count\": 323,\n    \"total\": 1247002769.45,\n    \"first\": [\n      \"ASIAN DEVELOPMENT BANK (AsDB): 350000000\",\n      \"IBRD Trust Funds - World Bank: 252500000\",\n      \"Alberta Ministry of Agriculture and Forestry: 25920000\",\n      \"UNFPA - United Nations Population Fund: 25000000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 40,\n    \"first\": [\n      \"2018-04-19 Andrew Leslie\",\n      \"2018-06-06 Justin Trudeau\",\n      \"2024-11-04 Lawrence MacAulay\",\n      \"2024-10-10 Lawrence MacAulay\"\n    ]\n  },\n  \"video\": {\n    \"count\": 2,\n    \"cut\": 0,\n    \"first\": [\n      \"2026-12-17 cbc \",\n      \"2026-12-20 cbc \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 1,\n    \"clips\": 1,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
