@@ -8,7 +8,7 @@ import { searchedWords } from "../../clips/said";
 import { runTime } from "../../clips/shelf";
 import type { Found } from "../../records/store";
 import type { FollowName, House, Video } from "../../story/find";
-import { LIST } from "../../story/find";
+import { LIST, looksIn } from "../../story/find";
 import { type KeepKind, type Kept, moneyRef, videoRef } from "../../story/store";
 import type { Report, StoryDesk } from "../../story/view";
 import type { Story } from "../content/store";
@@ -374,6 +374,7 @@ export function renderStoryList(a: {
   const narrow =
     list.part === "money" || list.part === "house" || list.part === "video"
       ? `<nav class="fd-c wrap" aria-label="Name"><a href="${at(s, list.part)}"${name ? "" : ' aria-current="page"'}>All</a>${a.names
+          .filter((x) => looksIn(list.part as KeepKind, x))
           .map(
             (x) =>
               `<a href="${at(s, list.part)}?name=${encodeURIComponent(x.name)}"${x.name === name ? ' aria-current="page"' : ""}>${esc(x.name)}</a>`,
