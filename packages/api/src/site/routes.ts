@@ -156,6 +156,7 @@ import { SHARE_DEMO_SLUG, renderShareDemo } from "./pages/share-demo";
 import { withSpoken } from "./pages/spoken";
 import { renderStatic } from "./pages/static";
 import { renderStories, renderStory, storiesMarkdown, storyMarkdown } from "./pages/stories";
+import { storyDoors } from "./pages/story-admin";
 import { ACCOUNT_SLUG, renderTaxAccount } from "./pages/tax-account";
 import { TAX_DEMO_SLUG, renderTaxDemo } from "./pages/tax-demo";
 import { renderTheories, theoriesMarkdown } from "./pages/theories";
@@ -606,6 +607,7 @@ app.get("/admin/chat/:id{[a-f0-9]{16}}", async (c, next) => {
       messages,
       changes,
       piece,
+      story: chat.story ? storyDef(chat.story) : null,
       start: c.req.query("start") === "1",
       error: c.req.query("error"),
       done: c.req.query("done"),
@@ -2372,10 +2374,85 @@ app.get("/admin/clips/stories", async (c) => {
   return html(
     renderStoryDesk({
       stories,
+      doors: storyDoors(
+        allStories()
+          .filter((v) => v.story.follow?.length)
+          .map((v) => ({
+            story: v.story,
+            about: `${v.pieces.length} pieces, ${v.clips.length} ${v.clips.length === 1 ? "clip" : "clips"} on the site`,
+          })),
+      ),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
 });
+
+// One story in one place (2026-12-25, src/story/; step 4 of the plan), and the
+// lists behind its rows. Reads only; Keep and the names post to /op/stories.
+app.get("/admin/stories", (c) => c.redirect("/admin/clips/stories", 302));
+app.get("/admin/stories/:slug{[a-z0-9-]+}", async (c, next) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
+  const { followed, storyDesk } = await import("../story/view");
+  const { renderStoryPage } = await import("./pages/story-admin");
+  const story = followed(c.req.param("slug"));
+  if (!story) return next();
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  return html(
+    renderStoryPage(await storyDesk(c.env, userId, story), {
+      connected: !!claudeRoute(c.env),
+      show: c.req.query("show"),
+      error: c.req.query("error"),
+      done: c.req.query("done"),
+    }),
+  );
+});
+app.get(
+  "/admin/stories/:slug{[a-z0-9-]+}/:part{kept|money|house|video|research}",
+  async (c, next) => {
+    if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
+    const { followed, storyReports } = await import("../story/view");
+    const { paidTo, saidInHouse, saidOnVideo } = await import("../story/find");
+    const { storyStore, storyWork } = await import("../story/store");
+    const { inTime } = await import("../find/all");
+    const { renderStoryList } = await import("./pages/story-admin");
+    const story = followed(c.req.param("slug"));
+    if (!story) return next();
+    const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+    const { kept, names } = userId
+      ? await storyStore(c.env, userId, story).items()
+      : { kept: [], names: story.follow ?? [] };
+    const one = names.filter((x) => x.name === c.req.query("name"));
+    const by = one.length ? one : names;
+    const part = c.req.param("part");
+    const list =
+      part === "money"
+        ? { part, found: await inTime(paidTo(c.env, by)) }
+        : part === "house"
+          ? { part, found: await inTime(saidInHouse(c.env, by, "")) }
+          : part === "video"
+            ? { part, found: await inTime(saidOnVideo(c.env, by, "")) }
+            : part === "research"
+              ? {
+                  part,
+                  reports: storyReports(
+                    story,
+                    userId ? await storyWork(c.env, userId, story.slug) : [],
+                  ),
+                }
+              : { part: "kept" as const, kept };
+    return html(
+      renderStoryList({
+        story,
+        names,
+        kept,
+        name: one[0]?.name ?? "",
+        list: list as Parameters<typeof renderStoryList>[0]["list"],
+        error: c.req.query("error"),
+        done: c.req.query("done"),
+      }),
+    );
+  },
+);
 
 app.get("/admin/clips/stories/brief", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });

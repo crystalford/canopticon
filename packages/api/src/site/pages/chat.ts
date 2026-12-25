@@ -30,8 +30,8 @@ const UP =
 const TICK =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-11"/></svg>';
 
-const box = (action: string, words: string, first = false) =>
-  `<form method="post" action="${esc(action)}" enctype="multipart/form-data" class="ac-box" data-ac-form><p class="ac-q" data-ac-quote hidden></p><label class="vh" for="ac-text">Your message</label><textarea id="ac-text" name="text" rows="${first ? 3 : 2}" maxlength="20000" placeholder="${esc(words)}"></textarea><label class="ac-file"><input type="file" name="file" multiple accept=".md,.txt,.pdf,.docx" data-ac-file /><span data-ac-files>Add a file</span></label><button type="submit" class="ac-send" aria-label="Send">${UP}</button></form>`;
+export const box = (action: string, words: string, first = false, story = "") =>
+  `<form method="post" action="${esc(action)}" enctype="multipart/form-data" class="ac-box" data-ac-form>${story ? `<input type="hidden" name="story" value="${esc(story)}">` : ""}<p class="ac-q" data-ac-quote hidden></p><label class="vh" for="ac-text">Your message</label><textarea id="ac-text" name="text" rows="${first ? 3 : 2}" maxlength="20000" placeholder="${esc(words)}"></textarea><label class="ac-file"><input type="file" name="file" multiple accept=".md,.txt,.pdf,.docx" data-ac-file /><span data-ac-files>Add a file</span></label><button type="submit" class="ac-send" aria-label="Send">${UP}</button></form>`;
 
 const page = (title: string, path: string, body: string) =>
   shell({
@@ -206,7 +206,15 @@ function changeCard(c: Change, cents: number): string {
 
 /** What was said, as paragraphs: bold, lists and line breaks, nothing else. */
 function prose(text: string): string {
-  const inline = (s: string) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  // Links to the web or to a page here, and to nowhere else.
+  const inline = (s: string) =>
+    esc(s)
+      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+      .replace(
+        /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s/)][^\s)]*)\)/g,
+        (_, label: string, href: string) =>
+          `<a href="${href}" class="ulink"${href.startsWith("/") ? "" : ' rel="noopener" target="_blank"'}>${label}</a>`,
+      );
   return text
     .split(/\n{2,}/)
     .map((block) => {
@@ -345,6 +353,8 @@ export function renderChat(a: {
   start: boolean;
   /** The piece this chat is writing. */
   piece?: PieceState | null;
+  /** The story it was begun from. */
+  story?: { slug: string; title: string } | null;
   error?: string | undefined;
   done?: string | undefined;
 }): string {
@@ -388,7 +398,7 @@ export function renderChat(a: {
   return page(
     a.chat.title,
     `/admin/chat/${a.chat.id}`,
-    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin" class="btn sm">New chat</a></div><div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat) : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : piece?.draft.kind === "research" && drawn ? "Ask for a change to the report" : "Reply")}</section>${side}</div>`,
+    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin" class="btn sm">New chat</a></div>${a.story ? `<p class="ac-in">In the story <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat) : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : piece?.draft.kind === "research" && drawn ? "Ask for a change to the report" : "Reply")}</section>${side}</div>`,
   );
 }
 
@@ -416,7 +426,8 @@ export function renderChangePreview(c: Change): string {
   });
 }
 
-const SCRIPT = `(function(){
+/** Runs the box wherever it stands: Home, a chat, a story. */
+export const SCRIPT = `(function(){
 var d=document,root=d.querySelector("[data-ac]"),form=d.querySelector("[data-ac-form]"),box=form&&form.querySelector("textarea");
 var starts=d.querySelector("[data-ac-starts]");
 if(starts){starts.hidden=false;starts.addEventListener("click",function(e){var b=e.target.closest("[data-ac-start]");if(!b)return;box.value=b.getAttribute("data-ac-start");box.focus();box.setSelectionRange(box.value.length,box.value.length);});}

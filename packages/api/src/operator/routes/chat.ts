@@ -8,6 +8,7 @@ import { chatStore } from "../../chat/store";
 import type { Env } from "../../env";
 import { resolveOperatorId } from "../../public/data";
 import { invalidateUploads, refreshUploads } from "../../site/uploads";
+import { followed } from "../../story/view";
 import { d1Drafts } from "../../write/drafts";
 import { announce, publishDraft, takeDown } from "../../write/publish";
 import { operatorApp } from "./app";
@@ -24,19 +25,28 @@ const isJson = (req: Req) => (req.header("content-type") ?? "").includes("json")
 
 /** What was typed, with any files added stored and named to Claude. Files wait
  *  in Admin like every upload. Throws with a reason in plain words. */
-async function messageOf(env: Env, userId: string, req: Req): Promise<string> {
+async function messageOf(
+  env: Env,
+  userId: string,
+  req: Req,
+): Promise<{ text: string; story: string | null }> {
   if (isJson(req)) {
-    const b = (await req.json().catch(() => ({}))) as { text?: unknown };
-    return typeof b?.text === "string" ? b.text.trim().slice(0, 20_000) : "";
+    const b = (await req.json().catch(() => ({}))) as { text?: unknown; story?: unknown };
+    return {
+      text: typeof b?.text === "string" ? b.text.trim().slice(0, 20_000) : "",
+      story: followed(String(b?.story ?? ""))?.slug ?? null,
+    };
   }
   const form = await req.formData().catch(() => null);
   const text = String(form?.get("text") ?? "")
     .trim()
     .slice(0, 20_000);
+  // Begun from a story's page, the chat stays with that story.
+  const story = followed(String(form?.get("story") ?? ""))?.slug ?? null;
   const files = ((form?.getAll("file") ?? []) as unknown[]).filter(
     (x): x is File => typeof x !== "string" && !!(x as File)?.size,
   );
-  if (!files.length) return text;
+  if (!files.length) return { text, story };
   const added: string[] = [];
   for (const f of files.slice(0, 10)) {
     if (/\.zip$/i.test(f.name)) throw new Error("Add the files themselves, not a zip.");
@@ -48,20 +58,22 @@ async function messageOf(env: Env, userId: string, req: Req): Promise<string> {
     added.push(`- ${p.title} (id: ${p.slug})`);
   }
   invalidateUploads();
-  return `${text || "Read this, and give me the points for a piece."}\n\nI added ${added.length === 1 ? "this" : "these"} to the record:\n${added.join("\n")}`;
+  const said = `${text || "Read this, and give me the points for a piece."}\n\nI added ${added.length === 1 ? "this" : "these"} to the record:\n${added.join("\n")}`;
+  return { text: said, story };
 }
 
 app.post("/chat/start", async (c) => {
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   if (!userId) return c.redirect("/admin", 303);
   let text = "";
+  let story: string | null = null;
   try {
-    text = await messageOf(c.env, userId, c.req);
+    ({ text, story } = await messageOf(c.env, userId, c.req));
   } catch (e) {
     return c.redirect(`/admin?error=${encodeURIComponent((e as Error).message)}`, 303);
   }
   if (!text) return c.redirect("/admin", 303);
-  const id = await chatStore(c.env, userId).create(text);
+  const id = await chatStore(c.env, userId).create(text, story);
   return isJson(c.req) ? c.json({ id }) : c.redirect(`/admin/chat/${id}?start=1`, 303);
 });
 
@@ -84,7 +96,7 @@ app.post("/chat/:id{[a-f0-9]{16}}/send", async (c) => {
         : c.redirect(`/admin/chat/${id}?error=${encodeURIComponent(message)}`, 303);
   let text = "";
   try {
-    text = await messageOf(c.env, userId, c.req);
+    ({ text } = await messageOf(c.env, userId, c.req));
   } catch (e) {
     return refuse((e as Error).message);
   }

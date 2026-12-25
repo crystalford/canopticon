@@ -27,6 +27,7 @@ import readingsRoutes from "./routes/readings";
 import recordsRoutes from "./routes/records";
 import researchRoutes from "./routes/research";
 import sessionRoutes from "./routes/session";
+import storyRoutes from "./routes/stories";
 import uploadRoutes from "./routes/upload";
 import writeRoutes from "./routes/write";
 
@@ -77,6 +78,7 @@ app.route("/", leadsRoutes);
 app.route("/", exportRoutes);
 app.route("/", adminRoutes);
 app.route("/", chatRoutes);
+app.route("/", storyRoutes);
 app.route("/", recordsRoutes);
 app.route("/", clipRoutes);
 app.route("/", productionRoutes);

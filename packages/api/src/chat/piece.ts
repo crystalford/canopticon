@@ -4,11 +4,14 @@
 // file joins it to a chat and says where the piece stands.
 
 import type { Env } from "../env";
+import { searchAll } from "../find/all";
 import { resolveOperatorId } from "../public/data";
 import { twinPath } from "../site/mcp";
 import { receiptLine } from "../site/pages/read";
 import { proposalCard } from "../site/pages/write";
 import { refreshUploads } from "../site/uploads";
+import { storyLook } from "../story/look";
+import { followed, storyAbout, storyBriefing } from "../story/view";
 import {
   type ChatItem,
   type StreamFn,
@@ -152,6 +155,11 @@ export async function work(
     let chat = await store.get(chatId);
     if (!chat) return;
     let brief = text;
+    // Begun from a story: the chat is told about it, and the writer is given
+    // what was kept for it (src/story/view.ts).
+    const story = chat.story ? followed(chat.story) : null;
+    const given = async (asked: string) =>
+      story ? `${asked}\n\n${await storyBriefing(env, userId, story)}` : asked;
     if (!chat.draftId) {
       if (!stream) {
         emit({ type: "error", message: "Claude is not connected. Add a key in Settings." });
@@ -171,10 +179,24 @@ export async function work(
         },
         emit,
         pieces: piecesFor(env, userId, store, chatId),
+        find: (q, where) => searchAll(env, null, q, where),
+        ...(story
+          ? {
+              story: {
+                about: await storyAbout(env, userId, story),
+                look: async (part, since) => storyLook(env, userId, story, part, since),
+              },
+            }
+          : {}),
       });
       if (!handed) return;
-      brief = handed.brief;
       chat = await store.get(chatId);
+      brief =
+        chat?.draftId &&
+        (await drafts.get(chat.draftId))?.kind !== "read" &&
+        !(await drafts.messages(chat.draftId)).length
+          ? await given(handed.brief)
+          : handed.brief;
     }
     if (!chat?.draftId) return;
     const all = await drafts.messages(chat.draftId);
@@ -183,10 +205,12 @@ export async function work(
       brief =
         all.length > chat.draftFrom
           ? GO_ON
-          : (await store.messages(chatId))
-              .filter((m) => m.role === "user")
-              .map((m) => m.text)
-              .join("\n\n");
+          : await given(
+              (await store.messages(chatId))
+                .filter((m) => m.role === "user")
+                .map((m) => m.text)
+                .join("\n\n"),
+            );
     }
     await runTurn({
       stream,

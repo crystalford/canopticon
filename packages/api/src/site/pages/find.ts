@@ -41,15 +41,21 @@ const many = (x: number) => (x >= MOST ? `${MOST}+` : n(x));
 const hrefOf = (q: string, part?: Part) =>
   `/admin/search?q=${encodeURIComponent(q)}${part ? `&in=${part}` : ""}`;
 
-const row = (title: string, meta: string, acts: string, cls = "") =>
+export const row = (title: string, meta: string, acts: string, cls = "") =>
   `<li class="fd-r${cls ? ` ${cls}` : ""}"><div class="fd-b"><p class="fd-t">${title}</p><p class="fd-m">${meta}</p></div>${acts ? `<div class="fd-a">${acts}</div>` : ""}</li>`;
 
-const post = (action: string, fields: Record<string, string | number>, label: string) =>
-  `<form method="post" action="${action}">${Object.entries({ ...fields, back: "search" })
+const post = (
+  action: string,
+  fields: Record<string, string | number>,
+  label: string,
+  back = "search",
+) =>
+  `<form method="post" action="${action}">${Object.entries({ ...fields, back })
     .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(String(v))}">`)
     .join("")}<button type="submit" class="btn sm">${esc(label)}</button></form>`;
 
-function moneyRow(r: Row): string {
+/** `more` is what else can be done with it, before its own button. */
+export function moneyRow(r: Row, more = ""): string {
   const what = r.title || r.description || r.program;
   return row(
     `<a href="${esc(recordHref(r.org, r.ref))}"><span class="fd-amt">${esc(money(r.value))}</span> ${esc(r.recipient || "No recipient named")}</a>`,
@@ -61,37 +67,50 @@ function moneyRow(r: Row): string {
       .filter(Boolean)
       .map(esc)
       .join(". "),
-    `<a href="${esc(recordHref(r.org, r.ref))}" class="btn sm">Open</a>`,
+    `${more}<a href="${esc(recordHref(r.org, r.ref))}" class="btn sm">Open</a>`,
   );
 }
 
-function houseRow(h: HansardHit, words: string[], q: string): string {
+export function houseRow(
+  h: HansardHit,
+  words: string[],
+  q: string,
+  more = "",
+  back?: string,
+): string {
   const who = [h.name, h.detail, h.party].filter(Boolean).map(esc).join(", ");
   const fr = h.lang === "FR" ? " Said in French; this is Hansard's translation." : "";
   return row(
     `“${marked(excerpt(h.text, words, 260), words)}”`,
     `<b>${who}</b>${who.endsWith(".") ? "" : "."} Question Period, ${esc(dayWords(h.day))}${h.subject ? `, on ${esc(h.subject)}` : ""}.${fr} <a href="${esc(hansardLink(h))}" rel="noopener" class="ulink">Read it in Hansard</a>`,
-    h.lang === "FR"
-      ? ""
-      : post("/op/admin/clips/library/hansard", { item: h.item_id, q }, "Find the video"),
+    `${more}${h.lang === "FR" ? "" : post("/op/admin/clips/library/hansard", { item: h.item_id, q }, "Find the video", back)}`,
     "said",
   );
 }
 
-function videoRow(h: VideoHit, words: string[], q: string): string {
+export function videoRow(
+  h: VideoHit,
+  words: string[],
+  q: string,
+  more = "",
+  back?: string,
+): string {
   const where = setting({ source: h.source, source_title: h.title, reasons: "" });
   const st = stretchFor(h);
   const at = momentHref(h.source, h.page_url, h.t);
   return row(
     `“${marked(h.text, words)}”`,
     `<b>${h.speaker ? `${esc(h.speaker)}${h.party ? `, ${esc(h.party)}` : ""}` : "Speaker not named"}</b>. ${esc(where.charAt(0).toUpperCase() + where.slice(1))}, ${esc(dayWords(h.day))}.${at ? ` <a href="${esc(at)}" rel="noopener" class="ulink">Full recording</a>` : ""}`,
-    h.clip
-      ? `<a href="/admin/clips/${esc(h.clip.id)}" class="btn sm">Open the clip</a>`
-      : post(
-          "/op/admin/clips/library/cut",
-          { source: h.source_id, from: st.from, to: st.to, q },
-          `Cut it, ${runTime(st.to - st.from)}`,
-        ),
+    `${more}${
+      h.clip
+        ? `<a href="/admin/clips/${esc(h.clip.id)}" class="btn sm">Open the clip</a>`
+        : post(
+            "/op/admin/clips/library/cut",
+            { source: h.source_id, from: st.from, to: st.to, q },
+            `Cut it, ${runTime(st.to - st.from)}`,
+            back,
+          )
+    }`,
     "said",
   );
 }
@@ -121,7 +140,12 @@ function moneyPart(f: AllFound, only: boolean): string {
     m.together && m.together < m.count
       ? `${n(m.together)} with the words together first`
       : "largest first";
-  return part("money", `${total}, ${order}`, list.map(moneyRow), rest);
+  return part(
+    "money",
+    `${total}, ${order}`,
+    list.map((r) => moneyRow(r)),
+    rest,
+  );
 }
 
 function housePart(f: AllFound, words: string[], only: boolean): string {

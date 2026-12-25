@@ -53,7 +53,7 @@ export interface AllFound {
 const NOTHING: MoneyFound = { rows: [], count: 0, total: 0, page: 1, more: false, together: 0 };
 
 /** The answer, or null if it fails or is not back in time. */
-async function inTime<T>(p: Promise<T>, ms = 15_000): Promise<T | null> {
+export async function inTime<T>(p: Promise<T>, ms = 15_000): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<null>((r) => {
     timer = setTimeout(() => r(null), ms);

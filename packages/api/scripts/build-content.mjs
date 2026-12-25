@@ -665,6 +665,7 @@ function storyList(articles, files, failures) {
     if (!names.has(s.field)) failures.push(`${at}: ${s.field} is not a field`);
     if (!articles[s.photo]) failures.push(`${at}: photo names a piece, and ${s.photo} is not one`);
     if (s.file && !files[s.file]) failures.push(`${at}: no story file called ${s.file}`);
+    for (const n of s.follow ?? []) if (!n.name) failures.push(`${at}: a name it follows is empty`);
     if (!s.pieces?.length) failures.push(`${at}: needs pieces`);
     for (const p of s.pieces ?? []) {
       if (!articles[p]) failures.push(`${at}: ${p} is not a piece`);

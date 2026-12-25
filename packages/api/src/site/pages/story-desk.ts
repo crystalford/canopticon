@@ -51,6 +51,8 @@ function storyCard(s: DeskStory): string {
 export function renderStoryDesk(a: {
   stories: DeskStory[];
   flash: { error?: string | undefined; done?: string | undefined };
+  /** The stories with a page of their own, as rows (pages/story-admin.ts). */
+  doors?: string;
 }): string {
   const note = a.flash.error
     ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
@@ -67,7 +69,7 @@ export function renderStoryDesk(a: {
   const body = `${adminHead(
     "Stories",
     `The running stories in the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more, those with nothing written on them first. Each button starts a chat with the exchanges, the background, the story file, the pieces already written and what was said in the House about it before.`,
-  )}${clipsTabs("stories")}${note}${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`;
+  )}${clipsTabs("stories")}${note}${a.doors ?? ""}${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`;
   return shell({
     title: "Stories to write",
     description: "The clipper's stories with no piece behind them.",

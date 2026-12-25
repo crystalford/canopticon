@@ -398,6 +398,10 @@ export interface Story {
   file?: string;
   /** The clips' story names filed here. */
   clips: string[];
+  /** The names its page in Admin looks for, with how each is spoken and how
+   *  the payments file spells it where those differ. Only a story that has
+   *  them has a page there so far. */
+  follow?: Array<{ name: string; said?: string; paid?: string }>;
   pieces: string[];
 }
 
@@ -802,8 +806,20 @@ export function brandBook(): BrandBook {
   return STORE.brand ?? { lines: [], entries: [] };
 }
 
-/** The stories as content/stories.json lists them. */
-export const storyDefs = (): Story[] => STORE.stories ?? [];
+/** Pieces written from a story's page in Admin and published there, by
+ *  address: they join the story (site/uploads.ts). */
+let writtenFor = new Map<string, string>();
+export function setStoryPieces(bySlug: Map<string, string>): void {
+  writtenFor = bySlug;
+}
+
+/** The stories as content/stories.json lists them, each with what was written
+ *  for it since. */
+export const storyDefs = (): Story[] =>
+  (STORE.stories ?? []).map((s) => {
+    const more = [...writtenFor].filter(([p, to]) => to === s.slug && !s.pieces.includes(p));
+    return more.length ? { ...s, pieces: [...more.map(([p]) => p), ...s.pieces] } : s;
+  });
 
 export const storyDef = (slug: string): Story | null =>
   storyDefs().find((s) => s.slug === slug) ?? null;

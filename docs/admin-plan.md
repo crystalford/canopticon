@@ -17,7 +17,7 @@ The full version he read is the Claude Doc "Canopticon Admin: the full plan". Th
 | 1. One chat | Research, claims, close reading and uploads move into the chat; Writing leaves the menu | Built 24 December 2026 (`docs/areas/admin.md`) |
 | 2. Five places | The new menu and Home, the old pages inside it | Built 24 December 2026 (`docs/areas/admin.md`) |
 | 3. One search | Money, what was said, video and research in one box | Built 24 December 2026 (`docs/areas/admin.md`) |
-| 4. Stories | The story page, for a single story first, shown to him before the rest | Next |
+| 4. Stories | The story page, for a single story first, shown to him before the rest | The car industry's built 25 December 2026 (`docs/areas/admin.md`); the other seven wait for what he says about it |
 | 5. Add-ons | The switches, and a page for each | |
 | 6. Published | What is live, its numbers, and sending it out | |
 | 7. One other person | Sign-in, their name on their work, his approval | |

@@ -514,6 +514,7 @@ describe("the chat's pages", () => {
         draftFrom: 0,
         working: false,
         line: null,
+        story: null,
       },
       messages: [
         { role: "user", text: "<script>alert(1)</script>", did: [], changeId: null, cents: 0 },
