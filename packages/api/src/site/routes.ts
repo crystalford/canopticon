@@ -1257,8 +1257,89 @@ app.get("/said", async (c) => {
   const w = where === "hansard" || where === "video" ? where : "all";
   if (!q) return html(renderSaid(null, { signedIn: signedIn(c), where: w }));
   const { searchSaid } = await import("../clips/said");
-  const answer = await searchSaid(c.env, q, { who: c.req.query("who") ?? "", where: w });
-  return html(renderSaid(answer, { signedIn: signedIn(c), where: w }));
+  const who = c.req.query("who") ?? "";
+  const { paidToName } = await import("../records/open");
+  const [answer, paid] = await Promise.all([
+    searchSaid(c.env, q, { who, where: w }),
+    who ? null : paidToName(c.env, q),
+  ]);
+  return html(renderSaid(answer, { signedIn: signedIn(c), where: w, paid }));
+});
+
+// Search federal payments (2026-12-25, records/open.ts, pages/paid.ts).
+async function paidPage(c: {
+  env: Env;
+  req: { query: (k: string) => string | undefined; header: (k: string) => string | undefined };
+}): Promise<import("./pages/paid").PaidPage> {
+  const store = await import("../records/store");
+  const open = await import("../records/open");
+  const { askOf } = await import("./pages/records");
+  const today = ottawaDay();
+  const read = askOf((k) => c.req.query(k), today);
+  const only = c.req.query("in") === "recipient" && !!read.q;
+  const ask = { ...read, ...(only ? { only } : {}) };
+  const base = { ask, today, orgs: [], found: null, around: null };
+  const at = await store.loaded(c.env);
+  if (!at) return { ...base, at: null };
+  const orgs = await store.orgs(c.env, at.slot).catch(() => []);
+  const page = { ...base, at, orgs };
+  if (!ask.q && !ask.org && !ask.min && !ask.when) return page;
+  if (!open.namesSomething(ask))
+    return {
+      ...page,
+      why: "That would match most of the file. Add a name, a department or an amount.",
+    };
+  if (!(await open.mayAsk(c.env, c.req.header("cf-connecting-ip") ?? "")))
+    return { ...page, why: "That is a lot of searches in a minute. Wait a moment and try again." };
+  const { q, only: _only, ...rest } = ask;
+  const { inTime } = await import("../find/all");
+  const [found, around] = await Promise.all([
+    inTime(
+      open.openSearch(
+        c.env,
+        at,
+        only && q ? { ...rest, payees: [q] } : { ...rest, ...(q ? { q } : {}) },
+      ),
+    ),
+    q && !ask.page ? open.aroundName(c.env, q).catch(() => null) : null,
+  ]);
+  return found
+    ? { ...page, found, around }
+    : { ...page, why: "The search took too long. Try a full name or fewer words." };
+}
+app.get("/paid", async (c) => {
+  const { renderPaid } = await import("./pages/paid");
+  return html(renderPaid(await paidPage(c), { signedIn: signedIn(c) }));
+});
+app.get("/paid.md", async (c) => {
+  const { paidMarkdown } = await import("./pages/paid");
+  return mdText(paidMarkdown(await paidPage(c)));
+});
+app.get("/paid/record", async (c) => {
+  const store = await import("../records/store");
+  const open = await import("../records/open");
+  const { renderPaidRecord } = await import("./pages/paid");
+  const org = (c.req.query("org") ?? "").slice(0, 40);
+  const ref = (c.req.query("ref") ?? "").slice(0, 120);
+  const allowed = await open.mayAsk(c.env, c.req.header("cf-connecting-ip") ?? "");
+  if (!allowed)
+    return new Response("Too many requests. Wait a minute and try again.", { status: 429 });
+  const at = await store.loaded(c.env);
+  const record =
+    at && org && ref ? await store.record(c.env, at, org, ref).catch(() => null) : null;
+  const [same, around] =
+    at && record
+      ? await Promise.all([
+          store.sameRecipient(c.env, at, record).catch(() => []),
+          // What was said is looked for by an organization's name, never a person's.
+          record.recipientType === "P"
+            ? null
+            : open.aroundName(c.env, record.recipient).catch(() => null),
+        ])
+      : [[], null];
+  return html(renderPaidRecord({ at, record, same, around }, { signedIn: signedIn(c) }), {
+    status: record ? 200 : 404,
+  });
 });
 
 // ---- video sitemap, clip embeds and oEmbed (2026-12-17, site/clip-embed.ts) --
@@ -1327,6 +1408,7 @@ app.get("/sitemap.xml", async (c) => {
     ["/", ""],
     ["/videos", clips[0]?.day ?? ""],
     ["/said", ""],
+    ["/paid", ""],
     ...clips.map((r): [string, string] => [`/clips/${r.id}`, r.day]),
     ["/library", ""],
     ["/theories", ""],

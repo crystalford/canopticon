@@ -6,6 +6,7 @@
 import { type SaidAnswer, excerpt, saidSourceName, searchedWords } from "../../clips/said";
 import { esc, pageHead, shell } from "../layout";
 import { placeTabs } from "../types";
+import { money } from "./records";
 
 const dayLong = (d: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(d)
@@ -32,7 +33,12 @@ const EXAMPLES = ["Telesat", "carbon tax", '"Article 2"', "tariffs steel", "hous
 
 export function renderSaid(
   a: SaidAnswer | null,
-  opts: { signedIn?: boolean; where?: string } = {},
+  opts: {
+    signedIn?: boolean;
+    where?: string;
+    /** Federal agreements with whoever the words name (records/open.ts). */
+    paid?: { count: number; total: number } | null;
+  } = {},
 ): string {
   const q = a?.q ?? "";
   const where = opts.where ?? "all";
@@ -85,9 +91,12 @@ export function renderSaid(
               ["In the recordings", lines],
               ["In Hansard, Question Period since 2016", hansard],
             ];
-    results = parts
+    const paid = opts.paid
+      ? `<p class="said-p"><a href="/paid?q=${encodeURIComponent(q)}&amp;in=recipient"><b>${esc(money(opts.paid.total))} in federal grants and contributions</b><span>${opts.paid.count.toLocaleString("en-CA")} ${opts.paid.count === 1 ? "agreement" : "agreements"} with “${esc(q.replace(/["“”]/g, ""))}” in the recipient's name</span></a></p>`
+      : "";
+    results = `${paid}${parts
       .map(([h, body]) => `<section class="said-s"><h2>${h}</h2>${body}</section>`)
-      .join("");
+      .join("")}`;
   }
 
   const body = `${pageHead({

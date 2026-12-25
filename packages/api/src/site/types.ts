@@ -192,6 +192,7 @@ export const PLACE_LIST: readonly PlaceDef[] = [
     tabs: [
       ["Everything", "/library"],
       ["Research", "/research"],
+      ["Federal payments", "/paid"],
       ["Open questions", "/questions"],
       ["Tags", "/tags"],
     ],

@@ -20,7 +20,7 @@ The full version he read is the Claude Doc "Canopticon Admin: the full plan". Th
 | 4. Stories | The story page, for a single story first, shown to him before the rest | Done 25 December 2026: the car industry first, then the other seven (`docs/areas/admin.md`) |
 | 5. Add-ons | The switches, and a page for each | Built 25 December 2026 (`docs/areas/admin.md`) |
 | 6. Published | What is live, its numbers, and sending it out | Built 25 December 2026 (`docs/areas/admin.md`) |
-| 7. One other person | Sign-in, their name on their work, his approval | |
+| 7. Accounts | It was "one other person". On 25 December he said it is "more like just open for people to sign up and make their own account", and "we're not there yet" | Waiting; the thinking is in `docs/what-canopticon-is.md` |
 
 Editing the text of older pieces from the chat fits after step 1. The clipper keeps running throughout.
 
