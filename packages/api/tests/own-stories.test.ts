@@ -11,11 +11,13 @@ import { CLIPS } from "../scripts/fixture-clips.mts";
 import { fixtureRecords } from "../scripts/fixture-records.mts";
 import { fixtureSaid } from "../scripts/fixture-said.mts";
 import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
+import { pieceState, work } from "../src/chat/piece";
 import { chatStore } from "../src/chat/store";
 import type { Env } from "../src/env";
 import { type AllFound, searchAll } from "../src/find/all";
 import routes from "../src/operator/routes/stories";
 import { fileStories, setStartedStories, storyDef } from "../src/site/content/store";
+import { renderChat } from "../src/site/pages/chat";
 import { renderFind } from "../src/site/pages/find";
 import { renderStoryPage, storyDoors } from "../src/site/pages/story-admin";
 import { renderKeepFor, renderNewStory } from "../src/site/pages/story-start";
@@ -29,7 +31,9 @@ import {
   startStory,
 } from "../src/story/own";
 import { keptFor, read, storyStore } from "../src/story/store";
-import { storyAbout, storyDesk } from "../src/story/view";
+import { storyAbout, storyBriefing, storyDesk, storyThin, tooLittle } from "../src/story/view";
+import type { StreamFn } from "../src/write/agent";
+import { d1Drafts } from "../src/write/drafts";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
 const dir = join(dirname(fileURLToPath(import.meta.url)), "../../../supabase/migrations");
@@ -244,5 +248,105 @@ describe("running one", () => {
     expect((await myStories(env, me)).map((x) => x.slug)).not.toContain("their-story");
     const id = await chatStore(env, me).create("Hello", null);
     expect(id).toMatch(/^[a-f0-9]{16}$/);
+  });
+});
+
+// The first story taken the whole way (2026-12-25): asked for a piece with one
+// thing kept, the writer searched thirty times and wrote nothing.
+describe("writing from one", () => {
+  const seen: Array<{ system: string; messages: unknown }> = [];
+  const fake = (script: unknown[]): StreamFn =>
+    ((q: (typeof seen)[number]) => {
+      seen.push(structuredClone({ system: q.system, messages: q.messages }));
+      return {
+        on() {
+          return this;
+        },
+        finalMessage: async () => ({
+          content: script.shift() ?? [{ type: "text", text: "Done." }],
+          usage: { input_tokens: 1, output_tokens: 1 },
+        }),
+      };
+    }) as unknown as StreamFn;
+  const begin = async () => {
+    seen.length = 0;
+    await post("/stories/start", {
+      title: "Battery plants",
+      names: "NextStar",
+      kind: "house",
+      ref: NOTICE,
+    });
+    const s = await followed(env, me, "battery-plants");
+    if (!s) throw new Error("gone");
+    return s;
+  };
+  const start = [
+    { type: "tool_use", id: "1", name: "start", input: { what: "piece", who: "usual" } },
+  ];
+
+  it("says when there is too little, and offers to research it first", async () => {
+    expect(tooLittle(3, 0, 0)).toBe("");
+    expect(tooLittle(0, 1, 0)).toBe("");
+    expect(tooLittle(0, 0, 0)).toContain("nothing kept");
+    const s = await begin();
+    expect(await storyThin(env, me, s)).toContain("1 thing kept");
+    const S = chatStore(env, me);
+    const id = await S.create("Write a piece from what I kept", s.slug);
+    await S.begin(id);
+    await work(
+      env,
+      me,
+      id,
+      "",
+      () => {},
+      fake([start, [{ type: "text", text: "Research it first?" }]]),
+    );
+    expect(JSON.stringify(seen[1]?.messages)).toContain("Not started. The story has 1 thing kept");
+    expect((await S.get(id))?.draftId).toBeNull();
+  });
+
+  it("gives the writer the research made in the story, though it is not out", async () => {
+    const s = await begin();
+    const S = chatStore(env, me);
+    const id = await S.create("Research the battery plants", s.slug);
+    const d = await d1Drafts(env, me).create("research");
+    await d1Drafts(env, me).save(d.id, {
+      meta: { ...d.meta, title: "Battery plants so far", savedAs: "battery-plants-so-far" },
+    });
+    await S.write(id, d.id, 0);
+    const brief = await storyBriefing(env, me, s);
+    expect(brief).toContain("## Research made for it");
+    expect(brief).toContain("- battery-plants-so-far: ");
+    expect(brief).not.toContain("## Already published on it");
+    expect(await storyThin(env, me, s)).toBe("");
+  });
+
+  it("offers a way on when nothing was written, inside the same story", async () => {
+    const s = await begin();
+    const S = chatStore(env, me);
+    const id = await S.create("Write it", s.slug);
+    const drafts = d1Drafts(env, me);
+    const d = await drafts.create("article");
+    await S.write(id, d.id, 0);
+    await drafts.append(d.id, [
+      { role: "user", content: "Write it" },
+      {
+        role: "assistant",
+        content: [{ type: "text", text: "There is not enough to write from." }],
+      },
+    ] as never);
+    const chat = await S.get(id);
+    if (!chat) throw new Error("no chat");
+    const html = renderChat({
+      chat,
+      messages: await S.messages(id),
+      changes: [],
+      start: false,
+      piece: await pieceState(env, me, chat),
+      story: s,
+    });
+    expect(html).toContain("Nothing is written yet");
+    expect(html).toContain("Research it first");
+    expect(html).toContain('name="story" value="battery-plants"');
   });
 });

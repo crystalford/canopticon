@@ -273,7 +273,18 @@ function pieceLog(p: PieceState): string {
 }
 
 /** Where the work stands, with its buttons. Nothing before there is a page. */
-function pieceCard(p: PieceState, chat: Chat): string {
+/** A button that begins another chat in the same story. */
+const inStory = (story: string, text: string, label: string, primary = false) =>
+  `<form method="post" action="/op/chat/start" enctype="multipart/form-data" class="ac-next"><input type="hidden" name="story" value="${esc(story)}"><input type="hidden" name="text" value="${esc(text)}"><button type="submit" class="btn${primary ? " primary" : ""}">${esc(label)}</button></form>`;
+
+/** Nothing was written: why, and what to do about it. */
+function emptyCard(p: PieceState, chat: Chat, asked: string): string {
+  if (p.draft.kind !== "article" || p.stopped) return "";
+  const s = chat.story;
+  return `<div class="ac-ch" id="piece"><div class="ac-ed"><h3>Nothing is written yet</h3><p class="ac-dek">If it asked you something, answer below. The writer works from what you kept and what is already on the site, and does not go on the web. Research does, and the piece can be written from that.</p></div>${s && on("research") ? inStory(s, `Research this on the web, so a piece can be written from it: ${asked}`, "Research it first", true) : ""}${s ? `<p class="ac-next"><a class="btn" href="/admin/search?for=${esc(s)}">Find more to keep</a></p>` : ""}</div>`;
+}
+
+function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
   const d = p.draft;
   const base = `/op/write/${esc(d.id)}`;
   const to = (action: string, label: string, primary = false) =>
@@ -303,7 +314,7 @@ function pieceCard(p: PieceState, chat: Chat): string {
       cost(chat.cents),
     );
   }
-  if (!d.body.trim()) return "";
+  if (!d.body.trim()) return emptyCard(p, chat, asked);
   const research = d.kind === "research";
   const words = d.body
     .replace(/<[^>]+>/g, " ")
@@ -323,7 +334,7 @@ function pieceCard(p: PieceState, chat: Chat): string {
     const kept = d.meta.savedAs;
     const pages = p.research?.pages ?? 0;
     // Kept, it waits with the uploads; publishing it is a decision there.
-    const buttons = `${kept ? `<span class="ac-live">${TICK}In your uploads</span>` : ""}${ready ? to(`${base}/save`, kept && p.research?.update ? "Update it there" : "Keep it", !kept) : ""}${kept ? `${to(`${base}/article`, "Write a piece from it", true)}<a class="btn" href="/admin/uploads">Publish it</a>` : ""}`;
+    const buttons = `${kept ? `<span class="ac-live">${TICK}In your uploads</span>` : ""}${ready ? to(`${base}/save`, kept && p.research?.update ? "Update it there" : "Keep it", !kept) : ""}${kept ? `${chat.story ? "" : to(`${base}/article`, "Write a piece from it", true)}<a class="btn" href="/admin/uploads">Publish it</a>` : ""}`;
     const deeper =
       d.body.trim().length >= 400
         ? `<form method="post" class="ac-next">${to(`${base}/deepen?with=free`, "Go deeper")}${to(`${base}/deepen?with=claude`, "Go deeper with Claude")}</form>`
@@ -335,7 +346,8 @@ function pieceCard(p: PieceState, chat: Chat): string {
       why,
       buttons,
       foot,
-      deeper,
+      // In a story, the piece stays in the story and is given all it holds.
+      `${kept && chat.story && on("pieces") ? inStory(chat.story, `Write a piece from the research report "${d.meta.title || "Untitled"}" (${kept}).`, "Write a piece from it", true) : ""}${deeper}`,
     );
   }
   const own = `/op/chat/${esc(chat.id)}/piece`;
@@ -413,7 +425,7 @@ export function renderChat(a: {
   return page(
     a.chat.title,
     `/admin/chat/${a.chat.id}`,
-    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin" class="btn sm">New chat</a></div>${a.story ? `<p class="ac-in">In the story <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat) : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : piece?.draft.kind === "research" && drawn ? "Ask for a change to the report" : "Reply")}</section>${side}</div>`,
+    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin" class="btn sm">New chat</a></div>${a.story ? `<p class="ac-in">In the story <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat, a.messages.find((m) => m.role === "user")?.text ?? "") : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : piece?.draft.kind === "research" && drawn ? "Ask for a change to the report" : "Reply")}</section>${side}</div>`,
   );
 }
 

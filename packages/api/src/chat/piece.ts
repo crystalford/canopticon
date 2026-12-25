@@ -13,7 +13,7 @@ import { proposalCard } from "../site/pages/write";
 import { refreshUploads } from "../site/uploads";
 import { storyLook } from "../story/look";
 import { followed } from "../story/own";
-import { storyAbout, storyBriefing } from "../story/view";
+import { storyAbout, storyBriefing, storyThin } from "../story/view";
 import {
   type ChatItem,
   type StreamFn,
@@ -199,6 +199,7 @@ async function answer(
           ? {
               story: {
                 about: await storyAbout(env, userId, story),
+                thin: await storyThin(env, userId, story),
                 look: async (part, since) => storyLook(env, userId, story, part, since),
               },
             }
