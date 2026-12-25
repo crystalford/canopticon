@@ -524,7 +524,7 @@ export const SITE_JS = `(function () {
   });
 
   // The lit tab of a place in view, on a phone where the row scrolls.
-  d.querySelectorAll(".ptabs a[aria-current]").forEach(function (a) {
+  d.querySelectorAll(".ptabs a[aria-current], .fd-c a[aria-current]").forEach(function (a) {
     var r = a.parentNode;
     if (r.scrollWidth > r.clientWidth) r.scrollLeft = a.offsetLeft - r.offsetLeft - 16;
   });

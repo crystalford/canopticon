@@ -35,9 +35,9 @@ const PLACES: ReadonlyArray<{
   },
   {
     id: "search",
-    href: "/admin/records",
+    href: "/admin/search",
     name: "Search",
-    note: "What was paid, and what was said",
+    note: "What was paid, what was said, and your own work, in one box",
     icon: draw('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
   },
   {

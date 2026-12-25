@@ -1,0 +1,321 @@
+// /admin/search (2026-12-24, step 3 of docs/admin-plan.md): one box over
+// everything the site can look through. All shows the best few of each part,
+// each with what can be done with it; a part on its own shows the rest. The
+// two pages that were here before (What was paid, What was said) are the
+// fuller searches of their part, with their own filters.
+
+import { dayWords, setting } from "../../clips/data";
+import type { HansardHit } from "../../clips/hansard";
+import { hansardLink } from "../../clips/hansard";
+import { stretchFor } from "../../clips/library";
+import { excerpt, momentHref, searchedWords } from "../../clips/said";
+import { runTime } from "../../clips/shelf";
+import { type AllFound, MOST, type Part, type VideoHit, yoursCount } from "../../find/all";
+import type { Row } from "../../records/store";
+import { esc, shell } from "../layout";
+import { kindLabel, longDate } from "../theme";
+import { adminFrame, adminHead } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
+import { money, recordHref } from "./records";
+import { marked } from "./said";
+
+const FEW = 4;
+
+const NAMES: Record<Part, string> = {
+  money: "Money",
+  house: "In the House",
+  video: "Recordings",
+  yours: "Yours",
+};
+
+/** What each part looks through, for the page before anything is typed. */
+export interface FindSize {
+  payments: number;
+  answers: number;
+  since: string;
+  recordings: number;
+}
+
+const n = (x: number) => x.toLocaleString("en-CA");
+const many = (x: number) => (x >= MOST ? `${MOST}+` : n(x));
+const hrefOf = (q: string, part?: Part) =>
+  `/admin/search?q=${encodeURIComponent(q)}${part ? `&in=${part}` : ""}`;
+
+const row = (title: string, meta: string, acts: string, cls = "") =>
+  `<li class="fd-r${cls ? ` ${cls}` : ""}"><div class="fd-b"><p class="fd-t">${title}</p><p class="fd-m">${meta}</p></div>${acts ? `<div class="fd-a">${acts}</div>` : ""}</li>`;
+
+const post = (action: string, fields: Record<string, string | number>, label: string) =>
+  `<form method="post" action="${action}">${Object.entries({ ...fields, back: "search" })
+    .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(String(v))}">`)
+    .join("")}<button type="submit" class="btn sm">${esc(label)}</button></form>`;
+
+function moneyRow(r: Row): string {
+  const what = r.title || r.description || r.program;
+  return row(
+    `<a href="${esc(recordHref(r.org, r.ref))}"><span class="fd-amt">${esc(money(r.value))}</span> ${esc(r.recipient || "No recipient named")}</a>`,
+    [
+      r.org_title,
+      what ? (what.length > 110 ? `${what.slice(0, 110).replace(/\s+\S*$/, "")}…` : what) : "",
+      r.start ? `Started ${longDate(r.start)}` : "",
+    ]
+      .filter(Boolean)
+      .map(esc)
+      .join(". "),
+    `<a href="${esc(recordHref(r.org, r.ref))}" class="btn sm">Open</a>`,
+  );
+}
+
+function houseRow(h: HansardHit, words: string[], q: string): string {
+  const who = [h.name, h.detail, h.party].filter(Boolean).map(esc).join(", ");
+  const fr = h.lang === "FR" ? " Said in French; this is Hansard's translation." : "";
+  return row(
+    `“${marked(excerpt(h.text, words, 260), words)}”`,
+    `<b>${who}</b>${who.endsWith(".") ? "" : "."} Question Period, ${esc(dayWords(h.day))}${h.subject ? `, on ${esc(h.subject)}` : ""}.${fr} <a href="${esc(hansardLink(h))}" rel="noopener" class="ulink">Read it in Hansard</a>`,
+    h.lang === "FR"
+      ? ""
+      : post("/op/admin/clips/library/hansard", { item: h.item_id, q }, "Find the video"),
+    "said",
+  );
+}
+
+function videoRow(h: VideoHit, words: string[], q: string): string {
+  const where = setting({ source: h.source, source_title: h.title, reasons: "" });
+  const st = stretchFor(h);
+  const at = momentHref(h.source, h.page_url, h.t);
+  return row(
+    `“${marked(h.text, words)}”`,
+    `<b>${h.speaker ? `${esc(h.speaker)}${h.party ? `, ${esc(h.party)}` : ""}` : "Speaker not named"}</b>. ${esc(where.charAt(0).toUpperCase() + where.slice(1))}, ${esc(dayWords(h.day))}.${at ? ` <a href="${esc(at)}" rel="noopener" class="ulink">Full recording</a>` : ""}`,
+    h.clip
+      ? `<a href="/admin/clips/${esc(h.clip.id)}" class="btn sm">Open the clip</a>`
+      : post(
+          "/op/admin/clips/library/cut",
+          { source: h.source_id, from: st.from, to: st.to, q },
+          `Cut it, ${runTime(st.to - st.from)}`,
+        ),
+    "said",
+  );
+}
+
+/** One part: its heading with how many, its rows, and the way to the rest. */
+function part(p: Part, count: string, rows: string[], more: string, under = ""): string {
+  return `<section class="adm-card fd-s" aria-labelledby="fd-${p}"><div class="fd-h"><h2 id="fd-${p}">${NAMES[p]}</h2>${count ? `<span>${count}</span>` : ""}</div><ul class="fd-l">${rows.join("")}</ul>${under}${more}</section>`;
+}
+
+const all = (href: string, label: string) =>
+  `<p class="fd-all"><a href="${esc(href)}" class="ulink">${esc(label)}</a></p>`;
+
+function moneyPart(f: AllFound, only: boolean): string {
+  const m = f.money;
+  if (!m?.count) return "";
+  const list = m.rows.slice(0, only ? 30 : FEW);
+  const total = `${n(m.count)} ${m.count === 1 ? "grant or contribution" : "grants and contributions"}, ${money(m.total)} in all`;
+  const rest =
+    m.count > list.length || only
+      ? all(
+          `/admin/records?q=${encodeURIComponent(f.q)}`,
+          only ? "Narrow these by department, amount or date" : `All ${n(m.count)}, with filters`,
+        )
+      : "";
+  return part("money", `${total}, largest first`, list.map(moneyRow), rest);
+}
+
+function housePart(f: AllFound, words: string[], only: boolean): string {
+  const h = f.house;
+  if (!h?.length) return "";
+  const list = h.slice(0, only ? MOST : FEW);
+  return part(
+    "house",
+    `${many(h.length)} ${h.length === 1 ? "answer" : "answers"}, best match first`,
+    list.map((x) => houseRow(x, words, f.q)),
+    only
+      ? all(
+          `/admin/clips/library?in=hansard&q=${encodeURIComponent(f.q)}`,
+          "Narrow these to one member",
+        )
+      : h.length > list.length
+        ? all(hrefOf(f.q, "house"), "More from the House")
+        : "",
+  );
+}
+
+function videoPart(f: AllFound, words: string[], only: boolean): string {
+  const v = f.video;
+  if (!v?.length) return "";
+  const list = v.slice(0, only ? MOST : FEW);
+  return part(
+    "video",
+    `${many(v.length)} ${v.length === 1 ? "moment" : "moments"}, best match first`,
+    list.map((x) => videoRow(x, words, f.q)),
+    !only && v.length > list.length ? all(hrefOf(f.q, "video"), "More from the recordings") : "",
+  );
+}
+
+function yoursPart(f: AllFound, words: string[], only: boolean): string {
+  const y = f.yours;
+  if (!y || !yoursCount(y)) return "";
+  const pieces = y.pieces.map((p) =>
+    row(
+      `<a href="${esc(p.route)}">${esc(p.headline ?? p.title)}</a>`,
+      [
+        p.shelf === "investigation" ? "Investigation" : kindLabel(p.kind),
+        p.date ? longDate(p.date) : "",
+      ]
+        .filter(Boolean)
+        .map(esc)
+        .join(", "),
+      `<a href="${esc(p.route)}" class="btn sm">Open</a>`,
+    ),
+  );
+  const clips = y.clips.map((c) =>
+    row(
+      `<a href="/admin/clips/${esc(c.id)}">${esc(c.title)}</a>`,
+      `Clip${c.seconds ? `, ${runTime(c.seconds)}` : ""}, ${esc(dayWords(c.day))}${c.live ? "" : ", not on the site"}`,
+      `<a href="/admin/clips/${esc(c.id)}" class="btn sm">Open</a>`,
+    ),
+  );
+  const chats = y.chats.map((c) =>
+    row(
+      `<a href="/admin/chat/${esc(c.id)}">${esc(c.title)}</a>`,
+      `Chat, ${esc(longDate(c.at.slice(0, 10)))}`,
+      `<a href="/admin/chat/${esc(c.id)}" class="btn sm">Open</a>`,
+    ),
+  );
+  const passages = y.passages.map((p) =>
+    row(
+      marked(excerpt(p.text, words, 260), words),
+      `<b>In</b> ${esc(p.title)}`,
+      `<a href="${esc(p.href)}" class="btn sm">Open</a>`,
+      "said",
+    ),
+  );
+  const count = `${n(yoursCount(y))} found`;
+  if (!only) {
+    // The best of each kind, a piece first, so clips do not crowd out the rest.
+    const mixed = [
+      ...pieces.slice(0, 2),
+      ...clips.slice(0, 2),
+      ...chats.slice(0, 1),
+      ...passages.slice(0, 1),
+      ...pieces.slice(2),
+      ...clips.slice(2),
+      ...passages.slice(1),
+    ].slice(0, FEW + 1);
+    return part(
+      "yours",
+      count,
+      mixed,
+      yoursCount(y) > mixed.length ? all(hrefOf(f.q, "yours"), "Everything of yours") : "",
+    );
+  }
+  const group = (h: string, rows: string[]) =>
+    rows.length
+      ? `<section class="adm-card fd-s"><div class="fd-h"><h2>${h}</h2><span>${n(rows.length)}</span></div><ul class="fd-l">${rows.slice(0, 60).join("")}</ul></section>`
+      : "";
+  return `${group("Pieces and research", pieces)}${group("Clips", clips)}${group("Chats", chats)}${group("Inside the research", passages)}`;
+}
+
+const TRIES = ["NextStar", "Canada Water Agency", '"supply management"', "Stellantis"];
+
+export function renderFind(a: {
+  found: AllFound | null;
+  only?: Part | undefined;
+  size: FindSize;
+  flash?: { error?: string | undefined; done?: string | undefined };
+}): string {
+  const f = a.found?.q ? a.found : null;
+  const q = f?.q ?? "";
+  const note = a.flash?.error
+    ? `<div class="adm-flash bad" role="alert">${esc(a.flash.error)}</div>`
+    : a.flash?.done
+      ? `<div class="adm-flash" role="status">${esc(a.flash.done)}</div>`
+      : "";
+  const box = `<form class="fd-f" method="get" action="/admin/search" role="search">${a.only ? `<input type="hidden" name="in" value="${a.only}">` : ""}<label class="vh" for="fd-q">Search everything</label><input id="fd-q" type="search" name="q" value="${esc(q)}" placeholder="A name, a company or words" autocomplete="off"><button type="submit" class="btn primary">Search</button></form>`;
+
+  let body = "";
+  if (!f) {
+    const line = (h: string, what: string, href: string, label: string) =>
+      `<li class="fd-r"><div class="fd-b"><p class="fd-t">${h}</p><p class="fd-m">${what}</p></div><div class="fd-a"><a href="${href}" class="btn sm">${label}</a></div></li>`;
+    body = `<p class="fd-try"><span>Try</span>${TRIES.map(
+      (t) => `<a href="${esc(hrefOf(t))}" class="chipb">${esc(t)}</a>`,
+    ).join(
+      "",
+    )}</p><section class="adm-card fd-s"><div class="fd-h"><h2>What it looks through</h2></div><ul class="fd-l">${line(
+      "Money",
+      a.size.payments
+        ? `${n(a.size.payments)} federal grants and contributions: who got them, how much, and what for.`
+        : "Federal grants and contributions. The file is not loaded at the moment.",
+      "/admin/records",
+      "With filters",
+    )}${line(
+      "In the House",
+      a.size.answers
+        ? `${n(a.size.answers)} questions and answers in Question Period since ${esc(a.size.since.slice(0, 4))}, from Hansard.`
+        : "Question Period, from Hansard.",
+      "/admin/clips/library?in=hansard",
+      "By member",
+    )}${line(
+      "Recordings",
+      `What was said in ${n(a.size.recordings)} recordings: Parliament, news conferences, the Bank of Canada, the UN and the rest. Any moment can be cut.`,
+      "/admin/clips/library",
+      "Paste a link",
+    )}${line(
+      "Yours",
+      "Your pieces and research, every clip, and your chats.",
+      "/library",
+      "The Library",
+    )}</ul></section>`;
+  } else {
+    const words = searchedWords(q);
+    const counts: Record<Part, string | null> = {
+      money: f.money ? n(f.money.count) : null,
+      house: f.house ? many(f.house.length) : null,
+      video: f.video ? many(f.video.length) : null,
+      yours: f.yours ? n(yoursCount(f.yours)) : null,
+    };
+    const parts = Object.keys(NAMES) as Part[];
+    // On one part's page the others were not searched, so they show no count.
+    const chips = `<nav class="fd-c" aria-label="Show"><a href="${esc(hrefOf(q))}"${a.only ? "" : ' aria-current="page"'}>All</a>${parts
+      .map(
+        (p) =>
+          `<a href="${esc(hrefOf(q, p))}"${a.only === p ? ' aria-current="page"' : ""}>${NAMES[p]}${(!a.only || a.only === p) && counts[p] !== null ? ` <span>${counts[p]}</span>` : ""}</a>`,
+      )
+      .join("")}</nav>`;
+    const looked = a.only ? [a.only] : parts;
+    const html = [
+      a.only && a.only !== "money" ? "" : moneyPart(f, !!a.only),
+      a.only && a.only !== "house" ? "" : housePart(f, words, !!a.only),
+      a.only && a.only !== "video" ? "" : videoPart(f, words, !!a.only),
+      a.only && a.only !== "yours" ? "" : yoursPart(f, words, !!a.only),
+    ].join("");
+    const failed = looked.filter((p) => f[p] === null).map((p) => NAMES[p]);
+    const none = looked.filter((p) => f[p] !== null && counts[p] === "0").map((p) => NAMES[p]);
+    const listWords = (l: string[]) =>
+      l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : (l[0] ?? "");
+    body = `${chips}${
+      failed.length
+        ? `<div class="adm-flash bad">${esc(listWords(failed))} did not answer in time. <a href="${esc(hrefOf(q, a.only))}">Search again</a>.</div>`
+        : ""
+    }${html}${
+      html && none.length
+        ? `<p class="fd-none">Nothing for “${esc(q)}” in ${esc(listWords(none))}.</p>`
+        : ""
+    }${
+      html || failed.length === looked.length
+        ? ""
+        : `<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing matches “${esc(q)}”</h2></div><p class="fd-m">Every word has to appear. Try fewer words, or a single name.${a.only ? ` <a href="${esc(hrefOf(q))}" class="ulink">Look everywhere</a>.` : ""}</p></section>`
+    }`;
+  }
+  return shell({
+    title: q ? `${q}, search` : "Search",
+    description: "Admin: search payments, what was said, recordings and your own work.",
+    path: "/admin/search",
+    noindex: true,
+    signedIn: true,
+    app: true,
+    mainClass: "adm-page",
+    body: adminFrame(
+      "search",
+      `${adminHead("Search", f ? "" : "One box for what was paid, what was said, and everything you have made.")}${clipsTabs("search")}${note}${box}${body}`,
+    ),
+  });
+}

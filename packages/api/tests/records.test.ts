@@ -303,7 +303,7 @@ describe("the desk's words", () => {
   });
 
   it("is one of Admin's places", () => {
-    expect(ADMIN_PLACES.find((p) => p.id === "search")?.href).toBe("/admin/records");
+    expect(ADMIN_PLACES.find((p) => p.id === "search")?.href).toBe("/admin/search");
   });
 });
 

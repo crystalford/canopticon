@@ -3994,6 +3994,41 @@ app.get("/turns", async (c) => {
   return c.json({ kind, conversations: out });
 });
 
+/** Admin's one search (src/find/all.ts): how many each part finds and how
+ *  long it took, with the first few public results. Counts only for his own
+ *  work, never a chat's title. Read-only. */
+app.get("/find", async (c) => {
+  const { PARTS, searchAll, yoursCount } = await import("../find/all.ts");
+  const q = (c.req.query("q") ?? "").slice(0, 200);
+  const only = PARTS.find((p) => p === c.req.query("in"));
+  const started = Date.now();
+  const f = await searchAll(c.env, null, q, only);
+  return c.json({
+    q,
+    ms: Date.now() - started,
+    money: f.money && {
+      count: f.money.count,
+      total: f.money.total,
+      first: f.money.rows.slice(0, 4).map((r) => `${r.recipient}: ${r.value}`),
+    },
+    house: f.house && {
+      count: f.house.length,
+      first: f.house.slice(0, 4).map((h) => `${h.day} ${h.name}`),
+    },
+    video: f.video && {
+      count: f.video.length,
+      cut: f.video.filter((h) => h.clip).length,
+      first: f.video.slice(0, 4).map((h) => `${h.day} ${h.source} ${h.speaker}`),
+    },
+    yours: f.yours && {
+      count: yoursCount(f.yours),
+      clips: f.yours.clips.length,
+      pieces: f.yours.pieces.length,
+      passages: f.yours.passages.length,
+    },
+  });
+});
+
 /** The Records desk, as a probe can read it (2026-12-22): what is loaded,
  *  and the first rows of a search asked the way the page asks it. Public
  *  government records only. Read-only. */

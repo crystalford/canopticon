@@ -10,6 +10,7 @@ export type ClipsTab =
   | "upload"
   | "week"
   | "library"
+  | "search"
   | "records"
   | "sources"
   | "youtube"
@@ -35,6 +36,7 @@ export const TAB_GROUPS: Record<"stories" | "search" | "published" | "settings",
     { id: "practice", label: "Practice", href: "/admin/practice" },
   ],
   search: [
+    { id: "search", label: "Everything", href: "/admin/search" },
     { id: "records", label: "What was paid", href: "/admin/records" },
     { id: "library", label: "What was said", href: "/admin/clips/library" },
   ],

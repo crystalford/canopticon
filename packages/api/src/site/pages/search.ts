@@ -81,6 +81,49 @@ const TRIES = [
   "83.2%",
 ];
 
+export interface PassageHit {
+  id: string;
+  title: string;
+  head: string;
+  text: string;
+  href: string;
+}
+
+/** The pages and the passages that match, as data: Admin's one search
+ *  (src/find/all.ts) reads the same index as the public search. At most two
+ *  passages from a document, and none from one whose title already matched. */
+export function siteHits(q: string): { pages: LibraryItem[]; passages: PassageHit[] } {
+  const terms = searchTerms(q);
+  if (!terms.length) return { pages: [], passages: [] };
+  const has = (s: string) => {
+    const l = norm(s);
+    return terms.every((t) => atWordStart(l, t));
+  };
+  const pages = libraryItems()
+    .filter((d) => has(`${d.title} ${d.headline ?? ""} ${d.dek ?? ""}`))
+    .sort(
+      (a, b) =>
+        Number(has(b.title)) - Number(has(a.title)) || (b.date || "").localeCompare(a.date || ""),
+    );
+  const listed = new Set(pages.map((p) => p.route));
+  const per = new Map<string, number>();
+  const found: PassageHit[] = [];
+  for (const p of passages()) {
+    if (listed.has(`/p/${p.doc.id}`) || !terms.every((t) => atWordStart(p.lc, t))) continue;
+    const n = (per.get(p.doc.id) ?? 0) + 1;
+    per.set(p.doc.id, n);
+    if (n > 2) continue;
+    found.push({
+      id: p.doc.id,
+      title: p.doc.title,
+      head: p.head,
+      text: p.text,
+      href: passageHref(p.doc.id, p.text.split(/\s+/).slice(0, 14).join(" ")),
+    });
+  }
+  return { pages, passages: found };
+}
+
 export interface SearchQuery {
   q?: string | undefined;
   tab?: string | undefined;

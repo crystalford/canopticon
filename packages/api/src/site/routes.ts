@@ -613,6 +613,48 @@ app.get("/admin/chat/:id{[a-f0-9]{16}}", async (c, next) => {
   );
 });
 
+// One search over payments, what was said, the recordings and his own work
+// (2026-12-24, src/find/all.ts). Reads only.
+app.get("/admin/search", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/search"), { status: 401 });
+  const { PARTS, searchAll } = await import("../find/all");
+  const { renderFind } = await import("./pages/find");
+  const q = (c.req.query("q") ?? "").trim().slice(0, 200);
+  const only = PARTS.find((p) => p === c.req.query("in"));
+  const flash = { error: c.req.query("error"), done: c.req.query("done") };
+  if (q) {
+    const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+    const found = await searchAll(c.env, userId, q, only);
+    return html(
+      renderFind({
+        found,
+        only,
+        size: { payments: 0, answers: 0, since: "", recordings: 0 },
+        flash,
+      }),
+    );
+  }
+  const { loaded } = await import("../records/store");
+  const { hansardSize } = await import("../clips/hansard");
+  const [at, house, lib] = await Promise.all([
+    loaded(c.env),
+    hansardSize(c.env).catch(() => []),
+    librarySize(c.env),
+  ]);
+  return html(
+    renderFind({
+      found: null,
+      size: {
+        payments: at?.rows ?? 0,
+        answers: house.reduce((t, x) => t + (x.items ?? 0), 0),
+        since: house.map((x) => x.first).sort()[0] ?? "",
+        recordings: lib.recordings,
+      },
+      flash,
+    }),
+  );
+});
+
 // Records: every federal grant and contribution, searchable (2026-12-22,
 // src/records/). Reads the RECORDS database; writes nothing.
 app.get("/admin/records", async (c) => {
