@@ -227,7 +227,7 @@ jobs:
           if git diff --name-only HEAD~1 HEAD -- ../../.github/workflows/deploy-api.yml | grep -q .; then
             CHANGED="$(ls -1 content/brand/files/* 2>/dev/null || true)"
           else
-            CHANGED="$(git diff --relative --name-only --diff-filter=AM HEAD~1 HEAD -- content/brand/files 2>/dev/null || true)"
+            CHANGED="$(git diff --relative --name-only --diff-filter=AMR HEAD~1 HEAD -- content/brand/files 2>/dev/null || true)"
           fi
           if [ -z "$CHANGED" ]; then echo "No brand file changed."; exit 0; fi
           echo "$CHANGED" | while read -r f; do

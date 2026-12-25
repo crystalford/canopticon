@@ -1849,7 +1849,7 @@ const PHOTOS: Record<string, Photo> = {
     line: "The best ones show you the evidence first and save what it means for late in the video.",
   },
   "/probes/paint-by-numbers-album-concept": {
-    name: "p-paint-by-numbers-album",
+    name: "p-paint-by-numbers-album-c",
     alt: "A yellow glider in a deep blue sky",
     shows: "A Marine Corps glider over Parris Island, South Carolina, May 1942.",
     by: "Alfred T. Palmer, Library of Congress",
