@@ -292,17 +292,17 @@ app.post("/admin/claude-key/forget", async (c) => {
   );
 });
 
-// ---- Send it out (2026-12-03, /admin/share) ---------------------------------
+// ---- Send it out (2026-12-03, a piece's page under /admin/published) ---------------------------------
 // Connect an account by pasting its key (tested at once, stored encrypted,
 // never shown again), post a piece to it, and mark a piece as sent. Every
 // post is made by a button; nothing posts on a schedule (standing rule 4).
 
-const backToShare = (kind: "done" | "error", msg: string, anchor = "") =>
-  `/admin/share?${kind}=${encodeURIComponent(msg)}${anchor ? `#${anchor}` : ""}`;
+/** Back to the piece it was pressed on, or the list of what is not sent. */
+const backToShare = (kind: "done" | "error", msg: string, route = "") =>
+  `/admin/published${route ? `/piece?at=${encodeURIComponent(route)}&` : "?show=unsent&"}${kind}=${encodeURIComponent(msg)}`;
 // Accounts are connected on Settings (2026-12-08) and go back there.
 const toSettings = (kind: "done" | "error", msg: string) =>
   `/admin/settings?${kind}=${encodeURIComponent(msg)}`;
-const anchorOf = (route: string) => route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
 const field = (form: Record<string, unknown>, name: string) =>
   typeof form[name] === "string" ? (form[name] as string) : "";
 
@@ -343,14 +343,14 @@ app.post("/admin/share/post", async (c) => {
     description: piece.sentence,
     cardUrl: `${SITE}${cardPath(piece.route)}`,
   });
-  if (!res.ok) return c.redirect(backToShare("error", res.reason, anchorOf(route)), 303);
+  if (!res.ok) return c.redirect(backToShare("error", res.reason, route), 303);
   await run(c.env.DB, "INSERT INTO share_sends (id, route, channel, url) VALUES (?, ?, ?, ?)", [
     crypto.randomUUID(),
     route,
     channel,
     res.url,
   ]).catch(() => undefined);
-  return c.redirect(backToShare("done", `Posted as ${res.as}: ${res.url}`, anchorOf(route)), 303);
+  return c.redirect(backToShare("done", `Posted as ${res.as}: ${res.url}`, route), 303);
 });
 
 app.post("/admin/share/done", async (c) => {
@@ -361,7 +361,7 @@ app.post("/admin/share/done", async (c) => {
       crypto.randomUUID(),
       route,
     ]).catch(() => undefined);
-  return c.redirect("/admin/share", 303);
+  return c.redirect(backToShare("done", "Marked as sent.", route), 303);
 });
 
 // Clears a backlog: every new piece still listed is folded under Marked as
@@ -385,10 +385,11 @@ app.post("/admin/share/done-all", async (c) => {
 
 app.post("/admin/share/undo", async (c) => {
   const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+  const route = field(form, "route");
   await run(c.env.DB, "DELETE FROM share_sends WHERE route = ? AND channel = 'done'", [
-    field(form, "route"),
+    route,
   ]).catch(() => undefined);
-  return c.redirect("/admin/share", 303);
+  return c.redirect(backToShare("done", "The mark is off.", route), 303);
 });
 
 export default app;

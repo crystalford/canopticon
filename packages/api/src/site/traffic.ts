@@ -405,6 +405,41 @@ export async function traffic(
   return report;
 }
 
+const VIEWS_MS = 10 * 60_000;
+let views: { at: number; property: string; pages: Map<string, number> } | null = null;
+
+/** How often each page was opened since Analytics began counting, by its
+ *  path. Null when Google is not connected or does not answer. */
+export async function pageViews(
+  env: Env,
+  f: Fetch = fetch,
+  now = Date.now(),
+): Promise<Map<string, number> | null> {
+  const a = await gaAccess(env, f);
+  const property = a.ok ? a.key.property : undefined;
+  if (!a.ok || !property) return null;
+  if (views?.property === property && now - views.at < VIEWS_MS) return views.pages;
+  const res = await f(`https://analyticsdata.googleapis.com/v1beta/${property}:runReport`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${a.access}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      dateRanges: [{ startDate: "2026-01-01", endDate: "today" }],
+      dimensions: [{ name: "pagePath" }],
+      metrics: [{ name: "screenPageViews" }],
+      orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
+      limit: 10000,
+    }),
+  });
+  if (!res.ok) return null;
+  const pages = new Map<string, number>();
+  for (const r of ((await res.json()) as GaResponse).rows ?? []) {
+    const path = dim(r, 0).replace(/(.)\/+$/, "$1");
+    pages.set(path, (pages.get(path) ?? 0) + met(r, 0));
+  }
+  views = { at: now, property, pages };
+  return pages;
+}
+
 /** Change against the period before, as a whole percent, or null. Pure. */
 export function change(now: number, before: number): number | null {
   if (!before) return null;

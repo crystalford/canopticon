@@ -1,29 +1,23 @@
 // The pages inside each of Admin's places (admin-frame.ts), as one row of
 // tabs under the page's heading (2026-12-24, five places; they had been
-// grouped by tool since 2026-12-11). Pages reached from inside a page (To
-// upload, This week) light their place's first tab.
+// grouped by tool since 2026-12-11). Published is one page since 2026-12-25;
+// the ones it opens carry a way back to it instead of tabs.
 
 import type { AddOnId } from "../../addons/list";
 import { on as isOn } from "../../addons/state";
 import { esc } from "../layout";
 
 export type ClipsTab =
-  | "today"
-  | "upload"
-  | "week"
   | "library"
   | "search"
   | "records"
   | "sources"
-  | "youtube"
-  | "traffic"
+  | "published"
   | "events"
   | "stories"
   | "productions"
   | "essays"
   | "practice"
-  | "posts"
-  | "email"
   | "addons"
   | "connections"
   | "brand";
@@ -32,7 +26,6 @@ type Tab = {
   id: ClipsTab;
   label: string;
   href: string;
-  also?: ClipsTab[];
   /** Shown while any of these add-ons is on. */
   of?: AddOnId[];
 };
@@ -55,13 +48,8 @@ export const TAB_GROUPS: Record<"stories" | "search" | "published" | "settings",
       of: ["recordings", "hansard"],
     },
   ],
-  published: [
-    { id: "today", label: "Clips", href: "/admin/clips", also: ["upload", "week"], of: ["clips"] },
-    { id: "posts", label: "Posts", href: "/admin/share", of: ["social"] },
-    { id: "email", label: "Weekly email", href: "/admin/digest", of: ["email"] },
-    { id: "traffic", label: "Visitors", href: "/admin/traffic" },
-    { id: "youtube", label: "YouTube", href: "/admin/clips/youtube", of: ["social"] },
-  ],
+  // One page since step 6; the ones it opens lead back to it.
+  published: [{ id: "published", label: "Published", href: "/admin/published" }],
   settings: [
     { id: "addons", label: "Add-ons", href: "/admin/add-ons" },
     { id: "connections", label: "Accounts", href: "/admin/settings" },
@@ -81,7 +69,7 @@ export function placeHref(place: string, fallback: string): string {
   return t ? hrefOf(t) : fallback;
 }
 
-const lit = (t: Tab, active: ClipsTab) => t.id === active || (t.also ?? []).includes(active);
+const lit = (t: Tab, active: ClipsTab) => t.id === active;
 
 /** The tab row of the place the active tab belongs to. */
 export function clipsTabs(active: ClipsTab): string {
@@ -106,3 +94,7 @@ export function clipsFilter(active: "all" | "upload"): string {
     `<a href="${href}" class="cf-o${id === active ? " on" : ""}"${id === active ? ' aria-current="true"' : ""}>${esc(label)}</a>`;
   return `<div class="cf" role="group" aria-label="Show">${one("all", "All cuts", "/admin/clips")}${one("upload", "Not on YouTube yet", "/admin/clips/uploads")}</div>`;
 }
+
+/** The way back, on the pages Published opens. */
+export const publishedBack = () =>
+  '<p class="up-back"><a href="/admin/published">Published</a></p>';

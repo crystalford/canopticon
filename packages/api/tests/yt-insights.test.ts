@@ -21,7 +21,6 @@ import {
   usableComment,
   withBaselines,
 } from "../src/clips/yt-insights";
-import { TAB_GROUPS } from "../src/site/pages/clips-tabs";
 import { curveSvg, renderYouTubePage } from "../src/site/pages/clips-youtube";
 import { youtubeRow } from "../src/site/pages/settings";
 
@@ -234,10 +233,6 @@ describe("YouTube insights: where they show", () => {
     expect(p).toContain("never on a greeting");
     expect(p).toContain("Breaking out on other Canadian politics and news channels");
     expect(editorPrompt("QP", "d", [], [], [])).not.toContain("How long people stayed");
-  });
-
-  it("adds a YouTube tab to Published", () => {
-    expect(TAB_GROUPS.published.map((t) => t.id)).toContain("youtube");
   });
 
   it("offers Reconnect on Settings until watch time can be read", () => {

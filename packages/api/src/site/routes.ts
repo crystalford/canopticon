@@ -152,7 +152,6 @@ import { renderReadBoard } from "./pages/read";
 import { renderSearch } from "./pages/search";
 import { renderSequence, sequenceJson, sequenceTwin } from "./pages/sequence";
 import { renderSettings } from "./pages/settings";
-import { renderShare } from "./pages/share";
 import { SHARE_DEMO_SLUG, renderShareDemo } from "./pages/share-demo";
 import { withSpoken } from "./pages/spoken";
 import { renderStatic } from "./pages/static";
@@ -953,12 +952,44 @@ app.get("/admin/settings", async (c) => {
 // to, and what was already sent.
 app.get("/admin/share", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/share"), { status: 401 });
+  return c.redirect("/admin/published?show=unsent", 302);
+});
+
+// Published: everything that is out, its numbers and where it has gone
+// (2026-12-25, step 6 of docs/admin-plan.md), and one piece's own page.
+app.get("/admin/published", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/published"), { status: 401 });
+  const { publishedData } = await import("./published-data");
+  const { PER_PAGE, renderPublished } = await import("./pages/published");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const show = (["pieces", "clips", "unsent"] as const).find((x) => x === c.req.query("show"));
+  const asked = Number(c.req.query("n"));
   return html(
-    renderShare(
-      await shareModel(c.env),
-      { error: c.req.query("error"), done: c.req.query("done") },
-      { all: c.req.query("all") === "1" },
-    ),
+    renderPublished(await publishedData(c.env, userId), {
+      show: show ?? "",
+      sort: c.req.query("sort") === "views" ? "views" : "",
+      count: Number.isInteger(asked) && asked > PER_PAGE ? Math.min(asked, 2000) : PER_PAGE,
+      today: ottawaDay(),
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+app.get("/admin/published/piece", async (c, next) => {
+  if (!signedIn(c)) return html(signIn("/admin/published"), { status: 401 });
+  const { publishedPiece } = await import("./published-data");
+  const { renderPublishedPiece } = await import("./pages/published");
+  const { clipsFor } = await import("../clips/shelf");
+  const { cardPath } = await import("./layout");
+  const route = c.req.query("at") ?? "";
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const x = await publishedPiece(c.env, userId, route);
+  if (!x) return next();
+  return html(
+    renderPublishedPiece(x, {
+      clips: clipsFor(route),
+      picture: cardPath(route),
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
   );
 });
 

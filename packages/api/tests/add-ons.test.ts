@@ -124,8 +124,7 @@ describe("while it is off", () => {
     expect(clipsTabs("stories")).toContain("Practice");
     expect(without(["practice"], () => clipsTabs("stories"))).not.toContain("Practice");
     const frame = without(["recordings", "social"], () => adminFrame("home", ""));
-    expect(frame).toContain('href="/admin/digest"');
-    expect(frame).not.toContain('href="/admin/clips"');
+    expect(frame).toContain('href="/admin/published"');
     // What was said holds two add-ons, and opens on the one that is on.
     expect(without(["recordings"], () => clipsTabs("search"))).toContain(
       'href="/admin/clips/library?in=hansard"',
