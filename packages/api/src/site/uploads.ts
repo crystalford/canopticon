@@ -9,6 +9,7 @@
 // calls invalidateUploads().
 
 import { OWN_UPLOADS_SQL } from "../admin/runtime";
+import { liveEdits } from "../chat/store";
 import type { Env } from "../env";
 import { subjectVocabulary } from "../graph/lib/crosslinks";
 import { all } from "../lib/d1";
@@ -31,6 +32,7 @@ import {
   setUploadedTexts,
   tagsOfTopic,
 } from "./content/store";
+import { setSiteEdits } from "./edits";
 import { plain } from "./md";
 import { shortDate } from "./theme";
 
@@ -142,6 +144,8 @@ export async function refreshUploads(env: Env, force = false): Promise<void> {
       setUploadedConcepts(
         new Map(rows.map((r) => [r.slug, conceptsNamedIn(r.full_md ?? "").map((t) => t.id)])),
       );
+      // What the author changed from Admin's chat: the lead, a title, a photograph.
+      setSiteEdits(await liveEdits(env, userId));
       loaded = true;
       if (started === generation) fetchedAt = Date.now();
     } catch {

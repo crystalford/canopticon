@@ -8,6 +8,7 @@
 import { esc } from "../layout";
 
 export type AdminPlace =
+  | "chat"
   | "overview"
   | "traffic"
   | "writing"
@@ -19,6 +20,7 @@ export type AdminPlace =
   | "settings";
 
 const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: string }> = [
+  { id: "chat", href: "/admin/chat", name: "Chat", note: "Change the site by asking" },
   { id: "overview", href: "/admin", name: "Overview", note: "What ran, and what it made" },
   { id: "traffic", href: "/admin/traffic", name: "Traffic", note: "Who reads the site" },
   {

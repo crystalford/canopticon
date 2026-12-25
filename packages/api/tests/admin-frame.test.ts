@@ -177,9 +177,10 @@ describe("Buffer", () => {
 });
 
 describe("Admin's places, consolidated (2026-12-11)", () => {
-  it("has seven places, each with its own pages as tabs", async () => {
+  it("has its places, each with its own pages as tabs", async () => {
     const { TAB_GROUPS, clipsTabs, clipsFilter } = await import("../src/site/pages/clips-tabs");
     expect(ADMIN_PLACES.map((p) => p.name)).toEqual([
+      "Chat",
       "Overview",
       "Traffic",
       "Writing",
