@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T12:12:57Z",
-  "run_id": "51783165828",
+  "requested_at": "2026-12-25T12:13:20Z",
+  "run_id": "51783212300",
   "method": "GET",
-  "path": "/v1/admin/find?q=Umicore&in=money",
+  "path": "/v1/admin/find?q=Roshel",
   "status": 200,
-  "body": "{\n  \"q\": \"Umicore\",\n  \"ms\": 175,\n  \"money\": {\n    \"count\": 1,\n    \"total\": 551349400,\n    \"first\": [\n      \"Umicore Rechargeable Battery Materials Canada Inc.: 551349400\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
+  "body": "{\n  \"q\": \"Roshel\",\n  \"ms\": 448,\n  \"money\": {\n    \"count\": 0,\n    \"total\": 0,\n    \"first\": []\n  },\n  \"house\": {\n    \"count\": 17,\n    \"first\": [\n      \"2026-11-16 Ned Kuruc\",\n      \"2026-11-17 Adam Chambers\",\n      \"2026-11-19 Kyle Seeback\",\n      \"2026-11-19 John Brassard\"\n    ]\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 10,\n    \"clips\": 5,\n    \"pieces\": 1,\n    \"passages\": 4\n  }\n}"
 }
