@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T04:55:52Z",
-  "run_id": "51727929928",
+  "requested_at": "2026-12-25T05:05:04Z",
+  "run_id": "51729059820",
   "method": "GET",
-  "path": "/v1/admin/find?q=the",
+  "path": "/v1/admin/find?q=Canada+Water+Agency&in=money",
   "status": 200,
-  "body": "{\n  \"q\": \"the\",\n  \"ms\": 5315,\n  \"money\": {\n    \"count\": 727432,\n    \"total\": 419435960560.29,\n    \"first\": [\n      \"NEXTSTAR ENERGY INC.: 14556000000\",\n      \"PowerCo Canada Inc.: 13153475083\",\n      \"Government of Quebec: 7535937919\",\n      \"Canada Foundation For Innovation: 5128997000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 40,\n    \"first\": [\n      \"2026-03-25 Pierre Poilievre\",\n      \"2018-10-19 Ralph Goodale\",\n      \"2023-03-20 Marie-Hélène Gaudreau\",\n      \"2019-02-01 Joël Lightbound\"\n    ]\n  },\n  \"video\": {\n    \"count\": 40,\n    \"cut\": 1,\n    \"first\": [\n      \"2023-07-25 ussen Dario Amodei\",\n      \"2026-12-23 ctv \",\n      \"2026-12-15 cpac \",\n      \"2026-12-17 cpac \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 780,\n    \"clips\": 441,\n    \"pieces\": 315,\n    \"passages\": 24\n  }\n}"
+  "body": "{\n  \"q\": \"Canada Water Agency\",\n  \"ms\": 210,\n  \"money\": {\n    \"count\": 56,\n    \"total\": 119971049,\n    \"first\": [\n      \"Métis Nation - Saskatchewan: 300000\",\n      \"IndigenousTech.ai Corporation: 180000\",\n      \"British Columbia Assembly of First Nations: 165200\",\n      \"Metis Nation - Saskatchewan: 163875\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
