@@ -12,7 +12,9 @@ import { all, one } from "../lib/d1";
 import { type Found, loaded, search } from "../records/store";
 
 /** A name a story looks for: as it is spoken, and as the government's file
- *  spells who was paid, where that differs ("Stellantis" is "FCA Canada"). */
+ *  spells who was paid, where that differs ("Stellantis" is "FCA Canada").
+ *  Empty words mean it is not looked for there: a law is spoken of and never
+ *  paid, and some of the paid are never spoken of. */
 export interface FollowName {
   name: string;
   said?: string;
@@ -33,10 +35,16 @@ export function anyOf(names: string[]): string {
 }
 const said = (list: FollowName[]) => anyOf(list.map((n) => n.said ?? n.name));
 
+const payees = (list: FollowName[]) => list.map((n) => n.paid ?? n.name);
+/** Whether a name is looked for in the payments, or in what was said. */
+export const looksIn = (part: "money" | "house" | "video", n: FollowName) =>
+  !!anyOf([(part === "money" ? n.paid : n.said) ?? n.name]);
+
 export async function paidTo(env: Env, list: FollowName[]): Promise<Found | null> {
-  const names = list.map((n) => n.paid ?? n.name);
+  const names = payees(list);
+  if (!anyOf(names)) return { rows: [], count: 0, total: 0, page: 1, more: false };
   const at = await loaded(env);
-  return at && anyOf(names) ? search(env, at, { payees: names }) : null;
+  return at ? search(env, at, { payees: names }) : null;
 }
 
 export interface House {

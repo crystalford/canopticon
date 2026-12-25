@@ -3994,6 +3994,43 @@ app.get("/turns", async (c) => {
   return c.json({ kind, conversations: out });
 });
 
+/** What names would bring to a story before it has them: `n` is
+ *  "name~as spoken~as paid", several apart by "|". Public records only. */
+app.get("/story/names", async (c) => {
+  const { paidTo, saidInHouse, saidOnVideo } = await import("../story/find.ts");
+  const names = (c.req.query("n") ?? "").split("|").filter(Boolean).slice(0, 24);
+  const after = c.req.query("after") ?? "2026-12-01";
+  const out = [];
+  for (const line of names) {
+    const [name = "", said, paid] = line.split("~");
+    const n = {
+      name,
+      ...(said === undefined ? {} : { said }),
+      ...(paid === undefined ? {} : { paid }),
+    };
+    const [m, h, v] = await Promise.all([
+      paidTo(c.env, [n]).catch(() => null),
+      saidInHouse(c.env, [n], after, 3).catch(() => null),
+      saidOnVideo(c.env, [n], after).catch(() => null),
+    ]);
+    out.push({
+      name: line,
+      money: m && [
+        m.count,
+        m.total,
+        ...m.rows.slice(0, 6).map((r) => `${r.recipient}: ${r.value}`),
+      ],
+      house: h && [h.count, h.since, ...h.rows.map((r) => `${r.day} ${r.subject}`)],
+      video: v && [
+        v.count,
+        v.since,
+        ...v.rows.slice(0, 3).map((r) => `${r.day} ${r.source}: ${r.text.slice(0, 110)}`),
+      ],
+    });
+  }
+  return c.json(out);
+});
+
 /** A story's page (src/story/): what each part holds and how long it took.
  *  Public records and counts only, never a chat's title. Read-only. */
 app.get("/story", async (c) => {
