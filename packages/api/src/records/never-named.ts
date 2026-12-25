@@ -66,10 +66,10 @@ export const GROUPS: Group[] = [
         number: "10793574 Canada Association",
       },
       {
-        name: "Initiative for Sustainable Aviation Technology",
-        what: "One agreement to develop and fly cleaner aircraft. The file gives no other name for who receives it.",
+        name: "Strix",
+        what: "Runs the Initiative for Sustainable Aviation Technology, a fund that pays aerospace companies to develop cleaner aircraft. The file gives no name for it, only the number it had before it was called Strix.",
         filed: ["14751311 Canada Centre"],
-        said: ["Initiative for Sustainable Aviation Technology", "INSAT", "14751311"],
+        said: ["Strix", "Initiative for Sustainable Aviation Technology", "INSAT", "14751311"],
         number: "14751311 Canada Centre",
       },
     ],
