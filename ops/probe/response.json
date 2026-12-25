@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T01:48:23Z",
-  "run_id": "51704370806",
+  "requested_at": "2026-12-25T01:49:01Z",
+  "run_id": "51704474457",
   "method": "POST",
-  "path": "/op/chat/eaa6091e89cb4c65/send",
+  "path": "/op/chat/change/f3919f0d4dbd4b7a/publish",
   "status": 200,
-  "body": "{\n  \"events\": [],\n  \"last\": {\n    \"role\": \"assistant\",\n    \"text\": \"I've proposed setting the title of /articles/global-affairs-program-list back to \\\"original\\\" and nothing else. Nothing changes until you press Publish.\",\n    \"did\": [],\n    \"changeId\": \"f3919f0d4dbd4b7a\",\n    \"cents\": 0.6592100000000001\n  },\n  \"changes\": [\n    {\n      \"id\": \"f3919f0d4dbd4b7a\",\n      \"chatId\": \"eaa6091e89cb4c65\",\n      \"edits\": [\n        {\n          \"route\": \"/articles/global-affairs-program-list\",\n          \"field\": \"title\",\n          \"now\": null,\n          \"was\": \"Global Affairs Canada's program list, 2024 to 2026\",\n          \"says\": \"Global Affairs Canada's program list, 2024 to 2026\"\n        }\n      ],\n      \"status\": \"waiting\",\n      \"createdAt\": \"2026-12-25T01:48:22.388Z\"\n    }\n  ]\n}"
+  "body": "{\n  \"change\": {\n    \"id\": \"f3919f0d4dbd4b7a\",\n    \"chatId\": \"eaa6091e89cb4c65\",\n    \"edits\": [\n      {\n        \"route\": \"/articles/global-affairs-program-list\",\n        \"field\": \"title\",\n        \"now\": null,\n        \"was\": \"Global Affairs Canada's program list, 2024 to 2026\",\n        \"says\": \"Global Affairs Canada's program list, 2024 to 2026\"\n      }\n    ],\n    \"status\": \"live\",\n    \"createdAt\": \"2026-12-25T01:48:22.388Z\"\n  }\n}"
 }
