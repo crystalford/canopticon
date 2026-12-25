@@ -332,6 +332,7 @@ body:has(.adm) .hd .hd-in { max-width: none; min-height: 60px; padding: 8px 20px
 .sd .sd-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .sd .sd-c { margin: 8px 0; padding-left: 18px; }
 .sd .sd-c li { margin: 4px 0; }
+.sd-new { margin: 28px 0 14px; } .sd-new .adm-q { margin-top: 6px; }
 .sd-fold { margin: 16px 0; }
 .sd-fold > summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .hm-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }

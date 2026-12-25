@@ -17,7 +17,8 @@ import type { Env } from "../src/env";
 import { whereOf } from "../src/records/store";
 import { setStoryPieces, storyDef, storyOfPiece } from "../src/site/content/store";
 import { renderStoryList, renderStoryPage } from "../src/site/pages/story-admin";
-import { anyOf } from "../src/story/find";
+import { allStories } from "../src/site/stories";
+import { anyOf, looksIn, paidTo, saidInHouse, saidOnVideo } from "../src/story/find";
 import { moneyRef, piecesOfStories, storyStore, videoRef } from "../src/story/store";
 import { followed, storyDesk } from "../src/story/view";
 import type { StreamFn } from "../src/write/agent";
@@ -83,6 +84,55 @@ describe("what the record holds on a story", () => {
     const html = renderStoryPage({ ...d, house: null, money: null }, { connected: true });
     expect(html).toContain("Question Period could not be read just now");
     expect(html).toContain("Federal agreements could not be read just now");
+  });
+});
+
+describe("the eight stories", () => {
+  it("each have a page, whatever the record holds on them", async () => {
+    expect(allStories().length).toBe(8);
+    for (const { story: x } of allStories()) {
+      expect(followed(x.slug), x.slug).not.toBeNull();
+      const d = await storyDesk(env, "u1", x);
+      // Nobody is paid under the name of a subject: that is nothing found,
+      // and never a part that failed.
+      expect(d.money, x.slug).not.toBeNull();
+      const html = renderStoryPage(d, { connected: true });
+      expect(html).not.toContain("could not be read");
+      for (const p of x.pieces) expect(html).toContain(`href="/articles/${p}"`);
+    }
+  });
+
+  it("looks for a subject in what was said, and for a legal name only in the payments", async () => {
+    expect(looksIn("money", { name: "sunset clause", paid: "" })).toBe(false);
+    expect(looksIn("house", { name: "sunset clause", paid: "" })).toBe(true);
+    expect(looksIn("video", { name: "Cohere", said: "" })).toBe(false);
+    expect(await paidTo(env, [{ name: "sunset clause", paid: "" }])).toMatchObject({ count: 0 });
+    const s = followed("defence-and-intelligence");
+    if (!s) throw new Error("no such story");
+    const list = (part: "money" | "house") =>
+      renderStoryList({
+        story: s,
+        names: s.follow ?? [],
+        kept: [],
+        name: "",
+        list: { part, found: null },
+      });
+    expect(list("money")).toContain("?name=IMT");
+    expect(list("money")).not.toContain("?name=ammunition");
+    expect(list("house")).toContain("?name=ammunition");
+    expect(list("house")).not.toContain("?name=IMT");
+  });
+
+  it("leaves out what was said before the day a story starts", async () => {
+    const names = [{ name: "NextStar" }];
+    const all = await saidInHouse(env, names, "");
+    expect(all.count).toBeGreaterThan(0);
+    expect((await saidInHouse(env, names, "", 10, "2027-01-01")).count).toBe(0);
+    const video = await saidOnVideo(env, names, "");
+    expect(video.count).toBeGreaterThan(0);
+    expect((await saidOnVideo(env, names, "", "2027-01-01")).count).toBe(0);
+    const bills = followed("new-federal-powers");
+    expect(bills?.from).toBe("2023-06-01");
   });
 });
 

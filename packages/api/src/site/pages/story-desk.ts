@@ -68,8 +68,8 @@ export function renderStoryDesk(a: {
       : "";
   const body = `${adminHead(
     "Stories",
-    `The running stories in the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more, those with nothing written on them first. Each button starts a chat with the exchanges, the background, the story file, the pieces already written and what was said in the House about it before.`,
-  )}${clipsTabs("stories")}${note}${a.doors ?? ""}${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`;
+    "The stories you are following. Each one holds what has been gathered on it and what you have made from it.",
+  )}${clipsTabs("stories")}${note}${a.doors ?? ""}<section class="sd-new"><h2 class="sec-h">New in the clips</h2><p class="adm-q">Stories in the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more, those with nothing written on them first. Each button starts a chat that is given the clips and what is already on file.</p></section>${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`;
   return shell({
     title: "Stories to write",
     description: "The clipper's stories with no piece behind them.",

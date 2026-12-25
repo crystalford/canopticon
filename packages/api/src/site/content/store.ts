@@ -402,6 +402,8 @@ export interface Story {
    *  the payments file spells it where those differ. Only a story that has
    *  them has a page there so far. */
   follow?: Array<{ name: string; said?: string; paid?: string }>;
+  /** Nothing said before this day is counted: bill numbers are used again. */
+  from?: string;
   pieces: string[];
 }
 

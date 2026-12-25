@@ -81,7 +81,7 @@ export async function storyLook(
       );
     }
     if (what === "house") {
-      const h = await saidInHouse(env, names, day, 25);
+      const h = await saidInHouse(env, names, day, 25, story.from);
       const rows = h.rows.filter((r) => r.day > day);
       return part(
         "Question Period",
@@ -89,7 +89,7 @@ export async function storyLook(
         rows.slice(0, 12).map(houseLine),
       );
     }
-    const v = await saidOnVideo(env, names, day);
+    const v = await saidOnVideo(env, names, day, story.from);
     const rows = v.rows.filter((r) => r.day > day);
     return part(
       "Recordings",
