@@ -500,7 +500,24 @@ app.get("/admin/chat", async (c) => {
         store.monthCents().catch(() => 0),
       ])
     : [[], [], 0];
-  return html(renderChatHome({ chats, waiting, monthCents, route: claudeRoute(c.env) }));
+  return html(
+    renderChatHome({
+      chats,
+      waiting,
+      monthCents,
+      route: claudeRoute(c.env),
+      error: c.req.query("error"),
+    }),
+  );
+});
+
+// Whether an answer is still being made, for the page that waits on it.
+app.get("/admin/chat/:id{[a-f0-9]{16}}/state", async (c) => {
+  if (!signedIn(c)) return c.json({ working: false }, 401);
+  const { chatStore } = await import("../chat/store");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const chat = userId ? await chatStore(c.env, userId).get(c.req.param("id")) : null;
+  return c.json({ working: !!chat?.working });
 });
 
 app.get("/admin/chat/change/:id{[a-f0-9]{16}}/preview", async (c, next) => {
@@ -521,7 +538,18 @@ app.get("/admin/chat/:id{[a-f0-9]{16}}", async (c, next) => {
   const chat = store ? await store.get(c.req.param("id")) : null;
   if (!store || !chat) return next();
   const [messages, changes] = await Promise.all([store.messages(chat.id), store.changes(chat.id)]);
-  return html(renderChat({ chat, messages, changes, start: c.req.query("start") === "1" }));
+  const { pieceState } = await import("../chat/piece");
+  const piece = userId ? await pieceState(c.env, userId, chat) : null;
+  return html(
+    renderChat({
+      chat,
+      messages,
+      changes,
+      piece,
+      start: c.req.query("start") === "1",
+      error: c.req.query("error"),
+    }),
+  );
 });
 
 // Records: every federal grant and contribution, searchable (2026-12-22,

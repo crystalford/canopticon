@@ -1,7 +1,9 @@
 // Admin's chat (2026-12-24, the author's chatbot CMS; docs/areas/admin.md).
-// One box: say what should change on the site. The answer shows each old and
-// new value and the page as it would look, and nothing is live until Publish.
+// One box: say what should change on the site, or what to write. A change is
+// shown old and new with the page as it would look; a piece is shown as it is
+// written. Nothing is live until Publish.
 
+import type { PieceState } from "../../chat/piece";
 import type { Change, Chat, ChatMessage } from "../../chat/store";
 import { catalog } from "../catalog";
 import { shown, withEdits } from "../edits";
@@ -9,6 +11,7 @@ import { esc, shell } from "../layout";
 import { adminFrame } from "./admin-frame";
 import { entryRow } from "./entry";
 import { photoCard, renderFront } from "./front";
+import { stepsSummary } from "./write";
 
 const cost = (cents: number) =>
   cents < 0.5 ? "under 1¢" : cents < 100 ? `${Math.round(cents)}¢` : `$${(cents / 100).toFixed(2)}`;
@@ -28,12 +31,12 @@ const TICK =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-11"/></svg>';
 
 const box = (action: string, words: string, first = false) =>
-  `<form method="post" action="${esc(action)}" class="ac-box" data-ac-form><label class="vh" for="ac-text">Your message</label><textarea id="ac-text" name="text" rows="${first ? 3 : 2}" maxlength="4000" required placeholder="${esc(words)}"></textarea><button type="submit" class="ac-send" aria-label="Send">${UP}</button></form>`;
+  `<form method="post" action="${esc(action)}" enctype="multipart/form-data" class="ac-box" data-ac-form><p class="ac-q" data-ac-quote hidden></p><label class="vh" for="ac-text">Your message</label><textarea id="ac-text" name="text" rows="${first ? 3 : 2}" maxlength="20000" placeholder="${esc(words)}"></textarea><label class="ac-file"><input type="file" name="file" multiple accept=".md,.txt,.pdf,.docx" data-ac-file /><span data-ac-files>Add a file</span></label><button type="submit" class="ac-send" aria-label="Send">${UP}</button></form>`;
 
 const page = (title: string, path: string, body: string) =>
   shell({
     title,
-    description: "Change the site by asking.",
+    description: "Change the site, or write a piece, by asking.",
     path,
     signedIn: true,
     noindex: true,
@@ -42,9 +45,9 @@ const page = (title: string, path: string, body: string) =>
   });
 
 const STARTS: Array<[string, string]> = [
+  ["Write a piece", "Write a piece about "],
   ["Change what leads the front page", "Lead the front page with "],
   ["Change a title", "Change the title of "],
-  ["Change the line under a title", "Change the line under "],
   ["Change a photo", "Find a better photo for "],
 ];
 
@@ -90,11 +93,11 @@ export function renderChatHome(a: {
   return page(
     "Chat",
     "/admin/chat",
-    `<div class="ac-home"><h1>What do you want to change?</h1>${a.error ? `<p class="adm-flash bad" role="alert">${esc(a.error)}</p>` : ""}${
+    `<div class="ac-home"><h1>What do you want to do?</h1>${a.error ? `<p class="adm-flash bad" role="alert">${esc(a.error)}</p>` : ""}${
       a.route
         ? `${box("/op/chat/start", "Say it in your own words", true)}<div class="ac-starts" data-ac-starts hidden>${STARTS.map(([name, text]) => `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`).join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${waiting ? `<section class="ac-list"><h2>Waiting for you to publish</h2>${waiting}</section>` : ""}${chats ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note">It can change what leads the front page, and a piece's title, line or photo. To write a piece, go to <a href="/admin/write">Writing</a>. ${a.route ? `${billed} ${cost(a.monthCents)} this month.` : ""}</p></div>`,
+    }${waiting ? `<section class="ac-list"><h2>Waiting for you to publish</h2>${waiting}</section>` : ""}${chats ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note">It can write a piece with you, and change what leads the front page or a piece's title, line or photo. For web research, go to <a href="/admin/write">Writing</a>. ${a.route ? `${billed} ${cost(a.monthCents)} this month.` : ""}</p></div>`,
   );
 }
 
@@ -146,34 +149,114 @@ function changeCard(c: Change, cents: number): string {
   return `<form method="post" class="ac-ch${over ? " over" : ""}" id="c-${esc(c.id)}">${cards ? `<div class="ac-pic" inert>${cards}</div>` : ""}${rows}<div class="ac-act">${foot}${c.status === "waiting" ? `<a class="ac-full" href="/admin/chat/change/${esc(c.id)}/preview" target="_blank" rel="noopener">See the whole page</a>` : ""}${cents ? `<span class="ac-c">${cost(cents)}</span>` : ""}</div></form>`;
 }
 
+/** What was said, as paragraphs: bold, lists and line breaks, nothing else. */
+function prose(text: string): string {
+  const inline = (s: string) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  return text
+    .split(/\n{2,}/)
+    .map((block) => {
+      const lines = block.split("\n");
+      if (lines.every((l) => l.startsWith("> ")))
+        return `<blockquote>${inline(lines.map((l) => l.slice(2)).join(" "))}</blockquote>`;
+      if (lines.every((l) => /^\s*[-*] /.test(l)))
+        return `<ul>${lines.map((l) => `<li>${inline(l.replace(/^\s*[-*] /, ""))}</li>`).join("")}</ul>`;
+      return `<p>${lines.map((l) => inline(l.replace(/^#+ /, ""))).join("<br>")}</p>`;
+    })
+    .join("");
+}
+
+/** The conversation with the writer, each run of steps folded into a line. */
+function pieceLog(p: PieceState): string {
+  const out: string[] = [];
+  let run: string[] = [];
+  const flush = () => {
+    if (run.length === 1) out.push(`<ul class="ac-did"><li>${TICK}${esc(run[0] ?? "")}</li></ul>`);
+    else if (run.length)
+      out.push(
+        `<details class="ac-steps"><summary>${TICK}${esc(stepsSummary(run))}</summary><ul>${run.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></details>`,
+      );
+    run = [];
+  };
+  for (const i of p.items) {
+    if (i.who === "activity" || i.who === "update") {
+      run.push(i.text);
+      continue;
+    }
+    flush();
+    if (i.who === "you") out.push(`<div class="ac-me">${prose(i.text)}</div>`);
+    else if (i.who === "claude") out.push(`<div class="ac-it">${prose(i.text)}</div>`);
+    else
+      out.push(
+        `<p class="ac-prop">It suggests an entry for the Lexicon: ${esc(i.text)} <a href="/admin/write/${esc(p.draft.id)}">Look at it in Writing</a></p>`,
+      );
+  }
+  flush();
+  return out.join("");
+}
+
+/** Where the piece stands, with its buttons. Nothing before there is a page. */
+function pieceCard(p: PieceState, chat: Chat): string {
+  const d = p.draft;
+  if (!d.body.trim()) return "";
+  const words = d.body
+    .replace(/<[^>]+>/g, " ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const act = (name: string, label: string, primary = false) =>
+    `<button type="submit" class="btn${primary ? " primary" : ""}" formaction="/op/chat/${esc(chat.id)}/piece/${name}">${label}</button>`;
+  const ready = !p.problems.length;
+  const route = p.live ? `/articles/${p.live.slug}` : "";
+  const buttons = p.live
+    ? `<span class="ac-live">${TICK}Live on the site</span>${p.live.changed && ready ? act("publish", "Publish the changes", true) : ""}${act("down", "Take it down")}<a class="btn" href="${esc(route)}?fresh=1">See it</a>`
+    : ready
+      ? act("publish", "Publish", true)
+      : "";
+  // A piece written here has no photograph; the site's chat can find one.
+  const photo = p.live
+    ? `<form method="post" action="/op/chat/start" enctype="multipart/form-data" class="ac-next"><input type="hidden" name="text" value="${esc(`Find a photo for ${route}`)}" /><button type="submit" class="btn">Find a photo for it</button></form>`
+    : "";
+  const why = p.problems.length
+    ? `<div class="ac-ed"><h3>${p.live ? "Before the changes can be published" : "Before it can be published"}</h3><ul class="ac-why">${p.problems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn ac-fix" data-ac-ask="${esc(`Fix what keeps this from publishing:\n${p.problems.map((x) => `- ${x}`).join("\n")}`)}">Ask it to fix this</button></div>`
+    : "";
+  return `<div class="ac-ch" id="piece"><form method="post"><div class="ac-ed"><h3>The piece</h3><p class="now">${esc(d.meta.title || "Untitled")}</p>${d.meta.dek ? `<p class="ac-dek">${esc(d.meta.dek)}</p>` : ""}</div>${why}<div class="ac-act">${buttons}<a class="btn ac-read" href="/admin/write/${esc(d.id)}/preview" target="_blank" rel="noopener">Read it</a><span class="ac-c">${words.toLocaleString("en-CA")} words, ${cost(chat.cents)}</span></div></form>${photo}</div>`;
+}
+
 export function renderChat(a: {
   chat: Chat;
   messages: ChatMessage[];
   changes: Change[];
   /** Send the open question as soon as the page is up. */
   start: boolean;
+  /** The piece this chat is writing. */
+  piece?: PieceState | null;
+  error?: string | undefined;
 }): string {
-  const log = a.messages
+  const piece = a.piece ?? null;
+  const said = a.messages
     .map((m) => {
-      if (m.role === "user") return `<div class="ac-me">${esc(m.text)}</div>`;
+      if (m.role === "user") return `<div class="ac-me">${prose(m.text)}</div>`;
       const c = m.changeId ? a.changes.find((x) => x.id === m.changeId) : undefined;
-      return `${m.did.length ? `<ul class="ac-did">${m.did.map((d) => `<li>${TICK}${esc(d)}</li>`).join("")}</ul>` : ""}<div class="ac-it">${m.text
-        .split(/\n{2,}/)
-        .map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`)
-        .join("")}</div>${c ? changeCard(c, m.cents) : ""}`;
+      return `${m.did.length ? `<ul class="ac-did">${m.did.map((d) => `<li>${TICK}${esc(d)}</li>`).join("")}</ul>` : ""}${m.text ? `<div class="ac-it">${prose(m.text)}</div>` : ""}${c ? changeCard(c, m.cents) : ""}`;
     })
     .join("");
-  const open = a.messages[a.messages.length - 1]?.role === "user";
+  const log = `${said}${piece ? pieceLog(piece) : ""}`;
+  const working = a.chat.working;
+  const open =
+    !working && (piece ? piece.stopped : a.messages[a.messages.length - 1]?.role === "user");
   const send = `/op/chat/${esc(a.chat.id)}/send`;
-  const again = `<form method="post" action="${send}" class="ac-again" data-ac-again${a.start ? " hidden" : ""}><p data-ac-error>This one was not answered.</p><button type="submit" class="btn">Try again</button></form>`;
+  const again = `<form method="post" action="${send}" class="ac-again" data-ac-again${a.start ? " hidden" : ""}><p>${piece?.items.length ? "It stopped before it finished." : "This one was not answered."}</p><button type="submit" class="btn">${piece?.items.length ? "Go on" : "Try again"}</button></form>`;
   const last = [...a.changes].reverse().find((c) => c.status === "waiting");
-  const side = last
-    ? `<aside class="ac-side" aria-label="The page as it would look"><div class="ac-side-h"><b>As it would look</b><span>Not live</span></div><div class="ac-frame"><iframe src="/admin/chat/change/${esc(last.id)}/preview#fp-new" title="The page as it would look" loading="lazy" data-ac-frame></iframe></div></aside>`
-    : "";
+  const side = piece
+    ? piece.draft.body.trim()
+      ? `<aside class="ac-side" aria-label="The piece"><div class="ac-side-h"><b>${piece.live && !piece.live.changed ? "The piece" : "As it would look"}</b><span>${piece.live ? (piece.live.changed ? "Changes not live" : "Live") : "Not live"}</span></div><div class="ac-frame"><iframe src="/admin/write/${esc(piece.draft.id)}/preview" title="The piece" loading="lazy" data-ac-piece></iframe></div></aside>`
+      : ""
+    : last
+      ? `<aside class="ac-side" aria-label="The page as it would look"><div class="ac-side-h"><b>As it would look</b><span>Not live</span></div><div class="ac-frame"><iframe src="/admin/chat/change/${esc(last.id)}/preview#fp-new" title="The page as it would look" loading="lazy" data-ac-frame></iframe></div></aside>`
+      : "";
   return page(
     a.chat.title,
     `/admin/chat/${a.chat.id}`,
-    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin/chat" class="btn sm">New chat</a></div><div class="ac-log" data-ac-log aria-live="polite">${log}${open ? again : ""}</div>${box(send, "Reply")}</section>${side}</div>`,
+    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin/chat" class="btn sm">New chat</a></div><div class="ac-log" data-ac-log aria-live="polite">${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${log}${piece && !working ? pieceCard(piece, a.chat) : ""}${working ? '<div class="ac-wait" data-ac-poll>Working…</div>' : ""}${open ? again : ""}</div>${box(send, piece?.draft.body.trim() ? "Ask for a change to the piece" : "Reply")}</section>${side}</div>`,
   );
 }
 
@@ -206,32 +289,50 @@ var d=document,root=d.querySelector("[data-ac]"),form=d.querySelector("[data-ac-
 var starts=d.querySelector("[data-ac-starts]");
 if(starts){starts.hidden=false;starts.addEventListener("click",function(e){var b=e.target.closest("[data-ac-start]");if(!b)return;box.value=b.getAttribute("data-ac-start");box.focus();box.setSelectionRange(box.value.length,box.value.length);});}
 if(box)box.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches){e.preventDefault();form.requestSubmit();}});
-if(!root){if(form)form.addEventListener("submit",function(){form.classList.add("busy");});return;}
+var file=form&&form.querySelector("[data-ac-file]"),names=form&&form.querySelector("[data-ac-files]");
+function label(){var n=file.files.length;names.textContent=!n?"Add a file":n===1?file.files[0].name:n+" files";}
+if(file){file.addEventListener("change",label);label();}
+if(!root){if(form)form.addEventListener("submit",function(e){if(!box.value.trim()&&!file.files.length){e.preventDefault();return;}form.classList.add("busy");});return;}
 var log=root.querySelector("[data-ac-log]"),url=root.getAttribute("data-ac"),busy=false;
 function add(cls,text){var n=d.createElement("div");n.className=cls;n.textContent=text;log.appendChild(n);return n;}
 function down(){var l=log.lastElementChild;if(l)l.scrollIntoView({block:"nearest"});}
-function run(text){
+function again(){location.replace(location.pathname);}
+function poll(w){busy=true;form.classList.add("busy");
+setTimeout(function(){fetch(location.pathname+"/state",{headers:{accept:"application/json"}}).then(function(r){return r.json();}).then(function(s){if(!s.working){again();return;}w.textContent=s.now||"Working…";poll(w);}).catch(function(){poll(w);});},4000);}
+function run(data){
 if(busy)return;busy=true;form.classList.add("busy");
-var again=log.querySelector("[data-ac-again]");if(again)again.hidden=true;
-if(text)add("ac-me",text);
+var ag=log.querySelector("[data-ac-again]");if(ag)ag.remove();
+var card=d.getElementById("piece");if(card)card.hidden=true;
+var text=data&&data.get("text");if(data)add("ac-me",text||"Added a file");
 var w=add("ac-wait","Looking…");down();
-var problem="";
-function fail(m,kept){busy=false;form.classList.remove("busy");w.className="ac-bad";w.textContent=m;if(kept||!text){var b=d.createElement("button");b.type="button";b.className="btn";b.textContent="Try again";b.onclick=function(){w.remove();run("");};w.appendChild(b);}else{box.value=text;}down();}
-fetch(url,{method:"POST",headers:{"content-type":"application/json",accept:"application/x-ndjson"},body:JSON.stringify({text:text||""})}).then(function(r){
+var problem="",started=false;
+function fail(m,kept){busy=false;form.classList.remove("busy");w.className="ac-bad";w.textContent=m;if(kept||!data){var b=d.createElement("button");b.type="button";b.className="btn";b.textContent="Try again";b.onclick=function(){w.remove();run(null);};w.appendChild(b);}else{box.value=text;}down();}
+fetch(url,{method:"POST",headers:{accept:"application/x-ndjson"},body:data||new FormData()}).then(function(r){
 if(!r.ok||!r.body)throw new Error("The site did not answer ("+r.status+").");
-var rd=r.body.getReader(),dec=new TextDecoder(),buf="";
+started=true;
+var rd=r.body.getReader(),dec=new TextDecoder(),buf="",t0=Date.now();
+var clock=setInterval(function(){if(!w.isConnected){clearInterval(clock);return;}if(Date.now()-t0>25000&&!w.querySelector("span")){var n=d.createElement("span");n.textContent="You can leave this page. It keeps going.";w.appendChild(n);}},3000);
 function step(){return rd.read().then(function(x){
-if(x.done)return;buf+=dec.decode(x.value,{stream:true});var ls=buf.split("\\n");buf=ls.pop();
-ls.forEach(function(l){if(!l.trim())return;var e=JSON.parse(l);if(e.type==="did"){w.textContent=e.text+"…";down();}if(e.type==="error")problem=e.message;});
+if(x.done){clearInterval(clock);return;}buf+=dec.decode(x.value,{stream:true});var ls=buf.split("\\n");buf=ls.pop();
+ls.forEach(function(l){if(!l.trim())return;var e=JSON.parse(l);if(e.type==="did"){var keep=w.querySelector("span");w.textContent=e.text;if(keep)w.appendChild(keep);down();}if(e.type==="error")problem=e.message;});
 return step();});}
 return step();
-}).then(function(){if(problem){fail(problem,true);return;}location.replace(location.pathname);}).catch(function(e){fail(e.message||"The connection dropped. Try again.");});
+}).then(function(){if(problem){fail(problem,true);return;}again();}).catch(function(e){
+if(started){w.textContent="Still working…";poll(w);return;}
+fail(e.message||"The connection dropped. Try again.");});
 }
-form.addEventListener("submit",function(e){e.preventDefault();var t=box.value.trim();if(!t||busy)return;box.value="";run(t);});
+var quote="",qb=form.querySelector("[data-ac-quote]");
+window.addEventListener("message",function(e){if(e.origin!==location.origin||!e.data||e.data.type!=="canopticon-flag")return;quote=e.data.text||"";qb.hidden=!quote;qb.textContent=quote;box.placeholder="What should change here?";box.focus();});
+qb.addEventListener("click",function(){quote="";qb.hidden=true;});
+form.addEventListener("submit",function(e){e.preventDefault();var t=box.value.trim();if(busy||(!t&&!file.files.length))return;var f=new FormData(form);f.set("text",quote?"> "+quote+"\\n\\n"+t:t);box.value="";file.value="";label();quote="";qb.hidden=true;run(f);});
 var ag=log.querySelector("[data-ac-again]");
-if(ag)ag.addEventListener("submit",function(e){e.preventDefault();run("");});
-var fr=root.querySelector("[data-ac-frame]");
-if(fr){var fit=function(){var p=fr.parentElement,s=p.clientWidth/1180;if(!s)return;fr.style.width="1180px";fr.style.height=p.clientHeight/s+"px";fr.style.transform="scale("+s+")";};fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(fr.parentElement);}
-if(root.hasAttribute("data-ac-go")){history.replaceState(null,"",location.pathname);run("");}
+if(ag)ag.addEventListener("submit",function(e){e.preventDefault();run(null);});
+var fr=root.querySelector("[data-ac-frame],[data-ac-piece]");
+if(fr){var wide=fr.hasAttribute("data-ac-piece")?760:1180;var fit=function(){var p=fr.parentElement,s=Math.min(1,p.clientWidth/wide);if(!s)return;fr.style.width=p.clientWidth/s+"px";fr.style.height=p.clientHeight/s+"px";fr.style.transform="scale("+s+")";};fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(fr.parentElement);}
+var fix=log.querySelector("[data-ac-ask]");
+if(fix)fix.addEventListener("click",function(){var f=new FormData();f.set("text",fix.getAttribute("data-ac-ask"));run(f);});
+var p=log.querySelector("[data-ac-poll]");
+if(p){poll(p);down();}
+else if(root.hasAttribute("data-ac-go")){history.replaceState(null,"",location.pathname);run(null);}
 else if(log.children.length>3&&!location.hash)form.scrollIntoView({block:"end"});
 })();`;

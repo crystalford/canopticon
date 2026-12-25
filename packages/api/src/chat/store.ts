@@ -29,7 +29,22 @@ export type ChatMessage = {
   changeId: string | null;
   cents: number;
 };
-export type Chat = { id: string; title: string; cents: number; updatedAt: string };
+export type Chat = {
+  id: string;
+  title: string;
+  /** What it has cost, the piece's writing included. */
+  cents: number;
+  updatedAt: string;
+  /** The piece this chat is writing, once it has started or opened one. */
+  draftId: string | null;
+  /** How many messages the piece already held when this chat opened it. */
+  draftFrom: number;
+  /** An answer is being made now, here or in the every-minute check. */
+  working: boolean;
+};
+/** An answer that has shown no sign of life for this long has been cut off. */
+export const CUT_OFF_MS = 60_000;
+const MAX_TRIES = 4;
 
 const FIELDS: EditField[] = ["lead", "title", "line", "photo"];
 const parse = <T>(s: unknown, or: T): T => {
@@ -45,6 +60,33 @@ const editsOf = (s: unknown): Edit[] => {
     ? (list as Edit[]).filter((e) => FIELDS.includes(e?.field) && typeof e.route === "string")
     : [];
 };
+type ChatRow = {
+  id: string;
+  title: string;
+  cents: number | null;
+  updated_at: string;
+  draft_id: string | null;
+  draft_from: number | null;
+  work_beat: string | null;
+  work_tries: number | null;
+  usage: string | null;
+  meta: string | null;
+};
+const CHATS =
+  "SELECT a.id, a.title, a.cents, a.updated_at, a.draft_id, a.draft_from, a.work_beat, a.work_tries, d.usage, d.meta FROM admin_chats a LEFT JOIN drafts d ON d.id = a.draft_id AND d.user_id = a.user_id";
+const chatOf = (r: ChatRow): Chat => ({
+  id: r.id,
+  // A chat that writes a piece goes by the piece's title once it has one.
+  title: parse<{ title?: string }>(r.meta, {})?.title || r.title,
+  cents: (r.cents ?? 0) + (Number(parse<{ cents?: number }>(r.usage, {})?.cents) || 0),
+  updatedAt: r.updated_at,
+  draftId: r.draft_id,
+  draftFrom: r.draft_from ?? 0,
+  // Cut off for good after the last try: the page offers to go on by hand.
+  working:
+    !!r.work_beat &&
+    ((r.work_tries ?? 0) < MAX_TRIES || Date.now() - Date.parse(r.work_beat) < CUT_OFF_MS),
+});
 const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 
 type ChangeRow = {
@@ -90,25 +132,67 @@ export function chatStore(env: Env, userId: string) {
       return id;
     },
     async list(limit = 12): Promise<Chat[]> {
-      const rows = await all<{ id: string; title: string; cents: number; updated_at: string }>(
-        env.DB,
-        "SELECT id, title, cents, updated_at FROM admin_chats WHERE user_id = ? ORDER BY updated_at DESC LIMIT ?",
-        [userId, limit],
-      );
-      return rows.map((r) => ({
-        id: r.id,
-        title: r.title,
-        cents: r.cents ?? 0,
-        updatedAt: r.updated_at,
-      }));
+      return (
+        await all<ChatRow>(
+          env.DB,
+          `${CHATS} WHERE a.user_id = ? ORDER BY a.updated_at DESC LIMIT ?`,
+          [userId, limit],
+        )
+      ).map(chatOf);
     },
     async get(id: string): Promise<Chat | null> {
-      const r = await one<{ id: string; title: string; cents: number; updated_at: string }>(
+      const r = await one<ChatRow>(env.DB, `${CHATS} WHERE a.id = ? AND a.user_id = ?`, [
+        id,
+        userId,
+      ]);
+      return r ? chatOf(r) : null;
+    },
+    /** Join a chat to the piece it writes. */
+    async write(chatId: string, draftId: string, from: number): Promise<void> {
+      await run(
         env.DB,
-        "SELECT id, title, cents, updated_at FROM admin_chats WHERE id = ? AND user_id = ?",
-        [id, userId],
+        "UPDATE admin_chats SET draft_id = ?, draft_from = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+        [draftId, from, now(), chatId, userId],
       );
-      return r ? { id: r.id, title: r.title, cents: r.cents ?? 0, updatedAt: r.updated_at } : null;
+    },
+    /** Claim a chat for one answer; false while another is being made. */
+    async begin(chatId: string): Promise<boolean> {
+      if ((await this.get(chatId))?.working) return false;
+      await run(
+        env.DB,
+        "UPDATE admin_chats SET work_beat = ?, work_tries = 0, updated_at = ? WHERE id = ? AND user_id = ?",
+        [now(), now(), chatId, userId],
+      );
+      return true;
+    },
+    async beat(chatId: string): Promise<void> {
+      await run(
+        env.DB,
+        "UPDATE admin_chats SET work_beat = ? WHERE id = ? AND user_id = ? AND work_beat IS NOT NULL",
+        [now(), chatId, userId],
+      );
+    },
+    async end(chatId: string): Promise<void> {
+      await run(
+        env.DB,
+        "UPDATE admin_chats SET work_beat = NULL, updated_at = ? WHERE id = ? AND user_id = ?",
+        [now(), chatId, userId],
+      );
+    },
+    /** Take over one answer whose page was closed, or null. */
+    async takeOver(): Promise<string | null> {
+      const r = await one<{ id: string; work_beat: string }>(
+        env.DB,
+        "SELECT id, work_beat FROM admin_chats WHERE user_id = ? AND work_beat < ? AND work_tries < ? ORDER BY work_beat LIMIT 1",
+        [userId, new Date(Date.now() - CUT_OFF_MS).toISOString(), MAX_TRIES],
+      );
+      if (!r) return null;
+      const got = await run(
+        env.DB,
+        "UPDATE admin_chats SET work_beat = ?, work_tries = work_tries + 1 WHERE id = ? AND work_beat = ?",
+        [now(), r.id, r.work_beat],
+      );
+      return (got.meta?.changes ?? 1) === 1 ? r.id : null;
     },
     /** What the chats have cost since the first of the month, at list price. */
     async monthCents(): Promise<number> {
@@ -117,7 +201,15 @@ export function chatStore(env: Env, userId: string) {
         "SELECT SUM(m.cents) AS c FROM admin_chat_messages m JOIN admin_chats a ON a.id = m.chat_id WHERE a.user_id = ? AND m.created_at >= ?",
         [userId, `${now().slice(0, 7)}-01`],
       );
-      return r?.c ?? 0;
+      const pieces = await all<{ usage: string }>(
+        env.DB,
+        "SELECT usage FROM drafts WHERE user_id = ? AND created_at >= ? AND id IN (SELECT draft_id FROM admin_chats WHERE draft_id IS NOT NULL)",
+        [userId, `${now().slice(0, 7)}-01`],
+      );
+      return (
+        (r?.c ?? 0) +
+        pieces.reduce((n, p) => n + (Number(parse<{ cents?: number }>(p.usage, {})?.cents) || 0), 0)
+      );
     },
     async messages(chatId: string): Promise<ChatMessage[]> {
       const rows = await all<{
