@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T12:11:10Z",
-  "run_id": "51782955766",
+  "requested_at": "2026-12-25T12:11:35Z",
+  "run_id": "51783002625",
   "method": "GET",
-  "path": "/v1/admin/find?q=%22Toyota+Motor%22&in=money",
+  "path": "/v1/admin/find?q=%22Ford+Motor+Company%22&in=money",
   "status": 200,
-  "body": "{\n  \"q\": \"\\\"Toyota Motor\\\"\",\n  \"ms\": 66,\n  \"money\": {\n    \"count\": 15,\n    \"total\": 315842408,\n    \"first\": [\n      \"Toyota Motor Manufacturing Canada Inc.: 110000000\",\n      \"Toyota Motor Manufacturing Canada Inc.: 70840000\",\n      \"Toyota Motor Manufacturing Canada Inc.: 58966600\",\n      \"Toyota Motor Manufacturing Canada Inc.: 55000000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
+  "body": "{\n  \"q\": \"\\\"Ford Motor Company\\\"\",\n  \"ms\": 87,\n  \"money\": {\n    \"count\": 22,\n    \"total\": 980929130,\n    \"first\": [\n      \"Ford Motor Company of Canada, Limited: 464500000\",\n      \"Ford Motor Company of Canada, Limited: 295000000\",\n      \"Ford Motor Company of Canada Limited: 102400000\",\n      \"Ford Motor Company of Canada Limited: 71600000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
