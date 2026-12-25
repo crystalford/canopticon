@@ -30,6 +30,7 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 | Admin: Chat, Overview, Traffic, Settings, Send it out, the brand book, the upload desk | `docs/areas/admin.md` |
 | Admin as a whole: the plan agreed on 24 December 2026, step by step | `docs/admin-plan.md` |
 | The Records desk: federal grants and contributions, how the file is loaded, cards made from one record | `docs/areas/records-desk.md` |
+| A page for one name: what it was paid and what was said about it | `docs/areas/names.md` |
 | The writing workspace, the research engines, Read it | `docs/areas/workspace.md` |
 | Research reports he hands over | `docs/harvest.md` (publish, then harvest, every time) |
 | Finding what to write next | `docs/scouting.md`, `docs/research-angles.md` |
