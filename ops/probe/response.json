@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T05:05:53Z",
-  "run_id": "51729163423",
+  "requested_at": "2026-12-25T05:06:16Z",
+  "run_id": "51729212849",
   "method": "GET",
-  "path": "/v1/admin/find?q=FCA+Canada&in=money",
+  "path": "/v1/admin/find?q=Chrysler&in=money",
   "status": 200,
-  "body": "{\n  \"q\": \"FCA Canada\",\n  \"ms\": 168,\n  \"money\": {\n    \"count\": 13,\n    \"total\": 541472156,\n    \"first\": [\n      \"FCA Canada Inc.: 529253318\",\n      \"FCA Canada Inc.: 2472663\",\n      \"FCA Canada Inc.: 2249631\",\n      \"FCA CANADA INC: 1800000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
+  "body": "{\n  \"q\": \"Chrysler\",\n  \"ms\": 72,\n  \"money\": {\n    \"count\": 3223,\n    \"total\": 57495035.75,\n    \"first\": [\n      \"PIONEER CHRYSLER JEEP (PIONEER GARAGE LIMITED): 840000\",\n      \"Tessonics Inc.: 499000\",\n      \"PIONEER CHRYSLER JEEP (PIONEER GARAGE LIMITED): 400000\",\n      \"DESMEULES DODGE CHRYSLER JEEP RAM FIAT INC: 324685\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
