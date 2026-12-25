@@ -384,6 +384,23 @@ export interface FileContradiction {
   status: "check" | "shown" | "dropped";
   note: string;
 }
+/** A story the site is following (2026-12-24, content/stories.json): its
+ *  pieces, the clips filed under its names, and its story file if it has one.
+ *  Served at /stories/<slug>. */
+export interface Story {
+  slug: string;
+  title: string;
+  dek: string;
+  field: string;
+  /** The piece whose photograph stands for the story. */
+  photo: string;
+  /** A story file (content/files) that belongs to it. */
+  file?: string;
+  /** The clips' story names filed here. */
+  clips: string[];
+  pieces: string[];
+}
+
 export interface StoryFile {
   slug: string;
   kind: "File";
@@ -544,6 +561,8 @@ interface Store {
   methods?: Record<string, Method>;
   probes?: Record<string, Probe>;
   proposals?: Record<string, Proposal>;
+  /** content/stories.json: what the site is following (2026-12-24). */
+  stories?: Story[];
   /** content/files/: story files (2026-12-09). */
   files?: Record<string, StoryFile>;
   brand?: BrandBook;
@@ -782,6 +801,16 @@ export interface BrandBook {
 export function brandBook(): BrandBook {
   return STORE.brand ?? { lines: [], entries: [] };
 }
+
+/** The stories as content/stories.json lists them. */
+export const storyDefs = (): Story[] => STORE.stories ?? [];
+
+export const storyDef = (slug: string): Story | null =>
+  storyDefs().find((s) => s.slug === slug) ?? null;
+
+/** The story a piece belongs to, if any. */
+export const storyOfPiece = (slug: string): Story | null =>
+  storyDefs().find((s) => s.pieces.includes(slug)) ?? null;
 
 export function allFiles(): StoryFile[] {
   return Object.values(STORE.files ?? {}).sort(

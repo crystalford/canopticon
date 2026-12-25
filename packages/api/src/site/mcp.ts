@@ -172,6 +172,7 @@ export function searchHits(query: string, kind?: string, limit = 10): Hit[] {
 const PAGE_PREFIXES = [
   "/articles/",
   "/papers/",
+  "/stories/",
   "/theories/",
   "/methods/",
   "/proposals/",

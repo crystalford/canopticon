@@ -9,7 +9,7 @@
 import { clipsBlock } from "../../clips/shelf";
 import { AUTHOR } from "../author";
 import type { Article, ArticleExtras, Paper } from "../content/store";
-import { filesOfPiece, lastChanged } from "../content/store";
+import { filesOfPiece, lastChanged, storyOfPiece } from "../content/store";
 import {
   article as articleBySlug,
   articleExtras,
@@ -42,6 +42,7 @@ import { withFigures } from "./figure";
 import { shortVersion } from "./glance";
 import { byline, kindLine, pieceHead, tagsOf } from "./head";
 import { readNext } from "./read-next";
+import { storyLineHtml } from "./stories";
 
 const COPY_ICON =
   '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex:none"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"></rect><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"></path></svg>';
@@ -358,6 +359,7 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     }),
     buildBlock(a),
     zoomHtml(a),
+    storyLineHtml(storyOfPiece(a.slug)),
     fileLinesHtml(a.slug),
     drawn
       ? `<div class="based"><span class="based-l">Theory</span><a href="/theories/${esc(drawn.slug)}">${esc(drawn.title)}</a></div>`
@@ -452,7 +454,14 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     title: a.headline || a.title,
     description: a.dek,
     path: `/articles/${a.slug}`,
-    nav: a.form === "Brief" ? "research" : "essays",
+    // A piece on a story, News or Checked is under Stories; an essay is an
+    // idea; any other brief is research.
+    nav:
+      storyOfPiece(a.slug) || a.news === true || a.news === "true" || a.series === "checked"
+        ? "stories"
+        : a.form === "Brief"
+          ? "research"
+          : "essays",
     progress: true,
     ogType: "article",
     mainClass: "long",

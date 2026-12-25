@@ -38,6 +38,7 @@ export function renderChecked(query: ListQuery = {}, opts: { signedIn?: boolean 
         title: "Checked",
         description: DESCRIPTION,
         path: "/checked",
+        nav: "checked",
         head: `<script type="application/ld+json">${JSON.stringify({
           "@context": "https://schema.org",
           "@type": "CollectionPage",

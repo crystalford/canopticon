@@ -8,7 +8,14 @@
 
 import { describe, expect, it } from "vitest";
 import app from "../src/index";
-import { allArticles, allPapers, libraryItems } from "../src/site/content/store";
+import {
+  type Article,
+  allArticles,
+  allPapers,
+  libraryItems,
+  storyOfPiece,
+} from "../src/site/content/store";
+import { PLACE_LIST } from "../src/site/types";
 
 const env = { LOG_LEVEL: "error" };
 const get = (path: string) => app.fetch(new Request(`http://test${path}`), env);
@@ -23,38 +30,39 @@ const SECTIONS = [
 ];
 
 describe("the sections", () => {
-  it("run in one order in the Library menu, the footer and the front page", async () => {
-    const html = await (await get("/")).text();
-    const order = (part: string) =>
-      [...part.matchAll(/href="(\/[a-z]+)"/g)]
-        .map((m) => m[1])
-        .filter((h) => SECTIONS.includes(h ?? ""));
-    const top = html.slice(
-      html.indexOf('aria-label="Primary"'),
-      html.indexOf("</details></nav>", html.indexOf('aria-label="Primary"')),
-    );
-    // The bar carries five (2026-12-01): Theories, Essays, Research,
-    // Methods and News; the Library menu after them carries every section.
-    const bar = top.slice(0, top.indexOf('class="nav-lib"'));
-    expect(order(bar)).toEqual(["/theories", "/essays", "/research", "/methods"]);
-    const menu = top.slice(top.indexOf('class="nav-lib"'));
-    expect(order(menu)).toEqual(SECTIONS);
-    const strip = html.slice(
-      html.indexOf('class="lad"'),
-      html.indexOf("</nav>", html.indexOf('class="lad"')),
-    );
-    expect(order(strip)).toEqual(SECTIONS);
-    // The footer (2026-12-01) groups the sections by purpose (Read, Use), so
-    // it carries every one of them rather than the top bar's order.
-    const foot = html.slice(html.indexOf('aria-label="Footer"'));
-    expect([...new Set(order(foot))].sort()).toEqual([...SECTIONS].sort());
+  it("sit under four places: one top bar on every page, each section a tab of its place", async () => {
+    for (const path of ["/", "/theories", "/library", "/articles/guess-before-you-look"]) {
+      const html = await (await get(path)).text();
+      const top = html.slice(
+        html.indexOf('aria-label="Primary"'),
+        html.indexOf("</nav>", html.indexOf('aria-label="Primary"')),
+      );
+      expect(
+        [...top.matchAll(/href="([^"]+)"/g)].map((m) => m[1]),
+        path,
+      ).toEqual(["/stories", "/ideas", "/videos", "/library"]);
+    }
+    // Every tab answers, with its own tab lit and its place lit in the bar.
+    for (const place of PLACE_LIST)
+      for (const [name, href] of place.tabs) {
+        const html = await (await get(href)).text();
+        expect(html, href).toContain(`<a href="${href}" aria-current="page">${name}</a>`);
+        expect(html, href).toContain(
+          `<a href="${place.path}" aria-current="page">${place.name}</a>`,
+        );
+      }
+    const tabs = PLACE_LIST.flatMap((p) => p.tabs.map(([, href]) => href));
+    for (const s of SECTIONS) expect(tabs).toContain(s);
+    // The footer carries every section too.
+    const front = await (await get("/")).text();
+    const foot = front.slice(front.indexOf('aria-label="Footer"'));
+    for (const t of tabs) expect(foot, t).toContain(`href="${t}"`);
   });
 
   it("each answers on its own address, and the old ones land there", async () => {
     for (const p of [...SECTIONS, "/questions", "/papers"])
       expect((await get(p)).status, p).toBe(200);
     for (const [from, to] of [
-      ["/ideas", "/lexicon"],
       ["/articles", "/essays"],
       ["/writing", "/essays"],
       ["/writing?kind=Paper&topic=housing", "/essays?topic=housing"],
@@ -66,6 +74,9 @@ describe("the sections", () => {
     }
   });
 });
+
+const onStory = (a: Article) =>
+  !!storyOfPiece(a.slug) || String(a.news) === "true" || a.series === "checked";
 
 describe("writing", () => {
   it("every article is an essay or a brief, and its Library row says the same", () => {
@@ -89,14 +100,15 @@ describe("writing", () => {
     expect(writing + research).not.toMatch(/class="pill[^"]*"[^>]*>Article</);
   });
 
-  it("a brief lights up Research in the top bar, an essay or paper Essays", async () => {
+  it("a brief from the research is under Library, an essay or paper under Ideas, a piece on a story under Stories", async () => {
     const cur = (html: string) =>
       /<nav aria-label="Primary"[\s\S]*?<a href="(\/[a-z]+)" aria-current="page"/.exec(html)?.[1];
-    const brief = allArticles().find((a) => a.form === "Brief" && !a.withdrawn);
-    const essay = allArticles().find((a) => a.form === "Essay" && !a.withdrawn);
-    expect(cur(await (await get(`/articles/${brief?.slug}`)).text())).toBe("/research");
-    expect(cur(await (await get(`/articles/${essay?.slug}`)).text())).toBe("/essays");
-    expect(cur(await (await get("/papers/krasis")).text())).toBe("/essays");
+    const brief = allArticles().find((a) => a.form === "Brief" && !a.withdrawn && !onStory(a));
+    const essay = allArticles().find((a) => a.form === "Essay" && !a.withdrawn && !onStory(a));
+    expect(cur(await (await get(`/articles/${brief?.slug}`)).text())).toBe("/library");
+    expect(cur(await (await get(`/articles/${essay?.slug}`)).text())).toBe("/ideas");
+    expect(cur(await (await get("/papers/krasis")).text())).toBe("/ideas");
+    expect(cur(await (await get("/articles/ottawas-battery-bet")).text())).toBe("/stories");
   });
 });
 
@@ -114,22 +126,27 @@ describe("papers", () => {
 });
 
 describe("one page system", () => {
-  it("every index page wears the same header: its path in the Library, one title, a rule", async () => {
+  it("every index page wears the same header: its path, one title, a rule", async () => {
     for (const [path, label] of [
-      ["/theories", "Library</a>"],
-      ["/essays", "Library</a>"],
-      ["/papers", "The McLuhan series"],
-      ["/research", "Library</a>"],
-      ["/lexicon", "Library</a>"],
-      ["/questions", 'href="/lexicon">Lexicon</a>'],
-      ["/methods", "Library</a>"],
-      ["/proposals", "Library</a>"],
-      ["/probes", "Library</a>"],
-      ["/news", "Collections"],
-      ["/checked", "Collections"],
-      ["/library", "Library"],
+      ["/stories", null],
+      ["/stories/car-industry", 'href="/stories">Stories</a>'],
+      ["/news", 'href="/stories">Stories</a>'],
+      ["/checked", 'href="/stories">Stories</a>'],
+      ["/files", 'href="/stories">Stories</a>'],
+      ["/ideas", null],
+      ["/theories", 'href="/ideas">Ideas</a>'],
+      ["/essays", 'href="/ideas">Ideas</a>'],
+      ["/papers", 'href="/ideas">Ideas</a>'],
+      ["/lexicon", 'href="/ideas">Ideas</a>'],
+      ["/methods", 'href="/ideas">Ideas</a>'],
+      ["/proposals", 'href="/ideas">Ideas</a>'],
+      ["/probes", 'href="/ideas">Ideas</a>'],
+      ["/videos", null],
+      ["/library", null],
+      ["/research", 'href="/library">Library</a>'],
+      ["/questions", 'href="/library">Library</a>'],
       ["/search", "Search"],
-      ["/topics/economy-and-markets", "Fields"],
+      ["/topics/economy-and-markets", "Subjects"],
       ["/tags/canada", 'href="/tags">Tags</a>'],
       ["/tags", "Tags"],
       ["/about", "The site"],
@@ -140,9 +157,10 @@ describe("one page system", () => {
       expect(html.match(/<h1[\s>]/g)?.length, path).toBe(1);
       expect(html, path).toMatch(/<h1 class="ph-t">/);
       expect(html, path).not.toContain('class="ph-n"');
-      expect(html.slice(html.indexOf('class="ph-k'), html.indexOf('class="ph-t"')), path).toContain(
-        label,
-      );
+      // A place's own page is the top of its path, so it shows none.
+      const above = html.slice(html.indexOf('<header class="ph">'), html.indexOf('class="ph-t"'));
+      if (label) expect(above, path).toContain(label);
+      else expect(above, path).not.toContain('class="ph-k');
     }
   });
 

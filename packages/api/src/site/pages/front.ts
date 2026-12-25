@@ -29,6 +29,7 @@ import { inline } from "../md";
 import { photoFor, photoImg } from "../photos";
 import { termMark } from "../term-mark";
 import { shortDate, topicSlug } from "../theme";
+import { PLACE_LIST, type PlaceId } from "../types";
 import { chainHtml } from "./about";
 import { checkedEntries } from "./checked";
 import {
@@ -144,7 +145,7 @@ function topSection(): { html: string; shown: Set<string> } {
   const all = [...(lead ? [lead] : []), ...rest];
   if (!all.length) return { html: "", shown: new Set() };
   return {
-    html: `<section class="fp-top" aria-labelledby="fp-new"><div class="sec-h fp-sh"><h2 id="fp-new">${heading}</h2><a href="/news" class="sec-a">All news</a></div>${lead ? photoCard(lead, true) : ""}<div class="pho-row">${rest.map((e) => photoCard(e)).join("")}</div></section>`,
+    html: `<section class="fp-top" aria-labelledby="fp-new"><div class="sec-h fp-sh"><h2 id="fp-new">${heading}</h2><a href="/stories" class="sec-a">All stories</a></div>${lead ? photoCard(lead, true) : ""}<div class="pho-row">${rest.map((e) => photoCard(e)).join("")}</div></section>`,
     shown: new Set(all.map((e) => e.route)),
   };
 }
@@ -266,91 +267,40 @@ function masthead(hero: Hero): string {
   return `<section class="hero" aria-labelledby="mast-h"><picture><source media="(max-width: 700px)" srcset="/hero/${hero.photo}-phone.webp" /><img src="/hero/${hero.photo}.webp" alt="${esc(p.alt)}" style="object-position:${p.at}" fetchpriority="high" decoding="async" /></picture><h1 id="mast-h" class="hero-h">${esc(hero.line)} <span${hero.then.length < 16 ? ' class="nb"' : ""}>${esc(hero.then)}</span></h1><a class="hero-c" href="${esc(p.href)}" rel="noopener">${esc(p.credit)}</a><nav class="hero-n" aria-label="More lines">${arrow(near.before, "Previous line", "M15 5l-7 7 7 7")}${arrow(near.after, "Next line", "M9 5l7 7-7 7")}</nav></section>`;
 }
 
-/** One small drawing per section, in the line weight of the theory figures:
- *  a loop, lines of text, a magnifier over a page, a letter pair, a track,
- *  a spark. */
+/** One small drawing per place, in the line weight of the theory figures. */
 const svg = (d: string) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICONS = {
-  theories: svg(
-    '<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4v4h-4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+  stories: svg(
+    '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   ),
-  essays: svg('<path d="M5 6h14M5 10h14M5 14h9M5 18h6"/>'),
-  research: svg(
-    '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v4h4v3"/><circle cx="16" cy="16" r="3"/><path d="m18.2 18.2 2.3 2.3"/>',
-  ),
-  lexicon: svg(
-    '<path d="m4 18 4.5-12L13 18M5.7 14h5.6"/><path d="M15.5 12.5c.6-.6 1.4-1 2.3-1 1.6 0 2.7 1 2.7 2.6V18M20.5 15.2c-3.6 0-5 .7-5 1.6 0 .8.6 1.3 1.6 1.3 1.8 0 3.4-1.1 3.4-2.9"/>',
-  ),
-  methods: svg(
-    '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h3M14 12h3"/>',
-  ),
-  proposals: svg(
+  ideas: svg(
     '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>',
   ),
-  probes: svg(
-    '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
-  ),
+  videos: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l5-2.8z"/>'),
   library: svg(
     '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M14 16.5h5M16.5 14v5"/>',
   ),
 };
 
-/** The ways in (2026-12-22): the seven sections and the Library as tiles,
- *  then the seven fields and the tags as one line of links. No counts: what
- *  a section is for says more than how full it is. */
-function sectionsSection(): string {
-  const steps: Array<[string, string, string, string]> = [
-    [
-      "/theories",
-      "Theories",
-      "The ideas: named, stated formally and graded by their evidence.",
-      ICONS.theories,
-    ],
-    ["/essays", "Essays", "The arguments, short and long.", ICONS.essays],
-    [
-      "/research",
-      "Research",
-      "The evidence: reports kept whole, and briefs written from them.",
-      ICONS.research,
-    ],
-    [
-      "/lexicon",
-      "Lexicon",
-      "The words: terms coined here, defined, and the questions left open.",
-      ICONS.lexicon,
-    ],
-    [
-      "/methods",
-      "Methods",
-      "The tools: procedures built from the theories, to run by hand or in an AI tool.",
-      ICONS.methods,
-    ],
-    [
-      "/proposals",
-      "Proposals",
-      "Ideas argued: what has been tried, how it would work, and a demo.",
-      ICONS.proposals,
-    ],
-    ["/probes", "Probes", "Ideas in progress: stories, scenes, probes and poems.", ICONS.probes],
-    [
-      "/library",
-      "Library",
-      "Everything in one list, with filters by type, field and tag.",
-      ICONS.library,
-    ],
-  ];
-  const strip = steps
-    .map(
-      ([href, name, what, icon]) =>
-        `<a href="${href}" class="lad-s${href === "/library" ? " lad-lib" : ""}"><span class="lad-i" aria-hidden="true">${icon}</span><span class="lad-t">${name}</span><span class="lad-d">${what}</span></a>`,
-    )
-    .join("");
-  const byField = [
+/** The ways in (2026-12-24): the same four places as the top bar, each with
+ *  what it is for, then the subjects and the tags as one line of links. */
+function placesSection(): string {
+  const what: Record<PlaceId, string> = {
+    stories: "What is being followed, each story with its pieces and video in one place.",
+    ideas: "Named patterns, the essays that argue them, and the methods built from them.",
+    videos: "Clips from Parliament and other public recordings, with the words.",
+    library: "Everything on the site, by subject and by kind, with the research behind it.",
+  };
+  const strip = PLACE_LIST.map(
+    (p) =>
+      `<a href="${p.path}" class="lad-s"><span class="lad-i" aria-hidden="true">${ICONS[p.id]}</span><span class="lad-t">${p.name}</span><span class="lad-d">${what[p.id]}</span></a>`,
+  ).join("");
+  const bySubject = [
     ...fields().map((f) => `<a href="/topics/${esc(topicSlug(f.name))}">${esc(f.name)}</a>`),
     `<a href="/tags">Tags</a>`,
   ].join("");
-  return `<section class="sec fp-dir" aria-labelledby="k-h"><div class="sec-h"><h2 id="k-h">What’s here</h2><a href="/about" class="sec-a">About the site</a></div><nav class="lad" aria-label="Sections">${strip}</nav><nav class="fp-fields" aria-label="Fields"><span>By field</span>${byField}</nav></section>`;
+  return `<section class="sec fp-dir" aria-labelledby="k-h"><div class="sec-h"><h2 id="k-h">What’s here</h2><a href="/about" class="sec-a">About the site</a></div><nav class="lad" aria-label="Places">${strip}</nav><nav class="fp-fields" aria-label="Subjects"><span>By subject</span>${bySubject}</nav></section>`;
 }
 
 export function renderFront(opts: { signedIn?: boolean; hero?: Hero } = {}): string {
@@ -392,7 +342,7 @@ export function renderFront(opts: { signedIn?: boolean; hero?: Hero } = {}): str
       const shown = new Set(top.shown);
       const l = latest(shown);
       for (const r of l.shown) shown.add(r);
-      return `${masthead(opts.hero ?? heroFor())}${top.html}${videoSection(recentClips(4))}${l.html}${theoriesSection(theories, shown)}${methodsSection(shown)}${chainSection()}${essaysSection(shown)}${collectionsSection()}${sectionsSection()}${wordsSection()}`;
+      return `${masthead(opts.hero ?? heroFor())}${top.html}${videoSection(recentClips(4))}${l.html}${theoriesSection(theories, shown)}${methodsSection(shown)}${chainSection()}${essaysSection(shown)}${collectionsSection()}${placesSection()}${wordsSection()}`;
     })(),
   });
 }

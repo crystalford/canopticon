@@ -962,34 +962,77 @@ details.cq-day > summary::-webkit-details-marker { display: none; }
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current="page"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--cobalt); text-decoration-thickness: 2px; text-underline-offset: 9px; }
 .hd-in { position: relative; }
-.nav-lib > summary { list-style: none; cursor: pointer; padding: 6px 0; display: inline-flex; align-items: center; gap: 5px; }
-.nav-lib > summary::-webkit-details-marker { display: none; }
-.nav-lib > summary::after { content: "\\25be"; font-size: 10px; color: var(--muted); }
-.nav-lib > summary:hover, .nav-lib[open] > summary { color: var(--ink); }
-.nav-lib > summary[aria-current="page"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--cobalt); text-decoration-thickness: 2px; text-underline-offset: 9px; }
-.nav-p { position: absolute; z-index: 40; top: calc(100% + 6px); left: 32px; right: 32px; display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 20px 28px; padding: 22px 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card); white-space: normal; line-height: 1.3; }
-.nm-c { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.nm-h { margin: 0 0 6px; font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
-.nm-c .nm-h:not(:first-child) { margin-top: 14px; }
-.nm-c a { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; margin: 0 -8px; border-radius: 8px; color: var(--ink); font-weight: 500; text-decoration: none; }
-.nm-c a:hover { background: var(--press); }
-.nm-c a[aria-current="page"] { background: var(--cobalt-soft); color: var(--cobalt-ink); text-decoration: none; }
-.nm-j { font-size: var(--t-xs); font-weight: 400; color: var(--muted); }
+@media (max-width: 430px) { .hd-in .nav { gap: 22px; } }
+@media (max-width: 350px) { .hd-in .nav { gap: 16px; } }
+/* A place's pages, as chips under its heading; on a phone a row to swipe. */
+.ptabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.ptabs a { display: inline-flex; align-items: center; height: 36px; padding: 0 15px; border: 1px solid var(--hair); border-radius: 999px; background: var(--card); color: var(--ink); font-size: var(--t-ui); font-weight: 500; white-space: nowrap; text-decoration: none; }
+.ptabs a:hover { border-color: var(--rule-2); }
+.ptabs a:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.ptabs a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--card); font-weight: 600; }
+/* A narrower choice under the tabs: quiet words, the chosen one underlined. */
+.ptabs.sub { gap: 6px 20px; margin: 0 0 22px; }
+.ph .ptabs.sub { margin: 22px 0 0; }
+.ptabs.sub a { height: auto; padding: 5px 0; border: 0; border-radius: 0; background: none; color: var(--muted); }
+.ptabs.sub a:hover { color: var(--ink); }
+.ptabs.sub a[aria-current] { background: none; color: var(--ink); text-decoration: underline; text-decoration-color: var(--cobalt); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+/* Stories: the newest on its photograph, the rest in rows. */
+.sy-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; margin-top: 12px; }
+a.sy-row { display: flex; gap: 22px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--hair); color: var(--ink); text-decoration: none; }
+.sy-i { flex: 0 0 200px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: var(--tint); }
+.sy-i img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sy-b { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sy-t { font-size: var(--t-xl); line-height: 1.15; font-weight: 700; letter-spacing: -.03em; text-wrap: balance; }
+a.sy-row:hover .sy-t { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+a.sy-row:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 4px; border-radius: 12px; }
+.sy-d { font-size: var(--t-ui); line-height: 1.45; color: var(--ink-2); }
+.sy-m { font-size: var(--t-sm); color: var(--muted); }
+.sy-under { margin-top: 16px; }
+.sy-said { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.sy-q { margin: 0; padding: 20px 22px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card); }
+.sy-q blockquote { margin: 0; padding: 0; border: 0; font-size: var(--t-lg); line-height: 1.35; font-weight: 500; letter-spacing: -.015em; color: var(--ink); text-wrap: pretty; }
+.sy-q blockquote span { color: var(--muted); }
+.sy-q figcaption { margin-top: 12px; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+.sy-more { margin: 16px 0 0; font-size: var(--t-ui); color: var(--ink-2); }
+.clip-entr .ent-c { position: relative; overflow: hidden; }
+.clip-entr .ent-c img { width: 100%; height: 100%; object-fit: cover; }
+.ptabs + .clip-news { margin-top: 34px; }
+/* The other ways into the ideas. */
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 64px; }
+a.ways-a { display: flex; justify-content: space-between; gap: 16px; padding: 20px 22px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card); color: var(--ink); text-decoration: none; }
+a.ways-a:hover { border-color: var(--rule-2); }
+.ways-a > span:first-child { display: flex; flex-direction: column; gap: 5px; }
+.ways-a b { font-size: var(--t-lg); letter-spacing: -.02em; }
+.ways-a span span { font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+.ways-n { font-size: var(--t-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The Library as it opens: one search, then the subjects and the kinds. */
+.lw-s { display: flex; gap: 10px; max-width: 720px; margin-top: 26px; }
+.lw-s input { flex: 1 1 auto; min-width: 0; height: 54px; box-sizing: border-box; padding: 0 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: var(--t-body); }
+.lw-s input:focus { outline: 2px solid var(--cobalt); outline-offset: 1px; }
+.lw-s button.btn { height: 54px; padding: 0 22px; border-radius: 14px; }
+.lw-n { max-width: 64ch; margin: 12px 0 0; font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); }
+.lw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; margin-top: 34px; }
+.lw h2 { margin: 0 0 8px; font-size: var(--t-xl); font-weight: 700; letter-spacing: -.03em; }
+.lw a { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 11px 0; border-top: 1px solid var(--hair); color: var(--ink); font-weight: 600; letter-spacing: -.012em; text-decoration: none; }
+.lw a:hover { color: var(--cobalt-ink); }
+.lw a span { font-size: var(--t-ui); font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lw-h { margin: 52px 0 0; font-size: var(--t-xl); font-weight: 700; letter-spacing: -.03em; }
 @media (max-width: 860px) {
-  .nav-p { left: 16px; right: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 75vh; overflow: auto; }
-  .nav-lib > summary { padding: 8px 0 12px; }
+  .sy-rows, .sy-said, .ways, .lw { grid-template-columns: minmax(0, 1fr); }
+  .lw section + section { margin-top: 34px; }
 }
-@media (max-width: 520px) {
-  .nav-p { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 18px; padding: 16px; }
-}
-@media (max-width: 430px) {
-  .hd-in .nav { gap: 12px; font-size: var(--t-sm); }
-  /* Seven items do not fit a phone's width (Videos joined the bar
-     2026-12-08); Methods stays one tap away in the Library menu. */
-  .hd-in .nav .nav-m { display: none; }
-}
-@media (max-width: 370px) {
-  .hd-in .nav { gap: 8px; }
+@media (max-width: 640px) {
+  .ptabs { flex-wrap: nowrap; margin: 18px -16px 0; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+  .ptabs::-webkit-scrollbar { display: none; }
+  .ptabs.sub { margin: 0 -16px 16px; gap: 18px; }
+  .ph .ptabs.sub { margin: 16px -16px 0; }
+  a.sy-row { gap: 14px; padding: 14px 0; }
+  .sy-i { flex-basis: 104px; border-radius: 10px; }
+  .sy-t { font-size: var(--t-lg); }
+  .sy-d { display: none; }
+  .sy-q { padding: 16px; }
+  .ways { margin-top: 44px; gap: 10px; }
+  .lw-s input, .lw-s button.btn { height: 50px; }
 }
 /* Search looks like what it opens: a quiet field with a magnifier. */
 .hd-search { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; height: 34px; min-width: 180px; padding: 0 12px 0 10px; border: 1px solid var(--hair); border-radius: 10px; background: var(--card); font-size: var(--t-ui); font-weight: 500; color: var(--muted); white-space: nowrap; }

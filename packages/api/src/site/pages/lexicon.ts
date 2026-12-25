@@ -9,7 +9,7 @@ import type { Idea } from "../content/store";
 import { allTheories, glossary, libraryItems, sayOf, terms, theory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { termMark } from "../term-mark";
-import { trailTo } from "../types";
+import { placeTabs, trailTo } from "../types";
 import { termCard } from "./entry";
 import { glossarySection, glossarySetLd } from "./glossary";
 import { theoryCard } from "./theories";
@@ -189,7 +189,7 @@ export function renderLexicon(opts: { signedIn?: boolean } = {}): string {
     title: "Lexicon",
     trail: trailTo({ section: "lexicon" }),
     dek: "Every term coined at Canopticon, with the sentence that defines it, how to say it and where it was first stated. Each links to its own page, with the questions it answers, examples, how it differs from existing terms and how to cite it.",
-    after: `<nav class="ph-toc" aria-label="Sections">${toc}</nav>`,
+    after: `${placeTabs("/lexicon")}<nav class="ph-toc" aria-label="Sections">${toc}</nav>`,
   })}
 ${sections}
 <a href="/questions" class="open-line"><span class="open-n tnum">${libraryItems().filter((r) => r.kind === "Open problem").length}</span><span><strong>Open questions.</strong> What the research raised and could not settle, each with what is known and what is missing.</span><span aria-hidden="true" class="open-arrow">\u2192</span></a>

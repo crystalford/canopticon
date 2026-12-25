@@ -351,7 +351,7 @@ export const SITE_JS = `(function () {
     var phrase = function (p) {
       if (!p.length) return "anything on the site";
       if (p.length === 1) return p[0];
-      return p.length + " fields";
+      return p.length + " subjects";
     };
     var kindPhrase = function (k) {
       if (!k.length) return "";
@@ -523,6 +523,12 @@ export const SITE_JS = `(function () {
     d.querySelectorAll("details.more[open]").forEach(function (m) { m.removeAttribute("open"); var s = m.querySelector("summary"); if (s) s.focus(); });
   });
 
+  // The lit tab of a place in view, on a phone where the row scrolls.
+  d.querySelectorAll(".ptabs a[aria-current]").forEach(function (a) {
+    var r = a.parentNode;
+    if (r.scrollWidth > r.clientWidth) r.scrollLeft = a.offsetLeft - r.offsetLeft - 16;
+  });
+
   // ---- list filters (pages/listing.ts) -----------------------------------------
   // The Library's side filters arrive open (whole without a script); on a
   // narrow screen they fold behind their summary. A filter menu closes when
@@ -530,10 +536,10 @@ export const SITE_JS = `(function () {
   if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches)
     d.querySelectorAll("details.frail[open]").forEach(function (x) { x.removeAttribute("open"); });
   d.addEventListener("click", function (e) {
-    d.querySelectorAll("details.fdd[open], details.nav-lib[open]").forEach(function (x) { if (!x.contains(e.target)) x.removeAttribute("open"); });
+    d.querySelectorAll("details.fdd[open]").forEach(function (x) { if (!x.contains(e.target)) x.removeAttribute("open"); });
   });
   d.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") d.querySelectorAll("details.fdd[open], details.nav-lib[open]").forEach(function (x) { x.removeAttribute("open"); });
+    if (e.key === "Escape") d.querySelectorAll("details.fdd[open]").forEach(function (x) { x.removeAttribute("open"); });
   });
 
   // ---- mark useful (this browser only) ------------------------------------------

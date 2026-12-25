@@ -5,6 +5,7 @@
 
 import { type SaidAnswer, excerpt, saidSourceName, searchedWords } from "../../clips/said";
 import { esc, pageHead, shell } from "../layout";
+import { placeTabs } from "../types";
 
 const dayLong = (d: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(d)
@@ -91,7 +92,8 @@ export function renderSaid(
 
   const body = `${pageHead({
     title: "Search what was said",
-    label: "Videos",
+    trail: [["Videos", "/videos"], ["What was said"]],
+    after: placeTabs("/said"),
     dek: "Type the words and find who said them: every Question Period in the House of Commons since 2016, and the recordings of Parliament, the Prime Minister, the US government, the United Nations and others read for this site's videos.",
   })}<div class="col-wide said">${form}${results}<p class="clip-src">Hansard is the House of Commons' published record. The recordings' words are their own captions or a machine transcript, and can be wrong: check the recording before quoting it. House and Senate video is used under the Speakers' permission: shown accurately, not as an official record, and not for financial gain.</p></div>`;
   return shell({

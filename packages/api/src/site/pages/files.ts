@@ -224,6 +224,7 @@ export function renderFile(
     title: f.title,
     description: f.dek,
     path: route,
+    nav: "stories",
     ogType: "article",
     mainClass: "long",
     signedIn,
@@ -242,13 +243,14 @@ export function renderFiles(opts: { signedIn?: boolean } = {}): string {
     .join("");
   const body = `${pageHead({
     title: "Story files",
-    label: "Files",
+    trail: [["Stories", "/stories"], ["Story files"]],
     dek: "One file for each running story. It keeps what each side has said, the figures, the dates and the video from Parliament, with the pieces that look into it, and grows as the story goes on.",
   })}<div class="col"><ul class="sf-list">${rows}</ul></div>`;
   return shell({
     title: "Story files",
     description: DESCRIPTION,
     path: "/files",
+    nav: "stories",
     signedIn: opts.signedIn ?? false,
     head: '<link rel="alternate" type="text/markdown" href="/files.md" />',
     body,

@@ -167,7 +167,7 @@ describe("follow — double opt-in with a consent record (CASL)", () => {
     expect(consent.topics).toEqual(["Health", "Politics & power"]);
     // The sentence the page showed for these picks, word for word.
     expect(consent.wording).toBe(
-      "By subscribing you agree to receive Canopticon's weekly email from Chris Telford, covering 2 fields. You'll confirm by email first, and you can unsubscribe at any time with one click. Contact: canopticon.com",
+      "By subscribing you agree to receive Canopticon's weekly email from Chris Telford, covering 2 subjects. You'll confirm by email first, and you can unsubscribe at any time with one click. Contact: canopticon.com",
     );
     expect(String(consent.at)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });

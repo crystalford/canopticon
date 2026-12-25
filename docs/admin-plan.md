@@ -16,7 +16,7 @@ The full version he read is the Claude Doc "Canopticon Admin: the full plan". Th
 |---|---|---|
 | 1. One chat | Research, claims, close reading and uploads move into the chat; Writing leaves the menu | Built 24 December 2026 (`docs/areas/admin.md`) |
 | 2. Five places | The new menu and Home, the old pages inside it | Built 24 December 2026 (`docs/areas/admin.md`) |
-| 3. One search | Money, what was said, video and research in one box | After the public site's menu |
+| 3. One search | Money, what was said, video and research in one box | Next |
 | 4. Stories | The story page, for a single story first, shown to him before the rest | |
 | 5. Add-ons | The switches, and a page for each | |
 | 6. Published | What is live, its numbers, and sending it out | |
@@ -28,4 +28,4 @@ Editing the text of older pieces from the chat fits after step 1. The clipper ke
 
 **Hidden, not deleted** (24 December 2026, his "Okay, great"): the close-up tests and This week in Parliament. Nothing links to them; `/admin/clips/closeups` and `/admin/clips/week` still open.
 
-**Asked for next, before step 3:** the public site's menu, "a little bit scrambled … kind of the old structure". Shown to him as a mock before anything public changes.
+**The public site's menu** was asked for next, before step 3, and built the same night in the same shape: Stories, Ideas, Videos, Library (`docs/areas/site.md`). Step 4's story page in Admin works on the same stories (`content/stories.json`).

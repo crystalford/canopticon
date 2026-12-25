@@ -10,7 +10,7 @@ import { allTags } from "../data";
 import { esc, pageHead, shell } from "../layout";
 import { passageHref } from "../md";
 import { topicSlug } from "../theme";
-import { trailTo } from "../types";
+import { placeTabs, trailTo } from "../types";
 import { type ListQuery, renderListing } from "./listing";
 
 /** Tag notes appear only where the author wrote one; every field has its
@@ -19,7 +19,7 @@ const TAG_NOTES: Record<string, string> = {
   McLuhan:
     "The record's largest line of work: a seven-paper series that takes McLuhan's \"sense ratios\" literally, the research documents that test it, and the concepts it named. They share one question: whether the balance of the senses is a physiological fact that media, drugs and illness each re-temper.",
   Canada:
-    "Everything on Canada, across every field: the economy, politics and power, and its media.",
+    "Everything on Canada, across every subject: the economy, politics and power, and its media.",
 };
 
 /** A field's page, or (with `tag`) a tag's page (2026-12-01): the Library's
@@ -96,7 +96,7 @@ export function renderTopic(
         : {
             follow: `/follow?topic=${encodeURIComponent(topic)}`,
             rss: feed,
-            label: "Follow this field",
+            label: "Follow this subject",
           },
       fixed: tag ? { tag: topic } : { field: topic },
       facets: tag ? ["type", "field", "collection", "len"] : ["type", "tag", "collection", "len"],
@@ -112,6 +112,7 @@ export function renderTopic(
           note ??
           `Everything Canopticon has on ${topic}: theories, essays, research documents, terms and open questions.`,
         path: base,
+        nav: "library",
         head: `<link rel="alternate" type="application/rss+xml" title="${esc(topic)} · Canopticon" href="${feed}" />\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
       },
     },
@@ -126,7 +127,8 @@ export function renderTags(opts: { signedIn?: boolean } = {}): string {
   const body = `${pageHead({
     title: "Tags",
     trail: trailTo({ tags: true }),
-    dek: "Tags are open labels under the seven fields: a place, a person, a subject that runs across fields. Each has its own page and feed. Following by email is by field.",
+    after: placeTabs("/tags"),
+    dek: "Tags are open labels under the seven subjects: a place, a person, a question that runs across several. Each has its own page and feed. Following by email is by subject.",
   })}<div class="tagchips big">${tags
     .map(
       (t) =>
@@ -137,6 +139,7 @@ export function renderTags(opts: { signedIn?: boolean } = {}): string {
     title: "Tags",
     description: "Every tag on Canopticon, with how many pieces carry it.",
     path: "/tags",
+    nav: "library",
     signedIn: opts.signedIn ?? false,
     body,
   });

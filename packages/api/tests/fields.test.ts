@@ -68,7 +68,8 @@ describe("the footer, Follow and About", () => {
     const foot = html.slice(html.indexOf('<footer class="ft">'));
     expect(foot).toContain(SITE_LINE);
     expect(foot).toContain('action="/follow"');
-    for (const h of ["Read", "Use", "Follow", "The site"]) expect(foot).toContain(`>${h}</span>`);
+    for (const h of ["Stories", "Ideas", "Library", "The site"])
+      expect(foot).toContain(`>${h}</span>`);
     expect(foot).toContain('href="/checked"');
   });
 
@@ -77,7 +78,7 @@ describe("the footer, Follow and About", () => {
     expect(html).toContain("data-allkinds");
     for (const t of ["Everything", "News", "New methods", "New theories"])
       expect(html).toContain(`>${t}</span>`);
-    expect(html).toContain("Choose fields");
+    expect(html).toContain("Choose subjects");
   });
 
   it("says what the site is for, shows one chain, and leaves out the plumbing", async () => {
