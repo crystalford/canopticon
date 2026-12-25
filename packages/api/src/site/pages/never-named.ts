@@ -87,7 +87,7 @@ export function renderNeverNamed(d: NeverNamed | null, opts: { signedIn?: boolea
 export function neverNamedMarkdown(d: NeverNamed | null): string {
   if (!d) return `# ${TITLE}\n\nThe file is being loaded again. Try in a few minutes.\n`;
   const line = (c: Counted) =>
-    `- ${money(c.total)}: ${c.name}. ${c.number ? `${filedAs(c)}. ` : ""}${c.what} ${many(c.n, "agreement")} ${years(c)}.${c.latest ? ` Named ${n(c.times ?? 0)} ${c.times === 1 ? "time" : "times"}, the latest on ${c.latest.day}.` : ""} Searched for in Hansard as: ${c.said.join("; ")}.`;
+    `- ${c.name}: ${money(c.total)}. ${c.number ? `${filedAs(c)}. ` : ""}${c.what} ${many(c.n, "agreement")} ${years(c)}.${c.latest ? ` Named ${n(c.times ?? 0)} ${c.times === 1 ? "time" : "times"}, the latest on ${c.latest.day}.` : ""} Searched for in Hansard as: ${c.said.join("; ")}.`;
   return `${[
     `# ${TITLE}`,
     "",
