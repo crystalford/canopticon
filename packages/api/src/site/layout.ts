@@ -209,6 +209,7 @@ function footer(): string {
   ])}${col("Library", [
     ["/library", "Everything"],
     ["/research", "Research"],
+    ["/paid", "Search federal payments"],
     ["/questions", "Open questions"],
     ["/tags", "Tags"],
     ["/about#use", "Connect an AI tool"],
@@ -241,7 +242,7 @@ export const GTAG_INIT =
  *  the House's and Senate's terms bar use of their video for financial gain, and
  *  CPAC's and the outlets' clips are used as fair dealing, never monetised. */
 export const ADSENSE_CLIENT = "ca-pub-7885903182885218";
-const NO_ADS_PATHS = /^\/(clips|videos|embed|said|files|admin|op|card)(\/|$|\.|\?)/;
+const NO_ADS_PATHS = /^\/(clips|videos|embed|said|paid|files|admin|op|card)(\/|$|\.|\?)/;
 export function adsAllowed(
   a: Pick<ShellArgs, "path" | "body" | "signedIn" | "app" | "noindex">,
 ): boolean {

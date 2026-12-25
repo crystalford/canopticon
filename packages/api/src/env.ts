@@ -122,6 +122,8 @@ export interface Env {
   // Mail. Absent means nothing sends — see lib/email.ts on why that is the
   // deliberate behaviour rather than a half-configured one. The sending
   // domain must also be verified with the provider or every send is rejected.
+  /** How often one visitor may use the public payments search (wrangler.toml). */
+  OPEN_SEARCH?: { limit(a: { key: string }): Promise<{ success: boolean }> };
   RESEND_API_KEY?: string;
   /** The sender's postal address, printed in every email. Canada's anti-spam
    *  law requires one in the consent request and in every message, so with

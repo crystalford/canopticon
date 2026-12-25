@@ -52,6 +52,13 @@ database_id = "RECORDS_ID_FILLED_BY_THE_DEPLOY"
 
 # R2 buckets — created via deploy workflow with
 # `wrangler r2 bucket create canopticon-files`.
+# The public payments search (/paid, 2026-12-25): one visitor, thirty new
+# searches a minute. Counted by Cloudflare; nothing about a visitor is stored.
+[[ratelimits]]
+name = "OPEN_SEARCH"
+namespace_id = "2612"
+simple = { limit = 30, period = 60 }
+
 [[r2_buckets]]
 binding = "FILES"
 bucket_name = "canopticon-files"

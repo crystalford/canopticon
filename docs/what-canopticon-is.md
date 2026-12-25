@@ -2,6 +2,14 @@
 
 **Work in progress. Nothing here is decided, and nothing is to be built from it until Chris says so.** It is written down so the question does not have to be started from nothing each time it comes back. Entries are dated; the later one wins.
 
+## 25 December 2026
+
+Asked who the one other person would be, Chris said it is "more like just, open for people to sign up and make their own account", as "a editor or publisher or just a member", and that "we're not there yet". Then, on the weekly email: "it's better for people to become members rather than just subscribe to some, weekly email, which I don't even think I want to do anymore because I can't really stand by yet the content". And on where it has to get to: "it kind of does need to be set up almost like a system that's automated, but with a high bar for quality."
+
+**Suggested back to him, and not decided:** start with members, before writers and editors. A free account follows a name (a company, a politician, a town), keeps what it finds and makes a card; those exist in his own Admin already. Being told when a followed name gets money or comes up in the House takes the place of the weekly email, because it does not wait on anything being written. Payments, quotes and alerts can run by themselves since code can check them against the record; a piece that makes a point needs a person to approve it. One thing automated at a time.
+
+**He said go ahead to the first step**, the payments search with no account, and it is live at `/paid`. "That's just one tool, right? So we could think of other tools that we could build into it … some searchable databases", and "stuff that nobody else is doing", by matching one with another.
+
 ## 24 December 2026
 
 Chris said to start on this: "I guess start the platform idea. I'm a little hesitant, but we might as well go for it." **What is built so far** is the first version of the chat-based Admin, for him alone.
