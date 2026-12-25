@@ -346,7 +346,7 @@ describe("the uploads page", () => {
     expect(old.status).toBe(302);
     expect(old.headers.get("location")).toBe("/admin/uploads?done=Kept");
     const res = await app.fetch(await signedIn("/admin/uploads"), envWith(db));
-    expect(await res.text()).toContain('<a href="/admin/chat" class="adm-l on"');
+    expect(await res.text()).toContain('<a href="/admin" class="adm-l on"');
   });
 });
 

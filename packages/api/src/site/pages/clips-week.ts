@@ -48,6 +48,6 @@ export function renderWeekPage(a: {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("published", body),
   });
 }

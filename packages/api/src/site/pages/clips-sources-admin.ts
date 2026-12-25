@@ -245,7 +245,7 @@ export function renderSourcesAdmin(a: SourcesPage): string {
         .join("")}</ul></section>`,
   ).join("");
   const body = `${adminHead(
-    "Clips",
+    "Clip sources",
     "Every source the clipper watches: switch one off and it is no longer looked at (what it already found stays); Check now looks at one straight away, in the background.",
   )}${clipsTabs("sources")}${note}${strip}${radar}${hoursForm}<p class="adm-k sx-cost">${esc(costNote)} The numbers cover the last 7 days.</p>${groups}${ranking}`;
   return shell({
@@ -256,6 +256,6 @@ export function renderSourcesAdmin(a: SourcesPage): string {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("settings", body),
   });
 }

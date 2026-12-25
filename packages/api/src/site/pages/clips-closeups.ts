@@ -38,6 +38,6 @@ export function renderCloseups(tests: Array<CloseupTest & { clip: ClipRow | null
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("published", body),
   });
 }

@@ -465,10 +465,10 @@ const signIn = (path: string) =>
     links: [{ href: `/op/login?next=${encodeURIComponent(path)}`, label: "Sign in" }],
   });
 
-// Admin's Overview (2026-12-08): the day's clip, what is coming up, and what
-// ran. The desk that was here is Writing, at /admin/write.
-app.get("/admin", async (c) => {
-  if (!signedIn(c)) return html(signIn("/admin"), { status: 401 });
+// Admin's Home (2026-12-24, five places): the chat, what needs him, and the
+// stories with nothing written. What ran is at /admin/today.
+app.get("/admin/today", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/today"), { status: 401 });
   const { homeData } = await import("./admin-home");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const [home, waiting] = await Promise.all([
@@ -483,23 +483,24 @@ app.get("/admin", async (c) => {
     }),
   );
 });
-
-// Admin's chat (2026-12-24, src/chat/): ask for a change, see it, publish it.
-app.get("/admin/chat", async (c) => {
-  if (!signedIn(c)) return html(signIn("/admin/chat"), { status: 401 });
+app.get("/admin/chat", (c) => c.redirect(`/admin${new URL(c.req.url).search}`, 302));
+app.get("/admin", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin"), { status: 401 });
   const { chatStore } = await import("../chat/store");
   const { renderChatHome } = await import("./pages/chat");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const store = userId ? chatStore(c.env, userId) : null;
-  const [chats, waiting, monthCents, desk] =
+  const { homeData } = await import("./admin-home");
+  const [chats, waiting, monthCents, desk, ran] =
     store && userId
       ? await Promise.all([
           store.list(60).catch(() => []),
           store.waiting().catch(() => []),
           store.monthCents().catch(() => 0),
           adminModel(c.env, userId).catch(() => null),
+          homeData(c.env).catch(() => null),
         ])
-      : [[], [], 0, null];
+      : [[], [], 0, null, null];
   const { olderWork } = await import("../chat/piece");
   const older = userId
     ? await olderWork(c.env, userId, new Set(chats.flatMap((x) => x.draftId ?? []))).catch(() => [])
@@ -511,8 +512,42 @@ app.get("/admin/chat", async (c) => {
     })),
     ...(desk?.failed ?? []).map((p) => ({ title: p.filename, about: "Could not be read" })),
   ];
+  const needs = [
+    ...(ran?.alerts ?? []).map((x) => ({
+      href:
+        x.key === "checks"
+          ? "/admin/clips"
+          : `/admin/clips/sources${x.key === "downloader" ? "" : `#src-${x.key}`}`,
+      title: x.text,
+      about: x.detail,
+      act: "Look",
+    })),
+    ...(ran?.stale.length
+      ? [
+          {
+            href: "/admin/uploads",
+            title: `${ran.stale.length} ${ran.stale.length === 1 ? "piece rests" : "pieces rest"} on a document that changed`,
+            about: "Check them again",
+            act: "Look",
+          },
+        ]
+      : []),
+    ...(ran?.toUpload
+      ? [
+          {
+            href: "/admin/clips/uploads",
+            title: `${ran.toUpload} good ${ran.toUpload === 1 ? "clip" : "clips"} not on YouTube yet`,
+            about: "Scored 7 or more",
+            act: "Look",
+          },
+        ]
+      : []),
+  ];
   return html(
     renderChatHome({
+      needs,
+      stories: ran?.stories ?? [],
+      done: c.req.query("done"),
       chats,
       older,
       waiting,

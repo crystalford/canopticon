@@ -9,7 +9,7 @@ import { type SharePiece, X_LIMIT, countedLength, intents, longPost, shortPost }
 import { CHANNELS, type Channel } from "../share-accounts";
 import { type ShareModel, openPieces, sentPieces } from "../share-data";
 import { shortDate } from "../theme";
-import { adminFrame } from "./admin-frame";
+import { adminFrame, adminHead } from "./admin-frame";
 import { clipsTabs } from "./clips-tabs";
 
 /** Shown at once; the rest sit behind "Show all". */
@@ -119,8 +119,7 @@ export function renderShare(
         )
         .join("")}</ul></details>`
     : "";
-  const body = `<div class="cl sh"><div class="d-head"><h1 class="d-h1">Send out</h1></div>${clipsTabs("posts")}
-<p class="cl-p">Each new piece with a post written from its title and its one sentence. Edit the post, then post it or open another site with it filled in. Nothing is posted until you press a button.</p>${note}
+  const body = `${adminHead("Posts", "Each new piece with a post written from its title and its one sentence. Edit the post, then post it or open another site with it filled in. Nothing is posted until you press a button.")}${clipsTabs("posts")}<div class="cl sh">${note}
 <p class="cl-p">The Bluesky and Mastodon accounts are in <a href="/admin/settings" class="ulink">Settings</a>.</p>
 <div class="sh-head"><h2 class="cl-h">New pieces <span class="q-count${open.length ? "" : " clear"}">${open.length}</span></h2>${
     open.length > 1
@@ -136,6 +135,6 @@ ${list}${more}${sentList}</div>`;
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("send", body),
+    body: adminFrame("published", body),
   });
 }

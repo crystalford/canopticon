@@ -82,7 +82,7 @@ export function renderEventsPage(a: EventsPage, now = new Date()): string {
   const section = (title: string, es: ClipEvent[], empty: string) =>
     `<h2 class="ev-h">${title}</h2>${es.length ? es.map((e) => card(e, a, now)).join("") : `<p class="adm-q">${empty}</p>`}`;
   const body = `${adminHead(
-    "Clips",
+    "Coming up",
     "The dated events ahead: what to watch, the sources that carry them and the angles to prepare. While one is on, the clipper treats it as the day's biggest story.",
   )}${clipsTabs("events")}${note}${section("On now", live, "Nothing on the radar is on today.")}${section("Coming up", coming, "Nothing dated in the next year.")}<h2 class="ev-h">Rate decisions</h2><section class="adm-card"><p class="adm-k">The Bank of Canada and the US Federal Reserve. On each day the clipper reads the Governor's or the Chair's press conference first and plans it as an event.</p>${rateRows ? `<div class="sx-tw"><table class="sx-t"><thead><tr><th>When</th><th>What</th><th></th></tr></thead><tbody>${rateRows}</tbody></table></div>` : '<p class="adm-q">None dated.</p>'}</section>${past.length ? `<details class="ev-past"><summary>The last two months (${past.length})</summary>${past.map((e) => card(e, a, now)).join("")}</details>` : ""}`;
   return shell({
@@ -93,6 +93,6 @@ export function renderEventsPage(a: EventsPage, now = new Date()): string {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("stories", body),
   });
 }

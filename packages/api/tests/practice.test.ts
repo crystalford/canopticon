@@ -108,7 +108,7 @@ describe("the ladder's material", () => {
 
 describe("the Practice pages", () => {
   it("is one of Admin's places", async () => {
-    expect(ADMIN_PLACES.map((p) => p.name)).toContain("Studio");
+    expect(ADMIN_PLACES.map((p) => p.name)).toContain("Stories");
     const { clipsTabs } = await import("../src/site/pages/clips-tabs");
     expect(clipsTabs("practice")).toContain('href="/admin/practice" class="ctab on"');
   });

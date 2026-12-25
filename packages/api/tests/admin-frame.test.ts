@@ -10,7 +10,7 @@ import { renderSettings } from "../src/site/pages/settings";
 
 describe("Admin's frame", () => {
   it("lists every place once and marks the current one", () => {
-    const html = adminFrame("clips", "<p>x</p>");
+    const html = adminFrame("published", "<p>x</p>");
     for (const p of ADMIN_PLACES) expect(html).toContain(`href="${p.href}"`);
     expect(html).toContain('<a href="/admin/clips" class="adm-l on" aria-current="page"');
     expect((html.match(/aria-current/g) ?? []).length).toBe(1);
@@ -65,7 +65,7 @@ describe("Overview", () => {
       waiting: 0,
       now: new Date("2026-12-08T23:00:00Z"),
     });
-    expect(html).toContain("<h1>Overview</h1>");
+    expect(html).toContain("<h1>What ran</h1>");
     expect(html).toContain("Joly on Stellantis and the Brampton jobs");
     expect(html).toContain("$1.23");
     expect(html).toContain("Nothing waits on you");
@@ -180,30 +180,26 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
   it("has its places, each with its own pages as tabs", async () => {
     const { TAB_GROUPS, clipsTabs, clipsFilter } = await import("../src/site/pages/clips-tabs");
     expect(ADMIN_PLACES.map((p) => p.name)).toEqual([
-      "Chat",
-      "Overview",
-      "Traffic",
-      "Clips",
-      "Studio",
-      "Records",
-      "Send out",
-      "Brand",
+      "Home",
+      "Stories",
+      "Search",
+      "Published",
       "Settings",
     ]);
-    expect(TAB_GROUPS.clips.map((t) => t.label)).toEqual([
-      "Clips",
-      "Sources",
-      "YouTube",
+    const labels = (g: keyof typeof TAB_GROUPS) => TAB_GROUPS[g].map((t) => t.label);
+    expect(labels("stories")).toEqual([
       "Stories",
-      "Events",
-      "Footage",
-    ]);
-    expect(TAB_GROUPS.studio.map((t) => t.label)).toEqual([
-      "Productions",
-      "Video essays",
+      "Coming up",
+      "Video ideas",
+      "Videos",
       "Practice",
     ]);
-    expect(TAB_GROUPS.send.map((t) => t.label)).toEqual(["Posts", "Weekly email"]);
+    expect(labels("search")).toEqual(["What was paid", "What was said"]);
+    expect(labels("published")).toEqual(["Clips", "Posts", "Weekly email", "Visitors", "YouTube"]);
+    expect(labels("settings")).toEqual(["Accounts", "Clip sources", "Brand"]);
+    // Each place opens on its first tab.
+    for (const [place, tabs] of Object.entries(TAB_GROUPS))
+      expect(ADMIN_PLACES.find((p) => p.id === place)?.href, place).toBe(tabs[0]?.href);
     // To upload and This week light Clips; nothing points off to the site.
     expect(clipsTabs("upload")).toContain('href="/admin/clips" class="ctab on"');
     expect(clipsTabs("week")).toContain('href="/admin/clips" class="ctab on"');

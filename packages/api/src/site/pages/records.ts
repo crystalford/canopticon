@@ -18,6 +18,7 @@ import {
 } from "../../records/store";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
 
 /** Where the job that reloads the file is started. */
 export const REFRESH_URL =
@@ -305,11 +306,11 @@ export function renderRecords(p: RecordsPage): string {
   const line = p.at
     ? `${p.at.rows.toLocaleString("en-CA")} federal grants and contributions, from the Government of Canada's own file${p.at.loaded ? `, loaded ${esc(day(p.at.loaded))}` : ""}.`
     : "Federal grants and contributions, from the Government of Canada's own file.";
-  const head = adminHead(
-    "Records",
+  const head = `${adminHead(
+    "What was paid",
     line,
     `${p.cards ? `<a class="btn" href="/admin/records/cards">Cards (${p.cards})</a>` : ""}${p.at ? `<a class="btn" href="${REFRESH_URL}" rel="noopener" title="Starts on GitHub: the job downloads the file again and reloads it">Refresh</a>` : ""}`,
-  );
+  )}${clipsTabs("records")}`;
   const body = p.at
     ? `${form(p)}${chips(p)}${p.error ? `<section class="adm-card rc-none"><h2>The search did not run</h2><p class="rc-err">${esc(p.error)}</p><p>If the file is being reloaded right now, the database is busy until it finishes. Try again in a few minutes.</p></section>` : results(p)}`
     : notLoaded(p.error);
@@ -321,7 +322,7 @@ export function renderRecords(p: RecordsPage): string {
     signedIn: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("records", `${head}${body}`),
+    body: adminFrame("search", `${head}${body}`),
   });
 }
 
@@ -366,7 +367,7 @@ function fact(name: string, value: string, raw = false): string {
 
 export function renderRecord(p: RecordPage): string {
   const r = p.record;
-  const back = `<p class="rc-back"><a href="/admin/records">‹ Records</a></p>`;
+  const back = `<p class="rc-back"><a href="/admin/records">‹ What was paid</a></p>`;
   if (!r) {
     return shell({
       title: "Record not found",
@@ -377,7 +378,7 @@ export function renderRecord(p: RecordPage): string {
       app: true,
       mainClass: "adm-page",
       body: adminFrame(
-        "records",
+        "search",
         `${back}<section class="adm-card rc-none"><h2>That record is not in the file</h2><p>A record is found by its department and reference number. It may have been withdrawn since the file was last loaded.</p></section>`,
       ),
     });
@@ -437,7 +438,7 @@ export function renderRecord(p: RecordPage): string {
     app: true,
     mainClass: "adm-page",
     body: adminFrame(
-      "records",
+      "search",
       `${back}${flash}${top}${cardSection(r, p)}${facts}${text}${amended}${same}`,
     ),
   });
@@ -453,7 +454,7 @@ export function renderCards(
     "Cards",
     "Pictures made from single records. Each shows the record and what it leaves out.",
   );
-  const back = `<p class="rc-back"><a href="/admin/records">‹ Records</a></p>`;
+  const back = `<p class="rc-back"><a href="/admin/records">‹ What was paid</a></p>`;
   const list = cards.length
     ? `<ul class="rc-cards">${cards
         .map(
@@ -471,7 +472,7 @@ export function renderCards(
     app: true,
     mainClass: "adm-page",
     body: adminFrame(
-      "records",
+      "search",
       `${back}${head}${flash.done ? `<div class="adm-flash">${esc(flash.done)}</div>` : ""}${list}`,
     ),
   });

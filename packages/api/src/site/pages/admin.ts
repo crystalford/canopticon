@@ -337,8 +337,8 @@ export function renderAdmin(
     waiting: open,
     mainClass: "adm-page",
     body: adminFrame(
-      "chat",
-      `<p class="up-back"><a href="/admin/chat">Chat</a></p>${adminHead(
+      "home",
+      `<p class="up-back"><a href="/admin">Home</a></p>${adminHead(
         "Your uploads",
         `${open ? `${open} waiting. ` : ""}Nothing here is on the site until you publish it.`,
         tools,

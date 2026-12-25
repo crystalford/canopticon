@@ -151,7 +151,7 @@ describe("before an event", () => {
   });
 
   it("has its own tab and page", () => {
-    expect(TAB_GROUPS.clips.map((t) => t.id)).toContain("events");
+    expect(TAB_GROUPS.stories.map((t) => t.id)).toContain("events");
     const html = renderEventsPage(
       {
         events: EVENTS,

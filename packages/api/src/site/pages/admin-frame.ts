@@ -1,53 +1,61 @@
-// Admin's frame (2026-12-08, the author's ask: "clean it up, sort of start
-// over… more professional, like a SaaS"). Every Admin page sits in one frame:
-// a side column of places on the left, the page on the right. Most of the
-// work is done from the chat and by the schedule, so Admin is mostly what ran
-// and what it made (Overview), with the tools a click away and every
-// connection in one place (Settings).
+// Admin's frame: five places (2026-12-24, docs/admin-plan.md, step 2). Down
+// the left on a computer, along the bottom on a phone. Home is the chat and
+// what needs him; Stories, Search and Published hold the pages there were
+// before, as tabs (clips-tabs.ts), until each is rebuilt around a story.
 
 import { esc } from "../layout";
 
-export type AdminPlace =
-  | "chat"
-  | "overview"
-  | "traffic"
-  | "clips"
-  | "studio"
-  | "records"
-  | "send"
-  | "brand"
-  | "settings";
+export type AdminPlace = "home" | "stories" | "search" | "published" | "settings";
 
-const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: string }> = [
+const draw = (d: string) =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+const PLACES: ReadonlyArray<{
+  id: AdminPlace;
+  href: string;
+  name: string;
+  note: string;
+  icon: string;
+}> = [
   {
-    id: "chat",
-    href: "/admin/chat",
-    name: "Chat",
-    note: "Write, research, read, or change the site, by asking",
+    id: "home",
+    href: "/admin",
+    name: "Home",
+    note: "Ask for anything, and what needs you",
+    icon: draw('<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'),
   },
-  { id: "overview", href: "/admin", name: "Overview", note: "What ran, and what it made" },
-  { id: "traffic", href: "/admin/traffic", name: "Traffic", note: "Who reads the site" },
-  { id: "clips", href: "/admin/clips", name: "Clips", note: "The cuts and the footage" },
   {
-    id: "studio",
-    href: "/admin/productions",
-    name: "Studio",
-    note: "Videos you make: productions, video essays, commentary, practice",
+    id: "stories",
+    href: "/admin/clips/stories",
+    name: "Stories",
+    note: "What you are following, what is coming up, and the videos",
+    icon: draw(
+      '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    ),
   },
   {
-    id: "records",
+    id: "search",
     href: "/admin/records",
-    name: "Records",
-    note: "Every federal grant and contribution, searchable",
+    name: "Search",
+    note: "What was paid, and what was said",
+    icon: draw('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
   },
-  { id: "send", href: "/admin/share", name: "Send out", note: "Posts and the weekly email" },
   {
-    id: "brand",
-    href: "/admin/brand",
-    name: "Brand",
-    note: "The mark, the words and everything made",
+    id: "published",
+    href: "/admin/clips",
+    name: "Published",
+    note: "Clips, posts, the weekly email and who reads the site",
+    icon: draw('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>'),
   },
-  { id: "settings", href: "/admin/settings", name: "Settings", note: "Connections and keys" },
+  {
+    id: "settings",
+    href: "/admin/settings",
+    name: "Settings",
+    note: "Accounts, keys, clip sources and the brand",
+    icon: draw(
+      '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    ),
+  },
 ];
 
 export const ADMIN_PLACES = PLACES;
@@ -61,9 +69,9 @@ export function adminFrame(
 ): string {
   const links = PLACES.map(
     (p) =>
-      `<a href="${p.href}" class="adm-l${p.id === current ? " on" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${esc(p.name)}</a>`,
+      `<a href="${p.href}" class="adm-l${p.id === current ? " on" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${p.icon}<span>${esc(p.name)}</span></a>`,
   ).join("");
-  return `<div class="adm"><nav class="adm-nav" aria-label="Admin"><div class="adm-nav-h">Admin</div>${links}<aside class="jobs" data-jobs hidden aria-live="polite" aria-label="Working in the background"></aside><div class="adm-nav-f"><a href="/" class="adm-l quiet">View the site</a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div></div>`;
+  return `<div class="adm"><nav class="adm-nav" aria-label="Admin">${links}<aside class="jobs" data-jobs hidden aria-live="polite" aria-label="Working in the background"></aside><div class="adm-nav-f"><a href="/" class="adm-l quiet">View the site</a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div></div>`;
 }
 
 /** A page's own head: its name and one quiet line. */
