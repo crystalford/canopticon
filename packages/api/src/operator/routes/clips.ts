@@ -371,7 +371,11 @@ app.post("/admin/clips/library/cut", async (c) => {
   const from = Number(b.from);
   const to = Number(b.to);
   const q = String(b.q ?? "").slice(0, 200);
-  const page = `/admin/clips/library?q=${encodeURIComponent(q)}`;
+  // Pressed on the one search, it goes back there (pages/find.ts).
+  const page =
+    b.back === "search"
+      ? `/admin/search?q=${encodeURIComponent(q)}`
+      : `/admin/clips/library?q=${encodeURIComponent(q)}`;
   if (!/^[a-z0-9]+:[\w:.-]+$/.test(source) || !(to > from) || to - from > 300)
     return c.redirect(`${page}&error=${encodeURIComponent("That stretch cannot be cut.")}`, 303);
   const j = await enqueue(
@@ -426,7 +430,10 @@ app.post("/admin/clips/library/hansard", async (c) => {
   const b = await c.req.parseBody();
   const item = String(b.item ?? "");
   const q = String(b.q ?? "").slice(0, 200);
-  const page = `/admin/clips/library?in=hansard&q=${encodeURIComponent(q)}`;
+  const page =
+    b.back === "search"
+      ? `/admin/search?q=${encodeURIComponent(q)}`
+      : `/admin/clips/library?in=hansard&q=${encodeURIComponent(q)}`;
   if (!/^\d+$/.test(item))
     return c.redirect(`${page}&error=${encodeURIComponent("That answer cannot be found.")}`, 303);
   const j = await enqueue(c.env, "hansard", item, "Finding a Hansard answer's video", {

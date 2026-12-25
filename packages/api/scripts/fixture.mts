@@ -12,9 +12,11 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { CLIPS, CLIP_FILES } from "./fixture-clips.mts";
 import { fixtureCardRow, fixtureRecords } from "./fixture-records.mts";
+import { fixtureSaid } from "./fixture-said.mts";
 
 // The Records desk's database and one card made from it (fixture-records.mts).
 const RECORDS_DB = await fixtureRecords();
+const SAID_DB = fixtureSaid(CLIPS);
 const RECORD_CARD = await fixtureCardRow(RECORDS_DB);
 
 const ESSAYS = [
@@ -1259,6 +1261,8 @@ const ENTRY_ROW = {
 
 function makeDb(): D1Database {
   const mk = (sql: string) => {
+    // What was said (fixture-said.mts): the real tables, with made-up lines.
+    if (/FROM (footage|hansard|hansard_sittings)\b/i.test(sql)) return SAID_DB.prepare(sql);
     let bound: unknown[] = [];
     const stmt = {
       bind(...a: unknown[]) {
@@ -1353,8 +1357,16 @@ function makeDb(): D1Database {
       async all() {
         if (/FROM record_cards/i.test(sql)) return { results: [RECORD_CARD] };
         // The sample clips: every list of public cuts, newest day first.
-        if (/FROM clip_moments m JOIN clip_sources s/i.test(sql) && /m\.public = 1/i.test(sql))
+        if (
+          /FROM clip_moments m JOIN clip_sources s/i.test(sql) &&
+          /m\.(public = 1|clip_key IS NOT NULL)/i.test(sql)
+        )
           return { results: CLIPS };
+        // Which cuts cover a moment of a recording.
+        if (/COALESCE\(clip_start, start_s\) AS a/i.test(sql))
+          return {
+            results: CLIPS.map((c) => ({ ...c, a: c.clip_start, b: c.clip_end })),
+          };
         // Admin's Clips list: every cut of the last two weeks.
         if (
           /FROM clip_moments m JOIN clip_sources s/i.test(sql) &&

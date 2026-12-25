@@ -194,7 +194,7 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Videos",
       "Practice",
     ]);
-    expect(labels("search")).toEqual(["What was paid", "What was said"]);
+    expect(labels("search")).toEqual(["Everything", "What was paid", "What was said"]);
     expect(labels("published")).toEqual(["Clips", "Posts", "Weekly email", "Visitors", "YouTube"]);
     expect(labels("settings")).toEqual(["Accounts", "Clip sources", "Brand"]);
     // Each place opens on its first tab.
