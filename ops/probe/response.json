@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T12:10:45Z",
-  "run_id": "51782896549",
+  "requested_at": "2026-12-25T12:11:10Z",
+  "run_id": "51782955766",
   "method": "GET",
-  "path": "/v1/admin/find?q=%22Honda+Canada%22&in=money",
+  "path": "/v1/admin/find?q=%22Toyota+Motor%22&in=money",
   "status": 200,
-  "body": "{\n  \"q\": \"\\\"Honda Canada\\\"\",\n  \"ms\": 163,\n  \"money\": {\n    \"count\": 5,\n    \"total\": 174603710,\n    \"first\": [\n      \"Honda Canada Inc.: 131594000\",\n      \"Honda Canada Inc.: 41811500\",\n      \"HONDA CANADA INC.: 860200\",\n      \"HONDA OF CANADA MFG., A DIVISION OF HONDA CANADA INC.: 250000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
+  "body": "{\n  \"q\": \"\\\"Toyota Motor\\\"\",\n  \"ms\": 66,\n  \"money\": {\n    \"count\": 15,\n    \"total\": 315842408,\n    \"first\": [\n      \"Toyota Motor Manufacturing Canada Inc.: 110000000\",\n      \"Toyota Motor Manufacturing Canada Inc.: 70840000\",\n      \"Toyota Motor Manufacturing Canada Inc.: 58966600\",\n      \"Toyota Motor Manufacturing Canada Inc.: 55000000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
