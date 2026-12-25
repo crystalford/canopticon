@@ -536,6 +536,61 @@ a.stp-row:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px;
   .fd-c.wrap { flex-wrap: nowrap; }
   .said > .fd-a { justify-content: flex-start; }
 }
+/* Published (pages/published.ts): what is out, in one list. */
+.fd-c a > span { font-variant-numeric: tabular-nums; }
+.pbl-s { display: flex; gap: 18px; margin: 14px 2px; font-size: var(--t-ui); }
+.pbl-s a { color: var(--muted); text-decoration: none; }
+.pbl-s a:hover { color: var(--ink); }
+.pbl-s b { font-weight: 600; color: var(--ink); }
+.pbl { padding: 4px 20px; }
+.pbl ul, .pbl-more ul, .pbl-c { margin: 0; padding: 0; list-style: none; }
+.pbl li { border-top: 1px solid var(--hair); scroll-margin-top: 80px; }
+.pbl li:first-child { border-top: 0; }
+.pbl > .adm-q { padding: 16px 0; }
+.pbl-r { display: flex; align-items: center; gap: 16px; padding: 14px 0; color: var(--ink); text-decoration: none; }
+.pbl-r:hover .pbl-b > b { text-decoration: underline; text-underline-offset: 3px; }
+.pbl-p { flex: none; width: 112px; height: 63px; border-radius: 9px; overflow: hidden; background: var(--rule); }
+.pbl-p img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pbl-b { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; }
+.pbl-b > b { font-size: var(--t-md); line-height: 1.35; font-weight: 600; letter-spacing: -.012em; overflow-wrap: anywhere; }
+.pbl-m, .pbl-v { font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
+.pbl-v:empty { display: none; }
+.pbl-v b { font-weight: 600; color: var(--ink-2); }
+.pbl-nets { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 130px; }
+.pbl-none { flex: none; font-size: var(--t-sm); color: var(--muted); }
+.pbl-clear { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 14px; font-size: var(--t-ui); color: var(--muted); }
+.pbl-next { display: flex; align-items: center; gap: 14px; margin: 16px 0 0; font-size: var(--t-sm); color: var(--muted); }
+.pbl-more { margin-top: 36px; }
+.pbl-more h2 { margin: 0 0 12px; font-size: var(--t-lg); font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
+.pbl-more ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.pbl-l { display: block; height: 100%; box-sizing: border-box; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); color: var(--ink); text-decoration: none; }
+.pbl-l:hover { border-color: var(--rule-2); }
+.pbl-l b { display: block; font-size: var(--t-md); font-weight: 600; }
+.pbl-l span { display: block; margin-top: 2px; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
+.pbl-2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.pbl-2.one { grid-template-columns: minmax(0, 1fr); }
+.pbl-2 > div { display: grid; gap: 16px; }
+.pbl-2 .sh-p { margin: 0; }
+.pbl-2 .sh-p > .adm-q { margin-bottom: 14px; }
+.pbl-card { display: block; width: 100%; height: auto; margin: 12px 0; border: 1px solid var(--hair); border-radius: 10px; }
+.pbl-c li { border-top: 1px solid var(--hair); }
+.pbl-c li:first-child { border-top: 0; }
+.pbl-c a { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--ink); text-decoration: none; }
+.pbl-c img { flex: none; width: 88px; height: 50px; border-radius: 7px; object-fit: cover; background: var(--rule); }
+.pbl-c b { display: block; font-size: var(--t-ui); font-weight: 600; line-height: 1.35; }
+.pbl-c a > span > span { font-size: var(--t-sm); color: var(--muted); }
+@media (max-width: 900px) { .pbl-2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .pbl { padding: 2px 16px; }
+  .pbl-r { flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
+  .pbl-p { width: 88px; height: 50px; }
+  .pbl-b { flex-basis: calc(100% - 100px); }
+  .pbl-nets, .pbl-none { margin-left: 100px; max-width: none; justify-content: flex-start; }
+}
+
+.sh-f textarea { field-sizing: content; }
+.sh-done > span { font-size: var(--t-ui); color: var(--muted); }
+
 /* Add-ons (pages/add-ons.ts): a row each, with its switch. */
 .ao-s { margin-top: 32px; }
 .ao-s > h2 { margin: 0; font-size: var(--t-lg); font-weight: 650; letter-spacing: -.02em; color: var(--ink); }

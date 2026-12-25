@@ -3994,6 +3994,40 @@ app.get("/turns", async (c) => {
   return c.json({ kind, conversations: out });
 });
 
+/** Published (site/published-data.ts): how many are out, how many have been
+ *  counted and sent, and the most viewed. The email's readers are left out. */
+app.get("/published", async (c) => {
+  const { publishedData, viewsOf } = await import("../site/published-data.ts");
+  const started = Date.now();
+  const d = await publishedData(c.env, null);
+  const kind = (k: "piece" | "clip") => d.items.filter((o) => o.kind === k);
+  const top = (k: "piece" | "clip") =>
+    [...kind(k)]
+      .sort((x, y) => viewsOf(y) - viewsOf(x))
+      .slice(0, 5)
+      .map((o) => ({
+        title: o.title,
+        views: viewsOf(o),
+        site: o.site,
+        seen: o.seen,
+        sent: o.sent,
+      }));
+  const count = (k: "piece" | "clip") => ({
+    all: kind(k).length,
+    opened: kind(k).filter((o) => o.site).length,
+    sent: kind(k).filter((o) => o.sent.length).length,
+    top: top(k),
+  });
+  return c.json({
+    ms: Date.now() - started,
+    clips_read: d.clips,
+    counted: d.counted,
+    visitors: d.traffic && [d.traffic.totals.users, d.traffic.before.users],
+    pieces: count("piece"),
+    clips: count("clip"),
+  });
+});
+
 /** Admin's add-ons (src/addons/): which are off and what each one says it
  *  has. Accounts and readers are left out. Read-only. */
 app.get("/add-ons", async (c) => {

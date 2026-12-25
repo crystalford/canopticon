@@ -12,7 +12,7 @@ describe("Admin's frame", () => {
   it("lists every place once and marks the current one", () => {
     const html = adminFrame("published", "<p>x</p>");
     for (const p of ADMIN_PLACES) expect(html).toContain(`href="${p.href}"`);
-    expect(html).toContain('<a href="/admin/clips" class="adm-l on" aria-current="page"');
+    expect(html).toContain('<a href="/admin/published" class="adm-l on" aria-current="page"');
     expect((html.match(/aria-current/g) ?? []).length).toBe(1);
   });
 });
@@ -178,7 +178,7 @@ describe("Buffer", () => {
 
 describe("Admin's places, consolidated (2026-12-11)", () => {
   it("has its places, each with its own pages as tabs", async () => {
-    const { TAB_GROUPS, clipsTabs, clipsFilter } = await import("../src/site/pages/clips-tabs");
+    const { TAB_GROUPS, clipsFilter } = await import("../src/site/pages/clips-tabs");
     expect(ADMIN_PLACES.map((p) => p.name)).toEqual([
       "Home",
       "Stories",
@@ -195,15 +195,11 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Practice",
     ]);
     expect(labels("search")).toEqual(["Everything", "What was paid", "What was said"]);
-    expect(labels("published")).toEqual(["Clips", "Posts", "Weekly email", "Visitors", "YouTube"]);
+    expect(labels("published")).toEqual(["Published"]);
     expect(labels("settings")).toEqual(["Add-ons", "Accounts", "Clip sources", "Brand"]);
     // Each place opens on its first tab.
     for (const [place, tabs] of Object.entries(TAB_GROUPS))
       expect(ADMIN_PLACES.find((p) => p.id === place)?.href, place).toBe(tabs[0]?.href);
-    // To upload and This week light Clips; nothing points off to the site.
-    expect(clipsTabs("upload")).toContain('href="/admin/clips" class="ctab on"');
-    expect(clipsTabs("week")).toContain('href="/admin/clips" class="ctab on"');
-    expect(clipsTabs("today")).not.toContain("/videos");
     expect(clipsFilter("upload")).toContain('href="/admin/clips/uploads" class="cf-o on"');
   });
 });

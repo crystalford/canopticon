@@ -1,19 +1,15 @@
-// /admin/share — Send it out (2026-12-03). Each newly published piece with a
-// post written from its own title and one-sentence short version (no model),
-// buttons that post it to the accounts connected here (Bluesky, Mastodon),
-// and links that open X, LinkedIn, Threads, Reddit and Hacker News with the
-// piece filled in. Nothing is posted until a button is pressed.
+// Send it out (2026-12-03; on a piece's own page under Published since
+// 2026-12-25). A post written from the piece's title and its one-sentence
+// short version (no model), buttons that post it to the accounts connected
+// here (Bluesky, Mastodon), and links that open X, LinkedIn, Threads, Reddit
+// and Hacker News with the piece filled in. Nothing is posted until a button
+// is pressed.
 
-import { esc, shell } from "../layout";
+import { esc } from "../layout";
 import { type SharePiece, X_LIMIT, countedLength, intents, longPost, shortPost } from "../share";
 import { CHANNELS, type Channel } from "../share-accounts";
-import { type ShareModel, openPieces, sentPieces } from "../share-data";
+import type { ShareModel } from "../share-data";
 import { shortDate } from "../theme";
-import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
-
-/** Shown at once; the rest sit behind "Show all". */
-export const SHARE_PAGE = 12;
 
 /** Tall enough to show the post whole at the column's width. */
 const rowsFor = (text: string) =>
@@ -56,7 +52,8 @@ export function accountsSection(m: Pick<ShareModel, "accounts">): string {
   return `<ul class="sh-accs">${rows}</ul><p class="cl-note">X, LinkedIn, Threads, Reddit and Hacker News are opened with the piece filled in; you press their own Post button.</p>`;
 }
 
-function pieceCard(p: SharePiece, m: ShareModel): string {
+/** One piece's posts, on its page under Published. */
+export function postCard(p: SharePiece, m: ShareModel): string {
   const id = idOf(p.route);
   const short = shortPost(p);
   const posted = (m.sends.get(p.route) ?? []).filter((s) => s.channel !== "done");
@@ -84,57 +81,10 @@ function pieceCard(p: SharePiece, m: ShareModel): string {
       return `<a href="${esc(i.href)}" class="btn sm" target="_blank" rel="noopener"${base} title="Opens ${esc(i.name)} with ${esc(i.carries)}">${esc(i.name)}</a>`;
     })
     .join("");
-  return `<article class="sh-p" id="${id}"><div class="sh-k">${esc(p.label)}, ${esc(shortDate(p.date))}</div><h3 class="sh-t"><a href="${esc(p.route)}">${esc(p.title)}</a></h3>
+  const done = (m.sends.get(p.route) ?? []).some((s) => s.channel === "done");
+  return `<section class="adm-card sh-p" id="${id}"><h2>Send it out</h2><p class="adm-q">Written from its title and its one sentence. Change it, then post it. Nothing goes until you press a button.</p>
 <form method="post" action="/op/admin/share/post" class="sh-f" data-share><input type="hidden" name="route" value="${esc(p.route)}"><div class="sh-l"><label for="${id}-t">The post</label><span class="sh-c" data-count-out>${countedLength(short)} of ${X_LIMIT}</span></div><textarea id="${id}-t" name="text" rows="${rowsFor(short)}" spellcheck="true" data-count>${esc(short)}</textarea><div class="sh-row">${buttons}<button type="button" class="btn sm" data-copy-target="${id}-t">Copy</button></div></form>${postedLines ? `<ul class="sh-was">${postedLines}</ul>` : ""}
 <div class="sh-open"><span class="sh-open-l">Open it in</span>${links}</div>
 <details class="sh-long"><summary>The longer post, for LinkedIn or a Reddit text post</summary><pre class="sh-pre" id="${id}-l">${esc(longPost(p))}</pre><button type="button" class="btn sm" data-copy-target="${id}-l">Copy</button></details>
-<form method="post" action="/op/admin/share/done" class="sh-done"><input type="hidden" name="route" value="${esc(p.route)}"><button type="submit" class="btn sm ghost">Mark as sent</button></form></article>`;
-}
-
-export function renderShare(
-  m: ShareModel,
-  flash: { error?: string | undefined; done?: string | undefined } = {},
-  opts: { all?: boolean; now?: Date } = {},
-): string {
-  const open = openPieces(m, opts.now);
-  const shown = opts.all ? open : open.slice(0, SHARE_PAGE);
-  const sent = sentPieces(m);
-  const note = flash.error
-    ? `<div class="cl-result bad">${esc(flash.error)}</div>`
-    : flash.done
-      ? `<div class="cl-result ok">${esc(flash.done)}</div>`
-      : "";
-  const list = shown.length
-    ? shown.map((p) => pieceCard(p, m)).join("")
-    : '<div class="d-clear">Nothing new in the last two weeks that has not been sent.</div>';
-  const more =
-    open.length > shown.length
-      ? `<p class="sh-more"><a href="/admin/share?all=1" class="btn">Show all ${open.length}</a></p>`
-      : "";
-  const sentList = sent.length
-    ? `<details class="sh-sent"><summary>Marked as sent <span class="q-count clear">${sent.length}</span></summary><ul class="sh-sent-l">${sent
-        .map(
-          (p) =>
-            `<li><a href="${esc(p.route)}" class="ulink">${esc(p.title)}</a><form method="post" action="/op/admin/share/undo"><input type="hidden" name="route" value="${esc(p.route)}"><button type="submit" class="btn sm ghost">Put it back</button></form></li>`,
-        )
-        .join("")}</ul></details>`
-    : "";
-  const body = `${adminHead("Posts", "Each new piece with a post written from its title and its one sentence. Edit the post, then post it or open another site with it filled in. Nothing is posted until you press a button.")}${clipsTabs("posts")}<div class="cl sh">${note}
-<p class="cl-p">The Bluesky and Mastodon accounts are in <a href="/admin/settings" class="ulink">Settings</a>.</p>
-<div class="sh-head"><h2 class="cl-h">New pieces <span class="q-count${open.length ? "" : " clear"}">${open.length}</span></h2>${
-    open.length > 1
-      ? `<form method="post" action="/op/admin/share/done-all"><button type="submit" class="btn sm ghost" title="Folds every piece listed here under Marked as sent">Mark all ${open.length} as sent</button></form>`
-      : ""
-  }</div>
-${list}${more}${sentList}</div>`;
-  return shell({
-    title: "Send it out",
-    description: "Posts for newly published pieces.",
-    path: "/admin/share",
-    signedIn: true,
-    noindex: true,
-    app: true,
-    mainClass: "adm-page",
-    body: adminFrame("published", body),
-  });
+${done ? `<form method="post" action="/op/admin/share/undo" class="sh-done"><input type="hidden" name="route" value="${esc(p.route)}"><span>Marked as sent.</span> <button type="submit" class="btn sm ghost">Take the mark off</button></form>` : `<form method="post" action="/op/admin/share/done" class="sh-done"><input type="hidden" name="route" value="${esc(p.route)}"><button type="submit" class="btn sm ghost">Mark as sent</button></form>`}</section>`;
 }

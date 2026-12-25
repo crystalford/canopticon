@@ -153,7 +153,7 @@ export const ADD_ONS: readonly AddOn[] = [
     about:
       "It reads new recordings through the day, picks the moments worth watching and cuts them. You can also cut any moment you find in Search.",
     where: [
-      { label: "Published, Clips", href: "/admin/clips" },
+      { label: "Published, Clip desk", href: "/admin/clips" },
       { label: "Stories, New in the clips", href: "/admin/clips/stories" },
       { label: "Cut it, beside any moment in Search", href: "/admin/search" },
       { label: "Which recordings it reads", href: "/admin/clips/sources" },
@@ -222,7 +222,7 @@ export const ADD_ONS: readonly AddOn[] = [
     about: "Every piece, clip and report you publish has its page here.",
     where: [
       { label: "The site", href: "/" },
-      { label: "Published, Visitors", href: "/admin/traffic" },
+      { label: "Published", href: "/admin/published" },
     ],
     off: "",
     always: true,
@@ -234,14 +234,14 @@ export const ADD_ONS: readonly AddOn[] = [
     name: "Social accounts",
     line: "Send clips and posts to X, YouTube, TikTok and the others.",
     about:
-      "Each clip has a button for every account you have connected, and each new piece has a post ready. Posting without you is a separate switch, on the Clips page.",
+      "Each clip has a button for every account you have connected, and each new piece has a post ready. Posting without you is a separate switch, on the Clip desk.",
     where: [
-      { label: "Published, Posts", href: "/admin/share" },
+      { label: "Send it out, on each piece in Published", href: "/admin/published?show=pieces" },
       { label: "Published, YouTube", href: "/admin/clips/youtube" },
       { label: "The post buttons on each clip", href: "/admin/clips" },
       { label: "Connect an account", href: "/admin/settings" },
     ],
-    off: "The post buttons, Posts and YouTube go, and nothing is posted, waiting posts included. Your accounts stay connected.",
+    off: "The post buttons and the YouTube page go, and nothing is posted, waiting posts included. Your accounts stay connected.",
     icon: '<path d="M20.5 3.5L10 14M20.5 3.5L14 20.5l-4-6.5-6.5-4z"/>',
   },
   {
@@ -252,7 +252,7 @@ export const ADD_ONS: readonly AddOn[] = [
     about:
       "You see the email before it goes, and it is sent when you press the button. Each reader gets only the subjects they chose.",
     where: [{ label: "Published, Weekly email", href: "/admin/digest" }],
-    off: "Weekly email leaves Published and cannot be sent. Your readers stay on the list.",
+    off: "It leaves Published and cannot be sent. Your readers stay on the list.",
     icon: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/>',
   },
 ];
@@ -279,7 +279,7 @@ export function addOnOfPage(path: string, query: (k: string) => string | undefin
   if (at("/admin/clips/essays") || at("/admin/productions")) return ["videos"];
   if (at("/admin/practice")) return ["practice"];
   if (path === "/admin/uploads") return ["files"];
-  if (path === "/admin/share" || path === "/admin/clips/youtube") return ["social"];
+  if (path === "/admin/clips/youtube") return ["social"];
   if (path === "/admin/clips/uploads") return ["clips", "social"];
   if (path === "/admin/digest") return ["email"];
   if (

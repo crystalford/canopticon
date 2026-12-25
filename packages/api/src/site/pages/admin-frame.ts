@@ -43,9 +43,9 @@ const PLACES: ReadonlyArray<{
   },
   {
     id: "published",
-    href: "/admin/clips",
+    href: "/admin/published",
     name: "Published",
-    note: "Clips, posts, the weekly email and who reads the site",
+    note: "What is out, how it is doing and where it has gone",
     icon: draw('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>'),
   },
   {

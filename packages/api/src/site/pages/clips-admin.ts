@@ -65,7 +65,7 @@ import { networkIcon } from "../network-icons";
 import { adminFrame, adminHead } from "./admin-frame";
 import { sourceMark } from "./clip-sources";
 import type { PipelineParts } from "./clips-pipeline";
-import { clipsFilter, clipsTabs } from "./clips-tabs";
+import { clipsFilter, publishedBack } from "./clips-tabs";
 import { commentaryCard } from "./commentary";
 
 export interface ClipsAdminArgs {
@@ -1184,7 +1184,7 @@ ${editsCard(a.edits)}`;
   // page is for, so they come first, under one line saying where things
   // stand; the autopilot card and its settings follow the list. With
   // autopilot on, its schedule leads as before.
-  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${clipsTabs("today")}${note}
+  const body = `${publishedBack()}${adminHead("Clip desk", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${note}
 ${a.autopilot ? `${auto}\n${cuts}` : `${handLine(a)}\n${cuts}\n${auto}`}
 <details class="adm-card cq-fold"><summary><h2>Behind the scenes</h2></summary>
 <form method="post" action="/op/admin/clips/check" class="cq-replan"><button type="submit" class="btn sm">Look for new videos now</button><span class="adm-k">Autopilot looks every half hour; this looks right away, at Parliament, CPAC and the other sources.</span></form>
@@ -1312,7 +1312,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     n > 1 ? `${n} stretches` : "",
     setting(r).replace(/^the /, "The "),
   ].filter(Boolean);
-  const body = `${on("clips") ? '<p class="cqd-back"><a href="/admin/clips" class="ulink">‹ Clips</a></p>' : ""}
+  const body = `${on("clips") ? '<p class="cqd-back"><a href="/admin/clips" class="ulink">‹ Clip desk</a></p>' : ""}
 <div class="cqd-h"><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div><h1>${esc(clipHeadline(r))}</h1>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key ? `<p class="cqd-links"><a href="/clips/${r.id}" class="ulink">The clip's page on the site</a></p>` : ""}</div>${note}
 ${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn sm primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
 ${videos}

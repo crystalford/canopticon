@@ -1,9 +1,9 @@
 // Send it out's state in D1 (2026-12-03): which accounts are connected and
-// what was already posted or marked as sent. Read by /admin/share and by
-// Admin's card. Nothing here posts.
+// what was already posted or marked as sent. Read by Published
+// (site/published-data.ts). Nothing here posts.
 
 import type { Env } from "../env";
-import { type SharePiece, recentPieces, sharePieces } from "./share";
+import { type SharePiece, recentPieces } from "./share";
 import { type Channel, connected } from "./share-accounts";
 
 export interface Send {
@@ -42,13 +42,4 @@ export const isDone = (m: ShareModel, route: string): boolean =>
 /** New pieces not yet marked as sent, newest first. */
 export function openPieces(m: ShareModel, now: Date = new Date(), days = 14): SharePiece[] {
   return recentPieces(now, days).filter((p) => !isDone(m, p.route));
-}
-
-/** Pieces marked as sent, most recently marked first. */
-export function sentPieces(m: ShareModel): SharePiece[] {
-  const byRoute = new Map(sharePieces().map((p) => [p.route, p]));
-  return [...m.sends.entries()]
-    .filter(([, list]) => list.some((s) => s.channel === "done"))
-    .map(([route]) => byRoute.get(route))
-    .filter((p): p is SharePiece => !!p);
 }

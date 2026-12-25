@@ -6,7 +6,7 @@
 import type { WeekPlan, WeekRow } from "../../clips/week";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
+import { publishedBack } from "./clips-tabs";
 
 export function renderWeekPage(a: {
   weeks: Array<WeekRow & { status?: string | null; substack?: string | null }>;
@@ -35,11 +35,11 @@ export function renderWeekPage(a: {
       return `<section class="adm-card wk"><h2 class="sec-h">This week in Parliament, ${esc(w.span)}${w.week.startsWith("test-") ? " (a test, off the site)" : ""}</h2>${plan?.intro ? `<p>${esc(plan.intro)}</p>` : ""}${video}${stories}<details class="wk-post"${i === 0 ? " open" : ""}><summary>The post for Substack</summary><p class="adm-k">Copy it into a new Substack post. The links point to each story's clip and the pieces behind it.</p><textarea id="${id}" rows="18" readonly>${esc(w.post)}</textarea><div class="cc-acts"><button type="button" class="btn sm" data-copy-target="${id}">Copy</button></div></details></section>`;
     })
     .join("");
-  const body = `${adminHead(
+  const body = `${publishedBack()}${adminHead(
     "This week in Parliament",
     "Every Friday after Question Period, the week's cuts are arranged into its stories: one video with a title at each story, and a post for Substack.",
     `<form method="post" action="/op/admin/clips/week"><button type="submit" class="btn sm">Arrange this week now</button></form>`,
-  )}${clipsTabs("week")}${note}${weeks || '<section class="adm-card"><p class="adm-q">No week arranged yet. The first is arranged on Friday after Question Period, or now with the button above.</p></section>'}`;
+  )}${note}${weeks || '<section class="adm-card"><p class="adm-q">No week arranged yet. The first is arranged on Friday after Question Period, or now with the button above.</p></section>'}`;
   return shell({
     title: "This week in Parliament",
     description: "The week's programme and its post.",

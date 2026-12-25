@@ -10,7 +10,7 @@ import type { Env } from "../src/env";
 import app from "../src/index";
 import { fields } from "../src/site/content/store";
 import { HUB } from "../src/site/feeds";
-import { SHARE_PAGE, accountsSection, renderShare } from "../src/site/pages/share";
+import { accountsSection, postCard } from "../src/site/pages/share";
 import { SITE_JS } from "../src/site/script";
 import {
   HN_TITLE,
@@ -36,7 +36,7 @@ import {
   postBluesky,
   postMastodon,
 } from "../src/site/share-accounts";
-import { type ShareModel, openPieces, sentPieces } from "../src/site/share-data";
+import { type ShareModel, openPieces } from "../src/site/share-data";
 import { topicSlug } from "../src/site/theme";
 
 const env = { ANTHROPIC_API_KEY: "test", LOG_LEVEL: "error" } as never;
@@ -355,29 +355,23 @@ describe("the page", () => {
 
   it("is the operator's alone", async () => {
     expect((await get("/admin/share")).status).toBe(401);
+    expect((await get("/admin/published/piece?at=/articles/pay-on-proof")).status).toBe(401);
   });
 
-  it("lists new pieces with a post each, and the networks to open", () => {
-    expect(fresh.length).toBeGreaterThan(0);
-    const html = renderShare(model(), {}, { now });
+  it("gives a piece its post, and the networks to open", () => {
     const first = fresh[0] as SharePiece;
-    expect(html).toContain("<h1>Posts</h1>");
-    expect(html).toContain(first.title.replace(/&/g, "&amp;").replace(/'/g, "&#39;").slice(0, 20));
-    expect((html.match(/<article class="sh-p"/g) ?? []).length).toBe(
-      Math.min(fresh.length, SHARE_PAGE),
-    );
+    const html = postCard(first, model());
+    expect(html).toContain(`name="route" value="${first.route}"`);
     for (const name of ["X", "LinkedIn", "Threads", "Reddit", "Hacker News", "Email"])
       expect(html).toContain(`>${name}</a>`);
     // With no account connected there is nothing to post to from here.
     expect(html).not.toContain("Post to Bluesky");
-    // The accounts are connected on Settings now.
-    expect(html).toContain('href="/admin/settings"');
-    expect(html).toContain('name="robots" content="noindex');
   });
 
   it("offers Post once an account is connected, and says what was posted", () => {
     const first = fresh[0] as SharePiece;
-    const html = renderShare(
+    const html = postCard(
+      first,
       model({
         accounts: { bluesky: "@chris.bsky.social" },
         sends: new Map([
@@ -393,8 +387,6 @@ describe("the page", () => {
           ],
         ]),
       }),
-      {},
-      { now },
     );
     expect(accountsSection({ accounts: { bluesky: "@chris.bsky.social" } })).toContain(
       "posts as <code>@chris.bsky.social</code>",
@@ -404,15 +396,15 @@ describe("the page", () => {
     expect(html).not.toContain("Post to Mastodon");
   });
 
-  it("folds a piece marked as sent, and counts only the rest for Admin", () => {
+  it("counts only what is not marked as sent, and can take the mark off", () => {
     const first = fresh[0] as SharePiece;
     const m = model({
       sends: new Map([[first.route, [{ channel: "done", url: null, at: "2026-12-03T10:00:00Z" }]]]),
     });
     expect(openPieces(m, now).some((p) => p.route === first.route)).toBe(false);
     expect(openPieces(m, now)).toHaveLength(fresh.length - 1);
-    expect(sentPieces(m).map((p) => p.route)).toEqual([first.route]);
-    expect(renderShare(m, {}, { now })).toContain("Put it back");
+    expect(postCard(first, m)).toContain("Take the mark off");
+    expect(postCard(first, model())).toContain("Mark as sent");
   });
 
   it("keeps the count and the links in step with an edited post", () => {
