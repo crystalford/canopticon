@@ -4159,6 +4159,24 @@ app.get("/story", async (c) => {
     names: d.names.map((x) => x.name),
     kept: d.kept.length,
     chats: d.work.length,
+    // How far each got, in numbers: never a title or a word of it.
+    work: await Promise.all(
+      d.work.slice(0, 10).map(async (w) => {
+        const { pieceState } = await import("../chat/piece.ts");
+        const { chatStore } = await import("../chat/store.ts");
+        const chat = userId ? await chatStore(c.env, userId).get(w.id) : null;
+        const p = userId && chat ? await pieceState(c.env, userId, chat).catch(() => null) : null;
+        return {
+          kind: w.kind,
+          working: w.working,
+          chars: p?.draft.body.length ?? 0,
+          stopped: p?.stopped ?? false,
+          problems: p?.problems.length ?? 0,
+          replies: p?.items.filter((i) => i.who !== "you").length ?? 0,
+          cents: Math.round((chat?.cents ?? 0) + (p?.draft.usage.cents ?? 0)),
+        };
+      }),
+    ),
     last: d.last,
     pieces: d.pieces.length,
     reports: d.reports.map((r) => r.id),
