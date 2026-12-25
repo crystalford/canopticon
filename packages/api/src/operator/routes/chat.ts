@@ -1,72 +1,113 @@
-// Admin's chat: start one, get an answer, and decide on a change
-// (src/chat/). An answer costs money, so one runs only when the author sends
-// a message. Each handler takes a form or JSON; JSON gets JSON back, so the
-// whole path can be run through the probe.
+// Admin's chat: start one, get an answer, decide on a change, and publish a
+// piece written in it (src/chat/). An answer costs money, so one runs only
+// when the author sends a message. Each handler takes a form or JSON; JSON
+// gets JSON back, so the whole path can be run through the probe.
 
+import { type WorkEvent, pieceState, work } from "../../chat/piece";
 import { chatStore } from "../../chat/store";
-import { type TurnEvent, runChat } from "../../chat/turn";
+import type { Env } from "../../env";
 import { resolveOperatorId } from "../../public/data";
-import { twinPath } from "../../site/mcp";
-import { refreshUploads } from "../../site/uploads";
-import { anthropicStream } from "../../write/agent";
+import { invalidateUploads, refreshUploads } from "../../site/uploads";
+import { d1Drafts } from "../../write/drafts";
+import { announce, publishDraft, takeDown } from "../../write/publish";
 import { operatorApp } from "./app";
+import { createAndExtract } from "./upload";
 
 const app = operatorApp();
 
-type Ctx = {
-  req: {
-    header: (n: string) => string | undefined;
-    json: () => Promise<unknown>;
-    parseBody: () => Promise<unknown>;
-  };
+type Req = {
+  header: (n: string) => string | undefined;
+  json: () => Promise<unknown>;
+  formData: () => Promise<FormData>;
 };
-const isJson = (c: Ctx) => (c.req.header("content-type") ?? "").includes("json");
-async function textOf(c: Ctx): Promise<string> {
-  const b = (await (isJson(c) ? c.req.json() : c.req.parseBody()).catch(() => ({}))) as {
-    text?: unknown;
-  };
-  return typeof b?.text === "string" ? b.text.trim().slice(0, 4000) : "";
+const isJson = (req: Req) => (req.header("content-type") ?? "").includes("json");
+
+/** What was typed, with any files added stored and named to Claude. Files wait
+ *  in Admin like every upload. Throws with a reason in plain words. */
+async function messageOf(env: Env, userId: string, req: Req): Promise<string> {
+  if (isJson(req)) {
+    const b = (await req.json().catch(() => ({}))) as { text?: unknown };
+    return typeof b?.text === "string" ? b.text.trim().slice(0, 20_000) : "";
+  }
+  const form = await req.formData().catch(() => null);
+  const text = String(form?.get("text") ?? "")
+    .trim()
+    .slice(0, 20_000);
+  const files = ((form?.getAll("file") ?? []) as unknown[]).filter(
+    (x): x is File => typeof x !== "string" && !!(x as File)?.size,
+  );
+  if (!files.length) return text;
+  const added: string[] = [];
+  for (const f of files.slice(0, 10)) {
+    if (/\.zip$/i.test(f.name)) throw new Error("Add the files themselves, not a zip.");
+    const p = await createAndExtract(env, userId, f.stream(), f.name, f.type, f.size, {
+      hold: true,
+    }).catch((e: Error) => {
+      throw new Error(`${f.name}: ${e.message}`);
+    });
+    added.push(`- ${p.title} (id: ${p.slug})`);
+  }
+  invalidateUploads();
+  return `${text || "Read this, and give me the points for a piece."}\n\nI added ${added.length === 1 ? "this" : "these"} to the record:\n${added.join("\n")}`;
 }
 
 app.post("/chat/start", async (c) => {
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  const text = await textOf(c);
-  if (!userId || !text) return c.redirect("/admin/chat", 303);
+  if (!userId) return c.redirect("/admin/chat", 303);
+  let text = "";
+  try {
+    text = await messageOf(c.env, userId, c.req);
+  } catch (e) {
+    return c.redirect(`/admin/chat?error=${encodeURIComponent((e as Error).message)}`, 303);
+  }
+  if (!text) return c.redirect("/admin/chat", 303);
   const id = await chatStore(c.env, userId).create(text);
-  return isJson(c) ? c.json({ id }) : c.redirect(`/admin/chat/${id}?start=1`, 303);
+  return isJson(c.req) ? c.json({ id }) : c.redirect(`/admin/chat/${id}?start=1`, 303);
 });
 
 app.post("/chat/:id{[a-f0-9]{16}}/send", async (c) => {
   const id = c.req.param("id");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const store = userId ? chatStore(c.env, userId) : null;
-  if (!store || !(await store.get(id))) return c.text("No such chat.", 404);
-  const text = await textOf(c);
-  if (text) await store.say(id, { role: "user", text, did: [], changeId: null, cents: 0 });
-  const stream = await anthropicStream(c.env);
-  await refreshUploads(c.env).catch(() => {});
-  const { default: site } = await import("../../site/routes");
-  // A piece's text is its Markdown twin, the same page a reader can open.
-  const read = async (route: string) => {
-    const path = twinPath(route);
-    if (!path) return null;
-    const res = await site.request(path, {}, c.env);
-    return res.ok ? await res.text() : null;
-  };
-  const work = async (emit: (e: TurnEvent) => void) => {
-    if (!stream)
-      emit({ type: "error", message: "Claude is not connected. Add a key in Settings." });
-    else await runChat({ stream, store, chatId: id, read, emit });
-  };
-  if ((c.req.header("accept") ?? "").includes("ndjson")) {
+  const chat = store ? await store.get(id) : null;
+  if (!userId || !store || !chat) return c.text("No such chat.", 404);
+  const live = (c.req.header("accept") ?? "").includes("ndjson");
+  const lines = (list: WorkEvent[]) =>
+    new Response(list.map((e) => `${JSON.stringify(e)}\n`).join(""), {
+      headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" },
+    });
+  const refuse = (message: string) =>
+    live
+      ? lines([{ type: "error", message }])
+      : isJson(c.req)
+        ? c.json({ events: [{ type: "error", message }] }, 409)
+        : c.redirect(`/admin/chat/${id}?error=${encodeURIComponent(message)}`, 303);
+  let text = "";
+  try {
+    text = await messageOf(c.env, userId, c.req);
+  } catch (e) {
+    return refuse((e as Error).message);
+  }
+  if (!(await store.begin(id))) return refuse("It is still working on your last message.");
+  // A message about the site is kept with the chat; one to the writer is kept
+  // with the piece (runTurn).
+  if (text && !chat.draftId)
+    await store.say(id, { role: "user", text, did: [], changeId: null, cents: 0 });
+  if (live) {
     const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
     const w = writable.getWriter();
     const enc = new TextEncoder();
-    const put = (o: unknown) => void w.write(enc.encode(`${JSON.stringify(o)}\n`)).catch(() => {});
-    // The answer is kept even if the page is closed while it is being made.
-    const job = work(put)
-      .catch((e: Error) => put({ type: "error", message: e.message }))
-      .finally(() => w.close().catch(() => {}));
+    const put = (s: string) => void w.write(enc.encode(s)).catch(() => {});
+    // An empty line now and then keeps a quiet connection open.
+    const quiet = setInterval(() => put("\n"), 15_000);
+    // Closing the page does not lose it: the every-minute check goes on with
+    // what was cut off (finishCutOff).
+    const job = work(c.env, userId, id, text, (e) => put(`${JSON.stringify(e)}\n`))
+      .catch((e: Error) => put(`${JSON.stringify({ type: "error", message: e.message })}\n`))
+      .finally(() => {
+        clearInterval(quiet);
+        w.close().catch(() => {});
+      });
     try {
       c.executionCtx.waitUntil(job);
     } catch {
@@ -76,11 +117,30 @@ app.post("/chat/:id{[a-f0-9]{16}}/send", async (c) => {
       headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" },
     });
   }
-  const events: TurnEvent[] = [];
-  await work((e) => events.push(e));
-  if (!isJson(c)) return c.redirect(`/admin/chat/${id}`, 303);
-  const [messages, changes] = await Promise.all([store.messages(id), store.changes(id)]);
-  return c.json({ events, last: messages[messages.length - 1] ?? null, changes });
+  const events: WorkEvent[] = [];
+  await work(c.env, userId, id, text, (e) => events.push(e));
+  if (!isJson(c.req)) return c.redirect(`/admin/chat/${id}`, 303);
+  const [now, messages, changes] = await Promise.all([
+    store.get(id),
+    store.messages(id),
+    store.changes(id),
+  ]);
+  const piece = now ? await pieceState(c.env, userId, now) : null;
+  return c.json({
+    events,
+    last: messages[messages.length - 1] ?? null,
+    changes,
+    piece: piece && {
+      id: piece.draft.id,
+      title: piece.draft.meta.title ?? null,
+      chars: piece.draft.body.length,
+      cents: piece.draft.usage.cents,
+      writer: piece.writer,
+      stopped: piece.stopped,
+      problems: piece.problems,
+      said: piece.items.filter((i) => i.who === "claude").slice(-1),
+    },
+  });
 });
 
 app.post("/chat/change/:id{[a-f0-9]{16}}/:act{publish|undo|drop}", async (c) => {
@@ -91,8 +151,33 @@ app.post("/chat/change/:id{[a-f0-9]{16}}/:act{publish|undo|drop}", async (c) => 
   if (!store || !change) return c.redirect("/admin/chat", 303);
   await store.decide(id, c.req.param("act") as "publish" | "undo" | "drop");
   await refreshUploads(c.env, true).catch(() => {});
-  if (isJson(c)) return c.json({ change: await store.change(id) });
+  if (isJson(c.req)) return c.json({ change: await store.change(id) });
   return c.redirect(`/admin/chat/${change.chatId}#c-${id}`, 303);
+});
+
+// The piece this chat wrote: publish it (or its newer version), or take it
+// down. The same gates as the writing workspace.
+app.post("/chat/:id{[a-f0-9]{16}}/piece/:act{publish|down}", async (c) => {
+  const id = c.req.param("id");
+  const back = `/admin/chat/${id}`;
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const chat = userId ? await chatStore(c.env, userId).get(id) : null;
+  if (!userId || !chat?.draftId) return c.redirect("/admin/chat", 303);
+  const drafts = d1Drafts(c.env, userId);
+  if (c.req.param("act") === "down") {
+    await takeDown(drafts, chat.draftId);
+    invalidateUploads();
+    return c.redirect(`${back}#piece`, 303);
+  }
+  const r = await publishDraft(c.env, userId, drafts, chat.draftId);
+  if (!r.ok) return c.redirect(`${back}?error=${encodeURIComponent(r.problems.join(" "))}`, 303);
+  invalidateUploads();
+  try {
+    c.executionCtx.waitUntil(announce(c.env, r.slug));
+  } catch {
+    // No execution context (tests): search engines are not told.
+  }
+  return c.redirect(`${back}#piece`, 303);
 });
 
 export default app;

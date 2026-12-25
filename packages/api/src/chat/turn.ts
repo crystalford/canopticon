@@ -30,7 +30,12 @@ WHAT YOU CAN CHANGE
 - photo: a piece's photograph, chosen from the photographs already on the site.
 "original" for a title, line or photo goes back to what the piece was made with.
 
-You cannot do anything else yet: write or edit a piece, publish an upload, do research, cut or post clips, add a new photograph. If he asks for one of those, say in a sentence that this chat does not do it yet and where it is done: Writing (/admin/write), Clips (/admin/clips), Studio (/admin/productions), Records (/admin/records), Send out (/admin/share), Settings (/admin/settings).
+WRITING
+- When he asks for a new piece (an article, an essay, a brief, something written from a report), call start_piece. The writer takes over this chat from there: it reads the record, gives him the points first, and writes the page. Do not write any of it yourself, and do not ask questions first: the writer asks.
+- When he asks to go on with a piece he already started, find it with find_drafts and call open_piece. The writer takes over the same way.
+- A piece written outside this chat and Writing cannot be edited here yet, only its title, line and photograph where it is listed. If he wants the text of one changed, say so.
+
+You cannot do anything else yet: publish an upload, run web research, cut or post clips, add a new photograph. If he asks for one of those, say in a sentence that this chat does not do it yet and where it is done: Writing (/admin/write), Clips (/admin/clips), Studio (/admin/productions), Records (/admin/records), Send out (/admin/share), Settings (/admin/settings).
 
 HOW YOU WORK
 - Look before you propose. Read a piece before you write a title or line for it. Look at the photographs before you choose one.
@@ -78,6 +83,30 @@ const TOOLS = [
       type: "object",
       properties: { query: { type: "string" } },
       required: ["query"],
+    },
+  },
+  {
+    name: "start_piece",
+    description:
+      'Start a new piece. The writer takes over the chat with what Chris said. writer is "usual" unless he asks for Claude to write it, which costs more.',
+    input_schema: {
+      type: "object",
+      properties: { writer: { type: "string", enum: ["usual", "claude"] } },
+      required: ["writer"],
+    },
+  },
+  {
+    name: "find_drafts",
+    description: "The pieces Chris has started, newest first, with their ids.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "open_piece",
+    description: "Go on with a piece he started, by its id from find_drafts.",
+    input_schema: {
+      type: "object",
+      properties: { id: { type: "string" } },
+      required: ["id"],
     },
   },
   {
@@ -291,6 +320,14 @@ const OUTCOME = {
   replaced: "replaced by a later proposal",
 } as const;
 
+/** The pieces he has started, and how a chat is joined to one. */
+export interface Pieces {
+  list(): Promise<Array<{ id: string; title: string; live: boolean; updatedAt: string }>>;
+  start(writer: "usual" | "claude"): Promise<void>;
+  /** False when there is no such piece. */
+  open(id: string): Promise<boolean>;
+}
+
 export type TurnEvent = { type: "did"; text: string } | { type: "error"; message: string };
 
 /** Answer the last message in a chat. */
@@ -300,10 +337,13 @@ export async function runChat(a: {
   chatId: string;
   read: (route: string) => Promise<string | null>;
   emit: (e: TurnEvent) => void;
-}): Promise<void> {
+  pieces?: Pieces;
+}): Promise<{ brief: string } | null> {
   const { store, chatId } = a;
   const [past, changes] = await Promise.all([store.messages(chatId), store.changes(chatId)]);
-  if (past[past.length - 1]?.role !== "user") return;
+  if (past[past.length - 1]?.role !== "user") return null;
+  // Everything he has said here, for the writer if it takes over.
+  const asked = past.filter((m) => m.role === "user").map((m) => m.text);
   const outcome = (id: string) => {
     const c = changes.find((x) => x.id === id);
     if (!c) return "a change";
@@ -382,6 +422,27 @@ export async function runChat(a: {
             )
               .map((x) => `- ${x.photo.name}: ${x.photo.shows} ${x.photo.alt}. Used by ${x.route}`)
               .join("\n") || "No photograph on the site matches.";
+        } else if (u.name === "find_drafts") {
+          note("Looked through the pieces you started");
+          answer =
+            ((await a.pieces?.list()) ?? [])
+              .map(
+                (d) =>
+                  `- ${d.id}: ${d.title} (${d.live ? "published" : "not published"}, ${d.updatedAt.slice(0, 10)})`,
+              )
+              .join("\n") || "He has not started any.";
+        } else if (u.name === "start_piece" && a.pieces) {
+          await a.pieces.start(u.input.writer === "claude" ? "claude" : "usual");
+          note("Started a piece");
+          await finish("");
+          return { brief: asked.join("\n\n") };
+        } else if (u.name === "open_piece" && a.pieces) {
+          if (await a.pieces.open(String(u.input.id ?? ""))) {
+            note("Opened the piece");
+            await finish("");
+            return { brief: asked[asked.length - 1] ?? "" };
+          }
+          answer = "There is no such piece. Use find_drafts.";
         } else if (u.name === "propose_change") {
           const asked = Array.isArray(u.input.edits) ? u.input.edits : [];
           const { edits, problems } = await resolveEdits(asked, a.read);
@@ -416,4 +477,5 @@ export async function runChat(a: {
             : `Claude did not answer: ${(e.message ?? String(err)).slice(0, 200)}`,
     });
   }
+  return null;
 }

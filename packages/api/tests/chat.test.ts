@@ -2,10 +2,11 @@
 // title is in the piece, Undo brings back what was there, and a preview never
 // shows on the public site.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it } from "vitest";
+import { finishCutOff, pieceState, work } from "../src/chat/piece";
 import { type ChatStore, chatStore, liveEdits } from "../src/chat/store";
 import { historyOf, resolveEdits, runChat } from "../src/chat/turn";
 import type { Env } from "../src/env";
@@ -17,6 +18,7 @@ import { renderFront } from "../src/site/pages/front";
 import { newsEntries } from "../src/site/pages/news";
 import { photoFor } from "../src/site/photos";
 import type { StreamFn } from "../src/write/agent";
+import { d1Drafts } from "../src/write/drafts";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
   DatabaseSync: new (
@@ -31,7 +33,12 @@ const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
 };
 function makeEnv(): Env {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync("../../supabase/migrations/0122_admin_chat.sql", "utf8"));
+  const dir = "../../supabase/migrations";
+  for (const f of readdirSync(dir)
+    .filter((f) => /^\d{4}_.*\.sql$/.test(f))
+    .sort())
+    db.exec(readFileSync(`${dir}/${f}`, "utf8"));
+  db.exec("INSERT INTO users (id, email) VALUES ('u1', 'x@example.com')");
   const DB = {
     prepare(sql: string) {
       let args: unknown[] = [];
@@ -43,8 +50,8 @@ function makeEnv(): Env {
         all: async () => ({ results: db.prepare(sql).all(...args) }),
         first: async () => db.prepare(sql).all(...args)[0] ?? null,
         run: async () => {
-          db.prepare(sql).run(...args);
-          return { results: [], meta: {} };
+          const r = db.prepare(sql).run(...args) as { changes: number | bigint };
+          return { results: [], meta: { changes: Number(r.changes) } };
         },
       };
       return stmt;
@@ -200,6 +207,115 @@ describe("a change asked for in the chat", () => {
   });
 });
 
+describe("writing a piece", () => {
+  const DRAFT = {
+    title: "Coal and the export ban",
+    dek: "What the ban covered.",
+    topic: "Canadian economy & policy",
+    thesis: "A thesis.",
+    based_on: [],
+    body: "Ottawa stopped the work in November 2024.",
+  };
+  const hand = [use("s", "start_piece", { writer: "claude" })];
+
+  it("hands the chat to the writer, who answers in the same chat", async () => {
+    const env = makeEnv();
+    const store = chatStore(env, "u1");
+    const id = await store.create("Write a piece about the coal export ban");
+    expect(await store.begin(id)).toBe(true);
+    const f = fake([hand, [{ type: "text", text: "Two points. First, …" }]]);
+    await work(env, "u1", id, "", () => {}, f.stream);
+    const chat = await store.get(id);
+    if (!chat?.draftId) throw new Error("no piece");
+    expect(chat.working).toBe(false);
+    // The writer was given his words, not ours.
+    expect(JSON.stringify(f.calls[1]?.messages)).toContain("the coal export ban");
+    let piece = await pieceState(env, "u1", chat);
+    expect(piece?.items.map((i) => i.text)).toEqual(["Two points. First, …"]);
+    expect(piece?.stopped).toBe(false);
+
+    // What he says next goes to the writer, and a page appears beside it.
+    await store.begin(id);
+    const g = fake([
+      [use("w", "write_draft", DRAFT)],
+      [{ type: "text", text: "It is on the page." }],
+    ]);
+    await work(env, "u1", id, "Go ahead with those", () => {}, g.stream);
+    piece = await pieceState(env, "u1", chat);
+    expect(piece?.draft.body).toContain("November 2024");
+    expect(piece?.problems.join(" ")).toContain("quotes nothing");
+    const html = renderChat({
+      chat: (await store.get(id)) ?? chat,
+      messages: await store.messages(id),
+      changes: [],
+      start: false,
+      piece,
+    });
+    expect(html).toContain("Go ahead with those");
+    expect(html).toContain("Before it can be published");
+    expect(html).toContain(`/admin/write/${chat.draftId}/preview`);
+    expect(html).not.toContain("/piece/publish");
+    // The chat goes by the piece's title, and its cost counts the writing.
+    expect((await store.list())[0]).toMatchObject({ title: DRAFT.title });
+    expect((await store.get(id))?.cents).toBeGreaterThan(9);
+  });
+
+  it("goes on with a piece he started before, without repeating its conversation", async () => {
+    const env = makeEnv();
+    const drafts = d1Drafts(env, "u1");
+    const d = await drafts.create("article");
+    await drafts.save(d.id, { meta: { title: "An old piece", engine: "claude" }, body: "Text." });
+    await drafts.append(d.id, [
+      { role: "user", content: "old question" },
+      { role: "assistant", content: "old answer" },
+    ]);
+    const store = chatStore(env, "u1");
+    const id = await store.create("Go on with the old piece");
+    await store.begin(id);
+    const f = fake([
+      [use("l", "find_drafts", {})],
+      [use("o", "open_piece", { id: d.id })],
+      [{ type: "text", text: "Here is where it stands." }],
+    ]);
+    await work(env, "u1", id, "", () => {}, f.stream);
+    const chat = await store.get(id);
+    if (!chat) throw new Error("no chat");
+    const piece = await pieceState(env, "u1", chat);
+    expect(piece?.items.map((i) => i.text)).toEqual(["Here is where it stands."]);
+    // The writer still has the whole of it.
+    expect(JSON.stringify(f.calls[2]?.messages)).toContain("old answer");
+  });
+
+  it("goes on by itself when the page was closed part way, and only then", async () => {
+    const env = makeEnv();
+    const store = chatStore(env, "u1");
+    const id = await store.create("Write a piece about coal");
+    await store.begin(id);
+    // Being worked on: a second message is turned away, and nothing takes over.
+    expect(await store.begin(id)).toBe(false);
+    expect(await finishCutOff(env)).toBeNull();
+    // The writer had begun, then the page was closed and everything stopped.
+    const drafts = d1Drafts(env, "u1");
+    const d = await drafts.create("article");
+    await drafts.save(d.id, { meta: { engine: "claude" } });
+    await store.write(id, d.id, 0);
+    await drafts.lock(d.id);
+    await drafts.append(d.id, [{ role: "user", content: "Write a piece about coal" }]);
+    await env.DB.prepare("UPDATE admin_chats SET work_beat = ? WHERE id = ?")
+      .bind(new Date(Date.now() - 120_000).toISOString(), id)
+      .run();
+    const f = fake([[{ type: "text", text: "The points." }]]);
+    expect(await finishCutOff(env, f.stream)).toBe(id);
+    const chat = await store.get(id);
+    if (!chat) throw new Error("no chat");
+    expect(chat.working).toBe(false);
+    const piece = await pieceState(env, "u1", chat);
+    expect(piece?.stopped).toBe(false);
+    expect(piece?.items.map((i) => i.text)).toEqual(["The points."]);
+    expect(await finishCutOff(env)).toBeNull();
+  });
+});
+
 describe("the preview", () => {
   const of = (route: string) =>
     renderChangePreview({
@@ -272,7 +388,15 @@ describe("the front page", () => {
 describe("the chat's pages", () => {
   it("escape what was typed, and say what the chat can do", () => {
     const html = renderChat({
-      chat: { id: "a".repeat(16), title: "<b>x</b>", cents: 0, updatedAt: "" },
+      chat: {
+        id: "a".repeat(16),
+        title: "<b>x</b>",
+        cents: 0,
+        updatedAt: "",
+        draftId: null,
+        draftFrom: 0,
+        working: false,
+      },
       messages: [
         { role: "user", text: "<script>alert(1)</script>", did: [], changeId: null, cents: 0 },
       ],
