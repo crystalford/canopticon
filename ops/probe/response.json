@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T01:47:22Z",
-  "run_id": "51704262811",
+  "requested_at": "2026-12-25T01:47:47Z",
+  "run_id": "51704322769",
   "method": "POST",
-  "path": "/op/chat/change/af67b1773cbd4a5e/drop",
+  "path": "/op/chat/start",
   "status": 200,
-  "body": "{\n  \"change\": {\n    \"id\": \"af67b1773cbd4a5e\",\n    \"chatId\": \"f7405b553b244b27\",\n    \"edits\": [\n      {\n        \"route\": \"/\",\n        \"field\": \"lead\",\n        \"now\": \"/articles/global-affairs-program-list\",\n        \"was\": \"$673 million of Canada's climate deals has to be repaid\",\n        \"says\": \"Global Affairs Canada cut its program list from 43 programs to 8 in one year\"\n      },\n      {\n        \"route\": \"/articles/global-affairs-program-list\",\n        \"field\": \"title\",\n        \"now\": \"Global Affairs Canada cut its program list from 43 programs to 8 in one year\",\n        \"was\": \"Global Affairs Canada's program list, 2024 to 2026\",\n        \"says\": \"Global Affairs Canada cut its program list from 43 programs to 8 in one year\"\n      },\n      {\n        \"route\": \"/articles/global-affairs-program-list\",\n        \"field\": \"line\",\n        \"now\": \"Fourteen aid programs became one line of $5.8 billion, and the plan for that line falls from $5.0 billion to $3.8 billion.\",\n        \"was\": \"It went from 43 programs to 8 in one year.\",\n        \"says\": \"Fourteen aid programs became one line of $5.8 billion, and the plan for that line falls from $5.0 billion to $3.8 billion.\"\n      }\n    ],\n    \"status\": \"dropped\",\n    \"createdAt\": \"2026-12-25T01:46:47.867Z\"\n  }\n}"
+  "body": "{\n  \"id\": \"eaa6091e89cb4c65\"\n}"
 }
