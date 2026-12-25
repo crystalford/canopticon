@@ -1591,6 +1591,29 @@ body.clip-embed { margin: 0; background: #fff; }
   .pay-d dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .pay-q .btn { padding: 0 16px; }
 }
+/* Never named in Question Period (pages/never-named.ts). */
+.nn-g { margin-top: 44px; }
+.nn-g:first-child { margin-top: 8px; }
+.nn-g h2, .nn-h h2 { margin: 0 0 6px; font-size: var(--t-h2); font-weight: 700; letter-spacing: -.03em; }
+.nn-g > p { margin: 0 0 16px; max-width: 66ch; line-height: 1.55; color: var(--body); }
+.nn-l { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hair); }
+.nn-l li { border-bottom: 1px solid var(--hair); }
+.nn-l a { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 300px); gap: 20px; align-items: center; padding: 16px 0; color: var(--ink); text-decoration: none; }
+.nn-l a:hover .nn-b > b { text-decoration: underline; text-underline-offset: 3px; }
+.nn-a { font-size: var(--t-lg); font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.nn-b { min-width: 0; display: grid; justify-items: start; gap: 4px; overflow-wrap: anywhere; }
+.nn-b > b { font-weight: 650; line-height: 1.35; }
+.nn-b > span { font-size: var(--t-ui); line-height: 1.5; color: var(--body); }
+.nn-b > small { font-size: var(--t-sm); color: var(--muted); }
+.nn-n { padding: 3px 9px; border-radius: 7px; background: var(--ink); color: var(--on-ink); font-style: normal; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.nn-w { height: 10px; border-radius: 5px; background: linear-gradient(var(--ink), var(--ink)) 0 0 / var(--w) 100% no-repeat, var(--hair); }
+.nn-h { margin-top: 48px; }
+.nn-h p { max-width: 66ch; line-height: 1.6; }
+.nn-d { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 760px) {
+  .nn-l a { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .nn-w { order: 1; height: 8px; margin-top: 4px; }
+}
 .said-s { margin-top: 28px; }
 .said-s h2, .said-tips h2 { font-size: var(--t-lg); margin: 0 0 12px; }
 .said-tips { margin-top: 24px; }
