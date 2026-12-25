@@ -286,10 +286,15 @@ app.get("/card/*", async (c) => {
   const photo = photoFor(path);
   const entry = photo ? catalog().find((i) => i.route === path)?.entry : undefined;
   if (photo && entry)
-    return keptPng(c, photoCardSvg({ title: entry.title, line: photo.line }), path, {
-      photo: photo.name,
-      without: cardSvg(data),
-    });
+    return keptPng(
+      c,
+      photoCardSvg({ title: entry.title, line: photo.line ?? entry.sentence }),
+      path,
+      {
+        photo: photo.name,
+        without: cardSvg(data),
+      },
+    );
   if (path === "/index") {
     const first = HEROES[0] as Hero;
     return keptPng(c, photoCardSvg({ title: first.line, reply: first.then }), path, {

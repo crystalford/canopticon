@@ -11,6 +11,7 @@ import { correctionsFor } from "../corrections";
 import { cutTitle, esc, searchTitle, shell } from "../layout";
 import { type InlineLink, spliceLinks } from "../links";
 import { documentHtml, plain } from "../md";
+import { photoFigure } from "../photos";
 import { kindLabel, longDate, topicSlug } from "../theme";
 import type { Evidence } from "./evidence";
 import { byline, kindLine, tagsOf } from "./head";
@@ -193,6 +194,7 @@ export function renderDocument(
           : "",
       `${minutes} min read`,
     ]),
+    photoFigure(`/p/${d.id}`),
     inv
       ? `<div class="inv-note"><strong>Working file. </strong>An investigation — an open line of inquiry, sourced but not a conclusion, kept on its own shelf.</div>`
       : "",
