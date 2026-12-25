@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T01:47:47Z",
-  "run_id": "51704322769",
+  "requested_at": "2026-12-25T01:48:23Z",
+  "run_id": "51704370806",
   "method": "POST",
-  "path": "/op/chat/start",
+  "path": "/op/chat/eaa6091e89cb4c65/send",
   "status": 200,
-  "body": "{\n  \"id\": \"eaa6091e89cb4c65\"\n}"
+  "body": "{\n  \"events\": [],\n  \"last\": {\n    \"role\": \"assistant\",\n    \"text\": \"I've proposed setting the title of /articles/global-affairs-program-list back to \\\"original\\\" and nothing else. Nothing changes until you press Publish.\",\n    \"did\": [],\n    \"changeId\": \"f3919f0d4dbd4b7a\",\n    \"cents\": 0.6592100000000001\n  },\n  \"changes\": [\n    {\n      \"id\": \"f3919f0d4dbd4b7a\",\n      \"chatId\": \"eaa6091e89cb4c65\",\n      \"edits\": [\n        {\n          \"route\": \"/articles/global-affairs-program-list\",\n          \"field\": \"title\",\n          \"now\": null,\n          \"was\": \"Global Affairs Canada's program list, 2024 to 2026\",\n          \"says\": \"Global Affairs Canada's program list, 2024 to 2026\"\n        }\n      ],\n      \"status\": \"waiting\",\n      \"createdAt\": \"2026-12-25T01:48:22.388Z\"\n    }\n  ]\n}"
 }
