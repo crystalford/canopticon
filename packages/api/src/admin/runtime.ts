@@ -4168,6 +4168,9 @@ app.get("/story", async (c) => {
         const p = userId && chat ? await pieceState(c.env, userId, chat).catch(() => null) : null;
         return {
           kind: w.kind,
+          // The draft's number and whether its report was kept: no words.
+          draft: p?.draft.id ?? null,
+          kept: Boolean(p?.draft.meta.savedAs),
           working: w.working,
           chars: p?.draft.body.length ?? 0,
           stopped: p?.stopped ?? false,
