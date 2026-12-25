@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T19:15:41Z",
-  "run_id": "51834936552",
-  "method": "POST",
-  "path": "/op/stories/start",
+  "requested_at": "2026-12-25T19:16:12Z",
+  "run_id": "51835009902",
+  "method": "GET",
+  "path": "/v1/admin/story?slug=strix-and-the-clean-aircraft-fund",
   "status": 200,
-  "body": "{\n  \"to\": \"/admin/stories/strix-and-the-clean-aircraft-fund?done=Started.+Only+you+can+see+it.\"\n}"
+  "body": "{\n  \"slug\": \"strix-and-the-clean-aircraft-fund\",\n  \"ms\": 987,\n  \"names\": [\n    \"Strix\",\n    \"14751311\",\n    \"Sustainable Aviation Technology\",\n    \"INSAT\"\n  ],\n  \"kept\": 0,\n  \"chats\": 0,\n  \"last\": \"\",\n  \"pieces\": 0,\n  \"reports\": [],\n  \"statements\": 0,\n  \"money\": {\n    \"count\": 1,\n    \"total\": 350000000,\n    \"first\": [\n      \"14751311 Canada Centre: 350000000 (2023-04-01)\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"since\": 0\n  },\n  \"video\": {\n    \"count\": 0,\n    \"more\": false,\n    \"recordings\": 0,\n    \"since\": 0,\n    \"cut\": 0,\n    \"newest\": []\n  },\n  \"clips\": {\n    \"count\": 0,\n    \"live\": 0\n  }\n}"
 }
