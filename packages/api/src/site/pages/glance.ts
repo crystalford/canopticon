@@ -55,6 +55,25 @@ export function chips(line: string): string {
     .join("");
 }
 
+/** One formula line as a row of steps (2026-12-24): each part in its own
+ *  box, an arrow between, the same width across the panel. A part that asks
+ *  a question is drawn dashed, as a chip is. The parts are not numbered: a
+ *  method's formula is shorter than its list of steps. */
+export function flowSteps(line: string): string {
+  const parts = line
+    .split("→")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  // Up to five across; six or seven break into two even rows.
+  const across = parts.length <= 5 ? parts.length : Math.ceil(parts.length / 2);
+  return `<ol class="sv-flow" aria-label="As a formula" style="--c:${across}">${parts
+    .map((p) => {
+      const open = /\?$/.test(p) || /^unknown$/i.test(p);
+      return `<li${open ? ' class="open"' : ""}>${esc(p)}</li>`;
+    })
+    .join("")}</ol>`;
+}
+
 /** The short version as the top of a reading page (2026-11-29): one panel,
  *  the piece in miniature. On the left its drawing, or its formula where it
  *  has none; on the right the few words, the sentence, and what folds away
@@ -120,18 +139,24 @@ export function briefPanel(o: {
   foot?: string;
   /** The sentence is the whole panel (a definition, a question): set larger. */
   big?: boolean;
+  /** No cover beside it (the page opens on a photograph): the panel takes
+   *  the full width, its formula set as a row of steps and its rows side by
+   *  side. */
+  flow?: boolean;
 }): string {
   const lines = String(o.formula ?? "")
     .split("||")
     .map((l) => l.trim())
     .filter(Boolean);
-  const formula = lines.length
-    ? `<ul class="sv-f" aria-label="As a formula">${lines.map((l) => `<li>${chips(l)}</li>`).join("")}</ul>`
-    : "";
+  const formula = !lines.length
+    ? ""
+    : o.flow
+      ? lines.map(flowSteps).join("")
+      : `<ul class="sv-f" aria-label="As a formula">${lines.map((l) => `<li>${chips(l)}</li>`).join("")}</ul>`;
   const rows = o.rows?.length
     ? `<dl class="sv-dl">${o.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>`
     : "";
-  return `<section class="glance short" aria-label="${esc(o.label)}">
+  return `<section class="glance short${o.flow ? " flow" : ""}" aria-label="${esc(o.label)}">
   ${o.cover ? `<div class="sv-fig sv-cover">${o.cover}</div>` : ""}
   <div class="sv-say">
   <p class="sv-l">${esc(o.label)}</p>

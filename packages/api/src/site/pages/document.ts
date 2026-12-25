@@ -11,10 +11,10 @@ import { correctionsFor } from "../corrections";
 import { cutTitle, esc, searchTitle, shell } from "../layout";
 import { type InlineLink, spliceLinks } from "../links";
 import { documentHtml, plain } from "../md";
-import { photoFigure } from "../photos";
+import { photoFor } from "../photos";
 import { kindLabel, longDate, topicSlug } from "../theme";
 import type { Evidence } from "./evidence";
-import { byline, kindLine, tagsOf } from "./head";
+import { byline, kindLine, pieceHead, tagsOf } from "./head";
 import { readNext } from "./read-next";
 
 export interface DocView {
@@ -176,25 +176,32 @@ export function renderDocument(
   const minutes = Math.max(1, Math.round(chars / 1500));
   const topicHref = inv ? "/research?kind=Investigation" : `/topics/${topicSlug(d.topic)}`;
 
+  // The same header as an essay or brief: what it is and its topic, the
+  // title, then who, when and how long (2026-11-24). A document with a
+  // photograph opens on it, as every piece does (pieceHead, 2026-12-24).
+  const kline = kindLine(
+    inv ? "Investigation" : "Research report",
+    { href: topicHref, name: d.topic },
+    d.kind && d.kind !== "Research" && d.kind !== "Investigations" ? d.kind : "",
+    tagsOf(d),
+  );
+  const by = byline([
+    d.date
+      ? `<time datetime="${esc(d.date)}">${esc(longDate(d.date))}</time>`
+      : d.dateLabel
+        ? esc(d.dateLabel)
+        : "",
+    `${minutes} min read`,
+  ]);
   const head = [
-    // The same header as an essay or brief: what it is and its topic, the
-    // title, then who, when and how long (2026-11-24).
-    kindLine(
-      inv ? "Investigation" : "Research report",
-      { href: topicHref, name: d.topic },
-      d.kind && d.kind !== "Research" && d.kind !== "Investigations" ? d.kind : "",
-      tagsOf(d),
-    ),
-    `<h1 class="h-display${d.title.length > 70 ? " long" : ""}">${esc(d.title)}</h1>`,
-    byline([
-      d.date
-        ? `<time datetime="${esc(d.date)}">${esc(longDate(d.date))}</time>`
-        : d.dateLabel
-          ? esc(d.dateLabel)
-          : "",
-      `${minutes} min read`,
-    ]),
-    photoFigure(`/p/${d.id}`),
+    photoFor(`/p/${d.id}`)
+      ? pieceHead(`/p/${d.id}`, {
+          kline,
+          title: d.title,
+          long: d.title.length > 70,
+          byline: by,
+        })
+      : `${kline}<h1 class="h-display${d.title.length > 70 ? " long" : ""}">${esc(d.title)}</h1>${by}`,
     inv
       ? `<div class="inv-note"><strong>Working file. </strong>An investigation — an open line of inquiry, sourced but not a conclusion, kept on its own shelf.</div>`
       : "",

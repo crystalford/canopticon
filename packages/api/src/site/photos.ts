@@ -3764,13 +3764,21 @@ export function photoImg(p: Photo, sizes: string, first = false): string {
 
 /** On the piece's own page: the photograph, what it shows, who took it and
  *  the licence, each linked. */
-export function photoFigure(route: string): string {
-  const p = photoFor(route);
-  if (!p) return "";
+/** What a photograph shows, who took it and its licence, as one line. */
+export function photoCredit(p: Photo): string {
   const licence = p.licenceUrl
     ? `<a href="${esc(p.licenceUrl)}" rel="noopener license">${esc(p.licence)}</a>, cropped`
     : esc(p.licence);
-  return `<figure class="pho-fig">${photoImg(p, "(max-width: 1200px) 100vw, 1136px", true)}<figcaption>${esc(p.shows)} Photo: <a href="${esc(p.href)}" rel="noopener">${esc(p.by)}</a>, ${licence}.</figcaption></figure>`;
+  return `${esc(p.shows)} Photo: <a href="${esc(p.href)}" rel="noopener">${esc(p.by)}</a>, ${licence}.`;
+}
+
+/** The photograph as a figure of its own, for a page whose heading is built
+ *  elsewhere (the hand-built papers). Every other piece opens with
+ *  pieceHead (pages/head.ts), the photograph with its title over it. */
+export function photoFigure(route: string): string {
+  const p = photoFor(route);
+  if (!p) return "";
+  return `<figure class="pho-fig">${photoImg(p, "(max-width: 1200px) 100vw, 1136px", true)}<figcaption>${photoCredit(p)}</figcaption></figure>`;
 }
 
 /** The stored file for /photo/<name>, or null for a name that is not one. */

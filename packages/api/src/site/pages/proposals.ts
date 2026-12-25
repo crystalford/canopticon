@@ -9,13 +9,13 @@ import type { Proposal } from "../content/store";
 import { allProposals } from "../content/store";
 import { esc, shell } from "../layout";
 import { articleHtml, inline } from "../md";
-import { photoFigure } from "../photos";
+import { photoFor } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import { followLinks, trailTo } from "../types";
 import { argToc, citeBlock, repeatsOpening, sectionAnswers, splitOpening } from "./article";
 import { coverFor } from "./covers";
 import { shortVersion } from "./glance";
-import { byline, kindLine, tagsOf } from "./head";
+import { byline, kindLine, pieceHead, tagsOf } from "./head";
 import { type ListQuery, renderListing } from "./listing";
 import { readNext } from "./read-next";
 
@@ -82,23 +82,35 @@ export function renderProposal(p: Proposal, opts: { signedIn?: boolean } = {}): 
   const words = (p.body.split(/^## Sources\s*$/m)[0] ?? "").split(/\s+/).filter(Boolean).length;
   const minutes = Math.max(1, Math.round(words / 230));
   const opening = splitOpening(body.html);
-  const top = [
-    `<header class="rp-head">${kindLine("Proposal", { href: `/topics/${topicSlug(p.topic)}`, name: p.topic }, "", tagsOf(p))}`,
-    `<h1 class="h-display${p.title.length > 70 ? " long" : ""}">${esc(p.title)}</h1>`,
-    repeatsOpening(p.dek, opening.html) ? "" : `<p class="dek">${esc(p.dek)}</p>`,
-    byline([
+  const top = pieceHead(route, {
+    kline: kindLine(
+      "Proposal",
+      { href: `/topics/${topicSlug(p.topic)}`, name: p.topic },
+      "",
+      tagsOf(p),
+    ),
+    title: p.title,
+    long: p.title.length > 70,
+    ...(repeatsOpening(p.dek, opening.html) ? {} : { dek: `<p class="dek">${esc(p.dek)}</p>` }),
+    byline: byline([
       `<time datetime="${esc(date)}">${esc(longDate(date))}</time>`,
       `${minutes} min read`,
       `${nSources} sources`,
     ]),
-    "</header>",
-    photoFigure(route),
-  ].join("");
+  });
   // The proposal's own opening comes first (2026-12-22); the short version
   // and the demo follow it.
-  const short = `<div class="rp-short">${shortVersion(p, {
-    cover: coverFor({ route, kind: "Proposal", title: p.title, topic: p.topic }, `sv-${p.slug}`),
-  })}${demoPanel(p)}</div>`;
+  const short = `<div class="rp-short">${shortVersion(
+    p,
+    photoFor(route)
+      ? { alone: true }
+      : {
+          cover: coverFor(
+            { route, kind: "Proposal", title: p.title, topic: p.topic },
+            `sv-${p.slug}`,
+          ),
+        },
+  )}${demoPanel(p)}</div>`;
   const cite = `Telford, C. (${p.date.slice(0, 4)}). ${p.title}. Canopticon. canopticon.com/proposals/${p.slug}`;
   const foot = `<section class="panel cols" aria-label="Citation"><div><h3>Plain text</h3><div class="src-list"><a class="src-pill" href="${esc(route)}.md">This proposal as Markdown</a></div></div>${citeBlock(cite)}</section>`;
   const col = `<article class="col prose">${opening.html}${short}${opening.rest}${foot}</article>`;
