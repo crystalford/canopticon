@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T04:53:14Z",
-  "run_id": "51727622229",
+  "requested_at": "2026-12-25T04:53:51Z",
+  "run_id": "51727669857",
   "method": "GET",
-  "path": "/v1/admin/find?q=NextStar",
+  "path": "/v1/admin/find?q=Canada+Water+Agency",
   "status": 200,
-  "body": "{\n  \"q\": \"NextStar\",\n  \"ms\": 166,\n  \"money\": {\n    \"count\": 2,\n    \"total\": 15056000000,\n    \"first\": [\n      \"NEXTSTAR ENERGY INC.: 14556000000\",\n      \"NEXTSTAR ENERGY INC.: 500000000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 9,\n    \"first\": [\n      \"2025-11-24 Karim Bardeesy\",\n      \"2025-10-09 Anita Anand\",\n      \"2023-05-15 Jagmeet Singh\",\n      \"2026-02-02 Mélanie Joly\"\n    ]\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 6,\n    \"clips\": 0,\n    \"pieces\": 2,\n    \"passages\": 4\n  }\n}"
+  "body": "{\n  \"q\": \"Canada Water Agency\",\n  \"ms\": 548,\n  \"money\": {\n    \"count\": 56,\n    \"total\": 119971049,\n    \"first\": [\n      \"ADRA - Adventist Development and Relief Agency Canada: 27224263\",\n      \"UNRWA - United Nations Relief and Works Agency for Palestine Refugees in the Near East: 20000000\",\n      \"Mennonite Central Committee Canada: 14753958\",\n      \"CARE Canada: 11375000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 39,\n    \"first\": [\n      \"2022-10-20 Elizabeth May\",\n      \"2020-10-19 Francis Scarpaleggia\",\n      \"2020-10-19 Jonathan Wilkinson\",\n      \"2022-10-20 Steven Guilbeault\"\n    ]\n  },\n  \"video\": {\n    \"count\": 8,\n    \"cut\": 1,\n    \"first\": [\n      \"2026-12-09 parlvu \",\n      \"2026-12-08 senvu Agriculture and Agri-Food Canad\",\n      \"2026-12-08 parlvu \",\n      \"2026-12-09 parlvu \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 2,\n    \"clips\": 2,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
