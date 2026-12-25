@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T04:54:40Z",
-  "run_id": "51727785675",
+  "requested_at": "2026-12-25T04:55:01Z",
+  "run_id": "51727831690",
   "method": "GET",
-  "path": "/v1/admin/find?q=Stellantis",
+  "path": "/v1/admin/find?q=housing",
   "status": 200,
-  "body": "{\n  \"q\": \"Stellantis\",\n  \"ms\": 288,\n  \"money\": {\n    \"count\": 0,\n    \"total\": 0,\n    \"first\": []\n  },\n  \"house\": {\n    \"count\": 40,\n    \"first\": [\n      \"2025-12-11 Kyle Seeback\",\n      \"2025-10-24 Karim Bardeesy\",\n      \"2026-11-26 Michael Guglielmin\",\n      \"2026-11-16 John Brassard\"\n    ]\n  },\n  \"video\": {\n    \"count\": 40,\n    \"cut\": 6,\n    \"first\": [\n      \"2026-12-08 parlvu \",\n      \"2026-12-20 ctv \",\n      \"2026-12-08 parlvu \",\n      \"2026-12-08 parlvu \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 51,\n    \"clips\": 38,\n    \"pieces\": 5,\n    \"passages\": 8\n  }\n}"
+  "body": "{\n  \"q\": \"housing\",\n  \"ms\": 696,\n  \"money\": {\n    \"count\": 3283,\n    \"total\": 15369311469.19,\n    \"first\": [\n      \"Province of Quebec: 2664419020\",\n      \"Province of Quebec: 1009904980\",\n      \"Province of Quebec: 955034221\",\n      \"Ministère de la Santé et des Services sociaux: 572695820\"\n    ]\n  },\n  \"house\": {\n    \"count\": 40,\n    \"first\": [\n      \"2026-04-20 Gregor Robertson\",\n      \"2022-03-25 Soraya Martinez Ferrada\",\n      \"2023-10-05 Alexandre Boulerice\",\n      \"2026-10-21 Caroline Desrochers\"\n    ]\n  },\n  \"video\": {\n    \"count\": 40,\n    \"cut\": 3,\n    \"first\": [\n      \"2026-12-08 parlvu Government house Leader\",\n      \"2026-12-08 parlvu Government house Leader\",\n      \"2022-03-01 parlvu Minister for housing\",\n      \"2022-03-01 parlvu Minister for housing\"\n    ]\n  },\n  \"yours\": {\n    \"count\": 60,\n    \"clips\": 9,\n    \"pieces\": 5,\n    \"passages\": 46\n  }\n}"
 }
