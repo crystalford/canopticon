@@ -1614,6 +1614,53 @@ body.clip-embed { margin: 0; background: #fff; }
   .nn-l a { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .nn-w { order: 1; height: 8px; margin-top: 4px; }
 }
+/* One name (pages/name.ts). */
+.nm-w { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px 48px; align-items: start; }
+.nm-w > p { margin: 0; line-height: 1.6; color: var(--body); }
+.nm-o { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.nm-o div { padding: 9px 14px; border: 1px solid var(--hair); border-radius: 11px; background: var(--card); }
+.nm-o dt { font-size: var(--t-ui); font-weight: 650; }
+.nm-o dd { margin: 1px 0 0; font-size: var(--t-sm); color: var(--muted); }
+.nm-t { margin: 32px 0 0; padding: 26px 30px 18px; border: 1px solid var(--hair); border-radius: 18px; background: var(--card); }
+.nm-r + .nm-r { margin-top: 10px; }
+.nm-r h3, .nm-2 h3, .nm-s h3 { margin: 0; font-size: var(--t-ui); font-weight: 650; }
+.nm-rail { position: relative; height: 118px; }
+.nm-rail::after { content: ""; position: absolute; left: 0; right: 0; bottom: 26px; border-top: 1px solid var(--rule); }
+.nm-dot { position: absolute; z-index: 1; left: var(--x); bottom: 26px; width: var(--d); height: var(--d); border-radius: 50%; background: var(--green); outline: 2px solid var(--card); transform: translate(-50%, 50%); }
+.nm-dot b { position: absolute; left: 0; bottom: calc(100% + 6px); white-space: nowrap; font-size: var(--t-md); font-weight: 700; line-height: 1.2; letter-spacing: -.015em; color: var(--ink); }
+.nm-dot.r b { left: auto; right: 0; text-align: right; }
+.nm-dot small, .nm-bars small { display: block; font-size: var(--t-sm); font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.nm-bars { display: flex; align-items: flex-end; gap: 2px; height: 190px; padding-top: 44px; border-bottom: 1px solid var(--rule); }
+.nm-bars i { position: relative; flex: 1 1 0; min-width: 0; height: var(--h); border-radius: 3px 3px 0 0; background: var(--cobalt); }
+.nm-bars b { position: absolute; bottom: calc(100% + 5px); left: 0; white-space: nowrap; font-style: normal; font-size: var(--t-md); font-weight: 700; line-height: 1.2; color: var(--ink); }
+.nm-bars b.r { left: auto; right: 0; text-align: right; }
+.nm-y { position: relative; height: 26px; font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.nm-y span { position: absolute; top: 7px; left: var(--x); }
+.nm-tb { margin-top: 8px; }
+.nm-tb summary { cursor: pointer; font-size: var(--t-ui); color: var(--muted); }
+.nm-tb table { width: 100%; max-width: 460px; margin-top: 10px; border-collapse: collapse; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.nm-tb th, .nm-tb td { padding: 7px 0; border-bottom: 1px solid var(--hair); text-align: left; font-weight: 400; }
+.nm-tb th { color: var(--muted); }
+.nm-s { margin-top: 52px; }
+.nm-s > h2 { margin: 0 0 14px; font-size: var(--t-h2); font-weight: 700; letter-spacing: -.03em; }
+.nm-s > h3 { margin: 24px 0 12px; }
+.nm-s > p { max-width: 66ch; line-height: 1.6; }
+.nm-n { margin: 18px 0 0; padding: 14px 18px; border-left: 3px solid var(--rule-2); background: var(--card); border-radius: 0 12px 12px 0; }
+.nm-n b { display: block; }
+.nm-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 56px; }
+.nm-b { margin: 10px 0 0; padding: 0; list-style: none; }
+.nm-b li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 3.2em; gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--hair); font-size: var(--t-ui); }
+.nm-b small { display: block; font-size: var(--t-sm); color: var(--muted); }
+.nm-b i { height: 9px; border-radius: 5px; background: linear-gradient(var(--cobalt), var(--cobalt)) 0 0 / var(--w) 100% no-repeat; }
+.nm-b b { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.nm-m { margin-top: 16px; }
+@media (max-width: 760px) {
+  .nm-w, .nm-2 { grid-template-columns: minmax(0, 1fr); }
+  .nm-t { margin-inline: -4px; padding: 18px 16px 12px; border-radius: 16px; }
+  .nm-bars { gap: 1px; height: 160px; }
+  .nm-y .odd { display: none; }
+  .nm-s { margin-top: 42px; }
+}
 .said-s { margin-top: 28px; }
 .said-s h2, .said-tips h2 { font-size: var(--t-lg); margin: 0 0 12px; }
 .said-tips { margin-top: 24px; }

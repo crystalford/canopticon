@@ -1315,6 +1315,18 @@ app.get("/paid.md", async (c) => {
   const { paidMarkdown } = await import("./pages/paid");
   return mdText(paidMarkdown(await paidPage(c)));
 });
+// One page for each name (2026-12-25, names/list.ts, names/read.ts).
+app.get("/names/:slug", async (c, next) => {
+  const raw = c.req.param("slug");
+  const md = raw.endsWith(".md");
+  const { nameDef } = await import("../names/list");
+  const d = nameDef(md ? raw.slice(0, -3) : raw);
+  if (!d) return next();
+  const { namePage } = await import("../names/read");
+  const { nameMarkdown, renderName } = await import("./pages/name");
+  const page = await namePage(c.env, d, ottawaDay());
+  return md ? mdText(nameMarkdown(d, page)) : html(renderName(d, page, { signedIn: signedIn(c) }));
+});
 // Paid and never named in the House (2026-12-25, records/never-named.ts).
 app.get("/never-named", async (c) => {
   const { neverNamed } = await import("../records/never-named");

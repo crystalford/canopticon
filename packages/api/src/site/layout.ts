@@ -243,7 +243,7 @@ export const GTAG_INIT =
  *  CPAC's and the outlets' clips are used as fair dealing, never monetised. */
 export const ADSENSE_CLIENT = "ca-pub-7885903182885218";
 const NO_ADS_PATHS =
-  /^\/(clips|videos|embed|said|paid|never-named|files|admin|op|card)(\/|$|\.|\?)/;
+  /^\/(clips|videos|embed|said|paid|never-named|names|files|admin|op|card)(\/|$|\.|\?)/;
 export function adsAllowed(
   a: Pick<ShellArgs, "path" | "body" | "signedIn" | "app" | "noindex">,
 ): boolean {
