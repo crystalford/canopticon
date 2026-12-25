@@ -9,6 +9,7 @@
 // and copy its author and licence from there. `shows` says what is pictured and
 // when, so an old or stand-in picture is never passed off as the event.
 
+import { editOf } from "./edits";
 import { HERO_PHOTOS } from "./heroes";
 import { esc } from "./layout";
 
@@ -3752,8 +3753,23 @@ const PHOTOS: Record<string, Photo> = {
   },
 };
 
-export const photoFor = (route: string): Photo | null =>
-  Object.hasOwn(PHOTOS, route) ? (PHOTOS[route] as Photo) : null;
+/** A piece's photograph: the one chosen in Admin's chat (site/edits.ts), with
+ *  the piece's own line kept, else its own. */
+export function photoFor(route: string): Photo | null {
+  const own = Object.hasOwn(PHOTOS, route) ? (PHOTOS[route] as Photo) : null;
+  const name = editOf(route, "photo");
+  const chosen = name ? photoNamed(name) : null;
+  if (!chosen) return own;
+  const { line: _theirs, ...picture } = chosen;
+  return own?.line ? { ...picture, line: own.line } : picture;
+}
+
+export const photoNamed = (name: string): Photo | null =>
+  Object.values(PHOTOS).find((p) => p.name === name) ?? null;
+
+/** Every photograph on the site once, with the piece it belongs to. */
+export const allPhotos = (): Array<{ route: string; photo: Photo }> =>
+  Object.entries(PHOTOS).map(([route, photo]) => ({ route, photo }));
 
 export const photoRoutes = (): string[] => Object.keys(PHOTOS);
 

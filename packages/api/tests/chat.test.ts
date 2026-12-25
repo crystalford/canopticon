@@ -1,0 +1,310 @@
+// Admin's chat (src/chat/): a change waits for Publish, every figure in a new
+// title is in the piece, Undo brings back what was there, and a preview never
+// shows on the public site.
+
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import type Anthropic from "@anthropic-ai/sdk";
+import { afterEach, describe, expect, it } from "vitest";
+import { type ChatStore, chatStore, liveEdits } from "../src/chat/store";
+import { historyOf, resolveEdits, runChat } from "../src/chat/turn";
+import type { Env } from "../src/env";
+import app from "../src/index";
+import { catalog } from "../src/site/catalog";
+import { setSiteEdits, withEdits } from "../src/site/edits";
+import { renderChangePreview, renderChat, renderChatHome } from "../src/site/pages/chat";
+import { renderFront } from "../src/site/pages/front";
+import { newsEntries } from "../src/site/pages/news";
+import { photoFor } from "../src/site/photos";
+import type { StreamFn } from "../src/write/agent";
+
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
+  DatabaseSync: new (
+    p: string,
+  ) => {
+    exec(sql: string): void;
+    prepare(sql: string): {
+      all(...a: unknown[]): Array<Record<string, unknown>>;
+      run(...a: unknown[]): unknown;
+    };
+  };
+};
+function makeEnv(): Env {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync("../../supabase/migrations/0122_admin_chat.sql", "utf8"));
+  const DB = {
+    prepare(sql: string) {
+      let args: unknown[] = [];
+      const stmt = {
+        bind(...a: unknown[]) {
+          args = a;
+          return stmt;
+        },
+        all: async () => ({ results: db.prepare(sql).all(...args) }),
+        first: async () => db.prepare(sql).all(...args)[0] ?? null,
+        run: async () => {
+          db.prepare(sql).run(...args);
+          return { results: [], meta: {} };
+        },
+      };
+      return stmt;
+    },
+  };
+  return { DB } as unknown as Env;
+}
+
+const GAC = "/articles/global-affairs-program-list";
+const TITLE = "Global Affairs went from 43 programs to 8 in one year";
+const read = async (route: string) => {
+  const r = await app.fetch(new Request(`http://test${route}.md`), { LOG_LEVEL: "error" } as never);
+  return r.ok ? await r.text() : null;
+};
+
+/** A fake Claude that answers each call with the next scripted blocks. */
+function fake(script: unknown[][]): { stream: StreamFn; calls: Array<{ messages: unknown[] }> } {
+  const calls: Array<{ messages: unknown[] }> = [];
+  const stream = ((params: { messages: unknown[] }) => {
+    calls.push(structuredClone(params));
+    const content = script.shift() ?? [{ type: "text", text: "(out of script)" }];
+    return {
+      on() {
+        return this;
+      },
+      finalMessage: async () =>
+        ({
+          content,
+          usage: { input_tokens: 10_000, output_tokens: 1_000 },
+        }) as unknown as Anthropic.Beta.BetaMessage,
+    };
+  }) as unknown as StreamFn;
+  return { stream, calls };
+}
+const use = (id: string, name: string, input: unknown) => ({ type: "tool_use", id, name, input });
+const propose = (edits: unknown[]) => use("p", "propose_change", { edits });
+
+async function ask(store: ChatStore, chatId: string, script: unknown[][]) {
+  const f = fake(script);
+  const errors: string[] = [];
+  await runChat({
+    stream: f.stream,
+    store,
+    chatId,
+    read,
+    emit: (e) => {
+      if (e.type === "error") errors.push(e.message);
+    },
+  });
+  return { ...f, errors };
+}
+
+afterEach(() => setSiteEdits([]));
+
+describe("a change asked for in the chat", () => {
+  it("waits until Publish, goes live with it, and Undo brings back what was there", async () => {
+    const env = makeEnv();
+    const store = chatStore(env, "u1");
+    const id = await store.create("Lead with the Global Affairs piece and say what happened");
+    await ask(store, id, [
+      [use("r", "read_piece", { route: GAC })],
+      [
+        propose([
+          { field: "lead", route: "/", to: GAC },
+          { field: "title", route: GAC, to: TITLE },
+        ]),
+      ],
+      [{ type: "text", text: "Two changes." }],
+    ]);
+    const before = renderFront({});
+    expect(await liveEdits(env, "u1")).toEqual([]);
+    const [change] = await store.changes(id);
+    if (!change) throw new Error("no change");
+    expect(change.status).toBe("waiting");
+    const preview = renderChangePreview(change);
+    expect(preview).toContain(`class="pho lead"`);
+    expect(preview.slice(preview.indexOf('class="pho lead"')).slice(0, 1600)).toContain(TITLE);
+    // Drawing the preview changed nothing on the site.
+    expect(renderFront({})).toBe(before);
+
+    await store.decide(change.id, "publish");
+    setSiteEdits(await liveEdits(env, "u1"));
+    const live = renderFront({});
+    expect(live.slice(live.indexOf('class="pho lead"')).slice(0, 1600)).toContain(TITLE);
+    // The piece's own page keeps its own title.
+    expect(await (await app.fetch(new Request(`http://test${GAC}`), env)).text()).toContain(
+      "Global Affairs Canada's program list",
+    );
+
+    await store.decide(change.id, "undo");
+    setSiteEdits(await liveEdits(env, "u1"));
+    expect(renderFront({})).toBe(before);
+  });
+
+  it("gives way to the next one, and an old button cannot publish it", async () => {
+    const store = chatStore(makeEnv(), "u1");
+    const id = await store.create("Change the title");
+    const one = await store.propose(id, [
+      { route: GAC, field: "title", now: "One", was: "a", says: "One" },
+    ]);
+    await store.propose(id, [{ route: GAC, field: "title", now: "Two", was: "a", says: "Two" }]);
+    await store.decide(one, "publish");
+    expect((await store.changes(id)).map((c) => c.status)).toContain("replaced");
+    expect((await store.change(one))?.status).toBe("replaced");
+  });
+
+  it("belongs to a writer: another person's id finds nothing", async () => {
+    const env = makeEnv();
+    const id = await chatStore(env, "u1").create("Mine");
+    expect(await chatStore(env, "u2").get(id)).toBeNull();
+    expect(await chatStore(env, "u2").list()).toEqual([]);
+  });
+
+  it("keeps the answer, what it looked at and what it cost", async () => {
+    const store = chatStore(makeEnv(), "u1");
+    const id = await store.create("What leads now?");
+    const { calls } = await ask(store, id, [
+      [use("f", "find_pieces", { query: "Global Affairs" })],
+      [{ type: "text", text: "The newest news piece." }],
+    ]);
+    const last = (await store.messages(id))[1];
+    expect(last?.text).toBe("The newest news piece.");
+    expect(last?.did).toEqual(["Looked through the pieces"]);
+    // Two calls of 10,000 in at $2 and 1,000 out at $10 a million.
+    expect(last?.cents).toBeCloseTo(6);
+    expect(await store.monthCents()).toBeCloseTo(6);
+    expect(JSON.stringify(calls[1]?.messages)).toContain(GAC);
+  });
+
+  it("leaves the question open when Claude fails, so it can be tried again", async () => {
+    const store = chatStore(makeEnv(), "u1");
+    const id = await store.create("Lead with something");
+    const errors: string[] = [];
+    await runChat({
+      stream: (() => ({
+        on() {},
+        finalMessage: async () => {
+          throw Object.assign(new Error("overloaded"), { status: 529 });
+        },
+      })) as unknown as StreamFn,
+      store,
+      chatId: id,
+      read,
+      emit: (e) => {
+        if (e.type === "error") errors.push(e.message);
+      },
+    });
+    expect(errors).toEqual(["Claude is busy. Try again in a minute."]);
+    const [chat, messages] = [await store.get(id), await store.messages(id)];
+    if (!chat) throw new Error("no chat");
+    expect(messages.length).toBe(1);
+    expect(renderChat({ chat, messages, changes: [], start: false })).toContain("Try again");
+  });
+});
+
+describe("the preview", () => {
+  const of = (route: string) =>
+    renderChangePreview({
+      id: "x",
+      chatId: "y",
+      edits: [{ route, field: "photo", now: "pearson", was: "", says: "" }],
+      status: "waiting",
+      createdAt: "",
+    });
+  it("is the front page for a piece at its top, and the piece itself for any other", () => {
+    expect(of(GAC)).toContain('class="hero"');
+    const other = of("/articles/self-extinguishing-maintenance");
+    expect(other).not.toContain('class="hero"');
+    expect(other).toContain("/photo/pearson.webp");
+  });
+});
+
+describe("the checks on a change", () => {
+  const problems = async (e: object) => (await resolveEdits([e], read)).problems.join(" ");
+
+  it("turns down a figure the piece does not have, and takes one it does", async () => {
+    expect(
+      await problems({ field: "title", route: GAC, to: "Global Affairs cut 57 programs" }),
+    ).toContain("57");
+    expect(await problems({ field: "title", route: GAC, to: TITLE })).toBe("");
+  });
+
+  it("turns down pieces, photographs and fields that do not exist, and long titles", async () => {
+    expect(await problems({ field: "lead", route: "/", to: "/articles/nope" })).toContain("nope");
+    expect(await problems({ field: "photo", route: GAC, to: "nope" })).toContain("nope");
+    expect(await problems({ field: "body", route: GAC, to: "x" })).toContain("cannot");
+    expect(await problems({ field: "title", route: GAC, to: "word ".repeat(30) })).toContain("90");
+  });
+
+  it("goes back to what the piece was made with", async () => {
+    setSiteEdits([{ route: GAC, field: "title", now: TITLE }]);
+    const { edits } = await resolveEdits([{ field: "title", route: GAC, to: "original" }], read);
+    expect(edits[0]).toMatchObject({ now: null, was: TITLE });
+    expect(edits[0]?.says).toBe(catalog().find((i) => i.route === GAC)?.entry.title);
+  });
+
+  it("changes a photograph and keeps the piece's own line", () => {
+    const own = photoFor(GAC);
+    const other = photoFor("/articles/canada-world-bank-climate-fund-loans");
+    if (!own || !other) throw new Error("no photograph");
+    withEdits([{ route: GAC, field: "photo", now: other.name }], () => {
+      expect(photoFor(GAC)?.name).toBe(other.name);
+      expect(photoFor(GAC)?.shows).toBe(other.shows);
+      expect(photoFor(GAC)?.line).toBe(own.line);
+    });
+    expect(photoFor(GAC)).toEqual(own);
+  });
+});
+
+describe("the front page", () => {
+  it("is headed Newest only while the newest news piece leads", () => {
+    const newest = newsEntries()[0]?.route ?? "";
+    expect(renderFront({})).toContain('<h2 id="fp-new">Newest</h2>');
+    setSiteEdits([{ route: "/", field: "lead", now: GAC }]);
+    const html = renderFront({});
+    expect(html).toContain('<h2 id="fp-new">Start here</h2>');
+    // The piece it took the place of is still at the top.
+    expect(html).toContain(`href="${newest}" class="pho"`);
+    // A lead that is no longer published falls back to the newest.
+    setSiteEdits([{ route: "/", field: "lead", now: "/articles/gone" }]);
+    expect(renderFront({})).toContain('<h2 id="fp-new">Newest</h2>');
+  });
+});
+
+describe("the chat's pages", () => {
+  it("escape what was typed, and say what the chat can do", () => {
+    const html = renderChat({
+      chat: { id: "a".repeat(16), title: "<b>x</b>", cents: 0, updatedAt: "" },
+      messages: [
+        { role: "user", text: "<script>alert(1)</script>", did: [], changeId: null, cents: 0 },
+      ],
+      changes: [],
+      start: false,
+    });
+    expect(html).not.toContain("<script>alert(1)");
+    const home = renderChatHome({ chats: [], waiting: [], monthCents: 0, route: "anthropic" });
+    expect(home).toContain("your own Anthropic key");
+    expect(renderChatHome({ chats: [], waiting: [], monthCents: 0, route: null })).toContain(
+      "Claude is not connected",
+    );
+  });
+
+  it("are closed to a stranger", async () => {
+    for (const p of ["/admin/chat", `/admin/chat/${"a".repeat(16)}`])
+      expect(
+        (await app.fetch(new Request(`http://test${p}`), { LOG_LEVEL: "error" } as never)).status,
+      ).toBe(401);
+  });
+
+  it("tells Claude what became of each change", () => {
+    const h = historyOf(
+      [
+        { role: "user", text: "a", did: [], changeId: null, cents: 0 },
+        { role: "assistant", text: "b", did: [], changeId: "c1", cents: 0 },
+        { role: "user", text: "c", did: [], changeId: null, cents: 0 },
+        { role: "user", text: "d", did: [], changeId: null, cents: 0 },
+      ],
+      () => "undone by Chris",
+    );
+    expect(h.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(h[1]?.content).toContain("undone by Chris");
+  });
+});

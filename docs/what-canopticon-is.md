@@ -4,11 +4,18 @@
 
 ## 24 December 2026
 
-Chris said to start on this: "I guess start the platform idea. I'm a little hesitant, but we might as well go for it." **What that covers so far is one rough mock and these notes.** Nothing else is to be built until he has reacted to the mock.
+Chris said to start on this: "I guess start the platform idea. I'm a little hesitant, but we might as well go for it." **What is built so far** is the first version of the chat-based Admin, for him alone.
 
 **His idea, in his words.** "Opening it up so people can create a user account, and for now, so they could actually like post on the site. So this will force us to make the admin panel better, really kind of work on the chatbot CMS idea, bring it BYOK" (each person brings their own AI key); "develop the research as a kind of product"; "open it up for maybe just donations, free accounts. Maybe there is a paid account, I don't know yet"; "it sort of could be like a Substack type platform too, or like a research and development platform." He thinks this may be what was missing: "that might be why I find there's something missing in bringing the whole thing together." And building for users "is going to change the direction of the design and development that we do", the clipper included.
 
 **What was suggested back to him** (suggestions, not decisions): aim at checked research and publishing more than at Substack; each person publishes in a space of their own, not into his publication; own key by default, with the cheap parts free and donations; clips last, since cutting video is the costly part. In order: the chat-based Admin with his own key, used only by him; one invited writer; the research tools; free accounts; clips.
+
+**What he settled on, later the same evening.** Separate spaces for each person was my suggestion, and he saw the problem with it: that is "more like Substack than what I was proposing, which is that they come on board Canopticon." Then: "I do like the idea of the system too, and they could launch their own thing. Maybe that's both. Maybe they could do either." So the plan is one set of tools with two places to publish:
+
+1. **Write for Canopticon.** A piece goes in the shared Library under the writer's name, held to the same checks, and waits for his approval at first.
+2. **Launch your own.** The same Admin, research tools and checks, with the person's own name, look and address. They run it and answer for it.
+
+The first comes first: it needs accounts, bylines and an approval step, where the second needs separate sites, designs, addresses and rules for what people can put up. He said "Go ahead" to starting with the chat-based Admin, used only by him, with every new row belonging to a writer and a publication from the start. **Built that night:** `/admin/chat` (`docs/areas/admin.md`). Not decided: when a trusted writer could publish without approval, what a paid account would offer, and what the thing is called.
 
 **The mock.** Admin as one conversation. It opens on one box, "What do you want to do?", with what is waiting for him under it. He asks for a change in plain words; it answers with the old and new of each change and a picture of the page as it would look; nothing is live until he presses Publish. The cost of each request is shown, and runs on his own key. The present sections of Admin stay in the menu.
 

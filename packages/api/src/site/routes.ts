@@ -75,6 +75,7 @@ import { allTags, docViewFromStore, hubTopics, listedArticles, topicBySlug } fro
 import { pieceTables, tableCsv } from "./datasets";
 import { cleanKinds } from "./digest";
 import { digestModel } from "./digest-data";
+import { shown as asShown, editOf } from "./edits";
 import { type EmbedWhat, embedFigure, renderEmbed } from "./embed";
 import {
   SITE as FEED_SITE,
@@ -289,7 +290,10 @@ app.get("/card/*", async (c) => {
   if (photo && entry)
     return keptPng(
       c,
-      photoCardSvg({ title: entry.title, line: photo.line ?? entry.sentence }),
+      photoCardSvg({
+        title: asShown(entry).title,
+        line: editOf(path, "line") ?? photo.line ?? entry.sentence,
+      }),
       path,
       {
         photo: photo.name,
@@ -480,6 +484,44 @@ app.get("/admin", async (c) => {
       flash: { done: c.req.query("done"), error: c.req.query("error") },
     }),
   );
+});
+
+// Admin's chat (2026-12-24, src/chat/): ask for a change, see it, publish it.
+app.get("/admin/chat", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/chat"), { status: 401 });
+  const { chatStore } = await import("../chat/store");
+  const { renderChatHome } = await import("./pages/chat");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const store = userId ? chatStore(c.env, userId) : null;
+  const [chats, waiting, monthCents] = store
+    ? await Promise.all([
+        store.list().catch(() => []),
+        store.waiting().catch(() => []),
+        store.monthCents().catch(() => 0),
+      ])
+    : [[], [], 0];
+  return html(renderChatHome({ chats, waiting, monthCents, route: claudeRoute(c.env) }));
+});
+
+app.get("/admin/chat/change/:id{[a-f0-9]{16}}/preview", async (c, next) => {
+  if (!signedIn(c)) return html(signIn("/admin/chat"), { status: 401 });
+  const { chatStore } = await import("../chat/store");
+  const { renderChangePreview } = await import("./pages/chat");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const change = userId ? await chatStore(c.env, userId).change(c.req.param("id")) : null;
+  return change ? html(renderChangePreview(change)) : next();
+});
+
+app.get("/admin/chat/:id{[a-f0-9]{16}}", async (c, next) => {
+  if (!signedIn(c)) return html(signIn("/admin/chat"), { status: 401 });
+  const { chatStore } = await import("../chat/store");
+  const { renderChat } = await import("./pages/chat");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const store = userId ? chatStore(c.env, userId) : null;
+  const chat = store ? await store.get(c.req.param("id")) : null;
+  if (!store || !chat) return next();
+  const [messages, changes] = await Promise.all([store.messages(chat.id), store.changes(chat.id)]);
+  return html(renderChat({ chat, messages, changes, start: c.req.query("start") === "1" }));
 });
 
 // Records: every federal grant and contribution, searchable (2026-12-22,

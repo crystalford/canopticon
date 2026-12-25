@@ -16,6 +16,7 @@ import {
   piecesFrom,
   theory,
 } from "../content/store";
+import { shown } from "../edits";
 import { esc } from "../layout";
 import { inline } from "../md";
 import { photoFor, photoImg } from "../photos";
@@ -251,7 +252,8 @@ function coverHtml(e: Entry): string {
 }
 const cls = (e: Entry, more = "") => `ent${more}${photoFor(e.route) ? "" : " nopic"}`;
 
-function textOf(e: Entry, help: boolean): string {
+function textOf(entry: Entry, help: boolean): string {
+  const e = shown(entry);
   const facts = e.facts ? esc(e.facts) : "";
   return `<span class="ent-k"><b>${esc(e.type)}</b>${facts}</span><span class="ent-t">${esc(e.title)}</span>${e.sentence ? `<span class="ent-s">${inline(e.sentence)}</span>` : ""}${help && e.help ? `<span class="ent-h"><b>What helps</b>${inline(e.help)}</span>` : ""}`;
 }
@@ -269,7 +271,8 @@ export function entryLead(e: Entry): string {
 
 /** A row: the cover as a thumbnail, the title and sentence, and what it is,
  *  its facts and date in their own column (under the sentence on a phone). */
-export function entryRow(e: Entry): string {
+export function entryRow(entry: Entry): string {
+  const e = shown(entry);
   const facts = [e.facts, entryDate(e.date)].filter(Boolean).map((f) => `<span>${esc(f)}</span>`);
   // A row carries a picture only where the piece has a photograph
   // (2026-12-24). A research report, a term or a question is its words: the

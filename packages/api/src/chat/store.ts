@@ -1,0 +1,222 @@
+// The chats and the changes they made (migration 0122).
+
+import type { Env } from "../env";
+import { all, one, run } from "../lib/d1";
+import type { EditField, SiteEdit } from "../site/edits";
+
+/** There is one publication today. Every row names it, so others can join. */
+export const PUBLICATION = "canopticon";
+
+export type Edit = SiteEdit & {
+  /** What it said before, in words a person reads. */
+  was: string;
+  /** What it would say, in words: a piece's title, a photograph's caption. */
+  says: string;
+};
+export type ChangeStatus = "waiting" | "live" | "undone" | "dropped" | "replaced";
+export type Change = {
+  id: string;
+  chatId: string;
+  edits: Edit[];
+  status: ChangeStatus;
+  createdAt: string;
+};
+export type ChatMessage = {
+  role: "user" | "assistant";
+  text: string;
+  /** What it looked at, one line each. */
+  did: string[];
+  changeId: string | null;
+  cents: number;
+};
+export type Chat = { id: string; title: string; cents: number; updatedAt: string };
+
+const FIELDS: EditField[] = ["lead", "title", "line", "photo"];
+const parse = <T>(s: unknown, or: T): T => {
+  try {
+    return JSON.parse(String(s)) as T;
+  } catch {
+    return or;
+  }
+};
+const editsOf = (s: unknown): Edit[] => {
+  const list = parse<unknown>(s, []);
+  return Array.isArray(list)
+    ? (list as Edit[]).filter((e) => FIELDS.includes(e?.field) && typeof e.route === "string")
+    : [];
+};
+const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+
+type ChangeRow = {
+  id: string;
+  chat_id: string;
+  edits: string;
+  status: ChangeStatus;
+  created_at: string;
+};
+const changeOf = (r: ChangeRow): Change => ({
+  id: r.id,
+  chatId: r.chat_id,
+  edits: editsOf(r.edits),
+  status: r.status,
+  createdAt: r.created_at,
+});
+
+/** Every live change, oldest first: what the public site reads. A failed read
+ *  is no changes, never a broken page. */
+export async function liveEdits(env: Env, userId: string): Promise<SiteEdit[]> {
+  const rows = await all<{ edits: string }>(
+    env.DB,
+    "SELECT edits FROM site_changes WHERE user_id = ? AND publication = ? AND status = 'live' ORDER BY published_at, id",
+    [userId, PUBLICATION],
+  );
+  return rows.flatMap((r) => editsOf(r.edits));
+}
+
+export function chatStore(env: Env, userId: string) {
+  const now = () => new Date().toISOString();
+  return {
+    async create(text: string): Promise<string> {
+      const id = newId();
+      const line = text.replace(/\s+/g, " ").trim();
+      const title = line.length > 70 ? `${line.slice(0, 70).replace(/\s+\S*$/, "")}…` : line;
+      const at = now();
+      await run(
+        env.DB,
+        "INSERT INTO admin_chats (id, user_id, publication, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        [id, userId, PUBLICATION, title, at, at],
+      );
+      await this.say(id, { role: "user", text, did: [], changeId: null, cents: 0 });
+      return id;
+    },
+    async list(limit = 12): Promise<Chat[]> {
+      const rows = await all<{ id: string; title: string; cents: number; updated_at: string }>(
+        env.DB,
+        "SELECT id, title, cents, updated_at FROM admin_chats WHERE user_id = ? ORDER BY updated_at DESC LIMIT ?",
+        [userId, limit],
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        cents: r.cents ?? 0,
+        updatedAt: r.updated_at,
+      }));
+    },
+    async get(id: string): Promise<Chat | null> {
+      const r = await one<{ id: string; title: string; cents: number; updated_at: string }>(
+        env.DB,
+        "SELECT id, title, cents, updated_at FROM admin_chats WHERE id = ? AND user_id = ?",
+        [id, userId],
+      );
+      return r ? { id: r.id, title: r.title, cents: r.cents ?? 0, updatedAt: r.updated_at } : null;
+    },
+    /** What the chats have cost since the first of the month, at list price. */
+    async monthCents(): Promise<number> {
+      const r = await one<{ c: number | null }>(
+        env.DB,
+        "SELECT SUM(m.cents) AS c FROM admin_chat_messages m JOIN admin_chats a ON a.id = m.chat_id WHERE a.user_id = ? AND m.created_at >= ?",
+        [userId, `${now().slice(0, 7)}-01`],
+      );
+      return r?.c ?? 0;
+    },
+    async messages(chatId: string): Promise<ChatMessage[]> {
+      const rows = await all<{
+        role: "user" | "assistant";
+        text: string;
+        did: string;
+        change_id: string | null;
+        cents: number;
+      }>(
+        env.DB,
+        "SELECT role, text, did, change_id, cents FROM admin_chat_messages WHERE chat_id = ? ORDER BY id",
+        [chatId],
+      );
+      return rows.map((r) => ({
+        role: r.role,
+        text: r.text,
+        did: parse<string[]>(r.did, []),
+        changeId: r.change_id,
+        cents: r.cents ?? 0,
+      }));
+    },
+    async say(chatId: string, m: ChatMessage): Promise<void> {
+      const at = now();
+      await run(
+        env.DB,
+        "INSERT INTO admin_chat_messages (chat_id, role, text, did, change_id, cents, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [chatId, m.role, m.text, JSON.stringify(m.did), m.changeId, m.cents, at],
+      );
+      await run(env.DB, "UPDATE admin_chats SET cents = cents + ?, updated_at = ? WHERE id = ?", [
+        m.cents,
+        at,
+        chatId,
+      ]);
+    },
+    async changes(chatId: string): Promise<Change[]> {
+      return (
+        await all<ChangeRow>(
+          env.DB,
+          "SELECT id, chat_id, edits, status, created_at FROM site_changes WHERE chat_id = ? AND user_id = ? ORDER BY created_at",
+          [chatId, userId],
+        )
+      ).map(changeOf);
+    },
+    async change(id: string): Promise<Change | null> {
+      const r = await one<ChangeRow>(
+        env.DB,
+        "SELECT id, chat_id, edits, status, created_at FROM site_changes WHERE id = ? AND user_id = ?",
+        [id, userId],
+      );
+      return r ? changeOf(r) : null;
+    },
+    /** Changes nobody has decided on yet, newest first. */
+    async waiting(): Promise<Change[]> {
+      return (
+        await all<ChangeRow>(
+          env.DB,
+          "SELECT id, chat_id, edits, status, created_at FROM site_changes WHERE user_id = ? AND status = 'waiting' ORDER BY created_at DESC LIMIT 10",
+          [userId],
+        )
+      ).map(changeOf);
+    },
+    /** A new proposal. An undecided one in the same chat gives way to it. */
+    async propose(chatId: string, edits: Edit[]): Promise<string> {
+      const id = newId();
+      await run(
+        env.DB,
+        "UPDATE site_changes SET status = 'replaced' WHERE chat_id = ? AND user_id = ? AND status = 'waiting'",
+        [chatId, userId],
+      );
+      await run(
+        env.DB,
+        "INSERT INTO site_changes (id, chat_id, user_id, publication, edits, status, created_at) VALUES (?, ?, ?, ?, ?, 'waiting', ?)",
+        [id, chatId, userId, PUBLICATION, JSON.stringify(edits), now()],
+      );
+      return id;
+    },
+    /** Publish, undo, or set aside. Each only from the state it makes sense
+     *  in, so a page left open cannot redo an old decision. */
+    async decide(id: string, act: "publish" | "undo" | "drop"): Promise<void> {
+      const at = now();
+      if (act === "publish")
+        await run(
+          env.DB,
+          "UPDATE site_changes SET status = 'live', published_at = ?, undone_at = NULL WHERE id = ? AND user_id = ? AND status IN ('waiting', 'undone')",
+          [at, id, userId],
+        );
+      else if (act === "undo")
+        await run(
+          env.DB,
+          "UPDATE site_changes SET status = 'undone', undone_at = ? WHERE id = ? AND user_id = ? AND status = 'live'",
+          [at, id, userId],
+        );
+      else
+        await run(
+          env.DB,
+          "UPDATE site_changes SET status = 'dropped' WHERE id = ? AND user_id = ? AND status = 'waiting'",
+          [id, userId],
+        );
+    },
+  };
+}
+export type ChatStore = ReturnType<typeof chatStore>;

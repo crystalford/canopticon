@@ -22,6 +22,7 @@ import {
   term,
 } from "../content/store";
 import { libraryRowForRoute, writingFor } from "../data";
+import { shown as asShown, chosenLead, editOf } from "../edits";
 import { HERO_PHOTOS, type Hero, heroFor, heroNear } from "../heroes";
 import { SITE_LINE, esc, shell } from "../layout";
 import { inline } from "../md";
@@ -91,10 +92,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  *  "almost feel like thats better.. across the board"): what it is, its title
  *  and one plain sentence (site/photos.ts). A piece with no photograph yet is
  *  the same card on black, so the newest always shows. */
-function photoCard(e: Entry, lead = false): string {
+export function photoCard(entry: Entry, lead = false): string {
+  const e = asShown(entry);
   const p = photoFor(e.route);
   const sizes = lead ? "(max-width: 1240px) 100vw, 1180px" : "(max-width: 640px) 84vw, 580px";
-  const line = p?.line ?? e.sentence;
+  const line = editOf(e.route, "line") ?? p?.line ?? e.sentence;
   return `<a href="${esc(e.route)}" class="pho${lead ? " lead" : ""}${p ? "" : " bare"}">${p ? photoImg(p, sizes) : ""}<span class="pho-b"><span class="pho-k">${esc([e.type, entryDate(e.date)].filter(Boolean).join(", "))}</span><span class="pho-t">${esc(e.title)}</span>${line ? `<span class="pho-s">${inline(line)}</span>` : ""}</span></a>`;
 }
 
@@ -130,14 +132,19 @@ const newest = (): Entry[] =>
  *  newest pieces, two across (a research report is in Latest, below). On a phone the four are a row to swipe, so
  *  the video under them is not five screens down. */
 function topSection(): { html: string; shown: Set<string> } {
-  const lead = newsEntries()[0];
+  // The author can choose what leads, from Admin's chat; it stays until he
+  // changes it. The section is called Newest only while that is true.
+  const newestNews = newsEntries()[0];
+  const chosen = chosenLead();
+  const lead = (chosen && catalog().find((i) => i.route === chosen)?.entry) || newestNews;
+  const heading = lead?.route === newestNews?.route ? "Newest" : "Start here";
   const rest = newest()
     .filter((e) => e.route !== lead?.route && !e.route.startsWith("/p/") && e.type !== "Report")
     .slice(0, 4);
   const all = [...(lead ? [lead] : []), ...rest];
   if (!all.length) return { html: "", shown: new Set() };
   return {
-    html: `<section class="fp-top" aria-labelledby="fp-new"><div class="sec-h fp-sh"><h2 id="fp-new">Newest</h2><a href="/news" class="sec-a">All news</a></div>${lead ? photoCard(lead, true) : ""}<div class="pho-row">${rest.map((e) => photoCard(e)).join("")}</div></section>`,
+    html: `<section class="fp-top" aria-labelledby="fp-new"><div class="sec-h fp-sh"><h2 id="fp-new">${heading}</h2><a href="/news" class="sec-a">All news</a></div>${lead ? photoCard(lead, true) : ""}<div class="pho-row">${rest.map((e) => photoCard(e)).join("")}</div></section>`,
     shown: new Set(all.map((e) => e.route)),
   };
 }
@@ -150,6 +157,7 @@ function latest(skip: Set<string>): { html: string; shown: Set<string> } {
     .slice(0, 8);
   if (!all.length) return { html: "", shown: new Set() };
   const rows = all
+    .map(asShown)
     .map(
       (e) =>
         `<a href="${esc(e.route)}" class="fp-r"><span class="fp-r-d">${esc(entryDate(e.date))}</span><span class="fp-r-k">${esc(e.type)}</span><span class="fp-r-t">${esc(e.title)}</span></a>`,
