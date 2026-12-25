@@ -8,7 +8,21 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { build } from "../scripts/records/build.mts";
 import { loadSqlDir, sqliteD1 } from "../scripts/records/sqlite-d1.mts";
-import { amount, csvReader, english, fold, isoDate, tidy, versionOf } from "../src/records/shape";
+import {
+  type Filed,
+  type GrantRecord,
+  agreementKey,
+  amount,
+  csvReader,
+  earlierRefs,
+  english,
+  filedIn,
+  fold,
+  isoDate,
+  joinVersions,
+  tidy,
+  versionOf,
+} from "../src/records/shape";
 import * as store from "../src/records/store";
 import { ADMIN_PLACES } from "../src/site/pages/admin-frame";
 import {
@@ -79,6 +93,88 @@ describe("reading the government's file", () => {
     expect(one.amendments).toBe(0);
     expect(one.history).toEqual([]);
     expect(one.firstValue).toBeNull();
+  });
+});
+
+describe("one agreement, counted once", () => {
+  const filed = (x: Partial<GrantRecord>, amendment = 0): Filed => ({
+    amendment,
+    record: {
+      org: "cic",
+      orgTitle: "Immigration, Refugees and Citizenship Canada",
+      ref: "094-2020-2021-Q1-R213295001",
+      kind: "C",
+      recipient: "Polycultural Immigrant and Community Services",
+      recipientOp: "",
+      recipientType: "N",
+      country: "CA",
+      province: "ON",
+      city: "Toronto",
+      program: "Settlement",
+      title: "Reception Centre",
+      agreementNumber: "R213295001",
+      value: 1,
+      start: "2020-04-01",
+      end: "2025-03-31",
+      description: "",
+      results: "",
+      more: "",
+      amendments: 0,
+      firstValue: null,
+      amended: "",
+      history: [],
+      ...x,
+    },
+  });
+  const nrc = { org: "nrcan-rncan", agreementNumber: "SREPS-201", recipient: "Michichi Solar LP" };
+
+  it("reads the quarter from every way a reference is written", () => {
+    expect(filedIn("094-2024-2025-Q4-R213295001")).toBe(20244);
+    expect(filedIn("1910-2019-2020-Qrt4-0005645")).toBe(20194);
+    expect(filedIn("94-2016-Q1-S143295001i")).toBe(20161);
+    expect(filedIn("Q212010001")).toBe(0);
+  });
+
+  it("joins a new total filed under a new reference, and keeps the old ones", () => {
+    const [r, ...rest] = joinVersions([
+      filed({ ref: "094-2024-2025-Q4-R213295001", value: 83_783_908.15 }, 6),
+      filed({ ref: "094-2020-2021-Q4-R213295001", value: 19_284_712 }),
+      filed({ ref: "094-2022-2023-Q4-R213295001", value: 52_631_930.95 }, 3),
+    ]);
+    expect(rest).toEqual([]);
+    expect(r).toMatchObject({ value: 83_783_908.15, firstValue: 19_284_712, amendments: 2 });
+    expect(r && earlierRefs(r)).toEqual([
+      "094-2020-2021-Q4-R213295001",
+      "094-2022-2023-Q4-R213295001",
+    ]);
+  });
+
+  it("follows an agreement whose recipient was renamed, and one that was cancelled", () => {
+    const [r, ...rest] = joinVersions([
+      filed({ ...nrc, ref: "115-2021-2022-Q4-1", value: 50 }),
+      filed({ ...nrc, ref: "115-2024-2025-Q4-2", value: 0, recipient: "Michichi Two LP" }, 1),
+    ]);
+    expect(rest).toEqual([]);
+    expect(r?.value).toBe(0);
+  });
+
+  it("keeps apart what could be separate agreements", () => {
+    // The next agreement under the same number, and two amounts in one filing.
+    const next = { ...nrc, ref: "115-2025-2026-Q1-3", start: "2025-04-01", end: "2030-03-31" };
+    expect(joinVersions([filed(nrc), filed({ ...next, value: 9 })]).length).toBe(2);
+    expect(joinVersions([filed({ ...nrc, value: 5 }), filed({ ...nrc, value: 9 })]).length).toBe(2);
+    // A number many recipients share is a program's, not an agreement's.
+    const five = ["a", "b", "c", "d", "e"].map((x) => filed({ ...nrc, recipient: `Person ${x}` }));
+    expect(joinVersions(five).length).toBe(5);
+    // Canadian Heritage files a top-up as a record of its own.
+    const pch = { org: "pch", agreementNumber: "1330735", title: "Canada Media Fund" };
+    expect(joinVersions([filed({ ...pch, value: 5 }), filed({ ...pch, value: 2 })]).length).toBe(2);
+  });
+
+  it("leaves alone the departments that file only the change", () => {
+    expect(agreementKey(filed({ org: "isc-sac" }).record)).toBe("");
+    expect(agreementKey(filed({ agreementNumber: "N/A", title: "" }).record)).toBe("");
+    expect(agreementKey(filed({}).record)).toBe("n|r213295001");
   });
 });
 
@@ -252,7 +348,7 @@ describe("the loader and the desk, on the sample", () => {
       (await store.search(env, at, { q: "Rideau Hall Foundation" })).rows[0]?.ref ?? "",
     );
     const page = renderRecord({ record: amended, same: [] });
-    expect(page).toContain("Amended 5 times");
+    expect(page).toContain("Updated 5 times");
     expect(page).toContain("As first filed");
     expect(renderRecord({ record: null, same: [] })).toContain("That record is not in the file");
   });

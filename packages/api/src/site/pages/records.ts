@@ -5,7 +5,7 @@
 
 import { on } from "../../addons/state";
 import { CONTEXT_MAX, type RecordCard } from "../../records/cards";
-import { type GrantRecord, placeOf } from "../../records/shape";
+import { type GrantRecord, filedIn, placeOf } from "../../records/shape";
 import {
   type Ask,
   type Found,
@@ -88,6 +88,12 @@ export const RECIPIENT_TYPES: Record<string, string> = {
 
 const place = placeOf;
 
+/** The fiscal quarter a record was filed for, from its reference number. */
+const quarterOf = (ref: string): string => {
+  const at = filedIn(ref);
+  const quarter = ["first", "second", "third", "fourth"][(at % 10) - 1];
+  return at && quarter ? `Filed for the ${quarter} quarter of ${Math.floor(at / 10)}` : "";
+};
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 // ---- the ask ----------------------------------------------------------------
@@ -278,7 +284,7 @@ export function rowHtml(r: Row): string {
     r.title && r.program && r.program !== r.title ? r.program : "",
     dates(r.start, r.end),
     place(r),
-    r.amendments ? `amended ${times(r.amendments)}` : "",
+    r.amendments ? `updated ${times(r.amendments)}` : "",
   ].filter(Boolean);
   return `<li><a class="rc-row" href="${esc(recordHref(r.org, r.ref))}"><span class="rc-amt${r.value === null ? " none" : ""}">${esc(money(r.value))}</span><span class="rc-who">${esc(r.recipient || "No recipient named")}</span><span class="rc-what">${esc(words)}</span><span class="rc-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join("")}</span></a></li>`;
 }
@@ -416,14 +422,14 @@ export function renderRecord(p: RecordPage): string {
     : `<section class="adm-card rc-says"><h2>What the record says</h2><p class="rc-quiet">The department filed no description with this record.</p></section>`;
 
   const amended = r.history.length
-    ? `<section class="adm-card"><h2>Amended ${times(r.amendments)}</h2><table class="rc-t"><thead><tr><th>Version</th><th>Dated</th><th>Amount filed</th></tr></thead><tbody>${r.history
+    ? `<section class="adm-card"><h2>Updated ${times(r.amendments)}</h2><table class="rc-t"><thead><tr><th>Version</th><th>Dated</th><th>Amount filed</th></tr></thead><tbody>${r.history
         .map(
-          ([n, d, v]) =>
-            `<tr><td>${n === 0 ? "As first filed" : `Amendment ${n}`}</td><td>${esc(day(d) || (n === 0 ? day(r.start) : "No date given"))}</td><td>${esc(v === null ? "No amount given" : exact(v))}</td></tr>`,
+          ([n, d, v, ref], i) =>
+            `<tr><td>${i === 0 ? "As first filed" : n === 0 ? "Filed again" : `Amendment ${n}`}</td><td>${esc(day(d) || quarterOf(ref ?? "") || (i === 0 ? day(r.start) : "No date given"))}</td><td>${esc(v === null ? "No amount given" : exact(v))}</td></tr>`,
         )
         .join(
           "",
-        )}</tbody></table><p class="rc-quiet">Each row is what the department filed. Most departments file the new total with an amendment; a few file only the change.</p></section>`
+        )}</tbody></table><p class="rc-quiet">Each row is what the department filed. Most departments file the new total each time, and the record shows the latest. Five file only the change: Indigenous Services, Crown-Indigenous Relations, Public Health, Women and Gender Equality, and the northern economic agency.</p></section>`
     : "";
 
   const same = p.same.length

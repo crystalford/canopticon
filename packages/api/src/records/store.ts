@@ -281,13 +281,24 @@ export async function record(
   org: string,
   ref: string,
 ): Promise<GrantRecord | null> {
-  if (!env.RECORDS) return null;
-  const row = await env.RECORDS.prepare(
-    `SELECT * FROM gc_${at.slot} WHERE org = ? AND ref = ? LIMIT 1`,
-  )
+  const db = env.RECORDS;
+  if (!db) return null;
+  const find = (r: string) =>
+    db
+      .prepare(`SELECT * FROM gc_${at.slot} WHERE org = ? AND ref = ? LIMIT 1`)
+      .bind(org, r)
+      .first<FullRow>();
+  const row = await find(ref);
+  if (row) return recordOf(row);
+  // An agreement updated under a new reference answers to its old ones. A
+  // file loaded before 25 December 2026 has no such table.
+  const now = await db
+    .prepare(`SELECT now FROM gc_refs_${at.slot} WHERE org = ? AND ref = ?`)
     .bind(org, ref)
-    .first<FullRow>();
-  return row ? recordOf(row) : null;
+    .first<{ now: string }>()
+    .catch(() => null);
+  const moved = now ? await find(now.now) : null;
+  return moved ? recordOf(moved) : null;
 }
 
 /** Other records for the same recipient, largest first. */

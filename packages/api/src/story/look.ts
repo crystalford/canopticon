@@ -18,7 +18,7 @@ const cut = (s: string, max: number) =>
   s.length > max ? `${s.slice(0, max).replace(/\s+\S*$/, "")} …` : s;
 
 const moneyLine = (r: Row) =>
-  `- ${money(r.value)} agreed, to ${r.recipient || "a recipient not named"}, by ${r.org_title}${r.title || r.program ? `, for ${cut(r.title || r.program, 160)}` : ""}${r.start ? `, from ${r.start}` : ""}${r.amendments ? `, amended ${r.amendments} times` : ""}. ${recordHref(r.org, r.ref)}`;
+  `- ${money(r.value)} agreed, to ${r.recipient || "a recipient not named"}, by ${r.org_title}${r.title || r.program ? `, for ${cut(r.title || r.program, 160)}` : ""}${r.start ? `, from ${r.start}` : ""}${r.amendments ? `, updated ${r.amendments} times` : ""}. ${recordHref(r.org, r.ref)}`;
 const houseLine = (h: HansardHit) =>
   `- ${[h.name, h.detail, h.party].filter(Boolean).join(", ")}, Question Period, ${h.day}${h.lang === "FR" ? " (said in French; Hansard's translation)" : ""}: "${cut(h.text, 700)}" ${hansardLink(h)}`;
 const videoLine = (h: VideoHit) =>

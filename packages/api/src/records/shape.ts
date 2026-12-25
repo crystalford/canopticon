@@ -41,14 +41,15 @@ export interface GrantRecord {
   description: string;
   results: string;
   more: string;
-  /** How many times the agreement was amended (0: never). */
+  /** How many times the agreement was filed again after the first (0: never). */
   amendments: number;
   /** The value before any amendment, where it was amended. */
   firstValue: number | null;
   /** The latest amendment's date. */
   amended: string;
-  /** Every version, oldest first: [amendment number, its date, its value]. */
-  history: Array<[number, string, number | null]>;
+  /** Every version, oldest first: [amendment number, its date, its value], and
+   *  the reference it was filed under where that is not this record's own. */
+  history: Array<[number, string, number | null, string?]>;
 }
 
 /** One row of the file, by the government's own column names. */
@@ -240,10 +241,143 @@ export function fold(versions: Version[]): GrantRecord {
     ...(kept as unknown as typeof fields),
     amendments: v.length - 1,
     firstValue: v.length > 1 ? first.value : null,
-    amended: v.length > 1 ? last.amendmentDate : "",
+    amended: last.amendmentDate,
     history: v.length > 1 ? v.map((x) => [x.amendment, x.amendmentDate, x.value]) : [],
   };
 }
+
+// ---- one agreement, counted once ------------------------------------------
+//
+// Most departments file an amendment as a NEW record, with a new reference
+// number and the agreement's whole new amount. Left as they are, one $83.8
+// million agreement that was updated ten times adds up to half a billion
+// (found 2026-12-25: a settlement agency's $1.43 billion was 19 agreements).
+// So records of one agreement are joined here, and the latest amount stands.
+
+/** The departments that file only the change (an amendment of $500,000 is
+ *  $500,000 more, and some are negative): their records add up as filed.
+ *  Read off the whole file of 25 December 2026, department by department. */
+export const FILES_THE_CHANGE = new Set(["isc-sac", "aandc-aadnc", "phac-aspc", "cannor", "wage"]);
+
+/** Departments whose further records under one agreement are top-ups unless
+ *  they carry an amendment number. */
+const TOPS_UP = new Set(["pch"]);
+
+/** Departments whose agreement numbers are never used twice, so a record with
+ *  the same number is the same agreement whatever start date it was filed
+ *  with (Immigration filed each update's own date until 2017). */
+const ONE_NUMBER = new Set(["cic"]);
+const neverReused = (r: GrantRecord): boolean =>
+  ONE_NUMBER.has(r.org) && flat(r.agreementNumber).length >= 8;
+
+/** Text departments write where an agreement has no number. */
+const NO_NUMBER = /^(none( aucun)?|n a|na|nil|s o|batch report.*|0+)$/;
+
+/** Under more names than this a number is not one agreement's. */
+const NAMES_MAX = 4;
+
+/** A record, and the amendment number it was last filed with. */
+export interface Filed {
+  record: GrantRecord;
+  amendment: number;
+}
+
+const flat = (s: string): string =>
+  s
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/** The year and quarter a record was filed for, from its reference number
+ *  ("094-2024-2025-Q4-R213295001" is 20244), or 0. */
+export function filedIn(ref: string): number {
+  const m = /(20\d\d)(?:-(?:20)?\d\d)?-?\s*Q(?:rt)?\s*(\d)/i.exec(ref);
+  return m ? Number(m[1]) * 10 + Number(m[2]) : 0;
+}
+
+/** What records of one agreement have in common, or "" for a record that
+ *  stands by itself. By the agreement's number where there is one, otherwise
+ *  by its programme, title and start. */
+export function agreementKey(r: GrantRecord): string {
+  const who = flat(r.recipient);
+  if (!who || r.value === null || FILES_THE_CHANGE.has(r.org)) return "";
+  const number = flat(r.agreementNumber);
+  if (number && !NO_NUMBER.test(number)) return `n|${number}`;
+  const title = flat(r.title);
+  return title && r.start ? ["t", flat(r.program), title, who, r.start].join("|") : "";
+}
+
+/** Records that share a key, joined where they are versions of one agreement.
+ *  Records that could be separate agreements stay apart: a different start, a
+ *  recipient that is neither the same nor on an amendment, or two different
+ *  amounts filed as the same version. */
+export function joinVersions(group: Filed[]): GrantRecord[] {
+  if (new Set(group.map((f) => flat(f.record.recipient))).size > NAMES_MAX) {
+    const by = new Map<string, Filed[]>();
+    for (const f of group) {
+      const who = flat(f.record.recipient);
+      by.set(who, [...(by.get(who) ?? []), f]);
+    }
+    return [...by.values()].flatMap(joinVersions);
+  }
+  const later = (f: Filed) => f.amendment > 0;
+  const same = (x: GrantRecord, f: Filed): boolean => {
+    const r = f.record;
+    if (neverReused(r)) return true;
+    const title = flat(x.title) === flat(r.title);
+    if (x.start === r.start)
+      return later(f) || x.value === r.value || (title && flat(x.recipient) === flat(r.recipient));
+    return later(f) && !!r.end && x.end === r.end && title;
+  };
+  const runs: Filed[][] = [];
+  for (const f of [...group].sort((a, b) => a.amendment - b.amendment)) {
+    const run = runs.find((v) => v.some((x) => same(x.record, f)));
+    if (run) run.push(f);
+    else runs.push([f]);
+  }
+  return runs.flatMap(joinRun);
+}
+
+function joinRun(run: Filed[]): GrantRecord[] {
+  const apart = run.map((f) => f.record);
+  const first = apart[0];
+  if (!first || run.length < 2) return apart;
+  const sure = neverReused(first);
+  const byNumber = new Set(run.map((f) => f.amendment)).size === run.length;
+  if (!byNumber && TOPS_UP.has(first.org)) return apart;
+  if (!first.agreementNumber && !run.some((f) => f.amendment > 0)) return apart;
+  const v = [...run].sort(
+    (a, b) =>
+      (byNumber ? 0 : filedIn(a.record.ref) - filedIn(b.record.ref)) ||
+      a.amendment - b.amendment ||
+      a.record.start.localeCompare(b.record.start) ||
+      a.record.ref.localeCompare(b.record.ref),
+  );
+  if (!sure) {
+    const amounts = new Map<string, number | null>();
+    for (const f of v) {
+      const at = `${filedIn(f.record.ref)}/${f.amendment}`;
+      if (amounts.has(at) && amounts.get(at) !== f.record.value) return apart;
+      amounts.set(at, f.record.value);
+    }
+  }
+  const last = (v[v.length - 1] as Filed).record;
+  const history = v.flatMap(({ record: x, amendment }): GrantRecord["history"] =>
+    x.history.length
+      ? x.history.map(([n, d, a]) => [n, d, a, x.ref])
+      : [[amendment, x.amended, x.value, x.ref]],
+  );
+  return [
+    { ...last, amendments: history.length - 1, firstValue: history[0]?.[2] ?? null, history },
+  ];
+}
+
+/** The other references a joined record was filed under. */
+export const earlierRefs = (r: GrantRecord): string[] => [
+  ...new Set(r.history.map((h) => h[3] ?? "").filter((x) => x && x !== r.ref)),
+];
 
 // ---- the database ----------------------------------------------------------
 
@@ -319,6 +453,9 @@ export function schemaSql(slot: Slot): string[] {
     `CREATE INDEX gc_${slot}_org_start ON gc_${slot} (org, start)`,
     `CREATE INDEX gc_${slot}_org_ref ON gc_${slot} (org, ref)`,
     `CREATE VIRTUAL TABLE gc_fts_${slot} USING fts5(recipient, title, program, description, content='', tokenize='unicode61 remove_diacritics 2')`,
+    // The references an agreement was filed under before its latest one.
+    `DROP TABLE IF EXISTS gc_refs_${slot}`,
+    `CREATE TABLE gc_refs_${slot} (org TEXT NOT NULL, ref TEXT NOT NULL, now TEXT NOT NULL, PRIMARY KEY (org, ref)) WITHOUT ROWID`,
     `CREATE TABLE gc_orgs_${slot} (org TEXT PRIMARY KEY, title TEXT NOT NULL, n INTEGER NOT NULL, total REAL NOT NULL)`,
   ];
 }
@@ -366,9 +503,14 @@ export const STATEMENT_MAX = 60_000;
 export function inserter(slot: Slot, write: (statement: string) => void, ftsEvery = 5000) {
   const head = `INSERT INTO gc_${slot} VALUES`;
   let rows: string[] = [];
+  let refs: string[] = [];
   let size = head.length;
   let firstUnindexed = 1;
   let lastId = 0;
+  const flushRefs = () => {
+    if (refs.length) write(`INSERT OR IGNORE INTO gc_refs_${slot} VALUES${refs.join(",")}`);
+    refs = [];
+  };
   const flush = () => {
     if (!rows.length) return;
     write(`${head}${rows.join(",")}`);
@@ -390,11 +532,14 @@ export function inserter(slot: Slot, write: (statement: string) => void, ftsEver
       rows.push(v);
       size += v.length + 1;
       lastId = id;
+      for (const ref of earlierRefs(r)) refs.push(`(${q(r.org)},${q(ref)},${q(r.ref)})`);
+      if (refs.length >= 200) flushRefs();
       if (lastId - firstUnindexed + 1 >= ftsEvery) index();
     },
     /** Flush what is held and index it: call at the end of a file. */
     end() {
       index();
+      flushRefs();
     },
   };
 }
@@ -416,6 +561,7 @@ export function finishSql(
     meta("slot", slot),
     `DROP TABLE IF EXISTS gc_fts_${other}`,
     `DROP TABLE IF EXISTS gc_orgs_${other}`,
+    `DROP TABLE IF EXISTS gc_refs_${other}`,
     `DROP TABLE IF EXISTS gc_${other}`,
   ];
 }
