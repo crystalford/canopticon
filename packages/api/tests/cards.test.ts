@@ -36,12 +36,11 @@ describe("entry cards", () => {
     for (const p of ["/theories", "/methods"]) {
       const html = await page(p);
       expect(html, p).toContain('class="ent"');
-      // Every card has a picture: its photograph, or its drawn cover.
+      // Every card here has its photograph, and none a drawn tile.
       const cards = html.match(/class="ent(?: lead)?"/g)?.length ?? 0;
-      const pictures = html.match(
-        /<span class="ent-c"><(?:svg class="cv-svg"|img src="\/photo\/)/g,
-      );
+      const pictures = html.match(/<span class="ent-c"><img src="\/photo\//g);
       expect(pictures?.length, p).toBe(cards);
+      expect(html, p).not.toContain('class="cv-svg"');
       expect(html, p).not.toContain('<svg class="em h-');
       const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
       expect(new Set(ids).size, p).toBe(ids.length);
