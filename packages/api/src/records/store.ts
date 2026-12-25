@@ -88,16 +88,28 @@ const ORDER: Record<Sort, string> = {
 export const PAGE = 50;
 
 /** The words of a search as a full-text query: every word must be present,
- *  and the last may be the start of a word. Anything that is not a letter or
- *  a digit separates words, so nothing typed can be read as search syntax. */
+ *  words in quotation marks must stand together, and a last word outside them
+ *  may be the start of a word. Anything that is not a letter or a digit
+ *  separates words, so nothing typed can be read as search syntax. */
 export function ftsQuery(text: string): string {
-  const words = text
+  const wordsOf = (s: string) =>
+    s.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 || /\p{N}/u.test(w));
+  const out: string[] = [];
+  let open = false;
+  let left = 8;
+  // An unclosed quotation mark is only punctuation.
+  for (const m of text
     .normalize("NFKC")
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((w) => w.length > 1 || /\p{N}/u.test(w))
-    .slice(0, 8);
-  if (!words.length) return "";
-  return words.map((w, i) => `"${w}"${i === words.length - 1 ? "*" : ""}`).join(" ");
+    .replace(/[“”]/g, '"')
+    .matchAll(/"([^"]+)"|[^"]+/g)) {
+    const words = wordsOf(m[1] ?? m[0]).slice(0, left);
+    if (!words.length) continue;
+    left -= words.length;
+    open = m[1] === undefined;
+    if (open) out.push(...words.map((w) => `"${w}"`));
+    else out.push(`"${words.join(" ")}"`);
+  }
+  return out.length ? `${out.join(" ")}${open ? "*" : ""}` : "";
 }
 
 /** The WHERE clause for an ask, and its bound values. Pure. */

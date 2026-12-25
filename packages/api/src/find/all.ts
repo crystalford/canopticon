@@ -36,16 +36,21 @@ export interface Yours {
   passages: PassageHit[];
 }
 
+/** `together`: how many hold the words side by side, listed first. */
+export interface MoneyFound extends Found {
+  together: number;
+}
+
 /** A part's answer, or null when it could not be searched. */
 export interface AllFound {
   q: string;
-  money: Found | null;
+  money: MoneyFound | null;
   house: HansardHit[] | null;
   video: VideoHit[] | null;
   yours: Yours | null;
 }
 
-const NOTHING: Found = { rows: [], count: 0, total: 0, page: 1, more: false };
+const NOTHING: MoneyFound = { rows: [], count: 0, total: 0, page: 1, more: false, together: 0 };
 
 /** The answer, or null if it fails or is not back in time. */
 async function inTime<T>(p: Promise<T>, ms = 15_000): Promise<T | null> {
@@ -56,9 +61,24 @@ async function inTime<T>(p: Promise<T>, ms = 15_000): Promise<T | null> {
   return Promise.race([p.catch(() => null), late]).finally(() => clearTimeout(timer));
 }
 
-async function money(env: Env, q: string): Promise<Found> {
+/** Largest first, but a search of several words puts the records that hold
+ *  them together ahead: "Canada Water Agency" is the agency before it is
+ *  every relief agency with a water project. */
+async function money(env: Env, q: string): Promise<MoneyFound> {
   const at: Loaded | null = await loaded(env);
-  return at ? searchRecords(env, at, { q }) : NOTHING;
+  if (!at) return NOTHING;
+  const several = !q.includes('"') && /[\p{L}\p{N}]\S*\s+\S*[\p{L}\p{N}]/u.test(q);
+  const [every, phrase] = await Promise.all([
+    searchRecords(env, at, { q }),
+    several ? searchRecords(env, at, { q: `"${q}"` }) : null,
+  ]);
+  if (!phrase?.count) return { ...every, together: 0 };
+  const first = new Set(phrase.rows.map((r) => r.id));
+  return {
+    ...every,
+    rows: [...phrase.rows, ...every.rows.filter((r) => !first.has(r.id))],
+    together: phrase.count,
+  };
 }
 
 async function video(env: Env, q: string): Promise<VideoHit[]> {
