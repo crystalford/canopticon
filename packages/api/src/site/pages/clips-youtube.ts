@@ -241,7 +241,7 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
   }</section>`;
 
   const body = `${adminHead(
-    "Clips",
+    "YouTube",
     "What YouTube tells the clipper: how long people watch your clips, what is breaking out on other channels, and what viewers ask.",
     readBtn,
   )}${clipsTabs("youtube")}${note}${strip}${last}${review}${shadowSection(a.shadow)}${demandSection(a.demand ?? [])}${searchSection(a.searches)}${a.titles ? `<section class="adm-card yt-card"><h2>Quote titles against summary titles</h2><p class="adm-k">Half the new cuts that have a quote title (the speaker's own line, word for word) go to YouTube under it, half under the headline, picked by the clip's id. Counted once an upload is a day old.</p><p>${esc(a.titles)}</p></section>` : ""}${retention}${networks}${radar}${comments}`;
@@ -253,6 +253,6 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("published", body),
   });
 }

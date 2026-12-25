@@ -41,7 +41,7 @@ const page = (title: string, path: string, body: string) =>
     signedIn: true,
     noindex: true,
     mainClass: "adm-page",
-    body: adminFrame("chat", `${body}<script>${SCRIPT}</script>`, { flush: true }),
+    body: adminFrame("home", `${body}<script>${SCRIPT}</script>`, { flush: true }),
   });
 
 const STARTS: Array<[string, string]> = [
@@ -86,6 +86,11 @@ export function renderChatHome(a: {
   /** How Claude is reached, or null when it is not connected. */
   route: "gateway" | "anthropic" | null;
   error?: string | undefined;
+  done?: string | undefined;
+  /** What else needs him, from the clipper: each a line, why, and where to go. */
+  needs?: Array<{ href: string; title: string; about: string; act: string }>;
+  /** Stories with strong clips and nothing written. */
+  stories?: Array<{ story: string; clips: number }>;
 }): string {
   const row = (href: string, title: string, about: string, act = "") =>
     `<a href="${esc(href)}" class="ac-row"><span><b>${esc(title)}</b><span>${esc(about)}</span></span>${act ? `<span class="btn sm">${act}</span>` : ""}</a>`;
@@ -104,7 +109,18 @@ export function renderChatHome(a: {
     ...changes,
     ...uploads.map((u) => row("/admin/uploads", u.title, u.about, "Open")),
     ...(rest > 0 ? [row("/admin/uploads", `${rest} more uploads`, "Waiting for you", "Open")] : []),
+    ...(a.needs ?? []).map((n) => row(n.href, n.title, n.about, n.act)),
   ].join("");
+  const stories = (a.stories ?? [])
+    .slice(0, 4)
+    .map((x) =>
+      row(
+        "/admin/clips/stories",
+        x.story,
+        `${x.clips} clip${x.clips === 1 ? "" : "s"}, nothing written yet`,
+      ),
+    )
+    .join("");
   // One list, whichever door the work came in by.
   const all = [
     ...a.chats.map((c) => ({
@@ -130,13 +146,13 @@ export function renderChatHome(a: {
         ? "Claude is billed to your own key."
         : "";
   return page(
-    "Chat",
-    "/admin/chat",
-    `<div class="ac-home"><h1>What do you want to do?</h1>${a.error ? `<p class="adm-flash bad" role="alert">${esc(a.error)}</p>` : ""}${
+    "Home",
+    "/admin",
+    `<div class="ac-home"><h1>What do you want to do?</h1>${a.done ? `<p class="adm-flash" role="status">${esc(a.done)}</p>` : ""}${a.error ? `<p class="adm-flash bad" role="alert">${esc(a.error)}</p>` : ""}${
       a.route
         ? `${box("/op/chat/start", "Say it in your own words", true)}<div class="ac-starts" data-ac-starts hidden>${STARTS.map(([name, text]) => `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`).join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${waiting ? `<section class="ac-list"><h2>Waiting for you</h2>${waiting}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note"><a href="/admin/uploads">All your uploads</a>${a.route ? `. ${cost(a.monthCents)} spent here this month. ${billed}` : ""}</p></div>`,
+    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${stories ? `<section class="ac-list"><h2>Stories with nothing written</h2>${stories}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note"><a href="/admin/uploads">All your uploads</a> <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
   );
 }
 
@@ -372,7 +388,7 @@ export function renderChat(a: {
   return page(
     a.chat.title,
     `/admin/chat/${a.chat.id}`,
-    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin/chat" class="btn sm">New chat</a></div><div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat) : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : piece?.draft.kind === "research" && drawn ? "Ask for a change to the report" : "Reply")}</section>${side}</div>`,
+    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin" class="btn sm">New chat</a></div><div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat) : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : piece?.draft.kind === "research" && drawn ? "Ask for a change to the report" : "Reply")}</section>${side}</div>`,
   );
 }
 

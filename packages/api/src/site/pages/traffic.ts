@@ -7,6 +7,7 @@ import { esc, shell } from "../layout";
 import { OUR_SITEMAPS, type ScReport, type ScRow, type ScTotals } from "../search-console";
 import { type TrafficReport, change } from "../traffic";
 import { adminFrame, adminHead } from "./admin-frame";
+import { clipsTabs } from "./clips-tabs";
 
 export interface TrafficPage {
   /** Connected and a property chosen: the report, or why it failed. */
@@ -155,11 +156,11 @@ export function renderTraffic(a: TrafficPage): string {
     (d) =>
       `<a href="/admin/traffic?days=${d}" class="btn sm${d === a.days ? " primary" : " ghost"}"${d === a.days ? ' aria-current="page"' : ""}>${d} days</a>`,
   ).join("")}</nav>`;
-  const head = adminHead(
-    "Traffic",
+  const head = `${adminHead(
+    "Visitors",
     "Who reads canopticon.com, from Google Analytics. Your own visits while signed in are not counted.",
     a.report?.ok ? periods : "",
-  );
+  )}${clipsTabs("traffic")}`;
   let body: string;
   if (!a.connected || !a.report) {
     body = `<section class="adm-card"><h2>Connect Google Analytics</h2><p class="adm-k">The site already sends visits to Google Analytics. To read them here, connect it once on Settings with the Google account that owns the Analytics property.</p><p><a href="/admin/settings#traffic" class="btn primary">Open Settings</a></p></section>`;
@@ -217,6 +218,6 @@ export function renderTraffic(a: TrafficPage): string {
     signedIn: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("traffic", `${head}${flash}${body}`),
+    body: adminFrame("published", `${head}${flash}${body}`),
   });
 }

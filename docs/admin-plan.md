@@ -15,8 +15,8 @@ The full version he read is the Claude Doc "Canopticon Admin: the full plan". Th
 | Step | What changes | State |
 |---|---|---|
 | 1. One chat | Research, claims, close reading and uploads move into the chat; Writing leaves the menu | Built 24 December 2026 (`docs/areas/admin.md`) |
-| 2. Five places | The new menu and Home, the old pages inside it | Next |
-| 3. One search | Money, what was said, video and research in one box | |
+| 2. Five places | The new menu and Home, the old pages inside it | Built 24 December 2026 (`docs/areas/admin.md`) |
+| 3. One search | Money, what was said, video and research in one box | After the public site's menu |
 | 4. Stories | The story page, for a single story first, shown to him before the rest | |
 | 5. Add-ons | The switches, and a page for each | |
 | 6. Published | What is live, its numbers, and sending it out | |
@@ -24,4 +24,8 @@ The full version he read is the Claude Doc "Canopticon Admin: the full plan". Th
 
 Editing the text of older pieces from the chat fits after step 1. The clipper keeps running throughout.
 
-**Not decided:** whether "Stories" is the word (theories and methods are not news; "Files" and "Subjects" are the others); whether other people can use the clipper, since cutting video is the costly part; whether Kino Casino belongs in here. Two pages he has been asked about hiding, not answered: the close-up tests and This week in Parliament.
+**Not decided:** whether "Stories" is the word (theories and methods are not news; "Files" and "Subjects" are the others); whether other people can use the clipper, since cutting video is the costly part; whether Kino Casino belongs in here.
+
+**Hidden, not deleted** (24 December 2026, his "Okay, great"): the close-up tests and This week in Parliament. Nothing links to them; `/admin/clips/closeups` and `/admin/clips/week` still open.
+
+**Asked for next, before step 3:** the public site's menu, "a little bit scrambled … kind of the old structure". Shown to him as a mock before anything public changes.

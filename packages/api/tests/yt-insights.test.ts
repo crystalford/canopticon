@@ -236,8 +236,8 @@ describe("YouTube insights: where they show", () => {
     expect(editorPrompt("QP", "d", [], [], [])).not.toContain("How long people stayed");
   });
 
-  it("adds a YouTube tab to Clips", () => {
-    expect(TAB_GROUPS.clips.map((t) => t.id)).toContain("youtube");
+  it("adds a YouTube tab to Published", () => {
+    expect(TAB_GROUPS.published.map((t) => t.id)).toContain("youtube");
   });
 
   it("offers Reconnect on Settings until watch time can be read", () => {

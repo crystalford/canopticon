@@ -1185,7 +1185,6 @@ ${editsCard(a.edits)}`;
 ${a.autopilot ? `${auto}\n${cuts}` : `${handLine(a)}\n${cuts}\n${auto}`}
 <details class="adm-card cq-fold"><summary><h2>Behind the scenes</h2></summary>
 <form method="post" action="/op/admin/clips/check" class="cq-replan"><button type="submit" class="btn sm">Look for new videos now</button><span class="adm-k">Autopilot looks every half hour; this looks right away, at Parliament, CPAC and the other sources.</span></form>
-<p class="cq-replan"><a href="/admin/clips/week" class="ulink">This week in Parliament</a> <span class="adm-k">the week's programme and its Substack post.</span></p>
 <h3 class="cq-sub">Recordings read since yesterday <span class="adm-k">${m.sources.length}</span></h3>${sources}
 <form method="post" action="/op/admin/clips/plan" class="cq-replan"><button type="submit" class="btn sm">Plan the latest Question Period again</button><span class="adm-k">Claude reads it again and replans the cuts not made yet.</span></form>
 <h3 class="cq-sub">Moments found by rule <span class="adm-k">${m.candidates.length}</span></h3><p class="adm-k">The older way of finding clips, by rules alone. Cut one if Claude's plan missed it.</p>${m.candidates.length ? `<ol class="cd-list">${m.candidates.map(candidateRow).join("")}</ol>` : '<p class="adm-q">None since yesterday.</p>'}</details>`;
@@ -1197,7 +1196,7 @@ ${a.autopilot ? `${auto}\n${cuts}` : `${handLine(a)}\n${cuts}\n${auto}`}
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("published", body),
   });
 }
 
@@ -1332,6 +1331,6 @@ ${notes ? `<div class="cc-notes">${notes}</div>` : ""}
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("published", body),
   });
 }

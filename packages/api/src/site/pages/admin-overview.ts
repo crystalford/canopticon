@@ -373,15 +373,15 @@ export function renderOverview(a: {
     : a.flash?.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const body = `${adminHead("Overview", esc(today))}${flash}${strip(a.home, a.waiting)}<div class="adm-grid"><div class="adm-col">${bigToday(a.home.big ?? [])}${needsYou(a.home, a.waiting, now)}${bestClips(a.home.best)}${log(a.home.activity)}</div><div class="adm-col">${goingOut(a.home, now)}${comingUp(now)}</div></div>`;
+  const body = `<p class="up-back"><a href="/admin">Home</a></p>${adminHead("What ran", esc(today))}${flash}${strip(a.home, a.waiting)}<div class="adm-grid"><div class="adm-col">${bigToday(a.home.big ?? [])}${needsYou(a.home, a.waiting, now)}${bestClips(a.home.best)}${log(a.home.activity)}</div><div class="adm-col">${goingOut(a.home, now)}${comingUp(now)}</div></div>`;
   return shell({
-    title: "Admin",
+    title: "What ran",
     description: "Admin: what needs you, what goes out next, and what ran.",
-    path: "/admin",
+    path: "/admin/today",
     noindex: true,
     signedIn: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("overview", body),
+    body: adminFrame("home", body),
   });
 }

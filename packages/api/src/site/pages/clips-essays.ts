@@ -173,7 +173,7 @@ export function renderEssays(a: {
     })
     .join("");
   const body = `${adminHead(
-    "Video essays",
+    "Video ideas",
     "You speak to camera; under your voice run the clips, charts and quoted statements the essay draws on, and your face opens and closes it. Start from an idea, record one take, and it is made in a few minutes.",
   )}${clipsTabs("essays")}${note}${ideasSection(a.ideas ?? [], a.looking ?? false)}${started}<details class="adm-card up ei-pieces"><summary class="sec-h">Or read one piece out <span class="sec-m">${a.pieces.length}</span></summary><p class="adm-k">The piece's top is the script, unchanged. Newest first.</p><ol class="up-l">${rows}</ol></details>`;
   return shell({
@@ -184,6 +184,6 @@ export function renderEssays(a: {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("studio", body),
+    body: adminFrame("stories", body),
   });
 }

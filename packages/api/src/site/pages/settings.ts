@@ -8,6 +8,7 @@ import { esc, shell } from "../layout";
 import type { ShareModel } from "../share-data";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipConnections } from "./clips-admin";
+import { clipsTabs } from "./clips-tabs";
 import { type SocialArgs, socialSection } from "./settings-social";
 import { accountsSection } from "./share";
 
@@ -262,7 +263,7 @@ export function renderSettings(a: SettingsArgs): string {
   const claude = `<a href="/admin/claude" class="ulink">${a.claude ? "Test or change the key" : "Connect it"}</a>`;
   const section = (id: string, title: string, note: string, inner: string) =>
     `<section class="adm-card adm-set" aria-labelledby="set-${id}"><div class="adm-set-h"><h2 id="set-${id}">${esc(title)}</h2><p>${note}</p></div>${inner}</section>`;
-  const body = `${adminHead("Settings", "Connections and keys. Each is tested when you paste it, stored encrypted and never shown again.")}${flash}
+  const body = `${adminHead("Settings", "Connections and keys. Each is tested when you paste it, stored encrypted and never shown again.")}${clipsTabs("connections")}${flash}
 ${section("clips", "Clips and research", `Claude reads each Question Period, plans the cuts and runs the writing workspace (${claude}). X posts the clips you or autopilot queue, at most four a weekday. Apify reads CPAC's YouTube videos, which YouTube will not serve to the site directly.`, clipConnections(a))}
 ${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null, a.ytAnalytics2 ?? null, a.ytPlaylists ?? null, a.ytPlaylists2 ?? null) + kinoChannelRow(a.youtube, a.youtube3))}
 ${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}

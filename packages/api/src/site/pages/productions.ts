@@ -31,7 +31,7 @@ const page = (title: string, path: string, body: string) =>
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("studio", body),
+    body: adminFrame("stories", body),
   });
 
 export function renderProductions(
@@ -48,7 +48,7 @@ export function renderProductions(
   return page(
     "Productions",
     "/admin/productions",
-    `${adminHead("Productions", "Videos being made. Each is settled on still pictures and your voice first, so motion is only paid for once the video already works.")}${clipsTabs("productions")}${studioFlash(flash)}${list.length ? `<ul class="pd-list">${cards}</ul>` : '<div class="st-empty"><p>No videos laid out yet.</p></div>'}`,
+    `${adminHead("Videos", "Videos being made. Each is settled on still pictures and your voice first, so motion is only paid for once the video already works.")}${clipsTabs("productions")}${studioFlash(flash)}${list.length ? `<ul class="pd-list">${cards}</ul>` : '<div class="st-empty"><p>No videos laid out yet.</p></div>'}`,
   );
 }
 

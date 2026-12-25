@@ -530,7 +530,7 @@ describe("the chat's pages", () => {
   });
 
   it("are closed to a stranger", async () => {
-    for (const p of ["/admin/chat", `/admin/chat/${"a".repeat(16)}`])
+    for (const p of ["/admin", "/admin/today", `/admin/chat/${"a".repeat(16)}`])
       expect(
         (await app.fetch(new Request(`http://test${p}`), { LOG_LEVEL: "error" } as never)).status,
       ).toBe(401);

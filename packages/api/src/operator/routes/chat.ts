@@ -53,14 +53,14 @@ async function messageOf(env: Env, userId: string, req: Req): Promise<string> {
 
 app.post("/chat/start", async (c) => {
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  if (!userId) return c.redirect("/admin/chat", 303);
+  if (!userId) return c.redirect("/admin", 303);
   let text = "";
   try {
     text = await messageOf(c.env, userId, c.req);
   } catch (e) {
-    return c.redirect(`/admin/chat?error=${encodeURIComponent((e as Error).message)}`, 303);
+    return c.redirect(`/admin?error=${encodeURIComponent((e as Error).message)}`, 303);
   }
-  if (!text) return c.redirect("/admin/chat", 303);
+  if (!text) return c.redirect("/admin", 303);
   const id = await chatStore(c.env, userId).create(text);
   return isJson(c.req) ? c.json({ id }) : c.redirect(`/admin/chat/${id}?start=1`, 303);
 });
@@ -161,7 +161,7 @@ app.post("/chat/change/:id{[a-f0-9]{16}}/:act{publish|undo|drop}", async (c) => 
   const store = userId ? chatStore(c.env, userId) : null;
   const id = c.req.param("id");
   const change = store ? await store.change(id) : null;
-  if (!store || !change) return c.redirect("/admin/chat", 303);
+  if (!store || !change) return c.redirect("/admin", 303);
   await store.decide(id, c.req.param("act") as "publish" | "undo" | "drop");
   await refreshUploads(c.env, true).catch(() => {});
   if (isJson(c.req)) return c.json({ change: await store.change(id) });
@@ -175,7 +175,7 @@ app.post("/chat/:id{[a-f0-9]{16}}/piece/:act{publish|down}", async (c) => {
   const back = `/admin/chat/${id}`;
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const chat = userId ? await chatStore(c.env, userId).get(id) : null;
-  if (!userId || !chat?.draftId) return c.redirect("/admin/chat", 303);
+  if (!userId || !chat?.draftId) return c.redirect("/admin", 303);
   const drafts = d1Drafts(c.env, userId);
   if (c.req.param("act") === "down") {
     await takeDown(drafts, chat.draftId);

@@ -179,7 +179,7 @@ ${stepBar(a.slug, a.step, a.have)}
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("studio", page),
+    body: adminFrame("stories", page),
   });
 }
 
@@ -232,7 +232,7 @@ export function renderPractice(a: {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("studio", page),
+    body: adminFrame("stories", page),
   });
 }
 

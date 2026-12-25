@@ -110,17 +110,17 @@ export function renderFootageLibrary(a: {
       ? `${hs.items.toLocaleString("en-CA")} questions and answers from ${hs.sittings.toLocaleString("en-CA")} sittings of the House, each with who said it, the subject and the day.`
       : "Hansard's Question Period has not been read in yet."
     : `${a.size.lines.toLocaleString("en-CA")} sentences from ${a.size.recordings.toLocaleString("en-CA")} recordings, each with who said it and when.`;
-  const body = `${adminHead("Footage library", sub)}${clipsTabs("library")}${note}
+  const body = `${adminHead("What was said", sub)}${clipsTabs("library")}${note}
 ${findCard()}
 <section class="adm-card">${tabs}${form}${results}</section>`;
   return shell({
-    title: "Footage library",
+    title: "What was said",
     description: "Search every recording the clipper has read.",
     path: "/admin/clips/library",
     signedIn: true,
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("search", body),
   });
 }
