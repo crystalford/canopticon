@@ -10,13 +10,13 @@ import type { Method } from "../content/store";
 import { allMethods, theory } from "../content/store";
 import { esc, shell } from "../layout";
 import { articleHtml, inline } from "../md";
-import { photoFigure } from "../photos";
+import { photoFor } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import { followLinks, trailTo } from "../types";
 import { argToc, citeBlock, sectionAnswers } from "./article";
 import { coverFor } from "./covers";
 import { briefPanel } from "./glance";
-import { byline, kindLine } from "./head";
+import { byline, kindLine, pieceHead } from "./head";
 import { type ListQuery, renderListing } from "./listing";
 import { readNext } from "./read-next";
 
@@ -90,21 +90,30 @@ export function renderMethod(m: Method, opts: { signedIn?: boolean } = {}): stri
   // The reading page's top (2026-12-02): what it is in words, the byline,
   // and the method in brief as one panel beside its cover.
   const top = [
-    `<header class="rp-head">${kindLine(
-      "Method",
-      t ? { href: `/topics/${topicSlug(t.topic)}`, name: t.topic } : undefined,
-    )}`,
-    `<h1 class="h-display${m.title.length > 70 ? " long" : ""}">${esc(m.title)}</h1>`,
-    `<p class="dek">${esc(m.dek)}</p>`,
-    byline([
-      `<time datetime="${esc(m.date)}">${esc(longDate(m.date))}</time>`,
-      `${m.steps.length} steps`,
-      `version ${m.version}`,
-    ]),
-    "</header>",
-    photoFigure(route),
+    pieceHead(route, {
+      kline: kindLine(
+        "Method",
+        t ? { href: `/topics/${topicSlug(t.topic)}`, name: t.topic } : undefined,
+      ),
+      title: m.title,
+      long: m.title.length > 70,
+      dek: `<p class="dek">${esc(m.dek)}</p>`,
+      byline: byline([
+        `<time datetime="${esc(m.date)}">${esc(longDate(m.date))}</time>`,
+        `${m.steps.length} steps`,
+        `version ${m.version}`,
+      ]),
+    }),
     briefPanel({
-      cover: coverFor({ route, kind: "Method", title: m.title, topic: t?.topic }, `sv-${m.slug}`),
+      // The drawn cover stands in only for a method with no photograph.
+      ...(photoFor(route)
+        ? { flow: true }
+        : {
+            cover: coverFor(
+              { route, kind: "Method", title: m.title, topic: t?.topic },
+              `sv-${m.slug}`,
+            ),
+          }),
       label: "The method in brief",
       formula: m.glance_formula,
       rows: [

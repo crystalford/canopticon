@@ -34,13 +34,13 @@ import { graphicHtml } from "../graphics";
 import { cardPath, esc, shell } from "../layout";
 import { withGlossary } from "../links";
 import { type Head, articleHtml, articleQuotes, documentHtml, inline, plain } from "../md";
-import { photoFigure } from "../photos";
+import { photoFor } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import { buildBlock } from "./build";
 import { coverFor } from "./covers";
 import { withFigures } from "./figure";
 import { shortVersion } from "./glance";
-import { byline, kindLine, tagsOf } from "./head";
+import { byline, kindLine, pieceHead, tagsOf } from "./head";
 import { readNext } from "./read-next";
 
 const COPY_ICON =
@@ -316,25 +316,26 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
     extras.pair
       ? `<div class="pair-note"><strong>One of a pair.</strong> ${esc(extras.pair.before)} <a href="${esc(extras.pair.route)}">${esc(extras.pair.label)}</a>${esc(extras.pair.after)}</div>`
       : "",
-    `<header class="rp-head">${kindLine(
-      a.form,
-      { href: `/topics/${topicSlug(a.topic)}`, name: a.topic },
-      "",
-      tagsOf(a),
-      a.series === "checked" ? [{ href: "/checked", name: "Checked" }] : [],
-    )}`,
-    `<h1 class="h-display${a.title.length > 70 ? " long" : ""}">${esc(a.title)}</h1>`,
-    said ? "" : `<p class="dek">${esc(a.dek)}</p>`,
-    byline([
-      `<time datetime="${esc(a.date)}">${esc(longDate(a.date))}</time>`,
-      ...(changed > a.date
-        ? [`updated <time datetime="${esc(changed)}">${esc(longDate(changed))}</time>`]
-        : []),
-      `${minutes} min read`,
-      `${tally[0]} ${tally[0] === "1" ? tally[1].toLowerCase().replace(/s$/, "") : tally[1].toLowerCase()}`,
-    ]),
-    "</header>",
-    photoFigure(`/articles/${a.slug}`),
+    pieceHead(`/articles/${a.slug}`, {
+      kline: kindLine(
+        a.form,
+        { href: `/topics/${topicSlug(a.topic)}`, name: a.topic },
+        "",
+        tagsOf(a),
+        a.series === "checked" ? [{ href: "/checked", name: "Checked" }] : [],
+      ),
+      title: a.title,
+      long: a.title.length > 70,
+      ...(said ? {} : { dek: `<p class="dek">${esc(a.dek)}</p>` }),
+      byline: byline([
+        `<time datetime="${esc(a.date)}">${esc(longDate(a.date))}</time>`,
+        ...(changed > a.date
+          ? [`updated <time datetime="${esc(changed)}">${esc(longDate(changed))}</time>`]
+          : []),
+        `${minutes} min read`,
+        `${tally[0]} ${tally[0] === "1" ? tally[1].toLowerCase().replace(/s$/, "") : tally[1].toLowerCase()}`,
+      ]),
+    }),
     updatesHtml(a),
   ].join("");
   // The short version and how the piece is built stand after the opening
@@ -343,7 +344,9 @@ export function renderArticle(a0: Article, opts: ArticleRenderOptions = {}): str
   const header = [
     graphic,
     shortVersion(a, {
-      ...(graphic
+      // Words only where a graphic stands above it, or the piece opens on
+      // its photograph; the drawn cover is for a piece with neither.
+      ...(graphic || photoFor(`/articles/${a.slug}`)
         ? { alone: true }
         : {
             cover: coverFor(
@@ -592,6 +595,27 @@ function referenceCount(p: Paper): number {
   return n;
 }
 
+/** A hand-built paper page opened the way every piece is (2026-12-24): its
+ *  two pills and its title are lifted out of the hand-built column and set
+ *  over the paper's photograph, across the page's width. The dek, the byline
+ *  and everything after stay where they were built. Null when the paper has
+ *  no photograph or the page does not open the way the seven built ones do;
+ *  the caller then shows the photograph as a figure. */
+export function paperTop(html: string, p: Paper): string | null {
+  const route = `/papers/${p.slug}`;
+  if (!photoFor(route)) return null;
+  const head =
+    /<div style="[^"]*"><span style="[^"]*">Paper<\/span><span style="[^"]*">[^<]*<\/span><\/div>\s*<h1[^>]*>[\s\S]*?<\/h1>/;
+  if (!head.test(html)) return null;
+  const topic = topicOf(p);
+  const hero = pieceHead(route, {
+    kline: kindLine("Essay", { href: `/topics/${topicSlug(topic)}`, name: topic }, "", tagsOf(p)),
+    title: p.title,
+    byline: "",
+  });
+  return `<div class="rp-paper">${hero}</div>${html.replace(head, "")}`;
+}
+
 export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string {
   const { subtitle, abstract, rest } = paperParts(p);
   const parts = documentHtml(rest);
@@ -615,23 +639,29 @@ export function renderPaper(p: Paper, opts: { signedIn?: boolean } = {}): string
           : ""
       }</div>`;
 
+  const route = `/papers/${p.slug}`;
   const top = [
-    `<header class="rp-head">${kindLine("Essay", { href: `/topics/${topicSlug(topic)}`, name: topic }, "", tagsOf(p))}`,
-    `<h1 class="h-display">${esc(p.title)}</h1>`,
-    dek ? `<p class="dek">${esc(dek)}</p>` : "",
-    byline([
-      `<time datetime="${esc(p.date)}">${esc(longDate(p.date))}</time>`,
-      `${minutes} min read`,
-      refs ? `${refs} ${refs === 1 ? "reference" : "references"}` : "",
-    ]),
-    "</header>",
-    photoFigure(`/papers/${p.slug}`),
-    shortVersion(p, {
-      cover: coverFor(
-        { route: `/papers/${p.slug}`, kind: "Paper", title: p.title, topic: p.topic },
-        `sv-${p.slug}`,
-      ),
+    pieceHead(route, {
+      kline: kindLine("Essay", { href: `/topics/${topicSlug(topic)}`, name: topic }, "", tagsOf(p)),
+      title: p.title,
+      ...(dek ? { dek: `<p class="dek">${esc(dek)}</p>` } : {}),
+      byline: byline([
+        `<time datetime="${esc(p.date)}">${esc(longDate(p.date))}</time>`,
+        `${minutes} min read`,
+        refs ? `${refs} ${refs === 1 ? "reference" : "references"}` : "",
+      ]),
     }),
+    shortVersion(
+      p,
+      photoFor(route)
+        ? { alone: true }
+        : {
+            cover: coverFor(
+              { route, kind: "Paper", title: p.title, topic: p.topic },
+              `sv-${p.slug}`,
+            ),
+          },
+    ),
     buildBlock(p),
   ].join("");
   const header = [

@@ -2936,6 +2936,50 @@ a.wd:hover b { color: var(--cobalt); }
 .pho-fig { margin: 30px 0 0; }
 .pho-fig img { display: block; width: 100%; aspect-ratio: 21 / 9; object-fit: cover; border-radius: 16px; background: var(--tint); }
 .pho-fig + .glance { margin-top: 28px; }
+/* A piece that opens on its photograph (2026-12-24, pieceHead in
+   pages/head.ts): what it is and its title over the photograph's dark foot,
+   then the byline beside what the photograph shows, then the dek. The foot
+   is the words' own background, so a title of any length sits on it. */
+.rp-hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(320px, 40vw, 500px); border-radius: 20px; overflow: hidden; background: #0b0c0f; isolation: isolate; }
+.rp-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.rp-hero-b { width: 100%; padding: 120px 36px 32px; background: linear-gradient(180deg, rgba(8, 10, 14, 0) 0, rgba(8, 10, 14, .6) 104px, rgba(8, 10, 14, .9) 100%); }
+.rp-hero-b .kline, .rp-hero-b .kline a, .rp-hero-b .kline span, .rp-hero-b .kline .ktag { color: rgba(255, 255, 255, .86); }
+.rp-hero-b .kline b, .rp-hero-b .kline .kser, .rp-hero-b .kline a:hover { color: #fff; }
+.rp-head .rp-hero-b .h-display { margin: 10px 0 0; max-width: 22ch; color: #fff; }
+.rp-head .rp-hero-b .h-display.long { max-width: 36ch; }
+.rp-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 32px; margin-top: 16px; }
+.rp-meta .byl { margin-top: 0; }
+.rp-cap { margin: 0; max-width: 56ch; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); text-align: right; }
+.rp-cap a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.rp-cap a:hover { color: var(--ink); }
+.rp-pho .dek { margin-top: 26px; }
+.rp-pho + .summary, .rp-pho + .inv-note, .rp-pho + .figs { margin-top: 28px; }
+.rp-meta > .rp-cap:only-child { text-align: left; }
+.rp-paper { max-width: 1064px; margin-bottom: 34px; }
+@media (max-width: 640px) {
+  .rp-hero { min-height: 300px; border-radius: 14px; }
+  .rp-hero-b { padding: 132px 18px 20px; background: linear-gradient(180deg, rgba(8, 10, 14, 0) 0, rgba(8, 10, 14, .58) 118px, rgba(8, 10, 14, .9) 100%); }
+  .rp-head .rp-hero-b .h-display.long { font-size: 25px; line-height: 1.14; letter-spacing: -.03em; }
+  .rp-cap { text-align: left; }
+  .rp-pho .dek { margin-top: 20px; }
+}
+/* The short version with no drawing beside it: the page opens on a
+   photograph, so the panel is its words across the full width. A method's
+   formula is a row of steps with an arrow between, and its rows stand side
+   by side. */
+.glance.short > .sv-say:only-child { flex-basis: 100%; }
+.glance.short > .sv-say:only-child > .sv-w, .glance.short > .sv-say:only-child > .gl-s, .glance.short > .sv-say:only-child > .sv-help, .glance.short > .sv-say:only-child > .gl-a { max-width: 74ch; }
+.sv-flow { list-style: none; margin: 2px 0 6px; padding: 0; display: grid; grid-template-columns: repeat(var(--c, 4), minmax(0, 1fr)); gap: 10px 28px; }
+@media (max-width: 900px) { .sv-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sv-flow li { position: relative; display: flex; align-items: center; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--tint); font-size: var(--t-ui); line-height: 1.3; font-weight: 600; color: var(--ink); }
+.sv-flow li.open { background: none; outline: 1.5px dashed var(--hint); outline-offset: -1.5px; }
+.sv-flow li + li::before { content: "\\2192"; position: absolute; left: -21px; top: 0; bottom: 0; display: flex; align-items: center; font-weight: 400; color: var(--cobalt); }
+.glance.short.flow .sv-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px 30px; }
+@media (max-width: 640px) {
+  .sv-flow { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sv-flow li + li { padding-left: 36px; }
+  .sv-flow li + li::before { left: 13px; }
+}
 .pho-fig figcaption { margin-top: 9px; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
 .pho-fig figcaption a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .pho-fig figcaption a:hover { color: var(--ink); }

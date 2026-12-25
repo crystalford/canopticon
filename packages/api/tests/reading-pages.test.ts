@@ -26,7 +26,7 @@ describe("every reading page opens the same way", () => {
 
   it.each(pages())("%s has its kind in words, no pills and no red numbers", async (_n, path) => {
     const html = await text(path);
-    expect(html).toContain('<header class="rp-head">');
+    expect(html).toMatch(/<header class="rp-head( rp-pho)?">/);
     expect(html).toContain('<div class="kline"><b>');
     expect(html).toContain('<div class="rpage">');
     expect(html).not.toContain('class="kicker"');
@@ -34,10 +34,13 @@ describe("every reading page opens the same way", () => {
     expect(html).not.toContain("idea-wrap");
   });
 
-  it("shows a method in brief beside its cover, with what it takes and gives", async () => {
+  it("shows a method in brief as a row of steps, with what it takes and gives", async () => {
     const html = await text(`/methods/${first(allMethods()).slug}`);
     expect(html).toContain('aria-label="The method in brief"');
-    expect(html).toContain('class="sv-fig sv-cover"');
+    // The page opens on its photograph, so no drawn cover stands beside it.
+    expect(html).toContain('<section class="glance short flow"');
+    expect(html).toMatch(/<ol class="sv-flow" aria-label="As a formula" style="--c:\d"><li/);
+    expect(html).not.toContain('class="sv-fig sv-cover"');
     for (const k of ["Use it", "Takes", "Gives"]) expect(html).toContain(`<dt>${k}</dt>`);
     expect(html).toContain("In this method");
     expect(html).not.toContain("theory-card");
@@ -54,7 +57,7 @@ describe("every reading page opens the same way", () => {
 
   it("puts a probe's photograph across the top and its facts in the side column", async () => {
     const html = await text(`/probes/${first(allProbes()).slug}`);
-    expect(html).toContain('<figure class="pho-fig">');
+    expect(html).toContain('<header class="rp-head rp-pho"><div class="rp-hero"><img src="/photo/');
     expect(html).toContain("<dt>Stage</dt>");
   });
 

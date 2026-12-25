@@ -9,12 +9,12 @@ import type { Probe } from "../content/store";
 import { allProbes, theory } from "../content/store";
 import { esc, shell } from "../layout";
 import { type Head, articleHtml, inline } from "../md";
-import { photoFigure, photoFor } from "../photos";
+import { photoFor } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import { trailTo } from "../types";
 import { argToc, citeBlock } from "./article";
 import { coverFor } from "./covers";
-import { byline, kindLine } from "./head";
+import { byline, kindLine, pieceHead } from "./head";
 import { type ListQuery, renderListing } from "./listing";
 import { readNext } from "./read-next";
 
@@ -186,21 +186,20 @@ export function renderProbe(p: Probe, opts: { signedIn?: boolean } = {}): string
   const minutes = Math.max(1, Math.round(p.body.split(/\s+/).filter(Boolean).length / 230));
   // The reading page's top (2026-12-02): its form and stage in words, then
   // the byline. A probe has no short version; its cover heads the side.
-  const top = [
-    `<header class="rp-head">${kindLine(
+  const top = pieceHead(route, {
+    kline: kindLine(
       p.form,
       t ? { href: `/topics/${topicSlug(t.topic)}`, name: t.topic } : undefined,
       p.stage,
-    )}`,
-    `<h1 class="h-display${p.title.length > 70 ? " long" : ""}">${esc(p.title)}</h1>`,
-    `<p class="dek">${esc(p.dek)}</p>`,
-    byline([
+    ),
+    title: p.title,
+    long: p.title.length > 70,
+    dek: `<p class="dek">${esc(p.dek)}</p>`,
+    byline: byline([
       `<time datetime="${esc(p.date)}">${esc(longDate(p.date))}</time>`,
       `${minutes} min read`,
     ]),
-    "</header>",
-    photoFigure(route),
-  ].join("");
+  });
   const facts = `<dl class="pfacts"><div><dt>Form</dt><dd>${esc(p.form)}</dd></div><div><dt>Stage</dt><dd>${esc(p.stage)}</dd></div>${
     t
       ? `<div><dt>Built on</dt><dd><a href="/theories/${esc(t.slug)}" class="ulink">${esc(t.title)}</a></dd></div>`

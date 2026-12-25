@@ -12,7 +12,7 @@ import { docTitle } from "../data";
 import { esc, pill, shell } from "../layout";
 import { withGlossary } from "../links";
 import { articleHtml, articleQuotes, inline } from "../md";
-import { photoFigure } from "../photos";
+import { photoFor } from "../photos";
 import { longDate, topicSlug } from "../theme";
 import {
   argToc,
@@ -25,7 +25,7 @@ import {
 } from "./article";
 import { coverFor } from "./covers";
 import { shortVersion } from "./glance";
-import { byline, kindLine, tagsOf } from "./head";
+import { byline, kindLine, pieceHead, tagsOf } from "./head";
 import { readNext } from "./read-next";
 
 export const GRADE_COLOURS: Record<Proposition["grade"], readonly [string, string]> = {
@@ -256,20 +256,34 @@ export function renderTheory(t: Theory, opts: { signedIn?: boolean } = {}): stri
   // The reading page's system (2026-11-29): a line of facts in words, the
   // short version as one panel with the emblem, then the claim as the
   // opening paragraph.
-  const top = `<header class="rp-head">${kindLine("Theory", { href: `/topics/${topicSlug(t.topic)}`, name: t.topic }, "", tagsOf(t))}
-<h1 class="h-display">${esc(t.title)}</h1>
-${repeatsOpening(t.dek, inline(t.claim)) ? "" : `<p class="dek">${esc(t.dek)}</p>`}
-${byline([
-  `coined <time datetime="${esc(t.date)}">${esc(longDate(t.date))}</time>`,
-  t.revised ? `revised <time datetime="${esc(t.revised)}">${esc(longDate(t.revised))}</time>` : "",
-  `version ${version}`,
-])}</header>${photoFigure(`/theories/${t.slug}`)}`;
+  const route = `/theories/${t.slug}`;
+  const top = pieceHead(route, {
+    kline: kindLine(
+      "Theory",
+      { href: `/topics/${topicSlug(t.topic)}`, name: t.topic },
+      "",
+      tagsOf(t),
+    ),
+    title: t.title,
+    ...(repeatsOpening(t.dek, inline(t.claim)) ? {} : { dek: `<p class="dek">${esc(t.dek)}</p>` }),
+    byline: byline([
+      `coined <time datetime="${esc(t.date)}">${esc(longDate(t.date))}</time>`,
+      t.revised
+        ? `revised <time datetime="${esc(t.revised)}">${esc(longDate(t.revised))}</time>`
+        : "",
+      `version ${version}`,
+    ]),
+  });
   // The claim opens the page (2026-12-22); the short version follows it.
   const short = `<div class="rp-short">${shortVersion(t, {
-    cover: coverFor(
-      { route: `/theories/${t.slug}`, kind: "Theory", title: t.title, topic: t.topic },
-      `sv-${t.slug}`,
-    ),
+    ...(photoFor(route)
+      ? { alone: true }
+      : {
+          cover: coverFor(
+            { route, kind: "Theory", title: t.title, topic: t.topic },
+            `sv-${t.slug}`,
+          ),
+        }),
     ...(t.cycle_exit ? { help: t.cycle_exit } : {}),
   })}</div>`;
   const header = `<p class="claim">${inline(t.claim)}</p>

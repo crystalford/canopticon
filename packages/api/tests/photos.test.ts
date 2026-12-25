@@ -34,9 +34,9 @@ describe("the photographs on pieces", () => {
       expect(res.status, r).toBe(200);
       const html = await res.text();
       const p = photoFor(r);
-      const at = html.indexOf('<figure class="pho-fig">');
+      const at = html.indexOf('<header class="rp-head rp-pho">');
       expect(at, r).toBeGreaterThan(0);
-      const fig = html.slice(at, html.indexOf("</figure>", at));
+      const fig = html.slice(at, html.indexOf("</header>", at));
       expect(fig).toContain(`/photo/${p?.name}.webp`);
       expect(fig).toContain(p?.licence);
     }

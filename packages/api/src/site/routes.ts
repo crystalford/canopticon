@@ -98,6 +98,7 @@ import { renderOverview } from "./pages/admin-overview";
 import {
   articleFiguresHtml,
   citationMeta,
+  paperTop,
   renderArticle,
   renderPaper,
   updatesMarkdown,
@@ -2855,9 +2856,12 @@ app.get("/papers/:slug", (c, next) => {
     // twin, the feeds and llms-full.txt.
     const built = staticPage(`/papers/${p.slug}`);
     if (built && !md) {
+      // The paper opens on its photograph with its title over it (paperTop);
+      // a page built some other way keeps the photograph as a figure.
+      const top = paperTop(built.body, p);
       const body = withGlance(
-        withSpoken(withFigures(built.body, p), spokenCards(p.slug)),
-        photoFigure(`/papers/${p.slug}`) + glance(p) + buildBlock(p),
+        withSpoken(withFigures(top ?? built.body, p), spokenCards(p.slug)),
+        (top ? "" : photoFigure(`/papers/${p.slug}`)) + glance(p) + buildBlock(p),
       );
       // The hand-built page carries its own JSON-LD; the citation tags Google
       // Scholar reads and the Markdown twin's address are added here.

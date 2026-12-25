@@ -54,8 +54,8 @@ describe("an article's page", () => {
       'class="glance short"',
     );
     const head = html.slice(
-      html.indexOf('<header class="rp-head">'),
-      html.indexOf("</header>", html.indexOf('<header class="rp-head">')),
+      html.indexOf('<header class="rp-head'),
+      html.indexOf("</header>", html.indexOf('<header class="rp-head')),
     );
     expect(head).not.toContain('class="dek"');
     // The dek is still the page's description.
@@ -65,8 +65,8 @@ describe("an article's page", () => {
   it("keeps a dek that says something the opening does not", async () => {
     const html = await page("/articles/guess-before-you-look");
     const head = html.slice(
-      html.indexOf('<header class="rp-head">'),
-      html.indexOf("</header>", html.indexOf('<header class="rp-head">')),
+      html.indexOf('<header class="rp-head'),
+      html.indexOf("</header>", html.indexOf('<header class="rp-head')),
     );
     expect(head).toContain('class="dek"');
     expect(html.indexOf('class="rp-short"')).toBeGreaterThan(
@@ -111,5 +111,44 @@ describe("a piece's updates", () => {
     expect(updatesHtml({ updates: [{ date: "2026-12-09", text: "Only." }] })).not.toContain(
       "<details",
     );
+  });
+});
+
+describe("the top of a piece with a photograph", () => {
+  const routes = [
+    "/articles/guess-before-you-look",
+    "/theories/the-certainty-handoff",
+    "/methods/zoom-a-piece-out",
+    "/proposals/choose-where-your-tax-goes",
+    "/probes/the-entropy-trap",
+    "/papers/narcocrasis",
+    "/papers/why-temperature",
+    "/p/canada-ev-battery-bet-2020-2026",
+  ];
+
+  it.each(routes)("%s opens on the photograph with its one title over it", async (route) => {
+    const html = await page(route);
+    const at = html.indexOf('<header class="rp-head rp-pho">');
+    expect(at, route).toBeGreaterThan(0);
+    const head = html.slice(at, html.indexOf("</header>", at));
+    // The photograph, then what the piece is and its title over it.
+    expect(head).toMatch(
+      /^<header class="rp-head rp-pho"><div class="rp-hero"><img src="\/photo\/[a-z0-9-]+\.webp"[^>]*><div class="rp-hero-b"><div class="kline"><b>[^<]+<\/b>[\s\S]*?<h1 class="h-display( long)?">/,
+    );
+    // What the photograph shows, who took it and its licence, under it.
+    expect(head).toMatch(
+      /<p class="rp-cap">[^<]+ Photo: <a href="https:\/\/[^"]+" rel="noopener">/,
+    );
+    // One title on the page, and the photograph once.
+    expect(html.match(/<h1[\s>]/g)?.length, route).toBe(1);
+    expect(html).not.toContain('<figure class="pho-fig">');
+    // No drawn cover beside the short version any more.
+    expect(html).not.toContain('class="sv-fig sv-cover"');
+  });
+
+  it("keeps the plain heading on a page with no photograph", async () => {
+    const html = await page("/concepts/the-cosign-problem");
+    expect(html).not.toContain("rp-hero");
+    expect(html).toContain('class="sv-fig sv-cover"');
   });
 });
