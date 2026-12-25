@@ -392,9 +392,14 @@ export async function countNames(env: Env, at: Loaded): Promise<NeverNamed> {
   };
 }
 
+/** Changes when the list is edited, so an edit shows at once. */
+const EDITION = [...JSON.stringify(GROUPS)]
+  .reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+  .toString(36);
+
 /** The list, counted once a day. Null while the file is being loaded. */
 export async function neverNamed(env: Env, today: string): Promise<NeverNamed | null> {
   const at = await loaded(env);
   if (!at) return null;
-  return kept(`never-named/${at.loaded}-${at.slot}-${today}`, () => countNames(env, at));
+  return kept(`never-named/${at.loaded}-${at.slot}-${today}-${EDITION}`, () => countNames(env, at));
 }
