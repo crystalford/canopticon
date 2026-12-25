@@ -136,7 +136,7 @@ function results(p: PaidPage): string {
 }
 
 const about = (at: Loaded | null) =>
-  `<p class="clip-src">From the Government of Canada's own file of grants and contributions${at?.loaded ? `, as it stood on ${esc(longDate(at.loaded))}` : ""}. Each amount is what was agreed, which can be more than has been paid. Contracts, loans outside the program, tax credits and provincial money are not in it. <a href="https://search.open.canada.ca/grants/" rel="noopener">The government's own search</a> has the latest.</p>`;
+  `<p class="clip-src">From the Government of Canada's own file of grants and contributions${at?.loaded ? `, as it stood on ${esc(longDate(at.loaded))}` : ""}. Each amount is what was agreed, which can be more than has been paid. An agreement that was updated is counted once, at its latest amount; five departments, Indigenous Services the largest, file only the change, so each of their updates is a record of its own. Contracts, loans outside the program, tax credits and provincial money are not in it. <a href="https://search.open.canada.ca/grants/" rel="noopener">The government's own search</a> has the latest.</p>`;
 
 export function renderPaid(p: PaidPage, opts: { signedIn?: boolean } = {}): string {
   const q = p.ask.q ?? "";
@@ -199,7 +199,7 @@ export function renderPaidRecord(
       "First agreed",
       r.amendments && r.firstValue !== null && r.firstValue !== r.value ? exact(r.firstValue) : "",
     ),
-    fact("Amended", r.amendments ? (r.amendments === 1 ? "Once" : `${r.amendments} times`) : ""),
+    fact("Updated", r.amendments ? (r.amendments === 1 ? "Once" : `${r.amendments} times`) : ""),
     fact("Reference number", r.ref),
   ].join("");
   const says = [
@@ -239,6 +239,6 @@ export function paidMarkdown(p: PaidPage): string {
         `- ${exact(r.value) || "No amount given"} to ${r.recipient || "a recipient not named"}, by ${r.org_title}${r.title || r.program ? `, for ${r.title || r.program}` : ""}${r.start ? `, from ${r.start}` : ""}${r.end ? ` to ${r.end}` : ""}. Source: ${sourceUrl(r.org, r.ref)}`,
     ),
     "",
-    `From the Government of Canada's grants and contributions file${p.at?.loaded ? `, loaded ${p.at.loaded}` : ""}. Each amount is what was agreed, which can be more than has been paid.`,
+    `From the Government of Canada's grants and contributions file${p.at?.loaded ? `, loaded ${p.at.loaded}` : ""}. Each amount is what was agreed, which can be more than has been paid. An agreement that was updated is counted once, at its latest amount; five departments (isc-sac, aandc-aadnc, phac-aspc, cannor, wage) file only the change, so each of their updates is a record of its own.`,
   ].join("\n")}\n`;
 }
