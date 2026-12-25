@@ -19,8 +19,9 @@ import { setStoryPieces, storyDef, storyOfPiece } from "../src/site/content/stor
 import { renderStoryList, renderStoryPage } from "../src/site/pages/story-admin";
 import { allStories } from "../src/site/stories";
 import { anyOf, looksIn, paidTo, saidInHouse, saidOnVideo } from "../src/story/find";
+import { followed, myStories } from "../src/story/own";
 import { moneyRef, piecesOfStories, storyStore, videoRef } from "../src/story/store";
-import { followed, storyDesk } from "../src/story/view";
+import { storyDesk } from "../src/story/view";
 import type { StreamFn } from "../src/write/agent";
 import { d1Drafts } from "../src/write/drafts";
 
@@ -32,7 +33,8 @@ const migrations = readdirSync(dir)
   .map((f) => readFileSync(join(dir, f), "utf8"));
 const RECORDS = await fixtureRecords();
 const said = fixtureSaid(CLIPS);
-const story = followed("car-industry");
+const nobody = { DB: null } as unknown as Env;
+const story = await followed(nobody, null, "car-industry");
 if (!story) throw new Error("the car industry has lost the names it looks for");
 
 let env: Env;
@@ -90,8 +92,8 @@ describe("what the record holds on a story", () => {
 describe("the eight stories", () => {
   it("each have a page, whatever the record holds on them", async () => {
     expect(allStories().length).toBe(8);
-    for (const { story: x } of allStories()) {
-      expect(followed(x.slug), x.slug).not.toBeNull();
+    for (const x of await myStories(env, "u1")) {
+      expect(await followed(env, "u1", x.slug), x.slug).not.toBeNull();
       const d = await storyDesk(env, "u1", x);
       // Nobody is paid under the name of a subject: that is nothing found,
       // and never a part that failed.
@@ -107,7 +109,7 @@ describe("the eight stories", () => {
     expect(looksIn("house", { name: "sunset clause", paid: "" })).toBe(true);
     expect(looksIn("video", { name: "Cohere", said: "" })).toBe(false);
     expect(await paidTo(env, [{ name: "sunset clause", paid: "" }])).toMatchObject({ count: 0 });
-    const s = followed("defence-and-intelligence");
+    const s = await followed(env, "u1", "defence-and-intelligence");
     if (!s) throw new Error("no such story");
     const list = (part: "money" | "house") =>
       renderStoryList({
@@ -131,7 +133,7 @@ describe("the eight stories", () => {
     const video = await saidOnVideo(env, names, "");
     expect(video.count).toBeGreaterThan(0);
     expect((await saidOnVideo(env, names, "", "2027-01-01")).count).toBe(0);
-    const bills = followed("new-federal-powers");
+    const bills = await followed(env, "u1", "new-federal-powers");
     expect(bills?.from).toBe("2023-06-01");
   });
 });

@@ -12,7 +12,8 @@ import { receiptLine } from "../site/pages/read";
 import { proposalCard } from "../site/pages/write";
 import { refreshUploads } from "../site/uploads";
 import { storyLook } from "../story/look";
-import { followed, storyAbout, storyBriefing } from "../story/view";
+import { followed } from "../story/own";
+import { storyAbout, storyBriefing } from "../story/view";
 import {
   type ChatItem,
   type StreamFn,
@@ -171,7 +172,7 @@ async function answer(
     let brief = text;
     // Begun from a story: the chat is told about it, and the writer is given
     // what was kept for it (src/story/view.ts).
-    const story = chat.story ? followed(chat.story) : null;
+    const story = chat.story ? await followed(env, userId, chat.story) : null;
     const given = async (asked: string) =>
       story ? `${asked}\n\n${await storyBriefing(env, userId, story)}` : asked;
     if (!chat.draftId) {

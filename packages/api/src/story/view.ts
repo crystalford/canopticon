@@ -6,7 +6,7 @@ import type { ClipRow } from "../clips/data";
 import type { Env } from "../env";
 import { inTime } from "../find/all";
 import type { Found } from "../records/store";
-import { type Story, allArticles, libraryItems, storyDef, storyFile } from "../site/content/store";
+import { type Story, allArticles, libraryItems, storyFile } from "../site/content/store";
 import type { Entry } from "../site/pages/entry";
 import { storyView } from "../site/stories";
 import {
@@ -18,15 +18,10 @@ import {
   saidOnVideo,
   storyClips,
 } from "./find";
+import type { MyStory } from "./own";
 import { type Kept, type StoryWork, storyStore, storyWork } from "./store";
 
 const SITE = "https://canopticon.com";
-
-/** A story with a page of its own in Admin: one that has names to look for. */
-export const followed = (slug: string): Story | null => {
-  const s = storyDef(slug);
-  return s?.follow?.length ? s : null;
-};
 
 export interface Report {
   id: string;
@@ -51,7 +46,7 @@ export function storyReports(story: Story, work: StoryWork[]): Report[] {
 }
 
 export interface StoryDesk {
-  story: Story;
+  story: MyStory;
   pieces: Entry[];
   /** The day the newest piece came out: what "new" is counted from. */
   last: string;
@@ -66,7 +61,11 @@ export interface StoryDesk {
   clips: ClipRow[] | null;
 }
 
-export async function storyDesk(env: Env, userId: string | null, story: Story): Promise<StoryDesk> {
+export async function storyDesk(
+  env: Env,
+  userId: string | null,
+  story: MyStory,
+): Promise<StoryDesk> {
   const { pieces } = storyView(story);
   const last = pieces[0]?.date ?? "";
   const [items, work] = await Promise.all([

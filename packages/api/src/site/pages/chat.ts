@@ -91,6 +91,8 @@ export function renderChatHome(a: {
   done?: string | undefined;
   /** What else needs him, from the clipper: each a line, why, and where to go. */
   needs?: Array<{ href: string; title: string; about: string; act: string }>;
+  /** The stories he started and has open, the newest touched first. */
+  mine?: Array<{ slug: string; title: string; dek: string }>;
   /** Stories with strong clips and nothing written. */
   stories?: Array<{ story: string; clips: number }>;
 }): string {
@@ -122,6 +124,10 @@ export function renderChatHome(a: {
         `${x.clips} clip${x.clips === 1 ? "" : "s"}, nothing written yet`,
       ),
     )
+    .join("");
+  const mine = (a.mine ?? [])
+    .slice(0, 4)
+    .map((x) => row(`/admin/stories/${x.slug}`, x.title, x.dek || "Open the story"))
     .join("");
   // One list, whichever door the work came in by.
   const all = [
@@ -161,7 +167,7 @@ export function renderChatHome(a: {
             )
             .join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${stories ? `<section class="ac-list"><h2>Stories with nothing written</h2>${stories}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
+    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${mine ? `<section class="ac-list"><h2>Your stories</h2>${mine}</section>` : ""}${stories ? `<section class="ac-list"><h2>Stories with nothing written</h2>${stories}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
   );
 }
 

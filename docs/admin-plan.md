@@ -22,6 +22,8 @@ The full version he read is the Claude Doc "Canopticon Admin: the full plan". Th
 | 6. Published | What is live, its numbers, and sending it out | Built 25 December 2026 (`docs/areas/admin.md`) |
 | 7. Accounts | It was "one other person". On 25 December he said it is "more like just open for people to sign up and make their own account", and "we're not there yet" | Waiting; the thinking is in `docs/what-canopticon-is.md` |
 
+**The path between the steps** (25 December 2026). With 1 to 6 built, the walk a new person would take still broke between Find and Story: only a code change could start a story. Starting, keeping from a search, naming and closing one were built that day (`docs/areas/admin.md`), and one new story was to be taken the whole way to a draft to find what else gets in the way.
+
 Editing the text of older pieces from the chat fits after step 1. The clipper keeps running throughout.
 
 **Not decided:** whether "Stories" is the word (theories and methods are not news; "Files" and "Subjects" are the others); whether other people can use the clipper, since cutting video is the costly part; whether Kino Casino belongs in here.

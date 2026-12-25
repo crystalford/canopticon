@@ -11,6 +11,7 @@ import { runTime } from "../../clips/shelf";
 import type { Found } from "../../records/store";
 import type { FollowName, House, Video } from "../../story/find";
 import { LIST, looksIn } from "../../story/find";
+import type { MyStory } from "../../story/own";
 import { type KeepKind, type Kept, moneyRef, videoRef } from "../../story/store";
 import type { Report, StoryDesk } from "../../story/view";
 import type { Story } from "../content/store";
@@ -73,8 +74,12 @@ function gathered(d: StoryDesk): string {
             ),
           ),
         )
-      : `<p class="stp-row off">Nothing kept yet. Open a list and press Keep on what you want to use. What you keep is what the writer is given.</p>`,
+      : `<p class="stp-row off">Nothing kept yet. Open a list or <a href="/admin/search?for=${esc(s.slug)}" class="ulink">search</a>, and press Keep on what you want to use. What you keep is what the writer is given.</p>`,
   );
+  if (!d.names.length)
+    rows.push(
+      `<p class="stp-row off">Add a name below, and everything the record holds on it shows here.</p>`,
+    );
   if (!on("payments")) rows.push("");
   else if (!d.money) rows.push(failed("Federal agreements"));
   else if (d.money.count) {
@@ -129,12 +134,16 @@ function gathered(d: StoryDesk): string {
         "What your pieces on it rest on",
       ),
     );
-  const names = `<details class="stp-names" id="names"><summary>It looks for ${esc(
-    listed([
-      ...d.names.slice(0, 3).map((x) => x.name),
-      ...(d.names.length > 3 ? [`${d.names.length - 3} more`] : []),
-    ]),
-  )}</summary><ul>${d.names
+  const names = `<details class="stp-names" id="names"${d.names.length ? "" : " open"}><summary>${
+    d.names.length
+      ? `It looks for ${esc(
+          listed([
+            ...d.names.slice(0, 3).map((x) => x.name),
+            ...(d.names.length > 3 ? [`${d.names.length - 3} more`] : []),
+          ]),
+        )}`
+      : "Names to look for"
+  }</summary><ul>${d.names
     .map(
       (x) =>
         `<li><form method="post" action="/op/stories/${esc(s.slug)}/names"><input type="hidden" name="name" value="${esc(x.name)}"><input type="hidden" name="drop" value="1"><span>${esc(x.name)}${x.paid && x.paid !== x.name ? ` <i>paid as ${esc(x.paid)}</i>` : ""}</span><button type="submit" aria-label="Stop looking for ${esc(x.name)}">×</button></form></li>`,
@@ -142,7 +151,7 @@ function gathered(d: StoryDesk): string {
     .join(
       "",
     )}</ul><form method="post" action="/op/stories/${esc(s.slug)}/names" class="stp-add"><label class="vh" for="stp-name">Another name</label><input id="stp-name" name="name" maxlength="60" placeholder="Another name or subject" autocomplete="off"><button type="submit" class="btn">Add</button></form></details>`;
-  return `<section class="adm-card stp-s" aria-labelledby="stp-g"><h2 id="stp-g">Gathered</h2>${rows.join("")}${names}</section>`;
+  return `<section class="adm-card stp-s" aria-labelledby="stp-g"><div class="stp-h"><h2 id="stp-g">Gathered</h2><a href="/admin/search?for=${esc(s.slug)}" class="btn sm">Search for more</a></div>${rows.join("")}${names}</section>`;
 }
 
 /** How many of what was made are listed before the rest is folded away. */
@@ -201,6 +210,21 @@ function made(d: StoryDesk): string {
   return `<section class="adm-card stp-s" aria-labelledby="stp-m"><h2 id="stp-m">Made</h2>${all.slice(0, SHOWN).join("") || (clips ? "" : '<p class="stp-row off">Nothing made from it yet.</p>')}${clips}${rest.length ? `<details class="stp-more"><summary>${n(rest.length)} more</summary>${rest.join("")}</details>` : ""}</section>`;
 }
 
+const act = (s: MyStory, to: "close" | "open" | "show" | "hide", label: string) =>
+  `<form method="post" action="/op/stories/${esc(s.slug)}/${to}"><button type="submit" class="btn">${esc(label)}</button></form>`;
+
+/** Its name, whether it is on the site, and closing it. */
+function manage(s: MyStory): string {
+  const site = !s.own
+    ? '<p class="stp-w">It is on the site. A new name shows there too.</p>'
+    : s.live
+      ? `<p class="stp-w">Anyone can read it at <a href="/stories/${esc(s.slug)}" class="ulink">canopticon.com/stories/${esc(s.slug)}</a>.</p>${act(s, "hide", "Take it off the site")}`
+      : s.pieces.length
+        ? `<p class="stp-w">Only you can see it. On the site it would show its published pieces and clips, never what you kept.</p>${act(s, "show", "Put it on the site")}`
+        : '<p class="stp-w">Only you can see it. It can go on the site once a piece from it is published.</p>';
+  return `<details class="adm-card stp-set"><summary>Name and settings</summary><form method="post" action="/op/stories/${esc(s.slug)}/edit" class="nst-f"><label><b>Name</b><input name="title" value="${esc(s.title)}" maxlength="90" required autocomplete="off"></label><label><b>What it is about</b><input name="dek" value="${esc(s.dek)}" maxlength="240" autocomplete="off"></label><button type="submit" class="btn primary">Save</button></form><div class="stp-two"><h3>The site</h3>${site}</div><div class="stp-two"><h3>${s.closed ? "Closed" : "Finished with it?"}</h3><p class="stp-w">${s.closed ? "It is off your list. Everything in it is still here." : "Closing takes it off your list. Everything in it stays, and you can open it again."}</p>${s.closed ? act(s, "open", "Open it again") : act(s, "close", "Close the story")}</div></details>`;
+}
+
 export function renderStoryPage(
   d: StoryDesk,
   a: {
@@ -244,8 +268,10 @@ export function renderStoryPage(
     `<p class="up-back"><a href="/admin/clips/stories">Stories</a></p>${adminHead(
       s.title,
       esc(s.dek),
-      `<a href="/stories/${esc(s.slug)}" class="btn">See it on the site</a>`,
-    )}${note}${chips}<div class="stp${show ? " one" : ""}">${show === "made" ? "" : gathered(d)}${show === "gathered" ? "" : made(d)}</div>${ask}`,
+      s.live && s.pieces.length
+        ? `<a href="/stories/${esc(s.slug)}" class="btn">See it on the site</a>`
+        : '<span class="stp-only">Only you can see this</span>',
+    )}${s.closed ? `<div class="adm-flash">This story is closed. ${act(s, "open", "Open it again")}</div>` : ""}${note}${chips}<div class="stp${show ? " one" : ""}">${show === "made" ? "" : gathered(d)}${show === "gathered" ? "" : made(d)}</div>${ask}${manage(s)}`,
     SCRIPT,
   );
 }
@@ -406,10 +432,21 @@ export function renderStoryList(a: {
   );
 }
 
-/** On Admin's Stories tab, above the clipper's own list: the stories that
- *  have a page of their own. */
-export function storyDoors(list: Array<{ story: Story; about: string }>): string {
-  return list.length
-    ? `<section class="adm-card stp-s stp-doors" aria-label="Your stories">${list.map((x) => line(at(x.story), x.story.title, esc(x.about))).join("")}</section>`
-    : "";
+/** On Admin's Stories tab, above the clipper's own list: every story he is
+ *  on, and the closed ones folded away. */
+export function storyDoors(list: MyStory[], clips: Map<string, number>): string {
+  const about = (s: MyStory) => {
+    const c = clips.get(s.slug) ?? 0;
+    const holds = [
+      s.pieces.length ? many(s.pieces.length, "piece") : "",
+      c ? many(c, "clip") : "",
+    ].filter(Boolean);
+    return holds.length
+      ? `${holds.join(" and ")} on the site`
+      : s.dek || "Nothing made from it yet";
+  };
+  const row_ = (s: MyStory) => line(at(s), s.title, esc(about(s)), s.live ? "" : "Only you");
+  const open = list.filter((s) => !s.closed);
+  const closed = list.filter((s) => s.closed);
+  return `<section class="adm-card stp-s stp-doors" aria-label="Your stories">${open.map(row_).join("") || '<p class="stp-row off">No stories yet. Start one, or search for something and keep it.</p>'}${closed.length ? `<details class="stp-more"><summary>Closed (${n(closed.length)})</summary>${closed.map(row_).join("")}</details>` : ""}</section>`;
 }

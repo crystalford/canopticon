@@ -166,7 +166,7 @@ import { PREVIEW_FLAG, renderEmptyPreview } from "./pages/write";
 import { photoFigure, photoFile, photoFor } from "./photos";
 import { SITE_JS } from "./script";
 import { shareModel } from "./share-data";
-import { allStories } from "./stories";
+import { allStories, storyView } from "./stories";
 import { SITE_CSS } from "./styles";
 import { shortDate, topicSlug } from "./theme";
 import { refreshUploads } from "./uploads";
@@ -575,6 +575,8 @@ app.get("/admin", async (c) => {
           homeData(c.env).catch(() => null),
         ])
       : [[], [], 0, null, null];
+  const { myStories } = await import("../story/own");
+  const mine = await myStories(c.env, userId).catch(() => []);
   const { olderWork } = await import("../chat/piece");
   const older = userId
     ? await olderWork(c.env, userId, new Set(chats.flatMap((x) => x.draftId ?? []))).catch(() => [])
@@ -622,6 +624,7 @@ app.get("/admin", async (c) => {
   return html(
     renderChatHome({
       needs,
+      mine: mine.filter((s) => s.own && !s.closed),
       stories: on("clips") && on("pieces") ? (ran?.stories ?? []) : [],
       done: c.req.query("done"),
       chats,
@@ -670,7 +673,9 @@ app.get("/admin/chat/:id{[a-f0-9]{16}}", async (c, next) => {
       messages,
       changes,
       piece,
-      story: chat.story ? storyDef(chat.story) : null,
+      story: chat.story
+        ? await (await import("../story/own")).followed(c.env, userId, chat.story)
+        : null,
       start: c.req.query("start") === "1",
       error: c.req.query("error"),
       done: c.req.query("done"),
@@ -687,8 +692,21 @@ app.get("/admin/search", async (c) => {
   const q = (c.req.query("q") ?? "").trim().slice(0, 200);
   const only = PARTS.find((p) => p === c.req.query("in"));
   const flash = { error: c.req.query("error"), done: c.req.query("done") };
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  // The story things found are being kept for.
+  const { followed } = await import("../story/own");
+  const { keptFor, storyStore } = await import("../story/store");
+  const story = userId ? await followed(c.env, userId, c.req.query("for") ?? "") : null;
+  const keeping =
+    userId && story
+      ? {
+          slug: story.slug,
+          title: story.title,
+          kept: await keptFor(c.env, userId, story.slug),
+          names: (await storyStore(c.env, userId, story).items()).names.map((x) => x.name),
+        }
+      : undefined;
   if (q) {
-    const userId = await resolveOperatorId(c.env.DB).catch(() => null);
     const found = await searchAll(c.env, userId, q, only);
     return html(
       renderFind({
@@ -696,6 +714,7 @@ app.get("/admin/search", async (c) => {
         only,
         size: { payments: 0, answers: 0, since: "", recordings: 0 },
         flash,
+        keeping,
       }),
     );
   }
@@ -716,6 +735,7 @@ app.get("/admin/search", async (c) => {
         recordings: lib.recordings,
       },
       flash,
+      keeping,
     }),
   );
 });
@@ -2571,18 +2591,16 @@ app.get("/admin/clips/stories", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
   const { deskStories } = await import("../clips/desk");
   const { renderStoryDesk } = await import("./pages/story-desk");
-  const stories = await deskStories(c.env).catch(() => []);
+  const { myStories } = await import("../story/own");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const [stories, mine] = await Promise.all([
+    deskStories(c.env).catch(() => []),
+    myStories(c.env, userId),
+  ]);
   return html(
     renderStoryDesk({
       stories,
-      doors: storyDoors(
-        allStories()
-          .filter((v) => v.story.follow?.length)
-          .map((v) => ({
-            story: v.story,
-            about: `${v.pieces.length} ${v.pieces.length === 1 ? "piece" : "pieces"}${v.clips.length ? ` and ${v.clips.length} ${v.clips.length === 1 ? "clip" : "clips"}` : ""} on the site`,
-          })),
-      ),
+      doors: storyDoors(mine, new Map(mine.map((s) => [s.slug, storyView(s).clips.length]))),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
@@ -2591,13 +2609,59 @@ app.get("/admin/clips/stories", async (c) => {
 // One story in one place (2026-12-25, src/story/; step 4 of the plan), and the
 // lists behind its rows. Reads only; Keep and the names post to /op/stories.
 app.get("/admin/stories", (c) => c.redirect("/admin/clips/stories", 302));
+// Starting one, and choosing which one something found is kept for.
+const typedStory = (q: (k: string) => string | undefined) => {
+  const t = (k: string, max: number) => (q(k) ?? "").slice(0, max);
+  return {
+    title: t("title", 90),
+    dek: t("dek", 240),
+    names: t("names", 900),
+    clip: t("clip", 120),
+    kind: t("kind", 10),
+    ref: t("ref", 200),
+    q: t("q", 200),
+    in: t("in", 10),
+  };
+};
+app.get("/admin/stories/new", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/stories/new"), { status: 401 });
+  const { renderNewStory } = await import("./pages/story-start");
+  return html(
+    renderNewStory(
+      typedStory((k) => c.req.query(k)),
+      c.req.query("error"),
+    ),
+  );
+});
+app.get("/admin/stories/keep", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/search"), { status: 401 });
+  const { KEEPS, read } = await import("../story/store");
+  const { myStories } = await import("../story/own");
+  const { renderKeepFor } = await import("./pages/story-start");
+  const t = typedStory((k) => c.req.query(k));
+  const kind = KEEPS.find((k) => k === t.kind);
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const [found, stories] = await Promise.all([
+    kind && t.ref ? read(c.env, kind, t.ref).catch(() => null) : null,
+    myStories(c.env, userId),
+  ]);
+  const name = t.q.replace(/["“”]/g, "").trim();
+  return html(
+    renderKeepFor(
+      { ...t, title: t.title || name, names: t.names || name },
+      found,
+      stories.filter((s) => !s.closed),
+    ),
+  );
+});
 app.get("/admin/stories/:slug{[a-z0-9-]+}", async (c, next) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
-  const { followed, storyDesk } = await import("../story/view");
+  const { storyDesk } = await import("../story/view");
+  const { followed } = await import("../story/own");
   const { renderStoryPage } = await import("./pages/story-admin");
-  const story = followed(c.req.param("slug"));
-  if (!story) return next();
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const story = await followed(c.env, userId, c.req.param("slug"));
+  if (!story) return next();
   return html(
     renderStoryPage(await storyDesk(c.env, userId, story), {
       connected: !!claudeRoute(c.env),
@@ -2611,14 +2675,15 @@ app.get(
   "/admin/stories/:slug{[a-z0-9-]+}/:part{kept|money|house|video|research}",
   async (c, next) => {
     if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
-    const { followed, storyReports } = await import("../story/view");
+    const { storyReports } = await import("../story/view");
+    const { followed } = await import("../story/own");
     const { paidTo, saidInHouse, saidOnVideo } = await import("../story/find");
     const { storyStore, storyWork } = await import("../story/store");
     const { inTime } = await import("../find/all");
     const { renderStoryList } = await import("./pages/story-admin");
-    const story = followed(c.req.param("slug"));
-    if (!story) return next();
     const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+    const story = await followed(c.env, userId, c.req.param("slug"));
+    if (!story) return next();
     const { kept, names } = userId
       ? await storyStore(c.env, userId, story).items()
       : { kept: [], names: story.follow ?? [] };

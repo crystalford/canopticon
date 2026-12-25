@@ -815,10 +815,30 @@ export function setStoryPieces(bySlug: Map<string, string>): void {
   writtenFor = bySlug;
 }
 
-/** The stories as content/stories.json lists them, each with what was written
- *  for it since. */
+/** The stories exactly as content/stories.json lists them. */
+export const fileStories = (): Story[] => STORE.stories ?? [];
+
+/** Stories started in Admin and put on the site, and new titles for the ones
+ *  above (src/story/own.ts). A private story never reaches this. */
+let startedThere: Story[] = [];
+let renamed = new Map<string, { title: string; dek: string }>();
+export function setStartedStories(
+  own: Story[],
+  named: Map<string, { title: string; dek: string }>,
+): void {
+  startedThere = own;
+  renamed = named;
+}
+
+/** Every story on the site, each with what was written for it since. */
 export const storyDefs = (): Story[] =>
-  (STORE.stories ?? []).map((s) => {
+  [
+    ...fileStories().map((s) => {
+      const to = renamed.get(s.slug);
+      return to ? { ...s, title: to.title || s.title, dek: to.dek || s.dek } : s;
+    }),
+    ...startedThere,
+  ].map((s) => {
     const more = [...writtenFor].filter(([p, to]) => to === s.slug && !s.pieces.includes(p));
     return more.length ? { ...s, pieces: [...more.map(([p]) => p), ...s.pieces] } : s;
   });

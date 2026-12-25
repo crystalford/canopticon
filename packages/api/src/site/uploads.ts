@@ -14,6 +14,7 @@ import type { Env } from "../env";
 import { subjectVocabulary } from "../graph/lib/crosslinks";
 import { all } from "../lib/d1";
 import { resolveOperatorId } from "../public/data";
+import { publicStories } from "../story/own";
 import { piecesOfStories } from "../story/store";
 import { d1Entries, entryOverlay } from "../write/entries";
 import { liveArticles } from "../write/publish";
@@ -27,6 +28,7 @@ import {
   setPublishedArticles,
   setRecordEntries,
   setShownReads,
+  setStartedStories,
   setStoryPieces,
   setUploadedConcepts,
   setUploadedRows,
@@ -151,6 +153,9 @@ export async function refreshUploads(env: Env, force = false): Promise<void> {
       // Pieces written from a story's page belong to that story.
       const written = await piecesOfStories(env, userId).catch(() => null);
       if (written) setStoryPieces(written);
+      // The stories started in Admin that are on the site.
+      const begun = await publicStories(env, userId).catch(() => null);
+      if (begun) setStartedStories(begun.own, begun.named);
       loaded = true;
       if (started === generation) fetchedAt = Date.now();
     } catch {

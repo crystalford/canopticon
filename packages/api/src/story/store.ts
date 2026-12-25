@@ -29,7 +29,7 @@ export const videoRef = (h: { source_id: string; t: number }) => `${h.source_id}
 
 /** The words and the source of one thing found, read again from where it is
  *  kept, so what is stored is the record's and never the page's. */
-async function read(
+export async function read(
   env: Env,
   kind: KeepKind,
   ref: string,
@@ -79,6 +79,16 @@ async function read(
     about: `${h.speaker || "Speaker not named"}${h.party ? `, ${h.party}` : ""}, ${setting({ source: h.source, source_title: h.title, reasons: "" })}, ${h.day}, live captions`,
     href: h.page_url ?? "",
   };
+}
+
+/** What is kept for a story, as "kind-ref". */
+export async function keptFor(env: Env, userId: string, slug: string): Promise<Set<string>> {
+  const rows = await all<{ kind: string; ref: string }>(
+    env.DB,
+    "SELECT kind, ref FROM story_items WHERE user_id = ? AND publication = ? AND story = ? AND kind IN ('money', 'house', 'video')",
+    [userId, PUBLICATION, slug],
+  );
+  return new Set(rows.map((r) => `${r.kind}-${r.ref}`));
 }
 
 export function storyStore(env: Env, userId: string, story: Story) {
