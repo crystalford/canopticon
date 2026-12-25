@@ -7,6 +7,7 @@ import type { AddOnId } from "../../addons/list";
 import { on } from "../../addons/state";
 import type { PieceState } from "../../chat/piece";
 import type { Change, Chat, ChatMessage } from "../../chat/store";
+import { waitsOnDocument } from "../../write/check";
 import { catalog } from "../catalog";
 import { shown, withEdits } from "../edits";
 import { esc, shell } from "../layout";
@@ -327,8 +328,12 @@ function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
     : p.live
       ? "Before the changes can be published"
       : "Before it can be published";
+  // What the chat can fix is asked of it; a document still waiting is his to
+  // publish, so that one leads to it.
+  const fixable = p.problems.filter((x) => !waitsOnDocument(x));
+  const acts = `${fixable.length ? `<button type="button" class="btn ac-fix" data-ac-ask="${esc(`Fix what keeps this from ${research ? "Admin" : "publishing"}:\n${fixable.map((x) => `- ${x}`).join("\n")}`)}">Ask it to fix this</button>` : ""}${fixable.length < p.problems.length ? `<a class="btn ac-fix" href="/admin/uploads">Open your uploads</a>` : ""}`;
   const why = p.problems.length
-    ? `<div class="ac-ed"><h3>${stop}</h3><ul class="ac-why">${p.problems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn ac-fix" data-ac-ask="${esc(`Fix what keeps this from ${research ? "Admin" : "publishing"}:\n${p.problems.map((x) => `- ${x}`).join("\n")}`)}">Ask it to fix this</button></div>`
+    ? `<div class="ac-ed"><h3>${stop}</h3><ul class="ac-why">${p.problems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${acts}</div>`
     : "";
   if (research) {
     const kept = d.meta.savedAs;

@@ -349,4 +349,33 @@ describe("writing from one", () => {
     expect(html).toContain("Research it first");
     expect(html).toContain('name="story" value="battery-plants"');
   });
+
+  it("leads to the report when that is what the piece waits on", async () => {
+    const s = await begin();
+    const S = chatStore(env, me);
+    const id = await S.create("Write it", s.slug);
+    const d = await d1Drafts(env, me).create("article");
+    await S.write(id, d.id, 0);
+    const chat = await S.get(id);
+    const p = chat && (await pieceState(env, me, chat));
+    if (!chat || !p) throw new Error("no piece");
+    p.draft.body = "A draft. ".repeat(80);
+    const card = (problems: string[]) =>
+      renderChat({
+        chat,
+        messages: [],
+        changes: [],
+        start: false,
+        piece: { ...p, problems },
+        story: s,
+      });
+    const waits =
+      "It quotes or names a document not yet public: The fund. Publish it in Admin first.";
+    expect(card([waits])).toContain("Open your uploads");
+    expect(card([waits])).not.toContain("Ask it to fix this");
+    const both = card([waits, "It has no title."]);
+    expect(both).toContain("Open your uploads");
+    expect(both).toContain("Ask it to fix this");
+    expect(both.split("data-ac-ask=")[1]).not.toContain("The fund.");
+  });
 });
