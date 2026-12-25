@@ -332,7 +332,7 @@ describe("the preview is the page", () => {
 
 describe("the workspace is for the author only", () => {
   it("asks a reader to sign in", async () => {
-    const res = await app.fetch(new Request("http://test/admin/write"), env);
+    const res = await app.fetch(new Request("http://test/admin/uploads"), env);
     expect(res.status).toBe(401);
   });
   it("says plainly when Claude is not connected", async () => {

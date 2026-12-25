@@ -28,6 +28,7 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 | Kino Casino | `docs/areas/kino.md` |
 | His own videos: commentary, packages, video essays, Practice, Productions, the films | `docs/areas/studio.md`, `docs/commentary-voice.md`, `docs/productions/` |
 | Admin: Chat, Overview, Traffic, Settings, Send it out, the brand book, the upload desk | `docs/areas/admin.md` |
+| Admin as a whole: the plan agreed on 24 December 2026, step by step | `docs/admin-plan.md` |
 | The Records desk: federal grants and contributions, how the file is loaded, cards made from one record | `docs/areas/records-desk.md` |
 | The writing workspace, the research engines, Read it | `docs/areas/workspace.md` |
 | Research reports he hands over | `docs/harvest.md` (publish, then harvest, every time) |

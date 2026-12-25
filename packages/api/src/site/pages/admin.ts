@@ -1,28 +1,21 @@
-// /admin — the operator's desk (design handoff v3, docs/blackbox/README.md
-// §Desk). On the left, what is in progress, the projects, and one composer
-// that starts anything — an article, research, a claim to test or a document
-// to read (write/kind.ts guesses which, and says so before it starts). On the
-// right, "Waiting for you": one card per decision, each with one primary
-// action and a ⋯ menu; decided cards come back with Show decided.
+// /admin/uploads (2026-12-24; it was the right half of Writing). "Waiting for
+// you": one card per decision, each with one primary action and a ⋯ menu;
+// decided cards come back with Show decided.
 //
 // "Nothing publishes without Publish." An upload is read and sorted by its
 // shape (lib/sort-upload.ts) and waits here as working-material. Every
 // button is a plain form POST to /op/admin/* (operator/routes/admin.ts), so
-// the page works without script; /site.js adds drag-and-drop and the
-// composer's guess as you type.
+// the page works without script; /site.js adds drag-and-drop.
 
 import { SORT_LABELS, type SortedAs } from "../../lib/sort-upload";
 import type { Draft } from "../../write/drafts";
-import { DEFAULT_ENGINE, ENGINES, type EngineId } from "../../write/engines";
-import { KIND_NAME, KIND_WHAT, START_KINDS, kindRulesJson } from "../../write/kind";
 import type { ReadBadge } from "../../write/read";
 import type { AdminModel, AdminPiece } from "../admin-data";
 import { allArticles, staleMarks } from "../content/store";
 import { hubTopics } from "../data";
 import { esc, shell } from "../layout";
 import { kindColours, shortDate } from "../theme";
-import { adminFrame } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
+import { adminFrame, adminHead } from "./admin-frame";
 
 const KIND_PAIR: Record<string, readonly [string, string]> = {
   research: kindColours("Research"),
@@ -234,18 +227,10 @@ function flash(f: AdminFlash): string {
   return "";
 }
 
-/** The desk's left column: conversations, reads, projects, and the engine. */
 export interface DeskModel {
-  drafts: Draft[];
-  /** The engine the composer starts on (the remembered default). */
-  engine?: EngineId;
-  /** Spent on conversations started this month, at list prices, in cents. */
-  monthCents?: number;
   /** Show decided is on. */
   decided?: boolean;
 }
-
-const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 interface Row {
   href: string;
@@ -312,53 +297,11 @@ export function draftRow(d: Draft, read?: ReadBadge): Row & { finished: boolean 
   };
 }
 
-function rowHtml(r: Row): string {
-  return `<a class="desk-row" href="${esc(r.href)}"><span class="dot${r.tone ? ` ${r.tone}` : ""}" aria-hidden="true"></span><span class="desk-row-t">${esc(r.title)}</span><span class="desk-row-s${r.tone ? ` ${r.tone}` : ""}">${esc(r.status)}</span></a>`;
-}
-
-const SHOWN = 8;
-
-function side(desk: DeskModel, reads: Map<string, ReadBadge>): string {
-  const byDraft = new Map(
-    [...reads.values()].filter((r) => r.draftId).map((r) => [r.draftId as string, r]),
-  );
-  // One list: what Claude has worked on, newest first. A conversation
-  // opened and never used is not shown at all (it leads nowhere); what is
-  // finished folds into "Done" below, in place — no second page.
-  const rows = [...desk.drafts]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .filter((d) => !d.meta.closed)
-    .filter((d) => d.usage.cents > 0 || (byDraft.get(d.id)?.kept ?? 0) > 0)
-    .map((d) => draftRow(d, byDraft.get(d.id)));
-  const open = rows.filter((r) => !r.finished);
-  const done = rows.filter((r) => r.finished);
-  const fold = (label: string, list: Row[]) =>
-    list.length
-      ? `<details class="desk-more"><summary>${esc(label)}</summary>${list.map(rowHtml).join("")}</details>`
-      : "";
-  const work = `<section class="desk-group" aria-label="Your work"><h2 class="desk-gh">Your work <span>${open.length}</span></h2>${
-    open.length
-      ? open.slice(0, SHOWN).map(rowHtml).join("")
-      : '<div class="desk-none">Nothing under way. Type below to start.</div>'
-  }${fold(`${open.length - SHOWN} older`, open.slice(SHOWN))}${fold(`Done · ${done.length}`, done)}</section>`;
-  const chosen = desk.engine ?? DEFAULT_ENGINE;
-  const engines = ENGINES.map(
-    (e) =>
-      `<option value="${esc(e.id)}"${e.id === chosen ? " selected" : ""} title="${esc(e.note)}">${esc(e.label)}</option>`,
-  ).join("");
-  const others = START_KINDS.map(
-    (k) =>
-      `<button type="button" class="chipb" data-cmp-make="${k}" data-name="${esc(KIND_NAME[k])}" data-what="${esc(KIND_WHAT[k])}">${esc(KIND_NAME[k])}</button>`,
-  ).join("");
-  const composer = `<form class="cmp" method="post" action="/op/admin/start" enctype="multipart/form-data" data-cmp data-kinds="${esc(kindRulesJson())}"><div class="cmp-guess" data-cmp-guess hidden aria-live="polite"><span class="cmp-kind" data-cmp-kind></span><span data-cmp-what></span><span class="cmp-alt">make it ${others}</span></div><input type="hidden" name="kind" value="" data-cmp-kind-input><div class="cmp-files" data-cmp-files hidden></div><label for="cmp-text" class="vh">What to start</label><textarea id="cmp-text" name="text" rows="3" placeholder="Write about…, a question to research, or a document to read" data-cmp-text></textarea><div class="cmp-bar"><label class="attach"><span class="plus" aria-hidden="true">+</span>Add files<input type="file" name="file" multiple accept=".md,.txt,.pdf,.docx" hidden data-cmp-file></label><label class="cmp-eng" title="Which models do the work. Only a Cloudflare engine is remembered."><span class="vh">Runs on</span><select name="engine">${engines}</select></label><button type="submit" class="btn primary">Send</button></div></form>`;
-  return `<aside class="desk-side" aria-label="Your work"><div class="desk-scroll"><p class="desk-help">Type below. Claude works out whether it is an <strong>article</strong>, a <strong>research question</strong>, a <strong>claim to test</strong> or <strong>a document to read</strong>, and says which before it starts.</p>${work}</div>${composer}</aside>`;
-}
-
 export function renderAdmin(
   model: AdminModel,
   f: AdminFlash = {},
   reads: Map<string, ReadBadge> = new Map(),
-  desk: DeskModel = { drafts: [] },
+  desk: DeskModel = {},
 ): string {
   const topics = hubTopics().map((t) => t.name);
   const cards = [
@@ -375,13 +318,7 @@ export function renderAdmin(
   ];
   const on = !!desk.decided;
 
-  const top = `<div class="desk-top"><div><h1>Writing</h1><div class="desk-line"><strong>${open ? `${open} waiting` : "Nothing waiting"}</strong><span aria-hidden="true">·</span><a href="/admin/claude" class="${f.claude ? "on" : "off"}">${f.claude ? "Claude connected" : "Claude not connected"}</a>${
-    desk.monthCents !== undefined
-      ? `<span aria-hidden="true">·</span><span title="Conversations started this month, estimated at list prices">${dollars(desk.monthCents)} in conversations this month</span>`
-      : ""
-  }</div></div>${clipsTabs("conversations")}</div>`;
-
-  const tools = `<div class="q-tools"><form method="get" action="/admin"><button type="submit" class="toggle" name="decided" value="${on ? "0" : "1"}" aria-pressed="${on}"><span class="sw" aria-hidden="true"></span>Show decided<span class="n">${decided.length}</span></button></form><a href="/op/export" class="btn" title="Every document, article and paper, as Markdown in a few zips"><span class="g g-dl" aria-hidden="true">↓</span>Download the record <span class="sub">.zip</span></a></div>`;
+  const tools = `<div class="q-tools"><form method="get" action="/admin/uploads"><button type="submit" class="toggle" name="decided" value="${on ? "0" : "1"}" aria-pressed="${on}"><span class="sw" aria-hidden="true"></span>Show decided<span class="n">${decided.length}</span></button></form><a href="/op/export" class="btn" title="Every document, article and paper, as Markdown in a few zips"><span class="g g-dl" aria-hidden="true">↓</span>Download the record <span class="sub">.zip</span></a></div>`;
 
   const add = `<div class="q-add" data-drop><form method="post" action="/op/admin/link" class="q-url"><span class="plus" aria-hidden="true">+</span><label for="q-url" class="vh">Paste a link</label><input id="q-url" type="url" name="url" placeholder="Paste a link or drop a file" required /><button type="submit" class="btn sm">Add</button></form><form method="post" action="/op/feed/upload" enctype="multipart/form-data" data-upload-form><label class="btn ghost file">Choose files<input type="file" name="file" multiple accept=".md,.markdown,.txt,.html,.pdf,.docx,.zip" data-autosubmit /></label><noscript><button type="submit" class="btn">Upload</button></noscript></form></div>`;
 
@@ -391,23 +328,21 @@ export function renderAdmin(
       : ""
   }`;
 
-  const pane = `<section class="desk-pane" aria-label="Waiting for you"><div class="desk-path"><code>/admin/write</code>waiting for you</div><div class="desk-sheet"><div class="desk-inner"><div class="q-head"><div><h2 class="q-h1">Waiting for you <span class="q-count${open ? "" : " clear"}">${open}</span></h2><p class="q-sub">Nothing here is on the site until you publish it.</p></div>${tools}</div>${flash(f)}${add}${queue}</div></div></section>`;
-
   return shell({
-    title: "Writing",
-    description: "Admin: conversations with Claude, and uploads waiting for a decision.",
-    path: "/admin/write",
+    title: "Your uploads",
+    description: "Admin: uploads waiting for a decision.",
+    path: "/admin/uploads",
     noindex: true,
     signedIn: true,
     waiting: open,
-    mainClass: "desk-main adm-page",
-    app: true,
-    // On a phone, the two halves are tabs (the page's script); without it
-    // they stack.
+    mainClass: "adm-page",
     body: adminFrame(
-      "writing",
-      `${top}<div class="desk-tabs" role="tablist" aria-label="Show" data-desk-tabs hidden><button type="button" role="tab" data-desk-tab="side" aria-selected="true">Your work</button><button type="button" role="tab" data-desk-tab="queue" aria-selected="false">Waiting <span class="q-count${open ? "" : " clear"}">${open}</span></button></div><div class="desk" data-desk>${side(desk, reads)}${pane}</div>`,
-      { flush: true },
+      "chat",
+      `<p class="up-back"><a href="/admin/chat">Chat</a></p>${adminHead(
+        "Your uploads",
+        `${open ? `${open} waiting. ` : ""}Nothing here is on the site until you publish it.`,
+        tools,
+      )}${flash(f)}${add}${queue}`,
     ),
   });
 }

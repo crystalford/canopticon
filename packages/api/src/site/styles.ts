@@ -540,7 +540,7 @@ button.is-busy { opacity: 0.7; }
 .ac-row b + span { font-size: var(--t-sm); color: var(--muted); }
 .ac-row:hover b { color: var(--cobalt); }
 .ac-note { margin: 26px 0 0; font-size: var(--t-sm); line-height: 1.55; color: var(--muted); }
-.ac-note a { color: inherit; }
+.ac-note a { color: var(--cobalt-ink); text-decoration: underline; text-underline-offset: 2px; }
 .ac { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; }
 .ac-talk { display: flex; flex-direction: column; min-width: 0; width: 100%; max-width: 700px; margin: 0 auto; padding: 20px 28px 0; box-sizing: border-box; }
 .ac-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; }
@@ -565,8 +565,14 @@ button.is-busy { opacity: 0.7; }
 .ac-prop { margin: 0; font-size: var(--t-ui); line-height: 1.5; color: var(--muted); }
 .ac-dek { margin: 7px 0 0; font-size: var(--t-ui); line-height: 1.5; color: var(--body); }
 .ac-why { margin: 4px 0 0; padding-left: 18px; font-size: var(--t-ui); line-height: 1.5; color: var(--body); }
-.ac-fix { margin-top: 12px; }
-.ac-next { padding: 0 18px 14px; background: var(--tint-3); }
+.ac-ok { margin: 0; padding: 12px 15px; border-radius: 12px; background: var(--green-bg); color: var(--green-ink); font-size: var(--t-ui); line-height: 1.45; }
+.ac-stop { align-self: flex-start; margin-top: -6px; }
+.ac-more summary { padding: 13px 0; border-top: 1px solid var(--rule); font-size: var(--t-ui); font-weight: 500; color: var(--cobalt-ink); cursor: pointer; }
+.up-back { margin: 0 0 14px; font-size: var(--t-ui); }
+.up-back a { color: var(--muted); }
+.up-back a::before { content: "\\2039\\00a0"; }
+.ac-ed .btn.ac-fix { margin-top: 12px; }
+.ac-next { display: flex; flex-wrap: wrap; gap: 9px;  padding: 0 18px 14px; background: var(--tint-3); }
 .ac-wait span { display: block; margin-top: 5px; font-size: var(--t-sm); }
 .ac-did { display: grid; gap: 4px; margin: 0 0 -6px; padding: 0; list-style: none; font-size: var(--t-sm); color: var(--muted); }
 .ac-did li { display: flex; gap: 8px; }

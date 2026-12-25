@@ -11,7 +11,6 @@ export type AdminPlace =
   | "chat"
   | "overview"
   | "traffic"
-  | "writing"
   | "clips"
   | "studio"
   | "records"
@@ -24,16 +23,10 @@ const PLACES: ReadonlyArray<{ id: AdminPlace; href: string; name: string; note: 
     id: "chat",
     href: "/admin/chat",
     name: "Chat",
-    note: "Change the site, or write a piece, by asking",
+    note: "Write, research, read, or change the site, by asking",
   },
   { id: "overview", href: "/admin", name: "Overview", note: "What ran, and what it made" },
   { id: "traffic", href: "/admin/traffic", name: "Traffic", note: "Who reads the site" },
-  {
-    id: "writing",
-    href: "/admin/write",
-    name: "Writing",
-    note: "Conversations with Claude, and stories from the clips",
-  },
   { id: "clips", href: "/admin/clips", name: "Clips", note: "The cuts and the footage" },
   {
     id: "studio",

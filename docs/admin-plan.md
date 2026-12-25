@@ -1,0 +1,27 @@
+# The plan for Admin
+
+Agreed 24 December 2026. Chris, after the chat went live: "let's come up with a full plan first … upgrade / redo the admin and everything", because designing it for a user "might start to show us a shape, because we're actually designing the software rather than it just being a sprawling toolset"; the tools should "make sense, as specific features, integrations you could toggle on and off". Shown the plan: "sounds good."
+
+The full version he read is the Claude Doc "Canopticon Admin: the full plan". This is the short one a session needs.
+
+**The shape: Find, Story, Make, Send.** You find something, follow it as a story, make something from it, and send it out. The story is the centre.
+
+**Five places:** Home (the chat, what needs him, the stories he is on), Stories, Search, Published, Settings.
+
+**Every tool is an add-on he can switch on or off, of one of three kinds.** Sources, where material comes from: federal grants, Hansard, recordings, web research, uploads, events. Makers, what can be made: pieces, clips, videos, commentary, record cards, practice. Outlets, where it goes: the site, social accounts, the weekly email. A new idea has to be one of the three. Off hides a tool everywhere and deletes nothing.
+
+**The test for every page** is a writer who has never seen it, with one story they care about.
+
+| Step | What changes | State |
+|---|---|---|
+| 1. One chat | Research, claims, close reading and uploads move into the chat; Writing leaves the menu | Built 24 December 2026 (`docs/areas/admin.md`) |
+| 2. Five places | The new menu and Home, the old pages inside it | Next |
+| 3. One search | Money, what was said, video and research in one box | |
+| 4. Stories | The story page, for a single story first, shown to him before the rest | |
+| 5. Add-ons | The switches, and a page for each | |
+| 6. Published | What is live, its numbers, and sending it out | |
+| 7. One other person | Sign-in, their name on their work, his approval | |
+
+Editing the text of older pieces from the chat fits after step 1. The clipper keeps running throughout.
+
+**Not decided:** whether "Stories" is the word (theories and methods are not news; "Files" and "Subjects" are the others); whether other people can use the clipper, since cutting video is the costly part; whether Kino Casino belongs in here. Two pages he has been asked about hiding, not answered: the close-up tests and This week in Parliament.

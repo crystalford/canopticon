@@ -86,10 +86,10 @@ export async function startRead(
 
 app.post("/read/card/:id/:act{keep|dismiss}", async (c) => {
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  if (!userId) return c.redirect("/admin/write", 303);
+  if (!userId) return c.redirect("/admin/uploads", 303);
   const reads = d1Reads(c.env, userId);
   const card = await reads.derivation(c.req.param("id"));
-  if (!card) return c.redirect("/admin/write", 303);
+  if (!card) return c.redirect("/admin/uploads", 303);
   const read = await reads.get(card.readId);
   if (c.req.param("act") === "keep") await reads.decide(card.id, "kept");
   else {
@@ -100,21 +100,21 @@ app.post("/read/card/:id/:act{keep|dismiss}", async (c) => {
   if (read?.status === "shown") invalidateUploads();
   // The board is the workspace's preview frame; the form posts inside it.
   return c.redirect(
-    read?.draftId ? `/admin/write/${read.draftId}/preview#c-${card.id}` : "/admin/write",
+    read?.draftId ? `/admin/write/${read.draftId}/preview#c-${card.id}` : "/admin/uploads",
     303,
   );
 });
 
 app.post("/read/:readId/keep-all", async (c) => {
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  if (!userId) return c.redirect("/admin/write", 303);
+  if (!userId) return c.redirect("/admin/uploads", 303);
   const reads = d1Reads(c.env, userId);
   const read = await reads.get(c.req.param("readId"));
-  if (!read) return c.redirect("/admin/write", 303);
+  if (!read) return c.redirect("/admin/uploads", 303);
   for (const d of await reads.derivations(read.id))
     if (d.status === "proposed") await reads.decide(d.id, "kept");
   if (read.status === "shown") invalidateUploads();
-  return c.redirect(read.draftId ? `/admin/write/${read.draftId}/preview` : "/admin/write", 303);
+  return c.redirect(read.draftId ? `/admin/write/${read.draftId}/preview` : "/admin/uploads", 303);
 });
 
 // "Show on the page" — the one approval per read (docs/read-it.md, decision
@@ -122,10 +122,10 @@ app.post("/read/:readId/keep-all", async (c) => {
 // Undo; the read and its cards stay.
 app.post("/read/:readId/:act{show|hide}", async (c) => {
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  if (!userId) return c.redirect("/admin/write", 303);
+  if (!userId) return c.redirect("/admin/uploads", 303);
   const reads = d1Reads(c.env, userId);
   const read = await reads.get(c.req.param("readId"));
-  if (!read) return c.redirect("/admin/write", 303);
+  if (!read) return c.redirect("/admin/uploads", 303);
   if (c.req.param("act") === "show")
     await reads.update(read.id, { status: "shown", shownAt: new Date().toISOString() });
   else await reads.update(read.id, { status: "read" });
@@ -135,7 +135,9 @@ app.post("/read/:readId/:act{show|hide}", async (c) => {
       ? "What you kept is on the document's page."
       : "Taken off the document's page. The read and its cards are kept.";
   return c.redirect(
-    read.draftId ? `/admin/write/${read.draftId}?done=${encodeURIComponent(done)}` : "/admin/write",
+    read.draftId
+      ? `/admin/write/${read.draftId}?done=${encodeURIComponent(done)}`
+      : "/admin/uploads",
     303,
   );
 });
@@ -144,11 +146,11 @@ app.post("/read/:readId/:act{show|hide}", async (c) => {
 // thesis and the passages that carry it. Pressed again, it opens that draft.
 app.post("/read/card/:id/write", async (c) => {
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  if (!userId) return c.redirect("/admin/write", 303);
+  if (!userId) return c.redirect("/admin/uploads", 303);
   const reads = d1Reads(c.env, userId);
   const drafts = d1Drafts(c.env, userId);
   const card = await reads.derivation(c.req.param("id"));
-  if (!card || card.kind !== "pitch") return c.redirect("/admin/write", 303);
+  if (!card || card.kind !== "pitch") return c.redirect("/admin/uploads", 303);
   const started = typeof card.data.draftId === "string" ? card.data.draftId : "";
   if (started && (await drafts.get(started).catch(() => null)))
     return c.redirect(`/admin/write/${started}`, 303);
@@ -169,11 +171,11 @@ app.post("/read/card/:id/write", async (c) => {
 // already in the record).
 app.post("/read/card/:id/idea", async (c) => {
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  if (!userId) return c.redirect("/admin/write", 303);
+  if (!userId) return c.redirect("/admin/uploads", 303);
   const reads = d1Reads(c.env, userId);
   const card = await reads.derivation(c.req.param("id"));
   if (!card || (card.kind !== "coinage" && card.kind !== "open_problem"))
-    return c.redirect("/admin/write", 303);
+    return c.redirect("/admin/uploads", 303);
   const read = await reads.get(card.readId);
   const back = (q: string) =>
     c.redirect(`/admin/write/${read?.draftId ?? ""}/preview?${q}#c-${card.id}`, 303);

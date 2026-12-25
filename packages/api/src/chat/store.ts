@@ -41,6 +41,8 @@ export type Chat = {
   draftFrom: number;
   /** An answer is being made now, here or in the every-minute check. */
   working: boolean;
+  /** What it is doing, while it works. */
+  line: string | null;
 };
 /** An answer that has shown no sign of life for this long has been cut off. */
 export const CUT_OFF_MS = 60_000;
@@ -69,11 +71,12 @@ type ChatRow = {
   draft_from: number | null;
   work_beat: string | null;
   work_tries: number | null;
+  work_line: string | null;
   usage: string | null;
   meta: string | null;
 };
 const CHATS =
-  "SELECT a.id, a.title, a.cents, a.updated_at, a.draft_id, a.draft_from, a.work_beat, a.work_tries, d.usage, d.meta FROM admin_chats a LEFT JOIN drafts d ON d.id = a.draft_id AND d.user_id = a.user_id";
+  "SELECT a.id, a.title, a.cents, a.updated_at, a.draft_id, a.draft_from, a.work_beat, a.work_tries, a.work_line, d.usage, d.meta FROM admin_chats a LEFT JOIN drafts d ON d.id = a.draft_id AND d.user_id = a.user_id";
 const chatOf = (r: ChatRow): Chat => ({
   id: r.id,
   // A chat that writes a piece goes by the piece's title once it has one.
@@ -83,6 +86,7 @@ const chatOf = (r: ChatRow): Chat => ({
   draftId: r.draft_id,
   draftFrom: r.draft_from ?? 0,
   // Cut off for good after the last try: the page offers to go on by hand.
+  line: r.work_line,
   working:
     !!r.work_beat &&
     ((r.work_tries ?? 0) < MAX_TRIES || Date.now() - Date.parse(r.work_beat) < CUT_OFF_MS),
@@ -147,6 +151,26 @@ export function chatStore(env: Env, userId: string) {
       ]);
       return r ? chatOf(r) : null;
     },
+    /** The chat for work begun elsewhere: from Writing before there was a chat,
+     *  a story, an event or a document's page. `seed` is its first message, to
+     *  be sent once. */
+    async forDraft(draftId: string, title: string, seed: string | null): Promise<string> {
+      const had = await one<{ id: string }>(
+        env.DB,
+        "SELECT id FROM admin_chats WHERE draft_id = ? AND user_id = ? ORDER BY created_at LIMIT 1",
+        [draftId, userId],
+      );
+      if (had) return had.id;
+      const id = newId();
+      const at = now();
+      await run(
+        env.DB,
+        "INSERT INTO admin_chats (id, user_id, publication, title, draft_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [id, userId, PUBLICATION, title, draftId, at, at],
+      );
+      if (seed) await this.say(id, { role: "user", text: seed, did: [], changeId: null, cents: 0 });
+      return id;
+    },
     /** Join a chat to the piece it writes. */
     async write(chatId: string, draftId: string, from: number): Promise<void> {
       await run(
@@ -160,16 +184,16 @@ export function chatStore(env: Env, userId: string) {
       if ((await this.get(chatId))?.working) return false;
       await run(
         env.DB,
-        "UPDATE admin_chats SET work_beat = ?, work_tries = 0, updated_at = ? WHERE id = ? AND user_id = ?",
+        "UPDATE admin_chats SET work_beat = ?, work_tries = 0, work_line = NULL, updated_at = ? WHERE id = ? AND user_id = ?",
         [now(), now(), chatId, userId],
       );
       return true;
     },
-    async beat(chatId: string): Promise<void> {
+    async beat(chatId: string, line: string | null = null): Promise<void> {
       await run(
         env.DB,
-        "UPDATE admin_chats SET work_beat = ? WHERE id = ? AND user_id = ? AND work_beat IS NOT NULL",
-        [now(), chatId, userId],
+        "UPDATE admin_chats SET work_beat = ?, work_line = COALESCE(?, work_line) WHERE id = ? AND user_id = ? AND work_beat IS NOT NULL",
+        [now(), line, chatId, userId],
       );
     },
     async end(chatId: string): Promise<void> {

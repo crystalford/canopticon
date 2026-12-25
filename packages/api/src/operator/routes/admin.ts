@@ -34,8 +34,8 @@ import { createAndExtract, mimeForName } from "./upload";
 const app = operatorApp();
 
 // Desk actions land back on Writing, where their cards are (2026-12-08).
-const back = (msg: string) => `/admin/write?done=${encodeURIComponent(msg)}`;
-const fail = (msg: string) => `/admin/write?error=${encodeURIComponent(msg)}`;
+const back = (msg: string) => `/admin/uploads?done=${encodeURIComponent(msg)}`;
+const fail = (msg: string) => `/admin/uploads?error=${encodeURIComponent(msg)}`;
 
 interface Owned {
   id: string;
@@ -212,7 +212,9 @@ app.post("/admin/link", async (c) => {
     },
   );
   return c.redirect(
-    p.duplicate ? "/admin/write?dedup=1" : `/admin/write?uploaded=${encodeURIComponent(p.pieceId)}`,
+    p.duplicate
+      ? "/admin/uploads?dedup=1"
+      : `/admin/uploads?uploaded=${encodeURIComponent(p.pieceId)}`,
   );
 });
 

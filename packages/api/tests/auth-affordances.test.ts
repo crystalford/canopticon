@@ -135,11 +135,11 @@ describe("attachAuthState — the one-site permission middleware", () => {
     // Library: operator sees the same paper page, plus the op-strip with the
     // bulk-extract actions. The operator strip only renders when the
     // operator is resolved (an operator row exists in the DB).
-    const lib = await app.fetch(await loggedInRequest("/admin/write"), envWithOp);
+    const lib = await app.fetch(await loggedInRequest("/admin/uploads"), envWithOp);
     expect(lib.status).toBe(200);
     const libHtml = await lib.text();
-    // The working surface is Admin's desk now (the Workbench folded into it).
-    expect(libHtml).toContain("data-desk");
+    // Uploads wait on their own page, reached from Admin's chat.
+    expect(libHtml).toContain("Your uploads");
 
     // The upload dropzone itself — the actual backend/upload affordance the
     // op-strip exists to surface. Regression guard: an earlier "dissolve
