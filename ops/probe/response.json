@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T12:09:54Z",
-  "run_id": "51782786303",
+  "requested_at": "2026-12-25T12:10:18Z",
+  "run_id": "51782844101",
   "method": "GET",
-  "path": "/v1/admin/find?q=Stellantis&in=money",
+  "path": "/v1/admin/find?q=General+Motors&in=money",
   "status": 200,
-  "body": "{\n  \"q\": \"Stellantis\",\n  \"ms\": 5054,\n  \"money\": {\n    \"count\": 0,\n    \"total\": 0,\n    \"first\": []\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
+  "body": "{\n  \"q\": \"General Motors\",\n  \"ms\": 48,\n  \"money\": {\n    \"count\": 16,\n    \"total\": 288407000,\n    \"first\": [\n      \"General Motors Canada Company: 259000000\",\n      \"POLLUTION PROBE FOUNDATION: 7697000\",\n      \"POLLUTION PROBE FOUNDATION: 7300000\",\n      \"POLLUTION PROBE FOUNDATION: 7000000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
