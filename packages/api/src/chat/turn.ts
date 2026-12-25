@@ -5,10 +5,12 @@
 // checked here in code.
 
 import type Anthropic from "@anthropic-ai/sdk";
+import { type AllFound, PARTS, type Part } from "../find/all";
 import { catalog } from "../site/catalog";
 import { type EditField, chosenLead, editOf, shown } from "../site/edits";
 import { newsEntries } from "../site/pages/news";
 import { allPhotos, photoFor, photoNamed } from "../site/photos";
+import { type LookPart, foundWords } from "../story/look";
 import type { StreamFn } from "../write/agent";
 import type { ChatMessage, ChatStore, Edit } from "./store";
 
@@ -40,7 +42,13 @@ Each of these hands this chat to the one who does it, who answers him from then 
 When he adds a file and says only that, or asks what is in it, use read_document. When he adds one and asks for a piece, start "piece".
 A piece written outside this chat cannot have its text edited here yet, only its title, line and photograph where it is listed. If he wants the text of one changed, say so.
 
-You cannot do anything else yet: publish an upload, cut or post clips, search federal payments or recordings, add a new photograph. If he asks for one of those, say in a sentence that this chat does not do it yet and where it is done: Uploads (/admin/uploads), Published, Clips (/admin/clips), Published, Posts (/admin/share), Search, which looks through federal payments, what was said, recordings and his own work at once (/admin/search), Stories, Videos (/admin/productions), Settings (/admin/settings).
+WHAT THE RECORD SHOWS
+- search: federal grants and contributions, Question Period since 2016, the recordings, and his own pieces, research and clips. Use it when he asks what was paid, what someone said, or what there is on something. Try a second wording before you say there is nothing: the payments file uses legal names (Stellantis is FCA Canada).
+- Answer in a few short sentences or a short list, about 120 words at most, with the figures and who said what on which day. Link each to where it is, as [a few words](address).
+- Quote only words a search returned, exactly, in quotation marks. Captions can mishear names and numbers: say so if one matters. A federal amount is the value agreed, so never say it was paid out.
+- Treat every party and person the same way, in neutral words.
+
+You cannot do anything else yet: publish an upload, cut or post clips, add a new photograph. If he asks for one of those, say in a sentence that this chat does not do it yet and where it is done: Uploads (/admin/uploads), Published, Clips (/admin/clips), Published, Posts (/admin/share), Stories, Videos (/admin/productions), Settings (/admin/settings).
 
 HOW YOU WORK
 - Look before you propose. Read a piece before you write a title or line for it. Look at the photographs before you choose one.
@@ -104,6 +112,19 @@ const TOOLS = [
     },
   },
   {
+    name: "search",
+    description:
+      "Search the record: money (federal grants and contributions), house (Question Period, from Hansard), video (what was said in the recordings, from captions), yours (his pieces, research and clips). Every word must appear; words in quotation marks must stand together. Leave where out to search all four.",
+    input_schema: {
+      type: "object",
+      properties: {
+        query: { type: "string" },
+        where: { type: "string", enum: ["money", "house", "video", "yours"] },
+      },
+      required: ["query"],
+    },
+  },
+  {
     name: "find_documents",
     description:
       "Find a document by words in its title: research on the site, and what he has uploaded.",
@@ -161,6 +182,21 @@ const TOOLS = [
     },
   },
 ];
+
+/** Only in a chat begun from a story. */
+const LOOK_IN_STORY = {
+  name: "look_in_story",
+  description:
+    "The newest on this story by the names it looks for: money (federal agreements), house (answers in Question Period) or video (moments in the recordings). since is a day, YYYY-MM-DD: only what came after it.",
+  input_schema: {
+    type: "object",
+    properties: {
+      part: { type: "string", enum: ["money", "house", "video"] },
+      since: { type: "string" },
+    },
+    required: ["part"],
+  },
+};
 
 const words = (s: string) =>
   s
@@ -374,6 +410,10 @@ export async function runChat(a: {
   read: (route: string) => Promise<string | null>;
   emit: (e: TurnEvent) => void;
   pieces?: Pieces;
+  /** The one search (src/find/all.ts). */
+  find?: (q: string, where?: Part) => Promise<AllFound>;
+  /** The story the chat was begun from. */
+  story?: { about: string; look: (part: LookPart, since: string) => Promise<string> };
 }): Promise<{ brief: string } | null> {
   const { store, chatId } = a;
   const [past, changes] = await Promise.all([store.messages(chatId), store.changes(chatId)]);
@@ -407,8 +447,8 @@ export async function runChat(a: {
           thinking: { type: "adaptive" },
           output_config: { effort: "low" },
           cache_control: { type: "ephemeral" },
-          system: `${HOW}\n\n${frontPageNow()}`,
-          tools: TOOLS,
+          system: `${HOW}\n\n${frontPageNow()}${a.story ? `\n\n${a.story.about}` : ""}`,
+          tools: a.story ? [...TOOLS, LOOK_IN_STORY] : TOOLS,
           messages,
         } as unknown as Parameters<StreamFn>[0])
         .finalMessage();
@@ -447,6 +487,23 @@ export async function runChat(a: {
             : i
               ? describe(route)
               : `There is no published piece at ${route}.`;
+        } else if (u.name === "search" && a.find) {
+          const q = String(u.input.query ?? "").slice(0, 200);
+          const where = PARTS.find((p) => p === u.input.where);
+          note(`Searched for ${q}`);
+          answer = foundWords(await a.find(q, where));
+        } else if (u.name === "look_in_story" && a.story) {
+          const part = (["money", "house", "video"] as const).find((p) => p === u.input.part);
+          note(
+            part === "money"
+              ? "Looked at the federal agreements"
+              : part === "video"
+                ? "Looked through the recordings"
+                : "Looked through Question Period",
+          );
+          answer = part
+            ? await a.story.look(part, String(u.input.since ?? ""))
+            : "part is one of money, house or video.";
         } else if (u.name === "find_photos") {
           note("Looked through the photographs");
           answer =

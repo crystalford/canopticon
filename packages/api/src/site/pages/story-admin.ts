@@ -1,0 +1,402 @@
+// /admin/stories/<slug> (2026-12-25, step 4 of docs/admin-plan.md; the author,
+// of one story first: "go"). A story in one place: what the record holds on it
+// and what he kept, what has been made from it, and a box to ask for more. The
+// lists behind each row carry the same buttons as the one search, and Keep.
+
+import { clipHeadline, dayWords } from "../../clips/data";
+import { searchedWords } from "../../clips/said";
+import { runTime } from "../../clips/shelf";
+import type { Found } from "../../records/store";
+import type { FollowName, House, Video } from "../../story/find";
+import { LIST } from "../../story/find";
+import { type KeepKind, type Kept, moneyRef, videoRef } from "../../story/store";
+import type { Report, StoryDesk } from "../../story/view";
+import type { Story } from "../content/store";
+import { esc, shell } from "../layout";
+import { longDate } from "../theme";
+import { adminFrame, adminHead } from "./admin-frame";
+import { SCRIPT, box } from "./chat";
+import { houseRow, moneyRow, row, videoRow } from "./find";
+import { money } from "./records";
+import { marked } from "./said";
+
+const n = (x: number) => x.toLocaleString("en-CA");
+const many = (x: number, one: string, more = `${one}s`) => `${n(x)} ${x === 1 ? one : more}`;
+const listed = (l: string[]) =>
+  l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : (l[0] ?? "");
+const at = (s: Story, part = "") => `/admin/stories/${s.slug}${part ? `/${part}` : ""}`;
+
+const page = (s: Story, title: string, path: string, body: string, script = "") =>
+  shell({
+    title,
+    description: `Admin: the story ${s.title}.`,
+    path,
+    noindex: true,
+    signedIn: true,
+    app: true,
+    mainClass: "adm-page",
+    body: adminFrame("stories", `${body}${script ? `<script>${script}</script>` : ""}`),
+  });
+
+/** One line that opens a list, or the thing itself. */
+const line = (href: string, title: string, about: string, tag = "") =>
+  `<a href="${esc(href)}" class="stp-row"><span class="stp-b"><b>${esc(title)}</b>${about ? `<span>${about}</span>` : ""}</span>${tag ? `<span class="stp-tag${tag === "Live" ? " on" : ""}">${esc(tag)}</span>` : ""}<svg class="stp-go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`;
+
+const STARTS: Array<[string, string]> = [
+  ["What is new", "What has been said or agreed since my last piece?"],
+  ["Find what someone said", "What has been said about "],
+  ["Write a piece", "Write a piece from what I kept, about "],
+  ["Research a question", "Research this: "],
+];
+
+function gathered(d: StoryDesk): string {
+  const s = d.story;
+  const since = (x: number) =>
+    x && d.last ? `. <b class="stp-new">${n(x)} since your last piece</b>` : "";
+  const failed = (what: string) => `<p class="stp-row off">${what} could not be read just now.</p>`;
+  const rows: string[] = [];
+  const count = (k: KeepKind) => d.kept.filter((x) => x.kind === k).length;
+  rows.push(
+    d.kept.length
+      ? line(
+          at(s, "kept"),
+          `${n(d.kept.length)} kept by you`,
+          esc(
+            listed(
+              [
+                count("money") ? many(count("money"), "agreement") : "",
+                count("house") ? many(count("house"), "answer") : "",
+                count("video") ? many(count("video"), "moment") : "",
+              ].filter(Boolean),
+            ),
+          ),
+        )
+      : `<p class="stp-row off">Nothing kept yet. Open a list and press Keep on what you want to use. What you keep is what the writer is given.</p>`,
+  );
+  if (!d.money) rows.push(failed("Federal agreements"));
+  else if (d.money.count) {
+    const who = [
+      ...new Set(
+        d.money.rows.map((r) =>
+          r.recipient.replace(/,? (Inc|Limited|Ltd|Company|Canada Company)\.?$/i, ""),
+        ),
+      ),
+    ];
+    rows.push(
+      line(
+        at(s, "money"),
+        `${many(d.money.count, "federal agreement")}, ${money(d.money.total)}`,
+        esc(`The largest to ${listed(who.slice(0, 3))}`),
+      ),
+    );
+  }
+  if (!d.house) rows.push(failed("Question Period"));
+  else if (d.house.count)
+    rows.push(
+      line(
+        at(s, "house"),
+        `${many(d.house.count, "answer")} in Question Period`,
+        `The last on ${esc(dayWords(d.house.rows[0]?.day ?? ""))}${since(d.house.since)}`,
+      ),
+    );
+  if (!d.video) rows.push(failed("The recordings"));
+  else if (d.video.count)
+    rows.push(
+      line(
+        at(s, "video"),
+        `${n(d.video.count)}${d.video.more ? "+" : ""} moments on video`,
+        `In ${many(d.video.recordings, "recording")}${since(d.video.since)}`,
+      ),
+    );
+  if (s.file && d.statements)
+    rows.push(
+      line(
+        `/files/${s.file}`,
+        `${n(d.statements)} statements on file`,
+        "Who said what, with where it is from",
+      ),
+    );
+  if (d.reports.length)
+    rows.push(
+      line(
+        at(s, "research"),
+        many(d.reports.length, "research report"),
+        "What your pieces on it rest on",
+      ),
+    );
+  const names = `<details class="stp-names" id="names"><summary>It looks for ${esc(
+    listed([
+      ...d.names.slice(0, 3).map((x) => x.name),
+      ...(d.names.length > 3 ? [`${d.names.length - 3} more`] : []),
+    ]),
+  )}</summary><ul>${d.names
+    .map(
+      (x) =>
+        `<li><form method="post" action="/op/stories/${esc(s.slug)}/names"><input type="hidden" name="name" value="${esc(x.name)}"><input type="hidden" name="drop" value="1"><span>${esc(x.name)}${x.paid && x.paid !== x.name ? ` <i>paid as ${esc(x.paid)}</i>` : ""}</span><button type="submit" aria-label="Stop looking for ${esc(x.name)}">×</button></form></li>`,
+    )
+    .join(
+      "",
+    )}</ul><form method="post" action="/op/stories/${esc(s.slug)}/names" class="stp-add"><label class="vh" for="stp-name">Another name</label><input id="stp-name" name="name" maxlength="60" placeholder="Another company or person" autocomplete="off"><button type="submit" class="btn">Add</button></form></details>`;
+  return `<section class="adm-card stp-s" aria-labelledby="stp-g"><h2 id="stp-g">Gathered</h2>${rows.join("")}${names}</section>`;
+}
+
+/** How many of what was made are listed before the rest is folded away. */
+const SHOWN = 5;
+
+function made(d: StoryDesk): string {
+  type Made = { day: string; html: string };
+  const out: Made[] = [];
+  const published = new Set(d.pieces.map((p) => p.route));
+  const open: string[] = [];
+  for (const w of d.work) {
+    if (w.slug && published.has(`/articles/${w.slug}`)) continue;
+    const what =
+      w.kind === "article"
+        ? "Piece"
+        : w.kind === "research"
+          ? "Research"
+          : w.kind === "read"
+            ? "Close reading"
+            : "Chat";
+    const day = w.updatedAt.slice(0, 10);
+    // A question that was answered is finished; a piece not out yet is not.
+    const going =
+      w.working || (w.kind === "article" && !w.slug) || (w.kind === "research" && !w.savedAs);
+    const html = line(
+      `/admin/chat/${w.id}`,
+      w.title,
+      `${what}, ${esc(longDate(day))}`,
+      w.working ? "Working now" : w.slug ? "Live" : going ? (w.written ? "Draft" : "Started") : "",
+    );
+    if (going) open.push(html);
+    else out.push({ day, html });
+  }
+  for (const p of d.pieces)
+    out.push({
+      day: p.date ?? "",
+      html: line(p.route, p.title, `${esc(p.type)}, ${esc(longDate(p.date ?? ""))}`, "Live"),
+    });
+  for (const c of d.clips ?? []) {
+    const len = c.clip_start != null && c.clip_end != null ? c.clip_end - c.clip_start : 0;
+    out.push({
+      day: c.day,
+      html: line(
+        `/admin/clips/${c.id}`,
+        clipHeadline(c),
+        `Clip${len ? `, ${runTime(len)}` : ""}, ${esc(dayWords(c.day))}`,
+        c.public ? "Live" : "Not on the site",
+      ),
+    });
+  }
+  out.sort((a, b) => b.day.localeCompare(a.day));
+  const all = [...open, ...out.map((x) => x.html)];
+  const rest = all.slice(SHOWN);
+  const clips =
+    d.clips === null ? `<p class="stp-row off">Your clips could not be read just now.</p>` : "";
+  return `<section class="adm-card stp-s" aria-labelledby="stp-m"><h2 id="stp-m">Made</h2>${all.slice(0, SHOWN).join("") || (clips ? "" : '<p class="stp-row off">Nothing made from it yet.</p>')}${clips}${rest.length ? `<details class="stp-more"><summary>${n(rest.length)} more</summary>${rest.join("")}</details>` : ""}</section>`;
+}
+
+export function renderStoryPage(
+  d: StoryDesk,
+  a: {
+    connected: boolean;
+    show?: string | undefined;
+    error?: string | undefined;
+    done?: string | undefined;
+  },
+): string {
+  const s = d.story;
+  const show = a.show === "gathered" || a.show === "made" ? a.show : "";
+  const chips = `<nav class="fd-c" aria-label="Show">${[
+    ["Everything", ""],
+    ["Gathered", "gathered"],
+    ["Made", "made"],
+  ]
+    .map(
+      ([label, id]) =>
+        `<a href="${at(s)}${id ? `?show=${id}` : ""}"${show === id ? ' aria-current="page"' : ""}>${label}</a>`,
+    )
+    .join("")}${a.connected ? '<a href="#ask">Ask</a>' : ""}</nav>`;
+  const note = a.error
+    ? `<div class="adm-flash bad" role="alert">${esc(a.error)}</div>`
+    : a.done
+      ? `<div class="adm-flash" role="status">${esc(a.done)}</div>`
+      : "";
+  const ask = a.connected
+    ? `<section class="stp-ask" id="ask" aria-label="Ask">${box("/op/chat/start", "Ask about this story, or make something from it", false, s.slug)}<div class="ac-starts" data-ac-starts hidden>${STARTS.map(([name, text]) => `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`).join("")}</div></section>`
+    : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>';
+  return page(
+    s,
+    s.title,
+    at(s),
+    `<p class="up-back"><a href="/admin/clips/stories">Stories</a></p>${adminHead(
+      s.title,
+      esc(s.dek),
+      `<a href="/stories/${esc(s.slug)}" class="btn">See it on the site</a>`,
+    )}${note}${chips}<div class="stp${show ? " one" : ""}">${show === "made" ? "" : gathered(d)}${show === "gathered" ? "" : made(d)}</div>${ask}`,
+    SCRIPT,
+  );
+}
+
+// ---- the lists behind the rows ---------------------------------------------
+
+export type StoryList =
+  | { part: "kept"; kept: Kept[] }
+  | { part: "money"; found: Found | null }
+  | { part: "house"; found: House | null }
+  | { part: "video"; found: Video | null }
+  | { part: "research"; reports: Report[] };
+
+const KIND_WORDS: Record<KeepKind, string> = {
+  money: "Federal agreements",
+  house: "In the House",
+  video: "On video",
+};
+
+export function renderStoryList(a: {
+  story: Story;
+  names: FollowName[];
+  kept: Kept[];
+  /** The one name the list is narrowed to. */
+  name: string;
+  list: StoryList;
+  error?: string | undefined;
+  done?: string | undefined;
+}): string {
+  const { story: s, list, name } = a;
+  const has = new Set(a.kept.map((k) => `${k.kind}-${k.ref}`));
+  const keep = (kind: KeepKind, ref: string) => {
+    const on = has.has(`${kind}-${ref}`);
+    return `<form method="post" action="/op/stories/${esc(s.slug)}/keep" id="k-${esc(encodeURIComponent(`${kind}-${ref}`))}"><input type="hidden" name="kind" value="${kind}"><input type="hidden" name="ref" value="${esc(ref)}"><input type="hidden" name="from" value="${list.part}"><input type="hidden" name="name" value="${esc(name)}">${on ? '<input type="hidden" name="drop" value="1">' : ""}<button type="submit" class="btn sm${on ? " kept" : ""}"${on ? ' title="Press to let it go"' : ""}>${on ? "Kept" : "Keep"}</button></form>`;
+  };
+  const words = searchedWords(
+    (name ? a.names.filter((x) => x.name === name) : a.names)
+      .map((x) => x.said ?? x.name)
+      .join(" "),
+  );
+  const card = (h: string, about: string, rows: string[]) =>
+    `<section class="adm-card fd-s"><div class="fd-h"><h2>${esc(h)}</h2>${about ? `<span>${esc(about)}</span>` : ""}</div><ul class="fd-l">${rows.join("")}</ul></section>`;
+  const failed =
+    '<section class="adm-card fd-s"><div class="fd-h"><h2>That could not be read just now</h2></div><p class="fd-m">The record did not answer in time. Try again in a minute.</p></section>';
+  const none = `<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing${name ? ` for ${esc(name)}` : ""}</h2></div><p class="fd-m">${list.part === "money" ? "The government's file uses legal names. If a company comes up empty, add its legal or older name on the story's page." : "Nothing in this part of the record names it."}</p></section>`;
+  const back = `story:${s.slug}:${list.part}`;
+  let title = "";
+  let about = "";
+  let body = "";
+  if (list.part === "money") {
+    title = "Federal agreements";
+    about =
+      "Grants and contributions to the names this story looks for, largest first. Each amount is what was agreed, which can be more than has been paid.";
+    const f = list.found;
+    body = !f
+      ? failed
+      : f.count
+        ? card(
+            `${many(f.count, "agreement")}, ${money(f.total)}`,
+            f.more ? `The ${f.rows.length} largest` : "",
+            f.rows.map((r) => moneyRow(r, keep("money", moneyRef(r)))),
+          )
+        : none;
+  } else if (list.part === "house") {
+    title = "Said in Question Period";
+    about = "Every question and answer that names one of them, from Hansard, newest first.";
+    const f = list.found;
+    body = !f
+      ? failed
+      : f.count
+        ? card(
+            many(f.count, "answer"),
+            f.count > f.rows.length ? `The newest ${f.rows.length}` : "",
+            f.rows.map((h) => houseRow(h, words, name, keep("house", h.item_id), back)),
+          )
+        : none;
+  } else if (list.part === "video") {
+    title = "Said on video";
+    about =
+      "Sentences in the recordings that name one of them, newest first. The words are from live captions, which can mishear.";
+    const f = list.found;
+    body = !f
+      ? failed
+      : f.count
+        ? card(
+            `${n(f.count)}${f.more ? "+" : ""} moments in ${many(f.recordings, "recording")}`,
+            f.count > f.rows.length ? `The newest ${LIST}` : "",
+            f.rows.map((h) => videoRow(h, words, name, keep("video", videoRef(h)), back)),
+          )
+        : none;
+  } else if (list.part === "research") {
+    title = "Research on it";
+    about = "The reports your pieces on this story rest on, and any researched from its chats.";
+    body = card(
+      many(list.reports.length, "report"),
+      "",
+      list.reports.map((r) =>
+        row(
+          `<a href="/p/${esc(r.id)}">${esc(r.title)}</a>`,
+          esc(r.date ? longDate(r.date) : ""),
+          `<a href="/p/${esc(r.id)}" class="btn sm">Open</a>`,
+        ),
+      ),
+    );
+  } else {
+    title = "Kept for this story";
+    about =
+      "What you kept, word for word. A piece or research started from this story is given all of it.";
+    body =
+      (["money", "house", "video"] as const)
+        .map((k) => {
+          const rows = list.kept.filter((x) => x.kind === k);
+          return rows.length
+            ? card(
+                KIND_WORDS[k],
+                n(rows.length),
+                rows.map((x) => {
+                  const long = x.title.length > 420;
+                  const text =
+                    k === "money"
+                      ? esc(x.title)
+                      : long
+                        ? `<details class="stp-full"><summary>“${marked(x.title.slice(0, 300).replace(/\s+\S*$/, ""), words)} …”</summary>“${marked(x.title, words)}”</details>`
+                        : `“${marked(x.title, words)}”`;
+                  return row(
+                    text,
+                    `${esc(x.about.replace(/\d{4}-\d{2}-\d{2}/g, longDate))}.${x.href ? ` <a href="${esc(x.href)}" class="ulink"${x.href.startsWith("/") ? "" : ' rel="noopener"'}>${k === "money" ? "The record" : k === "house" ? "Read it in Hansard" : "Full recording"}</a>` : ""}`,
+                    keep(k, x.ref),
+                    k === "money" ? "" : "said",
+                  );
+                }),
+              )
+            : "";
+        })
+        .join("") ||
+      '<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing kept yet</h2></div><p class="fd-m">Open the agreements, Question Period or the recordings from the story and press Keep.</p></section>';
+  }
+  const narrow =
+    list.part === "money" || list.part === "house" || list.part === "video"
+      ? `<nav class="fd-c wrap" aria-label="Name"><a href="${at(s, list.part)}"${name ? "" : ' aria-current="page"'}>All</a>${a.names
+          .map(
+            (x) =>
+              `<a href="${at(s, list.part)}?name=${encodeURIComponent(x.name)}"${x.name === name ? ' aria-current="page"' : ""}>${esc(x.name)}</a>`,
+          )
+          .join("")}</nav>`
+      : "";
+  const note = a.error
+    ? `<div class="adm-flash bad" role="alert">${esc(a.error)}</div>`
+    : a.done
+      ? `<div class="adm-flash" role="status">${esc(a.done)}</div>`
+      : "";
+  return page(
+    s,
+    `${title}: ${s.title}`,
+    at(s, list.part),
+    `<p class="up-back"><a href="${at(s)}">${esc(s.title)}</a></p>${adminHead(title, esc(about))}${note}${narrow}${body}`,
+  );
+}
+
+/** On Admin's Stories tab, above the clipper's own list: the stories that
+ *  have a page of their own. */
+export function storyDoors(list: Array<{ story: Story; about: string }>): string {
+  return list.length
+    ? `<section class="adm-card stp-s stp-doors" aria-label="Your stories">${list.map((x) => line(at(x.story), x.story.title, esc(x.about))).join("")}</section>`
+    : "";
+}

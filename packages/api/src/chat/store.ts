@@ -43,6 +43,8 @@ export type Chat = {
   working: boolean;
   /** What it is doing, while it works. */
   line: string | null;
+  /** The story it was begun from (src/story/). */
+  story: string | null;
 };
 /** An answer that has shown no sign of life for this long has been cut off. */
 export const CUT_OFF_MS = 60_000;
@@ -72,11 +74,12 @@ type ChatRow = {
   work_beat: string | null;
   work_tries: number | null;
   work_line: string | null;
+  story: string | null;
   usage: string | null;
   meta: string | null;
 };
 const CHATS =
-  "SELECT a.id, a.title, a.cents, a.updated_at, a.draft_id, a.draft_from, a.work_beat, a.work_tries, a.work_line, d.usage, d.meta FROM admin_chats a LEFT JOIN drafts d ON d.id = a.draft_id AND d.user_id = a.user_id";
+  "SELECT a.id, a.title, a.cents, a.updated_at, a.draft_id, a.draft_from, a.work_beat, a.work_tries, a.work_line, a.story, d.usage, d.meta FROM admin_chats a LEFT JOIN drafts d ON d.id = a.draft_id AND d.user_id = a.user_id";
 const chatOf = (r: ChatRow): Chat => ({
   id: r.id,
   // A chat that writes a piece goes by the piece's title once it has one.
@@ -84,6 +87,7 @@ const chatOf = (r: ChatRow): Chat => ({
   cents: (r.cents ?? 0) + (Number(parse<{ cents?: number }>(r.usage, {})?.cents) || 0),
   updatedAt: r.updated_at,
   draftId: r.draft_id,
+  story: r.story ?? null,
   draftFrom: r.draft_from ?? 0,
   // Cut off for good after the last try: the page offers to go on by hand.
   line: r.work_line,
@@ -122,15 +126,15 @@ export async function liveEdits(env: Env, userId: string): Promise<SiteEdit[]> {
 export function chatStore(env: Env, userId: string) {
   const now = () => new Date().toISOString();
   return {
-    async create(text: string): Promise<string> {
+    async create(text: string, story: string | null = null): Promise<string> {
       const id = newId();
       const line = text.replace(/\s+/g, " ").trim();
       const title = line.length > 70 ? `${line.slice(0, 70).replace(/\s+\S*$/, "")}…` : line;
       const at = now();
       await run(
         env.DB,
-        "INSERT INTO admin_chats (id, user_id, publication, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-        [id, userId, PUBLICATION, title, at, at],
+        "INSERT INTO admin_chats (id, user_id, publication, title, story, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [id, userId, PUBLICATION, title, story, at, at],
       );
       await this.say(id, { role: "user", text, did: [], changeId: null, cents: 0 });
       return id;

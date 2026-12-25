@@ -364,6 +364,14 @@ app.post("/admin/practice/:cid{[a-f0-9]{16}}/finish", async (c) => {
   return c.json({ ok: true, line: `${f.line} Listening to it now, about a minute.` });
 });
 
+/** Where a button pressed on a list goes back to: the one search, or one of a
+ *  story's lists ("story:car-industry:house"). Ends ready for "&done=". */
+function listBack(back: unknown, q: string, or: string): string {
+  const s = /^story:([a-z0-9-]+):(house|video)$/.exec(String(back ?? ""));
+  if (s) return `/admin/stories/${s[1]}/${s[2]}?name=${encodeURIComponent(q)}`;
+  return back === "search" ? `/admin/search?q=${encodeURIComponent(q)}` : or;
+}
+
 // A stretch found in the footage library, cut as a clip of its own.
 app.post("/admin/clips/library/cut", async (c) => {
   const b = await c.req.parseBody();
@@ -371,11 +379,7 @@ app.post("/admin/clips/library/cut", async (c) => {
   const from = Number(b.from);
   const to = Number(b.to);
   const q = String(b.q ?? "").slice(0, 200);
-  // Pressed on the one search, it goes back there (pages/find.ts).
-  const page =
-    b.back === "search"
-      ? `/admin/search?q=${encodeURIComponent(q)}`
-      : `/admin/clips/library?q=${encodeURIComponent(q)}`;
+  const page = listBack(b.back, q, `/admin/clips/library?q=${encodeURIComponent(q)}`);
   if (!/^[a-z0-9]+:[\w:.-]+$/.test(source) || !(to > from) || to - from > 300)
     return c.redirect(`${page}&error=${encodeURIComponent("That stretch cannot be cut.")}`, 303);
   const j = await enqueue(
@@ -430,10 +434,7 @@ app.post("/admin/clips/library/hansard", async (c) => {
   const b = await c.req.parseBody();
   const item = String(b.item ?? "");
   const q = String(b.q ?? "").slice(0, 200);
-  const page =
-    b.back === "search"
-      ? `/admin/search?q=${encodeURIComponent(q)}`
-      : `/admin/clips/library?in=hansard&q=${encodeURIComponent(q)}`;
+  const page = listBack(b.back, q, `/admin/clips/library?in=hansard&q=${encodeURIComponent(q)}`);
   if (!/^\d+$/.test(item))
     return c.redirect(`${page}&error=${encodeURIComponent("That answer cannot be found.")}`, 303);
   const j = await enqueue(c.env, "hansard", item, "Finding a Hansard answer's video", {

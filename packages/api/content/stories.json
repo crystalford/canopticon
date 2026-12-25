@@ -18,6 +18,42 @@
       "pay-on-proof",
       "auto-subsidies-what-canada-gets-back",
       "what-stellantis-owes-for-brampton"
+    ],
+    "follow": [
+      {
+        "name": "Stellantis",
+        "paid": "FCA Canada"
+      },
+      {
+        "name": "NextStar"
+      },
+      {
+        "name": "PowerCo"
+      },
+      {
+        "name": "Umicore"
+      },
+      {
+        "name": "General Motors"
+      },
+      {
+        "name": "Ford Motor Company",
+        "said": "Ford Motor"
+      },
+      {
+        "name": "Honda",
+        "paid": "Honda Canada"
+      },
+      {
+        "name": "Toyota",
+        "paid": "Toyota Motor"
+      },
+      {
+        "name": "Northvolt"
+      },
+      {
+        "name": "Roshel"
+      }
     ]
   },
   {

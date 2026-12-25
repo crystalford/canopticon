@@ -14,6 +14,7 @@ import type { Env } from "../env";
 import { subjectVocabulary } from "../graph/lib/crosslinks";
 import { all } from "../lib/d1";
 import { resolveOperatorId } from "../public/data";
+import { piecesOfStories } from "../story/store";
 import { d1Entries, entryOverlay } from "../write/entries";
 import { liveArticles } from "../write/publish";
 import { d1Reads } from "../write/read";
@@ -26,6 +27,7 @@ import {
   setPublishedArticles,
   setRecordEntries,
   setShownReads,
+  setStoryPieces,
   setUploadedConcepts,
   setUploadedRows,
   setUploadedSources,
@@ -146,6 +148,9 @@ export async function refreshUploads(env: Env, force = false): Promise<void> {
       );
       // What the author changed from Admin's chat: the lead, a title, a photograph.
       setSiteEdits(await liveEdits(env, userId));
+      // Pieces written from a story's page belong to that story.
+      const written = await piecesOfStories(env, userId).catch(() => null);
+      if (written) setStoryPieces(written);
       loaded = true;
       if (started === generation) fetchedAt = Date.now();
     } catch {

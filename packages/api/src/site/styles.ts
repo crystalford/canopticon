@@ -492,6 +492,49 @@ a.ei-d:hover { border-color: var(--cobalt-line); color: var(--cobalt-ink); }
 .fl-more p { margin: 6px 0 0; }
 .fl-form input { flex: 1 1 auto; min-width: 0; padding: 8px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
 .fl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+/* A story in Admin (pages/story-admin.ts): what is gathered, what is made. */
+.stp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.stp.one { grid-template-columns: minmax(0, 1fr); }
+.stp-s { margin: 0; padding: 18px 20px 8px; }
+.stp-s h2 { margin: 0 0 4px; font-size: var(--t-lg); font-weight: 700; letter-spacing: -.02em; }
+.stp-row { display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px 0; border-top: 1px solid var(--hair); color: var(--ink); text-decoration: none; }
+.stp-s h2 + .stp-row, .stp-doors .stp-row:first-child { border-top: 0; }
+.stp-doors { margin-bottom: 18px; padding-top: 8px; }
+p.stp-row.off { display: block; font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
+.stp-b { flex: 1 1 auto; min-width: 0; }
+.stp-b b { display: block; font-size: var(--t-md); line-height: 1.35; font-weight: 600; letter-spacing: -.012em; overflow-wrap: anywhere; }
+.stp-b > span { display: block; margin-top: 3px; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
+.stp-b .stp-new { display: inline; font-size: inherit; font-weight: 600; letter-spacing: 0; color: var(--cobalt-ink); }
+a.stp-row:hover .stp-b > b { color: var(--cobalt-ink); }
+a.stp-row:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-radius: 8px; }
+.stp-tag { flex: none; font-size: var(--t-sm); font-weight: 500; color: var(--muted); }
+.stp-tag.on { color: var(--cobalt-ink); }
+.stp-go { flex: none; color: var(--muted); }
+.stp-names, .stp-more { border-top: 1px solid var(--hair); }
+.stp-names > summary, .stp-more > summary { padding: 14px 0; font-size: var(--t-ui); font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.stp-names ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.stp-names li form { display: flex; align-items: center; height: 36px; padding: 0 4px 0 14px; border: 1px solid var(--hair); border-radius: 999px; font-size: var(--t-ui); white-space: nowrap; }
+.stp-names i { font-style: normal; color: var(--muted); }
+.stp-names li button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--muted); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.stp-names li button:hover { color: var(--ink); background: var(--tint-2); }
+.stp-add { display: flex; gap: 8px; margin: 0 0 14px; }
+.stp-add input { flex: 1 1 auto; min-width: 0; height: 42px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
+.stp-add button.btn { height: 42px; }
+.stp-ask { margin-top: 20px; scroll-margin-top: 80px; }
+.stp-full summary { cursor: pointer; }
+.stp-full[open] summary { display: none; }
+.btn.kept { background: var(--cobalt-soft); border-color: transparent; color: var(--cobalt-ink); font-weight: 600; }
+.ac-in { margin: -8px 0 18px; font-size: var(--t-sm); color: var(--muted); }
+.fd-c.wrap { flex-wrap: wrap; }
+.fd-a { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (max-width: 860px) {
+  .stp { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .stp-s { padding: 16px 16px 4px; }
+}
+@media (max-width: 640px) {
+  .fd-c.wrap { flex-wrap: nowrap; }
+  .said > .fd-a { justify-content: flex-start; }
+}
 /* One search (pages/find.ts): a box, the parts as chips, and each part's
    rows with what can be done with them. */
 .fd-f { display: flex; gap: 10px; margin: 0 0 16px; }

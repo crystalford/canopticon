@@ -57,6 +57,24 @@ const ANSWERS: Array<[string, string, string, string, string]> = [
   ],
 ];
 
+// For the car industry's page: lines that name a company it looks for.
+ANSWERS.push(
+  [
+    "Mr. Speaker, the sample member asks when the notice on NextStar will be made public. It will be tabled with the rest of the agreement, and every member will be able to read what was promised, by whom, and on what date the first payment is due to be returned if the plant does not reach the number of jobs written in the contract.",
+    "Hon. Sample Minister",
+    "Lib.",
+    "Industry",
+    "EN",
+  ],
+  [
+    "Mr. Speaker, workers at the plant want to know if Stellantis will be asked for the money back.",
+    "Sample Member",
+    "CPC",
+    "Automotive Industry",
+    "EN",
+  ],
+);
+
 const LINES: Array<[string, string, string, number]> = [
   // text, speaker, source, second
   [
@@ -73,6 +91,13 @@ const LINES: Array<[string, string, string, number]> = [
   ],
   ["Nobody has asked us for the climate fund figures before today.", "", "boc:fx2", 1500],
   ["The climate fund does not change the outlook for prices.", "Sample Governor", "boc:fx2", 1640],
+  [
+    "Stellantis has told us the line starts again in the spring.",
+    "Sample Official",
+    "cpac:fx1",
+    640,
+  ],
+  ["We have asked NextStar for its hiring numbers.", "", "cpac:fx0", 2400],
   ["A climate fund on this scale is new for the department.", "Sample Official", "cpac:fx1", 2100],
 ];
 

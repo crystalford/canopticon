@@ -3994,6 +3994,44 @@ app.get("/turns", async (c) => {
   return c.json({ kind, conversations: out });
 });
 
+/** A story's page (src/story/): what each part holds and how long it took.
+ *  Public records and counts only, never a chat's title. Read-only. */
+app.get("/story", async (c) => {
+  const { followed, storyDesk } = await import("../story/view.ts");
+  const story = followed(c.req.query("slug") ?? "");
+  if (!story) return c.json({ error: "no such story with a page" }, 404);
+  const { resolveOperatorId } = await import("../public/data.ts");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const started = Date.now();
+  const d = await storyDesk(c.env, userId, story);
+  return c.json({
+    slug: story.slug,
+    ms: Date.now() - started,
+    names: d.names.map((x) => x.name),
+    kept: d.kept.length,
+    chats: d.work.length,
+    last: d.last,
+    pieces: d.pieces.length,
+    reports: d.reports.map((r) => r.id),
+    statements: d.statements,
+    money: d.money && {
+      count: d.money.count,
+      total: d.money.total,
+      first: d.money.rows.slice(0, 40).map((r) => `${r.recipient}: ${r.value} (${r.start})`),
+    },
+    house: d.house && { count: d.house.count, since: d.house.since, newest: d.house.rows[0]?.day },
+    video: d.video && {
+      count: d.video.count,
+      more: d.video.more,
+      recordings: d.video.recordings,
+      since: d.video.since,
+      cut: d.video.rows.filter((h) => h.clip).length,
+      newest: d.video.rows.slice(0, 12).map((h) => `${h.day} ${h.source}: ${h.text.slice(0, 140)}`),
+    },
+    clips: d.clips && { count: d.clips.length, live: d.clips.filter((x) => x.public).length },
+  });
+});
+
 /** Admin's one search (src/find/all.ts): how many each part finds and how
  *  long it took, with the first few public results. Counts only for his own
  *  work, never a chat's title. Read-only. */

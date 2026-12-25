@@ -60,6 +60,8 @@ export async function orgs(env: RecordsEnv, slot: Slot): Promise<Org[]> {
 export interface Ask {
   /** Words to find in the recipient, title, program or description. */
   q?: string;
+  /** Any of these names, each as a phrase, as the recipient. */
+  payees?: string[];
   org?: string;
   /** Dollars, at least and at most. */
   min?: number;
@@ -120,6 +122,13 @@ export function whereOf(ask: Ask, slot: Slot): { sql: string; binds: Array<strin
   if (fts) {
     conds.push(`id IN (SELECT rowid FROM gc_fts_${slot} WHERE gc_fts_${slot} MATCH ?)`);
     binds.push(fts);
+  }
+  const payees = (ask.payees ?? [])
+    .map((n) => (n.normalize("NFKC").match(/[\p{L}\p{N}]+/gu) ?? []).join(" "))
+    .filter(Boolean);
+  if (payees.length) {
+    conds.push(`id IN (SELECT rowid FROM gc_fts_${slot} WHERE gc_fts_${slot} MATCH ?)`);
+    binds.push(`{recipient} : (${payees.map((p) => `"${p}"`).join(" OR ")})`);
   }
   if (ask.org) {
     conds.push("org = ?");
