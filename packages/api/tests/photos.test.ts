@@ -21,7 +21,10 @@ describe("the photographs on pieces", () => {
       // A Creative Commons licence is always linked.
       if (p.licence.startsWith("CC")) expect(p.licenceUrl, r).toMatch(/^https:/);
       expect(p.alt.length).toBeGreaterThan(15);
-      expect(p.line.length).toBeLessThan(100);
+      // A piece has its one plain sentence; a research report shows the
+      // sentence it already has.
+      if (r.startsWith("/p/")) expect(p.line, r).toBeUndefined();
+      else expect(p.line?.length ?? 999, r).toBeLessThan(100);
     }
   });
 

@@ -70,14 +70,11 @@ describe("the Library", () => {
       expect(inner, route).not.toContain("<svg");
       expect(inner.includes('<span class="ent-c"><img src="/photo/'), route).toBe(!bare);
     }
-    // A research report is always its words.
-    for (const [, route, bare] of rows)
-      if (route?.startsWith("/p/")) expect(bare, route).toBe(" nopic");
   });
 
   it("says under a report which finished pieces were written from it", async () => {
     const html = await text("/research?kind=Research&q=battery");
-    const at = html.indexOf('href="/p/canada-ev-battery-bet-2020-2026" class="entr nopic"');
+    const at = html.indexOf('href="/p/canada-ev-battery-bet-2020-2026" class="entr');
     expect(at).toBeGreaterThan(0);
     const after = html.slice(html.indexOf("</a>", at), html.indexOf("</a>", at) + 400);
     expect(after).toContain(
