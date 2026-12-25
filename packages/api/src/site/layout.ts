@@ -1,17 +1,8 @@
-// The shell every Black Box page shares: head, header, footer, reading
-// progress, skip link. docs/blackbox/README.md §Shared chrome.
-//
-// Server-rendered and complete without JavaScript (standing rule 7). /site.js
-// adds the conveniences — the / shortcut, the progress bar, the TOC that
-// follows the reader, passage links, the cite button — and the
-// page is whole without it.
-
-import { fields } from "./content/store";
 import { markThemed } from "./mark";
 import { photoFor } from "./photos";
 import { siteStylesHash } from "./styles";
-import { kindLabel, shortDate, topicSlug } from "./theme";
-import { COLLECTION_LIST, type Crumb, SECTION_LIST } from "./types";
+import { kindLabel, shortDate } from "./theme";
+import { type Crumb, PLACE_LIST, placeOf } from "./types";
 
 export const SITE = "https://canopticon.com";
 
@@ -23,6 +14,9 @@ export interface ShellArgs {
   path: string;
   /** Which primary nav item is current. */
   nav?:
+    | "stories"
+    | "ideas"
+    | "checked"
     | "library"
     | "theories"
     | "papers"
@@ -78,7 +72,7 @@ export function setWaiting(n: number): void {
  *  a content page gets its own, anything else the record's. */
 export function cardPath(path: string): string {
   const clean = path.split(/[?#]/)[0] ?? "/";
-  if (/^\/(articles|papers|theories|p|concepts|open|topics)\/[A-Za-z0-9_-]+$/.test(clean))
+  if (/^\/(articles|papers|theories|p|concepts|open|topics|stories)\/[A-Za-z0-9_-]+$/.test(clean))
     return `/card${clean}.png`;
   // A proposal or a method has its own once it has a photograph.
   if (photoFor(clean)) return `/card${clean}.png`;
@@ -161,22 +155,6 @@ ${beacon(a.analyticsToken)}</body>
 </html>`;
 }
 
-/** The Library menu (2026-12-01, nav option A): every section with its job,
- *  the seven fields, the collections and the ways into everything. A plain
- *  disclosure, so it opens without a script; on a phone it is the menu. */
-const IN_MENU = new Set(["library", "lexicon", "proposals", "probes", "open", "papers"]);
-function libraryMenu(nav: ShellArgs["nav"]): string {
-  const sec = SECTION_LIST.map(
-    (x) =>
-      `<a href="${x.path}"${nav === x.id ? ' aria-current="page"' : ""}><span>${esc(x.name)}</span><span class="nm-j">${esc(x.job)}</span></a>`,
-  ).join("");
-  const fld = fields()
-    .map((f) => `<a href="/topics/${topicSlug(f.name)}">${esc(f.name)}</a>`)
-    .join("");
-  const col = COLLECTION_LIST.map((c) => `<a href="${c.path}">${esc(c.name)}</a>`).join("");
-  return `<details class="nav-lib"><summary${nav && IN_MENU.has(nav) ? ' aria-current="page"' : ""}>Library</summary><div class="nav-p" role="group" aria-label="Library"><div class="nm-c"><span class="nm-h">Sections</span>${sec}</div><div class="nm-c"><span class="nm-h">Fields</span>${fld}</div><div class="nm-c"><span class="nm-h">Collections</span>${col}<span class="nm-h">Also</span><a href="/videos"${nav === "videos" ? ' aria-current="page"' : ""}>Videos</a><a href="/said">Search what was said</a><a href="/files">Story files</a><a href="/questions">Open questions</a><a href="/tags">All tags</a></div><div class="nm-c"><span class="nm-h">Everything</span><a href="/library"${nav === "library" ? ' aria-current="page"' : ""}>The whole Library</a><a href="/search">Search</a><a href="/follow">Follow by email</a></div></div></details>`;
-}
-
 function header(a: ShellArgs): string {
   const cur = (k: ShellArgs["nav"]) => (a.nav === k ? ' aria-current="page"' : "");
   const waiting = a.waiting ?? WAITING;
@@ -188,7 +166,7 @@ function header(a: ShellArgs): string {
   // Follow sits in the top bar on every page (2026-12-02): the signup is the
   // site's one ask. The author's own pages show Admin there instead.
   const follow = a.signedIn ? "" : `<a href="/follow" class="hd-follow"${cur("follow")}>Follow</a>`;
-  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">${markThemed(22)}<span class="wm-w">canopticon</span></a><nav aria-label="Primary" class="nav"><a href="/theories"${cur("theories")}>Theories</a><a href="/essays"${cur("essays")}>Essays</a><a href="/research"${cur("research")}>Research</a><a href="/methods" class="nav-m"${cur("methods")}>Methods</a><a href="/news"${cur("news")}>News</a><a href="/videos"${cur("videos")}>Videos</a>${libraryMenu(a.nav)}</nav><a href="/search" class="hd-search"${cur("search")}>Search</a>${follow}<button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
+  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">${markThemed(22)}<span class="wm-w">canopticon</span></a><nav aria-label="Primary" class="nav">${PLACE_LIST.map((p) => `<a href="${p.path}"${placeOf(a.nav)?.id === p.id ? ' aria-current="page"' : ""}>${p.name}</a>`).join("")}</nav><a href="/search" class="hd-search"${cur("search")}>Search</a>${follow}<button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
     a.progress ? '<div class="rp"><div id="read-progress"></div></div>' : ""
   }</div>`;
 }
@@ -205,37 +183,41 @@ export const SITE_LINE =
   "An independent research publication by Chris Telford on health, the economy, media and how people learn. Each piece works one question through the studies and the figures, names the pattern behind it, and leaves a method you can use.";
 
 /** The footer (2026-12-01): the line and a place to subscribe, then the site
- *  in four columns: what to read, what to use, how to follow, the site. */
+ *  in four columns: the stories, the ideas, the Library and the site itself
+ *  (2026-12-24, the same places as the top bar). */
 function footer(): string {
   const col = (h: string, links: Array<[string, string]>) =>
     `<div class="ft-col"><span class="ft-h">${h}</span>${links.map(([href, t]) => `<a href="${href}">${t}</a>`).join("")}</div>`;
   return `<footer class="ft"><div class="ft-in"><div class="ftr-top"><div class="ftr-id"><a href="/" class="ft-wm">${markThemed(26)}<span class="wm-w">canopticon</span></a><p class="ft-line">${esc(SITE_LINE)}</p></div><form class="ftr-form" method="get" action="/follow"><label for="ft-email" class="ftr-fl">New work, once a week</label><div class="ftr-fr"><input id="ft-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required /><button type="submit">Follow</button></div></form></div><nav aria-label="Footer" class="ft-nav">${col(
-    "Read",
+    "Stories",
     [
-      ["/library", "The Library"],
-      ["/theories", "Theories"],
-      ["/essays", "Essays"],
-      ["/research", "Research"],
+      ["/stories", "All stories"],
       ["/news", "News"],
-      ["/videos", "Videos"],
-      ["/files", "Story files"],
       ["/checked", "Checked"],
-      ["/proposals", "Proposals"],
-      ["/probes", "Probes"],
+      ["/files", "Story files"],
+      ["/videos", "Videos"],
+      ["/said", "Search what was said"],
     ],
-  )}${col("Use", [
+  )}${col("Ideas", [
+    ["/ideas", "All ideas"],
+    ["/theories", "Theories"],
+    ["/essays", "Essays"],
     ["/methods", "Methods"],
+    ["/proposals", "Proposals"],
+    ["/probes", "Probes"],
     ["/lexicon", "Lexicon"],
+  ])}${col("Library", [
+    ["/library", "Everything"],
+    ["/research", "Research"],
     ["/questions", "Open questions"],
-    ["/about#use", "Connect an AI tool"],
     ["/tags", "Tags"],
-  ])}${col("Follow", [
-    ["/follow", "Weekly email"],
-    ["/feed.xml", "RSS feed"],
-    ["/follow#feeds", "Field and tag feeds"],
-    ["https://x.com/canoptics", "@canoptics on X"],
+    ["/about#use", "Connect an AI tool"],
   ])}${col("The site", [
     ["/about", "About"],
+    ["/follow", "Weekly email"],
+    ["/feed.xml", "RSS feed"],
+    ["/follow#feeds", "Subject and tag feeds"],
+    ["https://x.com/canoptics", "@canoptics on X"],
     ["/about#cite", "How to cite"],
     ...(SUPPORT_URL ? ([[esc(SUPPORT_URL), "Support the work"]] as Array<[string, string]>) : []),
     ["/corrections", "Corrections"],

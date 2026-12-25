@@ -63,6 +63,7 @@ import {
   shownRead,
   spokenCards,
   staticPage,
+  storyDef,
   storyFile,
   subjectLinks,
   term,
@@ -123,6 +124,7 @@ import { renderFront } from "./pages/front";
 import { glance, glanceMarkdown } from "./pages/glance";
 import { renderGlossaryTerm } from "./pages/glossary";
 import { renderIdea } from "./pages/idea";
+import { renderIdeas } from "./pages/ideas";
 import { LEVY_DEMO_SLUG, renderLevyDemo } from "./pages/levy-demo";
 import { lexiconMarkdown, renderLexicon } from "./pages/lexicon";
 import { ESSAYS, type LibraryQuery, OPEN, RESEARCH, renderLibrary } from "./pages/library";
@@ -153,6 +155,7 @@ import { renderShare } from "./pages/share";
 import { SHARE_DEMO_SLUG, renderShareDemo } from "./pages/share-demo";
 import { withSpoken } from "./pages/spoken";
 import { renderStatic } from "./pages/static";
+import { renderStories, renderStory, storiesMarkdown, storyMarkdown } from "./pages/stories";
 import { ACCOUNT_SLUG, renderTaxAccount } from "./pages/tax-account";
 import { TAX_DEMO_SLUG, renderTaxDemo } from "./pages/tax-demo";
 import { renderTheories, theoriesMarkdown } from "./pages/theories";
@@ -162,6 +165,7 @@ import { PREVIEW_FLAG, renderEmptyPreview } from "./pages/write";
 import { photoFigure, photoFile, photoFor } from "./photos";
 import { SITE_JS } from "./script";
 import { shareModel } from "./share-data";
+import { allStories } from "./stories";
 import { SITE_CSS } from "./styles";
 import { shortDate, topicSlug } from "./theme";
 import { refreshUploads } from "./uploads";
@@ -283,6 +287,14 @@ app.get("/card/*", async (c) => {
   }
   // A piece with a photograph shares it; so does the front page, and any
   // page with no card of its own (/card/index.png).
+  // A story shares the photograph that stands for it (2026-12-24).
+  const st = storyDef(/^\/stories\/([a-z0-9-]+)$/.exec(path)?.[1] ?? "");
+  const stPhoto = st ? photoFor(`/articles/${st.photo}`) : null;
+  if (st && stPhoto)
+    return keptPng(c, photoCardSvg({ title: st.title, line: st.dek }), path, {
+      photo: stPhoto.name,
+      without: cardSvg(siteCard()),
+    });
   const photo = photoFor(path);
   const entry = photo ? catalog().find((i) => i.route === path)?.entry : undefined;
   if (photo && entry)
@@ -1185,6 +1197,9 @@ app.get("/sitemap.xml", async (c) => {
     ["/lexicon", ""],
     ["/methods", ""],
     ["/proposals", ""],
+    ["/stories", allStories()[0]?.updated ?? ""],
+    ...allStories().map((v): [string, string] => [`/stories/${v.story.slug}`, v.updated]),
+    ["/ideas", ""],
     ["/news", ""],
     ["/checked", ""],
     ["/files", ""],
@@ -2571,8 +2586,21 @@ app.post("/follow", async (c) => {
   return html(renderFollow({ sent: email, topics, kinds, signedIn: signedIn(c) }));
 });
 
-// Ideas held the terms and the open questions; each now has its own page.
-app.get("/ideas", (c) => c.redirect("/lexicon", 301));
+app.get("/ideas", (c) => html(renderIdeas({ signedIn: signedIn(c) })));
+
+// ---- stories (2026-12-24): what the site is following ------------------------
+app.get("/stories", (c) =>
+  html(renderStories({ field: c.req.query("field") }, { signedIn: signedIn(c) })),
+);
+app.get("/stories.md", () => new Response(storiesMarkdown(), { headers: mdHeaders }));
+app.get("/stories/:slug", (c, next) => {
+  const raw = c.req.param("slug");
+  const md = raw.endsWith(".md");
+  const s = storyDef(md ? raw.slice(0, -3) : raw);
+  if (!s) return next();
+  if (md) return new Response(storyMarkdown(s), { headers: mdHeaders });
+  return html(renderStory(s, { show: c.req.query("show") }, { signedIn: signedIn(c) }));
+});
 
 app.get("/search", (c) =>
   html(

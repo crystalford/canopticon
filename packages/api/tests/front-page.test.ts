@@ -7,6 +7,7 @@ import app from "../src/index";
 import { allProposals, checkedArticles, fields, newsArticles } from "../src/site/content/store";
 import { SITE_LINE } from "../src/site/layout";
 import { adsAllowed } from "../src/site/layout";
+import { PLACE_LIST } from "../src/site/types";
 
 const env = { LOG_LEVEL: "error" } as never;
 const front = async () => (await app.fetch(new Request("http://test/"), env)).text();
@@ -124,11 +125,11 @@ describe("the front page", () => {
     expect(two).toContain('href="/checked"');
   });
 
-  it("ends with the ways in: eight tiles, then every field and the tags", async () => {
+  it("ends with the ways in: the four places, then every subject and the tags", async () => {
     const html = await front();
     const dir = section(html, "k-h");
-    expect(dir.match(/class="lad-s/g)?.length).toBe(8);
-    expect(dir.lastIndexOf('href="/library"')).toBeGreaterThan(dir.lastIndexOf('href="/probes"'));
+    expect(dir.match(/class="lad-s/g)?.length).toBe(4);
+    for (const p of PLACE_LIST) expect(dir).toContain(`href="${p.path}" class="lad-s"`);
     for (const f of fields()) expect(dir).toContain(`>${f.name.replace(/&/g, "&amp;")}</a>`);
     expect(dir).toContain('<a href="/tags">Tags</a>');
     expect(html.indexOf('id="k-h"')).toBeGreaterThan(html.indexOf('id="m-h"'));

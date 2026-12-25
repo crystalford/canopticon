@@ -140,9 +140,106 @@ export const typesOf = (s: SectionId): TypeDef[] => TYPE_LIST.filter((t) => t.se
  *  page itself or a step with no page of its own). */
 export type Crumb = readonly [string, string?];
 
-const LIB: Crumb = ["Library", "/library"];
+/** The four places of the top bar (2026-12-24, the author: the navigation
+ *  "was kind of the old structure"). The menu had sorted pages by what type
+ *  of document they are; a place holds what a reader came for, and the older
+ *  list pages are its tabs, at the addresses they always had. */
+export type PlaceId = "stories" | "ideas" | "videos" | "library";
+export interface PlaceDef {
+  id: PlaceId;
+  name: string;
+  path: string;
+  tabs: ReadonlyArray<readonly [string, string]>;
+}
+export const PLACE_LIST: readonly PlaceDef[] = [
+  {
+    id: "stories",
+    name: "Stories",
+    path: "/stories",
+    tabs: [
+      ["All stories", "/stories"],
+      ["News", "/news"],
+      ["Checked", "/checked"],
+    ],
+  },
+  {
+    id: "ideas",
+    name: "Ideas",
+    path: "/ideas",
+    tabs: [
+      ["All ideas", "/ideas"],
+      ["Theories", "/theories"],
+      ["Essays", "/essays"],
+      ["Methods", "/methods"],
+      ["Proposals", "/proposals"],
+      ["Probes", "/probes"],
+      ["Lexicon", "/lexicon"],
+    ],
+  },
+  {
+    id: "videos",
+    name: "Videos",
+    path: "/videos",
+    tabs: [
+      ["Clips", "/videos"],
+      ["Search what was said", "/said"],
+    ],
+  },
+  {
+    id: "library",
+    name: "Library",
+    path: "/library",
+    tabs: [
+      ["Everything", "/library"],
+      ["Research", "/research"],
+      ["Open questions", "/questions"],
+      ["Tags", "/tags"],
+    ],
+  },
+];
 
-/** Where a list page sits in the Library, as the path its header shows. */
+/** The place a section, a collection or an older nav id belongs to. */
+const IN_PLACE: Record<string, PlaceId> = {
+  stories: "stories",
+  news: "stories",
+  checked: "stories",
+  ideas: "ideas",
+  theories: "ideas",
+  essays: "ideas",
+  papers: "ideas",
+  mcluhan: "ideas",
+  methods: "ideas",
+  proposals: "ideas",
+  probes: "ideas",
+  lexicon: "ideas",
+  videos: "videos",
+  library: "library",
+  research: "library",
+  open: "library",
+};
+export const placeOf = (id: string | undefined): PlaceDef | undefined =>
+  PLACE_LIST.find((p) => p.id === (id ? IN_PLACE[id] : undefined));
+
+/** The pages of a place as a row of tabs, the one at `path` lit. A path that
+ *  is no tab (a field, a tag's own page) has none. */
+export function placeTabs(path: string): string {
+  const place = PLACE_LIST.find((p) => p.tabs.some(([, href]) => href === path));
+  if (!place) return "";
+  return `<nav class="ptabs" aria-label="${place.name}">${place.tabs
+    .map(
+      ([name, href]) =>
+        `<a href="${href}"${href === path ? ' aria-current="page"' : ""}>${name}</a>`,
+    )
+    .join("")}</nav>`;
+}
+
+const LIB: Crumb = ["Library", "/library"];
+const crumbOf = (id: string): Crumb => {
+  const p = placeOf(id) as PlaceDef;
+  return [p.name, p.path];
+};
+
+/** Where a list page sits, as the path its header shows. */
 export function trailTo(
   at:
     | { section: SectionId; sub?: string }
@@ -152,13 +249,13 @@ export function trailTo(
     | { tags: true }
     | { library: true },
 ): Crumb[] {
-  if ("library" in at) return [["Library"]];
+  if ("library" in at) return [];
   if ("section" in at) {
     const s = sectionDef(at.section);
-    return at.sub ? [LIB, [s.name, s.path], [at.sub]] : [LIB, [s.name]];
+    return at.sub ? [LIB, [at.sub]] : [crumbOf(at.section), [s.name]];
   }
-  if ("collection" in at) return [LIB, ["Collections"], [collectionDef(at.collection).name]];
-  if ("field" in at) return [LIB, ["Fields"], [at.field]];
+  if ("collection" in at) return [crumbOf(at.collection), [collectionDef(at.collection).name]];
+  if ("field" in at) return [LIB, ["Subjects"], [at.field]];
   if ("tags" in at) return [LIB, ["Tags"]];
   return [LIB, ["Tags", "/tags"], [at.tag]];
 }

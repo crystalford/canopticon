@@ -41,12 +41,10 @@ export function renderNotFound(path: string, signedIn = false): string {
     .filter((i) => NEWEST.includes(i.type))
     .slice(0, 3);
   const ways: Array<[string, string]> = [
-    ["/library", "The Library"],
-    ["/theories", "Theories"],
-    ["/essays", "Essays"],
-    ["/research", "Research"],
-    ["/methods", "Methods"],
-    ["/news", "News"],
+    ["/stories", "Stories"],
+    ["/ideas", "Ideas"],
+    ["/videos", "Videos"],
+    ["/library", "Library"],
   ];
   return shell({
     title: "Page not found",

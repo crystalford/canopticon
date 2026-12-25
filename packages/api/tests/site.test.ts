@@ -290,7 +290,6 @@ describe("the live site's addresses keep answering (ROUTES.md)", () => {
   it.each([
     ["/writing", "/essays"],
     ["/articles", "/essays"],
-    ["/ideas", "/lexicon"],
     ["/investigations", "/research?kind=Investigation"],
     ["/articles/krasis", "/papers/krasis"],
     ["/articles/krasis.md", "/papers/krasis.md"],
@@ -310,7 +309,7 @@ describe("the library", () => {
     const html = await text("/library?kind=Report&topic=housing");
     // Older addresses still land: "housing" was a topic before the seven
     // fields, so the view is its field; ?kind=Report is the report type.
-    expect(html).toContain("Open the Economy &amp; markets field page");
+    expect(html).toContain("Everything on Economy &amp; markets");
     expect(html).toMatch(/\d+ reports/);
     expect(html).toContain('href="/library?type=report&amp;field=economy-and-markets&amp;sort=az"');
   });

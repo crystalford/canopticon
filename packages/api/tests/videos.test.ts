@@ -16,11 +16,11 @@ const primary = (html: string) =>
   );
 
 describe("videos", () => {
-  it("is in the top bar after News and before the Library menu, on every page", async () => {
+  it("is in the top bar after Ideas and before the Library, on every page", async () => {
     for (const path of ["/", "/news", "/theories"]) {
       const top = primary(await (await get(path)).text());
-      expect(top.indexOf('href="/videos"'), path).toBeGreaterThan(top.indexOf('href="/news"'));
-      expect(top.indexOf('href="/videos"'), path).toBeLessThan(top.indexOf('class="nav-lib"'));
+      expect(top.indexOf('href="/videos"'), path).toBeGreaterThan(top.indexOf('href="/ideas"'));
+      expect(top.indexOf('href="/videos"'), path).toBeLessThan(top.indexOf('href="/library"'));
     }
   });
 
@@ -32,15 +32,6 @@ describe("videos", () => {
     expect(primary(html)).toContain('href="/videos" aria-current="page"');
     expect(html.slice(html.indexOf('aria-label="Footer"'))).toContain('href="/videos"');
     expect(html).not.toContain('href="/clips"');
-  });
-
-  it("is in the Library menu", async () => {
-    const html = await (await get("/theories")).text();
-    const menu = html.slice(
-      html.indexOf('class="nav-lib"'),
-      html.indexOf("</details>", html.indexOf('class="nav-lib"')),
-    );
-    expect(menu).toContain('href="/videos"');
   });
 
   it("shows a clip on the pieces it bears on and at the head of News, and nowhere else", async () => {

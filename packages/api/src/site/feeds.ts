@@ -25,6 +25,7 @@ import { articleHtml, documentHtml } from "./md";
 import { glanceMarkdown } from "./pages/glance";
 import { lexiconMarkdown } from "./pages/lexicon";
 import { methodMarkdown } from "./pages/methods";
+import { allStories } from "./stories";
 import { topicSlug } from "./theme";
 
 export const SITE = "https://canopticon.com";
@@ -313,11 +314,11 @@ export function llmsTxt(): string {
     "",
     `> ${SITE_LINE}`,
     "",
-    "> Its sections: theories, the author's ideas stated formally (claim, propositions graded by their evidence, primary references); essays, the arguments for them, short and long; research, the documents themselves kept whole, and briefs that answer one question from them; a lexicon of the terms coined here; methods, procedures built from the theories, each with an instruction for a language model and a downloadable Claude skill; proposals, ideas for how something could be done differently, argued from sources, some with a working demo; and probes, his ideas in progress: story ideas, scenes, characters, short probes, poems and notes on what he is building. Every quote in a brief, essay or theory links to the stored document it came from. Licensed CC BY 4.0.",
+    "> Its places: stories, what the site is following, each with its pieces and video together; ideas; videos; and the Library, which holds everything. Its kinds of work: theories, the author's ideas stated formally (claim, propositions graded by their evidence, primary references); essays, the arguments for them, short and long; research, the documents themselves kept whole, and briefs that answer one question from them; a lexicon of the terms coined here; methods, procedures built from the theories, each with an instruction for a language model and a downloadable Claude skill; proposals, ideas for how something could be done differently, argued from sources, some with a working demo; and probes, his ideas in progress: story ideas, scenes, characters, short probes, poems and notes on what he is building. Every quote in a brief, essay or theory links to the stored document it came from. Licensed CC BY 4.0.",
     "",
-    `Sections: ${SITE}/theories · ${SITE}/essays · ${SITE}/research · ${SITE}/lexicon · ${SITE}/methods · ${SITE}/proposals · ${SITE}/probes · the McLuhan series at ${SITE}/papers · open questions at ${SITE}/questions · news at ${SITE}/news · story files (one record per running story: what each side said, the figures, the dates, the video) at ${SITE}/files · the Checked series (lists, promises, forecasts and figures set against what happened since) at ${SITE}/checked.`,
+    `Places: ${SITE}/stories (as Markdown: ${SITE}/stories.md) · ${SITE}/ideas · ${SITE}/videos · ${SITE}/library. Sections: ${SITE}/theories · ${SITE}/essays · ${SITE}/research · ${SITE}/lexicon · ${SITE}/methods · ${SITE}/proposals · ${SITE}/probes · the McLuhan series at ${SITE}/papers · open questions at ${SITE}/questions · news at ${SITE}/news · story files (one record per running story: what each side said, the figures, the dates, the video) at ${SITE}/files · the Checked series (lists, promises, forecasts and figures set against what happened since) at ${SITE}/checked.`,
     "",
-    `Feeds: ${SITE}/feed.xml (RSS), ${SITE}/feed.json (JSON Feed). Pieces are filed under seven fields (${fields()
+    `Feeds: ${SITE}/feed.xml (RSS), ${SITE}/feed.json (JSON Feed). Pieces are filed under seven subjects (${fields()
       .map((f) => f.name)
       .join(
         ", ",
@@ -326,6 +327,10 @@ export function llmsTxt(): string {
     `Videos: clips from the House of Commons, the Senate, the Prime Minister, the White House, the US Senate, the United Nations and other public recordings, each with who spoke, the words as captioned and its source, at ${SITE}/videos (as Markdown: ${SITE}/videos.md?q=<words>; each clip at ${SITE}/clips/<id>.md; feeds ${SITE}/videos/feed.xml and ${SITE}/videos/feed.json). Find who said something, in Hansard's Question Period since 2016 and in the recordings: ${SITE}/said (as Markdown: ${SITE}/said.md?q=<words>&who=<name>).`,
     "",
   ];
+  out.push("## Stories", "");
+  for (const v of allStories())
+    out.push(`- [${v.story.title}](${SITE}/stories/${v.story.slug}): ${oneLine(v.story.dek)}`);
+  out.push("");
   for (const [topic, list] of order) {
     out.push(`## ${topic}`, "");
     for (const r of list.sort((a, b) => b.date.localeCompare(a.date))) {

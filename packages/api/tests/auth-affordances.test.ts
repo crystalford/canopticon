@@ -188,7 +188,7 @@ describe("the operator can find where to upload", () => {
     const header = html
       .slice(html.indexOf('<header class="hd-in">'))
       .replace(/<svg class="mk"[\s\S]*?<\/svg>/g, "");
-    expect(header.slice(0, 700)).toContain('<a href="/theories"');
+    expect(header.slice(0, 700)).toContain('<a href="/stories"');
     expect(header.slice(0, header.indexOf("</header>"))).toContain(
       '<a href="/admin" class="admin">Admin',
     );

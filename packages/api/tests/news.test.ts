@@ -23,19 +23,17 @@ describe("news", () => {
     expect(html).toContain('<h1 class="ph-t">News</h1>');
     expect(await (await get("/sitemap.xml")).text()).toContain("/news<");
     const front = await (await get("/")).text();
-    expect(front).toContain('href="/news" class="sec-a"');
+    expect(front).toContain('href="/stories" class="sec-a"');
     expect(front.slice(front.indexOf('aria-label="Footer"'))).toContain('href="/news"');
   });
 
-  it("is in the top bar once there are eight news pieces, before the Library menu", async () => {
-    expect(newsArticles().length).toBeGreaterThanOrEqual(8);
+  it("is under Stories in the top bar, and a tab of it", async () => {
     const html = await (await get("/news")).text();
     const top = html.slice(
       html.indexOf('aria-label="Primary"'),
       html.indexOf("</nav>", html.indexOf('aria-label="Primary"')),
     );
-    expect(top).toContain('href="/news" aria-current="page"');
-    expect(top.indexOf('href="/news"')).toBeLessThan(top.indexOf('class="nav-lib"'));
-    expect(top.indexOf('href="/news"')).toBeGreaterThan(top.indexOf('href="/methods"'));
+    expect(top).toContain('href="/stories" aria-current="page"');
+    expect(html).toContain('<a href="/news" aria-current="page">News</a>');
   });
 });

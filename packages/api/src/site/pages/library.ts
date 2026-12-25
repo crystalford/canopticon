@@ -5,7 +5,11 @@
 // their presets beside their own renderers.
 
 import { AUTHOR } from "../author";
-import { followLinks, trailTo } from "../types";
+import { catalog } from "../catalog";
+import { fields } from "../content/store";
+import { esc } from "../layout";
+import { topicSlug } from "../theme";
+import { followLinks, trailTo, typeDef } from "../types";
 import { type ListQuery, type Preset, renderListing } from "./listing";
 
 export type LibraryQuery = ListQuery;
@@ -21,7 +25,7 @@ export const collectionLd = (name: string, description: string): string =>
   }).replace(/</g, "\\u003c")}</script>`;
 
 const LIBRARY_DEK =
-  "Everything on the site: the theories, the essays that argue them, the research they stand on, the methods built from them, the proposals and probes, and the words and questions the work turned up.";
+  "Everything on the site: the stories, the theories and essays, the research they stand on, and the words and questions the work turned up.";
 
 export const LIBRARY: Preset = {
   base: "/library",
@@ -117,9 +121,45 @@ export const OPEN: Preset = {
   },
 };
 
+/** One search over everything, then the subjects and the kinds, each with how
+ *  many it holds (2026-12-24, the mock the author approved). */
+function libraryWays(): string {
+  const items = catalog().filter((i) => typeDef(i.type).inAll);
+  const row = (href: string, name: string, n: number) =>
+    `<a href="${esc(href)}">${esc(name)}<span>${n}</span></a>`;
+  const subjects = fields()
+    .map((f) => [f.name, items.filter((i) => i.field === f.name).length] as const)
+    // Lab notes, research for his own products, go last.
+    .sort((a, b) => Number(a[0] === "Lab notes") - Number(b[0] === "Lab notes") || b[1] - a[1])
+    .map(([name, n]) => row(`/topics/${topicSlug(name)}`, name, n))
+    .join("");
+  const kinds = (
+    [
+      ["report", "/research?type=report", "Research reports"],
+      ["probe", "/probes", "Probes"],
+      ["brief", "/research?type=brief", "Briefs"],
+      ["essay", "/essays", "Essays"],
+      ["question", "/questions", "Open questions"],
+      ["theory", "/theories", "Theories"],
+      ["term", "/lexicon", "Words coined here"],
+      ["method", "/methods", "Methods"],
+      ["proposal", "/proposals", "Proposals"],
+    ] as const
+  )
+    .map(([type, href, name]) => row(href, name, items.filter((i) => i.type === type).length))
+    .join("");
+  return `<form class="lw-s" role="search" method="get" action="/search"><label for="lw-q" class="vh">Search the Library</label><input id="lw-q" type="search" name="q" placeholder="Search pieces and reports" /><button type="submit" class="btn primary">Search</button></form><p class="lw-n">To search the words spoken in the videos and in the House of Commons, use <a href="/said" class="ulink">Search what was said</a>.</p><div class="lw"><section aria-labelledby="lw-1"><h2 id="lw-1">By subject</h2>${subjects}</section><section aria-labelledby="lw-2"><h2 id="lw-2">By kind</h2>${kinds}</section></div><h2 class="lw-h">Everything, newest first</h2>`;
+}
+
 export function renderLibrary(
   query: LibraryQuery,
   opts: { signedIn?: boolean; shelf?: Shelf } = {},
 ): string {
-  return renderListing(opts.shelf ?? LIBRARY, query, { signedIn: opts.signedIn ?? false });
+  const preset = opts.shelf ?? LIBRARY;
+  // The Library as a reader first meets it: the search and the ways in, then
+  // the list. Once anything is chosen, the list alone.
+  const first = preset === LIBRARY && !Object.values(query).some(Boolean);
+  return renderListing(first ? { ...LIBRARY, headAfter: libraryWays() } : preset, query, {
+    signedIn: opts.signedIn ?? false,
+  });
 }

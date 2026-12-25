@@ -23,7 +23,7 @@ describe("proposals", () => {
       expect(res.status, p.slug).toBe(200);
       const html = await res.text();
       expect(html).toContain('aria-current="page"');
-      expect(html).toMatch(/<a href="\/proposals" aria-current="page">/);
+      expect(html).toMatch(/<a href="\/ideas" aria-current="page">/);
       expect(await (await get(`/proposals/${p.slug}.md`)).text()).toContain(`# ${p.title}`);
       expect(index).toContain(`href="/proposals/${p.slug}"`);
       expect(map).toContain(`/proposals/${p.slug}`);

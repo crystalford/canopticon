@@ -1,0 +1,126 @@
+[
+  {
+    "slug": "car-industry",
+    "title": "Canada's car industry",
+    "field": "Economy & markets",
+    "dek": "What Ottawa and Ontario paid the car and battery makers, what they say they are owed, and what each side has said since the Brampton plant was sold.",
+    "photo": "ottawas-battery-bet",
+    "file": "stellantis",
+    "clips": [
+      "Stellantis"
+    ],
+    "pieces": [
+      "car-deals-ottawa-and-ontario-split",
+      "ontarios-payments-to-car-and-battery-makers",
+      "roshel-and-the-brampton-plant",
+      "canadas-car-industry-1965-to-2026",
+      "ottawas-battery-bet",
+      "pay-on-proof",
+      "auto-subsidies-what-canada-gets-back",
+      "what-stellantis-owes-for-brampton"
+    ]
+  },
+  {
+    "slug": "foreign-aid-and-climate-loans",
+    "title": "Foreign aid and climate loans",
+    "field": "Politics & power",
+    "dek": "Where Canada's foreign aid goes, how much of its climate money is lent and has to be paid back, and what the public record says about it.",
+    "photo": "canadas-climate-loans-and-the-grants-record",
+    "clips": [],
+    "pieces": [
+      "canadas-climate-loans-and-the-grants-record",
+      "canada-world-bank-climate-fund-loans",
+      "global-affairs-program-list"
+    ]
+  },
+  {
+    "slug": "immigration-and-the-india-deal",
+    "title": "Immigration and the India deal",
+    "field": "Economy & markets",
+    "dek": "How many people come to Canada, from where and into which jobs, and what the trade deal with India says about moving people.",
+    "photo": "india-trade-deals-and-mobility",
+    "clips": [],
+    "pieces": [
+      "india-trade-deals-and-mobility",
+      "a-third-of-the-places",
+      "three-immigration-reversals-checked",
+      "temporary-residents-five-per-cent-target",
+      "four-immigration-questions",
+      "immigrants-temporary-residents-and-canadas-job-growth-since-2020",
+      "temporary-foreign-workers-and-canadian-innovation"
+    ]
+  },
+  {
+    "slug": "defence-and-intelligence",
+    "title": "Defence and intelligence",
+    "field": "Politics & power",
+    "dek": "What Canada is adding to its military and what it is cutting, where its ammunition comes from, and its foreign spy service.",
+    "photo": "rearmament-descended",
+    "clips": [],
+    "pieces": [
+      "canadas-foreign-spy-service",
+      "defence-money-up-reserves-cut",
+      "rearmament-descended"
+    ]
+  },
+  {
+    "slug": "new-federal-powers",
+    "title": "New federal powers",
+    "field": "Politics & power",
+    "dek": "What the Building Canada Strong Act and Bill C-39 let the federal government decide, and what happened to earlier powers that came with an end date.",
+    "photo": "section-107-referrals-checked",
+    "clips": [],
+    "pieces": [
+      "building-canada-strong-act-who-decides",
+      "section-107-referrals-checked",
+      "seaway-clauses-in-bill-c-39",
+      "federal-sunset-clauses-checked"
+    ]
+  },
+  {
+    "slug": "where-public-money-goes",
+    "title": "Where public money goes",
+    "field": "Economy & markets",
+    "dek": "Which businesses and programs federal money supports, what it was meant to do, and which temporary measures ended.",
+    "photo": "who-runs-on-public-money",
+    "clips": [],
+    "pieces": [
+      "who-runs-on-public-money",
+      "ending-homelessness-against-the-last-target",
+      "ottawa-targets-follow-results",
+      "the-2024-subsidy-jump",
+      "temporary-support-checked"
+    ]
+  },
+  {
+    "slug": "what-ai-can-do-and-what-it-costs",
+    "title": "What AI can do and what it costs",
+    "field": "Work, tools & habits",
+    "dek": "Claims made for artificial intelligence, set against the records: mathematics, security flaws, generated video, data centres and ten-year-old forecasts.",
+    "photo": "ai-data-centres-descended",
+    "clips": [],
+    "pieces": [
+      "after-the-exponential-time-hypothesis",
+      "ai-mathematics-was-it-open",
+      "ai-finds-flaws-in-hours",
+      "video-priced-by-the-second",
+      "ai-data-centres-descended",
+      "ai-forecasts-2016-checked-2026"
+    ]
+  },
+  {
+    "slug": "medical-questions-still-open",
+    "title": "Medical questions still open",
+    "field": "Health",
+    "dek": "Questions that doctors, patients and health agencies listed as unanswered a decade ago, and which of them have been answered since.",
+    "photo": "screening-questions-the-task-force-left-open",
+    "clips": [],
+    "pieces": [
+      "which-open-questions-get-answered",
+      "cochrane-insufficient-evidence-a-decade-on",
+      "nice-research-recommendations-a-decade-on",
+      "patient-research-priorities-a-decade-on",
+      "screening-questions-the-task-force-left-open"
+    ]
+  }
+]

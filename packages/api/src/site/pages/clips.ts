@@ -37,6 +37,7 @@ import { catalog } from "../catalog";
 import { clipEmbedControl, clipHead, clipPlayer } from "../clip-embed";
 import { fileOfStory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
+import { placeTabs } from "../types";
 import { sourcesSection } from "./clip-sources";
 import { entryGrid } from "./entry";
 import { kindLine } from "./head";
@@ -289,7 +290,7 @@ export function renderClips(
   ];
   const body = `${pageHead({
     title: "Videos",
-    label: "Videos",
+    after: placeTabs("/videos"),
     follow: { rss: "/videos/feed.xml" },
     dek: 'Clips from Parliament, the Prime Minister, the White House, the United Nations and the other public recordings below, with who spoke, the words as captioned, the background and a link to the full recording. <a href="/said" class="ulink">Search what was said</a> to find who said something.',
   })}<div class="col-wide">${filter}${

@@ -651,6 +651,30 @@ function brandBook(failures) {
   };
 }
 
+/** The stories (content/stories.json, 2026-12-24): what the site is following,
+ *  each with the pieces that belong to it. A piece is in one story at most; a
+ *  news piece in none is listed on its own on /stories. */
+function storyList(articles, files, failures) {
+  const list = readJson("stories.json");
+  const seen = new Map();
+  const names = new Set(readJson("fields.json").fields.map((f) => f.name));
+  for (const s of list) {
+    const at = `stories.json ${s.slug}`;
+    if (!/^[a-z0-9-]+$/.test(s.slug ?? "")) failures.push(`${at}: needs a slug`);
+    for (const k of ["title", "dek", "photo"]) if (!s[k]) failures.push(`${at}: needs ${k}`);
+    if (!names.has(s.field)) failures.push(`${at}: ${s.field} is not a field`);
+    if (!articles[s.photo]) failures.push(`${at}: photo names a piece, and ${s.photo} is not one`);
+    if (s.file && !files[s.file]) failures.push(`${at}: no story file called ${s.file}`);
+    if (!s.pieces?.length) failures.push(`${at}: needs pieces`);
+    for (const p of s.pieces ?? []) {
+      if (!articles[p]) failures.push(`${at}: ${p} is not a piece`);
+      if (seen.has(p)) failures.push(`${at}: ${p} is already in ${seen.get(p)}`);
+      seen.set(p, s.slug);
+    }
+  }
+  return list;
+}
+
 /** Story files (content/files/<slug>.md, 2026-12-09, the author's idea: one
  *  record per running story that grows as we cover it: what each side said,
  *  the figures, the dates, the clips, the pieces, and where two statements do
@@ -1084,6 +1108,7 @@ function build() {
   }
 
   const files = storyFiles(articles, research, failures);
+  const stories = storyList(articles, files, failures);
   const brand = brandBook(failures);
 
   for (const a of Object.values(articles))
@@ -1612,6 +1637,7 @@ function build() {
     probes,
     proposals,
     files,
+    stories,
     brand,
     covers,
     pages,

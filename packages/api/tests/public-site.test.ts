@@ -170,7 +170,6 @@ describe("retired rooms redirect to the surface that does their job", () => {
     "/method": "/about",
     "/patterns": "/research",
     "/writing": "/essays",
-    "/ideas": "/lexicon",
     "/watchlist": "/admin",
   })) {
     it(`${from} → ${to}`, async () => {

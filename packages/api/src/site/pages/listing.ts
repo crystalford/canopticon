@@ -18,6 +18,7 @@ import {
   type SectionId,
   TYPE_LIST,
   type TypeId,
+  placeTabs,
   sectionDef,
   typeDef,
   typesOf,
@@ -399,7 +400,7 @@ export function renderListing(
       ? [
           {
             key: "field" as Facet,
-            title: "Field",
+            title: "Subject",
             current: s.field,
             values: fieldVals.map(([v, n]) => [v, v, n] as [string, string, number]),
             set: (v: string) => ({ field: v }),
@@ -614,7 +615,7 @@ export function renderListing(
 
   const fieldPage =
     p.layout === "rail" && s.field
-      ? `<a href="/topics/${esc(topicSlug(s.field))}" class="btn sm hub-link">Open the ${esc(s.field)} field page</a>`
+      ? `<a href="/topics/${esc(topicSlug(s.field))}" class="btn sm hub-link">Everything on ${esc(s.field)}</a>`
       : "";
 
   const results = `${chips}${fieldPage}${listHead}${note}${body}${pager}`;
@@ -634,7 +635,7 @@ export function renderListing(
     trail: p.trail,
     facts: countLine(total.length, p.one, p.many, newest),
     ...(p.follow ? { follow: p.follow } : {}),
-    ...(p.headAfter ? { after: p.headAfter } : {}),
+    after: `${placeTabs(p.base)}${p.headAfter ?? ""}`,
   });
   return shell({
     ...p.shell,

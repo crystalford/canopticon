@@ -30,7 +30,7 @@ describe("the not-found page", () => {
     const html = await res.text();
     expect(html).toContain("Page not found");
     expect(html).toContain('name="q" value="lithium and memory"');
-    for (const href of ["/library", "/theories", "/essays", "/research", "/methods", "/news"])
+    for (const href of ["/stories", "/ideas", "/videos", "/library"])
       expect(html).toContain(`<a href="${href}" class="btn">`);
     expect(html).toContain(">Newest</h2>");
     expect(html).toContain('content="noindex');
