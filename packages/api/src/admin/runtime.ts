@@ -3994,6 +3994,60 @@ app.get("/turns", async (c) => {
   return c.json({ kind, conversations: out });
 });
 
+/** Who was agreed the most and was never named in Question Period
+ *  (records/unsaid.ts). `types` are the file's own letters. Read-only. */
+app.get("/records/unsaid", async (c) => {
+  const u = await import("../records/unsaid.ts");
+  const { loaded } = await import("../records/store.ts");
+  const at = await loaded(c.env);
+  if (!at) return c.json({ error: "the payments file is not loaded" }, 503);
+  const started = Date.now();
+  const span = await u.hansardSpan(c.env);
+  const from = c.req.query("from") ?? span.first;
+  const types = (c.req.query("types") ?? "F").split("").filter((t) => /[A-Z]/.test(t));
+  const limit = Math.min(900, Number(c.req.query("limit") ?? 400) || 400);
+  const rows = u.joined(await u.biggest(c.env, at, { from, types, limit }));
+  const took = Date.now() - started;
+  const checked: Array<(typeof rows)[number] & { said: number }> = [];
+  for (let i = 0; i < rows.length; i += 20)
+    checked.push(
+      ...(await Promise.all(
+        rows.slice(i, i + 20).map(async (r) => ({
+          ...r,
+          said: await u.timesSaid(c.env, u.waysToSay(r.recipient)).catch(() => -1),
+        })),
+      )),
+    );
+  const line = (r: (typeof checked)[number]) => [
+    r.recipient,
+    Math.round(r.total),
+    r.n,
+    r.type,
+    r.first,
+    r.last,
+    r.departments.slice(0, 90),
+    (r.what ?? "").slice(0, 90),
+    r.said,
+  ];
+  return c.json({
+    hansard: span,
+    from,
+    loaded: at.loaded,
+    sum_ms: took,
+    ms: Date.now() - started,
+    names: checked.length,
+    unsaid_count: checked.filter((r) => r.said === 0).length,
+    unsaid: checked
+      .filter((r) => r.said === 0)
+      .slice(0, 130)
+      .map(line),
+    said_top: checked
+      .filter((r) => r.said !== 0)
+      .slice(0, 25)
+      .map(line),
+  });
+});
+
 /** Published (site/published-data.ts): how many are out, how many have been
  *  counted and sent, and the most viewed. The email's readers are left out. */
 app.get("/published", async (c) => {
