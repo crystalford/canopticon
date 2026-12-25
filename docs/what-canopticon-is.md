@@ -2,6 +2,16 @@
 
 **Work in progress. Nothing here is decided, and nothing is to be built from it until Chris says so.** It is written down so the question does not have to be started from nothing each time it comes back. Entries are dated; the later one wins.
 
+## 24 December 2026
+
+Chris said to start on this: "I guess start the platform idea. I'm a little hesitant, but we might as well go for it." **What that covers so far is one rough mock and these notes.** Nothing else is to be built until he has reacted to the mock.
+
+**His idea, in his words.** "Opening it up so people can create a user account, and for now, so they could actually like post on the site. So this will force us to make the admin panel better, really kind of work on the chatbot CMS idea, bring it BYOK" (each person brings their own AI key); "develop the research as a kind of product"; "open it up for maybe just donations, free accounts. Maybe there is a paid account, I don't know yet"; "it sort of could be like a Substack type platform too, or like a research and development platform." He thinks this may be what was missing: "that might be why I find there's something missing in bringing the whole thing together." And building for users "is going to change the direction of the design and development that we do", the clipper included.
+
+**What was suggested back to him** (suggestions, not decisions): aim at checked research and publishing more than at Substack; each person publishes in a space of their own, not into his publication; own key by default, with the cheap parts free and donations; clips last, since cutting video is the costly part. In order: the chat-based Admin with his own key, used only by him; one invited writer; the research tools; free accounts; clips.
+
+**The mock.** Admin as one conversation. It opens on one box, "What do you want to do?", with what is waiting for him under it. He asks for a change in plain words; it answers with the old and new of each change and a picture of the page as it would look; nothing is live until he presses Publish. The cost of each request is shown, and runs on his own key. The present sections of Admin stay in the menu.
+
 ## 23 December 2026
 
 The question came up again while the Records desk was being built. Chris: "it doesn't have a clear purpose, or it's not even clear what it is. Like, I guess it's kind of a publication, but I don't really necessarily want it to be a publication"; "it has to have vision. Like it has to be something." And: "I can't quite rest at just having it as a content creation. Like at least it should be a content creation engine or something like that", "usable by other people too."
