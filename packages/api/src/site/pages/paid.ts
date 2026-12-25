@@ -120,7 +120,7 @@ function results(p: PaidPage): string {
   const { ask, found: f } = p;
   if (p.why) return `<p class="pay-w" role="status">${esc(p.why)}</p>`;
   if (!f)
-    return `<section class="pay-t"><h2>Try</h2><p>${EXAMPLES.map((e) => `<a href="/paid?q=${encodeURIComponent(e)}" class="chipb">${esc(e)}</a>`).join("")}</p></section>`;
+    return `<section class="pay-t"><h2>Try</h2><p>${EXAMPLES.map((e) => `<a href="/paid?q=${encodeURIComponent(e)}" class="chipb">${esc(e)}</a>`).join("")}</p></section><p class="said-p"><a href="/never-named"><b>Never named in Question Period</b><span>Organizations with large federal agreements that nobody has named there since 2015</span></a></p>`;
   const beside = aroundHtml(p.around, ask.q ?? "");
   const head = f.count
     ? `<header class="pay-h"><h2>${esc(money(f.total))} agreed</h2><p>${many(f.count, "grant or contribution", "grants and contributions")}${f.count > PAGE ? `, ${n((f.page - 1) * PAGE + 1)} to ${n((f.page - 1) * PAGE + f.rows.length)} shown` : ""}</p></header>`

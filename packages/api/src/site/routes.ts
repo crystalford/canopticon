@@ -1315,6 +1315,17 @@ app.get("/paid.md", async (c) => {
   const { paidMarkdown } = await import("./pages/paid");
   return mdText(paidMarkdown(await paidPage(c)));
 });
+// Paid and never named in the House (2026-12-25, records/never-named.ts).
+app.get("/never-named", async (c) => {
+  const { neverNamed } = await import("../records/never-named");
+  const { renderNeverNamed } = await import("./pages/never-named");
+  return html(renderNeverNamed(await neverNamed(c.env, ottawaDay()), { signedIn: signedIn(c) }));
+});
+app.get("/never-named.md", async (c) => {
+  const { neverNamed } = await import("../records/never-named");
+  const { neverNamedMarkdown } = await import("./pages/never-named");
+  return mdText(neverNamedMarkdown(await neverNamed(c.env, ottawaDay())));
+});
 app.get("/paid/record", async (c) => {
   const store = await import("../records/store");
   const open = await import("../records/open");
@@ -1409,6 +1420,7 @@ app.get("/sitemap.xml", async (c) => {
     ["/videos", clips[0]?.day ?? ""],
     ["/said", ""],
     ["/paid", ""],
+    ["/never-named", ""],
     ...clips.map((r): [string, string] => [`/clips/${r.id}`, r.day]),
     ["/library", ""],
     ["/theories", ""],

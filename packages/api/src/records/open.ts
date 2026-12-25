@@ -30,7 +30,7 @@ export function namesSomething(ask: Ask): boolean {
 
 /** An answer kept at the edge for a day. The file changes when it is loaded
  *  again, and the day it was loaded is part of the address. */
-async function kept<T>(key: string, make: () => Promise<T>): Promise<T> {
+export async function kept<T>(key: string, make: () => Promise<T>): Promise<T> {
   const store = typeof caches === "undefined" ? null : (caches as { default?: Cache }).default;
   const at = new Request(`https://canopticon.com/_kept/${key}`);
   const had = await store?.match(at).catch(() => undefined);
