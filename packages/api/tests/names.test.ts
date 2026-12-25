@@ -11,6 +11,7 @@ import type { Env } from "../src/env";
 import { NAMES, nameDef } from "../src/names/list";
 import {
   type NamePage,
+  inContext,
   piecesOn,
   plainMember,
   quarterFiled,
@@ -113,6 +114,16 @@ describe("what is joined", () => {
     // The member who spoke under the subject without saying a name is counted
     // nowhere: "Automotive Industry" is not one of the names.
     expect(p.house.newest.map((l) => l.party)).not.toContain("GP");
+  });
+
+  it("quotes whole sentences, never the middle of one", () => {
+    const text =
+      "Mr. Speaker, one thing. Two things are here. FCA Canada owes us. Hon. members know it. That is all.";
+    expect(inContext(text, ["FCA Canada"], 60)).toBe(
+      "… FCA Canada owes us. Hon. members know it. That is all.",
+    );
+    expect(inContext(text, ["FCA Canada"], 20)).toBe("… FCA Canada owes us. …");
+    expect(inContext(text, ["FCA Canada"], 500)).toBe(text);
   });
 
   it("reads quarters, members and descriptions plainly", () => {

@@ -5,7 +5,6 @@
 
 import { clipHeadline, setting } from "../clips/data";
 import { hansardLink } from "../clips/hansard";
-import { excerpt } from "../clips/said";
 import type { Env } from "../env";
 import { all, one } from "../lib/d1";
 import { kept } from "../records/open";
@@ -182,8 +181,28 @@ const says = (text: string, names: string[]) => {
   return names.some((n) => t.includes(n.toLowerCase()));
 };
 
+/** The whole sentences around the first one that says a name: that one, then
+ *  the ones after it, then the ones before, while they fit. */
+export function inContext(text: string, names: string[], max = 460): string {
+  const all = text
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(
+      /(?<=[.!?]["”’)]?)(?<!\b(?:Mr|Mrs|Ms|Dr|Hon|St|No|Inc|Ltd)\.)\s+(?=["“‘(]?[\p{Lu}\p{N}])/u,
+    );
+  const at = Math.max(
+    0,
+    all.findIndex((x) => says(x, names)),
+  );
+  let a = at;
+  let b = at + 1;
+  const long = (i: number, j: number) => all.slice(i, j).join(" ").length;
+  while (b < all.length && long(a, b + 1) <= max) b++;
+  while (a > 0 && long(a - 1, b) <= max) a--;
+  return `${a > 0 ? "… " : ""}${all.slice(a, b).join(" ")}${b < all.length ? " …" : ""}`;
+}
+
 function house(rows: Spoken[], said: string[]): NamePage["house"] {
-  const words = said.map((s) => s.toLowerCase());
   const line = (r: Spoken): Line => ({
     day: r.day,
     name: plainMember(r.name),
@@ -191,7 +210,7 @@ function house(rows: Spoken[], said: string[]): NamePage["house"] {
     party: r.party,
     subject: r.subject,
     french: r.lang === "FR",
-    text: excerpt(r.text, words, 340),
+    text: inContext(r.text, said),
     href: hansardLink(r),
   });
   const quarters = new Map<number, number>();
@@ -308,7 +327,8 @@ export async function namePage(env: Env, d: NameDef, today: string): Promise<Nam
   const at = await loaded(env);
   if (!at) return null;
   // Changes when the name's entry is edited, so an edit shows at once.
-  const edition = [...JSON.stringify(d)]
+  // The number changes when the reading does.
+  const edition = [...`2${JSON.stringify(d)}`]
     .reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 11)
     .toString(36);
   return kept(`name/${d.slug}/${at.loaded}-${at.slot}-${today}-${edition}`, () =>
