@@ -144,4 +144,20 @@ describe("every list page is the same page", () => {
     expect(await text("/probes?form=Scene")).toContain('class="achip">Scene');
     expect(await text("/news")).toContain(">Type</span>");
   });
+
+  it("a card with no photograph is its words in a panel, with no drawn tile", async () => {
+    const html = await (
+      await app.fetch(new Request("http://test/library?view=cards&type=lexicon"), env)
+    ).text();
+    const cards = [...html.matchAll(/<a href="([^"]+)" class="(ent[^"]*)">(.*?)<\/a>/gs)];
+    expect(cards.length).toBeGreaterThan(30);
+    let plain = 0;
+    for (const [, route, cls, inner] of cards) {
+      const has = String(inner).includes('<span class="ent-c"><img src="/photo/');
+      expect(String(cls).includes("nopic"), route).toBe(!has);
+      expect(String(inner), route).not.toContain("<svg");
+      if (!has) plain++;
+    }
+    expect(plain).toBeGreaterThan(20);
+  });
 });

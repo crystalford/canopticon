@@ -20,7 +20,7 @@ import { esc } from "../layout";
 import { inline } from "../md";
 import { photoFor, photoImg } from "../photos";
 import { kindColours, kindLabel, longDate, shortDate } from "../theme";
-import { type CoverSubject, coverFor } from "./covers";
+import type { CoverSubject } from "./covers";
 
 /** The darker of a kind's two colours: the one that reads as text on paper. */
 function inkOf(pair: readonly [string, string]): string {
@@ -242,14 +242,14 @@ export function entryDate(iso: string): string {
     : short;
 }
 
-const slugOf = (route: string) => route.replace(/^\//, "").replace(/[^A-Za-z0-9]+/g, "-");
-
-function coverHtml(e: Entry, density: string): string {
-  // A photograph where the piece has one (site/photos.ts), else its drawing.
+/** The picture on a card: the piece's photograph (site/photos.ts). A term or
+ *  a question has none, and its card is its words in a panel (2026-12-24):
+ *  the drawn tile is gone from every list. */
+function coverHtml(e: Entry): string {
   const p = photoFor(e.route);
-  if (p) return `<span class="ent-c">${photoImg(p, "(max-width: 640px) 90vw, 480px")}</span>`;
-  return `<span class="ent-c">${coverFor(e.subject, `${density}-${slugOf(e.route)}`)}</span>`;
+  return p ? `<span class="ent-c">${photoImg(p, "(max-width: 640px) 90vw, 480px")}</span>` : "";
 }
+const cls = (e: Entry, more = "") => `ent${more}${photoFor(e.route) ? "" : " nopic"}`;
 
 function textOf(e: Entry, help: boolean): string {
   const facts = e.facts ? esc(e.facts) : "";
@@ -259,12 +259,12 @@ function textOf(e: Entry, help: boolean): string {
 /** A card: the cover on top, then what it is and its facts, the title, the
  *  sentence (whole: never cut off) and the date. */
 export function entryCard(e: Entry): string {
-  return `<a href="${esc(e.route)}" class="ent">${coverHtml(e, "c")}<span class="ent-b">${textOf(e, true)}<span class="ent-d">${esc(entryDate(e.date))}</span></span></a>`;
+  return `<a href="${esc(e.route)}" class="${cls(e)}">${coverHtml(e)}<span class="ent-b">${textOf(e, true)}<span class="ent-d">${esc(entryDate(e.date))}</span></span></a>`;
 }
 
 /** The first card of a list, wide: cover on the left, text on the right. */
 export function entryLead(e: Entry): string {
-  return `<a href="${esc(e.route)}" class="ent lead">${coverHtml(e, "l")}<span class="ent-b">${textOf(e, true)}<span class="ent-d">${esc(entryDate(e.date))}</span></span></a>`;
+  return `<a href="${esc(e.route)}" class="${cls(e, " lead")}">${coverHtml(e)}<span class="ent-b">${textOf(e, true)}<span class="ent-d">${esc(entryDate(e.date))}</span></span></a>`;
 }
 
 /** A row: the cover as a thumbnail, the title and sentence, and what it is,

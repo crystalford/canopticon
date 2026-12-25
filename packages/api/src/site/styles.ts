@@ -2985,6 +2985,11 @@ a.wd:hover b { color: var(--cobalt); }
 .pho-fig figcaption a:hover { color: var(--ink); }
 @media (max-width: 640px) { .pho-fig { margin-top: 22px; } .pho-fig img { aspect-ratio: 16 / 9; border-radius: 12px; } }
 .ent-b { display: flex; flex-direction: column; gap: 6px; padding: 0 2px; min-width: 0; }
+/* A card with no photograph (a term, an open question): its words in a
+   panel, the title set larger, as tall as the cards beside it. */
+.ent.nopic { padding: 22px 22px 20px; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); }
+.ent.nopic .ent-b { padding: 0; gap: 8px; }
+.ent.nopic .ent-t { font-size: var(--t-xl); line-height: 1.15; letter-spacing: -.025em; }
 .ent-k { font-size: var(--t-sm); color: var(--muted); }
 .ent-k b { font-weight: 600; color: var(--cobalt-ink); margin-right: 8px; }
 .ent-t { font-size: var(--t-read); line-height: 1.25; letter-spacing: -.02em; font-weight: 600; color: var(--ink); text-wrap: balance; }

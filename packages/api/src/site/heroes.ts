@@ -1,7 +1,7 @@
 // The front page's hero (2026-12-24): an archive photograph with two short
 // sentences over it, one pair a day in this order. The words and the pairs are
-// the author's choice; the order keeps a photograph used twice, and the "So do
-// we" lines, days apart. Served as HTML, so it needs no script. The pictures
+// the author's choice; the order keeps the "So do we" lines days apart, and
+// no photograph is used twice. Served as HTML, so it needs no script. The pictures
 // are content/brand/files/hero-<photo>.webp and hero-<photo>-phone.webp,
 // copied to storage on deploy and served at /hero/<file>.
 
@@ -119,6 +119,58 @@ export const HERO_PHOTOS = {
     alt: "A woman on a telephone beside a wall of equipment and two clocks",
     at: "50% 24%",
   },
+  // Colour, from the Library of Congress's wartime transparencies
+  // (2026-12-24, the author: the hero "does not only have to be black and
+  // white"). They take the second showing of a photograph that was used
+  // twice, and the two lines that were waiting for one.
+  model: {
+    credit: "Marjory Collins, New York, 1943. Library of Congress",
+    href: LOC("2017878859"),
+    alt: "Three people bent close over a model landscape, one painting it with a fine brush",
+    at: "45% 40%",
+  },
+  office: {
+    credit: "Jack Delano, Chicago, 1942. Library of Congress",
+    href: LOC("2017878005"),
+    alt: "A dim railway office, a clock on the wall above a man at a desk",
+    at: "50% 40%",
+  },
+  dials: {
+    credit: "Jack Delano, Chicago, 1942. Library of Congress",
+    href: LOC("2017877996"),
+    alt: "A white laboratory instrument with four dials and two glass beakers",
+    at: "50% 40%",
+  },
+  visor: {
+    credit: "Alfred T. Palmer, Fort Knox, 1942. Library of Congress",
+    href: LOC("2017878422"),
+    alt: "A face in goggles looking out through the hatch of a tank",
+    at: "60% 35%",
+  },
+  sighting: {
+    credit: "Alfred T. Palmer, Fort Story, 1942. Library of Congress",
+    href: LOC("2017878387"),
+    alt: "Three soldiers on a beach, one looking through an instrument on a tripod",
+    at: "50% 40%",
+  },
+  teletype: {
+    credit: "Jack Delano, Chicago, 1942. Library of Congress",
+    href: LOC("2017878009"),
+    alt: "A man in a hat holding up a printed sheet over a desk of papers",
+    at: "50% 35%",
+  },
+  trails: {
+    credit: "Jack Delano, Los Angeles, 1943. Library of Congress",
+    href: LOC("2017878087"),
+    alt: "Streaks of light left by moving trains in a dark rail yard",
+    at: "50% 45%",
+  },
+  wrench: {
+    credit: "Alfred T. Palmer, Watts Bar Dam, 1942. Library of Congress",
+    href: LOC("2017878460"),
+    alt: "A worker in a hard hat heaving on a long wrench over a steel machine",
+    at: "55% 35%",
+  },
 } satisfies Record<string, HeroPhoto>;
 
 export type Hero = { photo: keyof typeof HERO_PHOTOS; line: string; then: string };
@@ -137,17 +189,19 @@ export const HEROES: Hero[] = [
   h("gas", "No one questions the air.", "Check it."),
   h("television", "The feed is reading you.", "Read it back."),
   h("telescope", "An instrument for seeing what you live inside.", "Point it at anything."),
-  h("eclipse", "They have facial recognition.", "So do we."),
+  h("visor", "They have facial recognition.", "So do we."),
   h("microscope", "Small print is still print.", "Get closer."),
   h("switchboard", "Someone was always listening.", "Listen back."),
-  h("time", "Someone is telling you what time it is.", "Check the clock."),
-  h("cards", "They kept a file on you.", "Keep one on them."),
+  h("office", "Someone is telling you what time it is.", "Check the clock."),
+  h("teletype", "They kept a file on you.", "Keep one on them."),
   h("survey", "Every map leaves something out.", "Go there."),
-  h("class", "You trained the model.", "Ask what it learned."),
+  h("model", "You trained the model.", "Ask what it learned."),
   h("beacon", "The signal comes from somewhere.", "Trace it."),
-  h("camera", "The camera was always pointed at you.", "Pick it up."),
-  h("television", "Your television may be listening.", "Read the manual."),
+  h("sighting", "The camera was always pointed at you.", "Pick it up."),
+  h("dials", "Your television may be listening.", "Read the manual."),
+  h("trails", "Everything leaves a mark.", "Dust for it."),
   h("ballots", "It was written down.", "It was waiting."),
+  h("wrench", "The machine was built to test you.", "Test it."),
 ];
 
 /** The first pair shows on this day, Ottawa time; one a day after it. */
