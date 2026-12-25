@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T05:05:29Z",
-  "run_id": "51729111981",
+  "requested_at": "2026-12-25T05:05:53Z",
+  "run_id": "51729163423",
   "method": "GET",
-  "path": "/v1/admin/find?q=%22supply+management%22&in=money",
+  "path": "/v1/admin/find?q=FCA+Canada&in=money",
   "status": 200,
-  "body": "{\n  \"q\": \"\\\"supply management\\\"\",\n  \"ms\": 90,\n  \"money\": {\n    \"count\": 169,\n    \"total\": 712084311,\n    \"first\": [\n      \"ASIAN DEVELOPMENT BANK (AsDB): 350000000\",\n      \"Punjab Milk Foods Inc.: 10000000\",\n      \"Vitalus Nutrition Inc.: 10000000\",\n      \"Quality Cheese Inc.: 10000000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
+  "body": "{\n  \"q\": \"FCA Canada\",\n  \"ms\": 168,\n  \"money\": {\n    \"count\": 13,\n    \"total\": 541472156,\n    \"first\": [\n      \"FCA Canada Inc.: 529253318\",\n      \"FCA Canada Inc.: 2472663\",\n      \"FCA Canada Inc.: 2249631\",\n      \"FCA CANADA INC: 1800000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 0,\n    \"first\": []\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
