@@ -3994,6 +3994,29 @@ app.get("/turns", async (c) => {
   return c.json({ kind, conversations: out });
 });
 
+/** Admin's add-ons (src/addons/): which are off and what each one says it
+ *  has. Accounts and readers are left out. Read-only. */
+app.get("/add-ons", async (c) => {
+  const { ADD_ONS, works } = await import("../addons/list.ts");
+  const { addOnsOff } = await import("../addons/state.ts");
+  const { addOnsNow } = await import("../addons/now.ts");
+  const { resolveOperatorId } = await import("../public/data.ts");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const started = Date.now();
+  const off = userId ? await addOnsOff(c.env, userId) : new Set<string>();
+  const now = await addOnsNow(c.env, userId);
+  return c.json({
+    ms: Date.now() - started,
+    addOns: ADD_ONS.map((a) => ({
+      id: a.id,
+      on: !off.has(a.id),
+      works: works(a.id, off),
+      read: !!now[a.id],
+      ...(a.id === "social" || a.id === "email" ? {} : { line: now[a.id]?.line }),
+    })),
+  });
+});
+
 /** What names would bring to a story before it has them: `n` is
  *  "name~as spoken~as paid", several apart by "|". Public records only. */
 app.get("/story/names", async (c) => {

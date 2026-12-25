@@ -3,6 +3,8 @@
 // and what he kept, what has been made from it, and a box to ask for more. The
 // lists behind each row carry the same buttons as the one search, and Keep.
 
+import type { AddOnId } from "../../addons/list";
+import { on } from "../../addons/state";
 import { clipHeadline, dayWords } from "../../clips/data";
 import { searchedWords } from "../../clips/said";
 import { runTime } from "../../clips/shelf";
@@ -42,11 +44,11 @@ const page = (s: Story, title: string, path: string, body: string, script = "") 
 const line = (href: string, title: string, about: string, tag = "") =>
   `<a href="${esc(href)}" class="stp-row"><span class="stp-b"><b>${esc(title)}</b>${about ? `<span>${about}</span>` : ""}</span>${tag ? `<span class="stp-tag${tag === "Live" ? " on" : ""}">${esc(tag)}</span>` : ""}<svg class="stp-go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`;
 
-const STARTS: Array<[string, string]> = [
+const STARTS: Array<[string, string, AddOnId?]> = [
   ["What is new", "What has been said or agreed since my last piece?"],
   ["Find what someone said", "What has been said about "],
-  ["Write a piece", "Write a piece from what I kept, about "],
-  ["Research a question", "Research this: "],
+  ["Write a piece", "Write a piece from what I kept, about ", "pieces"],
+  ["Research a question", "Research this: ", "research"],
 ];
 
 function gathered(d: StoryDesk): string {
@@ -73,7 +75,8 @@ function gathered(d: StoryDesk): string {
         )
       : `<p class="stp-row off">Nothing kept yet. Open a list and press Keep on what you want to use. What you keep is what the writer is given.</p>`,
   );
-  if (!d.money) rows.push(failed("Federal agreements"));
+  if (!on("payments")) rows.push("");
+  else if (!d.money) rows.push(failed("Federal agreements"));
   else if (d.money.count) {
     const who = [
       ...new Set(
@@ -90,7 +93,8 @@ function gathered(d: StoryDesk): string {
       ),
     );
   }
-  if (!d.house) rows.push(failed("Question Period"));
+  if (!on("hansard")) rows.push("");
+  else if (!d.house) rows.push(failed("Question Period"));
   else if (d.house.count)
     rows.push(
       line(
@@ -99,7 +103,8 @@ function gathered(d: StoryDesk): string {
         `The last on ${esc(dayWords(d.house.rows[0]?.day ?? ""))}${since(d.house.since)}`,
       ),
     );
-  if (!d.video) rows.push(failed("The recordings"));
+  if (!on("recordings")) rows.push("");
+  else if (!d.video) rows.push(failed("The recordings"));
   else if (d.video.count)
     rows.push(
       line(
@@ -223,7 +228,14 @@ export function renderStoryPage(
       ? `<div class="adm-flash" role="status">${esc(a.done)}</div>`
       : "";
   const ask = a.connected
-    ? `<section class="stp-ask" id="ask" aria-label="Ask">${box("/op/chat/start", "Ask about this story, or make something from it", false, s.slug)}<div class="ac-starts" data-ac-starts hidden>${STARTS.map(([name, text]) => `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`).join("")}</div></section>`
+    ? `<section class="stp-ask" id="ask" aria-label="Ask">${box("/op/chat/start", "Ask about this story, or make something from it", false, s.slug)}<div class="ac-starts" data-ac-starts hidden>${STARTS.filter(
+        ([, , of]) => !of || on(of),
+      )
+        .map(
+          ([name, text]) =>
+            `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`,
+        )
+        .join("")}</div></section>`
     : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>';
   return page(
     s,

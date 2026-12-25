@@ -2,6 +2,7 @@
 // has read by what was said, see who said it, where and when, open the full
 // recording at that moment, and cut the stretch as a clip of its own.
 
+import { on } from "../../addons/state";
 import { setting } from "../../clips/data";
 import { type HansardHit, hansardLink } from "../../clips/hansard";
 export { hansardLink };
@@ -62,7 +63,9 @@ function hansardRow(h: HansardHit, q: string): string {
     .join("")}</details>${
     h.lang === "FR"
       ? ""
-      : `<form method="post" action="/op/admin/clips/library/hansard" class="fl-cut"><input type="hidden" name="item" value="${esc(h.item_id)}"><input type="hidden" name="q" value="${esc(q)}"><button type="submit" class="btn sm">Find the video</button></form>`
+      : !on("clips")
+        ? ""
+        : `<form method="post" action="/op/admin/clips/library/hansard" class="fl-cut"><input type="hidden" name="item" value="${esc(h.item_id)}"><input type="hidden" name="q" value="${esc(q)}"><button type="submit" class="btn sm">Find the video</button></form>`
   }</li>`;
 }
 
@@ -90,7 +93,10 @@ export function renderFootageLibrary(a: {
     : a.flash.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const tabs = `<nav class="fl-tabs" aria-label="Where to search"><a href="/admin/clips/library?q=${encodeURIComponent(a.q)}"${inH ? "" : ' aria-current="page"'}>Video</a><a href="/admin/clips/library?in=hansard&amp;q=${encodeURIComponent(a.q)}"${inH ? ' aria-current="page"' : ""}>Hansard, 2016 on</a></nav>`;
+  const tabs =
+    !on("recordings") || !on("hansard")
+      ? ""
+      : `<nav class="fl-tabs" aria-label="Where to search"><a href="/admin/clips/library?q=${encodeURIComponent(a.q)}"${inH ? "" : ' aria-current="page"'}>Video</a><a href="/admin/clips/library?in=hansard&amp;q=${encodeURIComponent(a.q)}"${inH ? ' aria-current="page"' : ""}>Hansard, 2016 on</a></nav>`;
   const form = `<form method="get" action="/admin/clips/library" class="fl-form">${inH ? '<input type="hidden" name="in" value="hansard">' : ""}<label class="vh" for="fl-q">Search what was said</label><input id="fl-q" type="search" name="q" value="${esc(a.q)}" placeholder="Words someone said, or a &quot;phrase in quotes&quot;" autocomplete="off">${inH ? `<label class="vh" for="fl-n">Member</label><input id="fl-n" class="fl-name" type="search" name="name" value="${esc(a.name ?? "")}" placeholder="Member, if you like" autocomplete="off">` : ""}<button type="submit" class="btn sm primary">Search</button></form>`;
   const hs = a.hansardSize;
   const hansardResults = a.q
@@ -111,7 +117,7 @@ export function renderFootageLibrary(a: {
       : "Hansard's Question Period has not been read in yet."
     : `${a.size.lines.toLocaleString("en-CA")} sentences from ${a.size.recordings.toLocaleString("en-CA")} recordings, each with who said it and when.`;
   const body = `${adminHead("What was said", sub)}${clipsTabs("library")}${note}
-${findCard()}
+${on("clips") ? findCard() : ""}
 <section class="adm-card">${tabs}${form}${results}</section>`;
   return shell({
     title: "What was said",

@@ -6,6 +6,7 @@
 
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
+import { on } from "../addons/state";
 import { OWN_UPLOADS_SQL } from "../admin/runtime";
 import type { AuthContext } from "../auth/middleware";
 import { commentariesOf, commentaryById } from "../clips/commentary";
@@ -470,6 +471,67 @@ app.get("/desk/:rest{.+}", (c) => c.redirect(`/admin/${c.req.param("rest")}`, 30
 
 // ---- admin (signed in) -------------------------------------------------------------
 
+// Which add-ons are off is read once and kept with the request, and a page
+// whose add-on is off is put away with a button to switch it on (src/addons/).
+app.use("/admin/*", async (c, next) => {
+  if (!signedIn(c)) return next();
+  const { addOnsOff, withAddOns } = await import("../addons/state");
+  const { addOn, addOnOfPage, works } = await import("../addons/list");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const off = userId
+    ? await addOnsOff(c.env, userId).catch(() => new Set<string>())
+    : new Set<string>();
+  const shut = off.size
+    ? addOnOfPage(c.req.path, (k) => c.req.query(k)).find((id) => !works(id, off))
+    : undefined;
+  const a = shut ? addOn(shut) : undefined;
+  if (a) {
+    const { renderAddOnOff } = await import("./pages/add-ons");
+    return withAddOns(off, () => html(renderAddOnOff(a, off, c.req.path)));
+  }
+  return withAddOns(off, next);
+});
+
+app.get("/admin/add-ons", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/add-ons"), { status: 401 });
+  const { addOnsOff } = await import("../addons/state");
+  const { addOnsNow } = await import("../addons/now");
+  const { renderAddOns } = await import("./pages/add-ons");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const [off, now] = await Promise.all([
+    userId ? addOnsOff(c.env, userId).catch(() => new Set<string>()) : new Set<string>(),
+    addOnsNow(c.env, userId),
+  ]);
+  return html(
+    renderAddOns({
+      off,
+      now,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+app.get("/admin/add-ons/:id{[a-z]+}", async (c, next) => {
+  if (!signedIn(c)) return html(signIn("/admin/add-ons"), { status: 401 });
+  const { addOn } = await import("../addons/list");
+  const { addOnsOff } = await import("../addons/state");
+  const { addOnsNow } = await import("../addons/now");
+  const { renderAddOn } = await import("./pages/add-ons");
+  const a = addOn(c.req.param("id"));
+  if (!a) return next();
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const [off, now] = await Promise.all([
+    userId ? addOnsOff(c.env, userId).catch(() => new Set<string>()) : new Set<string>(),
+    addOnsNow(c.env, userId, new Date(), a.id),
+  ]);
+  return html(
+    renderAddOn(a, {
+      off,
+      now: now[a.id],
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
 const signIn = (path: string) =>
   renderNotice({
     title: "Sign in to use Admin",
@@ -518,15 +580,17 @@ app.get("/admin", async (c) => {
   const older = userId
     ? await olderWork(c.env, userId, new Set(chats.flatMap((x) => x.draftId ?? []))).catch(() => [])
     : [];
-  const uploads = [
-    ...(desk?.waiting ?? []).map((p) => ({
-      title: p.title,
-      about: p.sortedAs === "personal" ? "Uploaded, held private" : "Uploaded, not published",
-    })),
-    ...(desk?.failed ?? []).map((p) => ({ title: p.filename, about: "Could not be read" })),
-  ];
+  const uploads = !on("files")
+    ? []
+    : [
+        ...(desk?.waiting ?? []).map((p) => ({
+          title: p.title,
+          about: p.sortedAs === "personal" ? "Uploaded, held private" : "Uploaded, not published",
+        })),
+        ...(desk?.failed ?? []).map((p) => ({ title: p.filename, about: "Could not be read" })),
+      ];
   const needs = [
-    ...(ran?.alerts ?? []).map((x) => ({
+    ...(on("clips") ? (ran?.alerts ?? []) : []).map((x) => ({
       href:
         x.key === "checks"
           ? "/admin/clips"
@@ -545,7 +609,7 @@ app.get("/admin", async (c) => {
           },
         ]
       : []),
-    ...(ran?.toUpload
+    ...(ran?.toUpload && on("clips") && on("social")
       ? [
           {
             href: "/admin/clips/uploads",
@@ -559,7 +623,7 @@ app.get("/admin", async (c) => {
   return html(
     renderChatHome({
       needs,
-      stories: ran?.stories ?? [],
+      stories: on("clips") && on("pieces") ? (ran?.stories ?? []) : [],
       done: c.req.query("done"),
       chats,
       older,

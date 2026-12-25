@@ -4,6 +4,7 @@
 // before, as tabs (clips-tabs.ts), until each is rebuilt around a story.
 
 import { esc } from "../layout";
+import { placeHref } from "./clips-tabs";
 
 export type AdminPlace = "home" | "stories" | "search" | "published" | "settings";
 
@@ -49,9 +50,9 @@ const PLACES: ReadonlyArray<{
   },
   {
     id: "settings",
-    href: "/admin/settings",
+    href: "/admin/add-ons",
     name: "Settings",
-    note: "Accounts, keys, clip sources and the brand",
+    note: "Your add-ons, accounts, keys and the brand",
     icon: draw(
       '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     ),
@@ -69,7 +70,7 @@ export function adminFrame(
 ): string {
   const links = PLACES.map(
     (p) =>
-      `<a href="${p.href}" class="adm-l${p.id === current ? " on" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${p.icon}<span>${esc(p.name)}</span></a>`,
+      `<a href="${placeHref(p.id, p.href)}" class="adm-l${p.id === current ? " on" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${p.icon}<span>${esc(p.name)}</span></a>`,
   ).join("");
   return `<div class="adm"><nav class="adm-nav" aria-label="Admin">${links}<aside class="jobs" data-jobs hidden aria-live="polite" aria-label="Working in the background"></aside><div class="adm-nav-f"><a href="/" class="adm-l quiet">View the site</a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div></div>`;
 }

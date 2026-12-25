@@ -307,6 +307,7 @@ const POST_CRON = "* * * * *";
 const CLIP_CRONS = new Set(["30 17 * * 1-5", "0 21 * * 1-5", "30 0 * * 2-6", "45 4 * * 2-6"]);
 
 const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, ctx) => {
+  const { isOn } = await import("./addons/state.ts");
   // Nothing runs unattended (CLAUDE.md rule 4). The schedule outlived its
   // commented-out config and ran every two minutes until 2026-11-07, so the
   // handler itself now refuses unless it is switched on deliberately.
@@ -336,7 +337,8 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
       (async () => {
         // On sitting-day afternoons, a full check every half hour; otherwise
         // the planned cuts still waiting, three a run. One at a time.
-        if (env.CLIPS_ENABLED === "1" && (await claim(env, "watch", 25))) {
+        const cutting = env.CLIPS_ENABLED === "1" && (await isOn(env, "clips"));
+        if (cutting && (await claim(env, "watch", 25))) {
           try {
             if (inWatchWindow(new Date(), await watchHours(env))) await runClipWatch(env);
             else {
@@ -359,7 +361,7 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
       const { claim, release } = await import("./clips/queue.ts");
       ctx.waitUntil(
         (async () => {
-          if (!(await claim(env, "watch", 25))) return;
+          if (!(await isOn(env, "clips")) || !(await claim(env, "watch", 25))) return;
           try {
             await runClipWatch(env);
           } finally {

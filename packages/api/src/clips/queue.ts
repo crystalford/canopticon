@@ -18,6 +18,7 @@
 // for a time goes out at that time (postDue); a held clip never goes out by
 // itself. Autopilot off, nothing goes out but by a button.
 
+import { isOn } from "../addons/state";
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
@@ -553,7 +554,7 @@ async function shortsToday(env: Env, now: Date): Promise<{ n: number; last: numb
  *  hand more than KEEP_DAYS ago come off the queue; then at most one clip
  *  to X and one short to Buffer, each when its lane allows. */
 export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
-  if (!(await autopilotOn(env))) return [];
+  if (!(await autopilotOn(env)) || !(await isOn(env, "social", false))) return [];
   const lines: string[] = [];
   const today = ottawaDay(now);
   const stale = await run(
@@ -926,6 +927,7 @@ export async function postDue(env: Env, now = new Date()): Promise<string> {
     [now.toISOString(), oldestDay(now)],
   ).catch(() => null);
   if (!due) return "Nothing due.";
+  if (!(await isOn(env, "social", false))) return "Social accounts are switched off; it waits.";
   if (!(await xRoute(env))) return "A clip is due but X is not connected; it waits.";
   const r = await postToX(env, due.id);
   if (!r.ok)

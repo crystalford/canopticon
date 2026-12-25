@@ -5,6 +5,8 @@
 // checked here in code.
 
 import type Anthropic from "@anthropic-ai/sdk";
+import { ADD_ONS, type AddOnId } from "../addons/list";
+import { on } from "../addons/state";
 import { type AllFound, PARTS, type Part } from "../find/all";
 import { catalog } from "../site/catalog";
 import { type EditField, chosenLead, editOf, shown } from "../site/edits";
@@ -197,6 +199,19 @@ const LOOK_IN_STORY = {
     required: ["part"],
   },
 };
+
+/** What he has switched off, so it is neither offered nor tried. */
+function switchedOff(): string {
+  const off = ADD_ONS.filter((a) => !on(a.id));
+  return off.length
+    ? `\n\nSWITCHED OFF BY HIM\n${off.map((a) => `- ${a.name}: ${a.line}`).join("\n")}\nDo not use or offer these. If he asks for one, say in a sentence that it is off and that he can switch it on in [Add-ons](/admin/add-ons).`
+    : "";
+}
+const isOff = (id: AddOnId) => {
+  const a = ADD_ONS.find((x) => x.id === id);
+  return `Switched off by him: ${a?.name ?? "that"}. He can switch it on in Add-ons (/admin/add-ons).`;
+};
+const LOOKS = { money: "payments", house: "hansard", video: "recordings" } as const;
 
 const words = (s: string) =>
   s
@@ -447,7 +462,7 @@ export async function runChat(a: {
           thinking: { type: "adaptive" },
           output_config: { effort: "low" },
           cache_control: { type: "ephemeral" },
-          system: `${HOW}\n\n${frontPageNow()}${a.story ? `\n\n${a.story.about}` : ""}`,
+          system: `${HOW}\n\n${frontPageNow()}${switchedOff()}${a.story ? `\n\n${a.story.about}` : ""}`,
           tools: a.story ? [...TOOLS, LOOK_IN_STORY] : TOOLS,
           messages,
         } as unknown as Parameters<StreamFn>[0])
@@ -494,6 +509,10 @@ export async function runChat(a: {
           answer = foundWords(await a.find(q, where));
         } else if (u.name === "look_in_story" && a.story) {
           const part = (["money", "house", "video"] as const).find((p) => p === u.input.part);
+          if (part && !on(LOOKS[part])) {
+            results.push({ type: "tool_result", tool_use_id: u.id, content: isOff(LOOKS[part]) });
+            continue;
+          }
           note(
             part === "money"
               ? "Looked at the federal agreements"
@@ -537,7 +556,9 @@ export async function runChat(a: {
               .join("\n") || "No document matches.";
         } else if (u.name === "start" && a.pieces) {
           const what = (["piece", "research", "claim"] as const).find((w) => w === u.input.what);
-          if (what) {
+          if (what && !on(what === "piece" ? "pieces" : "research"))
+            answer = isOff(what === "piece" ? "pieces" : "research");
+          else if (what) {
             await a.pieces.start(what, whoOf(u.input.who));
             note(
               what === "piece"
@@ -548,8 +569,7 @@ export async function runChat(a: {
             );
             await finish("");
             return { brief: asked.join("\n\n") };
-          }
-          answer = "what is one of piece, research or claim.";
+          } else answer = "what is one of piece, research or claim.";
         } else if (u.name === "read_document" && a.pieces) {
           const first = await a.pieces.read(String(u.input.id ?? ""), whoOf(u.input.who));
           if (first) {

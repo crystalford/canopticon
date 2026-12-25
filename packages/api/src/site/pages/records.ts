@@ -3,6 +3,7 @@
 // department, amount, date and words, and one page for a single record.
 // Built as a finished page: it works with no script, and on a phone.
 
+import { on } from "../../addons/state";
 import { CONTEXT_MAX, type RecordCard } from "../../records/cards";
 import { type GrantRecord, placeOf } from "../../records/shape";
 import {
@@ -309,7 +310,7 @@ export function renderRecords(p: RecordsPage): string {
   const head = `${adminHead(
     "What was paid",
     line,
-    `${p.cards ? `<a class="btn" href="/admin/records/cards">Cards (${p.cards})</a>` : ""}${p.at ? `<a class="btn" href="${REFRESH_URL}" rel="noopener" title="Starts on GitHub: the job downloads the file again and reloads it">Refresh</a>` : ""}`,
+    `${p.cards && on("cards") ? `<a class="btn" href="/admin/records/cards">Cards (${p.cards})</a>` : ""}${p.at ? `<a class="btn" href="${REFRESH_URL}" rel="noopener" title="Starts on GitHub: the job downloads the file again and reloads it">Refresh</a>` : ""}`,
   )}${clipsTabs("records")}`;
   const body = p.at
     ? `${form(p)}${chips(p)}${p.error ? `<section class="adm-card rc-none"><h2>The search did not run</h2><p class="rc-err">${esc(p.error)}</p><p>If the file is being reloaded right now, the database is busy until it finishes. Try again in a few minutes.</p></section>` : results(p)}`
@@ -439,7 +440,7 @@ export function renderRecord(p: RecordPage): string {
     mainClass: "adm-page",
     body: adminFrame(
       "search",
-      `${back}${flash}${top}${cardSection(r, p)}${facts}${text}${amended}${same}`,
+      `${back}${flash}${top}${on("cards") ? cardSection(r, p) : ""}${facts}${text}${amended}${same}`,
     ),
   });
 }

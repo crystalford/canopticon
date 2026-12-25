@@ -4,13 +4,14 @@
 // two pages that were here before (What was paid, What was said) are the
 // fuller searches of their part, with their own filters.
 
+import { on } from "../../addons/state";
 import { dayWords, setting } from "../../clips/data";
 import type { HansardHit } from "../../clips/hansard";
 import { hansardLink } from "../../clips/hansard";
 import { stretchFor } from "../../clips/library";
 import { excerpt, momentHref, searchedWords } from "../../clips/said";
 import { runTime } from "../../clips/shelf";
-import { type AllFound, MOST, type Part, type VideoHit, yoursCount } from "../../find/all";
+import { type AllFound, MOST, type Part, type VideoHit, partOn, yoursCount } from "../../find/all";
 import type { Row } from "../../records/store";
 import { esc, shell } from "../layout";
 import { kindLabel, longDate } from "../theme";
@@ -83,7 +84,7 @@ export function houseRow(
   return row(
     `“${marked(excerpt(h.text, words, 260), words)}”`,
     `<b>${who}</b>${who.endsWith(".") ? "" : "."} Question Period, ${esc(dayWords(h.day))}${h.subject ? `, on ${esc(h.subject)}` : ""}.${fr} <a href="${esc(hansardLink(h))}" rel="noopener" class="ulink">Read it in Hansard</a>`,
-    `${more}${h.lang === "FR" ? "" : post("/op/admin/clips/library/hansard", { item: h.item_id, q }, "Find the video", back)}`,
+    `${more}${h.lang === "FR" || !on("clips") ? "" : post("/op/admin/clips/library/hansard", { item: h.item_id, q }, "Find the video", back)}`,
     "said",
   );
 }
@@ -104,12 +105,14 @@ export function videoRow(
     `${more}${
       h.clip
         ? `<a href="/admin/clips/${esc(h.clip.id)}" class="btn sm">Open the clip</a>`
-        : post(
-            "/op/admin/clips/library/cut",
-            { source: h.source_id, from: st.from, to: st.to, q },
-            `Cut it, ${runTime(st.to - st.from)}`,
-            back,
-          )
+        : !on("clips")
+          ? ""
+          : post(
+              "/op/admin/clips/library/cut",
+              { source: h.source_id, from: st.from, to: st.to, q },
+              `Cut it, ${runTime(st.to - st.from)}`,
+              back,
+            )
     }`,
     "said",
   );
@@ -262,33 +265,35 @@ export function renderFind(a: {
 
   let body = "";
   if (!f) {
-    const line = (h: string, what: string, href: string, label: string) =>
-      `<li class="fd-r"><div class="fd-b"><p class="fd-t">${h}</p><p class="fd-m">${what}</p></div><div class="fd-a"><a href="${href}" class="btn sm">${label}</a></div></li>`;
+    const line = (p: Part, what: string, href: string, label: string) =>
+      !partOn(p)
+        ? ""
+        : `<li class="fd-r"><div class="fd-b"><p class="fd-t">${NAMES[p]}</p><p class="fd-m">${what}</p></div><div class="fd-a"><a href="${href}" class="btn sm">${label}</a></div></li>`;
     body = `<p class="fd-try"><span>Try</span>${TRIES.map(
       (t) => `<a href="${esc(hrefOf(t))}" class="chipb">${esc(t)}</a>`,
     ).join(
       "",
     )}</p><section class="adm-card fd-s"><div class="fd-h"><h2>What it looks through</h2></div><ul class="fd-l">${line(
-      "Money",
+      "money",
       a.size.payments
         ? `${n(a.size.payments)} federal grants and contributions: who got them, how much, and what for.`
         : "Federal grants and contributions. The file is not loaded at the moment.",
       "/admin/records",
       "With filters",
     )}${line(
-      "In the House",
+      "house",
       a.size.answers
         ? `${n(a.size.answers)} questions and answers in Question Period since ${esc(a.size.since.slice(0, 4))}, from Hansard.`
         : "Question Period, from Hansard.",
       "/admin/clips/library?in=hansard",
       "By member",
     )}${line(
-      "Recordings",
-      `What was said in ${n(a.size.recordings)} recordings: Parliament, news conferences, the Bank of Canada, the UN and the rest. Any moment can be cut.`,
+      "video",
+      `What was said in ${n(a.size.recordings)} recordings: Parliament, news conferences, the Bank of Canada, the UN and the rest.${on("clips") ? " Any moment can be cut." : ""}`,
       "/admin/clips/library",
       "Paste a link",
     )}${line(
-      "Yours",
+      "yours",
       "Your pieces and research, every clip, and your chats.",
       "/library",
       "The Library",
@@ -301,7 +306,7 @@ export function renderFind(a: {
       video: f.video ? many(f.video.length) : null,
       yours: f.yours ? n(yoursCount(f.yours)) : null,
     };
-    const parts = Object.keys(NAMES) as Part[];
+    const parts = (Object.keys(NAMES) as Part[]).filter(partOn);
     // On one part's page the others were not searched, so they show no count.
     const chips = `<nav class="fd-c" aria-label="Show"><a href="${esc(hrefOf(q))}"${a.only ? "" : ' aria-current="page"'}>All</a>${parts
       .map(
@@ -309,7 +314,7 @@ export function renderFind(a: {
           `<a href="${esc(hrefOf(q, p))}"${a.only === p ? ' aria-current="page"' : ""}>${NAMES[p]}${(!a.only || a.only === p) && counts[p] !== null ? ` <span>${counts[p]}</span>` : ""}</a>`,
       )
       .join("")}</nav>`;
-    const looked = a.only ? [a.only] : parts;
+    const looked = a.only && partOn(a.only) ? [a.only] : parts;
     const html = [
       a.only && a.only !== "money" ? "" : moneyPart(f, !!a.only),
       a.only && a.only !== "house" ? "" : housePart(f, words, !!a.only),
@@ -344,7 +349,7 @@ export function renderFind(a: {
     mainClass: "adm-page",
     body: adminFrame(
       "search",
-      `${adminHead("Search", f ? "" : "One box for what was paid, what was said, and everything you have made.")}${clipsTabs("search")}${note}${box}${body}`,
+      `${adminHead("Search", f ? "" : "One box over everything you have switched on, and everything you have made.")}${clipsTabs("search")}${note}${box}${body}`,
     ),
   });
 }

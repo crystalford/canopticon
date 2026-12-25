@@ -3,6 +3,7 @@
 // before anything is written, and every quotation checked word for word. This
 // file joins it to a chat and says where the piece stands.
 
+import { addOnsOff, withAddOns } from "../addons/state";
 import type { Env } from "../env";
 import { searchAll } from "../find/all";
 import { resolveOperatorId } from "../public/data";
@@ -138,6 +139,19 @@ export async function work(
   text: string,
   emit: (e: WorkEvent) => void,
   /** A stand-in for Claude, in tests. */
+  fake?: StreamFn,
+): Promise<void> {
+  // Finished by the every-minute check too, where there is no page to ask.
+  const off = await addOnsOff(env, userId).catch(() => new Set<string>());
+  return withAddOns(off, () => answer(env, userId, chatId, text, emit, fake));
+}
+
+async function answer(
+  env: Env,
+  userId: string,
+  chatId: string,
+  text: string,
+  emit: (e: WorkEvent) => void,
   fake?: StreamFn,
 ): Promise<void> {
   const store = chatStore(env, userId);

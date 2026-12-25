@@ -9,6 +9,7 @@
 //    the caption that goes with it everywhere, posting, trimming by buttons
 //    ("start 2 s earlier"), the page a reader sees, and the words.
 
+import { on } from "../../addons/state";
 import { statsLines, statsOf, viewsWords } from "../../clips/buffer-stats";
 import type { CommentaryRow } from "../../clips/commentary";
 import {
@@ -565,6 +566,7 @@ export function postChips(
 
 /** The strip itself: buttons inside the caller's form. */
 export function chipStrip(r: ClipRow, a: Omit<ClipsAdminArgs, "m">, label = "Post to"): string {
+  if (!on("social")) return "";
   const { chips, vertical } = postChips(r, a);
   if (!chips.length && !vertical) return "";
   const one = (c: Chip) => {
@@ -1120,6 +1122,7 @@ function waitingGroup(planned: ClipRow[], a: ClipsAdminArgs): string {
 /** Where things stand while he posts by hand (2026-12-22): the last and next
  *  check and today's cuts in one line, and the way to a moment he saw. */
 function handLine(a: ClipsAdminArgs): string {
+  if (!on("social")) return "";
   const today = a.m.todayWork ? todayParts(a.m.todayWork, a.m.today) : null;
   const stat = [
     a.pipeline ? a.pipeline.status : "",
@@ -1175,7 +1178,7 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
   const cuts = `${clipsFilter("all")}
 ${orderSwitch(a.order ?? "newest")}
 ${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}`;
-  const auto = `${autopilotCard({ ...a, stats })}
+  const auto = `${on("social") ? autopilotCard({ ...a, stats }) : stats}
 ${editsCard(a.edits)}`;
   // Posting by hand (2026-12-22): with autopilot off, the cuts are what the
   // page is for, so they come first, under one line saying where things
@@ -1309,20 +1312,24 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     n > 1 ? `${n} stretches` : "",
     setting(r).replace(/^the /, "The "),
   ].filter(Boolean);
-  const body = `<p class="cqd-back"><a href="/admin/clips" class="ulink">‹ Clips</a></p>
+  const body = `${on("clips") ? '<p class="cqd-back"><a href="/admin/clips" class="ulink">‹ Clips</a></p>' : ""}
 <div class="cqd-h"><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div><h1>${esc(clipHeadline(r))}</h1>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key ? `<p class="cqd-links"><a href="/clips/${r.id}" class="ulink">The clip's page on the site</a></p>` : ""}</div>${note}
 ${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn sm primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
 ${videos}
-${thenNowCard(r)}${commentaryCard(r, a.commentary ?? [])}${factCheckCard(r, a.factChecks)}
+${on("hansard") ? thenNowCard(r) : ""}${on("commentary") ? commentaryCard(r, a.commentary ?? []) : ""}${factCheckCard(r, a.factChecks)}
 <section class="adm-card cqd-post"><h2>The caption</h2><p class="adm-q">Goes with the video on X, TikTok, YouTube and Instagram. Say what happened, plainly.</p>
 <form method="post" action="/op/admin/clips/save" data-share>${hid}<div class="sh-l"><label for="cap-${r.id}" class="adm-k">Caption</label><span class="sh-c" data-count-out>${caption.length} of 280</span></div><textarea id="cap-${r.id}" name="text" rows="3" spellcheck="true" data-count>${esc(caption)}</textarea>
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>
-<div class="cqd-dest"><span class="cqd-k">Post</span><div class="cqd-strip">${strip}</div></div>
-<div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div></form></section>
+${
+  on("social")
+    ? `<div class="cqd-dest"><span class="cqd-k">Post</span><div class="cqd-strip">${strip}</div></div>
+<div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div>`
+    : ""
+}</form></section>
 ${notes ? `<div class="cc-notes">${notes}</div>` : ""}
 <section class="adm-card"><h2>The words</h2>${words}<p class="adm-k">${esc(r.source_title)}, ${mmss(r.start_s)} to ${mmss(r.end_s)} by the captions.</p></section>
 <div class="cc-more">${pageForm(r)}
-<details class="sh-long"><summary>More</summary><div class="cc-acts"><form method="post">${hid}${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form><form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn sm ghost">Start a story from it</button></form></div></details></div>`;
+<details class="sh-long"><summary>More</summary><div class="cc-acts"><form method="post">${hid}${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>${on("pieces") ? `<form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn sm ghost">Start a story from it</button></form>` : ""}</div></details></div>`;
   return shell({
     title: clipHeadline(r),
     description: "A clip in Admin.",
