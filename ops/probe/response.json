@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-25T04:54:14Z",
-  "run_id": "51727738918",
+  "requested_at": "2026-12-25T04:54:40Z",
+  "run_id": "51727785675",
   "method": "GET",
-  "path": "/v1/admin/find?q=%22supply+management%22",
+  "path": "/v1/admin/find?q=Stellantis",
   "status": 200,
-  "body": "{\n  \"q\": \"\\\"supply management\\\"\",\n  \"ms\": 519,\n  \"money\": {\n    \"count\": 323,\n    \"total\": 1247002769.45,\n    \"first\": [\n      \"ASIAN DEVELOPMENT BANK (AsDB): 350000000\",\n      \"IBRD Trust Funds - World Bank: 252500000\",\n      \"Alberta Ministry of Agriculture and Forestry: 25920000\",\n      \"UNFPA - United Nations Population Fund: 25000000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 40,\n    \"first\": [\n      \"2018-04-19 Andrew Leslie\",\n      \"2018-06-06 Justin Trudeau\",\n      \"2024-11-04 Lawrence MacAulay\",\n      \"2024-10-10 Lawrence MacAulay\"\n    ]\n  },\n  \"video\": {\n    \"count\": 2,\n    \"cut\": 0,\n    \"first\": [\n      \"2026-12-17 cbc \",\n      \"2026-12-20 cbc \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 1,\n    \"clips\": 1,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
+  "body": "{\n  \"q\": \"Stellantis\",\n  \"ms\": 288,\n  \"money\": {\n    \"count\": 0,\n    \"total\": 0,\n    \"first\": []\n  },\n  \"house\": {\n    \"count\": 40,\n    \"first\": [\n      \"2025-12-11 Kyle Seeback\",\n      \"2025-10-24 Karim Bardeesy\",\n      \"2026-11-26 Michael Guglielmin\",\n      \"2026-11-16 John Brassard\"\n    ]\n  },\n  \"video\": {\n    \"count\": 40,\n    \"cut\": 6,\n    \"first\": [\n      \"2026-12-08 parlvu \",\n      \"2026-12-20 ctv \",\n      \"2026-12-08 parlvu \",\n      \"2026-12-08 parlvu \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 51,\n    \"clips\": 38,\n    \"pieces\": 5,\n    \"passages\": 8\n  }\n}"
 }
