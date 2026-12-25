@@ -536,6 +536,45 @@ a.stp-row:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px;
   .fd-c.wrap { flex-wrap: nowrap; }
   .said > .fd-a { justify-content: flex-start; }
 }
+/* Add-ons (pages/add-ons.ts): a row each, with its switch. */
+.ao-s { margin-top: 32px; }
+.ao-s > h2 { margin: 0; font-size: var(--t-lg); font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
+.ao-s > p { margin: 4px 0 14px; font-size: var(--t-ui); color: var(--muted); }
+.ao-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ao { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 18px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); scroll-margin-top: 90px; }
+.ao:hover { border-color: var(--rule-2); }
+.ao-i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--cobalt-soft); color: var(--cobalt-ink); }
+.ao-b { flex: 1 1 auto; min-width: 0; }
+.ao-b h3 { margin: 0; font-size: var(--t-md); font-weight: 600; letter-spacing: -.012em; line-height: 1.35; }
+.ao-b h3 a { color: var(--ink); text-decoration: none; }
+.ao-b h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.ao-b h1 { margin: 0; font-size: var(--t-h2); font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
+.ao-b p { margin: 3px 0 0; font-size: var(--t-ui); line-height: 1.45; color: var(--body); }
+.ao-n { display: block; margin-top: 8px; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
+.ao-n a, .ao-f { position: relative; z-index: 1; }
+.ao-f { flex: none; margin: -8px; }
+.ao-sw { display: block; padding: 8px; border: 0; background: none; cursor: pointer; border-radius: 12px; }
+.ao-sw span { position: relative; display: block; width: 44px; height: 26px; border-radius: 99px; background: var(--rule-2); transition: background .15s; }
+.ao-sw span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+.ao-sw.on span { background: var(--cobalt); }
+.ao-sw.on span::after { left: 21px; }
+.ao-always { flex: none; font-size: var(--t-sm); color: var(--muted); }
+.ao.off .ao-i, .ao-top.off .ao-i { background: var(--rule); color: var(--muted); }
+.ao.off h3 a { color: var(--muted); }
+.ao-top { display: flex; align-items: flex-start; gap: 16px; }
+.ao-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+.ao-2 .adm-card > h2 { margin: 0 0 8px; font-size: var(--t-md); font-weight: 600; }
+.ao-2 .adm-card > p { margin: 0 0 12px; font-size: var(--t-ui); line-height: 1.55; color: var(--body); }
+.ao-2 .adm-card > p:last-child { margin-bottom: 0; }
+.ao-2 .adm-card > h2:not(:first-child) { margin-top: 20px; }
+.ao-w { margin: 0; padding: 0; list-style: none; font-size: var(--t-ui); }
+.ao-w li { padding: 10px 0; border-top: 1px solid var(--hair); }
+.ao-w li:first-child { border-top: 0; padding-top: 2px; }
+.ao-gone { max-width: 520px; }
+.ao-gone h1 { margin: 16px 0 6px; font-size: var(--t-h2); font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
+.ao-gone p { margin: 0 0 18px; font-size: var(--t-ui); line-height: 1.55; color: var(--body); }
+@media (max-width: 900px) { .ao-l, .ao-2 { grid-template-columns: minmax(0, 1fr); } }
+
 /* One search (pages/find.ts): a box, the parts as chips, and each part's
    rows with what can be done with them. */
 .fd-f { display: flex; gap: 10px; margin: 0 0 16px; }
@@ -613,6 +652,7 @@ button.is-busy { opacity: 0.7; }
 .ac-box { position: relative; border: 1px solid var(--rule-2); border-radius: 18px; background: var(--card); }
 .ac-box:focus-within { border-color: var(--cobalt); }
 .ac-box textarea { display: block; width: 100%; box-sizing: border-box; padding: 16px 18px 62px; border: 0; border-radius: 18px; background: none; color: var(--ink); font: inherit; font-size: 17px; line-height: 1.45; resize: none; outline: none; field-sizing: content; max-height: 40vh; }
+.ac-file[hidden] { display: none; }
 .ac-file { position: absolute; left: 12px; bottom: 13px; max-width: calc(100% - 80px); padding: 7px 13px; border: 1px solid var(--rule); border-radius: 99px; font-size: var(--t-sm); font-weight: 500; color: var(--body); cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ac-file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .ac-file:focus-within { outline: 2px solid var(--cobalt); outline-offset: 2px; }

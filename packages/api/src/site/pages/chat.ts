@@ -3,6 +3,8 @@
 // shown old and new with the page as it would look; a piece is shown as it is
 // written. Nothing is live until Publish.
 
+import type { AddOnId } from "../../addons/list";
+import { on } from "../../addons/state";
 import type { PieceState } from "../../chat/piece";
 import type { Change, Chat, ChatMessage } from "../../chat/store";
 import { catalog } from "../catalog";
@@ -31,7 +33,7 @@ const TICK =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-11"/></svg>';
 
 export const box = (action: string, words: string, first = false, story = "") =>
-  `<form method="post" action="${esc(action)}" enctype="multipart/form-data" class="ac-box" data-ac-form>${story ? `<input type="hidden" name="story" value="${esc(story)}">` : ""}<p class="ac-q" data-ac-quote hidden></p><label class="vh" for="ac-text">Your message</label><textarea id="ac-text" name="text" rows="${first ? 3 : 2}" maxlength="20000" placeholder="${esc(words)}"></textarea><label class="ac-file"><input type="file" name="file" multiple accept=".md,.txt,.pdf,.docx" data-ac-file /><span data-ac-files>Add a file</span></label><button type="submit" class="ac-send" aria-label="Send">${UP}</button></form>`;
+  `<form method="post" action="${esc(action)}" enctype="multipart/form-data" class="ac-box" data-ac-form>${story ? `<input type="hidden" name="story" value="${esc(story)}">` : ""}<p class="ac-q" data-ac-quote hidden></p><label class="vh" for="ac-text">Your message</label><textarea id="ac-text" name="text" rows="${first ? 3 : 2}" maxlength="20000" placeholder="${esc(words)}"></textarea><label class="ac-file"${on("files") ? "" : " hidden"}><input type="file" name="file"${on("files") ? "" : " disabled"} multiple accept=".md,.txt,.pdf,.docx" data-ac-file /><span data-ac-files>Add a file</span></label><button type="submit" class="ac-send" aria-label="Send">${UP}</button></form>`;
 
 const page = (title: string, path: string, body: string) =>
   shell({
@@ -44,10 +46,10 @@ const page = (title: string, path: string, body: string) =>
     body: adminFrame("home", `${body}<script>${SCRIPT}</script>`, { flush: true }),
   });
 
-const STARTS: Array<[string, string]> = [
-  ["Write a piece", "Write a piece about "],
-  ["Research a question", "Research this: "],
-  ["Test a claim", "Test this claim: "],
+const STARTS: Array<[string, string, AddOnId?]> = [
+  ["Write a piece", "Write a piece about ", "pieces"],
+  ["Research a question", "Research this: ", "research"],
+  ["Test a claim", "Test this claim: ", "research"],
   ["Read a document", "Read "],
   ["Change the front page", "Lead the front page with "],
   ["Change a title or photo", "Change the title of "],
@@ -150,9 +152,16 @@ export function renderChatHome(a: {
     "/admin",
     `<div class="ac-home"><h1>What do you want to do?</h1>${a.done ? `<p class="adm-flash" role="status">${esc(a.done)}</p>` : ""}${a.error ? `<p class="adm-flash bad" role="alert">${esc(a.error)}</p>` : ""}${
       a.route
-        ? `${box("/op/chat/start", "Say it in your own words", true)}<div class="ac-starts" data-ac-starts hidden>${STARTS.map(([name, text]) => `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`).join("")}</div>`
+        ? `${box("/op/chat/start", "Say it in your own words", true)}<div class="ac-starts" data-ac-starts hidden>${STARTS.filter(
+            ([, , of]) => !of || on(of),
+          )
+            .map(
+              ([name, text]) =>
+                `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`,
+            )
+            .join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${stories ? `<section class="ac-list"><h2>Stories with nothing written</h2>${stories}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note"><a href="/admin/uploads">All your uploads</a> <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
+    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${stories ? `<section class="ac-list"><h2>Stories with nothing written</h2>${stories}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
   );
 }
 

@@ -18,7 +18,7 @@ The full version he read is the Claude Doc "Canopticon Admin: the full plan". Th
 | 2. Five places | The new menu and Home, the old pages inside it | Built 24 December 2026 (`docs/areas/admin.md`) |
 | 3. One search | Money, what was said, video and research in one box | Built 24 December 2026 (`docs/areas/admin.md`) |
 | 4. Stories | The story page, for a single story first, shown to him before the rest | Done 25 December 2026: the car industry first, then the other seven (`docs/areas/admin.md`) |
-| 5. Add-ons | The switches, and a page for each | |
+| 5. Add-ons | The switches, and a page for each | Built 25 December 2026 (`docs/areas/admin.md`) |
 | 6. Published | What is live, its numbers, and sending it out | |
 | 7. One other person | Sign-in, their name on their work, his approval | |
 

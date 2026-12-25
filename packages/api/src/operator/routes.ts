@@ -13,7 +13,11 @@
 // routes/app.ts, and this file mounts them at "/" so every path is what it
 // was. `createAndExtract` now lives in routes/upload.ts.
 
+import { addOnOfButton, works } from "../addons/list";
+import { addOnsOff, withAddOns } from "../addons/state";
+import { resolveOperatorId } from "../public/data";
 import { loadStoredKey } from "../write/stored-key";
+import addOnRoutes from "./routes/add-ons";
 import adminRoutes from "./routes/admin";
 import { operatorApp } from "./routes/app";
 import chatRoutes from "./routes/chat";
@@ -38,6 +42,23 @@ const app = operatorApp();
 app.use("*", async (c, next) => {
   await loadStoredKey(c.env);
   await next();
+});
+
+// A button whose add-on is switched off does nothing and says so
+// (src/addons/): a page left open, or a post sent by hand.
+app.use("*", async (c, next) => {
+  if (c.req.method !== "POST") return next();
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const off = userId
+    ? await addOnsOff(c.env, userId).catch(() => new Set<string>())
+    : new Set<string>();
+  const id = off.size ? addOnOfButton(new URL(c.req.url).pathname) : null;
+  if (id && !works(id, off))
+    return c.redirect(
+      `/admin/add-ons/${id}?error=${encodeURIComponent("Nothing was done, because this is switched off.")}`,
+      303,
+    );
+  return withAddOns(off, next);
 });
 
 // ---- one site, permission layers (spec v2.5 Part 9) ---------------------
@@ -79,6 +100,7 @@ app.route("/", exportRoutes);
 app.route("/", adminRoutes);
 app.route("/", chatRoutes);
 app.route("/", storyRoutes);
+app.route("/", addOnRoutes);
 app.route("/", recordsRoutes);
 app.route("/", clipRoutes);
 app.route("/", productionRoutes);

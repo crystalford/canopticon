@@ -1,6 +1,7 @@
 // Everything a story's page in Admin shows, and what a chat begun from it is
 // told (2026-12-25). A part that fails is null and says so on the page.
 
+import { on } from "../addons/state";
 import type { ClipRow } from "../clips/data";
 import type { Env } from "../env";
 import { inTime } from "../find/all";
@@ -76,9 +77,9 @@ export async function storyDesk(env: Env, userId: string | null, story: Story): 
   ]);
   const { names, kept } = items;
   const [money, house, video, clips] = await Promise.all([
-    inTime(paidTo(env, names)),
-    inTime(saidInHouse(env, names, last, 1, story.from)),
-    inTime(saidOnVideo(env, names, last, story.from)),
+    on("payments") ? inTime(paidTo(env, names)) : null,
+    on("hansard") ? inTime(saidInHouse(env, names, last, 1, story.from)) : null,
+    on("recordings") ? inTime(saidOnVideo(env, names, last, story.from)) : null,
     inTime(storyClips(env, story.clips, story.pieces)),
   ]);
   return {

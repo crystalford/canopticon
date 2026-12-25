@@ -6,6 +6,8 @@
 // clips/hansard.ts, clips/library.ts); nothing here calls a model or writes.
 // A part that fails or takes too long says so and the others still answer.
 
+import type { AddOnId } from "../addons/list";
+import { on } from "../addons/state";
 import { chatStore } from "../chat/store";
 import { type ClipRow, clipHeadline } from "../clips/data";
 import { type HansardHit, searchHansard } from "../clips/hansard";
@@ -20,6 +22,17 @@ import { type PassageHit, siteHits } from "../site/pages/search";
 
 export const PARTS = ["money", "house", "video", "yours"] as const;
 export type Part = (typeof PARTS)[number];
+const OF: Record<Part, AddOnId | null> = {
+  money: "payments",
+  house: "hansard",
+  video: "recordings",
+  yours: null,
+};
+/** Whether a part is searched: his own work always is. */
+export const partOn = (p: Part): boolean => {
+  const id = OF[p];
+  return !id || on(id);
+};
 
 /** How many of each are asked for; a list this long may have more behind it. */
 export const MOST = 40;
@@ -138,7 +151,7 @@ export async function searchAll(
   only?: Part,
 ): Promise<AllFound> {
   const q = query.trim().slice(0, 200);
-  const want = (p: Part) => !!q && (!only || only === p);
+  const want = (p: Part) => !!q && partOn(p) && (!only || only === p);
   const [m, h, v, y] = await Promise.all([
     want("money") ? inTime(money(env, q)) : NOTHING,
     want("house") ? inTime(searchHansard(env, q, { limit: MOST })) : [],

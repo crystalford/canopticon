@@ -3,6 +3,7 @@
 // button that starts a writing conversation seeded with everything the
 // clipper holds on it (clips/desk.ts).
 
+import { on } from "../../addons/state";
 import { DESK_DAYS, DESK_MIN_SCORE, type DeskStory } from "../../clips/desk";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
@@ -37,7 +38,7 @@ function storyCard(s: DeskStory): string {
   const hidden = `<input type="hidden" name="story" value="${story}">`;
   const started = s.draftId
     ? `<a href="/admin/write/${esc(s.draftId)}" class="btn sm primary">Open the conversation</a>`
-    : `<form method="post" action="/op/admin/clips/stories/write">${hidden}<input type="hidden" name="mode" value="article"><button type="submit" class="btn sm primary">Write a piece</button></form><form method="post" action="/op/admin/clips/stories/write">${hidden}<input type="hidden" name="mode" value="research"><button type="submit" class="btn sm">Research it</button></form>`;
+    : `${on("pieces") ? `<form method="post" action="/op/admin/clips/stories/write">${hidden}<input type="hidden" name="mode" value="article"><button type="submit" class="btn sm primary">Write a piece</button></form>` : ""}${on("research") ? `<form method="post" action="/op/admin/clips/stories/write">${hidden}<input type="hidden" name="mode" value="research"><button type="submit" class="btn sm">Research it</button></form>` : ""}`;
   const aside =
     s.status === "aside"
       ? `<form method="post" action="/op/admin/clips/stories/mark">${hidden}<input type="hidden" name="status" value="open"><button type="submit" class="btn sm ghost">Put it back</button></form>`
@@ -66,10 +67,13 @@ export function renderStoryDesk(a: {
     list.length
       ? `<details class="sd-fold"><summary>${esc(title)} (${list.length})</summary>${list.map(storyCard).join("")}</details>`
       : "";
+  const clips = on("clips")
+    ? `<section class="sd-new"><h2 class="sec-h">New in the clips</h2><p class="adm-q">Stories in the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more, those with nothing written on them first. Each button starts a chat that is given the clips and what is already on file.</p></section>${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`
+    : "";
   const body = `${adminHead(
     "Stories",
     "The stories you are following. Each one holds what has been gathered on it and what you have made from it.",
-  )}${clipsTabs("stories")}${note}${a.doors ?? ""}<section class="sd-new"><h2 class="sec-h">New in the clips</h2><p class="adm-q">Stories in the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more, those with nothing written on them first. Each button starts a chat that is given the clips and what is already on file.</p></section>${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`;
+  )}${clipsTabs("stories")}${note}${a.doors ?? ""}${clips}`;
   return shell({
     title: "Stories to write",
     description: "The clipper's stories with no piece behind them.",
