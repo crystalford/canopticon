@@ -13,6 +13,7 @@ import { excerpt, momentHref, searchedWords } from "../../clips/said";
 import { runTime } from "../../clips/shelf";
 import { type AllFound, MOST, type Part, type VideoHit, partOn, yoursCount } from "../../find/all";
 import type { Row } from "../../records/store";
+import { type KeepKind, moneyRef, videoRef } from "../../story/store";
 import { esc, shell } from "../layout";
 import { kindLabel, longDate } from "../theme";
 import { adminFrame, adminHead } from "./admin-frame";
@@ -39,8 +40,33 @@ export interface FindSize {
 
 const n = (x: number) => x.toLocaleString("en-CA");
 const many = (x: number) => (x >= MOST ? `${MOST}+` : n(x));
-const hrefOf = (q: string, part?: Part) =>
-  `/admin/search?q=${encodeURIComponent(q)}${part ? `&in=${part}` : ""}`;
+const hrefOf = (q: string, part?: Part, keeping = "") =>
+  `/admin/search?q=${encodeURIComponent(q)}${part ? `&in=${part}` : ""}${keeping ? `&for=${keeping}` : ""}`;
+
+/** The story things are being kept for, and what it has. */
+export interface KeepingFor {
+  slug: string;
+  title: string;
+  kept: Set<string>;
+  names: string[];
+}
+
+/** Keep, on a thing found: for the story being kept for, or the page that asks
+ *  which one. */
+function keepOf(kind: KeepKind, ref: string, q: string, only: Part | undefined, k?: KeepingFor) {
+  const part = only ?? "";
+  if (!k)
+    return `<a href="/admin/stories/keep?${esc(new URLSearchParams({ kind, ref, q, ...(part ? { in: part } : {}) }).toString())}" class="btn sm">Keep for a story</a>`;
+  const on = k.kept.has(`${kind}-${ref}`);
+  const f = { from: "search", kind, ref, q, in: part, ...(on ? { drop: "1" } : {}) };
+  return `<form method="post" action="/op/stories/${esc(k.slug)}/keep" id="k-${esc(encodeURIComponent(`${kind}-${ref}`))}">${Object.entries(
+    f,
+  )
+    .map(([n, v]) => `<input type="hidden" name="${n}" value="${esc(v)}">`)
+    .join(
+      "",
+    )}<button type="submit" class="btn sm${on ? " kept" : ""}"${on ? ' title="Press to let it go"' : ""}>${on ? "Kept" : "Keep"}</button></form>`;
+}
 
 export const row = (title: string, meta: string, acts: string, cls = "") =>
   `<li class="fd-r${cls ? ` ${cls}` : ""}"><div class="fd-b"><p class="fd-t">${title}</p><p class="fd-m">${meta}</p></div>${acts ? `<div class="fd-a">${acts}</div>` : ""}</li>`;
@@ -126,7 +152,7 @@ function part(p: Part, count: string, rows: string[], more: string, under = ""):
 const all = (href: string, label: string) =>
   `<p class="fd-all"><a href="${esc(href)}" class="ulink">${esc(label)}</a></p>`;
 
-function moneyPart(f: AllFound, only: boolean): string {
+function moneyPart(f: AllFound, only: Part | undefined, k?: KeepingFor): string {
   const m = f.money;
   if (!m?.count) return "";
   const list = m.rows.slice(0, only ? 30 : FEW);
@@ -146,39 +172,41 @@ function moneyPart(f: AllFound, only: boolean): string {
   return part(
     "money",
     `${total}, ${order}`,
-    list.map((r) => moneyRow(r)),
+    list.map((r) => moneyRow(r, keepOf("money", moneyRef(r), f.q, only, k))),
     rest,
   );
 }
 
-function housePart(f: AllFound, words: string[], only: boolean): string {
+function housePart(f: AllFound, words: string[], only: Part | undefined, k?: KeepingFor): string {
   const h = f.house;
   if (!h?.length) return "";
   const list = h.slice(0, only ? MOST : FEW);
   return part(
     "house",
     `${many(h.length)} ${h.length === 1 ? "answer" : "answers"}, best match first`,
-    list.map((x) => houseRow(x, words, f.q)),
+    list.map((x) => houseRow(x, words, f.q, keepOf("house", x.item_id, f.q, only, k))),
     only
       ? all(
           `/admin/clips/library?in=hansard&q=${encodeURIComponent(f.q)}`,
           "Narrow these to one member",
         )
       : h.length > list.length
-        ? all(hrefOf(f.q, "house"), "More from the House")
+        ? all(hrefOf(f.q, "house", k?.slug), "More from the House")
         : "",
   );
 }
 
-function videoPart(f: AllFound, words: string[], only: boolean): string {
+function videoPart(f: AllFound, words: string[], only: Part | undefined, k?: KeepingFor): string {
   const v = f.video;
   if (!v?.length) return "";
   const list = v.slice(0, only ? MOST : FEW);
   return part(
     "video",
     `${many(v.length)} ${v.length === 1 ? "moment" : "moments"}, best match first`,
-    list.map((x) => videoRow(x, words, f.q)),
-    !only && v.length > list.length ? all(hrefOf(f.q, "video"), "More from the recordings") : "",
+    list.map((x) => videoRow(x, words, f.q, keepOf("video", videoRef(x), f.q, only, k))),
+    !only && v.length > list.length
+      ? all(hrefOf(f.q, "video", k?.slug), "More from the recordings")
+      : "",
   );
 }
 
@@ -253,7 +281,10 @@ export function renderFind(a: {
   only?: Part | undefined;
   size: FindSize;
   flash?: { error?: string | undefined; done?: string | undefined };
+  /** The story things found are kept for. */
+  keeping?: KeepingFor | undefined;
 }): string {
+  const k = a.keeping;
   const f = a.found?.q ? a.found : null;
   const q = f?.q ?? "";
   const note = a.flash?.error
@@ -261,7 +292,7 @@ export function renderFind(a: {
     : a.flash?.done
       ? `<div class="adm-flash" role="status">${esc(a.flash.done)}</div>`
       : "";
-  const box = `<form class="fd-f" method="get" action="/admin/search" role="search">${a.only ? `<input type="hidden" name="in" value="${a.only}">` : ""}<label class="vh" for="fd-q">Search everything</label><input id="fd-q" type="search" name="q" value="${esc(q)}" placeholder="A name, a company or words" autocomplete="off"><button type="submit" class="btn primary">Search</button></form>`;
+  const box = `<form class="fd-f" method="get" action="/admin/search" role="search">${a.only ? `<input type="hidden" name="in" value="${a.only}">` : ""}${k ? `<input type="hidden" name="for" value="${esc(k.slug)}">` : ""}<label class="vh" for="fd-q">Search everything</label><input id="fd-q" type="search" name="q" value="${esc(q)}" placeholder="A name, a company or words" autocomplete="off"><button type="submit" class="btn primary">Search</button></form>`;
 
   let body = "";
   if (!f) {
@@ -269,8 +300,8 @@ export function renderFind(a: {
       !partOn(p)
         ? ""
         : `<li class="fd-r"><div class="fd-b"><p class="fd-t">${NAMES[p]}</p><p class="fd-m">${what}</p></div><div class="fd-a"><a href="${href}" class="btn sm">${label}</a></div></li>`;
-    body = `<p class="fd-try"><span>Try</span>${TRIES.map(
-      (t) => `<a href="${esc(hrefOf(t))}" class="chipb">${esc(t)}</a>`,
+    body = `${k ? `<div class="fd-for on"><p>Keeping for <a href="/admin/stories/${esc(k.slug)}" class="ulink">${esc(k.title)}</a></p><div class="fd-a"><a href="/admin/search" class="btn sm">Stop</a></div></div>` : ""}<p class="fd-try"><span>Try</span>${TRIES.map(
+      (t) => `<a href="${esc(hrefOf(t, undefined, k?.slug))}" class="chipb">${esc(t)}</a>`,
     ).join(
       "",
     )}</p><section class="adm-card fd-s"><div class="fd-h"><h2>What it looks through</h2></div><ul class="fd-l">${line(
@@ -308,26 +339,34 @@ export function renderFind(a: {
     };
     const parts = (Object.keys(NAMES) as Part[]).filter(partOn);
     // On one part's page the others were not searched, so they show no count.
-    const chips = `<nav class="fd-c" aria-label="Show"><a href="${esc(hrefOf(q))}"${a.only ? "" : ' aria-current="page"'}>All</a>${parts
+    const chips = `<nav class="fd-c" aria-label="Show"><a href="${esc(hrefOf(q, undefined, k?.slug))}"${a.only ? "" : ' aria-current="page"'}>All</a>${parts
       .map(
         (p) =>
-          `<a href="${esc(hrefOf(q, p))}"${a.only === p ? ' aria-current="page"' : ""}>${NAMES[p]}${(!a.only || a.only === p) && counts[p] !== null ? ` <span>${counts[p]}</span>` : ""}</a>`,
+          `<a href="${esc(hrefOf(q, p, k?.slug))}"${a.only === p ? ' aria-current="page"' : ""}>${NAMES[p]}${(!a.only || a.only === p) && counts[p] !== null ? ` <span>${counts[p]}</span>` : ""}</a>`,
       )
       .join("")}</nav>`;
     const looked = a.only && partOn(a.only) ? [a.only] : parts;
     const html = [
-      a.only && a.only !== "money" ? "" : moneyPart(f, !!a.only),
-      a.only && a.only !== "house" ? "" : housePart(f, words, !!a.only),
-      a.only && a.only !== "video" ? "" : videoPart(f, words, !!a.only),
+      a.only && a.only !== "money" ? "" : moneyPart(f, a.only, k),
+      a.only && a.only !== "house" ? "" : housePart(f, words, a.only, k),
+      a.only && a.only !== "video" ? "" : videoPart(f, words, a.only, k),
       a.only && a.only !== "yours" ? "" : yoursPart(f, words, !!a.only),
     ].join("");
     const failed = looked.filter((p) => f[p] === null).map((p) => NAMES[p]);
     const none = looked.filter((p) => f[p] !== null && counts[p] === "0").map((p) => NAMES[p]);
     const listWords = (l: string[]) =>
       l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : (l[0] ?? "");
-    body = `${chips}${
+    const said = q.replace(/["“”]/g, "").trim();
+    const bar = k
+      ? `<div class="fd-for on"><p>Keeping for <a href="/admin/stories/${esc(k.slug)}" class="ulink">${esc(k.title)}</a></p><div class="fd-a">${
+          k.names.some((x) => x.toLowerCase() === said.toLowerCase())
+            ? ""
+            : `<form method="post" action="/op/stories/${esc(k.slug)}/names"><input type="hidden" name="from" value="search"><input type="hidden" name="q" value="${esc(q)}"><input type="hidden" name="in" value="${a.only ?? ""}"><input type="hidden" name="name" value="${esc(said)}"><button type="submit" class="btn sm">Always look for “${esc(said)}”</button></form>`
+        }<a href="${esc(hrefOf(q, a.only))}" class="btn sm">Stop</a></div></div>`
+      : `<div class="fd-for"><p>Worth following?</p><div class="fd-a"><a href="/admin/stories/new?${esc(new URLSearchParams({ title: said, names: said, q }).toString())}" class="btn sm primary">Start a story about “${esc(said)}”</a></div></div>`;
+    body = `${bar}${chips}${
       failed.length
-        ? `<div class="adm-flash bad">${esc(listWords(failed))} did not answer in time. <a href="${esc(hrefOf(q, a.only))}">Search again</a>.</div>`
+        ? `<div class="adm-flash bad">${esc(listWords(failed))} did not answer in time. <a href="${esc(hrefOf(q, a.only, k?.slug))}">Search again</a>.</div>`
         : ""
     }${html}${
       html && none.length
@@ -336,7 +375,7 @@ export function renderFind(a: {
     }${
       html || failed.length === looked.length
         ? ""
-        : `<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing matches “${esc(q)}”</h2></div><p class="fd-m">Every word has to appear. Try fewer words, or a single name.${a.only ? ` <a href="${esc(hrefOf(q))}" class="ulink">Look everywhere</a>.` : ""}</p></section>`
+        : `<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing matches “${esc(q)}”</h2></div><p class="fd-m">Every word has to appear. Try fewer words, or a single name.${a.only ? ` <a href="${esc(hrefOf(q, undefined, k?.slug))}" class="ulink">Look everywhere</a>.` : ""}</p></section>`
     }`;
   }
   return shell({

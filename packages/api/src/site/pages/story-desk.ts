@@ -39,6 +39,7 @@ function storyCard(s: DeskStory): string {
   const started = s.draftId
     ? `<a href="/admin/write/${esc(s.draftId)}" class="btn sm primary">Open the conversation</a>`
     : `${on("pieces") ? `<form method="post" action="/op/admin/clips/stories/write">${hidden}<input type="hidden" name="mode" value="article"><button type="submit" class="btn sm primary">Write a piece</button></form>` : ""}${on("research") ? `<form method="post" action="/op/admin/clips/stories/write">${hidden}<input type="hidden" name="mode" value="research"><button type="submit" class="btn sm">Research it</button></form>` : ""}`;
+  const follow = `<a href="/admin/stories/new?${esc(new URLSearchParams({ title: s.story, clip: s.story }).toString())}" class="btn sm">Start a story</a>`;
   const aside =
     s.status === "aside"
       ? `<form method="post" action="/op/admin/clips/stories/mark">${hidden}<input type="hidden" name="status" value="open"><button type="submit" class="btn sm ghost">Put it back</button></form>`
@@ -46,7 +47,7 @@ function storyCard(s: DeskStory): string {
   const count = s.unwritten.length
     ? `${s.unwritten.length} of ${s.clips.length} clip${s.clips.length === 1 ? "" : "s"} with no piece`
     : `${s.clips.length} clip${s.clips.length === 1 ? "" : "s"}, all with a piece`;
-  return `<section class="adm-card sd"><div class="sd-h"><h2 class="sec-h">${story}</h2><span class="adm-k">${esc(span(s))} · ${count} · best ${s.best}</span></div>${s.big ? `<p class="sd-big"><span class="adm-tag ok">Big today</span> One of today's biggest stories, carried by ${s.big.outlets} outlets: ${esc(s.big.title)}</p>` : ""}<ul class="sd-c">${clips}${more}</ul>${written}${file}<div class="cc-acts">${started}${aside}<a href="/admin/clips/stories/brief?story=${encodeURIComponent(s.story)}" class="btn sm ghost">See what it would be given</a></div></section>`;
+  return `<section class="adm-card sd"><div class="sd-h"><h2 class="sec-h">${story}</h2><span class="adm-k">${esc(span(s))} · ${count} · best ${s.best}</span></div>${s.big ? `<p class="sd-big"><span class="adm-tag ok">Big today</span> One of today's biggest stories, carried by ${s.big.outlets} outlets: ${esc(s.big.title)}</p>` : ""}<ul class="sd-c">${clips}${more}</ul>${written}${file}<div class="cc-acts">${started}${follow}${aside}<a href="/admin/clips/stories/brief?story=${encodeURIComponent(s.story)}" class="btn sm ghost">See what it would be given</a></div></section>`;
 }
 
 export function renderStoryDesk(a: {
@@ -73,6 +74,7 @@ export function renderStoryDesk(a: {
   const body = `${adminHead(
     "Stories",
     "The stories you are following. Each one holds what has been gathered on it and what you have made from it.",
+    '<a href="/admin/stories/new" class="btn primary">Start a story</a>',
   )}${clipsTabs("stories")}${note}${a.doors ?? ""}${clips}`;
   return shell({
     title: "Stories to write",

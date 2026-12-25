@@ -8,7 +8,7 @@ import { chatStore } from "../../chat/store";
 import type { Env } from "../../env";
 import { resolveOperatorId } from "../../public/data";
 import { invalidateUploads, refreshUploads } from "../../site/uploads";
-import { followed } from "../../story/view";
+import { followed } from "../../story/own";
 import { d1Drafts } from "../../write/drafts";
 import { announce, publishDraft, takeDown } from "../../write/publish";
 import { operatorApp } from "./app";
@@ -34,7 +34,7 @@ async function messageOf(
     const b = (await req.json().catch(() => ({}))) as { text?: unknown; story?: unknown };
     return {
       text: typeof b?.text === "string" ? b.text.trim().slice(0, 20_000) : "",
-      story: followed(String(b?.story ?? ""))?.slug ?? null,
+      story: (await followed(env, userId, String(b?.story ?? "")))?.slug ?? null,
     };
   }
   const form = await req.formData().catch(() => null);
@@ -42,7 +42,7 @@ async function messageOf(
     .trim()
     .slice(0, 20_000);
   // Begun from a story's page, the chat stays with that story.
-  const story = followed(String(form?.get("story") ?? ""))?.slug ?? null;
+  const story = (await followed(env, userId, String(form?.get("story") ?? "")))?.slug ?? null;
   const files = ((form?.getAll("file") ?? []) as unknown[]).filter(
     (x): x is File => typeof x !== "string" && !!(x as File)?.size,
   );

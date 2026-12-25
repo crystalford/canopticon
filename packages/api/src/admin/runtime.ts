@@ -4145,11 +4145,12 @@ app.get("/story/names", async (c) => {
 /** A story's page (src/story/): what each part holds and how long it took.
  *  Public records and counts only, never a chat's title. Read-only. */
 app.get("/story", async (c) => {
-  const { followed, storyDesk } = await import("../story/view.ts");
-  const story = followed(c.req.query("slug") ?? "");
-  if (!story) return c.json({ error: "no such story with a page" }, 404);
+  const { storyDesk } = await import("../story/view.ts");
+  const { followed } = await import("../story/own.ts");
   const { resolveOperatorId } = await import("../public/data.ts");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const story = await followed(c.env, userId, c.req.query("slug") ?? "");
+  if (!story) return c.json({ error: "no such story with a page" }, 404);
   const started = Date.now();
   const d = await storyDesk(c.env, userId, story);
   return c.json({
