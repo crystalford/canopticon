@@ -59,6 +59,7 @@ export async function saidInHouse(
   list: FollowName[],
   after: string,
   limit = LIST,
+  from = "",
 ): Promise<House> {
   const q = said(list);
   if (!q) return { rows: [], count: 0, since: 0 };
@@ -68,13 +69,13 @@ export async function saidInHouse(
     all<HansardHit>(
       env.DB,
       `SELECT sitting, day, clock, name, detail, party, subject, lang, kind, person_id, item_id, text, '' AS snippet
-         FROM hansard WHERE hansard MATCH ? ORDER BY day DESC, clock DESC LIMIT ?`,
-      [match, limit],
+         FROM hansard WHERE hansard MATCH ? AND day >= ? ORDER BY day DESC, clock DESC LIMIT ?`,
+      [match, from, limit],
     ),
     one<{ n: number; since: number }>(
       env.DB,
-      "SELECT COUNT(*) AS n, SUM(day > ?) AS since FROM hansard WHERE hansard MATCH ?",
-      [after, match],
+      "SELECT COUNT(*) AS n, SUM(day > ?) AS since FROM hansard WHERE hansard MATCH ? AND day >= ?",
+      [after, match, from],
     ),
   ]);
   return { rows, count: n?.n ?? 0, since: n?.since ?? 0 };
@@ -89,7 +90,12 @@ export interface Video {
   since: number;
 }
 
-export async function saidOnVideo(env: Env, list: FollowName[], after: string): Promise<Video> {
+export async function saidOnVideo(
+  env: Env,
+  list: FollowName[],
+  after: string,
+  from = "",
+): Promise<Video> {
   const q = said(list);
   if (!q) return { rows: [], count: 0, more: false, recordings: 0, since: 0 };
   const hits = await all<FootageHit>(
@@ -97,8 +103,8 @@ export async function saidOnVideo(env: Env, list: FollowName[], after: string): 
     `SELECT f.text, f.speaker, f.party, f.source_id, f.t, f.t_end, f.turn_t0, f.turn_t1,
             s.title, s.day, s.source, s.page_url
        FROM footage f JOIN clip_sources s ON s.id = f.source_id
-      WHERE footage MATCH ? ORDER BY s.day DESC, f.source_id, f.t LIMIT ?`,
-    [`{text} : (${q})`, DEEP],
+      WHERE footage MATCH ? AND s.day >= ? ORDER BY s.day DESC, f.source_id, f.t LIMIT ?`,
+    [`{text} : (${q})`, from, DEEP],
   );
   const rows = onceEach(hits);
   const ids = [...new Set(rows.map((h) => h.source_id))];

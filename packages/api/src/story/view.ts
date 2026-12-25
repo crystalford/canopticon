@@ -77,8 +77,8 @@ export async function storyDesk(env: Env, userId: string | null, story: Story): 
   const { names, kept } = items;
   const [money, house, video, clips] = await Promise.all([
     inTime(paidTo(env, names)),
-    inTime(saidInHouse(env, names, last, 1)),
-    inTime(saidOnVideo(env, names, last)),
+    inTime(saidInHouse(env, names, last, 1, story.from)),
+    inTime(saidOnVideo(env, names, last, story.from)),
     inTime(storyClips(env, story.clips, story.pieces)),
   ]);
   return {

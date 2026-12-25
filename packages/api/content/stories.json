@@ -67,6 +67,38 @@
       "canadas-climate-loans-and-the-grants-record",
       "canada-world-bank-climate-fund-loans",
       "global-affairs-program-list"
+    ],
+    "follow": [
+      {
+        "name": "World Bank"
+      },
+      {
+        "name": "IFAD"
+      },
+      {
+        "name": "African Development Bank"
+      },
+      {
+        "name": "Inclusive Climate Action Fund"
+      },
+      {
+        "name": "Deetken"
+      },
+      {
+        "name": "Green Climate Fund"
+      },
+      {
+        "name": "climate finance",
+        "paid": ""
+      },
+      {
+        "name": "foreign aid",
+        "paid": ""
+      },
+      {
+        "name": "international assistance",
+        "paid": ""
+      }
     ]
   },
   {
@@ -84,6 +116,64 @@
       "four-immigration-questions",
       "immigrants-temporary-residents-and-canadas-job-growth-since-2020",
       "temporary-foreign-workers-and-canadian-innovation"
+    ],
+    "follow": [
+      {
+        "name": "temporary foreign workers",
+        "paid": ""
+      },
+      {
+        "name": "temporary residents",
+        "paid": ""
+      },
+      {
+        "name": "international students",
+        "paid": ""
+      },
+      {
+        "name": "permanent residents",
+        "paid": ""
+      },
+      {
+        "name": "immigration levels",
+        "paid": ""
+      },
+      {
+        "name": "economic immigration",
+        "paid": ""
+      },
+      {
+        "name": "labour market impact assessments",
+        "paid": ""
+      },
+      {
+        "name": "Express Entry",
+        "paid": ""
+      },
+      {
+        "name": "Modi",
+        "paid": ""
+      },
+      {
+        "name": "trade deal with India",
+        "paid": ""
+      },
+      {
+        "name": "agreement with India",
+        "paid": ""
+      },
+      {
+        "name": "CEPA",
+        "paid": ""
+      },
+      {
+        "name": "Nijjar",
+        "paid": ""
+      },
+      {
+        "name": "Bishnoi",
+        "paid": ""
+      }
     ]
   },
   {
@@ -97,6 +187,51 @@
       "canadas-foreign-spy-service",
       "defence-money-up-reserves-cut",
       "rearmament-descended"
+    ],
+    "follow": [
+      {
+        "name": "General Dynamics"
+      },
+      {
+        "name": "IMT",
+        "said": "",
+        "paid": "IMT Partnership"
+      },
+      {
+        "name": "L3Harris"
+      },
+      {
+        "name": "ammunition",
+        "paid": ""
+      },
+      {
+        "name": "reservists",
+        "paid": ""
+      },
+      {
+        "name": "cadet program",
+        "paid": ""
+      },
+      {
+        "name": "defence spending",
+        "paid": ""
+      },
+      {
+        "name": "Defence Investment Agency",
+        "paid": ""
+      },
+      {
+        "name": "CSIS",
+        "paid": ""
+      },
+      {
+        "name": "foreign intelligence",
+        "paid": ""
+      },
+      {
+        "name": "foreign spy",
+        "paid": ""
+      }
     ]
   },
   {
@@ -111,7 +246,45 @@
       "section-107-referrals-checked",
       "seaway-clauses-in-bill-c-39",
       "federal-sunset-clauses-checked"
-    ]
+    ],
+    "follow": [
+      {
+        "name": "Bill C-39",
+        "paid": ""
+      },
+      {
+        "name": "Building Canada Strong Act",
+        "paid": ""
+      },
+      {
+        "name": "Building Canada Act",
+        "paid": ""
+      },
+      {
+        "name": "Major Projects Office",
+        "paid": ""
+      },
+      {
+        "name": "section 107",
+        "paid": ""
+      },
+      {
+        "name": "right to strike",
+        "paid": ""
+      },
+      {
+        "name": "Industrial Relations Board",
+        "paid": ""
+      },
+      {
+        "name": "sunset clause",
+        "paid": ""
+      },
+      {
+        "name": "St. Lawrence Seaway"
+      }
+    ],
+    "from": "2023-06-01"
   },
   {
     "slug": "where-public-money-goes",
@@ -126,6 +299,56 @@
       "ottawa-targets-follow-results",
       "the-2024-subsidy-jump",
       "temporary-support-checked"
+    ],
+    "follow": [
+      {
+        "name": "NextStar"
+      },
+      {
+        "name": "PowerCo"
+      },
+      {
+        "name": "Umicore"
+      },
+      {
+        "name": "Ultium"
+      },
+      {
+        "name": "Strategic Innovation Fund",
+        "paid": ""
+      },
+      {
+        "name": "corporate welfare",
+        "paid": ""
+      },
+      {
+        "name": "corporate subsidies",
+        "paid": ""
+      },
+      {
+        "name": "homelessness",
+        "paid": ""
+      },
+      {
+        "name": "Build Canada Homes",
+        "paid": ""
+      },
+      {
+        "name": "Rapid Housing Initiative",
+        "paid": ""
+      },
+      {
+        "name": "Reaching Home",
+        "paid": ""
+      },
+      {
+        "name": "CEBA",
+        "paid": ""
+      },
+      {
+        "name": "Local Journalism Initiative",
+        "paid": ""
+      }
     ]
   },
   {
@@ -142,6 +365,48 @@
       "video-priced-by-the-second",
       "ai-data-centres-descended",
       "ai-forecasts-2016-checked-2026"
+    ],
+    "follow": [
+      {
+        "name": "artificial intelligence",
+        "paid": ""
+      },
+      {
+        "name": "AI models",
+        "paid": ""
+      },
+      {
+        "name": "AI strategy",
+        "paid": ""
+      },
+      {
+        "name": "data centres",
+        "paid": ""
+      },
+      {
+        "name": "OpenAI",
+        "paid": ""
+      },
+      {
+        "name": "Anthropic",
+        "paid": ""
+      },
+      {
+        "name": "cyber security",
+        "paid": ""
+      },
+      {
+        "name": "Cyber Centre",
+        "paid": ""
+      },
+      {
+        "name": "Shared Services",
+        "paid": ""
+      },
+      {
+        "name": "Cohere",
+        "said": ""
+      }
     ]
   },
   {
@@ -157,6 +422,48 @@
       "nice-research-recommendations-a-decade-on",
       "patient-research-priorities-a-decade-on",
       "screening-questions-the-task-force-left-open"
+    ],
+    "follow": [
+      {
+        "name": "clinical trials",
+        "paid": ""
+      },
+      {
+        "name": "health research",
+        "paid": ""
+      },
+      {
+        "name": "medical research",
+        "paid": ""
+      },
+      {
+        "name": "cancer screening",
+        "paid": ""
+      },
+      {
+        "name": "breast cancer",
+        "paid": ""
+      },
+      {
+        "name": "lung cancer",
+        "paid": ""
+      },
+      {
+        "name": "Task Force on Preventive Health Care",
+        "paid": ""
+      },
+      {
+        "name": "ADHD",
+        "paid": ""
+      },
+      {
+        "name": "vitamin D",
+        "paid": ""
+      },
+      {
+        "name": "heart disease",
+        "paid": ""
+      }
     ]
   }
 ]

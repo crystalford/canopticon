@@ -104,7 +104,7 @@ function gathered(d: StoryDesk): string {
     rows.push(
       line(
         at(s, "video"),
-        `${n(d.video.count)}${d.video.more ? "+" : ""} moments on video`,
+        `${n(d.video.count)}${d.video.more ? "+" : ""} ${d.video.count === 1 ? "moment" : "moments"} on video`,
         `In ${many(d.video.recordings, "recording")}${since(d.video.since)}`,
       ),
     );
@@ -136,7 +136,7 @@ function gathered(d: StoryDesk): string {
     )
     .join(
       "",
-    )}</ul><form method="post" action="/op/stories/${esc(s.slug)}/names" class="stp-add"><label class="vh" for="stp-name">Another name</label><input id="stp-name" name="name" maxlength="60" placeholder="Another company or person" autocomplete="off"><button type="submit" class="btn">Add</button></form></details>`;
+    )}</ul><form method="post" action="/op/stories/${esc(s.slug)}/names" class="stp-add"><label class="vh" for="stp-name">Another name</label><input id="stp-name" name="name" maxlength="60" placeholder="Another name or subject" autocomplete="off"><button type="submit" class="btn">Add</button></form></details>`;
   return `<section class="adm-card stp-s" aria-labelledby="stp-g"><h2 id="stp-g">Gathered</h2>${rows.join("")}${names}</section>`;
 }
 
@@ -280,6 +280,7 @@ export function renderStoryList(a: {
     '<section class="adm-card fd-s"><div class="fd-h"><h2>That could not be read just now</h2></div><p class="fd-m">The record did not answer in time. Try again in a minute.</p></section>';
   const none = `<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing${name ? ` for ${esc(name)}` : ""}</h2></div><p class="fd-m">${list.part === "money" ? "The government's file uses legal names. If a company comes up empty, add its legal or older name on the story's page." : "Nothing in this part of the record names it."}</p></section>`;
   const back = `story:${s.slug}:${list.part}`;
+  const from = s.from ? ` It starts on ${longDate(s.from)}.` : "";
   let title = "";
   let about = "";
   let body = "";
@@ -299,7 +300,7 @@ export function renderStoryList(a: {
         : none;
   } else if (list.part === "house") {
     title = "Said in Question Period";
-    about = "Every question and answer that names one of them, from Hansard, newest first.";
+    about = `Every question and answer that names one of them, from Hansard, newest first.${from}`;
     const f = list.found;
     body = !f
       ? failed
@@ -312,8 +313,7 @@ export function renderStoryList(a: {
         : none;
   } else if (list.part === "video") {
     title = "Said on video";
-    about =
-      "Sentences in the recordings that name one of them, newest first. The words are from live captions, which can mishear.";
+    about = `Sentences in the recordings that name one of them, newest first. The words are from live captions, which can mishear.${from}`;
     const f = list.found;
     body = !f
       ? failed

@@ -2379,7 +2379,7 @@ app.get("/admin/clips/stories", async (c) => {
           .filter((v) => v.story.follow?.length)
           .map((v) => ({
             story: v.story,
-            about: `${v.pieces.length} pieces, ${v.clips.length} ${v.clips.length === 1 ? "clip" : "clips"} on the site`,
+            about: `${v.pieces.length} ${v.pieces.length === 1 ? "piece" : "pieces"}${v.clips.length ? ` and ${v.clips.length} ${v.clips.length === 1 ? "clip" : "clips"}` : ""} on the site`,
           })),
       ),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
@@ -2428,9 +2428,9 @@ app.get(
       part === "money"
         ? { part, found: await inTime(paidTo(c.env, by)) }
         : part === "house"
-          ? { part, found: await inTime(saidInHouse(c.env, by, "")) }
+          ? { part, found: await inTime(saidInHouse(c.env, by, "", undefined, story.from)) }
           : part === "video"
-            ? { part, found: await inTime(saidOnVideo(c.env, by, "")) }
+            ? { part, found: await inTime(saidOnVideo(c.env, by, "", story.from)) }
             : part === "research"
               ? {
                   part,
