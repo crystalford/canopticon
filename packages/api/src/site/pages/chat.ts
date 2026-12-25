@@ -46,9 +46,11 @@ const page = (title: string, path: string, body: string) =>
 
 const STARTS: Array<[string, string]> = [
   ["Write a piece", "Write a piece about "],
-  ["Change what leads the front page", "Lead the front page with "],
-  ["Change a title", "Change the title of "],
-  ["Change a photo", "Find a better photo for "],
+  ["Research a question", "Research this: "],
+  ["Test a claim", "Test this claim: "],
+  ["Read a document", "Read "],
+  ["Change the front page", "Lead the front page with "],
+  ["Change a title or photo", "Change the title of "],
 ];
 
 const FIELD_WORDS = {
@@ -63,32 +65,69 @@ const titleAt = (route: string) => {
   return e ? shown(e).title : route;
 };
 
+/** Something he uploaded that waits for a decision. */
+export type WaitingUpload = { title: string; about: string };
+/** Work begun before there was a chat for it. */
+export type OlderWork = {
+  href: string;
+  title: string;
+  what: string;
+  cents: number;
+  updatedAt: string;
+};
+const LISTED = 8;
+
 export function renderChatHome(a: {
   chats: Chat[];
+  older?: OlderWork[];
   waiting: Change[];
+  uploads?: WaitingUpload[];
   monthCents: number;
   /** How Claude is reached, or null when it is not connected. */
   route: "gateway" | "anthropic" | null;
   error?: string | undefined;
 }): string {
-  const waiting = a.waiting
-    .map((c) => {
-      const e = c.edits[0];
-      if (!e) return "";
-      return `<a href="/admin/chat/${esc(c.chatId)}" class="ac-row"><span><b>${esc(e.says)}</b><span>${esc(FIELD_WORDS[e.field])}${e.field === "lead" ? "" : `, ${esc(titleAt(e.route))}`}${c.edits.length > 1 ? `, and ${c.edits.length - 1} more` : ""}</span></span><span class="btn sm">Look</span></a>`;
-    })
-    .join("");
-  const chats = a.chats
-    .map(
-      (c) =>
-        `<a href="/admin/chat/${esc(c.id)}" class="ac-row"><span><b>${esc(c.title)}</b><span>${esc(day(c.updatedAt))}, ${cost(c.cents)}</span></span></a>`,
-    )
-    .join("");
+  const row = (href: string, title: string, about: string, act = "") =>
+    `<a href="${esc(href)}" class="ac-row"><span><b>${esc(title)}</b><span>${esc(about)}</span></span>${act ? `<span class="btn sm">${act}</span>` : ""}</a>`;
+  const changes = a.waiting.flatMap((c) => {
+    const e = c.edits[0];
+    if (!e) return [];
+    const where = e.field === "lead" ? "" : `, ${titleAt(e.route)}`;
+    const more = c.edits.length > 1 ? `, and ${c.edits.length - 1} more` : "";
+    return [
+      row(`/admin/chat/${c.chatId}`, e.says, `${FIELD_WORDS[e.field]}${where}${more}`, "Look"),
+    ];
+  });
+  const uploads = (a.uploads ?? []).slice(0, 4);
+  const rest = (a.uploads ?? []).length - uploads.length;
+  const waiting = [
+    ...changes,
+    ...uploads.map((u) => row("/admin/uploads", u.title, u.about, "Open")),
+    ...(rest > 0 ? [row("/admin/uploads", `${rest} more uploads`, "Waiting for you", "Open")] : []),
+  ].join("");
+  // One list, whichever door the work came in by.
+  const all = [
+    ...a.chats.map((c) => ({
+      href: `/admin/chat/${c.id}`,
+      title: c.title,
+      about: c.working ? "Working now" : `${day(c.updatedAt)}, ${cost(c.cents)}`,
+      at: c.updatedAt,
+    })),
+    ...(a.older ?? []).map((o) => ({
+      href: o.href,
+      title: o.title,
+      about: `${o.what[0]?.toUpperCase()}${o.what.slice(1)}, ${day(o.updatedAt)}, ${cost(o.cents)}`,
+      at: o.updatedAt,
+    })),
+  ].sort((x, y) => y.at.localeCompare(x.at));
+  const rows = all.map((x) => row(x.href, x.title, x.about));
+  const older = rows.slice(LISTED);
+  const chats = `${rows.slice(0, LISTED).join("")}${older.length ? `<details class="ac-more"><summary>${older.length} older</summary>${older.join("")}</details>` : ""}`;
   const billed =
     a.route === "gateway"
       ? "Billed to your Cloudflare account."
       : a.route === "anthropic"
-        ? "Billed to your own Anthropic key."
+        ? "Claude is billed to your own key."
         : "";
   return page(
     "Chat",
@@ -97,7 +136,7 @@ export function renderChatHome(a: {
       a.route
         ? `${box("/op/chat/start", "Say it in your own words", true)}<div class="ac-starts" data-ac-starts hidden>${STARTS.map(([name, text]) => `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`).join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${waiting ? `<section class="ac-list"><h2>Waiting for you to publish</h2>${waiting}</section>` : ""}${chats ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note">It can write a piece with you, and change what leads the front page or a piece's title, line or photo. For web research, go to <a href="/admin/write">Writing</a>. ${a.route ? `${billed} ${cost(a.monthCents)} this month.` : ""}</p></div>`,
+    }${waiting ? `<section class="ac-list"><h2>Waiting for you</h2>${waiting}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note"><a href="/admin/uploads">All your uploads</a>${a.route ? `. ${cost(a.monthCents)} spent here this month. ${billed}` : ""}</p></div>`,
   );
 }
 
@@ -187,38 +226,99 @@ function pieceLog(p: PieceState): string {
     else if (i.who === "claude") out.push(`<div class="ac-it">${prose(i.text)}</div>`);
     else
       out.push(
-        `<p class="ac-prop">It suggests an entry for the Lexicon: ${esc(i.text)} <a href="/admin/write/${esc(p.draft.id)}">Look at it in Writing</a></p>`,
+        (i.toolUseId && p.cards.get(i.toolUseId)) || `<p class="ac-prop">${esc(i.text)}</p>`,
       );
   }
   flush();
   return out.join("");
 }
 
-/** Where the piece stands, with its buttons. Nothing before there is a page. */
+/** Where the work stands, with its buttons. Nothing before there is a page. */
 function pieceCard(p: PieceState, chat: Chat): string {
   const d = p.draft;
+  const base = `/op/write/${esc(d.id)}`;
+  const to = (action: string, label: string, primary = false) =>
+    `<button type="submit" class="btn${primary ? " primary" : ""}" formaction="${action}">${label}</button>`;
+  const read = `<a class="btn ac-read" href="/admin/write/${esc(d.id)}/preview" target="_blank" rel="noopener">${d.kind === "read" ? "See what it found" : "Read it"}</a>`;
+  const card = (
+    kind: string,
+    title: string,
+    line: string,
+    why: string,
+    buttons: string,
+    foot: string,
+    after = "",
+  ) =>
+    `<div class="ac-ch" id="piece"><form method="post"><div class="ac-ed"><h3>${kind}</h3><p class="now">${esc(title)}</p>${line ? `<p class="ac-dek">${line}</p>` : ""}</div>${why}<div class="ac-act">${buttons}${read}<span class="ac-c">${foot}</span></div></form>${after}</div>`;
+  if (d.kind === "read") {
+    if (!p.read?.readId) return "";
+    const on = `/op/read/${esc(p.read.readId)}`;
+    return card(
+      "What it found",
+      d.meta.title?.replace(/^Read: /, "") ?? "The document",
+      p.read.receipt,
+      "",
+      p.read.shown
+        ? `<span class="ac-live">${TICK}On the document's page</span>${to(`${on}/hide`, "Take it off")}`
+        : to(`${on}/show`, "Show it on the document's page", true),
+      cost(chat.cents),
+    );
+  }
   if (!d.body.trim()) return "";
+  const research = d.kind === "research";
   const words = d.body
     .replace(/<[^>]+>/g, " ")
     .split(/\s+/)
     .filter(Boolean).length;
-  const act = (name: string, label: string, primary = false) =>
-    `<button type="submit" class="btn${primary ? " primary" : ""}" formaction="/op/chat/${esc(chat.id)}/piece/${name}">${label}</button>`;
   const ready = !p.problems.length;
+  const foot = `${words.toLocaleString("en-CA")} words, ${cost(chat.cents)}`;
+  const stop = research
+    ? "Before it can be kept"
+    : p.live
+      ? "Before the changes can be published"
+      : "Before it can be published";
+  const why = p.problems.length
+    ? `<div class="ac-ed"><h3>${stop}</h3><ul class="ac-why">${p.problems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn ac-fix" data-ac-ask="${esc(`Fix what keeps this from ${research ? "Admin" : "publishing"}:\n${p.problems.map((x) => `- ${x}`).join("\n")}`)}">Ask it to fix this</button></div>`
+    : "";
+  if (research) {
+    const kept = d.meta.savedAs;
+    const pages = p.research?.pages ?? 0;
+    // Kept, it waits with the uploads; publishing it is a decision there.
+    const buttons = `${kept ? `<span class="ac-live">${TICK}In your uploads</span>` : ""}${ready ? to(`${base}/save`, kept && p.research?.update ? "Update it there" : "Keep it", !kept) : ""}${kept ? `${to(`${base}/article`, "Write a piece from it", true)}<a class="btn" href="/admin/uploads">Publish it</a>` : ""}`;
+    const deeper =
+      d.body.trim().length >= 400
+        ? `<form method="post" class="ac-next">${to(`${base}/deepen?with=free`, "Go deeper")}${to(`${base}/deepen?with=claude`, "Go deeper with Claude")}</form>`
+        : "";
+    return card(
+      d.meta.mode === "thesis" ? "The verdict" : "The report",
+      d.meta.title || "Untitled",
+      esc(`${pages} ${pages === 1 ? "page" : "pages"} read on the web`),
+      why,
+      buttons,
+      foot,
+      deeper,
+    );
+  }
+  const own = `/op/chat/${esc(chat.id)}/piece`;
   const route = p.live ? `/articles/${p.live.slug}` : "";
   const buttons = p.live
-    ? `<span class="ac-live">${TICK}Live on the site</span>${p.live.changed && ready ? act("publish", "Publish the changes", true) : ""}${act("down", "Take it down")}<a class="btn" href="${esc(route)}?fresh=1">See it</a>`
+    ? `<span class="ac-live">${TICK}Live on the site</span>${p.live.changed && ready ? to(`${own}/publish`, "Publish the changes", true) : ""}${to(`${own}/down`, "Take it down")}<a class="btn" href="${esc(route)}?fresh=1">See it</a>`
     : ready
-      ? act("publish", "Publish", true)
+      ? to(`${own}/publish`, "Publish", true)
       : "";
   // A piece written here has no photograph; the site's chat can find one.
   const photo = p.live
     ? `<form method="post" action="/op/chat/start" enctype="multipart/form-data" class="ac-next"><input type="hidden" name="text" value="${esc(`Find a photo for ${route}`)}" /><button type="submit" class="btn">Find a photo for it</button></form>`
     : "";
-  const why = p.problems.length
-    ? `<div class="ac-ed"><h3>${p.live ? "Before the changes can be published" : "Before it can be published"}</h3><ul class="ac-why">${p.problems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn ac-fix" data-ac-ask="${esc(`Fix what keeps this from publishing:\n${p.problems.map((x) => `- ${x}`).join("\n")}`)}">Ask it to fix this</button></div>`
-    : "";
-  return `<div class="ac-ch" id="piece"><form method="post"><div class="ac-ed"><h3>The piece</h3><p class="now">${esc(d.meta.title || "Untitled")}</p>${d.meta.dek ? `<p class="ac-dek">${esc(d.meta.dek)}</p>` : ""}</div>${why}<div class="ac-act">${buttons}<a class="btn ac-read" href="/admin/write/${esc(d.id)}/preview" target="_blank" rel="noopener">Read it</a><span class="ac-c">${words.toLocaleString("en-CA")} words, ${cost(chat.cents)}</span></div></form>${photo}</div>`;
+  return card(
+    "The piece",
+    d.meta.title || "Untitled",
+    d.meta.dek ? esc(d.meta.dek) : "",
+    why,
+    buttons,
+    foot,
+    photo,
+  );
 }
 
 export function renderChat(a: {
@@ -230,6 +330,7 @@ export function renderChat(a: {
   /** The piece this chat is writing. */
   piece?: PieceState | null;
   error?: string | undefined;
+  done?: string | undefined;
 }): string {
   const piece = a.piece ?? null;
   const said = a.messages
@@ -246,9 +347,24 @@ export function renderChat(a: {
   const send = `/op/chat/${esc(a.chat.id)}/send`;
   const again = `<form method="post" action="${send}" class="ac-again" data-ac-again${a.start ? " hidden" : ""}><p>${piece?.items.length ? "It stopped before it finished." : "This one was not answered."}</p><button type="submit" class="btn">${piece?.items.length ? "Go on" : "Try again"}</button></form>`;
   const last = [...a.changes].reverse().find((c) => c.status === "waiting");
+  const drawn = !!piece && (piece.draft.kind === "read" || !!piece.draft.body.trim());
+  const shownAs =
+    piece?.draft.kind === "article"
+      ? piece.live
+        ? piece.live.changed
+          ? "Changes not live"
+          : "Live"
+        : "Not live"
+      : "Private";
+  const heading =
+    piece?.draft.kind === "read"
+      ? "What it found"
+      : piece?.draft.kind === "research"
+        ? "The report"
+        : "As it would look";
   const side = piece
-    ? piece.draft.body.trim()
-      ? `<aside class="ac-side" aria-label="The piece"><div class="ac-side-h"><b>${piece.live && !piece.live.changed ? "The piece" : "As it would look"}</b><span>${piece.live ? (piece.live.changed ? "Changes not live" : "Live") : "Not live"}</span></div><div class="ac-frame"><iframe src="/admin/write/${esc(piece.draft.id)}/preview" title="The piece" loading="lazy" data-ac-piece></iframe></div></aside>`
+    ? drawn
+      ? `<aside class="ac-side" aria-label="${heading}"><div class="ac-side-h"><b>${heading}</b><span>${shownAs}</span></div><div class="ac-frame"><iframe src="/admin/write/${esc(piece.draft.id)}/preview" title="${heading}" loading="lazy" data-ac-piece></iframe></div></aside>`
       : ""
     : last
       ? `<aside class="ac-side" aria-label="The page as it would look"><div class="ac-side-h"><b>As it would look</b><span>Not live</span></div><div class="ac-frame"><iframe src="/admin/chat/change/${esc(last.id)}/preview#fp-new" title="The page as it would look" loading="lazy" data-ac-frame></iframe></div></aside>`
@@ -256,7 +372,7 @@ export function renderChat(a: {
   return page(
     a.chat.title,
     `/admin/chat/${a.chat.id}`,
-    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin/chat" class="btn sm">New chat</a></div><div class="ac-log" data-ac-log aria-live="polite">${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${log}${piece && !working ? pieceCard(piece, a.chat) : ""}${working ? '<div class="ac-wait" data-ac-poll>Working…</div>' : ""}${open ? again : ""}</div>${box(send, piece?.draft.body.trim() ? "Ask for a change to the piece" : "Reply")}</section>${side}</div>`,
+    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin/chat" class="btn sm">New chat</a></div><div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat) : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : piece?.draft.kind === "research" && drawn ? "Ask for a change to the report" : "Reply")}</section>${side}</div>`,
   );
 }
 
@@ -294,6 +410,7 @@ function label(){var n=file.files.length;names.textContent=!n?"Add a file":n===1
 if(file){file.addEventListener("change",label);label();}
 if(!root){if(form)form.addEventListener("submit",function(e){if(!box.value.trim()&&!file.files.length){e.preventDefault();return;}form.classList.add("busy");});return;}
 var log=root.querySelector("[data-ac-log]"),url=root.getAttribute("data-ac"),busy=false;
+function stopper(w){var b=d.createElement("button");b.type="button";b.className="btn sm ac-stop";b.textContent="Stop";b.onclick=function(){b.disabled=true;b.textContent="Stopping…";fetch(url.replace(/send$/,"stop"),{method:"POST"});};w.parentNode.insertBefore(b,w.nextSibling);return b;}
 function add(cls,text){var n=d.createElement("div");n.className=cls;n.textContent=text;log.appendChild(n);return n;}
 function down(){var l=log.lastElementChild;if(l)l.scrollIntoView({block:"nearest"});}
 function again(){location.replace(location.pathname);}
@@ -306,12 +423,12 @@ var card=d.getElementById("piece");if(card)card.hidden=true;
 var text=data&&data.get("text");if(data)add("ac-me",text||"Added a file");
 var w=add("ac-wait","Looking…");down();
 var problem="",started=false;
-function fail(m,kept){busy=false;form.classList.remove("busy");w.className="ac-bad";w.textContent=m;if(kept||!data){var b=d.createElement("button");b.type="button";b.className="btn";b.textContent="Try again";b.onclick=function(){w.remove();run(null);};w.appendChild(b);}else{box.value=text;}down();}
+function fail(m,kept){var sb=log.querySelector(".ac-stop");if(sb)sb.remove();busy=false;form.classList.remove("busy");w.className="ac-bad";w.textContent=m;if(kept||!data){var b=d.createElement("button");b.type="button";b.className="btn";b.textContent="Try again";b.onclick=function(){w.remove();run(null);};w.appendChild(b);}else{box.value=text;}down();}
 fetch(url,{method:"POST",headers:{accept:"application/x-ndjson"},body:data||new FormData()}).then(function(r){
 if(!r.ok||!r.body)throw new Error("The site did not answer ("+r.status+").");
 started=true;
 var rd=r.body.getReader(),dec=new TextDecoder(),buf="",t0=Date.now();
-var clock=setInterval(function(){if(!w.isConnected){clearInterval(clock);return;}if(Date.now()-t0>25000&&!w.querySelector("span")){var n=d.createElement("span");n.textContent="You can leave this page. It keeps going.";w.appendChild(n);}},3000);
+var clock=setInterval(function(){if(!w.isConnected){clearInterval(clock);return;}if(Date.now()-t0>25000&&!w.querySelector("span")){var n=d.createElement("span");n.textContent="You can leave this page. It keeps going.";w.appendChild(n);if(!log.querySelector(".ac-stop"))stopper(w);}},3000);
 function step(){return rd.read().then(function(x){
 if(x.done){clearInterval(clock);return;}buf+=dec.decode(x.value,{stream:true});var ls=buf.split("\\n");buf=ls.pop();
 ls.forEach(function(l){if(!l.trim())return;var e=JSON.parse(l);if(e.type==="did"){var keep=w.querySelector("span");w.textContent=e.text;if(keep)w.appendChild(keep);down();}if(e.type==="error")problem=e.message;});
@@ -332,7 +449,7 @@ if(fr){var wide=fr.hasAttribute("data-ac-piece")?760:1180;var fit=function(){var
 var fix=log.querySelector("[data-ac-ask]");
 if(fix)fix.addEventListener("click",function(){var f=new FormData();f.set("text",fix.getAttribute("data-ac-ask"));run(f);});
 var p=log.querySelector("[data-ac-poll]");
-if(p){poll(p);down();}
+if(p){stopper(p);poll(p);down();}
 else if(root.hasAttribute("data-ac-go")){history.replaceState(null,"",location.pathname);run(null);}
 else if(log.children.length>3&&!location.hash)form.scrollIntoView({block:"end"});
 })();`;

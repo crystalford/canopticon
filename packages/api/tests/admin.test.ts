@@ -167,7 +167,7 @@ describe("the Admin page", () => {
     );
     expect(off).toContain('name="decided" value="1"');
     // On: they come back, each with Undo.
-    const on = renderAdmin(model, {}, new Map(), { drafts: [], decided: true });
+    const on = renderAdmin(model, {}, new Map(), { decided: true });
     expect(on).toContain('aria-pressed="true"');
     expect(on).toContain('action="/op/admin/p1/unpublish"');
     expect(on).toContain('action="/op/admin/p2/undo"');
@@ -208,7 +208,7 @@ describe("the Admin page", () => {
         },
       ],
     });
-    const res = await app.fetch(await signedIn("/admin/write"), envWith(db));
+    const res = await app.fetch(await signedIn("/admin/uploads"), envWith(db));
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("From D1");
@@ -265,7 +265,7 @@ describe("Admin's buttons", () => {
       topic: "Housing",
     });
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toMatch(/^\/admin\/write\?done=Published/);
+    expect(res.headers.get("location")).toMatch(/^\/admin\/uploads\?done=Published/);
     expect(calls.some((c) => /SET publication_status = 'published'/.test(c.sql))).toBe(true);
     const meta = calls.find((c) => /json_set/.test(c.sql));
     // "Housing" was a topic before the seven fields; it files under its field.
@@ -305,7 +305,7 @@ describe("Admin's buttons", () => {
       await signedIn("/op/admin/nope/publish", { method: "POST", body: new URLSearchParams({}) }),
       envWith(db),
     );
-    expect(res.headers.get("location")).toMatch(/^\/admin\/write\?error=/);
+    expect(res.headers.get("location")).toMatch(/^\/admin\/uploads\?error=/);
     expect(calls.some((c) => /^UPDATE/i.test(c.sql.trim()))).toBe(false);
     // And the lookup itself is the own-uploads guard.
     expect(calls.find((c) => /FROM pieces\s+WHERE id = \?/.test(c.sql))?.sql).toContain(
@@ -314,7 +314,7 @@ describe("Admin's buttons", () => {
   });
 });
 
-describe("the desk's left column", () => {
+describe("the uploads page", () => {
   const draft = (over: Partial<Draft> = {}): Draft =>
     ({
       id: "d1",
@@ -328,37 +328,6 @@ describe("the desk's left column", () => {
       ...over,
     }) as Draft;
 
-  it("keeps one list: under way first, finished folded into Done, unused left out", () => {
-    const html = renderAdmin(empty, {}, new Map(), {
-      drafts: [
-        draft(),
-        draft({ id: "d2", meta: { title: "Saved one", savedAs: "x" } }),
-        draft({
-          id: "d3",
-          kind: "article",
-          meta: { title: "Live one" },
-          status: "published",
-        }),
-        draft({
-          id: "d4",
-          meta: { title: "Untouched", mode: "thesis" },
-          usage: { cents: 0 } as Draft["usage"],
-        }),
-      ],
-    });
-    expect(html).toContain('href="/admin/write/d1"');
-    expect(html).toContain("Research · in progress · 8 Nov");
-    // Opened and never used: it leads nowhere, so it is not listed.
-    expect(html).not.toContain("Untouched");
-    expect(html).toMatch(/Your work <span>1<\/span>/);
-    // Finished work is one click away, in place.
-    expect(html).toMatch(
-      /<details class="desk-more"><summary>Done · 2<\/summary>[\s\S]*Saved one[\s\S]*Live one/,
-    );
-    // No projects on the desk.
-    expect(html).not.toContain("Projects");
-  });
-
   it("says what a read found and what needs you", () => {
     const row = draftRow(draft({ id: "r1", kind: "read", meta: { title: "Read: Whey" } }), {
       kept: 27,
@@ -371,32 +340,13 @@ describe("the desk's left column", () => {
     expect(row.finished).toBe(false);
   });
 
-  it("keeps the conversations on Writing, inside the Admin frame", async () => {
+  it("is reached from the chat, and the old address still leads there", async () => {
     const { db } = makeDb();
-    const res = await app.fetch(await signedIn("/admin/write"), envWith(db));
-    expect(res.status).toBe(200);
-    const html = await res.text();
-    expect(html).toContain("data-desk");
-    expect(html).toContain('<a href="/admin/write" class="adm-l on" aria-current="page"');
-  });
-
-  it("has one composer that guesses the kind with the server's rules", () => {
-    const html = renderAdmin(empty, {}, new Map(), { drafts: [], engine: "team:flash" });
-    expect(html).toContain('action="/op/admin/start" enctype="multipart/form-data"');
-    expect(html).toContain('data-kinds="[[&quot;thesis&quot;');
-    for (const k of ["research", "article", "read", "thesis"])
-      expect(html).toContain(`data-cmp-make="${k}"`);
-    expect(html).toContain('<option value="team:flash" selected');
-  });
-
-  it("shows this month's spend when it is known", () => {
-    const html = renderAdmin(empty, { claude: true }, new Map(), { drafts: [], monthCents: 319 });
-    expect(html).toContain("$3.19 in conversations this month");
-    // A working page: full-width header, no footer.
-    expect(html).toContain('<body class="app">');
-    expect(html).toContain('<div class="hd wide">');
-    expect(html).not.toContain('<footer class="ft">');
-    expect(html).toContain("Claude connected");
+    const old = await app.fetch(await signedIn("/admin/write?done=Kept"), envWith(db));
+    expect(old.status).toBe(302);
+    expect(old.headers.get("location")).toBe("/admin/uploads?done=Kept");
+    const res = await app.fetch(await signedIn("/admin/uploads"), envWith(db));
+    expect(await res.text()).toContain('<a href="/admin/chat" class="adm-l on"');
   });
 });
 

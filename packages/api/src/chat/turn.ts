@@ -21,7 +21,7 @@ const CAP_CENTS = 40;
 const TITLE_MAX = 90;
 const LINE_MAX = 150;
 
-const HOW = `You are the chat inside Admin at Canopticon, an independent research publication by Chris Telford. He asks for changes to the site in plain words and you make them ready. He reads on a phone.
+const HOW = `You are the chat inside Admin at Canopticon, an independent research publication by Chris Telford. He says in plain words what he wants: something written, looked up or read, or a change to the site. He reads on a phone.
 
 WHAT YOU CAN CHANGE
 - lead: which piece stands at the top of the front page. It stays until he changes it. "newest" goes back to the newest news piece leading by itself.
@@ -30,12 +30,17 @@ WHAT YOU CAN CHANGE
 - photo: a piece's photograph, chosen from the photographs already on the site.
 "original" for a title, line or photo goes back to what the piece was made with.
 
-WRITING
-- When he asks for a new piece (an article, an essay, a brief, something written from a report), call start_piece. The writer takes over this chat from there: it reads the record, gives him the points first, and writes the page. Do not write any of it yourself, and do not ask questions first: the writer asks.
-- When he asks to go on with a piece he already started, find it with find_drafts and call open_piece. The writer takes over the same way.
-- A piece written outside this chat and Writing cannot be edited here yet, only its title, line and photograph where it is listed. If he wants the text of one changed, say so.
+WRITING AND RESEARCH
+Each of these hands this chat to the one who does it, who answers him from then on. Do none of it yourself, and do not ask questions first: they ask.
+- start "piece": an article, essay or brief written from what Canopticon already holds, or from a report he added.
+- start "research": a question that needs the web. It searches, reads the pages in full and writes a report, about twenty minutes.
+- start "claim": a claim to test. It builds the case for and against and gives a verdict.
+- read_document: a close reading of one document he added or that is on the site: its figures, findings and questions, laid out to keep or drop. Find it with find_documents first, unless his message gives its id.
+- open: go on with work he already started. Find it with find_work first.
+When he adds a file and says only that, or asks what is in it, use read_document. When he adds one and asks for a piece, start "piece".
+A piece written outside this chat cannot have its text edited here yet, only its title, line and photograph where it is listed. If he wants the text of one changed, say so.
 
-You cannot do anything else yet: publish an upload, run web research, cut or post clips, add a new photograph. If he asks for one of those, say in a sentence that this chat does not do it yet and where it is done: Writing (/admin/write), Clips (/admin/clips), Studio (/admin/productions), Records (/admin/records), Send out (/admin/share), Settings (/admin/settings).
+You cannot do anything else yet: publish an upload, cut or post clips, search federal payments or recordings, add a new photograph. If he asks for one of those, say in a sentence that this chat does not do it yet and where it is done: Uploads (/admin/uploads), Clips (/admin/clips), Footage (/admin/clips/library), Studio (/admin/productions), Records (/admin/records), Send out (/admin/share), Settings (/admin/settings).
 
 HOW YOU WORK
 - Look before you propose. Read a piece before you write a title or line for it. Look at the photographs before you choose one.
@@ -86,23 +91,46 @@ const TOOLS = [
     },
   },
   {
-    name: "start_piece",
+    name: "start",
     description:
-      'Start a new piece. The writer takes over the chat with what Chris said. writer is "usual" unless he asks for Claude to write it, which costs more.',
+      'Hand the chat to the writer or the researcher with what Chris said. who is "usual" unless he asks for Claude to do it, which costs more.',
     input_schema: {
       type: "object",
-      properties: { writer: { type: "string", enum: ["usual", "claude"] } },
-      required: ["writer"],
+      properties: {
+        what: { type: "string", enum: ["piece", "research", "claim"] },
+        who: { type: "string", enum: ["usual", "claude"] },
+      },
+      required: ["what", "who"],
     },
   },
   {
-    name: "find_drafts",
-    description: "The pieces Chris has started, newest first, with their ids.",
+    name: "find_documents",
+    description:
+      "Find a document by words in its title: research on the site, and what he has uploaded.",
+    input_schema: {
+      type: "object",
+      properties: { query: { type: "string" } },
+      required: ["query"],
+    },
+  },
+  {
+    name: "read_document",
+    description: "Hand the chat to a close reading of one document, by its id.",
+    input_schema: {
+      type: "object",
+      properties: { id: { type: "string" }, who: { type: "string", enum: ["usual", "claude"] } },
+      required: ["id", "who"],
+    },
+  },
+  {
+    name: "find_work",
+    description:
+      "The pieces, research and readings Chris has started, newest first, with their ids.",
     input_schema: { type: "object", properties: {} },
   },
   {
-    name: "open_piece",
-    description: "Go on with a piece he started, by its id from find_drafts.",
+    name: "open",
+    description: "Go on with work he started, by its id from find_work.",
     input_schema: {
       type: "object",
       properties: { id: { type: "string" } },
@@ -157,6 +185,7 @@ function ranked<T>(list: T[], query: string, text: (x: T) => [string, string], l
     .map((r) => r.x);
 }
 
+const whoOf = (x: unknown): Who => (x === "claude" ? "claude" : "usual");
 const itemAt = (route: string) => catalog().find((i) => i.route === route);
 const lineOf = (route: string): string => {
   const e = itemAt(route)?.entry;
@@ -320,11 +349,18 @@ const OUTCOME = {
   replaced: "replaced by a later proposal",
 } as const;
 
-/** The pieces he has started, and how a chat is joined to one. */
+export type StartWhat = "piece" | "research" | "claim";
+type Who = "usual" | "claude";
+/** The work he has started, and how a chat is joined to one. */
 export interface Pieces {
-  list(): Promise<Array<{ id: string; title: string; live: boolean; updatedAt: string }>>;
-  start(writer: "usual" | "claude"): Promise<void>;
-  /** False when there is no such piece. */
+  list(): Promise<
+    Array<{ id: string; what: string; title: string; done: boolean; updatedAt: string }>
+  >;
+  documents(): Promise<Array<{ id: string; title: string; about: string }>>;
+  start(what: StartWhat, who: Who): Promise<void>;
+  /** The first message for the reader, or null when it may not be read. */
+  read(id: string, who: Who): Promise<string | null>;
+  /** False when there is no such work. */
   open(id: string): Promise<boolean>;
 }
 
@@ -422,27 +458,56 @@ export async function runChat(a: {
             )
               .map((x) => `- ${x.photo.name}: ${x.photo.shows} ${x.photo.alt}. Used by ${x.route}`)
               .join("\n") || "No photograph on the site matches.";
-        } else if (u.name === "find_drafts") {
-          note("Looked through the pieces you started");
+        } else if (u.name === "find_work") {
+          note("Looked through what you have started");
           answer =
             ((await a.pieces?.list()) ?? [])
               .map(
                 (d) =>
-                  `- ${d.id}: ${d.title} (${d.live ? "published" : "not published"}, ${d.updatedAt.slice(0, 10)})`,
+                  `- ${d.id}: ${d.what}, ${d.title} (${d.done ? "finished" : "not finished"}, ${d.updatedAt.slice(0, 10)})`,
               )
-              .join("\n") || "He has not started any.";
-        } else if (u.name === "start_piece" && a.pieces) {
-          await a.pieces.start(u.input.writer === "claude" ? "claude" : "usual");
-          note("Started a piece");
-          await finish("");
-          return { brief: asked.join("\n\n") };
-        } else if (u.name === "open_piece" && a.pieces) {
+              .join("\n") || "He has not started anything.";
+        } else if (u.name === "find_documents") {
+          note("Looked for the document");
+          answer =
+            ranked(
+              (await a.pieces?.documents()) ?? [],
+              String(u.input.query ?? ""),
+              (d) => [d.title, d.about],
+              12,
+            )
+              .map((d) => `- ${d.id}: ${d.title} (${d.about})`)
+              .join("\n") || "No document matches.";
+        } else if (u.name === "start" && a.pieces) {
+          const what = (["piece", "research", "claim"] as const).find((w) => w === u.input.what);
+          if (what) {
+            await a.pieces.start(what, whoOf(u.input.who));
+            note(
+              what === "piece"
+                ? "Started a piece"
+                : what === "claim"
+                  ? "Started testing the claim"
+                  : "Started the research",
+            );
+            await finish("");
+            return { brief: asked.join("\n\n") };
+          }
+          answer = "what is one of piece, research or claim.";
+        } else if (u.name === "read_document" && a.pieces) {
+          const first = await a.pieces.read(String(u.input.id ?? ""), whoOf(u.input.who));
+          if (first) {
+            note("Opened the document");
+            await finish("");
+            return { brief: `${asked[asked.length - 1] ?? ""}\n\n${first}`.trim() };
+          }
+          answer = "That document is not there, or is held private. Use find_documents.";
+        } else if (u.name === "open" && a.pieces) {
           if (await a.pieces.open(String(u.input.id ?? ""))) {
-            note("Opened the piece");
+            note("Opened it");
             await finish("");
             return { brief: asked[asked.length - 1] ?? "" };
           }
-          answer = "There is no such piece. Use find_drafts.";
+          answer = "There is no such work. Use find_work.";
         } else if (u.name === "propose_change") {
           const asked = Array.isArray(u.input.edits) ? u.input.edits : [];
           const { edits, problems } = await resolveEdits(asked, a.read);

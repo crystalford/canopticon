@@ -18,15 +18,13 @@ import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
 import { whoAmI } from "../clips/x";
 import { all, one } from "../lib/d1";
 import { resolveOperatorId } from "../public/data";
-import { claudeRoute, transcript } from "../write/agent";
+import { claudeRoute } from "../write/agent";
 import { draftArticle, draftMarkdown } from "../write/article";
 import { checkQuotes, draftQuotes } from "../write/check";
 import { d1Drafts } from "../write/drafts";
-import { CLAUDE, DEFAULT_ENGINE, defaultEngine, draftEngine, isWorkersAi } from "../write/engines";
-import { d1Entries } from "../write/entries";
-import { articleTopics, changedSince, latestVersion, publishProblems } from "../write/publish";
+import { articleTopics } from "../write/publish";
 import { START_READ, d1Reads } from "../write/read";
-import { checkReport, d1Sources, reportFile, reportProblems } from "../write/research";
+import { reportFile } from "../write/research";
 import { sourceTexts, sourceTitles } from "../write/sources";
 import { loadStoredKey } from "../write/stored-key";
 import { getSecret } from "../write/stored-key";
@@ -147,7 +145,7 @@ import {
   renderProposal,
   renderProposals,
 } from "./pages/proposals";
-import { receiptLine, renderReadBoard } from "./pages/read";
+import { renderReadBoard } from "./pages/read";
 import { renderSearch } from "./pages/search";
 import { renderSequence, sequenceJson, sequenceTwin } from "./pages/sequence";
 import { renderSettings } from "./pages/settings";
@@ -160,7 +158,7 @@ import { TAX_DEMO_SLUG, renderTaxDemo } from "./pages/tax-demo";
 import { renderTheories, theoriesMarkdown } from "./pages/theories";
 import { renderTheory } from "./pages/theory";
 import { renderTags, renderTopic } from "./pages/topic";
-import { PREVIEW_FLAG, proposalCard, renderEmptyPreview, renderWorkspace } from "./pages/write";
+import { PREVIEW_FLAG, renderEmptyPreview } from "./pages/write";
 import { photoFigure, photoFile, photoFor } from "./photos";
 import { SITE_JS } from "./script";
 import { shareModel } from "./share-data";
@@ -493,17 +491,32 @@ app.get("/admin/chat", async (c) => {
   const { renderChatHome } = await import("./pages/chat");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const store = userId ? chatStore(c.env, userId) : null;
-  const [chats, waiting, monthCents] = store
-    ? await Promise.all([
-        store.list().catch(() => []),
-        store.waiting().catch(() => []),
-        store.monthCents().catch(() => 0),
-      ])
-    : [[], [], 0];
+  const [chats, waiting, monthCents, desk] =
+    store && userId
+      ? await Promise.all([
+          store.list(60).catch(() => []),
+          store.waiting().catch(() => []),
+          store.monthCents().catch(() => 0),
+          adminModel(c.env, userId).catch(() => null),
+        ])
+      : [[], [], 0, null];
+  const { olderWork } = await import("../chat/piece");
+  const older = userId
+    ? await olderWork(c.env, userId, new Set(chats.flatMap((x) => x.draftId ?? []))).catch(() => [])
+    : [];
+  const uploads = [
+    ...(desk?.waiting ?? []).map((p) => ({
+      title: p.title,
+      about: p.sortedAs === "personal" ? "Uploaded, held private" : "Uploaded, not published",
+    })),
+    ...(desk?.failed ?? []).map((p) => ({ title: p.filename, about: "Could not be read" })),
+  ];
   return html(
     renderChatHome({
       chats,
+      older,
       waiting,
+      uploads,
       monthCents,
       route: claudeRoute(c.env),
       error: c.req.query("error"),
@@ -517,7 +530,7 @@ app.get("/admin/chat/:id{[a-f0-9]{16}}/state", async (c) => {
   const { chatStore } = await import("../chat/store");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const chat = userId ? await chatStore(c.env, userId).get(c.req.param("id")) : null;
-  return c.json({ working: !!chat?.working });
+  return c.json({ working: !!chat?.working, now: chat?.line ?? null });
 });
 
 app.get("/admin/chat/change/:id{[a-f0-9]{16}}/preview", async (c, next) => {
@@ -548,6 +561,7 @@ app.get("/admin/chat/:id{[a-f0-9]{16}}", async (c, next) => {
       piece,
       start: c.req.query("start") === "1",
       error: c.req.query("error"),
+      done: c.req.query("done"),
     }),
   );
 });
@@ -661,25 +675,16 @@ app.get("/admin/traffic", async (c) => {
 });
 
 // Writing: conversations with Claude, the composer, and uploads waiting.
-app.get("/admin/write", async (c) => {
-  if (!signedIn(c)) return html(signIn("/admin/write"), { status: 401 });
+// Your uploads: what waits for a decision, and what was decided (2026-12-24:
+// it was the right half of Writing, whose other half is Admin's chat).
+app.get("/admin/uploads", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/uploads"), { status: 401 });
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const model = userId
     ? await adminModel(c.env, userId)
     : { waiting: [], failed: [], kept: [], published: [] };
   // What each document's read found, on its card.
   const reads = userId ? await d1Reads(c.env, userId).latestAll() : new Map();
-  // The conversations in progress (the list never reads their text), the
-  // composer's engine, and this month's spend at list prices.
-  const drafts = userId
-    ? await d1Drafts(c.env, userId)
-        .list()
-        .catch(() => [])
-    : [];
-  const month = new Date().toISOString().slice(0, 7);
-  const monthCents = drafts
-    .filter((d) => d.createdAt.startsWith(month))
-    .reduce((n, d) => n + (d.usage.cents ?? 0), 0);
   return html(
     renderAdmin(
       model,
@@ -690,18 +695,13 @@ app.get("/admin/write", async (c) => {
         dedup: c.req.query("dedup"),
         error: c.req.query("error"),
         done: c.req.query("done"),
-        claude: !!claudeRoute(c.env),
       },
       reads,
-      {
-        drafts,
-        engine: userId ? await defaultEngine(c.env.DB, userId) : DEFAULT_ENGINE,
-        monthCents,
-        decided: c.req.query("decided") === "1",
-      },
+      { decided: c.req.query("decided") === "1" },
     ),
   );
 });
+app.get("/admin/write", (c) => c.redirect(`/admin/uploads${new URL(c.req.url).search}`, 302));
 
 // Settings: every connection and key in one place.
 app.get("/admin/settings", async (c) => {
@@ -832,103 +832,31 @@ app.get("/admin/claude", (c) =>
     : html(signIn("/admin/claude"), { status: 401 }),
 );
 
+// A conversation opens in Admin's chat, whichever door it came in by: one
+// begun in Writing, from a story, an event or a document's page (2026-12-24).
 app.get("/admin/write/:id", async (c, next) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const store = await workspaceStore(c);
   const d = store ? await store.get(c.req.param("id")).catch(() => null) : null;
-  if (!store || !d) return next();
-  const items = transcript(await store.messages(d.id));
-  // Which engine this conversation runs on; Workers AI needs no Claude key.
-  const engUid = await resolveOperatorId(c.env.DB).catch(() => null);
-  const eng = draftEngine(
-    d,
-    items.length ? CLAUDE : engUid ? await defaultEngine(c.env.DB, engUid) : DEFAULT_ENGINE,
-  );
-  const ready = isWorkersAi(eng) || !!claudeRoute(c.env);
-  if (d.kind === "read") {
-    const uid = (await resolveOperatorId(c.env.DB).catch(() => null)) ?? "";
-    const read = d.meta.readId ? await d1Reads(c.env, uid).get(d.meta.readId) : null;
-    const docId = d.meta.based_on?.[0] ?? "";
-    const title = (await sourceTitles(c.env, [docId])).get(docId) ?? docId;
-    return html(
-      renderWorkspace(
-        d,
-        items,
-        { total: 0, failed: [] },
-        {
-          hasKey: ready,
-          engine: eng,
-          route: claudeRoute(c.env),
-          read: {
-            receipt: read ? receiptLine(read) : "No read recorded",
-            docId,
-            readId: read?.id ?? "",
-            shown: read?.status === "shown",
-          },
-          // Read it was just pressed: the page sends the first message once.
-          autostart:
-            c.req.query("start") === "1" && !items.length ? START_READ(title, docId) : undefined,
-          flash: { error: c.req.query("error"), done: c.req.query("done") },
-        },
-      ),
-    );
+  if (!userId || !store || !d) return next();
+  const { chatStore } = await import("../chat/store");
+  const { draftTitle } = await import("../chat/piece");
+  const begun = (await store.messages(d.id)).length > 0;
+  const docId = d.kind === "read" ? (d.meta.based_on?.[0] ?? "") : "";
+  const seed = begun
+    ? null
+    : docId
+      ? START_READ((await sourceTitles(c.env, [docId])).get(docId) ?? docId, docId)
+      : (d.meta.seed ?? null);
+  const id = await chatStore(c.env, userId).forDraft(d.id, draftTitle(d), seed);
+  const q = new URLSearchParams();
+  for (const k of ["start", "error", "done"]) {
+    const v = c.req.query(k);
+    if (v && (k !== "start" || !begun)) q.set(k, v);
   }
-  if (d.kind === "research") {
-    const uid = (await resolveOperatorId(c.env.DB).catch(() => null)) ?? "";
-    const pages = await d1Sources(c.env, uid).texts(d.id);
-    const rcheck = checkReport(d.body, pages);
-    return html(
-      renderWorkspace(d, items, rcheck, {
-        hasKey: ready,
-        engine: eng,
-        route: claudeRoute(c.env),
-        research: {
-          problems: d.body.trim()
-            ? reportProblems(d, rcheck, articleTopics())
-            : ["Nothing is written yet."],
-          pages: pages.length,
-          savedAs: d.meta.savedAs,
-          update: !!d.meta.savedAs && !!d.meta.savedTitle && d.meta.savedTitle === d.meta.title,
-        },
-        flash: { error: c.req.query("error"), done: c.req.query("done") },
-        // Deepen opened it: the page sends the loose ends once.
-        autostart: c.req.query("start") === "1" && !items.length ? d.meta.seed : undefined,
-      }),
-    );
-  }
-  const quoted = draftQuotes(d.body).map((q) => q.doc);
-  const check = checkQuotes(d.body, await sourceTexts(c.env, quoted));
-  const userId = (await resolveOperatorId(c.env.DB).catch(() => null)) ?? "";
-  const live = await latestVersion(c.env, userId, d.id);
-  const problems = d.body.trim()
-    ? await publishProblems(c.env, userId, d)
-    : ["Nothing is written yet."];
-  const proposals = await d1Entries(c.env, userId).forDraft(d.id);
-  const propTitles = await sourceTitles(
-    c.env,
-    proposals.map((e) => e.data.doc),
-  );
-  const cards = new Map(
-    proposals
-      .filter((e) => e.toolUseId)
-      .map((e) => [e.toolUseId as string, proposalCard(e, d.id, propTitles.get(e.data.doc))]),
-  );
-  return html(
-    renderWorkspace(d, items, check, {
-      hasKey: ready,
-      engine: eng,
-      route: claudeRoute(c.env),
-      cards,
-      publish: { problems, live, changed: live ? changedSince(d, live) : true },
-      // "Write this" opened it: the page sends the brief once.
-      autostart: c.req.query("start") === "1" && !items.length ? d.meta.seed : undefined,
-      flash: {
-        published: c.req.query("published"),
-        error: c.req.query("error"),
-        done: c.req.query("done"),
-      },
-    }),
-  );
+  const at = c.req.query("published") ? "#piece" : "";
+  return c.redirect(`/admin/chat/${id}${q.size ? `?${q}` : ""}${at}`, 302);
 });
 
 /** The article as it will be published: the public renderer, with failing

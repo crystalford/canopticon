@@ -76,7 +76,7 @@ export function renderStoryDesk(a: {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("writing", body),
+    body: adminFrame("clips", body),
   });
 }
 
@@ -95,6 +95,6 @@ export function renderStoryBrief(story: string, brief: string): string {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("writing", body),
+    body: adminFrame("clips", body),
   });
 }

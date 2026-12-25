@@ -6,12 +6,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it } from "vitest";
-import { finishCutOff, pieceState, work } from "../src/chat/piece";
+import { finishCutOff, olderWork, pieceState, progressLine, work } from "../src/chat/piece";
 import { type ChatStore, chatStore, liveEdits } from "../src/chat/store";
 import { historyOf, resolveEdits, runChat } from "../src/chat/turn";
 import type { Env } from "../src/env";
 import app from "../src/index";
 import { catalog } from "../src/site/catalog";
+import { publicResearch } from "../src/site/content/store";
 import { setSiteEdits, withEdits } from "../src/site/edits";
 import { renderChangePreview, renderChat, renderChatHome } from "../src/site/pages/chat";
 import { renderFront } from "../src/site/pages/front";
@@ -216,7 +217,7 @@ describe("writing a piece", () => {
     based_on: [],
     body: "Ottawa stopped the work in November 2024.",
   };
-  const hand = [use("s", "start_piece", { writer: "claude" })];
+  const hand = [use("s", "start", { what: "piece", who: "claude" })];
 
   it("hands the chat to the writer, who answers in the same chat", async () => {
     const env = makeEnv();
@@ -273,8 +274,8 @@ describe("writing a piece", () => {
     const id = await store.create("Go on with the old piece");
     await store.begin(id);
     const f = fake([
-      [use("l", "find_drafts", {})],
-      [use("o", "open_piece", { id: d.id })],
+      [use("l", "find_work", {})],
+      [use("o", "open", { id: d.id })],
       [{ type: "text", text: "Here is where it stands." }],
     ]);
     await work(env, "u1", id, "", () => {}, f.stream);
@@ -313,6 +314,122 @@ describe("writing a piece", () => {
     expect(piece?.stopped).toBe(false);
     expect(piece?.items.map((i) => i.text)).toEqual(["The points."]);
     expect(await finishCutOff(env)).toBeNull();
+  });
+});
+
+describe("everything else he can ask for", () => {
+  const begin = async (env: Env, text: string, script: unknown[][]) => {
+    const store = chatStore(env, "u1");
+    const id = await store.create(text);
+    await store.begin(id);
+    const said: string[] = [];
+    const f = fake(script);
+    await work(
+      env,
+      "u1",
+      id,
+      "",
+      (e) => said.push(e.type === "did" ? e.text : e.message),
+      f.stream,
+    );
+    const chat = await store.get(id);
+    if (!chat) throw new Error("no chat");
+    return { store, chat, said, f, piece: await pieceState(env, "u1", chat) };
+  };
+
+  it("starts research, and a claim to test, in the same chat", async () => {
+    for (const [what, mode] of [
+      ["research", undefined],
+      ["claim", "thesis"],
+    ] as const) {
+      const { piece, f } = await begin(makeEnv(), "Do short-term rental bans lower rents?", [
+        [use("s", "start", { what, who: "claude" })],
+        [{ type: "text", text: "I will look at three cities." }],
+      ]);
+      expect(piece?.draft.kind).toBe("research");
+      expect(piece?.draft.meta.mode).toBe(mode);
+      expect(piece?.items.map((i) => i.text)).toEqual(["I will look at three cities."]);
+      expect(JSON.stringify(f.calls[1]?.messages)).toContain("rental bans");
+    }
+  });
+
+  it("reads a document closely, and opens the reading there is the second time", async () => {
+    const env = makeEnv();
+    const doc = publicResearch()[0]?.id ?? "";
+    const script = (): unknown[][] => [
+      [use("f", "find_documents", { query: "report" })],
+      [use("r", "read_document", { id: doc, who: "claude" })],
+      [{ type: "text", text: "Nine figures." }],
+    ];
+    const one = await begin(env, "Read that report", script());
+    expect(one.piece?.draft.kind).toBe("read");
+    expect(JSON.stringify(one.f.calls[2]?.messages)).toContain(doc);
+    const page = renderChat({
+      chat: one.chat,
+      messages: await one.store.messages(one.chat.id),
+      changes: [],
+      start: false,
+      piece: one.piece,
+    });
+    expect(page).toContain("What it found");
+    expect(page).toContain(`/op/read/${one.piece?.read?.readId}/show`);
+    const two = await begin(env, "What did that report say on rents?", script());
+    expect(two.chat.draftId).toBe(one.chat.draftId);
+    expect(two.piece?.items.map((i) => i.text)).toEqual(["Nine figures."]);
+  });
+
+  it("lists work begun before there was a chat, once, and opens it whole", async () => {
+    const env = makeEnv();
+    const drafts = d1Drafts(env, "u1");
+    const d = await drafts.create("research");
+    await drafts.save(d.id, {
+      meta: { title: "Old research", engine: "claude" },
+      usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cents: 215 },
+    });
+    await drafts.append(d.id, [
+      { role: "user", content: "old question" },
+      { role: "assistant", content: "old answer" },
+    ]);
+    const older = await olderWork(env, "u1", new Set());
+    const home = renderChatHome({
+      chats: [],
+      older,
+      waiting: [],
+      uploads: [{ title: "A report", about: "Uploaded, not published" }],
+      monthCents: 0,
+      route: "anthropic",
+    });
+    expect(home).toContain(`href="/admin/write/${d.id}"`);
+    expect(home).toContain("Old research");
+    expect(home).toContain("A report");
+    const store = chatStore(env, "u1");
+    const id = await store.forDraft(d.id, "Old research", null);
+    expect(await store.forDraft(d.id, "Old research", null)).toBe(id);
+    const chat = await store.get(id);
+    if (!chat) throw new Error("no chat");
+    // Its own first question is shown: no message in the chat says it.
+    expect((await pieceState(env, "u1", chat))?.items.map((i) => i.text)).toEqual([
+      "old question",
+      "old answer",
+    ]);
+    expect(await olderWork(env, "u1", new Set([d.id]))).toEqual([]);
+  });
+
+  it("says where a report stands in true counts", () => {
+    const p = {
+      stage: "research",
+      sections: 5,
+      written: 0,
+      researchers: { working: 3, done: 1 },
+      reviewers: { working: 0, done: 0 },
+      notes: 12,
+      pages: 1,
+      searches: 4,
+    } as const;
+    expect(progressLine(p)).toBe("3 researchers at work, 1 page read, 12 notes taken");
+    expect(progressLine({ ...p, stage: "write", written: 2 })).toBe(
+      "Writing: 2 of 5 sections done, 1 page read",
+    );
   });
 });
 
@@ -396,6 +513,7 @@ describe("the chat's pages", () => {
         draftId: null,
         draftFrom: 0,
         working: false,
+        line: null,
       },
       messages: [
         { role: "user", text: "<script>alert(1)</script>", did: [], changeId: null, cents: 0 },
@@ -405,7 +523,7 @@ describe("the chat's pages", () => {
     });
     expect(html).not.toContain("<script>alert(1)");
     const home = renderChatHome({ chats: [], waiting: [], monthCents: 0, route: "anthropic" });
-    expect(home).toContain("your own Anthropic key");
+    expect(home).toContain("billed to your own key");
     expect(renderChatHome({ chats: [], waiting: [], monthCents: 0, route: null })).toContain(
       "Claude is not connected",
     );

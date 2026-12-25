@@ -2,8 +2,7 @@
 // look at everything and let's consolidate"; it had been seven tabs under
 // Clips, half of them not about clips). Each place in Admin's menu that has
 // more than one page carries one row of tabs: Clips (the cuts, the
-// footage), Writing (conversations, stories from the clips), Studio (video
-// essays, practice) and Send out (posts, the weekly email). Pages reached
+// footage, the stories in them), Studio (video essays, practice) and Send out (posts, the weekly email). Pages reached
 // from inside a page (To upload, This week) light their place's first tab.
 
 import { esc } from "../layout";
@@ -16,7 +15,6 @@ export type ClipsTab =
   | "sources"
   | "youtube"
   | "events"
-  | "conversations"
   | "stories"
   | "productions"
   | "essays"
@@ -26,17 +24,14 @@ export type ClipsTab =
 
 type Tab = { id: ClipsTab; label: string; href: string; also?: ClipsTab[] };
 
-export const TAB_GROUPS: Record<"clips" | "writing" | "studio" | "send", Tab[]> = {
+export const TAB_GROUPS: Record<"clips" | "studio" | "send", Tab[]> = {
   clips: [
     { id: "today", label: "Clips", href: "/admin/clips", also: ["upload", "week"] },
     { id: "sources", label: "Sources", href: "/admin/clips/sources" },
     { id: "youtube", label: "YouTube", href: "/admin/clips/youtube" },
+    { id: "stories", label: "Stories", href: "/admin/clips/stories" },
     { id: "events", label: "Events", href: "/admin/clips/events" },
     { id: "library", label: "Footage", href: "/admin/clips/library" },
-  ],
-  writing: [
-    { id: "conversations", label: "Conversations", href: "/admin/write" },
-    { id: "stories", label: "Stories from the clips", href: "/admin/clips/stories" },
   ],
   studio: [
     { id: "productions", label: "Productions", href: "/admin/productions" },

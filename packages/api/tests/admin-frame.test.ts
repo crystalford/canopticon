@@ -183,7 +183,6 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Chat",
       "Overview",
       "Traffic",
-      "Writing",
       "Clips",
       "Studio",
       "Records",
@@ -195,10 +194,10 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Clips",
       "Sources",
       "YouTube",
+      "Stories",
       "Events",
       "Footage",
     ]);
-    expect(TAB_GROUPS.writing.map((t) => t.label)).toContain("Stories from the clips");
     expect(TAB_GROUPS.studio.map((t) => t.label)).toEqual([
       "Productions",
       "Video essays",

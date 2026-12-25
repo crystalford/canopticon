@@ -6,6 +6,8 @@
 import type { Env } from "../env";
 import { resolveOperatorId } from "../public/data";
 import { twinPath } from "../site/mcp";
+import { receiptLine } from "../site/pages/read";
+import { proposalCard } from "../site/pages/write";
 import { refreshUploads } from "../site/uploads";
 import {
   type ChatItem,
@@ -19,9 +21,11 @@ import { type Draft, type Message, d1Drafts } from "../write/drafts";
 import { CLAUDE, ENGINES, defaultEngine, engine } from "../write/engines";
 import { d1Entries } from "../write/entries";
 import { d1Notes } from "../write/notes";
-import { changedSince, latestVersion, publishProblems } from "../write/publish";
-import { d1Reads } from "../write/read";
-import { d1Sources } from "../write/research";
+import type { Progress } from "../write/progress";
+import { articleTopics, changedSince, latestVersion, publishProblems } from "../write/publish";
+import { START_READ, d1Reads } from "../write/read";
+import { checkReport, d1Sources, reportProblems } from "../write/research";
+import { listSources, sourceTitles } from "../write/sources";
 import { loadStoredKey } from "../write/stored-key";
 import { type Chat, type ChatStore, chatStore } from "./store";
 import { type Pieces, runChat } from "./turn";
@@ -30,33 +34,81 @@ import { type Pieces, runChat } from "./turn";
 const CLAUDE_WRITER = ENGINES.find((e) => e.advisor)?.id ?? CLAUDE;
 export const GO_ON = "Go on from where you stopped.";
 
+const WHAT = { article: "piece", research: "research", read: "reading" } as const;
+/** A conversation's name, for a list: what it wrote, or how it began. */
+export const draftTitle = (d: Draft): string =>
+  (d.meta.title || d.meta.seed?.replace(/\s+/g, " ").slice(0, 90) || "").replace(/^Read: /, "") ||
+  `Untitled ${WHAT[d.kind]}`;
+const finished = (d: Draft): boolean =>
+  d.kind === "article" ? d.status === "published" : d.kind === "research" && !!d.meta.savedAs;
+
 export function piecesFor(env: Env, userId: string, store: ChatStore, chatId: string): Pieces {
   const drafts = d1Drafts(env, userId);
+  const engineFor = async (who: "usual" | "claude") =>
+    who === "claude" ? CLAUDE_WRITER : await defaultEngine(env.DB, userId);
   return {
     async list() {
       return (await drafts.list())
-        .filter((d) => d.kind === "article" && !d.meta.closed)
-        .slice(0, 30)
+        .filter((d) => !d.meta.closed && (d.usage.cents > 0 || d.meta.title))
+        .slice(0, 40)
         .map((d) => ({
           id: d.id,
-          title: d.meta.title || d.meta.seed?.slice(0, 120) || "Untitled",
-          live: d.status === "published",
+          what: WHAT[d.kind],
+          title: draftTitle(d),
+          done: finished(d),
           updatedAt: d.updatedAt,
         }));
     },
-    async start(writer) {
-      const d = await drafts.create("article");
-      const runs = writer === "claude" ? CLAUDE_WRITER : await defaultEngine(env.DB, userId);
-      await drafts.save(d.id, { meta: { ...d.meta, engine: runs } });
+    async documents() {
+      return (await listSources(env)).map((s) => ({
+        id: s.id,
+        title: s.title,
+        about: `${s.kind}, ${s.date}${s.status === "waiting" ? ", uploaded, not published" : ""}`,
+      }));
+    },
+    async start(what, who) {
+      const d = await drafts.create(what === "piece" ? "article" : "research");
+      await drafts.save(d.id, {
+        meta: {
+          ...d.meta,
+          engine: await engineFor(who),
+          ...(what === "claim" ? { mode: "thesis" as const } : {}),
+        },
+      });
       await store.write(chatId, d.id, 0);
+    },
+    async read(id, who) {
+      const { startRead } = await import("../operator/routes/read");
+      const to = await startRead(env, userId, id, await engineFor(who));
+      const draftId = to ? /\/admin\/write\/([^/?]+)/.exec(to)?.[1] : null;
+      if (!draftId) return null;
+      const held = (await drafts.messages(draftId)).length;
+      await store.write(chatId, draftId, held);
+      // Read before: he is asking about what was found.
+      if (held) return "Answer from your reading of this document above.";
+      const title = (await sourceTitles(env, [id])).get(id) ?? id;
+      return START_READ(title, id);
     },
     async open(id) {
       const d = await drafts.get(id).catch(() => null);
-      if (!d || d.kind !== "article") return false;
+      if (!d) return false;
       await store.write(chatId, d.id, (await drafts.messages(d.id)).length);
       return true;
     },
   };
+}
+
+/** Where a report stands, in words: progress.ts's true counts. */
+export function progressLine(p: Progress): string {
+  const n = (k: number, one: string) => `${k} ${one}${k === 1 ? "" : "s"}`;
+  const read = p.pages ? `, ${n(p.pages, "page")} read` : "";
+  if (p.stage === "plan") return `Planning the report${read}`;
+  if (p.stage === "research")
+    return `${n(p.researchers.working, "researcher")} at work${read}${p.notes ? `, ${n(p.notes, "note")} taken` : ""}`;
+  if (p.stage === "write")
+    return `Writing: ${p.written} of ${n(p.sections, "section")} done${read}`;
+  if (p.stage === "review") return `${n(p.reviewers.working, "reviewer")} checking it${read}`;
+  return `Writing the summary${read}`;
 }
 
 /** Whether a piece's conversation is waiting on the writer. */
@@ -87,7 +139,12 @@ export async function work(
 ): Promise<void> {
   const store = chatStore(env, userId);
   const drafts = d1Drafts(env, userId);
-  const alive = setInterval(() => void store.beat(chatId).catch(() => {}), 15_000);
+  let line: string | null = null;
+  const alive = setInterval(() => void store.beat(chatId, line).catch(() => {}), 10_000);
+  const did = (text: string) => {
+    line = text.slice(0, 200);
+    emit({ type: "did", text });
+  };
   try {
     await loadStoredKey(env);
     await refreshUploads(env).catch(() => {});
@@ -143,7 +200,8 @@ export async function work(
       text: brief,
       defaultEngine: await defaultEngine(env.DB, userId),
       emit: (e: WriteEvent) => {
-        if (e.type === "activity" || e.type === "update") emit({ type: "did", text: e.text });
+        if (e.type === "activity" || e.type === "update") did(e.text);
+        else if (e.type === "progress") did(progressLine(e.p));
         else if (e.type === "error") emit(e);
       },
     });
@@ -169,15 +227,21 @@ export async function finishCutOff(env: Env, fake?: StreamFn): Promise<string | 
 
 export interface PieceState {
   draft: Draft;
-  /** What was said since this chat began it, its first message left out: it
-   *  is the chat's own. */
+  /** What was said since this chat began it, its first message left out when
+   *  it is already the chat's own. */
   items: ChatItem[];
   /** The last message has no answer: the turn stopped part way. */
   stopped: boolean;
   writer: string;
-  /** Why it cannot publish yet. */
+  /** Why it cannot publish (a piece) or be kept (research) yet. */
   problems: string[];
   live: { slug: string; version: number; changed: boolean } | null;
+  /** Suggested Lexicon entries, drawn, by the tool call that made them. */
+  cards: Map<string, string>;
+  /** Research: pages read, and whether keeping it updates the copy there is. */
+  research?: { pages: number; update: boolean };
+  /** A reading: what it found, the document, and whether that is on its page. */
+  read?: { receipt: string; docId: string; readId: string; shown: boolean };
 }
 
 export async function pieceState(env: Env, userId: string, chat: Chat): Promise<PieceState | null> {
@@ -185,19 +249,80 @@ export async function pieceState(env: Env, userId: string, chat: Chat): Promise<
   const drafts = d1Drafts(env, userId);
   const draft = await drafts.get(chat.draftId).catch(() => null);
   if (!draft) return null;
-  const all = await drafts.messages(draft.id);
+  const [all, own] = await Promise.all([
+    drafts.messages(draft.id),
+    chatStore(env, userId).messages(chat.id),
+  ]);
   const items = transcript(all.slice(chat.draftFrom)).filter((i) => i.text !== GO_ON);
-  if (items[0]?.who === "you") items.shift();
-  const v = await latestVersion(env, userId, draft.id).catch(() => null);
-  return {
+  if (own.some((m) => m.role === "user") && items[0]?.who === "you") items.shift();
+  const written = !!draft.body.trim();
+  const base = {
     draft,
     items,
     stopped: unfinished(all, chat.draftFrom),
     writer: engine(draft.meta.engine ?? CLAUDE).label,
-    problems: draft.body.trim() ? await publishProblems(env, userId, draft) : [],
+    problems: [] as string[],
+    live: null,
+    cards: new Map<string, string>(),
+  };
+  if (draft.kind === "read") {
+    const read = draft.meta.readId ? await d1Reads(env, userId).get(draft.meta.readId) : null;
+    return {
+      ...base,
+      read: {
+        receipt: read ? receiptLine(read) : "Nothing found yet",
+        docId: draft.meta.based_on?.[0] ?? "",
+        readId: read?.id ?? "",
+        shown: read?.status === "shown",
+      },
+    };
+  }
+  if (draft.kind === "research") {
+    const pages = await d1Sources(env, userId).texts(draft.id);
+    return {
+      ...base,
+      problems: written
+        ? reportProblems(draft, checkReport(draft.body, pages), articleTopics())
+        : [],
+      research: {
+        pages: pages.length,
+        update: !!draft.meta.savedAs && draft.meta.savedTitle === draft.meta.title,
+      },
+    };
+  }
+  const v = await latestVersion(env, userId, draft.id).catch(() => null);
+  const proposals = (await d1Entries(env, userId).forDraft(draft.id)).filter((e) => e.toolUseId);
+  const titles = proposals.length
+    ? await sourceTitles(
+        env,
+        proposals.map((e) => e.data.doc),
+      )
+    : new Map<string, string>();
+  return {
+    ...base,
+    problems: written ? await publishProblems(env, userId, draft) : [],
     live:
       v && draft.status === "published"
         ? { slug: v.slug, version: v.version, changed: changedSince(draft, v) }
         : null,
+    cards: new Map(
+      proposals.map((e) => [
+        e.toolUseId as string,
+        proposalCard(e, draft.id, titles.get(e.data.doc)),
+      ]),
+    ),
   };
+}
+
+/** Work he has begun that no chat holds yet, as rows for the chat's list. */
+export async function olderWork(env: Env, userId: string, held: Set<string>) {
+  return (await d1Drafts(env, userId).list())
+    .filter((d) => !held.has(d.id) && !d.meta.closed && d.usage.cents > 0)
+    .map((d) => ({
+      href: `/admin/write/${d.id}`,
+      title: draftTitle(d),
+      what: WHAT[d.kind],
+      cents: d.usage.cents,
+      updatedAt: d.updatedAt,
+    }));
 }

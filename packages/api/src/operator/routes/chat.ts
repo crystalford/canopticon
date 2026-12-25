@@ -143,6 +143,19 @@ app.post("/chat/:id{[a-f0-9]{16}}/send", async (c) => {
   });
 });
 
+// Stop: the writer and its researchers end at their next step, keeping what
+// is written.
+app.post("/chat/:id{[a-f0-9]{16}}/stop", async (c) => {
+  const id = c.req.param("id");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const chat = userId ? await chatStore(c.env, userId).get(id) : null;
+  if (!userId || !chat) return c.json({ ok: false }, 404);
+  const drafts = d1Drafts(c.env, userId);
+  const d = chat.draftId ? await drafts.get(chat.draftId) : null;
+  if (d) await drafts.save(d.id, { meta: { ...d.meta, stopAt: new Date().toISOString() } });
+  return c.json({ ok: !!d });
+});
+
 app.post("/chat/change/:id{[a-f0-9]{16}}/:act{publish|undo|drop}", async (c) => {
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const store = userId ? chatStore(c.env, userId) : null;

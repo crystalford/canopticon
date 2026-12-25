@@ -142,7 +142,7 @@ function strip(h: Home, waiting: number): string {
       "Uploads waiting",
       String(waiting),
       waiting ? "To read and publish" : "Nothing waiting",
-      "/admin/write",
+      "/admin/uploads",
     ),
   ].join("")}</div>`;
 }
@@ -196,7 +196,7 @@ function needsYou(h: Home, waiting: number, now: Date): string {
         .slice(0, 3)
         .map((m) => `<a href="${esc(m.route)}" class="ulink">${esc(m.title)}</a>`)
         .join(", "),
-      link("/admin/write", "Open Writing"),
+      link("/admin/uploads", "Open uploads"),
     );
   if (h.stories.length)
     row(
@@ -223,7 +223,7 @@ function needsYou(h: Home, waiting: number, now: Date): string {
       waiting,
       `${waiting === 1 ? "Upload" : "Uploads"} waiting to publish`,
       "",
-      link("/admin/write", "Open Writing"),
+      link("/admin/uploads", "Open uploads"),
     );
   if (!h.x || !h.buffer)
     row(
