@@ -116,7 +116,12 @@ function moneyPart(f: AllFound, only: boolean): string {
           only ? "Narrow these by department, amount or date" : `All ${n(m.count)}, with filters`,
         )
       : "";
-  return part("money", `${total}, largest first`, list.map(moneyRow), rest);
+  // Where only some hold the words side by side, those lead.
+  const order =
+    m.together && m.together < m.count
+      ? `${n(m.together)} with the words together first`
+      : "largest first";
+  return part("money", `${total}, ${order}`, list.map(moneyRow), rest);
 }
 
 function housePart(f: AllFound, words: string[], only: boolean): string {

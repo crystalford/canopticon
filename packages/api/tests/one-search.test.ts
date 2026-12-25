@@ -9,6 +9,7 @@ import { fixtureSaid } from "../scripts/fixture-said.mts";
 import type { Env } from "../src/env";
 import { searchAll, yoursCount } from "../src/find/all";
 import app from "../src/index";
+import { ftsQuery } from "../src/records/store";
 import { renderFind } from "../src/site/pages/find";
 import { siteHits } from "../src/site/pages/search";
 
@@ -109,6 +110,20 @@ describe("one search", () => {
     expect(renderFind({ found: null, size: { ...size, payments: 1200 } })).toContain(
       "1,200 federal grants",
     );
+  });
+
+  it("puts the payments that hold the words together ahead of the largest", async () => {
+    expect(ftsQuery('"supply management"')).toBe('"supply management"');
+    expect(ftsQuery('Ontario "supply management" dair')).toBe(
+      '"Ontario" "supply management" "dair"*',
+    );
+    expect(ftsQuery('a "stray mark')).toBe('"stray" "mark"*');
+    const m = (await searchAll(env, null, "climate action", "money")).money;
+    expect(m?.together).toBeGreaterThan(0);
+    const held = (r: { recipient: string; title: string; program: string; description: string }) =>
+      /climate action/i.test(`${r.recipient} ${r.title} ${r.program} ${r.description}`);
+    expect(m?.rows[0] && held(m.rows[0])).toBe(true);
+    expect(new Set(m?.rows.map((r) => r.id)).size).toBe(m?.rows.length);
   });
 
   it("keeps typed markup as text", async () => {
