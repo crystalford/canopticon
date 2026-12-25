@@ -4147,6 +4147,7 @@ app.get("/story/names", async (c) => {
 app.get("/story", async (c) => {
   const { storyDesk } = await import("../story/view.ts");
   const { followed } = await import("../story/own.ts");
+  const { waitsOnDocument } = await import("../write/check.ts");
   const { resolveOperatorId } = await import("../public/data.ts");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const story = await followed(c.env, userId, c.req.query("slug") ?? "");
@@ -4175,6 +4176,7 @@ app.get("/story", async (c) => {
           chars: p?.draft.body.length ?? 0,
           stopped: p?.stopped ?? false,
           problems: p?.problems.length ?? 0,
+          waitsOnDocument: p?.problems.filter(waitsOnDocument).length ?? 0,
           replies: p?.items.filter((i) => i.who !== "you").length ?? 0,
           cents: Math.round((chat?.cents ?? 0) + (p?.draft.usage.cents ?? 0)),
         };

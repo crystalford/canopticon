@@ -81,3 +81,8 @@ export function describeCheck(r: CheckResult): string {
   );
   return `${r.total} quotations, ${r.failed.length} FAILED. Fix each one by copying the passage exactly from read_document, or remove it:\n${lines.join("\n")}`;
 }
+
+/** A problem only Chris can clear: a document it quotes still waits in his
+ *  uploads. Asking the chat to fix it would do nothing. */
+export const waitsOnDocument = (problem: string): boolean =>
+  /^It quotes or names .* not yet public: /s.test(problem);
