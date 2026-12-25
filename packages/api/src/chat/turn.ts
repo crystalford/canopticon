@@ -428,7 +428,12 @@ export async function runChat(a: {
   /** The one search (src/find/all.ts). */
   find?: (q: string, where?: Part) => Promise<AllFound>;
   /** The story the chat was begun from. */
-  story?: { about: string; look: (part: LookPart, since: string) => Promise<string> };
+  story?: {
+    about: string;
+    look: (part: LookPart, since: string) => Promise<string>;
+    /** Why a piece cannot be written from it yet, or "". */
+    thin?: string;
+  };
 }): Promise<{ brief: string } | null> {
   const { store, chatId } = a;
   const [past, changes] = await Promise.all([store.messages(chatId), store.changes(chatId)]);
@@ -558,6 +563,9 @@ export async function runChat(a: {
           const what = (["piece", "research", "claim"] as const).find((w) => w === u.input.what);
           if (what && !on(what === "piece" ? "pieces" : "research"))
             answer = isOff(what === "piece" ? "pieces" : "research");
+          // Said once: when he has heard it and asks again, the writer starts.
+          else if (what === "piece" && a.story?.thin && !past.some((m) => m.role === "assistant"))
+            answer = `Not started. ${a.story.thin} Tell him that in one or two short sentences, and ask whether to research it on the web first (about twenty minutes), after which the piece is written from that. When he says yes, start "research" with the question his piece would answer.`;
           else if (what) {
             await a.pieces.start(what, whoOf(u.input.who));
             note(
