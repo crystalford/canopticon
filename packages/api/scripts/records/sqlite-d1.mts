@@ -31,8 +31,8 @@ export function sqliteD1(db: Sqlite): D1Database {
       return r ? { ...r } : null;
     },
     run: async () => {
-      db.prepare(sql).run(...(binds as never[]));
-      return { success: true, meta: {} };
+      const r = db.prepare(sql).run(...(binds as never[]));
+      return { success: true, meta: { changes: Number(r.changes) } };
     },
   });
   return {
