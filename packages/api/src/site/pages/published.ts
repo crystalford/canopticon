@@ -154,7 +154,7 @@ function rest(): string {
     `<li><a href="${href}" class="pbl-l"><b>${name}</b><span>${about}</span></a></li>`;
   return `<section class="pbl-more" aria-labelledby="pbl-more"><h2 id="pbl-more">More</h2><ul>${[
     on("clips")
-      ? link("/admin/clips", "Clip desk", "What is being cut, what waits, and what ran today")
+      ? link("/admin/clips", "Clips", "What is being cut, what waits, and what ran today")
       : "",
     on("clips") && on("social")
       ? link(
@@ -256,7 +256,7 @@ export function renderPublished(
     `${adminHead(
       "Published",
       "Everything that is out, how often it has been seen, and where you have sent it.",
-      on("clips") ? '<a href="/admin/clips" class="btn">Clip desk</a>' : "",
+      on("clips") ? '<a href="/admin/clips" class="btn">Clips</a>' : "",
     )}${flashOf(a.flash)}${numbers(d, a.today)}${missing.length ? `<div class="adm-flash bad">${missing.join(" ")}</div>` : ""}<nav class="fd-c" aria-label="Show">${chips}</nav><div class="pbl-s"><span class="vh">Order</span>${sorts}</div>${clear}<section class="adm-card pbl" aria-label="What is out">${rows ? `<ul>${rows}</ul>` : `<p class="adm-q">${show === "unsent" ? "Everything from the last two weeks has been sent somewhere." : "Nothing yet."}</p>`}</section>${more}${rest()}`,
   );
 }

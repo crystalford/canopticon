@@ -9,6 +9,12 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A clip's page plays both shapes** (2026-12-26, the author asked why a clip
+  was not made vertical; `player` in `site/pages/clips-admin.ts`,
+  `tests/clip-page.test.ts`): it had been, but the page played the wide one
+  and kept the tall one in a closed row. The player now has Wide and Tall. One
+  that runs past three minutes says YouTube Shorts and Instagram will not take
+  it; that clip ran 180.8 seconds.
 - **The Clips page opens on the cuts while he posts by hand** (2026-12-22, step 5 of the upgrade; `renderClipsAdmin` and `handLine` in `site/pages/clips-admin.ts`, `tests/clips-by-hand.test.ts`). Automatic posting has been off since the morning of 22 December, but the page still opened on the autopilot card and its four folds, with the day's cuts about a thousand pixels down on a phone, and every row said "Waiting for autopilot to be turned on." **With autopilot off**, the order is: one card saying "You are posting by hand", with the last and next check and today's counts on its second line and Find a moment you saw; then the filter, the order switch and the cuts; then the autopilot card, Automatic edits and Behind the scenes. A cut that has gone nowhere says "Not posted yet." On a phone the page's intro is left out. **With autopilot on**, nothing changed: its card and schedule lead. The seeded test copy's sample clips now show in Admin's list too (`scripts/fixture.mts`), so this page can be screenshotted with cuts on it.
 
 ## Entries moved from CLAUDE.md

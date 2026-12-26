@@ -335,7 +335,7 @@ export function d1Facts(env: Env, userId: string): FactStore {
         one<{ n: number }>(
           env.DB,
           `SELECT COUNT(*) AS n FROM research_notes n WHERE n.draft_id = ? AND n.user_id = ?
-              AND EXISTS (SELECT 1 FROM research_notes x WHERE x.user_id = n.user_id AND x.url = n.url AND x.quote = n.quote AND x.created_at < n.created_at AND x.draft_id NOT IN (${skip.map(() => "?").join(",")}))`,
+              AND EXISTS (SELECT 1 FROM research_notes x WHERE x.user_id = n.user_id AND x.url = n.url AND x.quote = n.quote AND x.created_at <= n.created_at AND x.draft_id NOT IN (${skip.map(() => "?").join(",")}))`,
           [draftId, userId, ...skip],
         ).catch(() => null),
         all<{ how: string; why: string; now: string; was: string }>(

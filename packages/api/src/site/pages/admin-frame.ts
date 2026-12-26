@@ -1,12 +1,15 @@
-// Admin's frame: five places (2026-12-24, docs/admin-plan.md, step 2). Down
+// Admin's frame: its places (2026-12-24, docs/admin-plan.md, step 2; Clips its
+// own since 2026-12-26, the author's ask). Down
 // the left on a computer, along the bottom on a phone. Home is the chat and
 // what needs him; Stories, Search and Published hold the pages there were
 // before, as tabs (clips-tabs.ts), until each is rebuilt around a story.
 
+import type { AddOnId } from "../../addons/list";
+import { on } from "../../addons/state";
 import { esc } from "../layout";
 import { placeHref } from "./clips-tabs";
 
-export type AdminPlace = "home" | "stories" | "search" | "published" | "settings";
+export type AdminPlace = "home" | "stories" | "clips" | "search" | "published" | "settings";
 
 const draw = (d: string) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -17,6 +20,8 @@ const PLACES: ReadonlyArray<{
   name: string;
   note: string;
   icon: string;
+  /** Shown while this add-on is on. */
+  of?: AddOnId;
 }> = [
   {
     id: "home",
@@ -33,6 +38,16 @@ const PLACES: ReadonlyArray<{
     icon: draw(
       '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     ),
+  },
+  {
+    id: "clips",
+    href: "/admin/clips",
+    name: "Clips",
+    note: "Every clip, how it is doing on YouTube, and where clips come from",
+    icon: draw(
+      '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.2 9.3v5.4l4.6-2.7z"/>',
+    ),
+    of: "clips",
   },
   {
     id: "search",
@@ -68,10 +83,12 @@ export function adminFrame(
   body: string,
   opts: { flush?: boolean } = {},
 ): string {
-  const links = PLACES.map(
-    (p) =>
-      `<a href="${placeHref(p.id, p.href)}" class="adm-l${p.id === current ? " on" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${p.icon}<span>${esc(p.name)}</span></a>`,
-  ).join("");
+  const links = PLACES.filter((p) => !p.of || p.id === current || on(p.of))
+    .map(
+      (p) =>
+        `<a href="${placeHref(p.id, p.href)}" class="adm-l${p.id === current ? " on" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${p.icon}<span>${esc(p.name)}</span></a>`,
+    )
+    .join("");
   return `<div class="adm"><nav class="adm-nav" aria-label="Admin">${links}<aside class="jobs" data-jobs hidden aria-live="polite" aria-label="Working in the background"></aside><div class="adm-nav-f"><a href="/" class="adm-l quiet">View the site</a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div></div>`;
 }
 
