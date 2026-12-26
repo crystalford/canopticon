@@ -231,6 +231,13 @@ it("compares figures by size, however they are written", () => {
   const b = (quote: string): Backing[] => [{ claim: "", quote, url: "" }];
   expect(looseFigures("It agreed to $310 million.", b("a value of $309,874,112"))).toEqual([]);
   expect(looseFigures("About $15.6 billion.", b("$15,587,000,000"))).toEqual([]);
+  expect(looseFigures("A $2.3 billion contract.", b("a $2.3-billion contract"))).toEqual([]);
+  // A table in millions, and one in thousands.
+  expect(looseFigures("A gap of $48.3 billion.", b("TOTAL 2025 | 333,619.7 | -48,302.3"))).toEqual(
+    [],
+  );
+  expect(looseFigures("About 13.93 million.", b("an all-time high of 13,933.800"))).toEqual([]);
+  expect(looseFigures("A gap of $90 billion.", b("-48,302.3 and 900"))).toEqual(["90 billion"]);
   expect(looseFigures("It fell 4.2%.", b("down 4.2 per cent"))).toEqual([]);
   expect(looseFigures("In 2026, 3 of 9 closed.", b("nothing"))).toEqual([]);
   expect(looseFigures("It agreed to $312 million.", b("$309,874,112"))).toEqual(["312 million"]);
