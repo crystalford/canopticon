@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T21:00:09Z",
-  "run_id": "52007878049",
-  "method": "GET",
-  "path": "/v1/admin/clips/record?id=de1490a93d134082",
+  "requested_at": "2026-12-26T21:00:32Z",
+  "run_id": "52007931630",
+  "method": "POST",
+  "path": "/v1/admin/clips/record?id=de1490a93d134082&writer=sonnet",
   "status": 200,
-  "body": "{\n  \"ok\": false\n}"
+  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
 }
