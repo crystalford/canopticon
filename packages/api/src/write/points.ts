@@ -47,6 +47,8 @@ export interface Point {
   say: string;
   /** Figures in the sentence that its facts do not give. */
   loose: string[];
+  /** How many were proposed with it, whatever became of them. */
+  of?: number;
   /** His own, given to be argued against. */
   own?: boolean;
 }
@@ -99,7 +101,7 @@ ${PLAIN}
 
 A point about a party, a government or a person rests on what they said or did, and is put the same way whoever it is about. Do not say why someone did something unless a fact gives their reason.
 
-For each, list the numbers of the facts it stands on, the fewest that carry it. Use only facts in the list. If the facts carry fewer than three real points, give fewer. Call give_points once and write nothing else.`;
+For each, list the numbers of the facts it stands on, the fewest that carry it. Use only facts in the list. A report with a dozen facts nearly always carries three or more; a second reader tests them after you, so offer the ones you are less sure of too. Call give_points once, with all of them in it, and write nothing else.`;
 
 export const ARGUER_HOW = `You are the second reader. Somebody proposes points an article could make from a set of checked facts. Your work is to argue against each as well as an informed opponent would, and then to say honestly whether it survives.
 
@@ -349,26 +351,33 @@ export async function findPoints(a: {
     a.say?.(`Arguing against ${drafts.length === 1 ? "the point" : `${drafts.length} points`}`);
   }
   // The second reader is told what each stands on, and never why it was liked.
-  const r = await ask(
-    a,
-    { model: ARGUER, price: OPUS_PRICE, effort: "medium" },
-    a.own
-      ? `${ARGUER_HOW}\n\nThis point is the author's own and comes with no facts named. Give in "carries" the numbers of the facts that support it, the fewest that carry it.`
-      : ARGUER_HOW,
-    a.own ? OWN_JUDGE : JUDGE,
-    `WHAT WAS LOOKED INTO: ${a.title}\n\n${facts}\n\nTHE POINTS\n${drafts
-      .map(
-        (d, i) =>
-          `${i + 1}. ${d.point}${d.facts.length ? ` (stands on ${d.facts.join(", ")})` : ""}`,
-      )
-      .join("\n")}`,
-  );
-  cents += r.cents;
-  const said = new Map(listOf(r.input).map((j) => [Number(j.n), j]));
+  // One it passes over is put to it again.
+  const said = new Map<number, Record<string, unknown>>();
+  for (let round = 0; round < 2; round++) {
+    const left = drafts.map((d, i) => ({ ...d, n: i + 1 })).filter((d) => !said.has(d.n));
+    if (!left.length) break;
+    const r = await ask(
+      a,
+      { model: ARGUER, price: OPUS_PRICE, effort: "medium" },
+      a.own
+        ? `${ARGUER_HOW}\n\nThis point is the author's own and comes with no facts named. Give in "carries" the numbers of the facts that support it, the fewest that carry it.`
+        : ARGUER_HOW,
+      a.own ? OWN_JUDGE : JUDGE,
+      `WHAT WAS LOOKED INTO: ${a.title}\n\n${facts}\n\nTHE POINTS\n${left
+        .map(
+          (d) => `${d.n}. ${d.point}${d.facts.length ? ` (stands on ${d.facts.join(", ")})` : ""}`,
+        )
+        .join("\n")}\n\nJudge ${left.length === 1 ? "it" : `all ${left.length}`} in one call.`,
+    );
+    cents += r.cents;
+    for (const j of listOf(r.input))
+      if (left.some((d) => d.n === Number(j.n)) && one1(String(j.against ?? "")))
+        said.set(Number(j.n), j);
+  }
   const made = drafts.flatMap((d, i) => {
     const j = said.get(i + 1);
     // One nobody argued against is not shown as though somebody had.
-    if (!j || !one1(String(j.against ?? ""))) return [];
+    if (!j) return [];
     const carries = backing(a.own ? numbers(j.carries) : d.facts, notes);
     let verdict = (["holds", "limit", "fails"] as const).find((v) => v === j.verdict) ?? "limit";
     const say = verdict === "limit" ? one1(String(j.say ?? "")) : "";
@@ -389,6 +398,7 @@ export async function findPoints(a: {
         ),
         say: say === d.point ? "" : say,
         loose,
+        of: drafts.length,
         ...(a.own ? { own: true } : {}),
       } satisfies Point,
     ];

@@ -162,6 +162,7 @@ app.post("/chat/:id{[a-f0-9]{16}}/send", async (c) => {
             points: piece.research.points && {
               status: piece.research.points.status,
               cents: Math.round(piece.research.points.cents * 10) / 10,
+              proposed: Math.max(0, ...piece.research.points.points.map((x) => x.of ?? 0)),
               verdicts: piece.research.points.points.map((x) => x.verdict),
               facts: piece.research.points.points.map((x) => x.carries.length),
               against: piece.research.points.points.map((x) => x.counters.length),

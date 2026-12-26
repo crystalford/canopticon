@@ -191,10 +191,13 @@ describe("finding the points", () => {
   });
 
   it("leaves out a point nobody argued against, and asks twice for the tool", async () => {
-    const r = await find(["Here are some thoughts.", FOUND, { points: [JUDGED.points[1]] }]);
+    const one = { points: [JUDGED.points[1]] };
+    const r = await find(["Here are some thoughts.", FOUND, one, one]);
+    // The two it passed over were put to it again, on their own.
+    expect(JSON.stringify(r.calls[3]?.messages)).toContain("Judge all 2");
     expect(r.points.map((p) => p.point)).toEqual([FOUND.points[1]?.point]);
     await expect(find(["words", "words"])).rejects.toThrow(/without giving/);
-    await expect(find([FOUND, { points: [] }])).rejects.toThrow(/second reader/);
+    await expect(find([FOUND, { points: [] }, { points: [] }])).rejects.toThrow(/second reader/);
   });
 
   it("does not let a figure through that its facts do not give", async () => {
