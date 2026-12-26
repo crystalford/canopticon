@@ -433,13 +433,15 @@ it("reads a table's row as a line, and matches it in the source", async () => {
       },
     ]).stream,
     look: {
-      search: look.search,
+      search: async () => [
+        { title: "Report", url: "https://centre.example/report", description: "" },
+      ],
       read: async (_e: Env, url: string) => ({
         url,
         title: "Trade in goods",
         text: "In millions of dollars.\n\n| TOTAL 2025 | 333,619.7 | \\-48,302.3 |",
       }),
-    } as unknown as Parameters<typeof buildRecord>[2]["look"] & object,
+    } as never,
   });
   expect(record.claims[0]?.passages[0]?.quote).toBe("TOTAL 2025, 333,619.7, -48,302.3");
 });
