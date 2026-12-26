@@ -110,7 +110,7 @@ describe("the Practice pages", () => {
   it("is one of Admin's places", async () => {
     expect(ADMIN_PLACES.map((p) => p.name)).toContain("Stories");
     const { clipsTabs } = await import("../src/site/pages/clips-tabs");
-    expect(clipsTabs("practice")).toContain('href="/admin/practice" class="ctab on"');
+    expect(clipsTabs("practice")).toContain('href="/admin/making" class="ctab on"');
   });
 
   it("lists the steps, the takes and the pieces", () => {

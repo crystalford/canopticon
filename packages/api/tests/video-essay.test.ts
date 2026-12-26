@@ -104,7 +104,7 @@ describe("the video essay", () => {
     expect(html).toContain("Make another");
     expect(html).toContain("Script ready, not recorded");
     expect(html).toContain("3 clips, a chart");
-    expect(clipsTabs("essays")).toContain('href="/admin/clips/essays" class="ctab on"');
+    expect(clipsTabs("essays")).toContain('href="/admin/making" class="ctab on"');
   });
 
   it("records on the package's page, with the piece in place of the clip", () => {

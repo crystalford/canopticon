@@ -15,6 +15,7 @@ export type ClipsTab =
   | "published"
   | "events"
   | "stories"
+  | "making"
   | "productions"
   | "essays"
   | "practice"
@@ -28,15 +29,22 @@ type Tab = {
   href: string;
   /** Shown while any of these add-ons is on. */
   of?: AddOnId[];
+  /** Pages it leads to, which keep its tab lit. */
+  holds?: ClipsTab[];
 };
 
 export const TAB_GROUPS: Record<"stories" | "search" | "published" | "settings", Tab[]> = {
   stories: [
-    { id: "stories", label: "Stories", href: "/admin/clips/stories" },
+    { id: "stories", label: "Following", href: "/admin/clips/stories" },
     { id: "events", label: "Coming up", href: "/admin/clips/events", of: ["events"] },
-    { id: "essays", label: "Video ideas", href: "/admin/clips/essays", of: ["videos"] },
-    { id: "productions", label: "Videos", href: "/admin/productions", of: ["videos"] },
-    { id: "practice", label: "Practice", href: "/admin/practice", of: ["practice"] },
+    // Pieces, videos, ideas and practice, in one place (2026-12-25).
+    {
+      id: "making",
+      label: "Making",
+      href: "/admin/making",
+      of: ["pieces", "research", "videos", "commentary", "practice"],
+      holds: ["essays", "productions", "practice"],
+    },
   ],
   search: [
     { id: "search", label: "Everything", href: "/admin/search" },
@@ -69,7 +77,7 @@ export function placeHref(place: string, fallback: string): string {
   return t ? hrefOf(t) : fallback;
 }
 
-const lit = (t: Tab, active: ClipsTab) => t.id === active;
+const lit = (t: Tab, active: ClipsTab) => t.id === active || !!t.holds?.includes(active);
 
 /** The tab row of the place the active tab belongs to. */
 export function clipsTabs(active: ClipsTab): string {
@@ -80,7 +88,7 @@ export function clipsTabs(active: ClipsTab): string {
     .filter((t) => shown(t) || lit(t, active))
     .map((t) => {
       const on = lit(t, active);
-      return `<a href="${hrefOf(t)}" class="ctab${on ? " on" : ""}"${on ? ' aria-current="page"' : ""}>${esc(t.label)}</a>`;
+      return `<a href="${hrefOf(t)}" class="ctab${on ? " on" : ""}"${on ? ` aria-current="${t.id === active ? "page" : "true"}"` : ""}>${esc(t.label)}</a>`;
     })
     .join("");
   return `<nav class="ctabs" aria-label="${esc(`${name[0]?.toUpperCase()}${name.slice(1)}`)}">${row}</nav>`;

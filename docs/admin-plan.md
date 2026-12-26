@@ -26,6 +26,8 @@ The full version he read is the Claude Doc "Canopticon Admin: the full plan". Th
 
 Editing the text of older pieces from the chat fits after step 1. The clipper keeps running throughout.
 
+**For later** (his idea, 25 December 2026): commentary with other people. He sends a link to two or three commentators; each watches the clip on their phone and records or uploads a take, with no account; the takes come back to Admin and are cut into one video with the clip, the speakers side by side or in turn. To settle then: whether each person approves the finished cut before it goes out. It would be the first way for someone else to use Canopticon without signing up.
+
 **Not decided:** whether "Stories" is the word (theories and methods are not news; "Files" and "Subjects" are the others); whether other people can use the clipper, since cutting video is the costly part; whether Kino Casino belongs in here.
 
 **Hidden, not deleted** (24 December 2026, his "Okay, great"): the close-up tests and This week in Parliament. Nothing links to them; `/admin/clips/closeups` and `/admin/clips/week` still open.

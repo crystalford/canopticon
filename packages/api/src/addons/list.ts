@@ -182,10 +182,10 @@ export const ADD_ONS: readonly AddOn[] = [
     about:
       "Ideas for videos, and a page for each one being made. The pictures and your recording are settled first.",
     where: [
-      { label: "Stories, Video ideas", href: "/admin/clips/essays" },
-      { label: "Stories, Videos", href: "/admin/productions" },
+      { label: "Stories, Making, Video ideas", href: "/admin/clips/essays" },
+      { label: "Stories, Making, Videos", href: "/admin/productions" },
     ],
-    off: "Video ideas and Videos leave Stories. The videos and recordings are kept.",
+    off: "Video ideas and Videos leave Making. The videos and recordings are kept.",
     icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
   },
   {
@@ -210,8 +210,8 @@ export const ADD_ONS: readonly AddOn[] = [
     line: "Talk about a piece out loud and record yourself, with nothing at stake.",
     about:
       "Choose a piece, read its points and talk it through. Each take is kept so you can hear yourself get better at it.",
-    where: [{ label: "Stories, Practice", href: "/admin/practice" }],
-    off: "Practice leaves Stories. Your takes are kept.",
+    where: [{ label: "Stories, Making, Practice", href: "/admin/practice" }],
+    off: "Practice leaves Making. Your takes are kept.",
     icon: '<path d="M4 12h2M8 8v8M12 5v14M16 9v6M20 11v2"/>',
   },
   {

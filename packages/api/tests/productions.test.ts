@@ -70,7 +70,16 @@ describe("pictures", () => {
 
 describe("the page", () => {
   const html = renderProduction({
-    p: { id: "x", slug: "whey", title: "Whey", point: "Why", look: "", article: "", notes: "One" },
+    p: {
+      id: "x",
+      slug: "whey",
+      title: "Whey",
+      point: "Why",
+      look: "",
+      article: "",
+      notes: "One",
+      updated_at: "2026-12-25 10:00:00",
+    },
     shots: [shot(), shot({ id: "d".repeat(16), n: 2, picture_id: null })],
     pictures: [],
     busy: new Set(),
