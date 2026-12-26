@@ -938,8 +938,8 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       : "",
     fold("How it works", "", how),
   ].join("");
-  return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>Autopilot is ${on ? "on" : "paused"}</h2><p>${sub}</p></div></div><div class="ap-acts"><a class="btn sm ghost" href="/admin/clips/library#find">Find a moment you saw</a>${toggle}</div></div>
-${stat ? `<p class="ap-stat">${stat}</p>` : ""}
+  return `<section class="adm-card ap${on ? " on" : ""}"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>Autopilot is ${on ? "on" : "paused"}</h2><p>${sub}</p></div></div><div class="ap-acts">${on ? `<a class="btn sm ghost" href="/admin/clips/library#find">Find a moment you saw</a>` : ""}${toggle}</div></div>
+${on && stat ? `<p class="ap-stat">${stat}</p>` : ""}
 ${upNextList}
 <div class="ap-folds">${folds}</div></section>`;
 }

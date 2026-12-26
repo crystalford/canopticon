@@ -5,6 +5,7 @@
 // The recorder runs in /practice.js (PRACTICE_JS below).
 
 import { PART_BYTES } from "../../clips/commentary";
+import { dayWords } from "../../clips/data";
 import { type Feedback, compared, longest } from "../../practice/feedback";
 import { type Material, STEPS, type Take, firstSentenceOf } from "../../practice/practice";
 import { esc, shell } from "../layout";
@@ -162,9 +163,9 @@ export function renderPracticePiece(a: {
       return takeHtml(t, before);
     })
     .join("");
-  const page = `${adminHead(
+  const page = `<p class="up-back"><a href="/admin/practice">Practice</a></p>${adminHead(
     a.title,
-    `<a href="/admin/practice">Practice</a> · ${esc(s?.name ?? "")}`,
+    esc(s?.name ?? ""),
     `<a class="btn sm ghost" href="/articles/${esc(a.slug)}">Read the piece</a>`,
   )}${flashHtml(a.flash)}
 ${stepBar(a.slug, a.step, a.have)}
@@ -213,7 +214,7 @@ export function renderPractice(a: {
   const list = a.pieces
     .map(
       (p) =>
-        `<li><a href="/admin/practice/${esc(p.slug)}?step=1"><b>${esc(p.title)}</b><span>${esc(p.date)}${p.takes ? `, ${p.takes} take${p.takes === 1 ? "" : "s"}` : ""}</span></a></li>`,
+        `<li><a href="/admin/practice/${esc(p.slug)}?step=1"><b>${esc(p.title)}</b><span>${esc(dayWords(p.date))}${p.takes ? `, ${p.takes} take${p.takes === 1 ? "" : "s"}` : ""}</span></a></li>`,
     )
     .join("");
   const steps = `<ol class="pr-ladder">${STEPS.map((s) => `<li><b>${esc(s.name)}.</b> ${esc(s.note)}</li>`).join("")}</ol>`;

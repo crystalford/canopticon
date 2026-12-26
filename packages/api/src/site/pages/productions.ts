@@ -48,7 +48,7 @@ export function renderProductions(
   return page(
     "Productions",
     "/admin/productions",
-    `${adminHead("Videos", "Videos being made. Each is settled on still pictures and your voice first, so motion is only paid for once the video already works.")}${clipsTabs("productions")}${studioFlash(flash)}${list.length ? `<ul class="pd-list">${cards}</ul>` : '<div class="st-empty"><p>No videos laid out yet.</p></div>'}`,
+    `${adminHead("Videos", "Videos being made. Each is settled on still pictures and your voice first, so motion is only paid for once the video already works.")}${clipsTabs("productions")}${studioFlash(flash)}${list.length ? `<ul class="pd-list">${cards}</ul>` : '<div class="st-empty"><p>No videos being made. One starts from an idea.</p><p><a href="/admin/clips/essays" class="btn">Open Video ideas</a></p></div>'}`,
   );
 }
 

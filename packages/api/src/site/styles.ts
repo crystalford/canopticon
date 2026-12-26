@@ -1132,6 +1132,25 @@ details.cq-day > summary::-webkit-details-marker { display: none; }
   .cd-side { align-items: flex-start; flex-direction: row; }
   .cd-src li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+.hm-past { list-style: none; margin: 10px 0 0; padding: 0; }
+.hm-past li { padding: 10px 0; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
+.hm-past a { display: block; color: var(--ink); font-weight: 500; }
+/* On a touch screen the small buttons are a thumb's size. */
+@media (pointer: coarse) {
+  .adm-body .btn.sm, .adm-body .d-btn.sm { height: auto; min-height: 38px; padding: 6px 14px; }
+  .adm-body summary { padding-top: 6px; padding-bottom: 6px; }
+}
+.rt-f { margin: 4px 0 14px; }
+.rt-f summary { cursor: pointer; font-size: var(--t-ui); font-weight: 600; }
+/* A comparison read a network at a time on a phone. */
+@media (max-width: 640px) {
+  .rt-t, .rt-t tbody, .rt-t tr, .rt-t th, .rt-t td { display: block; width: auto; }
+  .rt-t thead { display: none; }
+  .rt-t tr { padding: 12px 0; border-top: 1px solid var(--hair); }
+  .rt-t th, .rt-t td { padding: 0; border: 0; background: none; font-size: var(--t-ui); line-height: 1.5; }
+  .rt-t td { margin-top: 4px; }
+  .rt-t td::before { content: attr(data-l) ": "; color: var(--muted); }
+}
 .adm-set + .adm-set { margin-top: 16px; }
 .adm-set-h h2 { margin: 0; font-size: var(--t-md); font-weight: 600; color: var(--ink); }
 .adm-set-h p { margin: 4px 0 12px; font-size: var(--t-ui); line-height: 1.5; color: var(--muted); max-width: 70ch; }
