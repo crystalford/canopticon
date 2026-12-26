@@ -9,6 +9,7 @@ import type { CheckResult } from "../../write/check";
 import type { Draft, DraftKind } from "../../write/drafts";
 import { CLAUDE, ENGINES, type EngineId, engine, isWorkersAi } from "../../write/engines";
 import { type Entry, entryRoute } from "../../write/entries";
+import { OPUS_NAME } from "../../write/models";
 import { STAGES } from "../../write/progress";
 import type { LiveVersion } from "../../write/publish";
 import { KIND_WORDS } from "../../write/team";
@@ -24,8 +25,8 @@ const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const NO_KEY = `<div class="ws-nokey"><strong>Claude is not connected yet.</strong> Either route works: Cloudflare's AI Gateway with Unified Billing (the repository secrets AI_GATEWAY_ID and CF_AIG_TOKEN), or an Anthropic key (the secret ANTHROPIC_API_KEY). The next deploy hands them to the site. <a href="/admin/claude" class="ulink">See what is set, step by step</a>.</div>`;
 
 const ROUTE_LABEL = {
-  gateway: "Claude Opus 5.5 · via Cloudflare AI Gateway",
-  anthropic: "Claude Opus 5.5 · via the Anthropic API",
+  gateway: `${OPUS_NAME}, through Cloudflare`,
+  anthropic: `${OPUS_NAME}, on your own key`,
 };
 
 export function renderWriteList(

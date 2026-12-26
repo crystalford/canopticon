@@ -57,6 +57,7 @@ import {
 } from "./finder";
 import { describeEchoes, echoGroups, independentCount } from "./independence";
 import { lengthLine, offLength, under } from "./length";
+import { OPUS } from "./models";
 import {
   NOTES_TOOLS,
   type NoteStore,
@@ -152,9 +153,9 @@ import {
   teamReport,
 } from "./team";
 
-export const WRITE_MODEL = "claude-opus-5-5";
+export const WRITE_MODEL = OPUS;
 
-/** List price per million tokens (Claude Opus 5.5); a cache write costs
+/** List price per million tokens (Claude Opus); a cache write costs
  *  1.25× input. The page shows the tally as an estimate. */
 // Cache writes at the one-hour rate (2× input): see the cache_control below.
 const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 8 };

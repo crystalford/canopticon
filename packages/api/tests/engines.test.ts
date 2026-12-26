@@ -244,7 +244,7 @@ describe("choosing the engine", () => {
     const page = renderWriteList([], { hasKey: false, engine: DEFAULT_ENGINE });
     expect(page).toContain('name="engine"');
     expect(page).toContain(`value="${DEFAULT_ENGINE}" selected`);
-    expect(page).toContain("Claude Opus 5.5");
+    expect(page).toContain("Claude Opus 5.6");
     expect(page).not.toContain("Claude is not connected yet");
     expect(renderWriteList([], { hasKey: false, engine: CLAUDE })).toContain(
       "Claude is not connected yet",

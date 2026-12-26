@@ -34,7 +34,7 @@ const msg = (content: unknown[], stop: string) =>
     id: "m",
     type: "message",
     role: "assistant",
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     content: content as Block[],
     stop_reason: stop,
     usage: {

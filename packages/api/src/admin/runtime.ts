@@ -2071,8 +2071,29 @@ app.post("/clips/record", async (c) => {
   const { enqueue } = await import("../clips/jobs.ts");
   const j = await enqueue(c.env, "record", id, "Looking up what is behind a clip", {
     page: `/admin/clips/${id}`,
+    args: { writer: c.req.query("writer") === "opus" ? "opus" : "sonnet" },
   });
   return c.json({ ok: true, already: j.already });
+});
+// The best clips not looked behind yet: GET names them, POST files up to 40.
+// None of it is on the site until the author puts it there.
+app.on(["GET", "POST"], "/clips/record/best", async (c) => {
+  const { bestToLookUp } = await import("../clips/record.ts");
+  const n = Math.min(40, Math.max(1, Number(c.req.query("n")) || 10));
+  const list = await bestToLookUp(c.env, n);
+  if (c.req.method === "POST") {
+    const { enqueue } = await import("../clips/jobs.ts");
+    for (const x of list)
+      await enqueue(c.env, "record", x.id, "Looking up what is behind a clip", {
+        page: `/admin/clips/${x.id}`,
+        args: { writer: c.req.query("writer") === "opus" ? "opus" : "sonnet" },
+      });
+  }
+  return c.json({
+    ok: true,
+    filed: c.req.method === "POST" ? list.length : 0,
+    clips: list.map((x) => [x.id, x.day, x.score, x.title, x.story ?? ""]),
+  });
 });
 // The Clips list, checked live: what the filters count and how long it takes.
 // Numbers only (2026-12-26, clips/board.ts).

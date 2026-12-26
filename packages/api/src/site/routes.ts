@@ -621,6 +621,16 @@ app.get("/admin", async (c) => {
           },
         ]
       : []),
+    ...(ran?.toRead && on("clips")
+      ? [
+          {
+            href: (await import("../clips/board")).TO_READ,
+            title: `${ran.toRead} ${ran.toRead === 1 ? "clip" : "clips"} looked up, for you to read`,
+            about: "What is behind each one. Nothing is on the site until you put it there",
+            act: "Read",
+          },
+        ]
+      : []),
     ...(ran?.toUpload && on("clips") && on("social")
       ? [
           {
@@ -2109,7 +2119,15 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}/preview", async (c, next) => {
   const factChecks = await (await import("../clips/factcheck"))
     .checksOf(c.env, row.id, true)
     .catch(() => []);
-  return html(renderClip(row, { signedIn: true, factChecks, record: rec.record }));
+  const { nextToRead } = await import("../clips/record");
+  const { readingBar } = await import("./pages/clip-record");
+  const bar = readingBar({
+    id: row.id,
+    shown: rec.shown,
+    ...(await nextToRead(c.env, row.id)),
+    done: c.req.query("done"),
+  });
+  return html(renderClip(row, { signedIn: true, factChecks, record: rec.record, bar }));
 });
 
 // The brand book (2026-12-10): the mark, the words and everything made.

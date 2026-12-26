@@ -27,7 +27,7 @@ const answering = (text: string): { stream: StreamFn; calls: unknown[] } => {
       },
       async finalMessage() {
         return {
-          model: "claude-opus-5-5",
+          model: "claude-opus-5-6",
           content: [{ type: "text", text }],
         } as unknown as Anthropic.Beta.BetaMessage;
       },

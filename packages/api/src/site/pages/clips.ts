@@ -408,6 +408,8 @@ export function renderClip(
     factChecks?: FactCheck[];
     /** What is behind it (clips/record.ts), once the author has shown it. */
     record?: ClipRecord | null;
+    /** Over the page while he reads it before it is on the site. */
+    bar?: string;
   } = {},
 ): string {
   const rec = opts.record ?? null;
@@ -503,7 +505,7 @@ export function renderClip(
       ? `<h2>Background</h2>${r.background ? paras(r.background) : ""}${r.context ? `<p class="clip-rec"><strong>What the record shows.</strong> ${esc(r.context)}</p>` : ""}`
       : "");
 
-  const body = `<article class="rpage clip-page"><header class="rp-head">${kindLine(
+  const body = `${opts.bar ?? ""}<article class="rpage clip-page"><header class="rp-head">${kindLine(
     "Video",
     {
       href: "/videos",

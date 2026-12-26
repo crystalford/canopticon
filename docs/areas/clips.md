@@ -9,6 +9,18 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Lookups in batches, and one place to read them** (2026-12-26, the author, on
+  $50 of credits that lapse on 29 December: "you can use that";
+  `bestToLookUp`, `nextToRead` in `src/clips/record.ts`, `readingBar` in
+  `src/site/pages/clip-record.ts`, `GET/POST /v1/admin/clips/record/best?n=`;
+  `tests/clip-record.test.ts`). The best clips nobody has looked behind are filed
+  together, each exchange once. Home says how many wait, the Clips list has
+  "Looked up, for you to read", and each opens as its page with a bar over it:
+  Put it on the page goes on to the next. Nothing is on the site until he presses
+  that. Lookups wait behind anything he has asked for (`runJobs`). Haiku 5.5 does
+  the searching, at a twentieth of Sonnet's price, with Sonnet if it finds
+  nothing. `&writer=opus` has Opus write one.
+
 - **Sorting in reach, a Filters panel, and dates on the clips waiting to be
   cut** (2026-12-26, the author: "can i sort by like score and such there should
   be more features for sorting and searching and filtering", and of the waiting

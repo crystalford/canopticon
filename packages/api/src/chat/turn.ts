@@ -14,10 +14,11 @@ import { newsEntries } from "../site/pages/news";
 import { allPhotos, photoFor, photoNamed } from "../site/photos";
 import { type LookPart, foundWords } from "../story/look";
 import type { StreamFn } from "../write/agent";
+import { SONNET } from "../write/models";
 import type { ChatMessage, ChatStore, Edit } from "./store";
 
 /** Half Opus's price, and the job is small. List price per million tokens. */
-export const CHAT_MODEL = "claude-sonnet-5-5";
+export const CHAT_MODEL = SONNET;
 const PRICE = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 };
 const MAX_STEPS = 10;
 /** One answer never costs more than this, whatever happens in it. */
@@ -458,6 +459,11 @@ export async function runChat(a: {
   let said = "";
   const finish = (text: string) =>
     store.say(chatId, { role: "assistant", text, did, changeId, cents });
+  // Fixed for the whole answer (2026-12-26): from Claude 5.6 a step is refused
+  // when the instructions differ from the step before, and the front page can
+  // change while it works.
+  const system = `${HOW}\n\n${frontPageNow()}${switchedOff()}${a.story ? `\n\n${a.story.about}` : ""}`;
+  const tools = a.story ? [...TOOLS, LOOK_IN_STORY] : TOOLS;
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
       const m = await a
@@ -467,8 +473,8 @@ export async function runChat(a: {
           thinking: { type: "adaptive" },
           output_config: { effort: "low" },
           cache_control: { type: "ephemeral" },
-          system: `${HOW}\n\n${frontPageNow()}${switchedOff()}${a.story ? `\n\n${a.story.about}` : ""}`,
-          tools: a.story ? [...TOOLS, LOOK_IN_STORY] : TOOLS,
+          system,
+          tools,
           messages,
         } as unknown as Parameters<StreamFn>[0])
         .finalMessage();

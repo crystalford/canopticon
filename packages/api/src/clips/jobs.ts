@@ -238,10 +238,11 @@ export async function runJobs(
   const t0 = Date.now();
   const lines: string[] = [];
   try {
+    // What he is waiting for goes ahead of a batch of lookups (record.ts).
     while (Date.now() - t0 < budgetMs) {
       const j = await one<Job>(
         env.DB,
-        "SELECT * FROM admin_jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1",
+        "SELECT * FROM admin_jobs WHERE status = 'queued' ORDER BY kind = 'record', created_at LIMIT 1",
       );
       if (!j) break;
       const got = await run(
@@ -343,7 +344,8 @@ async function runOne(
       return cutVertical(env, id, f);
     case "record": {
       const { makeRecord } = await import("./record");
-      return makeRecord(env, id, stage);
+      const { writer } = JSON.parse(j.args ?? "{}") as { writer?: "sonnet" | "opus" };
+      return makeRecord(env, id, stage, { writer });
     }
     case "closeup": {
       // A close-up test (2026-12-16): the 9:16 crop, with and without the

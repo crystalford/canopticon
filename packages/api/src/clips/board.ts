@@ -121,6 +121,8 @@ export interface BoardQuery {
   nowhere: boolean;
   good: boolean;
   talk: boolean;
+  /** Looked up and not on the site yet: his to read (record.ts). */
+  read: boolean;
   view: "list" | "wall";
   n: number;
 }
@@ -166,6 +168,7 @@ export function readQuery(get: (k: string) => string | undefined, view = "list")
     nowhere: get("nowhere") === "1",
     good: get("good") === "1",
     talk: get("talk") === "1",
+    read: get("read") === "1",
     view: v === "wall" ? "wall" : "list",
     n: Math.min(MOST, Math.max(STEP, Math.round(Number(get("n")) || STEP))),
   };
@@ -197,6 +200,7 @@ export function boardHref(q: BoardQuery, change: Partial<BoardQuery> = {}): stri
   put("nowhere", x.nowhere ? "1" : "");
   put("good", x.good ? "1" : "");
   put("talk", x.talk ? "1" : "");
+  put("read", x.read ? "1" : "");
   // Said when it is asked for; the page remembers it after that.
   if (change.view) p.set("view", change.view);
   if (x.n > STEP) p.set("n", String(x.n));
@@ -225,6 +229,7 @@ export const EVERYTHING: Partial<BoardQuery> = {
   nowhere: false,
   good: false,
   talk: false,
+  read: false,
 };
 /** The ones kept in the Filters panel, for the number on its button. */
 export const PANEL = ["stage", "story", "kind", "tall", "min", "max", "since", "until"] as const;
@@ -339,6 +344,7 @@ type Light = Went & {
   clip_key: string | null;
   vertical_key: string | null;
   vertical_s: number | null;
+  unread: number;
   source: string;
   source_title: string;
 };
@@ -355,6 +361,7 @@ interface Item {
   views: number;
   from: SourceKey;
   talk: boolean;
+  read: boolean;
   stage: "wait" | "site" | "off" | "failed";
   story: string;
   kind: string;
@@ -384,14 +391,24 @@ export interface Board {
    *  half-hourly check will still make, how many of those come from a recording
    *  made today and yesterday, and how many are too old for it. */
   waiting: { n: number; today: number; yesterday: number; late: number };
-  chips: { nowhere: number; good: number; talk: number };
+  chips: { nowhere: number; good: number; talk: number; read: number };
 }
 
 /** Kino clips go to the Kino channel and nothing else does, so neither is
  *  "not there yet" for the other. */
 const suits = (x: Item, p: Place): boolean => (x.from === "kino") === (p === "youtube3");
 
-type Part = "day" | "from" | "len" | "nowhere" | "good" | "talk" | "story" | "kind" | Place;
+type Part =
+  | "day"
+  | "from"
+  | "len"
+  | "nowhere"
+  | "good"
+  | "talk"
+  | "read"
+  | "story"
+  | "kind"
+  | Place;
 
 /** Whether a clip passes every filter but one. */
 function passes(x: Item, q: BoardQuery, but?: Part): boolean {
@@ -411,6 +428,7 @@ function passes(x: Item, q: BoardQuery, but?: Part): boolean {
   if (but !== "nowhere" && q.nowhere && x.out.size) return false;
   if (but !== "good" && q.good && x.score < GOOD) return false;
   if (but !== "talk" && q.talk && !x.talk) return false;
+  if (but !== "read" && q.read && !x.read) return false;
   if (q.on.some((p) => p !== but && !x.out.has(p))) return false;
   if (q.off.some((p) => p !== but && (x.out.has(p) || !suits(x, p)))) return false;
   if (but !== "len" && q.len) {
@@ -492,6 +510,7 @@ export async function board(
     `SELECT m.id, m.day, m.cut_at, m.created_at, m.score, m.post_score, m.post_timing, m.clip_start, m.clip_end,
             m.buffer_sent, m.x_id, m.x_url, m.x_views, m.x_queue_at, m.yt_views, m.net_stats, m.youtube_manual_at,
             m.start_s, m.end_s, m.status, m.public, m.story, m.kind, m.clip_key, m.vertical_key, m.vertical_s,
+            EXISTS (SELECT 1 FROM clip_records k WHERE k.clip_id = m.id AND k.shown = 0) AS unread,
             s.source AS source, s.title AS source_title
        FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
       WHERE (m.status IN ('chosen','cut','failed','interpreted','planned','cutting') OR m.x_id IS NOT NULL)${words.map(() => ` AND instr(${FOUND_IN}, ?) > 0`).join("")}`,
@@ -526,6 +545,7 @@ export async function board(
       views: [...gone.values()].reduce((n, g) => n + (g.views ?? 0), 0),
       from: keyOfRecording(r.source, r.source_title ?? ""),
       talk: o.talk.has(r.source),
+      read: r.unread === 1,
       sent: new Set(gone.keys()),
       out: new Set([...gone].filter(([, g]) => isOut(g)).map(([p]) => p)),
     };
@@ -580,9 +600,19 @@ export async function board(
       nowhere: count("nowhere", (x) => !x.out.size),
       good: count("good", (x) => x.score >= GOOD),
       talk: count("talk", (x) => x.talk),
+      read: count("read", (x) => x.read),
     },
   };
 }
+
+/** What has been looked up and waits for him to read, and where it is. */
+export const TO_READ = "/admin/clips?sort=best&read=1";
+export const toRead = async (env: Env): Promise<number> =>
+  (
+    await env.DB.prepare("SELECT COUNT(*) AS n FROM clip_records WHERE shown = 0").first<{
+      n: number;
+    }>()
+  )?.n ?? 0;
 
 /** Good clips from the last week on neither YouTube channel, for Home, and the
  *  list it leads to: one question, so the two always agree. */

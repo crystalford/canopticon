@@ -272,7 +272,8 @@ function dayName(d: string, today: string, inline = false): string {
 
 function listRow(r: ClipRow, a: BoardArgs, now: Date): string {
   const job = jobFor(a.jobs ?? [], r.id);
-  const href = `/admin/clips/${r.id}`;
+  // One he is here to read opens as its page, with the button at its top.
+  const href = `/admin/clips/${r.id}${a.query.read ? "/preview" : ""}`;
   const gone = goneTo(r);
   const { chips } = postChips(r, a);
   const back = boardHref(a.query, { n: a.query.n }).split("?")[1] ?? "";
@@ -481,7 +482,7 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
       return s ? `<input type="hidden" name="${k}" value="${esc(s)}">` : "";
     })
     .join("");
-  const flags = (["nowhere", "good", "talk"] as const)
+  const flags = (["nowhere", "good", "talk", "read"] as const)
     .map((k) => (q[k] ? `<input type="hidden" name="${k}" value="1">` : ""))
     .join("");
   const look = (v: "list" | "wall", label: string, icon: string) =>
@@ -495,14 +496,14 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
     q.when,
     Object.entries(WHENS).sort((x, y) => Number(x[0]) - Number(y[0])),
   )}${select("len", "Length", q.len, Object.entries(LENGTHS))}${q.stage === "wait" ? "" : `<div class="cb-look" role="group" aria-label="Show as">${look("list", "List", '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>')}${look("wall", "Pictures", '<rect x="4" y="5" width="7" height="6" rx="1.2"/><rect x="13" y="5" width="7" height="6" rx="1.2"/><rect x="4" y="13" width="7" height="6" rx="1.2"/><rect x="13" y="13" width="7" height="6" rx="1.2"/>')}</div>`}</div><noscript><button type="submit" class="btn sm">Show</button></noscript></form>`;
-  const chip = (k: "nowhere" | "good" | "talk", label: string) =>
+  const chip = (k: "nowhere" | "good" | "talk" | "read", label: string) =>
     b.chips[k] || q[k]
       ? `<a href="${esc(boardHref(q, { [k]: !q[k] }))}" class="cb-chip${q[k] ? " on" : ""}"${q[k] ? ' aria-current="true"' : ""}>${label} <small>${b.chips[k]}</small></a>`
       : "";
   const any = narrowed(q);
   const count = `<p class="cb-n"><b>${b.total.toLocaleString("en-CA")}</b> ${b.total === 1 ? "clip" : "clips"}${q.day ? `, cut ${esc(dayWords(q.day))}` : ""}${any ? ` <a href="${esc(boardHref({ ...q, ...EVERYTHING }))}" class="ulink">Clear</a>` : ""}</p>`;
   const wait = q.stage === "wait";
-  const chips = `<div class="cb-chips">${count}${held(q)}${on("social") && !wait ? chip("nowhere", "Posted nowhere yet") : ""}${chip("good", `Scored ${GOOD} and up`)}${chip("talk", "Worth a commentary")}</div>`;
+  const chips = `<div class="cb-chips">${count}${held(q)}${on("social") && !wait ? chip("nowhere", "Posted nowhere yet") : ""}${chip("good", `Scored ${GOOD} and up`)}${chip("talk", "Worth a commentary")}${chip("read", "Looked up, for you to read")}</div>`;
   // Newest first and by the day recorded are read by the day; the rest is one
   // ranking.
   const today = ottawaDay(now);

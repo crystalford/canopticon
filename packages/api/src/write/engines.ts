@@ -25,6 +25,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Env } from "../env";
 import type { Message } from "./drafts";
 import { findSources } from "./finder";
+import { OPUS, OPUS_NAME, SONNET, SONNET_NAME } from "./models";
 import type { ResearchSource } from "./research";
 
 export type EngineId = string;
@@ -49,7 +50,7 @@ export interface Engine {
   team?: { reader: EngineId; writer: EngineId; readers?: EngineId[] };
 }
 
-/** Claude Opus 5.5's rates, also what an Opus advisor's calls cost. */
+/** Claude Opus's rates, also what an Opus advisor's calls cost. */
 export const OPUS_PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 8 };
 
 export const CLAUDE: EngineId = "claude";
@@ -77,20 +78,20 @@ export const ENGINES: Engine[] = [
     // Opus for planning (Anthropic's advisor tool): most of Opus's judgement
     // where it matters, at about half the price.
     id: "claude-sonnet-advised",
-    label: "Claude Sonnet 5.5 + Opus advice",
-    note: "Anthropic · $2 in / $10 out, with Opus 5.5 planning · about half of Claude Opus",
+    label: `${SONNET_NAME} + Opus advice`,
+    note: "Anthropic · $2 in / $10 out, with Opus 5.6 planning · about half of Claude Opus",
     price: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 4 },
     provider: "anthropic",
-    model: "claude-sonnet-5-5",
-    advisor: "claude-opus-5-5",
+    model: SONNET,
+    advisor: OPUS,
   },
   {
     id: CLAUDE,
-    label: "Claude Opus 5.5",
+    label: OPUS_NAME,
     note: "Anthropic · $4 in / $20 out · the strongest, and the most expensive",
     price: OPUS_PRICE,
     provider: "anthropic",
-    model: "claude-opus-5-5",
+    model: OPUS,
   },
 ];
 
