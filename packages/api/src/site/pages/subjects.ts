@@ -24,7 +24,10 @@ const listed = (l: string[]) =>
 /** Where a subject's clips come from, the most used first. */
 function from(clips: ClipCard[]): string {
   const by = new Map<string, number>();
-  for (const c of clips) by.set(c.where, (by.get(c.where) ?? 0) + 1);
+  for (const c of clips) {
+    const w = c.outlet ?? c.where;
+    by.set(w, (by.get(w) ?? 0) + 1);
+  }
   const names = [...by].sort((a, b) => b[1] - a[1]).map(([w]) => w);
   return names.length > 4
     ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`

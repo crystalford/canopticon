@@ -1831,6 +1831,7 @@ app.get("/videos", async (c) => {
 app.get("/videos/on", (c) => html(renderSubjects({ signedIn: signedIn(c) })));
 app.get("/videos/on/:slug{[a-z0-9-]+}", (c, next) => {
   const s = subjectBySlug(c.req.param("slug"));
+  if (s && s.slug !== c.req.param("slug")) return c.redirect(subjectHref(s), 301);
   return s ? html(renderSubject(s, { signedIn: signedIn(c) })) : next();
 });
 app.get("/clips", (c) => c.redirect("/videos", 301));

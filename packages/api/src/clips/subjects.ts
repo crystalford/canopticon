@@ -28,6 +28,14 @@ export interface Subject {
 /** Names the clipper files a clip under that are a programme, not a subject. */
 const NOT_SUBJECTS = /^(this week in parliament|the week)$/i;
 
+/** One subject the clipper has filed under two names: the page is the second's,
+ *  and the first's address leads to it. Matched by hand. */
+const ALSO: Record<string, string> = {
+  "g20-in-miami": "G20",
+  "canada-and-india": "Canada-India relations",
+};
+const nameOf = (filed: string): string => ALSO[topicSlug(filed)] ?? filed.trim();
+
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Two cuts of one exchange, as one: the better scored stays. Order kept. */
@@ -56,7 +64,7 @@ export const storyOfSubject = (name: string): Story | null =>
 export function subjectsOf(cards: ClipCard[]): Subject[] {
   const by = new Map<string, { name: string; list: ClipCard[] }>();
   for (const c of cards) {
-    const name = c.story?.trim() ?? "";
+    const name = nameOf(c.story ?? "");
     const slug = topicSlug(name);
     if (!name || !slug || NOT_SUBJECTS.test(name)) continue;
     const had = by.get(slug);
@@ -94,9 +102,9 @@ export function subjects(): Subject[] {
   return kept;
 }
 export const subjectBySlug = (slug: string): Subject | null =>
-  subjects().find((s) => s.slug === slug) ?? null;
+  subjects().find((s) => s.slug === topicSlug(nameOf(ALSO[slug] ?? slug))) ?? null;
 export const subjectNamed = (name: string | null | undefined): Subject | null =>
-  name ? subjectBySlug(topicSlug(name)) : null;
+  name ? subjectBySlug(topicSlug(nameOf(name))) : null;
 export const subjectHref = (s: Pick<Subject, "slug">) => `/videos/on/${s.slug}`;
 
 /** What to watch after a clip: the others on its subject; with none, the

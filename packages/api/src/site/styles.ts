@@ -1685,6 +1685,8 @@ a.sy-row:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 4px; 
   /* A phone's column is narrow: a card's summary is a taste, and the piece has
      the whole. "Mark useful" sat on top of the date. */
   .entr-b .ent-s { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .frail:not([open]) { padding: 0; }
+  .frail:not([open]) > summary { margin: 0; padding: 13px 18px; }
   .entr-w button.useful { position: static; display: block; margin: -8px 0 12px 16px; padding: 4px 0; }
   /* After a clip, the next ones are a list to scan, not six more posters. */
   .clip-more .clip-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }

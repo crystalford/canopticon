@@ -70,6 +70,23 @@ describe("subjects", () => {
     expect(onceEach(list).map((c) => c.id)).toEqual([id(2), id(3)]);
   });
 
+  it("filed under two names are one page, and the other address leads to it", async () => {
+    setClipCards([
+      clip(1, { story: "G20" }),
+      clip(2, { story: "G20 in Miami", where: "PM Carney Speaks in Doral", outlet: "CPAC" }),
+    ]);
+    const one = await get("/videos/on/g20");
+    expect(one.html).toContain("2 clips on G20, from ");
+    expect(one.html).toContain("CPAC");
+    expect(one.html).not.toContain("from PM Carney Speaks");
+    const r = await app.fetch(
+      new Request("http://test/videos/on/g20-in-miami", { redirect: "manual" }),
+      env,
+    );
+    expect(r.headers.get("location")).toBe("/videos/on/g20");
+    expect(nextTo(id(2), "G20 in Miami").on?.slug).toBe("g20");
+  });
+
   it("each have a page, listed, with the story and the pieces", async () => {
     const all = await get("/videos/on");
     expect(all.html).toContain('href="/videos/on/stellantis"');
