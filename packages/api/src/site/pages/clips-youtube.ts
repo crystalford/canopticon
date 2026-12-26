@@ -358,10 +358,10 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
   const body = `${adminHead(
     "YouTube",
     a.lastRead
-      ? `Last read ${esc(a.lastRead)}${clipsTabs("youtube")}, Ottawa time.`
+      ? `How long people watch your clips, and what they are watching elsewhere. Last read ${esc(a.lastRead)}, Ottawa time.`
       : "How long people watch your clips, and what they are watching elsewhere.",
     readBtn,
-  )}${note}${look}${review}${top}${more}<script>${OPEN_AT_HASH}</script>`;
+  )}${clipsTabs("youtube")}${note}${look}${review}${top}${more}<script>${OPEN_AT_HASH}</script>`;
   return shell({
     title: "YouTube",
     description: "What YouTube tells the clipper.",

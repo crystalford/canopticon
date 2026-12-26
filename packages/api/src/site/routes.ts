@@ -157,7 +157,7 @@ import { SHARE_DEMO_SLUG, renderShareDemo } from "./pages/share-demo";
 import { withSpoken } from "./pages/spoken";
 import { renderStatic } from "./pages/static";
 import { renderStories, renderStory, storiesMarkdown, storyMarkdown } from "./pages/stories";
-import { storyDoors } from "./pages/story-admin";
+import { storyDoors, subjectsFree } from "./pages/story-admin";
 import { renderSubject, renderSubjects } from "./pages/subjects";
 import { ACCOUNT_SLUG, renderTaxAccount } from "./pages/tax-account";
 import { TAX_DEMO_SLUG, renderTaxDemo } from "./pages/tax-demo";
@@ -643,6 +643,7 @@ app.get("/admin", async (c) => {
       older,
       waiting,
       uploads,
+      best: on("clips") ? (ran?.best ?? []) : [],
       monthCents,
       route: claudeRoute(c.env),
       error: c.req.query("error"),
@@ -2770,6 +2771,7 @@ app.get("/admin/clips/stories", async (c) => {
     renderStoryDesk({
       stories,
       doors: storyDoors(mine, new Map(mine.map((s) => [s.slug, storyView(s).clips.length]))),
+      subjects: on("clips") ? subjectsFree(subjects()) : "",
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

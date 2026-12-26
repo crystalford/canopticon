@@ -199,7 +199,7 @@ export function cell(
 }
 
 /** What stands beside a clip's title: when, from where, and anything wrong. */
-function about(r: ClipRow, a: RowArgs, now: Date): string {
+function about(r: ClipRow, a: BoardArgs, now: Date): string {
   const at = cutMoment(r);
   const day = at ? ottawaDay(at) : r.day;
   const fresh = a.seenBefore && at && at.toISOString() > a.seenBefore;
@@ -227,7 +227,7 @@ function about(r: ClipRow, a: RowArgs, now: Date): string {
   ]
     .filter(Boolean)
     .join(", ");
-  return `<div class="cb-by">${sourceTags(r)}<span>${esc(when)}</span>${tags}</div>`;
+  return `<div class="cb-by">${sourceTags(r)}<span>${esc(when)}</span>${r.story ? `<a href="${esc(boardHref(a.query, { story: a.query.story === r.story ? "" : r.story }))}" class="cb-sub" title="${a.query.story === r.story ? "Show every subject again" : "Only the clips on this"}">${esc(r.story)}</a>` : ""}${tags}</div>`;
 }
 
 const pic = (r: ClipRow, cutting = false) => {

@@ -9,6 +9,22 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Admin's pages joined by what a clip is about, and four things put right**
+  (2026-12-26, the author: "go through the admin again … let's again do another
+  big upgrade … we gotta pull things together"; `tests/subjects.test.ts`). Every
+  page was walked on a phone and a computer.
+  - A clip's subject is a link: in the Clips list it narrows the list, and on a
+    clip's page it opens the others on it. Stories shows the subjects with three
+    clips or more that no story covers (`subjectsFree`), each opening its clips.
+    The same subjects are pages on the site (`docs/areas/site.md`).
+  - Home shows the best clips of the last two days, with their scores and where
+    each has gone. They were read for Home already and shown nowhere.
+  - Stories has a picture for each, and counts all its clips.
+  - On a phone the progress box covered a quarter of the page. It is one line
+    until it is pressed.
+  - YouTube lost its tabs until its first reading, then had them inside a
+    sentence. Uploads says what a file is and what to do in plain words.
+
 - **Research is a place in the side menu** (2026-12-26;
   `site/pages/admin-frame.ts`, `side`): after Home, on a computer only. The
   screens are described in `docs/areas/workspace.md`.

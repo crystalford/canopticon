@@ -79,7 +79,7 @@ function readNote(r: ReadBadge | undefined): string {
     ...(r.dropped ? [`<span style="color:var(--brick)">${r.dropped} dropped</span>`] : []),
     ...(r.status === "shown" ? ["on its page"] : []),
   ];
-  return ` · ${bits.join(" · ")}`;
+  return `. ${bits.join(", ")}`;
 }
 
 const SORT_WHY =
@@ -96,13 +96,13 @@ function waitingCard(p: AdminPiece, topics: string[], r?: ReadBadge): string {
   const topicOpts = ["", ...topics]
     .map(
       (t) =>
-        `<option value="${esc(t)}"${t === p.topic ? " selected" : ""}>${t ? esc(t) : "Choose a topic…"}</option>`,
+        `<option value="${esc(t)}"${t === p.topic ? " selected" : ""}>${t ? esc(t) : "Choose a subject"}</option>`,
     )
     .join("");
-  const change = `<details class="d-change"><summary>Change how it is read${p.topic ? "" : " · topic"}</summary><div class="d-row"><span class="d-lab">Read as</span>${kinds}</div><div class="d-row"><label class="d-lab" for="t-${esc(p.id)}">Topic</label><select id="t-${esc(p.id)}" name="topic" class="d-select">${topicOpts}</select></div><div class="d-row">${SORT_WHY}</div></details>`;
+  const change = `<details class="d-change"><summary>${p.topic ? "Change its kind or subject" : "Choose its subject"}</summary><p class="d-why">Filed as ${esc(SORT_LABELS[p.sortedAs].toLowerCase())} because it ${esc(p.sortedWhy)}.</p><div class="d-row"><span class="d-lab">Kind</span>${kinds}</div><div class="d-row"><label class="d-lab" for="t-${esc(p.id)}">Subject</label><select id="t-${esc(p.id)}" name="topic" class="d-select">${topicOpts}</select></div><div class="d-row">${SORT_WHY}</div></details>`;
   const note = personal
-    ? `Read as <strong>personal</strong> because it ${esc(p.sortedWhy)}. It stays private unless you publish it anyway.`
-    : `Read as ${esc(SORT_LABELS[p.sortedAs].toLowerCase())} because it ${esc(p.sortedWhy)} · ${Math.max(1, Math.round(p.chars / 1000))}k characters${readNote(r)}`;
+    ? `Held because it ${esc(p.sortedWhy)}. Nobody else can see it unless you publish it.`
+    : `About ${Math.max(100, Math.round(p.chars / 600) * 100).toLocaleString("en-CA")} words${readNote(r)}`;
   return card({
     kind: p.sortedAs,
     kindLabel: SORT_LABELS[p.sortedAs],
@@ -127,12 +127,12 @@ function waitingCard(p: AdminPiece, topics: string[], r?: ReadBadge): string {
 function failedCard(p: AdminPiece): string {
   return card({
     kind: "failed",
-    kindLabel: "Failed read",
+    kindLabel: "Could not be read",
     status: "Needs a text version",
     statusPair: STATUS_PAIR.needs,
     when: shortDate(p.createdAt.slice(0, 10)),
     title: p.filename,
-    note: "No text layer — usually a scanned PDF. Upload a text export, or remove it.",
+    note: "There is no text in this file, only pictures of pages. Upload a version with text in it, or remove it.",
     form: `<form method="post" action="/op/library/${esc(p.id)}/replace" enctype="multipart/form-data" class="d-form">`,
     act: `<label class="btn file">Upload text<input type="file" name="file" accept=".md,.txt,.pdf,.docx" required data-autosubmit /></label><noscript><button type="submit" class="btn">Send</button></noscript>${more(
       [
@@ -215,8 +215,7 @@ export interface AdminFlash {
 
 function flash(f: AdminFlash): string {
   if (f.error) return `<p class="d-flash bad">${esc(f.error)}</p>`;
-  if (f.dedup)
-    return `<p class="d-flash">That file is already in the record — nothing new was added.</p>`;
+  if (f.dedup) return `<p class="d-flash">That file is already here, so nothing was added.</p>`;
   if (f.ingested) {
     const dupes = Number(f.dupes ?? 0);
     return `<p class="d-flash">Read ${esc(f.ingested)} files from the zip${dupes ? `, ${dupes} already in the record` : ""}. Each waits below until you publish it.</p>`;
