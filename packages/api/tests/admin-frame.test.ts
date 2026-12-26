@@ -207,12 +207,15 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
     const { TAB_GROUPS, clipsFilter } = await import("../src/site/pages/clips-tabs");
     expect(ADMIN_PLACES.map((p) => p.name)).toEqual([
       "Home",
+      "Research",
       "Stories",
       "Clips",
       "Search",
       "Published",
       "Settings",
     ]);
+    // The bar along the bottom of a phone holds six.
+    expect(ADMIN_PLACES.filter((p) => !p.side)).toHaveLength(6);
     const labels = (g: keyof typeof TAB_GROUPS) => TAB_GROUPS[g].map((t) => t.label);
     expect(labels("stories")).toEqual(["Stories", "Coming up", "Making"]);
     expect(labels("clips")).toEqual(["All clips", "YouTube", "Clip sources"]);

@@ -9,7 +9,14 @@ import { on } from "../../addons/state";
 import { esc } from "../layout";
 import { placeHref } from "./clips-tabs";
 
-export type AdminPlace = "home" | "stories" | "clips" | "search" | "published" | "settings";
+export type AdminPlace =
+  | "home"
+  | "research"
+  | "stories"
+  | "clips"
+  | "search"
+  | "published"
+  | "settings";
 
 const draw = (d: string) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -22,6 +29,8 @@ const PLACES: ReadonlyArray<{
   icon: string;
   /** Shown while this add-on is on. */
   of?: AddOnId;
+  /** Down the side only: the bar along the bottom of a phone holds six. */
+  side?: boolean;
 }> = [
   {
     id: "home",
@@ -29,6 +38,17 @@ const PLACES: ReadonlyArray<{
     name: "Home",
     note: "Ask for anything, and what needs you",
     icon: draw('<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'),
+  },
+  {
+    id: "research",
+    href: "/admin/research",
+    name: "Research",
+    note: "Ask a question, and what your research could say",
+    icon: draw(
+      '<path d="M5 4.5h9l5 5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V6"/><circle cx="11" cy="13" r="3"/><path d="M13.2 15.2L16 18"/>',
+    ),
+    of: "research",
+    side: true,
   },
   {
     id: "stories",
@@ -86,7 +106,7 @@ export function adminFrame(
   const links = PLACES.filter((p) => !p.of || p.id === current || on(p.of))
     .map(
       (p) =>
-        `<a href="${placeHref(p.id, p.href)}" class="adm-l${p.id === current ? " on" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${p.icon}<span>${esc(p.name)}</span></a>`,
+        `<a href="${placeHref(p.id, p.href)}" class="adm-l${p.id === current ? " on" : ""}${p.side ? " side" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${p.icon}<span>${esc(p.name)}</span></a>`,
     )
     .join("");
   return `<div class="adm"><nav class="adm-nav" aria-label="Admin">${links}<aside class="jobs" data-jobs hidden aria-live="polite" aria-label="Working in the background"></aside><div class="adm-nav-f"><a href="/" class="adm-l quiet">View the site</a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div></div>`;

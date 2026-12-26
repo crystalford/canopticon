@@ -30,6 +30,7 @@ import readRoutes from "./routes/read";
 import readingsRoutes from "./routes/readings";
 import recordsRoutes from "./routes/records";
 import researchRoutes from "./routes/research";
+import researchToolRoutes from "./routes/research-tool";
 import sessionRoutes from "./routes/session";
 import storyRoutes from "./routes/stories";
 import uploadRoutes from "./routes/upload";
@@ -94,6 +95,7 @@ for (const [from, to] of OP_GET_REDIRECTS) {
 app.route("/", sessionRoutes);
 app.route("/", uploadRoutes);
 app.route("/", researchRoutes);
+app.route("/", researchToolRoutes);
 app.route("/", processingRoutes);
 app.route("/", leadsRoutes);
 app.route("/", exportRoutes);

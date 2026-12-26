@@ -3,9 +3,10 @@
 // before anything is written, and every quotation checked word for word. This
 // file joins it to a chat and says where the piece stands.
 
-import { addOnsOff, withAddOns } from "../addons/state";
+import { addOnsOff, on, withAddOns } from "../addons/state";
 import type { Env } from "../env";
 import { searchAll } from "../find/all";
+import { all, one } from "../lib/d1";
 import { resolveOperatorId } from "../public/data";
 import { twinPath } from "../site/mcp";
 import { receiptLine } from "../site/pages/read";
@@ -27,8 +28,9 @@ import { CLAUDE, ENGINES, defaultEngine, engine } from "../write/engines";
 import { d1Entries } from "../write/entries";
 import { type Differs, d1Facts } from "../write/facts";
 import { type LengthAsked, lengthAsked } from "../write/length";
-import { d1Notes } from "../write/notes";
-import { type Progress, wordCount } from "../write/progress";
+import { d1Notes, sectionsOf } from "../write/notes";
+import { type PointsRow, findPoints, fingerprint, pointStore } from "../write/points";
+import { type Progress, reportState, wordCount } from "../write/progress";
 import { articleTopics, changedSince, latestVersion, publishProblems } from "../write/publish";
 import { START_READ, d1Reads } from "../write/read";
 import { checkReport, d1Sources, reportProblems } from "../write/research";
@@ -240,6 +242,11 @@ async function answer(
     }
     if (!chat?.draftId) return;
     const all = await drafts.messages(chat.draftId);
+    // What a report could say, asked for or not finished.
+    if (!brief && (await pointStore(env, userId).get(chat.draftId))?.status === "working") {
+      await workPoints(env, userId, chat.draftId, stream, did);
+      return;
+    }
     if (!brief) {
       if (!unfinished(all, chat.draftFrom)) return;
       brief =
@@ -279,9 +286,62 @@ async function answer(
         else if (e.type === "error") emit(e);
       },
     });
+    // A report just finished for the first time goes on to what it could say.
+    if (await wantsPoints(env, userId, chat.draftId))
+      await workPoints(env, userId, chat.draftId, stream, did);
   } finally {
     clearInterval(alive);
     await store.end(chatId).catch(() => {});
+  }
+}
+
+/** A report with every part written, and nothing worked out from it yet. A
+ *  claim test gives a verdict instead, and one he stopped is left alone. */
+async function wantsPoints(env: Env, userId: string, draftId: string): Promise<boolean> {
+  const drafts = d1Drafts(env, userId);
+  const d = await drafts.get(draftId);
+  if (d?.kind !== "research" || d.meta.mode === "thesis" || !on("pieces")) return false;
+  if (!allWritten(d.body)) return false;
+  if (d.meta.stopAt && Date.now() - Date.parse(d.meta.stopAt) < 30 * 60_000) return false;
+  if (unfinished(await drafts.messages(draftId), 0)) return false;
+  const store = pointStore(env, userId);
+  const had = await store.get(draftId);
+  if (had) return had.status === "working";
+  if ((await d1Notes(env, userId).list(draftId)).length < 3) return false;
+  await store.want(draftId);
+  return true;
+}
+
+/** Work out the points for a report that asks for them (write/points.ts). */
+async function workPoints(
+  env: Env,
+  userId: string,
+  draftId: string,
+  stream: StreamFn | null,
+  say: (line: string) => void,
+): Promise<void> {
+  const store = pointStore(env, userId);
+  const drafts = d1Drafts(env, userId);
+  const [row, d] = await Promise.all([store.get(draftId), drafts.get(draftId)]);
+  if (!row || !d) return;
+  try {
+    const r = await findPoints({
+      env,
+      stream,
+      draftId,
+      title: d.meta.title || "Untitled",
+      body: d.body,
+      notes: await d1Notes(env, userId).list(draftId),
+      own: row.own,
+      had: row.points,
+      say,
+    });
+    // A point of his own leaves the rest as they were, and as old as they were.
+    await store.keep(draftId, r.points, row.own ? row.madeFrom : fingerprint(d.body), r.cents);
+    // Counted with the report, so the month's spending is whole.
+    await drafts.save(draftId, { usage: { ...d.usage, cents: d.usage.cents + r.cents } });
+  } catch (e) {
+    await store.failed(draftId, (e as Error).message || "It could not be worked out.");
   }
 }
 
@@ -297,6 +357,51 @@ export async function finishCutOff(env: Env, fake?: StreamFn): Promise<string | 
   if (draftId) await d1Drafts(env, userId).unlock(draftId);
   await work(env, userId, id, "", () => {}, fake);
   return id;
+}
+
+/** A report that is still being written, for the page to show as it goes. */
+export interface ResearchNow {
+  sections: Array<{ heading: string; facts: number; written: boolean }>;
+  notes: number;
+  pages: number;
+  known: number;
+  since: string;
+}
+const allWritten = (body: string): boolean => {
+  const r = reportState(body);
+  return r.sections > 0 && r.written === r.sections && !r.partsLeft;
+};
+/** Null once every part of the report is there. */
+export async function researchNow(
+  env: Env,
+  userId: string,
+  draftId: string | null,
+): Promise<ResearchNow | null> {
+  if (!draftId) return null;
+  const d = await d1Drafts(env, userId).get(draftId);
+  if (d?.kind !== "research" || allWritten(d.body)) return null;
+  const [notes, pages, before] = await Promise.all([
+    d1Notes(env, userId).list(draftId),
+    one<{ n: number }>(
+      env.DB,
+      "SELECT COUNT(DISTINCT url) AS n FROM research_sources WHERE draft_id = ? AND user_id = ? AND kind <> 'record'",
+      [draftId, userId],
+    ).catch(() => null),
+    d1Facts(env, userId)
+      .forReport(draftId, d.meta.deepenFrom ? [d.meta.deepenFrom] : [])
+      .catch(() => ({ known: 0 })),
+  ]);
+  return {
+    sections: sectionsOf(d.body).map((s) => ({
+      heading: s.heading,
+      facts: notes.filter((n) => n.section === s.n).length,
+      written: !!s.text,
+    })),
+    notes: notes.length,
+    pages: pages?.n ?? 0,
+    known: before.known,
+    since: d.createdAt,
+  };
 }
 
 export interface PieceState {
@@ -324,6 +429,11 @@ export interface PieceState {
     known: number;
     differs: Differs[];
     update: boolean;
+    /** What it could say, and whether the report has changed since. */
+    points: PointsRow | null;
+    changed: boolean;
+    /** While it is still being written. */
+    now: ResearchNow | null;
   };
   /** A reading: what it found, the document, and whether that is on its page. */
   read?: { receipt: string; docId: string; readId: string; shown: boolean };
@@ -371,8 +481,10 @@ export async function pieceState(env: Env, userId: string, chat: Chat): Promise<
       ),
     ]);
     const own = new Set(pages.filter((p) => p.kind === "record").map((p) => p.url));
+    const points = await pointStore(env, userId).get(draft.id);
     return {
       ...base,
+      stopped: base.stopped || points?.status === "working",
       problems: written
         ? reportProblems(draft, checkReport(draft.body, pages), articleTopics())
         : [],
@@ -383,6 +495,9 @@ export async function pieceState(env: Env, userId: string, chat: Chat): Promise<
         known: before.known,
         differs: before.differs,
         update: !!draft.meta.savedAs && draft.meta.savedTitle === draft.meta.title,
+        points,
+        now: await researchNow(env, userId, draft.id),
+        changed: !!points?.madeFrom && points.madeFrom !== fingerprint(draft.body),
       },
     };
   }
@@ -421,4 +536,45 @@ export async function olderWork(env: Env, userId: string, held: Set<string>) {
       cents: d.usage.cents,
       updatedAt: d.updatedAt,
     }));
+}
+
+/** Every question he has had researched, newest first, with where each stands. */
+export async function researchAsked(env: Env, userId: string) {
+  const [drafts, counts, chats, long] = await Promise.all([
+    d1Drafts(env, userId).list(),
+    pointStore(env, userId).counts(),
+    chatStore(env, userId).list(200),
+    all<{ id: string; n: number; w: number }>(
+      env.DB,
+      "SELECT id, length(body_md) AS n, instr(body_md, '_(to write)_') AS w FROM drafts WHERE user_id = ? AND kind = 'research' ORDER BY updated_at DESC LIMIT 200",
+      [userId],
+    ).catch(() => []),
+  ]);
+  const text = new Map(long.map((r) => [r.id, r]));
+  return drafts
+    .filter((d) => d.kind === "research" && !d.meta.closed && (d.usage.cents > 0 || d.meta.title))
+    .map((d) => {
+      const chat = chats.find((c) => c.draftId === d.id);
+      const p = counts.get(d.id);
+      const t = text.get(d.id);
+      const state = chat?.working
+        ? "Working now"
+        : !t?.n
+          ? "Nothing written yet"
+          : t.w
+            ? "Not finished"
+            : p?.pieceChat || d.meta.articleDraft
+              ? "Piece begun from it"
+              : p?.n
+                ? `${p.n} ${p.n === 1 ? "point" : "points"} to choose from`
+                : d.meta.mode === "thesis"
+                  ? "Claim tested"
+                  : "Report ready";
+      return {
+        href: chat ? `/admin/chat/${chat.id}` : `/admin/write/${d.id}`,
+        title: chat?.title || draftTitle(d),
+        state,
+        at: d.updatedAt,
+      };
+    });
 }

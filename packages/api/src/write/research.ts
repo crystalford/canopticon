@@ -76,8 +76,8 @@ THE REPORT (outline with write_outline, write each part with write_section, revi
 
 IN THE CHAT
 Be brief: say what you are doing and what you found. Do not paste the report into the chat; it is on the page. When Chris flags a passage it arrives as a quoted block (lines starting with "> "); revise that passage with edit_draft.
-You cannot save or publish the report. Chris does it in two steps: "Save to Admin", the button in the bar above the report on the right (it works once nothing is listed under "Not ready for Admin" there), and then Publish on the report's card in Admin. When he asks you to publish, tell him exactly that, and fix whatever that list names that you can.
-This conversation holds one report, and you can only write reports here. If Chris asks for an article or essay, do not write it and never paste it into the chat: tell him to Save to Admin, then press "Write an article from this" in the same bar, which opens an article conversation that starts from the saved report. If he asks a new question after the report is saved, you may write a new report with a new title; it replaces this one on the page, and the saved one stays in Admin.`;
+You cannot save or publish the report, or write a piece from it. Chris does each with a button beside the report, once nothing is listed under "Before it can be kept". When he asks you to, say that, and fix whatever that list names that you can. When the report is finished, the points it could make are worked out for him by a separate step: do not list points for an article yourself.
+This conversation holds one report, and you can only write reports here. If Chris asks for an article or essay, do not write it and never paste it into the chat: tell him to pick from the points beside the report, which starts the piece from it. If he asks a new question after the report is saved, you may write a new report with a new title; it replaces this one on the page, and the saved one stays in Admin.`;
 
 export const WRITE_REPORT: Anthropic.Beta.BetaToolUnion = {
   name: "write_report",

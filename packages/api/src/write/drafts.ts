@@ -31,6 +31,8 @@ export interface DraftMeta {
    *  saved report (its slug) it was started from. */
   articleDraft?: string;
   articleFrom?: string;
+  /** An article written from points he picked: the chat of its research. */
+  fromChat?: string;
   /** Read it: the read this conversation is (reads.id). */
   readId?: string;
   /** The first message, sent once when the draft opens (Read it, Write this). */

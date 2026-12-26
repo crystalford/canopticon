@@ -9,6 +9,9 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Research is a place in the side menu** (2026-12-26;
+  `site/pages/admin-frame.ts`, `side`): after Home, on a computer only. The
+  screens are described in `docs/areas/workspace.md`.
 - **Clips is a place in the side menu** (2026-12-26, the author: "can you just
   make a side nav for clips"; `site/pages/admin-frame.ts`, `clips-tabs.ts`,
   `tests/admin-frame.test.ts`): between Stories and Search, with All clips,

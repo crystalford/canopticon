@@ -654,7 +654,14 @@ app.get("/admin/chat/:id{[a-f0-9]{16}}/state", async (c) => {
   const { chatStore } = await import("../chat/store");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const chat = userId ? await chatStore(c.env, userId).get(c.req.param("id")) : null;
-  return c.json({ working: !!chat?.working, now: chat?.line ?? null });
+  // A report still being written shows what it has so far (pages/research.ts).
+  const { researchNow } = await import("../chat/piece");
+  const now =
+    userId && chat?.working
+      ? await researchNow(c.env, userId, chat.draftId).catch(() => null)
+      : null;
+  const panel = now ? (await import("./pages/research")).workPanel(now) : null;
+  return c.json({ working: !!chat?.working, now: chat?.line ?? null, panel });
 });
 
 app.get("/admin/chat/change/:id{[a-f0-9]{16}}/preview", async (c, next) => {
@@ -687,8 +694,25 @@ app.get("/admin/chat/:id{[a-f0-9]{16}}", async (c, next) => {
         ? await (await import("../story/own")).followed(c.env, userId, chat.story)
         : null,
       start: c.req.query("start") === "1",
+      at: c.req.query("at"),
       error: c.req.query("error"),
       done: c.req.query("done"),
+    }),
+  );
+});
+
+// The research tool (2026-12-26): ask, and everything asked before.
+app.get("/admin/research", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/research"), { status: 401 });
+  const { renderResearch } = await import("./pages/research");
+  const { researchAsked } = await import("../chat/piece");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  return html(
+    renderResearch({
+      list: userId ? await researchAsked(c.env, userId).catch(() => []) : [],
+      connected: !!claudeRoute(c.env),
+      claim: c.req.query("what") === "claim",
+      error: c.req.query("error"),
     }),
   );
 });

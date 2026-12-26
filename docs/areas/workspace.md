@@ -9,6 +9,38 @@ The chat beside the page, the engines (Claude or Workers AI), the research team 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A finished report shows the points it could make, each argued against, and
+  the piece is written from the ones he picks** (2026-12-26, an idea in
+  `docs/admin-plan.md`, the author: "go ahead also the research tool needs
+  design improvements while you are at it"; `src/write/points.ts`, migration
+  0129, `src/chat/piece.ts`, `src/operator/routes/research-tool.ts`,
+  `src/site/pages/research.ts`; `tests/points.test.ts`). One reader (Claude
+  Sonnet) finds three to six points in the report and its checked facts. A
+  second (Claude Opus) is given the points and every fact, and is not told why
+  the first chose them; it makes the strongest case against each and says
+  whether it holds, holds in a narrower wording, or does not. **What code
+  holds:** a point has to name facts that are there; a figure in it has to be
+  in those facts (`looseFigures`, compared by size, so $310 million matches
+  $309,874,112), or the card says which is not; one that did not hold up is
+  shown, with why, and cannot be picked. He can give a point of his own, which
+  is argued against the same way. It runs once when a report is first finished,
+  and by a button on any earlier one; a claim test has a verdict instead. If
+  the page is closed the every-minute check finishes it. **Writing from the
+  points** keeps the report in his uploads (private; `write/keep.ts`, moved out
+  of the route) and starts a piece that is given the points, their facts and
+  the case each has to answer, and told they are already picked. When Claude is
+  not connected both readers are the open model the researchers run on.
+- **The research tool has its own screens** (same change). `/admin/research` is
+  where a question is asked, with what for, how long and who as choices, and
+  where every earlier question is listed with its stage. It is in the side
+  menu; on a phone, where the bar holds six, Home's "Research a question" and
+  "Test a claim" lead to it. A question's chat shows Research, Points and Piece
+  as steps. While it works it shows pages read, facts checked, and each section
+  with its count (`researchNow`, sent by `/state`); it was one line of text.
+  A finished report shows its title, its short version, three numbers, the next
+  step, and then Checks, Go deeper, and Keep, download or publish as rows; it
+  was one card with up to six buttons. What was said folds away, except what he
+  has asked since.
 - **What the research has already found is kept and used again** (2026-12-26,
   idea 2 of `docs/admin-plan.md`, the author: "go"; `src/write/facts.ts`,
   migration 0128, `src/write/agent.ts`, `team.ts`, `notes.ts`,
