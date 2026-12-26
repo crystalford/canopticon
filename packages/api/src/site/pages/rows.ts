@@ -31,7 +31,7 @@ export function rowOf(r: Row): string {
 
 /** Opens the row an address points at (#x), for browsers that do not. */
 export const OPEN_AT_HASH =
-  '(function(){var h=location.hash.slice(1),e=h&&document.getElementById(h);if(e&&e.tagName==="DETAILS"){e.open=true;e.scrollIntoView();}})();';
+  '(function(){function o(){var h=location.hash.slice(1),e=h&&document.getElementById(h);if(e&&e.tagName==="DETAILS"){e.open=true;e.scrollIntoView();}}addEventListener("hashchange",o);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(\'a[href^="#"]\');if(a&&a.hash===location.hash)o();});o();})();';
 
 /** One group: nothing at all when it has no rows. */
 export function rowGroup(title: string, rows: string[], under = ""): string {

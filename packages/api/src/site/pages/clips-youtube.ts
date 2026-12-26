@@ -19,6 +19,7 @@ import { keptAt } from "../../clips/yt-insights";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 import { publishedBack } from "./clips-tabs";
+import { OPEN_AT_HASH, rowFold, rowGroup, rowOf } from "./rows";
 
 export interface YouTubePage {
   connected: boolean;
@@ -133,25 +134,9 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     : a.flash.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const found = a.channels.filter((c) => !c.missing);
-  const tile = (k: string, v: string, sub: string, warn = false) =>
-    `<div class="hm-t${warn ? " warn" : ""}"><span class="hm-tk">${esc(k)}</span><span class="hm-tv">${esc(v)}</span><span class="hm-ts">${esc(sub)}</span></div>`;
-  const strip = `<div class="hm-strip">${[
-    tile(
-      "Watch time",
-      a.analytics === true ? "On" : "Off",
-      a.analytics === true ? `${a.retention.length} clips read` : "Settings → Reconnect YouTube",
-      a.analytics !== true,
-    ),
-    tile("Channels watched", String(found.length), `${a.channels.length - found.length} not found`),
-    tile("Breaking out", String(a.breakouts.length), "3× their usual, last 7 days"),
-    tile("Viewer comments", String(a.comments.length), "kept, last 7 days"),
-  ].join("")}</div>`;
   const readBtn = a.connected
     ? `<form method="post" action="/op/admin/clips/youtube/insights"><button type="submit" class="btn sm"${a.reading ? " disabled" : ""}>${a.reading ? "Reading…" : "Read now"}</button></form>`
     : "";
-  const last = `<p class="adm-k yt-last">${a.lastRead ? `Last read ${esc(a.lastRead)} (Ottawa time). ` : ""}It reads again with the full check, at most every six hours.</p>`;
-
   const sorted = [...a.retention].sort((x, y) => y.yt_avg_pct - x.yt_avg_pct);
   const best = sorted.slice(0, 6);
   const worst = sorted.length > 6 ? sorted.slice(-Math.min(6, sorted.length - 6)).reverse() : [];
@@ -191,12 +176,16 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
   const proposed = (rv?.rules ?? []).filter((r) => r.status === "proposed");
   const onRules = (rv?.rules ?? []).filter((r) => r.status === "on");
   const offRules = (rv?.rules ?? []).filter((r) => r.status === "off");
+  // What the last review found leads the page; its rules open under More.
   const review = rv
-    ? `<section class="adm-card yt-card" id="review"><h2>Weekly review</h2><p class="adm-k">Every Monday from 9 am, Claude reads how the last week's clips did on YouTube and TikTok (views, how long people stayed, the first words, length, headline, post and score) and proposes changes to how the editor cuts, titles and scores. Nothing changes until you approve a rule; approved rules go to the editor with every plan.</p>${
+    ? `<section class="adm-card yt-lead" id="review">${
         rv.last
-          ? `<p><b>Week of ${esc(rv.last.week)}</b>, ${rv.last.clips} clips read: ${esc(rv.last.summary)}</p>`
-          : '<p class="adm-q">No review yet. The first runs on Monday, or press Run the review now.</p>'
-      }${proposed.length ? `<h3>Waiting for you</h3><ul class="yt-rules">${proposed.map(ruleItem).join("")}</ul>` : ""}${onRules.length ? `<h3>In effect</h3><ul class="yt-rules">${onRules.map(ruleItem).join("")}</ul>` : ""}${offRules.length ? `<details><summary>Turned off (${offRules.length})</summary><ul class="yt-rules">${offRules.map(ruleItem).join("")}</ul></details>` : ""}<form method="post" action="/op/admin/clips/review"><button type="submit" class="btn sm"${rv.running ? " disabled" : ""}>${rv.running ? "Reviewing…" : "Run the review now"}</button></form></section>`
+          ? `<p class="yt-say">${esc(rv.last.summary)}</p><p class="adm-k">From ${rv.last.clips} clips, the week of ${esc(rv.last.week)}.</p>`
+          : '<p class="yt-say">No review yet.</p><p class="adm-k">The first one runs on Monday.</p>'
+      }${proposed.length ? `<h3>${proposed.length === 1 ? "A rule it suggests" : "Rules it suggests"}</h3><ul class="yt-rules">${proposed.map(ruleItem).join("")}</ul>` : ""}</section>`
+    : "";
+  const rules = rv
+    ? `<p class="cl-p">Every Monday from 9 am, Claude reads how the last week's clips did on YouTube and TikTok and suggests changes to how the editor cuts, titles and scores. Nothing changes until you approve a rule. Approved rules go to the editor with every plan.</p>${onRules.length ? `<ul class="yt-rules">${onRules.map(ruleItem).join("")}</ul>` : '<p class="adm-q">None in use.</p>'}${offRules.length ? `<details><summary>Turned off (${offRules.length})</summary><ul class="yt-rules">${offRules.map(ruleItem).join("")}</ul></details>` : ""}<form method="post" action="/op/admin/clips/review"><button type="submit" class="btn"${rv.running ? " disabled" : ""}>${rv.running ? "Reviewing…" : "Run the review now"}</button></form>`
     : "";
 
   const boRows = a.breakouts
@@ -240,11 +229,139 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
       : '<p class="adm-q">No comments kept yet.</p>'
   }</section>`;
 
+  const kept = [...a.retention].sort((x, y) => (y.yt_views ?? 0) - (x.yt_views ?? 0)).slice(0, 3);
+  const most = Math.max(1, ...kept.map((k) => k.yt_views ?? 0));
+  const top = kept.length
+    ? `<section class="rw"><h2>Most watched lately</h2><div class="rw-c">${kept
+        .map(
+          (k) =>
+            `<a href="/admin/clips/${esc(k.id)}" class="rw-r"><span class="rw-b"><b>${esc(k.headline ?? "Untitled clip")}</b><span>${(k.yt_views ?? 0).toLocaleString("en-CA")} views, ${Math.round(k.yt_avg_pct)}% watched</span><i class="yt-bar" aria-hidden="true"><i style="width:${Math.max(2, Math.round(((k.yt_views ?? 0) / most) * 100))}%"></i></i></span></a>`,
+        )
+        .join("")}</div></section>`
+    : "";
+  const look = rowGroup(
+    "Needs a look",
+    [
+      a.connected
+        ? ""
+        : rowOf({
+            href: "/admin/settings#shorts",
+            title: "YouTube is not connected",
+            tone: "bad",
+            about: "Its numbers cannot be read until it is",
+          }),
+      a.connected && a.analytics === false
+        ? rowOf({
+            href: "/admin/settings#shorts",
+            title: "Watch time is off",
+            tone: "bad",
+            about: "It needs one more permission",
+          })
+        : "",
+    ].filter(Boolean),
+  );
+  // The parts below keep their own words and tables; the row is the heading.
+  const inRow = (html: string) => html.replace(/(<section class="adm-card[^"]*") id="[^"]*"/, "$1");
+  const n = (k: number, one: string, none: string, many = `${one}s`) =>
+    k ? `${k.toLocaleString("en-CA")} ${k === 1 ? one : many}` : none;
+  const tests = [
+    a.shadow ? inRow(shadowSection(a.shadow)).replace(/<h2>(.*?)<\/h2>/, "<h3>$1</h3>") : "",
+    a.titles
+      ? `<section class="adm-card yt-card"><h3>Quote titles against summary titles</h3><p class="adm-k">Half the new cuts that have a quote title (the speaker's own line, word for word) go to YouTube under it, half under the headline, picked by the clip's id. Counted once an upload is a day old.</p><p>${esc(a.titles)}</p></section>`
+      : "",
+  ].filter(Boolean);
+  const more = rowGroup(
+    "More",
+    [
+      rowFold(
+        {
+          id: "held",
+          title: "How your clips held viewers",
+          about: n(a.retention.length, "clip read", "Nothing read yet", "clips read"),
+        },
+        retention,
+      ),
+      rv
+        ? rowFold(
+            {
+              id: "rules",
+              title: "Rules the editor follows",
+              about: n(onRules.length, "in use", "None in use", "in use"),
+            },
+            rules,
+          )
+        : "",
+      rowFold(
+        {
+          id: "networks",
+          title: "TikTok, Threads and the rest",
+          about: nets.length
+            ? `${nets.reduce((t, x) => t + x.views, 0).toLocaleString("en-CA")} views this week`
+            : "No numbers yet",
+        },
+        networks,
+      ),
+      rowFold(
+        {
+          id: "breaking",
+          title: "What other channels are getting",
+          about: n(
+            a.breakouts.length,
+            "video doing far better than usual",
+            "Nothing breaking out",
+            "videos doing far better than usual",
+          ),
+        },
+        radar,
+      ),
+      rowFold(
+        {
+          id: "comments",
+          title: "What viewers ask and say",
+          about: n(a.comments.length, "comment kept", "No comments kept yet", "comments kept"),
+        },
+        comments,
+      ),
+      rowFold(
+        {
+          id: "demand",
+          title: "What people are watching now",
+          about: a.demand?.[0] ? esc(`Most: ${a.demand[0].title}`) : "Nothing measured yet",
+        },
+        inRow(demandSection(a.demand ?? [])),
+      ),
+      a.searches
+        ? rowFold(
+            {
+              id: "searches",
+              title: "What Canadians are searching",
+              about: a.searches.granted
+                ? n(a.searches.trends.length, "search", "Nothing read yet", "searches")
+                : "Not connected",
+            },
+            inRow(searchSection(a.searches)),
+          )
+        : "",
+      tests.length
+        ? rowFold(
+            {
+              id: "shadow",
+              title: "Tests running",
+              about: tests.length === 1 ? "1 test" : `${tests.length} tests`,
+            },
+            tests.join(""),
+          )
+        : "",
+    ].filter(Boolean),
+    "It reads again with the full check, at most every six hours.",
+  );
   const body = `${publishedBack()}${adminHead(
     "YouTube",
-    "What YouTube tells the clipper: how long people watch your clips, what is breaking out on other channels, and what viewers ask.",
+    a.lastRead
+      ? `Last read ${esc(a.lastRead)}, Ottawa time.`
+      : "How long people watch your clips, and what they are watching elsewhere.",
     readBtn,
-  )}${note}${strip}${last}${review}${shadowSection(a.shadow)}${demandSection(a.demand ?? [])}${searchSection(a.searches)}${a.titles ? `<section class="adm-card yt-card"><h2>Quote titles against summary titles</h2><p class="adm-k">Half the new cuts that have a quote title (the speaker's own line, word for word) go to YouTube under it, half under the headline, picked by the clip's id. Counted once an upload is a day old.</p><p>${esc(a.titles)}</p></section>` : ""}${retention}${networks}${radar}${comments}`;
+  )}${note}${look}${review}${top}${more}<script>${OPEN_AT_HASH}</script>`;
   return shell({
     title: "YouTube",
     description: "What YouTube tells the clipper.",
