@@ -25,7 +25,7 @@ function storyCard(s: DeskStory): string {
     .slice(0, 4)
     .map(
       (c) =>
-        `<li><a href="/admin/clips/${esc(c.id)}" class="ulink">${esc(c.headline ?? c.speaker ?? "A clip")}</a> <span class="adm-k">${esc(dayWords(c.day))} · scored ${c.post_score ?? "?"}${s.unwritten.includes(c) ? "" : " · has a piece"}</span></li>`,
+        `<li><a href="/admin/clips/${esc(c.id)}" class="ulink">${esc(c.headline ?? c.speaker ?? "A clip")}</a> <span class="adm-k">${esc(dayWords(c.day))}, scored ${c.post_score ?? "?"}${s.unwritten.includes(c) ? "" : ", has a piece"}</span></li>`,
     )
     .join("");
   const more = s.clips.length > 4 ? `<li class="adm-k">and ${s.clips.length - 4} more</li>` : "";
@@ -47,7 +47,7 @@ function storyCard(s: DeskStory): string {
   const count = s.unwritten.length
     ? `${s.unwritten.length} of ${s.clips.length} clip${s.clips.length === 1 ? "" : "s"} with no piece`
     : `${s.clips.length} clip${s.clips.length === 1 ? "" : "s"}, all with a piece`;
-  return `<section class="adm-card sd"><div class="sd-h"><h2 class="sec-h">${story}</h2><span class="adm-k">${esc(span(s))} · ${count} · best ${s.best}</span></div>${s.big ? `<p class="sd-big"><span class="adm-tag ok">Big today</span> One of today's biggest stories, carried by ${s.big.outlets} outlets: ${esc(s.big.title)}</p>` : ""}<ul class="sd-c">${clips}${more}</ul>${written}${file}<div class="cc-acts">${started}${follow}${aside}<a href="/admin/clips/stories/brief?story=${encodeURIComponent(s.story)}" class="btn sm ghost">See what it would be given</a></div></section>`;
+  return `<section class="adm-card sd"><div class="sd-h"><h2 class="sec-h">${story}</h2><span class="adm-k">${esc(span(s))}, ${count}, best score ${s.best}</span></div>${s.big ? `<p class="sd-big"><span class="adm-tag ok">Big today</span> One of today's biggest stories, carried by ${s.big.outlets} outlets: ${esc(s.big.title)}</p>` : ""}<ul class="sd-c">${clips}${more}</ul>${written}${file}<div class="cc-acts">${started}${follow}${aside}<a href="/admin/clips/stories/brief?story=${encodeURIComponent(s.story)}" class="btn sm ghost">See what it would be given</a></div></section>`;
 }
 
 export function renderStoryDesk(a: {
@@ -55,6 +55,8 @@ export function renderStoryDesk(a: {
   flash: { error?: string | undefined; done?: string | undefined };
   /** The stories with a page of their own, as rows (pages/story-admin.ts). */
   doors?: string;
+  /** What his clips are about that no story covers yet, drawn. */
+  subjects?: string;
 }): string {
   const note = a.flash.error
     ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
@@ -69,13 +71,13 @@ export function renderStoryDesk(a: {
       ? `<details class="sd-fold"><summary>${esc(title)} (${list.length})</summary>${list.map(storyCard).join("")}</details>`
       : "";
   const clips = on("clips")
-    ? `<details class="sd-fold"><summary>Subjects the clipper noticed (${a.stories.length})</summary><p class="adm-q">What the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more were about, those with nothing written on them first. Each button starts a chat that is given the clips and what is already on file.</p>${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}</details>`
+    ? `<details class="sd-fold"><summary>Write or research from your clips (${a.stories.length})</summary><p class="adm-q">What the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more were about, those with nothing written on them first. Each button starts a chat that is given the clips and what is already on file.</p>${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}</details>`
     : "";
   const body = `${adminHead(
     "Stories",
     "Everything you have made on a subject, in one place. New clips, pieces and cards about it file themselves.",
     '<a href="/admin/stories/new" class="btn primary">Start a story</a>',
-  )}${clipsTabs("stories")}${note}${a.doors ?? ""}${clips}`;
+  )}${clipsTabs("stories")}${note}${a.doors ?? ""}${a.subjects ?? ""}${clips}`;
   return shell({
     title: "Stories",
     description: "What has been made on each subject.",

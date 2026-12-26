@@ -1036,6 +1036,12 @@ export const SITE_JS = `(function () {
       if (j.status === "running") return (j.stage || "Working") + ". " + clock(j.elapsed + extra) + " of about " + clock(j.expect);
       return j.line || (j.status === "done" ? "Done." : "It did not work.");
     };
+    var small = matchMedia("(max-width: 860px)");
+    tray.addEventListener("click", function (e) {
+      if (!small.matches || e.target.closest("a")) return;
+      tray.classList.toggle("open");
+      paint();
+    });
     var paint = function () {
       var extra = (Date.now() - lastAt) / 1000;
       var open = jobs.filter(function (j) { return j.status === "queued" || j.status === "running"; });
@@ -1045,7 +1051,10 @@ export const SITE_JS = `(function () {
       if (shown.length) {
         var h = d.createElement("div");
         h.className = "jobs-h";
-        h.textContent = open.length ? (open.length === 1 ? "Working on 1 thing" : "Working on " + open.length + " things") : "Finished";
+        // On a phone the box is one line until it is pressed (styles.ts), so the
+        // line says what is being done.
+        var one = small.matches && !tray.classList.contains("open") && shown.length === 1;
+        h.textContent = one ? shown[0].label : open.length ? (open.length === 1 ? "Working on 1 thing" : "Working on " + open.length + " things") : "Finished";
         tray.appendChild(h);
       }
       shown.forEach(function (j) {

@@ -6,7 +6,9 @@ import type { ClipRow } from "../src/clips/data";
 import { type ClipCard, setClipCards } from "../src/clips/shelf";
 import { nextTo, onceEach, subjectsOf } from "../src/clips/subjects";
 import app from "../src/index";
+import { renderChatHome } from "../src/site/pages/chat";
 import { daysOf, renderClip } from "../src/site/pages/clips";
+import { subjectsFree } from "../src/site/pages/story-admin";
 
 const env = { LOG_LEVEL: "error" };
 const get = async (path: string) => {
@@ -126,4 +128,52 @@ it("pages the videos by whole days, so every clip can be reached", () => {
   const b = daysOf(rows, a.next, 3);
   expect(b.rows.map((r) => r.day)).toEqual(["2026-12-03", "2026-12-02"]);
   expect(b.next).toBe("");
+});
+
+describe("the same subjects in Admin", () => {
+  it("are offered on Stories when no story covers them, and open those clips", () => {
+    const free = subjectsFree(
+      subjectsOf([
+        clip(1),
+        clip(2),
+        clip(3),
+        ...[4, 5, 6].map((k) => clip(k, { story: "Cyber attacks" })),
+        ...[7, 8].map((k) => clip(k, { story: "Bill C-39" })),
+      ]),
+    );
+    expect(free).toContain('href="/admin/clips?story=Cyber%20attacks"');
+    // One with a story is above, and two clips are too few to offer.
+    expect(free).not.toContain("Stellantis");
+    expect(free).not.toContain("C-39");
+    expect(subjectsFree([])).toBe("");
+  });
+
+  it("stand on Home beside the best clips, with where each has gone", () => {
+    const r = (o: Partial<ClipRow>) =>
+      ({
+        id: id(1),
+        day: "2026-12-26",
+        source: "cbc",
+        source_title: "A broadcast",
+        headline: "Carney on cash",
+        text: "",
+        post_score: 8,
+        post_timing: 1,
+        ...o,
+      }) as unknown as ClipRow;
+    const html = renderChatHome({
+      chats: [],
+      waiting: [],
+      monthCents: 0,
+      route: "anthropic",
+      best: [
+        r({}),
+        r({ id: id(2), buffer_sent: '[{"service":"tiktok","id":"t"}]', headline: "Another" }),
+      ],
+    });
+    expect(html).toContain("Best clips, last two days");
+    expect(html).toContain(`href="/admin/clips/${id(1)}"`);
+    expect(html).toContain("<em>9</em>");
+    expect(html.match(/Posted nowhere yet/g)).toHaveLength(1);
+  });
 });

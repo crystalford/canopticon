@@ -7,6 +7,8 @@ import type { AddOnId } from "../../addons/list";
 import { on } from "../../addons/state";
 import type { PieceState } from "../../chat/piece";
 import type { Change, Chat, ChatMessage } from "../../chat/store";
+import { goneTo } from "../../clips/board";
+import { type ClipRow, clipHeadline } from "../../clips/data";
 import type { Making } from "../../story/making";
 import { waitsOnDocument } from "../../write/check";
 import { offLength } from "../../write/length";
@@ -16,6 +18,7 @@ import { shown, withEdits } from "../edits";
 import { esc, shell } from "../layout";
 import { type AdminPlace, adminFrame } from "./admin-frame";
 import { TICK, box, cost, day, inStory, prose } from "./chat-parts";
+import { mark } from "./clips-board";
 import { entryRow } from "./entry";
 import { photoCard, renderFront } from "./front";
 import { PICK, pointsScreen, questionOf, reportScreen, steps, workPanel } from "./research";
@@ -88,6 +91,8 @@ export function renderChatHome(a: {
   say?: string;
   /** What else needs him, from the clipper: each a line, why, and where to go. */
   needs?: Array<{ href: string; title: string; about: string; act: string }>;
+  /** The best clips of the last two days (admin-home.ts), best first. */
+  best?: ClipRow[];
   /** What he has begun and put work into, newest first (story/making.ts). */
   making?: Making[];
 }): string {
@@ -110,6 +115,15 @@ export function renderChatHome(a: {
     ...(rest > 0 ? [row("/admin/uploads", `${rest} more uploads`, "Waiting for you", "Open")] : []),
     ...(a.needs ?? []).map((n) => row(n.href, n.title, n.about, n.act)),
   ].join("");
+  // The day's clips, where each has gone, and a way to it (2026-12-26): Home
+  // had the work and the chats, and nothing of what the clipper made.
+  const clips = (a.best ?? [])
+    .map((r) => {
+      const gone = [...goneTo(r)].filter(([, g]) => g.due === undefined).map(([p]) => p);
+      const score = r.post_score != null ? r.post_score + (r.post_timing ?? 0) : null;
+      return `<a href="/admin/clips/${r.id}" class="ac-clip"><span class="cb-t"><img src="/clips/${r.id}.jpg" alt="" loading="lazy">${score !== null ? `<em>${score}</em>` : ""}</span><b>${esc(clipHeadline(r))}</b><span>${gone.length ? gone.map((p) => mark(p, 20)).join("") : "Posted nowhere yet"}</span></a>`;
+    })
+    .join("");
   const begun = (a.making ?? []).slice(0, 5);
   const more = (a.making ?? []).length - begun.length;
   const making = begun
@@ -154,7 +168,7 @@ export function renderChatHome(a: {
             )
             .join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${making ? `<section class="ac-list"><h2>Pick up where you left off</h2>${making}${more > 0 ? `<p class="ac-all"><a href="/admin/making">${more} more in Making</a></p>` : ""}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
+    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${clips ? `<section class="ac-clips"><h2>Best clips, last two days <a href="/admin/clips">All clips</a></h2><div>${clips}</div></section>` : ""}${making ? `<section class="ac-list"><h2>Pick up where you left off</h2>${making}${more > 0 ? `<p class="ac-all"><a href="/admin/making">${more} more in Making</a></p>` : ""}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
   );
 }
 

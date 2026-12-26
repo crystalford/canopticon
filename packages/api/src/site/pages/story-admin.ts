@@ -8,6 +8,7 @@ import { on } from "../../addons/state";
 import { clipHeadline, dayWords } from "../../clips/data";
 import { searchedWords } from "../../clips/said";
 import { runTime } from "../../clips/shelf";
+import type { Subject } from "../../clips/subjects";
 import type { VideoHit } from "../../find/all";
 import type { Found } from "../../records/store";
 import type { FollowName, House, Video } from "../../story/find";
@@ -17,6 +18,7 @@ import { type KeepKind, type Kept, moneyRef, videoRef } from "../../story/store"
 import type { Report, StoryDesk } from "../../story/view";
 import type { Story } from "../content/store";
 import { esc, shell } from "../layout";
+import { photoFor, photoImg } from "../photos";
 import { longDate } from "../theme";
 import { adminFrame, adminHead } from "./admin-frame";
 import { SCRIPT } from "./chat";
@@ -496,6 +498,19 @@ export function renderStoryList(a: {
   );
 }
 
+/** What his clips are about and no story covers (2026-12-26): each opens those
+ *  clips, where one can be followed as a story. */
+export function subjectsFree(list: Subject[]): string {
+  const free = list.filter((s) => !s.story && s.clips.length >= 3).slice(0, 10);
+  if (!free.length) return "";
+  return `<section class="stp-free" aria-labelledby="sf-h"><h2 id="sf-h">Your clips are also about</h2><div class="subj">${free
+    .map(
+      (s) =>
+        `<a href="/admin/clips?story=${encodeURIComponent(s.name)}">${esc(s.name)} <small>${s.clips.length}</small></a>`,
+    )
+    .join("")}</div></section>`;
+}
+
 /** On Admin's Stories tab, above the clipper's own list: every story he is
  *  on, and the closed ones folded away. */
 export function storyDoors(list: MyStory[], clips: Map<string, number>): string {
@@ -509,7 +524,13 @@ export function storyDoors(list: MyStory[], clips: Map<string, number>): string 
       ? `${holds.join(" and ")} on the site`
       : s.dek || "Nothing made from it yet";
   };
-  const row_ = (s: MyStory) => line(at(s), s.title, esc(about(s)), s.live ? "" : "Only you");
+  const row_ = (s: MyStory) => {
+    const p = s.photo ? photoFor(`/articles/${s.photo}`) : null;
+    return line(at(s), s.title, esc(about(s)), s.live ? "" : "Only you").replace(
+      '<span class="stp-b">',
+      `<span class="stp-i">${p ? photoImg(p, "96px") : `<i aria-hidden="true">${esc(s.title.replace(/^the /i, "").charAt(0).toUpperCase())}</i>`}</span><span class="stp-b">`,
+    );
+  };
   const open = list.filter((s) => !s.closed);
   const closed = list.filter((s) => s.closed);
   return `<section class="adm-card stp-s stp-doors" aria-label="Your stories">${open.map(row_).join("") || '<p class="stp-row off">No stories yet. Start one, or search for something and keep it.</p>'}${closed.length ? `<details class="stp-more"><summary>Closed (${n(closed.length)})</summary>${closed.map(row_).join("")}</details>` : ""}</section>`;
