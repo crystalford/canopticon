@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T17:20:31Z",
-  "run_id": "51981655561",
+  "requested_at": "2026-12-26T17:20:51Z",
+  "run_id": "51981708567",
   "method": "GET",
-  "path": "/v1/admin/find?q=Stellantis",
+  "path": "/v1/admin/find?q=cash%20at%20home",
   "status": 200,
-  "body": "{\n  \"q\": \"Stellantis\",\n  \"facts\": {\n    \"all\": {\n      \"facts\": 189,\n      \"reports\": 4\n    },\n    \"found\": 32,\n    \"about\": 0\n  },\n  \"ms\": 787,\n  \"money\": {\n    \"count\": 0,\n    \"total\": 0,\n    \"first\": []\n  },\n  \"house\": {\n    \"count\": 40,\n    \"first\": [\n      \"2025-12-11 Kyle Seeback\",\n      \"2025-10-24 Karim Bardeesy\",\n      \"2026-11-26 Michael Guglielmin\",\n      \"2026-11-16 John Brassard\"\n    ]\n  },\n  \"video\": {\n    \"count\": 40,\n    \"cut\": 6,\n    \"first\": [\n      \"2026-12-08 parlvu \",\n      \"2026-12-20 ctv \",\n      \"2026-12-08 parlvu \",\n      \"2026-12-08 parlvu \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 51,\n    \"clips\": 38,\n    \"pieces\": 5,\n    \"passages\": 8\n  }\n}"
+  "body": "{\n  \"q\": \"cash at home\",\n  \"facts\": {\n    \"all\": {\n      \"facts\": 189,\n      \"reports\": 4\n    },\n    \"found\": 0,\n    \"about\": 0\n  },\n  \"ms\": 561,\n  \"money\": {\n    \"count\": 5,\n    \"total\": 52450000,\n    \"first\": [\n      \"WFP - World Food Programme: 26350000\",\n      \"UNICEF - United Nations Children's Fund: 20000000\",\n      \"HelpAge International: 3000000\",\n      \"CARE Canada: 1600000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 18,\n    \"first\": [\n      \"2016-12-14 Rona Ambrose\",\n      \"2016-10-26 Blaine Calkins\",\n      \"2025-09-19 Michael Barrett\",\n      \"2016-12-08 Blaine Calkins\"\n    ]\n  },\n  \"video\": {\n    \"count\": 5,\n    \"cut\": 1,\n    \"first\": [\n      \"2026-12-17 cbc \",\n      \"2026-12-17 cbc \",\n      \"2026-12-25 global \",\n      \"2026-12-17 cbc \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 6,\n    \"clips\": 6,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
