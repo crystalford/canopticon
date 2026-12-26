@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T21:31:31Z",
-  "run_id": "52011588405",
-  "method": "GET",
-  "path": "/v1/admin/clips/board?read=1",
+  "requested_at": "2026-12-26T21:36:36Z",
+  "run_id": "52012191825",
+  "method": "POST",
+  "path": "/v1/admin/clips/record?id=f609da6df70a488f&writer=opus",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"ms\": 170,\n  \"every\": 433,\n  \"total\": 27,\n  \"rows\": 27,\n  \"places\": [\n    {\n      \"id\": \"youtube\",\n      \"of\": 27,\n      \"out\": 8\n    },\n    {\n      \"id\": \"youtube2\",\n      \"of\": 27,\n      \"out\": 11\n    },\n    {\n      \"id\": \"tiktok\",\n      \"of\": 27,\n      \"out\": 17\n    },\n    {\n      \"id\": \"bluesky\",\n      \"of\": 27,\n      \"out\": 16\n    },\n    {\n      \"id\": \"x\",\n      \"of\": 27,\n      \"out\": 6\n    },\n    {\n      \"id\": \"threads\",\n      \"of\": 27,\n      \"out\": 17\n    }\n  ],\n  \"chips\": {\n    \"nowhere\": 2,\n    \"good\": 27,\n    \"talk\": 0,\n    \"read\": 27\n  },\n  \"days\": \"0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 1/1 9/9 4/3 6/5 1/1 3/3 0/0 1/1 0/0 0/0 2/2 0/0\",\n  \"from\": [\n    {\n      \"key\": \"cpac\",\n      \"n\": 9\n    },\n    {\n      \"key\": \"ctv\",\n      \"n\": 8\n    },\n    {\n      \"key\": \"global\",\n      \"n\": 7\n    },\n    {\n      \"key\": \"cbc\",\n      \"n\": 2\n    },\n    {\n      \"key\": \"wh\",\n      \"n\": 1\n    }\n  ],\n  \"toUpload\": 6,\n  \"waiting\": {\n    \"n\": 0,\n    \"today\": 0,\n    \"yesterday\": 0,\n    \"late\": 7\n  },\n  \"kinds\": [\n    {\n      \"key\": \"clip\",\n      \"n\": 19\n    },\n    {\n      \"key\": \"exchange\",\n      \"n\": 7\n    },\n    {\n      \"key\": \"pair\",\n      \"n\": 1\n    }\n  ],\n  \"stories\": 14\n}"
+  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
 }
