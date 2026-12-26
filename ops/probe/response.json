@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T22:56:22Z",
-  "run_id": "52021296189",
-  "method": "POST",
-  "path": "/v1/admin/clips/record/show?ids=de1490a93d134082,584e073757b64844,f609da6df70a488f,4cd39b5337374d26,38fbb6b5826043d3,ae08202e83474ae7,b2d87b2ffe7d47c3,e0c9a39fbf5b4683,7f6163bdbeff4186,e4d8c834ac9b4186,d7c5d3e1c9ec470c,0ca896297d004a48,3fb324f8a0904280,001df99671bf4f16,01f9db17e1f94d2f,07832b5f2c944d31,a0bd55177c304ea9,e4115d6a29304356,129953f747ca45c2,91828f061e284962,95bcb476447d4fd2,0b8c3aca8a1c444d,42b23d8ab8d44b9e,553e68d0a7b3440e,584ab33dfd19483a,41f2abae833d4638",
+  "requested_at": "2026-12-26T22:56:42Z",
+  "run_id": "52021338291",
+  "method": "GET",
+  "path": "/v1/admin/clips/record/show",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"on\": true,\n  \"done\": [\n    \"de1490a93d134082\",\n    \"584e073757b64844\",\n    \"f609da6df70a488f\",\n    \"4cd39b5337374d26\",\n    \"38fbb6b5826043d3\",\n    \"ae08202e83474ae7\",\n    \"b2d87b2ffe7d47c3\",\n    \"e0c9a39fbf5b4683\",\n    \"7f6163bdbeff4186\",\n    \"e4d8c834ac9b4186\",\n    \"d7c5d3e1c9ec470c\",\n    \"0ca896297d004a48\",\n    \"3fb324f8a0904280\",\n    \"001df99671bf4f16\",\n    \"01f9db17e1f94d2f\",\n    \"07832b5f2c944d31\",\n    \"a0bd55177c304ea9\",\n    \"e4115d6a29304356\",\n    \"129953f747ca45c2\",\n    \"91828f061e284962\",\n    \"95bcb476447d4fd2\",\n    \"0b8c3aca8a1c444d\",\n    \"42b23d8ab8d44b9e\",\n    \"553e68d0a7b3440e\",\n    \"584ab33dfd19483a\",\n    \"41f2abae833d4638\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"waiting\": [\n    \"dbf8841d6d0c4f29\"\n  ]\n}"
 }
