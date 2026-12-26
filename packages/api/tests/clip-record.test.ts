@@ -19,6 +19,7 @@ import {
   nearest,
   recordOf,
   showRecord,
+  titleOf,
 } from "../src/clips/record";
 import type { Env } from "../src/env";
 import { clipMarkdown } from "../src/site/clip-text";
@@ -332,4 +333,8 @@ it("leaves out a remark put as a question, and a passage under a claim nothing s
   });
   expect(record.asked).toEqual([]);
   expect(record.claims[0]).toMatchObject({ standing: "none", passages: [] });
+});
+
+it("reads a title that came with its HTML marks", () => {
+  expect(titleOf("Canada&#x27;s advice &amp; what it says")).toBe("Canada's advice & what it says");
 });

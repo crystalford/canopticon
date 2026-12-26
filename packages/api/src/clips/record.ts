@@ -71,6 +71,8 @@ export interface ClipRecord {
     dropped: number;
     /** Of the web searches, how many Claude's search answered. */
     found?: number;
+    /** What was left out and why, in a few words each. */
+    why?: string[];
   };
 }
 export interface KeptRecord {
@@ -155,7 +157,7 @@ turns: where each person starts speaking, in order. Give who it is and the first
 
 claims: up to ${MOST_CLAIMS} statements in it that can be checked against a public source: a number, a date, something done or not done, what a law or document says. Leave out opinions, promises and predictions. For each: who said it, their words copied exactly from the transcript as one whole sentence that makes sense read by itself (start at the sentence's own beginning; if the transcript runs on, take the clause that holds the claim with its subject), what it claims in plain words, and two web searches most likely to find the original source: the department, the report, the law, the announcement. The first is for the original itself, naming the body that would publish it and the thing counted or announced ("Communications Security Establishment annual report cyber incidents federal government"). Take the ones that matter most to a viewer.
 
-asked: up to three questions put to someone. Only something put as a question: a remark, an objection or an interruption is not one. For each: the question's words copied exactly, the words that answer it most directly copied exactly (empty if nothing does), and left: one plain sentence naming what was asked and not addressed, in words a viewer would use ("He did not say whether …"), or empty when it was answered. Say only what was or was not addressed.
+asked: up to three questions put to someone. Only something put as a question: a remark, an objection or an interruption is not one. For each: the question's words copied exactly, the words that answer it most directly copied exactly (empty if nothing does), and left: one plain sentence naming what was asked and not addressed, in words a viewer would use ("He did not say whether …"), or empty when it was answered or when the question was only a figure of speech. Say only what was or was not addressed.
 
 subject: two or three short searches for the same subject in a parliamentary record, two to four words each, using the words politicians use.
 background: one web search for the news event this clip is about, with its month and year.
@@ -175,7 +177,7 @@ before: up to three earlier statements on the same subject by someone speaking i
 
 background: three to five sentences a viewer needs: what led to this, what the plan, law or event is, and where it stands. Say first what happened, who did it and when, before calling it "the attacks" or "the plan"; a reader has seen only this clip. Prefer the most recent and the most direct source. Each is one sentence resting on one source, with that source's number and the exact words behind it. Do not repeat the claims or describe the clip.
 
-Every figure in your sentences has to be in the words you copy beside it. ${PLAIN} Call write_record once and write nothing else.`;
+Every figure in your sentences has to be in the source you name for it. When a passage says "he", "she" or "they", say who that is. When the same thing is in the original or in an established news outlet, use that one and not a site that repeats other people's reports. ${PLAIN} Call write_record once and write nothing else.`;
 
 const str = (description = "") => ({ type: "string", ...(description ? { description } : {}) });
 const list = (properties: Record<string, unknown>, required: string[]) => ({
@@ -265,6 +267,18 @@ export function nearest(text: string, about: string, most = 5000): string {
     .join("")
     .trim();
 }
+
+/** A page's title as text: some come with their HTML marks still in. Pure. */
+export const titleOf = (s: string): string =>
+  one1(s)
+    .replace(/&#x([0-9a-f]{1,6});/gi, (_, h) =>
+      String.fromCodePoint(Math.min(Number.parseInt(h, 16) || 32, 0x10ffff)),
+    )
+    .replace(/&#(\d{1,7});/g, (_, d) => String.fromCodePoint(Math.min(Number(d) || 32, 0x10ffff)))
+    .replace(/&quot;/g, '"')
+    .replace(/&(apos|rsquo|lsquo);/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
 
 const NOT_SOURCES =
   /(^|\.)(canopticon\.com|youtube\.com|youtu\.be|facebook\.com|x\.com|twitter\.com|tiktok\.com|instagram\.com|reddit\.com)$/;
@@ -412,7 +426,9 @@ async function gather(
     await Promise.all(
       [...urls].map(async ([url, about]): Promise<Source | null> => {
         const p = await quiet(look.read(env, url), null);
-        return p ? { title: p.title ?? url, url: p.url, text: nearest(p.text, about) } : null;
+        return p
+          ? { title: titleOf(p.title ?? url), url: p.url, text: nearest(p.text, about) }
+          : null;
       }),
     )
   ).filter((x): x is Source => !!x);
@@ -597,12 +613,22 @@ export async function buildRecord(
       .join("\n\n")}`,
   );
   let dropped = 0;
+  const why: string[] = [];
+  const drop = (reason: string, words: string) => {
+    dropped++;
+    if (why.length < 8) why.push(`${reason}: ${words.slice(0, 160)}`);
+  };
+  /** The whole text of what a sentence rests on: its figures have to be there. */
+  const whole = new Map(g.sources.map((s) => [s.url, s.text]));
   /** The passage, when its words are in the source it names. */
   const found = (x: Record<string, unknown>): (Passage & { who?: string }) | null => {
     const s = g.sources[Number(x.source) - 1];
-    const quote = one1(x.quote).replace(/^["“]|["”]$/g, "");
+    // Without the marks a page's own emphasis leaves.
+    const quote = one1(x.quote)
+      .replace(/[*_`]/g, "")
+      .replace(/^["“]|["”]$/g, "");
     if (!s || quote.length < 12 || !plain(s.text).includes(plain(quote))) {
-      dropped++;
+      drop("Not in the source word for word", quote);
       return null;
     }
     return {
@@ -617,7 +643,11 @@ export async function buildRecord(
   const backs = (text: string, ps: Passage[], also = "") =>
     !looseFigures(
       text,
-      ps.map((p) => ({ claim: `${p.title} ${also}`, quote: p.quote, url: p.url })),
+      ps.map((p) => ({
+        claim: `${p.title} ${p.day ?? ""} ${r.day} ${also}`,
+        quote: `${p.quote} ${whole.get(p.url) ?? ""}`,
+        url: p.url,
+      })),
     ).length;
   const answers = new Map(listAt(wrote.input, "claims").map((c) => [Number(c.n), c]));
   const record: ClipRecord = {
@@ -636,7 +666,7 @@ export async function buildRecord(
         standing = "none";
         says = "";
       } else if (!backs(says, passages, c.quote)) {
-        dropped++;
+        drop("A figure not in its source", says);
         // The passages stand by themselves; the sentence about them does not.
         says = "";
       }
@@ -664,7 +694,7 @@ export async function buildRecord(
         const text = one1(x.text);
         if (!p || !text) return [];
         if (!backs(text, [p])) {
-          dropped++;
+          drop("A figure not in its source", text);
           return [];
         }
         const { who: _w, ...rest } = p;
@@ -673,7 +703,7 @@ export async function buildRecord(
       .slice(0, 5),
     money: g.money,
     on: o.on ?? new Date().toISOString().slice(0, 10),
-    looked: { ...g.looked, dropped },
+    looked: { ...g.looked, dropped, why },
   };
   return { record, cents: read.cents + g.cents + wrote.cents };
 }
