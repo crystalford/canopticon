@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T21:38:22Z",
-  "run_id": "52012387800",
+  "requested_at": "2026-12-26T21:38:47Z",
+  "run_id": "52012430438",
   "method": "POST",
-  "path": "/v1/admin/clips/record?id=ae08202e83474ae7&writer=opus",
+  "path": "/v1/admin/clips/record?id=e0c9a39fbf5b4683&writer=opus",
   "status": 200,
   "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
 }
