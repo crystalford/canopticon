@@ -48,6 +48,7 @@ import {
   waybackCopy,
 } from "./finder";
 import { describeEchoes, echoGroups, independentCount } from "./independence";
+import { lengthLine, offLength, under } from "./length";
 import {
   NOTES_TOOLS,
   type NoteStore,
@@ -249,6 +250,7 @@ HOW A PIECE IS WRITTEN (the writing standard below, in short; it wins over anyth
 - The body follows: one section per point, with only the evidence that point needs (a table for exact figures, a chart for a trend), counter-evidence beside the point it bears on, limits stated as conditions. Then the Sources.
 - Headings and the title name a subject or state one simple fact; they never compress a finding. The finding goes in full sentences in the top.
 - Say the specific thing with its names and numbers. No sentence that comments on the one before in abstract words ("Nothing in the promise says…", "Few of the homes came back"): give the next fact instead. How sure, in the same words everywhere: no hedge where evidence is strong, "probably" where moderate, "may" where low, "we don't know whether" where very low.
+- Length: when Chris names one, plan the points to fit it before you write; every save tells you how many words there are. A short piece has fewer points, each still said in full. When he names none, the piece is as long as its points and their evidence need, however long that is.
 - Before you finish, draw the points back out of the draft and check them against the ones Chris approved: no claim without its evidence, no point dropped, no qualifier changed (who it applies to, how sure, when).
 - These rules are defaults, each written to fix a fault that happened. News stories, checks and research keep them strictly. A signed essay, theory or probe has licence on register, shape, the aphorism and the title: a McLuhan frame (figure and ground, the anti-environment, the probe, feedforward) may be used where it finds something the plain account misses, and what it finds is checked against the evidence like any claim. Break a rule on purpose and say why in the skeleton. Never relaxed: the specific thing with its names and numbers, no claim past the evidence, quotations word for word, and no slogan built as "not X but Y".
 
@@ -789,6 +791,8 @@ async function runTool(
         );
       const d = await t.store.get(t.draftId);
       const meta: DraftMeta = {
+        // Everything else kept: the length asked for, the engine, its story.
+        ...(d?.meta ?? {}),
         title: p.data.title,
         dek: p.data.dek,
         topic: p.data.topic,
@@ -803,7 +807,9 @@ async function runTool(
       await t.store.save(t.draftId, { meta, body: p.data.body });
       const r = await check(t.env, p.data.body);
       t.emit({ type: "draft", check: r });
-      return { text: `Saved. ${describeCheck(r)}` };
+      return {
+        text: `Saved. ${describeCheck(r)}\n${lengthLine(meta.length, wordCount(p.data.body))}`,
+      };
     }
     case "edit_draft": {
       const p = EditInput.safeParse(input);
@@ -833,7 +839,7 @@ async function runTool(
       const figures =
         t.kind === "research" ? describeFigures(figureProblems(body, await keptPages(t))) : "";
       return {
-        text: `Saved. ${line}${cites.length ? `\nCITATIONS TO FIX: ${cites.join(" ")}` : ""}${figures}`,
+        text: `Saved. ${line}${cites.length ? `\nCITATIONS TO FIX: ${cites.join(" ")}` : ""}${figures}\n${lengthLine(d.meta.length, wordCount(body))}`,
       };
     }
     case "write_report": {
@@ -900,6 +906,13 @@ async function runTool(
         );
       const d = await t.store.get(t.draftId);
       const notes = t.notes ? await t.notes.list(t.draftId) : [];
+      // A length he asked for is met in the outline, before anyone reads for it.
+      const planned = sections.reduce((n, s) => n + s.words, 0);
+      const most = d?.meta.length?.max;
+      if (most && planned > most)
+        return bad(
+          `Chris asked for ${d?.meta.length?.say}. These sections come to about ${planned.toLocaleString("en")} words before the summary. Plan fewer or shorter sections, at most ${Math.round(most * 0.75).toLocaleString("en")} words in all, and send the outline again.`,
+        );
       const moved = outlineMoves(d?.body ?? "", sections, notes);
       if (moved) return bad(moved);
       const body = withSources(skeleton(sections, d?.body ?? ""), notes, await keptPages(t));
@@ -1007,7 +1020,7 @@ async function runTool(
           };
       }
       return {
-        text: `Saved. ${left.length ? `Still to write: ${left.join("; ")}.` : "Every part is written."} ${line}${cites.length ? `\nCITATIONS TO FIX (with edit_draft): ${cites.join(" ")}` : ""}${figures}`,
+        text: `Saved. ${left.length ? `Still to write: ${left.join("; ")}.` : "Every part is written."} ${line}${cites.length ? `\nCITATIONS TO FIX (with edit_draft): ${cites.join(" ")}` : ""}${figures}${left.length ? "" : `\n${lengthLine(d.meta.length, wordCount(body))}`}`,
       };
     }
     // The web on Workers AI: our own tools (Claude's are Anthropic's server
@@ -1319,7 +1332,11 @@ async function runTeam(o: {
     : 0;
   return teamReport(
     done.sort((a, b) => a.n - b.n),
-    { revise: !!o.revise && inTime(), sources },
+    {
+      revise: !!o.revise && inTime(),
+      sources,
+      asked: (await ctx.store.get(ctx.draftId))?.meta.length?.say,
+    },
   );
 }
 
@@ -2430,6 +2447,35 @@ async function turn(o: Parameters<typeof runTurn>[0], draft: Draft): Promise<voi
     if (message.stop_reason === "pause_turn") continue;
     const uses = toolUses(assistant.content);
     if (!uses.length) {
+      // A length he asked for cannot be skipped either: told once more, twice
+      // at most, then he is shown what there is.
+      const at = await store.get(draftId);
+      const long = wordCount(at?.body ?? "");
+      const told = web.capped.has("length-1") ? "length-2" : "length-1";
+      // Once for too short: past that the evidence does not fill it.
+      const enough = at?.meta.length && under(at.meta.length, long) && told === "length-2";
+      if (
+        at?.body.trim() &&
+        !at.body.includes("_(to write)_") &&
+        offLength(at.meta.length, long) &&
+        !web.capped.has(told) &&
+        !enough &&
+        step < steps - 3 &&
+        !(await ctx.stop())
+      ) {
+        web.capped.add(told);
+        emit({
+          type: "activity",
+          text: `Fitting the length: ${long.toLocaleString("en")} words now`,
+        });
+        const ask: Message = {
+          role: "user",
+          content: [{ type: "text", text: `${FROM_CHECKS}${lengthLine(at.meta.length, long)}` }],
+        };
+        await store.append(draftId, [ask]);
+        history.push(ask);
+        continue;
+      }
       // The editing pass cannot be skipped: a finished report that still
       // has what the rubric finds gets the list once more and one more turn
       // (engine test 2026-11-12 23:22: a thesis finished with sentences

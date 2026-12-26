@@ -243,7 +243,7 @@ export const WORDS_PER_SOURCE = 250;
 
 export function teamReport(
   done: Researched[],
-  o: { revise?: boolean; sources?: number } = {},
+  o: { revise?: boolean; sources?: number; asked?: string | undefined } = {},
 ): string {
   const one = (x: string) => x.replace(/\s+/g, " ").slice(0, 400);
   return [
@@ -266,7 +266,13 @@ export function teamReport(
           "",
         ]
       : []),
-    ...(o.sources
+    ...(o.asked
+      ? [
+          `Chris asked for ${o.asked}, summary and closing included. Keep each section to its target in the outline: the strongest evidence, and no more of it than fits.`,
+          "",
+        ]
+      : []),
+    ...(o.sources && !o.asked
       ? [
           `The notes come from ${o.sources} ${o.sources === 1 ? "source" : "sources"} in all. Length follows the evidence: about ${WORDS_PER_SOURCE} words of Details per source, so about ${(o.sources * WORDS_PER_SOURCE).toLocaleString("en")} words across the Details unless you find more — denser, not longer. A section with thin notes is short and says what is missing; it is not stretched to its target.`,
           "",

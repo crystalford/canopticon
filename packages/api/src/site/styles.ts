@@ -794,6 +794,11 @@ button.is-busy { opacity: 0.7; }
 .up-back a::before { content: "\\2039\\00a0"; }
 .ac-ed .btn.ac-fix { margin-top: 12px; }
 .ac-next { display: flex; flex-wrap: wrap; gap: 9px;  padding: 0 18px 14px; background: var(--tint-3); }
+.ac-chk { padding: 13px 18px; border-top: 1px solid var(--rule); font-size: var(--t-ui); line-height: 1.5; color: var(--body); }
+.ac-chk summary { cursor: pointer; font-weight: 500; color: var(--ink); }
+.ac-chk ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+.ac-chk .btn { margin-top: 12px; }
+.ac-c .ac-dl { color: var(--cobalt-ink); text-decoration: underline; white-space: nowrap; }
 .ac-wait span { display: block; margin-top: 5px; font-size: var(--t-sm); }
 .ac-did { display: grid; gap: 4px; margin: 0 0 -6px; padding: 0; list-style: none; font-size: var(--t-sm); color: var(--muted); }
 .ac-did li { display: flex; gap: 8px; }

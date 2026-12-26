@@ -25,8 +25,9 @@ import {
 import { type Draft, type Message, d1Drafts } from "../write/drafts";
 import { CLAUDE, ENGINES, defaultEngine, engine } from "../write/engines";
 import { d1Entries } from "../write/entries";
+import { type LengthAsked, lengthAsked } from "../write/length";
 import { d1Notes } from "../write/notes";
-import type { Progress } from "../write/progress";
+import { type Progress, wordCount } from "../write/progress";
 import { articleTopics, changedSince, latestVersion, publishProblems } from "../write/publish";
 import { START_READ, d1Reads } from "../write/read";
 import { checkReport, d1Sources, reportProblems } from "../write/research";
@@ -125,6 +126,28 @@ const unfinished = (all: Message[], from: number): boolean => {
     (Array.isArray(last?.content) && last.content.some((b) => b.type === "tool_use"))
   );
 };
+
+/** Keeps the length he asks for with the piece, read from his own words and
+ *  never from what the writer is given. It holds until the piece is written;
+ *  after that a message that names no length is free of the last one, so "add
+ *  a section on X" is not cut back to where it was. */
+export async function holdLength(
+  drafts: ReturnType<typeof d1Drafts>,
+  draftId: string,
+  /** What he said, the newest first. */
+  said: string[],
+): Promise<void> {
+  const d = await drafts.get(draftId);
+  if (!d || !said.some((s) => s.trim())) return;
+  const now = wordCount(d.body);
+  let asked: LengthAsked | null = null;
+  // Once there is a piece, only the message just sent can change its length.
+  for (const s of now ? said.filter((x) => x.trim()).slice(0, 1) : said)
+    asked ??= lengthAsked(s, now, d.kind);
+  if (!asked && !(d.meta.length && now)) return;
+  const { length: _was, ...rest } = d.meta;
+  await drafts.save(draftId, { meta: asked ? { ...rest, length: asked } : rest });
+}
 
 /** What the page is told while it waits. */
 export type WorkEvent = { type: "did"; text: string } | { type: "error"; message: string };
@@ -228,6 +251,15 @@ async function answer(
                 .join("\n\n"),
             );
     }
+    await holdLength(drafts, chat.draftId, [
+      text,
+      ...(all.length > chat.draftFrom
+        ? []
+        : (await store.messages(chatId))
+            .filter((m) => m.role === "user")
+            .map((m) => m.text)
+            .reverse()),
+    ]);
     await runTurn({
       stream,
       env,

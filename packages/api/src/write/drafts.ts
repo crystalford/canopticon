@@ -4,6 +4,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
+import type { LengthAsked } from "./length";
 
 /** An article argues from the record; research asks the web a question and
  *  becomes a report for the record. */
@@ -41,6 +42,9 @@ export interface DraftMeta {
   /** Research: "thesis" tests a claim (research.ts THESIS_HOW) rather than
    *  surveying a question. Frozen into the frame at the first turn. */
   mode?: "thesis" | "deepen";
+  /** How long he asked for it to be, in the last message that said. Counted
+   *  in code at every save (length.ts); absent, it runs as long as it needs. */
+  length?: LengthAsked;
   /** Deepen: the conversation whose report this one deepens. */
   deepenFrom?: string;
   /** The deepening conversations started from this one, by how they run. */
