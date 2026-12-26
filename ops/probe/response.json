@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T18:06:45Z",
-  "run_id": "51987219869",
-  "method": "GET",
-  "path": "/v1/admin/clips/board?stage=wait",
+  "requested_at": "2026-12-26T18:07:29Z",
+  "run_id": "51987308969",
+  "method": "POST",
+  "path": "/v1/admin/clips/job?kind=vertical&target=41f2abae833d4638",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"ms\": 357,\n  \"every\": 432,\n  \"total\": 8,\n  \"rows\": 8,\n  \"places\": [\n    {\n      \"id\": \"youtube\",\n      \"of\": 8,\n      \"out\": 0\n    },\n    {\n      \"id\": \"youtube2\",\n      \"of\": 8,\n      \"out\": 0\n    },\n    {\n      \"id\": \"tiktok\",\n      \"of\": 8,\n      \"out\": 0\n    },\n    {\n      \"id\": \"bluesky\",\n      \"of\": 8,\n      \"out\": 0\n    },\n    {\n      \"id\": \"x\",\n      \"of\": 8,\n      \"out\": 0\n    },\n    {\n      \"id\": \"threads\",\n      \"of\": 8,\n      \"out\": 0\n    }\n  ],\n  \"chips\": {\n    \"nowhere\": 8,\n    \"good\": 8,\n    \"talk\": 0\n  },\n  \"days\": \"0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 3/0 0/0 0/0 0/0 0/0 3/0 1/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 1/0\",\n  \"from\": [\n    {\n      \"key\": \"boc\",\n      \"n\": 3\n    },\n    {\n      \"key\": \"committees\",\n      \"n\": 2\n    },\n    {\n      \"key\": \"un\",\n      \"n\": 1\n    },\n    {\n      \"key\": \"cpac\",\n      \"n\": 1\n    },\n    {\n      \"key\": \"global\",\n      \"n\": 1\n    }\n  ],\n  \"toUpload\": 5,\n  \"waiting\": {\n    \"n\": 1,\n    \"today\": 0,\n    \"yesterday\": 1,\n    \"late\": 7\n  },\n  \"kinds\": [\n    {\n      \"key\": \"clip\",\n      \"n\": 7\n    },\n    {\n      \"key\": \"exchange\",\n      \"n\": 1\n    }\n  ],\n  \"stories\": 7,\n  \"rowsAt\": [\n    [\n      \"2026-12-25\",\n      \"2026-12-26 12:05:24\",\n      1\n    ],\n    [\n      \"2026-12-10\",\n      \"2026-12-16 13:38:32\",\n      2\n    ],\n    [\n      \"2026-12-10\",\n      \"2026-12-16 13:38:32\",\n      1\n    ],\n    [\n      \"2026-12-10\",\n      \"2026-12-16 10:59:26\",\n      1\n    ],\n    [\n      \"2026-12-08\",\n      \"2026-12-11 18:31:41\",\n      2\n    ],\n    [\n      \"2026-12-08\",\n      \"2026-12-11 18:31:41\",\n      1\n    ],\n    [\n      \"2026-12-07\",\n      \"2026-12-11 18:32:09\",\n      1\n    ],\n    [\n      \"2026-11-03\",\n      \"2026-12-17 22:31:24\",\n      1\n    ]\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"26a4bf20889544d7\",\n    \"already\": false\n  }\n}"
 }
