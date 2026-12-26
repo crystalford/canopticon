@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T08:31:30Z",
-  "run_id": "51922151660",
-  "method": "POST",
-  "path": "/op/chat/039139efa8814484/send",
-  "status": 409,
-  "body": "{\n  \"events\": [\n    {\n      \"type\": \"error\",\n      \"message\": \"It is still working on your last message.\"\n    }\n  ]\n}"
+  "requested_at": "2026-12-26T08:31:53Z",
+  "run_id": "51922195220",
+  "method": "GET",
+  "path": "/v1/admin/find?q=NextStar%20battery%20plant%20Windsor",
+  "status": 200,
+  "body": "{\n  \"q\": \"NextStar battery plant Windsor\",\n  \"facts\": {\n    \"all\": {\n      \"facts\": 189,\n      \"reports\": 4\n    },\n    \"found\": 6,\n    \"about\": 8\n  },\n  \"ms\": 622,\n  \"money\": {\n    \"count\": 1,\n    \"total\": 500000000,\n    \"first\": [\n      \"NEXTSTAR ENERGY INC.: 500000000\"\n    ]\n  },\n  \"house\": {\n    \"count\": 4,\n    \"first\": [\n      \"2023-05-15 Jagmeet Singh\",\n      \"2026-04-24 Karim Bardeesy\",\n      \"2026-02-02 Mélanie Joly\",\n      \"2026-02-03 Mélanie Joly\"\n    ]\n  },\n  \"video\": {\n    \"count\": 0,\n    \"cut\": 0,\n    \"first\": []\n  },\n  \"yours\": {\n    \"count\": 0,\n    \"clips\": 0,\n    \"pieces\": 0,\n    \"passages\": 0\n  }\n}"
 }
