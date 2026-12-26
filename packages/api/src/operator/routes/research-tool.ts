@@ -93,14 +93,21 @@ app.post(`${CHAT}/write`, async (c) => {
   const drafts = d1Drafts(c.env, userId);
   const points = pointStore(c.env, userId);
   const [report, row] = await Promise.all([drafts.get(chat.draftId), points.get(chat.draftId)]);
+  const json = isJson(c.req);
   const back = (error: string) =>
-    c.redirect(`/admin/chat/${id}?at=points&error=${encodeURIComponent(error)}`, 303);
+    json
+      ? c.json({ error }, 409)
+      : c.redirect(`/admin/chat/${id}?at=points&error=${encodeURIComponent(error)}`, 303);
   if (!report || !row) return back("There are no points to write from yet.");
   if (!on("pieces")) return back("Writing pieces is switched off in Settings.");
-  const form = await c.req.formData().catch(() => null);
-  const ns = new Set((form?.getAll("p") ?? []).map(Number));
+  const asked: unknown = json
+    ? ((await c.req.json().catch(() => ({}))) as { p?: unknown }).p
+    : (await c.req.formData().catch(() => null))?.getAll("p");
+  const ns = new Set((Array.isArray(asked) ? asked : []).map(Number));
   const picked = row.points.filter((p) => ns.has(p.n));
   if (!picked.length) return back("Pick a point first.");
+  if (picked.some((p) => p.verdict === "fails"))
+    return back("One of those did not hold up. Go deeper on it first.");
   if (picked.length > 3) return back("Pick three at most. A piece holds two or three points.");
   let slug = report.meta.savedAs;
   const kept = await keepReport(c.env, userId, report.id);
@@ -120,7 +127,8 @@ app.post(`${CHAT}/write`, async (c) => {
   });
   await store.write(first, d.id, 0);
   await points.wrote(report.id, first);
-  return c.redirect(`/admin/chat/${first}?start=1`, 303);
+  // JSON is the live check, which commits its answer: an id and nothing more.
+  return json ? c.json({ id: first }) : c.redirect(`/admin/chat/${first}?start=1`, 303);
 });
 
 export default app;

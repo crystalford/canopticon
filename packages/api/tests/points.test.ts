@@ -344,3 +344,26 @@ describe("asking", () => {
     expect(shortVersion("## TL;DR\n\n_(to write)_\n")).toBe("");
   });
 });
+
+it("starts nothing without a point that held up", async () => {
+  const { default: app } = await import("../src/operator/routes/research-tool");
+  const { points } = await find([FOUND, JUDGED]);
+  const store = pointStore(env, U);
+  await store.want(draftId);
+  await store.keep(draftId, points, fingerprint(BODY), 1);
+  const post = async (p: number[]) => {
+    const r = await app.request(
+      `/chat/${chatId}/points/write`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ p }),
+      },
+      env,
+    );
+    return { status: r.status, body: (await r.json()) as { error?: string } };
+  };
+  expect(await post([])).toMatchObject({ status: 409, body: { error: "Pick a point first." } });
+  // Number 3 is the one that did not hold up.
+  expect((await post([3])).body.error).toMatch(/did not hold up/);
+});
