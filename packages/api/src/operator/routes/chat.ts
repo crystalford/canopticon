@@ -149,6 +149,16 @@ app.post("/chat/:id{[a-f0-9]{16}}/send", async (c) => {
       cents: piece.draft.usage.cents,
       stopped: piece.stopped,
       problems: piece.problems.length,
+      ...(piece.research
+        ? {
+            pages: piece.research.pages,
+            looked: piece.research.looked,
+            citedOwn: piece.research.cited,
+            sections: (piece.draft.body.match(/^### /gm) ?? []).length,
+            sources: (piece.draft.body.split("\n## Sources")[1]?.match(/^\d+\. /gm) ?? []).length,
+            flags: piece.draft.meta.review?.length ?? null,
+          }
+        : {}),
     },
   });
 });

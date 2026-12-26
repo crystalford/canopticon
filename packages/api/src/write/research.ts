@@ -165,7 +165,8 @@ export interface ResearchSource {
   url: string;
   title: string | null;
   retrievedAt: string | null;
-  kind: "text" | "pdf";
+  /** "record": looked up in the record's own data (own-records.ts). */
+  kind: "text" | "pdf" | "record";
   text: string;
   /** The page's most useful links, when it was just read (not kept: the
    *  kept text is what quotations are checked against). */
@@ -193,6 +194,8 @@ export async function fetchedPages(env: Env, content: unknown[]): Promise<Resear
   }
   return out;
 }
+
+const kindOf = (k: string): ResearchSource["kind"] => (k === "pdf" || k === "record" ? k : "text");
 
 export interface SourceStore {
   /** Keeps the pages; resolves to how many could not be kept. */
@@ -250,7 +253,7 @@ export function d1Sources(env: Env, userId: string): SourceStore {
             url: r.url,
             title: r.title,
             retrievedAt: r.retrieved_at,
-            kind: r.kind === "pdf" ? "pdf" : "text",
+            kind: kindOf(r.kind),
             text: r.text,
           }
         : null;
@@ -299,7 +302,7 @@ export function d1Sources(env: Env, userId: string): SourceStore {
         url: r.url,
         title: r.title,
         retrievedAt: r.retrieved_at,
-        kind: r.kind === "pdf" ? "pdf" : "text",
+        kind: kindOf(r.kind),
         text: r.text,
       }));
     },

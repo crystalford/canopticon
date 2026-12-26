@@ -13,6 +13,8 @@
 // The loop itself is agent.ts (runTeam / runResearcher): the same tools, the
 // same page store and notes bank, the same allowance.
 
+import { OWN_BRIEF, OWN_TOOL_NAMES, ownTools } from "./own-records";
+
 export const MAX_RESEARCHERS = 6;
 export const RESEARCHER_STEPS = 16;
 /** Each researcher's own searches, two at a time at most. Live (engine test
@@ -55,6 +57,7 @@ export const RESEARCHER_TOOLS = new Set([
   "list_notes",
   "search_documents",
   "read_document",
+  ...OWN_TOOL_NAMES,
 ]);
 
 export function researcherSystem(steps = RESEARCHER_STEPS): string {
@@ -67,6 +70,7 @@ export function researcherSystem(steps = RESEARCHER_STEPS): string {
     "- Search in short keywords (three to six words, no quotation marks), and read early: after a search or two, fetch the best results and note what you will use.",
     `- You have ${RESEARCHER_SEARCHES} searches for your section, at most ${RESEARCHER_SEARCHES_AT_ONCE} at a time, and ${steps} steps. Reading and noting are what count: a researcher who searches and notes nothing has given the writer nothing. In your last four steps there is no searching — only reading and noting.`,
     "- Search covers news, research papers, health research, books, Wikipedia and Government of Canada data — not the whole web. When you know the authoritative source (the agency, statistics office, the law, the study), fetch it directly; follow the links a page lists to its reports, data and PDFs. Cite the primary sources Wikipedia points to, never Wikipedia.",
+    ...(ownTools().length ? [OWN_BRIEF] : []),
     "- Note every passage the writer will need with note_evidence: the page's address, its exact words (one or two sentences, copied character for character from the page you read) and the claim they support. A note whose words are not on the page is refused.",
     "- Figures: note them with who published them and for what date or period.",
     "- Where sources disagree, note both sides.",
@@ -347,6 +351,7 @@ export const REVIEWER_TOOLS = new Set([
   "web_fetch",
   "note_evidence",
   "flag",
+  ...OWN_TOOL_NAMES,
 ]);
 
 export function reviewerSystem(): string {

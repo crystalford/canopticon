@@ -213,6 +213,58 @@ export async function search(env: RecordsEnv, at: Loaded, ask: Ask): Promise<Fou
   };
 }
 
+export interface Sum {
+  /** The year, name or program; "" where the file gives none. */
+  k: string;
+  n: number;
+  total: number;
+}
+export interface Sums {
+  /** Every year, oldest first: these add up to the whole. */
+  year: Sum[];
+  /** The largest, at most `most` of each. */
+  recipient: Sum[];
+  department: Sum[];
+  program: Sum[];
+  most: number;
+  /** Records that give no amount. */
+  blank: number;
+}
+
+/** What a search adds up to, by year, recipient, department and program. */
+export async function sums(env: RecordsEnv, at: Loaded, ask: Ask, most = 15): Promise<Sums> {
+  const none: Sums = { year: [], recipient: [], department: [], program: [], most, blank: 0 };
+  const db = env.RECORDS;
+  if (!db) return none;
+  const { sql, binds } = whereOf(ask, at.slot);
+  const by = (key: string, tail: string) =>
+    db
+      .prepare(
+        `SELECT ${key} AS k, COUNT(*) AS n, COALESCE(SUM(value), 0) AS total FROM gc_${at.slot} ${sql} GROUP BY 1 ORDER BY ${tail}`,
+      )
+      .bind(...binds);
+  const largest = `total DESC, k LIMIT ${Math.max(1, Math.floor(most))}`;
+  const [year, recipient, department, program, blank] = await db.batch<Sum>([
+    by("substr(start, 1, 4)", "k"),
+    by("recipient", largest),
+    by("org_title", largest),
+    by("program", largest),
+    db
+      .prepare(
+        `SELECT 'blank' AS k, COUNT(*) AS n, 0 AS total FROM gc_${at.slot} ${sql ? `${sql} AND` : "WHERE"} value IS NULL`,
+      )
+      .bind(...binds),
+  ]);
+  return {
+    year: year?.results ?? [],
+    recipient: recipient?.results ?? [],
+    department: department?.results ?? [],
+    program: program?.results ?? [],
+    most,
+    blank: blank?.results?.[0]?.n ?? 0,
+  };
+}
+
 interface FullRow {
   org: string;
   org_title: string;

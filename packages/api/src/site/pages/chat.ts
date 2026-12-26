@@ -339,6 +339,7 @@ function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
   if (research) {
     const kept = d.meta.savedAs;
     const pages = p.research?.pages ?? 0;
+    const looked = p.research?.looked ?? 0;
     // Kept, it waits with the uploads; publishing it is a decision there.
     const buttons = `${kept ? `<span class="ac-live">${TICK}In your uploads</span>` : ""}${ready ? to(`${base}/save`, kept && p.research?.update ? "Update it there" : "Keep it", !kept) : ""}${kept ? `${chat.story ? "" : to(`${base}/article`, "Write a piece from it", true)}<a class="btn" href="/admin/uploads">Publish it</a>` : ""}`;
     const deeper =
@@ -348,7 +349,9 @@ function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
     return card(
       d.meta.mode === "thesis" ? "The verdict" : "The report",
       d.meta.title || "Untitled",
-      esc(`${pages} ${pages === 1 ? "page" : "pages"} read on the web`),
+      esc(
+        `${pages} ${pages === 1 ? "page" : "pages"} read on the web${looked ? `, ${looked} found in your payments, Question Period and recordings` : ""}`,
+      ),
       why,
       buttons,
       foot,

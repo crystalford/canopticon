@@ -1683,6 +1683,16 @@ body.clip-embed { margin: 0; background: #fff; }
 .pay-h { margin-top: 28px; }
 .pay-h h2 { margin: 0; font-size: var(--t-h2); font-weight: 700; letter-spacing: -.03em; }
 .pay-h p { margin: 4px 0 14px; font-size: var(--t-ui); color: var(--muted); }
+.pay-sl { margin: 0 0 16px; font-size: var(--t-ui); }
+.pay-s { margin: 4px 0 30px; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
+.pay-s h2 { margin: 0; font-size: var(--t-lg); }
+.pay-s p { margin: 4px 0 0; font-size: var(--t-ui); color: var(--muted); }
+.pay-s table { width: 100%; margin-top: 20px; border-collapse: collapse; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.pay-s caption { padding-bottom: 8px; text-align: left; font-weight: 650; color: var(--ink); }
+.pay-s th, .pay-s td { padding: 9px 0; border-top: 1px solid var(--hair); text-align: right; font-weight: 400; vertical-align: top; }
+.pay-s thead th { color: var(--muted); font-size: var(--t-sm); }
+.pay-s th:first-child { text-align: left; overflow-wrap: anywhere; }
+.pay-s td, .pay-s thead th:nth-child(n + 2) { padding-left: 16px; }
 .pay-l { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hair); }
 .pay-l li { border-bottom: 1px solid var(--hair); }
 .pay-l a { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 15px 0; color: var(--ink); text-decoration: none; }

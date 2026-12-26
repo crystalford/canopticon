@@ -10,7 +10,7 @@ import type { Env } from "../env";
 import { inTime } from "../find/all";
 import { siteHits } from "../site/pages/search";
 import { saidInHouse } from "../story/find";
-import { type Ask, type Found, type Loaded, loaded, search } from "./store";
+import { type Ask, type Found, type Loaded, type Sums, loaded, search, sums } from "./store";
 
 /** Words so common that alone they would match most of the file. */
 const COMMON = new Set(
@@ -57,6 +57,9 @@ const keyOf = (at: Loaded, ask: Ask): string =>
 
 export const openSearch = (env: Env, at: Loaded, ask: Ask): Promise<Found> =>
   kept(`paid/${keyOf(at, ask)}`, () => search(env, at, ask));
+
+export const openSums = (env: Env, at: Loaded, ask: Ask): Promise<Sums> =>
+  kept(`sums/${keyOf(at, { ...ask, page: 1 })}`, () => sums(env, at, ask));
 
 /** Whether this visitor may search now. Where the limit is not set up, or
  *  does not answer, the search goes ahead. */

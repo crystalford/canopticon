@@ -13,6 +13,7 @@ import {
   type Row,
   SORTS,
   type Sort,
+  type Sums,
   sourceUrl,
 } from "../../records/store";
 import { esc, pageHead, shell } from "../layout";
@@ -31,7 +32,25 @@ const ORDER: Record<Sort, string> = {
   oldest: "Oldest first",
 };
 
-export type PaidAsk = Ask & { when?: string; only?: boolean };
+export type PaidAsk = Ask & { when?: string; only?: boolean; sums?: boolean };
+export const SITE_PAID = "https://canopticon.com";
+
+/** The search a page's address asks for. "A | B" as the recipient is either
+ *  name: a company can be in the file under several. */
+export function asksOf(ask: PaidAsk): Ask {
+  const { q, only, when: _w, sums: _s, ...rest } = ask;
+  if (!q) return rest;
+  return only
+    ? {
+        ...rest,
+        payees: q
+          .split("|")
+          .map((x) => x.trim())
+          .filter(Boolean),
+      }
+    : { ...rest, q };
+}
+const askedFor = (ask: PaidAsk) => (ask.q ?? "").replace(/\s*\|\s*/g, " or ");
 
 /** The page's address for a search, with some of it changed. */
 export function paidHref(ask: PaidAsk, page?: number): string {
@@ -44,6 +63,11 @@ export function paidHref(ask: PaidAsk, page?: number): string {
   put("org", ask.org);
   put("min", ask.min);
   put("when", ask.when);
+  // Exact dates, where no named period stands for them.
+  put("from", ask.when ? undefined : ask.from);
+  put("to", ask.when ? undefined : ask.to);
+  put("kind", ask.kind);
+  put("sums", ask.sums ? 1 : undefined);
   put("sort", ask.sort && ask.sort !== "largest" ? ask.sort : undefined);
   put("page", page && page > 1 ? page : undefined);
   return `/paid${q.size ? `?${q}` : ""}`;
@@ -57,6 +81,8 @@ export interface PaidPage {
   orgs: Org[];
   /** Null before a search, or when it was not run. */
   found: Found | null;
+  /** How the total adds up, when the address asks for it. */
+  sums?: Sums | null;
   around: Around | null;
   today: string;
   /** Why a search was not run, in a sentence. */
@@ -116,6 +142,20 @@ export function aroundHtml(a: Around | null, q: string): string {
   return `<aside class="pay-o" aria-labelledby="pay-o"><h2 id="pay-o">Also on “${esc(q)}”</h2><ul>${rows.join("")}</ul></aside>`;
 }
 
+/** How the total adds up. A report that cites a total links here. */
+function sumsHtml(s: Sums, total: number): string {
+  const table = (name: string, list: Sums["year"], none: string) =>
+    list.length
+      ? `<table><caption>${name}${list.length >= s.most && name !== "By year it started" ? `, the ${s.most} largest` : ""}</caption><thead><tr><th scope="col">${name.replace(/^By (\w)/, (_, c: string) => c.toUpperCase())}</th><th scope="col">Agreements</th><th scope="col">Agreed</th></tr></thead><tbody>${list
+          .map(
+            (r) =>
+              `<tr><th scope="row">${esc(r.k || none)}</th><td>${n(r.n)}</td><td>${esc(exact(r.total))}</td></tr>`,
+          )
+          .join("")}</tbody></table>`
+      : "";
+  return `<section class="pay-s" aria-labelledby="pay-s"><h2 id="pay-s">How it adds up</h2><p>${esc(exact(total))} in all${s.blank ? `. ${many(s.blank, "record gives", "records give")} no amount` : ""}.</p>${table("By year it started", s.year, "No start given")}${table("By recipient", s.recipient, "Not named")}${table("By department", s.department, "Not named")}${table("By program", s.program, "No program given")}</section>`;
+}
+
 function results(p: PaidPage): string {
   const { ask, found: f } = p;
   if (p.why) return `<p class="pay-w" role="status">${esc(p.why)}</p>`;
@@ -132,14 +172,19 @@ function results(p: PaidPage): string {
           : ""
       }`
     : `<section class="pay-t"><h2>Nothing in the file matches</h2><p>Every word has to appear in the record. The file uses legal names, so a company can be under one you don't expect: Stellantis is FCA Canada.</p></section>`;
-  return `${head}<div class="pay-r${beside ? " two" : ""}"><div>${list}</div>${beside}</div>`;
+  const adds = p.sums
+    ? sumsHtml(p.sums, f.total)
+    : f.count > 1 && f.page === 1
+      ? `<p class="pay-sl"><a class="ulink" href="${esc(paidHref({ ...ask, sums: true }))}">How it adds up, by year, recipient, department and program</a></p>`
+      : "";
+  return `${head}${f.count ? adds : ""}<div class="pay-r${beside ? " two" : ""}"><div>${list}</div>${beside}</div>`;
 }
 
 const about = (at: Loaded | null) =>
   `<p class="clip-src">From the Government of Canada's own file of grants and contributions${at?.loaded ? `, as it stood on ${esc(longDate(at.loaded))}` : ""}. Each amount is what was agreed, which can be more than has been paid. An agreement that was updated is counted once, at its latest amount; five departments, Indigenous Services the largest, file only the change, so each of their updates is a record of its own. Contracts, loans outside the program, tax credits and provincial money are not in it. <a href="https://search.open.canada.ca/grants/" rel="noopener">The government's own search</a> has the latest.</p>`;
 
 export function renderPaid(p: PaidPage, opts: { signedIn?: boolean } = {}): string {
-  const q = p.ask.q ?? "";
+  const q = askedFor(p.ask);
   const asked = !!(p.found || p.why);
   const body = `${pageHead({
     title: TITLE,
@@ -230,9 +275,23 @@ export function paidMarkdown(p: PaidPage): string {
   if (!f)
     return `# ${TITLE}\n\n${p.why ?? "Add ?q=<words>, and optionally &in=recipient, &min=<dollars> and &sort=newest."}\n`;
   return `${[
-    `# Federal grants and contributions: "${p.ask.q ?? ""}"`,
+    `# Federal grants and contributions: "${askedFor(p.ask)}"`,
     "",
     `${n(f.count)} records, ${money(f.total)} agreed in all. Page ${f.page}.`,
+    ...(p.sums
+      ? [
+          "",
+          "## By year it started",
+          "",
+          ...p.sums.year.map((r) => `- ${r.k || "No start given"}: ${n(r.n)}, ${exact(r.total)}`),
+          "",
+          "## By recipient",
+          "",
+          ...p.sums.recipient.map((r) => `- ${r.k || "Not named"}: ${n(r.n)}, ${exact(r.total)}`),
+          "",
+          "## Records",
+        ]
+      : []),
     "",
     ...f.rows.map(
       (r) =>
