@@ -169,15 +169,15 @@ ${PLAIN} Call read_clip once and write nothing else.`;
 export const WRITE_HOW = `You are given a clip, the claims made in it, and numbered sources that were just looked up. Write what stands behind the clip for a reader who has just watched it.
 
 claims: one entry for each claim, by its number.
-- standing: "backed" when a source says the same; "partly" when sources back some of it, or a narrower version; "differs" when a source plainly says something else about the same thing and the same time; "none" when no source here settles it. A different year, place or measure does not settle it. When unsure, use "none".
-- says: one or two plain sentences on what the sources show: who counted it, when, and what the figure covers. Name the report, department or outlet; never write "the sources" or "no source here". For "none", give the closest figure or fact on the same thing if there is one, saying how it differs, else leave says and passages empty. A definition of a word, or a passage that only shares the subject, is not close.
+- standing: "backed" when a source says the same; "partly" when sources back some of it, or a narrower version; "differs" when a source plainly says something else about the same thing and the same time; "none" when no source here settles it. The same person or their office saying it again is not a source for it: when that is all there is, use "none" and say they have said it before and where. A different year, place or measure does not settle it. When unsure, use "none".
+- says: one or two plain sentences on what the sources show: who counted it, when, and what the figure covers. Name the report, department or outlet exactly, going by its title and site; never write "the sources" or "no source here". For "none", give the closest figure or fact on the same thing if there is one, saying how it differs, else leave says and passages empty. A definition of a word, or a passage that only shares the subject, is not close.
 - passages: the source number and the exact words that show it, copied character for character, under 40 words each, at most two.
 
 before: up to three earlier statements on the same subject by someone speaking in the clip, oldest first. Only from sources that name that person as the speaker and are dated before the clip. For each: the source number, the exact words, and note: one plain sentence on what it adds beside what they say now. Do not call it a change of position unless the two statements cannot both be true.
 
 background: three to five sentences a viewer needs: what led to this, what the plan, law or event is, and where it stands. Say first what happened, who did it and when, before calling it "the attacks" or "the plan"; a reader has seen only this clip. Prefer the most recent and the most direct source. Each is one sentence resting on one source, with that source's number and the exact words behind it. Do not repeat the claims or describe the clip.
 
-Every figure in your sentences has to be in the source you name for it. When a passage says "he", "she" or "they", say who that is. When the same thing is in the original or in an established news outlet, use that one and not a site that repeats other people's reports. ${PLAIN} Call write_record once and write nothing else.`;
+Every figure in your sentences has to be in the source you name for it. When a passage says "he", "she" or "they", say who that is. When the same thing is in the original or in an established news outlet, use that one and not a blog, a company's page or a site that repeats other people's reports. ${PLAIN} Call write_record once and write nothing else.`;
 
 const str = (description = "") => ({ type: "string", ...(description ? { description } : {}) });
 const list = (properties: Record<string, unknown>, required: string[]) => ({
@@ -280,6 +280,13 @@ export const titleOf = (s: string): string =>
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&");
 
+const siteOf = (url: string): string => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+};
 const NOT_SOURCES =
   /(^|\.)(canopticon\.com|youtube\.com|youtu\.be|facebook\.com|x\.com|twitter\.com|tiktok\.com|instagram\.com|reddit\.com)$/;
 /** How near a site is to being the original: a government, a parliament, a
@@ -608,7 +615,7 @@ export async function buildRecord(
     `THE CLIP, ${dayWords(r.day)}\n${notes}\n\n${transcript}\n\nTHE CLAIMS\n${claims.map((c, i) => `${i + 1}. ${c.who}: "${c.quote}" (${c.claim})`).join("\n") || "None."}\n\nTHE SOURCES\n${g.sources
       .map(
         (s, i) =>
-          `[${i + 1}] ${s.title}${s.day ? ` (${s.day})` : ""}${s.who ? `, spoken by ${s.who}` : ""}\n${s.text}`,
+          `[${i + 1}] ${s.title}${s.own ? "" : `, ${siteOf(s.url)}`}${s.day ? ` (${s.day})` : ""}${s.who ? `, spoken by ${s.who}` : ""}\n${s.text}`,
       )
       .join("\n\n")}`,
   );
