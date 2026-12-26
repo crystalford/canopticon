@@ -35,7 +35,7 @@ type Tab = {
 
 export const TAB_GROUPS: Record<"stories" | "search" | "published" | "settings", Tab[]> = {
   stories: [
-    { id: "stories", label: "Following", href: "/admin/clips/stories" },
+    { id: "stories", label: "Stories", href: "/admin/clips/stories" },
     { id: "events", label: "Coming up", href: "/admin/clips/events", of: ["events"] },
     // Pieces, videos, ideas and practice, in one place (2026-12-25).
     {

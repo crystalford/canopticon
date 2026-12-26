@@ -29,7 +29,7 @@ const PLACES: ReadonlyArray<{
     id: "stories",
     href: "/admin/clips/stories",
     name: "Stories",
-    note: "What you are following, what is coming up, and the videos",
+    note: "What you have on each subject, what is coming up, and what you are making",
     icon: draw(
       '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     ),

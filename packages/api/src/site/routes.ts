@@ -575,11 +575,20 @@ app.get("/admin", async (c) => {
           homeData(c.env).catch(() => null),
         ])
       : [[], [], 0, null, null];
-  const { myStories } = await import("../story/own");
-  const mine = await myStories(c.env, userId).catch(() => []);
+  // Pieces, research and videos he has put work into, and no stories: those
+  // are a tab away, and Home does not send him looking (2026-12-26).
+  const { isResting, making } = await import("../story/making");
+  const begun = (await making(c.env, userId).catch(() => [])).filter(
+    (m) => !m.untouched && !isResting(m),
+  );
+  const listed = new Set(begun.slice(0, 5).map((m) => m.href.split("/").pop() ?? ""));
   const { olderWork } = await import("../chat/piece");
   const older = userId
-    ? await olderWork(c.env, userId, new Set(chats.flatMap((x) => x.draftId ?? []))).catch(() => [])
+    ? (
+        await olderWork(c.env, userId, new Set(chats.flatMap((x) => x.draftId ?? []))).catch(
+          () => [],
+        )
+      ).filter((o) => !listed.has(o.href.split("/").pop() ?? ""))
     : [];
   const uploads = !on("files")
     ? []
@@ -624,11 +633,11 @@ app.get("/admin", async (c) => {
   return html(
     renderChatHome({
       needs,
-      mine: mine.filter((s) => s.own && !s.closed),
-      stories: on("clips") && on("pieces") ? (ran?.stories ?? []) : [],
+      making: begun,
       done: c.req.query("done"),
       say: beginWith(c.req.query("begin")),
-      chats,
+      // A chat whose piece is in the list above is not listed twice.
+      chats: chats.filter((x) => x.working || !x.draftId || !listed.has(x.draftId)),
       older,
       waiting,
       uploads,

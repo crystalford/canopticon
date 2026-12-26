@@ -281,8 +281,8 @@ export function renderStoryPage(
   const show = a.show === "gathered" || a.show === "made" ? a.show : "";
   const chips = `<nav class="fd-c" aria-label="Show">${[
     ["Everything", ""],
-    ["Gathered", "gathered"],
     ["Made", "made"],
+    ["Gathered", "gathered"],
   ]
     .map(
       ([label, id]) =>
@@ -314,7 +314,7 @@ export function renderStoryPage(
       s.live && s.pieces.length
         ? `<a href="/stories/${esc(s.slug)}" class="btn">See it on the site</a>`
         : '<span class="stp-only">Only you can see this</span>',
-    )}${s.closed ? `<div class="adm-flash">This story is closed. ${act(s, "open", "Open it again")}</div>` : ""}${note}${chips}<div class="stp${show ? " one" : ""}">${show === "made" ? "" : gathered(d)}${show === "gathered" ? "" : made(d)}</div>${ask}${manage(s)}`,
+    )}${s.closed ? `<div class="adm-flash">This story is closed. ${act(s, "open", "Open it again")}</div>` : ""}${note}${chips}<div class="stp${show ? " one" : ""}">${show === "gathered" ? "" : made(d)}${show === "made" ? "" : gathered(d)}</div>${ask}${manage(s)}`,
     SCRIPT,
   );
 }

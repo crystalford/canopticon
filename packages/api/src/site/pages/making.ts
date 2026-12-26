@@ -3,7 +3,7 @@
 // had each been a tab.
 
 import { on } from "../../addons/state";
-import type { Making, MakingKind } from "../../story/making";
+import { type Making, type MakingKind, isResting } from "../../story/making";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipsTabs } from "./clips-tabs";
@@ -36,9 +36,6 @@ const WORD: Record<MakingKind, string> = {
   "News package": "News package",
 };
 
-const DAY_MS = 86_400_000;
-/** Not touched for this long, it folds away. */
-export const RESTING_DAYS = 21;
 const day = (at: string) => {
   const d = new Date(/T/.test(at) ? at : `${at.replace(" ", "T")}Z`);
   return Number.isNaN(d.getTime())
@@ -70,9 +67,10 @@ export function renderMaking(a: {
       mark: MARK[m.kind],
       about: esc([`${WORD[m.kind]}, ${m.state}`, day(m.at)].filter(Boolean).join(". ")),
     });
-  const resting = (m: Making) => now.getTime() - Date.parse(m.at) > RESTING_DAYS * DAY_MS;
-  const fresh = a.list.filter((m) => !resting(m));
-  const old = a.list.filter(resting);
+  const resting = (m: Making) => isResting(m, now);
+  const fresh = a.list.filter((m) => !resting(m) && !m.untouched);
+  const old = a.list.filter((m) => resting(m) && !m.untouched);
+  const never = a.list.filter((m) => m.untouched);
   const waits = fresh.filter((m) => m.yours);
   const begun = fresh.filter((m) => !m.yours);
   const begin = [
@@ -113,7 +111,7 @@ export function renderMaking(a: {
     fresh.length
       ? `${rowGroup("Ready for you", waits.map(line))}${rowGroup("Under way", begun.map(line))}`
       : `<section class="adm-card"><p class="adm-q">Nothing under way.${old.length ? " What you have not touched in three weeks is below." : " Begin something above, or open a story and make something from it."}</p></section>`
-  }${old.length ? `<details class="rw-old"><summary>Not touched in three weeks (${old.length})</summary>${rowGroup("Begun earlier", old.map(line))}</details>` : ""}${rowGroup("More", more)}`;
+  }${old.length ? `<details class="rw-old"><summary>Not touched in three weeks (${old.length})</summary>${rowGroup("Begun earlier", old.map(line))}</details>` : ""}${never.length ? `<details class="rw-old"><summary>Set up and not started (${never.length})</summary>${rowGroup("Nothing in them yet", never.map(line))}</details>` : ""}${rowGroup("More", more)}`;
   return shell({
     title: "Making",
     description: "What is being made.",

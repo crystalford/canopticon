@@ -154,7 +154,7 @@ export const ADD_ONS: readonly AddOn[] = [
       "It reads new recordings through the day, picks the moments worth watching and cuts them. You can also cut any moment you find in Search.",
     where: [
       { label: "Published, Clip desk", href: "/admin/clips" },
-      { label: "Stories, New in the clips", href: "/admin/clips/stories" },
+      { label: "Stories, Subjects the clipper noticed", href: "/admin/clips/stories" },
       { label: "Cut it, beside any moment in Search", href: "/admin/search" },
       { label: "Which recordings it reads", href: "/admin/clips/sources" },
     ],
