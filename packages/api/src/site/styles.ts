@@ -2129,10 +2129,10 @@ body.clip-embed { margin: 0; background: #fff; }
 .cx-who span { font-size: var(--t-ui); color: var(--muted); }
 .clip-ex .cx p { margin: 0; }
 /* What is behind a clip (pages/clip-record.ts). */
-.cr { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 14px; }
+.clip-body .cr { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 14px; }
 .cr > li { padding: 20px 22px; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); }
 .clip-body .cr blockquote { margin: 0; padding: 0; border: 0; font-family: var(--sans); font-size: var(--t-lg); line-height: 1.38; font-style: normal; font-weight: 600; letter-spacing: -.015em; color: var(--ink); quotes: "\\201c" "\\201d"; }
-.clip-body .cr blockquote::before { content: open-quote; }
+.clip-body .cr blockquote::before { content: none; }
 .clip-body .cr blockquote cite { display: block; margin-top: 6px; font-size: var(--t-ui); font-style: normal; font-weight: 400; letter-spacing: 0; color: var(--muted); }
 .cr-s { display: inline-block; margin: 14px 0 0 !important; padding: 5px 12px; border-radius: 99px; background: var(--tint); font-family: var(--sans); font-size: var(--t-ui) !important; line-height: 1.35 !important; font-weight: 600; color: var(--ink-2); }
 .cr-s.backed { background: var(--green-bg); color: var(--green-ink); }

@@ -11,6 +11,8 @@ import type { ClipRow } from "../src/clips/data";
 import { clipById } from "../src/clips/data";
 import {
   buildRecord,
+  choose,
+  claudeFind,
   cutTurns,
   knownName,
   makeRecord,
@@ -263,4 +265,71 @@ describe("on the clip's page", () => {
     expect(html).toContain("The old background.");
     expect(html).not.toContain('class="cr"');
   });
+});
+
+describe("which pages are read", () => {
+  it("takes the original first, an outlet as well, and an encyclopedia last", () => {
+    const got = choose(
+      [
+        "https://en.wikipedia.org/wiki/CSE",
+        "https://www.cbc.ca/a",
+        "https://www.cse-cst.gc.ca/report",
+        "https://www.youtube.com/watch?v=1",
+        "https://globalnews.ca/b",
+        "https://www.cyber.gc.ca/c",
+        "https://www.canada.ca/d",
+      ],
+      4,
+    );
+    expect(got).toEqual([
+      "https://www.cse-cst.gc.ca/report",
+      "https://www.cyber.gc.ca/c",
+      "https://www.cbc.ca/a",
+      "https://globalnews.ca/b",
+    ]);
+    expect(choose(["https://en.wikipedia.org/wiki/CSE"], 4)).toHaveLength(1);
+  });
+  it("reads the addresses Claude's search gives, and what it cost", async () => {
+    const stream = (() => ({
+      finalMessage: async () => ({
+        content: [
+          { type: "server_tool_use", name: "web_search" },
+          { type: "web_search_tool_result", content: [{ url: "https://a.gc.ca/1" }] },
+          { type: "text", text: "done" },
+        ],
+        usage: {
+          input_tokens: 10_000,
+          output_tokens: 100,
+          server_tool_use: { web_search_requests: 1 },
+        },
+      }),
+    })) as unknown as StreamFn;
+    const f = await claudeFind(stream)("x");
+    expect(f.urls).toEqual(["https://a.gc.ca/1"]);
+    expect(f.cents).toBeCloseTo(3.1);
+  });
+});
+
+it("leaves out a remark put as a question, and a passage under a claim nothing settles", async () => {
+  const r = (await clipById(env, ID)) as ClipRow;
+  const { record } = await buildRecord(env, r, {
+    stream: fake([
+      { ...READ, asked: [{ question: "But is it enough", answer: "", left: "All of it." }] },
+      {
+        claims: [
+          {
+            n: 1,
+            standing: "none",
+            says: "",
+            passages: [{ source: 1, quote: "It counted 2,300 attacks" }],
+          },
+        ],
+        before: [],
+        background: [],
+      },
+    ]).stream,
+    look,
+  });
+  expect(record.asked).toEqual([]);
+  expect(record.claims[0]).toMatchObject({ standing: "none", passages: [] });
 });
