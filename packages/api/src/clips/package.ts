@@ -24,7 +24,7 @@ import type { Env } from "../env";
 import { all, run } from "../lib/d1";
 import { article, fileOfStory } from "../site/content/store";
 import type { Word } from "./align";
-import { SITE, commentaryById, wordCues } from "./commentary";
+import { CLOSING_AIR_S, SITE, commentaryById, wordCues } from "./commentary";
 import { type ClipRow, clipById } from "./data";
 import { playable } from "./fed";
 import { callClaude } from "./judge";
@@ -453,7 +453,7 @@ export function bounds(spoken: Spoken[], total: number): number[] {
     const b = spoken[i + 1];
     if (a && b) out.push((a.t1 + b.t0) / 2);
   }
-  out.push(Math.min(total, (spoken[spoken.length - 1]?.t1 ?? total) + 0.5));
+  out.push(Math.min(total, (spoken[spoken.length - 1]?.t1 ?? total) + CLOSING_AIR_S));
   return out;
 }
 
@@ -641,12 +641,7 @@ export async function renderPackage(
     const plan = parseShots(res.input, spoken, footage, cards, graphs);
     const clipUrl = (cid: string) => `${SITE}/clips/rec/${r.token}/clip/${cid}.mp4`;
     const wide = packageParts(spoken, plan, footage, cards, recUrl, clipUrl, words, total, graphs);
-    const res2 = await video(
-      env,
-      "/clip/commentary",
-      { layout: "wide", parts: wide, end_card: true },
-      f,
-    );
+    const res2 = await video(env, "/clip/commentary", { layout: "wide", parts: wide }, f);
     if (!res2.ok)
       return fail(`the cutter answered ${res2.status}: ${(await res2.text()).slice(0, 200)}`);
     const out = r.out_id ?? newId();
@@ -658,12 +653,7 @@ export async function renderPackage(
       `${SITE}/clips/rec/${r.token}/clip/${cid}${hasTall.has(cid) ? "-v" : ""}.mp4`;
     const tall = packageParts(spoken, plan, footage, cards, recUrl, tallClip, words, total, graphs);
     let verticalKey: string | null = null;
-    const v = await video(
-      env,
-      "/clip/commentary",
-      { layout: "vertical", parts: tall, end_card: true },
-      f,
-    );
+    const v = await video(env, "/clip/commentary", { layout: "vertical", parts: tall }, f);
     if (v.ok) {
       verticalKey = `clips/${out}-v.mp4`;
       await env.FILES.put(verticalKey, await v.arrayBuffer(), {
