@@ -3,14 +3,16 @@
 // the shorts. so shorts should be cut basically at the youtube requirement").
 // A square or vertical video of three minutes or less is a Short; past that it
 // is an ordinary video (support.google.com/youtube/answer/15424877). A clip that
-// runs just over is made to fit without losing a word: first without the
-// closing card, then with less air after the last word, then with its long
-// pauses shortened. One that still runs over stays whole.
+// runs just over is made to fit without losing a word: first with
+// less air after the last word, then with its long pauses shortened. One that
+// still runs over stays whole. No clip carries a closing card any more (the
+// same day, the author: "remove the closing card from future clips also").
 
 export const SHORT_LIMIT_S = 180;
 /** What is aimed at: the limit less a frame or two and the file's own rounding. */
 export const SHORT_TARGET_S = 179.3;
-/** The closing card, as the cutter holds it (video-renderer clip/cut.ts). */
+/** The closing card on verticals made before 26 December 2026, whose length was
+ *  not kept. */
 export const CARD_S = 1.6;
 /** How far over a clip may run and still be tried. */
 export const SHORT_ROOM_S = 25;
@@ -20,7 +22,6 @@ const LEAST_AIR_S = 0.4;
 type Seg = { start_s: number; duration_s: number };
 export interface Fit<T extends Seg> {
   segs: T[];
-  endCard: boolean;
   tighten: boolean;
   /** It is being made to fit, so what comes back has to be checked. */
   fitting: boolean;
@@ -33,14 +34,12 @@ export function fitShort<T extends Seg>(segs: T[], cues: Array<{ t1?: number }>,
   const total = segs.reduce((n, s) => n + s.duration_s, 0) + held;
   const whole = {
     segs,
-    endCard: true,
     tighten: false,
     fitting: false,
-    seconds: total + CARD_S,
+    seconds: total,
   };
-  if (total + CARD_S <= SHORT_TARGET_S || total > SHORT_TARGET_S + SHORT_ROOM_S) return whole;
+  if (total <= SHORT_TARGET_S || total > SHORT_TARGET_S + SHORT_ROOM_S) return whole;
   let over = total - SHORT_TARGET_S;
-  if (over <= 0) return { ...whole, endCard: false, fitting: true, seconds: total };
   // Air after the last caption, which the cut leaves on purpose.
   const last = Math.max(0, ...cues.map((c) => Number(c.t1) || 0));
   const air = last > 0 ? total - held - last : 0;
@@ -50,7 +49,6 @@ export function fitShort<T extends Seg>(segs: T[], cues: Array<{ t1?: number }>,
   over -= trim;
   return {
     segs: cut,
-    endCard: false,
     tighten: over > 0.01,
     fitting: true,
     seconds: total - trim,
@@ -58,7 +56,7 @@ export function fitShort<T extends Seg>(segs: T[], cues: Array<{ t1?: number }>,
 }
 
 /** What a clip's vertical runs to: measured when it was made, else its length
- *  and the closing card. */
+ *  and the closing card it was made with. */
 export const verticalSeconds = (r: {
   clip_start: number | null;
   clip_end: number | null;
