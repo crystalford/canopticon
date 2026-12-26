@@ -1,35 +1,17 @@
-// The workspace's two actions: start a draft, and take one turn of the
-// conversation. Cloudflare Access gates /op at the edge, as for every other
-// operator action. A turn costs money, so it runs only while someone waits on
-// it: streamed to the page as it happens, or — without the page's script —
-// run to the end before the redirect back.
-
-import { OWN_UPLOADS_SQL } from "../../admin/runtime";
 import type { Env } from "../../env";
-import { purgeTypedGraphForPiece } from "../../graph/lib/digestion-typed";
-import { one, run } from "../../lib/d1";
 import { resolveOperatorId } from "../../public/data";
 import { proposalCard } from "../../site/pages/write";
 import { invalidateUploads } from "../../site/uploads";
 import { type WriteEvent, anthropicStream, runTurn } from "../../write/agent";
-import { slugify } from "../../write/article";
 import { d1Drafts } from "../../write/drafts";
 import { DEFAULT_ENGINE, ENGINES, defaultEngine, setDefaultEngine } from "../../write/engines";
 import { addEntry, d1Entries } from "../../write/entries";
 import { d1Facts } from "../../write/facts";
 import { guessKind, isStartKind, matchTitle } from "../../write/kind";
-import { methodNote } from "../../write/method";
 import { d1Notes } from "../../write/notes";
-import { announce, articleTopics, publishDraft, takeDown } from "../../write/publish";
+import { announce, publishDraft, takeDown } from "../../write/publish";
 import { d1Reads } from "../../write/read";
-import {
-  checkReport,
-  d1Sources,
-  deepenBrief,
-  reportBrief,
-  reportFile,
-  reportProblems,
-} from "../../write/research";
+import { d1Sources, deepenBrief, reportBrief } from "../../write/research";
 import { listSources } from "../../write/sources";
 import { operatorApp } from "./app";
 import { startRead } from "./read";
@@ -349,69 +331,22 @@ app.post("/write/:id/entries/:entry/:act{add|dismiss}", async (c) => {
   );
 });
 
-// A finished research report goes to Admin as a waiting upload — the same
-// path every upload takes — and publishes there, on Publish. It leaves only
-// when every quotation is found in the pages Claude read.
+// A finished research report goes to Admin as a waiting upload (write/keep.ts)
+// and publishes there, on Publish.
 app.post("/write/:id/save", async (c) => {
   const id = c.req.param("id");
   const back = `/admin/write/${id}`;
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   if (!userId) return c.redirect(back, 303);
-  const store = d1Drafts(c.env, userId);
-  const d = await store.get(id);
-  if (!d || d.kind !== "research") return c.redirect(back, 303);
-  const pages = await d1Sources(c.env, userId).texts(id);
-  const problems = reportProblems(d, checkReport(d.body, pages), articleTopics());
-  if (problems.length)
-    return c.redirect(`${back}?error=${encodeURIComponent(problems.join(" "))}`, 303);
-  // Saved before under the same title: the same report, revised.
-  const prior =
-    d.meta.savedAs && d.meta.savedTitle && d.meta.savedTitle === d.meta.title
-      ? await one<{ id: string; publication_status: string }>(
-          c.env.DB,
-          `SELECT id, publication_status FROM pieces WHERE slug = ? AND user_id = ? AND ${OWN_UPLOADS_SQL}`,
-          [d.meta.savedAs, userId],
-        ).catch(() => null)
-      : null;
-  // How it was researched, in counts code made (write/method.ts).
-  const notes = await d1Notes(c.env, userId)
-    .list(id)
-    .catch(() => []);
-  const check = checkReport(d.body, pages);
-  const method = methodNote(d, notes, pages, {
-    total: check.total,
-    failed: check.failed.length,
-  });
-  const bytes = new TextEncoder().encode(reportFile(d, method));
-  const p = await createAndExtract(
-    c.env,
-    userId,
-    bytes,
-    `${slugify(d.meta.title ?? "research")}.md`,
-    "text/markdown",
-    bytes.length,
-    {
-      hold: true,
-      extraMetadata: { origin: "workspace-research", draft_id: id, pages_read: pages.length },
-    },
+  const { keepReport } = await import("../../write/keep");
+  const r = await keepReport(c.env, userId, id);
+  if (!r) return c.redirect(back, 303);
+  return c.redirect(
+    r.ok
+      ? `${back}?done=${encodeURIComponent(r.done)}`
+      : `${back}?error=${encodeURIComponent(r.problems.join(" "))}`,
+    303,
   );
-  let done = "Saved to Admin. It waits there for Publish.";
-  if (p.duplicate) done = "Already in Admin, unchanged.";
-  else if (prior && prior.id !== p.pieceId && prior.publication_status !== "published") {
-    // The same report, revised: the new copy replaces the one still waiting
-    // (Admin's Remove: the graph first, then the row).
-    await purgeTypedGraphForPiece(c.env, userId, prior.id);
-    await run(c.env.DB, "DELETE FROM pieces WHERE id = ? AND user_id = ?", [prior.id, userId]);
-    done = "Updated in Admin. It waits there for Publish.";
-  } else if (prior)
-    done =
-      "The earlier version is already published, so this one was saved as a new document in Admin. It waits there for Publish.";
-  else if (d.meta.savedAs)
-    done =
-      "Saved to Admin as a new document; the earlier report stays there too. It waits there for Publish.";
-  await store.save(id, { meta: { ...d.meta, savedAs: p.slug, savedTitle: d.meta.title ?? "" } });
-  invalidateUploads();
-  return c.redirect(`${back}?done=${encodeURIComponent(done)}`, 303);
 });
 
 // "Write an article from this": a saved report starts an article draft that

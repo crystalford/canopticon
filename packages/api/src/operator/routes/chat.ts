@@ -22,11 +22,11 @@ type Req = {
   json: () => Promise<unknown>;
   formData: () => Promise<FormData>;
 };
-const isJson = (req: Req) => (req.header("content-type") ?? "").includes("json");
+export const isJson = (req: Req) => (req.header("content-type") ?? "").includes("json");
 
 /** What was typed, with any files added stored and named to Claude. Files wait
  *  in Admin like every upload. Throws with a reason in plain words. */
-async function messageOf(
+export async function messageOf(
   env: Env,
   userId: string,
   req: Req,
@@ -159,6 +159,14 @@ app.post("/chat/:id{[a-f0-9]{16}}/send", async (c) => {
             sections: (piece.draft.body.match(/^### /gm) ?? []).length,
             sources: (piece.draft.body.split("\n## Sources")[1]?.match(/^\d+\. /gm) ?? []).length,
             flags: piece.draft.meta.review?.length ?? null,
+            points: piece.research.points && {
+              status: piece.research.points.status,
+              cents: Math.round(piece.research.points.cents * 10) / 10,
+              verdicts: piece.research.points.points.map((x) => x.verdict),
+              facts: piece.research.points.points.map((x) => x.carries.length),
+              against: piece.research.points.points.map((x) => x.counters.length),
+              loose: piece.research.points.points.reduce((n, x) => n + x.loose.length, 0),
+            },
           }
         : {}),
     },

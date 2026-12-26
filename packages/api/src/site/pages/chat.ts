@@ -9,38 +9,19 @@ import type { PieceState } from "../../chat/piece";
 import type { Change, Chat, ChatMessage } from "../../chat/store";
 import type { Making } from "../../story/making";
 import { waitsOnDocument } from "../../write/check";
-import { ended } from "../../write/facts";
 import { offLength } from "../../write/length";
 import { wordCount } from "../../write/progress";
 import { catalog } from "../catalog";
 import { shown, withEdits } from "../edits";
 import { esc, shell } from "../layout";
-import { adminFrame } from "./admin-frame";
+import { type AdminPlace, adminFrame } from "./admin-frame";
+import { TICK, box, cost, day, inStory, prose } from "./chat-parts";
 import { entryRow } from "./entry";
 import { photoCard, renderFront } from "./front";
-import { reportChecks, stepsSummary } from "./write";
+import { PICK, pointsScreen, questionOf, reportScreen, steps, workPanel } from "./research";
+import { stepsSummary } from "./write";
 
-const cost = (cents: number) =>
-  cents < 0.5 ? "under 1¢" : cents < 100 ? `${Math.round(cents)}¢` : `$${(cents / 100).toFixed(2)}`;
-const DAY = new Intl.DateTimeFormat("en-CA", {
-  day: "numeric",
-  month: "short",
-  timeZone: "America/Toronto",
-});
-const day = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : DAY.format(d);
-};
-
-const UP =
-  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
-const TICK =
-  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-11"/></svg>';
-
-export const box = (action: string, words: string, first = false, story = "", say = "") =>
-  `<form method="post" action="${esc(action)}" enctype="multipart/form-data" class="ac-box" data-ac-form>${story ? `<input type="hidden" name="story" value="${esc(story)}">` : ""}<p class="ac-q" data-ac-quote hidden></p><label class="vh" for="ac-text">Your message</label><textarea id="ac-text" name="text" rows="${first ? 3 : 2}" maxlength="20000" placeholder="${esc(words)}"${say ? " autofocus" : ""}>${esc(say)}</textarea><label class="ac-file"${on("files") ? "" : " hidden"}><input type="file" name="file"${on("files") ? "" : " disabled"} multiple accept=".md,.txt,.pdf,.docx" data-ac-file /><span data-ac-files>Add a file</span></label><button type="submit" class="ac-send" aria-label="Send">${UP}</button></form>`;
-
-const page = (title: string, path: string, body: string) =>
+const page = (title: string, path: string, body: string, place: AdminPlace = "home") =>
   shell({
     title,
     description: "Change the site, or write a piece, by asking.",
@@ -48,13 +29,14 @@ const page = (title: string, path: string, body: string) =>
     signedIn: true,
     noindex: true,
     mainClass: "adm-page",
-    body: adminFrame("home", `${body}<script>${SCRIPT}</script>`, { flush: true }),
+    body: adminFrame(place, `${body}<script>${SCRIPT}</script>`, { flush: true }),
   });
 
+/** A start that is an address has a page of its own. */
 const STARTS: Array<[string, string, AddOnId?]> = [
   ["Write a piece", "Write a piece about ", "pieces"],
-  ["Research a question", "Research this: ", "research"],
-  ["Test a claim", "Test this claim: ", "research"],
+  ["Research a question", "/admin/research", "research"],
+  ["Test a claim", "/admin/research?what=claim", "research"],
   ["Read a document", "Read "],
   ["Change the front page", "Lead the front page with "],
   ["Change a title or photo", "Change the title of "],
@@ -165,9 +147,10 @@ export function renderChatHome(a: {
         ? `${box("/op/chat/start", "Say it in your own words", true, "", a.say)}<div class="ac-starts" data-ac-starts hidden>${STARTS.filter(
             ([, , of]) => !of || on(of),
           )
-            .map(
-              ([name, text]) =>
-                `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`,
+            .map(([name, text]) =>
+              text.startsWith("/")
+                ? `<a href="${text}">${esc(name)}</a>`
+                : `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`,
             )
             .join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
@@ -223,30 +206,6 @@ function changeCard(c: Change, cents: number): string {
   return `<form method="post" class="ac-ch${over ? " over" : ""}" id="c-${esc(c.id)}">${cards ? `<div class="ac-pic" inert>${cards}</div>` : ""}${rows}<div class="ac-act">${foot}${c.status === "waiting" ? `<a class="ac-full" href="/admin/chat/change/${esc(c.id)}/preview" target="_blank" rel="noopener">See the whole page</a>` : ""}${cents ? `<span class="ac-c">${cost(cents)}</span>` : ""}</div></form>`;
 }
 
-/** What was said, as paragraphs: bold, lists and line breaks, nothing else. */
-function prose(text: string): string {
-  // Links to the web or to a page here, and to nowhere else.
-  const inline = (s: string) =>
-    esc(s)
-      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
-      .replace(
-        /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s/)][^\s)]*)\)/g,
-        (_, label: string, href: string) =>
-          `<a href="${href}" class="ulink"${href.startsWith("/") ? "" : ' rel="noopener" target="_blank"'}>${label}</a>`,
-      );
-  return text
-    .split(/\n{2,}/)
-    .map((block) => {
-      const lines = block.split("\n");
-      if (lines.every((l) => l.startsWith("> ")))
-        return `<blockquote>${inline(lines.map((l) => l.slice(2)).join(" "))}</blockquote>`;
-      if (lines.every((l) => /^\s*[-*] /.test(l)))
-        return `<ul>${lines.map((l) => `<li>${inline(l.replace(/^\s*[-*] /, ""))}</li>`).join("")}</ul>`;
-      return `<p>${lines.map((l) => inline(l.replace(/^#+ /, ""))).join("<br>")}</p>`;
-    })
-    .join("");
-}
-
 /** The conversation with the writer, each run of steps folded into a line. */
 function pieceLog(p: PieceState): string {
   const out: string[] = [];
@@ -277,10 +236,6 @@ function pieceLog(p: PieceState): string {
 }
 
 /** Where the work stands, with its buttons. Nothing before there is a page. */
-/** A button that begins another chat in the same story. */
-const inStory = (story: string, text: string, label: string, primary = false) =>
-  `<form method="post" action="/op/chat/start" enctype="multipart/form-data" class="ac-next"><input type="hidden" name="story" value="${esc(story)}"><input type="hidden" name="text" value="${esc(text)}"><button type="submit" class="btn${primary ? " primary" : ""}">${esc(label)}</button></form>`;
-
 /** Nothing was written: why, and what to do about it. */
 function emptyCard(p: PieceState, chat: Chat, asked: string): string {
   if (p.draft.kind !== "article" || p.stopped) return "";
@@ -288,20 +243,10 @@ function emptyCard(p: PieceState, chat: Chat, asked: string): string {
   return `<div class="ac-ch" id="piece"><div class="ac-ed"><h3>Nothing is written yet</h3><p class="ac-dek">If it asked you something, answer below. The writer works from what you kept and what is already on the site, and does not go on the web. Research does, and the piece can be written from that.</p></div>${s && on("research") ? inStory(s, `Research this on the web, so a piece can be written from it: ${asked}`, "Research it first", true) : ""}${s ? `<p class="ac-next"><a class="btn" href="/admin/search?for=${esc(s)}">Find more to keep</a></p>` : ""}</div>`;
 }
 
-/** Where a report differs from what earlier ones found. */
-const differsHtml = (list: NonNullable<PieceState["research"]>["differs"]): string =>
-  list.length
-    ? `<details class="ac-chk" open><summary>It changes ${list.length === 1 ? "a fact" : `${list.length} facts`} you already had</summary><ul>${list
-        .map(
-          (x) =>
-            `<li><b>${x.how === "replaced" ? "Newer" : "Disputed"}</b>: ${esc(ended(x.now))} Before: ${esc(ended(x.was))} ${esc(ended(x.why))}</li>`,
-        )
-        .join("")}</ul></details>`
-    : "";
-
 function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
   const d = p.draft;
-  const base = `/op/write/${esc(d.id)}`;
+  // A report has screens of its own (research.ts).
+  if (d.kind === "research") return "";
   const to = (action: string, label: string, primary = false) =>
     `<button type="submit" class="btn${primary ? " primary" : ""}" formaction="${action}">${label}</button>`;
   const read = `<a class="btn ac-read" href="/admin/write/${esc(d.id)}/preview" target="_blank" rel="noopener">${d.kind === "read" ? "See what it found" : "Read it"}</a>`;
@@ -330,48 +275,19 @@ function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
     );
   }
   if (!d.body.trim()) return emptyCard(p, chat, asked);
-  const research = d.kind === "research";
   const words = wordCount(d.body);
   const file = `<a class="ac-dl" href="/admin/write/${esc(d.id)}/article.md" download>Download it</a>`;
   const ready = !p.problems.length;
   const off = offLength(d.meta.length, words) ? ` (you asked for ${d.meta.length?.say})` : "";
   const foot = `${words.toLocaleString("en-CA")} words${esc(off)}, ${cost(chat.cents)}. ${file}`;
-  const stop = research
-    ? "Before it can be kept"
-    : p.live
-      ? "Before the changes can be published"
-      : "Before it can be published";
+  const stop = p.live ? "Before the changes can be published" : "Before it can be published";
   // What the chat can fix is asked of it; a document still waiting is his to
   // publish, so that one leads to it.
   const fixable = p.problems.filter((x) => !waitsOnDocument(x));
-  const acts = `${fixable.length ? `<button type="button" class="btn ac-fix" data-ac-ask="${esc(`Fix what keeps this from ${research ? "Admin" : "publishing"}:\n${fixable.map((x) => `- ${x}`).join("\n")}`)}">Ask it to fix this</button>` : ""}${fixable.length < p.problems.length ? `<a class="btn ac-fix" href="/admin/uploads">Open your uploads</a>` : ""}`;
+  const acts = `${fixable.length ? `<button type="button" class="btn ac-fix" data-ac-ask="${esc(`Fix what keeps this from publishing:\n${fixable.map((x) => `- ${x}`).join("\n")}`)}">Ask it to fix this</button>` : ""}${fixable.length < p.problems.length ? `<a class="btn ac-fix" href="/admin/uploads">Open your uploads</a>` : ""}`;
   const why = p.problems.length
     ? `<div class="ac-ed"><h3>${stop}</h3><ul class="ac-why">${p.problems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${acts}</div>`
     : "";
-  if (research) {
-    const kept = d.meta.savedAs;
-    const pages = p.research?.pages ?? 0;
-    const looked = p.research?.looked ?? 0;
-    const known = p.research?.known ?? 0;
-    // Kept, it waits with the uploads; publishing it is a decision there.
-    const buttons = `${kept ? `<span class="ac-live">${TICK}In your uploads</span>` : ""}${ready ? to(`${base}/save`, kept && p.research?.update ? "Update it there" : "Keep it", !kept) : ""}${kept ? `${chat.story ? "" : to(`${base}/article`, "Write a piece from it", true)}<a class="btn" href="/admin/uploads">Publish it</a>` : ""}`;
-    const deeper =
-      d.body.trim().length >= 400
-        ? `<form method="post" class="ac-next">${to(`${base}/deepen?with=free`, "Go deeper")}${to(`${base}/deepen?with=claude`, "Go deeper with Claude")}</form>`
-        : "";
-    return card(
-      d.meta.mode === "thesis" ? "The verdict" : "The report",
-      d.meta.title || "Untitled",
-      esc(
-        `${pages} ${pages === 1 ? "page" : "pages"} read on the web${looked ? `, ${looked} found in your payments, Question Period and recordings` : ""}${known ? `. ${known} ${known === 1 ? "fact" : "facts"} you already had` : ""}`,
-      ),
-      why,
-      buttons,
-      foot,
-      // In a story, the piece stays in the story and is given all it holds.
-      `${kept && chat.story && on("pieces") ? inStory(chat.story, `Write a piece from the research report "${d.meta.title || "Untitled"}" (${kept}).`, "Write a piece from it", true) : ""}${deeper}${reportChecks(d)}${differsHtml(p.research?.differs ?? [])}`,
-    );
-  }
   const own = `/op/chat/${esc(chat.id)}/piece`;
   const route = p.live ? `/articles/${p.live.slug}` : "";
   const buttons = p.live
@@ -404,10 +320,13 @@ export function renderChat(a: {
   piece?: PieceState | null;
   /** The story it was begun from. */
   story?: { slug: string; title: string } | null;
+  /** Research: the points, in place of the report. */
+  at?: string | undefined;
   error?: string | undefined;
   done?: string | undefined;
 }): string {
   const piece = a.piece ?? null;
+  if (piece?.draft.kind === "research") return researchChat({ ...a, piece });
   const said = a.messages
     .map((m) => {
       if (m.role === "user") return `<div class="ac-me">${prose(m.text)}</div>`;
@@ -422,6 +341,10 @@ export function renderChat(a: {
   const send = `/op/chat/${esc(a.chat.id)}/send`;
   const again = `<form method="post" action="${send}" class="ac-again" data-ac-again${a.start ? " hidden" : ""}><p>${piece?.items.length ? "It stopped before it finished." : "This one was not answered."}</p><button type="submit" class="btn">${piece?.items.length ? "Go on" : "Try again"}</button></form>`;
   const last = [...a.changes].reverse().find((c) => c.status === "waiting");
+  // Written from points he picked: the way back to them.
+  const from = /^[a-f0-9]{16}$/.test(piece?.draft.meta.fromChat ?? "")
+    ? piece?.draft.meta.fromChat
+    : undefined;
   const drawn = !!piece && (piece.draft.kind === "read" || !!piece.draft.body.trim());
   const shownAs =
     piece?.draft.kind === "article"
@@ -431,12 +354,7 @@ export function renderChat(a: {
           : "Live"
         : "Not live"
       : "Private";
-  const heading =
-    piece?.draft.kind === "read"
-      ? "What it found"
-      : piece?.draft.kind === "research"
-        ? "The report"
-        : "As it would look";
+  const heading = piece?.draft.kind === "read" ? "What it found" : "As it would look";
   const side = piece
     ? drawn
       ? `<aside class="ac-side" aria-label="${heading}"><div class="ac-side-h"><b>${heading}</b><span>${shownAs}</span></div><div class="ac-frame"><iframe src="/admin/write/${esc(piece.draft.id)}/preview" title="${heading}" loading="lazy" data-ac-piece></iframe></div></aside>`
@@ -447,7 +365,49 @@ export function renderChat(a: {
   return page(
     a.chat.title,
     `/admin/chat/${a.chat.id}`,
-    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin" class="btn sm">New chat</a></div>${a.story ? `<p class="ac-in">In the story <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat, a.messages.find((m) => m.role === "user")?.text ?? "") : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : piece?.draft.kind === "research" && drawn ? "Ask for a change to the report" : "Reply")}</section>${side}</div>`,
+    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin" class="btn sm">New chat</a></div>${from ? steps(2, [`/admin/chat/${from}`, `/admin/chat/${from}?at=points`]) : ""}${a.story ? `<p class="ac-in">In the story <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat, a.messages.find((m) => m.role === "user")?.text ?? "") : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : "Reply")}</section>${side}</div>`,
+  );
+}
+
+/** A question being researched: what it has while it works, then the report or
+ *  the points it could make, with what was said folded under it. */
+function researchChat(a: Parameters<typeof renderChat>[0] & { piece: PieceState }): string {
+  const { chat, piece } = a;
+  const send = `/op/chat/${esc(chat.id)}/send`;
+  const asked = a.messages.find((m) => m.role === "user")?.text ?? "";
+  const now = piece.research?.now ?? null;
+  const drawn = !!piece.draft.body.trim() && !now;
+  const row = piece.research?.points;
+  const points = drawn && a.at === "points" && !!row;
+  // What he has said since it was first written stays in view, with its answer.
+  let last = -1;
+  piece.items.forEach((x, i) => {
+    if (x.who === "you") last = i;
+  });
+  const own = a.messages
+    .map((m) => `<div class="${m.role === "user" ? "ac-me" : "ac-it"}">${prose(m.text)}</div>`)
+    .join("");
+  const early = `${own}${pieceLog({ ...piece, items: last < 0 ? piece.items : piece.items.slice(0, last) })}`;
+  const late = last < 0 ? "" : pieceLog({ ...piece, items: piece.items.slice(last) });
+  const waiting = chat.working
+    ? `<div class="ac-wait" data-ac-poll>${esc(chat.line ?? "Working…")}</div>`
+    : "";
+  const open = piece.stopped && !chat.working;
+  const pointing = row?.status === "working";
+  const again = `<form method="post" action="${send}" class="ac-again" data-ac-again${a.start ? " hidden" : ""}><p>${pointing ? "The points are not worked out yet." : "It stopped before it finished."}</p><button type="submit" class="btn">Go on</button></form>`;
+  const told = `<details class="rs-said"><summary>What was said</summary><div>${early}</div></details>`;
+  const flash = `${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}`;
+  const body = drawn
+    ? `${points ? "" : late}${flash}${pointing || (last >= 0 && !points) ? `${waiting}${open ? again : ""}` : ""}${points ? pointsScreen(piece, chat) : reportScreen(piece, chat)}${pointing || (last >= 0 && !points) ? "" : `${waiting}${open ? again : ""}`}${points ? "" : told}`
+    : `<section class="rs">${piece.draft.meta.mode === "thesis" ? "" : steps(0)}<h1 class="rs-h">${esc(questionOf(asked))}</h1><div data-rs-now>${now && (chat.working || now.notes || now.pages) ? workPanel(now) : ""}</div></section>${flash}${last < 0 ? "" : late}${waiting}${open ? again : ""}${piece.items.length || a.messages.length > 1 ? told : ""}`;
+  const side = drawn
+    ? `<aside class="ac-side" aria-label="The report"><div class="ac-side-h"><b>The report</b><span>Private</span></div><div class="ac-frame"><iframe src="/admin/write/${esc(piece.draft.id)}/preview" title="The report" loading="lazy" data-ac-piece></iframe></div></aside>`
+    : "";
+  return page(
+    chat.title,
+    `/admin/chat/${chat.id}`,
+    `<div class="ac${side ? " two" : ""}" data-ac="${send}" data-rs${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><p><a href="/admin/research">Your research</a></p></div>${a.story ? `<p class="ac-in">In the story <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${body}</div><div${points ? " hidden" : ""}>${box(send, drawn ? "Ask for a change to the report" : "Reply")}</div></section>${side}</div>${points ? `<script>${PICK}</script>` : ""}`,
+    "research",
   );
 }
 
@@ -489,13 +449,16 @@ var log=root.querySelector("[data-ac-log]"),url=root.getAttribute("data-ac"),bus
 function stopper(w){var b=d.createElement("button");b.type="button";b.className="btn sm ac-stop";b.textContent="Stop";b.onclick=function(){b.disabled=true;b.textContent="Stopping…";fetch(url.replace(/send$/,"stop"),{method:"POST"});};w.parentNode.insertBefore(b,w.nextSibling);return b;}
 function add(cls,text){var n=d.createElement("div");n.className=cls;n.textContent=text;log.appendChild(n);return n;}
 function down(){var l=log.lastElementChild;if(l)l.scrollIntoView({block:"nearest"});}
-function again(){location.replace(location.pathname);}
+function again(){location.replace(location.pathname+(/[?&]at=points/.test(location.search)&&root.hasAttribute("data-rs")?"?at=points":""));}
+function panel(s){var p=root.querySelector("[data-rs-now]");if(p&&s.panel)p.innerHTML=s.panel;}
+function state(){return fetch(location.pathname+"/state",{headers:{accept:"application/json"}}).then(function(r){return r.json();});}
 function poll(w){busy=true;form.classList.add("busy");
-setTimeout(function(){fetch(location.pathname+"/state",{headers:{accept:"application/json"}}).then(function(r){return r.json();}).then(function(s){if(!s.working){again();return;}w.textContent=s.now||"Working…";poll(w);}).catch(function(){poll(w);});},4000);}
+setTimeout(function(){state().then(function(s){if(!s.working){again();return;}w.textContent=s.now||"Working…";panel(s);poll(w);}).catch(function(){poll(w);});},4000);}
 function run(data){
 if(busy)return;busy=true;form.classList.add("busy");
 var ag=log.querySelector("[data-ac-again]");if(ag)ag.remove();
-var card=d.getElementById("piece");if(card)card.hidden=true;
+var card=d.getElementById("piece");if(card&&!root.hasAttribute("data-rs"))card.hidden=true;
+if(root.querySelector("[data-rs-now]")){var lk=setInterval(function(){if(!busy){clearInterval(lk);return;}state().then(panel).catch(function(){});},7000);}
 var text=data&&data.get("text");if(data)add("ac-me",text||"Added a file");
 var w=add("ac-wait","Looking…");down();
 var problem="",started=false;
@@ -525,6 +488,6 @@ if(fr){var wide=fr.hasAttribute("data-ac-piece")?760:1180;var fit=function(){var
 log.querySelectorAll("[data-ac-ask]").forEach(function(fix){fix.addEventListener("click",function(){var f=new FormData();f.set("text",fix.getAttribute("data-ac-ask"));run(f);});});
 var p=log.querySelector("[data-ac-poll]");
 if(p){stopper(p);poll(p);down();}
-else if(root.hasAttribute("data-ac-go")){history.replaceState(null,"",location.pathname);run(null);}
-else if(log.children.length>3&&!location.hash)form.scrollIntoView({block:"end"});
+else if(root.hasAttribute("data-ac-go")){history.replaceState(null,"",location.pathname+(/at=points/.test(location.search)?"?at=points":""));run(null);}
+else if(log.children.length>3&&!location.hash&&!root.hasAttribute("data-rs"))form.scrollIntoView({block:"end"});
 })();`;

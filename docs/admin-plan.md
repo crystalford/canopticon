@@ -40,7 +40,7 @@ Editing the text of older pieces from the chat fits after step 1. The clipper ke
 
 The author: "one of the possible big things we work on … a really good research
 and writing tool that could be like a keystone of Canopticon." Offered to him,
-**the first two built on 26 December (`docs/areas/workspace.md`), the rest
+**the first three built on 26 December (`docs/areas/workspace.md`), the rest
 not decided**.
 
 1. **The researchers use the record's own data.** Today the team's tools are the
@@ -53,7 +53,8 @@ not decided**.
    report from them, and show where two sources disagree or a figure has been
    replaced.
 3. **A step that looks for the point.** Several rival points from the evidence,
-   each argued against, before he picks.
+   each argued against, before he picks. **Built 26 December 2026**
+   (`docs/areas/workspace.md`).
 4. **He steers part way.** After the first round it shows what it is finding and
    asks which way to go, without stopping if he is away.
 5. **It learns from his edits.** What he cuts and rewrites is kept as examples
