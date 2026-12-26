@@ -6,6 +6,7 @@
 import type { Env } from "../../env";
 import { claudeRoute } from "../../write/agent";
 import { type TestResult, connectionSettings } from "../../write/connection";
+import { SONNET_NAME } from "../../write/models";
 import { storedKeyHint } from "../../write/stored-key";
 import { esc, shell } from "../layout";
 import { adminFrame } from "./admin-frame";
@@ -50,8 +51,8 @@ export function renderClaude(
       ? `<div class="cl-result ok"><strong>It works.</strong> ${esc(result.model)} answered “${esc(result.reply)}” in ${(result.ms / 1000).toFixed(1)} s, with the features the workspace uses (fallbacks, reasoning, web search and fetch available).${
           result.advised
             ? result.advised.ok
-              ? " Claude Sonnet 5.5 with Opus advice works too."
-              : ` Claude Sonnet 5.5 with Opus advice did not: <code>${esc(result.advised.detail)}</code>`
+              ? ` ${SONNET_NAME} with Opus advice works too.`
+              : ` ${SONNET_NAME} with Opus advice did not: <code>${esc(result.advised.detail)}</code>`
             : ""
         }</div>`
       : `<div class="cl-result bad"><strong>The test failed.</strong> ${result.route ? `${result.route === "gateway" ? "Cloudflare's gateway" : "Anthropic"} answered: ` : ""}<code>${esc(result.error)}</code></div>`

@@ -1045,7 +1045,8 @@ export const SITE_JS = `(function () {
     var paint = function () {
       var extra = (Date.now() - lastAt) / 1000;
       var open = jobs.filter(function (j) { return j.status === "queued" || j.status === "running"; });
-      var shown = open.concat(jobs.filter(function (j) { return j.status !== "queued" && j.status !== "running"; }).slice(0, 3));
+      // A batch waiting is a number, not twenty boxes.
+      var shown = open.slice(0, 3).concat(jobs.filter(function (j) { return j.status !== "queued" && j.status !== "running"; }).slice(0, 3));
       tray.hidden = !shown.length;
       tray.innerHTML = "";
       if (shown.length) {

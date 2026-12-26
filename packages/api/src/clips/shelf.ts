@@ -103,6 +103,11 @@ export async function refreshClips(env: Env): Promise<void> {
 export const shelfRows = (): ClipRow[] => rows;
 export const allCards = (): ClipCard[] => cards;
 
+/** For tests: the next reading is a fresh one. */
+export function resetShelf(): void {
+  fetchedAt = 0;
+}
+
 /** For tests and the isolate that just cut a clip. */
 export function setClipCards(list: ClipCard[]): void {
   cards = list;

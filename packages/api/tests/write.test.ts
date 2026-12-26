@@ -51,7 +51,7 @@ const msg = (content: unknown[], stop: string): Anthropic.Beta.BetaMessage =>
     id: "m",
     type: "message",
     role: "assistant",
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     content: content as Block[],
     stop_reason: stop,
     usage: {
@@ -201,7 +201,7 @@ describe("a turn", () => {
     expect(events.at(-1)?.type).toBe("done");
 
     const first = calls[0] as Record<string, unknown>;
-    expect(first.model).toBe("claude-opus-5-5");
+    expect(first.model).toBe("claude-opus-5-6");
     expect(first.fallbacks).toBe("default");
     expect(first.cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
     expect((first.tools as Array<{ name: string }>).map((t) => t.name)).toEqual([
@@ -1120,7 +1120,7 @@ describe("Claude Sonnet with Opus advice", () => {
       { type: "message", input_tokens: 1000, output_tokens: 500 },
       {
         type: "advisor_message",
-        model: "claude-opus-5-5",
+        model: "claude-opus-5-6",
         input_tokens: 10_000,
         output_tokens: 1000,
       },
@@ -1133,11 +1133,11 @@ describe("Claude Sonnet with Opus advice", () => {
       betas: string[];
       tools: Array<Record<string, unknown>>;
     };
-    expect(p.model).toBe("claude-sonnet-5-5");
+    expect(p.model).toBe("claude-sonnet-5-6");
     expect(p.betas).toContain("advisor-tool-2026-03-01");
     expect(p.tools.find((t) => t.name === "advisor")).toMatchObject({
       type: "advisor_20260301",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       max_tokens: 2048,
     });
     // Sonnet: 1000 in × $2 + 500 out × $10 + 2000 cached × $0.10 = $0.0072;
@@ -1157,7 +1157,7 @@ describe("Claude Sonnet with Opus advice", () => {
       tools: Array<{ name?: string }>;
       context_management: { edits: Array<Record<string, unknown>> };
     };
-    expect(p.model).toBe("claude-opus-5-5");
+    expect(p.model).toBe("claude-opus-5-6");
     expect(p.betas).not.toContain("advisor-tool-2026-03-01");
     expect(p.tools.some((t) => t.name === "advisor")).toBe(false);
     expect(p.context_management.edits[0]).toMatchObject({

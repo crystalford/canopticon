@@ -21,8 +21,9 @@
 import type { Env } from "../env";
 import { anthropicKey, claudeRoute } from "../write/agent";
 import { OPUS_PRICE } from "../write/engines";
+import { OPUS } from "../write/models";
 
-export const JUDGE_MODEL = "claude-opus-5-5";
+export const JUDGE_MODEL = OPUS;
 
 export interface Candidate {
   id: string;
@@ -269,6 +270,9 @@ export async function callClaude(
       body: JSON.stringify({
         model: JUDGE_MODEL,
         max_tokens: args.maxTokens,
+        // Said outright: the default fell from high to medium with 5.6, and
+        // medium is what Anthropic says to start from.
+        output_config: { effort: "medium" },
         system: args.system,
         tools,
         // This model takes no forced tool choice; the prompt asks for the tool.

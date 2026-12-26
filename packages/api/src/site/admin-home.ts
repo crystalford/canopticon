@@ -4,7 +4,7 @@
 // the Overview needs no other page to be useful. Every part is best effort: a
 // failed read leaves its panel empty rather than the page.
 
-import { toUpload } from "../clips/board";
+import { toRead, toUpload } from "../clips/board";
 import { type ClipRow, type TodayWork, todayWork, uploadClips } from "../clips/data";
 import { type LanePlace, autopilotOn, lineUp, nextUp, xHandle } from "../clips/queue";
 import { ottawaDay } from "../clips/watch";
@@ -29,6 +29,8 @@ export interface Home {
   stories: Array<{ story: string; clips: number; best: number }>;
   /** Cuts scored 7 or more not on YouTube yet, by Buffer or by hand. */
   toUpload: number;
+  /** Clips looked up and not read by him yet (clips/record.ts). */
+  toRead: number;
   stale: StaleMark[];
   activity: ActivityItem[];
   /** The day's biggest news stories, with the clips and pieces on each. */
@@ -104,6 +106,7 @@ export async function homeData(env: Env, now = new Date()): Promise<Home> {
       .filter((s) => s.status !== "aside" && s.unwritten.length)
       .map((s) => ({ story: s.story, clips: s.unwritten.length, best: s.best })),
     toUpload: await safe(toUpload(env, now), 0),
+    toRead: await safe(toRead(env), 0),
     stale: staleMarks(),
     activity: log,
     alerts,

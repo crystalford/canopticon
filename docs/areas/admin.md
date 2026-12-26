@@ -9,6 +9,15 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Claude 5.6** (2026-12-26, the author: "these are the models now … so we may
+  have to upgrade our model"; `src/write/models.ts` holds every name and price).
+  Opus 5.5 became 5.6 and Sonnet 5.5 became 5.6, at the same prices, everywhere
+  the site asks for Claude. Read Anthropic's migration guide before the next one.
+  Two things had to change: Admin's chat fixes its instructions and tools for a
+  whole answer (`src/chat/turn.ts`), since a step whose instructions differ from
+  the one before is refused, and the clip editor says its effort outright
+  (`src/clips/judge.ts`), since the default fell from high to medium.
+
 - **Admin's pages joined by what a clip is about, and four things put right**
   (2026-12-26, the author: "go through the admin again … let's again do another
   big upgrade … we gotta pull things together"; `tests/subjects.test.ts`). Every

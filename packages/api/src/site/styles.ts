@@ -2219,6 +2219,10 @@ body.clip-embed { margin: 0; background: #fff; }
 .clip-body .cr blockquote { margin: 0; padding: 0; border: 0; font-family: var(--sans); font-size: var(--t-lg); line-height: 1.38; font-style: normal; font-weight: 600; letter-spacing: -.015em; color: var(--ink); quotes: "\\201c" "\\201d"; }
 .clip-body .cr blockquote::before { content: none; }
 .clip-body .cr blockquote cite { display: block; margin-top: 6px; font-size: var(--t-ui); font-style: normal; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.cr-bar { position: sticky; z-index: 20; top: 64px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 0 0 26px; padding: 12px 16px; border: 1px solid var(--cobalt-line); border-radius: 14px; background: var(--cobalt-soft); font-family: var(--sans); font-size: var(--t-ui); color: var(--ink); }
+.cr-bar p { margin: 0; }
+.cr-bar > div { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 700px) { .cr-bar { position: static; } }
 .cr-s { display: inline-block; margin: 14px 0 0 !important; padding: 5px 12px; border-radius: 99px; background: var(--tint); font-family: var(--sans); font-size: var(--t-ui) !important; line-height: 1.35 !important; font-weight: 600; color: var(--ink-2); }
 .cr-s.backed { background: var(--green-bg); color: var(--green-ink); }
 .cr-s.partly { background: var(--cobalt-soft); color: var(--cobalt-ink); }

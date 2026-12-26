@@ -16,18 +16,21 @@
 
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Env } from "../env";
-import { one, run } from "../lib/d1";
+import { all, one, run } from "../lib/d1";
 import { resolveOperatorId } from "../public/data";
 import { paidTo } from "../story/find";
 import { anthropicStream } from "../write/agent";
 import type { StreamFn } from "../write/agent";
-import { readPage, webSearch } from "../write/engines";
+import { OPUS_PRICE, readPage, webSearch } from "../write/engines";
 import { d1Facts } from "../write/facts";
+import { HAIKU, HAIKU_PRICE, OPUS, SONNET, SONNET_PRICE } from "../write/models";
 import { ask, listAt, looseFigures } from "../write/points";
 import { loadStoredKey } from "../write/stored-key";
 import { type ClipRow, clipById, clipHeadline, dayWords, setting, turnsOf } from "./data";
 import { hansardLink, searchHansard } from "./hansard";
 import { searchFootage } from "./library";
+import { type ClipCard, allCards, refreshClips } from "./shelf";
+import { onceEach } from "./subjects";
 
 export type Standing = "backed" | "partly" | "differs" | "none";
 export const STANDING_WORDS: Record<Standing, string> = {
@@ -84,8 +87,13 @@ export interface KeptRecord {
 
 /** About what one costs, for the button. */
 export const RECORD_CENTS = 25;
-const READER = "claude-sonnet-5-5";
-const PRICE = { input: 2, output: 10 };
+const READER = { model: SONNET, price: SONNET_PRICE, effort: "medium" as const };
+/** Who writes what was found: Sonnet, or Opus at twice the price. */
+export type Writer = "sonnet" | "opus";
+const WRITERS = {
+  sonnet: READER,
+  opus: { model: OPUS, price: OPUS_PRICE, effort: "medium" as const },
+};
 const MOST_CLAIMS = 4;
 const PAGES_EACH = 4;
 
@@ -343,13 +351,17 @@ export interface Look {
 
 /** One search with Claude's web search (2026-12-26): the free source finder
  *  found mostly encyclopedia pages for the first clip tried. Only the
- *  addresses are kept; each page is then read in full. A cent a search, and
- *  the results as input. */
+ *  addresses are kept; each page is then read in full. The searching is
+ *  Haiku's, a twentieth of Sonnet's price: it types the words it is given, and
+ *  what it costs is mostly the results it is handed. Sonnet searches when
+ *  Haiku cannot. A cent a search besides. */
 export function claudeFind(stream: StreamFn): NonNullable<Look["find"]> {
-  return async (query) => {
+  const by = async (model: string, price: { input: number; output: number }, query: string) => {
     const m = await stream({
-      model: READER,
-      max_tokens: 200,
+      model,
+      max_tokens: 2000,
+      thinking: { type: "adaptive" },
+      output_config: { effort: "low" },
       system:
         "Search the web once with exactly the query given, then answer with the single word done.",
       tools: [
@@ -376,9 +388,15 @@ export function claudeFind(stream: StreamFn): NonNullable<Look["find"]> {
       urls,
       cents:
         n +
-        ((m.usage.input_tokens ?? 0) * PRICE.input + (m.usage.output_tokens ?? 0) * PRICE.output) /
+        ((m.usage.input_tokens ?? 0) * price.input + (m.usage.output_tokens ?? 0) * price.output) /
           10_000,
     };
+  };
+  return async (query) => {
+    const first = await by(HAIKU, HAIKU_PRICE, query).catch(() => ({ urls: [], cents: 0 }));
+    if (first.urls.length) return first;
+    const again = await by(SONNET, SONNET_PRICE, query);
+    return { urls: again.urls, cents: first.cents + again.cents };
   };
 }
 
@@ -527,7 +545,13 @@ const wordsOf = (v: unknown, most: number): string[] =>
 export async function buildRecord(
   env: Env,
   r: ClipRow,
-  o: { stream: StreamFn | null; look?: Look; say?: (s: string) => void; on?: string },
+  o: {
+    stream: StreamFn | null;
+    look?: Look;
+    say?: (s: string) => void;
+    on?: string;
+    writer?: Writer;
+  },
 ): Promise<{ record: ClipRecord; cents: number }> {
   const transcript = (
     turnsOf(r).length
@@ -549,10 +573,9 @@ export async function buildRecord(
     .filter(Boolean)
     .join("\n");
   const model = { env, stream: o.stream, draftId: r.id };
-  const who = { model: READER, price: PRICE, effort: "medium" as const };
   const read = await ask(
     model,
-    who,
+    READER,
     READ_HOW,
     READ,
     `NOTES\n${notes}\n\nTRANSCRIPT\n${transcript}`,
@@ -609,7 +632,7 @@ export async function buildRecord(
   o.say?.("Writing what was found");
   const wrote = await ask(
     model,
-    who,
+    WRITERS[o.writer ?? "sonnet"],
     WRITE_HOW,
     WRITE,
     `THE CLIP, ${dayWords(r.day)}\n${notes}\n\n${transcript}\n\nTHE CLAIMS\n${claims.map((c, i) => `${i + 1}. ${c.who}: "${c.quote}" (${c.claim})`).join("\n") || "None."}\n\nTHE SOURCES\n${g.sources
@@ -736,6 +759,41 @@ export async function recordOf(env: Env, id: string): Promise<KeptRecord | null>
   }
 }
 
+/** The best clips on the site nobody has looked behind, best first: each
+ *  exchange once, no joined threads, none from Kino. */
+export async function bestToLookUp(env: Env, n: number, days = 45): Promise<ClipCard[]> {
+  await refreshClips(env);
+  const had = new Set(
+    (
+      await all<{ clip_id: string }>(env.DB, "SELECT clip_id FROM clip_records").catch(() => [])
+    ).map((r) => r.clip_id),
+  );
+  const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
+  // Folded before those done are left out, so another cut of one is not next.
+  const seen = allCards().map((c) => (had.has(c.id) ? { ...c, score: 99 } : c));
+  return onceEach(seen)
+    .filter((c) => c.part && !had.has(c.id) && c.day >= since && (c.seconds ?? 0) >= 30)
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.day.localeCompare(a.day))
+    .slice(0, n);
+}
+
+/** The one to read after this one, best first, and how many are left. */
+export async function nextToRead(
+  env: Env,
+  id: string,
+): Promise<{ next: string | null; left: number }> {
+  const rows = await all<{ id: string }>(
+    env.DB,
+    `SELECT k.clip_id AS id FROM clip_records k JOIN clip_moments m ON m.id = k.clip_id
+      WHERE k.shown = 0 AND m.public = 1
+      ORDER BY COALESCE(m.post_score, 0) + COALESCE(m.post_timing, 0) DESC, m.day DESC, k.clip_id`,
+  ).catch(() => []);
+  const at = rows.findIndex((r) => r.id === id);
+  const others = rows.filter((r) => r.id !== id);
+  // On from where he is, and round to the start.
+  return { next: (rows[at + 1] ?? others[0])?.id ?? null, left: others.length };
+}
+
 /** Put it on the clip's public page, or take it off. */
 export async function showRecord(env: Env, id: string, shown: boolean): Promise<void> {
   await run(env.DB, "UPDATE clip_records SET shown = ? WHERE clip_id = ?", [shown ? 1 : 0, id]);
@@ -747,7 +805,7 @@ export async function makeRecord(
   env: Env,
   id: string,
   stage: (s: string, pct: number) => unknown = () => {},
-  o: { stream?: StreamFn; look?: Look } = {},
+  o: { stream?: StreamFn; look?: Look; writer?: Writer | undefined } = {},
 ): Promise<{ ok: boolean; line: string }> {
   const r = await clipById(env, id);
   if (!r) return { ok: false, line: "That clip is gone." };
@@ -756,6 +814,7 @@ export async function makeRecord(
     stream: o.stream ?? (await anthropicStream(env)),
     say: (s) => void stage(s, s.startsWith("Writing") ? 65 : 30),
     ...(o.look ? { look: o.look } : {}),
+    ...(o.writer ? { writer: o.writer } : {}),
   });
   await run(
     env.DB,

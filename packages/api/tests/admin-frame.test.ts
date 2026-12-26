@@ -44,6 +44,7 @@ describe("Overview", () => {
     best: [clip],
     stories: [],
     toUpload: 0,
+    toRead: 0,
     stale: [],
     activity: [],
     ...o,

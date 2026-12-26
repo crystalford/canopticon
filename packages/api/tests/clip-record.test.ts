@@ -10,6 +10,7 @@ import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
 import type { ClipRow } from "../src/clips/data";
 import { clipById } from "../src/clips/data";
 import {
+  bestToLookUp,
   buildRecord,
   choose,
   claudeFind,
@@ -17,10 +18,12 @@ import {
   knownName,
   makeRecord,
   nearest,
+  nextToRead,
   recordOf,
   showRecord,
   titleOf,
 } from "../src/clips/record";
+import { resetShelf, setClipCards } from "../src/clips/shelf";
 import type { Env } from "../src/env";
 import { clipMarkdown } from "../src/site/clip-text";
 import { renderClip } from "../src/site/pages/clips";
@@ -290,24 +293,34 @@ describe("which pages are read", () => {
     ]);
     expect(choose(["https://en.wikipedia.org/wiki/CSE"], 4)).toHaveLength(1);
   });
-  it("reads the addresses Claude's search gives, and what it cost", async () => {
-    const stream = (() => ({
-      finalMessage: async () => ({
-        content: [
-          { type: "server_tool_use", name: "web_search" },
-          { type: "web_search_tool_result", content: [{ url: "https://a.gc.ca/1" }] },
-          { type: "text", text: "done" },
-        ],
-        usage: {
-          input_tokens: 10_000,
-          output_tokens: 100,
-          server_tool_use: { web_search_requests: 1 },
+  it("searches with Haiku, and with Sonnet when Haiku finds nothing", async () => {
+    const asked: string[] = [];
+    const stream = (empty: string[]) =>
+      ((p: { model: string }) => ({
+        finalMessage: async () => {
+          asked.push(p.model);
+          return {
+            content: empty.includes(p.model)
+              ? [{ type: "text", text: "done" }]
+              : [
+                  { type: "server_tool_use", name: "web_search" },
+                  { type: "web_search_tool_result", content: [{ url: "https://a.gc.ca/1" }] },
+                ],
+            usage: {
+              input_tokens: 10_000,
+              output_tokens: 100,
+              server_tool_use: { web_search_requests: 1 },
+            },
+          };
         },
-      }),
-    })) as unknown as StreamFn;
-    const f = await claudeFind(stream)("x");
+      })) as unknown as StreamFn;
+    const f = await claudeFind(stream([]))("x");
     expect(f.urls).toEqual(["https://a.gc.ca/1"]);
-    expect(f.cents).toBeCloseTo(3.1);
+    expect(f.cents).toBeCloseTo(1.105);
+    const g = await claudeFind(stream(["claude-haiku-5-5"]))("x");
+    expect(g.urls).toEqual(["https://a.gc.ca/1"]);
+    expect(g.cents).toBeCloseTo(4.205);
+    expect(asked).toEqual(["claude-haiku-5-5", "claude-haiku-5-5", "claude-sonnet-5-6"]);
   });
 });
 
@@ -337,4 +350,37 @@ it("leaves out a remark put as a question, and a passage under a claim nothing s
 
 it("reads a title that came with its HTML marks", () => {
   expect(titleOf("Canada&#x27;s advice &amp; what it says")).toBe("Canada's advice & what it says");
+});
+
+it("lines up the best clips nobody has looked behind, and the ones to read", async () => {
+  const put = (id: string, score: number, from: number, more = "") =>
+    env.DB.prepare(
+      `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, text, score, status, public, clip_key, clip_start, clip_end, headline, post_score, kind) VALUES (?, 'ctv:1', date('now', '-1 day'), 0, 60, 'x', 5, 'cut', 1, 'k', ?, ?, ?, ?, 'clip')${more}`,
+    )
+      .bind(id, from, from + 60, `Clip ${score}`, score)
+      .run();
+  await put("bbbbbbbbbbbbbbbb", 9, 1000);
+  await put("cccccccccccccccc", 7, 2000);
+  // Another cut of the best one's exchange.
+  await put("dddddddddddddddd", 6, 1005);
+  setClipCards([]);
+  resetShelf();
+  expect((await bestToLookUp(env, 5)).map((c) => c.id).slice(0, 2)).toEqual([
+    "bbbbbbbbbbbbbbbb",
+    "cccccccccccccccc",
+  ]);
+  const keep = (id: string) =>
+    env.DB.prepare(
+      "INSERT INTO clip_records (clip_id, data, shown, cents, updated_at) VALUES (?, '{}', 0, 1, 'x')",
+    )
+      .bind(id)
+      .run();
+  await keep("bbbbbbbbbbbbbbbb");
+  resetShelf();
+  // Done, and its other cut does not take its place.
+  expect((await bestToLookUp(env, 5)).map((c) => c.id)[0]).toBe("cccccccccccccccc");
+  expect((await bestToLookUp(env, 5)).map((c) => c.id)).not.toContain("dddddddddddddddd");
+  await keep("cccccccccccccccc");
+  expect(await nextToRead(env, "bbbbbbbbbbbbbbbb")).toEqual({ next: "cccccccccccccccc", left: 1 });
+  expect(await nextToRead(env, "cccccccccccccccc")).toEqual({ next: "bbbbbbbbbbbbbbbb", left: 1 });
 });

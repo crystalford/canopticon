@@ -15,6 +15,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import type { StreamFn } from "./agent";
 import { DEFAULT_ENGINE, OPUS_PRICE, engine, workersModel, workersStep } from "./engines";
+import { OPUS, SONNET } from "./models";
 import { type Note, sectionsOf } from "./notes";
 
 export type Verdict = "holds" | "limit" | "fails";
@@ -68,9 +69,9 @@ export const ABOUT_CENTS = 15;
 export const MOST_POINTS = 6;
 const MOST_NOTES = 140;
 
-const FINDER = "claude-sonnet-5-5";
+const FINDER = SONNET;
 const FINDER_PRICE = { input: 2, output: 10 };
-const ARGUER = "claude-opus-5-5";
+const ARGUER = OPUS;
 
 /** The words to write: the safer wording where the second reader gave one. */
 export const wording = (p: Point): string => p.say || p.point;

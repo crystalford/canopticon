@@ -26,6 +26,22 @@ const money = (n: number) =>
       ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} million`
       : `$${Math.round(n).toLocaleString("en-CA")}`;
 
+/** Over a clip's page while he reads what was found (2026-12-26): put it on
+ *  the site or not, and go to the next one, without leaving the page. */
+export function readingBar(a: {
+  id: string;
+  shown: boolean;
+  next: string | null;
+  left: number;
+  done?: string | undefined;
+}): string {
+  const then = a.next ? `<input type="hidden" name="then" value="${esc(a.next)}">` : "";
+  const press = a.shown
+    ? `<button type="submit" class="btn" formaction="/op/admin/clips/record/hide">Take it off the page</button>`
+    : `<button type="submit" class="btn primary" formaction="/op/admin/clips/record/show">Put it on the page</button>`;
+  return `<form method="post" class="cr-bar"><input type="hidden" name="id" value="${esc(a.id)}">${a.shown ? "" : then}<p>${a.done ? `<b>${esc(a.done)}</b> ` : ""}${a.shown ? "This is on the site." : "Only you can see what was looked up. The clip itself is on the site."}${a.left ? ` ${a.left} more to read.` : ""}</p><div>${press}${a.next ? `<a href="/admin/clips/${esc(a.next)}/preview" class="btn">${a.shown ? "Next" : "Skip to the next"}</a>` : ""}<a href="/admin/clips/${esc(a.id)}#record" class="btn">Back to Admin</a></div></form>`;
+}
+
 /** What stands right under the video: the claims, then the questions. */
 export function recordTop(r: ClipRecord): string {
   const claims = r.claims
