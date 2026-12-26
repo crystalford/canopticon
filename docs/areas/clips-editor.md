@@ -9,6 +9,21 @@ How moments are chosen, scored and cut: the editor and its bars, timing, opening
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Verticals are made to fit a Short** (2026-12-26, the author: "even though i
+  uploaded the vertical video recently, it went to the normal video instead of
+  the shorts. so shorts should be cut basically at the youtube requirement";
+  `src/clips/short-fit.ts`, used by `cutVertical` in `watch.ts`; migration 0131
+  `vertical_s`; `tests/short-fit.test.ts`). YouTube makes a square or vertical
+  upload a Short up to three minutes. His clip was 180.8 seconds, and its file
+  carried a 1.6-second closing card on top. A vertical that would run past
+  179.3 seconds is now made without the closing card, then with less air after
+  the last word, then with its long pauses shortened. No word is taken out. One
+  more than 25 seconds over is left whole. The file's real length is kept, and
+  every "as a Short" label and Buffer's three-minute rule read it. One made
+  before this that ran over by a little has a Make it fit a Short button. The
+  editor is told to end an exchange by 2:50 when it can finish on a whole
+  answer, and to go past three minutes only when the answer needs it.
+
 ## Entries moved from CLAUDE.md
 
 - **Timing in the posting score** (2026-12-10, the author asked why Ford's press conference got no clip and whether the pick weighs what is in the news and openings nobody else has taken; `clips/timing.ts`, migration 0097 `post_timing`, `timing_why`, `tests/timing.test.ts`): when a session from today or yesterday is planned, each cut gets 0 to 2 timing points beside its quality score, no model: its subject words (story and headline, `subjectWords`) against today's headlines (`hotIn`), and Google News for the speaker's surname with those words over the last day (`quotedToday`, `surnameOf`): hot and quoted nowhere +2, hot and quoted once or twice +1, quoted more or not in the news 0 (`timingOf`). The lanes rank and bar on quality plus timing (`WITH_TIMING`, `barSql`, YouTube's 7); a lead still needs a quality score of 8. Admin shows "8 of 10 (6, plus 2 for timing)" with the reason. A clip the editor marked too long for a clip but within an exchange's 300 s is kept as an exchange (the Ford press conference had been set aside at 159 s).

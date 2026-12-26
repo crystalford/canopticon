@@ -2140,9 +2140,9 @@ app.get("/admin/clips", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips"), { status: 401 });
   const B = await import("../clips/board");
   const { renderClipsBoard } = await import("./pages/clips-board");
-  const { standLine, waitingGroup } = await import("./pages/clips-admin");
+  const { standLine } = await import("./pages/clips-admin");
   const { COMMENTARY_CANDIDATES } = await import("../clips/ytsrc");
-  const { plannedClips, todayWork } = await import("../clips/data");
+  const { todayWork } = await import("../clips/data");
   // New since you last looked (2026-12-12): the cookie keeps the previous
   // visit and the latest; the latest moves on only after 15 minutes away, so
   // the page reloading itself when a job ends keeps the marks.
@@ -2150,9 +2150,8 @@ app.get("/admin/clips", async (c) => {
   const [prev, last] = (getCookie(c, "clips_seen") ?? "").split("|");
   const stale = !last || now.getTime() - Date.parse(last) > 15 * 60_000;
   const query = B.readQuery((k) => c.req.query(k), getCookie(c, "clips_view"));
-  const [reach, planned, today, pipeline] = await Promise.all([
+  const [reach, today, pipeline] = await Promise.all([
     clipReach(c.env),
-    plannedClips(c.env),
     todayWork(c.env, ottawaDay()).catch(() => null),
     clipsPipeline(c.env).catch(() => undefined),
   ]);
@@ -2175,7 +2174,6 @@ app.get("/admin/clips", async (c) => {
         query,
         board: await B.board(c.env, query, { talk: COMMENTARY_CANDIDATES, open }, now),
         stand: standLine({ autopilot: a.autopilot, pipeline, today, day: ottawaDay() }),
-        waiting: waitingGroup(planned, a),
       },
       now,
     ),

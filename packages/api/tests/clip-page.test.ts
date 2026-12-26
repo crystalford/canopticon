@@ -82,7 +82,8 @@ describe("the posting buttons", () => {
     const { vertical } = lines(chipStrip(clip(long), args));
     expect(vertical).toContain("youtube/send?form=short");
     expect(vertical).not.toContain("YouTube Short<");
-    expect(vertical).toContain("Runs 0.8 seconds past three minutes");
+    expect(vertical).toContain("Runs 2.4 seconds past three minutes");
+    expect(vertical).toContain("Make it fit a Short");
   });
   it("show a sent one under the version that went", () => {
     const sent = (x: object) =>

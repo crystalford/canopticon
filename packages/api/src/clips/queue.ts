@@ -23,9 +23,10 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
-import { HOUSE_SQL, SHORT_FORM_MAX_S, clipById, clipTitle } from "./data";
+import { HOUSE_SQL, clipById, clipTitle } from "./data";
 import { HOUSE_AWAY_UNTIL } from "./editor";
 import { isFresh, laneOrder, schedule } from "./rhythm";
+import { fitsShort } from "./short-fit";
 import { KEY_SQL } from "./source-registry";
 import { sourceBars } from "./source-state";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
@@ -1312,7 +1313,7 @@ export async function sendShorts(
   const ytFull = (await youtubeToday(env)) >= YOUTUBE_PER_DAY;
   const ytLow = !!opts.auto && (r.post_score ?? 0) + (r.post_timing ?? 0) < YOUTUBE_MIN_SCORE;
   const { shorts, note: ytNote } = shortsChannels(all_, {
-    long: (r.clip_end ?? 0) - (r.clip_start ?? 0) > SHORT_FORM_MAX_S,
+    long: !fitsShort(r),
     ytFull,
     ytLow,
   });

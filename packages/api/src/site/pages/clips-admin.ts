@@ -12,13 +12,7 @@
 import { on } from "../../addons/state";
 import { statsLines, statsOf, viewsWords } from "../../clips/buffer-stats";
 import type { CommentaryRow } from "../../clips/commentary";
-import {
-  type AdminClips,
-  type ClipRow,
-  SHORT_FORM_MAX_S,
-  type TodayWork,
-  VERTICAL_MAX_S,
-} from "../../clips/data";
+import { type AdminClips, type ClipRow, type TodayWork, VERTICAL_MAX_S } from "../../clips/data";
 import {
   clipHeadline,
   clipTitle,
@@ -57,6 +51,7 @@ import {
   slotWords,
 } from "../../clips/queue";
 import { type KeptRecord, RECORD_CENTS } from "../../clips/record";
+import { SHORT_LIMIT_S, couldFit, fitsShort, verticalSeconds } from "../../clips/short-fit";
 import { NETWORKS, type Network, fileFor, openNetworks } from "../../clips/social";
 import { CLIP_SOURCES, type SourceKey, keyOfRecording } from "../../clips/source-registry";
 import { wantsShort } from "../../clips/youtube";
@@ -243,7 +238,7 @@ const stretches = (r: ClipRow): number => {
 export const length = (r: ClipRow): number | null =>
   r.clip_start !== null && r.clip_end !== null ? r.clip_end - r.clip_start : null;
 
-const plannedLength = (r: ClipRow): number => {
+export const plannedLength = (r: ClipRow): number => {
   try {
     const n = (JSON.parse(r.segments || "[]") as Array<{ from: number; to: number }>).reduce(
       (t, g) => t + (Number(g.to) - Number(g.from)),
@@ -309,9 +304,6 @@ export function spendParts(rows: Array<{ what: string; cents: number }>): string
   if (rest > 0) out.push(`other ${money(rest)}`);
   return out.join(", ");
 }
-
-export const kindTag = (r: ClipRow) =>
-  `<span class="adm-tag">${esc(KIND_WORDS[r.kind ?? "clip"] ?? "Clip")}</span>`;
 
 /** Where the shorts went through Buffer. */
 const bufferOf = (r: ClipRow): Array<{ service: string; name?: string; queued?: boolean }> => {
@@ -414,7 +406,7 @@ export function postChips(
   const viaBuffer = new Set((a.outlets ?? []).filter((o) => o.via === "Buffer").map((o) => o.id));
   const direct = a.networks ?? {};
   const open = new Set(r.public ? openNetworks(r, direct) : []);
-  const long = len !== null && len > SHORT_FORM_MAX_S;
+  const long = !fitsShort(r);
   const chips: Chip[] = [];
   let needsVertical = false;
   const add = (c: Chip) => chips.push(c);
@@ -625,16 +617,18 @@ export function chipStrip(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): string {
   const xGo = chips.some((c) => c.id === "x" && c.state === "go");
   const xQueued = chips.some((c) => c.id === "x" && c.state === "queued");
   const len = length(r);
-  const over = len !== null ? len - SHORT_FORM_MAX_S : 0;
+  const over = fitsShort(r) ? 0 : verticalSeconds(r) - SHORT_LIMIT_S;
   const line = (shape: Shape) => {
     const mine = chips.filter((c) => c.shape === shape).map(one);
     const file = shape === "vertical" ? r.vertical_key : r.clip_key;
     const extra =
       shape === "horizontal"
         ? `${xGo ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/queue">Queue for X</button>' : ""}${xQueued ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/hold">Hold X</button>' : ""}`
-        : !r.vertical_key && (vertical || (r.clip_key && (len === null || len <= VERTICAL_MAX_S)))
-          ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/vertical">Make the vertical</button>'
-          : "";
+        : couldFit(r)
+          ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/vertical">Make it fit a Short</button>'
+          : !r.vertical_key && (vertical || (r.clip_key && (len === null || len <= VERTICAL_MAX_S)))
+            ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/vertical">Make the vertical</button>'
+            : "";
     if (!file && !mine.length && !extra) return "";
     const note =
       shape === "vertical" && r.vertical_key && over > 0
@@ -732,18 +726,6 @@ export function sourceTags(r: ClipRow): string {
 
 /** What a clip's row needs besides the clip. */
 export type RowArgs = Omit<ClipsAdminArgs, "m">;
-
-/** A cut that is planned and not made yet. */
-function waitingRow(r: ClipRow, rank: number, a: RowArgs): string {
-  const job = jobFor(a.jobs ?? [], r.id);
-  const href = `/admin/clips/${r.id}`;
-  const side = job
-    ? jobBar(job)
-    : r.status === "cutting"
-      ? `<span class="adm-k">Being cut now</span>`
-      : `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/cut-planned">Cut it now</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>`;
-  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${sourceTags(r)}${kindTag(r)}<span class="adm-k">${esc(`about ${span(plannedLength(r))}`)}</span></div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
-}
 
 /** A time on the schedule: "8:00 pm" today, "Thu 7:00 am" another day. */
 function whenWords(iso: string, now = new Date()): string {
@@ -1108,13 +1090,6 @@ function todayParts(
 export function todayCard(t: TodayWork, today: string): string {
   const { line, qp, ru, more } = todayParts(t, today);
   return `<section class="adm-card cq-today"><p class="cq-line"><b>Today, ${esc(dayWords(today))}:</b> ${esc(line)} ${qp}</p>${ru}${more ? `<details class="cq-more"><summary>What was read and cut</summary>${more}</details>` : ""}</section>`;
-}
-
-/** The cuts not made yet, folded over the list. */
-export function waitingGroup(planned: ClipRow[], a: RowArgs): string {
-  if (!planned.length) return "";
-  const list = [...planned].sort((x, y) => y.score - x.score);
-  return `<details class="cq-day cb-wait"><summary>${list.length} waiting to be cut</summary><p class="adm-k">Each half-hourly check cuts the next three, best first.</p><ol class="cq-list">${list.map((r, k) => waitingRow(r, k + 1, a)).join("")}</ol></details>`;
 }
 
 /** Where things stand, in one line over the list: who is posting, the last

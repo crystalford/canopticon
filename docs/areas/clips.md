@@ -9,6 +9,33 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Sorting in reach, a Filters panel, and dates on the clips waiting to be
+  cut** (2026-12-26, the author: "can i sort by like score and such there should
+  be more features for sorting and searching and filtering", and of the waiting
+  list, "is this today? can you show the dates so i know"; `SORT_BY`, `STAGES`,
+  `TALLS`, `EVERYTHING`, `tooLate` in `src/clips/board.ts`; `sorts`, `panel`,
+  `held`, `waitRow`, `waiting` in `src/site/pages/clips-board.ts`;
+  `tests/clips-board.test.ts`). The Sort box had scrolled out of sight. Sorting
+  is now a row that stays at the top of the list with the logos: Date, Score,
+  Views, Posted, Length, Recorded; pressing one again turns it round. With a
+  logo pressed, Views counts that network alone. Filters holds where a clip
+  stands, story, kind, whether its vertical fits a Short, a score range and a
+  run of days; each one on is shown beside the count and can be taken off.
+  Clips waiting to be cut are the same list with one filter on, so they sort
+  and search too, each with the day it was recorded and when it was chosen. One
+  from a recording more than two days old says it will not be cut by itself.
+- **What is behind a clip** (2026-12-26, the author: "could we realistically
+  make it so that we have acceptable high quality content for every piece that
+  comes through?"; `src/clips/record.ts`, `src/site/pages/clip-record.ts`,
+  migration 0130 `clip_records`, `GET/POST /v1/admin/clips/record?id=`;
+  `tests/clip-record.test.ts`). On a clip's page in Admin, Look it up reads the
+  clip, looks its claims up on the web and in the House, the recordings and the
+  checked facts, and writes who said each line, each claim beside the sources,
+  what was asked and answered, what the same person said before, and a
+  background with a source for every sentence. Code holds the quotations, the
+  names and the figures. It stays private until he presses Put it on the page.
+  Being tried on one clip first.
+
 - **The Clips list shows where each clip went, and is searched, sorted and
   filtered** (2026-12-26, the author: "come up with a more creative design way
   to display which clips were shared where", and "way better ways to sort and

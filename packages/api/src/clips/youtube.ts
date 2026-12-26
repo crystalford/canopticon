@@ -20,6 +20,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
 import { type ClipRow, clipById } from "./data";
+import { FITS_SHORT_SQL, fitsShort } from "./short-fit";
 
 type Fetch = typeof fetch;
 
@@ -61,8 +62,6 @@ export const serviceOf = (c: Channel) => (c === 3 ? "youtube3" : c === 2 ? "yout
 /** A channel in words. */
 export const channelWords = (c: Channel) =>
   c === 3 ? "the Kino Casino channel" : c === 2 ? "the second YouTube channel" : "YouTube";
-/** Past this, a vertical is not a Short. */
-export const SHORT_MAX_S = 180;
 
 export interface YouTubeOAuth {
   clientId: string;
@@ -283,12 +282,13 @@ export function youtubeError(status: number, text: string): string {
 
 /** Whether a clip goes up as a Short (its vertical, three minutes or less)
  *  or as an ordinary video (its wide version). */
-export function youtubeForm(r: Pick<ClipRow, "vertical_key" | "clip_start" | "clip_end">): {
+export function youtubeForm(
+  r: Pick<ClipRow, "vertical_key" | "vertical_s" | "clip_start" | "clip_end">,
+): {
   key: "vertical" | "wide";
   short: boolean;
 } {
-  const len = (r.clip_end ?? 0) - (r.clip_start ?? 0);
-  return r.vertical_key && len <= SHORT_MAX_S
+  return r.vertical_key && fitsShort(r)
     ? { key: "vertical", short: true }
     : { key: "wide", short: false };
 }
@@ -296,12 +296,12 @@ export function youtubeForm(r: Pick<ClipRow, "vertical_key" | "clip_start" | "cl
 /** Whether an upload should be a Short: asked for, or (no form given) a
  *  clip of three minutes or less that is not the week's programme. */
 export function wantsShort(
-  r: Pick<ClipRow, "clip_start" | "clip_end" | "kind">,
+  r: Pick<ClipRow, "clip_start" | "clip_end" | "kind" | "vertical_key" | "vertical_s">,
   form?: "short" | "video",
 ): boolean {
   if (form) return form === "short";
   if (r.kind === "week") return false;
-  return (r.clip_end ?? 0) - (r.clip_start ?? 0) <= SHORT_MAX_S;
+  return fitsShort(r);
 }
 
 /** Send one clip to YouTube directly and record it. */
@@ -336,7 +336,7 @@ export async function sendYouTube(
   // "short" asks for the vertical (2026-12-26): past three minutes YouTube
   // shows it as an ordinary video, so it is written up as one.
   const vertical = opts.form ? opts.form === "short" && !!r.vertical_key : auto.short;
-  const short = vertical && (r.clip_end ?? 0) - (r.clip_start ?? 0) <= SHORT_MAX_S;
+  const short = vertical && fitsShort(r);
   const key = vertical ? r.vertical_key : r.clip_key;
   if (!key) return { ok: false, line: "That clip has no video file." };
   const { uploadTitle, uploadDescription } = await import("../site/pages/clips-uploads");
@@ -581,7 +581,7 @@ export async function secondLane(
        AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
        AND post_score + COALESCE(post_timing, 0) < CASE WHEN ${news} THEN ? ELSE ? END
        AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
-       AND vertical_key IS NOT NULL AND COALESCE(clip_end, 0) - COALESCE(clip_start, 0) <= ${SHORT_MAX_S}
+       AND vertical_key IS NOT NULL AND ${FITS_SHORT_SQL}
        AND ${keptSql(now)}
      ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
     [pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],

@@ -55,6 +55,8 @@ export interface ClipRow {
   turns?: string | null;
   /** The 1080×1920 version (migration 0078). */
   vertical_key?: string | null;
+  /** How long the vertical file runs (migration 0131, short-fit.ts). */
+  vertical_s?: number | null;
   burn_cues?: string | null;
   /** 'clip', or 'supercut' for a member's exchanges joined (migration 0079). */
   kind?: string | null;
@@ -110,14 +112,6 @@ export async function uploadClips(env: Env, since: string): Promise<ClipRow[]> {
      ORDER BY (COALESCE(m.post_score, 0) + COALESCE(m.post_timing, 0)) DESC, m.day DESC, m.created_at DESC
      LIMIT 200`,
     [since],
-  ).catch(() => []);
-}
-
-/** Cuts the editor has planned and not made yet. */
-export async function plannedClips(env: Env): Promise<ClipRow[]> {
-  return all<ClipRow>(
-    env.DB,
-    `${SELECT} WHERE m.status IN ('planned', 'cutting') ORDER BY m.day DESC, m.lead DESC, m.score DESC LIMIT 30`,
   ).catch(() => []);
 }
 
