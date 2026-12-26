@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T07:27:54Z",
-  "run_id": "51915497171",
+  "requested_at": "2026-12-26T07:30:14Z",
+  "run_id": "51915534649",
   "method": "POST",
-  "path": "/op/chat/start",
-  "status": 200,
-  "body": "{\n  \"id\": \"9e18a8413c584f06\"\n}"
+  "path": "/op/chat/9e18a8413c584f06/send",
+  "status": 0,
+  "body": ""
 }
