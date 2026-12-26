@@ -63,7 +63,15 @@ export interface ClipRecord {
   /** The day it was looked up. */
   on: string;
   /** How much was looked at, for Admin. */
-  looked: { pages: number; house: number; video: number; facts: number; dropped: number };
+  looked: {
+    pages: number;
+    house: number;
+    video: number;
+    facts: number;
+    dropped: number;
+    /** Of the web searches, how many Claude's search answered. */
+    found?: number;
+  };
 }
 export interface KeptRecord {
   record: ClipRecord;
@@ -73,7 +81,7 @@ export interface KeptRecord {
 }
 
 /** About what one costs, for the button. */
-export const RECORD_CENTS = 15;
+export const RECORD_CENTS = 25;
 const READER = "claude-sonnet-5-5";
 const PRICE = { input: 2, output: 10 };
 const MOST_CLAIMS = 4;
@@ -145,11 +153,12 @@ export const READ_HOW = `You read the transcript of a short news or parliamentar
 
 turns: where each person starts speaking, in order. Give who it is and the first six to twelve words of the turn, copied exactly from the transcript. The first turn starts at the transcript's first word. Use a person's full name only when the notes or the transcript make clear who it is; otherwise a role, such as "The interviewer". Short interruptions are turns too.
 
-claims: up to ${MOST_CLAIMS} statements in it that can be checked against a public source: a number, a date, something done or not done, what a law or document says. Leave out opinions, promises and predictions. For each: who said it, the words copied exactly from the transcript (one sentence or less), what it claims in plain words, and two web searches most likely to find the original source: the department, the report, the law, the announcement. Take the ones that matter most to a viewer.
+claims: up to ${MOST_CLAIMS} statements in it that can be checked against a public source: a number, a date, something done or not done, what a law or document says. Leave out opinions, promises and predictions. For each: who said it, their words copied exactly from the transcript as one whole sentence that makes sense read by itself (start at the sentence's own beginning; if the transcript runs on, take the clause that holds the claim with its subject), what it claims in plain words, and two web searches most likely to find the original source: the department, the report, the law, the announcement. The first is for the original itself, naming the body that would publish it and the thing counted or announced ("Communications Security Establishment annual report cyber incidents federal government"). Take the ones that matter most to a viewer.
 
-asked: up to three questions put to someone. For each: the question's words copied exactly, the words that answer it most directly copied exactly (empty if nothing does), and left: one plain sentence naming the part of the question that was not answered, or empty when it was answered. Say only what was or was not addressed.
+asked: up to three questions put to someone. Only something put as a question: a remark, an objection or an interruption is not one. For each: the question's words copied exactly, the words that answer it most directly copied exactly (empty if nothing does), and left: one plain sentence naming what was asked and not addressed, in words a viewer would use ("He did not say whether …"), or empty when it was answered. Say only what was or was not addressed.
 
 subject: two or three short searches for the same subject in a parliamentary record, two to four words each, using the words politicians use.
+background: one web search for the news event this clip is about, with its month and year.
 people: the full names of those speaking whose earlier statements are worth finding.
 payees: companies or organisations talked about that could have received federal money, at most three. Leave out governments and media.
 
@@ -159,12 +168,12 @@ export const WRITE_HOW = `You are given a clip, the claims made in it, and numbe
 
 claims: one entry for each claim, by its number.
 - standing: "backed" when a source says the same; "partly" when sources back some of it, or a narrower version; "differs" when a source plainly says something else about the same thing and the same time; "none" when no source here settles it. A different year, place or measure does not settle it. When unsure, use "none".
-- says: one or two plain sentences on what the sources show: who counted it, when, and what the figure covers. Name the source in words. For "none", say what the sources here do show that is closest, or leave it empty.
+- says: one or two plain sentences on what the sources show: who counted it, when, and what the figure covers. Name the report, department or outlet; never write "the sources" or "no source here". For "none", give the closest figure or fact on the same thing if there is one, saying how it differs, else leave says and passages empty. A definition of a word, or a passage that only shares the subject, is not close.
 - passages: the source number and the exact words that show it, copied character for character, under 40 words each, at most two.
 
 before: up to three earlier statements on the same subject by someone speaking in the clip, oldest first. Only from sources that name that person as the speaker and are dated before the clip. For each: the source number, the exact words, and note: one plain sentence on what it adds beside what they say now. Do not call it a change of position unless the two statements cannot both be true.
 
-background: three to five sentences a viewer needs: what led to this, what the plan, law or event is, and where it stands. Each is one sentence resting on one source, with that source's number and the exact words behind it. Do not repeat the claims or describe the clip.
+background: three to five sentences a viewer needs: what led to this, what the plan, law or event is, and where it stands. Say first what happened, who did it and when, before calling it "the attacks" or "the plan"; a reader has seen only this clip. Prefer the most recent and the most direct source. Each is one sentence resting on one source, with that source's number and the exact words behind it. Do not repeat the claims or describe the clip.
 
 Every figure in your sentences has to be in the words you copy beside it. ${PLAIN} Call write_record once and write nothing else.`;
 
@@ -191,6 +200,7 @@ const READ = tool("read_clip", "The clip, ready to be looked up.", {
   ]),
   asked: list({ question: str(), answer: str(), left: str() }, ["question", "answer", "left"]),
   subject: strings,
+  background: str(),
   people: strings,
   payees: strings,
 });
@@ -258,6 +268,33 @@ export function nearest(text: string, about: string, most = 5000): string {
 
 const NOT_SOURCES =
   /(^|\.)(canopticon\.com|youtube\.com|youtu\.be|facebook\.com|x\.com|twitter\.com|tiktok\.com|instagram\.com|reddit\.com)$/;
+/** How near a site is to being the original: a government, a parliament, a
+ *  court or an auditor first, an encyclopedia last. Pure. */
+export function tier(url: string): 0 | 1 | 2 {
+  let host = "";
+  try {
+    host = new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return 2;
+  }
+  if (/(^|\.)(wikipedia\.org|wikiwand\.com|britannica\.com)$/.test(host)) return 2;
+  return /(^|\.)(gc\.ca|canada\.ca|parl\.ca|gov|gov\.uk|europa\.eu|nato\.int|un\.org|oecd\.org|bankofcanada\.ca|scc-csc\.ca|ontario\.ca|quebec\.ca|alberta\.ca)$/.test(
+    host,
+  ) || /(^|\.)gov\.\w\w$/.test(host)
+    ? 0
+    : 1;
+}
+/** Which pages to read: originals first but never only them, so a page says
+ *  what happened as well; an encyclopedia when there is nothing else. Pure. */
+export function choose(urls: string[], most: number): string[] {
+  const all = [...new Set(urls)].filter(readable);
+  const of = (t: number) => all.filter((u) => tier(u) === t);
+  const first = of(0).slice(0, Math.max(1, most - 2));
+  const out = [...first, ...of(1).slice(0, most - first.length)];
+  for (const u of [...of(0), ...of(2)])
+    if (out.length < Math.min(most, 2) && !out.includes(u)) out.push(u);
+  return out;
+}
 const readable = (url: string) => {
   try {
     return !NOT_SOURCES.test(new URL(url).hostname);
@@ -269,14 +306,59 @@ const readable = (url: string) => {
 interface ToLookUp {
   claims: Array<{ who: string; quote: string; claim: string; searches: string[] }>;
   subject: string[];
+  /** A search for the event itself. */
+  event: string;
   people: string[];
   payees: string[];
 }
 
-/** What can be stood in for in tests. */
+/** What can be stood in for in tests. `find` is Claude's own web search: the
+ *  addresses it found, and what they cost. */
 export interface Look {
   search: typeof webSearch;
   read: typeof readPage;
+  find?: (query: string) => Promise<{ urls: string[]; cents: number }>;
+}
+
+/** One search with Claude's web search (2026-12-26): the free source finder
+ *  found mostly encyclopedia pages for the first clip tried. Only the
+ *  addresses are kept; each page is then read in full. A cent a search, and
+ *  the results as input. */
+export function claudeFind(stream: StreamFn): NonNullable<Look["find"]> {
+  return async (query) => {
+    const m = await stream({
+      model: READER,
+      max_tokens: 200,
+      system:
+        "Search the web once with exactly the query given, then answer with the single word done.",
+      tools: [
+        {
+          type: "web_search_20260318",
+          name: "web_search",
+          max_uses: 1,
+          allowed_callers: ["direct"],
+          user_location: { type: "approximate", country: "CA", timezone: "America/Toronto" },
+        },
+      ],
+      messages: [{ role: "user", content: query }],
+    } as unknown as Parameters<StreamFn>[0]).finalMessage();
+    const urls = m.content.flatMap((b) => {
+      const c = (b as { type: string; content?: unknown }).content;
+      return b.type === "web_search_tool_result" && Array.isArray(c)
+        ? c.map((x) => String((x as { url?: string }).url ?? "")).filter(Boolean)
+        : [];
+    });
+    const n =
+      (m.usage as unknown as { server_tool_use?: { web_search_requests?: number } }).server_tool_use
+        ?.web_search_requests ?? 0;
+    return {
+      urls,
+      cents:
+        n +
+        ((m.usage.input_tokens ?? 0) * PRICE.input + (m.usage.output_tokens ?? 0) * PRICE.output) /
+          10_000,
+    };
+  };
 }
 
 async function gather(
@@ -284,26 +366,48 @@ async function gather(
   r: ClipRow,
   ask: ToLookUp,
   look: Look,
-): Promise<{ sources: Source[]; looked: ClipRecord["looked"]; money: ClipRecord["money"] }> {
+): Promise<{
+  sources: Source[];
+  looked: ClipRecord["looked"];
+  money: ClipRecord["money"];
+  cents: number;
+}> {
   const quiet = <T>(p: Promise<T>, d: T) => p.catch(() => d);
-  // The web, claim by claim: the best few pages of each.
+  // The web, claim by claim, and once for the event: the best few pages of
+  // each. Claude's search first when it is connected, the free finder when it
+  // is not or finds nothing.
+  let cents = 0;
+  let answered = 0;
   const urls = new Map<string, string>();
-  await Promise.all(
-    ask.claims.map(async (c) => {
-      const found = (
-        await Promise.all(c.searches.slice(0, 2).map((q) => quiet(look.search(env, q), [])))
-      ).map((l) => l.filter((h) => readable(h.url)));
-      // One from each search in turn, so the second is not crowded out.
-      let n = 0;
-      for (let i = 0; i < 8 && n < PAGES_EACH; i++)
-        for (const l of found) {
-          const h = l[i];
-          if (!h || n >= PAGES_EACH || urls.has(h.url)) continue;
-          urls.set(h.url, c.claim);
-          n++;
+  const wanted = [
+    ...ask.claims.map((c) => ({ about: c.claim, searches: c.searches })),
+    ...(ask.event ? [{ about: ask.event, searches: [ask.event] }] : []),
+  ];
+  const lists = await Promise.all(
+    wanted.map(async (w) => {
+      const q = w.searches[0];
+      if (look.find && q) {
+        const f = await quiet(look.find(q), { urls: [], cents: 0 });
+        cents += f.cents;
+        if (f.urls.length) {
+          answered++;
+          return f.urls;
         }
+      }
+      const found = await Promise.all(
+        w.searches.slice(0, 2).map((x) => quiet(look.search(env, x), [])),
+      );
+      // One from each search in turn, so the second is not crowded out.
+      return Array.from({ length: 8 }, (_, i) => found.flatMap((l) => l[i]?.url ?? [])).flat();
     }),
   );
+  wanted.forEach((w, i) => {
+    for (const u of choose(
+      (lists[i] ?? []).filter((x) => !urls.has(x)),
+      PAGES_EACH,
+    ))
+      urls.set(u, w.about);
+  });
   const pages = (
     await Promise.all(
       [...urls].map(async ([url, about]): Promise<Source | null> => {
@@ -374,12 +478,14 @@ async function gather(
         }),
       ),
     ],
+    cents,
     looked: {
       pages: pages.length,
       house: house.size,
       video: video.size,
       facts: known.size,
       dropped: 0,
+      found: answered,
     },
     money:
       paid && top && paid.total > 0
@@ -442,7 +548,13 @@ export async function buildRecord(
     .slice(0, MOST_CLAIMS);
   const asked = listAt(read.input, "asked")
     .map((a) => ({ question: one1(a.question), answer: one1(a.answer), left: one1(a.left) }))
-    .filter((a) => has(a.question) && (!a.answer || has(a.answer)) && (a.answer || a.left))
+    .filter(
+      (a) =>
+        a.question.includes("?") &&
+        has(a.question) &&
+        (!a.answer || has(a.answer)) &&
+        (a.answer || a.left),
+    )
     .slice(0, 3);
   const turns = named
     ? []
@@ -461,10 +573,15 @@ export async function buildRecord(
     {
       claims,
       subject: wordsOf(read.input.subject, 3),
+      event: one1(read.input.background),
       people,
       payees: wordsOf(read.input.payees, 3),
     },
-    o.look ?? { search: webSearch, read: readPage },
+    o.look ?? {
+      search: webSearch,
+      read: readPage,
+      ...(o.stream ? { find: claudeFind(o.stream) } : {}),
+    },
   );
   o.say?.("Writing what was found");
   const wrote = await ask(
@@ -523,7 +640,10 @@ export async function buildRecord(
         // The passages stand by themselves; the sentence about them does not.
         says = "";
       }
-      return { who: c.who, quote: c.quote, standing: standing ?? "none", says, passages };
+      // A passage under a claim nothing settles has to come with why it is
+      // there, or it is only a passage about the same subject.
+      const kept = (standing ?? "none") === "none" && !says ? [] : passages;
+      return { who: c.who, quote: c.quote, standing: standing ?? "none", says, passages: kept };
     }),
     asked,
     before: listAt(wrote.input, "before")
@@ -555,7 +675,7 @@ export async function buildRecord(
     on: o.on ?? new Date().toISOString().slice(0, 10),
     looked: { ...g.looked, dropped },
   };
-  return { record, cents: read.cents + wrote.cents };
+  return { record, cents: read.cents + g.cents + wrote.cents };
 }
 
 // ---- kept ---------------------------------------------------------------------------

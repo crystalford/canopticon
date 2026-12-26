@@ -18,7 +18,7 @@ const from = (p: Passage): string => {
 };
 const link = (p: Passage, words = from(p)) =>
   p.url ? `<a href="${esc(p.url)}" class="ulink" rel="noopener">${esc(words)}</a>` : esc(words);
-const quoted = (p: Passage) => `<li><q>${esc(p.quote)}</q><span>${link(p)}</span></li>`;
+const quoted = (p: Passage) => `<li>“${esc(p.quote)}”<span>${link(p)}</span></li>`;
 const money = (n: number) =>
   n >= 1e9
     ? `$${(n / 1e9).toFixed(1)} billion`
@@ -31,7 +31,7 @@ export function recordTop(r: ClipRecord): string {
   const claims = r.claims
     .map(
       (c) =>
-        `<li class="cr-c"><blockquote>${esc(c.quote)}<cite>${esc(c.who)}</cite></blockquote><p class="cr-s ${c.standing}">${esc(STANDING_WORDS[c.standing])}</p>${c.says ? `<p class="cr-w">${esc(c.says)}</p>` : ""}${c.passages.length ? `<ul class="cr-q">${c.passages.map(quoted).join("")}</ul>` : ""}</li>`,
+        `<li class="cr-c"><blockquote>“${esc(c.quote)}”<cite>${esc(c.who)}</cite></blockquote><p class="cr-s ${c.standing}">${esc(STANDING_WORDS[c.standing])}</p>${c.says ? `<p class="cr-w">${esc(c.says)}</p>` : ""}${c.passages.length ? `<ul class="cr-q">${c.passages.map(quoted).join("")}</ul>` : ""}</li>`,
     )
     .join("");
   const asked = r.asked
@@ -48,7 +48,7 @@ export function recordBefore(r: ClipRecord): string {
   const before = r.before
     .map(
       (b) =>
-        `<li class="cr-b"><p class="cr-d">${esc(b.day ? dayWords(b.day) : "")}</p><blockquote>${esc(b.quote)}<cite>${link(b)}</cite></blockquote>${b.note ? `<p class="cr-w">${esc(b.note)}</p>` : ""}</li>`,
+        `<li class="cr-b"><p class="cr-d">${esc(b.day ? dayWords(b.day) : "")}</p><blockquote>“${esc(b.quote)}”<cite>${link(b)}</cite></blockquote>${b.note ? `<p class="cr-w">${esc(b.note)}</p>` : ""}</li>`,
     )
     .join("");
   const paid = r.money

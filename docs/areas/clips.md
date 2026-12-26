@@ -34,7 +34,10 @@ New entries go here, newest first: the date, what changed, where the code is, an
   what was asked and answered, what the same person said before, and a
   background with a source for every sentence. Code holds the quotations, the
   names and the figures. It stays private until he presses Put it on the page.
-  Being tried on one clip first.
+  Being tried on one clip first. The first try (the cash-at-home clip, 5¢)
+  leaned on encyclopedia pages, so its searches now go through Claude's web
+  search, a government, parliament or auditor's page is read first with news
+  beside it, and a passage that settles nothing is left out. About 25¢ a clip.
 
 - **The Clips list shows where each clip went, and is searched, sorted and
   filtered** (2026-12-26, the author: "come up with a more creative design way
