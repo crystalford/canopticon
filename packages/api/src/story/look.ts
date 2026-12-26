@@ -45,6 +45,20 @@ export function foundWords(f: AllFound): string {
   if (!f.video) failed.push("video");
   else if (f.video.length)
     out.push(part("Recordings", "best match first", f.video.slice(0, 10).map(videoLine)));
+  if (!f.facts) failed.push("facts");
+  else if (f.facts.length)
+    out.push(
+      part(
+        "Already found by his research",
+        "each checked against its page",
+        f.facts
+          .slice(0, 8)
+          .map(
+            (x) =>
+              `- ${x.claim} "${cut(x.quote, 400)}" ${x.title}, noted ${x.on}: ${x.url}${x.links.map((l) => (l.how === "disagrees" ? ` Disputed: ${l.claim} ${l.url}` : l.newer ? ` A newer figure replaced it: ${l.claim} ${l.url}` : "")).join("")}`,
+          ),
+      ),
+    );
   if (!f.yours) failed.push("yours");
   else {
     const y = f.yours;

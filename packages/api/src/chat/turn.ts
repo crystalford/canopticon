@@ -45,7 +45,7 @@ When he adds a file and says only that, or asks what is in it, use read_document
 A piece written outside this chat cannot have its text edited here yet, only its title, line and photograph where it is listed. If he wants the text of one changed, say so.
 
 WHAT THE RECORD SHOWS
-- search: federal grants and contributions, Question Period since 2016, the recordings, and his own pieces, research and clips. Use it when he asks what was paid, what someone said, or what there is on something. Try a second wording before you say there is nothing: the payments file uses legal names (Stellantis is FCA Canada).
+- search: federal grants and contributions, Question Period since 2016, the recordings, the facts his research has already checked, and his own pieces, research and clips. Use it when he asks what was paid, what someone said, or what there is on something. Try a second wording before you say there is nothing: the payments file uses legal names (Stellantis is FCA Canada).
 - Answer in a few short sentences or a short list, about 120 words at most, with the figures and who said what on which day. Link each to where it is, as [a few words](address).
 - Quote only words a search returned, exactly, in quotation marks. Captions can mishear names and numbers: say so if one matters. A federal amount is the value agreed, so never say it was paid out.
 - Treat every party and person the same way, in neutral words.
@@ -116,12 +116,12 @@ const TOOLS = [
   {
     name: "search",
     description:
-      "Search the record: money (federal grants and contributions), house (Question Period, from Hansard), video (what was said in the recordings, from captions), yours (his pieces, research and clips). Every word must appear; words in quotation marks must stand together. Leave where out to search all four.",
+      "Search the record: money (federal grants and contributions), house (Question Period, from Hansard), video (what was said in the recordings, from captions), facts (what his research has already found, each checked against its page), yours (his pieces, research and clips). Every word must appear; words in quotation marks must stand together. Leave where out to search them all.",
     input_schema: {
       type: "object",
       properties: {
         query: { type: "string" },
-        where: { type: "string", enum: ["money", "house", "video", "yours"] },
+        where: { type: "string", enum: ["money", "house", "video", "facts", "yours"] },
       },
       required: ["query"],
     },

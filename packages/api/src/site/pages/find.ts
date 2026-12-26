@@ -14,6 +14,7 @@ import { runTime } from "../../clips/shelf";
 import { type AllFound, MOST, type Part, type VideoHit, partOn, yoursCount } from "../../find/all";
 import type { Row } from "../../records/store";
 import { type KeepKind, moneyRef, videoRef } from "../../story/store";
+import { type Fact, ended } from "../../write/facts";
 import { esc, shell } from "../layout";
 import { kindLabel, longDate } from "../theme";
 import { adminFrame, adminHead } from "./admin-frame";
@@ -27,6 +28,7 @@ const NAMES: Record<Part, string> = {
   money: "Money",
   house: "In the House",
   video: "Recordings",
+  facts: "Checked facts",
   yours: "Yours",
 };
 
@@ -36,6 +38,7 @@ export interface FindSize {
   answers: number;
   since: string;
   recordings: number;
+  facts?: { facts: number; reports: number };
 }
 
 const n = (x: number) => x.toLocaleString("en-CA");
@@ -219,6 +222,38 @@ function videoPart(f: AllFound, words: string[], only: Part | undefined, k?: Kee
   );
 }
 
+const siteName = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+/** What the research found, with its source, its report, and what stands
+ *  against it. */
+function factRow(x: Fact, words: string[], q: string): string {
+  const other = (l: Fact["links"][number]) =>
+    `<span class="fd-x"><b>${l.how === "disagrees" ? "Another source disagrees" : l.newer ? "A newer figure" : "It replaced"}</b>: ${esc(ended(l.claim))} <a href="${esc(l.url)}" rel="noopener" class="ulink">${esc(siteName(l.url))}</a>, ${esc(longDate(l.on))}. ${esc(ended(l.why))}</span>`;
+  return row(
+    marked(x.claim, words),
+    `“${marked(excerpt(x.quote, words, 320), words)}” <a href="${esc(x.url)}" rel="noopener" class="ulink">${esc(x.title.length > 90 ? siteName(x.url) : x.title)}</a>. Noted ${esc(longDate(x.on))}${x.report ? `, for <a href="/admin/write/${esc(x.draftId)}" class="ulink">${esc(x.report)}</a>` : ""}.${x.links.map(other).join("")}`,
+    `<form method="post" action="/op/facts/${esc(x.id)}/out"><input type="hidden" name="q" value="${esc(q)}"><button type="submit" class="btn sm" title="No search or new report will find it">Take it out</button></form>`,
+    "said",
+  );
+}
+
+function factsPart(f: AllFound, words: string[], only: Part | undefined): string {
+  const k = f.facts;
+  if (!k?.length) return "";
+  const list = k.slice(0, only ? MOST : FEW);
+  return part(
+    "facts",
+    `${many(k.length)} from your research, best match first`,
+    list.map((x) => factRow(x, words, f.q)),
+    !only && k.length > list.length ? all(hrefOf(f.q, "facts"), "More checked facts") : "",
+  );
+}
+
 function yoursPart(f: AllFound, words: string[], only: boolean): string {
   const y = f.yours;
   if (!y || !yoursCount(y)) return "";
@@ -290,6 +325,8 @@ export function renderFind(a: {
   only?: Part | undefined;
   size: FindSize;
   flash?: { error?: string | undefined; done?: string | undefined };
+  /** A fact just taken out, which can be put back. */
+  out?: string | undefined;
   /** The story things found are kept for. */
   keeping?: KeepingFor | undefined;
 }): string {
@@ -299,7 +336,7 @@ export function renderFind(a: {
   const note = a.flash?.error
     ? `<div class="adm-flash bad" role="alert">${esc(a.flash.error)}</div>`
     : a.flash?.done
-      ? `<div class="adm-flash" role="status">${esc(a.flash.done)}</div>`
+      ? `<div class="adm-flash" role="status">${esc(a.flash.done)}${a.out ? ` <form method="post" action="/op/facts/${esc(a.out)}/back" class="fd-undo"><input type="hidden" name="q" value="${esc(q)}"><button type="submit" class="btn sm">Undo</button></form>` : ""}</div>`
       : "";
   const box = `<form class="fd-f" method="get" action="/admin/search" role="search">${a.only ? `<input type="hidden" name="in" value="${a.only}">` : ""}${k ? `<input type="hidden" name="for" value="${esc(k.slug)}">` : ""}<label class="vh" for="fd-q">Search everything</label><input id="fd-q" type="search" name="q" value="${esc(q)}" placeholder="A name, a company or words" autocomplete="off"><button type="submit" class="btn primary">Search</button></form>`;
 
@@ -333,6 +370,13 @@ export function renderFind(a: {
       "/admin/clips/library",
       "Paste a link",
     )}${line(
+      "facts",
+      a.size.facts?.facts
+        ? `${n(a.size.facts.facts)} facts from ${n(a.size.facts.reports)} research ${a.size.facts.reports === 1 ? "report" : "reports"}, each checked against its page. New research starts from these.`
+        : "What your research has found, each fact checked against its page.",
+      "/admin",
+      "Research something",
+    )}${line(
       "yours",
       "Your pieces and research, every clip, and your chats.",
       "/library",
@@ -344,6 +388,7 @@ export function renderFind(a: {
       money: f.money ? n(f.money.count) : null,
       house: f.house ? many(f.house.length) : null,
       video: f.video ? many(f.video.length) : null,
+      facts: f.facts ? many(f.facts.length) : null,
       yours: f.yours ? n(yoursCount(f.yours)) : null,
     };
     const parts = (Object.keys(NAMES) as Part[]).filter(partOn);
@@ -359,6 +404,7 @@ export function renderFind(a: {
       a.only && a.only !== "money" ? "" : moneyPart(f, a.only, k),
       a.only && a.only !== "house" ? "" : housePart(f, words, a.only, k),
       a.only && a.only !== "video" ? "" : videoPart(f, words, a.only, k),
+      a.only && a.only !== "facts" ? "" : factsPart(f, words, a.only),
       a.only && a.only !== "yours" ? "" : yoursPart(f, words, !!a.only),
     ].join("");
     const failed = looked.filter((p) => f[p] === null).map((p) => NAMES[p]);

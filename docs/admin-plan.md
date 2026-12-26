@@ -40,7 +40,7 @@ Editing the text of older pieces from the chat fits after step 1. The clipper ke
 
 The author: "one of the possible big things we work on … a really good research
 and writing tool that could be like a keystone of Canopticon." Offered to him,
-**the first one built on 26 December (`docs/areas/workspace.md`), the rest
+**the first two built on 26 December (`docs/areas/workspace.md`), the rest
 not decided**.
 
 1. **The researchers use the record's own data.** Today the team's tools are the

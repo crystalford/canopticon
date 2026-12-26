@@ -154,6 +154,8 @@ app.post("/chat/:id{[a-f0-9]{16}}/send", async (c) => {
             pages: piece.research.pages,
             looked: piece.research.looked,
             citedOwn: piece.research.cited,
+            known: piece.research.known,
+            differs: piece.research.differs.length,
             sections: (piece.draft.body.match(/^### /gm) ?? []).length,
             sources: (piece.draft.body.split("\n## Sources")[1]?.match(/^\d+\. /gm) ?? []).length,
             flags: piece.draft.meta.review?.length ?? null,

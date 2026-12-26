@@ -25,6 +25,7 @@ import {
 import { type Draft, type Message, d1Drafts } from "../write/drafts";
 import { CLAUDE, ENGINES, defaultEngine, engine } from "../write/engines";
 import { d1Entries } from "../write/entries";
+import { type Differs, d1Facts } from "../write/facts";
 import { type LengthAsked, lengthAsked } from "../write/length";
 import { d1Notes } from "../write/notes";
 import { type Progress, wordCount } from "../write/progress";
@@ -217,7 +218,7 @@ async function answer(
         },
         emit,
         pieces: piecesFor(env, userId, store, chatId),
-        find: (q, where) => searchAll(env, null, q, where),
+        find: (q, where) => searchAll(env, userId, q, where),
         ...(story
           ? {
               story: {
@@ -267,6 +268,7 @@ async function answer(
       entries: d1Entries(env, userId),
       sources: d1Sources(env, userId),
       notes: d1Notes(env, userId),
+      facts: d1Facts(env, userId),
       reads: d1Reads(env, userId),
       draftId: chat.draftId,
       text: brief,
@@ -317,6 +319,10 @@ export interface PieceState {
      *  cites (write/own-records.ts). */
     looked: number;
     cited: number;
+    /** Notes an earlier report had already made, and where this one differs
+     *  from earlier ones (write/facts.ts). */
+    known: number;
+    differs: Differs[];
     update: boolean;
   };
   /** A reading: what it found, the document, and whether that is on its page. */
@@ -357,7 +363,13 @@ export async function pieceState(env: Env, userId: string, chat: Chat): Promise<
     };
   }
   if (draft.kind === "research") {
-    const pages = await d1Sources(env, userId).texts(draft.id);
+    const [pages, before] = await Promise.all([
+      d1Sources(env, userId).texts(draft.id),
+      d1Facts(env, userId).forReport(
+        draft.id,
+        draft.meta.deepenFrom ? [draft.meta.deepenFrom] : [],
+      ),
+    ]);
     const own = new Set(pages.filter((p) => p.kind === "record").map((p) => p.url));
     return {
       ...base,
@@ -368,6 +380,8 @@ export async function pieceState(env: Env, userId: string, chat: Chat): Promise<
         pages: pages.filter((p) => p.kind !== "record").length,
         looked: own.size,
         cited: [...own].filter((u) => draft.body.includes(`](${u})`)).length,
+        known: before.known,
+        differs: before.differs,
         update: !!draft.meta.savedAs && draft.meta.savedTitle === draft.meta.title,
       },
     };

@@ -43,12 +43,13 @@ export function d1Notes(env: Env, userId: string): NoteStore {
         [draftId, userId],
       ).catch(() => []);
       const n = (prev[0]?.n ?? 0) + 1;
+      const id = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
       await run(
         env.DB,
         `INSERT INTO research_notes (id, draft_id, user_id, n, url, quote, claim, section, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          crypto.randomUUID().replace(/-/g, "").slice(0, 16),
+          id,
           draftId,
           userId,
           n,
@@ -59,6 +60,12 @@ export function d1Notes(env: Env, userId: string): NoteStore {
           new Date().toISOString(),
         ],
       );
+      // Found again by later reports (facts.ts). A note stands without it.
+      await run(
+        env.DB,
+        "INSERT INTO research_facts (claim, quote, note_id, user_id, draft_id) VALUES (?, ?, ?, ?, ?)",
+        [note.claim, note.quote, id, userId, draftId],
+      ).catch(() => {});
       return { ...note, n };
     },
     async list(draftId) {

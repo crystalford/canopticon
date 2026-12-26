@@ -39,6 +39,14 @@ import {
 import { type Entry, type EntryKind, type EntryStore, proposalProblems } from "./entries";
 import { describeEvidence, evidenceProblems, voiceOf } from "./evidence";
 import {
+  FACTS_HOW,
+  FACT_TOOLS,
+  type FactStore,
+  clashText,
+  describeFacts,
+  knownBrief,
+} from "./facts";
+import {
   describeRelated,
   doiOf,
   isSearchEnginePage,
@@ -342,6 +350,8 @@ export const researchTools = (workers = false): Anthropic.Beta.BetaToolUnion[] =
   ...(workers ? [SEARCH_TOOL, NEWS_TOOL, FETCH_TOOL] : WEB_TOOLS),
   // Payments, Question Period and the recordings (own-records.ts).
   ...ownTools(),
+  // What earlier reports here already found (facts.ts).
+  ...FACT_TOOLS,
   // Outline first, note while reading, write section by section (notes.ts).
   ...NOTES_TOOLS,
   byName("edit_draft"),
@@ -352,7 +362,7 @@ const notesMode = (tools: Anthropic.Beta.BetaToolUnion[]) =>
   tools.some((t) => "name" in t && t.name === "note_evidence");
 
 export function researchSystemPrompt(mode?: string, workers = false): string {
-  return `${RESEARCH_HOW}${ownHow()}${workers ? FREE_SEARCH_HOW : ""}${mode === "thesis" ? THESIS_HOW : ""}${mode === "deepen" ? DEEPEN_HOW : ""}
+  return `${RESEARCH_HOW}${FACTS_HOW}${ownHow()}${workers ? FREE_SEARCH_HOW : ""}${mode === "thesis" ? THESIS_HOW : ""}${mode === "deepen" ? DEEPEN_HOW : ""}
 
 TOPICS: the report's topic is exactly one of: ${topics().join("; ")}.`;
 }
@@ -545,6 +555,10 @@ export function activityLabel(name: string, input: unknown): string {
           ? "Wrote the closing"
           : `Wrote section ${p}`;
     }
+    case "known_facts":
+      return `Looked at what is already known: ${String(i.about ?? "").slice(0, 90)}`;
+    case "settle_fact":
+      return `${i.how === "replaced" ? "A newer figure" : "Two sources disagree"}: ${String(i.why ?? "").slice(0, 120)}`;
     case "note_evidence":
       return `Noted: ${String(i.claim ?? "").slice(0, 90)}`;
     case "list_notes":
@@ -581,6 +595,10 @@ interface ToolContext {
   };
   /** The research notes bank (notes.ts). */
   notes?: NoteStore | undefined;
+  /** What earlier reports found (facts.ts), and the drafts it leaves out:
+   *  this one, and the one it deepens. */
+  facts?: FactStore | undefined;
+  notFrom?: string[];
   /** The draft's kept pages, loaded once a turn and added to as pages are
    *  read: every write's quotation check used to reload them all from D1. */
   kept?: { list: ResearchSource[] | null };
@@ -959,7 +977,17 @@ async function runTool(
       if (!url || quote.length < 15 || !claim)
         return bad("Give the page's address, its exact words (a sentence or two) and the claim.");
       if (!t.notes) return bad("Notes are not available in this conversation.");
-      const placed = placeNote(quote, url, await keptPages(t));
+      let placed = placeNote(quote, url, await keptPages(t));
+      // A known fact: the page another report read is brought here, and the
+      // words are checked against it again.
+      if ("near" in placed && t.facts && t.sources)
+        for (const p of await t.sources.elsewhere(t.draftId, url)) {
+          const there = placeNote(quote, url, [p]);
+          if ("near" in there || (await t.sources.add(t.draftId, [p]))) continue;
+          if (t.kept?.list) t.kept.list.push(p);
+          placed = there;
+          break;
+        }
       if ("near" in placed)
         return bad(
           `Not noted: those words are not on ${url} or any page you have read, word for word.${
@@ -976,7 +1004,37 @@ async function runTool(
         t.progress.notes++;
         t.progress.send();
       }
-      return { text: `Noted #${note.n}. Cite it as [${k}].` };
+      // An earlier report's figure for the same thing: asked about once each.
+      const old = t.facts
+        ? await t.facts.clash(note, [t.draftId, ...(t.notFrom ?? [])]).catch(() => null)
+        : null;
+      const ask = old && !t.web?.capped.has(`clash-${old.id}`) ? old : null;
+      if (ask) t.web?.capped.add(`clash-${ask.id}`);
+      return {
+        text: `Noted #${note.n}. Cite it as [${k}].${ask ? clashText(ask, note.n) : ""}`,
+      };
+    }
+    case "known_facts": {
+      const about = String((input as { about?: unknown } | null)?.about ?? "").trim();
+      if (!about) return bad("Say what about.");
+      const list = await t.facts
+        ?.about(about, { not: [t.draftId, ...(t.notFrom ?? [])], limit: 15 })
+        .catch(() => null);
+      if (!list) return bad("What is already known could not be read just now.");
+      return {
+        text: list.length ? describeFacts(list) : "Nothing here on that yet. Look on the web.",
+      };
+    }
+    case "settle_fact": {
+      const i = (input ?? {}) as Record<string, unknown>;
+      const how = i.how === "replaced" || i.how === "disagrees" ? i.how : null;
+      const why = String(i.why ?? "").trim();
+      if (!how || !why) return bad('Give how ("replaced" or "disagrees") and why.');
+      if (!t.facts) return bad("Earlier facts are not available here.");
+      const no = await t.facts.settle(t.draftId, Number(i.note), String(i.fact ?? ""), how, why);
+      return no
+        ? bad(no)
+        : { text: "Kept, beside the earlier one. Say it in the report too, with both sources." };
     }
     case "list_notes": {
       if (!t.notes) return bad("Notes are not available in this conversation.");
@@ -1350,12 +1408,15 @@ async function runTeam(o: {
   const sources = shared.notes
     ? new Set((await shared.notes.list(ctx.draftId)).map((x) => x.url)).size
     : 0;
+  const differs =
+    (await ctx.facts?.forReport(ctx.draftId, ctx.notFrom ?? []).catch(() => null))?.differs ?? [];
   return teamReport(
     done.sort((a, b) => a.n - b.n),
     {
       revise: !!o.revise && inTime(),
       sources,
       asked: (await ctx.store.get(ctx.draftId))?.meta.length?.say,
+      differs,
     },
   );
 }
@@ -1434,9 +1495,24 @@ async function runResearcher(o: {
 }): Promise<{ said: string; pages: Set<string> }> {
   const { ctx, section } = o;
   const steps = o.steps ?? RESEARCHER_STEPS;
+  // What earlier reports found on this section, handed over before it looks.
+  // The heading first: the question alone would give every section the same.
+  const known = o.brief
+    ? ""
+    : knownBrief(
+        (await ctx.facts
+          ?.about(`${section.heading} ${o.question}`, {
+            not: [ctx.draftId, ...(ctx.notFrom ?? [])],
+            limit: 8,
+          })
+          .catch(() => [])) ?? [],
+      );
   const readOnlyFrom = steps - (RESEARCHER_STEPS - RESEARCHER_READ_ONLY_FROM);
   const history: Message[] = [
-    { role: "user", content: o.brief ?? researcherBrief(o.question, o.all, section, o.views) },
+    {
+      role: "user",
+      content: `${o.brief ?? researcherBrief(o.question, o.all, section, o.views)}${known}`,
+    },
   ];
   const pages = new Set<string>();
   let said = "";
@@ -1933,6 +2009,7 @@ export async function runTurn(o: {
   entries?: EntryStore | undefined;
   sources?: SourceStore | undefined;
   notes?: NoteStore | undefined;
+  facts?: FactStore | undefined;
   reads?: ReadStore | undefined;
   draftId: string;
   text: string;
@@ -2018,6 +2095,8 @@ async function turn(o: Parameters<typeof runTurn>[0], draft: Draft): Promise<voi
     entries: o.entries,
     sources: o.sources,
     notes: o.notes,
+    facts: o.facts,
+    notFrom: draft.meta.deepenFrom ? [draft.meta.deepenFrom] : [],
     reads: o.reads,
     readId: draft.meta.readId,
     readDoc: readDocId && readText != null ? { id: readDocId, text: readText } : undefined,
