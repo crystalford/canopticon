@@ -9,13 +9,15 @@ import type { PieceState } from "../../chat/piece";
 import type { Change, Chat, ChatMessage } from "../../chat/store";
 import type { Making } from "../../story/making";
 import { waitsOnDocument } from "../../write/check";
+import { offLength } from "../../write/length";
+import { wordCount } from "../../write/progress";
 import { catalog } from "../catalog";
 import { shown, withEdits } from "../edits";
 import { esc, shell } from "../layout";
 import { adminFrame } from "./admin-frame";
 import { entryRow } from "./entry";
 import { photoCard, renderFront } from "./front";
-import { stepsSummary } from "./write";
+import { reportChecks, stepsSummary } from "./write";
 
 const cost = (cents: number) =>
   cents < 0.5 ? "under 1¢" : cents < 100 ? `${Math.round(cents)}¢` : `$${(cents / 100).toFixed(2)}`;
@@ -317,12 +319,11 @@ function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
   }
   if (!d.body.trim()) return emptyCard(p, chat, asked);
   const research = d.kind === "research";
-  const words = d.body
-    .replace(/<[^>]+>/g, " ")
-    .split(/\s+/)
-    .filter(Boolean).length;
+  const words = wordCount(d.body);
+  const file = `<a class="ac-dl" href="/admin/write/${esc(d.id)}/article.md" download>Download it</a>`;
   const ready = !p.problems.length;
-  const foot = `${words.toLocaleString("en-CA")} words, ${cost(chat.cents)}`;
+  const off = offLength(d.meta.length, words) ? ` (you asked for ${d.meta.length?.say})` : "";
+  const foot = `${words.toLocaleString("en-CA")} words${esc(off)}, ${cost(chat.cents)}. ${file}`;
   const stop = research
     ? "Before it can be kept"
     : p.live
@@ -352,7 +353,7 @@ function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
       buttons,
       foot,
       // In a story, the piece stays in the story and is given all it holds.
-      `${kept && chat.story && on("pieces") ? inStory(chat.story, `Write a piece from the research report "${d.meta.title || "Untitled"}" (${kept}).`, "Write a piece from it", true) : ""}${deeper}`,
+      `${kept && chat.story && on("pieces") ? inStory(chat.story, `Write a piece from the research report "${d.meta.title || "Untitled"}" (${kept}).`, "Write a piece from it", true) : ""}${deeper}${reportChecks(d)}`,
     );
   }
   const own = `/op/chat/${esc(chat.id)}/piece`;
@@ -505,8 +506,7 @@ var ag=log.querySelector("[data-ac-again]");
 if(ag)ag.addEventListener("submit",function(e){e.preventDefault();run(null);});
 var fr=root.querySelector("[data-ac-frame],[data-ac-piece]");
 if(fr){var wide=fr.hasAttribute("data-ac-piece")?760:1180;var fit=function(){var p=fr.parentElement,s=Math.min(1,p.clientWidth/wide);if(!s)return;fr.style.width=p.clientWidth/s+"px";fr.style.height=p.clientHeight/s+"px";fr.style.transform="scale("+s+")";};fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(fr.parentElement);}
-var fix=log.querySelector("[data-ac-ask]");
-if(fix)fix.addEventListener("click",function(){var f=new FormData();f.set("text",fix.getAttribute("data-ac-ask"));run(f);});
+log.querySelectorAll("[data-ac-ask]").forEach(function(fix){fix.addEventListener("click",function(){var f=new FormData();f.set("text",fix.getAttribute("data-ac-ask"));run(f);});});
 var p=log.querySelector("[data-ac-poll]");
 if(p){stopper(p);poll(p);down();}
 else if(root.hasAttribute("data-ac-go")){history.replaceState(null,"",location.pathname);run(null);}

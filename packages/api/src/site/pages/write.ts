@@ -142,6 +142,40 @@ function item(i: ChatItem, cards?: Map<string, string>): string {
   return `<div class="ws-msg ${i.who === "you" ? "you" : "claude"}">${esc(i.text)}</div>`;
 }
 
+/** What the checks found in a report, for the author alone: each point the
+ *  reviewers raised with whether its sentence has changed since, and the
+ *  sources that are really one (independence.ts). */
+export function reportChecks(d: Draft): string {
+  const flat = (x: string) => x.replace(/\s+/g, " ").trim();
+  const flags = d.meta.review ?? [];
+  const body = flat(d.body);
+  const open = flags.filter((f) => body.includes(flat(f.sentence)));
+  const n = (k: number, one: string) => `${k} ${one}${k === 1 ? "" : "s"}`;
+  const flagged = flags.length
+    ? `<details class="ac-chk"${open.length ? " open" : ""}><summary>The reviewers raised ${n(flags.length, "point")}${open.length ? `, ${open.length} not changed yet` : ", all changed since"}</summary><ul>${[
+        ...open,
+        ...flags.filter((f) => !open.includes(f)),
+      ]
+        .map(
+          (f) =>
+            `<li><b>${esc(KIND_WORDS[f.kind as keyof typeof KIND_WORDS] ?? f.kind)}</b> (section ${f.section}${open.includes(f) ? "" : ", changed since"}): “${esc(f.sentence.slice(0, 240))}” ${esc(f.why)}${f.url ? ` <a class="ulink" href="${esc(f.url)}" target="_blank" rel="noopener">Its source</a>` : ""}</li>`,
+        )
+        .join(
+          "",
+        )}</ul>${open.length ? `<button type="button" class="btn ac-fix" data-ac-ask="${esc(`Go through what the reviewers raised and fix each one, or tell me why it should stay:\n${open.map((f) => `- Section ${f.section}: "${f.sentence.slice(0, 240)}" ${f.why}`).join("\n")}`)}">Ask it to fix ${open.length === 1 ? "it" : "them"}</button>` : ""}</details>`
+    : "";
+  const src = d.meta.sources;
+  const same = src?.echoes.length
+    ? `<details class="ac-chk"><summary>${n(src.cited, "source")} cited, about ${src.independent} of them independent</summary><ul>${src.echoes
+        .map(
+          (g) =>
+            `<li>Sources ${g.sources.join(", ")}: ${g.why === "publisher" ? `all from ${esc(g.sample)}` : `they share the same passages, such as “${esc(g.sample)}”`}</li>`,
+        )
+        .join("")}</ul></details>`
+    : "";
+  return flagged + same;
+}
+
 export function renderWorkspace(
   d: Draft,
   items: ChatItem[],

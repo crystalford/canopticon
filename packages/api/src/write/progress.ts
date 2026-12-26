@@ -88,10 +88,15 @@ export function stageOf(
 /** Words in a report or article, without its Sources list or headings. */
 export function wordCount(body: string): number {
   const end = body.indexOf("\n## Sources");
-  return (end < 0 ? body : body.slice(0, end))
-    .split("\n")
-    .filter((l) => !/^#{1,4} /.test(l) && !/_\(to write\)_/.test(l))
-    .join(" ")
-    .split(/\s+/)
-    .filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  return (
+    (end < 0 ? body : body.slice(0, end))
+      // A quotation's or a link's address is not words a reader reads.
+      .replace(/<[^>\n]+>/g, " ")
+      .replace(/\]\([^)\n]*\)/g, "] ")
+      .split("\n")
+      .filter((l) => !/^#{1,4} /.test(l) && !/_\(to write\)_/.test(l))
+      .join(" ")
+      .split(/\s+/)
+      .filter((w) => /[\p{L}\p{N}]/u.test(w)).length
+  );
 }

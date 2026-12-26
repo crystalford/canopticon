@@ -9,6 +9,30 @@ The chat beside the page, the engines (Claude or Workers AI), the research team 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A piece keeps to the length asked for** (2026-12-26, `src/write/length.ts`;
+  `holdLength` in `src/chat/piece.ts`; `src/write/agent.ts`, `team.ts`;
+  `tests/length.test.ts`). He asked for a short piece and got about two
+  thousand words: nothing had counted them. The length is read from his own
+  words in code ("a short piece", "under 800 words", "make it half as long",
+  "cut 300 words"), kept on the draft (`meta.length`), told to the writer at
+  each save, and a turn that ends off it is sent back, twice at most, or once
+  when it is too short (never padded). A research outline over the length is
+  turned down before anyone reads for it. **With no length named nothing is
+  held to one**: essays and reports run as long as their evidence, as before.
+  Once a piece exists, a later message that names no length lets go of the old
+  one. A message about one part ("a 300 word section") is not the piece's
+  length.
+- **The old Writing page and the chat, compared control by control**
+  (2026-12-26, the author: "make sure … that you saved whatever we did
+  previously"). One writer, one research team, one set of checks; every old
+  conversation opens in the chat. Three things had been left behind and are
+  now in the chat (`reportChecks` in `site/pages/write.ts`, `pieceCard` in
+  `site/pages/chat.ts`): what the reviewers raised about a report, with a
+  button to have it fixed; which cited sources are really one; and Download.
+  Not carried over: the "Tell me when it is done" browser notification.
+  Also fixed: `write_draft` replaced a draft's whole `meta`, so a rewrite
+  forgot which engine it ran on and anything else kept there.
+
 ## Entries moved from CLAUDE.md
 
 - **The workspace** is `/admin/write` (`src/write/`, `site/pages/write.ts`,

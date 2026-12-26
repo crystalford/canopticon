@@ -922,6 +922,27 @@ const RESEARCH_ROW = {
   meta: JSON.stringify({
     title: "Did short-term rental bans lower rents in Canadian cities?",
     topic: "Housing",
+    length: { min: 600, max: 1200, say: "a short report: 600 to 1,200 words" },
+    review: [
+      {
+        section: 1,
+        kind: "overstated",
+        sentence: "The registry counts listings, not homes returned to the long-term market [1].",
+        why: "The report also gives a count of units that changed registration, so this says more than it should.",
+        url: "https://example.ca/registry-2025",
+      },
+      {
+        section: 1,
+        kind: "missing",
+        sentence: "Nothing here since.",
+        why: "No Vancouver figures.",
+      },
+    ],
+    sources: {
+      cited: 9,
+      independent: 7,
+      echoes: [{ why: "publisher", sources: [2, 5, 6], runs: 0, sample: "City of Toronto" }],
+    },
   }),
   body_md: `## TL;DR
 The bans removed listings, but rents kept rising: the cities' own data show long-term supply grew by a fraction of the units delisted, and the effect on rent is too small to see beside interest rates and immigration [1][2].
