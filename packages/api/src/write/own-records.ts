@@ -33,7 +33,7 @@ import {
   sums,
 } from "../records/store";
 import { type PaidAsk, SITE_PAID, asksOf, paidHref } from "../site/pages/paid";
-import { KINDS, RECIPIENT_TYPES, exact, money } from "../site/pages/records";
+import { KINDS, RECIPIENT_TYPES, exact, money, quarterOf } from "../site/pages/records";
 import { longDate } from "../site/theme";
 import type { ResearchSource } from "./research";
 
@@ -132,6 +132,7 @@ Beside documents, Canopticon holds data most researchers do not have: federal_pa
 - Each look-up is kept as a page with its own address. Note from it with note_evidence and cite it like any page.
 - A total is what federal_payments gives, in its own figures. Never add or subtract amounts yourself; narrow the search instead, so the code adds what you need.
 - An amount is what was agreed, which can be more than was paid: write "agreed", never "paid", "spent" or "received". The file has grants and contributions only, so no contracts, loans outside those programs, tax credits or provincial money. Say so where a reader could take the total for everything.
+- A year in federal_payments is the start date in the file, which can be years before the agreement was made. Say "starting in 2018", never "agreed in 2018", and give the quarter it was filed for.
 - Nothing found means nothing under those words. Try the legal name or another wording before saying there was none.
 - Look at both sides: what was asked and what was answered, and members of every party in the same neutral words.`
     : "";
@@ -204,13 +205,15 @@ const parts = (heading: string, list: Sums["year"], total: number, none: string)
         .join("\n")}`
     : "";
 
+/** "filed for the second quarter of 2022–23". */
+const filed = (ref: string) => quarterOf(ref).replace(/^F/, "f");
 const agreementLine = (r: Row, i: number) =>
   `${i + 1}. ${dollars(r.value)} agreed with ${r.recipient || "a recipient not named"}, by ${r.org_title}${
     r.title || r.program ? `, for ${text(r.title || r.program, 200)}` : ""
-  }${r.start ? `, from ${r.start}` : ""}${r.end ? ` to ${r.end}` : ""}${r.amendments ? `, changed ${r.amendments === 1 ? "once" : `${r.amendments} times`}` : ""}. [department_code: ${r.org}; ref: ${r.ref}]`;
+  }${r.start ? `, from ${r.start}` : ""}${r.end ? ` to ${r.end}` : ""}${filed(r.ref) ? `, ${filed(r.ref)}` : ""}${r.amendments ? `, changed ${r.amendments === 1 ? "once" : `${r.amendments} times`}` : ""}. [department_code: ${r.org}; ref: ${r.ref}]`;
 
 export const WHAT_AMOUNTS_ARE =
-  "Each amount is what was agreed, which can be more than was paid. An agreement that was changed is counted once, at its latest amount; five departments, Indigenous Services the largest, file only the change, so each of their changes is counted on its own. Contracts, loans outside these programs, tax credits and provincial money are not in the file.";
+  "A start date is the one the file gives, and can be years before the agreement was made public: the quarter it was filed for is the better guide to when it was made. Each amount is what was agreed, which can be more than was paid. An agreement that was changed is counted once, at its latest amount; five departments, Indigenous Services the largest, file only the change, so each of their changes is counted on its own. Contracts, loans outside these programs, tax credits and provincial money are not in the file.";
 
 async function payments(env: Env, i: Record<string, unknown>): Promise<OwnAnswer> {
   const at = await loaded(env);
@@ -338,6 +341,7 @@ async function agreement(env: Env, i: Record<string, unknown>): Promise<OwnAnswe
       fact("Kind", KINDS[r.kind] ?? ""),
       fact("Starts", r.start),
       fact("Ends", r.end),
+      fact("In the government's file", quarterOf(r.ref)),
       fact("Reference number", r.ref),
     ]
       .filter(Boolean)

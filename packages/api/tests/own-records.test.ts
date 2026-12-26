@@ -101,6 +101,8 @@ describe("federal payments", () => {
     });
     expect(a.pages[0]?.url).toContain("https://search.open.canada.ca/grants/record/");
     expect(a.text).toContain("Agreed: $100,000,000 ($100 million)");
+    // When it was filed, beside a start date that can be years earlier.
+    expect(a.text).toMatch(/In the government's file: Filed for the fourth quarter of 2025/);
     expect((await lookUp(env, "federal_agreement", { department_code: "x", ref: "y" })).error).toBe(
       true,
     );

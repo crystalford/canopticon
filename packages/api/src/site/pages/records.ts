@@ -90,7 +90,7 @@ export const RECIPIENT_TYPES: Record<string, string> = {
 const place = placeOf;
 
 /** The fiscal quarter a record was filed for, from its reference number. */
-const quarterOf = (ref: string): string => {
+export const quarterOf = (ref: string): string => {
   const at = filedIn(ref);
   const quarter = ["first", "second", "third", "fourth"][(at % 10) - 1];
   return at && quarter ? `Filed for the ${quarter} quarter of ${Math.floor(at / 10)}` : "";
