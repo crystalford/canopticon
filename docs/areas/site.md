@@ -21,7 +21,8 @@ New entries go here, newest first: the date, what changed, where the code is, an
   - `/videos/on` lists every subject with two clips or more, and each has a page:
     its clips, the story it belongs to, the pieces written on it, and the way to
     what was said. It is worked out from the clips, so a new subject appears by
-    itself. Search engines are given those with three or more (`INDEX_FROM`).
+    itself. One the clipper filed under two names is joined by hand in `ALSO`.
+    Search engines are given those with three or more (`INDEX_FROM`).
   - A clip's page names its subject at the top, says which story it is in, and
     ends with the others on it, or the newest videos when it has none. Two cuts
     of one exchange count once (`onceEach`).

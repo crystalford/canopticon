@@ -22,6 +22,8 @@ export interface ClipCard {
    *  one exchange are shown once (subjects.ts). */
   part?: { of: string; from: number; to: number };
   score?: number;
+  /** Whose recording it is, when `where` is that recording's own title. */
+  outlet?: string;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -76,6 +78,7 @@ export function toCard(r: ClipRow): ClipCard {
     ...(r.clip_start !== null && r.clip_end !== null && r.kind !== "thread"
       ? { part: { of: r.source_id, from: r.clip_start, to: r.clip_end } }
       : {}),
+    ...(r.source === "cpac" ? { outlet: "CPAC" } : {}),
     score: (r.post_score ?? 0) + (r.post_timing ?? 0),
   };
 }
