@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T08:17:01Z",
-  "run_id": "51920383732",
+  "requested_at": "2026-12-26T08:31:05Z",
+  "run_id": "51922067632",
   "method": "POST",
   "path": "/op/chat/039139efa8814484/send",
-  "status": 0,
-  "body": ""
+  "status": 409,
+  "body": "{\n  \"events\": [\n    {\n      \"type\": \"error\",\n      \"message\": \"It is still working on your last message.\"\n    }\n  ]\n}"
 }
