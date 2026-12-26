@@ -311,7 +311,14 @@ export interface PieceState {
   /** Suggested Lexicon entries, drawn, by the tool call that made them. */
   cards: Map<string, string>;
   /** Research: pages read, and whether keeping it updates the copy there is. */
-  research?: { pages: number; update: boolean };
+  research?: {
+    pages: number;
+    /** Kept from the record's own data, and how many of those the report
+     *  cites (write/own-records.ts). */
+    looked: number;
+    cited: number;
+    update: boolean;
+  };
   /** A reading: what it found, the document, and whether that is on its page. */
   read?: { receipt: string; docId: string; readId: string; shown: boolean };
 }
@@ -351,13 +358,16 @@ export async function pieceState(env: Env, userId: string, chat: Chat): Promise<
   }
   if (draft.kind === "research") {
     const pages = await d1Sources(env, userId).texts(draft.id);
+    const own = new Set(pages.filter((p) => p.kind === "record").map((p) => p.url));
     return {
       ...base,
       problems: written
         ? reportProblems(draft, checkReport(draft.body, pages), articleTopics())
         : [],
       research: {
-        pages: pages.length,
+        pages: pages.filter((p) => p.kind !== "record").length,
+        looked: own.size,
+        cited: [...own].filter((u) => draft.body.includes(`](${u})`)).length,
         update: !!draft.meta.savedAs && draft.meta.savedTitle === draft.meta.title,
       },
     };

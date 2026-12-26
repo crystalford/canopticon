@@ -9,6 +9,25 @@ The chat beside the page, the engines (Claude or Workers AI), the research team 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The researchers use the record's own data** (2026-12-26, idea 1 of
+  `docs/admin-plan.md`, the author: "go ahead"; `src/write/own-records.ts`,
+  `src/write/team.ts`, `runTool` in `src/write/agent.ts`, `sums` in
+  `src/records/store.ts`, `/paid` in `site/pages/paid.ts`;
+  `tests/own-records.test.ts`). Four tools for the writer, the researchers and
+  the reviewers: `federal_payments`, `federal_agreement`, `question_period`,
+  `recordings`. **Each look-up is kept as a page** (`research_sources`, kind
+  `record`) at an address a reader can open, so the checks already there
+  (notes, quotations, figures, Sources) cover it with nothing new to trust.
+  Totals are added up in SQL two ways and refused if they differ; the model is
+  told never to add. A total is cited to `/paid?…&sums=1`, which shows the
+  same totals by year, recipient, department and program to anyone, and takes
+  several names as `q=A | B&in=recipient`, exact dates and a kind. An
+  agreement is cited to the government's own page, an exchange to its place in
+  Hansard, a moment to its recording. CPAC's and the news outlets' recordings
+  are left out, as on `/said`. Limits: 6 look-ups a section, 60 a message.
+  Each follows its switch in Add-ons. Only conversations begun after this have
+  them (a conversation's tools are frozen at its first turn).
+
 - **A piece keeps to the length asked for** (2026-12-26, `src/write/length.ts`;
   `holdLength` in `src/chat/piece.ts`; `src/write/agent.ts`, `team.ts`;
   `tests/length.test.ts`). A test asked for a short piece and got about

@@ -42,6 +42,9 @@ export interface EchoGroup {
 export function siteOf(url: string): string {
   const copy = /^https?:\/\/web\.archive\.org\/web\/[^/]+\/(.+)$/i.exec(url);
   if (copy?.[1]) return siteOf(/^https?:\/\//i.test(copy[1]) ? copy[1] : `http://${copy[1]}`);
+  // Our own search of the payments file is the government's file, as its
+  // records are: one voice.
+  if (/^https:\/\/canopticon\.com\/paid\b/.test(url)) return "search.open.canada.ca";
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {

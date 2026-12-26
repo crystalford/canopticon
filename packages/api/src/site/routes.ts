@@ -1317,7 +1317,11 @@ async function paidPage(c: {
   const today = ottawaDay();
   const read = askOf((k) => c.req.query(k), today);
   const only = c.req.query("in") === "recipient" && !!read.q;
-  const ask = { ...read, ...(only ? { only } : {}) };
+  const ask = {
+    ...read,
+    ...(only ? { only } : {}),
+    ...(c.req.query("sums") ? { sums: true } : {}),
+  };
   const base = { ask, today, orgs: [], found: null, around: null };
   const at = await store.loaded(c.env);
   if (!at) return { ...base, at: null };
@@ -1331,20 +1335,18 @@ async function paidPage(c: {
     };
   if (!(await open.mayAsk(c.env, c.req.header("cf-connecting-ip") ?? "")))
     return { ...page, why: "That is a lot of searches in a minute. Wait a moment and try again." };
-  const { q, only: _only, ...rest } = ask;
+  const { asksOf } = await import("./pages/paid");
+  const query = asksOf(ask);
+  const q = ask.q;
   const { inTime } = await import("../find/all");
-  const [found, around] = await Promise.all([
-    inTime(
-      open.openSearch(
-        c.env,
-        at,
-        only && q ? { ...rest, payees: [q] } : { ...rest, ...(q ? { q } : {}) },
-      ),
-    ),
-    q && !ask.page ? open.aroundName(c.env, q).catch(() => null) : null,
+  const [found, around, sums] = await Promise.all([
+    inTime(open.openSearch(c.env, at, query)),
+    // Several names at once have no one page of what was said.
+    q && !ask.page && !q.includes("|") ? open.aroundName(c.env, q).catch(() => null) : null,
+    ask.sums && !ask.page ? inTime(open.openSums(c.env, at, query)) : null,
   ]);
   return found
-    ? { ...page, found, around }
+    ? { ...page, found, around, sums }
     : { ...page, why: "The search took too long. Try a full name or fewer words." };
 }
 app.get("/paid", async (c) => {

@@ -62,6 +62,7 @@ import {
   unwritten,
   withSources,
 } from "./notes";
+import { OWN_LIMIT, OWN_LOOKS, isOwnTool, lookUp, ownHow, ownLabel, ownTools } from "./own-records";
 import { type Progress, type TurnSummary, stageOf, wordCount } from "./progress";
 import { articleTopics } from "./publish";
 import {
@@ -339,6 +340,8 @@ export const researchTools = (workers = false): Anthropic.Beta.BetaToolUnion[] =
   byName("search_documents"),
   byName("read_document"),
   ...(workers ? [SEARCH_TOOL, NEWS_TOOL, FETCH_TOOL] : WEB_TOOLS),
+  // Payments, Question Period and the recordings (own-records.ts).
+  ...ownTools(),
   // Outline first, note while reading, write section by section (notes.ts).
   ...NOTES_TOOLS,
   byName("edit_draft"),
@@ -349,7 +352,7 @@ const notesMode = (tools: Anthropic.Beta.BetaToolUnion[]) =>
   tools.some((t) => "name" in t && t.name === "note_evidence");
 
 export function researchSystemPrompt(mode?: string, workers = false): string {
-  return `${RESEARCH_HOW}${workers ? FREE_SEARCH_HOW : ""}${mode === "thesis" ? THESIS_HOW : ""}${mode === "deepen" ? DEEPEN_HOW : ""}
+  return `${RESEARCH_HOW}${ownHow()}${workers ? FREE_SEARCH_HOW : ""}${mode === "thesis" ? THESIS_HOW : ""}${mode === "deepen" ? DEEPEN_HOW : ""}
 
 TOPICS: the report's topic is exactly one of: ${topics().join("; ")}.`;
 }
@@ -509,6 +512,7 @@ export function cardLabel(name: string, input: unknown): string {
 
 /** What the page says Claude is doing, from a tool call. */
 export function activityLabel(name: string, input: unknown): string {
+  if (isOwnTool(name)) return ownLabel(name, input);
   const i = (input ?? {}) as Record<string, unknown>;
   switch (name) {
     case "list_documents":
@@ -569,6 +573,8 @@ interface ToolContext {
   web?: {
     searches: number;
     reads: number;
+    /** Look-ups in the record's own data (own-records.ts). */
+    looks?: number;
     capped: Set<string>;
     /** Allowance added this message on top of the limits (the reviewers'). */
     extra?: { searches: number; reads: number };
@@ -1146,8 +1152,22 @@ async function runTool(
         }${fullText}${links}`,
       };
     }
-    default:
-      return bad(`No tool called ${name}.`);
+    default: {
+      if (!isOwnTool(name)) return bad(`No tool called ${name}.`);
+      if (t.web && (t.web.looks ?? 0) >= OWN_LIMIT)
+        return bad("The look-ups in the record's own data for this message are spent.");
+      if (t.web) t.web.looks = (t.web.looks ?? 0) + 1;
+      const r = await lookUp(t.env, name, input);
+      if (r.error || !t.sources) return r;
+      // Kept once each: what a note, a quotation and a figure are checked
+      // against.
+      const had = await keptPages(t);
+      const fresh = r.pages.filter((p) => !had.some((x) => x.url === p.url && x.text === p.text));
+      if (fresh.length && (await t.sources.add(t.draftId, fresh)))
+        return bad("That was found but could not be kept, so it cannot be cited. Try again.");
+      if (t.kept?.list) t.kept.list.push(...fresh);
+      return { text: r.text };
+    }
   }
 }
 
@@ -1428,8 +1448,10 @@ async function runResearcher(o: {
   // Notes per page in this section, counting what an earlier researcher
   // noted: one page is one voice (team.ts MAX_NOTES_PER_PAGE).
   const perPage = new Map<string, number>();
+  let looks = 0;
   const pageKey = (url: string) =>
-    url
+    // Two searches of the payments file are two pages.
+    (url.includes("canopticon.com/paid?") ? url.replace(/\?/g, "/") : url)
       .trim()
       .replace(/[#?].*$/, "")
       .replace(/\/+$/, "");
@@ -1464,6 +1486,10 @@ async function runResearcher(o: {
     // refused before anything runs, with what to do instead.
     let atOnce = 0;
     const refusal = uses.map((u) => {
+      if (isOwnTool(u.name))
+        return ++looks > OWN_LOOKS
+          ? `Your ${OWN_LOOKS} look-ups in the record's own data are spent. Note what you need from what they gave.`
+          : null;
       if (!SEARCH_TOOLS.has(u.name)) return null;
       if (!searchable || searches >= RESEARCHER_SEARCHES)
         return step >= readOnlyFrom
@@ -1520,6 +1546,7 @@ async function runResearcher(o: {
         }
         if (u.name === "web_fetch" && !r.error)
           pages.add(String((u.input as { url?: unknown }).url ?? ""));
+        else if (isOwnTool(u.name) && !r.error) pages.add(activityLabel(u.name, u.input));
         if (u.name !== "list_notes")
           ctx.emit({ type: "activity", text: `§${section.n} ${activityLabel(u.name, u.input)}` });
         return {
