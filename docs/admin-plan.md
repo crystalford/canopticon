@@ -35,3 +35,28 @@ Editing the text of older pieces from the chat fits after step 1. The clipper ke
 **Hidden, not deleted** (24 December 2026, his "Okay, great"): the close-up tests and This week in Parliament. Nothing links to them; `/admin/clips/closeups` and `/admin/clips/week` still open.
 
 **The public site's menu** was asked for next, before step 3, and built the same night in the same shape: Stories, Ideas, Videos, Library (`docs/areas/site.md`). Step 4's story page in Admin works on the same stories (`content/stories.json`).
+
+## The research and writing tool as the centrepiece: ideas (26 December 2026)
+
+The author: "one of the possible big things we work on … a really good research
+and writing tool that could be like a keystone of Canopticon." Offered to him,
+**nothing decided and nothing built**.
+
+1. **The researchers use the record's own data.** Today the team's tools are the
+   web and the site's documents (`RESEARCHER_TOOLS` in `src/write/team.ts`);
+   the payments file, Question Period and the recordings are reached only by
+   the chat's search. Give them those, and have figures worked out by code with
+   the working shown. Offered as the first to build.
+2. **One store of checked facts across reports.** Notes belong to one report
+   (`src/write/notes.ts`) and are lost to the next. Keep them, start each
+   report from them, and show where two sources disagree or a figure has been
+   replaced.
+3. **A step that looks for the point.** Several rival points from the evidence,
+   each argued against, before he picks.
+4. **He steers part way.** After the first round it shows what it is finding and
+   asks which way to go, without stopping if he is away.
+5. **It learns from his edits.** What he cuts and rewrites is kept as examples
+   the writer reads.
+6. **Fewer sources, read more closely.** Onweller et al. 2026
+   (arXiv:2605.06635) found citations got less accurate the more two models
+   searched. To be tested here before anything changes.

@@ -1,5 +1,5 @@
-// How long a piece is to be (2026-12-26). He asked for a short piece and was
-// given two thousand words: nothing had counted them. What he asks for is read
+// How long a piece is to be (2026-12-26). A short piece was asked for and
+// 1,100 words came back: nothing had counted them. What he asks for is read
 // here from his own words, and the words are counted in code each time the
 // writer saves. With no length asked for, nothing is held to one, so an essay
 // or a report runs as long as its evidence.

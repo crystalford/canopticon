@@ -11,8 +11,8 @@ New entries go here, newest first: the date, what changed, where the code is, an
 
 - **A piece keeps to the length asked for** (2026-12-26, `src/write/length.ts`;
   `holdLength` in `src/chat/piece.ts`; `src/write/agent.ts`, `team.ts`;
-  `tests/length.test.ts`). He asked for a short piece and got about two
-  thousand words: nothing had counted them. The length is read from his own
+  `tests/length.test.ts`). A test asked for a short piece and got about
+  1,100 words: nothing had counted them. The length is read from his own
   words in code ("a short piece", "under 800 words", "make it half as long",
   "cut 300 words"), kept on the draft (`meta.length`), told to the writer at
   each save, and a turn that ends off it is sent back, twice at most, or once
@@ -21,7 +21,8 @@ New entries go here, newest first: the date, what changed, where the code is, an
   held to one**: essays and reports run as long as their evidence, as before.
   Once a piece exists, a later message that names no length lets go of the old
   one. A message about one part ("a 300 word section") is not the piece's
-  length.
+  length. Checked live the same day on that test piece: "Make it half as long"
+  gave 646 words against 480 to 650, for about 2 cents.
 - **The old Writing page and the chat, compared control by control**
   (2026-12-26, the author: "make sure … that you saved whatever we did
   previously"). One writer, one research team, one set of checks; every old
