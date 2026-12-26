@@ -54,7 +54,8 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 ## Right now (22 December 2026)
 
 - **Automatic posting is off.** Chris posts clips by hand. Finding and cutting
-  go on. The Clip desk (`/admin/clips`) has the switch.
+  go on. Clips, Posting (`/admin/clips/posting`) has
+  the switch.
 - **The House rose on 9 December and returns on 25 January 2027.** This week in
   Parliament is switched off.
 - **Kino Casino is on hold** until he has reviewed the first batch.

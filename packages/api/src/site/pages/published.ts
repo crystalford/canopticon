@@ -158,7 +158,7 @@ function rest(): string {
       : "",
     on("clips") && on("social")
       ? link(
-          "/admin/clips/uploads",
+          "/admin/clips?sort=best&amp;off=youtube,youtube2",
           "Clips to upload",
           "Good clips not on YouTube yet, to send by hand",
         )

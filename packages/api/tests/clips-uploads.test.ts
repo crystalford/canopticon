@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClipRow } from "../src/clips/data";
-import { postButtons } from "../src/site/pages/clips-admin";
-import {
-  formOf,
-  renderUploads,
-  uploadDescription,
-  uploadTitle,
-} from "../src/site/pages/clips-uploads";
+import { uploadDescription, uploadFold, uploadTitle } from "../src/site/pages/clips-uploads";
 
 const clip = (o: Partial<ClipRow>): ClipRow =>
   ({
@@ -29,12 +23,6 @@ const clip = (o: Partial<ClipRow>): ClipRow =>
   }) as ClipRow;
 
 describe("to upload by hand", () => {
-  it("sorts a cut into short, medium or long form", () => {
-    expect(formOf(180)).toBe("short");
-    expect(formOf(181)).toBe("medium");
-    expect(formOf(601)).toBe("long");
-  });
-
   it("writes a title and a description with the terms and the clip's page", () => {
     const r = clip({});
     expect(uploadTitle(clip({ headline: "x".repeat(140) })).length).toBe(100);
@@ -46,70 +34,14 @@ describe("to upload by hand", () => {
     ).toContain("Video: CPAC");
   });
 
-  it("lists by length, best first, with uploaded ones folded", () => {
-    const html = renderUploads({
-      rows: [
-        clip({ id: "bbbbbbbbbbbbbbbb", clip_end: 900, headline: "A long thread" }),
-        clip({ id: "cccccccccccccccc", headline: "A short one" }),
-        clip({ id: "dddddddddddddddd", headline: "Done already", youtube_manual_at: "2026-12-10" }),
-      ],
-      flash: {},
-    });
-    expect(html.indexOf("A long thread")).toBeLessThan(html.indexOf("A short one"));
-    expect(html).toContain("Uploaded to YouTube by hand (1)");
+  it("is on the clip's own page, with what to copy and a mark once it is up", () => {
+    const html = uploadFold(clip({}));
+    expect(html).toContain("Copy the title");
+    expect(html).toContain("Copy the description");
+    expect(html).toContain("Do not turn on ads for it");
     expect(html).toContain("Mark as uploaded to YouTube");
-    expect(html).toContain('download="cccccccccccccccc-wide.mp4"');
-  });
-});
-
-describe("posting from the Clips list", () => {
-  const args = {
-    m: {} as never,
-    claude: true,
-    apify: null,
-    x: "@canoptics",
-    buffer: true,
-    // What Buffer has connected (2026-12-12: only networks Buffer has are offered).
-    outlets: ["tiktok", "youtube", "threads"].map((id) => ({
-      id,
-      name: id,
-      via: "Buffer" as const,
-      auto: true,
-      today: 0,
-      limit: null,
-      rule: "",
-    })),
-    flash: {},
-  };
-
-  it("offers X and each Buffer network not sent yet, and comes back to the list", () => {
-    const html = postButtons(
-      clip({
-        vertical_key: "clips/a-v.mp4",
-        buffer_sent: JSON.stringify([{ service: "tiktok", at: "2026-12-10T12:00:00Z" }]),
-      }),
-      args,
-      false,
-    );
-    expect(html).toContain('formaction="/op/admin/clips/post"');
-    expect(html).toContain('formaction="/op/admin/clips/queue"');
-    expect(html).toContain("shorts-now?to=youtube");
-    expect(html).toContain("shorts-now?to=threads");
-    expect(html).not.toContain("shorts-now?to=tiktok");
-    expect(html).toContain('name="from" value="list"');
-  });
-
-  it("offers only TikTok past three minutes, and Make the vertical when there is none", () => {
-    const long = postButtons(
-      clip({ vertical_key: "clips/a-v.mp4", clip_end: 200 }),
-      { ...args, x: null },
-      false,
-    );
-    expect(long).toContain("shorts-now?to=tiktok");
-    expect(long).not.toContain("to=youtube");
-    expect(long).not.toContain("/op/admin/clips/post");
-    expect(postButtons(clip({}), args, false)).toContain("Make the vertical");
-    expect(postButtons(clip({ status: "planned" }), args, false)).toBe("");
-    expect(postButtons(clip({}), args, true)).toBe("");
+    expect(uploadFold(clip({ source: "cpac" }))).not.toContain("Do not turn on ads");
+    expect(uploadFold(clip({ youtube_manual_at: "2026-12-10 10:00:00" }))).toContain('name="undo"');
+    expect(uploadFold(clip({ public: 0 }))).toBe("");
   });
 });

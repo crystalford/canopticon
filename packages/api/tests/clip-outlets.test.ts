@@ -16,7 +16,7 @@ import {
 } from "../src/clips/queue";
 import { secretOf, serviceOf } from "../src/clips/youtube";
 import { NETWORK_ICONS, networkIcon } from "../src/site/network-icons";
-import { chipStrip, postChips, renderClipsAdmin } from "../src/site/pages/clips-admin";
+import { chipStrip, postChips, renderClipsPosting } from "../src/site/pages/clips-admin";
 import { youtubeRow } from "../src/site/pages/settings";
 import { SITE_CSS } from "../src/site/styles";
 
@@ -169,8 +169,8 @@ describe("three a day (2026-12-12, evening)", () => {
   });
 });
 
-describe("where clips go, on the Clips page", () => {
-  const html = renderClipsAdmin({
+describe("where clips go, on the Posting page", () => {
+  const html = renderClipsPosting({
     m,
     claude: true,
     apify: null,

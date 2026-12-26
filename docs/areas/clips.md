@@ -9,6 +9,33 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The Clips list shows where each clip went, and is searched, sorted and
+  filtered** (2026-12-26, the author: "come up with a more creative design way
+  to display which clips were shared where", and "way better ways to sort and
+  find and filter … currently i have to scroll down and select the day then go
+  into that day and scroll and find"; he said "go ahead" to a rough picture;
+  `src/clips/board.ts`, `src/site/pages/clips-board.ts`;
+  `tests/clips-board.test.ts`). Each place a clip can go is a column: the logo
+  with its views when it went there (YouTube 1 and 2 numbered), an empty square
+  when it did not. Pressing a square opens a small menu that says which version
+  it sends; nothing is sent by the first press. **The logos over the columns
+  filter**: posted there, not posted there yet, everything. Search reads the
+  title, the people, the recording's name and what was said, over every clip
+  and not two weeks. A strip of thirty days shows how many were cut each day
+  and how many of those went anywhere, and leads to each day. List or pictures;
+  the last one chosen is remembered. Everything is in the address, and works
+  without a script. A post comes back to the list with its filters (`at`, in
+  `routes/clips.ts`). YouTube reports one count for every channel a clip is on,
+  so it stands under the first.
+- **"Clips not on YouTube yet" is gone as a page** (same change; the author:
+  "this is confusing because these clips are on youtube"). It listed any clip
+  he had not marked by hand, those already uploaded too. Its address leads to
+  the list with both YouTube logos pressed. The title and description to copy,
+  the picture and "Mark as uploaded" are on each clip's page, under Upload it
+  yourself.
+- **Posting is a page of its own** (same change): autopilot's switch and
+  schedule, each network's pace, the automatic edits and Behind the scenes,
+  which had stood under the list. `/admin/clips/posting`.
 - **A clip's page plays both shapes** (2026-12-26, the author asked why a clip
   was not made vertical; `player` in `site/pages/clips-admin.ts`,
   `tests/clip-page.test.ts`): it had been, but the page played the wide one

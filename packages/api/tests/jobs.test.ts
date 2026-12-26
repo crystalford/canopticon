@@ -125,7 +125,7 @@ describe("the vertical's date", () => {
 
 describe("where each cut is headed", () => {
   it("says when a cut goes to X and to TikTok, or why it does not", async () => {
-    const { renderClipsAdmin } = await import("../src/site/pages/clips-admin");
+    const { headed } = await import("../src/site/pages/clips-admin");
     const cut = {
       ...clip,
       status: "cut",
@@ -143,17 +143,7 @@ describe("where each cut is headed", () => {
       post_score: 8,
     };
     const at = "2026-12-10T00:00:00.000Z";
-    const html = renderClipsAdmin({
-      m: {
-        chosen: [cut, long],
-        planned: [],
-        queue: [],
-        candidates: [],
-        sources: [],
-        spentToday: [],
-        spentMonth: 0,
-        week: [],
-      } as never,
+    const a = {
       claude: true,
       apify: null,
       x: "thecanopticon",
@@ -173,9 +163,13 @@ describe("where each cut is headed", () => {
         ],
       ]),
       flash: {},
-    });
+    } as never;
     // From each network's own line (2026-12-16).
-    expect(html).toContain("Waiting: X next, about 7:00 pm; TikTok next, Threads 3rd in line.");
-    expect(html).toContain("Too long for a vertical video.");
+    expect(headed(cut as never, a)).toBe(
+      "Waiting: X next, about 7:00 pm; TikTok next, Threads 3rd in line.",
+    );
+    expect(headed(long as never, a)).toBe("Too long for a vertical video.");
+    // While he posts by hand the logos say it (2026-12-26).
+    expect(headed(long as never, { ...(a as object), autopilot: false } as never)).toBe("");
   });
 });

@@ -4,6 +4,7 @@
 // the Overview needs no other page to be useful. Every part is best effort: a
 // failed read leaves its panel empty rather than the page.
 
+import { toUpload } from "../clips/board";
 import { type ClipRow, type TodayWork, todayWork, uploadClips } from "../clips/data";
 import { type LanePlace, autopilotOn, lineUp, nextUp, xHandle } from "../clips/queue";
 import { ottawaDay } from "../clips/watch";
@@ -38,9 +39,6 @@ export interface Home {
 
 const sinceDays = (today: string, n: number) =>
   new Date(Date.parse(`${today}T12:00:00Z`) - n * 86400_000).toISOString().slice(0, 10);
-
-const onYoutube = (r: ClipRow) =>
-  Boolean(r.youtube_manual_at) || /"service":"youtube"/.test(r.buffer_sent ?? "");
 
 export async function homeData(env: Env, now = new Date()): Promise<Home> {
   const today = ottawaDay(now);
@@ -105,7 +103,7 @@ export async function homeData(env: Env, now = new Date()): Promise<Home> {
     stories: desk
       .filter((s) => s.status !== "aside" && s.unwritten.length)
       .map((s) => ({ story: s.story, clips: s.unwritten.length, best: s.best })),
-    toUpload: week.filter((r) => !onYoutube(r) && (r.post_score ?? 0) >= 7).length,
+    toUpload: await safe(toUpload(env, now), 0),
     stale: staleMarks(),
     activity: log,
     alerts,

@@ -153,7 +153,7 @@ export const ADD_ONS: readonly AddOn[] = [
     about:
       "It reads new recordings through the day, picks the moments worth watching and cuts them. You can also cut any moment you find in Search.",
     where: [
-      { label: "Published, Clip desk", href: "/admin/clips" },
+      { label: "Clips", href: "/admin/clips" },
       { label: "Stories, Subjects the clipper noticed", href: "/admin/clips/stories" },
       { label: "Cut it, beside any moment in Search", href: "/admin/search" },
       { label: "Which recordings it reads", href: "/admin/clips/sources" },
@@ -237,7 +237,7 @@ export const ADD_ONS: readonly AddOn[] = [
       "Each clip has a button for every account you have connected, and each new piece has a post ready. Posting without you is a separate switch, on the Clip desk.",
     where: [
       { label: "Send it out, on each piece in Published", href: "/admin/published?show=pieces" },
-      { label: "Published, YouTube", href: "/admin/clips/youtube" },
+      { label: "Clips, YouTube", href: "/admin/clips/youtube" },
       { label: "The post buttons on each clip", href: "/admin/clips" },
       { label: "Connect an account", href: "/admin/settings" },
     ],
@@ -280,11 +280,11 @@ export function addOnOfPage(path: string, query: (k: string) => string | undefin
   if (at("/admin/practice")) return ["practice"];
   if (path === "/admin/uploads") return ["files"];
   if (path === "/admin/clips/youtube") return ["social"];
-  if (path === "/admin/clips/uploads") return ["clips", "social"];
   if (path === "/admin/digest") return ["email"];
   if (
     [
       "/admin/clips",
+      "/admin/clips/posting",
       "/admin/clips/sources",
       "/admin/clips/closeups",
       "/admin/clips/week",

@@ -180,7 +180,7 @@ const ROUTES: Array<{ net: string; direct: string; buffer: string; pick: string 
     net: "Rumble",
     direct: "No upload API.",
     buffer: "Not offered.",
-    pick: "By hand, from Clips not on YouTube yet",
+    pick: "By hand, from each clip's page",
   },
 ];
 
@@ -199,6 +199,6 @@ export function socialRow(n: Network, a: SocialArgs): string {
 /** Which way each network is reached, and the two that cannot be. */
 export function networksNote(): string {
   return `${routesTable()}<ul class="sh-accs"><li class="sh-acc"><span class="sh-acc-n"><strong>TikTok</strong> stays with Buffer. TikTok keeps every app's posts private until the app passes TikTok's own audit, and its guidelines say it turns down tools that only post to their own accounts. Buffer has passed it. Buffer's paid plan lifts the free plan's limits.</span></li>
-<li class="sh-acc"><span class="sh-acc-n"><strong>Rumble</strong> has no upload API: it offers only search and reading to its partners. Upload to Rumble by hand from <a href="/admin/clips/uploads" class="ulink">Clips not on YouTube yet</a>, where each clip's files, title and description are ready.</span></li></ul>
+<li class="sh-acc"><span class="sh-acc-n"><strong>Rumble</strong> has no upload API: it offers only search and reading to its partners. Upload to Rumble by hand: each clip's page, under <a href="/admin/clips" class="ulink">Clips</a>, has its files, title and description ready.</span></li></ul>
 <p class="adm-k">A connected network shows a button on every clip. Autopilot posts to it as well when you let it, with the short-video lane: one clip at a time, the best first.</p>`;
 }

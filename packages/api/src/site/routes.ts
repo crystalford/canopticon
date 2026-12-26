@@ -111,7 +111,7 @@ import { renderChanges } from "./pages/changes";
 import { renderChecked } from "./pages/checked";
 import { renderClaude } from "./pages/claude";
 import { renderClip, renderClips } from "./pages/clips";
-import { renderClipAdmin, renderClipsAdmin } from "./pages/clips-admin";
+import { renderClipAdmin, renderClipsPosting } from "./pages/clips-admin";
 import { renderFootageLibrary } from "./pages/clips-library";
 import { RECORD_JS, renderReadLines, renderRecord } from "./pages/commentary";
 import { renderCorrections } from "./pages/corrections";
@@ -622,9 +622,9 @@ app.get("/admin", async (c) => {
     ...(ran?.toUpload && on("clips") && on("social")
       ? [
           {
-            href: "/admin/clips/uploads",
+            href: (await import("../clips/board")).TO_UPLOAD,
             title: `${ran.toUpload} good ${ran.toUpload === 1 ? "clip" : "clips"} not on YouTube yet`,
-            about: "Scored 7 or more",
+            about: "Scored 7 or more, from the last week",
             act: "Look",
           },
         ]
@@ -2116,20 +2116,103 @@ app.get("/admin/brand/files/:name", async (c) => {
   });
 });
 
+// The Clips list (2026-12-26): every clip, searched, sorted and filtered, with
+// a column for each place it can go (clips/board.ts, pages/clips-board.ts).
 app.get("/admin/clips", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips"), { status: 401 });
-  const handle = await xHandle(c.env);
+  const B = await import("../clips/board");
+  const { renderClipsBoard } = await import("./pages/clips-board");
+  const { standLine, waitingGroup } = await import("./pages/clips-admin");
+  const { COMMENTARY_CANDIDATES } = await import("../clips/ytsrc");
+  const { plannedClips, todayWork } = await import("../clips/data");
   // New since you last looked (2026-12-12): the cookie keeps the previous
   // visit and the latest; the latest moves on only after 15 minutes away, so
   // the page reloading itself when a job ends keeps the marks.
   const now = new Date();
   const [prev, last] = (getCookie(c, "clips_seen") ?? "").split("|");
   const stale = !last || now.getTime() - Date.parse(last) > 15 * 60_000;
-  const seenBefore = stale ? last || null : prev || null;
+  const query = B.readQuery((k) => c.req.query(k), getCookie(c, "clips_view"));
+  const [reach, planned, today, pipeline] = await Promise.all([
+    clipReach(c.env),
+    plannedClips(c.env),
+    todayWork(c.env, ottawaDay()).catch(() => null),
+    clipsPipeline(c.env).catch(() => undefined),
+  ]);
+  const open = new Set<string>([
+    ...(reach.x ? ["x"] : []),
+    ...(reach.youtube ? ["youtube"] : []),
+    ...(reach.youtube2 ? ["youtube2"] : []),
+    ...Object.keys(reach.networks),
+    ...reach.outlets.filter((o) => o.via && o.id !== "substack").map((o) => o.id),
+  ]);
+  const a = {
+    ...reach,
+    seenBefore: stale ? last || null : prev || null,
+    flash: { error: c.req.query("error"), done: c.req.query("done") },
+  };
   const res = html(
-    renderClipsAdmin({
-      order: c.req.query("order") === "day" ? "day" : "newest",
-      seenBefore,
+    renderClipsBoard(
+      {
+        ...a,
+        query,
+        board: await B.board(c.env, query, { talk: COMMENTARY_CANDIDATES, open }, now),
+        stand: standLine({ autopilot: a.autopilot, pipeline, today, day: ottawaDay() }),
+        waiting: waitingGroup(planned, a),
+      },
+      now,
+    ),
+  );
+  const keep = (name: string, value: string) =>
+    res.headers.append(
+      "set-cookie",
+      `${name}=${encodeURIComponent(value)}; Path=/admin/clips; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`,
+    );
+  if (stale) keep("clips_seen", `${last ?? ""}|${now.toISOString()}`);
+  // List or pictures: the one he chose last.
+  if (c.req.query("view")) keep("clips_view", query.view);
+  return res;
+});
+
+/** Everywhere a clip can go now, and what is under way: what a row needs. */
+async function clipReach(env: Env) {
+  const [x, y1, y2, y3, buffer, networks, autopilot, jobs, outlets, line, places] =
+    await Promise.all([
+      xHandle(env),
+      getSecret(env, "youtube_oauth"),
+      getSecret(env, "youtube2_oauth"),
+      getSecret(env, "youtube3_oauth"),
+      getSecret(env, "buffer_token"),
+      import("../clips/social").then((m) => m.connectedNetworks(env)),
+      autopilotOn(env),
+      jobsNow(env),
+      import("../clips/outlets").then((m) => m.outlets(env)).catch(() => []),
+      lineUp(env).catch(() => undefined),
+      import("../clips/drip").then((m) => m.linePlaces(env)).catch(() => undefined),
+    ]);
+  return {
+    claude: !!claudeRoute(env),
+    apify: null,
+    x,
+    youtube: y1.hint,
+    youtube2: y2.hint,
+    youtube3: y3.hint,
+    buffer: !!buffer.hint,
+    networks,
+    autopilot,
+    jobs,
+    outlets,
+    line,
+    places,
+  };
+}
+
+// What goes out by itself, and what the clipper is doing: a page of its own
+// since 2026-12-26, where it had stood around the list.
+app.get("/admin/clips/posting", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/posting"), { status: 401 });
+  const handle = await xHandle(c.env);
+  return html(
+    renderClipsPosting({
       m: await adminClips(c.env, ottawaDay()),
       claude: !!claudeRoute(c.env),
       apify: (await apifyToken(c.env))
@@ -2162,13 +2245,6 @@ app.get("/admin/clips", async (c) => {
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
-  if (stale) {
-    res.headers.append(
-      "set-cookie",
-      `clips_seen=${encodeURIComponent(`${last ?? ""}|${now.toISOString()}`)}; Path=/admin/clips; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`,
-    );
-  }
-  return res;
 });
 
 /** The Clips page's "What's happening now" panel, drawn. */
@@ -2408,19 +2484,11 @@ app.get("/admin/clips/youtube", async (c) => {
   );
 });
 
-app.get("/admin/clips/uploads", async (c) => {
-  if (!signedIn(c)) return html(signIn("/admin/clips/uploads"), { status: 401 });
-  const { uploadClips } = await import("../clips/data");
-  const { renderUploads, UPLOAD_DAYS } = await import("./pages/clips-uploads");
-  const since = new Date(Date.now() - UPLOAD_DAYS * 86400_000).toISOString().slice(0, 10);
-  return html(
-    renderUploads({
-      rows: await uploadClips(c.env, since),
-      youtube: !!(await getSecret(c.env, "youtube_oauth")).hint,
-      flash: { error: c.req.query("error"), done: c.req.query("done") },
-    }),
-  );
-});
+// "Clips not on YouTube yet" was a page of its own until 2026-12-26: it is the
+// list with both channels' logos pressed.
+app.get("/admin/clips/uploads", (c) =>
+  c.redirect("/admin/clips?sort=best&off=youtube,youtube2", 302),
+);
 
 // Video essays (2026-12-10): the pieces to make one from, and one essay's
 // own page (the package page, started from a piece).
