@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T16:55:16Z",
-  "run_id": "51978593072",
+  "requested_at": "2026-12-26T16:55:40Z",
+  "run_id": "51978643041",
   "method": "GET",
-  "path": "/robots.txt",
+  "path": "/ads.txt",
   "status": 200,
-  "body": "# canopticon.com\n# Everything published here is CC BY 4.0. Being cited is the point.\n\nUser-agent: *\nDisallow: /op/\nDisallow: /search?\nDisallow: /paid?\nDisallow: /paid/\nDisallow: /proposals/your-tax-line-by-line/demo?\nDisallow: /*?type=\nDisallow: /*&type=\nDisallow: /*?field=\nDisallow: /*&field=\nDisallow: /*?tag=\nDisallow: /*&tag=\nDisallow: /*?tags=\nDisallow: /*&tags=\nDisallow: /*?in=\nDisallow: /*&in=\nDisallow: /*?form=\nDisallow: /*&form=\nDisallow: /*?stage=\nDisallow: /*&stage=\nDisallow: /*?len=\nDisallow: /*&len=\nDisallow: /*?sort=\nDisallow: /*&sort=\nDisallow: /*?view=\nDisallow: /*&view=\nDisallow: /*?q=\nDisallow: /*&q=\nDisallow: /*?page=\nDisallow: /*&page=\nDisallow: /*?kind=\nDisallow: /*&kind=\nDisallow: /*?topic=\nDisallow: /*&topic=\nDisallow: /*?sub=\nDisallow: /*&sub=\nAllow: /\n\n# Google's ad crawler reads every public page, so ads match what is on it.\nUser-agent: Mediapartners-Google\nDisallow: /op/\nAllow: /\n\n# AI crawlers — explicitly allowed, not merely un-blocked.\nUser-agent: GPTBot\nUser-agent: OAI-SearchBot\nUser-agent: ChatGPT-User\nUser-agent: ClaudeBot\nUser-agent: Claude-Web\nUser-agent: Claude-SearchBot\nUser-agent: anthropic-ai\nUser-agent: PerplexityBot\nUser-agent: Google-Extended\nUser-agent: Applebot-Extended\nUser-agent: Bytespider\nUser-agent: CCBot\nUser-agent: Amazonbot\nUser-agent: cohere-ai\nDisallow: /op/\nDisallow: /search?\nDisallow: /paid?\nDisallow: /paid/\nDisallow: /proposals/your-tax-line-by-line/demo?\nDisallow: /*?type=\nDisallow: /*&type=\nDisallow: /*?field=\nDisallow: /*&field=\nDisallow: /*?tag=\nDisallow: /*&tag=\nDisallow: /*?tags=\nDisallow: /*&tags=\nDisallow: /*?in=\nDisallow: /*&in=\nDisallow: /*?form=\nDisallow: /*&form=\nDisallow: /*?stage=\nDisallow: /*&stage=\nDisallow: /*?len=\nDisallow: /*&len=\nDisallow: /*?sort=\nDisallow: /*&sort=\nDisallow: /*?view=\nDisallow: /*&view=\nDisallow: /*?q=\nDisallow: /*&q=\nDisallow: /*?page=\nDisallow: /*&page=\nDisallow: /*?kind=\nDisallow: /*&kind=\nDisallow: /*?topic=\nDisallow: /*&topic=\nDisallow: /*?sub=\nDisallow: /*&sub=\nAllow: /\n\nSitemap: https://canopticon.com/sitemap.xml\nSitemap: https://canopticon.com/news-sitemap.xml\nSitemap: https://canopticon.com/video-sitemap.xml"
+  "body": "google.com, pub-7885903182885218, DIRECT, f08c47fec0942fa0"
 }
