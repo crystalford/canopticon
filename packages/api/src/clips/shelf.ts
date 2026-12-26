@@ -5,7 +5,7 @@
 
 import type { Env } from "../env";
 import { esc } from "../site/layout";
-import { type ClipRow, clipHeadline, dayWords, publicClips, setting } from "./data";
+import { type ClipRow, clipHeadline, dayWords, lightClips, setting } from "./data";
 
 export interface ClipCard {
   id: string;
@@ -18,6 +18,10 @@ export interface ClipCard {
   related: string[];
   /** The story it is filed under (2026-12-09), which puts it in a story file. */
   story?: string | null;
+  /** Which part of which recording it is, and how well it scored: two cuts of
+   *  one exchange are shown once (subjects.ts). */
+  part?: { of: string; from: number; to: number };
+  score?: number;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -51,6 +55,7 @@ export function clipCardHtml(c: {
 
 const TTL_MS = 60_000;
 let cards: ClipCard[] = [];
+let rows: ClipRow[] = [];
 let fetchedAt = 0;
 
 export function toCard(r: ClipRow): ClipCard {
@@ -68,15 +73,32 @@ export function toCard(r: ClipRow): ClipCard {
       r.clip_start !== null && r.clip_end !== null ? Math.round(r.clip_end - r.clip_start) : null,
     related,
     story: r.story ?? null,
+    ...(r.clip_start !== null && r.clip_end !== null && r.kind !== "thread"
+      ? { part: { of: r.source_id, from: r.clip_start, to: r.clip_end } }
+      : {}),
+    score: (r.post_score ?? 0) + (r.post_timing ?? 0),
   };
 }
 
 export async function refreshClips(env: Env): Promise<void> {
   if (Date.now() - fetchedAt < TTL_MS) return;
+  // All of them (2026-12-26): it was the newest 60, so a story lost its clips
+  // as others were cut. Kino Casino's (kino.ts) stay off News and the pieces.
+  // The time is set once they are read, so a second visitor at the same moment
+  // on a cold start reads them too and is not shown an empty page.
+  const read = await lightClips(env).catch(() => null);
+  if (!read) {
+    fetchedAt = Date.now() - TTL_MS + 5_000;
+    return;
+  }
   fetchedAt = Date.now();
-  // Kino Casino's clips (kino.ts) stay off News and the pieces' pages.
-  cards = (await publicClips(env, 60)).filter((r) => r.source !== "kino").map(toCard);
+  rows = read;
+  cards = rows.filter((r) => r.source !== "kino").map(toCard);
 }
+
+/** Every clip on the site as rows, for the Videos page. */
+export const shelfRows = (): ClipRow[] => rows;
+export const allCards = (): ClipCard[] => cards;
 
 /** For tests and the isolate that just cut a clip. */
 export function setClipCards(list: ClipCard[]): void {

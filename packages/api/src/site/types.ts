@@ -182,6 +182,7 @@ export const PLACE_LIST: readonly PlaceDef[] = [
     path: "/videos",
     tabs: [
       ["Clips", "/videos"],
+      ["By subject", "/videos/on"],
       ["Search what was said", "/said"],
     ],
   },

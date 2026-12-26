@@ -33,7 +33,7 @@ function leadStory(v: StoryView): string {
   return `<a href="/stories/${esc(v.story.slug)}" class="pho lead${p ? "" : " bare"}">${p ? photoImg(p, "(max-width: 1240px) 100vw, 1180px", true) : ""}<span class="pho-b"><span class="pho-k">${esc(holds(v))}, updated ${esc(entryDate(v.updated))}</span><span class="pho-t">${esc(v.story.title)}</span><span class="pho-s">${esc(v.story.dek)}</span></span></a>`;
 }
 
-function storyRow(v: StoryView): string {
+export function storyRow(v: StoryView): string {
   const p = photoFor(`/articles/${v.story.photo}`);
   return `<a href="/stories/${esc(v.story.slug)}" class="sy-row">${p ? `<span class="sy-i">${photoImg(p, "(max-width: 640px) 104px, 220px")}</span>` : ""}<span class="sy-b"><span class="sy-t">${esc(v.story.title)}</span><span class="sy-d">${esc(v.story.dek)}</span><span class="sy-m">${esc(holds(v))}, ${esc(entryDate(v.updated))}</span></span></a>`;
 }
@@ -92,9 +92,33 @@ export function renderStories(
 
 /** A clip in the same shape as a piece's row. Its class begins "clip-",
  *  which keeps ads off the page (adsAllowed in layout.ts). */
-function clipRow(c: ClipCard): string {
+export function clipRow(c: ClipCard): string {
   const where = c.where.charAt(0).toUpperCase() + c.where.slice(1);
   return `<a href="/clips/${esc(c.id)}" class="clip-entr entr"><span class="ent-c clip-thumb"><img src="/clips/${esc(c.id)}.jpg" alt="" loading="lazy" width="320" height="180">${c.seconds ? `<span class="clip-dur">${runTime(c.seconds)}</span>` : ""}</span><span class="entr-b"><span class="ent-t">${esc(c.title)}</span>${c.dek ? `<span class="ent-s">${esc(c.dek)}</span>` : ""}</span><span class="entr-f"><b>Video</b><span>${esc(where)}</span><span>${esc(entryDate(c.day))}</span></span></a>`;
+}
+
+/** The names a story follows, each a way into what was paid and what was said
+ *  (2026-12-26). */
+function upTo(s: Story): string {
+  const names = (s.follow ?? []).slice(0, 12);
+  if (!names.length) return "";
+  const row = (label: string, to: string, list: Array<[string, string]>) =>
+    list.length
+      ? `<p><b>${label}</b>${list.map(([name, q]) => `<a href="${to}${encodeURIComponent(q)}">${esc(name)}</a>`).join("")}</p>`
+      : "";
+  return `<section class="sec sy-look" aria-labelledby="sy-lk"><div class="sec-h"><h2 id="sy-lk">Look up a name in this story</h2></div>${row(
+    "What Ottawa paid",
+    "/paid?q=",
+    names.flatMap(
+      (n): Array<[string, string]> => (n.paid === "" ? [] : [[n.name, n.paid ?? n.name]]),
+    ),
+  )}${row(
+    "What was said",
+    "/said?q=",
+    names.flatMap(
+      (n): Array<[string, string]> => (n.said === "" ? [] : [[n.name, n.said ?? n.name]]),
+    ),
+  )}</section>`;
 }
 
 /** One statement from each of the first few people quoted in the file. */
@@ -170,7 +194,7 @@ export function renderStory(
       facts: `${holds(v)}, updated ${entryDate(v.updated)}`,
       follow: followLinks("news"),
       after: narrow,
-    })}<div class="entr-list">${rows.map(([, h]) => h).join("")}</div>${said}${
+    })}<div class="entr-list">${rows.map(([, h]) => h).join("")}</div>${said}${upTo(s)}${
       others.length
         ? `<section class="sec" aria-labelledby="sy-oth"><div class="sec-h"><h2 id="sy-oth">Other stories</h2><a href="/stories" class="sec-a">All stories</a></div><div class="sy-rows">${others.map(storyRow).join("")}</div></section>`
         : ""

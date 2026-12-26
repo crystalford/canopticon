@@ -6,6 +6,9 @@
 // URL and works without script. No model, no index service: the passages are
 // split once per isolate from the content store and searched in memory.
 
+import { dayWords } from "../../clips/data";
+import { allCards } from "../../clips/shelf";
+import { onceEach, subjectHref, subjects } from "../../clips/subjects";
 import type { DerivedRow, LibraryItem } from "../content/store";
 import { keyFigures, libraryItems, publicResearch, questions } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
@@ -68,6 +71,7 @@ interface Hit {
   text: string;
   big: boolean;
   sub: string;
+  img?: string;
   pills: Array<{ t: string; pair: Pair }>;
 }
 
@@ -200,7 +204,7 @@ export function renderSearch(query: SearchQuery, opts: { signedIn?: boolean } = 
   const box = `<form class="sbox" role="search" method="get" action="/search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a5e6b" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="search-input" type="search" name="q" value="${esc(q)}" placeholder="A phrase, a figure, a name" aria-label="Search everything on the site" data-search-input${qt ? "" : " autofocus"} />${qt ? '<a href="/search" class="btn sm" style="height:30px;padding:0 10px">Clear</a>' : ""}</form>`;
 
   if (!qt) {
-    const body = `${pageHead({ title: "Search", label: "Search", dek: "Every essay, paper, brief, research document, term and open question, by title and full text. Put a phrase in quotes to match it exactly." })}<div class="s-wrap"><div class="s-col">${box}<section style="margin-top:32px"><h2 style="font-size:15px;font-weight:600;margin:0 0 10px">Try</h2><div class="pills" style="gap:8px">${TRIES.map(
+    const body = `${pageHead({ title: "Search", label: "Search", dek: "Every essay, paper, brief, research document, video, term and open question. Put a phrase in quotes to match it exactly." })}<div class="s-wrap"><div class="s-col">${box}<section style="margin-top:32px"><h2 style="font-size:15px;font-weight:600;margin:0 0 10px">Try</h2><div class="pills" style="gap:8px">${TRIES.map(
       (t) =>
         `<a href="/search?q=${esc(encodeURIComponent(t))}" class="btn sm" style="height:34px;font-size:14px">${esc(t)}</a>`,
     ).join("")}</div></section></div><aside class="s-rail">${topicsHtml()}</aside></div>`;
@@ -277,8 +281,28 @@ export function renderSearch(query: SearchQuery, opts: { signedIn?: boolean } = 
     });
   }
 
+  // The clips, by headline, summary and subject (2026-12-26): they were on the
+  // site and in no search but their own.
+  const videos: Hit[] = onceEach(
+    allCards().filter((c) => has(`${c.title} ${c.dek ?? ""} ${c.story ?? ""}`)),
+  ).map((c) => ({
+    topic: "Videos",
+    href: `/clips/${c.id}`,
+    text: marked(c.title),
+    big: true,
+    sub: c.dek ?? "",
+    img: `/clips/${c.id}.jpg`,
+    pills: [
+      { t: "Video", pair: sand },
+      { t: c.where.charAt(0).toUpperCase() + c.where.slice(1), pair: sand },
+      { t: dayWords(c.day), pair: sand },
+    ],
+  }));
+  const about = subjects().filter((s) => has(s.name));
+
   let groups = [
     { id: "pages", title: "Pages", rows: pages, cap: 8 },
+    { id: "videos", title: "Videos", rows: videos, cap: 6 },
     { id: "passages", title: "Passages in documents", rows: pas, cap: 10 },
     { id: "figures", title: "Key figures", rows: derived(keyFigures(), true), cap: 6 },
     { id: "questions", title: "Questions", rows: derived(questions(), false), cap: 6 },
@@ -327,7 +351,7 @@ export function renderSearch(query: SearchQuery, opts: { signedIn?: boolean } = 
         .slice(0, cap)
         .map(
           (r) =>
-            `<a href="${esc(r.href)}" style="gap:7px"><span class="${r.big ? "s-t" : "s-p"}">${r.text}</span>${r.sub ? `<span class="stack-d">${esc(r.sub)}</span>` : ""}<span class="s-meta">${r.pills
+            `<a href="${esc(r.href)}" style="gap:7px"${r.img ? ' class="clip-hit"' : ""}>${r.img ? `<img src="${esc(r.img)}" alt="" loading="lazy" width="160" height="90">` : ""}<span class="${r.big ? "s-t" : "s-p"}">${r.text}</span>${r.sub ? `<span class="stack-d">${esc(r.sub)}</span>` : ""}<span class="s-meta">${r.pills
               .filter((p) => p.t)
               .map((p, i) => (i ? esc(p.t) : `<b>${esc(p.t)}</b>`))
               .join(", ")}</span></a>`,
@@ -349,7 +373,18 @@ export function renderSearch(query: SearchQuery, opts: { signedIn?: boolean } = 
           .join("")}</div></div>`
       : "";
 
-  const body = `${pageHead({ title: "Search", label: "Search" })}<div class="s-wrap"><div class="s-col">${box}<div role="tablist" aria-label="Show" class="seg s-tabs">${tabs}</div>${
+  // The records this search does not hold, and the subjects by that name.
+  const door = (href: string, name: string, what: string) =>
+    `<a href="${esc(href)}"><b>${esc(name)}</b><span>${esc(what)}</span></a>`;
+  const qe = encodeURIComponent(qt);
+  const doors = `<div class="look-l">${about
+    .slice(0, 2)
+    .map((s) => door(subjectHref(s), s.name, `${s.clips.length} clips on this subject`))
+    .join(
+      "",
+    )}${door(`/said?q=${qe}`, "What was said", `“${qt}” in Question Period and the recordings`)}${door(`/paid?q=${qe}`, "What was paid", `“${qt}” in federal grants and contributions`)}</div>`;
+
+  const body = `${pageHead({ title: "Search", label: "Search" })}<div class="s-wrap"><div class="s-col">${box}<div role="tablist" aria-label="Show" class="seg s-tabs">${tabs}</div>${doors}${
     total
       ? groupsHtml
       : `<div class="lib-empty" style="padding:28px 0">Nothing on the site matches “${esc(qt)}”. Try fewer words, or a single name or number.</div>`

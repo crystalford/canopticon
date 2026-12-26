@@ -196,6 +196,7 @@ function footer(): string {
       ["/checked", "Checked"],
       ["/files", "Story files"],
       ["/videos", "Videos"],
+      ["/videos/on", "Videos by subject"],
       ["/said", "Search what was said"],
     ],
   )}${col("Ideas", [

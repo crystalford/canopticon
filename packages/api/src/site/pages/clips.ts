@@ -30,6 +30,7 @@ import { FED_NOTE } from "../../clips/fed";
 import { NASA_NOTE } from "../../clips/nasa";
 import type { ClipRecord } from "../../clips/record";
 import { clipCardHtml, runTime } from "../../clips/shelf";
+import { storyOfSubject, subjectHref, subjectNamed } from "../../clips/subjects";
 import { UN_NOTE } from "../../clips/un";
 import { UNIFEED_NOTE } from "../../clips/unifeed";
 import { USSEN_NOTE } from "../../clips/ussenate";
@@ -43,6 +44,8 @@ import { recordBackground, recordBefore, recordTop } from "./clip-record";
 import { sourcesSection } from "./clip-sources";
 import { entryGrid } from "./entry";
 import { kindLine } from "./head";
+import { storyLineHtml } from "./stories";
+import { afterClip, subjectChips } from "./subjects";
 
 const SPEAKER_NOTE =
   "House of Commons proceedings, reproduced under the Speaker's permission. This is not an official record; the official record is Hansard.";
@@ -222,8 +225,12 @@ function dayHtml(d: string, rows: ClipRow[]): string {
     .filter(([n]) => n)
     .sort((a, b) => b[1].length - a[1].length || top(b[1]) - top(a[1]));
   const loose = groups.get("") ?? [];
+  const on = (name: string) => {
+    const s = subjectNamed(name);
+    return s ? `<a href="${subjectHref(s)}">${esc(name)}</a>` : esc(name);
+  };
   const shelf = (name: string, ks: Array<{ r: ClipRow; also: ClipRow[] }>) =>
-    `<div class="clip-story"><h3>${esc(name)}</h3><ul class="clip-grid">${ks
+    `<div class="clip-story"><h3>${on(name)}</h3><ul class="clip-grid">${ks
       .sort((a, b) => (rank.get(b.r.id) ?? 0) - (rank.get(a.r.id) ?? 0))
       .map(cardOfKept)
       .join("")}</ul></div>`;
@@ -231,7 +238,7 @@ function dayHtml(d: string, rows: ClipRow[]): string {
     ? (() => {
         const r = leadOf.r;
         const len = lengthOf(r);
-        return `<article class="clip-lead"><video controls playsinline preload="none" poster="/clips/${esc(r.id)}.jpg" src="/clips/${esc(r.id)}.mp4"></video><div class="clip-lead-t"><span class="clip-m">${esc(cap(setting(r)))}${len ? `, ${runTime(len)}` : ""}${r.story ? ` · ${esc(r.story)}` : ""}</span><h3><a href="/clips/${esc(r.id)}">${esc(clipHeadline(r))}</a></h3>${r.dek ? `<p>${esc(r.dek)}</p>` : ""}<a class="clip-lead-more" href="/clips/${esc(r.id)}">The exchange, word for word, and the background</a>${
+        return `<article class="clip-lead"><video controls playsinline preload="none" poster="/clips/${esc(r.id)}.jpg" src="/clips/${esc(r.id)}.mp4"></video><div class="clip-lead-t"><span class="clip-m">${esc(cap(setting(r)))}${len ? `, ${runTime(len)}` : ""}${r.story ? `, on ${on(r.story)}` : ""}</span><h3><a href="/clips/${esc(r.id)}">${esc(clipHeadline(r))}</a></h3>${r.dek ? `<p>${esc(r.dek)}</p>` : ""}<a class="clip-lead-more" href="/clips/${esc(r.id)}">The exchange, word for word, and the background</a>${
           leadOf.also.length
             ? `<span class="clip-also">Also cut: ${leadOf.also.map((a) => `<a href="/clips/${esc(a.id)}">${lengthOf(a) ? runTime(lengthOf(a) as number) : "another length"}</a>`).join(", ")}</span>`
             : ""
@@ -245,22 +252,54 @@ function dayHtml(d: string, rows: ClipRow[]): string {
     )}${loose.length ? shelf(named.length ? "More from the day" : "The day's clips", loose) : ""}</section>`;
 }
 
+/** Whole days of clips, the newest first, until there are enough for a page,
+ *  and the day to go on from. Pure. */
+export function daysOf(
+  rows: ClipRow[],
+  before = "",
+  enough = 36,
+): { rows: ClipRow[]; next: string } {
+  const out: ClipRow[] = [];
+  for (const r of rows) {
+    if (before && r.day >= before) continue;
+    const last = out.at(-1)?.day ?? "";
+    if (out.length >= enough && r.day !== last) return { rows: out, next: last };
+    out.push(r);
+  }
+  return { rows: out, next: "" };
+}
+
 /** The Videos page (2026-12-09, the author: it said "From Parliament" though
  *  the Senate and committees had joined, and was not newest first): a filter
  *  by room, then each day, newest first: its best clip large, the rest by
  *  story, each exchange once. */
 export function renderClips(
   rows: ClipRow[],
-  opts: { signedIn?: boolean; room?: string | undefined } = {},
+  opts: {
+    signedIn?: boolean;
+    room?: string | undefined;
+    /** Only the days before this one: the way to older clips. */
+    before?: string | undefined;
+    /** Words looked for, and the clips that hold them. */
+    q?: string | undefined;
+    found?: ReadonlySet<string> | undefined;
+  } = {},
 ): string {
   const counts = new Map<Room, number>();
   for (const r of rows) for (const x of roomsOf(r)) counts.set(x, (counts.get(x) ?? 0) + 1);
   const room = ROOMS.find((x) => x.id === opts.room && counts.get(x.id))?.id;
   // Kino Casino's clips (kino.ts) show in their own room only: the page
   // opens on the news.
-  const shown = newestFirst(
+  const q = (opts.q ?? "").trim();
+  const inRoom = newestFirst(
     room ? rows.filter((r) => roomsOf(r).includes(room)) : rows.filter((r) => r.source !== "kino"),
   );
+  const before = /^20\d\d-\d\d-\d\d$/.test(opts.before ?? "") ? (opts.before as string) : "";
+  // Whole days until there are enough for a page (2026-12-26): it stopped at
+  // the newest 150 clips, and the older ones could not be reached.
+  const { rows: shown, next } = q
+    ? { rows: inRoom.filter((r) => opts.found?.has(r.id)), next: "" }
+    : daysOf(inRoom, before);
   const rooms = ROOMS.filter((x) => counts.get(x.id));
   const filter =
     rooms.length > 1
@@ -272,7 +311,15 @@ export function renderClips(
           .join("")}</nav>`
       : "";
   const days = [...new Set(shown.map((r) => r.day))];
-  const body_ = days
+  const at = (o: { room?: string | undefined; before?: string }) => {
+    const p = new URLSearchParams();
+    if (o.room) p.set("in", o.room);
+    if (o.before) p.set("before", o.before);
+    const s = p.toString();
+    return `/videos${s ? `?${s}` : ""}`;
+  };
+  const search = `<form class="clip-find" role="search" method="get" action="/videos">${room ? `<input type="hidden" name="in" value="${room}">` : ""}<label class="vh" for="clip-q">Search the videos</label><input id="clip-q" type="search" name="q" value="${esc(q)}" placeholder="A name, a subject or words that were said" enterkeyhint="search"><button type="submit" class="btn">Search</button>${q ? `<a href="${at({ room })}" class="btn quiet">Clear</a>` : ""}</form>`;
+  const days_ = days
     .map((d) =>
       dayHtml(
         d,
@@ -280,6 +327,18 @@ export function renderClips(
       ),
     )
     .join("");
+  const paging =
+    before || next
+      ? `<nav class="clip-pages" aria-label="More days">${before ? `<a href="${at({ room })}" class="btn">Newest clips</a>` : ""}${next ? `<a href="${at({ room, before: next })}" class="btn" rel="next">Older clips</a>` : ""}</nav>`
+      : "";
+  const hits = foldRepeats(shown, rankWithin(shown));
+  const body_ = q
+    ? `<p class="clip-n">${hits.length ? `${hits.length} ${hits.length === 1 ? "clip" : "clips"} with “${esc(q)}”.` : `No clip has “${esc(q)}”.`} <a href="/said?q=${encodeURIComponent(q)}" class="ulink">Search every recording and Question Period</a>.</p><ul class="clip-grid">${newestFirst(
+        hits.map((h) => h.r),
+      )
+        .map((r) => cardOfKept({ r, also: hits.find((h) => h.r === r)?.also ?? [] }))
+        .join("")}</ul>`
+    : days_ + paging;
   const notes = [
     ...(rows.some((r) => r.source === "parlvu") ? [SPEAKER_NOTE] : []),
     ...(rows.some((r) => r.source === "senvu" || roomsOf(r).includes("senate"))
@@ -294,8 +353,8 @@ export function renderClips(
     title: "Videos",
     after: placeTabs("/videos"),
     follow: { rss: "/videos/feed.xml" },
-    dek: 'Clips from Parliament, the Prime Minister, the White House, the United Nations and the other public recordings below, with who spoke, the words as captioned, the background and a link to the full recording. <a href="/said" class="ulink">Search what was said</a> to find who said something.',
-  })}<div class="col-wide">${filter}${
+    dek: "Clips from Parliament, the Prime Minister, the White House, the United Nations and the news, with who spoke and their words in full.",
+  })}<div class="col-wide">${search}${room || q || before ? "" : subjectChips()}${filter}${
     rows.length
       ? body_
       : '<p class="clip-none">The first clip will appear here after the next sitting day.</p>'
@@ -307,7 +366,7 @@ export function renderClips(
     path: "/videos",
     nav: "videos",
     signedIn: opts.signedIn ?? false,
-    noindex: Boolean(opts.room),
+    noindex: Boolean(opts.room || q || before),
     head: `<link rel="alternate" type="application/rss+xml" title="Canopticon videos" href="/videos/feed.xml" />
 <link rel="alternate" type="application/feed+json" title="Canopticon videos" href="/videos/feed.json" />
 <link rel="alternate" type="text/markdown" href="/videos.md" />`,
@@ -352,6 +411,7 @@ export function renderClip(
   } = {},
 ): string {
   const rec = opts.record ?? null;
+  const subject = r.source === "kino" ? null : subjectNamed(r.story);
   const title = clipHeadline(r);
   const src = sourceLink(r);
   const rel = related(r);
@@ -467,10 +527,15 @@ export function renderClip(
                         ? "From Kino Casino"
                         : "From CPAC",
     },
-    cap(where),
+    // Not twice: "From CBC News" and then "CBC News".
+    YT_SOURCES.has(r.source) && ytFrom(r.source).toLowerCase() === where.toLowerCase()
+      ? ""
+      : cap(where),
+    [],
+    subject ? [{ href: subjectHref(subject), name: subject.name }] : [],
   )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>
 <figure class="clip-v"><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4"></video><figcaption>${esc(cap(where))}, ${esc(dayWords(r.day))}${clock ? `, ${esc(clock)}` : ""}${dur ? `. ${runTime(dur)}` : ""}.${src ? ` <a href="${esc(src.href)}" rel="noopener">${esc(src.label)}</a>.` : ""}</figcaption></figure>${clipEmbedControl(r)}
-<div class="rr"><div class="col prose clip-body">
+${r.story ? storyLineHtml(storyOfSubject(r.story)) : ""}<div class="rr"><div class="col prose clip-body">
 ${rec ? recordTop(rec) : ""}<h2>The exchange</h2>
 <ol class="clip-ex">${ex}</ol>
 ${rec ? recordBefore(rec) : ""}${recordCards(r)}
@@ -481,7 +546,7 @@ ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${e
 <h2>Source</h2>
 <p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
 <p class="clip-src">${r.source === "kino" ? esc(KINO_NOTE) : yt ? esc(ytNote(r.source)) : us ? esc(USSEN_NOTE) : ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
-</div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div></article>`;
+</div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div>${r.source === "kino" ? "" : afterClip(r.id, r.story)}</article>`;
   return shell({
     title,
     description: r.dek ?? (r.quote ? `“${r.quote}”` : title),

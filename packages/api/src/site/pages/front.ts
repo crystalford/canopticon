@@ -27,6 +27,7 @@ import { HERO_PHOTOS, type Hero, heroFor, heroNear } from "../heroes";
 import { SITE_LINE, esc, shell } from "../layout";
 import { inline } from "../md";
 import { photoFor, photoImg } from "../photos";
+import { allStories } from "../stories";
 import { termMark } from "../term-mark";
 import { shortDate, topicSlug } from "../theme";
 import { PLACE_LIST, type PlaceId } from "../types";
@@ -42,6 +43,8 @@ import {
   entryOfTheory,
 } from "./entry";
 import { newsEntries } from "./news";
+import { storyRow } from "./stories";
+import { subjectChips } from "./subjects";
 
 /** A row of cards. On a phone it scrolls sideways, one card and the edge of
  *  the next in view, so three cards cost one card's height. */
@@ -117,7 +120,15 @@ function videoSection(list: ClipCard[]): string {
         `<a href="/clips/${esc(c.id)}" class="clip-fp sm">${still(c, 160, 90)}<span class="clip-fp-b"><span class="clip-t">${esc(c.title)}</span><span class="clip-m">${meta(c)}</span></span></a>`,
     )
     .join("");
-  return `<section class="sec fp-video" aria-labelledby="fp-video"><div class="sec-h fp-sh"><h2 id="fp-video">Video</h2><a href="/videos" class="sec-a">All videos</a></div><div class="fp-v"><a href="/clips/${esc(top.id)}" class="clip-fp big">${still(top, 640, 360)}<span class="clip-fp-b"><span class="clip-t">${esc(top.title)}</span><span class="clip-m">${meta(top)}</span>${top.dek ? `<span class="clip-q">${esc(top.dek)}</span>` : ""}</span></a><div class="fp-v-s">${more}</div></div></section>`;
+  return `<section class="sec fp-video" aria-labelledby="fp-video"><div class="sec-h fp-sh"><h2 id="fp-video">Video</h2><a href="/videos" class="sec-a">All videos</a></div><div class="fp-v"><a href="/clips/${esc(top.id)}" class="clip-fp big">${still(top, 640, 360)}<span class="clip-fp-b"><span class="clip-t">${esc(top.title)}</span><span class="clip-m">${meta(top)}</span>${top.dek ? `<span class="clip-q">${esc(top.dek)}</span>` : ""}</span></a><div class="fp-v-s">${more}</div></div>${subjectChips(6)}</section>`;
+}
+
+/** What is being followed (2026-12-26): the front page led to single pieces
+ *  and never to the stories they belong to. */
+function storiesSection(): string {
+  const list = allStories().slice(0, 4);
+  if (!list.length) return "";
+  return `<section class="sec fp-stories" aria-labelledby="fs-h"><div class="sec-h fp-sh"><h2 id="fs-h">Stories being followed</h2><a href="/stories" class="sec-a">All stories</a></div><div class="sy-rows">${list.map(storyRow).join("")}</div></section>`;
 }
 
 const KINDS = ["essay", "brief", "theory", "method", "proposal", "report"];
@@ -145,7 +156,7 @@ function topSection(): { html: string; shown: Set<string> } {
   const all = [...(lead ? [lead] : []), ...rest];
   if (!all.length) return { html: "", shown: new Set() };
   return {
-    html: `<section class="fp-top" aria-labelledby="fp-new"><div class="sec-h fp-sh"><h2 id="fp-new">${heading}</h2><a href="/stories" class="sec-a">All stories</a></div>${lead ? photoCard(lead, true) : ""}<div class="pho-row">${rest.map((e) => photoCard(e)).join("")}</div></section>`,
+    html: `<section class="fp-top" aria-labelledby="fp-new"><div class="sec-h fp-sh"><h2 id="fp-new">${heading}</h2><a href="/news" class="sec-a">All news</a></div>${lead ? photoCard(lead, true) : ""}<div class="pho-row">${rest.map((e) => photoCard(e)).join("")}</div></section>`,
     shown: new Set(all.map((e) => e.route)),
   };
 }
@@ -342,7 +353,7 @@ export function renderFront(opts: { signedIn?: boolean; hero?: Hero } = {}): str
       const shown = new Set(top.shown);
       const l = latest(shown);
       for (const r of l.shown) shown.add(r);
-      return `${masthead(opts.hero ?? heroFor())}${top.html}${videoSection(recentClips(4))}${l.html}${theoriesSection(theories, shown)}${methodsSection(shown)}${chainSection()}${essaysSection(shown)}${collectionsSection()}${placesSection()}${wordsSection()}`;
+      return `${masthead(opts.hero ?? heroFor())}${top.html}${videoSection(recentClips(4))}${storiesSection()}${l.html}${theoriesSection(theories, shown)}${methodsSection(shown)}${chainSection()}${essaysSection(shown)}${collectionsSection()}${placesSection()}${wordsSection()}`;
     })(),
   });
 }
