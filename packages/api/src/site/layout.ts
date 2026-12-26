@@ -166,7 +166,7 @@ function header(a: ShellArgs): string {
   // Follow sits in the top bar on every page (2026-12-02): the signup is the
   // site's one ask. The author's own pages show Admin there instead.
   const follow = a.signedIn ? "" : `<a href="/follow" class="hd-follow"${cur("follow")}>Follow</a>`;
-  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">${markThemed(22)}<span class="wm-w">canopticon</span></a><nav aria-label="Primary" class="nav">${PLACE_LIST.map((p) => `<a href="${p.path}"${placeOf(a.nav)?.id === p.id ? ' aria-current="page"' : ""}>${p.name}</a>`).join("")}</nav><a href="/search" class="hd-search"${cur("search")}>Search</a>${follow}<button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
+  return `<div class="hd${a.app ? " wide" : ""}"><header class="hd-in"><a href="/" class="wm">${markThemed(36)}<span class="vh">Canopticon</span></a><nav aria-label="Primary" class="nav">${PLACE_LIST.map((p) => `<a href="${p.path}"${placeOf(a.nav)?.id === p.id ? ' aria-current="page"' : ""}>${p.name}</a>`).join("")}</nav><a href="/search" class="hd-search"${cur("search")}>Search</a>${follow}<button type="button" class="theme-t" data-theme-toggle hidden><span class="vh">Dark theme</span></button>${admin}</header>${
     a.progress ? '<div class="rp"><div id="read-progress"></div></div>' : ""
   }</div>`;
 }

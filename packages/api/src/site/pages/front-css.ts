@@ -8,7 +8,7 @@ html:has(.hero), body:has(.hero) { background: var(--ground); }
 body:has(.hero) .hd { --ink: #eef0f3; --ink-2: #a6abb6; --muted: #b6bac4; --card: #17191f; --paper: #0b0c0f; --tint: #1b1e25; --rule: #272b33; --rule-2: #3b4049; --hair: #23262e; --cobalt: #8aa6ff; --cobalt-line: #2e3a63; color: var(--ink); background: #05070c; backdrop-filter: none; -webkit-backdrop-filter: none; }
 body:has(.hero) .hd-in { border-bottom-color: transparent; }
 /* Quiet, so the sentence is the brightest thing on the screen. */
-body:has(.hero) .hd .wm, body:has(.hero) .hd .hd-follow { background: var(--card); color: var(--ink); }
+body:has(.hero) .hd .hd-follow { background: var(--card); color: var(--ink); }
 body:has(.hero) .hd .mk .mk-bg { fill: var(--ink); }
 body:has(.hero) .hd .mk .mk-fg { fill: var(--card); }
 body:has(.hero) .hd .hd-follow:hover { background: var(--rule); }

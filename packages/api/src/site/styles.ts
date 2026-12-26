@@ -1531,10 +1531,12 @@ a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outli
   .adm-ev { grid-template-columns: minmax(0, 1fr) auto; }
   .adm-ev-k { display: none; }
 }
-.wm { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 11px; background: var(--ink); color: var(--card); font-weight: 700; font-size: var(--t-md); line-height: 1; letter-spacing: -.03em; white-space: nowrap; }
-/* The logomark (site/mark.ts) takes the page's colours, so the button
-   inverts with dark mode: a black button and white tile by day. */
-.wm:hover, .ft-wm:hover { color: var(--card); }
+/* The bar wears the c alone (2026-12-26, the author's ask); the name is in the
+   footer. An ink tile with a paper c, which inverts with dark mode. */
+.wm { position: relative; display: inline-flex; flex: none; border-radius: 9px; line-height: 0; }
+.wm .mk .mk-bg { fill: var(--ink); }
+.wm .mk .mk-fg { fill: var(--card); }
+.ft-wm:hover { color: var(--card); }
 .mk { display: block; flex: none; }
 /* A coined word's mark (term-mark.ts): an ink tile with paper letters, so it
    inverts with dark mode like the logomark's button; the stop keeps its colour. */

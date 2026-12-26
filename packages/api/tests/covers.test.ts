@@ -172,10 +172,10 @@ describe("the entry on the front page", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("wears the logomark beside the wordmark, and the favicon is the same drawing", async () => {
+  it("wears the logomark alone in the bar, named for a screen reader, and the favicon is the same drawing", async () => {
     const html = await (await app.fetch(new Request("http://test/"), env)).text();
     expect(html).toMatch(
-      /<a href="\/" class="wm"><svg class="mk"[\s\S]*?<span class="wm-w">canopticon<\/span><\/a>/,
+      /<a href="\/" class="wm"><svg class="mk"[^\n]*?<\/svg><span class="vh">Canopticon<\/span><\/a>/,
     );
     const fav = await (await app.fetch(new Request("http://test/favicon.svg"), env)).text();
     expect(fav).toBe(markFile(true));

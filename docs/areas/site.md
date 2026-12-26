@@ -9,6 +9,10 @@ Structure and design of what readers see: the sections and the Library, the fron
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The bar wears the c alone** (2026-12-26, the author: "can you change the
+  logo? … maybe just to the C, like without the canopticon"; `site/layout.ts`,
+  `.wm` in `site/styles.ts`): an ink tile, on the site and in Admin. The name
+  stays in the footer, and in the bar for a screen reader.
 - **Search federal payments** (2026-12-25; `/paid`, in the Library's tabs and the footer): the payments search opened to everyone, and `/said` and `/paid` now point to each other. The entry is in `records-desk.md`.
 
 - **Four places: Stories, Ideas, Videos, Library** (2026-12-24; the author: the site is "a little bit scrambled … I think the navigation needs to be changed, you know, like that was kind of the old structure", and of the mock, "Go ahead, looks great"; `PLACE_LIST`, `placeOf` and `placeTabs` in `site/types.ts`, `header` and `footer` in `site/layout.ts`, `site/stories.ts`, `site/pages/stories.ts`, `site/pages/ideas.ts`, `libraryWays` in `site/pages/library.ts`, `placesSection` in `site/pages/front.ts`, `content/stories.json`, `tests/stories.test.ts`, `tests/structure.test.ts`). The top bar had sorted pages by what type of document they are, with about 25 more links in a Library menu; both are gone. **Every older list page keeps its address and is now a tab of its place**: Stories (All stories, News, Checked), Ideas (All ideas, Theories, Essays, Methods, Proposals, Probes, Lexicon), Videos (Clips, Search what was said), Library (Everything, Research, Open questions, Tags). The path above a heading, the footer, the not-found page, About and the front page's "What's here" follow the same four.
