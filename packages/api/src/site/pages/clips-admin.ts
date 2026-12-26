@@ -986,8 +986,12 @@ function candidateRow(r: ClipRow): string {
   return `<li class="cd"><div class="cd-main"><div class="cd-h"><strong>${esc(r.speaker?.replace(/\s*\([^)]*\)\s*$/, "") ?? "Speaker not named")}</strong>${r.party ? `<span class="adm-k">${esc(r.party)}</span>` : ""}<span class="adm-k">${esc(setting(r).replace(/^the /, "The "))}, ${mmss(r.start_s)}, about ${Math.round(r.end_s - r.start_s)} s</span></div><p class="cd-q">“${esc(r.quote ?? r.text.slice(0, 200))}”</p><p class="cd-why">${esc(list(r.reasons).join("; "))}</p></div><div class="cd-side"><span class="cd-score" title="Score by rule">${r.score.toFixed(1)}</span><form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/choose">Cut this one</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form></div></li>`;
 }
 
-/** The clipper's connections (Claude, Apify, X), shown on Settings. */
-export function clipConnections(a: Pick<ClipsAdminArgs, "claude" | "apify" | "x">): string {
+/** The clipper's connections (Apify and X), each opened from its row on
+ *  Accounts. */
+export function clipConnections(a: Pick<ClipsAdminArgs, "apify" | "x">): {
+  apify: string;
+  x: string;
+} {
   const apify = a.apify
     ? `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>Apify</strong> token ending ${esc(a.apify)}</span><form method="post" action="/op/admin/clips/keys/drop"><input type="hidden" name="name" value="apify_token"><button type="submit" class="btn sm ghost">Remove</button></form></li>`
     : `<li class="sh-acc"><span class="cl-mark" aria-hidden="true">–</span><details class="sh-con"><summary><strong>Apify</strong> is not connected, so CPAC is skipped. <span class="ulink">Connect it</span></summary><p class="cl-p">In Apify, open <strong>Settings → API &amp; Integrations</strong> and copy your personal API token. CPAC transcripts cost about half a cent to two and a half cents a video, and video about $0.008 a minute; the clipper stops for the day at $1.</p><form method="post" action="/op/admin/clips/keys/apify" class="cl-keyform" autocomplete="off"><input name="token" type="text" placeholder="apify_api_…" required spellcheck="false" autocomplete="one-time-code" data-1p-ignore data-lpignore="true"><button type="submit" class="btn primary">Connect and test</button></form></details></li>`;
@@ -1003,7 +1007,8 @@ export function clipConnections(a: Pick<ClipsAdminArgs, "claude" | "apify" | "x"
 <li>Add a few dollars of credit in the console's billing. A post costs about 1.5 cents.</li>
 </ol>
 <form method="post" action="/op/admin/clips/x/start" class="cl-keyform" autocomplete="off"><input name="clientId" type="text" placeholder="OAuth 2.0 Client ID" required spellcheck="false" autocomplete="one-time-code" data-1p-ignore data-lpignore="true"><input name="clientSecret" type="text" placeholder="OAuth 2.0 Client Secret" required spellcheck="false" autocomplete="one-time-code" data-1p-ignore data-lpignore="true"><button type="submit" class="btn primary">Connect X</button></form></details></li>`;
-  return `<ul class="sh-accs"><li class="sh-acc"><span class="cl-mark${a.claude ? " on" : ""}" aria-hidden="true">${a.claude ? "✓" : "–"}</span><span class="sh-acc-n"><strong>Claude</strong> ${a.claude ? "reads each Question Period and plans the cuts" : 'is not connected; connect it on <a href="/admin/claude" class="ulink">the Claude page</a>'}</span></li>${apify}${x}</ul>`;
+  const ul = (li: string) => `<ul class="sh-accs">${li}</ul>`;
+  return { apify: ul(apify), x: ul(x) };
 }
 
 /** Where a recording came from, for the Today card ("the Senate Banking committee"). */

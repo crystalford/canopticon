@@ -187,7 +187,7 @@ describe("the Sources page", () => {
     expect(html).toContain("19 of 20");
     expect(html).toContain("Home downloader: 0 waiting, 0 downloaded, 1 failed this week");
     expect(whenWords(null)).toBe("not yet");
-    expect(html).toContain("Story radar");
+    expect(html).toContain("Stories several sources are on");
     expect(html).toContain("3 sources · 6 cuts, 1 planned · best 8");
     expect(html).toContain("Which sources earn their place");
     expect(html).toContain("Reads up to 5 a day; posts at 7 out of 10 and up (set here).");
