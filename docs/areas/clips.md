@@ -20,6 +20,10 @@ New entries go here, newest first: the date, what changed, where the code is, an
   that. Lookups wait behind anything he has asked for (`runJobs`). Haiku 5.5 does
   the searching, at a twentieth of Sonnet's price, with Sonnet if it finds
   nothing. `&writer=opus` has Opus write one.
+  Reading the first 26 by eye found the figure check too strict: it could not
+  read "$2.3-billion" or a table given in millions, so good sentences were lost
+  and a bare verdict was left. Both are read now (`looseFigures`), and a claim is
+  kept only with a sentence on what the sources show.
 
 - **Sorting in reach, a Filters panel, and dates on the clips waiting to be
   cut** (2026-12-26, the author: "can i sort by like score and such there should

@@ -177,6 +177,7 @@ describe("the exchange", () => {
     const known = "Mark Carney on the advice. Anderson asked.";
     expect(knownName("Mark Carney", known)).toBe("Mark Carney");
     expect(knownName("Anderson Cooper", known)).toBe("Speaker");
+    expect(knownName("King Charles III", "King Charles on AI")).toBe("King Charles III");
     expect(knownName("the interviewer", known)).toBe("The interviewer");
   });
 });
@@ -214,7 +215,7 @@ describe("what was found", () => {
     expect(JSON.stringify(f.calls[1]?.messages)).not.toContain("youtube.com");
   });
 
-  it("says no source was found when nothing it quotes is there", async () => {
+  it("leaves a claim out when nothing it quotes is there", async () => {
     const w = structuredClone(WROTE);
     w.claims[0] = {
       n: 1,
@@ -226,7 +227,8 @@ describe("what was found", () => {
       stream: fake([READ, w]).stream,
       look,
     });
-    expect(record.claims[0]).toMatchObject({ standing: "none", says: "", passages: [] });
+    expect(record.claims).toEqual([]);
+    expect(record.looked.why?.join(" ")).toContain("nothing to show for it");
   });
 
   it("takes the parts of a long page nearest the claim", () => {
@@ -324,7 +326,7 @@ describe("which pages are read", () => {
   });
 });
 
-it("leaves out a remark put as a question, and a passage under a claim nothing settles", async () => {
+it("leaves out a remark put as a question, and a claim with no explanation", async () => {
   const r = (await clipById(env, ID)) as ClipRow;
   const { record } = await buildRecord(env, r, {
     stream: fake([
@@ -345,7 +347,7 @@ it("leaves out a remark put as a question, and a passage under a claim nothing s
     look,
   });
   expect(record.asked).toEqual([]);
-  expect(record.claims[0]).toMatchObject({ standing: "none", passages: [] });
+  expect(record.claims).toEqual([]);
 });
 
 it("reads a title that came with its HTML marks", () => {
@@ -383,4 +385,63 @@ it("lines up the best clips nobody has looked behind, and the ones to read", asy
   await keep("cccccccccccccccc");
   expect(await nextToRead(env, "bbbbbbbbbbbbbbbb")).toEqual({ next: "cccccccccccccccc", left: 1 });
   expect(await nextToRead(env, "cccccccccccccccc")).toEqual({ next: "bbbbbbbbbbbbbbbb", left: 1 });
+});
+
+it("shows no verdict without its sentence, whenever it was kept", async () => {
+  const r = (await clipById(env, ID)) as ClipRow;
+  const record = {
+    turns: [],
+    claims: [
+      { who: "A", quote: "One.", standing: "none", says: "", passages: [] },
+      {
+        who: "B",
+        quote: "Two.",
+        standing: "backed",
+        says: "The clerk gives 415.",
+        passages: [{ quote: "| Total | 415 | 5 |", title: "Roll call", url: "https://x.gov/1" }],
+      },
+    ],
+    asked: [],
+    before: [],
+    background: [],
+    money: null,
+    on: "2026-12-26",
+    looked: { pages: 1, house: 0, video: 0, facts: 0, dropped: 0 },
+  } as never;
+  const html = renderClip(r, { record });
+  expect(html).not.toContain("No source found for it");
+  expect(html).toContain("“Total, 415, 5”");
+  expect(clipMarkdown(r, record)).not.toContain("One.");
+});
+
+it("reads a table's row as a line, and matches it in the source", async () => {
+  const r = (await clipById(env, ID)) as ClipRow;
+  const { record } = await buildRecord(env, r, {
+    stream: fake([
+      READ,
+      {
+        claims: [
+          {
+            n: 1,
+            standing: "differs",
+            says: "The bureau gives $48.3 billion for 2025.",
+            passages: [{ source: 1, quote: "| TOTAL 2025 | 333,619.7 | \\-48,302.3 |" }],
+          },
+        ],
+        before: [],
+        background: [],
+      },
+    ]).stream,
+    look: {
+      search: async () => [
+        { title: "Report", url: "https://centre.example/report", description: "" },
+      ],
+      read: async (_e: Env, url: string) => ({
+        url,
+        title: "Trade in goods",
+        text: "In millions of dollars.\n\n| TOTAL 2025 | 333,619.7 | \\-48,302.3 |",
+      }),
+    } as never,
+  });
+  expect(record.claims[0]?.passages[0]?.quote).toBe("TOTAL 2025, 333,619.7, -48,302.3");
 });

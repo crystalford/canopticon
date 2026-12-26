@@ -86,7 +86,7 @@ export interface KeptRecord {
 }
 
 /** About what one costs, for the button. */
-export const RECORD_CENTS = 25;
+export const RECORD_CENTS = 15;
 const READER = { model: SONNET, price: SONNET_PRICE, effort: "medium" as const };
 /** Who writes what was found: Sonnet, or Opus at twice the price. */
 export type Writer = "sonnet" | "opus";
@@ -104,7 +104,9 @@ const one1 = (s: unknown) =>
 /** Text as it is compared: one kind of quotation mark, dash and space. */
 export const plain = (s: string): string =>
   s
+    .replace(/\\(?=[^\w\s])/g, "")
     .replace(/[*`_]/g, "")
+    .replace(/\s*\|\s*/g, " ")
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
     .replace(/[–—]/g, "-")
@@ -150,7 +152,11 @@ const ROLES =
 export function knownName(who: string, known: string): string {
   const w = one1(who);
   if (ROLES.test(w)) return w.charAt(0).toUpperCase() + w.slice(1);
-  const last = w.match(/[\p{L}'’-]{2,}/gu)?.at(-1);
+  // "King Charles III" is known by "Charles".
+  const last = w
+    .match(/[\p{L}'’-]{2,}/gu)
+    ?.filter((x) => !/^(I{2,3}|IV|VI{0,3}|IX|Jr|Sr)$/.test(x))
+    .at(-1);
   return last && plain(known).includes(plain(last)) ? w : "Speaker";
 }
 
@@ -655,9 +661,17 @@ export async function buildRecord(
     const s = g.sources[Number(x.source) - 1];
     // Without the marks a page's own emphasis leaves.
     const quote = one1(x.quote)
+      .replace(/\\(?=[^\w\s])/g, "")
       .replace(/[*_`]/g, "")
+      // A row of a table, as a line that can be read.
+      .replace(/^[\s|]+|[\s|]+$/g, "")
+      .replace(/\s*\|\s*/g, ", ")
       .replace(/^["“]|["”]$/g, "");
-    if (!s || quote.length < 12 || !plain(s.text).includes(plain(quote))) {
+    if (
+      !s ||
+      quote.length < 12 ||
+      !plain(s.text).includes(plain(one1(x.quote).replace(/^["“]|["”]$/g, "")))
+    ) {
       drop("Not in the source word for word", quote);
       return null;
     }
@@ -682,28 +696,28 @@ export async function buildRecord(
   const answers = new Map(listAt(wrote.input, "claims").map((c) => [Number(c.n), c]));
   const record: ClipRecord = {
     turns,
-    claims: claims.map((c, i) => {
+    // A claim is shown with a sentence on what the sources show, or not at all
+    // (2026-12-26): a verdict alone, or "No source found" with nothing after it,
+    // reads as a judgement nobody explained.
+    claims: claims.flatMap((c, i) => {
       const a = answers.get(i + 1);
       const passages = (Array.isArray(a?.passages) ? (a.passages as unknown[]) : [])
         .map((x) => found(x as Record<string, unknown>))
         .filter((x): x is Passage => !!x)
         .slice(0, 2);
-      let standing = (["backed", "partly", "differs", "none"] as const).find(
+      const standing = (["backed", "partly", "differs", "none"] as const).find(
         (s) => s === a?.standing,
       );
-      let says = one1(a?.says);
-      if (!passages.length) {
-        standing = "none";
-        says = "";
-      } else if (!backs(says, passages, c.quote)) {
-        drop("A figure not in its source", says);
-        // The passages stand by themselves; the sentence about them does not.
-        says = "";
+      const says = one1(a?.says);
+      if (!standing || !says || !passages.length) {
+        drop("A claim with nothing to show for it", c.quote);
+        return [];
       }
-      // A passage under a claim nothing settles has to come with why it is
-      // there, or it is only a passage about the same subject.
-      const kept = (standing ?? "none") === "none" && !says ? [] : passages;
-      return { who: c.who, quote: c.quote, standing: standing ?? "none", says, passages: kept };
+      if (!backs(says, passages, c.quote)) {
+        drop("A figure not in its source", says);
+        return [];
+      }
+      return [{ who: c.who, quote: c.quote, standing, says, passages }];
     }),
     asked,
     before: listAt(wrote.input, "before")

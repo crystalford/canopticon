@@ -18,7 +18,16 @@ const from = (p: Passage): string => {
 };
 const link = (p: Passage, words = from(p)) =>
   p.url ? `<a href="${esc(p.url)}" class="ulink" rel="noopener">${esc(words)}</a>` : esc(words);
-const quoted = (p: Passage) => `<li>“${esc(p.quote)}”<span>${link(p)}</span></li>`;
+/** A row of a table kept with its marks, as a line that can be read. */
+const line = (q: string) =>
+  q
+    .replace(/\\(?=[^\w\s])/g, "")
+    .replace(/^[\s|]+|[\s|]+$/g, "")
+    .replace(/\s*\|\s*/g, ", ");
+/** Claims with a sentence on what the sources show. One kept before that was
+ *  required (record.ts) is not shown as a bare verdict. */
+const told = (r: ClipRecord) => r.claims.filter((c) => c.says);
+const quoted = (p: Passage) => `<li>“${esc(line(p.quote))}”<span>${link(p)}</span></li>`;
 const money = (n: number) =>
   n >= 1e9
     ? `$${(n / 1e9).toFixed(1)} billion`
@@ -44,7 +53,7 @@ export function readingBar(a: {
 
 /** What stands right under the video: the claims, then the questions. */
 export function recordTop(r: ClipRecord): string {
-  const claims = r.claims
+  const claims = told(r)
     .map(
       (c) =>
         `<li class="cr-c"><blockquote>“${esc(c.quote)}”<cite>${esc(c.who)}</cite></blockquote><p class="cr-s ${c.standing}">${esc(STANDING_WORDS[c.standing])}</p>${c.says ? `<p class="cr-w">${esc(c.says)}</p>` : ""}${c.passages.length ? `<ul class="cr-q">${c.passages.map(quoted).join("")}</ul>` : ""}</li>`,
@@ -86,11 +95,11 @@ export function recordBackground(r: ClipRecord): string {
 export function recordMarkdown(r: ClipRecord): string[] {
   const src = (p: Passage) => (p.url ? `[${from(p)}](${p.url})` : from(p));
   return [
-    ...(r.claims.length
+    ...(told(r).length
       ? [
           "## The claims, and what the sources show",
           "",
-          ...r.claims.flatMap((c) => [
+          ...told(r).flatMap((c) => [
             `- **${c.who}:** "${c.quote}" ${STANDING_WORDS[c.standing]}.${c.says ? ` ${c.says}` : ""}`,
             ...c.passages.map((p) => `  - "${p.quote}" ${src(p)}`),
           ]),

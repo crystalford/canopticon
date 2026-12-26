@@ -279,11 +279,12 @@ const backing = (ns: number[], notes: Note[]): Backing[] =>
 const UNIT: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 };
 /** Each figure with its size and the step its last digit stands for: "$1.2
  *  billion" is 1.2e9, give or take half of 0.1e9. Years and small whole numbers
- *  are left out, as figuresIn leaves them out. */
+ *  are left out, as figuresIn leaves them out. "$2.3-billion" is the same as
+ *  "$2.3 billion": most Canadian outlets write the hyphen. */
 function sizes(text: string): Array<{ said: string; at: number; half: number }> {
   return [
     ...text.matchAll(
-      /(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?:\s*(thousand|million|billion|trillion)\b|\s*(%|per ?cent))?/gi,
+      /(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?:[\s-]*(thousand|million|billion|trillion)\b|\s*(%|per ?cent))?/gi,
     ),
   ].flatMap((m) => {
     const whole = Number((m[1] ?? "").replace(/,/g, ""));
@@ -302,8 +303,16 @@ function sizes(text: string): Array<{ said: string; at: number; half: number }> 
  *  total the facts only add up to is caught too: nobody has checked the sum. */
 export function looseFigures(sentence: string, facts: Backing[]): string[] {
   const have = sizes(facts.map((f) => `${f.claim} ${f.quote}`).join(" . "));
+  // A table gives its numbers in thousands or millions and says so at its head:
+  // "48,302.3" is $48.3 billion. Only a number exact enough to be nothing else.
+  const scaled = have.flatMap((h) =>
+    !/[a-z%]/i.test(h.said) && h.said.replace(/\D/g, "").replace(/0+$/, "").length >= 4
+      ? [h.at * 1e3, h.at * 1e6]
+      : [],
+  );
   return sizes(sentence)
     .filter((s) => !have.some((h) => Math.abs(h.at - s.at) <= s.half))
+    .filter((s) => !/[a-z]/i.test(s.said) || !scaled.some((at) => Math.abs(at - s.at) <= s.half))
     .map((s) => s.said);
 }
 
