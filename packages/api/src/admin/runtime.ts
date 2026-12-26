@@ -2059,6 +2059,26 @@ app.get("/clips/all", async (c) => {
     .all();
   return c.json({ ok: true, since, n: results.length, clips: results });
 });
+// The Clips list, checked live: what the filters count and how long it takes.
+// Numbers only (2026-12-26, clips/board.ts).
+app.get("/clips/board", async (c) => {
+  const B = await import("../clips/board.ts");
+  const t0 = Date.now();
+  const q = B.readQuery((k) => c.req.query(k));
+  const b = await B.board(c.env, q, { talk: new Set(), open: new Set() });
+  return c.json({
+    ok: true,
+    ms: Date.now() - t0,
+    every: b.every,
+    total: b.total,
+    rows: b.rows.length,
+    places: b.places,
+    chips: b.chips,
+    days: b.days.map((d) => `${d.n}/${d.out}`).join(" "),
+    from: b.from,
+    toUpload: await B.toUpload(c.env),
+  });
+});
 app.get("/clips", async (c) => {
   const { adminClips } = await import("../clips/data.ts");
   const { ottawaDay } = await import("../clips/watch.ts");
