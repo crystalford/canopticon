@@ -18,7 +18,7 @@ import type {
 import { keptAt } from "../../clips/yt-insights";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
-import { publishedBack } from "./clips-tabs";
+import { clipsTabs } from "./clips-tabs";
 import { OPEN_AT_HASH, rowFold, rowGroup, rowOf } from "./rows";
 
 export interface YouTubePage {
@@ -355,10 +355,10 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     ].filter(Boolean),
     "It reads again with the full check, at most every six hours.",
   );
-  const body = `${publishedBack()}${adminHead(
+  const body = `${adminHead(
     "YouTube",
     a.lastRead
-      ? `Last read ${esc(a.lastRead)}, Ottawa time.`
+      ? `Last read ${esc(a.lastRead)}${clipsTabs("youtube")}, Ottawa time.`
       : "How long people watch your clips, and what they are watching elsewhere.",
     readBtn,
   )}${note}${look}${review}${top}${more}<script>${OPEN_AT_HASH}</script>`;
@@ -370,6 +370,6 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("published", body),
+    body: adminFrame("clips", body),
   });
 }

@@ -8,6 +8,8 @@ import { on as isOn } from "../../addons/state";
 import { esc } from "../layout";
 
 export type ClipsTab =
+  | "clips"
+  | "youtube"
   | "library"
   | "search"
   | "records"
@@ -33,38 +35,44 @@ type Tab = {
   holds?: ClipsTab[];
 };
 
-export const TAB_GROUPS: Record<"stories" | "search" | "published" | "settings", Tab[]> = {
-  stories: [
-    { id: "stories", label: "Stories", href: "/admin/clips/stories" },
-    { id: "events", label: "Coming up", href: "/admin/clips/events", of: ["events"] },
-    // Pieces, videos, ideas and practice, in one place (2026-12-25).
-    {
-      id: "making",
-      label: "Making",
-      href: "/admin/making",
-      of: ["pieces", "research", "videos", "commentary", "practice"],
-      holds: ["essays", "productions", "practice"],
-    },
-  ],
-  search: [
-    { id: "search", label: "Everything", href: "/admin/search" },
-    { id: "records", label: "What was paid", href: "/admin/records", of: ["payments"] },
-    {
-      id: "library",
-      label: "What was said",
-      href: "/admin/clips/library",
-      of: ["recordings", "hansard"],
-    },
-  ],
-  // One page since step 6; the ones it opens lead back to it.
-  published: [{ id: "published", label: "Published", href: "/admin/published" }],
-  settings: [
-    { id: "addons", label: "Add-ons", href: "/admin/add-ons" },
-    { id: "connections", label: "Accounts", href: "/admin/settings" },
-    { id: "sources", label: "Clip sources", href: "/admin/clips/sources", of: ["clips"] },
-    { id: "brand", label: "Brand", href: "/admin/brand" },
-  ],
-};
+export const TAB_GROUPS: Record<"stories" | "clips" | "search" | "published" | "settings", Tab[]> =
+  {
+    stories: [
+      { id: "stories", label: "Stories", href: "/admin/clips/stories" },
+      { id: "events", label: "Coming up", href: "/admin/clips/events", of: ["events"] },
+      // Pieces, videos, ideas and practice, in one place (2026-12-25).
+      {
+        id: "making",
+        label: "Making",
+        href: "/admin/making",
+        of: ["pieces", "research", "videos", "commentary", "practice"],
+        holds: ["essays", "productions", "practice"],
+      },
+    ],
+    // A place of its own since 2026-12-26 (it had been inside Published).
+    clips: [
+      { id: "clips", label: "All clips", href: "/admin/clips" },
+      { id: "youtube", label: "YouTube", href: "/admin/clips/youtube", of: ["social"] },
+      { id: "sources", label: "Clip sources", href: "/admin/clips/sources", of: ["clips"] },
+    ],
+    search: [
+      { id: "search", label: "Everything", href: "/admin/search" },
+      { id: "records", label: "What was paid", href: "/admin/records", of: ["payments"] },
+      {
+        id: "library",
+        label: "What was said",
+        href: "/admin/clips/library",
+        of: ["recordings", "hansard"],
+      },
+    ],
+    // One page since step 6; the ones it opens lead back to it.
+    published: [{ id: "published", label: "Published", href: "/admin/published" }],
+    settings: [
+      { id: "addons", label: "Add-ons", href: "/admin/add-ons" },
+      { id: "connections", label: "Accounts", href: "/admin/settings" },
+      { id: "brand", label: "Brand", href: "/admin/brand" },
+    ],
+  };
 
 const shown = (t: Tab) => !t.of || t.of.some(isOn);
 /** What was said opens on the part that is on. */

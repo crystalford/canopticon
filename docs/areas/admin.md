@@ -9,6 +9,12 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Clips is a place in the side menu** (2026-12-26, the author: "can you just
+  make a side nav for clips"; `site/pages/admin-frame.ts`, `clips-tabs.ts`,
+  `tests/admin-frame.test.ts`): between Stories and Search, with All clips,
+  YouTube and Clip sources as its tabs. It had been behind Published, and Clip
+  sources behind Settings. It goes when the Clips add-on is off. The "Clip
+  desk" is now called Clips everywhere.
 - **A chat asked through the probe answers in numbers only** (2026-12-26,
   `POST /op/chat/:id/send` as JSON, `src/operator/routes/chat.ts`,
   `tests/length.test.ts`): steps, words, the length asked for, cost. It used

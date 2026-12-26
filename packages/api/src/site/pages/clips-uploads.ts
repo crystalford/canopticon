@@ -8,7 +8,7 @@ import { type ClipRow, credited, setting, sourceLink } from "../../clips/data";
 import { fileOfStory } from "../content/store";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsFilter, publishedBack } from "./clips-tabs";
+import { clipsFilter, clipsTabs } from "./clips-tabs";
 
 export const UPLOAD_DAYS = 7;
 /** Short form: YouTube Shorts and Instagram take three minutes. */
@@ -189,10 +189,10 @@ export function renderUploads(a: {
   const fold = done.length
     ? `<details class="sd-fold"><summary>Uploaded to YouTube by hand (${done.length})</summary><section class="adm-card up"><ol class="up-l">${done.map((r, i) => row(r, i + 1, !!a.youtube)).join("")}</ol></section></details>`
     : "";
-  const body = `${publishedBack()}${adminHead(
+  const body = `${adminHead(
     "Clips not on YouTube yet",
     `The last ${UPLOAD_DAYS} days, best first. Download the files, copy the title and description, and mark each one once it is up. Do not turn on ads for House or Senate clips: the permission to use them rules out making money from them.`,
-  )}${clipsFilter("upload")}${note}${sections}${fold}`;
+  )}${clipsTabs("clips")}${clipsFilter("upload")}${note}${sections}${fold}`;
   return shell({
     title: "Clips not on YouTube yet",
     description: "Cuts ranked for uploading by hand.",
@@ -201,6 +201,6 @@ export function renderUploads(a: {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("published", body),
+    body: adminFrame("clips", body),
   });
 }

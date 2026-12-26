@@ -1189,6 +1189,16 @@ a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outli
 .rw-in > .adm-card + .adm-card { margin-top: 20px; }
 .cqd-wide { display: block; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; margin: 16px 0 14px; border-radius: 14px; background: var(--ink); }
 .cqd-tall { display: block; width: 100%; max-width: 280px; aspect-ratio: 9 / 16; border-radius: 14px; background: var(--ink); }
+.shp { margin: 16px 0 14px; }
+.shp .cqd-wide { margin: 0; }
+.shp-s { display: inline-flex; gap: 2px; margin: 0 0 12px; padding: 3px; border-radius: 10px; background: var(--tint); }
+.shp-s label { display: flex; align-items: center; min-height: 38px; padding: 0 18px; border-radius: 8px; font-size: var(--t-ui); font-weight: 500; color: var(--muted); cursor: pointer; }
+#shape-w:checked ~ .shp-s label[for="shape-w"], #shape-t:checked ~ .shp-s label[for="shape-t"] { background: var(--card); color: var(--ink); }
+.shp input:focus-visible ~ .shp-s { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.shp-t { display: none; }
+#shape-t:checked ~ .shp-t { display: block; }
+#shape-t:checked ~ .cqd-wide { display: none; }
+.shp-o { max-width: 46ch; margin: 10px 0 0; }
 .cqd-go { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 24px; }
 @media (max-width: 640px) { .cqd-go .btn { flex: 1 1 40%; justify-content: center; } .cqd-go .btn.primary { flex-basis: 100%; } }
 /* Inside an account's row: its steps are open already, and the row has said
@@ -1234,8 +1244,8 @@ a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outli
 }
 @media (max-width: 860px) {
   .adm { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  /* The five places along the bottom, where a thumb reaches. */
-  .adm-nav { position: fixed; z-index: 1400; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; padding: 7px 6px calc(7px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--hair); }
+  /* The places along the bottom, where a thumb reaches. */
+  .adm-nav { position: fixed; z-index: 1400; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 7px 4px calc(7px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--hair); }
   .adm-l { flex-direction: column; gap: 4px; padding: 5px 2px; font-size: 11.5px; line-height: 1.2; color: var(--muted); }
   .adm-l.on { background: none; color: var(--cobalt-ink); }
   .adm { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }

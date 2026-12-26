@@ -65,7 +65,7 @@ import { networkIcon } from "../network-icons";
 import { adminFrame, adminHead } from "./admin-frame";
 import { sourceMark } from "./clip-sources";
 import type { PipelineParts } from "./clips-pipeline";
-import { clipsFilter, publishedBack } from "./clips-tabs";
+import { clipsFilter, clipsTabs } from "./clips-tabs";
 import { commentaryRows } from "./commentary";
 import { OPEN_AT_HASH, rowFold, rowGroup } from "./rows";
 
@@ -1192,7 +1192,7 @@ ${editsCard(a.edits)}`;
   // page is for, so they come first, under one line saying where things
   // stand; the autopilot card and its settings follow the list. With
   // autopilot on, its schedule leads as before.
-  const body = `${publishedBack()}${adminHead("Clip desk", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${note}
+  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${clipsTabs("clips")}${note}
 ${a.autopilot ? `${auto}\n${cuts}` : `${handLine(a)}\n${cuts}\n${auto}`}
 <details class="adm-card cq-fold"><summary><h2>Behind the scenes</h2></summary>
 <form method="post" action="/op/admin/clips/check" class="cq-replan"><button type="submit" class="btn sm">Look for new videos now</button><span class="adm-k">Autopilot looks every half hour; this looks right away, at Parliament, CPAC and the other sources.</span></form>
@@ -1207,7 +1207,7 @@ ${a.autopilot ? `${auto}\n${cuts}` : `${handLine(a)}\n${cuts}\n${auto}`}
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("published", body),
+    body: adminFrame("clips", body),
   });
 }
 
@@ -1224,6 +1224,20 @@ const NET_NAMES: Record<string, string> = {
   mastodon: "Mastodon",
   substack: "Substack",
 };
+
+/** Both shapes in one player (2026-12-26): the tall one had been in a closed
+ *  row further down, so a clip that had one looked as if it did not. The
+ *  switch works without a script; the script only stops the one put away. */
+function player(r: ClipRow, v: string): string {
+  const wide = `<video class="cqd-wide" controls playsinline preload="metadata" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}.mp4?v=${v}"></video>`;
+  if (!r.vertical_key) return wide;
+  const len = length(r);
+  const over =
+    len !== null && len > SHORT_FORM_MAX_S
+      ? `<p class="adm-k shp-o">It runs ${(len - SHORT_FORM_MAX_S).toFixed(len - SHORT_FORM_MAX_S < 10 ? 1 : 0)} seconds past three minutes, the most YouTube Shorts and Instagram take. TikTok takes it.</p>`
+      : "";
+  return `<div class="shp"><input type="radio" name="shape" id="shape-w" class="vh" checked><input type="radio" name="shape" id="shape-t" class="vh"><div class="shp-s"><label for="shape-w">Wide</label><label for="shape-t">Tall</label></div>${wide}<div class="shp-t"><video class="cqd-tall" controls playsinline preload="none" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}-v.mp4?v=${v}"></video>${over}</div></div><script>document.querySelectorAll('.shp input').forEach(function(i){i.addEventListener('change',function(){document.querySelectorAll('.shp video').forEach(function(x){x.pause()})})});</script>`;
+}
 
 /** One clip's own page in Admin. */
 export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): string {
@@ -1245,7 +1259,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     working && (!r.clip_key || job?.kind !== "vertical")
       ? working
       : r.clip_key
-        ? `<video class="cqd-wide" controls playsinline preload="metadata" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}.mp4?v=${v}"></video>`
+        ? player(r, v)
         : `<div class="cc-novid">${r.status === "planned" ? `Not cut yet <form method="post" action="/op/admin/clips/cut-planned">${hid}<button type="submit" class="btn sm">Cut it now</button></form>` : r.status === "failed" ? `Cutting failed${r.error ? `: ${esc(r.error)}` : ""} <form method="post" action="/op/admin/clips/retry">${hid}<button type="submit" class="btn sm">Try again</button></form>` : "No video"}</div>`;
   const caption = r.post ?? r.quote ?? "";
   const okSent = bufferOf(r).filter((b) => b.service !== "failed");
@@ -1330,32 +1344,30 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     n > 1 ? `${n} stretches` : "",
     setting(r).replace(/^the /, "The "),
   ].filter(Boolean);
-  // The tall version, for TikTok, Shorts and Instagram: watched, or made.
+  // No tall version yet: being made, or a button to make it. One that is
+  // made plays in the player above.
   const making = job?.kind === "vertical";
   const tooLong = len !== null && len > VERTICAL_MAX_S;
-  const tall = r.clip_key
-    ? rowFold(
-        {
-          id: "tall",
-          title: "The tall version",
-          about: r.vertical_key
-            ? "For TikTok, Shorts and Instagram"
-            : making
+  const tall =
+    r.clip_key && (!r.vertical_key || making)
+      ? rowFold(
+          {
+            id: "tall",
+            title: "The tall version",
+            about: making
               ? "Being made"
               : tooLong
                 ? "None: the clip is longer than ten minutes"
                 : "Not made",
-        },
-        r.vertical_key
-          ? `<video class="cqd-tall" controls playsinline preload="none" src="/clips/${r.id}-v.mp4?v=${v}"></video>`
-          : making && job
+          },
+          making && job
             ? jobBar(job)
             : tooLong
               ? '<p class="cl-p">The networks that take a tall video stop at ten minutes.</p>'
               : `<p class="cl-p">Making it takes a few minutes and shows its progress here.</p><form method="post" action="/op/admin/clips/vertical">${hid}<button type="submit" class="btn primary">Make it</button></form>`,
-        making,
-      )
-    : "";
+          making,
+        )
+      : "";
   // What he does most comes first (2026-12-25): the video, the two files and
   // sending it out. The rest opens from a row.
   const went = [
@@ -1469,7 +1481,7 @@ ${
       `<div class="cc-acts"><form method="post">${hid}${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form></div>`,
     ),
   ];
-  const body = `${on("clips") ? '<p class="up-back"><a href="/admin/clips">Clip desk</a></p>' : ""}
+  const body = `${on("clips") ? '<p class="up-back"><a href="/admin/clips">Clips</a></p>' : ""}
 <div class="cqd-h"><h1>${esc(clipHeadline(r))}</h1><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key || a.story ? `<p class="cqd-links">${r.clip_key ? `<a href="/clips/${r.id}" class="ulink">The clip's page on the site</a>` : ""}${a.story ? ` <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">For the story: ${esc(a.story.title)}</a>` : ""}</p>` : ""}</div>${note}
 ${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
 ${videos}
@@ -1482,6 +1494,6 @@ ${dl}${rowGroup("Send it out", [send, tall].filter(Boolean))}${rowGroup("Make so
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("published", body),
+    body: adminFrame("clips", body),
   });
 }

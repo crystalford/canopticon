@@ -309,6 +309,6 @@ export function renderSourcesAdmin(a: SourcesPage): string {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("settings", body),
+    body: adminFrame("clips", body),
   });
 }
