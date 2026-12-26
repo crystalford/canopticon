@@ -117,7 +117,7 @@ import {
   peekTitle,
 } from "./parlvu";
 import { ROUNDUP_SYSTEM, ROUNDUP_TOOL, noneWhy, parseRoundup, roundupPrompt } from "./roundup";
-import { CARD_S, SHORT_LIMIT_S, fitShort } from "./short-fit";
+import { SHORT_LIMIT_S, fitShort } from "./short-fit";
 import { KEY_SQL, type SourceKey, keyOfRecording } from "./source-registry";
 import { sourceSettings, sourcesOff } from "./source-state";
 import { type Timing, timingFor, withBig } from "./timing";
@@ -2044,7 +2044,6 @@ export async function cutSupercut(
       cues: burned,
       layout: "wide",
       source: "House of Commons",
-      ...(endCardFits(at) ? { end_card: true } : {}),
     },
     f,
   );
@@ -2385,10 +2384,6 @@ export async function fileStories(
  *  four seconds after the first word, where the camera is on the speaker and
  *  the broadcast's name band is up. */
 export const posterAt = (start: number, dur: number) => start + Math.min(4, dur * 0.25);
-
-/** The sign-off holds for 1.6 s (2026-12-09, was 2.5); X takes 140 s at most, so a longer clip
- *  goes without one (it is too long for X anyway once the card is added). */
-export const endCardFits = (seconds: number) => seconds + 1.6 <= 140;
 
 /** Recordings read a check, at most: Question Period first, then Senate
  *  sittings, then committees, the full House sitting last. Each is a page of
@@ -3818,7 +3813,6 @@ export async function cutPlanned(
   >(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id]);
   if (!m?.segments) return { ok: false, line: "That is not a planned cut." };
   const cards = cardsOf(m.cards);
-  const cardSeconds = (cards ?? []).reduce((n, c) => n + c.seconds, 0);
   const s = await sourceRow(env, m.source_id, f);
   if (!s?.cues_key || !s.media_url) return { ok: false, line: "Its recording has not been read." };
   // A cut joined across recordings names each stretch's own recording.
@@ -3945,7 +3939,6 @@ export async function cutPlanned(
         ...(cards ? { cards } : {}),
         ...(overlays.length ? { overlays } : {}),
         ...(chapters.length ? { chapters } : {}),
-        ...(endCardFits(at + cardSeconds) ? { end_card: true } : {}),
       },
       f,
     );
@@ -4171,7 +4164,7 @@ export async function cutVertical(
       ];
   const held = (cards ?? []).reduce((n, c) => n + (c.seconds ?? 0), 0);
   const plan = fitShort(segs, cues as Array<{ t1?: number }>, held);
-  const make = (x: { segs: typeof segs; endCard: boolean; tighten: boolean }) =>
+  const make = (x: { segs: typeof segs; tighten: boolean }) =>
     video(
       env,
       "/clip/multi",
@@ -4182,7 +4175,6 @@ export async function cutVertical(
         layout: "vertical",
         title: m.headline ?? "",
         source,
-        ...(x.endCard ? { end_card: true } : {}),
         ...(x.tighten ? { tighten: true } : {}),
         ...(cards ? { cards } : {}),
         ...(overlays.length ? { overlays } : {}),
@@ -4204,7 +4196,6 @@ export async function cutVertical(
             layout: "vertical",
             title: m.headline ?? "",
             source,
-            end_card: true,
           },
           f,
         );
@@ -4215,9 +4206,8 @@ export async function cutVertical(
   let seconds = ran(res, plan.seconds);
   // Its pauses were not enough: made whole again, and it is no Short.
   if (res.ok && plan.fitting && seconds > SHORT_LIMIT_S) {
-    const whole = { segs, endCard: true, tighten: false };
-    res = await make(whole);
-    seconds = ran(res, segs.reduce((n, g) => n + g.duration_s, 0) + held + CARD_S);
+    res = await make({ segs, tighten: false });
+    seconds = ran(res, segs.reduce((n, g) => n + g.duration_s, 0) + held);
   }
   if (!res.ok) return { ok: false, line: `the cutter answered ${res.status}` };
   const key = `clips/${id}-v.mp4`;
@@ -4859,7 +4849,6 @@ export async function cutMoment(
         cues: burned,
         source: sourceName(s.source),
         ...(m.headline ? { title: m.headline } : {}),
-        ...(endCardFits(dur) ? { end_card: true } : {}),
       },
       f,
     );

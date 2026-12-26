@@ -162,7 +162,6 @@ export async function makeCloseup(
     focus_x: where.focus,
     title: m.headline ?? "",
     source,
-    end_card: true,
     ...(cards ? { cards } : {}),
     ...(overlays.length ? { overlays } : {}),
     ...(chapters.length ? { chapters } : {}),

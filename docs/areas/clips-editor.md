@@ -9,6 +9,14 @@ How moments are chosen, scored and cut: the editor and its bars, timing, opening
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **No closing card on new clips** (2026-12-26, the author: "lets remove the
+  closing card from future clips also"; `src/clips/watch.ts`,
+  `src/clips/closeup.ts`, `src/clips/short-fit.ts`; `tests/short-fit.test.ts`).
+  The 1.6-second logo card is gone from the horizontal, the vertical and the
+  close-up. A clip ends on its last second of footage, the sound fading. Clips
+  already made keep theirs. Commentary videos and news packages, which are
+  built separately (`commentary.ts`, `package.ts`), still have one.
+
 - **Verticals are made to fit a Short** (2026-12-26, the author: "even though i
   uploaded the vertical video recently, it went to the normal video instead of
   the shorts. so shorts should be cut basically at the youtube requirement";
