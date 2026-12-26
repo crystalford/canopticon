@@ -27,6 +27,12 @@ New entries go here, newest first: the date, what changed, where the code is, an
   are left out, as on `/said`. Limits: 6 look-ups a section, 60 a message.
   Each follows its switch in Add-ons. Only conversations begun after this have
   them (a conversation's tools are frozen at its first turn).
+  **Run live once the same night**, on NextStar and Stellantis, private: 1,198
+  words against 600 to 1,200, 18 sources of which 15 are the record's own,
+  every quotation found, 27 cents, under twenty minutes. The payments total was
+  checked against its ten agreements one by one and matches. That check found
+  a trap: the file starts Stellantis's agreement in 2018 though it was filed in
+  2022, so the look-ups now give the quarter filed and say what a start date is.
 
 - **A piece keeps to the length asked for** (2026-12-26, `src/write/length.ts`;
   `holdLength` in `src/chat/piece.ts`; `src/write/agent.ts`, `team.ts`;
