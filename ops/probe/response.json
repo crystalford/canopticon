@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T17:21:15Z",
-  "run_id": "51981757303",
+  "requested_at": "2026-12-26T17:27:50Z",
+  "run_id": "51982531971",
   "method": "GET",
-  "path": "/v1/admin/find?q=cyber%20attacks",
-  "status": 200,
-  "body": "{\n  \"q\": \"cyber attacks\",\n  \"facts\": {\n    \"all\": {\n      \"facts\": 189,\n      \"reports\": 4\n    },\n    \"found\": 0,\n    \"about\": 0\n  },\n  \"ms\": 587,\n  \"money\": {\n    \"count\": 28,\n    \"total\": 13999436.15,\n    \"first\": [\n      \"Shinydocs Corporation: 4000000\",\n      \"U.N. Institute for Disarmament: 1725624.93\",\n      \"THE ROYAL INSTITUTION FOR THE ADVANCEMENT OF LEARNING / MCGILL UNIVERSITY: 1499577\",\n      \"Concordia University: 1498394\"\n    ]\n  },\n  \"house\": {\n    \"count\": 29,\n    \"first\": [\n      \"2020-12-10 Jasraj Singh Hallan\",\n      \"2021-04-16 Jasraj Singh Hallan\",\n      \"2022-02-28 Pierre Paul-Hus\",\n      \"2017-02-01 Thomas Mulcair\"\n    ]\n  },\n  \"video\": {\n    \"count\": 40,\n    \"cut\": 5,\n    \"first\": [\n      \"2026-12-10 boc \",\n      \"2026-12-15 ussen Sen. Cortez Masto\",\n      \"2026-12-14 cbc \",\n      \"2026-12-22 cbc \"\n    ]\n  },\n  \"yours\": {\n    \"count\": 28,\n    \"clips\": 27,\n    \"pieces\": 1,\n    \"passages\": 0\n  }\n}"
+  "path": "/articles",
+  "status": 301,
+  "body": ""
 }
