@@ -180,20 +180,20 @@ const ROUTES: Array<{ net: string; direct: string; buffer: string; pick: string 
     net: "Rumble",
     direct: "No upload API.",
     buffer: "Not offered.",
-    pick: "By hand, from To upload",
+    pick: "By hand, from Clips not on YouTube yet",
   },
 ];
 
 export function routesTable(): string {
-  return `<div class="ap-lh"><h3>Direct or through Buffer</h3><span class="adm-k">When a network is connected both ways, autopilot uses the direct one. Through Buffer a clip goes as the vertical version, three minutes at most (TikTok ten).</span></div><table class="tbl"><thead><tr><th scope="col">Network</th><th scope="col">Connected here</th><th scope="col">Through Buffer</th><th scope="col">Best</th></tr></thead><tbody>${ROUTES.map(
+  return `<details class="rt-f"><summary>Which networks connect here, and which go through Buffer</summary><div class="ap-lh"><span class="adm-k">When a network is connected both ways, autopilot uses the direct one. Through Buffer a clip goes as the vertical version, three minutes at most (TikTok ten).</span></div><table class="tbl rt-t"><thead><tr><th scope="col">Network</th><th scope="col">Connected here</th><th scope="col">Through Buffer</th><th scope="col">Best</th></tr></thead><tbody>${ROUTES.map(
     (r) =>
-      `<tr><th scope="row">${esc(r.net)}</th><td>${esc(r.direct)}</td><td>${esc(r.buffer)}</td><td>${esc(r.pick)}</td></tr>`,
-  ).join("")}</tbody></table>`;
+      `<tr><th scope="row">${esc(r.net)}</th><td data-l="Connected here">${esc(r.direct)}</td><td data-l="Through Buffer">${esc(r.buffer)}</td><td data-l="Best">${esc(r.pick)}</td></tr>`,
+  ).join("")}</tbody></table></details>`;
 }
 
 export function socialSection(a: SocialArgs): string {
   return `${routesTable()}<ul class="sh-accs">${oauthRow("instagram", a)}${oauthRow("facebook", a)}${oauthRow("threads", a)}${oauthRow("linkedin", a)}${shareRow("bluesky", a)}${shareRow("mastodon", a)}
 <li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>TikTok</strong> stays with Buffer. TikTok keeps every app's posts private until the app passes TikTok's own audit, and its guidelines say it turns down tools that only post to their own accounts. Buffer has passed it. Buffer's paid plan lifts the free plan's limits.</span></li>
-<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>Rumble</strong> has no upload API: it offers only search and reading to its partners. Upload to Rumble by hand from <a href="/admin/clips/uploads" class="ulink">To upload</a>, where each clip's files, title and description are ready.</span></li></ul>
+<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>Rumble</strong> has no upload API: it offers only search and reading to its partners. Upload to Rumble by hand from <a href="/admin/clips/uploads" class="ulink">Clips not on YouTube yet</a>, where each clip's files, title and description are ready.</span></li></ul>
 <p class="adm-k">A connected network shows a button on every clip. Autopilot posts to it as well when you let it, with the short-video lane: one clip at a time, the best first.</p>`;
 }

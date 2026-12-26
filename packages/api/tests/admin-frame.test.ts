@@ -68,13 +68,14 @@ describe("Overview", () => {
     expect(html).toContain("<h1>What ran</h1>");
     expect(html).toContain("Joly on Stellantis and the Brampton jobs");
     expect(html).toContain("$1.23");
-    expect(html).toContain("Nothing waits on you");
+    expect(html).toContain("What needs you is on");
+    expect(html).not.toContain("<h2>Needs you</h2>");
     expect(html).toContain("Coming up");
     expect(html.indexOf("8 December 2026")).toBeLessThan(html.indexOf("7 December 2026"));
     expect(html).toContain("5:41 pm");
   });
 
-  it("lists what needs a decision, with a way to act on each", () => {
+  it("says how things stand, and leaves what needs a decision to Home", () => {
     const html = renderOverview({
       home: home({
         autopilot: false,
@@ -86,12 +87,11 @@ describe("Overview", () => {
       }),
       waiting: 2,
     });
-    expect(html).toContain("Autopilot is paused");
-    expect(html).toContain("Turn it on");
-    expect(html).toContain("Bail reform");
-    expect(html).toContain('href="/admin/clips/uploads"');
+    expect(html).toContain("Paused");
     expect(html).toContain("Buffer not connected");
-    expect(html).toContain("Uploads waiting to publish");
+    expect(html).not.toContain("Turn it on");
+    expect(html).not.toContain("Uploads waiting to publish");
+    expect(html).toContain('<a href="/admin" class="ulink">Home</a>');
     expect(html).toContain("Nothing has run in the last two weeks.");
   });
 });

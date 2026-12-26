@@ -1,7 +1,7 @@
 // Admin's Overview (2026-12-08), made the home screen (2026-12-10, the
 // author: "bring it together… I'm gonna be using it"): the automation's state
-// in a strip, what waits on a decision with a way to act on each, what goes
-// out next, the day's best clips, then what is coming up and what ran.
+// in a strip, the day's best clips, what ran, what goes out next and what is
+// coming up. What needs him is on Home alone (2026-12-25).
 
 import { type ClipRow, clipHeadline, dayWords, setting } from "../../clips/data";
 import { countdown, daysUntil, soonEvents } from "../../clips/events";
@@ -115,7 +115,6 @@ function strip(h: Home, waiting: number): string {
       `<i class="hm-dot${h.autopilot ? " on" : ""}"></i>${h.autopilot ? "On" : "Paused"}`,
       h.autopilot ? "Posting 7 am to 11 pm" : "Nothing posts by itself",
       "/admin/clips",
-      h.autopilot ? "" : "warn",
     ),
     tile(
       "Cut today",
@@ -147,92 +146,17 @@ function strip(h: Home, waiting: number): string {
   ].join("")}</div>`;
 }
 
-function needsYou(h: Home, waiting: number, now: Date): string {
-  const rows: string[] = [];
-  const row = (n: number | string, text: string, detail: string, action: string) =>
-    rows.push(
-      `<li class="hm-need"><span class="hm-n">${esc(String(n))}</span><div><b>${esc(text)}</b>${detail ? `<p>${detail}</p>` : ""}</div><div class="hm-act">${action}</div></li>`,
-    );
-  const link = (href: string, label: string, primary = false) =>
-    `<a href="${href}" class="btn sm${primary ? " primary" : ""}">${esc(label)}</a>`;
-  for (const al of h.alerts ?? [])
-    row(
-      "!",
-      al.text,
-      esc(al.detail),
-      link(
-        al.key === "checks"
-          ? "/admin/clips"
-          : `/admin/clips/sources${al.key === "downloader" ? "" : `#src-${al.key}`}`,
-        al.key === "checks" ? "Clips" : "Sources",
-      ),
-    );
-  if (!h.autopilot)
-    row(
-      "!",
-      "Autopilot is paused",
-      "Cuts are made but nothing posts unless you send it.",
-      `<form method="post" action="/op/admin/clips/autopilot"><input type="hidden" name="on" value="1"><button type="submit" class="btn sm primary">Turn it on</button></form>`,
-    );
-  const overdue = followUps(now).filter((d) => d.overdue);
-  if (overdue.length)
-    row(
-      overdue.length,
-      `${overdue.length === 1 ? "Follow-up" : "Follow-ups"} past due`,
-      overdue
-        .slice(0, 3)
-        .map(
-          (d) =>
-            `<a href="/articles/${esc(d.slug)}" class="ulink">${esc(d.title)}</a> <span class="adm-k">(${esc(dayWords(d.date))}${d.note ? `: ${esc(d.note)}` : ""})</span>`,
-        )
-        .join("<br>"),
-      "",
-    );
-  if (h.stale.length)
-    row(
-      h.stale.length,
-      `${h.stale.length === 1 ? "Piece" : "Pieces"} to re-check against changed sources`,
-      h.stale
-        .slice(0, 3)
-        .map((m) => `<a href="${esc(m.route)}" class="ulink">${esc(m.title)}</a>`)
-        .join(", "),
-      link("/admin/uploads", "Open uploads"),
-    );
-  if (h.stories.length)
-    row(
-      h.stories.length,
-      `${h.stories.length === 1 ? "Story" : "Stories"} with strong clips and no piece`,
-      h.stories
-        .slice(0, 3)
-        .map(
-          (s) =>
-            `${esc(s.story)} <span class="adm-k">(${s.clips} clip${s.clips === 1 ? "" : "s"}, best ${s.best})</span>`,
-        )
-        .join(", "),
-      link("/admin/clips/stories", "See the stories", true),
-    );
-  if (h.toUpload)
-    row(
-      h.toUpload,
-      `${h.toUpload === 1 ? "Clip" : "Clips"} scored 7 or more not on YouTube yet`,
-      "Buffer posts three a day there; the rest are ranked for uploading by hand.",
-      link("/admin/clips/uploads", "To upload"),
-    );
-  if (waiting)
-    row(
-      waiting,
-      `${waiting === 1 ? "Upload" : "Uploads"} waiting to publish`,
-      "",
-      link("/admin/uploads", "Open uploads"),
-    );
-  if (!h.x || !h.buffer)
-    row(
-      "!",
-      `${[!h.x ? "X" : "", !h.buffer ? "Buffer" : ""].filter(Boolean).join(" and ")} not connected`,
-      "Clips cannot post there until it is.",
-      link("/admin/settings", "Settings"),
-    );
-  return `<section class="adm-card hm-needs"><h2>Needs you</h2>${rows.length ? `<ol class="hm-need-l">${rows.join("")}</ol>` : '<p class="adm-q">Nothing waits on you. The schedule is doing the rest.</p>'}</section>`;
+/** The dates he set on older pieces that have gone by. What needs him is on
+ *  Home, in one list (2026-12-25); these are kept here, folded. */
+function datesPassed(now: Date): string {
+  const past = followUps(now).filter((d) => d.overdue);
+  if (!past.length) return "";
+  return `<details class="adm-card hm-fold"><summary>Dates set on older pieces that have passed (${past.length})</summary><ul class="hm-past">${past
+    .map(
+      (d) =>
+        `<li><a href="/articles/${esc(d.slug)}">${esc(d.title)}</a><span class="adm-k">${esc(dayWords(d.date))}${d.note ? `: ${esc(d.note)}` : ""}</span></li>`,
+    )
+    .join("")}</ul></details>`;
 }
 
 function goingOut(h: Home, now: Date): string {
@@ -373,10 +297,10 @@ export function renderOverview(a: {
     : a.flash?.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const body = `<p class="up-back"><a href="/admin">Home</a></p>${adminHead("What ran", esc(today))}${flash}${strip(a.home, a.waiting)}<div class="adm-grid"><div class="adm-col">${bigToday(a.home.big ?? [])}${needsYou(a.home, a.waiting, now)}${bestClips(a.home.best)}${log(a.home.activity)}</div><div class="adm-col">${goingOut(a.home, now)}${comingUp(now)}</div></div>`;
+  const body = `<p class="up-back"><a href="/admin">Home</a></p>${adminHead("What ran", `${esc(today)}. What needs you is on <a href="/admin" class="ulink">Home</a>.`)}${flash}${strip(a.home, a.waiting)}<div class="adm-grid"><div class="adm-col">${bigToday(a.home.big ?? [])}${bestClips(a.home.best)}${log(a.home.activity)}</div><div class="adm-col">${goingOut(a.home, now)}${comingUp(now)}${datesPassed(now)}</div></div>`;
   return shell({
     title: "What ran",
-    description: "Admin: what needs you, what goes out next, and what ran.",
+    description: "Admin: what ran, and what goes out next.",
     path: "/admin/today",
     noindex: true,
     signedIn: true,

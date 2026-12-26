@@ -76,7 +76,7 @@ export function renderEventsPage(a: EventsPage, now = new Date()): string {
     .slice(0, 16)
     .map(
       (e) =>
-        `<tr><td>${esc(whenWords(e))}</td><td>${esc(e.name)}</td><td>${esc(countdown(e, now))}</td></tr>`,
+        `<li><b>${esc(whenWords(e))}</b><span>${esc(e.name)}</span><span class="adm-k">${esc(countdown(e, now))}</span></li>`,
     )
     .join("");
   const section = (title: string, es: ClipEvent[], empty: string) =>
@@ -84,7 +84,7 @@ export function renderEventsPage(a: EventsPage, now = new Date()): string {
   const body = `${adminHead(
     "Coming up",
     "The dated events ahead: what to watch, the sources that carry them and the angles to prepare. While one is on, the clipper treats it as the day's biggest story.",
-  )}${clipsTabs("events")}${note}${section("On now", live, "Nothing on the radar is on today.")}${section("Coming up", coming, "Nothing dated in the next year.")}<h2 class="ev-h">Rate decisions</h2><section class="adm-card"><p class="adm-k">The Bank of Canada and the US Federal Reserve. On each day the clipper reads the Governor's or the Chair's press conference first and plans it as an event.</p>${rateRows ? `<div class="sx-tw"><table class="sx-t"><thead><tr><th>When</th><th>What</th><th></th></tr></thead><tbody>${rateRows}</tbody></table></div>` : '<p class="adm-q">None dated.</p>'}</section>${past.length ? `<details class="ev-past"><summary>The last two months (${past.length})</summary>${past.map((e) => card(e, a, now)).join("")}</details>` : ""}`;
+  )}${clipsTabs("events")}${note}${section("On now", live, "Nothing on the radar is on today.")}${section("Coming up", coming, "Nothing dated in the next year.")}<h2 class="ev-h">Rate decisions</h2><section class="adm-card"><p class="adm-k">The Bank of Canada and the US Federal Reserve. On each day the clipper reads the Governor's or the Chair's press conference first and plans it as an event.</p>${rateRows ? `<ul class="ev-rates">${rateRows}</ul>` : '<p class="adm-q">None dated.</p>'}</section>${past.length ? `<details class="ev-past"><summary>The last two months (${past.length})</summary>${past.map((e) => card(e, a, now)).join("")}</details>` : ""}`;
   return shell({
     title: "Events",
     description: "The event radar.",

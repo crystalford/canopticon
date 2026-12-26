@@ -9,6 +9,14 @@ import { shortDate } from "../theme";
 import { adminFrame, adminHead } from "./admin-frame";
 import { publishedBack } from "./clips-tabs";
 
+/** Why it cannot go yet, for a person: the sender names the missing key. */
+const blockedWords = (why: string) =>
+  /MAILING_ADDRESS/.test(why)
+    ? "It can't send yet. Canada's anti-spam law asks for a mailing address in every email, and there isn't one set."
+    : /RESEND/.test(why)
+      ? 'It can\'t send yet. The service that sends it, Resend, is not connected. The steps are under Email in <a href="/admin/settings" class="ulink">Accounts</a>.'
+      : `It can't send yet: ${esc(why)}.`;
+
 export function renderDigestPreview(m: DigestModel): string {
   const readers = perReader(m);
   const sample = digestHtml(m.items, subscriberLinks("reader@example.com", "preview"));
@@ -19,7 +27,7 @@ export function renderDigestPreview(m: DigestModel): string {
     })
     .join("");
   const send = m.blocked
-    ? `<p class="d-flash bad">Can't send yet: ${esc(m.blocked)}.</p>`
+    ? `<p class="d-flash bad">${blockedWords(m.blocked)}</p>`
     : readers.length
       ? `<form method="post" action="/op/admin/digest/send"><button type="submit" class="btn primary">Send to ${readers.length} ${readers.length === 1 ? "reader" : "readers"}</button> <span class="muted">There is no undo once it goes.</span></form>`
       : `<p class="muted">No confirmed reader's picks include these pieces, so nothing would be sent.</p>`;

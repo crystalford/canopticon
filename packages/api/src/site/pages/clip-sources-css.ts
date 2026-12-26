@@ -162,14 +162,19 @@ export const EVENTS_CSS = `
 .ev-chip { flex: none; font-size: var(--t-sm); font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--ground); color: var(--ink); white-space: nowrap; }
 .ev-chip.ev-on { background: var(--cobalt); color: var(--on-ink); }
 .ev-chip.ev-soon { color: var(--cobalt-ink); }
-.ev-why { margin: 10px 0 0; }
+.ev-card .ev-why { margin: 10px 0 0; padding: 0; border: 0; background: none; line-height: 1.5; }
 .ev-stat { margin: 8px 0 0; font-size: var(--t-sm); color: var(--muted); }
 .ev-cols { display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.ev-card .ev-sec { margin: 0; }
 .ev-sec h3 { font-size: var(--t-sm); color: var(--muted); font-weight: 650; margin: 14px 0 6px; }
 .ev-sec ul { margin: 0; padding-left: 18px; font-size: var(--t-sm); line-height: 1.5; }
 .ev-src { font-size: var(--t-sm); margin: 12px 0 0; }
 .ev-off { color: var(--muted); text-decoration: line-through; }
 .ev-act { display: flex; align-items: center; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
+.ev-rates { list-style: none; margin: 10px 0 0; padding: 0; }
+.ev-rates li { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 2px 14px; padding: 10px 0; border-top: 1px solid var(--hair); font-size: var(--t-sm); }
+.ev-rates b { font-weight: 600; }
+@media (max-width: 640px) { .ev-rates li { grid-template-columns: minmax(0, 1fr) auto; } .ev-rates li span:nth-child(2) { grid-row: 2; grid-column: 1 / -1; color: var(--body); } }
 .ev-past { margin-top: 22px; }
 .ev-past summary { cursor: pointer; font-weight: 600; margin-bottom: 12px; }
 `;
