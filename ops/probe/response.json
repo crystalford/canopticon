@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T16:16:45Z",
-  "run_id": "51973823659",
+  "requested_at": "2026-12-26T16:22:29Z",
+  "run_id": "51974654363",
   "method": "POST",
-  "path": "/op/chat/9e18a8413c584f06/send",
+  "path": "/op/chat/9e18a8413c584f06/points/write",
   "status": 200,
-  "body": "{\n  \"steps\": 2,\n  \"errors\": 0,\n  \"changes\": 0,\n  \"piece\": {\n    \"id\": \"b9a3656e13e3466a\",\n    \"words\": 1198,\n    \"asked\": {\n      \"min\": 600,\n      \"max\": 1200\n    },\n    \"cents\": 50.1667468,\n    \"stopped\": false,\n    \"problems\": 0,\n    \"pages\": 11,\n    \"looked\": 65,\n    \"citedOwn\": 15,\n    \"known\": 0,\n    \"differs\": 0,\n    \"sections\": 3,\n    \"sources\": 18,\n    \"flags\": 5,\n    \"points\": {\n      \"status\": \"ready\",\n      \"cents\": 23,\n      \"proposed\": 6,\n      \"verdicts\": [\n        \"holds\",\n        \"limit\",\n        \"limit\",\n        \"limit\",\n        \"limit\",\n        \"limit\"\n      ],\n      \"facts\": [\n        3,\n        5,\n        6,\n        4,\n        5,\n        3\n      ],\n      \"against\": [\n        1,\n        2,\n        1,\n        2,\n        3,\n        2\n      ],\n      \"loose\": 4\n    }\n  }\n}"
+  "body": "{\n  \"id\": \"dcf1acc34ff849e7\"\n}"
 }
