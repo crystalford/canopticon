@@ -725,15 +725,18 @@ app.get("/admin/search", async (c) => {
         size: { payments: 0, answers: 0, since: "", recordings: 0 },
         flash,
         keeping,
+        out: /^[a-f0-9]{16}$/.exec(c.req.query("out") ?? "")?.[0],
       }),
     );
   }
+  const { d1Facts } = await import("../write/facts");
   const { loaded } = await import("../records/store");
   const { hansardSize } = await import("../clips/hansard");
-  const [at, house, lib] = await Promise.all([
+  const [at, house, lib, facts] = await Promise.all([
     loaded(c.env),
     hansardSize(c.env).catch(() => []),
     librarySize(c.env),
+    userId ? d1Facts(c.env, userId).count() : { facts: 0, reports: 0 },
   ]);
   return html(
     renderFind({
@@ -743,6 +746,7 @@ app.get("/admin/search", async (c) => {
         answers: house.reduce((t, x) => t + (x.items ?? 0), 0),
         since: house.map((x) => x.first).sort()[0] ?? "",
         recordings: lib.recordings,
+        facts,
       },
       flash,
       keeping,

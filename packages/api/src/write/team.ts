@@ -13,6 +13,7 @@
 // The loop itself is agent.ts (runTeam / runResearcher): the same tools, the
 // same page store and notes bank, the same allowance.
 
+import { type Differs, FACT_TOOL_NAMES, ended } from "./facts";
 import { OWN_BRIEF, OWN_TOOL_NAMES, ownTools } from "./own-records";
 
 export const MAX_RESEARCHERS = 6;
@@ -58,6 +59,7 @@ export const RESEARCHER_TOOLS = new Set([
   "search_documents",
   "read_document",
   ...OWN_TOOL_NAMES,
+  ...FACT_TOOL_NAMES,
 ]);
 
 export function researcherSystem(steps = RESEARCHER_STEPS): string {
@@ -247,7 +249,7 @@ export const WORDS_PER_SOURCE = 250;
 
 export function teamReport(
   done: Researched[],
-  o: { revise?: boolean; sources?: number; asked?: string | undefined } = {},
+  o: { revise?: boolean; sources?: number; asked?: string | undefined; differs?: Differs[] } = {},
 ): string {
   const one = (x: string) => x.replace(/\s+/g, " ").slice(0, 400);
   return [
@@ -267,6 +269,16 @@ export function teamReport(
     ...(o.revise
       ? [
           "If the notes show the outline is wrong — a sub-question the evidence raises that no section covers, two sections that overlap, one with nothing to say — revise it once with write_outline before writing. Keep every section that has notes at its number (rename it in place if it should say something else) and add new sections after the last; new sections get researchers. Otherwise keep the outline.",
+          "",
+        ]
+      : []),
+    ...(o.differs?.length
+      ? [
+          "What this research changed about what was known before. Say each in the section it belongs to, with both sources:",
+          ...o.differs.map(
+            (d) =>
+              `- ${d.how === "replaced" ? "Newer" : "Disputed"}: ${ended(d.now)} Before: ${ended(d.was)} (${d.why})`,
+          ),
           "",
         ]
       : []),

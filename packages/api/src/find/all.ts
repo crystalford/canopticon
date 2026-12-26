@@ -19,13 +19,15 @@ import { type Found, type Loaded, loaded, search as searchRecords } from "../rec
 import { matchClips } from "../site/clip-text";
 import type { LibraryItem } from "../site/content/store";
 import { type PassageHit, siteHits } from "../site/pages/search";
+import { type Fact, d1Facts } from "../write/facts";
 
-export const PARTS = ["money", "house", "video", "yours"] as const;
+export const PARTS = ["money", "house", "video", "facts", "yours"] as const;
 export type Part = (typeof PARTS)[number];
 const OF: Record<Part, AddOnId | null> = {
   money: "payments",
   house: "hansard",
   video: "recordings",
+  facts: "research",
   yours: null,
 };
 /** Whether a part is searched: his own work always is. */
@@ -60,6 +62,8 @@ export interface AllFound {
   money: MoneyFound | null;
   house: HansardHit[] | null;
   video: VideoHit[] | null;
+  /** What the research has checked (write/facts.ts). */
+  facts: Fact[] | null;
   yours: Yours | null;
 }
 
@@ -152,15 +156,16 @@ export async function searchAll(
 ): Promise<AllFound> {
   const q = query.trim().slice(0, 200);
   const want = (p: Part) => !!q && partOn(p) && (!only || only === p);
-  const [m, h, v, y] = await Promise.all([
+  const [m, h, v, k, y] = await Promise.all([
     want("money") ? inTime(money(env, q)) : NOTHING,
     want("house") ? inTime(searchHansard(env, q, { limit: MOST })) : [],
     want("video") ? inTime(video(env, q)) : [],
+    want("facts") && userId ? inTime(d1Facts(env, userId).search(q, MOST)) : [],
     want("yours")
       ? inTime(yours(env, userId, q))
       : { clips: [], chats: [], pieces: [], passages: [] },
   ]);
-  return { q, money: m, house: h, video: v, yours: y };
+  return { q, money: m, house: h, video: v, facts: k, yours: y };
 }
 
 export const yoursCount = (y: Yours): number =>

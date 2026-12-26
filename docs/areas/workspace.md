@@ -9,6 +9,24 @@ The chat beside the page, the engines (Claude or Workers AI), the research team 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **What the research has already found is kept and used again** (2026-12-26,
+  idea 2 of `docs/admin-plan.md`, the author: "go"; `src/write/facts.ts`,
+  migration 0128, `src/write/agent.ts`, `team.ts`, `notes.ts`,
+  `site/pages/find.ts`; `tests/facts.test.ts`). A fact is a research note, a
+  passage already checked word for word against a page that is still kept.
+  Nothing is copied: `research_facts` is a word index over every report's
+  notes, past ones included. **Each researcher is handed what is known on its
+  section before it looks** (`knownBrief`), and `known_facts` finds more. To
+  use one it is noted again: the page another report read is brought over
+  (`SourceStore.elsewhere`) and the words are checked against it once more.
+  **When a new note has other figures for the same subject** (`mayClash`, in
+  code) the researcher is told and says with `settle_fact` whether it replaces
+  the old one or disagrees with it. Both stay, each shown beside the other
+  (`research_fact_links`), the writer is told to say so, and the report card
+  lists it. In Search they are **Checked facts**, with Take it out and Undo:
+  taken out, no search or new report finds it. The chat's search has them too.
+  Never public. A report being deepened does not count its own parent's notes.
+
 - **The researchers use the record's own data** (2026-12-26, idea 1 of
   `docs/admin-plan.md`, the author: "go ahead"; `src/write/own-records.ts`,
   `src/write/team.ts`, `runTool` in `src/write/agent.ts`, `sums` in

@@ -99,7 +99,7 @@ describe("one search", () => {
     const html = renderFind({ found: f, size });
     expect(html).toContain("Money did not answer in time");
     expect(html).toContain(">In the House</h2>");
-    expect(html).not.toContain("Nothing for");
+    expect(html).not.toMatch(/Nothing for[^<]*Money/);
   });
 
   it("says so when nothing matches, and never searches for nothing", async () => {

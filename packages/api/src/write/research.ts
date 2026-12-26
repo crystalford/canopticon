@@ -203,6 +203,8 @@ export interface SourceStore {
   texts(draftId: string): Promise<ResearchSource[]>;
   /** One kept page by its address, without loading the others. */
   byUrl(draftId: string, url: string): Promise<ResearchSource | null>;
+  /** The same address as other reports kept it, newest first. */
+  elsewhere(draftId: string, url: string): Promise<ResearchSource[]>;
 }
 
 export function d1Sources(env: Env, userId: string): SourceStore {
@@ -257,6 +259,26 @@ export function d1Sources(env: Env, userId: string): SourceStore {
             text: r.text,
           }
         : null;
+    },
+    async elsewhere(draftId, url) {
+      const rows = await all<{
+        url: string;
+        title: string | null;
+        retrieved_at: string | null;
+        kind: string;
+        text: string;
+      }>(
+        env.DB,
+        "SELECT url, title, retrieved_at, kind, text FROM research_sources WHERE user_id = ? AND url = ? AND draft_id <> ? ORDER BY created_at DESC LIMIT 4",
+        [userId, url, draftId],
+      ).catch(() => []);
+      return rows.map((r) => ({
+        url: r.url,
+        title: r.title,
+        retrievedAt: r.retrieved_at,
+        kind: kindOf(r.kind),
+        text: r.text,
+      }));
     },
     async texts(draftId) {
       // A batch at a time, by the sizes in the index: eighty pages of up to
@@ -319,6 +341,12 @@ export function memorySources(): SourceStore & { rows: Map<string, ResearchSourc
     },
     async texts(draftId) {
       return rows.get(draftId) ?? [];
+    },
+    async elsewhere(draftId, url) {
+      return [...rows]
+        .filter(([id]) => id !== draftId)
+        .flatMap(([, list]) => list.filter((p) => p.url === url))
+        .reverse();
     },
     async byUrl(draftId, url) {
       return [...(rows.get(draftId) ?? [])].reverse().find((p) => p.url === url) ?? null;

@@ -4236,9 +4236,18 @@ app.get("/find", async (c) => {
   const q = (c.req.query("q") ?? "").slice(0, 200);
   const only = PARTS.find((p) => p === c.req.query("in"));
   const started = Date.now();
+  const { d1Facts } = await import("../write/facts.ts");
+  const { resolveOperatorId } = await import("../public/data.ts");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const facts = userId ? d1Facts(c.env, userId) : null;
   const f = await searchAll(c.env, null, q, only);
   return c.json({
     q,
+    facts: facts && {
+      all: await facts.count(),
+      found: (await facts.search(q).catch(() => [])).length,
+      about: (await facts.about(q).catch(() => [])).length,
+    },
     ms: Date.now() - started,
     money: f.money && {
       count: f.money.count,

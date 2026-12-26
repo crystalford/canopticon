@@ -16,6 +16,7 @@ import { slugify } from "../../write/article";
 import { d1Drafts } from "../../write/drafts";
 import { DEFAULT_ENGINE, ENGINES, defaultEngine, setDefaultEngine } from "../../write/engines";
 import { addEntry, d1Entries } from "../../write/entries";
+import { d1Facts } from "../../write/facts";
 import { guessKind, isStartKind, matchTitle } from "../../write/kind";
 import { methodNote } from "../../write/method";
 import { d1Notes } from "../../write/notes";
@@ -186,6 +187,7 @@ app.post("/write/:id/turn", async (c) => {
   const entries = userId ? d1Entries(c.env, userId) : undefined;
   const sources = userId ? d1Sources(c.env, userId) : undefined;
   const notes = userId ? d1Notes(c.env, userId) : undefined;
+  const facts = userId ? d1Facts(c.env, userId) : undefined;
   const reads = userId ? d1Reads(c.env, userId) : undefined;
   if (!sse) {
     await runTurn({
@@ -195,6 +197,7 @@ app.post("/write/:id/turn", async (c) => {
       entries,
       sources,
       notes,
+      facts,
       reads,
       draftId: id,
       text,
@@ -226,6 +229,7 @@ app.post("/write/:id/turn", async (c) => {
     entries,
     sources,
     notes,
+    facts,
     reads,
     draftId: id,
     text,
@@ -245,6 +249,23 @@ app.post("/write/:id/turn", async (c) => {
   return new Response(readable, {
     headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
   });
+});
+
+// A checked fact taken out, or put back (write/facts.ts). It stays with its
+// report; no search or new report finds it.
+app.post("/facts/:id{[a-f0-9]{16}}/:act{out|back}", async (c) => {
+  const id = c.req.param("id");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const form = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+  const back = c.req.param("act") === "back";
+  const done = userId ? await d1Facts(c.env, userId).drop(id, back) : false;
+  const to = new URLSearchParams({
+    q: String((form as Record<string, unknown>).q ?? "").slice(0, 200),
+    in: "facts",
+    ...(done ? { done: back ? "It is back." : "Taken out." } : { error: "That fact is not here." }),
+    ...(done && !back ? { out: id } : {}),
+  });
+  return c.redirect(`/admin/search?${to}`, 303);
 });
 
 // Reports dropped into the chat: each is stored, read and sorted exactly as

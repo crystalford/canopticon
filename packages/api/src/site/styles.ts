@@ -691,6 +691,8 @@ a.stp-row:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px;
 .fd-amt { margin-right: 6px; font-variant-numeric: tabular-nums; }
 .fd-m { margin: 4px 0 0; font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
 .fd-m b { font-weight: 600; color: var(--ink-2); }
+.fd-x { display: block; margin-top: 8px; padding-left: 11px; border-left: 2px solid var(--cobalt); }
+.fd-undo { display: inline; margin-left: 8px; }
 .fd-a form { margin: 0; }
 .fd-all { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
 .fd-none { margin: 16px 2px 0; font-size: var(--t-sm); color: var(--muted); }

@@ -9,6 +9,7 @@ import type { PieceState } from "../../chat/piece";
 import type { Change, Chat, ChatMessage } from "../../chat/store";
 import type { Making } from "../../story/making";
 import { waitsOnDocument } from "../../write/check";
+import { ended } from "../../write/facts";
 import { offLength } from "../../write/length";
 import { wordCount } from "../../write/progress";
 import { catalog } from "../catalog";
@@ -287,6 +288,17 @@ function emptyCard(p: PieceState, chat: Chat, asked: string): string {
   return `<div class="ac-ch" id="piece"><div class="ac-ed"><h3>Nothing is written yet</h3><p class="ac-dek">If it asked you something, answer below. The writer works from what you kept and what is already on the site, and does not go on the web. Research does, and the piece can be written from that.</p></div>${s && on("research") ? inStory(s, `Research this on the web, so a piece can be written from it: ${asked}`, "Research it first", true) : ""}${s ? `<p class="ac-next"><a class="btn" href="/admin/search?for=${esc(s)}">Find more to keep</a></p>` : ""}</div>`;
 }
 
+/** Where a report differs from what earlier ones found. */
+const differsHtml = (list: NonNullable<PieceState["research"]>["differs"]): string =>
+  list.length
+    ? `<details class="ac-chk" open><summary>It changes ${list.length === 1 ? "a fact" : `${list.length} facts`} you already had</summary><ul>${list
+        .map(
+          (x) =>
+            `<li><b>${x.how === "replaced" ? "Newer" : "Disputed"}</b>: ${esc(ended(x.now))} Before: ${esc(ended(x.was))} ${esc(ended(x.why))}</li>`,
+        )
+        .join("")}</ul></details>`
+    : "";
+
 function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
   const d = p.draft;
   const base = `/op/write/${esc(d.id)}`;
@@ -340,6 +352,7 @@ function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
     const kept = d.meta.savedAs;
     const pages = p.research?.pages ?? 0;
     const looked = p.research?.looked ?? 0;
+    const known = p.research?.known ?? 0;
     // Kept, it waits with the uploads; publishing it is a decision there.
     const buttons = `${kept ? `<span class="ac-live">${TICK}In your uploads</span>` : ""}${ready ? to(`${base}/save`, kept && p.research?.update ? "Update it there" : "Keep it", !kept) : ""}${kept ? `${chat.story ? "" : to(`${base}/article`, "Write a piece from it", true)}<a class="btn" href="/admin/uploads">Publish it</a>` : ""}`;
     const deeper =
@@ -350,13 +363,13 @@ function pieceCard(p: PieceState, chat: Chat, asked = ""): string {
       d.meta.mode === "thesis" ? "The verdict" : "The report",
       d.meta.title || "Untitled",
       esc(
-        `${pages} ${pages === 1 ? "page" : "pages"} read on the web${looked ? `, ${looked} found in your payments, Question Period and recordings` : ""}`,
+        `${pages} ${pages === 1 ? "page" : "pages"} read on the web${looked ? `, ${looked} found in your payments, Question Period and recordings` : ""}${known ? `. ${known} ${known === 1 ? "fact" : "facts"} you already had` : ""}`,
       ),
       why,
       buttons,
       foot,
       // In a story, the piece stays in the story and is given all it holds.
-      `${kept && chat.story && on("pieces") ? inStory(chat.story, `Write a piece from the research report "${d.meta.title || "Untitled"}" (${kept}).`, "Write a piece from it", true) : ""}${deeper}${reportChecks(d)}`,
+      `${kept && chat.story && on("pieces") ? inStory(chat.story, `Write a piece from the research report "${d.meta.title || "Untitled"}" (${kept}).`, "Write a piece from it", true) : ""}${deeper}${reportChecks(d)}${differsHtml(p.research?.differs ?? [])}`,
     );
   }
   const own = `/op/chat/${esc(chat.id)}/piece`;
