@@ -10,7 +10,7 @@ import type { Env } from "../src/env";
 import app from "../src/index";
 import { fields } from "../src/site/content/store";
 import { HUB } from "../src/site/feeds";
-import { accountsSection, postCard } from "../src/site/pages/share";
+import { accountRow, postCard } from "../src/site/pages/share";
 import { SITE_JS } from "../src/site/script";
 import {
   HN_TITLE,
@@ -388,7 +388,7 @@ describe("the page", () => {
         ]),
       }),
     );
-    expect(accountsSection({ accounts: { bluesky: "@chris.bsky.social" } })).toContain(
+    expect(accountRow("bluesky", { accounts: { bluesky: "@chris.bsky.social" } })).toContain(
       "posts as <code>@chris.bsky.social</code>",
     );
     expect(html).toContain("Post to Bluesky again");

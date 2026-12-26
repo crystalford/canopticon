@@ -6,7 +6,12 @@ import {
   finishConnect,
   openNetworks,
 } from "../src/clips/social";
-import { socialSection } from "../src/site/pages/settings-social";
+import { networksNote, socialRow } from "../src/site/pages/settings-social";
+
+const socialSection = (a: Parameters<typeof socialRow>[1]) =>
+  (["instagram", "facebook", "threads", "linkedin", "bluesky", "mastodon"] as const)
+    .map((n) => socialRow(n, a))
+    .join("") + networksNote();
 
 const clip = (len: number, vertical = true) => ({
   id: "0123456789abcdef",

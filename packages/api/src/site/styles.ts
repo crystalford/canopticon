@@ -1154,6 +1154,20 @@ a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outli
 .rw-f > summary::-webkit-details-marker { display: none; }
 .rw-f[open] > summary .rw-go { transform: rotate(90deg); }
 .rw-in { padding: 4px 16px 18px; }
+/* A switch on a row that also opens: beside the summary, never inside it. */
+.rw-x { position: relative; border-top: 1px solid var(--hair); }
+.rw-c > .rw-x:first-child { border-top: 0; }
+.rw-x .rw-r { border-top: 0; padding-right: 76px; }
+.rw-x .rw-go { display: none; }
+.rw-sw { position: absolute; top: 17px; right: 16px; margin: 0; }
+.rw-x.is-off .rw-m { opacity: .5; }
+.rw-f[open] > summary .rw-act { visibility: hidden; }
+/* Inside an account's row: its steps are open already, and the row has said
+   whether it is connected. */
+.rw-in .cl-mark { display: none; }
+.rw-in .sh-acc { flex-wrap: wrap; }
+.rw-in .rw-one summary { display: none; }
+.rw-in .cl-steps code, .rw-in code { overflow-wrap: anywhere; }
 .rw-u { margin: 8px 2px 0; font-size: var(--t-sm); line-height: 1.5; color: var(--muted); }
 .rw-old { margin: 0 0 22px; }
 .rw-old > summary { cursor: pointer; font-size: var(--t-ui); font-weight: 600; margin-bottom: 10px; }

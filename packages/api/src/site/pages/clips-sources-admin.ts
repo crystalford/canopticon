@@ -16,6 +16,7 @@ import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 import { GROUPS, sourceMark } from "./clip-sources";
 import { clipsTabs } from "./clips-tabs";
+import { OPEN_AT_HASH, rowFold, rowGroup, rowOf } from "./rows";
 
 export interface SourcesPage {
   report: SourcesReport;
@@ -103,6 +104,29 @@ function limits(s: ClipSource, a: SourcesPage): string {
   }<label>Posting score, out of 10<input type="number" name="bar" min="1" max="10" value="${bar}" class="st-input"></label><button class="btn sm primary">Save</button>${changed ? '<button class="btn sm ghost" name="reset" value="1">Back to the defaults</button>' : ""}</form></details>`;
 }
 
+const many = (n: number, one: string) => `${n.toLocaleString("en-CA")} ${one}${n === 1 ? "" : "s"}`;
+
+/** What a source gave this week, in a line. */
+function weekLine(s: ClipSource, a: SourcesPage): string {
+  if (s.key === "hansard")
+    return a.report.hansard.items
+      ? `${many(a.report.hansard.items, "answer")} added this week`
+      : "Nothing new this week";
+  const st = a.report.stats[s.key];
+  if (st?.cuts) return `${many(st.cuts, "clip")} this week`;
+  return st?.read ? `No clips from ${many(st.read, "recording")} this week` : "Nothing this week";
+}
+
+/** On, and the newest thing that happened to it was a failure. */
+function failing(s: ClipSource, a: SourcesPage): boolean {
+  const st = a.report.stats[s.key];
+  return (
+    !a.off.has(s.key) &&
+    !!st?.lastFailure &&
+    (!st.lastRead || st.lastFailure.at.replace("T", " ") > st.lastRead.replace("T", " "))
+  );
+}
+
 function row(s: ClipSource, a: SourcesPage): string {
   const st: SourceStat | undefined = a.report.stats[s.key];
   const on = !a.off.has(s.key);
@@ -121,12 +145,13 @@ function row(s: ClipSource, a: SourcesPage): string {
     ? `${metric("records read", String(r.hansard.sittings))}${metric("answers added", String(r.hansard.items))}${costCell}`
     : `${metric("found", String(st?.found ?? 0))}${metric("read", String(st?.read ?? 0))}${metric("set aside", String(st?.aside ?? 0))}${metric("cuts", String(st?.cuts ?? 0), st?.avgScore ? `average ${st.avgScore}, best ${st.best}` : "")}${metric("posted", String(st?.posted ?? 0), st?.xViews ? `${st.xViews.toLocaleString("en-CA")} views on X` : "")}${costCell}`;
   const last = hansard ? r.hansard.last : (st?.lastRead ?? null);
-  const status = on
-    ? `<span class="sx-on"><i></i>On</span>`
-    : `<span class="sx-on off"><i></i>Off</span>`;
-  const seen = hansard
-    ? `Last read ${esc(whenWords(last))}`
-    : `Last read ${esc(whenWords(last))} · last new recording ${esc(whenWords(st?.lastSeen ?? null))}`;
+  const lastSeen = st?.lastSeen ?? null;
+  const seen = [
+    last ? `Last read ${esc(whenWords(last))}` : "Nothing read yet",
+    !hansard && lastSeen ? `newest recording found ${esc(whenWords(lastSeen))}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
   const fail = st?.lastFailure
     ? `<p class="sx-fail">Last failure, ${esc(whenWords(st.lastFailure.at))}: ${esc(st.lastFailure.title)}${st.lastFailure.note ? `: ${esc(st.lastFailure.note.slice(0, 160))}` : ""}</p>`
     : "";
@@ -143,8 +168,26 @@ function row(s: ClipSource, a: SourcesPage): string {
       }</div>`
     : "";
   const key = `<input type="hidden" name="key" value="${esc(s.key)}">`;
-  const actions = `<form method="post" action="/op/admin/clips/sources/check">${key}<button class="btn sm"${checking ? " disabled" : ""}>${checking ? "Checking…" : "Check now"}</button></form><form method="post" action="/op/admin/clips/sources/toggle">${key}<input type="hidden" name="on" value="${on ? "0" : "1"}"><button class="sx-sw${on ? " on" : ""}" role="switch" aria-checked="${on}" aria-label="${esc(`${s.name}: ${on ? "on, switch off" : "off, switch on"}`)}"><i></i></button></form>`;
-  return `<li class="sx-row${on ? "" : " is-off"}" id="src-${esc(s.key)}"><div class="sx-top">${sourceMark(s, 44)}<div class="sx-name"><h3>${esc(s.name)} ${status}</h3><p class="sx-seen">${seen}</p></div><div class="sx-act">${actions}</div></div><div class="sx-nums">${nums}${hansard ? "" : `<div class="sx-m sx-sp">${spark(st?.daily ?? Array(r.days.length).fill(0), r.days)}<span class="sx-mk">cuts a day</span></div>`}</div>${fail}${limits(s, a)}<details class="sx-how"><summary>How it works</summary><p>${esc(s.how)}</p><p><b>Its bar:</b> ${esc(barLine(s, a.bars))}</p><p><b>Terms:</b> ${esc(s.terms)} <a href="${esc(s.href)}" rel="noopener">${esc(new URL(s.href).hostname.replace(/^www\./, ""))}</a></p></details>${dl}</li>`;
+  const check = `<form method="post" action="/op/admin/clips/sources/check">${key}<button class="btn sm"${checking ? " disabled" : ""}>${checking ? "Checking…" : "Check now"}</button></form>`;
+  const toggle = `<form method="post" action="/op/admin/clips/sources/toggle" class="rw-sw">${key}<input type="hidden" name="on" value="${on ? "0" : "1"}"><button class="sx-sw${on ? " on" : ""}" role="switch" aria-checked="${on}" aria-label="${esc(`${s.name}: ${on ? "on, switch off" : "off, switch on"}`)}"><i></i></button></form>`;
+  const inside = `<div class="sx-in"><p class="sx-seen">${seen}</p>${on ? check : ""}</div>${fail}<div class="sx-nums">${nums}${hansard ? "" : `<div class="sx-m sx-sp">${spark(st?.daily ?? Array(r.days.length).fill(0), r.days)}<span class="sx-mk">cuts a day</span></div>`}</div>${limits(s, a)}<details class="sx-how"><summary>How it works</summary><p>${esc(s.how)}</p><p><b>Its bar:</b> ${esc(barLine(s, a.bars))}</p><p><b>Terms:</b> ${esc(s.terms)} <a href="${esc(s.href)}" rel="noopener">${esc(new URL(s.href).hostname.replace(/^www\./, ""))}</a></p></details>${dl}`;
+  const bad = failing(s, a);
+  return `<div class="rw-x${on ? "" : " is-off"}">${rowFold(
+    {
+      id: `src-${s.key}`,
+      title: s.name,
+      mark: sourceMark(s, 36),
+      about: esc(
+        !on
+          ? "Off"
+          : bad
+            ? `The last one could not be read, ${whenWords(st?.lastFailure?.at ?? null)}`
+            : weekLine(s, a),
+      ),
+      ...(bad ? { tone: "bad" as const } : {}),
+    },
+    inside,
+  )}${toggle}</div>`;
 }
 
 export function renderSourcesAdmin(a: SourcesPage): string {
@@ -153,44 +196,7 @@ export function renderSourcesAdmin(a: SourcesPage): string {
   const sum = (f: (s: SourceStat) => number) =>
     Object.values(r.stats).reduce((t, s) => t + f(s), 0);
   const cuts = sum((s) => s.cuts);
-  const scored = Object.values(r.stats).filter((s) => s.avgScore !== null);
-  const avg = scored.length
-    ? Math.round(
-        (scored.reduce((t, s) => t + (s.avgScore ?? 0) * s.cuts, 0) /
-          Math.max(
-            1,
-            sum((s) => (s.avgScore !== null ? s.cuts : 0)),
-          )) *
-          10,
-      ) / 10
-    : null;
-  const tile = (k: string, v: string, sub: string) =>
-    `<div class="hm-t"><span class="hm-tk">${esc(k)}</span><span class="hm-tv">${v}</span><span class="hm-ts">${esc(sub)}</span></div>`;
-  const strip = `<div class="hm-strip">${[
-    tile(
-      "Sources on",
-      `${on} of ${CLIP_SOURCES.length}`,
-      a.hours === "daytime" ? "every half hour, 7 am to 11 pm" : "weekday afternoons",
-    ),
-    tile(
-      "Recordings read",
-      String(sum((s) => s.read)),
-      `of ${sum((s) => s.found)} found, last 7 days`,
-    ),
-    tile("Cuts made", String(cuts), avg ? `average score ${avg}` : "last 7 days"),
-    tile(
-      "Posted",
-      String(sum((s) => s.posted)),
-      `${sum((s) => s.xViews).toLocaleString("en-CA")} views on X`,
-    ),
-    tile("Spent a day", money(r.totalCents / 7), "all clip work, last 7 days"),
-    tile(
-      "Home downloader",
-      a.agent.online ? "Online" : a.agent.seenAt ? "Offline" : "Not set up",
-      a.agent.seenAt ? `asked for work ${a.agent.seen}` : "Settings → Home downloader",
-    ),
-  ].join("")}</div>`;
-  const hoursForm = `<section class="adm-card sx-hours"><div><h2>When it looks</h2><p class="adm-k">Each check reads every source switched on. A source's own daily caps, not the number of checks, set what it can cost. The four weekday checks at 12:30, 4, 7:30 and 11:45 pm run either way.</p></div><form method="post" action="/op/admin/clips/sources/hours" class="sx-seg">${(
+  const hoursForm = `<div class="sx-hours"><div><p class="adm-k">Each check reads every source switched on. A source's own daily caps, not the number of checks, set what it can cost. The four weekday checks at 12:30, 4, 7:30 and 11:45 pm run either way.</p></div><form method="post" action="/op/admin/clips/sources/hours" class="sx-seg">${(
     [
       ["daytime", "Every half hour, every day", "7 am to 11 pm, weekends too"],
       ["afternoons", "Weekday afternoons", "every half hour, 1:30 to 8 pm"],
@@ -200,7 +206,7 @@ export function renderSourcesAdmin(a: SourcesPage): string {
       ([v, t, d]) =>
         `<button name="hours" value="${v}" class="sx-opt${a.hours === v ? " on" : ""}" aria-pressed="${a.hours === v}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`,
     )
-    .join("")}</form></section>`;
+    .join("")}</form></div>`;
   const note = a.flash.error
     ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
     : a.flash.done
@@ -211,7 +217,7 @@ export function renderSourcesAdmin(a: SourcesPage): string {
     : "Costs are booked to each source from now on; until a day has passed, only the total is known.";
   const name = (k: string) => CLIP_SOURCES.find((x) => x.key === k)?.name ?? k;
   const spec = (k: string) => CLIP_SOURCES.find((x) => x.key === k);
-  const radar = `<section class="adm-card sx-radar"><h2>Story radar</h2><p class="adm-k">The stories several sources are on, from the cuts made or planned in the last two days.</p>${
+  const radar = `<div class="sx-radar"><p class="adm-k">The stories several sources are on, from the cuts made or planned in the last two days.</p>${
     a.radar.length
       ? `<ol class="sx-rl">${a.radar
           .map(
@@ -227,29 +233,76 @@ export function renderSourcesAdmin(a: SourcesPage): string {
           )
           .join("")}</ol>`
       : '<p class="adm-q">No stories yet in the last two days.</p>'
-  }</section>`;
+  }</div>`;
   const ranking = a.ranking.length
-    ? `<section class="adm-card sx-rank"><h2>Which sources earn their place</h2><p class="adm-k">The last 30 days, best first by what got posted.</p><div class="sx-tw"><table class="sx-t"><thead><tr><th>Source</th><th>Read</th><th>Cuts</th><th>Posted</th><th>Average score</th><th>Views on X</th><th>Cost</th><th></th></tr></thead><tbody>${a.ranking
+    ? `<div class="sx-rank"><p class="adm-k">The last 30 days, best first by what got posted.</p><div class="sx-tw"><table class="sx-t"><thead><tr><th>Source</th><th>Read</th><th>Cuts</th><th>Posted</th><th>Average score</th><th>Views on X</th><th>Cost</th><th></th></tr></thead><tbody>${a.ranking
         .map(
           (x) =>
             `<tr><td><a href="#src-${esc(x.key)}" class="ulink">${esc(name(x.key))}</a></td><td>${x.read}</td><td>${x.cuts}</td><td>${x.posted}</td><td>${x.avgScore ?? "—"}</td><td>${x.xViews.toLocaleString("en-CA")}</td><td>${x.cents ? money(x.cents) : "—"}</td><td class="sx-adv">${esc(x.advice)}</td></tr>`,
         )
-        .join("")}</tbody></table></div></section>`
+        .join("")}</tbody></table></div></div>`
     : "";
-  const groups = GROUPS.map(
-    (g) =>
-      `<section class="sx-group"><h2 class="sec-h">${esc(g.name)}</h2><ul class="sx-list">${CLIP_SOURCES.filter(
-        (s) => s.group === g.id,
-      )
-        .map((s) => row(s, a))
-        .join("")}</ul></section>`,
+  // What is wrong comes first, and is listed there alone.
+  const queued = sum((s) => s.downloads.queued);
+  const pc =
+    a.agent.seenAt && !a.agent.online && queued
+      ? rowOf({
+          href: "/admin/settings#set-fetcher",
+          title: "Home downloader",
+          mark: "Pc",
+          tone: "bad",
+          about: esc(`Last heard from ${a.agent.seen}. ${many(queued, "video")} waiting`),
+        })
+      : "";
+  const broken = CLIP_SOURCES.filter((s) => failing(s, a));
+  const look = rowGroup("Needs a look", [pc, ...broken.map((s) => row(s, a))].filter(Boolean));
+  const groups = GROUPS.map((g) =>
+    rowGroup(
+      g.name,
+      CLIP_SOURCES.filter((s) => s.group === g.id && !broken.includes(s)).map((s) => row(s, a)),
+    ),
   ).join("");
-  const body = `${adminHead(
-    "Clip sources",
-    "Every source the clipper watches: switch one off and it is no longer looked at (what it already found stays); Check now looks at one straight away, in the background.",
-  )}${clipsTabs("sources")}${note}${strip}${radar}${hoursForm}<p class="adm-k sx-cost">${esc(costNote)} The numbers cover the last 7 days.</p>${groups}${ranking}`;
+  const more = rowGroup(
+    "More",
+    [
+      rowFold(
+        {
+          id: "hours",
+          title: "When it looks",
+          about: a.hours === "daytime" ? "Every half hour, 7 am to 11 pm" : "Weekday afternoons",
+        },
+        hoursForm,
+      ),
+      rowFold(
+        {
+          id: "radar",
+          title: "Stories several sources are on",
+          about: a.radar.length
+            ? `${many(a.radar.length, "story").replace("storys", "stories")} in two days`
+            : "None in the last two days",
+        },
+        radar,
+      ),
+      ranking
+        ? rowFold(
+            {
+              id: "ranking",
+              title: "Which sources earn their place",
+              about: "The last 30 days, by what got posted",
+            },
+            ranking,
+          )
+        : "",
+    ].filter(Boolean),
+    `${esc(costNote)} The numbers cover the last 7 days.`,
+  );
+  const week = `${on} of ${CLIP_SOURCES.length} on. This week: ${many(cuts, "clip")} from ${many(
+    sum((s) => s.read),
+    "recording",
+  )}, ${sum((s) => s.posted)} posted, ${money(r.totalCents / 7)} a day. Tap a source for its numbers, its limits and what it costs.`;
+  const body = `${adminHead("Clip sources", esc(week))}${clipsTabs("sources")}${note}${look}${groups}${more}<script>${OPEN_AT_HASH}</script>`;
   return shell({
-    title: "Sources",
+    title: "Clip sources",
     description: "The sources the clipper watches.",
     path: "/admin/clips/sources",
     signedIn: true,

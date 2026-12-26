@@ -107,7 +107,7 @@ function shareRow(n: "bluesky" | "mastodon", a: SocialArgs): string {
       : "Posts the clip with the post's words and its link, videos up to about 99 MB on most servers.";
   return name
     ? `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>${title}</strong> posts clips as <strong>${esc(name)}</strong>, the account kept for sharing pieces. ${esc(note)}</span>${autoForm(n, !!a.auto[n])}</li>`
-    : `<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>${title}</strong> is not connected. It uses the same account as sharing pieces: connect it under <a href="#set-share" class="ulink">Posting new pieces</a> below, and clips can go there too.</span></li>`;
+    : `<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>${title}</strong> is not connected. It uses the same account as sharing pieces: connect it above, and clips can go there too.</span></li>`;
 }
 
 /** Which way to reach each network (2026-12-16, the author plans to set up
@@ -191,9 +191,14 @@ export function routesTable(): string {
   ).join("")}</tbody></table></details>`;
 }
 
-export function socialSection(a: SocialArgs): string {
-  return `${routesTable()}<ul class="sh-accs">${oauthRow("instagram", a)}${oauthRow("facebook", a)}${oauthRow("threads", a)}${oauthRow("linkedin", a)}${shareRow("bluesky", a)}${shareRow("mastodon", a)}
-<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>TikTok</strong> stays with Buffer. TikTok keeps every app's posts private until the app passes TikTok's own audit, and its guidelines say it turns down tools that only post to their own accounts. Buffer has passed it. Buffer's paid plan lifts the free plan's limits.</span></li>
-<li class="sh-acc">${mark(false)}<span class="sh-acc-n"><strong>Rumble</strong> has no upload API: it offers only search and reading to its partners. Upload to Rumble by hand from <a href="/admin/clips/uploads" class="ulink">Clips not on YouTube yet</a>, where each clip's files, title and description are ready.</span></li></ul>
+/** One network's row: connected, or its steps. */
+export function socialRow(n: Network, a: SocialArgs): string {
+  return `<ul class="sh-accs">${n === "bluesky" || n === "mastodon" ? shareRow(n, a) : oauthRow(n, a)}</ul>`;
+}
+
+/** Which way each network is reached, and the two that cannot be. */
+export function networksNote(): string {
+  return `${routesTable()}<ul class="sh-accs"><li class="sh-acc"><span class="sh-acc-n"><strong>TikTok</strong> stays with Buffer. TikTok keeps every app's posts private until the app passes TikTok's own audit, and its guidelines say it turns down tools that only post to their own accounts. Buffer has passed it. Buffer's paid plan lifts the free plan's limits.</span></li>
+<li class="sh-acc"><span class="sh-acc-n"><strong>Rumble</strong> has no upload API: it offers only search and reading to its partners. Upload to Rumble by hand from <a href="/admin/clips/uploads" class="ulink">Clips not on YouTube yet</a>, where each clip's files, title and description are ready.</span></li></ul>
 <p class="adm-k">A connected network shows a button on every clip. Autopilot posts to it as well when you let it, with the short-video lane: one clip at a time, the best first.</p>`;
 }

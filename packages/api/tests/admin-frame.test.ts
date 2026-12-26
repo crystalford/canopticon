@@ -112,7 +112,8 @@ describe("Settings", () => {
     expect(html).toContain('href="/admin/claude"');
     expect(html).toContain("Bluesky");
     expect(html).toContain("Mastodon");
-    expect(html).toContain("the Resend key and a mailing address are missing");
+    expect(html).toContain("It needs a key from Resend");
+    expect(html).toContain("and a mailing address");
     expect(html).toContain('action="/op/admin/clips/keys/buffer"');
     expect(html).toContain('<a href="/admin/add-ons" class="adm-l on"');
   });
@@ -130,7 +131,32 @@ describe("Settings", () => {
     expect(html).toContain("posts as <code>@CANOPTIC0N</code>");
     expect(html).toContain("X is connected as @CANOPTIC0N.");
     expect(html).toContain("sends through Resend");
-    expect(html).toContain("Buffer</strong> is connected: tiktok:canopticon, youtube:Canopticon");
+    expect(html).toContain("Sends to TikTok and YouTube");
+  });
+
+  it("puts what needs a look first, and opens each account's own steps", () => {
+    const html = renderSettings({
+      claude: true,
+      apify: null,
+      x: "canoptics",
+      buffer: null,
+      youtube: "One",
+      youtube2: "Two",
+      ytAnalytics: true,
+      ytAnalytics2: false,
+      accounts: {},
+      email: { key: false, address: false },
+      flash: {},
+    });
+    const at = (t: string) => html.indexOf(t);
+    expect(at("Needs a look")).toBeGreaterThan(0);
+    expect(at("Needs a look")).toBeLessThan(at("One. Needs one more permission, for watch time"));
+    expect(at("One. Needs one more permission")).toBeLessThan(at("<h2>Connected</h2>"));
+    expect(at("<h2>Connected</h2>")).toBeLessThan(at(">@canoptics<"));
+    expect(at(">@canoptics<")).toBeLessThan(at("<h2>Not connected</h2>"));
+    expect(html).toContain('<details class="rw-f" id="apify">');
+    // One press on Connect shows the steps; there is no second fold to find.
+    expect(html).toContain('<details class="sh-con rw-one" open><summary><strong>Apify</strong>');
   });
 });
 

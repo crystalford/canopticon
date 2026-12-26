@@ -4,13 +4,15 @@
 // shown again.
 
 import { type AgentStatus, agentOnline, agoWords } from "../../clips/homefetch";
+import { X_VIA_BUFFER } from "../../clips/queue";
 import { esc, shell } from "../layout";
 import type { ShareModel } from "../share-data";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipConnections } from "./clips-admin";
 import { clipsTabs } from "./clips-tabs";
-import { type SocialArgs, socialSection } from "./settings-social";
-import { accountsSection } from "./share";
+import { OPEN_AT_HASH, rowFold, rowGroup, rowOf } from "./rows";
+import { type SocialArgs, networksNote, socialRow } from "./settings-social";
+import { accountRow } from "./share";
 
 export interface SettingsArgs {
   claude: boolean;
@@ -248,33 +250,267 @@ export function factcheckRow(hint: string | null): string {
   return `<ul class="sh-accs"><li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>Fact-checks</strong> are not connected. <span class="ulink">How to connect them</span></summary><ol class="cl-steps"><li>Open <a href="https://console.cloud.google.com/apis/library/factchecktools.googleapis.com" class="ulink" rel="noopener">Google Cloud → APIs &amp; Services → Library → Fact Check Tools API</a>, in the same project as YouTube, and press <strong>Enable</strong>.</li><li>Open <a href="https://console.cloud.google.com/apis/credentials" class="ulink" rel="noopener">APIs &amp; Services → Credentials</a>, press <strong>Create credentials</strong>, then <strong>API key</strong>. Google shows the key: copy it.</li><li>Press <strong>Edit API key</strong> (or open the key from the list). Under <strong>API restrictions</strong> choose <strong>Restrict key</strong>, tick <strong>Fact Check Tools API</strong> only, and press <strong>Save</strong>. The key then can do nothing else.</li><li>Paste it here and press <strong>Connect and test</strong>.</li></ol><form method="post" action="/op/admin/factcheck/key" class="cl-keyform" autocomplete="off"><input name="key" type="text" placeholder="Fact Check Tools API key" required spellcheck="false" autocomplete="one-time-code" data-1p-ignore data-lpignore="true"><button type="submit" class="btn primary">Connect and test</button></form></details></li></ul>`;
 }
 
+const NETS: Record<string, string> = {
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  instagram: "Instagram",
+  twitter: "X",
+  x: "X",
+  substack: "Substack",
+  linkedin: "LinkedIn",
+  threads: "Threads",
+  facebook: "Facebook",
+  bluesky: "Bluesky",
+  mastodon: "Mastodon",
+  pinterest: "Pinterest",
+};
+/** "TikTok and Instagram", from the hint Buffer's key is stored with. */
+const bufferNames = (hint: string) => {
+  const names = [
+    ...new Set(
+      hint.split(",").map((p) => {
+        const s = (p.split(":")[0] ?? "").trim();
+        return NETS[s.toLowerCase()] ?? s;
+      }),
+    ),
+  ].filter(Boolean);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+};
+
+type State = "look" | "on" | "off";
+interface Account {
+  id: string;
+  name: string;
+  /** Two letters in its square. */
+  short: string;
+  state: State;
+  /** One line: how it stands, or what connecting it would do. */
+  line: string;
+  /** What opens under it: its steps, or what can be changed. */
+  inside?: string;
+  /** Its own page, in place of anything opening. */
+  href?: string;
+  /** Several things are kept inside, so each keeps its own line. */
+  many?: boolean;
+}
+
+/** Everything Canopticon can be connected to, one row each (2026-12-25; it
+ *  had been seven screens of steps, all open at once). */
+export function accountList(a: SettingsArgs): Account[] {
+  const { apify, x } = clipConnections(a);
+  const out: Account[] = [];
+  const add = (r: Account) => out.push(r);
+  add({
+    id: "claude",
+    name: "Claude",
+    short: "Cl",
+    state: a.claude ? "on" : "look",
+    line: a.claude ? "Working" : "Not connected. The chat and the clipper need it",
+    href: "/admin/claude",
+  });
+  add({
+    id: "x",
+    name: "X",
+    short: "X",
+    state: a.x ? "on" : "off",
+    line: a.x
+      ? a.x === X_VIA_BUFFER
+        ? "Posts through Buffer"
+        : `@${a.x.replace(/^@/, "")}`
+      : "Posts clips",
+    inside: x,
+  });
+  // Only a clear no is a problem: not known yet says nothing.
+  const watch = a.ytAnalytics === false || (!!a.youtube2 && a.ytAnalytics2 === false);
+  const lists = a.ytPlaylists === false || (!!a.youtube2 && a.ytPlaylists2 === false);
+  add({
+    id: "shorts",
+    name: "YouTube",
+    short: "YT",
+    state: a.youtube ? (watch || lists ? "look" : "on") : "off",
+    line: a.youtube
+      ? watch || lists
+        ? `${a.youtube}. Needs one more permission, for ${[watch && "watch time", lists && "playlists"].filter(Boolean).join(" and ")}`
+        : a.youtube2
+          ? `${a.youtube} and ${a.youtube2}`
+          : a.youtube
+      : "Uploads clips straight to your channel",
+    inside: youtubeRow(
+      a.youtube,
+      a.youtube2,
+      a.ytAnalytics ?? null,
+      a.ytAnalytics2 ?? null,
+      a.ytPlaylists ?? null,
+      a.ytPlaylists2 ?? null,
+    ),
+    many: !!a.youtube,
+  });
+  add({
+    id: "buffer",
+    name: "Buffer",
+    short: "Bu",
+    state: a.buffer ? "on" : "off",
+    line: a.buffer
+      ? a.buffer.includes(":")
+        ? `Sends to ${bufferNames(a.buffer)}`
+        : "Connected"
+      : "Sends clips to TikTok, and to Instagram if you like",
+    inside: bufferRow(a.buffer),
+  });
+  if (a.social) {
+    const names = {
+      instagram: ["Instagram", "In", "Posts clips as Reels"],
+      facebook: ["Facebook", "Fb", "Posts clips to your Page"],
+      threads: ["Threads", "Th", "Posts clips up to five minutes"],
+      linkedin: ["LinkedIn", "Li", "Posts clips to your profile"],
+    } as const;
+    for (const [n, [name, short, does]] of Object.entries(names) as Array<
+      [keyof typeof names, readonly [string, string, string]]
+    >) {
+      const as = a.social.connected[n];
+      const ends = a.social.expires[n];
+      const soon = n === "linkedin" && !!as && !!ends && ends - Date.now() < 10 * 86_400_000;
+      add({
+        id: n,
+        name,
+        short,
+        state: as ? (soon ? "look" : "on") : "off",
+        line: as ? (soon ? `${as}. Runs out soon: connect it again` : as) : does,
+        inside: socialRow(n, a.social),
+      });
+    }
+  }
+  for (const [n, name, short] of [
+    ["bluesky", "Bluesky", "Bs"],
+    ["mastodon", "Mastodon", "Ma"],
+  ] as const) {
+    const as = a.accounts[n];
+    add({
+      id: n,
+      name,
+      short,
+      state: as ? "on" : "off",
+      line: as ?? "Posts new pieces, and clips",
+      inside: `${accountRow(n, { accounts: a.accounts })}${as && a.social ? socialRow(n, a.social) : ""}`,
+      many: !!as,
+    });
+  }
+  if (a.fetcher) {
+    const f = a.fetcher;
+    const running = agentOnline(f.status);
+    add({
+      id: "set-fetcher",
+      name: "Home downloader",
+      short: "Pc",
+      state: f.hasToken ? (running ? "on" : "look") : "off",
+      line: f.hasToken
+        ? running
+          ? "Running on your computer"
+          : f.status.seenAt
+            ? `Last heard from ${agoWords(f.status.seenAt)}. Is the computer on?`
+            : "Set up, but not heard from yet"
+        : "Fetches YouTube videos the cloud cannot, from your computer",
+      inside: fetcherRow(f),
+      many: true,
+    });
+  }
+  add({
+    id: "apify",
+    name: "Apify",
+    short: "Ap",
+    state: a.apify ? "on" : "off",
+    line: a.apify ? "Reads CPAC's videos" : "Reads CPAC's videos, which are skipped without it",
+    inside: apify,
+  });
+  const ga = a.ga;
+  add({
+    id: "traffic",
+    name: "Google Analytics",
+    short: "Ga",
+    state: ga ? (ga.property ? "on" : "look") : "off",
+    line: ga
+      ? ga.property
+        ? [
+            "Visitors",
+            ga.sc?.granted && ga.sc.site ? "searches" : "",
+            ga.trends?.granted ? "Google Trends" : "",
+          ]
+            .filter(Boolean)
+            .join(", ")
+        : "Connected, but it needs to know which site is yours"
+      : "Visitors, what they read and where they came from",
+    inside: gaRow(ga ?? null, !!a.youtube),
+    many: !!ga?.property,
+  });
+  add({
+    id: "set-factcheck",
+    name: "Fact-checks",
+    short: "Fc",
+    state: a.factcheck ? "on" : "off",
+    line: a.factcheck
+      ? "Looked up for each new clip"
+      : "What newsrooms have checked, looked up for each new clip",
+    inside: factcheckRow(a.factcheck ?? null),
+  });
+  const mail = a.email.key && a.email.address;
+  add({
+    id: "email",
+    name: "Weekly email",
+    short: "Em",
+    state: mail ? "on" : "off",
+    line: mail ? "Sends from hello@canopticon.com" : "Sends the week's pieces to your readers",
+    inside: mail
+      ? '<p class="cl-p">It sends through Resend from hello@canopticon.com.</p>'
+      : `<p class="cl-p">It needs ${[!a.email.key && "a key from Resend, the service that sends it", !a.email.address && "a mailing address, which Canada's anti-spam law asks for in every email"].filter(Boolean).join(", and ")}. Both are set as secrets on the site's GitHub repository, RESEND_API_KEY and MAILING_ADDRESS, and reach the site the next time it deploys.</p>`,
+  });
+  if (a.youtube || a.youtube3)
+    add({
+      id: "kino",
+      name: "Kino Casino channel",
+      short: "Kc",
+      state: a.youtube3 ? "on" : "off",
+      line: a.youtube3 ?? "A YouTube channel for Kino Casino's clips alone",
+      inside: kinoChannelRow(a.youtube, a.youtube3),
+    });
+  return out;
+}
+
+function accountGroups(a: SettingsArgs): string {
+  const row = (r: Account) => {
+    const base = {
+      title: r.name,
+      mark: esc(r.short),
+      about: esc(r.line),
+      ...(r.state === "look" ? { tone: "bad" as const } : {}),
+      ...(r.state === "on" ? { tone: "ok" as const } : {}),
+      id: r.id,
+    };
+    if (r.href) return rowOf({ ...base, href: r.href });
+    // Its steps are what opening the row is for, so they are open inside it.
+    const inside = (r.inside ?? "").replace(/<details class="sh-con"(?: open)?>/g, (m) =>
+      r.many ? m : `<details class="sh-con rw-one" open>`,
+    );
+    return rowFold(
+      { ...base, ...(r.state === "off" ? { act: "Connect" } : {}) },
+      inside,
+      r.id === "set-fetcher" && !!a.fetcher?.setup,
+    );
+  };
+  const list = accountList(a);
+  const of = (s: State) => list.filter((r) => r.state === s).map(row);
+  return `${rowGroup("Needs a look", of("look"))}${rowGroup("Connected", of("on"))}${rowGroup("Not connected", of("off"))}`;
+}
+
 export function renderSettings(a: SettingsArgs): string {
   const flash = a.flash.error
     ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
     : a.flash.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const emailOn = a.email.key && a.email.address;
-  const email = `<ul class="sh-accs"><li class="sh-acc">${mark(emailOn)}<span class="sh-acc-n"><strong>Weekly email</strong> ${
-    emailOn
-      ? "sends through Resend from hello@canopticon.com"
-      : `is not sending yet: ${[!a.email.key && "the Resend key", !a.email.address && "a mailing address"].filter(Boolean).join(" and ")} ${!a.email.key && !a.email.address ? "are" : "is"} missing. Both are repository secrets the deploy passes to the site.`
-  }</span></li></ul>`;
-  const claude = `<a href="/admin/claude" class="ulink">${a.claude ? "Test or change the key" : "Connect it"}</a>`;
-  const section = (id: string, title: string, note: string, inner: string) =>
-    `<section class="adm-card adm-set" aria-labelledby="set-${id}"><div class="adm-set-h"><h2 id="set-${id}">${esc(title)}</h2><p>${note}</p></div>${inner}</section>`;
-  const body = `${adminHead("Accounts", "What Canopticon is connected to. Each key is tested when you paste it, stored encrypted and never shown again.")}${clipsTabs("connections")}${flash}
-${section("clips", "Clips and research", `Claude reads each Question Period, plans the cuts and runs the writing workspace (${claude}). X posts the clips you or autopilot queue, at most four a weekday. Apify reads CPAC's YouTube videos, which YouTube will not serve to the site directly.`, clipConnections(a))}
-${section("shorts", "Short videos", "Each clip is also cut tall (1080 by 1920). Buffer sends it to the TikTok, YouTube and Instagram accounts connected in Buffer when you press Send on a clip. Connected directly, YouTube takes Shorts and longer videos from the site itself.", bufferRow(a.buffer) + youtubeRow(a.youtube, a.youtube2, a.ytAnalytics ?? null, a.ytAnalytics2 ?? null, a.ytPlaylists ?? null, a.ytPlaylists2 ?? null) + kinoChannelRow(a.youtube, a.youtube3))}
-${a.social ? section("networks", "More networks", "Clips posted straight to each network from the site, without Buffer. Each one's steps are written out in full; open one to connect it.", socialSection(a.social)) : ""}
-${a.fetcher ? section("fetcher", "Home downloader", "A small program on your Windows computer that downloads what the cloud cannot: YouTube videos for the clipper. It asks for work once a minute while the computer is on.", fetcherRow(a.fetcher)) : ""}
-${section("factcheck", "Fact-checks", "Published fact-checks from newsrooms, looked up for each new clip. A match waits on the clip's Admin page until you choose to show it.", factcheckRow(a.factcheck ?? null))}
-${section("traffic", "Site traffic", "Visitors, pages read and where readers came from, read from Google Analytics for the Traffic page.", gaRow(a.ga ?? null, !!a.youtube))}
-${section("share", "Posting new pieces", "Bluesky and Mastodon post a new piece from the Share page with one button.", accountsSection({ accounts: a.accounts }))}
-${section("email", "Email", "The weekly email to readers who follow the site.", email)}`;
+  const body = `${adminHead("Accounts", "What Canopticon is connected to.")}${clipsTabs("connections")}${flash}${accountGroups(a)}<details class="rw-old"><summary>How clips reach each network</summary>${networksNote()}</details><p class="adm-k">Each key is tested when you paste it, stored encrypted and never shown again.</p><script>${OPEN_AT_HASH}</script>`;
   return shell({
-    title: "Settings",
-    description: "Admin settings: connections and keys.",
+    title: "Accounts",
+    description: "What Canopticon is connected to.",
     path: "/admin/settings",
     noindex: true,
     signedIn: true,

@@ -19,17 +19,15 @@ export const SOURCES_ADMIN_CSS = `
 .sx-hours { display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 16px; }
 .sx-hours h2 { font-size: var(--t-md); margin: 0 0 4px; }
 .sx-hours > div { flex: 1 1 320px; }
+@media (max-width: 640px) { .sx-hours { flex-direction: column; align-items: stretch; gap: 12px; } .sx-hours > div { flex: none; } }
 .sx-seg { display: flex; gap: 8px; flex-wrap: wrap; }
 .sx-opt { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
 .sx-opt b { font-size: var(--t-sm); font-weight: 650; }
 .sx-opt span { font-size: var(--t-sm); color: var(--muted); }
 .sx-opt.on { border-color: var(--cobalt); outline: 1px solid var(--cobalt); }
 .sx-cost { margin: 14px 0 0; }
-.sx-group { margin-top: 28px; }
-.sx-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
-.sx-row { border: 1px solid var(--hair); border-radius: 14px; background: var(--card); padding: 16px 18px; }
-.sx-row.is-off { background: var(--ground); }
-.sx-row.is-off .sx-nums, .sx-row.is-off .src-logo, .sx-row.is-off .tm { opacity: .55; }
+.sx-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sx-in form { margin: 0; }
 .sx-top { display: flex; align-items: center; gap: 14px; }
 .sx-name { flex: 1; min-width: 0; }
 .sx-name h3 { margin: 0; font-size: var(--t-ui); font-weight: 650; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

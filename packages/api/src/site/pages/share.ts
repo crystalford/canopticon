@@ -40,16 +40,18 @@ const CONNECT: Record<
   },
 };
 
-/** The accounts posts can go to, shown on Settings. */
-export function accountsSection(m: Pick<ShareModel, "accounts">): string {
-  const rows = CHANNELS.map(({ id, name }) => {
-    const as = m.accounts[id];
-    const c = CONNECT[id];
-    if (as)
-      return `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>${name}</strong> posts as <code>${esc(as)}</code></span><form method="post" action="/op/admin/share/disconnect"><input type="hidden" name="channel" value="${id}"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`;
-    return `<li class="sh-acc"><span class="cl-mark" aria-hidden="true">–</span><details class="sh-con"><summary><strong>${name}</strong> is not connected. <span class="ulink">Connect it</span></summary><p class="cl-p">${c.how} The site tests it at once, stores it encrypted and never shows it again.</p><form method="post" action="/op/admin/share/connect" class="cl-keyform" autocomplete="off"><input type="hidden" name="channel" value="${id}"><label class="vh" for="sh-${id}-a">${c.a}</label><input id="sh-${id}-a" name="a" type="text" placeholder="${esc(c.aHint || c.a)}" required spellcheck="false" autocapitalize="off" autocomplete="off"><label class="vh" for="sh-${id}-b">${c.b}</label><input id="sh-${id}-b" name="b" type="password" placeholder="${esc(c.bHint || c.b)}" required spellcheck="false" autocomplete="off"><button type="submit" class="btn primary">Connect and test</button></form></details></li>`;
-  }).join("");
-  return `<ul class="sh-accs">${rows}</ul><p class="cl-note">X, LinkedIn, Threads, Reddit and Hacker News are opened with the piece filled in; you press their own Post button.</p>`;
+/** One account pieces are posted to, opened from its row on Accounts. */
+export function accountRow(which: Channel, m: Pick<ShareModel, "accounts">): string {
+  const rows = CHANNELS.filter((c) => c.id === which)
+    .map(({ id, name }) => {
+      const as = m.accounts[id];
+      const c = CONNECT[id];
+      if (as)
+        return `<li class="sh-acc"><span class="cl-mark on" aria-hidden="true">✓</span><span class="sh-acc-n"><strong>${name}</strong> posts as <code>${esc(as)}</code></span><form method="post" action="/op/admin/share/disconnect"><input type="hidden" name="channel" value="${id}"><button type="submit" class="btn sm ghost">Disconnect</button></form></li>`;
+      return `<li class="sh-acc"><span class="cl-mark" aria-hidden="true">–</span><details class="sh-con"><summary><strong>${name}</strong> is not connected. <span class="ulink">Connect it</span></summary><p class="cl-p">${c.how} The site tests it at once, stores it encrypted and never shows it again.</p><form method="post" action="/op/admin/share/connect" class="cl-keyform" autocomplete="off"><input type="hidden" name="channel" value="${id}"><label class="vh" for="sh-${id}-a">${c.a}</label><input id="sh-${id}-a" name="a" type="text" placeholder="${esc(c.aHint || c.a)}" required spellcheck="false" autocapitalize="off" autocomplete="off"><label class="vh" for="sh-${id}-b">${c.b}</label><input id="sh-${id}-b" name="b" type="password" placeholder="${esc(c.bHint || c.b)}" required spellcheck="false" autocomplete="off"><button type="submit" class="btn primary">Connect and test</button></form></details></li>`;
+    })
+    .join("");
+  return `<ul class="sh-accs">${rows}</ul>`;
 }
 
 /** One piece's posts, on its page under Published. */
