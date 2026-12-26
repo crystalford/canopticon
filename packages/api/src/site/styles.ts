@@ -1162,6 +1162,26 @@ a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outli
 .rw-sw { position: absolute; top: 17px; right: 16px; margin: 0; }
 .rw-x.is-off .rw-m { opacity: .5; }
 .rw-f[open] > summary .rw-act { visibility: hidden; }
+/* A card kept inside a row: the row is its frame and its heading. */
+.rw-in > .adm-card, .rw-in > .cqd-post { margin: 0; padding: 0; border: 0; background: none; }
+.rw-in > .adm-card > h2 { display: none; }
+.rw-in form { margin: 0; }
+.rw-in .cc-notes { margin: 0; }
+.cm-begun { list-style: none; margin: 0 0 14px; padding: 0; font-size: var(--t-ui); }
+.cm-begun li { padding: 8px 0; border-bottom: 1px solid var(--hair); }
+.rw-in .sh-f label { display: block; margin: 14px 0 5px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.rw-in .sh-f input:not([type="hidden"]), .rw-in .sh-f textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; font: inherit; font-size: var(--t-ui); color: var(--ink); background: var(--paper); }
+.rw-in .cl-p { margin: 0 0 12px; }
+.yt-lead { margin-bottom: 22px; }
+.yt-lead .yt-say { margin: 0 0 6px; font-size: var(--t-md); font-weight: 600; line-height: 1.45; letter-spacing: -.01em; color: var(--ink); }
+.yt-lead h3 { margin: 16px 0 4px; font-size: var(--t-ui); font-weight: 600; }
+.yt-bar { display: block; height: 7px; margin-top: 8px; border-radius: 99px; background: var(--cobalt-soft); overflow: hidden; }
+.yt-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--cobalt); }
+.rw-in > .adm-card + .adm-card { margin-top: 20px; }
+.cqd-wide { display: block; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; margin: 16px 0 14px; border-radius: 14px; background: var(--ink); }
+.cqd-tall { display: block; width: 100%; max-width: 280px; aspect-ratio: 9 / 16; border-radius: 14px; background: var(--ink); }
+.cqd-go { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 24px; }
+@media (max-width: 640px) { .cqd-go .btn { flex: 1 1 40%; justify-content: center; } .cqd-go .btn.primary { flex-basis: 100%; } }
 /* Inside an account's row: its steps are open already, and the row has said
    whether it is connected. */
 .rw-in .cl-mark { display: none; }

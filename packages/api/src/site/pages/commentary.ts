@@ -15,9 +15,10 @@ import {
   recordingPlan,
   styleOf,
 } from "../../clips/commentary";
-import { type ClipRow, clipHeadline } from "../../clips/data";
+import { type ClipRow, clipHeadline, dayWords } from "../../clips/data";
 import { esc, shell } from "../layout";
 import { adminFrame } from "./admin-frame";
+import { rowFold } from "./rows";
 import { statusOf, stepsOf, studioFlash, studioHead, studioPanel, studioResult } from "./studio";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -234,15 +235,42 @@ ${lines ? `<ol class="rd-lines">${lines}</ol>` : "<p>No lines yet.</p>"}
 }
 
 /** The commentary list on a clip's Admin page. */
-export function commentaryCard(c: ClipRow, list: CommentaryRow[]): string {
+export function commentaryRows(c: ClipRow, list: CommentaryRow[]): string[] {
   if (!c.clip_key || c.kind === "commentary" || c.kind === "package" || c.kind === "essay")
-    return "";
-  const row = (r: CommentaryRow) => {
-    const pkg = r.kind === "package";
-    return `<li><a href="/admin/clips/${c.id}/${pkg ? "package" : "record"}/${r.id}" class="ulink">${pkg ? "News package: " : ""}${esc(STATUS[r.status] ?? r.status)}</a>${r.out_id ? ` · <a href="/admin/clips/${r.out_id}" class="ulink">the video</a>` : ""} <span class="adm-k">${esc((r.updated_at ?? r.created_at).slice(0, 16))}</span></li>`;
+    return [];
+  const begun = (pkg: boolean) => {
+    const mine = list.filter((r) => (r.kind === "package") === pkg);
+    const rows = mine
+      .map(
+        (r) =>
+          `<li><a href="/admin/clips/${c.id}/${pkg ? "package" : "record"}/${r.id}" class="ulink">${esc(STATUS[r.status] ?? r.status)}</a>${r.out_id ? ` · <a href="/admin/clips/${r.out_id}" class="ulink">the video</a>` : ""} <span class="adm-k">${esc(dayWords((r.updated_at ?? r.created_at).slice(0, 10)))}</span></li>`,
+      )
+      .join("");
+    return { n: mine.length, html: rows ? `<ul class="cm-begun">${rows}</ul>` : "" };
   };
-  const rows = list.map(row).join("");
-  return `<section class="adm-card"><h2>Your voice and face</h2><p class="adm-q"><b>Commentary</b>: your lines between stretches of the clip. Claude writes them first; then read them all to your own camera and upload the file, record them as voice only, or talk as the clip plays and stops. <b>News package</b>: you read a short script to camera; your face opens and closes it, and in between your voice runs over footage of the story, receipt cards from the story file and a soundbite or two. Claude writes the script first; you can change it.</p>${rows ? `<ul class="rc-list">${rows}</ul>` : ""}<div class="cc-acts"><form method="post" action="/op/admin/clips/commentary/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn sm primary">Record commentary</button></form><form method="post" action="/op/admin/clips/package/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn sm primary">Make a news package</button></form></div></section>`;
+  const talk = begun(false);
+  const pkg = begun(true);
+  const about = (what: string, n: number) => (n ? `${what}. ${n} begun` : what);
+  const go = (to: string, label: string) =>
+    `<form method="post" action="/op/admin/clips/${to}/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn primary">${label}</button></form>`;
+  return [
+    rowFold(
+      {
+        id: "talk",
+        title: "Record commentary",
+        about: about("Your voice between parts of the clip", talk.n),
+      },
+      `${talk.html}<p class="cl-p">Claude writes your lines first. Then read them all to your own camera and upload the file, record them as voice only, or talk as the clip plays and stops.</p>${go("commentary", "Record commentary")}`,
+    ),
+    rowFold(
+      {
+        id: "package",
+        title: "Make a news package",
+        about: about("You on camera, with footage of the story", pkg.n),
+      },
+      `${pkg.html}<p class="cl-p">You read a short script to camera. Your face opens and closes it, and in between your voice runs over footage of the story, receipt cards from the story file and a soundbite or two. Claude writes the script first; you can change it.</p>${go("package", "Make a news package")}`,
+    ),
+  ];
 }
 
 /** The recorder (served at /record.js). It records the camera for the whole

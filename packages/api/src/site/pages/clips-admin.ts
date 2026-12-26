@@ -66,7 +66,8 @@ import { adminFrame, adminHead } from "./admin-frame";
 import { sourceMark } from "./clip-sources";
 import type { PipelineParts } from "./clips-pipeline";
 import { clipsFilter, publishedBack } from "./clips-tabs";
-import { commentaryCard } from "./commentary";
+import { commentaryRows } from "./commentary";
+import { OPEN_AT_HASH, rowFold, rowGroup } from "./rows";
 
 export interface ClipsAdminArgs {
   /** Each waiting cut's place in every network's line (drip.ts `linePlaces`). */
@@ -287,9 +288,9 @@ export function factCheckCard(
   return `<section class="adm-card" id="fc">${head}${list}<form method="post" action="/op/admin/factcheck/look">${hid}<button type="submit" class="btn sm">${fc.looked ? "Look again" : "Look it up now"}</button></form></section>`;
 }
 
-function thenNowCard(r: ClipRow): string {
+function thenNowForm(r: ClipRow): string {
   if (!r.clip_key || !["clip", "exchange", "thread", undefined, null].includes(r.kind)) return "";
-  return `<section class="adm-card"><h2>Said then, said now</h2><p class="adm-q">Looks in Hansard (2016 on) for what the people in this clip said in Question Period before on the same subject. If one earlier answer plainly relates (a position changed, the same promise made, a contradiction), it is cut with this one: the earlier answer first under its date, then today's. If none does, nothing is made.</p><div class="cc-acts"><form method="post" action="/op/admin/clips/thennow"><input type="hidden" name="id" value="${esc(r.id)}"><button type="submit" class="btn sm">Find what they said before</button></form></div></section>`;
+  return `<p class="cl-p">Looks in Hansard (2016 on) for what the people in this clip said in Question Period before on the same subject. If one earlier answer plainly relates (a position changed, the same promise made, a contradiction), it is cut with this one: the earlier answer first under its date, then today's. If none does, nothing is made.</p><form method="post" action="/op/admin/clips/thennow"><input type="hidden" name="id" value="${esc(r.id)}"><button type="submit" class="btn primary">Find what they said before</button></form>`;
 }
 
 export function spendParts(rows: Array<{ what: string; cents: number }>): string {
@@ -1208,6 +1209,20 @@ ${a.autopilot ? `${auto}\n${cuts}` : `${handLine(a)}\n${cuts}\n${auto}`}
   });
 }
 
+const NET_NAMES: Record<string, string> = {
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  instagram: "Instagram",
+  twitter: "X",
+  x: "X",
+  threads: "Threads",
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+  bluesky: "Bluesky",
+  mastodon: "Mastodon",
+  substack: "Substack",
+};
+
 /** One clip's own page in Admin. */
 export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): string {
   const note = a.flash.error
@@ -1228,11 +1243,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     working && (!r.clip_key || job?.kind !== "vertical")
       ? working
       : r.clip_key
-        ? `<div class="cqd-v"><figure><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}.mp4?v=${v}"></video><figcaption>Wide: the site and X. <a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="ulink">Download</a></figcaption></figure>${
-            r.vertical_key
-              ? `<figure class="vert"><video controls playsinline preload="metadata" src="/clips/${r.id}-v.mp4?v=${v}"></video><figcaption>Vertical: TikTok, YouTube Shorts, Instagram. <a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="ulink">Download</a></figcaption></figure>`
-              : `<figure class="vert none"><div>${len !== null && len > VERTICAL_MAX_S ? "No vertical: longer than ten minutes" : job?.kind === "vertical" ? "Making the vertical version" : "No vertical version, and none is being made. Make it takes a few minutes and shows its progress here."}</div>${job?.kind === "vertical" ? jobBar(job) : len !== null && len <= VERTICAL_MAX_S ? `<form method="post" action="/op/admin/clips/vertical">${hid}<button type="submit" class="btn sm">Make it</button></form>` : ""}</figure>`
-          }</div>`
+        ? `<video class="cqd-wide" controls playsinline preload="metadata" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}.mp4?v=${v}"></video>`
         : `<div class="cc-novid">${r.status === "planned" ? `Not cut yet <form method="post" action="/op/admin/clips/cut-planned">${hid}<button type="submit" class="btn sm">Cut it now</button></form>` : r.status === "failed" ? `Cutting failed${r.error ? `: ${esc(r.error)}` : ""} <form method="post" action="/op/admin/clips/retry">${hid}<button type="submit" class="btn sm">Try again</button></form>` : "No video"}</div>`;
   const caption = r.post ?? r.quote ?? "";
   const okSent = bufferOf(r).filter((b) => b.service !== "failed");
@@ -1317,24 +1328,150 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     n > 1 ? `${n} stretches` : "",
     setting(r).replace(/^the /, "The "),
   ].filter(Boolean);
-  const body = `${on("clips") ? '<p class="cqd-back"><a href="/admin/clips" class="ulink">‹ Clip desk</a></p>' : ""}
-<div class="cqd-h"><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div><h1>${esc(clipHeadline(r))}</h1>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key ? `<p class="cqd-links"><a href="/clips/${r.id}" class="ulink">The clip's page on the site</a></p>` : ""}</div>${note}
-${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn sm primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
-${videos}
-${on("hansard") ? thenNowCard(r) : ""}${on("commentary") ? commentaryCard(r, a.commentary ?? []) : ""}${factCheckCard(r, a.factChecks)}
-<section class="adm-card cqd-post"><h2>The caption</h2><p class="adm-q">Goes with the video on X, TikTok, YouTube and Instagram. Say what happened, plainly.</p>
+  // The tall version, for TikTok, Shorts and Instagram: watched, or made.
+  const making = job?.kind === "vertical";
+  const tooLong = len !== null && len > VERTICAL_MAX_S;
+  const tall = r.clip_key
+    ? rowFold(
+        {
+          id: "tall",
+          title: "The tall version",
+          about: r.vertical_key
+            ? "For TikTok, Shorts and Instagram"
+            : making
+              ? "Being made"
+              : tooLong
+                ? "None: the clip is longer than ten minutes"
+                : "Not made",
+        },
+        r.vertical_key
+          ? `<video class="cqd-tall" controls playsinline preload="none" src="/clips/${r.id}-v.mp4?v=${v}"></video>`
+          : making && job
+            ? jobBar(job)
+            : tooLong
+              ? '<p class="cl-p">The networks that take a tall video stop at ten minutes.</p>'
+              : `<p class="cl-p">Making it takes a few minutes and shows its progress here.</p><form method="post" action="/op/admin/clips/vertical">${hid}<button type="submit" class="btn primary">Make it</button></form>`,
+        making,
+      )
+    : "";
+  // What he does most comes first (2026-12-25): the video, the two files and
+  // sending it out. The rest opens from a row.
+  const went = [
+    ...(r.x_id ? ["X"] : []),
+    ...okSent.map((b) => NET_NAMES[b.service ?? ""] ?? b.service ?? ""),
+  ].filter((x, k, all) => x && all.indexOf(x) === k);
+  const dl = r.clip_key
+    ? `<div class="cqd-go"><a href="#send" class="btn primary">Send it out</a>${
+        r.vertical_key
+          ? `<a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="btn">Download, tall</a>`
+          : ""
+      }<a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn">Download, wide</a></div>`
+    : "";
+  const send = rowFold(
+    {
+      id: "send",
+      title: "Caption and posting",
+      about: esc(
+        went.length
+          ? `Sent to ${went.join(", ")}`
+          : caption
+            ? "Caption written, not posted yet"
+            : "No caption yet, not posted yet",
+      ),
+    },
+    `<div class="cqd-post"><p class="cl-p">The caption goes with the video on X, TikTok, YouTube and Instagram. Say what happened, plainly.</p>
 <form method="post" action="/op/admin/clips/save" data-share>${hid}<div class="sh-l"><label for="cap-${r.id}" class="adm-k">Caption</label><span class="sh-c" data-count-out>${caption.length} of 280</span></div><textarea id="cap-${r.id}" name="text" rows="3" spellcheck="true" data-count>${esc(caption)}</textarea>
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>
 ${
   on("social")
-    ? `<div class="cqd-dest"><span class="cqd-k">Post</span><div class="cqd-strip">${strip}</div></div>
+    ? `<div class="cqd-dest"><span class="cqd-k">Post</span><div class="cqd-strip">${strip || '<a href="/admin/settings" class="ulink">Connect an account</a>'}</div></div>
 <div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div>`
     : ""
-}</form></section>
-${notes ? `<div class="cc-notes">${notes}</div>` : ""}
-<section class="adm-card"><h2>The words</h2>${words}<p class="adm-k">${esc(r.source_title)}, ${mmss(r.start_s)} to ${mmss(r.end_s)} by the captions.</p></section>
-<div class="cc-more">${pageForm(r)}
-<details class="sh-long"><summary>More</summary><div class="cc-acts"><form method="post">${hid}${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>${on("pieces") ? `<form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn sm ghost">Start a story from it</button></form>` : ""}</div></details></div>`;
+}</form></div>`,
+    !!r.public && !!r.clip_key && !went.length,
+  );
+  const fc = a.factChecks;
+  const make = [
+    ...(on("commentary") ? commentaryRows(r, a.commentary ?? []) : []),
+    ...(on("hansard") && thenNowForm(r)
+      ? [
+          rowFold(
+            { id: "then", title: "Then and now", about: "What they said before, cut with this" },
+            thenNowForm(r),
+          ),
+        ]
+      : []),
+    ...(on("pieces")
+      ? [
+          rowFold(
+            {
+              id: "write",
+              title: "Write a piece from it",
+              about: "Starts a chat that is given the clip",
+            },
+            `<p class="cl-p">Claude finds what this moment is about, checks its claims against what is on file, and shows you the points before it writes.</p><form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn primary">Start the chat</button></form>`,
+          ),
+        ]
+      : []),
+  ];
+  const score = r.post_score != null ? r.post_score + (r.post_timing ?? 0) : null;
+  const about = [
+    rowFold(
+      {
+        id: "words",
+        title: "What was said",
+        about: esc(`${r.source_title}, ${mmss(r.start_s)} to ${mmss(r.end_s)}`),
+      },
+      words,
+    ),
+    ...(notes
+      ? [
+          rowFold(
+            {
+              id: "why",
+              title: "Why it was cut",
+              about: score !== null ? `Scored ${score} of 10` : "What the clipper noted about it",
+            },
+            `<div class="cc-notes">${notes}</div>`,
+          ),
+        ]
+      : []),
+    ...(fc
+      ? [
+          rowFold(
+            {
+              id: "fc",
+              title: "Fact-checks by others",
+              about: !fc.key
+                ? "Not connected"
+                : fc.checks.length
+                  ? `${fc.checks.length} found`
+                  : fc.looked
+                    ? "None found"
+                    : "Not looked up yet",
+            },
+            factCheckCard(r, fc).replace(' id="fc"', ""),
+          ),
+        ]
+      : []),
+    rowFold(
+      { id: "page", title: "Edit its page", about: "Headline, background and names" },
+      pageForm(r).replace('<details class="sh-long">', '<details class="sh-long rw-one" open>'),
+    ),
+    rowFold(
+      {
+        id: "off",
+        title: r.public ? "Take it off the site" : r.clip_key ? "Put it on the site" : "Dismiss it",
+        about: r.public ? "Or dismiss it" : r.clip_key ? "Only you can see it now" : "",
+      },
+      `<div class="cc-acts"><form method="post">${hid}${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form></div>`,
+    ),
+  ];
+  const body = `${on("clips") ? '<p class="up-back"><a href="/admin/clips">Clip desk</a></p>' : ""}
+<div class="cqd-h"><h1>${esc(clipHeadline(r))}</h1><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key ? `<p class="cqd-links"><a href="/clips/${r.id}" class="ulink">The clip's page on the site</a></p>` : ""}</div>${note}
+${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
+${videos}
+${dl}${rowGroup("Send it out", [send, tall].filter(Boolean))}${rowGroup("Make something from it", make)}${rowGroup("About it", about)}<script>${OPEN_AT_HASH}</script>`;
   return shell({
     title: clipHeadline(r),
     description: "A clip in Admin.",

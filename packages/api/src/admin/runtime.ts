@@ -4204,6 +4204,25 @@ app.get("/story", async (c) => {
   });
 });
 
+/** Stories, Making (src/story/making.ts): how many of each kind and how long
+ *  it took. Counts only, never a title. Read-only. */
+app.get("/making", async (c) => {
+  const { making, makingMore } = await import("../story/making.ts");
+  const { resolveOperatorId } = await import("../public/data.ts");
+  const started = Date.now();
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const [list, more] = await Promise.all([making(c.env, userId), makingMore(c.env)]);
+  const kinds: Record<string, number> = {};
+  for (const m of list) kinds[m.kind] = (kinds[m.kind] ?? 0) + 1;
+  return c.json({
+    ms: Date.now() - started,
+    kinds,
+    ready: list.filter((m) => m.yours).length,
+    ideas: more.ideas,
+    practised: !!more.practised,
+  });
+});
+
 /** Admin's one search (src/find/all.ts): how many each part finds and how
  *  long it took, with the first few public results. Counts only for his own
  *  work, never a chat's title. Read-only. */

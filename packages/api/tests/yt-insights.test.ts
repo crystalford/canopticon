@@ -272,7 +272,7 @@ describe("YouTube insights: where they show", () => {
       now,
     );
     expect(html).toContain("How your clips held viewers");
-    expect(html).toContain("Reconnect YouTube");
+    expect(html).toContain("The site can't read watch time yet");
     expect(html).toContain("Breaking out on other channels");
     expect(html).toContain("YouTube found no such channel");
     expect(html).toContain("What viewers ask and say");
