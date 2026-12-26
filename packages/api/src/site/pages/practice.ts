@@ -191,6 +191,7 @@ export interface PracticePiece {
   takes: number;
 }
 
+const SHOWN = 8;
 /** Every piece, and every take, newest first. */
 export function renderPractice(a: {
   pieces: PracticePiece[];
@@ -211,12 +212,12 @@ export function renderPractice(a: {
   const table = rows
     ? `<div class="pr-wrap"><table class="pr-t"><thead><tr><th>When</th><th>Piece</th><th>Step</th><th>Length</th><th>Words a minute</th><th>Fillers a minute</th><th>Longest pause (s)</th><th>Text or points</th></tr></thead><tbody>${rows}</tbody></table></div>`
     : `<p class="pr-none">No takes yet. Start with step 1 on any piece below.</p>`;
-  const list = a.pieces
-    .map(
-      (p) =>
-        `<li><a href="/admin/practice/${esc(p.slug)}?step=1"><b>${esc(p.title)}</b><span>${esc(dayWords(p.date))}${p.takes ? `, ${p.takes} take${p.takes === 1 ? "" : "s"}` : ""}</span></a></li>`,
-    )
-    .join("");
+  const each = a.pieces.map(
+    (p) =>
+      `<li><a href="/admin/practice/${esc(p.slug)}?step=1"><b>${esc(p.title)}</b><span>${esc(dayWords(p.date))}${p.takes ? `, ${p.takes} take${p.takes === 1 ? "" : "s"}` : ""}</span></a></li>`,
+  );
+  const list = each.slice(0, SHOWN).join("");
+  const rest = each.slice(SHOWN).join("");
   const steps = `<ol class="pr-ladder">${STEPS.map((s) => `<li><b>${esc(s.name)}.</b> ${esc(s.note)}</li>`).join("")}</ol>`;
   const page = `${adminHead(
     "Practice",
@@ -224,7 +225,7 @@ export function renderPractice(a: {
   )}${clipsTabs("practice")}${flashHtml(a.flash)}
 <section class="pr-sec">${steps}</section>
 <section class="pr-sec"><h2>Your takes</h2>${table}</section>
-<section class="pr-sec"><h2>Choose a piece</h2><ul class="pr-pieces">${list}</ul></section>`;
+<section class="pr-sec"><h2>Choose a piece</h2><ul class="pr-pieces">${list}</ul>${rest ? `<details class="rw-old"><summary>${each.length - SHOWN} older</summary><ul class="pr-pieces">${rest}</ul></details>` : ""}</section>`;
   return shell({
     title: "Practice",
     description: "Speaking practice.",

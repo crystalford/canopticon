@@ -33,8 +33,8 @@ const UP =
 const TICK =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-11"/></svg>';
 
-export const box = (action: string, words: string, first = false, story = "") =>
-  `<form method="post" action="${esc(action)}" enctype="multipart/form-data" class="ac-box" data-ac-form>${story ? `<input type="hidden" name="story" value="${esc(story)}">` : ""}<p class="ac-q" data-ac-quote hidden></p><label class="vh" for="ac-text">Your message</label><textarea id="ac-text" name="text" rows="${first ? 3 : 2}" maxlength="20000" placeholder="${esc(words)}"></textarea><label class="ac-file"${on("files") ? "" : " hidden"}><input type="file" name="file"${on("files") ? "" : " disabled"} multiple accept=".md,.txt,.pdf,.docx" data-ac-file /><span data-ac-files>Add a file</span></label><button type="submit" class="ac-send" aria-label="Send">${UP}</button></form>`;
+export const box = (action: string, words: string, first = false, story = "", say = "") =>
+  `<form method="post" action="${esc(action)}" enctype="multipart/form-data" class="ac-box" data-ac-form>${story ? `<input type="hidden" name="story" value="${esc(story)}">` : ""}<p class="ac-q" data-ac-quote hidden></p><label class="vh" for="ac-text">Your message</label><textarea id="ac-text" name="text" rows="${first ? 3 : 2}" maxlength="20000" placeholder="${esc(words)}"${say ? " autofocus" : ""}>${esc(say)}</textarea><label class="ac-file"${on("files") ? "" : " hidden"}><input type="file" name="file"${on("files") ? "" : " disabled"} multiple accept=".md,.txt,.pdf,.docx" data-ac-file /><span data-ac-files>Add a file</span></label><button type="submit" class="ac-send" aria-label="Send">${UP}</button></form>`;
 
 const page = (title: string, path: string, body: string) =>
   shell({
@@ -55,6 +55,14 @@ const STARTS: Array<[string, string, AddOnId?]> = [
   ["Change the front page", "Lead the front page with "],
   ["Change a title or photo", "Change the title of "],
 ];
+
+/** The box's first words, when another page sends him here to begin. */
+export const beginWith = (what: string | undefined): string =>
+  what === "piece" && on("pieces")
+    ? "Write a piece about "
+    : what === "research" && on("research")
+      ? "Research this: "
+      : "";
 
 const FIELD_WORDS = {
   lead: "Top of the front page",
@@ -90,6 +98,8 @@ export function renderChatHome(a: {
   route: "gateway" | "anthropic" | null;
   error?: string | undefined;
   done?: string | undefined;
+  /** What the box opens with (beginWith). */
+  say?: string;
   /** What else needs him, from the clipper: each a line, why, and where to go. */
   needs?: Array<{ href: string; title: string; about: string; act: string }>;
   /** The stories he started and has open, the newest touched first. */
@@ -159,7 +169,7 @@ export function renderChatHome(a: {
     "/admin",
     `<div class="ac-home"><h1>What do you want to do?</h1>${a.done ? `<p class="adm-flash" role="status">${esc(a.done)}</p>` : ""}${a.error ? `<p class="adm-flash bad" role="alert">${esc(a.error)}</p>` : ""}${
       a.route
-        ? `${box("/op/chat/start", "Say it in your own words", true)}<div class="ac-starts" data-ac-starts hidden>${STARTS.filter(
+        ? `${box("/op/chat/start", "Say it in your own words", true, "", a.say)}<div class="ac-starts" data-ac-starts hidden>${STARTS.filter(
             ([, , of]) => !of || on(of),
           )
             .map(

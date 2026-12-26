@@ -187,13 +187,7 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Settings",
     ]);
     const labels = (g: keyof typeof TAB_GROUPS) => TAB_GROUPS[g].map((t) => t.label);
-    expect(labels("stories")).toEqual([
-      "Stories",
-      "Coming up",
-      "Video ideas",
-      "Videos",
-      "Practice",
-    ]);
+    expect(labels("stories")).toEqual(["Following", "Coming up", "Making"]);
     expect(labels("search")).toEqual(["Everything", "What was paid", "What was said"]);
     expect(labels("published")).toEqual(["Published"]);
     expect(labels("settings")).toEqual(["Add-ons", "Accounts", "Clip sources", "Brand"]);

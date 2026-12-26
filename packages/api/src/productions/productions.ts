@@ -30,6 +30,7 @@ export interface Production {
   look: string | null;
   article: string | null;
   notes: string | null;
+  updated_at: string;
 }
 
 export interface Shot {

@@ -561,7 +561,7 @@ app.get("/admin/chat", (c) => c.redirect(`/admin${new URL(c.req.url).search}`, 3
 app.get("/admin", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin"), { status: 401 });
   const { chatStore } = await import("../chat/store");
-  const { renderChatHome } = await import("./pages/chat");
+  const { beginWith, renderChatHome } = await import("./pages/chat");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const store = userId ? chatStore(c.env, userId) : null;
   const { homeData } = await import("./admin-home");
@@ -627,6 +627,7 @@ app.get("/admin", async (c) => {
       mine: mine.filter((s) => s.own && !s.closed),
       stories: on("clips") && on("pieces") ? (ran?.stories ?? []) : [],
       done: c.req.query("done"),
+      say: beginWith(c.req.query("begin")),
       chats,
       older,
       waiting,
@@ -2434,6 +2435,22 @@ app.get("/admin/productions/:slug{[a-z0-9-]+}", async (c) => {
       shots,
       pictures,
       busy,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+
+// What he has begun and not finished (2026-12-25, story/making.ts).
+app.get("/admin/making", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/making"), { status: 401 });
+  const { making, makingMore } = await import("../story/making");
+  const { renderMaking } = await import("./pages/making");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const [list, more] = await Promise.all([making(c.env, userId), makingMore(c.env)]);
+  return html(
+    renderMaking({
+      list,
+      ...more,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

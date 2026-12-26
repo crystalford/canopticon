@@ -1,0 +1,163 @@
+// What he has begun and not finished, of every kind, newest first
+// (2026-12-25): pieces and research, videos laid out shot by shot, and the
+// commentary, news packages and video essays he records. Each part is read
+// only while its add-on is on; one that cannot be read is left out.
+
+import { on } from "../addons/state";
+import { draftTitle } from "../chat/piece";
+import type { Env } from "../env";
+import { all, one } from "../lib/d1";
+import { productions, shotsOf } from "../productions/productions";
+import { d1Drafts } from "../write/drafts";
+
+export type MakingKind = "Piece" | "Research" | "Video" | "Commentary" | "News package" | "Essay";
+
+export interface Making {
+  href: string;
+  title: string;
+  kind: MakingKind;
+  /** Where it stands, in words. */
+  state: string;
+  /** It waits on him, where the rest is under way or only begun. */
+  yours: boolean;
+  at: string;
+}
+
+const iso = (t: string) => (/T/.test(t) ? t : `${t.replace(" ", "T")}Z`);
+
+const RECORDED: Record<string, [string, boolean]> = {
+  draft: ["ready for you to record", true],
+  recording: ["recording not finished", true],
+  recorded: ["recorded, being made", false],
+  rendering: ["being made", false],
+  done: ["ready to watch, not on the site", true],
+  failed: ["could not be made", true],
+};
+
+async function writing(env: Env, userId: string): Promise<Making[]> {
+  const list = (await d1Drafts(env, userId).list()).filter(
+    (d) =>
+      !d.meta.closed &&
+      (d.usage.cents > 0 || d.meta.title) &&
+      ((d.kind === "article" && d.status !== "published" && on("pieces")) ||
+        (d.kind === "research" && !d.meta.savedAs && on("research"))),
+  );
+  if (!list.length) return [];
+  // The list carries no text, so ask which have any.
+  const rows = await all<{ id: string; n: number }>(
+    env.DB,
+    "SELECT id, length(body_md) AS n FROM drafts WHERE user_id = ? ORDER BY updated_at DESC LIMIT 200",
+    [userId],
+  ).catch(() => []);
+  const long = new Map(rows.map((r) => [r.id, r.n ?? 0]));
+  return list.map((d) => {
+    const written = (long.get(d.id) ?? 0) >= 400;
+    return {
+      href: `/admin/write/${d.id}`,
+      title: draftTitle(d),
+      kind: d.kind === "article" ? ("Piece" as const) : ("Research" as const),
+      state: written
+        ? d.kind === "article"
+          ? "draft ready to read"
+          : "report ready to read"
+        : "nothing written yet",
+      yours: written,
+      at: d.updatedAt,
+    };
+  });
+}
+
+async function laidOut(env: Env): Promise<Making[]> {
+  const list = await productions(env);
+  return Promise.all(
+    list.map(async (p) => {
+      const shots = await shotsOf(env, p.id);
+      const voiced = shots.filter((s) => s.voice_s).length;
+      return {
+        href: `/admin/productions/${p.slug}`,
+        title: p.title,
+        kind: "Video" as const,
+        state: shots.length
+          ? `${voiced} of ${shots.length} ${shots.length === 1 ? "shot" : "shots"} recorded`
+          : "no shots yet",
+        yours: voiced < shots.length || !shots.length,
+        at: iso(p.updated_at),
+      };
+    }),
+  );
+}
+
+type Rec = {
+  id: string;
+  clip_id: string;
+  kind: string | null;
+  status: string;
+  plan: string | null;
+  at: string;
+  headline: string | null;
+};
+
+async function recorded(env: Env): Promise<Making[]> {
+  const rows = await all<Rec>(
+    env.DB,
+    `SELECT r.id, r.clip_id, r.kind, r.status, r.plan, COALESCE(r.updated_at, r.created_at) AS at, c.headline
+       FROM clip_commentaries r
+       LEFT JOIN clip_moments c ON c.id = r.clip_id
+       LEFT JOIN clip_moments o ON o.id = r.out_id
+      WHERE COALESCE(r.kind, 'commentary') != 'practice' AND r.clip_id NOT LIKE 'practice:%'
+        AND (r.status != 'done' OR (o.id IS NOT NULL AND COALESCE(o.public, 0) = 0))
+      ORDER BY at DESC LIMIT 60`,
+  );
+  return rows.flatMap((r) => {
+    const kind =
+      r.kind === "essay" ? "Essay" : r.kind === "package" ? "News package" : "Commentary";
+    if (!on(kind === "Essay" ? "videos" : "commentary")) return [];
+    let title = "";
+    try {
+      title = JSON.parse(r.plan ?? "{}").title ?? "";
+    } catch {}
+    const [state, yours] = RECORDED[r.status] ?? [r.status, false];
+    return [
+      {
+        href:
+          kind === "Essay"
+            ? `/admin/clips/essays/${r.id}`
+            : `/admin/clips/${r.clip_id}/${kind === "News package" ? "package" : "record"}/${r.id}`,
+        title: title || r.headline || (kind === "Essay" ? "A video essay" : "A clip"),
+        kind: kind as MakingKind,
+        state,
+        yours,
+        at: iso(r.at),
+      },
+    ];
+  });
+}
+
+export async function making(env: Env, userId: string | null): Promise<Making[]> {
+  const parts = await Promise.all([
+    userId ? writing(env, userId).catch(() => []) : [],
+    on("videos") ? laidOut(env).catch(() => []) : [],
+    recorded(env).catch(() => []),
+  ]);
+  return parts.flat().sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** What is behind the page's other two rows: ideas not yet used, and when he
+ *  last practised. */
+export async function makingMore(env: Env): Promise<{ ideas: number; practised: string | null }> {
+  const [ideas, take] = await Promise.all([
+    on("videos")
+      ? one<{ n: number }>(
+          env.DB,
+          "SELECT COUNT(*) AS n FROM essay_ideas WHERE status IN ('new', 'kept')",
+        ).catch(() => null)
+      : null,
+    on("practice")
+      ? one<{ at: string | null }>(
+          env.DB,
+          "SELECT MAX(created_at) AS at FROM clip_commentaries WHERE clip_id LIKE 'practice:%'",
+        ).catch(() => null)
+      : null,
+  ]);
+  return { ideas: ideas?.n ?? 0, practised: take?.at ?? null };
+}
