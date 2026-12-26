@@ -1574,7 +1574,7 @@ app.get("/admin/clips/youtube/callback", async (c) => {
 app.post("/admin/clips/youtube/send", async (c) => {
   const { id, body } = await idOf(c);
   if (!id) return c.redirect("/admin/clips?error=No%20clip.", 303);
-  const form = String(body.form ?? "");
+  const form = String(body.form ?? c.req.query("form") ?? "");
   const channel =
     String(body.channel ?? "") === "3" ? 3 : String(body.channel ?? "") === "2" ? 2 : 1;
   const { youtubeConnected } = await import("../../clips/youtube");
@@ -1583,6 +1583,7 @@ app.post("/admin/clips/youtube/send", async (c) => {
   // A hand upload is never held by the channel's pace or day (2026-12-17,
   // the author: a button pressed by hand overrides autopilot's limits). It
   // still counts, so autopilot waits after it.
+  const what = form === "short" ? "the vertical" : form === "video" ? "the horizontal" : "a clip";
   await enqueue(
     c.env,
     "youtube",
@@ -1590,8 +1591,8 @@ app.post("/admin/clips/youtube/send", async (c) => {
     channel === 3
       ? "Uploading a clip to the Kino Casino channel"
       : channel === 2
-        ? "Uploading a clip to the second YouTube channel"
-        : "Uploading a clip to YouTube",
+        ? `Uploading ${what} to the second YouTube channel`
+        : `Uploading ${what} to YouTube`,
     {
       args: { channel, ...(form === "short" || form === "video" ? { form } : {}) },
       page: `/admin/clips/${id}`,
@@ -1601,8 +1602,8 @@ app.post("/admin/clips/youtube/send", async (c) => {
     channel === 3
       ? "Uploading to the Kino Casino channel in the background."
       : channel === 2
-        ? "Uploading to the second YouTube channel in the background."
-        : "Uploading to YouTube in the background.";
+        ? `Uploading ${what} to the second YouTube channel in the background.`
+        : `Uploading ${what} to YouTube in the background.`;
   if (String(body.from ?? "") === "uploads")
     return c.redirect(`/admin/clips/uploads?done=${encodeURIComponent(msg)}#u-${id}`, 303);
   return c.redirect(after(body, id, "done", msg), 303);
