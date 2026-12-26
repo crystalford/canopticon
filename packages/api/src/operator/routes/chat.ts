@@ -10,6 +10,7 @@ import { resolveOperatorId } from "../../public/data";
 import { invalidateUploads, refreshUploads } from "../../site/uploads";
 import { followed } from "../../story/own";
 import { d1Drafts } from "../../write/drafts";
+import { wordCount } from "../../write/progress";
 import { announce, publishDraft, takeDown } from "../../write/publish";
 import { operatorApp } from "./app";
 import { createAndExtract } from "./upload";
@@ -132,25 +133,22 @@ app.post("/chat/:id{[a-f0-9]{16}}/send", async (c) => {
   const events: WorkEvent[] = [];
   await work(c.env, userId, id, text, (e) => events.push(e));
   if (!isJson(c.req)) return c.redirect(`/admin/chat/${id}`, 303);
-  const [now, messages, changes] = await Promise.all([
-    store.get(id),
-    store.messages(id),
-    store.changes(id),
-  ]);
+  // Asked by the live check, whose answer is committed to a public repository:
+  // numbers only, never what was said or written.
+  const [now, changes] = await Promise.all([store.get(id), store.changes(id)]);
   const piece = now ? await pieceState(c.env, userId, now) : null;
+  const asked = piece?.draft.meta.length;
   return c.json({
-    events,
-    last: messages[messages.length - 1] ?? null,
-    changes,
+    steps: events.filter((e) => e.type === "did").length,
+    errors: events.filter((e) => e.type === "error").length,
+    changes: changes.length,
     piece: piece && {
       id: piece.draft.id,
-      title: piece.draft.meta.title ?? null,
-      chars: piece.draft.body.length,
+      words: wordCount(piece.draft.body),
+      asked: asked ? { min: asked.min ?? null, max: asked.max ?? null } : null,
       cents: piece.draft.usage.cents,
-      writer: piece.writer,
       stopped: piece.stopped,
-      problems: piece.problems,
-      said: piece.items.filter((i) => i.who === "claude").slice(-1),
+      problems: piece.problems.length,
     },
   });
 });

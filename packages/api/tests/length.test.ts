@@ -235,3 +235,10 @@ it("says how far off a piece is, in words", () => {
     "LENGTH: 6,000 words, not counting Sources or headings.",
   );
 });
+
+it("gives a live check numbers and never what was said", async () => {
+  const src = (await import("node:fs")).readFileSync("src/operator/routes/chat.ts", "utf8");
+  const answer = src.slice(src.indexOf("numbers only"), src.indexOf("// Stop: the writer"));
+  expect(answer).toContain("words: wordCount(");
+  expect(answer).not.toMatch(/title|\.text|\bsaid:|items/);
+});
