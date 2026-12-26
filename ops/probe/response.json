@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T16:31:03Z",
-  "run_id": "51975680620",
-  "method": "POST",
-  "path": "/op/chat/dcf1acc34ff849e7/send",
+  "requested_at": "2026-12-26T16:32:23Z",
+  "run_id": "51975844846",
+  "method": "GET",
+  "path": "/v1/admin/clips/buffer/channels",
   "status": 200,
-  "body": "{\n  \"steps\": 0,\n  \"errors\": 0,\n  \"changes\": 0,\n  \"piece\": {\n    \"id\": \"82a91306121b4c55\",\n    \"words\": 1153,\n    \"asked\": null,\n    \"cents\": 9.762123599999999,\n    \"stopped\": false,\n    \"problems\": 1\n  }\n}"
+  "body": "{\n  \"ok\": false,\n  \"reason\": \"Buffer answered 429: too many requests. (retry-after: 1072049; ratelimit: \\\"15m\\\"; r=148; t=813, \\\"24h\\\"; r=564; t=3493, \\\"30d\\\"; r=0; t=1072049; ratelimit-policy: \\\"15m\\\"; q=150; w=900; pk=:MWVhNDY5NWZjNTNj:, \\\"24h\\\"; q=600; w=86400; pk=:MWVhNDY5NWZjNTNj:, \\\"30d\\\"; q=3000; w=2592000; pk=:MWVhNDY5NWZjNTNj:)\"\n}"
 }
