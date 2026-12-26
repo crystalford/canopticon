@@ -2059,6 +2059,21 @@ app.get("/clips/all", async (c) => {
     .all();
   return c.json({ ok: true, since, n: results.length, clips: results });
 });
+// What is behind a clip (2026-12-26, clips/record.ts): what was found, all of
+// it from public broadcasts and pages; POST files the job.
+app.get("/clips/record", async (c) => {
+  const k = await (await import("../clips/record.ts")).recordOf(c.env, c.req.query("id") ?? "");
+  return c.json(k ? { ok: true, ...k } : { ok: false });
+});
+app.post("/clips/record", async (c) => {
+  const id = c.req.query("id") ?? "";
+  if (!/^[a-f0-9]{16}$/.test(id)) return c.json({ ok: false }, 400);
+  const { enqueue } = await import("../clips/jobs.ts");
+  const j = await enqueue(c.env, "record", id, "Looking up what is behind a clip", {
+    page: `/admin/clips/${id}`,
+  });
+  return c.json({ ok: true, already: j.already });
+});
 // The Clips list, checked live: what the filters count and how long it takes.
 // Numbers only (2026-12-26, clips/board.ts).
 app.get("/clips/board", async (c) => {

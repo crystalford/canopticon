@@ -56,6 +56,7 @@ import {
   ottawaDay,
   slotWords,
 } from "../../clips/queue";
+import { type KeptRecord, RECORD_CENTS } from "../../clips/record";
 import { NETWORKS, type Network, fileFor, openNetworks } from "../../clips/social";
 import { CLIP_SOURCES, type SourceKey, keyOfRecording } from "../../clips/source-registry";
 import { wantsShort } from "../../clips/youtube";
@@ -100,6 +101,8 @@ export interface ClipsAdminArgs {
   commentary?: CommentaryRow[];
   /** Published fact-checks found for the clip (2026-12-17, clips/factcheck.ts). */
   factChecks?: { key: boolean; checks: FactCheck[]; looked: string | null };
+  /** What is behind the clip (clips/record.ts), when it has been looked up. */
+  record?: KeptRecord | null;
   /** What people are watching on the clip's story (demand.ts), if measured. */
   demand?: { title: string; vph: number; points: number } | null;
   /** The Google search in Canada its words carry (trends.ts), if any. */
@@ -1198,6 +1201,40 @@ function player(r: ClipRow, v: string): string {
 }
 
 /** One clip's own page in Admin. */
+/** What is behind it: look it up, read it on the page, put it there. */
+function recordRow(r: ClipRow, k: KeptRecord | null, job: Job | undefined): string {
+  const act = (to: string, words: string, primary = false) =>
+    `<button type="submit" class="btn${primary ? " primary" : ""}" formaction="/op/admin/clips/record/${to}">${words}</button>`;
+  const cost = `About ${RECORD_CENTS}¢ and two minutes.`;
+  const n = (x: number, one: string) => `${x} ${one}${x === 1 ? "" : "s"}`;
+  const what = k
+    ? `${n(k.record.claims.length, "claim")}, ${n(k.record.asked.length, "question")}, ${n(k.record.before.length, "earlier statement")}`
+    : "";
+  const l = k?.record.looked;
+  const inside = job
+    ? jobBar(job)
+    : `${
+        k && l
+          ? `<p class="cl-p">${what}. It read ${n(l.pages, "page")} on the web, ${n(l.house, "passage")} from Question Period and the House, and ${n(l.video, "moment")} in the recordings. ${k.cents < 1 ? "Under 1¢" : `${Math.round(k.cents)}¢`} so far.</p><p class="cc-acts"><a href="/admin/clips/${r.id}/preview" class="btn${k.shown ? "" : " primary"}">Read it on the page</a></p>`
+          : `<p class="cl-p">Finds who speaks each line, looks up the claims, sets each question beside its answer, and finds what they said before. Nothing goes on the site until you put it there. ${cost}</p>`
+      }<form method="post" class="cc-acts"><input type="hidden" name="id" value="${r.id}">${k ? `${k.shown ? act("hide", "Take it off the page") : act("show", "Put it on the page")}${act("make", "Look again")}` : act("make", "Look it up", true)}</form>`;
+  return rowFold(
+    {
+      id: "record",
+      title: "What is behind it",
+      about: job
+        ? "Looking it up"
+        : k
+          ? k.shown
+            ? "On the clip's page"
+            : "Ready for you to read"
+          : "Not looked up",
+    },
+    inside,
+    !!job || (!!k && !k.shown),
+  );
+}
+
 export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): string {
   const note = a.flash.error
     ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
@@ -1209,7 +1246,16 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
   const n = stretches(r);
   const back = `<input type="hidden" name="back" value="/admin/clips/${r.id}">`;
   const hid = `<input type="hidden" name="id" value="${r.id}">${back}`;
-  const job = jobFor(a.jobs ?? [], r.id);
+  // Looking up what is behind it leaves the video as it is.
+  const jobs = a.jobs ?? [];
+  const job = jobFor(
+    jobs.filter((j) => j.kind !== "record"),
+    r.id,
+  );
+  const looking = jobFor(
+    jobs.filter((j) => j.kind === "record"),
+    r.id,
+  );
   const working = job
     ? `<div class="cc-novid cc-job"><strong>${job.kind === "vertical" ? "Making the vertical version" : r.clip_key ? "Cutting it again" : "Being cut"}</strong>${jobBar(job)}<p class="adm-k">You can leave this page. It shows here when it is done.</p></div>`
     : "";
@@ -1383,6 +1429,7 @@ ${
   ];
   const score = r.post_score != null ? r.post_score + (r.post_timing ?? 0) : null;
   const about = [
+    ...(r.clip_key ? [recordRow(r, a.record ?? null, looking ?? undefined)] : []),
     rowFold(
       {
         id: "words",

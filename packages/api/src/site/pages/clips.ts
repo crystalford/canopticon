@@ -28,6 +28,7 @@ import { EU_NOTE } from "../../clips/eu";
 import { type FactCheck, ratingLine } from "../../clips/factcheck";
 import { FED_NOTE } from "../../clips/fed";
 import { NASA_NOTE } from "../../clips/nasa";
+import type { ClipRecord } from "../../clips/record";
 import { clipCardHtml, runTime } from "../../clips/shelf";
 import { UN_NOTE } from "../../clips/un";
 import { UNIFEED_NOTE } from "../../clips/unifeed";
@@ -38,6 +39,7 @@ import { clipEmbedControl, clipHead, clipPlayer } from "../clip-embed";
 import { fileOfStory } from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { placeTabs } from "../types";
+import { recordBackground, recordBefore, recordTop } from "./clip-record";
 import { sourcesSection } from "./clip-sources";
 import { entryGrid } from "./entry";
 import { kindLine } from "./head";
@@ -342,13 +344,23 @@ export function factChecksBlock(checks: FactCheck[]): string {
 
 export function renderClip(
   r: ClipRow,
-  opts: { signedIn?: boolean; factChecks?: FactCheck[] } = {},
+  opts: {
+    signedIn?: boolean;
+    factChecks?: FactCheck[];
+    /** What is behind it (clips/record.ts), once the author has shown it. */
+    record?: ClipRecord | null;
+  } = {},
 ): string {
+  const rec = opts.record ?? null;
   const title = clipHeadline(r);
   const src = sourceLink(r);
   const rel = related(r);
   const dur = lengthOf(r);
-  const turns = exchange(r);
+  // The record names who speaks where the captions did not.
+  const turns =
+    rec && rec.turns.length > 1 && !turnsOf(r).some((t) => t.speaker || t.name)
+      ? rec.turns.map((t): ClipTurn => ({ speaker: t.who, party: null, text: t.text }))
+      : exchange(r);
   const where = setting(r);
   const clock = clockOf(r);
   const fed = r.source === "fed";
@@ -426,9 +438,10 @@ export function renderClip(
     .join("");
 
   const background =
-    r.background || r.context
+    (rec && recordBackground(rec)) ||
+    (r.background || r.context
       ? `<h2>Background</h2>${r.background ? paras(r.background) : ""}${r.context ? `<p class="clip-rec"><strong>What the record shows.</strong> ${esc(r.context)}</p>` : ""}`
-      : "";
+      : "");
 
   const body = `<article class="rpage clip-page"><header class="rp-head">${kindLine(
     "Video",
@@ -458,9 +471,9 @@ export function renderClip(
   )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>
 <figure class="clip-v"><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4"></video><figcaption>${esc(cap(where))}, ${esc(dayWords(r.day))}${clock ? `, ${esc(clock)}` : ""}${dur ? `. ${runTime(dur)}` : ""}.${src ? ` <a href="${esc(src.href)}" rel="noopener">${esc(src.label)}</a>.` : ""}</figcaption></figure>${clipEmbedControl(r)}
 <div class="rr"><div class="col prose clip-body">
-<h2>The exchange</h2>
+${rec ? recordTop(rec) : ""}<h2>The exchange</h2>
 <ol class="clip-ex">${ex}</ol>
-${recordCards(r)}
+${rec ? recordBefore(rec) : ""}${recordCards(r)}
 ${background}${factChecksBlock(opts.factChecks ?? [])}
 ${r.next ? `<h2>What happens next</h2>${paras(r.next)}` : ""}
 ${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href="/files/${esc(fileOfStory(r.story)?.slug ?? "")}" class="ulink">${esc(fileOfStory(r.story)?.title ?? "")}</a>, with what each side has said and the figures.</p>` : ""}
