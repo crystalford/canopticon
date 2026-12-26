@@ -333,8 +333,11 @@ export async function sendYouTube(
       return { ok: false, line: "Not uploaded: the vertical was not recorded." };
   }
   const auto = youtubeForm(r);
-  const short = opts.form ? opts.form === "short" && !!r.vertical_key : auto.short;
-  const key = short ? r.vertical_key : r.clip_key;
+  // "short" asks for the vertical (2026-12-26): past three minutes YouTube
+  // shows it as an ordinary video, so it is written up as one.
+  const vertical = opts.form ? opts.form === "short" && !!r.vertical_key : auto.short;
+  const short = vertical && (r.clip_end ?? 0) - (r.clip_start ?? 0) <= SHORT_MAX_S;
+  const key = vertical ? r.vertical_key : r.clip_key;
   if (!key) return { ok: false, line: "That clip has no video file." };
   const { uploadTitle, uploadDescription } = await import("../site/pages/clips-uploads");
   // A Short carries no address (2026-12-13): YouTube has made links in
@@ -382,6 +385,7 @@ export async function sendYouTube(
       name: "direct",
       id: up.id,
       short,
+      vertical,
       ...(r.title_quote ? { title: style } : {}),
       at: new Date().toISOString(),
     },
@@ -398,7 +402,7 @@ export async function sendYouTube(
     ok: true,
     videoId: up.id,
     ...(filed ? { playlists: filed } : {}),
-    line: `Uploaded to ${channelWords(channel)} as ${short ? "a Short" : "a video"}: https://youtu.be/${up.id}`,
+    line: `Uploaded to ${channelWords(channel)} as ${short ? "a Short" : vertical ? "a vertical video" : "a horizontal video"}: https://youtu.be/${up.id}`,
   };
 }
 

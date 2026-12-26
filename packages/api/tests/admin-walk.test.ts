@@ -40,7 +40,7 @@ describe("the walk through Admin", () => {
     expect(at("<video")).toBeLessThan(at('href="#send"'));
     expect(at('href="#send"')).toBeLessThan(at("Make something from it"));
     expect(html).toContain('download="canopticon-clip-ab12ab12ab12ab12-vertical.mp4"');
-    expect(html).toContain('download="canopticon-clip-ab12ab12ab12ab12.mp4"');
+    expect(html).toContain('download="canopticon-clip-ab12ab12ab12ab12-horizontal.mp4"');
     for (const to of [
       "clips/save",
       "clips/commentary/new",

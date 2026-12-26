@@ -1006,7 +1006,13 @@ button.is-busy { opacity: 0.7; }
 .ap-st.sw:focus-visible { outline: var(--halo); }
 .ap-st.off:hover { text-decoration: underline; }
 .pb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.pb-k { margin-right: 2px; font-size: var(--t-sm); color: var(--muted); }
+.pb + .pb { margin-top: 8px; }
+.pb-k { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 98px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.pb-n.pb-s { padding-left: 11px; }
+.pb-note { flex-basis: 100%; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
+.cqd-strip .pb + .pb { margin-top: 0; }
+.cqd-strip > p { margin: 0; }
+@media (max-width: 640px) { .pb-k { flex-basis: 100%; } .pb-n { min-height: 38px; padding: 5px 13px 5px 7px; } .pb-n.pb-s { padding-left: 13px; } }
 .pb-n { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 11px 3px 4px; border: 1px solid var(--rule); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; font-size: var(--t-sm); font-weight: 550; line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .pb-n .net-ic { border-radius: 99px; }
 button.pb-n:hover, a[data-share-video]:hover { border-color: var(--cobalt); color: var(--cobalt); }
@@ -1018,6 +1024,7 @@ a.pb-n.done:hover { text-decoration: underline; }
 .pb-ok { font-weight: 700; }
 .pb-a { padding: 4px 6px; border: 0; background: none; color: var(--cobalt); font: inherit; font-size: var(--t-sm); cursor: pointer; }
 .pb-a:hover { text-decoration: underline; }
+.cqd-dest.one { display: block; }
 .cqd-strip { display: grid; gap: 8px; min-width: 0; }
 .un { padding: 16px 22px 18px; border-top: 1px solid var(--hair); background: var(--paper); }
 .un-list { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); }
@@ -1198,7 +1205,6 @@ a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outli
 .shp-t { display: none; }
 #shape-t:checked ~ .shp-t { display: block; }
 #shape-t:checked ~ .cqd-wide { display: none; }
-.shp-o { max-width: 46ch; margin: 10px 0 0; }
 .cqd-go { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 24px; }
 @media (max-width: 640px) { .cqd-go .btn { flex: 1 1 40%; justify-content: center; } .cqd-go .btn.primary { flex-basis: 100%; } }
 /* Inside an account's row: its steps are open already, and the row has said

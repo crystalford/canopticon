@@ -56,7 +56,7 @@ import {
   ottawaDay,
   slotWords,
 } from "../../clips/queue";
-import { NETWORKS, type Network, openNetworks } from "../../clips/social";
+import { NETWORKS, type Network, fileFor, openNetworks } from "../../clips/social";
 import { CLIP_SOURCES, type SourceKey, keyOfRecording } from "../../clips/source-registry";
 import { wantsShort } from "../../clips/youtube";
 import { COMMENTARY_CANDIDATES } from "../../clips/ytsrc";
@@ -385,7 +385,8 @@ const thumb = (r: ClipRow, cutting = false) =>
  *  and order). Networks come in one fixed order; a network the clip has
  *  gone to shows as sent (a link when its address is known), one it cannot
  *  take (too long, no vertical) is left out, and one not connected is not
- *  shown. The same strip is on the list and on a clip's page. */
+ *  shown. Each stands under the version it sends (2026-12-26, the author: "it
+ *  needs to really say share the vertical"). The same strip is on the list and on a clip's page. */
 type Chip = {
   id: string;
   label: string;
@@ -396,7 +397,10 @@ type Chip = {
   action?: string;
   name?: string;
   value?: string;
+  /** Which file it sends, or sent. */
+  shape: Shape;
 };
+type Shape = "vertical" | "horizontal";
 
 export function postChips(
   r: ClipRow,
@@ -408,6 +412,8 @@ export function postChips(
     id?: string;
     url?: string;
     queued?: boolean;
+    short?: boolean;
+    vertical?: boolean;
   }>;
   const sentOf = (n: string) => sentAll.find((b) => b.service === n);
   const viaBuffer = new Set((a.outlets ?? []).filter((o) => o.via === "Buffer").map((o) => o.id));
@@ -419,10 +425,11 @@ export function postChips(
   const add = (c: Chip) => chips.push(c);
   const name = (n: string) => NETWORKS.find((x) => x.id === n)?.name ?? networkName(n);
 
-  // X.
+  // X takes the horizontal one.
   if (r.x_id)
     add({
       id: "x",
+      shape: "horizontal",
       label: "X",
       state: "sent",
       title: `On X${r.x_views != null ? `, ${r.x_views} views` : ""}`,
@@ -431,6 +438,7 @@ export function postChips(
   else if (r.x_queue_at && r.x_queue_at !== HELD)
     add({
       id: "x",
+      shape: "horizontal",
       label: `X, ${slotWords(r.x_queue_at)}`,
       state: "queued",
       title: "Queued for X",
@@ -438,6 +446,7 @@ export function postChips(
   else if (a.x && r.public && (len === null || len <= X_MAX_S))
     add({
       id: "x",
+      shape: "horizontal",
       label: "X",
       state: "go",
       title: "Post to X now",
@@ -450,6 +459,7 @@ export function postChips(
     if (was)
       return add({
         id: n,
+        shape: "vertical",
         label: name(n),
         state: was.queued ? "queued" : "sent",
         title: was.queued ? `In Buffer's schedule for ${name(n)}` : `Sent to ${name(n)}`,
@@ -464,6 +474,7 @@ export function postChips(
     if (rest)
       return add({
         id: n,
+        shape: "vertical",
         label: `Share to ${name(n)}`,
         state: "hand",
         title: `Buffer takes no posts until ${dayWords(ottawaDay(new Date(rest)))}: gives you the vertical video and copies the caption`,
@@ -471,9 +482,10 @@ export function postChips(
       });
     add({
       id: n,
+      shape: "vertical",
       label: name(n),
       state: "go",
-      title: `Post to ${name(n)} now, through Buffer`,
+      title: `Post the vertical to ${name(n)} now, through Buffer`,
       action: `/op/admin/clips/shorts-now?to=${n}`,
     });
   };
@@ -485,32 +497,49 @@ export function postChips(
     if (was)
       return add({
         id: n,
-        label,
+        shape: was.vertical || was.short ? "vertical" : "horizontal",
+        label: `${label}${was.short ? " Short" : ""}`,
         state: "sent",
         title: `On ${channel ?? "YouTube"}${r.yt_views != null ? `, ${r.yt_views.toLocaleString("en-CA")} views on YouTube` : ""}`,
         ...(was.id ? { href: `https://youtu.be/${was.id}` } : {}),
       });
     if (!channel || !r.public) return;
-    // Say which it will be (2026-12-20): a Short (its vertical made first
-    // when missing) up to three minutes, an ordinary video past that.
+    // Both versions, each saying what it is (2026-12-26): the vertical is a
+    // Short up to three minutes, made first when missing, and an ordinary
+    // upload past that. The horizontal is always an ordinary video.
     const short = wantsShort(r);
+    const send = (form: "short" | "video") => ({
+      state: "go" as const,
+      action: `/op/admin/clips/youtube/send?form=${form}`,
+      ...(n === "youtube2" ? { name: "channel", value: "2" } : {}),
+    });
+    if (r.vertical_key || short)
+      add({
+        id: n,
+        shape: "vertical",
+        label: `${label}${short ? " Short" : ""}`,
+        title: short
+          ? `Upload the vertical to ${channel} as a Short${r.vertical_key ? "" : " (it is made first)"}`
+          : `Upload the vertical to ${channel}. Over three minutes, so YouTube shows it as an ordinary video`,
+        ...send("short"),
+      });
     add({
       id: n,
-      label: `${label} ${short ? "Short" : "video"}`,
-      state: "go",
-      title: short
-        ? `Upload to ${channel} as a Short${r.vertical_key ? "" : " (the vertical is made first)"}`
-        : `Upload to ${channel} as an ordinary video: over three minutes, too long for a Short`,
-      action: "/op/admin/clips/youtube/send",
-      ...(n === "youtube2" ? { name: "channel", value: "2" } : {}),
+      shape: "horizontal",
+      label,
+      title: `Upload the horizontal to ${channel} as an ordinary video`,
+      ...send("video"),
     });
   };
   // A network connected directly (clips/social.ts).
   const social = (n: Network) => {
     const was = sentOf(n);
+    const file = fileFor(n, r);
+    const shape: Shape = file.ok && file.vertical ? "vertical" : "horizontal";
     if (was)
       return add({
         id: n,
+        shape,
         label: name(n),
         state: "sent",
         title: `On ${name(n)}`,
@@ -519,9 +548,10 @@ export function postChips(
     if (open.has(n))
       add({
         id: n,
+        shape,
         label: name(n),
         state: "go",
-        title: `Post to ${name(n)} now`,
+        title: `Post the ${shape} to ${name(n)} now`,
         action: "/op/admin/clips/social/send",
         name: "net",
         value: n,
@@ -534,6 +564,7 @@ export function postChips(
     if (was)
       add({
         id: "youtube3",
+        shape: r.vertical_key && wantsShort(r) ? "vertical" : "horizontal",
         label: "Kino channel",
         state: "sent",
         title: `On ${a.youtube3 ?? "the Kino Casino channel"}${r.yt_views != null ? `, ${r.yt_views.toLocaleString("en-CA")} views on YouTube` : ""}`,
@@ -542,6 +573,7 @@ export function postChips(
     else if (a.youtube3 && r.public)
       add({
         id: "youtube3",
+        shape: r.vertical_key && wantsShort(r) ? "vertical" : "horizontal",
         label: "Kino channel",
         state: "go",
         title: `Upload to ${a.youtube3}`,
@@ -567,11 +599,23 @@ export function postChips(
   };
 }
 
-/** The strip itself: buttons inside the caller's form. */
-export function chipStrip(r: ClipRow, a: Omit<ClipsAdminArgs, "m">, label = "Post to"): string {
+const SHAPE_ICON: Record<Shape, string> = {
+  vertical:
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="4.5" y="1.5" width="7" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  horizontal:
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+};
+
+/** One version's file, to any app at all: a phone's own share sheet with the
+ *  caption copied, or a download on a computer (script.ts). */
+const shareFile = (r: ClipRow, shape: Shape, cls = "pb-n pb-s", label = "Share or save") =>
+  `<a class="${cls}" href="/clips/${r.id}${shape === "vertical" ? "-v" : ""}.mp4" download="canopticon-clip-${r.id}-${shape}.mp4" data-share-video data-share-text="${esc(r.post ?? r.quote ?? "")}" title="On a phone, opens its share menu with the ${shape} video. On a computer, downloads it. The caption is copied either way."><span data-share-label>${esc(label)}</span></a>`;
+
+/** The strip itself: buttons inside the caller's form, the vertical's on one
+ *  line and the horizontal's on another. */
+export function chipStrip(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): string {
   if (!on("social")) return "";
   const { chips, vertical } = postChips(r, a);
-  if (!chips.length && !vertical) return "";
   const one = (c: Chip) => {
     const inner = `${networkIcon(c.id, 18)}<span>${esc(c.label)}</span>${c.state === "sent" ? '<span class="pb-ok" aria-label="sent">✓</span>' : ""}`;
     if (c.state === "go")
@@ -585,19 +629,44 @@ export function chipStrip(r: ClipRow, a: Omit<ClipsAdminArgs, "m">, label = "Pos
   };
   const xGo = chips.some((c) => c.id === "x" && c.state === "go");
   const xQueued = chips.some((c) => c.id === "x" && c.state === "queued");
-  const extra = [
-    xGo
-      ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/queue">Queue for X</button>'
-      : "",
-    xQueued
-      ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/hold">Hold X</button>'
-      : "",
-    vertical
-      ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/vertical">Make the vertical for TikTok and Instagram</button>'
-      : "",
-  ].join("");
-  const anyGo = chips.some((c) => c.state === "go" || c.state === "hand");
-  return `<div class="pb"><span class="pb-k">${anyGo ? label : "Sent to"}</span>${chips.map(one).join("")}${extra}</div>`;
+  const len = length(r);
+  const over = len !== null ? len - SHORT_FORM_MAX_S : 0;
+  const line = (shape: Shape) => {
+    const mine = chips.filter((c) => c.shape === shape).map(one);
+    const file = shape === "vertical" ? r.vertical_key : r.clip_key;
+    const extra =
+      shape === "horizontal"
+        ? `${xGo ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/queue">Queue for X</button>' : ""}${xQueued ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/hold">Hold X</button>' : ""}`
+        : !r.vertical_key && (vertical || (r.clip_key && (len === null || len <= VERTICAL_MAX_S)))
+          ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/vertical">Make the vertical</button>'
+          : "";
+    if (!file && !mine.length && !extra) return "";
+    const note =
+      shape === "vertical" && r.vertical_key && over > 0
+        ? `<span class="pb-note">Runs ${over < 60 ? `${over.toFixed(over < 10 ? 1 : 0)} seconds` : span(over)} past three minutes, so it cannot be a Short or go to Instagram.</span>`
+        : "";
+    return `<div class="pb"><span class="pb-k">${SHAPE_ICON[shape]}${shape === "vertical" ? "Vertical" : "Horizontal"}</span>${file ? shareFile(r, shape) : ""}${mine.join("")}${extra}${note}</div>`;
+  };
+  return `${line("vertical")}${line("horizontal")}`;
+}
+
+/** What "Post everywhere now" sends to each, in words. YouTube picks its own
+ *  version: a Short up to three minutes, else the horizontal. */
+function everywhere(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): string {
+  const go = postChips(r, a).chips.filter(
+    (c) =>
+      c.state === "go" &&
+      c.id !== "x" &&
+      c.id !== "youtube2" &&
+      (c.id !== "youtube" || (c.shape === "vertical") === wantsShort(r)),
+  );
+  const of = (s: Shape) => go.filter((c) => c.shape === s).map((c) => c.label);
+  return [
+    of("vertical").length ? `the vertical to ${of("vertical").join(", ")}` : "",
+    of("horizontal").length ? `the horizontal to ${of("horizontal").join(", ")}` : "",
+  ]
+    .filter(Boolean)
+    .join(" and ");
 }
 
 /** Posting from the list (2026-12-10; logos 2026-12-12): the strip, each
@@ -1231,12 +1300,7 @@ const NET_NAMES: Record<string, string> = {
 function player(r: ClipRow, v: string): string {
   const wide = `<video class="cqd-wide" controls playsinline preload="metadata" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}.mp4?v=${v}"></video>`;
   if (!r.vertical_key) return wide;
-  const len = length(r);
-  const over =
-    len !== null && len > SHORT_FORM_MAX_S
-      ? `<p class="adm-k shp-o">It runs ${(len - SHORT_FORM_MAX_S).toFixed(len - SHORT_FORM_MAX_S < 10 ? 1 : 0)} seconds past three minutes, the most YouTube Shorts and Instagram take. TikTok takes it.</p>`
-      : "";
-  return `<div class="shp"><input type="radio" name="shape" id="shape-w" class="vh" checked><input type="radio" name="shape" id="shape-t" class="vh"><div class="shp-s"><label for="shape-w">Wide</label><label for="shape-t">Tall</label></div>${wide}<div class="shp-t"><video class="cqd-tall" controls playsinline preload="none" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}-v.mp4?v=${v}"></video>${over}</div></div><script>document.querySelectorAll('.shp input').forEach(function(i){i.addEventListener('change',function(){document.querySelectorAll('.shp video').forEach(function(x){x.pause()})})});</script>`;
+  return `<div class="shp"><input type="radio" name="shape" id="shape-w" class="vh" checked><input type="radio" name="shape" id="shape-t" class="vh"><div class="shp-s"><label for="shape-w">Horizontal</label><label for="shape-t">Vertical</label></div>${wide}<div class="shp-t"><video class="cqd-tall" controls playsinline preload="none" poster="/clips/${r.id}.jpg?v=${v}" src="/clips/${r.id}-v.mp4?v=${v}"></video></div></div><script>document.querySelectorAll('.shp input').forEach(function(i){i.addEventListener('change',function(){document.querySelectorAll('.shp video').forEach(function(x){x.pause()})})});</script>`;
 }
 
 /** One clip's own page in Admin. */
@@ -1266,26 +1330,23 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
   const failed = bufferOf(r).find((b) => b.service === "failed");
   // Where it goes (2026-12-12): the list's strip, plus one button for every
   // network at once while it has gone nowhere.
+  const all = r.public && !okSent.length && !r.x_id ? everywhere(r, a) : "";
   const strip = !r.clip_key
     ? ""
-    : !r.public
-      ? '<p class="adm-k">Put it on the site first.</p>'
-      : `${chipStrip(r, a, "Post now to")}${failed ? `<p class="cq-p bad">${esc(failed.name ?? "Buffer failed")}</p>` : ""}${
-          !okSent.length &&
-          !r.x_id &&
-          (a.buffer || a.youtube || Object.keys(a.networks ?? {}).length)
-            ? '<div class="cc-acts"><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now" title="TikTok, YouTube and every network switched on for autopilot">Post now to every network</button></div>'
-            : ""
-        }${(() => {
-          const rest = a.outlets?.find((o) => o.id === "tiktok")?.resting;
-          return rest && r.vertical_key && !okSent.some((b) => b.service === "tiktok")
-            ? `<p class="adm-k">Buffer's monthly allowance is used up until ${esc(dayWords(ottawaDay(new Date(rest))))}. Until then Share to TikTok gives you the vertical video and copies the caption, and you post it in TikTok.</p>`
-            : "";
-        })()}${len !== null && len > X_MAX_S ? '<p class="adm-k">Longer than 2:20, the most X takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}${r.yt_views != null ? `<p class="adm-k">On YouTube: ${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, ${r.yt_comments ?? 0} comments.</p>` : ""}${statsLines(
-          statsOf(r.net_stats),
-        )
-          .map((l) => `<p class="adm-k">${esc(l)}</p>`)
-          .join("")}`;
+    : `${r.public ? "" : '<p class="adm-k">Put it on the site to post it from here. You can share or save either video now.</p>'}${chipStrip(r, a)}${failed ? `<p class="cq-p bad">${esc(failed.name ?? "Buffer failed")}</p>` : ""}${
+        all
+          ? `<div class="cc-acts"><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now">Post everywhere now</button><span class="adm-k">Sends ${esc(all)}.</span></div>`
+          : ""
+      }${(() => {
+        const rest = a.outlets?.find((o) => o.id === "tiktok")?.resting;
+        return rest && r.vertical_key && !okSent.some((b) => b.service === "tiktok")
+          ? `<p class="adm-k">Buffer's monthly allowance is used up until ${esc(dayWords(ottawaDay(new Date(rest))))}. Until then Share to TikTok hands you the vertical video and copies the caption, and you post it in TikTok.</p>`
+          : "";
+      })()}${len !== null && len > X_MAX_S ? '<p class="adm-k">X is not offered: the clip is longer than 2:20, the most it takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}${r.yt_views != null ? `<p class="adm-k">On YouTube: ${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, ${r.yt_comments ?? 0} comments.</p>` : ""}${statsLines(
+        statsOf(r.net_stats),
+      )
+        .map((l) => `<p class="adm-k">${esc(l)}</p>`)
+        .join("")}`;
   let sub: { at?: string | null; piece?: string; failed?: string } | null = null;
   try {
     sub = r.substack_sent ? JSON.parse(r.substack_sent) : null;
@@ -1353,7 +1414,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
       ? rowFold(
           {
             id: "tall",
-            title: "The tall version",
+            title: "The vertical",
             about: making
               ? "Being made"
               : tooLong
@@ -1363,7 +1424,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
           making && job
             ? jobBar(job)
             : tooLong
-              ? '<p class="cl-p">The networks that take a tall video stop at ten minutes.</p>'
+              ? '<p class="cl-p">The networks that take a vertical video stop at ten minutes.</p>'
               : `<p class="cl-p">Making it takes a few minutes and shows its progress here.</p><form method="post" action="/op/admin/clips/vertical">${hid}<button type="submit" class="btn primary">Make it</button></form>`,
           making,
         )
@@ -1376,10 +1437,8 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
   ].filter((x, k, all) => x && all.indexOf(x) === k);
   const dl = r.clip_key
     ? `<div class="cqd-go"><a href="#send" class="btn primary">Send it out</a>${
-        r.vertical_key
-          ? `<a href="/clips/${r.id}-v.mp4" download="canopticon-clip-${r.id}-vertical.mp4" class="btn">Download, tall</a>`
-          : ""
-      }<a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn">Download, wide</a></div>`
+        r.vertical_key ? shareFile(r, "vertical", "btn", "Share the vertical") : ""
+      }${shareFile(r, "horizontal", "btn", "Share the horizontal")}</div>`
     : "";
   const send = rowFold(
     {
@@ -1398,7 +1457,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>
 ${
   on("social")
-    ? `<div class="cqd-dest"><span class="cqd-k">Post</span><div class="cqd-strip">${strip || '<a href="/admin/settings" class="ulink">Connect an account</a>'}</div></div>
+    ? `<div class="cqd-dest one"><div class="cqd-strip">${strip || '<a href="/admin/settings" class="ulink">Connect an account</a>'}</div></div>
 <div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div>`
     : ""
 }</form></div>`,

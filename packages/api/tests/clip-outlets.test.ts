@@ -336,7 +336,8 @@ describe("the posting strip (2026-12-12)", () => {
     expect(html).toContain("YouTube 2nd");
     expect(html).toContain("Queue for X");
     expect(html).not.toContain("Instagram");
-    expect(html.match(/class="net-ic"/g)?.length).toBe(5);
+    // The second channel is offered both versions.
+    expect(html.match(/class="net-ic"/g)?.length).toBe(6);
   });
 
   it("hands over the video while Buffer refuses posts (2026-12-22)", () => {
