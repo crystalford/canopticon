@@ -202,7 +202,7 @@ type Asked = { input: Record<string, unknown>; cents: number };
 
 /** One tool call, asked for a second time if it was answered in words. Claude
  *  when it is connected, else the open model the researchers run on. */
-async function ask(
+export async function ask(
   a: { env: Env; stream: StreamFn | null; draftId: string },
   who: { model: string; price: { input: number; output: number }; effort: "medium" | "high" },
   system: string,
@@ -250,8 +250,12 @@ async function ask(
   throw new Error("It answered without giving the points.");
 }
 
-const listOf = (input: Record<string, unknown>): Array<Record<string, unknown>> => {
-  let v = input.points;
+/** A list a model gave, whether as a list or as its own JSON. */
+export const listAt = (
+  input: Record<string, unknown>,
+  key: string,
+): Array<Record<string, unknown>> => {
+  let v = input[key];
   // Some models send a list as its own JSON.
   if (typeof v === "string")
     try {
@@ -261,6 +265,7 @@ const listOf = (input: Record<string, unknown>): Array<Record<string, unknown>> 
     }
   return Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : [];
 };
+const listOf = (input: Record<string, unknown>) => listAt(input, "points");
 const numbers = (v: unknown): number[] =>
   Array.isArray(v) ? [...new Set(v.map(Number).filter(Number.isInteger))] : [];
 

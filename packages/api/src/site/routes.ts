@@ -2046,7 +2046,9 @@ app.get("/clips/:file", async (c) => {
   if (!row || !row.clip_key || (!row.public && !signedIn(c))) return c.notFound();
   if (asMd) {
     const { clipMarkdown } = await import("./clip-text");
-    return new Response(clipMarkdown(row), {
+    const { recordOf } = await import("../clips/record");
+    const rec = await recordOf(c.env, row.id);
+    return new Response(clipMarkdown(row, rec?.shown ? rec.record : null), {
       headers: {
         "content-type": "text/markdown; charset=utf-8",
         "cache-control": "public, max-age=300",
@@ -2070,7 +2072,23 @@ app.get("/clips/:file", async (c) => {
   const factChecks = await (await import("../clips/factcheck"))
     .checksOf(c.env, row.id, true)
     .catch(() => []);
-  return html(renderClip(row, { signedIn: signedIn(c), factChecks }));
+  const rec = await (await import("../clips/record")).recordOf(c.env, row.id);
+  return html(
+    renderClip(row, { signedIn: signedIn(c), factChecks, record: rec?.shown ? rec.record : null }),
+  );
+});
+
+// A clip's page with what is behind it, before that is on the site
+// (2026-12-26, clips/record.ts).
+app.get("/admin/clips/:id{[a-f0-9]{16}}/preview", async (c, next) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const row = await clipById(c.env, c.req.param("id"));
+  const rec = row ? await (await import("../clips/record")).recordOf(c.env, row.id) : null;
+  if (!row || !rec) return next();
+  const factChecks = await (await import("../clips/factcheck"))
+    .checksOf(c.env, row.id, true)
+    .catch(() => []);
+  return html(renderClip(row, { signedIn: true, factChecks, record: rec.record }));
 });
 
 // The brand book (2026-12-10): the mark, the words and everything made.
@@ -2955,6 +2973,7 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       networks: await (await import("../clips/social")).connectedNetworks(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),
+      record: await (await import("../clips/record")).recordOf(c.env, row.id),
       story: await (async () => {
         const user = await resolveOperatorId(c.env.DB).catch(() => null);
         if (!user) return null;

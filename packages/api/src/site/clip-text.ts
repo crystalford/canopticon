@@ -19,9 +19,11 @@ import {
   speakerParts,
   turnsOf,
 } from "../clips/data";
+import type { ClipRecord } from "../clips/record";
 import type { SaidAnswer } from "../clips/said";
 import { saidSourceName } from "../clips/said";
 import { clipDescription, clipPage, clipSeconds } from "./clip-embed";
+import { recordMarkdown } from "./pages/clip-record";
 
 const SITE = "https://canopticon.com";
 
@@ -41,11 +43,16 @@ const relatedOf = (r: ClipRow) => {
 const isHouse = (r: ClipRow) => r.source === "parlvu" || r.source === "senvu";
 
 /** A clip as Markdown. Pure. */
-export function clipMarkdown(r: ClipRow): string {
+export function clipMarkdown(r: ClipRow, record: ClipRecord | null = null): string {
   const where = setting(r);
   const s = clipSeconds(r);
   const src = sourceLink(r);
-  const turns = turnsOf(r);
+  const own = turnsOf(r);
+  // The record names who speaks where the captions did not (clips/record.ts).
+  const turns =
+    record && record.turns.length > 1 && !own.some((t) => t.speaker || t.name)
+      ? record.turns.map((t) => ({ speaker: t.who, party: null, text: t.text }))
+      : own;
   const ex = turns.length
     ? turns
         .map((t) => {
@@ -75,6 +82,7 @@ export function clipMarkdown(r: ClipRow): string {
     `${where.charAt(0).toUpperCase()}${where.slice(1)}, ${dayWords(r.day)}.${s ? ` ${runTime(s)}.` : ""}`,
     "",
     ...(ex ? ["## The exchange", "", ex, ""] : []),
+    ...(record ? recordMarkdown(record) : []),
     ...(r.background ? ["## Background", "", r.background.trim(), ""] : []),
     ...(r.next ? ["## What happens next", "", r.next.trim(), ""] : []),
     ...(rel.length

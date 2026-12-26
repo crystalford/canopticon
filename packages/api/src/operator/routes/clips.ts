@@ -1363,6 +1363,23 @@ app.post("/admin/factcheck/key", async (c) => {
     303,
   );
 });
+// What is behind a clip (2026-12-26, clips/record.ts): look it up, put it on
+// the clip's page, take it off.
+app.post("/admin/clips/record/:act{make|show|hide}", async (c) => {
+  const { id } = await idOf(c);
+  const act = c.req.param("act");
+  if (!id) return c.redirect("/admin/clips?error=No%20clip.", 303);
+  let msg = "Looking it up in the background.";
+  if (act === "make")
+    await enqueue(c.env, "record", id, "Looking up what is behind a clip", {
+      page: `/admin/clips/${id}`,
+    });
+  else {
+    await (await import("../../clips/record")).showRecord(c.env, id, act === "show");
+    msg = act === "show" ? "It is on the clip's page." : "Taken off the clip's page.";
+  }
+  return c.redirect(`/admin/clips/${id}?done=${encodeURIComponent(msg)}#record`, 303);
+});
 app.post("/admin/factcheck/look", async (c) => {
   const { id } = await idOf(c);
   const r = id ? await (await import("../../clips/data")).clipById(c.env, id) : null;
