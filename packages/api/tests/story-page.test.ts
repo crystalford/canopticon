@@ -68,7 +68,8 @@ describe("what the record holds on a story", () => {
     expect(html).toContain("2 answers in Question Period");
     expect(html).toContain("2 since your last piece");
     expect(html).toContain("27 statements on file");
-    for (const p of story.pieces) expect(html).toContain(`href="/articles/${p}"`);
+    for (const p of story.pieces)
+      expect(html).toContain(`at=${encodeURIComponent(`/articles/${p}`)}"`);
     expect(html).toContain('name="story" value="car-industry"');
   });
 
@@ -100,7 +101,8 @@ describe("the eight stories", () => {
       expect(d.money, x.slug).not.toBeNull();
       const html = renderStoryPage(d, { connected: true });
       expect(html).not.toContain("could not be read");
-      for (const p of x.pieces) expect(html).toContain(`href="/articles/${p}"`);
+      for (const p of x.pieces)
+        expect(html).toContain(`at=${encodeURIComponent(`/articles/${p}`)}"`);
     }
   });
 

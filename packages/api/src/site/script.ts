@@ -992,7 +992,7 @@ export const SITE_JS = `(function () {
     if (!w) return;
     var t0 = Date.now();
     var box = d.createElement("div");
-    box.className = "busy";
+    box.className = "busy-top";
     box.setAttribute("role", "status");
     box.setAttribute("aria-live", "polite");
     box.innerHTML = '<div class="busy-bar"><span></span></div><div class="busy-note"><strong></strong><span class="busy-t">0:00</span><small></small></div>';

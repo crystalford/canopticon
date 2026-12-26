@@ -713,7 +713,9 @@ a.stp-row:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px;
 @media (max-width: 640px) { .fl-hit { grid-template-columns: 1fr; } .fl-cut { grid-column: 1; grid-row: auto; } }
 /* A long admin action in progress (site.js): a moving bar at the top and a
    note with the time so far, until the next page arrives. */
-.busy { position: fixed; inset: 0 0 auto 0; z-index: 2000; pointer-events: none; }
+/* Its own name: "busy" is also put on a form and on a video being made, and
+   both were pinned over the top of the page by this. */
+.busy-top { position: fixed; inset: 0 0 auto 0; z-index: 2000; pointer-events: none; }
 .busy-bar { height: 3px; background: var(--rule); overflow: hidden; }
 .busy-bar span { display: block; height: 100%; width: 30%; background: var(--cobalt); animation: busy-slide 1.4s ease-in-out infinite; }
 @keyframes busy-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
@@ -1100,7 +1102,7 @@ details.cq-day > summary::-webkit-details-marker { display: none; }
 .cq-fold[open] > summary { margin-bottom: 8px; }
 .cqd-back { margin: 0 0 12px; font-size: var(--t-ui); }
 .cqd-h h1 { margin: 8px 0 6px; font-size: var(--t-h2); font-weight: 700; line-height: 1.15; letter-spacing: -.025em; color: var(--ink); }
-.cqd-links { margin: 6px 0 0; font-size: var(--t-ui); }
+.cqd-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; font-size: var(--t-ui); }
 .cqd-v { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.42fr); gap: 16px; align-items: start; margin: 20px 0 16px; }
 .cqd-v figure { margin: 0; }
 .cqd-v video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--ink); }

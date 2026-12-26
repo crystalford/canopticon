@@ -136,22 +136,88 @@ export async function saidOnVideo(
   };
 }
 
+/** The kept moments on video as they are found, with the clip already cut
+ *  over each, by "recording|second", so a kept one can be cut too. */
+export async function keptMoments(env: Env, refs: string[]): Promise<Map<string, VideoHit>> {
+  const out = new Map<string, VideoHit>();
+  const some = refs.slice(0, 40).map((r) => {
+    const k = r.lastIndexOf("|");
+    return { source: r.slice(0, k), t: Number(r.slice(k + 1)) };
+  });
+  if (!some.length) return out;
+  const [hits, cut] = await Promise.all([
+    all<FootageHit>(
+      env.DB,
+      `SELECT f.text, f.speaker, f.party, f.source_id, f.t, f.t_end, f.turn_t0, f.turn_t1,
+              s.title, s.day, s.source, s.page_url
+         FROM footage f JOIN clip_sources s ON s.id = f.source_id
+        WHERE ${some.map(() => "(f.source_id = ? AND f.t = ?)").join(" OR ")}`,
+      some.flatMap((x) => [x.source, x.t]),
+    ),
+    all<{ id: string; headline: string | null; source_id: string; a: number; b: number }>(
+      env.DB,
+      `SELECT id, headline, source_id, COALESCE(clip_start, start_s) AS a, COALESCE(clip_end, end_s) AS b
+         FROM clip_moments WHERE clip_key IS NOT NULL AND source_id IN (${some.map(() => "?").join(",")})`,
+      some.map((x) => x.source),
+    ),
+  ]);
+  for (const h of hits)
+    out.set(`${h.source_id}|${h.t}`, { ...h, clip: coveringClip(cut, h.source_id, h.t) });
+  return out;
+}
+
 /** Every cut on the story, on the site or not, newest first: filed under one
  *  of its names, or bearing on one of its pieces. */
-export async function storyClips(env: Env, names: string[], pieces: string[]): Promise<ClipRow[]> {
-  const rows = await all<ClipRow>(
-    env.DB,
-    `SELECT m.*, s.source AS source, s.title AS source_title, s.page_url AS page_url
-       FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
-      WHERE m.clip_key IS NOT NULL AND (m.story IS NOT NULL OR m.related IS NOT NULL)
+export async function storyClips(
+  env: Env,
+  names: string[],
+  pieces: string[],
+  /** Cut from the story's own lists, by id. */
+  ids: string[] = [],
+  /** The moments kept for it, as "recording|second": a clip already cut over
+   *  one of them is the story's too. */
+  moments: string[] = [],
+): Promise<ClipRow[]> {
+  const SELECT = `SELECT m.*, s.source AS source, s.title AS source_title, s.page_url AS page_url
+       FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id`;
+  const at = moments.map((x) => {
+    const k = x.lastIndexOf("|");
+    return { source: x.slice(0, k), t: Number(x.slice(k + 1)) };
+  });
+  const some = ids.slice(0, 45);
+  const from = [...new Set(at.map((x) => x.source))].slice(0, 45);
+  const marks = (l: unknown[]) => l.map(() => "?").join(",");
+  const [filed, own] = await Promise.all([
+    all<ClipRow>(
+      env.DB,
+      `${SELECT} WHERE m.clip_key IS NOT NULL AND (m.story IS NOT NULL OR m.related IS NOT NULL)
       ORDER BY m.day DESC, m.created_at DESC LIMIT 1000`,
-    [],
-  );
-  const filed = new Set(names.map((n) => n.toLowerCase()));
+      [],
+    ),
+    some.length || from.length
+      ? all<ClipRow>(
+          env.DB,
+          `${SELECT} WHERE m.clip_key IS NOT NULL AND (m.id IN (${marks(some)}) OR m.source_id IN (${marks(from)}))`,
+          [...some, ...from],
+        )
+      : ([] as ClipRow[]),
+  ]);
+  const known = new Set(names.map((n) => n.toLowerCase()));
   const routes = pieces.map((p) => `"/articles/${p}"`);
-  return rows.filter(
+  const mine = filed.filter(
     (r) =>
-      filed.has((r.story ?? "").trim().toLowerCase()) ||
+      known.has((r.story ?? "").trim().toLowerCase()) ||
       routes.some((x) => (r.related ?? "").includes(x)),
+  );
+  const over = (r: ClipRow) =>
+    at.some(
+      (x) =>
+        x.source === r.source_id &&
+        (r.clip_start ?? r.start_s) - 1 <= x.t &&
+        x.t <= (r.clip_end ?? r.end_s) + 1,
+    );
+  const seen = new Set(mine.map((r) => r.id));
+  return [...mine, ...own.filter((r) => !seen.has(r.id) && (some.includes(r.id) || over(r)))].sort(
+    (a, b) => b.day.localeCompare(a.day),
   );
 }

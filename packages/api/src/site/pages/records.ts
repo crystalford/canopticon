@@ -18,6 +18,7 @@ import {
   sourceUrl,
 } from "../../records/store";
 import { esc, shell } from "../layout";
+import { X_LIMIT, countedLength } from "../share";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipsTabs } from "./clips-tabs";
 
@@ -194,8 +195,10 @@ export function hrefOf(
   return `/admin/records${parts.length ? `?${parts.join("&")}` : ""}`;
 }
 
-export const recordHref = (org: string, ref: string) =>
-  `/admin/records/record?org=${encodeURIComponent(org)}&ref=${encodeURIComponent(ref)}`;
+/** A record's page. `story` is the story it was opened from, so the page leads
+ *  back there and a card made on it belongs to that story. */
+export const recordHref = (org: string, ref: string, story = "") =>
+  `/admin/records/record?org=${encodeURIComponent(org)}&ref=${encodeURIComponent(ref)}${story ? `&for=${encodeURIComponent(story)}` : ""}`;
 
 // ---- the search page --------------------------------------------------------
 
@@ -343,6 +346,8 @@ export interface RecordPage {
   flash?: { error?: string | undefined; done?: string | undefined };
   /** What was typed, when a save was refused. */
   typed?: { context?: string | undefined; piece?: string | undefined };
+  /** The story it was opened from. */
+  story?: { slug: string; title: string } | null;
 }
 
 export const cardPng = (org: string, ref: string, v = "") =>
@@ -357,15 +362,43 @@ export const cardFile = (ref: string) =>
 
 /** The record's card: the picture once there is one, and the two things the
  *  author writes. Everything else on the card comes from the record. */
+/** The words to post a card with: what the record says, then what he wrote.
+ *  Pure. */
+export function cardPost(r: GrantRecord, context: string): string {
+  const when = r.start ? `, from ${day(r.start)}` : "";
+  const says = `${money(r.value)} to ${r.recipient || "a recipient the record does not name"}, ${r.orgTitle}${when}.`;
+  // His line is on the picture already, so it is left out when it would run
+  // past what X takes.
+  const both = context ? `${says}\n\n${context}` : says;
+  return countedLength(both) <= X_LIMIT ? both : says;
+}
+
+/** Sending a card out: the words, and the networks that open with them
+ *  filled in. He adds the picture and presses Post there. */
+function sendCard(r: GrantRecord, card: RecordCard): string {
+  const text = cardPost(r, card.context);
+  const q = encodeURIComponent(text);
+  const to = [
+    ["X", `https://x.com/intent/post?text=${q}`],
+    ["Threads", `https://www.threads.net/intent/post?text=${q}`],
+    ["Bluesky", `https://bsky.app/intent/compose?text=${q}`],
+  ]
+    .map(
+      ([n, h]) => `<a class="btn" href="${esc(h ?? "")}" target="_blank" rel="noopener">${n}</a>`,
+    )
+    .join("");
+  return `<div class="rc-send"><h3>Send it out</h3><p class="rc-quiet first">Download the picture, open a network, and add the picture there. The words are filled in; change them before you post.</p><label class="vh" for="rc-post">The post</label><textarea id="rc-post" rows="5" readonly>${esc(text)}</textarea><p class="rc-acts"><button type="button" class="btn" data-copy-target="rc-post">Copy the words</button>${to}</p></div>`;
+}
+
 function cardSection(r: GrantRecord, p: RecordPage): string {
   const card = p.card ?? null;
   const context = p.typed?.context ?? card?.context ?? "";
   const piece = p.typed?.piece ?? card?.piece ?? "";
-  const hidden = `<input type="hidden" name="org" value="${esc(r.org)}"><input type="hidden" name="ref" value="${esc(r.ref)}">`;
+  const hidden = `<input type="hidden" name="org" value="${esc(r.org)}"><input type="hidden" name="ref" value="${esc(r.ref)}">${p.story ? `<input type="hidden" name="for" value="${esc(p.story.slug)}">` : ""}`;
   const picture = card
-    ? `<figure class="rc-card"><img src="${esc(cardPng(r.org, r.ref, card.updatedAt))}" width="1200" height="675" alt="The card: ${esc(money(r.value))} to ${esc(r.recipient)}${card.context ? `. ${esc(card.context)}` : ""}"><figcaption><a class="btn primary" href="${esc(cardPng(r.org, r.ref, card.updatedAt))}" download="${esc(cardFile(r.ref))}">Download the picture</a>${card.piece ? `<a class="btn" href="${esc(card.piece)}">Open the piece it goes with</a>` : ""}</figcaption></figure>`
+    ? `<figure class="rc-card"><img src="${esc(cardPng(r.org, r.ref, card.updatedAt))}" width="1200" height="675" alt="The card: ${esc(money(r.value))} to ${esc(r.recipient)}${card.context ? `. ${esc(card.context)}` : ""}"><figcaption><a class="btn primary" href="${esc(cardPng(r.org, r.ref, card.updatedAt))}" download="${esc(cardFile(r.ref))}">Download the picture</a>${card.piece ? `<a class="btn" href="${esc(card.piece)}">Open the piece it goes with</a>` : ""}</figcaption></figure>${sendCard(r, card)}`
     : "";
-  return `<section class="adm-card rc-make" id="card"><h2>${card ? "The card" : "Make a card"}</h2>${card ? "" : `<p class="rc-quiet first">A picture of this record to post: the amount, the recipient, the department and the dates come from the record. You write one thing, what the record leaves out.</p>`}${picture}<form method="post" action="/op/records/card" class="rc-cf">${hidden}<label><span>What the record leaves out</span><textarea name="context" rows="3" maxlength="${CONTEXT_MAX}" placeholder="One or two plain sentences. About 200 characters fit on the card.">${esc(context)}</textarea></label><label><span>The piece it goes with, if there is one</span><input type="text" name="piece" value="${esc(piece)}" placeholder="/essays/the-name" autocomplete="off"></label><p class="rc-acts"><button class="btn primary" type="submit">${card ? "Save the changes" : "Make the card"}</button></p></form>${card ? `<form method="post" action="/op/records/card/remove" class="rc-rm">${hidden}<button class="btn warn" type="submit">Remove the card</button></form>` : ""}</section>`;
+  return `<section class="adm-card rc-make" id="card"><h2>${card ? "The card" : "Make a card"}</h2>${card ? "" : `<p class="rc-quiet first">A picture of this record to post: the amount, the recipient, the department and the dates come from the record. You write one thing, what the record leaves out.</p>`}${picture}${card ? "<h3>Change the card</h3>" : ""}<form method="post" action="/op/records/card" class="rc-cf">${hidden}<label><span>What the record leaves out</span><textarea name="context" rows="3" maxlength="${CONTEXT_MAX}" placeholder="One or two plain sentences. About 200 characters fit on the card.">${esc(context)}</textarea></label><label><span>The piece it goes with, if there is one</span><input type="text" name="piece" value="${esc(piece)}" placeholder="/essays/the-name" autocomplete="off"></label><p class="rc-acts"><button class="btn primary" type="submit">${card ? "Save the changes" : "Make the card"}</button></p></form>${card ? `<form method="post" action="/op/records/card/remove" class="rc-rm">${hidden}<button class="btn warn" type="submit">Remove the card</button></form>` : ""}</section>`;
 }
 
 function fact(name: string, value: string, raw = false): string {
@@ -374,7 +407,9 @@ function fact(name: string, value: string, raw = false): string {
 
 export function renderRecord(p: RecordPage): string {
   const r = p.record;
-  const back = `<p class="rc-back"><a href="/admin/records">‹ What was paid</a></p>`;
+  const back = p.story
+    ? `<p class="rc-back"><a href="/admin/stories/${esc(p.story.slug)}">‹ ${esc(p.story.title)}</a></p>`
+    : `<p class="rc-back"><a href="/admin/records">‹ What was paid</a></p>`;
   if (!r) {
     return shell({
       title: "Record not found",

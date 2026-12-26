@@ -109,7 +109,12 @@ export function storyStore(env: Env, userId: string, story: Story) {
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   return {
     /** What he kept, newest first, and the names looked for now. */
-    async items(): Promise<{ kept: Kept[]; names: FollowName[] }> {
+    async items(): Promise<{
+      kept: Kept[];
+      names: FollowName[];
+      clips: string[];
+      cards: string[];
+    }> {
       const rows = await all<Row>(
         env.DB,
         "SELECT kind, ref, title, about, href FROM story_items WHERE user_id = ? AND publication = ? AND story = ? ORDER BY created_at DESC",
@@ -119,6 +124,8 @@ export function storyStore(env: Env, userId: string, story: Story) {
       const added = rows.filter((r) => r.kind === "name").map((r) => ({ name: r.ref }));
       return {
         kept: rows.filter((r): r is Row & Kept => KEEPS.some((k) => k === r.kind)),
+        clips: rows.filter((r) => r.kind === "clip").map((r) => r.ref),
+        cards: rows.filter((r) => r.kind === "card").map((r) => r.ref),
         names: [...own.filter((n) => !off.some((o) => same(o, n.name))), ...added.reverse()],
       };
     },
@@ -142,6 +149,49 @@ export function storyStore(env: Env, userId: string, story: Story) {
       else await drop("name", name);
     },
   };
+}
+
+/** Something cut or drawn for a story: a clip by its id, a record's card by
+ *  its payment. Kept beside what he kept, and never given to the writer. */
+export async function madeFor(
+  env: Env,
+  userId: string,
+  slug: string,
+  kind: "clip" | "card",
+  ref: string,
+): Promise<void> {
+  await run(
+    env.DB,
+    "INSERT INTO story_items (user_id, publication, story, kind, ref, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+    [userId, PUBLICATION, slug, kind, ref, new Date().toISOString()],
+  );
+}
+
+/** Every clip cut for a story, by the story. */
+export async function clipsCut(env: Env, userId: string): Promise<Map<string, string[]>> {
+  const rows = await all<{ story: string; ref: string }>(
+    env.DB,
+    "SELECT story, ref FROM story_items WHERE user_id = ? AND publication = ? AND kind = 'clip' ORDER BY created_at DESC LIMIT 1000",
+    [userId, PUBLICATION],
+  );
+  const out = new Map<string, string[]>();
+  for (const r of rows) out.set(r.story, [...(out.get(r.story) ?? []), r.ref]);
+  return out;
+}
+
+/** The stories a clip or a card was made for, for the way back to them. */
+export async function storiesOf(
+  env: Env,
+  userId: string,
+  kind: "clip" | "card",
+  ref: string,
+): Promise<string[]> {
+  const rows = await all<{ story: string }>(
+    env.DB,
+    "SELECT story FROM story_items WHERE user_id = ? AND publication = ? AND kind = ? AND ref = ? ORDER BY created_at DESC",
+    [userId, PUBLICATION, kind, ref],
+  );
+  return rows.map((r) => r.story);
 }
 
 export interface StoryWork {

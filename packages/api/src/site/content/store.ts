@@ -398,6 +398,8 @@ export interface Story {
   file?: string;
   /** The clips' story names filed here. */
   clips: string[];
+  /** Clips cut for it from Admin, by id. */
+  cut?: string[];
   /** The names its page in Admin looks for, with how each is spoken and how
    *  the payments file spells it where those differ. Only a story that has
    *  them has a page there so far. */
@@ -822,11 +824,14 @@ export const fileStories = (): Story[] => STORE.stories ?? [];
  *  above (src/story/own.ts). A private story never reaches this. */
 let startedThere: Story[] = [];
 let renamed = new Map<string, { title: string; dek: string }>();
+let cutFor = new Map<string, string[]>();
 export function setStartedStories(
   own: Story[],
   named: Map<string, { title: string; dek: string }>,
+  cut: Map<string, string[]> = new Map(),
 ): void {
   startedThere = own;
+  cutFor = cut;
   renamed = named;
 }
 
@@ -840,7 +845,10 @@ export const storyDefs = (): Story[] =>
     ...startedThere,
   ].map((s) => {
     const more = [...writtenFor].filter(([p, to]) => to === s.slug && !s.pieces.includes(p));
-    return more.length ? { ...s, pieces: [...more.map(([p]) => p), ...s.pieces] } : s;
+    const cut = cutFor.get(s.slug);
+    return more.length || cut
+      ? { ...s, pieces: [...more.map(([p]) => p), ...s.pieces], ...(cut ? { cut } : {}) }
+      : s;
   });
 
 export const storyDef = (slug: string): Story | null =>

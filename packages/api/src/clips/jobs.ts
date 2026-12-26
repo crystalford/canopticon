@@ -250,7 +250,9 @@ export async function runJobs(
       const r = await runOne(env, j, stageFor(env, j.id), f).catch((e: Error) => ({
         ok: false,
         line: e.message,
+        id: undefined,
       }));
+      if (r.ok && r.id) await forStory(env, j, r.id).catch(() => null);
       await run(
         env.DB,
         "UPDATE admin_jobs SET status = ?, line = ?, pct = 100, finished_at = CURRENT_TIMESTAMP WHERE id = ?",
@@ -262,6 +264,26 @@ export async function runJobs(
     await release(env, "jobs");
   }
   return lines;
+}
+
+/** A clip cut from a story's lists belongs to that story (2026-12-25). */
+async function forStory(env: Env, j: Job, clip: string): Promise<void> {
+  const a = JSON.parse(j.args ?? "{}") as { story?: { slug?: string; user?: string } };
+  if (!a.story?.slug || !a.story.user) return;
+  const { madeFor } = await import("../story/store");
+  await madeFor(env, a.story.user, a.story.slug, "clip", clip);
+}
+
+/** What is being cut for a story now, and what failed in the last day. */
+export async function cutsFor(env: Env, slug: string): Promise<Job[]> {
+  return all<Job>(
+    env.DB,
+    `SELECT * FROM admin_jobs WHERE kind IN ('stretch', 'hansard', 'find')
+       AND json_extract(args, '$.story.slug') = ?
+       AND (status IN ('queued', 'running') OR (status = 'failed' AND finished_at > datetime('now', '-1 day')))
+     ORDER BY created_at DESC LIMIT 12`,
+    [slug],
+  );
 }
 
 /** Mark a clip as being cut while its job runs, and put it back if the cut
@@ -292,7 +314,7 @@ async function runOne(
   j: Job,
   stage: Stage,
   f: Fetch,
-): Promise<{ ok: boolean; line: string }> {
+): Promise<{ ok: boolean; line: string; id?: string | undefined }> {
   const id = j.target ?? "";
   switch (j.kind) {
     case "cut": {
@@ -396,7 +418,7 @@ async function runOne(
       const a = JSON.parse(j.args || "{}") as { quote?: string; link?: string };
       const { findMoment } = await import("./find");
       const r = await findMoment(env, { quote: a.quote ?? "", link: a.link }, f);
-      return { ok: r.ok, line: r.line };
+      return { ok: r.ok, line: r.line, id: r.id };
     }
     case "stretch": {
       // A stretch found in the footage library, cut as a clip of its own.
@@ -416,7 +438,7 @@ async function runOne(
         f,
         a.related ?? [],
       );
-      return { ok: r.ok, line: r.line };
+      return { ok: r.ok, line: r.line, id: r.id };
     }
     case "week": {
       // This week in Parliament, arranged now (its cut is filed as a job).
@@ -452,7 +474,7 @@ async function runOne(
       const { videoForHansard } = await import("./hansard-video");
       const a = JSON.parse(j.args || "{}") as { item?: string };
       const r = await videoForHansard(env, String(a.item ?? ""), f);
-      return { ok: r.ok, line: r.line };
+      return { ok: r.ok, line: r.line, id: r.id };
     }
   }
   return { ok: false, line: "Unknown job." };

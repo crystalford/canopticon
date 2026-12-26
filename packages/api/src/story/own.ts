@@ -8,7 +8,7 @@ import { PUBLICATION } from "../chat/store";
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { type Story, article, fileStories, storyDef } from "../site/content/store";
-import { piecesOfStories } from "./store";
+import { clipsCut, piecesOfStories } from "./store";
 
 /** A story as Admin shows it. */
 export interface MyStory extends Story {
@@ -248,10 +248,16 @@ export async function showStory(
 export async function publicStories(
   env: Env,
   userId: string,
-): Promise<{ own: Story[]; named: Map<string, { title: string; dek: string }> }> {
-  const rows = await rowsOf(env, userId);
+): Promise<{
+  own: Story[];
+  named: Map<string, { title: string; dek: string }>;
+  /** Clips cut for each. Only those on the site are ever shown. */
+  cut: Map<string, string[]>;
+}> {
+  const [rows, made] = await Promise.all([rowsOf(env, userId), clipsCut(env, userId)]);
   const written = rows.some((r) => r.status === "live") ? await piecesOfStories(env, userId) : null;
   return {
+    cut: made,
     own: rows
       .filter((r) => r.status === "live")
       .map((r) => {

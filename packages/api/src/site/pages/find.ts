@@ -82,10 +82,11 @@ const post = (
     .join("")}<button type="submit" class="btn sm">${esc(label)}</button></form>`;
 
 /** `more` is what else can be done with it, before its own button. */
-export function moneyRow(r: Row, more = ""): string {
+export function moneyRow(r: Row, more = "", story = ""): string {
+  const href = recordHref(r.org, r.ref, story);
   const what = r.title || r.description || r.program;
   return row(
-    `<a href="${esc(recordHref(r.org, r.ref))}"><span class="fd-amt">${esc(money(r.value))}</span> ${esc(r.recipient || "No recipient named")}</a>`,
+    `<a href="${esc(href)}"><span class="fd-amt">${esc(money(r.value))}</span> ${esc(r.recipient || "No recipient named")}</a>`,
     [
       r.org_title,
       what ? (what.length > 110 ? `${what.slice(0, 110).replace(/\s+\S*$/, "")}…` : what) : "",
@@ -94,7 +95,24 @@ export function moneyRow(r: Row, more = ""): string {
       .filter(Boolean)
       .map(esc)
       .join(". "),
-    `${more}<a href="${esc(recordHref(r.org, r.ref))}" class="btn sm">Open</a>`,
+    `${more}<a href="${esc(href)}" class="btn sm">Open</a>`,
+  );
+}
+
+/** Finds the video of something said in the House, and cuts it. */
+export const findButton = (item: string, q: string, back?: string): string =>
+  on("clips") ? post("/op/admin/clips/library/hansard", { item, q }, "Find the video", back) : "";
+
+/** Cuts a moment, or opens the clip already cut over it. */
+export function cutButton(h: VideoHit, q: string, back?: string): string {
+  if (h.clip) return `<a href="/admin/clips/${esc(h.clip.id)}" class="btn sm">Open the clip</a>`;
+  if (!on("clips")) return "";
+  const st = stretchFor(h);
+  return post(
+    "/op/admin/clips/library/cut",
+    { source: h.source_id, from: st.from, to: st.to, q },
+    `Cut it, ${runTime(st.to - st.from)}`,
+    back,
   );
 }
 
@@ -110,7 +128,7 @@ export function houseRow(
   return row(
     `“${marked(excerpt(h.text, words, 260), words)}”`,
     `<b>${who}</b>${who.endsWith(".") ? "" : "."} Question Period, ${esc(dayWords(h.day))}${h.subject ? `, on ${esc(h.subject)}` : ""}.${fr} <a href="${esc(hansardLink(h))}" rel="noopener" class="ulink">Read it in Hansard</a>`,
-    `${more}${h.lang === "FR" || !on("clips") ? "" : post("/op/admin/clips/library/hansard", { item: h.item_id, q }, "Find the video", back)}`,
+    `${more}${h.lang === "FR" ? "" : findButton(h.item_id, q, back)}`,
     "said",
   );
 }
@@ -123,26 +141,17 @@ export function videoRow(
   back?: string,
 ): string {
   const where = setting({ source: h.source, source_title: h.title, reasons: "" });
-  const st = stretchFor(h);
   const at = momentHref(h.source, h.page_url, h.t);
   return row(
     `“${marked(h.text, words)}”`,
     `<b>${h.speaker ? `${esc(h.speaker)}${h.party ? `, ${esc(h.party)}` : ""}` : "Speaker not named"}</b>. ${esc(where.charAt(0).toUpperCase() + where.slice(1))}, ${esc(dayWords(h.day))}.${at ? ` <a href="${esc(at)}" rel="noopener" class="ulink">Full recording</a>` : ""}`,
-    `${more}${
-      h.clip
-        ? `<a href="/admin/clips/${esc(h.clip.id)}" class="btn sm">Open the clip</a>`
-        : !on("clips")
-          ? ""
-          : post(
-              "/op/admin/clips/library/cut",
-              { source: h.source_id, from: st.from, to: st.to, q },
-              `Cut it, ${runTime(st.to - st.from)}`,
-              back,
-            )
-    }`,
+    `${more}${cutButton(h, q, back)}`,
     "said",
   );
 }
+
+/** A cut asked for while searching for a story belongs to that story. */
+const backOf = (k?: KeepingFor | null) => (k ? `story:${k.slug}:search` : undefined);
 
 /** One part: its heading with how many, its rows, and the way to the rest. */
 function part(p: Part, count: string, rows: string[], more: string, under = ""): string {
@@ -172,7 +181,7 @@ function moneyPart(f: AllFound, only: Part | undefined, k?: KeepingFor): string 
   return part(
     "money",
     `${total}, ${order}`,
-    list.map((r) => moneyRow(r, keepOf("money", moneyRef(r), f.q, only, k))),
+    list.map((r) => moneyRow(r, keepOf("money", moneyRef(r), f.q, only, k), k?.slug)),
     rest,
   );
 }
@@ -184,7 +193,7 @@ function housePart(f: AllFound, words: string[], only: Part | undefined, k?: Kee
   return part(
     "house",
     `${many(h.length)} ${h.length === 1 ? "answer" : "answers"}, best match first`,
-    list.map((x) => houseRow(x, words, f.q, keepOf("house", x.item_id, f.q, only, k))),
+    list.map((x) => houseRow(x, words, f.q, keepOf("house", x.item_id, f.q, only, k), backOf(k))),
     only
       ? all(
           `/admin/clips/library?in=hansard&q=${encodeURIComponent(f.q)}`,
@@ -203,7 +212,7 @@ function videoPart(f: AllFound, words: string[], only: Part | undefined, k?: Kee
   return part(
     "video",
     `${many(v.length)} ${v.length === 1 ? "moment" : "moments"}, best match first`,
-    list.map((x) => videoRow(x, words, f.q, keepOf("video", videoRef(x), f.q, only, k))),
+    list.map((x) => videoRow(x, words, f.q, keepOf("video", videoRef(x), f.q, only, k), backOf(k))),
     !only && v.length > list.length
       ? all(hrefOf(f.q, "video", k?.slug), "More from the recordings")
       : "",

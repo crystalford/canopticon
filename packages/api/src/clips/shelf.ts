@@ -94,6 +94,10 @@ export function clipsOfStory(story: string): ClipCard[] {
   return cards.filter((c) => (c.story ?? "").trim().toLowerCase() === k);
 }
 
+/** The clips on the site among these. */
+export const clipsById = (ids: string[]): ClipCard[] =>
+  ids.length ? cards.filter((c) => ids.includes(c.id)) : [];
+
 export function recentClips(n: number): ClipCard[] {
   return cards.slice(0, n);
 }

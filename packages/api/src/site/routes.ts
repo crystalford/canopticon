@@ -779,12 +779,22 @@ app.get("/admin/records/record", async (c) => {
     (at && org && ref ? await store.record(c.env, at, org, ref).catch(() => null) : null) ??
     card?.record ??
     null;
+  const story = c.req.query("for")
+    ? await (await import("../story/own"))
+        .followed(
+          c.env,
+          await resolveOperatorId(c.env.DB).catch(() => null),
+          c.req.query("for") ?? "",
+        )
+        .catch(() => null)
+    : null;
   const same = at && record ? await store.sameRecipient(c.env, at, record).catch(() => []) : [];
   return html(
     renderRecord({
       record,
       same,
       card,
+      story,
       flash: { done: c.req.query("done"), error: c.req.query("error") },
       typed: c.req.query("error")
         ? { context: c.req.query("context"), piece: c.req.query("piece") }
@@ -2694,7 +2704,7 @@ app.get(
     if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
     const { storyReports } = await import("../story/view");
     const { followed } = await import("../story/own");
-    const { paidTo, saidInHouse, saidOnVideo } = await import("../story/find");
+    const { keptMoments, paidTo, saidInHouse, saidOnVideo } = await import("../story/find");
     const { storyStore, storyWork } = await import("../story/store");
     const { inTime } = await import("../find/all");
     const { renderStoryList } = await import("./pages/story-admin");
@@ -2730,6 +2740,14 @@ app.get(
         kept,
         name: one[0]?.name ?? "",
         list: list as Parameters<typeof renderStoryList>[0]["list"],
+        ...(part === "kept"
+          ? {
+              moments: await keptMoments(
+                c.env,
+                kept.filter((k) => k.kind === "video").map((k) => k.ref),
+              ).catch(() => new Map()),
+            }
+          : {}),
         error: c.req.query("error"),
         done: c.req.query("done"),
       }),
@@ -2830,6 +2848,14 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       networks: await (await import("../clips/social")).connectedNetworks(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),
+      story: await (async () => {
+        const user = await resolveOperatorId(c.env.DB).catch(() => null);
+        if (!user) return null;
+        const { storiesOf } = await import("../story/store");
+        const { followed } = await import("../story/own");
+        const [slug] = await storiesOf(c.env, user, "clip", row.id);
+        return slug ? followed(c.env, user, slug) : null;
+      })().catch(() => null),
       jobs: await jobsNow(c.env),
       outlets: await (await import("../clips/outlets")).outlets(c.env).catch(() => []),
       demand: await (async () => {
