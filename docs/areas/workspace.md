@@ -26,6 +26,11 @@ New entries go here, newest first: the date, what changed, where the code is, an
   lists it. In Search they are **Checked facts**, with Take it out and Undo:
   taken out, no search or new report finds it. The chat's search has them too.
   Never public. A report being deepened does not count its own parent's notes.
+  **Run live once the same night**: 154 facts from three reports were there on
+  the first day (the published research documents are searched as documents and
+  are not in it). A short report on NextStar's promises used 5 of them, 18
+  sources, 1,197 words, no quotation missing, 42 cents. It met no clash, so
+  that part is proven by tests only.
 
 - **The researchers use the record's own data** (2026-12-26, idea 1 of
   `docs/admin-plan.md`, the author: "go ahead"; `src/write/own-records.ts`,
