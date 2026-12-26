@@ -113,6 +113,14 @@ export async function uploadClips(env: Env, since: string): Promise<ClipRow[]> {
   ).catch(() => []);
 }
 
+/** Cuts the editor has planned and not made yet. */
+export async function plannedClips(env: Env): Promise<ClipRow[]> {
+  return all<ClipRow>(
+    env.DB,
+    `${SELECT} WHERE m.status IN ('planned', 'cutting') ORDER BY m.day DESC, m.lead DESC, m.score DESC LIMIT 30`,
+  ).catch(() => []);
+}
+
 export async function clipById(env: Env, id: string): Promise<ClipRow | null> {
   if (!/^[a-f0-9]{16}$/.test(id)) return null;
   return one<ClipRow>(env.DB, `${SELECT} WHERE m.id = ?`, [id]).catch(() => null);
@@ -618,4 +626,12 @@ export function sourceLink(r: ClipRow): { href: string; label: string } | null {
     label:
       r.source === "senvu" ? "The full recording on Senate ParlVU" : "The full recording on ParlVU",
   };
+}
+
+/** When a row was cut, as a Date (cut_at, else created_at for rows made cut). */
+export function cutMoment(r: Pick<ClipRow, "cut_at" | "created_at">): Date | null {
+  const t = r.cut_at ?? r.created_at;
+  if (!t) return null;
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : `${t.replace(" ", "T")}Z`);
+  return Number.isNaN(d.getTime()) ? null : d;
 }

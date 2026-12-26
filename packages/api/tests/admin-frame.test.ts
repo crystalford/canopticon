@@ -204,7 +204,7 @@ describe("Buffer", () => {
 
 describe("Admin's places, consolidated (2026-12-11)", () => {
   it("has its places, each with its own pages as tabs", async () => {
-    const { TAB_GROUPS, clipsFilter } = await import("../src/site/pages/clips-tabs");
+    const { TAB_GROUPS } = await import("../src/site/pages/clips-tabs");
     expect(ADMIN_PLACES.map((p) => p.name)).toEqual([
       "Home",
       "Research",
@@ -218,13 +218,12 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
     expect(ADMIN_PLACES.filter((p) => !p.side)).toHaveLength(6);
     const labels = (g: keyof typeof TAB_GROUPS) => TAB_GROUPS[g].map((t) => t.label);
     expect(labels("stories")).toEqual(["Stories", "Coming up", "Making"]);
-    expect(labels("clips")).toEqual(["All clips", "YouTube", "Clip sources"]);
+    expect(labels("clips")).toEqual(["All clips", "Posting", "YouTube", "Clip sources"]);
     expect(labels("search")).toEqual(["Everything", "What was paid", "What was said"]);
     expect(labels("published")).toEqual(["Published"]);
     expect(labels("settings")).toEqual(["Add-ons", "Accounts", "Brand"]);
     // Each place opens on its first tab.
     for (const [place, tabs] of Object.entries(TAB_GROUPS))
       expect(ADMIN_PLACES.find((p) => p.id === place)?.href, place).toBe(tabs[0]?.href);
-    expect(clipsFilter("upload")).toContain('href="/admin/clips/uploads" class="cf-o on"');
   });
 });

@@ -45,18 +45,28 @@ const back = (kind: "done" | "error", msg: string, anchor = "") => {
   return one ? `/admin/clips/${one}?${q}` : `/admin/clips?${q}${anchor ? `#${anchor}` : ""}`;
 };
 
+/** Back to Posting, where the schedule and the clipper's own buttons are. */
+const toPosting = (kind: "done" | "error", msg: string, anchor = "") =>
+  `/admin/clips/posting?${kind}=${encodeURIComponent(msg.slice(0, 400))}${anchor ? `#${anchor}` : ""}`;
+
 /** After posting: back to the list at the row when the form came from the
  *  list (2026-12-10), else to the clip's page. */
 const after = (body: Record<string, unknown>, id: string, kind: "done" | "error", msg: string) =>
   String(body.from ?? "") === "list"
-    ? `/admin/clips?${kind}=${encodeURIComponent(msg.slice(0, 400))}#c-${id}`
+    ? `/admin/clips?${listAt(body)}${kind}=${encodeURIComponent(msg.slice(0, 400))}#c-${id}`
     : back(kind, msg, `c-${id}`);
+
+/** The list as he had it, searched and filtered, when he pressed. */
+const listAt = (body: Record<string, unknown>): string => {
+  const at = String(body.at ?? "");
+  return at && at.length < 600 && /^[\w=&%.,+~-]+$/.test(at) ? `${at}&` : "";
+};
 
 /** Where a form asked to go back to: a clip's page or the desk. */
 const backTo = (body: Record<string, unknown>, kind: "done" | "error", msg: string) => {
   const to = String(body.back ?? "");
   const q = `${kind}=${encodeURIComponent(msg.slice(0, 400))}`;
-  return /^\/admin\/clips\/[a-f0-9]{16}$/.test(to) ? `${to}?${q}` : `/admin/clips?${q}`;
+  return /^\/admin\/clips\/(?:[a-f0-9]{16}|posting)$/.test(to) ? `${to}?${q}` : `/admin/clips?${q}`;
 };
 
 /** Keys are pasted on Settings (2026-12-08) and go back there. */
@@ -551,7 +561,7 @@ app.post("/admin/clips/stories/mark", async (c) => {
 app.post("/admin/clips/uploaded", async (c) => {
   const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
   const id = String(form.id ?? "");
-  if (!/^[a-f0-9]{16}$/.test(id)) return c.redirect("/admin/clips/uploads", 303);
+  if (!/^[a-f0-9]{16}$/.test(id)) return c.redirect("/admin/clips", 303);
   const undo = form.undo === "1";
   await c.env.DB.prepare(
     `UPDATE clip_moments SET youtube_manual_at = ${undo ? "NULL" : "CURRENT_TIMESTAMP"} WHERE id = ?`,
@@ -559,7 +569,7 @@ app.post("/admin/clips/uploaded", async (c) => {
     .bind(id)
     .run();
   return c.redirect(
-    `/admin/clips/uploads?done=${encodeURIComponent(undo ? "Marked as not uploaded." : "Marked as uploaded to YouTube.")}`,
+    back("done", undo ? "Marked as not uploaded." : "Marked as uploaded to YouTube.", `c-${id}`),
     303,
   );
 });
@@ -584,11 +594,14 @@ app.post("/admin/clips/edits/toggle", async (c) => {
   const { EDITS, setEditOn } = await import("../../clips/edits-state");
   const e = EDITS.find((x) => x.key === key);
   if (!e || !(await setEditOn(c.env, key, on)))
-    return c.redirect(`/admin/clips?error=${encodeURIComponent("No such edit.")}#edits`, 303);
+    return c.redirect(
+      `/admin/clips/posting?error=${encodeURIComponent("No such edit.")}#edits`,
+      303,
+    );
   const text = on
     ? `${e.name} is on: the next check may make one.`
     : `${e.name} is off: no check starts one until you switch it on. What it already made stays.`;
-  return c.redirect(`/admin/clips?done=${encodeURIComponent(text)}#edits`, 303);
+  return c.redirect(`/admin/clips/posting?done=${encodeURIComponent(text)}#edits`, 303);
 });
 const toSources = (kind: "done" | "error", text: string, key?: string) =>
   `/admin/clips/sources?${kind}=${encodeURIComponent(text)}${key ? `#src-${key}` : ""}`;
@@ -764,10 +777,13 @@ app.post("/admin/clips/sources/hours", async (c) => {
 
 app.post("/admin/clips/check", async (c) => {
   const j = await enqueue(c.env, "check", null, "Checking for new recordings", {
-    page: "/admin/clips",
+    page: "/admin/clips/posting",
   });
   return c.redirect(
-    back("done", j.already ? "A check is already under way." : `Checking for recordings.${LEAVE}`),
+    toPosting(
+      "done",
+      j.already ? "A check is already under way." : `Checking for recordings.${LEAVE}`,
+    ),
     303,
   );
 });
@@ -794,9 +810,9 @@ app.post("/admin/clips/plan", async (c) => {
     c.env.DB,
     "SELECT id, title FROM clip_sources WHERE status = 'read' AND title LIKE 'Question Period%' ORDER BY read_at DESC LIMIT 1",
   );
-  if (!s) return c.redirect(back("error", "No Question Period has been read yet."), 303);
+  if (!s) return c.redirect(toPosting("error", "No Question Period has been read yet."), 303);
   await enqueue(c.env, "plan", s.id, `Planning ${s.title}`, { page: "/admin/clips" });
-  return c.redirect(back("done", `Claude is planning the cuts.${LEAVE}`), 303);
+  return c.redirect(toPosting("done", `Claude is planning the cuts.${LEAVE}`), 303);
 });
 
 app.post("/admin/clips/cut-planned", async (c) => {
@@ -910,7 +926,9 @@ app.post("/admin/clips/hold", async (c) => {
   const { id, body } = await idOf(c);
   if (id) await holdX(c.env, id);
   return c.redirect(
-    backTo(body, "done", "Held: it will not go out on X unless you queue it."),
+    String(body.from ?? "") === "list"
+      ? after(body, id, "done", "Held: it will not go out on X unless you queue it.")
+      : backTo(body, "done", "Held: it will not go out on X unless you queue it."),
     303,
   );
 });
@@ -919,7 +937,7 @@ app.post("/admin/clips/limits", async (c) => {
   const b = await c.req.parseBody();
   const l = await setPostingLimits(c.env, Number(b.x), Number(b.shorts));
   return c.redirect(
-    back(
+    toPosting(
       "done",
       `Limits saved: ${l.x} a day on X, ${l.shorts} a day on TikTok, Shorts and Instagram.`,
     ),
@@ -933,7 +951,7 @@ app.post("/admin/clips/main-names", async (c) => {
   const { saveMainNames } = await import("../../clips/main-channel");
   const names = await saveMainNames(c.env, String(b.names ?? ""));
   return c.redirect(
-    back("done", `The main YouTube channel now takes ${names.length} names.`, "main-names"),
+    toPosting("done", `The main YouTube channel now takes ${names.length} names.`, "main-names"),
     303,
   );
 });
@@ -966,7 +984,7 @@ app.post("/admin/clips/pace", async (c) => {
       (n) => `${DRIP_NAMES[n as keyof typeof DRIP_NAMES]} ${paceWords(now[n as keyof typeof now])}`,
     )
     .join("; ");
-  return c.redirect(back("done", `Saved: ${said}.`, "pace"), 303);
+  return c.redirect(toPosting("done", `Saved: ${said}.`, "pace"), 303);
 });
 
 app.post("/admin/clips/autopilot", async (c) => {
@@ -975,7 +993,7 @@ app.post("/admin/clips/autopilot", async (c) => {
   await setAutopilot(c.env, on);
   const lines = on ? await autoQueue(c.env) : [];
   return c.redirect(
-    back(
+    toPosting(
       "done",
       on
         ? `Autopilot is on. ${lines.join(" ") || "Nothing goes out this minute; the next check posts what is due."}`
@@ -1604,8 +1622,6 @@ app.post("/admin/clips/youtube/send", async (c) => {
       : channel === 2
         ? `Uploading ${what} to the second YouTube channel in the background.`
         : `Uploading ${what} to YouTube in the background.`;
-  if (String(body.from ?? "") === "uploads")
-    return c.redirect(`/admin/clips/uploads?done=${encodeURIComponent(msg)}#u-${id}`, 303);
   return c.redirect(after(body, id, "done", msg), 303);
 });
 
@@ -1689,7 +1705,7 @@ app.post("/admin/social/:net/auto", async (c) => {
   const msg = `${s.networkInfo(net).name}: autopilot ${on ? "posts here too" : "leaves it to you"}.`;
   // From the Clips page's network tiles (2026-12-12), back there.
   if (String(body.back ?? "") === "clips")
-    return c.redirect(`/admin/clips?done=${encodeURIComponent(msg)}#nets`, 303);
+    return c.redirect(`/admin/clips/posting?done=${encodeURIComponent(msg)}#nets`, 303);
   return c.redirect(toSettings("done", msg), 303);
 });
 

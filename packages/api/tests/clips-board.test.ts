@@ -1,0 +1,370 @@
+// The Clips list (src/clips/board.ts, src/site/pages/clips-board.ts): every
+// clip with a column for each place it can go, found by search, filters and
+// the day it was cut.
+
+import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import type { DatabaseSync as Sqlite } from "node:sqlite";
+import { beforeEach, describe, expect, it } from "vitest";
+import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
+import {
+  type BoardQuery,
+  TO_UPLOAD,
+  board,
+  boardHref,
+  goneTo,
+  press,
+  readQuery,
+  toUpload,
+} from "../src/clips/board";
+import { type ClipRow, cutMoment } from "../src/clips/data";
+import type { Env } from "../src/env";
+import clipRoutes from "../src/operator/routes/clips";
+import { postChips } from "../src/site/pages/clips-admin";
+import { type BoardArgs, cell, renderClipsBoard, short } from "../src/site/pages/clips-board";
+
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
+  DatabaseSync: typeof Sqlite;
+};
+const DIR = "../../supabase/migrations";
+const files = readdirSync(DIR)
+  .filter((f) => f.endsWith(".sql"))
+  .sort();
+const NOW = new Date("2026-12-26T17:00:00Z");
+const id = (n: number) => n.toString(16).padStart(16, "a");
+let lite: InstanceType<typeof Sqlite>;
+let env: Env;
+
+function add(n: number, o: Record<string, string | number | null> = {}) {
+  const row = {
+    id: id(n),
+    source_id: "ctv:1",
+    day: "2026-12-25",
+    start_s: 0,
+    end_s: 60,
+    text: "",
+    score: 5,
+    status: "cut",
+    public: 1,
+    clip_key: `clips/${id(n)}.mp4`,
+    vertical_key: `clips/${id(n)}-v.mp4`,
+    clip_start: 0,
+    clip_end: 60,
+    headline: `Clip ${n}`,
+    post_score: 5,
+    kind: "clip",
+    cut_at: "2026-12-25 15:00:00",
+    ...o,
+  };
+  const keys = Object.keys(row);
+  lite
+    .prepare(
+      `INSERT INTO clip_moments (${keys.join(",")}) VALUES (${keys.map(() => "?").join(",")})`,
+    )
+    .run(...Object.values(row));
+}
+const sent = (...s: Array<Record<string, unknown>>) => JSON.stringify(s);
+
+beforeEach(() => {
+  lite = new DatabaseSync(":memory:");
+  for (const f of files) lite.exec(readFileSync(`${DIR}/${f}`, "utf8"));
+  env = { LOG_LEVEL: "error", DB: sqliteD1(lite) } as unknown as Env;
+  for (const [k, t] of [
+    ["ctv", "A broadcast"],
+    ["global", "A broadcast"],
+    ["parlvu", "Question Period for HoC Sitting No. 182"],
+    ["kino", "A stream"],
+  ])
+    lite
+      .prepare("INSERT INTO clip_sources (id, source, title, day) VALUES (?, ?, ?, '2026-12-25')")
+      .run(`${k}:1`, k as string, t as string);
+});
+
+const query = (s = ""): BoardQuery => {
+  const p = new URLSearchParams(s);
+  return readQuery((k) => p.get(k) ?? undefined);
+};
+const get = (s = "") =>
+  board(env, query(s), { talk: new Set(["ctv"]), open: new Set(["x", "tiktok"]) }, NOW);
+const titles = async (s = "") => (await get(s)).rows.map((r) => r.headline);
+
+describe("where a clip has gone", () => {
+  const gone = (o: Partial<ClipRow>) => goneTo(o as ClipRow);
+
+  it("tells the two YouTube channels apart, and counts their views once", () => {
+    const g = gone({
+      buffer_sent: sent(
+        { service: "youtube", name: "direct", id: "abc", at: "2026-12-25T10:00:00Z" },
+        { service: "youtube2", name: "direct", id: "def", at: "2026-12-25T11:00:00Z" },
+      ),
+      yt_views: 1200,
+    });
+    expect(g.get("youtube")).toMatchObject({ url: "https://youtu.be/abc", views: 1200 });
+    expect(g.get("youtube2")).toEqual({
+      url: "https://youtu.be/def",
+      at: "2026-12-25T11:00:00Z",
+    });
+  });
+
+  it("reads X, an upload by hand and each network's views, and no failed post", () => {
+    const g = gone({
+      x_id: "1",
+      x_url: "https://x.com/a/status/1",
+      x_views: 40,
+      youtube_manual_at: "2026-12-24 10:00:00",
+      net_stats: JSON.stringify({ tiktok: { views: 900, likes: 0, comments: 0, shares: 0 } }),
+      buffer_sent: sent({ service: "tiktok", id: "t" }, { service: "failed", net: "threads" }),
+    });
+    expect([...g.keys()].sort()).toEqual(["tiktok", "x", "youtube"]);
+    expect(g.get("tiktok")?.views).toBe(900);
+    expect(g.get("youtube")?.hand).toBe(true);
+    expect(gone({ buffer_sent: "not json" }).size).toBe(0);
+  });
+});
+
+describe("finding clips", () => {
+  beforeEach(() => {
+    add(1, { headline: "Carney on Stellantis", post_score: 8, post_timing: 1 });
+    add(2, {
+      headline: "Joly on tariffs",
+      source_id: "global:1",
+      clip_end: 400,
+      cut_at: "2026-12-26 15:00:00",
+      text: "We will not stop asking about the canola money.",
+      buffer_sent: sent({ service: "tiktok", id: "t1" }),
+      net_stats: JSON.stringify({ tiktok: { views: 5000 } }),
+    });
+    add(3, {
+      headline: "A question in the House",
+      source_id: "parlvu:1",
+      cut_at: "2026-11-10 15:00:00",
+      buffer_sent: sent({ service: "youtube", name: "direct", id: "y" }),
+      yt_views: 90,
+      clip_end: 700,
+    });
+    add(4, { headline: "Never cut", status: "planned", clip_key: null });
+  });
+
+  it("searches the title, the people and what was said", async () => {
+    expect(await titles("q=stellantis")).toEqual(["Carney on Stellantis"]);
+    expect(await titles("q=CANOLA+joly")).toEqual(["Joly on tariffs"]);
+    expect(await titles("q=nothing+like+it")).toEqual([]);
+  });
+
+  it("sorts by newest, score, views, length", async () => {
+    expect(await titles()).toEqual([
+      "Joly on tariffs",
+      "Carney on Stellantis",
+      "A question in the House",
+    ]);
+    expect((await titles("sort=best"))[0]).toBe("Carney on Stellantis");
+    expect((await titles("sort=views"))[0]).toBe("Joly on tariffs");
+    expect((await titles("sort=long"))[0]).toBe("A question in the House");
+  });
+
+  it("filters by source, length, day, the last days and score", async () => {
+    expect(await titles("from=house")).toEqual(["A question in the House"]);
+    expect(await titles("len=medium")).toEqual(["Joly on tariffs"]);
+    expect(await titles("day=2026-12-25")).toEqual(["Carney on Stellantis"]);
+    expect(await titles("when=7")).toHaveLength(2);
+    expect(await titles("good=1")).toEqual(["Carney on Stellantis"]);
+    expect(await titles("talk=1")).toEqual(["Carney on Stellantis"]);
+  });
+
+  it("filters by where a clip went and where it did not", async () => {
+    expect(await titles("on=tiktok")).toEqual(["Joly on tariffs"]);
+    expect(await titles("off=tiktok")).toEqual(["Carney on Stellantis", "A question in the House"]);
+    expect(await titles("off=tiktok,youtube")).toEqual(["Carney on Stellantis"]);
+    expect(await titles("nowhere=1")).toEqual(["Carney on Stellantis"]);
+  });
+
+  it("counts what each filter would leave, from the clips the others leave", async () => {
+    const b = await get("off=tiktok");
+    expect(b.total).toBe(2);
+    expect(b.places.find((p) => p.id === "tiktok")).toEqual({ id: "tiktok", out: 1, of: 3 });
+    expect(b.places.find((p) => p.id === "youtube")).toEqual({ id: "youtube", out: 1, of: 2 });
+    // X is connected and never used; Threads is neither.
+    expect(b.places.map((p) => p.id)).toEqual(["youtube", "tiktok", "x"]);
+    expect(b.days.at(-1)).toEqual({ day: "2026-12-26", n: 0, out: 0 });
+    expect(b.days.at(-2)).toEqual({ day: "2026-12-25", n: 1, out: 0 });
+    expect(b.days).toHaveLength(30);
+  });
+
+  it("keeps Kino clips and the rest off each other's channels", async () => {
+    add(9, { headline: "A stream", source_id: "kino:1", cut_at: "2026-12-26 16:00:00" });
+    expect(await titles("off=youtube")).not.toContain("A stream");
+    expect((await get()).places.map((p) => p.id)).toContain("youtube3");
+    expect((await get("from=ctv")).places.map((p) => p.id)).not.toContain("youtube3");
+  });
+
+  it("gives Home the number its list then shows", async () => {
+    const n = await toUpload(env, NOW);
+    expect(n).toBe(1);
+    expect((await get(TO_UPLOAD.split("?")[1])).total).toBe(n);
+  });
+
+  it("shows forty and says how many more", async () => {
+    for (let i = 20; i < 80; i++) add(i);
+    expect((await get()).rows).toHaveLength(40);
+    const all = await get("n=200");
+    expect(all.rows).toHaveLength(63);
+    expect(all.total).toBe(63);
+  });
+});
+
+describe("the address", () => {
+  it("takes a logo from posted, to not yet, to everything", () => {
+    const a = query("q=carney&sort=best");
+    const one = boardHref(a, press(a, "tiktok"));
+    expect(one).toBe("/admin/clips?q=carney&sort=best&on=tiktok");
+    const b = query(one.split("?")[1]);
+    const two = boardHref(b, press(b, "tiktok"));
+    expect(two).toContain("off=tiktok");
+    const c = query(two.split("?")[1]);
+    expect(boardHref(c, press(c, "tiktok"))).toBe("/admin/clips?q=carney&sort=best");
+  });
+  it("drops what it does not know", () => {
+    expect(query("sort=zz&len=9&day=x&on=myspace,x&from=<b>&n=9999&when=8")).toMatchObject({
+      sort: "",
+      len: "",
+      day: "",
+      on: ["x"],
+      from: "",
+      when: "",
+      n: 400,
+    });
+  });
+});
+
+const args = (over: Partial<BoardArgs> = {}): BoardArgs =>
+  ({
+    claude: true,
+    apify: null,
+    x: "canoptics",
+    youtube: "Canopticon",
+    youtube2: "Canopticon Clips",
+    networks: {},
+    outlets: [
+      { id: "tiktok", name: "TikTok", via: "Buffer", auto: true, today: 0, limit: 9, rule: "" },
+    ],
+    flash: {},
+    query: query(),
+    stand: "",
+    waiting: "",
+    board: { rows: [], total: 0, every: 0, places: [], days: [], from: [], chips: {} },
+    ...over,
+  }) as unknown as BoardArgs;
+
+describe("a square", () => {
+  const row = (o: Partial<ClipRow> = {}) =>
+    ({
+      id: id(1),
+      status: "cut",
+      public: 1,
+      source: "ctv",
+      source_title: "A broadcast",
+      clip_key: "a",
+      vertical_key: "a-v",
+      clip_start: 0,
+      clip_end: 60,
+      ...o,
+    }) as ClipRow;
+  const draw = (p: Parameters<typeof cell>[0], r: ClipRow, a = args()) =>
+    cell(p, r, a, goneTo(r), postChips(r, a).chips, "q=carney&off=x");
+
+  it("is the logo with its views and a way there once it went", () => {
+    const html = draw(
+      "youtube2",
+      row({
+        buffer_sent: sent({ service: "youtube2", name: "direct", id: "abc" }),
+        yt_views: 1234,
+      }),
+    );
+    expect(html).toContain('href="https://youtu.be/abc"');
+    expect(html).toContain("<small>1.2k</small>");
+    expect(html).toContain("<b>2</b>");
+    expect(html).not.toContain("<form");
+  });
+
+  it("asks which version before anything is sent, and keeps his filters", () => {
+    const html = draw("youtube", row());
+    expect(html).toContain("Post to YouTube 1");
+    expect(html).toContain("The vertical, as a Short");
+    expect(html).toContain("The horizontal");
+    expect(html).toContain('name="at" value="q=carney&amp;off=x"');
+    expect(html.indexOf("<summary")).toBeLessThan(html.indexOf("<button"));
+  });
+
+  it("says why a clip cannot go somewhere", () => {
+    expect(draw("x", row({ clip_end: 200 }))).toContain("Longer than 2:20");
+    expect(draw("tiktok", row({ vertical_key: null }))).toContain("Make the vertical");
+    expect(draw("tiktok", row({ public: 0 }))).toContain("Put it on the site first");
+    expect(draw("threads", row())).toContain("Threads is not connected");
+  });
+
+  it("hands the video over while Buffer rests", () => {
+    const a = args();
+    (a.outlets?.[0] as { resting?: string }).resting = "2027-01-08T00:00:00Z";
+    expect(draw("tiktok", row(), a)).toContain("Share the vertical by hand");
+  });
+});
+
+it("draws the list and the wall, by the day it was cut", async () => {
+  add(1, { headline: "Today's", cut_at: "2026-12-26 15:00:00" });
+  add(2, { headline: "Yesterday's", buffer_sent: sent({ service: "tiktok", id: "t" }) });
+  add(3, { headline: "It broke", status: "failed", clip_key: null, error: "No video." });
+  const a = args({ board: await get(), seenBefore: "2026-12-26T00:00:00.000Z" });
+  const list = renderClipsBoard(a, NOW);
+  expect(list.indexOf(">Today<")).toBeLessThan(list.indexOf(">Yesterday<"));
+  expect(list.match(/adm-tag new/g)).toHaveLength(1);
+  expect(list).toContain("Cutting failed");
+  expect(list).toContain('href="/admin/clips?on=tiktok"');
+  const wall = renderClipsBoard({ ...a, query: query("view=wall") }, NOW);
+  expect(wall).toContain('class="cb-wall"');
+  expect(wall).toContain('title="Not on X"');
+  const none = renderClipsBoard(args({ query: query("q=zzz"), board: await get("q=zzz") }), NOW);
+  expect(none).toContain("No clips here");
+  expect(none).toContain("Show every clip");
+});
+
+it("reads when a row was cut, from cut_at or created_at", () => {
+  expect(cutMoment({ cut_at: "2026-12-12 09:30:00" })?.toISOString()).toBe(
+    "2026-12-12T09:30:00.000Z",
+  );
+  expect(cutMoment({ cut_at: null, created_at: "2026-12-11 01:00:00" })?.toISOString()).toBe(
+    "2026-12-11T01:00:00.000Z",
+  );
+  expect(cutMoment({})).toBeNull();
+});
+
+it("writes a number short enough for a column", () => {
+  expect([0, 940, 1000, 1240, 9999, 14_300, 1_250_000].map(short)).toEqual([
+    "0",
+    "940",
+    "1k",
+    "1.2k",
+    "10k",
+    "14k",
+    "1.3M",
+  ]);
+});
+
+it("comes back to the list as he had it after a post, and to nowhere else", async () => {
+  add(1);
+  const back = async (at: string) => {
+    const r = await clipRoutes.request(
+      "/admin/clips/hold",
+      {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ id: id(1), from: "list", at }).toString(),
+      },
+      env,
+    );
+    return r.headers.get("location") ?? "";
+  };
+  expect(await back("q=carney&off=tiktok")).toMatch(
+    /^\/admin\/clips\?q=carney&off=tiktok&done=Held.*#c-a+1$/,
+  );
+  expect(await back("//evil.example/\r\nx")).toMatch(/^\/admin\/clips\?done=/);
+});

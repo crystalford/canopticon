@@ -9,6 +9,7 @@ import { esc } from "../layout";
 
 export type ClipsTab =
   | "clips"
+  | "posting"
   | "youtube"
   | "library"
   | "search"
@@ -52,6 +53,7 @@ export const TAB_GROUPS: Record<"stories" | "clips" | "search" | "published" | "
     // A place of its own since 2026-12-26 (it had been inside Published).
     clips: [
       { id: "clips", label: "All clips", href: "/admin/clips" },
+      { id: "posting", label: "Posting", href: "/admin/clips/posting", of: ["clips"] },
       { id: "youtube", label: "YouTube", href: "/admin/clips/youtube", of: ["social"] },
       { id: "sources", label: "Clip sources", href: "/admin/clips/sources", of: ["clips"] },
     ],
@@ -100,15 +102,6 @@ export function clipsTabs(active: ClipsTab): string {
     })
     .join("");
   return `<nav class="ctabs" aria-label="${esc(`${name[0]?.toUpperCase()}${name.slice(1)}`)}">${row}</nav>`;
-}
-
-/** The Clips list's filter: every cut, or only those not on YouTube yet
- *  (the To upload page, once a tab of its own). */
-export function clipsFilter(active: "all" | "upload"): string {
-  if (!isOn("social")) return "";
-  const one = (id: "all" | "upload", label: string, href: string) =>
-    `<a href="${href}" class="cf-o${id === active ? " on" : ""}"${id === active ? ' aria-current="true"' : ""}>${esc(label)}</a>`;
-  return `<div class="cf" role="group" aria-label="Show">${one("all", "All cuts", "/admin/clips")}${one("upload", "Not on YouTube yet", "/admin/clips/uploads")}</div>`;
 }
 
 /** The way back, on the pages Published opens. */

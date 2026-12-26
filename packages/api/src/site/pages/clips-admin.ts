@@ -22,6 +22,7 @@ import {
 import {
   clipHeadline,
   clipTitle,
+  cutMoment,
   dayWords,
   setting,
   speakerParts,
@@ -45,7 +46,6 @@ import type { Outlet } from "../../clips/outlets";
 import { clockWords } from "../../clips/pipeline";
 import {
   HELD,
-  LEAD_MIN_SCORE,
   type LanePlace,
   MIN_POST_SCORE,
   X_MAX_S,
@@ -65,7 +65,8 @@ import { networkIcon } from "../network-icons";
 import { adminFrame, adminHead } from "./admin-frame";
 import { sourceMark } from "./clip-sources";
 import type { PipelineParts } from "./clips-pipeline";
-import { clipsFilter, clipsTabs } from "./clips-tabs";
+import { clipsTabs } from "./clips-tabs";
+import { uploadFold } from "./clips-uploads";
 import { commentaryRows } from "./commentary";
 import { OPEN_AT_HASH, rowFold, rowGroup } from "./rows";
 
@@ -73,8 +74,6 @@ export interface ClipsAdminArgs {
   /** Each waiting cut's place in every network's line (drip.ts `linePlaces`). */
   places?: Map<string, Array<{ net: DripNet; place: number }>> | undefined;
   m: AdminClips;
-  /** The list's order: the newest cuts first (default), or by the day recorded. */
-  order?: "newest" | "day";
   /** Cuts made after this (ISO, the previous visit) are marked New. */
   seenBefore?: string | null;
   claude: boolean;
@@ -161,22 +160,13 @@ function placeWords(p: LanePlace | undefined): string | null {
   return p.at ? `${n}, about ${slotWords(p.at).replace(/^\S+ /, "")}` : `${n}, tomorrow or later`;
 }
 
-/** The posting score and what it rests on. */
-function scoreLine(r: ClipRow): string {
-  if (r.post_score == null) return "";
-  const t = r.post_timing ?? 0;
-  const total = r.post_score + t;
-  return `<p class="cq-plan"><span class="cq-score${total < MIN_POST_SCORE ? " low" : ""}">${total} of 10</span>${t ? ` <span class="adm-k">(${r.post_score}, plus ${t} for timing)</span>` : ""}${r.post_why ? ` ${esc(r.post_why)}` : ""}${t && r.timing_why ? ` ${esc(r.timing_why)}` : ""}</p>`;
-}
-
-/** Where a cut is headed (2026-12-16, rewritten from the drip's own lines,
- *  the author having found a row giving a rule from before them): its place
- *  in each network's line, else the one reason autopilot leaves it. */
 const ordinal = (n: number) =>
   n === 1
     ? "next"
     : `${n}${n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : n % 10 === 1 && n % 100 !== 11 ? "st" : "th"} in line`;
-function headed(r: ClipRow, a: ClipsAdminArgs): string {
+/** Where a clip stands in autopilot's line, in words; nothing while he posts
+ *  by hand, since the logos already say it has gone nowhere. */
+export function headed(r: ClipRow, a: RowArgs): string {
   if (!r.clip_key || r.status !== "cut") return "";
   const parts: string[] = [];
   const x = !r.x_id && !r.x_queue_at ? placeWords(a.line?.x.get(r.id)) : null;
@@ -189,9 +179,11 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
     const total = (r.post_score ?? 0) + (r.post_timing ?? 0);
     const len = length(r);
     line = !r.public
-      ? "Off the site, so autopilot leaves it."
+      ? a.autopilot
+        ? "Off the site, so autopilot leaves it."
+        : ""
       : !a.autopilot
-        ? "Not posted yet."
+        ? ""
         : r.post_score === null || r.post_score === undefined
           ? "Not scored, so autopilot leaves it. Post it by hand if you want it."
           : total < PLAN_MIN
@@ -202,14 +194,14 @@ function headed(r: ClipRow, a: ClipsAdminArgs): string {
                 : "No vertical version yet (Make it on the clip's page)."
               : "Older than three days, or every network has had its fill of this story today.";
   }
-  return `${scoreLine(r)}${line ? `<p class="cq-plan">${esc(line)}</p>` : ""}`;
+  return line;
 }
 
 const clockOf = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
 
 /** A bar for a job on one clip; the page's script keeps it moving. */
-function jobBar(j: Job): string {
+export function jobBar(j: Job): string {
   const v = jobView(j);
   const said =
     j.status === "queued"
@@ -226,11 +218,11 @@ const list = (s: string | null | undefined): string[] => {
   }
 };
 
-const mmss = (s: number) =>
+export const mmss = (s: number) =>
   `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:` : ""}${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** A length as a reader says it: "52 s", "4:50". */
-const span = (sec: number) => {
+export const span = (sec: number) => {
   const n = Math.round(sec);
   return n < 90 ? `${n} s` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
 };
@@ -245,7 +237,7 @@ const stretches = (r: ClipRow): number => {
   }
 };
 
-const length = (r: ClipRow): number | null =>
+export const length = (r: ClipRow): number | null =>
   r.clip_start !== null && r.clip_end !== null ? r.clip_end - r.clip_start : null;
 
 const plannedLength = (r: ClipRow): number => {
@@ -315,7 +307,7 @@ export function spendParts(rows: Array<{ what: string; cents: number }>): string
   return out.join(", ");
 }
 
-const kindTag = (r: ClipRow) =>
+export const kindTag = (r: ClipRow) =>
   `<span class="adm-tag">${esc(KIND_WORDS[r.kind ?? "clip"] ?? "Clip")}</span>`;
 
 /** Where the shorts went through Buffer. */
@@ -375,7 +367,7 @@ function standing(r: ClipRow): string {
   return tags.join("");
 }
 
-const thumb = (r: ClipRow, cutting = false) =>
+export const thumb = (r: ClipRow, cutting = false) =>
   r.clip_key
     ? `<img src="/clips/${r.id}.jpg?v=${encodeURIComponent(r.updated_at ?? "")}" alt="" loading="lazy">`
     : `<span>${cutting || r.status === "cutting" ? "Being cut" : r.status === "planned" ? "Not cut yet" : "No video"}</span>`;
@@ -387,7 +379,7 @@ const thumb = (r: ClipRow, cutting = false) =>
  *  take (too long, no vertical) is left out, and one not connected is not
  *  shown. Each stands under the version it sends (2026-12-26, the author: "it
  *  needs to really say share the vertical"). The same strip is on the list and on a clip's page. */
-type Chip = {
+export type Chip = {
   id: string;
   label: string;
   /** "hand": the button hands over the video and caption to post by hand. */
@@ -400,7 +392,7 @@ type Chip = {
   /** Which file it sends, or sent. */
   shape: Shape;
 };
-type Shape = "vertical" | "horizontal";
+export type Shape = "vertical" | "horizontal";
 
 export function postChips(
   r: ClipRow,
@@ -599,7 +591,7 @@ export function postChips(
   };
 }
 
-const SHAPE_ICON: Record<Shape, string> = {
+export const SHAPE_ICON: Record<Shape, string> = {
   vertical:
     '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="4.5" y="1.5" width="7" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
   horizontal:
@@ -608,7 +600,7 @@ const SHAPE_ICON: Record<Shape, string> = {
 
 /** One version's file, to any app at all: a phone's own share sheet with the
  *  caption copied, or a download on a computer (script.ts). */
-const shareFile = (r: ClipRow, shape: Shape, cls = "pb-n pb-s", label = "Share or save") =>
+export const shareFile = (r: ClipRow, shape: Shape, cls = "pb-n pb-s", label = "Share or save") =>
   `<a class="${cls}" href="/clips/${r.id}${shape === "vertical" ? "-v" : ""}.mp4" download="canopticon-clip-${r.id}-${shape}.mp4" data-share-video data-share-text="${esc(r.post ?? r.quote ?? "")}" title="On a phone, opens its share menu with the ${shape} video. On a computer, downloads it. The caption is copied either way."><span data-share-label>${esc(label)}</span></a>`;
 
 /** The strip itself: buttons inside the caller's form, the vertical's on one
@@ -669,25 +661,8 @@ function everywhere(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): string {
     .join(" and ");
 }
 
-/** Posting from the list (2026-12-10; logos 2026-12-12): the strip, each
- *  button coming back to the list at this row. */
-export function postButtons(r: ClipRow, a: ClipsAdminArgs, job: boolean): string {
-  if (job || r.status !== "cut" || !r.clip_key) return "";
-  const strip = chipStrip(r, a);
-  if (!strip) return "";
-  return `<form method="post" class="cq-post"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="from" value="list">${strip}</form>`;
-}
-
-/** When a row was cut, as a Date (cut_at, else created_at for rows made cut). */
-export function cutMoment(r: Pick<ClipRow, "cut_at" | "created_at">): Date | null {
-  const t = r.cut_at ?? r.created_at;
-  if (!t) return null;
-  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : `${t.replace(" ", "T")}Z`);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
 /** "Cut 4:12 am" (and the day recorded when it is another day), and New. */
-function cutLine(r: ClipRow, a: ClipsAdminArgs, now = new Date()): string {
+export function cutLine(r: ClipRow, a: ClipsAdminArgs, now = new Date()): string {
   if (r.status !== "cut" && !r.clip_key) return "";
   const at = cutMoment(r);
   if (!at) return "";
@@ -752,32 +727,19 @@ export function sourceTags(r: ClipRow): string {
     .join("");
 }
 
-function row(r: ClipRow, rank: number, a: ClipsAdminArgs): string {
-  const jobs = a.jobs ?? [];
-  const job = jobFor(jobs, r.id);
-  const len = length(r);
-  const n = stretches(r);
-  const facts = [
-    r.status === "planned" || r.status === "cutting"
-      ? `about ${span(plannedLength(r))}`
-      : len !== null
-        ? span(len)
-        : "",
-    n > 1 ? `${n} stretches` : "",
-    r.lead && (r.post_score ?? 0) >= LEAD_MIN_SCORE ? "lead: goes out first" : "",
-    r.shorts_fit ? "fit for TikTok" : "",
-  ].filter(Boolean);
+/** What a clip's row needs besides the clip. */
+export type RowArgs = Omit<ClipsAdminArgs, "m">;
+
+/** A cut that is planned and not made yet. */
+function waitingRow(r: ClipRow, rank: number, a: RowArgs): string {
+  const job = jobFor(a.jobs ?? [], r.id);
   const href = `/admin/clips/${r.id}`;
   const side = job
     ? jobBar(job)
     : r.status === "cutting"
       ? `<span class="adm-k">Being cut now</span>`
-      : r.status === "planned"
-        ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/cut-planned">Cut it now</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>`
-        : r.status === "failed"
-          ? `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/retry">Try again</button></form><a href="${href}" class="btn sm ghost">Open</a>`
-          : `<a href="${href}" class="btn sm">Open</a>`;
-  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${cutLine(r, a)}${sourceTags(r)}${kindTag(r)}<span class="adm-k">${esc(facts.join(", "))}</span>${standing(r)}</div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.post ? `<p class="cq-p">${esc(r.post)}</p>` : r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}${headed(r, a)}${postButtons(r, a, !!job)}${r.status === "planned" && !job ? '<p class="cq-plan">Waiting to be cut. Each half-hourly check cuts the next three, best first.</p>' : ""}${r.error && r.status === "failed" ? `<p class="cq-p bad">${esc(r.error)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
+      : `<form method="post"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/cut-planned">Cut it now</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>`;
+  return `<li class="cq" id="c-${r.id}"><span class="cq-n">${rank}</span><a href="${href}" class="cq-t" tabindex="-1" aria-hidden="true">${thumb(r, !!job)}</a><div class="cq-m"><div class="cq-tags">${sourceTags(r)}${kindTag(r)}<span class="adm-k">${esc(`about ${span(plannedLength(r))}`)}</span></div><h3 class="cq-h"><a href="${href}">${esc(clipHeadline(r))}</a></h3>${r.dek ? `<p class="cq-p">${esc(r.dek)}</p>` : ""}</div><div class="cq-s">${side}</div></li>`;
 }
 
 /** A time on the schedule: "8:00 pm" today, "Thu 7:00 am" another day. */
@@ -909,7 +871,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
         : `<span class="ap-sc" title="Posting score">${u.next.score}</span>`
     }${when(u)}${
       u.hand && u.next
-        ? `<form method="post" action="/op/admin/clips/hold" class="un-hold"><input type="hidden" name="id" value="${u.next.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>`
+        ? `<form method="post" action="/op/admin/clips/hold" class="un-hold"><input type="hidden" name="back" value="/admin/clips/posting"><input type="hidden" name="id" value="${u.next.id}"><button type="submit" class="btn sm ghost" title="You queued this one. Hold keeps it back.">Hold</button></form>`
         : "<span></span>"
     }</li>`;
   const moreHand = hand.slice(1);
@@ -1145,72 +1107,33 @@ export function todayCard(t: TodayWork, today: string): string {
   return `<section class="adm-card cq-today"><p class="cq-line"><b>Today, ${esc(dayWords(today))}:</b> ${esc(line)} ${qp}</p>${ru}${more ? `<details class="cq-more"><summary>What was read and cut</summary>${more}</details>` : ""}</section>`;
 }
 
-/** Newest first or by the day recorded (2026-12-12, the author: new cuts of
- *  older recordings sat under their recording's day, below a clip cut hours
- *  earlier, and he had to scan the page to find them). */
-function orderSwitch(order: "newest" | "day"): string {
-  const link = (o: "newest" | "day", label: string) =>
-    o === order
-      ? `<b aria-current="true">${label}</b>`
-      : `<a href="/admin/clips${o === "day" ? "?order=day" : ""}" class="ulink">${label}</a>`;
-  return `<p class="cq-order">${link("newest", "Newest cuts first")}<span aria-hidden="true">·</span>${link("day", "By the day recorded")}</p>`;
-}
-
-/** The cuts grouped by the Ottawa day they were cut, newest first; the cuts
- *  still waiting folded after today's. */
-export function newestGroups(m: AdminClips, a: ClipsAdminArgs, now = new Date()): string {
-  const cut = [...m.chosen].sort(
-    (x, y) => (cutMoment(y)?.getTime() ?? 0) - (cutMoment(x)?.getTime() ?? 0),
-  );
-  const today = ottawaDay(now);
-  const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
-  const byDay = new Map<string, ClipRow[]>();
-  for (const r of cut) {
-    const at = cutMoment(r);
-    const d = at ? ottawaDay(at) : r.day;
-    byDay.set(d, [...(byDay.get(d) ?? []), r]);
-  }
-  const fresh = a.seenBefore
-    ? cut.filter((r) => (cutMoment(r)?.toISOString() ?? "") > (a.seenBefore ?? "")).length
-    : 0;
-  const parts: string[] = [];
-  [...byDay].forEach(([d, list], i) => {
-    const name =
-      d === today ? "Cut today" : d === yesterday ? "Cut yesterday" : `Cut ${dayWords(d)}`;
-    const extra = i === 0 && fresh ? `, ${fresh} new since you last looked` : "";
-    const label = `${esc(name)} <span class="adm-k">${list.length}${extra}</span>`;
-    const body = `<ol class="cq-list">${list.map((r, k) => row(r, k + 1, a)).join("")}</ol>`;
-    parts.push(
-      i < 2
-        ? `<section class="cq-day"><h2 class="adm-sec">${label}</h2>${body}</section>`
-        : `<details class="cq-day"><summary class="adm-sec">${label}</summary>${body}</details>`,
-    );
-    if (i === 0 && m.planned.length) parts.push(waitingGroup(m.planned, a));
-  });
-  if (!byDay.size && m.planned.length) parts.push(waitingGroup(m.planned, a));
-  return parts.join("");
-}
-
-function waitingGroup(planned: ClipRow[], a: ClipsAdminArgs): string {
+/** The cuts not made yet, folded over the list. */
+export function waitingGroup(planned: ClipRow[], a: RowArgs): string {
+  if (!planned.length) return "";
   const list = [...planned].sort((x, y) => y.score - x.score);
-  return `<details class="cq-day"><summary class="adm-sec">Waiting to be cut <span class="adm-k">${list.length}</span></summary><ol class="cq-list">${list.map((r, k) => row(r, k + 1, a)).join("")}</ol></details>`;
+  return `<details class="cq-day cb-wait"><summary>${list.length} waiting to be cut</summary><p class="adm-k">Each half-hourly check cuts the next three, best first.</p><ol class="cq-list">${list.map((r, k) => waitingRow(r, k + 1, a)).join("")}</ol></details>`;
 }
 
-/** Where things stand while he posts by hand (2026-12-22): the last and next
- *  check and today's cuts in one line, and the way to a moment he saw. */
-function handLine(a: ClipsAdminArgs): string {
-  if (!on("social")) return "";
-  const today = a.m.todayWork ? todayParts(a.m.todayWork, a.m.today) : null;
-  const stat = [
+/** Where things stand, in one line over the list: who is posting, the last
+ *  and next check, and today's cuts. */
+export function standLine(
+  a: Pick<ClipsAdminArgs, "autopilot" | "pipeline"> & { today?: TodayWork | null; day: string },
+): string {
+  const today = a.today ? todayParts(a.today, a.day) : null;
+  return [
+    on("social")
+      ? a.autopilot
+        ? '<a href="/admin/clips/posting" class="ulink">Autopilot is on.</a>'
+        : "You are posting by hand."
+      : "",
     a.pipeline ? a.pipeline.status : "",
     today ? `<b>Today:</b> ${esc(today.line)}` : "",
   ]
     .filter(Boolean)
     .join(" ");
-  return `<section class="adm-card cq-hand" aria-label="Where things stand"><div class="cq-hand-t"><p><b>You are posting by hand.</b> Each cut has a button for every network it can go to.</p>${stat ? `<p class="cq-hand-s">${stat}</p>` : ""}</div><a href="/admin/clips/library#find" class="btn sm">Find a moment you saw</a></section>`;
 }
 
-export function renderClipsAdmin(a: ClipsAdminArgs): string {
+export function renderClipsPosting(a: ClipsAdminArgs): string {
   const { m } = a;
   const note = a.flash.error
     ? `<div class="adm-flash bad">${esc(a.flash.error)}</div>`
@@ -1221,29 +1144,6 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
   const cut = m.week.reduce((n, w) => n + w.n, 0);
   const parts = spendParts(m.spentToday);
   const stats = `<p class="cq-sum">${cut} cut this week. Spent ${money(spent)} today${parts ? ` (${esc(parts)})` : ""}, ${money(m.spentMonth)} this month.</p>`;
-  // The day's cuts and planned cuts, best first, a group a day.
-  const rows = [...m.planned, ...m.chosen];
-  const days = [...new Set(rows.map((r) => r.day))].sort().reverse();
-  const groups =
-    a.order !== "day"
-      ? newestGroups(m, a)
-      : days
-          .map((d, i) => {
-            const inDay = rows
-              .filter((r) => r.day === d)
-              .sort(
-                (x, y) =>
-                  (x.status === "planned" ? 1 : 0) - (y.status === "planned" ? 1 : 0) ||
-                  y.score - x.score,
-              );
-            const cutN = inDay.filter((r) => r.clip_key).length;
-            const body = `<ol class="cq-list">${inDay.map((r, k) => row(r, k + 1, a)).join("")}</ol>`;
-            const label = `${esc(dayWords(d))} <span class="adm-k">${cutN} cut${inDay.length > cutN ? `, ${inDay.length - cutN} not yet` : ""}</span>`;
-            return i < 2
-              ? `<section class="cq-day"><h2 class="adm-sec">${label}</h2>${body}</section>`
-              : `<details class="cq-day"><summary class="adm-sec">${label}</summary>${body}</details>`;
-          })
-          .join("");
   const sources = m.sources.length
     ? `<ul class="cd-src">${m.sources
         .map(
@@ -1252,26 +1152,20 @@ export function renderClipsAdmin(a: ClipsAdminArgs): string {
         )
         .join("")}</ul>`
     : '<p class="adm-q">None since yesterday.</p>';
-  const cuts = `${clipsFilter("all")}
-${orderSwitch(a.order ?? "newest")}
-${groups || '<section class="adm-card"><p class="adm-q">Nothing cut yet.</p></section>'}`;
-  const auto = `${on("social") ? autopilotCard({ ...a, stats }) : stats}
-${editsCard(a.edits)}`;
-  // Posting by hand (2026-12-22): with autopilot off, the cuts are what the
-  // page is for, so they come first, under one line saying where things
-  // stand; the autopilot card and its settings follow the list. With
-  // autopilot on, its schedule leads as before.
-  const body = `${adminHead("Clips", "Claude reads each Question Period, each Senate sitting, the committees a rule picks out and the other sources, and cuts what is worth watching. It looks for new videos every half hour on its own.")}${clipsTabs("clips")}${note}
-${a.autopilot ? `${auto}\n${cuts}` : `${handLine(a)}\n${cuts}\n${auto}`}
+  // A page of its own since 2026-12-26: it had stood around the list, which
+  // is now for finding a clip and seeing where it went (clips-board.ts).
+  const body = `${adminHead("Posting", "What goes out by itself, where and how often, and what the clipper is doing.")}${clipsTabs("posting")}${note}
+${on("social") ? autopilotCard({ ...a, stats }) : stats}
+${editsCard(a.edits)}
 <details class="adm-card cq-fold"><summary><h2>Behind the scenes</h2></summary>
 <form method="post" action="/op/admin/clips/check" class="cq-replan"><button type="submit" class="btn sm">Look for new videos now</button><span class="adm-k">Autopilot looks every half hour; this looks right away, at Parliament, CPAC and the other sources.</span></form>
 <h3 class="cq-sub">Recordings read since yesterday <span class="adm-k">${m.sources.length}</span></h3>${sources}
 <form method="post" action="/op/admin/clips/plan" class="cq-replan"><button type="submit" class="btn sm">Plan the latest Question Period again</button><span class="adm-k">Claude reads it again and replans the cuts not made yet.</span></form>
 <h3 class="cq-sub">Moments found by rule <span class="adm-k">${m.candidates.length}</span></h3><p class="adm-k">The older way of finding clips, by rules alone. Cut one if Claude's plan missed it.</p>${m.candidates.length ? `<ol class="cd-list">${m.candidates.map(candidateRow).join("")}</ol>` : '<p class="adm-q">None since yesterday.</p>'}</details>`;
   return shell({
-    title: "Clips",
-    description: "The clipper's desk.",
-    path: "/admin/clips",
+    title: "Posting",
+    description: "What the clipper posts by itself.",
+    path: "/admin/clips/posting",
     signedIn: true,
     noindex: true,
     app: true,
@@ -1544,7 +1438,7 @@ ${
 <div class="cqd-h"><h1>${esc(clipHeadline(r))}</h1><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key || a.story ? `<p class="cqd-links">${r.clip_key ? `<a href="/clips/${r.id}" class="ulink">The clip's page on the site</a>` : ""}${a.story ? ` <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">For the story: ${esc(a.story.title)}</a>` : ""}</p>` : ""}</div>${note}
 ${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
 ${videos}
-${dl}${rowGroup("Send it out", [send, tall].filter(Boolean))}${rowGroup("Make something from it", make)}${rowGroup("About it", about)}<script>${OPEN_AT_HASH}</script>`;
+${dl}${rowGroup("Send it out", [send, tall, on("social") ? uploadFold(r) : ""].filter(Boolean))}${rowGroup("Make something from it", make)}${rowGroup("About it", about)}<script>${OPEN_AT_HASH}</script>`;
   return shell({
     title: clipHeadline(r),
     description: "A clip in Admin.",
