@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-26T07:39:40Z",
-  "run_id": "51916711977",
+  "requested_at": "2026-12-26T07:48:05Z",
+  "run_id": "51917579376",
   "method": "POST",
   "path": "/op/chat/9e18a8413c584f06/send",
-  "status": 409,
-  "body": "{\n  \"events\": [\n    {\n      \"type\": \"error\",\n      \"message\": \"It is still working on your last message.\"\n    }\n  ]\n}"
+  "status": 200,
+  "body": "{\n  \"steps\": 0,\n  \"errors\": 0,\n  \"changes\": 0,\n  \"piece\": {\n    \"id\": \"b9a3656e13e3466a\",\n    \"words\": 1198,\n    \"asked\": {\n      \"min\": 600,\n      \"max\": 1200\n    },\n    \"cents\": 27.1809468,\n    \"stopped\": false,\n    \"problems\": 0,\n    \"pages\": 11,\n    \"looked\": 65,\n    \"citedOwn\": 15,\n    \"sections\": 3,\n    \"sources\": 18,\n    \"flags\": 5\n  }\n}"
 }
