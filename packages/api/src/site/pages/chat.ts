@@ -7,6 +7,7 @@ import type { AddOnId } from "../../addons/list";
 import { on } from "../../addons/state";
 import type { PieceState } from "../../chat/piece";
 import type { Change, Chat, ChatMessage } from "../../chat/store";
+import type { Making } from "../../story/making";
 import { waitsOnDocument } from "../../write/check";
 import { catalog } from "../catalog";
 import { shown, withEdits } from "../edits";
@@ -102,10 +103,8 @@ export function renderChatHome(a: {
   say?: string;
   /** What else needs him, from the clipper: each a line, why, and where to go. */
   needs?: Array<{ href: string; title: string; about: string; act: string }>;
-  /** The stories he started and has open, the newest touched first. */
-  mine?: Array<{ slug: string; title: string; dek: string }>;
-  /** Stories with strong clips and nothing written. */
-  stories?: Array<{ story: string; clips: number }>;
+  /** What he has begun and put work into, newest first (story/making.ts). */
+  making?: Making[];
 }): string {
   const row = (href: string, title: string, about: string, act = "") =>
     `<a href="${esc(href)}" class="ac-row"><span><b>${esc(title)}</b><span>${esc(about)}</span></span>${act ? `<span class="btn sm">${act}</span>` : ""}</a>`;
@@ -126,19 +125,10 @@ export function renderChatHome(a: {
     ...(rest > 0 ? [row("/admin/uploads", `${rest} more uploads`, "Waiting for you", "Open")] : []),
     ...(a.needs ?? []).map((n) => row(n.href, n.title, n.about, n.act)),
   ].join("");
-  const stories = (a.stories ?? [])
-    .slice(0, 4)
-    .map((x) =>
-      row(
-        "/admin/clips/stories",
-        x.story,
-        `${x.clips} clip${x.clips === 1 ? "" : "s"}, nothing written yet`,
-      ),
-    )
-    .join("");
-  const mine = (a.mine ?? [])
-    .slice(0, 4)
-    .map((x) => row(`/admin/stories/${x.slug}`, x.title, x.dek || "Open the story"))
+  const begun = (a.making ?? []).slice(0, 5);
+  const more = (a.making ?? []).length - begun.length;
+  const making = begun
+    .map((m) => row(m.href, m.title, `${m.kind}, ${m.state}. ${day(m.at)}`))
     .join("");
   // One list, whichever door the work came in by.
   const all = [
@@ -178,7 +168,7 @@ export function renderChatHome(a: {
             )
             .join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${mine ? `<section class="ac-list"><h2>Your stories</h2>${mine}</section>` : ""}${stories ? `<section class="ac-list"><h2>Stories with nothing written</h2>${stories}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Your chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
+    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${making ? `<section class="ac-list"><h2>Pick up where you left off</h2>${making}${more > 0 ? `<p class="ac-all"><a href="/admin/making">${more} more in Making</a></p>` : ""}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
   );
 }
 

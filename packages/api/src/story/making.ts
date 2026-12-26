@@ -20,8 +20,16 @@ export interface Making {
   state: string;
   /** It waits on him, where the rest is under way or only begun. */
   yours: boolean;
+  /** Set up for him and never worked on: lines nobody has recorded, a piece
+   *  with nothing in it. In the list, and kept off Home. */
+  untouched?: boolean;
   at: string;
 }
+
+/** Not touched for this long, it folds away and leaves Home. */
+export const RESTING_DAYS = 21;
+export const isResting = (m: Making, now = new Date()): boolean =>
+  now.getTime() - Date.parse(m.at) > RESTING_DAYS * 86_400_000;
 
 const iso = (t: string) => (/T/.test(t) ? t : `${t.replace(" ", "T")}Z`);
 
@@ -62,6 +70,7 @@ async function writing(env: Env, userId: string): Promise<Making[]> {
           : "report ready to read"
         : "nothing written yet",
       yours: written,
+      untouched: !written,
       at: d.updatedAt,
     };
   });
@@ -81,6 +90,7 @@ async function laidOut(env: Env): Promise<Making[]> {
           ? `${voiced} of ${shots.length} ${shots.length === 1 ? "shot" : "shots"} recorded`
           : "no shots yet",
         yours: voiced < shots.length || !shots.length,
+        untouched: !shots.length,
         at: iso(p.updated_at),
       };
     }),
@@ -140,6 +150,7 @@ async function recorded(env: Env, over?: string[]): Promise<Making[]> {
         kind: kind as MakingKind,
         state,
         yours,
+        untouched: r.status === "draft",
         at: iso(r.at),
       },
     ];

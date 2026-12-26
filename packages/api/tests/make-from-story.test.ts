@@ -21,8 +21,9 @@ const cardRoutes = (await import("../src/operator/routes/records")).default;
 const { cardFor } = await import("../src/records/cards");
 const { loaded } = await import("../src/records/store");
 const { cardPost, renderRecord } = await import("../src/site/pages/records");
+const { renderChatHome } = await import("../src/site/pages/chat");
 const { renderStoryList, renderStoryPage } = await import("../src/site/pages/story-admin");
-const { keptMoments } = await import("../src/story/find");
+const { aboutIt, keptMoments } = await import("../src/story/find");
 const { followed, publicStories, startStory } = await import("../src/story/own");
 const { storiesOf, storyStore } = await import("../src/story/store");
 const { storyDesk } = await import("../src/story/view");
@@ -219,5 +220,47 @@ describe("a card", () => {
     expect(html).toContain(`<a href="/admin/stories/${slug}">‹ Battery plants</a>`);
     expect(html).toContain("https://bsky.app/intent/compose?text=");
     expect(html).toContain('data-copy-target="rc-post"');
+  });
+});
+
+// Nothing is looked for and nothing is pressed (2026-12-26).
+describe("filing by itself", () => {
+  it("goes by the names in a title, each a word of its own", () => {
+    const names = [{ name: "Stellantis", paid: "FCA Canada" }, { name: "Modi" }];
+    expect(aboutIt(names, "What Stellantis was paid")).toBe(true);
+    expect(aboutIt(names, "A grant to FCA Canada Inc.")).toBe(true);
+    expect(aboutIt(names, "A modified plan", null)).toBe(false);
+  });
+
+  it("puts a clip with the story's name in its headline under Made", async () => {
+    theClip();
+    expect(await page()).toContain("The minister on NextStar");
+    db.prepare("UPDATE clip_moments SET headline = 'The minister on the budget'").run();
+    expect(await page()).not.toContain("The minister on the budget");
+  });
+});
+
+describe("Home", () => {
+  it("picks up what he has begun, and lists no stories", () => {
+    const html = renderChatHome({
+      chats: [],
+      waiting: [],
+      monthCents: 0,
+      route: "gateway",
+      making: [
+        {
+          href: "/admin/write/x",
+          title: "A made-up piece",
+          kind: "Piece",
+          state: "draft ready to read",
+          yours: true,
+          at: "2026-12-25T10:00:00Z",
+        },
+      ],
+    });
+    expect(html).toContain("Pick up where you left off");
+    expect(html).toContain("Piece, draft ready to read");
+    expect(html).not.toContain("Your stories");
+    expect(html).not.toContain("nothing written");
   });
 });

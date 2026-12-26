@@ -1195,6 +1195,7 @@ a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outli
 .rw-old > summary { cursor: pointer; font-size: var(--t-ui); font-weight: 600; margin-bottom: 10px; }
 .mk-go { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 22px; }
 @media (max-width: 640px) { .mk-go .btn { flex: 1 1 40%; justify-content: center; } }
+.ac-all { margin: 10px 2px 0; font-size: var(--t-ui); }
 .hm-past { list-style: none; margin: 10px 0 0; padding: 0; }
 .hm-past li { padding: 10px 0; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
 .hm-past a { display: block; color: var(--ink); font-weight: 500; }

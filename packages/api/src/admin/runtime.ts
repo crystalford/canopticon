@@ -4210,7 +4210,7 @@ app.get("/story", async (c) => {
 /** Stories, Making (src/story/making.ts): how many of each kind and how long
  *  it took. Counts only, never a title. Read-only. */
 app.get("/making", async (c) => {
-  const { making, makingMore } = await import("../story/making.ts");
+  const { isResting, making, makingMore } = await import("../story/making.ts");
   const { resolveOperatorId } = await import("../public/data.ts");
   const started = Date.now();
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
@@ -4220,7 +4220,9 @@ app.get("/making", async (c) => {
   return c.json({
     ms: Date.now() - started,
     kinds,
-    ready: list.filter((m) => m.yours).length,
+    ready: list.filter((m) => m.yours && !m.untouched).length,
+    untouched: list.filter((m) => m.untouched).length,
+    onHome: list.filter((m) => !m.untouched && !isResting(m)).length,
     ideas: more.ideas,
     practised: !!more.practised,
   });

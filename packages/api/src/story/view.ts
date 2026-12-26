@@ -9,12 +9,13 @@ import { inTime } from "../find/all";
 import { type RecordCard, listCards } from "../records/cards";
 import { type Found, sourceUrl } from "../records/store";
 import { type Story, allArticles, libraryItems, storyFile } from "../site/content/store";
-import type { Entry } from "../site/pages/entry";
+import { type Entry, entryOfItem } from "../site/pages/entry";
 import { storyView } from "../site/stories";
 import {
   type FollowName,
   type House,
   type Video,
+  aboutIt,
   paidTo,
   saidInHouse,
   saidOnVideo,
@@ -75,8 +76,8 @@ export async function storyDesk(
   userId: string | null,
   story: MyStory,
 ): Promise<StoryDesk> {
-  const { pieces } = storyView(story);
-  const last = pieces[0]?.date ?? "";
+  const own = storyView(story).pieces;
+  const last = own[0]?.date ?? "";
   const [items, work] = await Promise.all([
     userId
       ? storyStore(env, userId, story).items()
@@ -100,6 +101,7 @@ export async function storyDesk(
         story.pieces,
         items.clips,
         kept.filter((k) => k.kind === "video").map((k) => k.ref),
+        names,
       ),
     ),
     on("clips") ? cutsFor(env, story.slug).catch(() => []) : [],
@@ -116,6 +118,16 @@ export async function storyDesk(
     ...items.cards,
     ...kept.filter((k) => k.kind === "money").map((k) => k.ref),
   ]);
+  // A piece published from anywhere files itself by its title.
+  const has = new Set(own.map((p) => p.route));
+  const pieces = [
+    ...own,
+    ...libraryItems()
+      .filter(
+        (i) => i.route.startsWith("/articles/") && !has.has(i.route) && aboutIt(names, i.title),
+      )
+      .map(entryOfItem),
+  ].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   return {
     story,
     pieces,
@@ -131,7 +143,7 @@ export async function storyDesk(
     clips,
     cutting,
     recorded,
-    cards: cards.filter((c) => paid.has(moneyRef(c))),
+    cards: cards.filter((c) => paid.has(moneyRef(c)) || aboutIt(names, c.record.recipient)),
   };
 }
 

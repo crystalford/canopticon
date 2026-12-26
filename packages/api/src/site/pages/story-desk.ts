@@ -69,16 +69,16 @@ export function renderStoryDesk(a: {
       ? `<details class="sd-fold"><summary>${esc(title)} (${list.length})</summary>${list.map(storyCard).join("")}</details>`
       : "";
   const clips = on("clips")
-    ? `<section class="sd-new"><h2 class="sec-h">New in the clips</h2><p class="adm-q">Stories in the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more, those with nothing written on them first. Each button starts a chat that is given the clips and what is already on file.</p></section>${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}`
+    ? `<details class="sd-fold"><summary>Subjects the clipper noticed (${a.stories.length})</summary><p class="adm-q">What the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more were about, those with nothing written on them first. Each button starts a chat that is given the clips and what is already on file.</p>${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}</details>`
     : "";
   const body = `${adminHead(
     "Stories",
-    "The stories you are following. Each one holds what has been gathered on it and what you have made from it.",
+    "Everything you have made on a subject, in one place. New clips, pieces and cards about it file themselves.",
     '<a href="/admin/stories/new" class="btn primary">Start a story</a>',
   )}${clipsTabs("stories")}${note}${a.doors ?? ""}${clips}`;
   return shell({
-    title: "Stories to write",
-    description: "The clipper's stories with no piece behind them.",
+    title: "Stories",
+    description: "What has been made on each subject.",
     path: "/admin/clips/stories",
     signedIn: true,
     noindex: true,

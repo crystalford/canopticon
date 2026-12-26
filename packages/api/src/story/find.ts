@@ -166,8 +166,27 @@ export async function keptMoments(env: Env, refs: string[]): Promise<Map<string,
   return out;
 }
 
+const plain = (s: string) =>
+  ` ${s
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()} `;
+
+/** Whether something is about a story: one of the story's names stands in it
+ *  as a word or words of its own. Only ever asked of a title or a headline,
+ *  which say what a thing is about; a name in passing files nothing. Pure. */
+export function aboutIt(names: FollowName[], ...titles: Array<string | null | undefined>): boolean {
+  const text = titles.map((t) => plain(t ?? "")).join("|");
+  return names
+    .flatMap((n) => [n.name, n.said ?? "", n.paid ?? ""])
+    .map(plain)
+    .some((n) => n.trim().length > 2 && text.includes(n));
+}
+
 /** Every cut on the story, on the site or not, newest first: filed under one
- *  of its names, or bearing on one of its pieces. */
+ *  of its names, named in its headline, or bearing on one of its pieces. */
 export async function storyClips(
   env: Env,
   names: string[],
@@ -177,6 +196,8 @@ export async function storyClips(
   /** The moments kept for it, as "recording|second": a clip already cut over
    *  one of them is the story's too. */
   moments: string[] = [],
+  /** The names it looks for: a clip whose headline has one files itself. */
+  follow: FollowName[] = [],
 ): Promise<ClipRow[]> {
   const SELECT = `SELECT m.*, s.source AS source, s.title AS source_title, s.page_url AS page_url
        FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id`;
@@ -187,7 +208,11 @@ export async function storyClips(
   const some = ids.slice(0, 45);
   const from = [...new Set(at.map((x) => x.source))].slice(0, 45);
   const marks = (l: unknown[]) => l.map(() => "?").join(",");
-  const [filed, own] = await Promise.all([
+  const like = [...new Set(follow.flatMap((n) => [n.name, n.said ?? ""]))]
+    .filter((n) => n.length > 2)
+    .slice(0, 40)
+    .map((n) => `%${n.replace(/[%_]/g, " ")}%`);
+  const [filed, own, named] = await Promise.all([
     all<ClipRow>(
       env.DB,
       `${SELECT} WHERE m.clip_key IS NOT NULL AND (m.story IS NOT NULL OR m.related IS NOT NULL)
@@ -199,6 +224,14 @@ export async function storyClips(
           env.DB,
           `${SELECT} WHERE m.clip_key IS NOT NULL AND (m.id IN (${marks(some)}) OR m.source_id IN (${marks(from)}))`,
           [...some, ...from],
+        )
+      : ([] as ClipRow[]),
+    like.length
+      ? all<ClipRow>(
+          env.DB,
+          `${SELECT} WHERE m.clip_key IS NOT NULL AND (${like.map(() => "m.headline LIKE ?").join(" OR ")})
+          ORDER BY m.day DESC LIMIT 300`,
+          like,
         )
       : ([] as ClipRow[]),
   ]);
@@ -217,7 +250,10 @@ export async function storyClips(
         x.t <= (r.clip_end ?? r.end_s) + 1,
     );
   const seen = new Set(mine.map((r) => r.id));
-  return [...mine, ...own.filter((r) => !seen.has(r.id) && (some.includes(r.id) || over(r)))].sort(
-    (a, b) => b.day.localeCompare(a.day),
-  );
+  const add = (r: ClipRow) => !seen.has(r.id) && !!seen.add(r.id);
+  return [
+    ...mine,
+    ...own.filter((r) => (some.includes(r.id) || over(r)) && add(r)),
+    ...named.filter((r) => aboutIt(follow, r.headline) && add(r)),
+  ].sort((a, b) => b.day.localeCompare(a.day));
 }
