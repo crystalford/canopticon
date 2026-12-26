@@ -103,6 +103,40 @@ export async function publicClips(env: Env, limit = 150): Promise<ClipRow[]> {
   ).catch(() => []);
 }
 
+/** Every clip on the site, newest first, without its words (2026-12-26): what
+ *  the lists, the subjects and the stories read. */
+const LIGHT =
+  "id source_id day start_s end_s score status public clip_key clip_start clip_end vertical_key headline dek quote speaker party story kind related reasons cards post_score post_timing segments created_at cut_at"
+    .split(" ")
+    .map((c) => `m.${c}`)
+    .join(", ");
+export async function lightClips(env: Env): Promise<ClipRow[]> {
+  return all<ClipRow>(
+    env.DB,
+    `SELECT ${LIGHT}, '' AS text, s.source AS source, s.title AS source_title, s.page_url AS page_url, s.media_url AS media_url
+       FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
+      WHERE m.public = 1 AND m.clip_key IS NOT NULL ORDER BY m.day DESC, m.created_at DESC LIMIT 3000`,
+  );
+}
+
+/** The clips on the site that hold every word looked for, in the headline, the
+ *  words said, the people or the recording's name. instr, since D1 refuses a
+ *  long LIKE. */
+export async function clipsSaying(env: Env, q: string, limit = 60): Promise<string[]> {
+  const words = q.toLowerCase().replace(/["“”]/g, " ").split(/\s+/).filter(Boolean).slice(0, 6);
+  if (!words.length) return [];
+  const hay =
+    "lower(COALESCE(m.headline,'') || ' ' || COALESCE(m.dek,'') || ' ' || COALESCE(m.speaker,'') || ' ' || COALESCE(m.story,'') || ' ' || s.title || ' ' || COALESCE(m.text,'') || ' ' || COALESCE(m.turns,''))";
+  const rows = await all<{ id: string }>(
+    env.DB,
+    `SELECT m.id FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
+      WHERE m.public = 1 AND m.clip_key IS NOT NULL${words.map(() => ` AND instr(${hay}, ?) > 0`).join("")}
+      ORDER BY m.day DESC, m.created_at DESC LIMIT ?`,
+    [...words, limit],
+  ).catch(() => []);
+  return rows.map((r) => r.id);
+}
+
 /** Cuts on the site from the last `days` days, for uploading by hand
  *  (2026-12-10): best first by quality plus timing, then newest. */
 export async function uploadClips(env: Env, since: string): Promise<ClipRow[]> {

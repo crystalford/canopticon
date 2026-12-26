@@ -9,6 +9,33 @@ Structure and design of what readers see: the sections and the Library, the fron
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Clips lead somewhere: a page for every subject, all the clips reachable,
+  and one search** (2026-12-26, the author: "go through the site itself. Let's
+  again do another big upgrade … we gotta pull things together";
+  `src/clips/subjects.ts`, `src/site/pages/subjects.ts`, `src/clips/shelf.ts`,
+  `daysOf` in `src/site/pages/clips.ts`; `tests/subjects.test.ts`). Walking the
+  site found three breaks. A clip's page ended at its source with nothing to go
+  to, though clips are close to half the site's pages. Videos showed the newest
+  150 of 433, with no way to the rest, and story pages looked through the newest
+  60. And the clipper names what each clip is about, which only grouped a day.
+  - `/videos/on` lists every subject with two clips or more, and each has a page:
+    its clips, the story it belongs to, the pieces written on it, and the way to
+    what was said. It is worked out from the clips, so a new subject appears by
+    itself. Search engines are given those with three or more (`INDEX_FROM`).
+  - A clip's page names its subject at the top, says which story it is in, and
+    ends with the others on it, or the newest videos when it has none. Two cuts
+    of one exchange count once (`onceEach`).
+  - Videos has a search over titles, people and words said (`clipsSaying`), the
+    newest subjects, and Older clips by whole days.
+  - The site's search finds videos, and offers the same words in what was said
+    and what was paid. A story's page has the names it follows, each a way into
+    both. The front page shows the stories being followed.
+  - The shelf now holds every clip (`lightClips`, without the words said), and
+    is marked read only once it has been: on a cold start a second visitor could
+    be shown a page with no clips.
+  - On a phone, a list's summaries stop at three lines, and "Mark useful" no
+    longer sits on top of the date.
+
 - **The bar wears the c alone** (2026-12-26, the author: "can you change the
   logo? … maybe just to the C, like without the canopticon"; `site/layout.ts`,
   `.wm` in `site/styles.ts`): an ink tile, on the site and in Admin. The name

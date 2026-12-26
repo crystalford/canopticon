@@ -14,7 +14,8 @@ import { adminClips, clipById, clipHeadline, publicClips } from "../clips/data";
 import { jobsNow } from "../clips/jobs";
 import { librarySize, searchFootage } from "../clips/library";
 import { autopilotOn, lineUp, nextUp, xHandle } from "../clips/queue";
-import { refreshClips } from "../clips/shelf";
+import { refreshClips, shelfRows } from "../clips/shelf";
+import { INDEX_FROM, subjectBySlug, subjectHref, subjects } from "../clips/subjects";
 import { apifyToken, ottawaDay, xKeys } from "../clips/watch";
 import { whoAmI } from "../clips/x";
 import { all, one } from "../lib/d1";
@@ -157,6 +158,7 @@ import { withSpoken } from "./pages/spoken";
 import { renderStatic } from "./pages/static";
 import { renderStories, renderStory, storiesMarkdown, storyMarkdown } from "./pages/stories";
 import { storyDoors } from "./pages/story-admin";
+import { renderSubject, renderSubjects } from "./pages/subjects";
 import { ACCOUNT_SLUG, renderTaxAccount } from "./pages/tax-account";
 import { TAX_DEMO_SLUG, renderTaxDemo } from "./pages/tax-demo";
 import { renderTheories, theoriesMarkdown } from "./pages/theories";
@@ -1496,10 +1498,14 @@ app.get("/ads.txt", (c) =>
  *  result pages and filtered library views are left out on purpose: they
  *  would compete with the documents they list. */
 app.get("/sitemap.xml", async (c) => {
-  const clips = await publicClips(c.env, 500);
+  const clips = await publicClips(c.env, 1000);
   const urls: Array<[string, string]> = [
     ["/", ""],
     ["/videos", clips[0]?.day ?? ""],
+    ["/videos/on", clips[0]?.day ?? ""],
+    ...subjects()
+      .filter((s) => s.clips.length >= INDEX_FROM)
+      .map((s): [string, string] => [subjectHref(s), s.last]),
     ["/said", ""],
     ["/paid", ""],
     ["/never-named", ""],
@@ -1805,14 +1811,27 @@ async function fromR2(
 
 // Videos (2026-12-08, the author's ask: its own place in the top bar). The
 // clips are its first shelf; /clips, the address they started at, comes here.
-app.get("/videos", async (c) =>
-  html(
-    renderClips(await publicClips(c.env), {
+app.get("/videos", async (c) => {
+  const q = (c.req.query("q") ?? "").trim().slice(0, 120);
+  const found = q
+    ? new Set(await (await import("../clips/data")).clipsSaying(c.env, q, 200))
+    : undefined;
+  return html(
+    renderClips(shelfRows(), {
       signedIn: signedIn(c),
       room: c.req.query("in"),
+      before: c.req.query("before"),
+      q,
+      found,
     }),
-  ),
-);
+  );
+});
+// Every subject with clips, and a page for each (2026-12-26, clips/subjects.ts).
+app.get("/videos/on", (c) => html(renderSubjects({ signedIn: signedIn(c) })));
+app.get("/videos/on/:slug{[a-z0-9-]+}", (c, next) => {
+  const s = subjectBySlug(c.req.param("slug"));
+  return s ? html(renderSubject(s, { signedIn: signedIn(c) })) : next();
+});
 app.get("/clips", (c) => c.redirect("/videos", 301));
 
 // Clips for AI tools and feed readers (2026-12-17, site/clip-text.ts).

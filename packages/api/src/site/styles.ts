@@ -1612,6 +1612,56 @@ a.sy-row:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 4px; 
 .clip-entr .ent-c { position: relative; overflow: hidden; }
 .clip-entr .ent-c img { width: 100%; height: 100%; object-fit: cover; }
 .ptabs + .clip-news { margin-top: 34px; }
+/* Clips by subject (2026-12-26): the chips that lead to one, the page itself,
+   and the ways to look further. */
+.subj { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
+.subj a { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--rule); border-radius: 99px; background: var(--card); color: var(--ink); font-size: var(--t-ui); text-decoration: none; }
+.subj a:hover { border-color: var(--rule-2); }
+.subj a small { font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.subj a:last-child { background: none; border-color: transparent; color: var(--cobalt-ink); font-weight: 600; }
+.clip-sub .sy-i { aspect-ratio: 16 / 9; }
+.clip-sub .sy-t { font-size: var(--t-lg); line-height: 1.22; letter-spacing: -.02em; }
+.clip-top { margin: 8px 0 30px; max-width: 980px; }
+.clip-more { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--hair); }
+.clip-story h3 a, .clip-lead-t .clip-m a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.clip-find { display: flex; gap: 8px; max-width: 640px; }
+.clip-find input[type="search"] { flex: 1; min-width: 0; height: 46px; box-sizing: border-box; padding: 0 16px; border: 1px solid var(--rule-2); border-radius: 13px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
+.clip-find input:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 1px; }
+.clip-find .btn { height: 46px; }
+.clip-n { margin: 22px 0 18px; font-size: var(--t-body); color: var(--ink-2); }
+.clip-pages { display: flex; gap: 10px; margin: 44px 0 8px; }
+.look-l { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 4px 0 8px; }
+.look-l a { display: grid; gap: 3px; padding: 14px 17px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; }
+.look-l a:hover { border-color: var(--cobalt); }
+.look-l b { font-size: var(--t-body); font-weight: 600; }
+.look-l span { font-size: var(--t-ui); line-height: 1.4; color: var(--muted); }
+.s-col .look-l { margin-top: 18px; }
+.stack > a.clip-hit { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 4px 16px !important; align-content: start; }
+.stack > a.clip-hit img { grid-row: 1 / span 3; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; background: var(--tint); }
+.sy-look { margin: 0 0 24px; }
+.sy-look p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 14px; margin: 0; padding: 11px 0; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
+.sy-look p:last-child { border-bottom: 1px solid var(--hair); }
+.sy-look b { flex: 0 0 128px; font-weight: 600; color: var(--ink); }
+.sy-look a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.sy-look a:hover { color: var(--cobalt); }
+@media (max-width: 640px) {
+  .subj { flex-wrap: nowrap; margin: 16px -16px 20px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+  .subj::-webkit-scrollbar { display: none; }
+  .stack > a.clip-hit { grid-template-columns: 104px minmax(0, 1fr); }
+  .stack > a.clip-hit .stack-d { display: none; }
+  .sy-look b { flex-basis: 100%; }
+  /* A phone's column is narrow: a card's summary is a taste, and the piece has
+     the whole. "Mark useful" sat on top of the date. */
+  .entr-b .ent-s { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .entr-w button.useful { position: static; display: block; margin: -8px 0 12px 16px; padding: 4px 0; }
+  /* After a clip, the next ones are a list to scan, not six more posters. */
+  .clip-more .clip-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .clip-more .clip-c { padding: 12px 0; border-bottom: 1px solid var(--hair); }
+  .clip-more .clip-a { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 5px 14px; align-content: start; }
+  .clip-more .clip-thumb { grid-row: 1 / span 3; align-self: start; border-radius: 10px; }
+  .clip-more .clip-m { margin-top: 0; font-size: var(--t-sm); }
+  .clip-more .clip-q { display: none; }
+}
 /* The other ways into the ideas. */
 .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 64px; }
 a.ways-a { display: flex; justify-content: space-between; gap: 16px; padding: 20px 22px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card); color: var(--ink); text-decoration: none; }
@@ -1872,12 +1922,13 @@ a.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24p
 .corrs { list-style: none; padding: 0; margin: 0 0 24px; }
 .corr { padding: 16px 0; border-bottom: 1px solid var(--hair); }
 .corr p { margin: 0 0 6px; }
+.prose .corrs { padding-left: 0; }
 .corr-h { font-family: var(--sans); font-size: var(--t-sm); color: var(--muted); }
 .corr-k { color: var(--cobalt-ink); font-weight: 600; }
 .corr-t { font-family: var(--sans); font-weight: 600; }
 .withdrawn strong { font-weight: 600; }
 /* Clips (pages/clips.ts, clips-admin.ts): one clip a day from Parliament. */
-.clip-rooms { margin: 0 0 8px; }
+.clip-rooms { margin: 16px 0 26px; }
 .clip-day + .clip-day { margin-top: 56px; }
 .clip-lead { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 28px; align-items: start; margin: 8px 0 36px; }
 .clip-lead video { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #000; display: block; }
