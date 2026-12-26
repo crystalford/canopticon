@@ -863,11 +863,20 @@ function near(tok: string | undefined, j: number, S: Spoken[]): boolean {
   return S[j - 1]?.tok === tok || S[j]?.tok === tok || S[j + 1]?.tok === tok;
 }
 
+/** Quiet kept after the last word of a video (2026-12-26): the closing card
+ *  used to give it that. */
+export const CLOSING_AIR_S = 1.2;
+
 /** Each line of the notes found in one recording read straight through, in
  *  order: where he began it and where he finished. A line said twice (he
  *  stumbled and started again) is taken from its last start before the
- *  next line; a line not found is left out and named. */
-export function placeBeats(beats: Beat[], words: Word[]): { takes: Take[]; missing: number[] } {
+ *  next line; a line not found is left out and named. A last line spoken over
+ *  the clip's end (`length`) ends the video, so it keeps more quiet after it. */
+export function placeBeats(
+  beats: Beat[],
+  words: Word[],
+  length = Number.POSITIVE_INFINITY,
+): { takes: Take[]; missing: number[] } {
   const S: Spoken[] = words.flatMap((w) =>
     lineWords(w.word).map((tok) => ({ tok, t0: w.start, t1: w.end })),
   );
@@ -908,7 +917,9 @@ export function placeBeats(beats: Beat[], words: Word[]): { takes: Take[]; missi
     }
     const after = S.slice(e + 1).find((w) => w.t0 > z.t1 - 0.01);
     const from = Math.max(lastTo, a.t0 - 0.2);
-    const to = Math.min(z.t1 + 0.4, after ? Math.max(z.t1 + 0.05, after.t0 - 0.05) : z.t1 + 0.4);
+    const closes = i === beats.length - 1 && (beats[i]?.at ?? 0) >= length - 0.3;
+    const air = closes ? CLOSING_AIR_S : 0.4;
+    const to = Math.min(z.t1 + air, after ? Math.max(z.t1 + 0.05, after.t0 - 0.05) : z.t1 + air);
     if (to - from < MIN_TAKE_S) {
       missing.push(i + 1);
       continue;
@@ -1131,7 +1142,7 @@ export async function renderCommentary(
       const words = await hearRecording(env, recUrl, file.seconds, f);
       if (!words.length) return fail("Nothing could be heard in the recording.");
       const beats = beatsOf(r);
-      const placed = placeBeats(beats, words);
+      const placed = placeBeats(beats, words, clipLength(c));
       takes = cleanTakes(placed.takes, clipLength(c));
       const plan: RecordingPlan = { ...file, missing: placed.missing, found: takes.length };
       await run(
@@ -1187,12 +1198,7 @@ export async function renderCommentary(
       );
     } catch {}
     const wide = partsFor(takes, length, wideUrl, recUrl, (i) => cues[i] ?? [], dress([[0, 3.8]]));
-    const res = await video(
-      env,
-      "/clip/commentary",
-      { layout: "wide", parts: wide, end_card: true },
-      f,
-    );
+    const res = await video(env, "/clip/commentary", { layout: "wide", parts: wide }, f);
     if (!res.ok)
       return fail(`the cutter answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
     const out = r.out_id ?? newId();
@@ -1209,12 +1215,7 @@ export async function renderCommentary(
         (i) => cues[i] ?? [],
         dress(graphs, voiceOnly ? tallUrl : wideUrl),
       );
-      const v = await video(
-        env,
-        "/clip/commentary",
-        { layout: "vertical", parts: tall, end_card: true },
-        f,
-      );
+      const v = await video(env, "/clip/commentary", { layout: "vertical", parts: tall }, f);
       if (v.ok) {
         verticalKey = `clips/${out}-v.mp4`;
         await env.FILES.put(verticalKey, await v.arrayBuffer(), {

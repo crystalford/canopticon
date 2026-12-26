@@ -51,7 +51,7 @@ it("reads whether a clip is a Short from the file, not the clip", () => {
   expect(couldFit({ ...r, clip_end: 190, vertical_s: 191.6 })).toBe(false);
 });
 
-it("asks for no closing card on any clip", () => {
-  for (const f of ["watch", "closeup"])
+it("asks for no closing card on any video", () => {
+  for (const f of ["watch", "closeup", "commentary", "package"])
     expect(readFileSync(`src/clips/${f}.ts`, "utf8")).not.toContain("end_card");
 });

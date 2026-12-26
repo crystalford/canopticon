@@ -209,6 +209,18 @@ describe("one recording read straight through (2026-12-13)", () => {
     expect(missingWords([1, 3])).toMatch(/^Lines 1 and 3 were/);
   });
 
+  it("leaves more quiet after a line that ends the video, and none of the next word", async () => {
+    const { placeBeats } = await import("../src/clips/commentary");
+    const line = [{ at: 30, say: "That is the part nobody has asked her about." }] as typeof beats;
+    const spoken = said("That is the part nobody has asked her about.", 1);
+    const end = spoken.at(-1)?.end ?? 0;
+    const to = (w: typeof spoken, n: number) => placeBeats(line, w, n).takes[0]?.to ?? 0;
+    expect(to(spoken, 30)).toBeCloseTo(end + 1.2);
+    // The clip goes on after it.
+    expect(to(spoken, 60)).toBeCloseTo(end + 0.4);
+    expect(to([...spoken, ...said("cut", end + 0.6)], 30)).toBeLessThan(end + 0.6);
+  });
+
   it("puts a voice-only take over the clip frozen where it stopped", async () => {
     const { partsFor, recordingType, isVoiceOnly } = await import("../src/clips/commentary");
     expect(recordingType("audio/webm;codecs=opus")).toBe("audio/webm");

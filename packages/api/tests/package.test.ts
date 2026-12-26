@@ -34,6 +34,9 @@ describe("the news package", () => {
     expect(s[2]?.t0).toBe(10);
     expect(bounds(s, 20)[0]).toBeCloseTo(0);
     expect(bounds(s, 20).length).toBe(4);
+    // Quiet after the last word, and never past the recording.
+    expect(bounds([{ n: 1, t0: 1, t1: 5, text: "x" }], 20).at(-1)).toBeCloseTo(6.2);
+    expect(bounds([{ n: 1, t0: 1, t1: 5, text: "x" }], 5.5).at(-1)).toBeCloseTo(5.5);
   });
 
   const spoken = [

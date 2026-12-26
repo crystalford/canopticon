@@ -14,8 +14,11 @@ New entries go here, newest first: the date, what changed, where the code is, an
   `src/clips/closeup.ts`, `src/clips/short-fit.ts`; `tests/short-fit.test.ts`).
   The 1.6-second logo card is gone from the horizontal, the vertical and the
   close-up. A clip ends on its last second of footage, the sound fading. Clips
-  already made keep theirs. Commentary videos and news packages, which are
-  built separately (`commentary.ts`, `package.ts`), still have one.
+  already made keep theirs. Later the same day commentary videos and news
+  packages lost it too ("yeah take the card off those too"; `commentary.ts`,
+  `package.ts`), so no new video carries one. The card had been the breath at
+  their end, so one that closes on his voice now keeps 1.2 seconds of quiet
+  after his last word (`CLOSING_AIR_S`), where the recording has it.
 
 - **Verticals are made to fit a Short** (2026-12-26, the author: "even though i
   uploaded the vertical video recently, it went to the normal video instead of
