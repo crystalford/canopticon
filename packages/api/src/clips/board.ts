@@ -9,6 +9,7 @@ import { all } from "../lib/d1";
 import { type NetStat, statsOf } from "./buffer-stats";
 import { type ClipRow, cutMoment } from "./data";
 import { HELD, ottawaDay } from "./queue";
+import { fitsShort } from "./short-fit";
 import { type SourceKey, keyOfRecording } from "./source-registry";
 
 /** Where a clip can go, in the order the columns stand. */
@@ -42,12 +43,29 @@ export const PLACE_NAMES: Record<Place, string> = {
 
 export const SORTS = {
   "": "Newest",
+  old: "Oldest",
   best: "Best score",
+  low: "Lowest score",
   views: "Most viewed",
+  few: "Least viewed",
+  sent: "Posted last",
+  first: "Posted first",
   long: "Longest",
-  recorded: "Day recorded",
+  brief: "Shortest",
+  recorded: "Recorded last",
+  earliest: "Recorded first",
 } as const;
 export type Sort = keyof typeof SORTS;
+/** What the row over the list offers: each pressed once sorts that way, and
+ *  pressed again turns it round. */
+export const SORT_BY: Array<{ name: string; ways: [Sort, Sort] }> = [
+  { name: "Date", ways: ["", "old"] },
+  { name: "Score", ways: ["best", "low"] },
+  { name: "Views", ways: ["views", "few"] },
+  { name: "Posted", ways: ["sent", "first"] },
+  { name: "Length", ways: ["long", "brief"] },
+  { name: "Recorded", ways: ["recorded", "earliest"] },
+];
 export const LENGTHS = {
   "": "Any length",
   short: "Up to 3 minutes",
@@ -58,12 +76,40 @@ export type Length = keyof typeof LENGTHS;
 export const WHENS = { "": "Any day", "7": "Last 7 days", "30": "Last 30 days" } as const;
 export type When = keyof typeof WHENS;
 
+/** Where a clip stands. Waiting ones are listed apart: they have no video. */
+export const STAGES = {
+  "": "Cut",
+  wait: "Waiting to be cut",
+  site: "On the site",
+  off: "Off the site",
+  failed: "Cutting failed",
+} as const;
+export type Stage = keyof typeof STAGES;
+/** What the vertical file can do. */
+export const TALLS = {
+  "": "Either",
+  fits: "Fits a Short",
+  over: "Too long for a Short",
+  none: "No vertical yet",
+} as const;
+export type Tall = keyof typeof TALLS;
+
 export interface BoardQuery {
   q: string;
   sort: Sort;
   from: string;
   len: Length;
   when: When;
+  stage: Stage;
+  story: string;
+  kind: string;
+  tall: Tall;
+  /** Score between these, 0 to 10; null is no limit. */
+  min: number | null;
+  max: number | null;
+  /** Cut from this day to that one, both counted. */
+  since: string;
+  until: string;
   /** One Ottawa day, by when the clip was cut. */
   day: string;
   /** The last day the strip shows; "" is today. */
@@ -95,14 +141,26 @@ export function readQuery(get: (k: string) => string | undefined, view = "list")
   const when = get("when") ?? "";
   const on = places(get("on"));
   const v = get("view") ?? view;
+  const stage = get("stage") ?? "";
+  const tall = get("tall") ?? "";
+  const day = (k: string) => (DAY.test(get(k) ?? "") ? (get(k) as string) : "");
+  const score = (k: string) => (/^(10|\d)$/.test(get(k) ?? "") ? Number(get(k)) : null);
   return {
     q: (get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 120),
     sort: has(SORTS, sort) ? sort : "",
     from: /^[a-z0-9]{1,24}$/.test(get("from") ?? "") ? (get("from") as string) : "",
     len: has(LENGTHS, len) ? len : "",
     when: has(WHENS, when) ? when : "",
-    day: DAY.test(get("day") ?? "") ? (get("day") as string) : "",
-    to: DAY.test(get("to") ?? "") ? (get("to") as string) : "",
+    stage: has(STAGES, stage) ? stage : "",
+    story: (get("story") ?? "").trim().slice(0, 120),
+    kind: /^[a-z]{1,16}$/.test(get("kind") ?? "") ? (get("kind") as string) : "",
+    tall: has(TALLS, tall) ? tall : "",
+    min: score("min"),
+    max: score("max"),
+    since: day("since"),
+    until: day("until"),
+    day: day("day"),
+    to: day("to"),
     on,
     off: places(get("off")).filter((p) => !on.includes(p)),
     nowhere: get("nowhere") === "1",
@@ -124,6 +182,14 @@ export function boardHref(q: BoardQuery, change: Partial<BoardQuery> = {}): stri
   put("from", x.from);
   put("len", x.len);
   put("when", x.when);
+  put("stage", x.stage);
+  put("story", x.story);
+  put("kind", x.kind);
+  put("tall", x.tall);
+  put("min", x.min === null ? "" : String(x.min));
+  put("max", x.max === null ? "" : String(x.max));
+  put("since", x.since);
+  put("until", x.until);
   put("day", x.day);
   put("to", x.to);
   put("on", x.on.join(","));
@@ -138,20 +204,37 @@ export function boardHref(q: BoardQuery, change: Partial<BoardQuery> = {}): stri
   return `/admin/clips${s ? `?${s}` : ""}`;
 }
 
-/** Whether anything is narrowing the list. */
+/** Nothing narrowed: what Clear leaves. */
+export const EVERYTHING: Partial<BoardQuery> = {
+  q: "",
+  from: "",
+  len: "",
+  when: "",
+  stage: "",
+  story: "",
+  kind: "",
+  tall: "",
+  min: null,
+  max: null,
+  since: "",
+  until: "",
+  day: "",
+  to: "",
+  on: [],
+  off: [],
+  nowhere: false,
+  good: false,
+  talk: false,
+};
+/** The ones kept in the Filters panel, for the number on its button. */
+export const PANEL = ["stage", "story", "kind", "tall", "min", "max", "since", "until"] as const;
+
+/** Whether anything is narrowing the list. The strip's own days do not. */
 export const narrowed = (q: BoardQuery): boolean =>
-  !!(
-    q.q ||
-    q.from ||
-    q.len ||
-    q.when ||
-    q.day ||
-    q.on.length ||
-    q.off.length ||
-    q.nowhere ||
-    q.good ||
-    q.talk
-  );
+  (Object.keys(EVERYTHING) as Array<keyof BoardQuery>).some((k) => {
+    const v = q[k];
+    return k !== "to" && (Array.isArray(v) ? v.length > 0 : v !== "" && v !== null && v !== false);
+  });
 
 /** A logo pressed once shows the clips posted there, twice the ones that were
  *  not, and a third time everything again. */
@@ -247,6 +330,15 @@ type Light = Went & {
   post_timing: number | null;
   clip_start: number | null;
   clip_end: number | null;
+  start_s: number;
+  end_s: number;
+  status: string;
+  public: number;
+  story: string | null;
+  kind: string | null;
+  clip_key: string | null;
+  vertical_key: string | null;
+  vertical_s: number | null;
   source: string;
   source_title: string;
 };
@@ -263,6 +355,14 @@ interface Item {
   views: number;
   from: SourceKey;
   talk: boolean;
+  stage: "wait" | "site" | "off" | "failed";
+  story: string;
+  kind: string;
+  tall: Tall;
+  /** When it last went anywhere. */
+  sentAt: number;
+  /** Views at each place, for sorting by the one he is looking at. */
+  seen: Map<Place, number>;
   out: Set<Place>;
   /** Out, or in a schedule. */
   sent: Set<Place>;
@@ -277,6 +377,13 @@ export interface Board {
   places: Array<{ id: Place; out: number; of: number }>;
   days: Array<{ day: string; n: number; out: number }>;
   from: Array<{ key: SourceKey; n: number }>;
+  /** The stories and kinds there are to choose from. */
+  stories: Array<{ name: string; n: number }>;
+  kinds: Array<{ key: string; n: number }>;
+  /** Cuts chosen and not made yet, whatever else is on: how many the
+   *  half-hourly check will still make, how many of those come from a recording
+   *  made today and yesterday, and how many are too old for it. */
+  waiting: { n: number; today: number; yesterday: number; late: number };
   chips: { nowhere: number; good: number; talk: number };
 }
 
@@ -284,10 +391,19 @@ export interface Board {
  *  "not there yet" for the other. */
 const suits = (x: Item, p: Place): boolean => (x.from === "kino") === (p === "youtube3");
 
-type Part = "day" | "from" | "len" | "nowhere" | "good" | "talk" | Place;
+type Part = "day" | "from" | "len" | "nowhere" | "good" | "talk" | "story" | "kind" | Place;
 
 /** Whether a clip passes every filter but one. */
 function passes(x: Item, q: BoardQuery, but?: Part): boolean {
+  if ((x.stage === "wait") !== (q.stage === "wait")) return false;
+  if (q.stage === "site" || q.stage === "off" || q.stage === "failed")
+    if (x.stage !== q.stage) return false;
+  if (but !== "story" && q.story && x.story !== q.story) return false;
+  if (but !== "kind" && q.kind && x.kind !== q.kind) return false;
+  if (q.tall && x.tall !== q.tall) return false;
+  if (q.min !== null && x.score < q.min) return false;
+  if (q.max !== null && x.score > q.max) return false;
+  if (but !== "day" && ((q.since && x.day < q.since) || (q.until && x.day > q.until))) return false;
   // The strip of days shows every day, so a run of days does not empty it.
   if (but !== "day" && q.when && x.ago >= Number(q.when)) return false;
   if (but !== "day" && q.day && x.day !== q.day) return false;
@@ -304,13 +420,54 @@ function passes(x: Item, q: BoardQuery, but?: Part): boolean {
   return true;
 }
 
-const ORDER: Record<Sort, (a: Item, b: Item) => number> = {
-  "": (a, b) => b.at - a.at,
-  best: (a, b) => b.score - a.score || b.at - a.at,
-  views: (a, b) => b.views - a.views || b.at - a.at,
-  long: (a, b) => b.seconds - a.seconds || b.at - a.at,
-  recorded: (a, b) => b.recorded.localeCompare(a.recorded) || b.score - a.score,
-};
+/** The views that count for a sort: at the places he has asked for, or all. */
+const viewsAt = (x: Item, q: BoardQuery): number =>
+  q.on.length ? q.on.reduce((n, p) => n + (x.seen.get(p) ?? 0), 0) : x.views;
+
+function order(q: BoardQuery): (a: Item, b: Item) => number {
+  const by =
+    (f: (x: Item) => number, up = false) =>
+    (a: Item, b: Item) =>
+      (up ? f(a) - f(b) : f(b) - f(a)) || b.at - a.at;
+  // One posted nowhere has no day it was posted: last, whichever way round.
+  const posted = (up: boolean) => (a: Item, b: Item) =>
+    Number(!!b.sentAt) - Number(!!a.sentAt) || by((x) => x.sentAt, up)(a, b);
+  // Waiting ones stand by the day they were recorded, then when chosen.
+  if (q.stage === "wait" && (q.sort === "" || q.sort === "old")) {
+    const newest = (a: Item, b: Item) => b.recorded.localeCompare(a.recorded) || b.at - a.at;
+    return q.sort ? (a, b) => newest(b, a) : newest;
+  }
+  switch (q.sort) {
+    case "old":
+      return (a, b) => a.at - b.at;
+    case "best":
+      return by((x) => x.score);
+    case "low":
+      return by((x) => x.score, true);
+    case "views":
+      return by((x) => viewsAt(x, q));
+    case "few":
+      return by((x) => viewsAt(x, q), true);
+    case "sent":
+      return posted(false);
+    case "first":
+      return posted(true);
+    case "long":
+      return by((x) => x.seconds);
+    case "brief":
+      return by((x) => x.seconds, true);
+    case "recorded":
+      return (a, b) => b.recorded.localeCompare(a.recorded) || b.score - a.score;
+    case "earliest":
+      return (a, b) => a.recorded.localeCompare(b.recorded) || b.score - a.score;
+    default:
+      return (a, b) => b.at - a.at;
+  }
+}
+
+/** The half-hourly check leaves a plan from a recording more than two days old
+ *  (watch.ts `cutPlannedBatch`); it can still be cut by hand. */
+export const tooLate = (recorded: string, today: string): boolean => recorded < dayBefore(today, 2);
 
 /** Before a day, by so many. */
 export const dayBefore = (day: string, n = 1): string =>
@@ -334,16 +491,22 @@ export async function board(
     env.DB,
     `SELECT m.id, m.day, m.cut_at, m.created_at, m.score, m.post_score, m.post_timing, m.clip_start, m.clip_end,
             m.buffer_sent, m.x_id, m.x_url, m.x_views, m.x_queue_at, m.yt_views, m.net_stats, m.youtube_manual_at,
+            m.start_s, m.end_s, m.status, m.public, m.story, m.kind, m.clip_key, m.vertical_key, m.vertical_s,
             s.source AS source, s.title AS source_title
        FROM clip_moments m JOIN clip_sources s ON s.id = m.source_id
-      WHERE (m.status IN ('chosen','cut','failed','interpreted') OR m.x_id IS NOT NULL)${words.map(() => ` AND instr(${FOUND_IN}, ?) > 0`).join("")}`,
+      WHERE (m.status IN ('chosen','cut','failed','interpreted','planned','cutting') OR m.x_id IS NOT NULL)${words.map(() => ` AND instr(${FOUND_IN}, ?) > 0`).join("")}`,
     words,
   );
   const today = ottawaDay(now);
   const items = light.map((r): Item => {
     const at = cutMoment(r);
+    const wait = r.status === "planned" || r.status === "cutting";
     const day = at ? ottawaDay(at) : r.day;
     const gone = goneTo(r);
+    const seconds = Math.max(
+      0,
+      wait ? r.end_s - r.start_s : (r.clip_end ?? 0) - (r.clip_start ?? 0),
+    );
     return {
       id: r.id,
       at: at?.getTime() ?? 0,
@@ -352,8 +515,14 @@ export async function board(
         (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${day}T12:00:00Z`)) / 86400_000,
       ),
       recorded: r.day,
-      score: r.post_score != null ? r.post_score + (r.post_timing ?? 0) : 0,
-      seconds: Math.max(0, (r.clip_end ?? 0) - (r.clip_start ?? 0)),
+      score: r.post_score != null ? r.post_score + (r.post_timing ?? 0) : wait ? (r.score ?? 0) : 0,
+      seconds,
+      stage: wait ? "wait" : r.status === "failed" ? "failed" : r.public ? "site" : "off",
+      story: r.story ?? "",
+      kind: r.kind ?? "clip",
+      tall: !r.vertical_key ? "none" : fitsShort(r) ? "fits" : "over",
+      sentAt: Math.max(0, ...[...gone.values()].map((g) => Date.parse(g.at ?? "") || 0)),
+      seen: new Map([...gone].map(([p, g]) => [p, g.views ?? 0])),
       views: [...gone.values()].reduce((n, g) => n + (g.views ?? 0), 0),
       from: keyOfRecording(r.source, r.source_title ?? ""),
       talk: o.talk.has(r.source),
@@ -361,7 +530,7 @@ export async function board(
       out: new Set([...gone].filter(([, g]) => isOut(g)).map(([p]) => p)),
     };
   });
-  const kept = items.filter((x) => passes(x, q)).sort(ORDER[q.sort]);
+  const kept = items.filter((x) => passes(x, q)).sort(order(q));
   const rows = await full(
     env,
     kept.slice(0, q.n).map((x) => x.id),
@@ -375,10 +544,25 @@ export async function board(
   for (const x of items) if (passes(x, q, "from")) from.set(x.from, (from.get(x.from) ?? 0) + 1);
   const count = (but: Part, is: (x: Item) => boolean) =>
     items.filter((x) => is(x) && passes(x, q, but)).length;
+  const tally = (but: "story" | "kind") => {
+    const m = new Map<string, number>();
+    for (const x of items) if (x[but] && passes(x, q, but)) m.set(x[but], (m.get(x[but]) ?? 0) + 1);
+    return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  };
+  const stage = items.filter((x) => x.stage === "wait");
+  const waits = stage.filter((x) => !tooLate(x.recorded, today));
   return {
     rows,
     total: kept.length,
-    every: items.length,
+    every: items.length - stage.length,
+    stories: tally("story").map(([name, n]) => ({ name, n })),
+    kinds: tally("kind").map(([key, n]) => ({ key, n })),
+    waiting: {
+      n: waits.length,
+      today: waits.filter((x) => x.recorded === today).length,
+      yesterday: waits.filter((x) => x.recorded === dayBefore(today)).length,
+      late: stage.length - waits.length,
+    },
     places: PLACES.filter((p) =>
       p === "youtube3"
         ? kino || q.on.includes(p) || q.off.includes(p)

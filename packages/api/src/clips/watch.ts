@@ -117,6 +117,7 @@ import {
   peekTitle,
 } from "./parlvu";
 import { ROUNDUP_SYSTEM, ROUNDUP_TOOL, noneWhy, parseRoundup, roundupPrompt } from "./roundup";
+import { CARD_S, SHORT_LIMIT_S, fitShort } from "./short-fit";
 import { KEY_SQL, type SourceKey, keyOfRecording } from "./source-registry";
 import { sourceSettings, sourcesOff } from "./source-state";
 import { type Timing, timingFor, withBig } from "./timing";
@@ -4159,39 +4160,65 @@ export async function cutVertical(
   const p = await verticalParts(env, id, f);
   if (!p.ok) return p;
   const { m, s, cutSegs, cues, source, overlays, cards, chapters } = p;
-  const res = cutSegs.length
-    ? await video(
-        env,
-        "/clip/multi",
+  const segs = cutSegs.length
+    ? cutSegs
+    : [
         {
-          url: s.media_url,
-          segments: cutSegs,
-          cues,
-          layout: "vertical",
-          title: m.headline ?? "",
-          source,
-          end_card: true,
-          ...(cards ? { cards } : {}),
-          ...(overlays.length ? { overlays } : {}),
-          ...(chapters.length ? { chapters } : {}),
-        },
-        f,
-      )
-    : await video(
-        env,
-        "/clip",
-        {
-          url: s.media_url,
           start_s: m.clip_start,
           duration_s: m.clip_end - m.clip_start,
-          cues,
-          layout: "vertical",
-          title: m.headline ?? "",
-          source,
-          end_card: true,
+          url: s.media_url as string,
         },
-        f,
-      );
+      ];
+  const held = (cards ?? []).reduce((n, c) => n + (c.seconds ?? 0), 0);
+  const plan = fitShort(segs, cues as Array<{ t1?: number }>, held);
+  const make = (x: { segs: typeof segs; endCard: boolean; tighten: boolean }) =>
+    video(
+      env,
+      "/clip/multi",
+      {
+        url: s.media_url,
+        segments: x.segs,
+        cues,
+        layout: "vertical",
+        title: m.headline ?? "",
+        source,
+        ...(x.endCard ? { end_card: true } : {}),
+        ...(x.tighten ? { tighten: true } : {}),
+        ...(cards ? { cards } : {}),
+        ...(overlays.length ? { overlays } : {}),
+        ...(chapters.length ? { chapters } : {}),
+      },
+      f,
+    );
+  let res =
+    cutSegs.length || plan.fitting
+      ? await make(plan)
+      : await video(
+          env,
+          "/clip",
+          {
+            url: s.media_url,
+            start_s: m.clip_start,
+            duration_s: m.clip_end - m.clip_start,
+            cues,
+            layout: "vertical",
+            title: m.headline ?? "",
+            source,
+            end_card: true,
+          },
+          f,
+        );
+  const ran = (x: Response, planned: number) => {
+    const n = Number(x.headers.get("x-duration-s"));
+    return n > 0 ? n : planned;
+  };
+  let seconds = ran(res, plan.seconds);
+  // Its pauses were not enough: made whole again, and it is no Short.
+  if (res.ok && plan.fitting && seconds > SHORT_LIMIT_S) {
+    const whole = { segs, endCard: true, tighten: false };
+    res = await make(whole);
+    seconds = ran(res, segs.reduce((n, g) => n + g.duration_s, 0) + held + CARD_S);
+  }
   if (!res.ok) return { ok: false, line: `the cutter answered ${res.status}` };
   const key = `clips/${id}-v.mp4`;
   await env.FILES.put(key, await res.arrayBuffer(), {
@@ -4213,8 +4240,18 @@ export async function cutVertical(
     await env.FILES.put(`clips/${id}.jpg`, await frame.arrayBuffer(), {
       httpMetadata: { contentType: "image/jpeg" },
     });
-  await run(env.DB, "UPDATE clip_moments SET vertical_key = ? WHERE id = ?", [key, id]);
-  return { ok: true, line: "Vertical version made." };
+  await run(env.DB, "UPDATE clip_moments SET vertical_key = ?, vertical_s = ? WHERE id = ?", [
+    key,
+    Math.round(seconds * 100) / 100,
+    id,
+  ]);
+  return {
+    ok: true,
+    line:
+      plan.fitting && seconds <= SHORT_LIMIT_S
+        ? "Vertical version made, to fit a Short."
+        : "Vertical version made.",
+  };
 }
 
 /** A clip's page, written or corrected by hand: any of headline, dek,

@@ -2092,6 +2092,11 @@ app.get("/clips/board", async (c) => {
     days: b.days.map((d) => `${d.n}/${d.out}`).join(" "),
     from: b.from,
     toUpload: await B.toUpload(c.env),
+    waiting: b.waiting,
+    kinds: b.kinds,
+    stories: b.stories.length,
+    // Which day each clip listed was recorded and chosen, for the waiting ones.
+    ...(q.stage === "wait" ? { rowsAt: b.rows.map((r) => [r.day, r.created_at, r.score]) } : {}),
   });
 });
 app.get("/clips", async (c) => {

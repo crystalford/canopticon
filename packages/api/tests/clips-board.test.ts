@@ -171,6 +171,51 @@ describe("finding clips", () => {
     expect(await titles("talk=1")).toEqual(["Carney on Stellantis"]);
   });
 
+  it("turns a sort round, and sorts by when it was posted and by one network's views", async () => {
+    expect((await titles("sort=old"))[0]).toBe("A question in the House");
+    expect((await titles("sort=low")).at(-1)).toBe("Carney on Stellantis");
+    expect((await titles("sort=brief"))[0]).toBe("Carney on Stellantis");
+    lite.exec(
+      `UPDATE clip_moments SET buffer_sent = '[{"service":"youtube","name":"direct","id":"y","at":"2026-12-20T10:00:00Z"},{"service":"tiktok","id":"t","at":"2026-12-21T10:00:00Z"}]' WHERE headline = 'A question in the House'`,
+    );
+    expect((await titles("sort=sent"))[0]).toBe("A question in the House");
+    expect((await titles("sort=few&on=tiktok"))[0]).toBe("A question in the House");
+    expect((await titles("sort=views&on=tiktok"))[0]).toBe("Joly on tariffs");
+  });
+
+  it("narrows by story, kind, score, days, the vertical and where it stands", async () => {
+    lite.exec(
+      "UPDATE clip_moments SET story = 'Auto plants', kind = 'exchange' WHERE headline LIKE 'Carney%'",
+    );
+    lite.exec("UPDATE clip_moments SET public = 0 WHERE headline LIKE 'Joly%'");
+    const only = ["Carney on Stellantis"];
+    expect(await titles("story=Auto+plants")).toEqual(only);
+    expect(await titles("kind=exchange")).toEqual(only);
+    expect(await titles("min=8")).toEqual(only);
+    expect(await titles("max=6")).toHaveLength(2);
+    expect(await titles("since=2026-12-25&until=2026-12-25")).toEqual(only);
+    expect(await titles("tall=fits")).toEqual(only);
+    expect(await titles("tall=over")).toHaveLength(2);
+    expect(await titles("stage=off")).toEqual(["Joly on tariffs"]);
+    expect((await get()).stories).toEqual([{ name: "Auto plants", n: 1 }]);
+  });
+
+  it("lists what is waiting to be cut apart, by the day it was recorded", async () => {
+    add(5, { headline: "Recorded today", status: "planned", clip_key: null, day: "2026-12-26" });
+    add(6, { headline: "Too old", status: "planned", clip_key: null, day: "2026-12-10" });
+    const b = await get();
+    expect(b.waiting).toEqual({ n: 2, today: 1, yesterday: 1, late: 1 });
+    expect(b.rows.map((r) => r.headline)).not.toContain("Never cut");
+    const w = await get("stage=wait");
+    expect(w.rows.map((r) => r.headline)).toEqual(["Recorded today", "Never cut", "Too old"]);
+    const html = renderClipsBoard(args({ board: w, query: query("stage=wait") }), NOW);
+    expect(html).toMatch(/Recorded today, (26 Dec|Dec 26)/);
+    expect(html).toMatch(/Recorded yesterday, (25 Dec|Dec 25)/);
+    expect(html.match(/Too old to be cut by itself/g)).toHaveLength(1);
+    expect(html).toContain("Cut it now");
+    expect(renderClipsBoard(args({ board: b }), NOW)).toContain("1 recorded today, 1 yesterday");
+  });
+
   it("filters by where a clip went and where it did not", async () => {
     expect(await titles("on=tiktok")).toEqual(["Joly on tariffs"]);
     expect(await titles("off=tiktok")).toEqual(["Carney on Stellantis", "A question in the House"]);
@@ -250,8 +295,18 @@ const args = (over: Partial<BoardArgs> = {}): BoardArgs =>
     flash: {},
     query: query(),
     stand: "",
-    waiting: "",
-    board: { rows: [], total: 0, every: 0, places: [], days: [], from: [], chips: {} },
+    board: {
+      rows: [],
+      total: 0,
+      every: 0,
+      places: [],
+      days: [],
+      from: [],
+      stories: [],
+      kinds: [],
+      waiting: { n: 0, today: 0, yesterday: 0, late: 0 },
+      chips: {},
+    },
     ...over,
   }) as unknown as BoardArgs;
 

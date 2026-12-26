@@ -10,30 +10,31 @@ import { on } from "../../addons/state";
 import {
   type Board,
   type BoardQuery,
+  EVERYTHING,
   GOOD,
   type Gone,
   LENGTHS,
+  PANEL,
   PLACE_NAMES,
   type Place,
   SORTS,
+  SORT_BY,
+  STAGES,
   STEP,
+  TALLS,
   WHENS,
   boardHref,
   dayBefore,
   goneTo,
   narrowed,
   press,
+  tooLate,
 } from "../../clips/board";
-import {
-  type ClipRow,
-  SHORT_FORM_MAX_S,
-  VERTICAL_MAX_S,
-  clipHeadline,
-  cutMoment,
-  dayWords,
-} from "../../clips/data";
+import { type ClipRow, VERTICAL_MAX_S, clipHeadline, cutMoment, dayWords } from "../../clips/data";
+import { KIND_WORDS } from "../../clips/editor";
 import { jobFor } from "../../clips/jobs";
 import { X_MAX_S, ottawaDay, slotWords } from "../../clips/queue";
+import { fitsShort } from "../../clips/short-fit";
 import { esc, shell } from "../layout";
 import { networkIcon } from "../network-icons";
 import { adminFrame } from "./admin-frame";
@@ -44,6 +45,7 @@ import {
   headed,
   jobBar,
   length,
+  plannedLength,
   postChips,
   shareFile,
   sourceLabel,
@@ -56,8 +58,6 @@ export interface BoardArgs extends RowArgs {
   query: BoardQuery;
   /** Where things stand, drawn (clips-admin.ts `standLine`). */
   stand: string;
-  /** The cuts not made yet, drawn. */
-  waiting: string;
 }
 
 /** A place's logo; the two YouTube channels are told apart by a number. */
@@ -113,7 +113,7 @@ function whyNot(p: Place, r: ClipRow, a: RowArgs): string {
           (a.outlets ?? []).some((o) => o.id === p && o.via) ||
           (p === "youtube" && !!a.youtube);
   if (!open) return `${PLACE_NAMES[p]} is not connected. Connect it in Settings.`;
-  if (len !== null && len > SHORT_FORM_MAX_S) return "Longer than the three minutes it takes.";
+  if (!fitsShort(r)) return "Longer than the three minutes it takes.";
   return `${PLACE_NAMES[p]} takes the vertical, and there is none yet.`;
 }
 
@@ -234,7 +234,41 @@ const pic = (r: ClipRow, cutting = false) => {
   const len = length(r);
   return `${r.clip_key ? `<img src="/clips/${r.id}.jpg?v=${encodeURIComponent(r.updated_at ?? "")}" alt="" loading="lazy">` : `<i>${cutting ? "Being cut" : "No video"}</i>`}${len !== null ? `<em>${clock(len)}</em>` : ""}`;
 };
-const scoreOf = (r: ClipRow) => (r.post_score != null ? r.post_score + (r.post_timing ?? 0) : null);
+const scoreOf = (r: ClipRow) =>
+  r.post_score != null ? r.post_score + (r.post_timing ?? 0) : waits(r) ? (r.score ?? null) : null;
+const waits = (r: ClipRow) => r.status === "planned" || r.status === "cutting";
+
+/** A cut that is not made yet: the day it was recorded, when it was chosen,
+ *  and the way to have it now. */
+function waitRow(r: ClipRow, a: BoardArgs, now: Date): string {
+  const job = jobFor(a.jobs ?? [], r.id);
+  const href = `/admin/clips/${r.id}`;
+  const today = ottawaDay(now);
+  const at = cutMoment(r);
+  const chosen = at
+    ? `chosen ${dayName(ottawaDay(at), today).replace(/^(To|Yester)day$/, (x) => x.toLowerCase())} at ${at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Toronto" }).toLowerCase()}`
+    : "";
+  const late = tooLate(r.day, today);
+  const score = scoreOf(r);
+  const does = job
+    ? jobBar(job)
+    : r.status === "cutting"
+      ? '<span class="cb-line">Being cut now</span>'
+      : `<form method="post" class="cb-go"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="btn sm" formaction="/op/admin/clips/cut-planned">Cut it now</button><button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form>`;
+  return `<li class="cb-r wait" id="c-${r.id}"><div class="cb-b"><h3><a href="${href}">${esc(clipHeadline(r))}</a></h3><div class="cb-by">${sourceTags(r)}<span><b>Recorded ${esc(dayName(r.day, today, true))}</b>${chosen ? `, ${esc(chosen)}` : ""}. About ${clock(plannedLength(r))} long</span>${late ? '<span class="adm-tag">Too old to be cut by itself</span>' : ""}</div>${r.dek ? `<p class="cb-line">${esc(r.dek)}</p>` : ""}</div><span class="cb-s${score !== null && score >= GOOD ? " hi" : ""}" title="Score, out of 10">${score ?? ""}</span>${does}</li>`;
+}
+
+/** "Today", "Yesterday", "Thursday, 24 December"; `inline` for mid-sentence. */
+function dayName(d: string, today: string, inline = false): string {
+  const near = d === today ? "Today" : d === dayBefore(today) ? "Yesterday" : "";
+  if (near) return inline ? `${near.toLowerCase()}, ${brief(d)}` : near;
+  return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+}
 
 function listRow(r: ClipRow, a: BoardArgs, now: Date): string {
   const job = jobFor(a.jobs ?? [], r.id);
@@ -335,6 +369,95 @@ function heads(a: BoardArgs): string {
     .join("");
 }
 
+/** The row that sorts, over the list and always in reach: press to sort by
+ *  it, press again to turn it round. */
+function sorts(q: BoardQuery): string {
+  const only = q.stage === "wait" ? ["Date", "Score", "Length"] : null;
+  return `<nav class="cb-sort" aria-label="Sort by"><span>Sort</span>${SORT_BY.filter(
+    (s) => !only || only.includes(s.name),
+  )
+    .map(({ name, ways: [first, second] }) => {
+      const up = q.sort === second;
+      const at = up || q.sort === first;
+      const to = q.sort === first ? second : first;
+      return `<a href="${esc(boardHref(q, { sort: to }))}" class="${at ? "on" : ""}"${at ? ' aria-current="true"' : ""} title="${esc(at ? `${SORTS[q.sort]} first. Press for ${SORTS[to].toLowerCase()}` : SORTS[first])}">${at ? esc(SORTS[q.sort]) : name}${at ? `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${up ? "M8 13V3M4 7l4-4 4 4" : "M8 3v10M4 9l4 4 4-4"}"/></svg>` : ""}</a>`;
+    })
+    .join("")}</nav>`;
+}
+
+/** Every other way to narrow the list, in one panel. */
+function panel(a: BoardArgs): string {
+  const q = a.query;
+  const n = PANEL.filter((k) => q[k] !== "" && q[k] !== null).length;
+  const pick = (name: string, label: string, at: string, options: Array<[string, string]>) =>
+    `<label><span>${label}</span><select name="${name}">${options.map(([v, t]) => `<option value="${esc(v)}"${v === at ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+  const ten: Array<[string, string]> = Array.from({ length: 11 }, (_, i) => [`${i}`, `${i}`]);
+  const stories = a.board.stories
+    .slice(0, 150)
+    .map((s): [string, string] => [s.name, `${s.name} (${s.n})`]);
+  if (q.story && !stories.some(([k]) => k === q.story))
+    stories.unshift([q.story, `${q.story} (0)`]);
+  const kinds = a.board.kinds.map((k): [string, string] => [
+    k.key,
+    `${KIND_WORDS[k.key] ?? k.key.charAt(0).toUpperCase() + k.key.slice(1)} (${k.n})`,
+  ]);
+  if (q.kind && !kinds.some(([k]) => k === q.kind))
+    kinds.unshift([q.kind, `${KIND_WORDS[q.kind] ?? q.kind} (0)`]);
+  return `<details class="cb-m cb-more-f" data-cb-m><summary class="${n ? "set" : ""}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filters${n ? ` <b>${n}</b>` : ""}</summary><div class="cb-pop"><strong>Filters</strong><div class="cb-pf">${pick(
+    "stage",
+    "Where it stands",
+    q.stage,
+    Object.entries(STAGES).map(([k, v]): [string, string] => [k, k ? v : "Every clip that is cut"]),
+  )}${pick("story", "Story", q.story, [["", "Every story"], ...stories])}${pick("kind", "Kind", q.kind, [["", "Every kind"], ...kinds])}${pick("tall", "Vertical", q.tall, Object.entries(TALLS))}${pick("min", "Score from", q.min === null ? "" : String(q.min), [["", "Any"], ...ten])}${pick("max", "Score up to", q.max === null ? "" : String(q.max), [["", "Any"], ...ten])}<label><span>Cut from</span><input type="date" name="since" value="${esc(q.since)}"></label><label><span>Cut up to</span><input type="date" name="until" value="${esc(q.until)}"></label></div><button type="submit" class="btn primary">Show them</button></div></details>`;
+}
+
+/** What the panel is holding, said beside the count, each with a way off. */
+function held(q: BoardQuery): string {
+  const off = (label: string, change: Partial<BoardQuery>) =>
+    `<a href="${esc(boardHref(q, change))}" class="cb-chip on" title="Take this off">${esc(label)} <span aria-hidden="true">×</span></a>`;
+  return [
+    q.stage ? off(STAGES[q.stage], { stage: "" }) : "",
+    q.story ? off(q.story, { story: "" }) : "",
+    q.kind ? off(KIND_WORDS[q.kind] ?? q.kind, { kind: "" }) : "",
+    q.tall ? off(TALLS[q.tall], { tall: "" }) : "",
+    q.min !== null || q.max !== null
+      ? off(
+          q.min !== null && q.max !== null
+            ? `Score ${q.min} to ${q.max}`
+            : q.min !== null
+              ? `Score ${q.min} or more`
+              : `Score ${q.max} or less`,
+          { min: null, max: null },
+        )
+      : "",
+    q.since || q.until
+      ? off(
+          q.since && q.until
+            ? `Cut ${brief(q.since)} to ${brief(q.until)}`
+            : q.since
+              ? `Cut since ${brief(q.since)}`
+              : `Cut up to ${brief(q.until)}`,
+          { since: "", until: "" },
+        )
+      : "",
+  ].join("");
+}
+
+/** The cuts chosen and not made yet, in one line that leads to them. */
+function waiting(a: BoardArgs): string {
+  const w = a.board.waiting;
+  if (!w?.n) return "";
+  const older = w.n - w.today - w.yesterday;
+  const days = [
+    w.today ? `${w.today} recorded today` : "",
+    w.yesterday ? `${w.yesterday} yesterday` : "",
+    older ? `${older} the day before` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return `<a class="cb-wait" href="${esc(boardHref({ ...a.query, ...EVERYTHING }, { stage: "wait" }))}"><b>${w.n} waiting to be cut</b><span>${esc(days)}</span></a>`;
+}
+
 const select = (
   name: string,
   label: string,
@@ -351,7 +474,7 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
     : a.flash.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const keep = (["on", "off", "day", "to"] as const)
+  const keep = (["on", "off", "day", "to", "sort"] as const)
     .map((k) => {
       const v = q[k];
       const s = Array.isArray(v) ? v.join(",") : v;
@@ -366,51 +489,47 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
   const from = b.from.map((x): [string, string] => [x.key, `${sourceLabel(x.key)} (${x.n})`]);
   if (q.from && !from.some(([k]) => k === q.from))
     from.unshift([q.from, `${sourceLabel(q.from as never)} (0)`]);
-  const bar = `<form method="get" action="/admin/clips" class="cb-f" role="search" data-cb-f>${keep}${flags}<label class="cb-q"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="vh">Search the clips</span><input type="search" name="q" value="${esc(q.q)}" placeholder="Search titles, people and what was said" enterkeyhint="search" autocomplete="off"></label><div class="cb-sels">${select("sort", "Sort", q.sort, Object.entries(SORTS))}${select("from", "From", q.from, [["", "Every source"], ...from])}${select(
+  const bar = `<form method="get" action="/admin/clips" class="cb-f" role="search" data-cb-f>${keep}${flags}<label class="cb-q"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="vh">Search the clips</span><input type="search" name="q" value="${esc(q.q)}" placeholder="Search titles, people and what was said" enterkeyhint="search" autocomplete="off"></label><div class="cb-sels">${panel(a)}${select("from", "From", q.from, [["", "Every source"], ...from])}${select(
     "when",
     "Cut",
     q.when,
     Object.entries(WHENS).sort((x, y) => Number(x[0]) - Number(y[0])),
-  )}${select("len", "Length", q.len, Object.entries(LENGTHS))}<div class="cb-look" role="group" aria-label="Show as">${look("list", "List", '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>')}${look("wall", "Pictures", '<rect x="4" y="5" width="7" height="6" rx="1.2"/><rect x="13" y="5" width="7" height="6" rx="1.2"/><rect x="4" y="13" width="7" height="6" rx="1.2"/><rect x="13" y="13" width="7" height="6" rx="1.2"/>')}</div></div><noscript><button type="submit" class="btn sm">Show</button></noscript></form>`;
+  )}${select("len", "Length", q.len, Object.entries(LENGTHS))}${q.stage === "wait" ? "" : `<div class="cb-look" role="group" aria-label="Show as">${look("list", "List", '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>')}${look("wall", "Pictures", '<rect x="4" y="5" width="7" height="6" rx="1.2"/><rect x="13" y="5" width="7" height="6" rx="1.2"/><rect x="4" y="13" width="7" height="6" rx="1.2"/><rect x="13" y="13" width="7" height="6" rx="1.2"/>')}</div>`}</div><noscript><button type="submit" class="btn sm">Show</button></noscript></form>`;
   const chip = (k: "nowhere" | "good" | "talk", label: string) =>
     b.chips[k] || q[k]
       ? `<a href="${esc(boardHref(q, { [k]: !q[k] }))}" class="cb-chip${q[k] ? " on" : ""}"${q[k] ? ' aria-current="true"' : ""}>${label} <small>${b.chips[k]}</small></a>`
       : "";
   const any = narrowed(q);
-  const count = `<p class="cb-n"><b>${b.total.toLocaleString("en-CA")}</b> ${b.total === 1 ? "clip" : "clips"}${q.day ? `, cut ${esc(dayWords(q.day))}` : ""}${any ? ` <a href="${esc(boardHref({ ...q, q: "", from: "", len: "", when: "", day: "", to: "", on: [], off: [], nowhere: false, good: false, talk: false }))}" class="ulink">Clear</a>` : ""}</p>`;
-  const chips = `<div class="cb-chips">${count}${on("social") ? chip("nowhere", "Posted nowhere yet") : ""}${chip("good", `Scored ${GOOD} and up`)}${chip("talk", "Worth a commentary")}</div>`;
+  const count = `<p class="cb-n"><b>${b.total.toLocaleString("en-CA")}</b> ${b.total === 1 ? "clip" : "clips"}${q.day ? `, cut ${esc(dayWords(q.day))}` : ""}${any ? ` <a href="${esc(boardHref({ ...q, ...EVERYTHING }))}" class="ulink">Clear</a>` : ""}</p>`;
+  const wait = q.stage === "wait";
+  const chips = `<div class="cb-chips">${count}${held(q)}${on("social") && !wait ? chip("nowhere", "Posted nowhere yet") : ""}${chip("good", `Scored ${GOOD} and up`)}${chip("talk", "Worth a commentary")}</div>`;
   // Newest first and by the day recorded are read by the day; the rest is one
   // ranking.
   const today = ottawaDay(now);
   const dayOf = (r: ClipRow) => {
-    if (q.sort === "recorded") return r.day;
+    if (q.sort === "recorded" || q.sort === "earliest" || waits(r)) return r.day;
     const at = cutMoment(r);
     return at ? ottawaDay(at) : r.day;
   };
-  const nameOf = (d: string) =>
-    d === today
-      ? "Today"
-      : d === dayBefore(today)
-        ? "Yesterday"
-        : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            timeZone: "UTC",
-          });
-  const byDay = q.sort === "" || q.sort === "recorded";
+  const recorded = q.sort === "recorded" || q.sort === "earliest";
+  const byDay = recorded || q.sort === "" || q.sort === "old";
   const groups: Array<{ name: string; rows: ClipRow[] }> = [];
   for (const r of b.rows) {
-    const name = byDay ? nameOf(dayOf(r)) : "";
+    const d = dayOf(r);
+    const name = byDay
+      ? recorded || wait
+        ? `Recorded ${dayName(d, today).replace(/^(To|Yester)day$/, (x) => x.toLowerCase())}`
+        : dayName(d, today)
+      : "";
     const g = groups.at(-1);
     if (g && g.name === name) g.rows.push(r);
     else groups.push({ name, rows: [r] });
   }
-  const one = q.view === "wall" ? wallCard : listRow;
+  const one = wait ? waitRow : q.view === "wall" ? wallCard : listRow;
   const list = groups
     .map(
       (g) =>
-        `${g.name ? `<h2 class="cb-g">${q.sort === "recorded" ? "Recorded " : ""}${esc(q.sort === "recorded" ? g.name.replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase()) : g.name)}</h2>` : ""}<ol class="${q.view === "wall" ? "cb-wall" : "cb-l"}">${g.rows.map((r) => one(r, a, now)).join("")}</ol>`,
+        `${g.name ? `<h2 class="cb-g">${esc(g.name)}</h2>` : ""}<ol class="${q.view === "wall" && !wait ? "cb-wall" : "cb-l"}">${g.rows.map((r) => one(r, a, now)).join("")}</ol>`,
     )
     .join("");
   const none = `<div class="cb-none"><h2>No clips here</h2><p>${q.q ? `Nothing with “${esc(q.q)}” in its title, its people or what was said${any && (q.on.length || q.off.length || q.day || q.from || q.len || q.when) ? ", with these filters" : ""}.` : any ? "No clip fits every filter you have on." : "Nothing has been cut yet."}</p>${any ? '<a href="/admin/clips" class="btn">Show every clip</a>' : ""}</div>`;
@@ -418,10 +537,10 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
     b.total > b.rows.length
       ? `<p class="cb-more"><a href="${esc(boardHref(q, { n: q.n + STEP }))}#c-${b.rows.at(-1)?.id ?? ""}" class="btn">Show ${Math.min(STEP, b.total - b.rows.length)} more</a><span>${b.rows.length} of ${b.total.toLocaleString("en-CA")}</span></p>`
       : "";
-  const cols = on("social") ? b.places.length : 0;
+  const cols = on("social") && !wait ? b.places.length : 0;
   const body = `<header class="cb-h"><div><h1>Clips</h1><p>${a.stand}</p></div><a href="/admin/clips/library#find" class="btn">Find a moment you saw</a></header>${clipsTabs("clips")}${note}
-${bar}${strip(a, now)}${chips}${!any && !q.sort ? a.waiting : ""}
-<div class="cb ${q.view}" style="--cols:${cols}">${cols ? `<div class="cb-top"><span class="cb-tip">Press a logo: posted there, not posted there yet, all</span><div class="cb-cs">${heads(a)}</div></div>` : ""}${b.rows.length ? list : none}</div>${more}<script>${SCRIPT}</script>`;
+${bar}${wait ? "" : strip(a, now)}${chips}${wait ? '<p class="cb-tell">Every half hour the next three are cut: newest recordings first, then the best.</p>' : any ? "" : waiting(a)}
+<div class="cb ${wait ? "list" : q.view}" style="--cols:${cols}"><div class="cb-top">${sorts(q)}${cols ? `<div class="cb-cs">${heads(a)}</div>` : ""}</div>${b.rows.length ? list : none}</div>${more}<script>${SCRIPT}</script>`;
   return shell({
     title: "Clips",
     description: "Every clip, and where each one has gone.",
