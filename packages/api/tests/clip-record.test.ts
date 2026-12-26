@@ -22,6 +22,7 @@ import {
   recordOf,
   showRecord,
   titleOf,
+  waitingToRead,
 } from "../src/clips/record";
 import { resetShelf, setClipCards } from "../src/clips/shelf";
 import type { Env } from "../src/env";
@@ -247,10 +248,12 @@ describe("on the clip's page", () => {
     expect(made.ok).toBe(true);
     let k = await recordOf(env, ID);
     expect(k?.shown).toBe(false);
+    expect(await waitingToRead(env)).toEqual([ID]);
     const admin = renderClipAdmin(await row(), { ...args, record: k });
     expect(admin).toContain("Read it on the page");
     expect(admin).toContain("Put it on the page");
     await showRecord(env, ID, true);
+    expect(await waitingToRead(env)).toEqual([]);
     k = await recordOf(env, ID);
     const html = renderClip(await row(), { record: k?.record ?? null });
     expect(html).toContain("The claims, and what the sources show");

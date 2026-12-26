@@ -2075,6 +2075,25 @@ app.post("/clips/record", async (c) => {
   });
   return c.json({ ok: true, already: j.already });
 });
+// Put lookups that have been read on the clips' public pages, or take them off
+// (`off=1`), when he asks for it here in place of pressing the button on each.
+// GET names the ones waiting.
+app.get("/clips/record/show", async (c) => {
+  const { waitingToRead } = await import("../clips/record.ts");
+  return c.json({ ok: true, waiting: await waitingToRead(c.env) });
+});
+app.post("/clips/record/show", async (c) => {
+  const { recordOf, showRecord } = await import("../clips/record.ts");
+  const on = c.req.query("off") !== "1";
+  const ids = (c.req.query("ids") ?? "").split(",").filter((x) => /^[a-f0-9]{16}$/.test(x));
+  const done: string[] = [];
+  for (const id of ids.slice(0, 60)) {
+    if (!(await recordOf(c.env, id))) continue;
+    await showRecord(c.env, id, on);
+    done.push(id);
+  }
+  return c.json({ ok: true, on, done });
+});
 // The best clips not looked behind yet: GET names them, POST files up to 40.
 // None of it is on the site until the author puts it there.
 app.on(["GET", "POST"], "/clips/record/best", async (c) => {

@@ -9,6 +9,13 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Lookups can be put on the site from a session** (2026-12-26, the author:
+  "why do i have to press a button put it on the page cant you just put them
+  live"; `GET/POST /v1/admin/clips/record/show?ids=`, `off=1` takes them off;
+  `waitingToRead` in `src/clips/record.ts`). For lookups that have been read
+  through first. The button in Admin works as before, and nothing puts itself on
+  the site.
+
 - **Lookups in batches, and one place to read them** (2026-12-26, the author, on
   $50 of credits that lapse on 29 December: "you can use that";
   `bestToLookUp`, `nextToRead` in `src/clips/record.ts`, `readingBar` in

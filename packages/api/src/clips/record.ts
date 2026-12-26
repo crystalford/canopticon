@@ -791,21 +791,26 @@ export async function bestToLookUp(env: Env, n: number, days = 45): Promise<Clip
     .slice(0, n);
 }
 
+/** Lookups not on their clip's page yet, best first. */
+export const waitingToRead = async (env: Env): Promise<string[]> =>
+  (
+    await all<{ id: string }>(
+      env.DB,
+      `SELECT k.clip_id AS id FROM clip_records k JOIN clip_moments m ON m.id = k.clip_id
+      WHERE k.shown = 0 AND m.public = 1
+      ORDER BY COALESCE(m.post_score, 0) + COALESCE(m.post_timing, 0) DESC, m.day DESC, k.clip_id`,
+    ).catch(() => [])
+  ).map((r) => r.id);
+
 /** The one to read after this one, best first, and how many are left. */
 export async function nextToRead(
   env: Env,
   id: string,
 ): Promise<{ next: string | null; left: number }> {
-  const rows = await all<{ id: string }>(
-    env.DB,
-    `SELECT k.clip_id AS id FROM clip_records k JOIN clip_moments m ON m.id = k.clip_id
-      WHERE k.shown = 0 AND m.public = 1
-      ORDER BY COALESCE(m.post_score, 0) + COALESCE(m.post_timing, 0) DESC, m.day DESC, k.clip_id`,
-  ).catch(() => []);
-  const at = rows.findIndex((r) => r.id === id);
-  const others = rows.filter((r) => r.id !== id);
+  const ids = await waitingToRead(env);
+  const others = ids.filter((x) => x !== id);
   // On from where he is, and round to the start.
-  return { next: (rows[at + 1] ?? others[0])?.id ?? null, left: others.length };
+  return { next: ids[ids.indexOf(id) + 1] ?? others[0] ?? null, left: others.length };
 }
 
 /** Put it on the clip's public page, or take it off. */
