@@ -23,6 +23,10 @@ export const RECORDS_CSS = `
 .rc-sum { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
 .rc-sum h2 { margin: 0; font-size: var(--t-lg, 1.25rem); font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
 .rc-sum p { margin: 0; font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rc-send { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--hair); }
+.rc-send h3, .rc-make > h3 { margin: 0 0 6px; font-size: var(--t-md); font-weight: 600; }
+.rc-make > h3 { margin: 22px 0 10px; padding-top: 16px; border-top: 1px solid var(--hair); }
+.rc-send textarea { display: block; width: 100%; box-sizing: border-box; margin: 10px 0 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; font: inherit; font-size: var(--t-ui); line-height: 1.5; color: var(--ink); background: var(--paper); }
 .rc-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); overflow: hidden; }
 .rc-list.in { border-radius: 10px; margin-bottom: 14px; }
 .rc-list li + li { border-top: 1px solid var(--hair); }

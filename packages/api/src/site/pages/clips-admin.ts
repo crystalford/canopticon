@@ -90,6 +90,8 @@ export interface ClipsAdminArgs {
   youtube3?: string | null;
   /** More networks connected directly (clips/social.ts). */
   networks?: Partial<Record<Network, string>>;
+  /** The story a clip was cut for. */
+  story?: { slug: string; title: string } | null;
   /** Autopilot posts the best clips by itself. */
   autopilot?: boolean;
   /** What goes out next in each lane, and today's counts against the limits. */
@@ -1409,7 +1411,7 @@ ${
               title: "Write a piece from it",
               about: "Starts a chat that is given the clip",
             },
-            `<p class="cl-p">Claude finds what this moment is about, checks its claims against what is on file, and shows you the points before it writes.</p><form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn primary">Start the chat</button></form>`,
+            `<p class="cl-p">Claude finds what this moment is about, checks its claims against what is on file, and shows you the points before it writes.</p>${a.story ? `<form method="post" action="/op/chat/start"><input type="hidden" name="story" value="${esc(a.story.slug)}"><input type="hidden" name="text" value="${esc(`Write a piece. ${storySeed(r)}`)}"><button type="submit" class="btn primary">Start the chat</button></form>` : `<form method="post" action="/op/admin/start"><input type="hidden" name="kind" value="article"><input type="hidden" name="text" value="${esc(storySeed(r))}"><button type="submit" class="btn primary">Start the chat</button></form>`}`,
           ),
         ]
       : []),
@@ -1468,7 +1470,7 @@ ${
     ),
   ];
   const body = `${on("clips") ? '<p class="up-back"><a href="/admin/clips">Clip desk</a></p>' : ""}
-<div class="cqd-h"><h1>${esc(clipHeadline(r))}</h1><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key ? `<p class="cqd-links"><a href="/clips/${r.id}" class="ulink">The clip's page on the site</a></p>` : ""}</div>${note}
+<div class="cqd-h"><h1>${esc(clipHeadline(r))}</h1><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key || a.story ? `<p class="cqd-links">${r.clip_key ? `<a href="/clips/${r.id}" class="ulink">The clip's page on the site</a>` : ""}${a.story ? ` <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">For the story: ${esc(a.story.title)}</a>` : ""}</p>` : ""}</div>${note}
 ${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
 ${videos}
 ${dl}${rowGroup("Send it out", [send, tall].filter(Boolean))}${rowGroup("Make something from it", make)}${rowGroup("About it", about)}<script>${OPEN_AT_HASH}</script>`;

@@ -155,7 +155,7 @@ export async function refreshUploads(env: Env, force = false): Promise<void> {
       if (written) setStoryPieces(written);
       // The stories started in Admin that are on the site.
       const begun = await publicStories(env, userId).catch(() => null);
-      if (begun) setStartedStories(begun.own, begun.named);
+      if (begun) setStartedStories(begun.own, begun.named, begun.cut);
       loaded = true;
       if (started === generation) fetchedAt = Date.now();
     } catch {

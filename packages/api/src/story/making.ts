@@ -93,20 +93,28 @@ type Rec = {
   kind: string | null;
   status: string;
   plan: string | null;
+  out_id: string | null;
+  live: number;
   at: string;
   headline: string | null;
 };
 
-async function recorded(env: Env): Promise<Making[]> {
+/** What has been recorded, or is to be: everything not finished, or, over some
+ *  clips, all of it. */
+async function recorded(env: Env, over?: string[]): Promise<Making[]> {
+  const ids = over?.slice(0, 80) ?? [];
+  if (over && !ids.length) return [];
   const rows = await all<Rec>(
     env.DB,
-    `SELECT r.id, r.clip_id, r.kind, r.status, r.plan, COALESCE(r.updated_at, r.created_at) AS at, c.headline
+    `SELECT r.id, r.clip_id, r.kind, r.status, r.plan, r.out_id, COALESCE(o.public, 0) AS live,
+            COALESCE(r.updated_at, r.created_at) AS at, c.headline
        FROM clip_commentaries r
        LEFT JOIN clip_moments c ON c.id = r.clip_id
        LEFT JOIN clip_moments o ON o.id = r.out_id
       WHERE COALESCE(r.kind, 'commentary') != 'practice' AND r.clip_id NOT LIKE 'practice:%'
-        AND (r.status != 'done' OR (o.id IS NOT NULL AND COALESCE(o.public, 0) = 0))
+        AND ${over ? `r.clip_id IN (${ids.map(() => "?").join(",")})` : "(r.status != 'done' OR (o.id IS NOT NULL AND COALESCE(o.public, 0) = 0))"}
       ORDER BY at DESC LIMIT 60`,
+    ids,
   );
   return rows.flatMap((r) => {
     const kind =
@@ -116,13 +124,18 @@ async function recorded(env: Env): Promise<Making[]> {
     try {
       title = JSON.parse(r.plan ?? "{}").title ?? "";
     } catch {}
-    const [state, yours] = RECORDED[r.status] ?? [r.status, false];
+    const [state, yours] = r.live
+      ? (["on the site", false] as const)
+      : (RECORDED[r.status] ?? ([r.status, false] as const));
     return [
       {
+        // Made, it is a video of its own, with its own page to send it from.
         href:
-          kind === "Essay"
-            ? `/admin/clips/essays/${r.id}`
-            : `/admin/clips/${r.clip_id}/${kind === "News package" ? "package" : "record"}/${r.id}`,
+          over && r.status === "done" && r.out_id
+            ? `/admin/clips/${r.out_id}`
+            : kind === "Essay"
+              ? `/admin/clips/essays/${r.id}`
+              : `/admin/clips/${r.clip_id}/${kind === "News package" ? "package" : "record"}/${r.id}`,
         title: title || r.headline || (kind === "Essay" ? "A video essay" : "A clip"),
         kind: kind as MakingKind,
         state,
@@ -132,6 +145,9 @@ async function recorded(env: Env): Promise<Making[]> {
     ];
   });
 }
+
+/** Everything recorded over these clips, finished or not. */
+export const recordedOn = (env: Env, clips: string[]) => recorded(env, clips);
 
 export async function making(env: Env, userId: string | null): Promise<Making[]> {
   const parts = await Promise.all([

@@ -4201,6 +4201,9 @@ app.get("/story", async (c) => {
       newest: d.video.rows.slice(0, 12).map((h) => `${h.day} ${h.source}: ${h.text.slice(0, 140)}`),
     },
     clips: d.clips && { count: d.clips.length, live: d.clips.filter((x) => x.public).length },
+    cutting: d.cutting.map((j) => j.status),
+    recorded: d.recorded.length,
+    cards: d.cards.length,
   });
 });
 

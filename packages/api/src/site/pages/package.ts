@@ -86,7 +86,9 @@ export function renderPackage(
   const action =
     r.status === "done" && r.out_id
       ? `<a href="/admin/clips/${r.out_id}" class="btn primary">Open the ${noun}</a>`
-      : `<a href="#rec" class="btn primary">Record</a>`;
+      : r.status === "recorded" || r.status === "rendering"
+        ? ""
+        : `<a href="#rec" class="btn primary">Record</a>`;
   const crumb =
     s.kind === "clip"
       ? { clipId: s.clip.id, clipTitle: clipHeadline(s.clip) }

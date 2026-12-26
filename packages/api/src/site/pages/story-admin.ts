@@ -8,6 +8,7 @@ import { on } from "../../addons/state";
 import { clipHeadline, dayWords } from "../../clips/data";
 import { searchedWords } from "../../clips/said";
 import { runTime } from "../../clips/shelf";
+import type { VideoHit } from "../../find/all";
 import type { Found } from "../../records/store";
 import type { FollowName, House, Video } from "../../story/find";
 import { LIST, looksIn } from "../../story/find";
@@ -19,8 +20,8 @@ import { esc, shell } from "../layout";
 import { longDate } from "../theme";
 import { adminFrame, adminHead } from "./admin-frame";
 import { SCRIPT, box } from "./chat";
-import { houseRow, moneyRow, row, videoRow } from "./find";
-import { money } from "./records";
+import { cutButton, findButton, houseRow, moneyRow, row, videoRow } from "./find";
+import { money, recordHref } from "./records";
 import { marked } from "./said";
 
 const n = (x: number) => x.toLocaleString("en-CA");
@@ -157,6 +158,17 @@ function gathered(d: StoryDesk): string {
 /** How many of what was made are listed before the rest is folded away. */
 const SHOWN = 5;
 
+/** What could be made from what is gathered, for a story with nothing made. */
+function ways(d: StoryDesk): string {
+  const to = (part: string, text: string) =>
+    `<a href="${at(d.story, part)}" class="ulink">${text}</a>`;
+  const can = [
+    on("clips") && d.video?.count ? to("video", "cut a clip from a recording") : "",
+    on("cards") && d.money?.count ? to("money", "make a card from a payment") : "",
+  ].filter(Boolean);
+  return can.length ? ` You can ${can.join(" or ")}, or ask for a piece below.` : "";
+}
+
 function made(d: StoryDesk): string {
   type Made = { day: string; html: string };
   const out: Made[] = [];
@@ -185,10 +197,41 @@ function made(d: StoryDesk): string {
     if (going) open.push(html);
     else out.push({ day, html });
   }
+  // A piece opens where it is sent out from; that page leads to the site.
   for (const p of d.pieces)
     out.push({
       day: p.date ?? "",
-      html: line(p.route, p.title, `${esc(p.type)}, ${esc(longDate(p.date ?? ""))}`, "Live"),
+      html: line(
+        `/admin/published/piece?at=${encodeURIComponent(p.route)}`,
+        p.title,
+        `${esc(p.type)}, ${esc(longDate(p.date ?? ""))}`,
+        "Live",
+      ),
+    });
+  for (const j of d.cutting) {
+    const failed = j.status === "failed";
+    open.unshift(
+      `<div class="stp-row"><span class="stp-b"><b>${esc(failed ? "A clip could not be cut" : "A clip is being cut")}</b><span>${esc(failed ? (j.line ?? "Press Cut it again.") : j.stage || "It takes a few minutes. Open this page again to see it.")}</span></span></div>`,
+    );
+  }
+  for (const m of d.recorded) {
+    const html = line(
+      m.href,
+      m.title,
+      esc(`${m.kind}, ${m.state}`),
+      m.state === "on the site" ? "Live" : m.yours ? "Ready for you" : "Working now",
+    );
+    if (m.state === "on the site") out.push({ day: m.at.slice(0, 10), html });
+    else open.push(html);
+  }
+  for (const c of d.cards)
+    out.push({
+      day: c.updatedAt.slice(0, 10),
+      html: line(
+        `${recordHref(c.org, c.ref, d.story.slug)}#card`,
+        `${money(c.record.value)} to ${c.record.recipient || "a recipient not named"}`,
+        `Record card, ${esc(longDate(c.updatedAt.slice(0, 10)))}`,
+      ),
     });
   for (const c of d.clips ?? []) {
     const len = c.clip_start != null && c.clip_end != null ? c.clip_end - c.clip_start : 0;
@@ -207,7 +250,7 @@ function made(d: StoryDesk): string {
   const rest = all.slice(SHOWN);
   const clips =
     d.clips === null ? `<p class="stp-row off">Your clips could not be read just now.</p>` : "";
-  return `<section class="adm-card stp-s" aria-labelledby="stp-m"><h2 id="stp-m">Made</h2>${all.slice(0, SHOWN).join("") || (clips ? "" : '<p class="stp-row off">Nothing made from it yet.</p>')}${clips}${rest.length ? `<details class="stp-more"><summary>${n(rest.length)} more</summary>${rest.join("")}</details>` : ""}</section>`;
+  return `<section class="adm-card stp-s" aria-labelledby="stp-m"><h2 id="stp-m">Made</h2>${all.slice(0, SHOWN).join("") || (clips ? "" : `<p class="stp-row off">Nothing made from it yet.${ways(d)}</p>`)}${clips}${rest.length ? `<details class="stp-more"><summary>${n(rest.length)} more</summary>${rest.join("")}</details>` : ""}</section>`;
 }
 
 const act = (s: MyStory, to: "close" | "open" | "show" | "hide", label: string) =>
@@ -298,6 +341,8 @@ export function renderStoryList(a: {
   /** The one name the list is narrowed to. */
   name: string;
   list: StoryList;
+  /** The kept moments on video, with the clip already cut over each. */
+  moments?: Map<string, VideoHit>;
   error?: string | undefined;
   done?: string | undefined;
 }): string {
@@ -306,6 +351,22 @@ export function renderStoryList(a: {
   const keep = (kind: KeepKind, ref: string) => {
     const on = has.has(`${kind}-${ref}`);
     return `<form method="post" action="/op/stories/${esc(s.slug)}/keep" id="k-${esc(encodeURIComponent(`${kind}-${ref}`))}"><input type="hidden" name="kind" value="${kind}"><input type="hidden" name="ref" value="${esc(ref)}"><input type="hidden" name="from" value="${list.part}"><input type="hidden" name="name" value="${esc(name)}">${on ? '<input type="hidden" name="drop" value="1">' : ""}<button type="submit" class="btn sm${on ? " kept" : ""}"${on ? ' title="Press to let it go"' : ""}>${on ? "Kept" : "Keep"}</button></form>`;
+  };
+  const cardFrom = (ref: string) => {
+    const [org = "", ...rest] = ref.split("|");
+    return on("cards")
+      ? `<a href="${esc(recordHref(org, rest.join("|"), s.slug))}#card" class="btn sm">Make a card</a>`
+      : "";
+  };
+  // What can be made of a kept thing is offered beside it.
+  const makeOf = (x: Kept) => {
+    if (x.kind === "money") return cardFrom(x.ref);
+    const m = a.moments?.get(x.ref);
+    return x.kind === "video" && m
+      ? cutButton(m, name, back)
+      : x.kind === "house" && !/said in French/.test(x.about)
+        ? findButton(x.ref, name, back)
+        : "";
   };
   const words = searchedWords(
     (name ? a.names.filter((x) => x.name === name) : a.names)
@@ -333,7 +394,9 @@ export function renderStoryList(a: {
         ? card(
             `${many(f.count, "agreement")}, ${money(f.total)}`,
             f.more ? `The ${f.rows.length} largest` : "",
-            f.rows.map((r) => moneyRow(r, keep("money", moneyRef(r)))),
+            f.rows.map((r) =>
+              moneyRow(r, `${keep("money", moneyRef(r))}${cardFrom(moneyRef(r))}`, s.slug),
+            ),
           )
         : none;
   } else if (list.part === "house") {
@@ -399,7 +462,7 @@ export function renderStoryList(a: {
                   return row(
                     text,
                     `${esc(x.about.replace(/\d{4}-\d{2}-\d{2}/g, longDate))}.${x.href ? ` <a href="${esc(x.href)}" class="ulink"${x.href.startsWith("/") ? "" : ' rel="noopener"'}>${k === "money" ? "The record" : k === "house" ? "Read it in Hansard" : "Full recording"}</a>` : ""}`,
-                    keep(k, x.ref),
+                    `${keep(k, x.ref)}${makeOf(x)}`,
                     k === "money" ? "" : "said",
                   );
                 }),

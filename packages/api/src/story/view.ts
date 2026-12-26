@@ -3,8 +3,10 @@
 
 import { on } from "../addons/state";
 import type { ClipRow } from "../clips/data";
+import { type Job, cutsFor } from "../clips/jobs";
 import type { Env } from "../env";
 import { inTime } from "../find/all";
+import { type RecordCard, listCards } from "../records/cards";
 import { type Found, sourceUrl } from "../records/store";
 import { type Story, allArticles, libraryItems, storyFile } from "../site/content/store";
 import type { Entry } from "../site/pages/entry";
@@ -18,8 +20,9 @@ import {
   saidOnVideo,
   storyClips,
 } from "./find";
+import { type Making, recordedOn } from "./making";
 import type { MyStory } from "./own";
-import { type Kept, type StoryWork, storyStore, storyWork } from "./store";
+import { type Kept, type StoryWork, moneyRef, storyStore, storyWork } from "./store";
 
 const SITE = "https://canopticon.com";
 
@@ -59,6 +62,12 @@ export interface StoryDesk {
   house: House | null;
   video: Video | null;
   clips: ClipRow[] | null;
+  /** What is being cut for it now, or failed in the last day. */
+  cutting: Job[];
+  /** Commentary, packages and the rest recorded over its clips. */
+  recorded: Making[];
+  /** The cards drawn from its payments. */
+  cards: RecordCard[];
 }
 
 export async function storyDesk(
@@ -71,15 +80,41 @@ export async function storyDesk(
   const [items, work] = await Promise.all([
     userId
       ? storyStore(env, userId, story).items()
-      : Promise.resolve({ kept: [] as Kept[], names: story.follow ?? [] }),
+      : Promise.resolve({
+          kept: [] as Kept[],
+          names: story.follow ?? [],
+          clips: [] as string[],
+          cards: [] as string[],
+        }),
     userId ? storyWork(env, userId, story.slug) : Promise.resolve([] as StoryWork[]),
   ]);
   const { names, kept } = items;
-  const [money, house, video, clips] = await Promise.all([
+  const [money, house, video, clips, cutting, cards] = await Promise.all([
     on("payments") ? inTime(paidTo(env, names)) : null,
     on("hansard") ? inTime(saidInHouse(env, names, last, 1, story.from)) : null,
     on("recordings") ? inTime(saidOnVideo(env, names, last, story.from)) : null,
-    inTime(storyClips(env, story.clips, story.pieces)),
+    inTime(
+      storyClips(
+        env,
+        story.clips,
+        story.pieces,
+        items.clips,
+        kept.filter((k) => k.kind === "video").map((k) => k.ref),
+      ),
+    ),
+    on("clips") ? cutsFor(env, story.slug).catch(() => []) : [],
+    on("cards") ? listCards(env.DB, 200) : [],
+  ]);
+  const recorded = clips?.length
+    ? await recordedOn(
+        env,
+        clips.map((c) => c.id),
+      ).catch(() => [])
+    : [];
+  // A card belongs to the story it was made from, or whose payment is kept.
+  const paid = new Set([
+    ...items.cards,
+    ...kept.filter((k) => k.kind === "money").map((k) => k.ref),
   ]);
   return {
     story,
@@ -94,6 +129,9 @@ export async function storyDesk(
     house,
     video,
     clips,
+    cutting,
+    recorded,
+    cards: cards.filter((c) => paid.has(moneyRef(c))),
   };
 }
 

@@ -111,6 +111,6 @@ export function studioResult(a: {
   if (a.status === "failed")
     return `<div class="st-empty bad"><p>${esc(a.error ?? "It could not be made.")}</p><form method="post" action="/op/admin/clips/commentary/render"><input type="hidden" name="cid" value="${a.cid}"><button type="submit" class="btn primary">Try making it again</button></form></div>`;
   if (a.status === "recorded" || a.status === "rendering")
-    return `<div class="st-empty busy"><p>The ${esc(a.noun)} is being made from your recording. It takes a few minutes, and carries on if you leave; the bar in the side column shows how far it has got.</p></div>`;
+    return `<div class="st-empty busy"><p>The ${esc(a.noun)} is being made from your recording. It takes a few minutes and carries on if you leave this page.</p></div>`;
   return `<div class="st-empty"><p>Once you record, the ${esc(a.noun)} is made here, wide for the site and X and tall for TikTok and Shorts.</p></div>`;
 }

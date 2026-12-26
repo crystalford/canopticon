@@ -4,7 +4,7 @@
 // pieces. The /stories pages, their Markdown and a piece's "In the story" line
 // all read this.
 
-import { type ClipCard, clipsFor, clipsOfStory } from "../clips/shelf";
+import { type ClipCard, clipsById, clipsFor, clipsOfStory } from "../clips/shelf";
 import {
   type Story,
   checkedArticles,
@@ -36,6 +36,7 @@ export function storyView(story: Story): StoryView {
   const seen = new Map<string, ClipCard>();
   for (const c of [
     ...story.clips.flatMap(clipsOfStory),
+    ...clipsById(story.cut ?? []),
     ...story.pieces.flatMap((p) => clipsFor(`/articles/${p}`)),
   ])
     seen.set(c.id, c);

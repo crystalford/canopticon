@@ -366,10 +366,27 @@ app.post("/admin/practice/:cid{[a-f0-9]{16}}/finish", async (c) => {
 
 /** Where a button pressed on a list goes back to: the one search, or one of a
  *  story's lists ("story:car-industry:house"). Ends ready for "&done=". */
+const STORY_LIST = /^story:([a-z0-9-]+):(house|video|kept|search)$/;
 function listBack(back: unknown, q: string, or: string): string {
-  const s = /^story:([a-z0-9-]+):(house|video)$/.exec(String(back ?? ""));
-  if (s) return `/admin/stories/${s[1]}/${s[2]}?name=${encodeURIComponent(q)}`;
+  const s = STORY_LIST.exec(String(back ?? ""));
+  if (s)
+    return s[2] === "search"
+      ? `/admin/search?q=${encodeURIComponent(q)}&for=${s[1]}`
+      : `/admin/stories/${s[1]}/${s[2]}?name=${encodeURIComponent(q)}`;
   return back === "search" ? `/admin/search?q=${encodeURIComponent(q)}` : or;
+}
+
+/** The story a cut was asked for from, when it is one of his. */
+async function storyAsking(
+  env: Env,
+  back: unknown,
+): Promise<{ slug: string; title: string; user: string } | null> {
+  const slug = STORY_LIST.exec(String(back ?? ""))?.[1];
+  const user = slug ? await resolveOperatorId(env.DB).catch(() => null) : null;
+  if (!slug || !user) return null;
+  const { followed } = await import("../../story/own");
+  const s = await followed(env, user, slug).catch(() => null);
+  return s ? { slug: s.slug, title: s.title, user } : null;
 }
 
 // A stretch found in the footage library, cut as a clip of its own.
@@ -382,18 +399,19 @@ app.post("/admin/clips/library/cut", async (c) => {
   const page = listBack(b.back, q, `/admin/clips/library?q=${encodeURIComponent(q)}`);
   if (!/^[a-z0-9]+:[\w:.-]+$/.test(source) || !(to > from) || to - from > 300)
     return c.redirect(`${page}&error=${encodeURIComponent("That stretch cannot be cut.")}`, 303);
+  const story = await storyAsking(c.env, b.back);
   const j = await enqueue(
     c.env,
     "stretch",
     `${source}@${Math.round(from)}`,
     "Cutting a stretch from the library",
     {
-      args: { source, from, to },
-      page: "/admin/clips",
+      args: { source, from, to, ...(story ? { story } : {}) },
+      page: story ? `/admin/stories/${story.slug}?show=made` : "/admin/clips",
     },
   );
   return c.redirect(
-    `${page}&done=${encodeURIComponent(j.already ? "That stretch is already being cut." : `Cutting it. It shows on the Clips page when it is done.${LEAVE}`)}`,
+    `${page}&done=${encodeURIComponent(j.already ? "That stretch is already being cut." : story ? "Cutting it. It shows under Made in this story when it is done, in a few minutes." : "Cutting it. It shows on the Clip desk when it is done.")}`,
     303,
   );
 });
@@ -424,7 +442,7 @@ app.post("/admin/clips/find", async (c) => {
     expect: link ? 300 : 90,
   });
   return c.redirect(
-    `${page}?done=${encodeURIComponent(j.already ? "Already looking for that." : `Looking for it, reading the recording first if it has not been read. The clip shows on the Clips page when it is cut.${LEAVE}`)}`,
+    `${page}?done=${encodeURIComponent(j.already ? "Already looking for that." : "Looking for it, reading the recording first if it has not been read. The clip shows on the Clip desk when it is cut.")}`,
     303,
   );
 });
@@ -437,12 +455,13 @@ app.post("/admin/clips/library/hansard", async (c) => {
   const page = listBack(b.back, q, `/admin/clips/library?in=hansard&q=${encodeURIComponent(q)}`);
   if (!/^\d+$/.test(item))
     return c.redirect(`${page}&error=${encodeURIComponent("That answer cannot be found.")}`, 303);
+  const story = await storyAsking(c.env, b.back);
   const j = await enqueue(c.env, "hansard", item, "Finding a Hansard answer's video", {
-    args: { item },
-    page: "/admin/clips",
+    args: { item, ...(story ? { story } : {}) },
+    page: story ? `/admin/stories/${story.slug}?show=made` : "/admin/clips",
   });
   return c.redirect(
-    `${page}&done=${encodeURIComponent(j.already ? "That one is already being found." : `Finding it on ParlVU and cutting it. It shows on the Clips page when it is done.${LEAVE}`)}`,
+    `${page}&done=${encodeURIComponent(j.already ? "That one is already being found." : story ? "Finding it on ParlVU and cutting it. It shows under Made in this story when it is done." : "Finding it on ParlVU and cutting it. It shows on the Clip desk when it is done.")}`,
     303,
   );
 });
@@ -454,7 +473,7 @@ app.post("/admin/clips/thennow", async (c) => {
   const page = `/admin/clips/${encodeURIComponent(id)}`;
   const j = await enqueue(c.env, "thennow", id, "Looking for what they said before", { page });
   return c.redirect(
-    `${page}?done=${encodeURIComponent(j.already ? "Already looking." : `Looking in Hansard for what they said before. If one fits, the pair is cut and shows on the Clips page.${LEAVE}`)}`,
+    `${page}?done=${encodeURIComponent(j.already ? "Already looking." : "Looking in Hansard for what they said before. If one fits, the pair is cut and shows on the Clip desk.")}`,
     303,
   );
 });
