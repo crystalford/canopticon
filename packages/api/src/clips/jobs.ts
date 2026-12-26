@@ -373,13 +373,13 @@ async function runOne(
       const r = await pickAndCut(env, id, f);
       return { ok: r.ok, line: r.lines.join(" ") };
     }
-    case "commentary":
     case "picture": {
       // The Productions page (productions/productions.ts): stills for a shot.
       const { makePictures } = await import("../productions/productions");
       const a = JSON.parse(j.args ?? "{}") as { count?: number; change?: string };
       return makePictures(env, id, a);
     }
+    case "commentary":
     case "practice": {
       const r = await renderCommentary(env, id, f);
       return { ok: r.ok, line: r.line };
