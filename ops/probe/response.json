@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T04:34:59Z",
-  "run_id": "52057477897",
+  "requested_at": "2026-12-27T04:35:20Z",
+  "run_id": "52057517449",
   "method": "GET",
-  "path": "/v1/admin/videos/trial?id=121e38d5a67c4de0",
-  "status": 404,
-  "body": "{\n  \"ok\": false\n}"
+  "path": "/v1/admin/videos",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"videos\": [\n    [\n      \"121e38d5a67c4de0\",\n      \"draft\",\n      10\n    ],\n    [\n      \"d7f1d7e6efc34bcd\",\n      \"draft\",\n      8\n    ]\n  ]\n}"
 }
