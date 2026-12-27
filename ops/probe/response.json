@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T02:33:50Z",
-  "run_id": "52045018025",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=2da32dbd8f16442c",
+  "requested_at": "2026-12-27T02:34:23Z",
+  "run_id": "52045059467",
+  "method": "GET",
+  "path": "/v1/admin/videos",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Test: the cyberattack warnings.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"videos\": []\n}"
 }
