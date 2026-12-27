@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T03:07:29Z",
-  "run_id": "52048476943",
+  "requested_at": "2026-12-27T03:07:53Z",
+  "run_id": "52048517876",
   "method": "POST",
-  "path": "/v1/admin/videos",
+  "path": "/v1/admin/videos/stand-in?id=33aa9e02f5414f62&rec=3fb324f8a0904280",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"33aa9e02f5414f62\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true\n}"
 }
