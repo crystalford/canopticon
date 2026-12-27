@@ -3820,6 +3820,55 @@ app.post("/clips/montage", async (c) => {
     await openSlot(c.env, { hash: c.req.query("hash") ?? "", id: c.req.query("id") || undefined }),
   );
 });
+// The Montage maker (clips/montage-make.ts): start one, change one, make one,
+// and read how one stands. Never its unlisted address.
+app.post("/montages", async (c) => {
+  const M = await import("../clips/montage-make.ts");
+  const b = (await c.req.json().catch(() => ({}))) as import("../clips/montage-make.ts").Change;
+  const id = c.req.query("id");
+  if (id) return c.json({ id, ...(await M.saveMontage(c.env, id, b)) });
+  return c.json({ ok: true, ...(await M.newMontage(c.env, b)) });
+});
+app.post("/montages/make", async (c) => {
+  const M = await import("../clips/montage-make.ts");
+  const { enqueue } = await import("../clips/jobs.ts");
+  const r = await M.montageById(c.env, c.req.query("id") ?? "");
+  if (!r) return c.json({ ok: false, line: "No such montage." });
+  const j = await enqueue(c.env, "montage", r.id, "Making the montage", {
+    page: `/admin/montages/${r.id}`,
+  });
+  return c.json({ ok: true, already: j.already });
+});
+app.get("/montages", async (c) => {
+  const M = await import("../clips/montage-make.ts");
+  const id = c.req.query("id");
+  if (!id)
+    return c.json({
+      montages: (await M.montages(c.env)).map((r) => {
+        const p = M.planOf(r);
+        return { id: r.id, status: r.status, shots: p.shots.length, seconds: M.secondsOf(p) };
+      }),
+    });
+  const r = await M.montageById(c.env, id);
+  if (!r) return c.json({ ok: false }, 404);
+  const plan = M.planOf(r);
+  const { all: rows } = await import("../lib/d1.ts");
+  const jobs = await rows(
+    c.env.DB,
+    "SELECT status, stage, pct, line, started_at, finished_at FROM admin_jobs WHERE kind = 'montage' AND target = ? ORDER BY created_at DESC LIMIT 2",
+    [id],
+  );
+  return c.json({
+    ok: true,
+    status: r.status,
+    error: r.error,
+    out: r.out_id,
+    seconds: M.secondsOf(plan),
+    jobs,
+    checks: M.checksOn(plan),
+    ...(c.req.query("shots") === "1" ? { shots: plan.shots } : { shots: plan.shots.length }),
+  });
+});
 app.post("/clips/read", async (c) => {
   const { enqueue } = await import("../clips/jobs.ts");
   const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean).slice(0, 5);

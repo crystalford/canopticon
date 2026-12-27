@@ -212,6 +212,59 @@ export async function sourcesOfClips(
   return [...out.values()];
 }
 
+/** The montage as a clip of its own. One already there keeps its place on the
+ *  site or off it; a new one is where `onSite` says. */
+export async function keepMontage(
+  env: Env,
+  id: string,
+  meta: MontageMeta,
+  o: { sources: MontageSource[]; bytes: number; onSite: boolean },
+): Promise<void> {
+  const speakers = [
+    ...new Set(
+      meta.turns.map((t) => (t.speaker ?? "").replace(/\s*\([^)]*\)$/, "")).filter(Boolean),
+    ),
+  ].join(", ");
+  const words = meta.turns.map((t) => t.text).join(" ");
+  await run(
+    env.DB,
+    `INSERT INTO clip_sources (id, source, title, day, status, note) VALUES (?, 'montage', ?, ?, 'read', 'A finished montage')
+     ON CONFLICT(id) DO UPDATE SET title = excluded.title, day = excluded.day`,
+    [`montage:${id}`, meta.headline, meta.day],
+  );
+  await run(
+    env.DB,
+    `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, text, quote, score, status, public, kind,
+       clip_key, clip_bytes, clip_start, clip_end, vertical_key, vertical_s, headline, dek, background, post, turns, segments, story, cut_at, updated_at)
+     VALUES (?, ?, ?, 0, ?, ?, ?, NULL, 0, 'cut', ?, 'montage', ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+     ON CONFLICT(id) DO UPDATE SET day = excluded.day, end_s = excluded.end_s, speaker = excluded.speaker, text = excluded.text,
+       clip_bytes = excluded.clip_bytes, clip_end = excluded.clip_end, vertical_s = excluded.vertical_s, headline = excluded.headline,
+       dek = excluded.dek, background = excluded.background, post = excluded.post, turns = excluded.turns, segments = excluded.segments,
+       story = excluded.story, updated_at = CURRENT_TIMESTAMP`,
+    [
+      id,
+      `montage:${id}`,
+      meta.day,
+      meta.seconds,
+      speakers.slice(0, 1000),
+      words,
+      o.onSite ? 1 : 0,
+      fileKey(id, "wide"),
+      o.bytes,
+      meta.seconds,
+      fileKey(id, "tall"),
+      meta.seconds,
+      meta.headline,
+      meta.dek || null,
+      meta.background || null,
+      meta.post || null,
+      JSON.stringify(meta.turns),
+      JSON.stringify(o.sources),
+      meta.story || null,
+    ],
+  );
+}
+
 /** Close the uploads and make the clip, on the site. */
 export async function finishMontage(
   env: Env,
@@ -233,48 +286,7 @@ export async function finishMontage(
     if (f === "wide") bytes = done.size;
   }
   await env.FILES.put(`clips/${id}.jpg`, picture, { httpMetadata: { contentType: "image/jpeg" } });
-  const speakers = [
-    ...new Set(
-      meta.turns.map((t) => (t.speaker ?? "").replace(/\s*\([^)]*\)$/, "")).filter(Boolean),
-    ),
-  ].join(", ");
-  const words = meta.turns.map((t) => t.text).join(" ");
-  await run(
-    env.DB,
-    `INSERT INTO clip_sources (id, source, title, day, status, note) VALUES (?, 'montage', ?, ?, 'read', 'A finished montage')
-     ON CONFLICT(id) DO UPDATE SET title = excluded.title, day = excluded.day`,
-    [`montage:${id}`, meta.headline, meta.day],
-  );
-  await run(
-    env.DB,
-    `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, text, quote, score, status, public, kind,
-       clip_key, clip_bytes, clip_start, clip_end, vertical_key, vertical_s, headline, dek, background, post, turns, segments, story, cut_at, updated_at)
-     VALUES (?, ?, ?, 0, ?, ?, ?, NULL, 0, 'cut', 1, 'montage', ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-     ON CONFLICT(id) DO UPDATE SET day = excluded.day, end_s = excluded.end_s, speaker = excluded.speaker, text = excluded.text,
-       clip_bytes = excluded.clip_bytes, clip_end = excluded.clip_end, vertical_s = excluded.vertical_s, headline = excluded.headline,
-       dek = excluded.dek, background = excluded.background, post = excluded.post, turns = excluded.turns, segments = excluded.segments,
-       story = excluded.story, updated_at = CURRENT_TIMESTAMP`,
-    [
-      id,
-      `montage:${id}`,
-      meta.day,
-      meta.seconds,
-      speakers.slice(0, 1000),
-      words,
-      fileKey(id, "wide"),
-      bytes,
-      meta.seconds,
-      fileKey(id, "tall"),
-      meta.seconds,
-      meta.headline,
-      meta.dek || null,
-      meta.background || null,
-      meta.post || null,
-      JSON.stringify(meta.turns),
-      JSON.stringify(sources),
-      meta.story || null,
-    ],
-  );
+  await keepMontage(env, id, meta, { sources, bytes, onSite: true });
   await env.FILES.delete(slotKey(id));
   return { ok: true, line: "On the site, with its wide and tall versions." };
 }

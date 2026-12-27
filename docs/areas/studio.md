@@ -9,6 +9,35 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The Montage maker** (2026-12-27, the author, after the G20 and Stellantis
+  montages were made for him in a session: "what have we learned from all this
+  that could make editing better, and like, to put these features in canopticon
+  so that canopticon can do these edits, like or if we connect with MCP"; shown
+  the four steps, he said "go ahead" to this one; `src/clips/montage-make.ts`,
+  `site/pages/montage-make.ts`, `operator/routes/montages.ts`,
+  `video-renderer/src/clip/montage.ts` and `src/montage/*.py`,
+  `tests/montage-make.test.ts`). **What it is**: short turns from many people on
+  one question, back to back, cut straight from the recordings (no clip is made
+  first), with the date line, a question and its answer in the corner, names,
+  captions, date cards and music, vertical and horizontal. It starts from a
+  question on Make a video; shots come from a search of the footage library.
+  **How it is kept**: a `clip_commentaries` row of kind `montage`; `plan` is the
+  whole edit. **How it is made** (job `montage`): each new shot is listened to,
+  so its start, end and captions sit on the words (the library's times can be
+  seconds out), and looked at, so the crop follows the speaker through each
+  change of camera (Workers AI's person finder, as in `closeup.ts`); each shot is
+  drawn to its own file in R2, named by a hash of what it holds, so a change
+  draws that shot and nothing else; then the shots are joined with the voices at
+  one level and the music under them. A long one runs over several job runs
+  (`more`). No Claude call. **The drawing** is the code the Stellantis montage was
+  made with, made general; the music is made note by note in `sound.py`, so there
+  is nothing to license. Nothing is written above 280 pixels on a tall frame.
+  **Checks** (`checksOn`): one person for over 10 seconds, the same person twice
+  in a row, the same words twice, a jump of over nine months with no date card, a
+  missing name. The result is a clip off the site, with no score, so nothing posts
+  it. Probes: `POST /v1/admin/montages[?id=]`, `/montages/make?id=`,
+  `GET /v1/admin/montages[?id=&shots=1]`. Next: search by question, and the same
+  tools for Claude through the private address.
 - **Make a video: Claude writes the whole script** (2026-12-26, the author: "it
   will actually make the entire script, so it will make a video that makes sense
   (transcribe the part of the clip to use, then write the script for me to

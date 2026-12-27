@@ -46,6 +46,7 @@ async function forward(
       "x-est-cost-cents",
       "x-duration-s",
       "x-removed-s",
+      "x-bytes",
     ]) {
       const v = res.headers.get(h);
       if (v) headers.set(h, v);
@@ -61,6 +62,9 @@ app.post("/clip/audio", (c) => forward(c as never, "/audio"));
 app.post("/clip/frame", (c) => forward(c as never, "/frame"));
 app.post("/clip/multi", (c) => forward(c as never, "/multi"));
 app.post("/clip/commentary", (c) => forward(c as never, "/commentary"));
+app.post("/clip/montage/look", (c) => forward(c as never, "/montage/look"));
+app.post("/clip/montage/shot", (c) => forward(c as never, "/montage/shot"));
+app.post("/clip/montage/join", (c) => forward(c as never, "/montage/join"));
 
 /** Whether the cutter's container starts and answers, and if not, why. */
 app.get("/clip/health", async (c) => {
@@ -74,10 +78,16 @@ app.get("/clip/health", async (c) => {
   const t0 = Date.now();
   try {
     const res = await stub.fetch(new Request("https://render/health"));
+    // Whether it can draw a montage too (OpenCV and the rest are in its image).
+    const drawing = await stub
+      .fetch(new Request("https://render/montage/ready"))
+      .then(async (r) => ((await r.json()) as { line?: string }).line ?? `answered ${r.status}`)
+      .catch((e: Error) => e.message);
     return c.json({
       ok: res.ok,
       status: res.status,
       body: (await res.text()).slice(0, 600),
+      montage: drawing.slice(0, 200),
       ms: Date.now() - t0,
     });
   } catch (err) {
