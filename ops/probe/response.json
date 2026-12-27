@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:00:05Z",
-  "run_id": "52141533350",
-  "method": "GET",
-  "path": "/v1/admin/clips/jobs",
-  "status": 404,
-  "body": "{\n  \"error\": {\n    \"code\": \"not_found\",\n    \"message\": \"Not found\",\n    \"trace_id\": \"2d932bc6-b960-4724-bf1b-cc445f4d1da9\"\n  }\n}"
+  "requested_at": "2026-12-27T17:00:36Z",
+  "run_id": "52141610077",
+  "method": "POST",
+  "path": "/v1/admin/clips/outside",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"Stellantis should 'pay back every penny': Ontario NDP leader | Power & Politics: asked for\",\n    \"Will deal with Stellantis actually keep Canadian jobs?: asked for\",\n    \"Stellantis to stay in Brampton, Ont., for $477M and no job guarantees: asked for\"\n  ]\n}"
 }
