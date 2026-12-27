@@ -28,6 +28,7 @@ import {
   youParts,
 } from "../../clips/stack";
 import {
+  type Heard,
   LENGTHS,
   LINE_CENTS,
   TONES,
@@ -36,7 +37,7 @@ import {
   checksOn,
   heardIn,
   playing,
-  sentencesOf,
+  saidIn,
   stretchOf,
 } from "../../clips/writer";
 import { esc, shell } from "../layout";
@@ -177,11 +178,11 @@ function lookPic(look: Look, clip: string | null): string {
 
 const speaks = (say: string) => say.split(/\s+/).filter(Boolean).length / 2.5;
 
-function clipRow(r: CommentaryRow, p: ClipPart, c: ClipRow | null): string {
+function clipRow(r: CommentaryRow, p: ClipPart, c: ClipRow | null, spoken?: Heard): string {
   if (!c)
     return `<div class="vs-b"><p class="vs-n"><b>This clip is gone</b></p><div class="vs-do">${moreOn(r, p.id)}</div></div>`;
   const len = clipLength(c);
-  const all = sentencesOf(clipCues(c));
+  const all = saidIn(c, spoken);
   const at = playing(all, p.from, p.to);
   const said = at
     ? all
@@ -240,6 +241,8 @@ export function renderVideo(a: {
   /** Looked-up facts for each of his parts, and what he said there. */
   facts: Map<string, Fact[]>;
   heard: Map<string, string>;
+  /** Every word of each clip with its time, where it has been listened to. */
+  spoken?: Heard;
   /** The script being written, or the video being made. */
   job?: Job | null;
   flash: Flash;
@@ -275,7 +278,7 @@ export function renderVideo(a: {
           : lookPic(p.look, p.look === "over" ? (p.shots?.[0]?.clip ?? clip) : clip);
       return `<li class="vs-r" id="p-${p.id}" data-row="${i}"><span class="vs-t">${mmss(start)}</span><button type="button" class="vs-p" data-play="${i}" aria-label="Play from here">${shot}<span class="vs-len" data-len>${mmss(len)}</span></button>${
         p.kind === "clip"
-          ? clipRow(r, p, a.clips.get(p.clip) ?? null)
+          ? clipRow(r, p, a.clips.get(p.clip) ?? null, a.spoken)
           : youRow(r, plan, p, {
               heard: a.heard.get(p.id) ?? "",
               facts: a.facts.get(p.id) ?? [],
