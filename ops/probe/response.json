@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T22:20:48Z",
-  "run_id": "52180347037",
-  "method": "POST",
-  "path": "/v1/admin/montages/make?id=a65d69fb966b484c",
+  "requested_at": "2026-12-27T22:21:54Z",
+  "run_id": "52180472611",
+  "method": "GET",
+  "path": "/v1/admin/montages?id=a65d69fb966b484c",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"rendering\",\n  \"error\": null,\n  \"out\": null,\n  \"seconds\": 209.4,\n  \"jobs\": [\n    {\n      \"status\": \"running\",\n      \"stage\": \"Listening to and framing shot 4 of 4\",\n      \"pct\": 25,\n      \"line\": null,\n      \"started_at\": \"2026-12-27 22:21:02\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s35ac4d3d\",\n      \"line\": \"One person for 55 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"s35ac4d3d\",\n      \"line\": \"No name on screen.\"\n    },\n    {\n      \"shot\": \"s35ac4d3d\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"se0ae526b\",\n      \"line\": \"One person for 55 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"se0ae526b\",\n      \"line\": \"No name on screen.\"\n    },\n    {\n      \"shot\": \"se0ae526b\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"s501af4cd\",\n      \"line\": \"One person for 55 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"s501af4cd\",\n      \"line\": \"No name on screen.\"\n    },\n    {\n      \"shot\": \"s501af4cd\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"s4633d3d2\",\n      \"line\": \"One person for 43 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"s4633d3d2\",\n      \"line\": \"No name on screen.\"\n    },\n    {\n      \"shot\": \"s4633d3d2\",\n      \"line\": \"No words on screen.\"\n    }\n  ],\n  \"shots\": 4\n}"
 }
