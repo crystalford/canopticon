@@ -109,9 +109,11 @@ function whyNot(p: Place, r: ClipRow, a: RowArgs): string {
       ? !!a.x
       : p === "youtube2"
         ? !!a.youtube2
-        : !!(a.networks as Record<string, string> | undefined)?.[p] ||
-          (a.outlets ?? []).some((o) => o.id === p && o.via) ||
-          (p === "youtube" && !!a.youtube);
+        : p === "youtube3"
+          ? !!a.youtube3
+          : !!(a.networks as Record<string, string> | undefined)?.[p] ||
+            (a.outlets ?? []).some((o) => o.id === p && o.via) ||
+            (p === "youtube" && !!a.youtube);
   if (!open) return `${PLACE_NAMES[p]} is not connected. Connect it in Settings.`;
   if (!fitsShort(r)) return "Longer than the three minutes it takes.";
   return `${PLACE_NAMES[p]} takes the vertical, and there is none yet.`;

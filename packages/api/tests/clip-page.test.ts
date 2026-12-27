@@ -85,6 +85,17 @@ describe("the posting buttons", () => {
     expect(vertical).toContain("Runs 2.4 seconds past three minutes");
     expect(vertical).toContain("Make it fit a Short");
   });
+  it("offer the Kino channel both versions, and no other YouTube", () => {
+    const { chips } = postChips(clip({ source: "kino" }), {
+      ...(args as object),
+      youtube3: "Kino",
+    } as never);
+    const tubes = chips.filter((c) => c.id.startsWith("youtube"));
+    expect(tubes.map((c) => [c.id, c.shape, c.action, c.value])).toEqual([
+      ["youtube3", "vertical", "/op/admin/clips/youtube/send?form=short", "3"],
+      ["youtube3", "horizontal", "/op/admin/clips/youtube/send?form=video", "3"],
+    ]);
+  });
   it("show a sent one under the version that went", () => {
     const sent = (x: object) =>
       postChips(

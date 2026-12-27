@@ -1631,7 +1631,7 @@ app.post("/admin/clips/youtube/send", async (c) => {
     "youtube",
     id,
     channel === 3
-      ? "Uploading a clip to the Kino Casino channel"
+      ? `Uploading ${what} to the Kino Casino channel`
       : channel === 2
         ? `Uploading ${what} to the second YouTube channel`
         : `Uploading ${what} to YouTube`,
@@ -1642,7 +1642,7 @@ app.post("/admin/clips/youtube/send", async (c) => {
   );
   const msg =
     channel === 3
-      ? "Uploading to the Kino Casino channel in the background."
+      ? `Uploading ${what} to the Kino Casino channel in the background.`
       : channel === 2
         ? `Uploading ${what} to the second YouTube channel in the background.`
         : `Uploading ${what} to YouTube in the background.`;
