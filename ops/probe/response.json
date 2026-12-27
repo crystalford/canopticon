@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:41:49Z",
-  "run_id": "52146744183",
+  "requested_at": "2026-12-27T17:42:09Z",
+  "run_id": "52146790569",
   "method": "POST",
-  "path": "/v1/admin/clips/read?ids=x&only=web:BNN%20Bloomberg",
+  "path": "/v1/admin/clips/read?ids=x&only=web:CBC%20News%20The%20National",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"c397e220a0f34f0b\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"117d98cc5ce449ed\",\n    \"already\": false\n  }\n}"
 }
