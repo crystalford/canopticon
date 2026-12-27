@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T16:36:08Z",
-  "run_id": "52138650443",
+  "requested_at": "2026-12-27T16:36:30Z",
+  "run_id": "52138687600",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=yt:VbgogEJVhiU",
+  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=yt:21kX0QbfPVU",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"8bc9a9c92c5940bb\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 378.32,\n      \"end_s\": 507.91999999999996,\n      \"headline\": \"Ottawa and Ontario pay Stellantis to keep the Brampton plant\",\n      \"post_score\": 6,\n      \"error\": null,\n      \"created_at\": \"2026-12-12 04:34:51\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": []\n}"
 }
