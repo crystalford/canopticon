@@ -808,3 +808,32 @@ export async function startFromStory(env: Env, story: string): Promise<{ id: str
     ]),
   });
 }
+
+/** Delete a video for good: its parts, its recordings, and what was made from
+ *  it unless that is on the site or has gone out. */
+export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; line: string }> {
+  const r = await stackById(env, id);
+  if (!r) return { ok: false, line: "No such video." };
+  if (r.status === "recorded" || r.status === "rendering")
+    return { ok: false, line: "It is being made. Delete it when that has finished." };
+  const plan = planOf(r);
+  const keys = plan.recs.flatMap((x, n) => [x.key, heardKey(id, n)]);
+  const out = r.out_id
+    ? await one<{ public: number; buffer_sent: string | null; x_posted_at: string | null }>(
+        env.DB,
+        "SELECT public, buffer_sent, x_posted_at FROM clip_moments WHERE id = ? AND kind = 'essay'",
+        [r.out_id],
+      )
+    : null;
+  const drop = !!out && !out.public && !out.buffer_sent && !out.x_posted_at;
+  if (drop) {
+    keys.push(`clips/${r.out_id}.mp4`, `clips/${r.out_id}-v.mp4`, `clips/${r.out_id}.jpg`);
+    await run(env.DB, "DELETE FROM clip_moments WHERE id = ?", [r.out_id]);
+  }
+  await run(env.DB, "DELETE FROM clip_commentaries WHERE id = ? AND kind = 'stack'", [id]);
+  if (keys.length) await env.FILES.delete(keys);
+  return {
+    ok: true,
+    line: `Deleted ${plan.title || "the video"}.${out && !drop ? " The finished video stays in Clips, since it is out." : ""}`,
+  };
+}

@@ -33,7 +33,9 @@ New entries go here, newest first: the date, what changed, where the code is, an
   under him, so nothing still to come is given away (`poolFor`, `underShots`); if
   there are none, the stopped clip stays up. A recording taken down since (CPAC
   removes its own) is replaced by the picture out of our tall cut (`opens`,
-  `tallMatches`), and the stopped clip comes from there too, with no words on it. A part with nothing recorded is left
+  `tallMatches`), and the stopped clip comes from there too, with no words on it.
+  A video can be deleted for good, with its recordings (`removeStack`); what was
+  made from it goes too, unless it is on the site or has been sent out. A part with nothing recorded is left
   out, so it can be made at any point. **The tall frame** (renderer,
   `SPLIT_TALL`): he is above, the clip below; while it is stopped he has the
   larger part and a pause sign shows on the clip for a moment (`pauseMark`). This

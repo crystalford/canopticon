@@ -85,6 +85,9 @@ export const VIDEO_MAKE_CSS = `
   .vm-i { width: 44px; height: 36px; }
 }
 @media (max-width: 480px) { .vm-looks { grid-template-columns: 1fr; } .vm-look { grid-template-columns: 74px 1fr; column-gap: 12px; } .vm-look .vm-sk { grid-row: 1 / span 3; margin: 0; height: 96px; width: 58px; } .vm-sk .vm-stop { height: 34px; } }
+.vm-del { margin: 36px 0 0; font-size: var(--t-sm); color: var(--ink-2); }
+.vm-del summary { cursor: pointer; }
+.vm-del form { margin: 10px 0 0; }
 .vm-rd { padding-bottom: 60px; }
 .vm-rh { margin: 0 0 16px; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
 .vm-steps { margin: 0 0 18px; padding-left: 1.3em; display: grid; gap: 8px; line-height: 1.5; color: var(--ink-2); }
