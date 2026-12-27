@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T03:11:58Z",
-  "run_id": "52048950469",
+  "requested_at": "2026-12-27T03:21:05Z",
+  "run_id": "52049906891",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=33aa9e02f5414f62",
+  "path": "/v1/admin/videos",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Test: watch and pause.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"b6a9cb6c195b47e5\",\n  \"wrong\": []\n}"
 }
