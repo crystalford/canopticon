@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T03:38:11Z",
-  "run_id": "52051686415",
+  "requested_at": "2026-12-27T03:39:50Z",
+  "run_id": "52051859441",
   "method": "GET",
-  "path": "/v1/admin/videos",
+  "path": "/v1/admin/clips/record/show?ids=3fb324f8a0904280",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"videos\": [\n    [\n      \"d7f1d7e6efc34bcd\",\n      \"draft\",\n      8\n    ]\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"waiting\": [\n    \"dbf8841d6d0c4f29\"\n  ]\n}"
 }
