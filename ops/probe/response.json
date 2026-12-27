@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:16:25Z",
-  "run_id": "52143616185",
+  "requested_at": "2026-12-27T17:16:58Z",
+  "run_id": "52143654025",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=2000&q=zzz&source=yt:VWTdleC7P58",
+  "path": "/v1/admin/clips/recordings?days=2000&q=zzz&source=yt:Iy92BmS7XWY",
   "status": 200,
   "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": []\n}"
 }
