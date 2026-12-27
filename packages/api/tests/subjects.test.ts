@@ -180,7 +180,6 @@ describe("the same subjects in Admin", () => {
       }) as unknown as ClipRow;
     const html = renderChatHome({
       chats: [],
-      waiting: [],
       monthCents: 0,
       route: "anthropic",
       best: [

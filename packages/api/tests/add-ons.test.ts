@@ -143,7 +143,7 @@ describe("while it is off", () => {
   });
 
   it("leaves Home and Search", async () => {
-    const home = () => renderChatHome({ chats: [], waiting: [], monthCents: 0, route: "gateway" });
+    const home = () => renderChatHome({ chats: [], monthCents: 0, route: "gateway" });
     expect(home()).toContain("Research a question");
     const less = without(["research", "files"], home);
     expect(less).not.toContain("Research a question");

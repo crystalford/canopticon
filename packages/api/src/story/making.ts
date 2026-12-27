@@ -127,6 +127,7 @@ async function recorded(env: Env, over?: string[]): Promise<Making[]> {
     ids,
   );
   return rows.flatMap((r) => {
+    if (r.kind === "stack" || r.kind === "montage") return on("videos") ? [madeHere(r)] : [];
     const kind =
       r.kind === "essay" ? "Essay" : r.kind === "package" ? "News package" : "Commentary";
     if (!on(kind === "Essay" ? "videos" : "commentary")) return [];
@@ -155,6 +156,38 @@ async function recorded(env: Env, over?: string[]): Promise<Making[]> {
       },
     ];
   });
+}
+
+/** A video put together from parts, or a montage: each has its own page. */
+function madeHere(r: Rec): Making {
+  const montage = r.kind === "montage";
+  let title = "";
+  let parts: Array<{ kind?: string }> = [];
+  try {
+    const p = JSON.parse(r.plan ?? "{}");
+    title = p.title ?? "";
+    parts = (montage ? p.shots : p.parts) ?? [];
+  } catch {}
+  const mine = parts.filter((p) => p.kind === "you").length;
+  const some = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const [state, yours] = r.live
+    ? (["on the site", false] as const)
+    : r.status === "draft"
+      ? montage
+        ? ([`${some(parts.length, "shot")} so far`, true] as const)
+        : ([`${some(mine, "line")} for you to record`, true] as const)
+      : (RECORDED[r.status] ?? ([r.status, false] as const));
+  return {
+    href: montage
+      ? `/admin/montages/${r.id}`
+      : `/admin/videos/${r.id}${r.status === "draft" && mine ? "/record" : ""}`,
+    title: title || "A video",
+    kind: "Video",
+    state,
+    yours,
+    untouched: !parts.length,
+    at: iso(r.at),
+  };
 }
 
 /** Everything recorded over these clips, finished or not. */

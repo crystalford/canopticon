@@ -244,7 +244,6 @@ describe("Home", () => {
   it("picks up what he has begun, and lists no stories", () => {
     const html = renderChatHome({
       chats: [],
-      waiting: [],
       monthCents: 0,
       route: "gateway",
       making: [

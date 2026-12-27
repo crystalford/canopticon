@@ -4,7 +4,7 @@ export const VIDEO_MAKE_CSS = `
 .vm-cards { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 .vm-card { display: grid; gap: 10px; color: var(--ink); text-decoration: none; }
 .vm-card img, .vm-card .vm-you { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; }
-.vm-card:hover b { color: var(--cobalt-ink); }
+.vm-card:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .vm-ct { display: grid; gap: 2px; }
 .vm-ct span { font-size: var(--t-sm); color: var(--ink-2); }
 .vm-you { display: grid; place-items: center; background: var(--cobalt-soft); color: var(--cobalt-ink); font-weight: 650; }
@@ -204,7 +204,8 @@ a.rc-way { text-decoration: none; }
 .mt-new { margin: 14px 0 0; }
 .mt-list { list-style: none; margin: 14px 0 0; padding: 0; }
 .mt-list a { display: grid; gap: 2px; padding: 12px 0; border-top: 1px solid var(--hair); color: var(--ink); text-decoration: none; }
-.mt-list a:hover b { color: var(--cobalt-ink); }
+.mt-list a:hover { border-color: var(--hair); }
+.mt-list a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .mt-list span { font-size: var(--t-sm); color: var(--ink-2); }
 .mt-rows { list-style: none; margin: 0; padding: 0; }
 .mt-r { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px 14px; padding: 14px 0 6px; border-top: 1px solid var(--hair); scroll-margin: 90px; }

@@ -394,8 +394,7 @@ describe("everything else he can ask for", () => {
     const home = renderChatHome({
       chats: [],
       older,
-      waiting: [],
-      uploads: [{ title: "A report", about: "Uploaded, not published" }],
+      needs: [{ key: "k", title: "A report", about: "Your upload", acts: [] }],
       monthCents: 0,
       route: "anthropic",
     });
@@ -523,9 +522,9 @@ describe("the chat's pages", () => {
       start: false,
     });
     expect(html).not.toContain("<script>alert(1)");
-    const home = renderChatHome({ chats: [], waiting: [], monthCents: 0, route: "anthropic" });
+    const home = renderChatHome({ chats: [], monthCents: 0, route: "anthropic" });
     expect(home).toContain("billed to your own key");
-    expect(renderChatHome({ chats: [], waiting: [], monthCents: 0, route: null })).toContain(
+    expect(renderChatHome({ chats: [], monthCents: 0, route: null })).toContain(
       "Claude is not connected",
     );
   });

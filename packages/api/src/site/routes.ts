@@ -705,64 +705,14 @@ app.get("/admin", async (c) => {
         )
       ).filter((o) => !listed.has(o.href.split("/").pop() ?? ""))
     : [];
-  const uploads = !on("files")
-    ? []
-    : [
-        ...(desk?.waiting ?? []).map((p) => ({
-          title: p.title,
-          about: p.sortedAs === "personal" ? "Uploaded, held private" : "Uploaded, not published",
-        })),
-        ...(desk?.failed ?? []).map((p) => ({ title: p.filename, about: "Could not be read" })),
-      ];
-  const needs = [
-    ...(on("clips") ? (ran?.alerts ?? []) : []).map((x) => ({
-      href:
-        x.key === "checks"
-          ? "/admin/clips"
-          : `/admin/clips/sources${x.key === "downloader" ? "" : `#src-${x.key}`}`,
-      title: x.text,
-      about: x.detail,
-      act: "Look",
-    })),
-    ...(ran?.stale.length
-      ? [
-          {
-            href: "/admin/uploads",
-            title: `${ran.stale.length} ${ran.stale.length === 1 ? "piece rests" : "pieces rest"} on a document that changed`,
-            about: "Check them again",
-            act: "Look",
-          },
-        ]
-      : []),
-    ...(ran?.toRead && on("clips")
-      ? [
-          {
-            href: (await import("../clips/board")).TO_READ,
-            title: `${ran.toRead} ${ran.toRead === 1 ? "clip" : "clips"} looked up, for you to read`,
-            about: "What is behind each one. Nothing is on the site until you put it there",
-            act: "Read",
-          },
-        ]
-      : []),
-    ...(on("videos")
-      ? (await (await import("../clips/stack")).toRecord(c.env)).slice(0, 2).map((v) => ({
-          href: `/admin/videos/${v.id}/record`,
-          title: `${v.title}: ${v.left} ${v.left === 1 ? "part" : "parts"} for you to record`,
-          about: "Say them all in one go and upload the file, or use your phone",
-          act: "Record",
-        }))
-      : []),
-    ...(ran?.toUpload && on("clips") && on("social")
-      ? [
-          {
-            href: (await import("../clips/board")).TO_UPLOAD,
-            title: `${ran.toUpload} good ${ran.toUpload === 1 ? "clip" : "clips"} not on YouTube yet`,
-            about: "Scored 7 or more, from the last week",
-            act: "Look",
-          },
-        ]
-      : []),
-  ];
+  const { needsOf } = await import("./needs");
+  const needs = await needsOf(c.env, {
+    changes: waiting,
+    desk: on("files") ? desk : null,
+    alerts: on("clips") ? (ran?.alerts ?? []) : [],
+    stale: ran?.stale ?? [],
+    clips: on("clips"),
+  }).catch(() => []);
   return html(
     renderChatHome({
       needs,
@@ -772,8 +722,6 @@ app.get("/admin", async (c) => {
       // A chat whose piece is in the list above is not listed twice.
       chats: chats.filter((x) => x.working || !x.draftId || !listed.has(x.draftId)),
       older,
-      waiting,
-      uploads,
       best: on("clips") ? (ran?.best ?? []) : [],
       monthCents,
       route: claudeRoute(c.env),

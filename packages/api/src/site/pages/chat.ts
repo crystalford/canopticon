@@ -16,6 +16,7 @@ import { wordCount } from "../../write/progress";
 import { catalog } from "../catalog";
 import { shown, withEdits } from "../edits";
 import { esc, shell } from "../layout";
+import { NEEDS_JS, type Need, needsList } from "../needs";
 import { type AdminPlace, adminFrame } from "./admin-frame";
 import { TICK, box, cost, day, inStory, prose } from "./chat-parts";
 import { mark } from "./clips-board";
@@ -65,8 +66,6 @@ const titleAt = (route: string) => {
   return e ? shown(e).title : route;
 };
 
-/** Something he uploaded that waits for a decision. */
-export type WaitingUpload = { title: string; about: string };
 /** Work begun before there was a chat for it. */
 export type OlderWork = {
   href: string;
@@ -80,8 +79,6 @@ const LISTED = 8;
 export function renderChatHome(a: {
   chats: Chat[];
   older?: OlderWork[];
-  waiting: Change[];
-  uploads?: WaitingUpload[];
   monthCents: number;
   /** How Claude is reached, or null when it is not connected. */
   route: "gateway" | "anthropic" | null;
@@ -89,32 +86,15 @@ export function renderChatHome(a: {
   done?: string | undefined;
   /** What the box opens with (beginWith). */
   say?: string;
-  /** What else needs him, from the clipper: each a line, why, and where to go. */
-  needs?: Array<{ href: string; title: string; about: string; act: string }>;
+  /** What waits on him, each settled where it stands (site/needs.ts). */
+  needs?: Need[];
   /** The best clips of the last two days (admin-home.ts), best first. */
   best?: ClipRow[];
   /** What he has begun and put work into, newest first (story/making.ts). */
   making?: Making[];
 }): string {
-  const row = (href: string, title: string, about: string, act = "") =>
-    `<a href="${esc(href)}" class="ac-row"><span><b>${esc(title)}</b><span>${esc(about)}</span></span>${act ? `<span class="btn sm">${act}</span>` : ""}</a>`;
-  const changes = a.waiting.flatMap((c) => {
-    const e = c.edits[0];
-    if (!e) return [];
-    const where = e.field === "lead" ? "" : `, ${titleAt(e.route)}`;
-    const more = c.edits.length > 1 ? `, and ${c.edits.length - 1} more` : "";
-    return [
-      row(`/admin/chat/${c.chatId}`, e.says, `${FIELD_WORDS[e.field]}${where}${more}`, "Look"),
-    ];
-  });
-  const uploads = (a.uploads ?? []).slice(0, 4);
-  const rest = (a.uploads ?? []).length - uploads.length;
-  const waiting = [
-    ...changes,
-    ...uploads.map((u) => row("/admin/uploads", u.title, u.about, "Open")),
-    ...(rest > 0 ? [row("/admin/uploads", `${rest} more uploads`, "Waiting for you", "Open")] : []),
-    ...(a.needs ?? []).map((n) => row(n.href, n.title, n.about, n.act)),
-  ].join("");
+  const row = (href: string, title: string, about: string) =>
+    `<a href="${esc(href)}" class="ac-row"><span><b>${esc(title)}</b><span>${esc(about)}</span></span></a>`;
   // The day's clips, where each has gone, and a way to it (2026-12-26): Home
   // had the work and the chats, and nothing of what the clipper made.
   const clips = (a.best ?? [])
@@ -168,7 +148,7 @@ export function renderChatHome(a: {
             )
             .join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${waiting ? `<section class="ac-list"><h2>Needs you</h2>${waiting}</section>` : ""}${clips ? `<section class="ac-clips"><h2>Best clips, last two days <a href="/admin/clips">All clips</a></h2><div>${clips}</div></section>` : ""}${making ? `<section class="ac-list"><h2>Pick up where you left off</h2>${making}${more > 0 ? `<p class="ac-all"><a href="/admin/making">${more} more in Making</a></p>` : ""}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
+    }${a.needs?.length ? `${needsList(a.needs)}<script>${NEEDS_JS}</script>` : ""}${clips ? `<section class="ac-clips"><h2>Best clips, last two days <a href="/admin/clips">All clips</a></h2><div>${clips}</div></section>` : ""}${making ? `<section class="ac-list"><h2>Pick up where you left off</h2>${making}${more > 0 ? `<p class="ac-all"><a href="/admin/making">${more} more in Making</a></p>` : ""}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
   );
 }
 
