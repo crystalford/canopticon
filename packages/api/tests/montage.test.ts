@@ -93,6 +93,16 @@ const row = (over: Partial<ClipRow> = {}) =>
     ...over,
   }) as ClipRow;
 
+describe("a montage off the site, read back with its key", () => {
+  it("is not there without the key", async () => {
+    const { default: app } = await import("../src/site/routes");
+    const { env } = fake();
+    const at = `https://canopticon.com/clips/in/${"a".repeat(16)}/tall`;
+    expect((await app.request(at, {}, env)).status).toBe(404);
+    expect((await app.request(at, { headers: { "x-key": KEY } }, env)).status).toBe(404);
+  });
+});
+
 describe("a finished montage kept as a clip (2026-12-27)", () => {
   it("opens only to the key whose hash was given, and only for a while", async () => {
     const { env } = fake();
