@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T16:09:27Z",
-  "run_id": "52135276149",
+  "requested_at": "2026-12-27T16:09:56Z",
+  "run_id": "52135354934",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=Stellantis%20betrayed",
+  "path": "/v1/admin/clips/library?q=Stellantis%20contract%20breach",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 110173,\n    \"recordings\": 433\n  },\n  \"hits\": []\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 110173,\n    \"recordings\": 433\n  },\n  \"hits\": [\n    {\n      \"text\": \"Will Rochelle now sue Stellantis for breach of contract?\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:NPxgvrnqUvU\",\n      \"t\": 1192.5,\n      \"t_end\": 1195.6,\n      \"turn_t0\": 0,\n      \"turn_t1\": 2035.4,\n      \"title\": \"The Brampton Stellantis plant isn't being sold. Now what? | Power & Politics\",\n      \"day\": \"2026-12-11\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=NPxgvrnqUvU\"\n    },\n    {\n      \"text\": \"If they do sue Stellantis for breach of contract, does Stellantis now look to the government to say, well, you guys forced us to breach the contract, you have to pay whatever the damages are.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:NPxgvrnqUvU\",\n      \"t\": 1195.6,\n      \"t_end\": 1206.2,\n      \"turn_t0\": 0,\n      \"turn_t1\": 2035.4,\n      \"title\": \"The Brampton Stellantis plant isn't being sold. Now what? | Power & Politics\",\n      \"day\": \"2026-12-11\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=NPxgvrnqUvU\"\n    },\n    {\n      \"text\": \"If I understand correctly, you said Stellantis broke their word, in breach of the contract previously.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"parlvu:46333\",\n      \"t\": 633.4,\n      \"t_end\": 640.2,\n      \"turn_t0\": 633.4,\n      \"turn_t1\": 642.1,\n      \"title\": \"INDU Meeting No. 61\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/46333\"\n    }\n  ]\n}"
 }
