@@ -388,7 +388,9 @@ async function runOne(
       try {
         // A target names one source (Admin's Sources page, Check now).
         const { SOURCE_KEYS } = await import("./source-registry");
-        const only = id && SOURCE_KEYS.has(id) ? (id as SourceKey) : undefined;
+        // `web:<channel>` is a video asked for by its link (outside.ts).
+        const only =
+          id && (SOURCE_KEYS.has(id) || id.startsWith("web:")) ? (id as SourceKey) : undefined;
         // Recordings asked for by id (`POST /v1/admin/clips/read?ids=`): a
         // long one is transcribed for minutes, longer than a request lasts.
         const a = JSON.parse(j.args || "{}") as { ids?: unknown };

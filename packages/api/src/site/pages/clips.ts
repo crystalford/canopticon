@@ -34,7 +34,7 @@ import { storyOfSubject, subjectHref, subjectNamed } from "../../clips/subjects"
 import { UN_NOTE } from "../../clips/un";
 import { UNIFEED_NOTE } from "../../clips/unifeed";
 import { USSEN_NOTE } from "../../clips/ussenate";
-import { YT_SOURCES, ytFrom, ytNote } from "../../clips/ytsrc";
+import { isYouTube, ytFrom, ytNote } from "../../clips/ytsrc";
 import { catalog } from "../catalog";
 import { clipEmbedControl, clipHead, clipPlayer } from "../clip-embed";
 import { fileOfStory } from "../content/store";
@@ -431,7 +431,7 @@ export function renderClip(
   const eu = r.source === "eu";
   const ns = r.source === "nasa";
   const dv = r.source === "dvids";
-  const yt = YT_SOURCES.has(r.source);
+  const yt = isYouTube(r.source);
   const us = r.source === "ussen";
   const house = r.source !== "cpac" && !fed && !un && !dv && !eu && !ns && !yt && !us;
   const dek = r.dek ?? (r.quote ? `“${r.quote}”` : "");
@@ -523,16 +523,14 @@ export function renderClip(
                   ? "From NASA"
                   : us
                     ? "From the US Senate"
-                    : YT_SOURCES.has(r.source)
+                    : isYouTube(r.source)
                       ? `From ${ytFrom(r.source)}`
                       : r.source === "kino"
                         ? "From Kino Casino"
                         : "From CPAC",
     },
     // Not twice: "From CBC News" and then "CBC News".
-    YT_SOURCES.has(r.source) && ytFrom(r.source).toLowerCase() === where.toLowerCase()
-      ? ""
-      : cap(where),
+    isYouTube(r.source) && ytFrom(r.source).toLowerCase() === where.toLowerCase() ? "" : cap(where),
     [],
     subject ? [{ href: subjectHref(subject), name: subject.name }] : [],
   )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>

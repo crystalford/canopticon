@@ -114,6 +114,16 @@ export const COMMENTARY_CANDIDATES = new Set<string>(
   YT_CHANNELS.filter((c) => c.commentary).map((c) => c.source),
 );
 export const channelOf = (source: string) => YT_CHANNELS.find((c) => c.source === source);
+/** The watched channel of this name, as YouTube gives it. */
+export const channelNamed = (name: string) =>
+  YT_CHANNELS.find((c) => c.name.toLowerCase() === name.trim().toLowerCase());
+
+/** The note on a recording asked for by its link (outside.ts, 2026-12-27):
+ *  read into the footage library, never planned or cut by itself. */
+export const ASKED_BY_LINK = "Asked for by link";
+/** A video from a channel that is not watched: `web:<channel's name>`. */
+export const isWeb = (source: string) => source.startsWith("web:");
+export const isYouTube = (source: string) => YT_SOURCES.has(source) || isWeb(source);
 
 /** The seconds read from a fetched video, at most (two hours since
  *  2026-12-17: at 45 minutes, Carney's year-end news conference was cut off
@@ -269,7 +279,8 @@ export function looksFrench(title: string): boolean {
 }
 
 /** The name burned into a cut and given in its post. */
-export const ytCredit = (source: string) => channelOf(source)?.name ?? "YouTube";
+export const ytCredit = (source: string) =>
+  isWeb(source) ? source.slice(4) : (channelOf(source)?.name ?? "YouTube");
 
 /** The clip page's "From …" line. */
 export function ytFrom(source: string): string {

@@ -231,7 +231,11 @@ export async function readSoon(env: Env, jobId: string): Promise<void> {
   if (!r.source) return;
   const { sourceSpec } = await import("./source-registry");
   const { enqueue } = await import("./jobs");
-  const spec = sourceSpec(r.source);
+  // A video asked for by its link, from a channel that is not watched
+  // (outside.ts): its own source is the check's target.
+  const spec = r.source.startsWith("web:")
+    ? { key: r.source, name: r.source.slice(4) }
+    : sourceSpec(r.source);
   if (!spec) return;
   await enqueue(env, "check", spec.key, `Reading what ${spec.name} just downloaded`, {
     page: "/admin/clips",

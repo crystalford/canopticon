@@ -3793,6 +3793,25 @@ app.post("/clips/fetch", async (c) => {
   }
   return c.json({ ok: true, lines: out });
 });
+// Videos from any YouTube channel, by link or id (2026-12-27, outside.ts):
+// {videos: [{link, day?}]}, ten at most. Read into the footage library only.
+app.post("/clips/outside", async (c) => {
+  const { askOutside } = await import("../clips/outside.ts");
+  const { linkSource } = await import("../clips/find.ts");
+  const b = (await c.req.json().catch(() => ({}))) as {
+    videos?: Array<{ link?: string; day?: string }>;
+  };
+  const lines: string[] = [];
+  for (const v of (Array.isArray(b.videos) ? b.videos : []).slice(0, 10)) {
+    const id = linkSource(String(v.link ?? ""));
+    lines.push(
+      id?.startsWith("yt:")
+        ? (await askOutside(c.env, id, { day: v.day })).line
+        : "Not a YouTube link.",
+    );
+  }
+  return c.json({ ok: true, lines });
+});
 app.post("/clips/read", async (c) => {
   const { enqueue } = await import("../clips/jobs.ts");
   const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean).slice(0, 5);
