@@ -135,6 +135,7 @@ import { type XKeys, type XOAuth2, metrics, tokenRequest } from "./x";
 import {
   ASKED_BY_LINK,
   COMMENTARY_CANDIDATES,
+  LINK_PART_S,
   SHOWS_PER_DAY,
   YT_CHANNELS,
   YT_MAX_S,
@@ -1456,7 +1457,8 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     const ready = await all<SourceRow & { token: string; seconds: number | null }>(
       env.DB,
       `SELECT s.*, j.token AS token, j.seconds AS seconds FROM clip_sources s JOIN fetch_jobs j ON j.source_id = s.id
-       WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND j.status = 'done' ORDER BY j.done_at LIMIT ?`,
+       WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND j.status = 'done'
+       ORDER BY s.note LIKE '${ASKED_BY_LINK}%' AND COALESCE(j.seconds, 0) > ${LINK_PART_S}, j.done_at LIMIT ?`,
       [opts.only ? 6 : 4],
     );
     for (const next of ready.filter((r) => want(r.source))) {
@@ -1482,13 +1484,19 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       await forSource(next.source, async () => {
         const media = hf.fetchedUrl(next.token);
         const secs = Math.min(next.seconds ?? YT_MAX_S, YT_MAX_S);
-        const ws = await transcribeWhole(
-          env,
-          media,
-          secs,
-          f,
-          (text) => englishWordShare(text) >= 0.2,
-        );
+        const hear = (from: number, dur: number) =>
+          transcribeWhole(env, media, dur, f, (text) => englishWordShare(text) >= 0.2, from);
+        let ws: Word[];
+        if (next.note?.startsWith(ASKED_BY_LINK) && secs > LINK_PART_S) {
+          // A long one asked for by link: a part a check, kept as it goes.
+          const { hearPart } = await import("./outside");
+          const p = await hearPart(env, next.id, secs, hear);
+          if (!p.done) {
+            lines.push(`${next.title}: heard to ${Math.round(p.to / 60)} minutes so far.`);
+            return;
+          }
+          ws = p.words;
+        } else ws = await hear(0, secs);
         const cues = wordsToCues(ws);
         const r = await keepTranscribed(env, next, {
           media,
