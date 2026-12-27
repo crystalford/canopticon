@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:27:12Z",
-  "run_id": "52144961975",
+  "requested_at": "2026-12-27T17:27:34Z",
+  "run_id": "52145008865",
   "method": "POST",
-  "path": "/v1/admin/clips/read?ids=yt:Iy92BmS7XWY&only=ctv",
+  "path": "/v1/admin/clips/read?ids=x&only=web:CBC%20News%20The%20National",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"ef47773228124c10\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"4974072b82354652\",\n    \"already\": false\n  }\n}"
 }
