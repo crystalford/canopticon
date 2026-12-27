@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T01:55:31Z",
-  "run_id": "52040930164",
-  "method": "POST",
-  "path": "/v1/admin/videos/stand-in?id=2da32dbd8f16442c&rec=3fb324f8a0904280",
+  "requested_at": "2026-12-27T01:59:11Z",
+  "run_id": "52041297801",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=2da32dbd8f16442c",
   "status": 200,
-  "body": "{\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"failed\",\n  \"error\": \"the cutter answered 500: {\\\"ok\\\":false,\\\"error\\\":\\\"ffmpeg: https://cpac-vod.cdn.vustreams.com/cpac/vod/de6baf25-816a-4a82-889e-e09c57b39884/de6baf25-816a-4a82-889e-e09c57b39884_nodrm_b2766785-401e-4d15-983c-7ec9006b2c8b.ism/.m3u8:\",\n  \"out\": null,\n  \"parts\": [\n    [\n      \"06c655e4\",\n      \"clip\",\n      \"b2d87b2ffe7d47c3\",\n      0,\n      12\n    ],\n    [\n      \"ba59e5ee\",\n      \"you\",\n      \"pause\"\n    ],\n    [\n      \"0f72ab1e\",\n      \"clip\",\n      \"41f2abae833d4638\",\n      0,\n      10\n    ],\n    [\n      \"99434f63\",\n      \"you\",\n      \"over\"\n    ]\n  ],\n  \"recs\": [\n    [\n      \"video/mp4\",\n      60.680000000000064,\n      true\n    ]\n  ],\n  \"takes\": [\n    {\n      \"part\": \"ba59e5ee\",\n      \"rec\": 0,\n      \"from\": 5.86,\n      \"to\": 20.2\n    },\n    {\n      \"part\": \"99434f63\",\n      \"rec\": 0,\n      \"from\": 33.12,\n      \"to\": 60.66\n    }\n  ]\n}"
 }
