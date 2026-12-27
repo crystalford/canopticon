@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T16:58:17Z",
-  "run_id": "52141300900",
+  "requested_at": "2026-12-27T16:58:40Z",
+  "run_id": "52141376657",
   "method": "POST",
   "path": "/v1/admin/clips/outside",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"'We deserve answers,' says laid-off Stellantis worker | Hanomansing Live: asked for\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"'Good news for everyone' | Roshel CEO says 'everyone will benefit' from takeover of Stellantis plant: asked for\"\n  ]\n}"
 }
