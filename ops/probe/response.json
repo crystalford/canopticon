@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T04:20:47Z",
-  "run_id": "52056022630",
-  "method": "POST",
-  "path": "/v1/admin/videos/write?trial=1",
+  "requested_at": "2026-12-27T04:22:25Z",
+  "run_id": "52056192249",
+  "method": "GET",
+  "path": "/v1/admin/videos/trial?id=121e38d5a67c4de0",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Being written.\",\n  \"id\": \"121e38d5a67c4de0\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"title\": \"Cyber attacks\",\n  \"script\": [\n    \"\"\n  ],\n  \"parts\": []\n}"
 }
