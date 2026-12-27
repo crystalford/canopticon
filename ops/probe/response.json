@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:18:34Z",
-  "run_id": "52143881261",
+  "requested_at": "2026-12-27T17:18:56Z",
+  "run_id": "52143918846",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=2000&q=zzz&source=yt:auP-FQG6A3o",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": []\n}"
+  "path": "/v1/admin/clips/pipeline",
+  "status": 404,
+  "body": "{\n  \"error\": {\n    \"code\": \"not_found\",\n    \"message\": \"Not found\",\n    \"trace_id\": \"2ba8a66f-8a91-4187-8141-762d8d2207f5\"\n  }\n}"
 }
