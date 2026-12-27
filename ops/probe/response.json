@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T21:43:07Z",
-  "run_id": "52175866015",
-  "method": "GET",
-  "path": "/v1/admin/clips/ytstatus?ids=rBCO5TaaULs",
+  "requested_at": "2026-12-27T21:43:40Z",
+  "run_id": "52175910923",
+  "method": "POST",
+  "path": "/v1/admin/clips/outside",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"channel1\": [\n    {\n      \"id\": \"rBCO5TaaULs\",\n      \"status\": {\n        \"uploadStatus\": \"processed\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false,\n        \"selfDeclaredMadeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"PT4M58S\",\n      \"views\": \"0\"\n    }\n  ],\n  \"channel2\": [\n    {\n      \"id\": \"rBCO5TaaULs\",\n      \"status\": {\n        \"uploadStatus\": \"processed\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"PT4M58S\",\n      \"views\": \"0\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"A TikTok by Rachel Gilmore: asked for\",\n    \"A TikTok by Rachel Gilmore: asked for\",\n    \"A TikTok by Rachel Gilmore: asked for\"\n  ]\n}"
 }
