@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T03:21:27Z",
-  "run_id": "52049948279",
-  "method": "POST",
-  "path": "/v1/admin/videos/stand-in?id=b6a9cb6c195b47e5&rec=3fb324f8a0904280",
+  "requested_at": "2026-12-27T03:23:49Z",
+  "run_id": "52050198926",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=b6a9cb6c195b47e5",
   "status": 200,
-  "body": "{\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"a560e4b635c5484f\",\n  \"parts\": [\n    [\n      \"aaaa1111\",\n      \"clip\",\n      \"b2d87b2ffe7d47c3\",\n      0,\n      6\n    ],\n    [\n      \"18971ec6\",\n      \"you\",\n      \"pause\"\n    ],\n    [\n      \"d4579b3d\",\n      \"clip\",\n      \"b2d87b2ffe7d47c3\",\n      6,\n      14\n    ],\n    [\n      \"bbbb2222\",\n      \"you\",\n      \"pause\"\n    ]\n  ],\n  \"recs\": [\n    [\n      \"video/mp4\",\n      60.680000000000064,\n      true\n    ]\n  ],\n  \"takes\": [\n    {\n      \"part\": \"18971ec6\",\n      \"rec\": 0,\n      \"from\": 5.5,\n      \"to\": 14.14,\n      \"set\": true\n    },\n    {\n      \"part\": \"bbbb2222\",\n      \"rec\": 0,\n      \"from\": 32,\n      \"to\": 44.04,\n      \"set\": true\n    }\n  ]\n}"
 }
