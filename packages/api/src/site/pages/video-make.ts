@@ -19,6 +19,7 @@ import {
   type Look,
   type StackPart,
   type StackPlan,
+  type StackTake,
   type YouPart,
   planOf,
   stackTakes,
@@ -136,6 +137,8 @@ export function renderVideo(a: {
   more: ClipRow[];
   q: string;
   facts: Fact[];
+  /** What he said in the part picked, as heard. */
+  heard?: string;
   flash: Flash;
 }): string {
   const { r } = a;
@@ -175,7 +178,7 @@ export function renderVideo(a: {
 
   const middle = picked
     ? picked.kind === "you"
-      ? youPanel(r, plan, picked, a.facts, got.has(picked.id))
+      ? youPanel(r, plan, picked, a.facts, a.heard ?? "")
       : clipPanel(r, picked, a.clips.get(picked.clip) ?? null)
     : "";
 
@@ -198,8 +201,9 @@ export function renderVideo(a: {
   const head = `<header class="vm-h"><div class="vm-ht"><p class="up-back"><a href="/admin/videos">Make a video</a></p>
 <form method="post" action="/op/admin/videos/${r.id}/title" class="vm-title" data-auto><label class="vh" for="vm-t">Title</label><input id="vm-t" name="title" value="${esc(plan.title)}" maxlength="120"><noscript><button class="btn sm" type="submit">Save</button></noscript></form>
 <p class="adm-k">${esc(standing(r))}${plan.parts.length ? `. About ${mmss(seconds)}` : ""}</p></div>
-<div class="vm-ha">${recordable ? `<a class="btn" href="${here}/record">Record</a>` : ""}<form method="post" action="/op/admin/videos/${r.id}/make"><button type="submit" class="btn primary"${busy || !plan.parts.length ? " disabled" : ""}>${busy ? "Being made" : r.out_id ? "Make it again" : "Make the video"}</button></form></div></header>`;
-  const body = `${head}${studioFlash(a.flash)}${result}<div class="vm${a.part && picked ? " one" : ""}">${list}${middle ? `<section class="vm-mid" aria-label="The part you picked"><p class="vm-back"><a href="${here}#p-${picked?.id}">The whole video</a></p>${middle}</section>` : ""}${more}</div><details class="vm-del"><summary>Delete this video</summary><p class="adm-k">Its order, your lines and your recordings go for good. The clips themselves stay.</p><form method="post" action="/op/admin/videos/${r.id}/delete"><button type="submit" class="btn">Delete it for good</button></form></details>${SCRIPT}`;
+<div class="vm-ha">${plan.was?.length ? `<form method="post" action="/op/admin/videos/${r.id}/undo"><button type="submit" class="btn ghost">Undo</button></form>` : ""}${plan.parts.length ? '<button type="button" class="btn" data-see hidden>Watch it so far</button>' : ""}${recordable ? `<a class="btn" href="${here}/record">Record</a>` : ""}<form method="post" action="/op/admin/videos/${r.id}/make"><button type="submit" class="btn primary"${busy || !plan.parts.length ? " disabled" : ""}>${busy ? "Being made" : r.out_id ? "Make it again" : "Make the video"}</button></form></div></header>`;
+  const see = JSON.stringify(seen(r, plan, a.clips)).replace(/</g, "\\u003c");
+  const body = `${head}${studioFlash(a.flash)}${result}${plan.parts.length ? player(see) : ""}<div class="vm${a.part && picked ? " one" : ""}">${list}${middle ? `<section class="vm-mid" aria-label="The part you picked"><p class="vm-back"><a href="${here}#p-${picked?.id}">The whole video</a></p>${middle}</section>` : ""}${more}</div><details class="vm-del"><summary>Delete this video</summary><p class="adm-k">Its order, your lines and your recordings go for good. The clips themselves stay.</p><form method="post" action="/op/admin/videos/${r.id}/delete"><button type="submit" class="btn">Delete it for good</button></form></details>${SCRIPT}`;
   return page(plan.title, here, adminFrame("clips", body));
 }
 
@@ -233,8 +237,10 @@ function youPanel(
   plan: StackPlan,
   p: YouPart,
   facts: Fact[],
-  recorded: boolean,
+  heard: string,
 ): string {
+  const take = stackTakes(r).find((t) => t.part === p.id);
+  const recorded = !!take;
   const before = clipBefore(plan, p.id);
   const looks = (Object.keys(LOOK_NAMES) as Look[])
     .map(
@@ -248,7 +254,7 @@ function youPanel(
 <p class="adm-k" data-saved role="status">You don't have to read it word for word. Saved as you type.</p>
 <fieldset class="vm-looks"><legend>What people see while you talk</legend>${looks}</fieldset>
 <noscript><button class="btn" type="submit">Save</button></noscript></form>
-<div class="st-row"><a class="btn" href="/admin/videos/${r.id}/record?part=${p.id}">${recorded ? "Record it again" : "Record this part"}</a>${removeBtn(r, p.id)}</div>
+${take ? takePanel(r, plan, take, heard) : ""}<div class="st-row"><a class="btn" href="/admin/videos/${r.id}/record?part=${p.id}">${recorded ? "Record it again" : "Record this part"}</a>${removeBtn(r, p.id)}</div>
 ${
   facts.length
     ? `<h3>Facts you can use here</h3><ul class="vm-facts">${facts
@@ -260,6 +266,52 @@ ${
     : ""
 }`;
 }
+
+const recSrc = (r: CommentaryRow, plan: StackPlan, n: number) =>
+  `/clips/rec/${r.token}/rec/${n}.${/webm/.test(plan.recs[n]?.mime ?? "") ? "webm" : "mp4"}`;
+
+/** What he recorded for a part: played, read as heard, its ends moved. */
+function takePanel(r: CommentaryRow, plan: StackPlan, t: StackTake, heard: string): string {
+  const src = recSrc(r, plan, t.rec);
+  const sound = /^audio\//.test(plan.recs[t.rec]?.mime ?? "");
+  return `<details class="vm-take"><summary>What you recorded <span>${mmss(t.to - t.from)}</span></summary><div data-trim>${sound ? `<audio controls preload="metadata" src="${src}#t=${t.from}" data-player></audio>` : `<video class="st-video" controls playsinline preload="metadata" src="${src}#t=${t.from}" data-player></video>`}
+${heard ? `<blockquote>${esc(heard)}</blockquote>` : ""}
+<form method="post" action="/op/admin/videos/${r.id}/take" class="vm-trim" data-auto><input type="hidden" name="part" value="${t.part}">
+<div><label for="vm-tf">Starts at</label><span><input id="vm-tf" class="st-input" name="from" type="number" step="0.1" min="0" value="${t.from.toFixed(1)}" inputmode="decimal"> s</span><button type="button" class="btn sm" data-set="from" hidden>Start here</button></div>
+<div><label for="vm-tt">Stops at</label><span><input id="vm-tt" class="st-input" name="to" type="number" step="0.1" min="0" value="${t.to.toFixed(1)}" inputmode="decimal"> s</span><button type="button" class="btn sm" data-set="to" hidden>Stop here</button></div>
+<noscript><button class="btn" type="submit">Save</button></noscript></form>
+<p class="adm-k" data-saved role="status">Wrong start or end? Play it and press Start here or Stop here, then make the video again.</p>
+<button type="button" class="btn sm" data-playcut hidden>Play this part</button></div></details>`;
+}
+
+/** The video as it stands, for the page to play through. */
+function seen(r: CommentaryRow, plan: StackPlan, clips: Map<string, ClipRow>) {
+  const takes = stackTakes(r);
+  return plan.parts.map((p) => {
+    if (p.kind === "clip") {
+      const c = clips.get(p.clip);
+      return {
+        kind: "clip",
+        src: `/clips/${p.clip}.mp4`,
+        from: p.from,
+        to: p.to,
+        name: c ? clipHeadline(c) : "",
+      };
+    }
+    const t = takes.find((x) => x.part === p.id);
+    const sound = !!t && /^audio\//.test(plan.recs[t.rec]?.mime ?? "");
+    return {
+      kind: "you",
+      say: p.say,
+      full: p.look === "full" && !sound,
+      sound,
+      ...(t ? { src: recSrc(r, plan, t.rec), from: t.from, to: t.to } : {}),
+    };
+  });
+}
+
+const player = (data: string) =>
+  `<div class="vm-live vm-see" data-player-all="${esc(data)}" hidden role="dialog" aria-label="The video so far"><div class="vm-screen"><div class="vm-top"><video data-me playsinline preload="auto"></video><p data-card></p></div><div class="vm-bot"><video data-clip playsinline preload="auto"></video></div></div><p class="vm-k" data-where></p><div class="vm-seeb"><button type="button" class="btn" data-prev>Back</button><button type="button" class="btn primary" data-hold>Pause</button><button type="button" class="btn" data-skip>Next</button><button type="button" class="btn" data-shut>Close</button></div></div>`;
 
 function clipPanel(r: CommentaryRow, p: ClipPart, c: ClipRow | null): string {
   if (!c) return `<h2>This clip is gone</h2>${removeBtn(r, p.id)}`;
@@ -309,8 +361,8 @@ export function renderRecord(a: {
   const body = `<div class="rd vm-rd" data-video="${esc(data)}">
 <p class="rd-h"><a href="${here}">${esc(plan.title)}</a></p>
 <h1 class="vm-rh">${one ? `Part ${lines[0]?.n ?? 1}, again` : `${some(mine.length, "part")} to record`}</h1>
-<div class="rc-ways">${way("file", "Your own camera", "Record it all in one video, then upload it here.")}${way("camera", "This phone", "The words are on the screen while it films you.")}${way("voice", "Voice only", "Footage plays under your voice.")}</div>
-<div data-pane="file"><ol class="vm-steps"><li>Start your camera and keep this page in your hand.</li><li>Say each part below, in order. Leave a second or two between them. It doesn't have to be word for word.</li><li>Made a mistake? Say that part again. The last time counts.</li><li>Stop your camera and upload the video here. It is cut into its parts and put between the clips.</li></ol></div>
+<div class="rc-ways">${way("file", "Your own camera", "Record it all in one video, then upload it here.")}${way("camera", "This phone", "The words are on the screen while it films you.")}${way("voice", "Voice only", "Footage plays under your voice.")}${one || !plan.parts.some((p) => p.kind === "clip") ? "" : `<a class="rc-way" href="${here}/watch"><b>Watch and pause</b><span>This phone films you as the clips play. Stop them whenever you want to talk.</span></a>`}</div>
+<div data-pane="file"><ol class="vm-steps"><li>Start your camera and keep this page in your hand. 1080p is plenty, and uploads much faster than 4K.</li><li>Say each part below, in order. Leave a second or two between them. It doesn't have to be word for word.</li><li>Made a mistake? Say that part again. The last time counts.</li><li>Stop your camera and upload the video here. It is cut into its parts and put between the clips.</li></ol></div>
 <div class="vm-live" data-live hidden><video class="pk-cam" data-cam playsinline muted autoplay hidden></video><div class="vm-now"><p class="vm-k" data-k></p><p class="vm-say-now" data-say></p></div><div class="rc-bar"><span class="rc-state" data-state></span><span data-up></span></div><div class="vm-btns"><button type="button" class="btn primary big" data-next>Next part</button><button type="button" class="btn" data-stop>Finish</button></div></div>
 <div class="vm-go"><div data-for="file"><label class="btn primary big">Upload your recording<input type="file" accept="video/*,audio/*" data-file class="vh"></label></div><div data-for="camera" hidden><button type="button" class="btn primary big" data-start="camera">Start filming</button></div><div data-for="voice" hidden><button type="button" class="btn primary big" data-start="voice">Start recording your voice</button></div>
 <div data-prog hidden><progress max="100" value="0" data-bar></progress></div><p class="rc-msg" data-msg role="status"></p></div>
@@ -324,36 +376,27 @@ export function renderRecord(a: {
   return page("Record your parts", `${here}/record`, body, "rd-page");
 }
 
-/** Served at /video-make.js. */
-export const VIDEO_MAKE_JS = `(()=>{
-document.querySelectorAll("form[data-auto]").forEach(f=>{let t=0;const note=f.parentElement.querySelector("[data-saved]");const save=()=>{fetch(f.action,{method:"POST",body:new URLSearchParams(new FormData(f)),headers:{accept:"application/json"}}).then(r=>{if(note)note.textContent=r.ok?"Saved.":"That did not save."}).catch(()=>{if(note)note.textContent="That did not save."})};f.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(save,600)});f.addEventListener("submit",e=>{e.preventDefault();clearTimeout(t);save()});window.addEventListener("pagehide",()=>{if(t)navigator.sendBeacon(f.action,new URLSearchParams(new FormData(f)))})});
-const trim=document.querySelector("[data-trim]");if(trim){const v=trim.querySelector("[data-player]"),a=trim.querySelector("[name=from]"),z=trim.querySelector("[name=to]");let stop=null;trim.querySelectorAll("[data-set]").forEach(b=>{b.hidden=false;b.onclick=()=>{const i=b.getAttribute("data-set")==="from"?a:z;i.value=v.currentTime.toFixed(1);i.dispatchEvent(new Event("input",{bubbles:true}))}});const p=trim.querySelector("[data-playcut]");p.hidden=false;p.onclick=()=>{v.currentTime=parseFloat(a.value)||0;stop=parseFloat(z.value);v.play()};v.addEventListener("timeupdate",()=>{if(stop!==null&&v.currentTime>=stop){v.pause();stop=null}})}
-const root=document.querySelector("[data-video]");if(!root)return;
-const cfg=JSON.parse(root.getAttribute("data-video"));const $=s=>root.querySelector(s);
-const msg=$("[data-msg]"),bar=$("[data-bar]"),prog=$("[data-prog]"),live=$("[data-live]"),cam=$("[data-cam]"),state=$("[data-state]"),up=$("[data-up]");
-const base="/op/admin/clips/commentary/"+cfg.cid;
-const post=(u,b)=>fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
-const put=async(n,blob)=>{for(let k=0;k<5;k++){try{const r=await fetch(base+"/part/"+n,{method:"PUT",body:blob});const j=await r.json();if(j.ok)return true;if(/Expected part/.test(j.line||"")&&k>0)return true}catch(e){msg.textContent="The connection dropped. Trying again."}await new Promise(r=>setTimeout(r,1500*(k+1)))}return false};
-const done=async s=>{const f=await post("/op/admin/videos/"+cfg.cid+"/finish",{seconds:s}).catch(()=>({ok:false,line:"The connection dropped after the upload. Open the video and press Make the video."}));msg.textContent=f.line||"";if(f.ok)location.href="/admin/videos/"+cfg.cid+"#video"};
-let way="file";
-const pick=w=>{way=w;root.querySelectorAll("[data-way]").forEach(b=>{const on=b.getAttribute("data-way")===w;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});root.querySelectorAll("[data-for]").forEach(d=>{d.hidden=d.getAttribute("data-for")!==w});$("[data-pane]").hidden=w!=="file";try{localStorage.setItem("vm-way",w)}catch(e){}};
-root.querySelectorAll("[data-way]").forEach(b=>b.onclick=()=>pick(b.getAttribute("data-way")));
-let kept="file";try{kept=localStorage.getItem("vm-way")||"file"}catch(e){}pick(kept);
-const lengthOf=file=>new Promise(r=>{const v=document.createElement(/^audio/.test(file.type)?"audio":"video");const u=URL.createObjectURL(file);const end=x=>{URL.revokeObjectURL(u);r(x)};v.preload="metadata";v.onloadedmetadata=()=>end(isFinite(v.duration)?v.duration:0);v.onerror=()=>end(0);setTimeout(()=>end(0),8000);v.src=u});
-let busy=false;window.addEventListener("beforeunload",e=>{if(busy){e.preventDefault();e.returnValue=""}});
-$("[data-file]").addEventListener("change",async e=>{const file=e.target.files[0];if(!file||busy)return;busy=true;prog.hidden=false;const secs=await lengthOf(file);msg.textContent="Uploading. Keep this page open.";const mime=file.type||(/\\.(m4a|mp3|wav|aac)$/i.test(file.name)?"audio/mp4":"video/mp4");const b=await post(base+"/begin",{mime}).catch(()=>({ok:false,line:"The upload could not start."}));if(!b.ok){msg.textContent=b.line;busy=false;return}
-const size=cfg.filePart,n=Math.max(1,Math.ceil(file.size/size));for(let i=0;i<n;i++){const ok=await put(i+1,file.slice(i*size,Math.min(file.size,(i+1)*size)));if(!ok){msg.textContent="The upload stopped. Choose the file again to start over.";busy=false;return}bar.value=Math.round((i+1)/n*100);msg.textContent="Uploaded "+bar.value+"%"}
-busy=false;await done(secs)});
-let rec=null,stream=null,t0=0,i=0,pending=new Blob(),no=0,queue=Promise.resolve(),failed=false,sent=0,mime="",lock=null;
-const say=()=>{const l=cfg.lines[i];$("[data-k]").textContent=l?"Part "+l.n+(l.after?". They just said: "+l.after:""):"";$("[data-say]").textContent=l?(l.say||"Just talk."):"That is everything. Press Finish.";$("[data-next]").hidden=i>=cfg.lines.length};
-const send=blob=>{no+=1;const n=no;queue=queue.then(async()=>{if(failed)return;if(await put(n,blob)){sent+=blob.size;up.textContent="Uploaded "+(sent/1048576).toFixed(0)+" MB"}else failed=true})};
-const drain=end=>{while(pending.size>=cfg.part){send(pending.slice(0,cfg.part,mime));pending=pending.slice(cfg.part,pending.size,mime)}if(end&&(pending.size||!no)){send(pending);pending=new Blob()}};
-const kinds=v=>(v?["audio/mp4","audio/webm;codecs=opus","audio/webm"]:["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"]).find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||"";
-root.querySelectorAll("[data-start]").forEach(b=>b.onclick=async()=>{const voice=b.getAttribute("data-start")==="voice";msg.textContent="";const sound={echoCancellation:true,noiseSuppression:true};
-try{stream=await navigator.mediaDevices.getUserMedia(voice?{audio:sound}:{audio:sound,video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}}})}catch(e){msg.textContent=(voice?"The microphone":"The camera")+" could not start. Allow it in your browser and try again.";return}
-mime=kinds(voice);try{rec=new MediaRecorder(stream,Object.assign(mime?{mimeType:mime}:{},voice?{}:{videoBitsPerSecond:6000000}))}catch(e){msg.textContent="This browser cannot record.";return}
-mime=(rec.mimeType||mime||(voice?"audio/mp4":"video/mp4"));const g=await post(base+"/begin",{mime}).catch(()=>({ok:false,line:"It could not start."}));if(!g.ok){msg.textContent=g.line;return}
-pending=new Blob();no=0;sent=0;failed=false;i=0;busy=true;rec.ondataavailable=e=>{if(e.data&&e.data.size){pending=new Blob([pending,e.data],{type:mime});drain(false)}};rec.start(2000);t0=performance.now();live.hidden=false;document.body.classList.add("vm-on");cam.hidden=voice;if(!voice)cam.srcObject=stream;state.classList.add("on");state.textContent="Recording";say();try{lock=await navigator.wakeLock.request("screen")}catch(e){}});
-$("[data-next]").onclick=()=>{i+=1;say()};
-$("[data-stop]").onclick=async()=>{if(!rec||rec.state!=="recording")return;const secs=(performance.now()-t0)/1000;state.textContent="Finishing the upload";state.classList.remove("on");await new Promise(r=>{rec.onstop=r;rec.stop()});drain(true);await queue;stream.getTracks().forEach(t=>t.stop());if(lock)lock.release().catch(()=>{});busy=false;live.hidden=true;document.body.classList.remove("vm-on");if(failed){msg.textContent="Some of it did not upload, so it was not kept. Record it again.";return}msg.textContent="Uploaded.";await done(secs)};
-})();`;
+/** Recorded as he watches: the clips play, he stops them to talk, and his
+ *  camera runs the whole time. */
+export function renderWatch(a: { r: CommentaryRow; clips: Map<string, ClipRow> }): string {
+  const plan = planOf(a.r);
+  const here = `/admin/videos/${a.r.id}`;
+  const data = JSON.stringify({
+    cid: a.r.id,
+    part: PART_BYTES,
+    seq: plan.parts.map((p) =>
+      p.kind === "clip"
+        ? { id: p.id, kind: "clip", src: `/clips/${p.clip}.mp4`, from: p.from, to: p.to }
+        : { id: p.id, kind: "you", say: p.say },
+    ),
+  }).replace(/</g, "\\u003c");
+  const clips = plan.parts.filter((p) => p.kind === "clip").length;
+  const body = `<div class="rd vm-rd" data-watch="${esc(data)}">
+<p class="rd-h"><a href="${here}/record">${esc(plan.title)}</a></p>
+<h1 class="vm-rh">Watch and pause</h1>
+<ol class="vm-steps"><li>Your camera films you while the ${clips === 1 ? "clip plays" : `${clips} clips play`}.</li><li>Tap Pause and talk whenever you have something to say. Tap again to carry on.</li><li>Where you planned to talk, the clip stops by itself and shows your notes.</li><li>Use headphones if you can, so the clip's sound stays out of your recording.</li></ol>
+<div class="vm-go"><button type="button" class="btn primary big" data-begin>Start</button><p class="rc-msg" data-msg role="status"></p></div>
+<div class="vm-live vm-w" data-live hidden><div class="vm-wh"><b data-head></b><span class="rc-state on">Recording</span></div><div class="vm-wc"><video data-cam playsinline muted autoplay></video><p data-notes hidden></p></div><video class="vm-wv" data-clip playsinline preload="auto"></video><div class="vm-wp" aria-hidden="true"><span data-fill></span></div><div class="vm-btns"><button type="button" class="btn primary vm-tap" data-tap>Pause and talk</button><button type="button" class="btn" data-stop>Finish</button></div><p class="vm-k" data-up></p></div>
+</div><noscript><p>Recording needs JavaScript.</p></noscript>${SCRIPT}`;
+  return page("Watch and pause", `${here}/watch`, body, "rd-page");
+}

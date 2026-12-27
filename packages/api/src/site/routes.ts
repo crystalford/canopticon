@@ -251,7 +251,7 @@ app.get(
 );
 // Make a video (2026-12-26, pages/video-make.ts).
 app.get("/video-make.js", async () => {
-  const { VIDEO_MAKE_JS } = await import("./pages/video-make");
+  const { VIDEO_MAKE_JS } = await import("./pages/video-make-js");
   return new Response(VIDEO_MAKE_JS, {
     headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" },
   });
@@ -287,9 +287,19 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
       more: await S.clipsToAdd(c.env, plan, q),
       q,
       facts: picked?.kind === "you" ? await S.factsFor(c.env, V.clipBefore(plan, picked.id)) : [],
+      heard: picked ? await S.heardFor(c.env, r, picked.id) : "",
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
+});
+app.get("/admin/videos/:id{[a-f0-9]{16}}/watch", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const S = await import("../clips/stack");
+  const r = await S.stackById(c.env, c.req.param("id"));
+  const plan = r ? S.planOf(r) : null;
+  if (!r || !plan?.parts.some((p) => p.kind === "clip")) return c.redirect("/admin/videos", 302);
+  const { renderWatch } = await import("./pages/video-make");
+  return html(renderWatch({ r, clips: await S.clipsIn(c.env, plan) }));
 });
 app.get("/admin/videos/:id{[a-f0-9]{16}}/record", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
@@ -682,6 +692,14 @@ app.get("/admin", async (c) => {
             act: "Read",
           },
         ]
+      : []),
+    ...(on("videos")
+      ? (await (await import("../clips/stack")).toRecord(c.env)).slice(0, 2).map((v) => ({
+          href: `/admin/videos/${v.id}/record`,
+          title: `${v.title}: ${v.left} ${v.left === 1 ? "part" : "parts"} for you to record`,
+          about: "Say them all in one go and upload the file, or use your phone",
+          act: "Record",
+        }))
       : []),
     ...(ran?.toUpload && on("clips") && on("social")
       ? [

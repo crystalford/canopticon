@@ -3443,13 +3443,17 @@ app.post("/videos/stand-in", async (c) => {
   await c.env.FILES.put(key, await obj.arrayBuffer(), {
     httpMetadata: { contentType: "video/mp4" },
   });
-  // &voice=1: taken as sound only.
+  // &voice=1: taken as sound only. {"watched": [...]} in the body: as if he had
+  // recorded while watching (stack.ts fromWatching).
+  const watched = ((await c.req.json().catch(() => ({}))) as { watched?: unknown }).watched;
   await S.addRecording(c.env, r, {
     key,
     mime: c.req.query("voice") === "1" ? "audio/mp4" : "video/mp4",
     seconds: Math.max(3, (rec.clip_end ?? 0) - (rec.clip_start ?? 0)),
     at: new Date().toISOString(),
+    ...(Array.isArray(watched) ? { watched: true } : {}),
   });
+  if (Array.isArray(watched)) await S.addWatched(c.env, r.id, watched);
   await enqueue(c.env, "commentary", r.id, "Making the video", { page: `/admin/videos/${r.id}` });
   return c.json({ ok: true });
 });
