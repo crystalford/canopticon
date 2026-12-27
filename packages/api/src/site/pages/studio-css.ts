@@ -115,7 +115,7 @@ export const STUDIO_CSS = `
 .rc-ctl { display: flex; gap: 8px; flex-wrap: wrap; }
 .rc-ctl .big { flex: 1 1 100%; min-height: 56px; font-size: 18px; }
 .rc-msg { margin: 0; font-size: 14px; }
-.rc-stage.live { position: fixed; inset: 0; z-index: 1000; background: #0b0c0f; color: #fff; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); grid-template-rows: auto 1fr auto auto auto; overflow: auto; }
+.rc-stage.live { position: fixed; inset: 0; z-index: 1600; background: #0b0c0f; color: #fff; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); grid-template-rows: auto 1fr auto auto auto; overflow: auto; }
 .rc-stage.live .rc-prompt { font-size: 26px; min-height: 3em; }
 .rc-stage.live .rc-clip { align-self: center; }
 .rc-stage.live .rc-cam { bottom: 140px; }

@@ -36,6 +36,9 @@ export interface ClipPart {
   /** Seconds into the clip as cut. */
   from: number;
   to: number;
+  /** His camera while this played, when he recorded as he watched: which
+   *  recording, and where it stood when the clip stood at `at`. */
+  cam?: { rec: number; at: number; from: number };
 }
 
 /** What is seen while he talks: the clip stopped, with him; him alone; or
@@ -61,6 +64,8 @@ export interface Recording {
   seconds?: number;
   at: string;
   heard?: boolean;
+  /** Recorded while watching: each take's place is known, not looked for. */
+  watched?: boolean;
 }
 
 export interface StackPlan {
@@ -68,12 +73,16 @@ export interface StackPlan {
   story: string;
   parts: StackPart[];
   recs: Recording[];
+  /** The parts as they were before each of the last changes, newest last. */
+  was?: StackPart[][];
 }
 
 /** Where a part of his was found: which recording, and the stretch. */
 export interface StackTake extends Span {
   part: string;
   rec: number;
+  /** Set by hand or by recording as he watched. */
+  set?: boolean;
 }
 
 export const MAX_STACK_PARTS = 30;
@@ -96,6 +105,7 @@ export function planOf(r: Pick<CommentaryRow, "plan">): StackPlan {
     story: p.story ?? "",
     parts: Array.isArray(p.parts) ? p.parts : [],
     recs: Array.isArray(p.recs) ? p.recs : [],
+    ...(Array.isArray(p.was) && p.was.length ? { was: p.was } : {}),
   };
 }
 export const stackTakes = (r: Pick<CommentaryRow, "takes">): StackTake[] =>
@@ -115,6 +125,20 @@ export async function stacks(env: Env): Promise<CommentaryRow[]> {
     "SELECT * FROM clip_commentaries WHERE kind = 'stack' ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 60",
   ).catch(() => []);
 }
+
+const camOf = (v: unknown): ClipPart["cam"] | null => {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const [rec, at, from] = [Number(o.rec), Number(o.at), Number(o.from)];
+  return v && rec >= 0 && at >= 0 && Number.isFinite(from)
+    ? { rec, at: round(at), from: round(from) }
+    : null;
+};
+const UNDOS = 12;
+/** Only what is in the video, not what is typed in a part. */
+const shapeOf = (parts: StackPart[]) =>
+  JSON.stringify(
+    parts.map((p) => (p.kind === "clip" ? [p.id, p.clip, p.from, p.to] : [p.id, p.look])),
+  );
 
 const partId = () => newId().slice(0, 8);
 
@@ -144,7 +168,15 @@ export async function cleanParts(
       const from = Math.max(0, Math.min(len - 1, Number(p.from) || 0));
       const asked = Number(p.to);
       const to = Math.min(len, asked > from + 0.5 ? asked : len);
-      parts.push({ id: idOf(p.id), kind: "clip", clip: c.id, from: round(from), to: round(to) });
+      const cam = camOf(p.cam);
+      parts.push({
+        id: idOf(p.id),
+        kind: "clip",
+        clip: c.id,
+        from: round(from),
+        to: round(to),
+        ...(cam ? { cam } : {}),
+      });
     } else if (p.kind === "you") {
       const shots: Array<{ clip: string; at: number }> = [];
       for (const s of (Array.isArray(p.shots) ? p.shots : []).slice(0, 12)) {
@@ -201,7 +233,19 @@ export async function saveStack(
   if (o.parts !== undefined) {
     const c = await cleanParts(env, o.parts);
     wrong = c.wrong;
-    plan.parts = c.parts;
+    const had = plan.parts;
+    // A clip kept by its id keeps his camera with it.
+    plan.parts = c.parts.map((p) => {
+      const before = had.find((x) => x.id === p.id);
+      return p.kind === "clip" &&
+        !p.cam &&
+        before?.kind === "clip" &&
+        before.cam &&
+        before.clip === p.clip
+        ? { ...p, cam: before.cam }
+        : p;
+    });
+    if (shapeOf(had) !== shapeOf(plan.parts)) plan.was = [...(plan.was ?? []), had].slice(-UNDOS);
   }
   if (typeof o.title === "string" && o.title.trim()) plan.title = o.title.trim().slice(0, 120);
   if (typeof o.story === "string") plan.story = o.story.trim().slice(0, 120);
@@ -219,6 +263,26 @@ export interface PartChange {
   clip?: string;
   from?: number;
   to?: number;
+}
+
+/** Put the parts back as they were before the last change. */
+export async function undoStack(env: Env, id: string): Promise<boolean> {
+  const r = await stackById(env, id);
+  if (!r) return false;
+  const plan = planOf(r);
+  const back = plan.was?.pop();
+  if (!back) return false;
+  // What he has typed since stays.
+  plan.parts = back.map((p) => {
+    const now = plan.parts.find((x) => x.id === p.id);
+    return p.kind === "you" && now?.kind === "you" ? { ...p, say: now.say } : p;
+  });
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET plan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(plan), id],
+  );
+  return true;
 }
 
 /** One change to one part, as the page's buttons make it. Pure. */
@@ -262,6 +326,7 @@ export async function finishStackFile(
   env: Env,
   id: string,
   seconds: unknown,
+  watched?: unknown,
 ): Promise<{ ok: boolean; line: string }> {
   const r = await stackById(env, id);
   if (!r?.rec_key || !r.upload_id || r.status !== "recording")
@@ -275,8 +340,123 @@ export async function finishStackFile(
     mime: r.rec_mime ?? "video/mp4",
     at: new Date().toISOString(),
     ...(Number.isFinite(s) && s > 0 ? { seconds: Math.round(s * 10) / 10 } : {}),
+    ...(Array.isArray(watched) ? { watched: true } : {}),
   });
+  if (Array.isArray(watched)) await addWatched(env, id, watched);
   return { ok: true, line: "Uploaded." };
+}
+
+/** Put what he recorded as he watched, the last recording, into the parts. */
+export async function addWatched(env: Env, id: string, watched: unknown[]): Promise<void> {
+  const now = await stackById(env, id);
+  if (!now) return;
+  const plan = planOf(now);
+  const w = fromWatching(plan.parts, watched, plan.recs.length - 1);
+  const said = new Set(w.takes.map((t) => t.part));
+  plan.was = [...(plan.was ?? []), plan.parts].slice(-UNDOS);
+  plan.parts = w.parts;
+  await run(env.DB, "UPDATE clip_commentaries SET plan = ?, takes = ? WHERE id = ?", [
+    JSON.stringify(plan),
+    JSON.stringify([...stackTakes(now).filter((t) => !said.has(t.part)), ...w.takes]),
+    id,
+  ]);
+}
+
+/** The parts after he recorded as he watched: the clip cut wherever he stopped
+ *  it to talk, his camera kept beside what played, and each thing he said in
+ *  its place. What he did not get to stays as it was. Pure. */
+export function fromWatching(
+  parts: StackPart[],
+  raw: unknown[],
+  rec: number,
+): { parts: StackPart[]; takes: StackTake[] } {
+  const out: StackPart[] = [];
+  const takes: StackTake[] = [];
+  const used = new Set<string>();
+  const reached = new Map<string, number>();
+  let furthest = -1;
+  const num = (v: unknown) => round(Number(v));
+  for (const x of raw.slice(0, 200)) {
+    const o = (x ?? {}) as Record<string, unknown>;
+    const at = parts.findIndex((p) => p.id === o.part);
+    const from = num(o.from);
+    const to = num(o.to);
+    if (!(to > from)) continue;
+    if (o.kind === "clip") {
+      const p = parts[at];
+      if (p?.kind !== "clip" || to - from < 0.3) continue;
+      // His own parts passed over without a word stay where they were.
+      for (let i = furthest + 1; i < at; i++) {
+        const q = parts[i];
+        if (q && !used.has(q.id)) {
+          used.add(q.id);
+          out.push(q);
+        }
+      }
+      furthest = Math.max(furthest, at);
+      reached.set(p.id, Math.max(reached.get(p.id) ?? 0, to));
+      const cam = { rec, at: from, from: num(o.t) };
+      const last = out[out.length - 1];
+      // A moment's stall is one stretch, while his camera is still in step.
+      if (
+        last?.kind === "clip" &&
+        last.clip === p.clip &&
+        Math.abs(last.to - from) < 0.5 &&
+        last.cam &&
+        Math.abs(last.cam.from + (from - last.cam.at) - cam.from) < 0.6
+      ) {
+        last.to = Math.min(to, p.to);
+        continue;
+      }
+      out.push({
+        id: used.has(p.id) ? partId() : p.id,
+        kind: "clip",
+        clip: p.clip,
+        from: Math.max(from, 0),
+        to: Math.min(to, p.to),
+        cam,
+      });
+      used.add(p.id);
+    } else if (o.kind === "you") {
+      if (to - from < 0.8) continue;
+      const p = parts[at];
+      const mine = p?.kind === "you" && !used.has(p.id) ? p : null;
+      const id = mine?.id ?? partId();
+      used.add(id);
+      if (mine) furthest = Math.max(furthest, at);
+      out.push(mine ?? { id, kind: "you", say: "", look: "pause" });
+      takes.push({ part: id, rec, from, to, set: true });
+    }
+  }
+  // The rest of the clip he was in, then every part after it.
+  const here = parts[furthest];
+  const got = here?.kind === "clip" ? (reached.get(here.id) ?? 0) : 0;
+  if (here?.kind === "clip" && here.to - got > 1)
+    out.push({ id: partId(), kind: "clip", clip: here.clip, from: got, to: here.to });
+  for (const p of parts) if (!used.has(p.id)) out.push(p);
+  return { parts: out.slice(0, MAX_STACK_PARTS * 2), takes };
+}
+
+/** Where one of his parts starts and stops in its recording, set by hand. */
+export async function setTake(
+  env: Env,
+  id: string,
+  part: string,
+  from: number,
+  to: number,
+): Promise<boolean> {
+  const r = await stackById(env, id);
+  if (!r || !(from >= 0) || !(to > from + 0.3)) return false;
+  const takes = stackTakes(r);
+  const t = takes.find((x) => x.part === part);
+  if (!t) return false;
+  Object.assign(t, { from: round(from), to: round(to), set: true });
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(takes), id],
+  );
+  return true;
 }
 
 export async function addRecording(env: Env, r: CommentaryRow, rec: Recording): Promise<void> {
@@ -308,11 +488,14 @@ export async function findParts(
 ): Promise<{ takes: StackTake[]; missing: number[]; silent: boolean }> {
   const plan = planOf(r);
   const mine = youParts(plan);
-  const takes = new Map<string, StackTake>();
   const ids = new Set(mine.map((p) => p.id));
-  if (!afresh) for (const t of stackTakes(r)) if (ids.has(t.part)) takes.set(t.part, t);
+  const takes = new Map<string, StackTake>();
+  // Those of a part taken out are kept, so putting it back brings them back.
+  const others = stackTakes(r).filter((t) => !ids.has(t.part));
+  for (const t of stackTakes(r)) if (ids.has(t.part) && (!afresh || t.set)) takes.set(t.part, t);
   let any = false;
   for (const [n, rec] of plan.recs.entries()) {
+    const fresh = afresh || !rec.heard;
     let words: Word[];
     if (rec.heard) {
       // Heard already: looked at again only for parts with nowhere yet.
@@ -326,20 +509,32 @@ export async function findParts(
       });
       rec.heard = true;
       if (words.length) any = true;
+      if (rec.watched)
+        // From his first word to his last, wherever he pressed the button.
+        for (const t of [...takes.values()].filter((x) => x.rec === n)) {
+          const inside = words.filter((w) => w.end > t.from + 0.05 && w.start < t.to - 0.05);
+          const [a, z] = [inside[0], inside[inside.length - 1]];
+          if (a && z) takes.set(t.part, { ...t, from: Math.max(t.from, a.start), to: z.end });
+          else takes.delete(t.part);
+        }
     }
-    const fresh = afresh || !stackTakes(r).some((t) => t.rec === n);
+    if (rec.watched) continue;
     shareOut(
       mine.map((p) => p.say),
       words,
     ).forEach((s, i) => {
       const p = mine[i];
-      if (s && p && (fresh || !takes.has(p.id))) takes.set(p.id, { part: p.id, rec: n, ...s });
+      if (!s || !p) return;
+      const had = takes.get(p.id);
+      if (!had || (fresh && !(afresh && had.set))) takes.set(p.id, { part: p.id, rec: n, ...s });
     });
   }
   const list = mine.flatMap((p) => takes.get(p.id) ?? []);
+  // The parts may have been changed while the recording was being heard.
+  const now = await stackById(env, r.id);
   await run(env.DB, "UPDATE clip_commentaries SET takes = ?, plan = ? WHERE id = ?", [
-    JSON.stringify(list),
-    JSON.stringify(plan),
+    JSON.stringify([...list, ...others]),
+    JSON.stringify({ ...(now ? planOf(now) : plan), recs: plan.recs }),
     r.id,
   ]);
   return {
@@ -416,7 +611,11 @@ export interface RenderPart {
   still?: { url: string; at: number; from_tall?: boolean };
   audio_only?: boolean;
   goes_on?: boolean;
+  was_above?: boolean;
   from_tall?: boolean;
+  cam?: { url: string; from: number };
+  above?: boolean;
+  hide?: Array<[number, number]>;
 }
 
 /** The parts as the renderer takes them, in order. A part of his with nothing
@@ -442,7 +641,22 @@ export function renderParts(
   let turn = 0;
   plan.parts.forEach((p, i) => {
     if (p.kind === "clip") {
-      out.push({ kind: "clip", url: o.clipUrl(p.clip, o.tall), from: p.from, to: p.to });
+      const cam = p.cam && !o.voiceOnly(p.cam.rec) ? p.cam : null;
+      out.push({
+        kind: "clip",
+        url: o.clipUrl(p.clip, o.tall),
+        from: p.from,
+        to: p.to,
+        // He was watching: above the clip on the tall frame, in the corner of
+        // the wide one once its headline has gone.
+        ...(cam
+          ? {
+              cam: { url: o.recUrl(cam.rec), from: Math.max(0, cam.from + p.from - cam.at) },
+              above: true,
+              hide: [[0, 3.8] as [number, number]],
+            }
+          : {}),
+      });
       return;
     }
     const t = takes.find((x) => x.part === p.id);
@@ -501,6 +715,7 @@ export function renderParts(
         ...(still && (p.look === "pause" || sound) ? { still } : {}),
         ...(still && sound ? { audio_only: true } : {}),
         ...(n > 0 ? { goes_on: true } : {}),
+        ...(n === 0 && out[out.length - 1]?.above ? { was_above: true } : {}),
       });
     });
   });
@@ -743,6 +958,32 @@ export async function recordingAt(
   if (r?.kind !== "stack") return null;
   const rec = planOf(r).recs[n];
   return rec ? { key: rec.key, mime: rec.mime } : null;
+}
+
+/** What he said in a part, as it was heard. */
+export async function heardFor(env: Env, r: CommentaryRow, part: string): Promise<string> {
+  const t = stackTakes(r).find((x) => x.part === part);
+  if (!t) return "";
+  return (await heardWords(env, r.id, t.rec))
+    .filter((w) => w.start >= t.from - 0.02 && w.end <= t.to + 0.02)
+    .map((w) => w.word.trim())
+    .join(" ");
+}
+
+/** Videos of the last two weeks with parts he has still to record. */
+export async function toRecord(
+  env: Env,
+): Promise<Array<{ id: string; title: string; left: number }>> {
+  const rows = await all<CommentaryRow>(
+    env.DB,
+    "SELECT * FROM clip_commentaries WHERE kind = 'stack' AND COALESCE(updated_at, created_at) > datetime('now', '-14 days') ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 10",
+  ).catch(() => []);
+  return rows.flatMap((r) => {
+    const plan = planOf(r);
+    const got = new Set(stackTakes(r).map((t) => t.part));
+    const left = youParts(plan).filter((p) => !got.has(p.id)).length;
+    return left && plan.parts.length > 1 ? [{ id: r.id, title: plan.title, left }] : [];
+  });
 }
 
 /** The clips a video uses, by id. */

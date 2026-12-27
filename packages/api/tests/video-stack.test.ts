@@ -11,16 +11,22 @@ import { beginUpload, commentaryById, putPart } from "../src/clips/commentary";
 import {
   type StackPlan,
   changeParts,
+  findParts,
   finishStackFile,
+  fromWatching,
   newStack,
   planOf,
   recordingAt,
   removeStack,
   renderParts,
   saveStack,
+  setTake,
   stackById,
+  stackTakes,
   startFromStory,
+  toRecord,
   underShots,
+  undoStack,
 } from "../src/clips/stack";
 import {
   DESK_TOOLS,
@@ -172,6 +178,105 @@ describe("a video from parts", () => {
       look: "over",
     });
     expect(changeParts(parts, "remove", "p2")).toHaveLength(1);
+  });
+
+  it("undoes the last change, keeping what he has typed since", async () => {
+    const { id } = await newStack(env, {
+      title: "T",
+      parts: [
+        { kind: "clip", clip: A },
+        { kind: "you", say: "One." },
+      ],
+    });
+    const parts = async () => planOf((await stackById(env, id)) as never).parts;
+    const [clip, you] = await parts();
+    await saveStack(env, id, { parts: [you, clip] });
+    await saveStack(env, id, { parts: [Object.assign({}, you, { say: "Two." }), clip] });
+    await saveStack(env, id, { parts: [Object.assign({}, you, { say: "Two." })] });
+    expect(await undoStack(env, id)).toBe(true);
+    expect((await parts()).map((p) => p.kind)).toEqual(["you", "clip"]);
+    expect(await undoStack(env, id)).toBe(true);
+    expect(await parts()).toMatchObject([{ kind: "clip" }, { say: "Two." }]);
+    expect(await undoStack(env, id)).toBe(false);
+    expect(await toRecord(env)).toMatchObject([{ id, left: 1 }]);
+  });
+
+  it("recorded as he watched: the clip cut where he stopped it, his camera beside it", () => {
+    const parts: StackPlan["parts"] = [
+      { id: "p1", kind: "clip", clip: A, from: 0, to: 20 },
+      { id: "p2", kind: "you", say: "Planned.", look: "full" },
+      { id: "p3", kind: "clip", clip: B, from: 0, to: 10 },
+      { id: "p4", kind: "you", say: "Never reached.", look: "pause" },
+    ];
+    const got = fromWatching(
+      parts,
+      [
+        { kind: "clip", part: "p1", from: 0, to: 6, t: 1 },
+        // A stall of a moment is one stretch.
+        { kind: "clip", part: "p1", from: 6, to: 8, t: 7.2 },
+        { kind: "you", part: null, from: 9.5, to: 14 },
+        { kind: "clip", part: "p1", from: 8, to: 20, t: 14.2 },
+        { kind: "you", part: "p2", from: 27, to: 33 },
+        { kind: "clip", part: "p3", from: 0, to: 4, t: 33.5 },
+      ],
+      2,
+    );
+    expect(
+      got.parts.map((p) => (p.kind === "clip" ? [p.clip[0], p.from, p.to, p.cam?.from] : p.say)),
+    ).toEqual([
+      ["a", 0, 8, 1],
+      "",
+      ["a", 8, 20, 14.2],
+      "Planned.",
+      ["b", 0, 4, 33.5],
+      ["b", 4, 10, undefined],
+      "Never reached.",
+    ]);
+    expect(got.takes.map((t) => [t.rec, t.from, t.to])).toEqual([
+      [2, 9.5, 14],
+      [2, 27, 33],
+    ]);
+    expect(got.takes[1]?.part).toBe("p2");
+    const out = renderParts({ title: "", story: "", recs: [], parts: got.parts }, got.takes, {
+      ...o,
+      words: () => said("Hold on a second there.", 10),
+    });
+    expect(out[0]).toMatchObject({ above: true, cam: { url: "rec2", from: 1 } });
+    expect(out[1]).toMatchObject({ kind: "me", was_above: true });
+  });
+
+  it("keeps where he says a part starts, and what he types while it is being heard", async () => {
+    const { id } = await newStack(env, {
+      title: "T",
+      parts: [
+        { kind: "clip", clip: A },
+        { kind: "you", say: "Tenfold is his number and nobody else's." },
+      ],
+    });
+    await beginUpload(env, id, "video/mp4");
+    await putPart(env, id, 1, new ArrayBuffer(8));
+    await finishStackFile(env, id, 30);
+    const r = (await stackById(env, id)) as never;
+    const plan = planOf(r);
+    // As if heard already.
+    await env.FILES.put(
+      `commentary/${id}/heard-0.json`,
+      JSON.stringify(said("Tenfold is his number and nobody else's.", 4)),
+    );
+    Object.assign(plan.recs[0] ?? {}, { heard: true });
+    await env.DB.prepare("UPDATE clip_commentaries SET plan = ? WHERE id = ?")
+      .bind(JSON.stringify(plan), id)
+      .run();
+    const first = (await stackById(env, id)) as never;
+    await saveStack(env, id, { title: "Typed since" });
+    expect((await findParts(env, first, fetch)).takes[0]?.from).toBe(4);
+    expect(planOf((await stackById(env, id)) as never).title).toBe("Typed since");
+    const part = plan.parts[1]?.id ?? "";
+    expect(await setTake(env, id, part, 5, 6)).toBe(true);
+    expect(await setTake(env, id, part, 6, 5)).toBe(false);
+    const again = (await stackById(env, id)) as never;
+    expect((await findParts(env, again, fetch, true)).takes[0]).toMatchObject({ from: 5, to: 6 });
+    expect(stackTakes((await stackById(env, id)) as never)).toHaveLength(1);
   });
 
   const plan: StackPlan = {

@@ -98,7 +98,7 @@ export const VIDEO_MAKE_CSS = `
 .vm-after { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
 .vm-after img { flex: none; width: 92px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 7px; }
 .vm-lines .vm-s { display: inline-block; margin: 8px 0 0; }
-.vm-live { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; gap: 14px; padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)); background: #0b0c0f; color: #fff; }
+.vm-live { position: fixed; inset: 0; z-index: 1600; display: flex; flex-direction: column; gap: 14px; padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)); background: #0b0c0f; color: #fff; }
 .vm-live[hidden] { display: none; }
 .vm-live .vm-now { flex: 1; min-height: 0; overflow: auto; }
 .vm-live .vm-k { margin: 0 0 10px; font-size: 15px; line-height: 1.4; color: #c9cdd5; }
@@ -108,4 +108,45 @@ export const VIDEO_MAKE_CSS = `
 .vm-live .vm-btns { order: 4; display: grid; gap: 8px; }
 .vm-live .vm-btns .btn { width: 100%; min-height: 48px; justify-content: center; }
 body.vm-on { overflow: hidden; }
+.vm-ha { flex-wrap: wrap; }
+.vm-take { margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 12px; }
+.vm-take summary { cursor: pointer; font-weight: 600; font-size: var(--t-ui); }
+.vm-take summary span { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.vm-take > div { margin: 12px 0 0; }
+.vm-take .st-video { max-height: 46vh; object-fit: contain; }
+.vm-take audio { width: 100%; }
+.vm-take blockquote { margin: 12px 0; padding: 0; line-height: 1.5; color: var(--ink-2); }
+/* The video played through before it is made. */
+.vm-see { align-items: center; }
+.vm-see .vm-screen { flex: 1; min-height: 0; aspect-ratio: 9 / 16; max-width: 100%; position: relative; overflow: hidden; border-radius: 16px; background: #101a33; }
+.vm-see .vm-top { position: absolute; left: 0; right: 0; top: -100%; height: 58.4%; display: grid; place-items: center; background: #24386c; transition: top .34s cubic-bezier(.2, .8, .3, 1); }
+.vm-see .vm-top video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.vm-see .vm-top [hidden] { display: none; }
+.vm-see .vm-top p { margin: 0; padding: 0 20px; font-size: clamp(15px, 2.4vh, 21px); line-height: 1.4; font-weight: 550; text-align: center; }
+.vm-see .vm-bot { position: absolute; left: 0; right: 0; top: 31.2%; transition: top .34s cubic-bezier(.2, .8, .3, 1); }
+.vm-see .vm-bot video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.vm-see.talk .vm-top { top: 0; }
+.vm-see.talk .vm-bot { top: 58.4%; }
+.vm-see.talk .vm-bot video { opacity: .75; }
+.vm-see.alone .vm-top { height: 100%; }
+.vm-see .vm-k { margin: 0; max-width: 60ch; text-align: center; }
+.vm-seeb { display: flex; gap: 8px; }
+.vm-seeb .btn { min-height: 46px; }
+@media (prefers-reduced-motion: reduce) { .vm-see .vm-top, .vm-see .vm-bot { transition: none; } }
+/* Recording while he watches. */
+.vm-w { gap: 0; padding-left: 14px; padding-right: 14px; }
+.vm-wh { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px 12px; }
+.vm-wc { flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 16px 16px 0 0; background: #24386c; }
+.vm-wc video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.vm-wc p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; max-height: 72%; overflow: auto; padding: 16px 18px; background: rgba(11, 12, 15, .8); font-size: clamp(19px, 5.2vw, 25px); line-height: 1.36; font-weight: 550; }
+.vm-wc p[hidden] { display: none; }
+.vm-wv { flex: none; width: 100%; aspect-ratio: 16 / 9; max-height: 34vh; object-fit: cover; border-radius: 0 0 16px 16px; background: #000; transition: opacity .2s; }
+.vm-w.talk .vm-wv { opacity: .5; }
+.vm-wp { flex: none; height: 6px; margin: 14px 0; border-radius: 3px; background: #2b3350; overflow: hidden; }
+.vm-wp span { display: block; height: 100%; width: 0; background: #8fabf0; }
+.vm-w .vm-btns .vm-tap { min-height: 74px; font-size: 20px; }
+.vm-w > .vm-k { min-height: 1.4em; margin: 10px 0 0; text-align: center; }
+a.rc-way { text-decoration: none; }
+.vm-rd .rc-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 480px) { .vm-rd .rc-ways { grid-template-columns: 1fr; } }
 `;

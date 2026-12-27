@@ -392,7 +392,11 @@ describe("commentary (2026-12-09)", () => {
     expect(a).toContain("crop=1080:1160:0:600");
     expect(a).toContain("[p0][b0]vstack");
     expect(a).toContain("scale=1080:1120");
-    expect(a).toContain("[me1][st1]vstack");
+    // The picture moves from where it was playing to its place below him.
+    expect(a).toContain("overlay=0:'600+520*(1-pow(1-min(t/0.34,1),3))'");
+    expect(a).toContain("[st1][me1]overlay=0:'1120*(");
+    // Carrying on after a pause that was cut out, it is in place already.
+    expect(a).toContain("overlay=0:'600+520*1'");
     const ass = commentaryAss(req);
     expect(ass).toMatch(/,CapT,.*\}Tenfold is his number/);
     // One pause sign, where the clip stops; not again when he carries on.
@@ -400,7 +404,12 @@ describe("commentary (2026-12-09)", () => {
     const wide = validCommentary({ layout: "wide", parts });
     if (typeof wide === "string") throw new Error(wide);
     const w = commentaryArgs(wide, "/o.mp4", "/c.ass").join(" ");
-    expect(w).toContain("[st1][me1]hstack");
+    expect(w).toContain("[st1][me1]overlay='1280-580*(");
+    // A phone's HDR is brought to the range every screen shows.
+    expect(w).not.toContain("tonemap");
+    expect(
+      commentaryArgs(wide, "/o.mp4", "/c.ass", new Set(["https://c/rec.mp4"])).join(" "),
+    ).toContain("tonemap");
     expect(w).toContain("overlay=28:28");
   });
   it("puts the camera in a corner box while the clip plays, hidden where asked, and splits a take beside the frozen clip", async () => {
@@ -444,7 +453,7 @@ describe("commentary (2026-12-09)", () => {
       "-ss 1.00 -t 4.00 -i https://c/rec.mp4 -ss 0.00 -t 1.00 -i https://c/wide.mp4",
     );
     expect(a).toContain("-ss 6.00 -t 8.00 -i https://c/rec.mp4");
-    expect(a).toContain("hstack=inputs=2");
+    expect(a).toContain("[st0][me0]overlay=");
     expect(a).toContain("loop=loop=-1:size=1");
     expect(a).toContain("overlay=28:28:eof_action=repeat:enable='not(between(t,0.00,1.70))'");
     expect(a).toContain("[2:a:0]");
@@ -454,7 +463,7 @@ describe("commentary (2026-12-09)", () => {
     expect(commentaryAss(req)).toMatch(/Dialogue: 0,0:00:00\.00,0:00:02\.00,CapR,/);
     const tall = validCommentary({ ...req, layout: "vertical" });
     if (typeof tall === "string") throw new Error(tall);
-    expect(commentaryArgs(tall, "/o.mp4", "/c.ass").join(" ")).toContain("vstack=inputs=2");
+    expect(commentaryArgs(tall, "/o.mp4", "/c.ass").join(" ")).toContain("[st0][me0]overlay=0:");
   });
 });
 

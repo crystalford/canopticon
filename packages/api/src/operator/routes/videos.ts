@@ -8,8 +8,10 @@ import {
   planOf,
   removeStack,
   saveStack,
+  setTake,
   stackById,
   startFromStory,
+  undoStack,
 } from "../../clips/stack";
 import { operatorApp } from "./app";
 
@@ -66,6 +68,24 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/part", async (c) => {
   );
 });
 
+app.post("/admin/videos/:id{[a-f0-9]{16}}/undo", async (c) => {
+  const id = c.req.param("id");
+  const ok = await undoStack(c.env, id);
+  return c.redirect(
+    page(id, `?${ok ? say("done", "Undone.") : say("error", "Nothing to undo.")}`),
+    303,
+  );
+});
+
+// Where one of his parts starts and stops in what he recorded.
+app.post("/admin/videos/:id{[a-f0-9]{16}}/take", async (c) => {
+  const id = c.req.param("id");
+  const b = await c.req.parseBody();
+  const ok = await setTake(c.env, id, String(b.part ?? ""), Number(b.from), Number(b.to));
+  if (/json/.test(c.req.header("accept") ?? "")) return c.json({ ok }, ok ? 200 : 400);
+  return c.redirect(page(id, `?part=${encodeURIComponent(String(b.part ?? ""))}`), 303);
+});
+
 app.post("/admin/videos/:id{[a-f0-9]{16}}/make", async (c) => {
   const id = c.req.param("id");
   const r = await stackById(c.env, id);
@@ -87,8 +107,8 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/delete", async (c) => {
 
 app.post("/admin/videos/:id{[a-f0-9]{16}}/finish", async (c) => {
   const id = c.req.param("id");
-  const b = (await c.req.json().catch(() => ({}))) as { seconds?: unknown };
-  const f = await finishStackFile(c.env, id, b.seconds);
+  const b = (await c.req.json().catch(() => ({}))) as { seconds?: unknown; watched?: unknown };
+  const f = await finishStackFile(c.env, id, b.seconds, b.watched);
   if (!f.ok) return c.json(f);
   await enqueue(c.env, "commentary", id, "Finding your parts and making the video", {
     page: page(id),

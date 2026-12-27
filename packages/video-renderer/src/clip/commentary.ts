@@ -5,6 +5,7 @@
 // recording, cropped to the frame, with his own words as captions in the
 // clip's style. It ends on the logo sign-off over the held last frame.
 
+import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,6 +53,9 @@ export interface CommentaryPart {
   /** A split take that carries on from the one before (a pause in his talking
    *  was cut out): no pause sign again. */
   goes_on?: boolean;
+  /** A split take right after a piece that had him above the clip: he grows
+   *  from there. */
+  was_above?: boolean;
   /** Footage under his voice: where his voice comes from. */
   voice?: { url: string; from: number };
   /** Footage taken from a clip's own tall version: its words are above and
@@ -200,6 +204,7 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
       ...(still ? { still } : {}),
       ...(audioOnly ? { audio_only: true } : {}),
       ...(still && p.goes_on === true ? { goes_on: true } : {}),
+      ...(still && p.was_above === true ? { was_above: true } : {}),
     });
   }
   if (total > MAX_COMMENTARY_S) return `the parts add up to more than ${MAX_COMMENTARY_S} seconds`;
@@ -229,7 +234,7 @@ ScaledBorderAndShadow: yes
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,Geist,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,60,60,${marginV},1
 Style: CapT,Geist,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,110,110,${TALL.H - SPLIT_TALL.me + 34},1
-Style: CapR,Geist,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,${SPLIT_W + 40},40,${marginV},1
+Style: CapR,Geist,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,${SPLIT_W + 30},30,${marginV},1
 ${LOOK_STYLE}
 
 [Events]
@@ -260,7 +265,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     if (p.kind !== "clip" && !p.card && !p.graph)
       for (const c of p.cues ?? [])
         ev.push(
-          `Dialogue: 0,${assTime(at + c.t0)},${assTime(at + Math.min(c.t1, dur))},${right ? "CapR" : split ? "CapT" : "Cap"},,0,0,0,,{${captionTags(tall ? 1.36 : 1)}}${captionLines(assText(c.text), size, 600, tall ? (split ? 860 : 940) : right ? 560 : 1040).join("\\N")}`,
+          `Dialogue: 0,${assTime(at + c.t0)},${assTime(at + Math.min(c.t1, dur))},${right ? "CapR" : split ? "CapT" : "Cap"},,0,0,0,,{${captionTags(tall ? 1.36 : 1)}}${captionLines(assText(c.text), size, 600, tall ? (split ? 860 : 940) : right ? 510 : 1040).join("\\N")}`,
         );
     at += dur;
   }
@@ -280,8 +285,12 @@ export function graphBox(tall: boolean, bars = 4): CardBox {
   return { x: Math.round((1280 - w) / 2), y: bars <= 3 ? 110 : 60, w, k };
 }
 
-/** The wide frame splits in two halves of this width. */
-export const SPLIT_W = 640;
+/** The stopped clip's width on the wide frame; he has the rest. */
+export const SPLIT_W = 700;
+/** How long the picture takes to move over and let him in. */
+export const SLIDE_S = 0.34;
+const TO_SDR =
+  "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:param=0.7:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,";
 
 /** The tall frame split (2026-12-26, the author: "vertical where I'm above and
  *  then it's below"): while the clip is stopped he has the larger part, on top,
@@ -375,7 +384,11 @@ export function partVideo(
   tall: boolean,
   main: number,
   extra: number | null,
+  /** His camera records in HDR, as phones do unless told not to: brought to
+   *  the range every screen shows, or it looks washed out. */
+  hdr = false,
 ): string {
+  const tone = hdr ? TO_SDR : "";
   const [w, h] = tall ? [1080, 1920] : [1280, 720];
   const dur = (p.to - p.from).toFixed(2);
   const tail = "setsar=1,fps=30,format=yuv420p";
@@ -399,7 +412,7 @@ export function partVideo(
       const top = SPLIT_TALL.playing;
       return (
         `[${main}:v:0]${fit},crop=${w}:${h - top}:0:${SPLIT_TALL.clipY},${tail}[b${i}];` +
-        `[${extra}:v:0]${faceCrop(w, top)},scale=${w}:${top},${tail},tpad=stop_mode=clone:stop_duration=2,trim=duration=${dur},setpts=PTS-STARTPTS[p${i}];` +
+        `[${extra}:v:0]${faceCrop(w, top)},scale=${w}:${top},${tone}${tail},tpad=stop_mode=clone:stop_duration=2,trim=duration=${dur},setpts=PTS-STARTPTS[p${i}];` +
         `[p${i}][b${i}]vstack=inputs=2,trim=duration=${dur},setpts=PTS-STARTPTS,${tail}[v${i}]`
       );
     }
@@ -407,13 +420,13 @@ export function partVideo(
     const shown = shownExpr(p);
     return (
       `[${main}:v:0]${fit},${tail}[b${i}];` +
-      `[${extra}:v:0]${faceCrop(b.w, b.h)},scale=${b.w}:${b.h},setsar=1,fps=30,` +
+      `[${extra}:v:0]${faceCrop(b.w, b.h)},scale=${b.w}:${b.h},${tone}setsar=1,fps=30,` +
       `pad=${b.w + 2 * b.border}:${b.h + 2 * b.border}:${b.border}:${b.border}:white,format=yuva420p,` +
       `geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='${roundMask(b.r)}'[p${i}];` +
       `[b${i}][p${i}]overlay=${b.x}:${b.y}:eof_action=repeat${shown ? `:enable='${shown}'` : ""},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p[v${i}]`
     );
   }
-  if (extra === null) return `[${main}:v:0]${faceCrop(w, h)},scale=${w}:${h},${tail}[v${i}]`;
+  if (extra === null) return `[${main}:v:0]${faceCrop(w, h)},scale=${w}:${h},${tone}${tail}[v${i}]`;
   // Voice only: the clip frozen where it stopped, fitted over a blurred copy
   // and dimmed, for as long as he speaks (the sound is his take's).
   if (p.audio_only)
@@ -425,17 +438,21 @@ export function partVideo(
     );
   // Split: the clip stopped on one side (fitted over a blurred copy of
   // itself, a little dimmed), him on the other: beside it on the wide frame,
-  // above it on the vertical.
-  const [hw, hh] = tall ? [w, h - SPLIT_TALL.me] : [SPLIT_W, h];
-  const mh = tall ? SPLIT_TALL.me : h;
-  return (
+  // above it on the vertical. Where the clip has just stopped, its picture
+  // moves from where it was playing to its place and he comes in with it
+  // (SLIDE_S); a take that goes on from the one before starts in place.
+  const e = p.goes_on ? "1" : `(1-pow(1-min(t/${SLIDE_S},1),3))`;
+  const ground =
     `[${extra}:v:0]${p.still?.from_tall ? TALL_PICTURE : ""}trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
-    `[s${i}a]scale=${hw}:${hh}:force_original_aspect_ratio=increase,crop=${hw}:${hh},boxblur=30:2,eq=brightness=-0.3:saturation=0.7[sb${i}];` +
-    `[s${i}b]scale=${hw}:-2,eq=brightness=-0.08:saturation=0.85[sf${i}];` +
-    `[sb${i}][sf${i}]overlay=0:${tall ? 0 : "(H-h)/2"},setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[st${i}];` +
-    `[${main}:v:0]${faceCrop(hw, mh)},scale=${hw}:${mh},${tail}[me${i}];` +
-    `${tall ? `[me${i}][st${i}]vstack` : `[st${i}][me${i}]hstack`}=inputs=2,${tail}[v${i}]`
-  );
+    `[s${i}a]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=30:2,eq=brightness=-0.3:saturation=0.7,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[sb${i}];`;
+  const still = "eq=brightness=-0.08:saturation=0.85,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB";
+  if (tall) {
+    const y = p.was_above ? SPLIT_TALL.playing : SPLIT_TALL.clipY;
+    const rise = p.was_above ? SPLIT_TALL.me - SPLIT_TALL.playing : SPLIT_TALL.me;
+    return `${ground}[s${i}b]scale=${w}:-2,${still}[sf${i}];[sb${i}][sf${i}]overlay=0:'${y}+${SPLIT_TALL.me - y}*${e}':shortest=1[st${i}];[${main}:v:0]${faceCrop(w, SPLIT_TALL.me)},scale=${w}:${SPLIT_TALL.me},${tone}${tail}[me${i}];[st${i}][me${i}]overlay=0:'${rise}*(${e}-1)':eof_action=repeat,${tail}[v${i}]`;
+  }
+  const mw = w - SPLIT_W;
+  return `${ground}[s${i}b]${still},scale=w='trunc((${w}-${mw}*${e})/2)*2':h=-2:eval=frame[sf${i}];[sb${i}][sf${i}]overlay=0:(H-h)/2:shortest=1[st${i}];[${main}:v:0]${faceCrop(mw, h)},scale=${mw}:${h},${tone}${tail}[me${i}];[st${i}][me${i}]overlay='${w}-${mw}*${e}':0:eof_action=repeat,${tail}[v${i}]`;
 }
 
 /** Each piece's sound at one loudness, with a short fade at each cut. */
@@ -446,14 +463,20 @@ function partAudio(p: CommentaryPart, i: number, main: number, extra: number | n
   return `[${from}:a:0]${voice}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st=${Math.max(0, dur - 0.08).toFixed(2)}:d=0.08[a${i}]`;
 }
 
-export function commentaryArgs(req: CommentaryRequest, out: string, assPath: string): string[] {
+export function commentaryArgs(
+  req: CommentaryRequest,
+  out: string,
+  assPath: string,
+  hdr: ReadonlySet<string> = new Set(),
+): string[] {
   const tall = req.layout === "vertical";
   const { args: inputs, idx } = commentaryInputs(req);
   const n = req.parts.length;
   const each = req.parts
     .map((p, i) => {
       const at = idx[i] ?? { main: i, extra: null };
-      return `${partVideo(p, i, tall, at.main, at.extra)};${partAudio(p, i, at.main, at.extra)}`;
+      const his = p.cam?.url ?? (p.kind === "me" ? p.url : "");
+      return `${partVideo(p, i, tall, at.main, at.extra, hdr.has(his))};${partAudio(p, i, at.main, at.extra)}`;
     })
     .join(";");
   const joined = `${req.parts.map((_, i) => `[v${i}][a${i}]`).join("")}concat=n=${n}:v=1:a=1[cv][ca]`;
@@ -496,6 +519,33 @@ export function commentaryArgs(req: CommentaryRequest, out: string, assPath: str
   ];
 }
 
+/** Which of his recordings are in HDR. */
+export async function hdrOf(urls: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (const url of new Set(urls)) {
+    const got = await new Promise<string>((done) =>
+      execFile(
+        "ffprobe",
+        [
+          "-v",
+          "error",
+          "-select_streams",
+          "v:0",
+          "-show_entries",
+          "stream=color_transfer",
+          "-of",
+          "csv=p=0",
+          url,
+        ],
+        { timeout: 60_000 },
+        (_e, text) => done(String(text ?? "")),
+      ),
+    );
+    if (/arib-std-b67|smpte2084/.test(got)) out.add(url);
+  }
+  return out;
+}
+
 export async function cutCommentary(
   req: CommentaryRequest,
 ): Promise<{ ok: true; mp4: Buffer; ms: number } | { ok: false; error: string }> {
@@ -505,7 +555,10 @@ export async function cutCommentary(
     const assPath = join(dir, "c.ass");
     await writeFile(assPath, commentaryAss(req), "utf8");
     const out = join(dir, "commentary.mp4");
-    const err = await run("ffmpeg", commentaryArgs(req, out, assPath));
+    const his = req.parts.flatMap((p) =>
+      p.cam ? [p.cam.url] : p.kind === "me" && !p.audio_only ? [p.url] : [],
+    );
+    const err = await run("ffmpeg", commentaryArgs(req, out, assPath, await hdrOf(his)));
     if (err) return { ok: false, error: `ffmpeg: ${err}` };
     return { ok: true, mp4: await readFile(out), ms: Date.now() - started };
   } finally {

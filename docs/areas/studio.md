@@ -43,6 +43,27 @@ New entries go here, newest first: the date, what changed, where the code is, an
   the clip). The renderer now takes 60 pieces and 20 minutes. A video is a
   `clip_commentaries` row of kind `stack`; what is made is a clip row of kind
   `essay`, off the site until he puts it on.
+- **Make a video, second pass** (2026-12-26, the author, away from the computer:
+  "keep building … any fine touches, anything you were gonna do next anyway";
+  the same files, `src/site/pages/video-make-js.ts`; `tests/video-stack.test.ts`).
+  **Watch and pause** (`/admin/videos/<id>/watch`): this phone films him while the
+  clips play; he taps to stop one and talk, and taps to carry on; where a part is
+  planned the clip stops by itself and shows his notes. The clip is cut where he
+  stopped it (`fromWatching`) and his camera is kept beside what played (a clip
+  part's `cam`), so he is above the clip the whole way through on the tall frame.
+  **Watch it so far** plays the parts in order in the page before anything is
+  made. **What you recorded** on a part shows what was heard and lets him move its
+  start and stop (`setTake`; those are kept when parts are looked for again).
+  **Undo** steps back through the last twelve changes to the order (`undoStack`),
+  leaving what he has typed. Home lists a video of the last two weeks with parts
+  still to record. **The pause** now moves: over a third of a second the clip's
+  picture goes from where it was playing to its place and he comes in (`SLIDE_S`);
+  on the wide frame the clip has 700 of 1280 and he has the rest. A phone's or
+  camera's HDR recording is converted so it does not look washed out (`hdrOf`,
+  `TO_SDR`: matched by eye and by number to an SDR original), and 4K HEVC and
+  footage stored on its side were tried. The full-screen recorders, the
+  commentary's too, sat under Admin's bottom menu on a phone, over their Finish
+  button; they are above it now.
 - **Claude at the desk** (2026-12-26, the same ask: "we can connect via MCP or
   connect via here"; `src/clips/stack-mcp.ts`, `POST /mcp/desk/<token>`). A
   private address, made and turned off on Make a video and stored encrypted, that

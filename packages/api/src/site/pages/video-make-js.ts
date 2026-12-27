@@ -1,0 +1,145 @@
+// The script behind Make a video (video-make.ts), served at /video-make.js:
+// saving as he types, trimming, playing the video through before it is made,
+// uploading a recording, and the two recorders (reading his parts, and
+// watching the clips and stopping them to talk). No backtick or dollar-brace
+// inside: it is one template literal.
+
+export const VIDEO_MAKE_JS = `(()=>{
+const post=(u,b)=>fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
+
+/* Saved as he types. */
+document.querySelectorAll("form[data-auto]").forEach(f=>{
+  let t=0;const note=f.parentElement.querySelector("[data-saved]");
+  const body=()=>new URLSearchParams(new FormData(f));
+  const save=()=>{t=0;fetch(f.action,{method:"POST",body:body(),headers:{accept:"application/json"}}).then(r=>{if(note)note.textContent=r.ok?"Saved.":"That did not save."}).catch(()=>{if(note)note.textContent="That did not save."})};
+  f.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(save,600)});
+  f.addEventListener("submit",e=>{e.preventDefault();clearTimeout(t);save()});
+  window.addEventListener("pagehide",()=>{if(t)navigator.sendBeacon(f.action,body())});
+});
+
+/* Where a clip, or his own take, starts and stops. */
+document.querySelectorAll("[data-trim]").forEach(trim=>{
+  const v=trim.querySelector("[data-player]"),a=trim.querySelector("[name=from]"),z=trim.querySelector("[name=to]");let stop=null;
+  trim.querySelectorAll("[data-set]").forEach(b=>{b.hidden=false;b.onclick=()=>{const i=b.getAttribute("data-set")==="from"?a:z;i.value=v.currentTime.toFixed(1);i.dispatchEvent(new Event("input",{bubbles:true}))}});
+  const p=trim.querySelector("[data-playcut]");p.hidden=false;
+  p.onclick=()=>{v.currentTime=parseFloat(a.value)||0;stop=parseFloat(z.value);v.play()};
+  v.addEventListener("timeupdate",()=>{if(stop!==null&&v.currentTime>=stop){v.pause();stop=null}});
+});
+
+/* The video played through in the page, before it is made. */
+const all=document.querySelector("[data-player-all]"),see=document.querySelector("[data-see]");
+if(all&&see){
+  const seq=JSON.parse(all.getAttribute("data-player-all")),q=s=>all.querySelector(s);
+  const clip=q("[data-clip]"),me=q("[data-me]"),card=q("[data-card]"),where=q("[data-where]"),hold=q("[data-hold]");
+  let i=-1,on=null,end=0,held=false,left=0,since=0,timer=0;
+  const load=(v,src,at)=>{if(v.getAttribute("src")!==src)v.setAttribute("src",src);const go=()=>{v.currentTime=at;v.play().catch(()=>{held=true;hold.textContent="Play"})};if(v.readyState>0)go();else v.addEventListener("loadedmetadata",go,{once:true})};
+  const quiet=()=>{clearTimeout(timer);clip.pause();me.pause();on=null};
+  const wait=ms=>{left=ms;since=Date.now();timer=setTimeout(()=>show(i+1),ms)};
+  const show=n=>{quiet();held=false;hold.textContent="Pause";i=n;
+    const p=seq[i];
+    if(!p){where.textContent="That is the end.";hold.textContent="Play again";i=seq.length;return}
+    where.textContent=(i+1)+" of "+seq.length+(p.kind==="clip"?". "+p.name:p.src?". You":". You, not recorded yet");
+    all.classList.toggle("talk",p.kind==="you");all.classList.toggle("alone",p.kind==="you"&&!!p.full);
+    if(p.kind==="clip"){on=clip;end=p.to;load(clip,p.src,p.from);return}
+    const face=p.src&&!p.sound;me.hidden=!face;card.hidden=!!face;
+    card.textContent=p.say||(p.src?"Your voice":"You will just talk here.");
+    if(p.src){on=me;end=p.to;load(me,p.src,p.from)}
+    else wait(Math.max(2500,p.say.split(/\\s+/).length*400));
+  };
+  const tick=()=>{if(all.hidden)return;if(on&&on.readyState>1&&!on.seeking&&on.currentTime>=end-0.03&&on.currentTime<end+1.5)show(i+1);requestAnimationFrame(tick)};
+  document.body.append(all);see.hidden=false;
+  see.onclick=()=>{all.hidden=false;document.body.classList.add("vm-on");[clip,me].forEach(v=>{v.play().catch(()=>{});v.pause()});show(0);tick();hold.focus()};
+  const shut=()=>{quiet();all.hidden=true;document.body.classList.remove("vm-on");see.focus()};
+  q("[data-shut]").onclick=shut;q("[data-skip]").onclick=()=>{if(i<seq.length)show(i+1)};q("[data-prev]").onclick=()=>show(Math.max(0,i-1));
+  hold.onclick=()=>{if(i>=seq.length){show(0);return}held=!held;hold.textContent=held?"Play":"Pause";
+    if(on)held?on.pause():on.play();else if(held){clearTimeout(timer);left-=Date.now()-since}else wait(Math.max(300,left))};
+  document.addEventListener("keydown",e=>{if(!all.hidden&&e.key==="Escape")shut()});
+}
+
+/* What a recorder shares: the camera or microphone, and an upload that goes up
+   in equal parts while he records. */
+const uploads=cid=>"/op/admin/clips/commentary/"+cid;
+const putPart=async(cid,n,blob,say)=>{for(let k=0;k<5;k++){try{const r=await fetch(uploads(cid)+"/part/"+n,{method:"PUT",body:blob});const j=await r.json();if(j.ok)return true;if(/Expected part/.test(j.line||"")&&k>0)return true}catch(e){say("The connection dropped. Trying again.")}await new Promise(r=>setTimeout(r,1500*(k+1)))}return false};
+const finish=async(cid,b,say)=>{const f=await post("/op/admin/videos/"+cid+"/finish",b).catch(()=>({ok:false,line:"The connection dropped after the upload. Open the video and press Make the video."}));say(f.line||"");if(f.ok)location.href="/admin/videos/"+cid+"#video"};
+let busy=false;window.addEventListener("beforeunload",e=>{if(busy){e.preventDefault();e.returnValue=""}});
+const recorder=async(cfg,voice,say,up)=>{
+  const sound={echoCancellation:true,noiseSuppression:true};let stream,rec,mime;
+  try{stream=await navigator.mediaDevices.getUserMedia(voice?{audio:sound}:{audio:sound,video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}}})}
+  catch(e){say((voice?"The microphone":"The camera")+" could not start. Allow it in your browser and try again.");return null}
+  const kinds=voice?["audio/mp4","audio/webm;codecs=opus","audio/webm"]:["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"];
+  mime=kinds.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||"";
+  const off=()=>stream.getTracks().forEach(t=>t.stop());
+  try{rec=new MediaRecorder(stream,Object.assign(mime?{mimeType:mime}:{},voice?{}:{videoBitsPerSecond:6000000}))}
+  catch(e){off();say("This browser cannot record.");return null}
+  mime=rec.mimeType||mime||(voice?"audio/mp4":"video/mp4");
+  const g=await post(uploads(cfg.cid)+"/begin",{mime}).catch(()=>({ok:false,line:"It could not start."}));
+  if(!g.ok){off();say(g.line);return null}
+  let pending=new Blob(),no=0,queue=Promise.resolve(),failed=false,sent=0,lock=null;
+  const send=blob=>{no+=1;const n=no;queue=queue.then(async()=>{if(failed)return;if(await putPart(cfg.cid,n,blob,up)){sent+=blob.size;up("Uploaded "+(sent/1048576).toFixed(0)+" MB")}else failed=true})};
+  const drain=end=>{while(pending.size>=cfg.part){send(pending.slice(0,cfg.part,mime));pending=pending.slice(cfg.part,pending.size,mime)}if(end&&(pending.size||!no)){send(pending);pending=new Blob()}};
+  rec.ondataavailable=e=>{if(e.data&&e.data.size){pending=new Blob([pending,e.data],{type:mime});drain(false)}};
+  await new Promise(r=>{rec.onstart=r;rec.start(2000)});
+  const t0=performance.now();busy=true;document.body.classList.add("vm-on");
+  navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{lock=l}).catch(()=>{});
+  return{stream,now:()=>(performance.now()-t0)/1000,going:()=>rec.state==="recording",
+    stop:async()=>{const s=(performance.now()-t0)/1000;await new Promise(r=>{rec.onstop=r;rec.stop()});drain(true);await queue;off();if(lock)lock.release().catch(()=>{});busy=false;document.body.classList.remove("vm-on");return failed?0:s}};
+};
+
+/* His parts read out: from a file, on this phone, or by voice. */
+const root=document.querySelector("[data-video]");
+if(root){
+  const cfg=JSON.parse(root.getAttribute("data-video")),$=s=>root.querySelector(s);
+  const msg=$("[data-msg]"),bar=$("[data-bar]"),live=$("[data-live]"),cam=$("[data-cam]"),state=$("[data-state]"),up=$("[data-up]");
+  const say=t=>{msg.textContent=t};
+  const pick=w=>{root.querySelectorAll("[data-way]").forEach(b=>{const on=b.getAttribute("data-way")===w;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});root.querySelectorAll("[data-for]").forEach(d=>{d.hidden=d.getAttribute("data-for")!==w});$("[data-pane]").hidden=w!=="file";try{localStorage.setItem("vm-way",w)}catch(e){}};
+  root.querySelectorAll("[data-way]").forEach(b=>{b.onclick=()=>pick(b.getAttribute("data-way"))});
+  let kept="file";try{kept=localStorage.getItem("vm-way")||"file"}catch(e){}pick(kept);
+  const lengthOf=file=>new Promise(r=>{const v=document.createElement(/^audio/.test(file.type)?"audio":"video"),u=URL.createObjectURL(file);const end=x=>{URL.revokeObjectURL(u);r(x)};v.preload="metadata";v.onloadedmetadata=()=>end(isFinite(v.duration)?v.duration:0);v.onerror=()=>end(0);setTimeout(()=>end(0),8000);v.src=u});
+  $("[data-file]").addEventListener("change",async e=>{const file=e.target.files[0];if(!file||busy)return;busy=true;$("[data-prog]").hidden=false;bar.value=0;const secs=await lengthOf(file);say("Uploading. Keep this page open.");
+    const mime=file.type||(/\\.(m4a|mp3|wav|aac)$/i.test(file.name)?"audio/mp4":"video/mp4");
+    const b=await post(uploads(cfg.cid)+"/begin",{mime}).catch(()=>({ok:false,line:"The upload could not start."}));
+    if(!b.ok){say(b.line);busy=false;return}
+    const size=cfg.filePart,n=Math.max(1,Math.ceil(file.size/size));
+    for(let i=0;i<n;i++){if(!(await putPart(cfg.cid,i+1,file.slice(i*size,Math.min(file.size,(i+1)*size)),say))){say("The upload stopped. Choose the file again to start over.");busy=false;e.target.value="";return}bar.value=Math.round((i+1)/n*100);say("Uploaded "+bar.value+"% of "+(file.size/1048576).toFixed(0)+" MB. Keep this page open.")}
+    busy=false;await finish(cfg.cid,{seconds:secs},say)});
+  let r=null,i=0;
+  const line=()=>{const l=cfg.lines[i];$("[data-k]").textContent=l?"Part "+l.n+(l.after?". They just said: "+l.after:""):"";$("[data-say]").textContent=l?(l.say||"Just talk."):"That is everything. Press Finish.";$("[data-next]").hidden=i>=cfg.lines.length};
+  root.querySelectorAll("[data-start]").forEach(b=>{b.onclick=async()=>{const voice=b.getAttribute("data-start")==="voice";say("");b.disabled=true;r=await recorder(cfg,voice,say,t=>{up.textContent=t});b.disabled=false;if(!r)return;i=0;live.hidden=false;cam.hidden=voice;if(!voice)cam.srcObject=r.stream;state.classList.add("on");state.textContent="Recording";line()}});
+  $("[data-next]").onclick=()=>{i+=1;line()};
+  $("[data-stop]").onclick=async()=>{if(!r||!r.going())return;state.textContent="Finishing the upload";state.classList.remove("on");const s=await r.stop();live.hidden=true;if(!s){say("Some of it did not upload, so it was not kept. Record it again.");return}say("Uploaded.");await finish(cfg.cid,{seconds:s},say)};
+}
+
+/* The clips play, and he stops them to talk. */
+const w=document.querySelector("[data-watch]");
+if(w){
+  const cfg=JSON.parse(w.getAttribute("data-watch")),$=s=>w.querySelector(s),seq=cfg.seq;
+  const say=t=>{$("[data-msg]").textContent=t},live=$("[data-live]"),clip=$("[data-clip]"),cam=$("[data-cam]"),tap=$("[data-tap]"),head=$("[data-head]"),notes=$("[data-notes]"),fill=$("[data-fill]");
+  const total=seq.reduce((n,p)=>n+(p.kind==="clip"?p.to-p.from:0),0);
+  let r=null,i=0,mode="",open=null,out=[],done=false;
+  const shut=()=>{if(!open)return;const p=open;open=null;p.to=p.kind==="clip"?clip.currentTime:r.now();if(p.to>p.from)out.push(p)};
+  const upTo=()=>seq.slice(0,i).reduce((n,p)=>n+(p.kind==="clip"?p.to-p.from:0),0)+(seq[i]&&seq[i].kind==="clip"&&mode!=="next"?Math.max(0,clip.currentTime-seq[i].from):0);
+  const talk=p=>{mode="talk";clip.pause();open={kind:"you",part:p?p.id:null,from:r.now()};head.textContent="Paused. Your turn.";notes.hidden=!(p&&p.say);notes.textContent=p&&p.say||"";live.classList.add("talk");
+    const more=seq.slice(p?i+1:i).some(x=>x.kind==="clip")&&!(p==null&&clip.currentTime>=seq[i].to-0.1&&i>=seq.length-1);tap.textContent=more?"Play the clip":"I'm done"};
+  const play=n=>{i=n;const p=seq[i];if(!p){end();return}
+    if(p.kind==="you"){talk(p);return}
+    mode="clip";live.classList.remove("talk");notes.hidden=true;head.textContent="The clip is playing";tap.textContent="Pause and talk";
+    const go=()=>{clip.currentTime=p.from;clip.play().catch(()=>{tap.textContent="Play the clip";mode="stuck"})};
+    if(clip.getAttribute("src")!==p.src){clip.setAttribute("src",p.src);clip.addEventListener("loadedmetadata",go,{once:true})}else go()};
+  clip.addEventListener("playing",()=>{if(mode==="clip"&&!open)open={kind:"clip",part:seq[i].id,from:clip.currentTime,t:r.now()}});
+  clip.addEventListener("waiting",()=>{if(mode==="clip"&&open)shut()});
+  const tick=()=>{if(!r||done)return;const p=seq[i];if(total)fill.style.width=Math.min(100,upTo()/total*100)+"%";
+    if(mode==="clip"&&p&&p.kind==="clip"&&open&&clip.currentTime>=p.to-0.04){shut();clip.pause();mode="next";play(i+1)}
+    requestAnimationFrame(tick)};
+  tap.onclick=()=>{if(mode==="stuck"){mode="clip";clip.play();tap.textContent="Pause and talk";return}
+    if(mode==="clip"){clip.pause();shut();talk(null);return}
+    if(mode!=="talk")return;const planned=seq[i]&&seq[i].kind==="you";shut();
+    if(planned){play(i+1);return}
+    if(clip.currentTime<seq[i].to-0.1){mode="clip";live.classList.remove("talk");head.textContent="The clip is playing";tap.textContent="Pause and talk";clip.play()}else play(i+1)};
+  const end=async()=>{if(done)return;done=true;clip.pause();shut();head.textContent="Finishing the upload";tap.disabled=true;const s=await r.stop();live.hidden=true;
+    if(!s){say("Some of it did not upload, so it was not kept. Record it again.");return}
+    if(!out.some(p=>p.kind==="you")){say("You did not stop to talk, so there is nothing to add.");return}
+    say("Uploaded.");await finish(cfg.cid,{seconds:s,watched:out},say)};
+  $("[data-stop]").onclick=end;
+  $("[data-begin]").onclick=async e=>{const b=e.currentTarget;b.disabled=true;say("");clip.play().catch(()=>{});clip.pause();r=await recorder(cfg,false,say,t=>{$("[data-up]").textContent=t});b.disabled=false;if(!r)return;done=false;out=[];tap.disabled=false;cam.srcObject=r.stream;live.hidden=false;play(0);tick()};
+}
+})();`;
