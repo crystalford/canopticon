@@ -34,6 +34,7 @@ import researchToolRoutes from "./routes/research-tool";
 import sessionRoutes from "./routes/session";
 import storyRoutes from "./routes/stories";
 import uploadRoutes from "./routes/upload";
+import videoRoutes from "./routes/videos";
 import writeRoutes from "./routes/write";
 
 const app = operatorApp();
@@ -105,6 +106,7 @@ app.route("/", storyRoutes);
 app.route("/", addOnRoutes);
 app.route("/", recordsRoutes);
 app.route("/", clipRoutes);
+app.route("/", videoRoutes);
 app.route("/", productionRoutes);
 app.route("/", writeRoutes);
 app.route("/", readRoutes);

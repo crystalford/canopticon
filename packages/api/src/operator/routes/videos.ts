@@ -1,0 +1,98 @@
+import { enqueue } from "../../clips/jobs";
+import {
+  LOOKS,
+  type Look,
+  changeParts,
+  finishStackFile,
+  newStack,
+  planOf,
+  saveStack,
+  stackById,
+  startFromStory,
+} from "../../clips/stack";
+import { operatorApp } from "./app";
+
+const app = operatorApp();
+
+const page = (id: string, q = "") => `/admin/videos/${id}${q}`;
+const say = (kind: "done" | "error", msg: string) =>
+  `${kind}=${encodeURIComponent(msg.slice(0, 400))}`;
+
+app.post("/admin/videos/new", async (c) => {
+  const b = await c.req.parseBody();
+  const story = String(b.story ?? "").trim();
+  const r = story ? await startFromStory(c.env, story) : await newStack(c.env, {});
+  return c.redirect(page(r.id), 303);
+});
+
+app.post("/admin/videos/:id{[a-f0-9]{16}}/title", async (c) => {
+  const id = c.req.param("id");
+  const b = await c.req.parseBody();
+  const r = await saveStack(c.env, id, { title: String(b.title ?? "") });
+  if (/json/.test(c.req.header("accept") ?? "")) return c.json(r, r.ok ? 200 : 404);
+  return c.redirect(page(id), 303);
+});
+
+app.post("/admin/videos/:id{[a-f0-9]{16}}/part", async (c) => {
+  const id = c.req.param("id");
+  const r = await stackById(c.env, id);
+  if (!r) return c.redirect(`/admin/videos?${say("error", "No such video.")}`, 303);
+  const b = await c.req.parseBody();
+  const act = String(b.act ?? "");
+  const part = String(b.part ?? "");
+  const num = (v: unknown) =>
+    v === undefined || v === "" || !Number.isFinite(Number(v)) ? undefined : Number(v);
+  const before = planOf(r).parts;
+  const from = num(b.from);
+  const to = num(b.to);
+  const after = changeParts(before, act, part, {
+    ...(typeof b.say === "string" ? { say: b.say } : {}),
+    ...(LOOKS.includes(b.look as Look) ? { look: b.look as Look } : {}),
+    ...(typeof b.clip === "string" ? { clip: b.clip } : {}),
+    ...(from !== undefined ? { from } : {}),
+    ...(to !== undefined ? { to } : {}),
+  });
+  const s = await saveStack(c.env, id, { parts: after });
+  if (/json/.test(c.req.header("accept") ?? "")) return c.json(s, s.ok ? 200 : 404);
+  // On to the part just added, or stay by the one moved.
+  const had = new Set(before.map((p) => p.id));
+  const made = after.find((p) => !had.has(p.id));
+  if (s.wrong.length) return c.redirect(page(id, `?${say("error", s.wrong.join(" "))}`), 303);
+  if (act === "remove") return c.redirect(page(id), 303);
+  return c.redirect(
+    page(id, made?.kind === "you" ? `?part=${made.id}` : `#p-${made?.id ?? part}`),
+    303,
+  );
+});
+
+app.post("/admin/videos/:id{[a-f0-9]{16}}/make", async (c) => {
+  const id = c.req.param("id");
+  const r = await stackById(c.env, id);
+  if (!r) return c.redirect(`/admin/videos?${say("error", "No such video.")}`, 303);
+  await enqueue(c.env, "commentary", id, "Making the video", { page: page(id) });
+  return c.redirect(
+    page(id, `?${say("done", "Making it now, a few minutes. You can leave this page.")}#video`),
+    303,
+  );
+});
+
+app.post("/admin/videos/:id{[a-f0-9]{16}}/finish", async (c) => {
+  const id = c.req.param("id");
+  const b = (await c.req.json().catch(() => ({}))) as { seconds?: unknown };
+  const f = await finishStackFile(c.env, id, b.seconds);
+  if (!f.ok) return c.json(f);
+  await enqueue(c.env, "commentary", id, "Finding your parts and making the video", {
+    page: page(id),
+  });
+  return c.json({ ok: true, line: "Uploaded. Your parts are being found and the video made." });
+});
+
+// The private address Claude edits through (clips/stack-mcp.ts).
+app.post("/admin/videos/desk/:act{on|off}", async (c) => {
+  const { dropDeskToken, newDeskToken } = await import("../../clips/stack-mcp");
+  if (c.req.param("act") === "on") await newDeskToken(c.env);
+  else await dropDeskToken(c.env);
+  return c.redirect("/admin/videos#claude", 303);
+});
+
+export default app;

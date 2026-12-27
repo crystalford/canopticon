@@ -628,7 +628,7 @@ export async function beginUpload(
   await run(
     env.DB,
     `UPDATE clip_commentaries SET status = 'recording', rec_key = ?, rec_mime = ?, upload_id = ?, parts = '[]',
-     rec_bytes = 0, takes = NULL, plan = NULL, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+     rec_bytes = 0, takes = CASE WHEN kind = 'stack' THEN takes END, plan = CASE WHEN kind = 'stack' THEN plan END, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
     [key, type, up.uploadId, id],
   );
   return { ok: true, line: "Recording." };
@@ -806,7 +806,7 @@ export const lineWords = (s: string): string[] =>
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
-interface Spoken {
+export interface SpokenWord {
   tok: string;
   t0: number;
   t1: number;
@@ -815,7 +815,7 @@ interface Spoken {
 /** Where a line could begin among the spoken words: its first words in
  *  order, three in five (a word heard wrong, or a word added or dropped, is
  *  forgiven), starting on its first or second word. */
-function startsOf(line: string[], S: Spoken[]): number[] {
+export function startsOf(line: string[], S: SpokenWord[]): number[] {
   const k = Math.min(5, line.length);
   if (!k) return [];
   const need = k < 3 ? k : Math.ceil(k * 0.6);
@@ -834,7 +834,7 @@ function startsOf(line: string[], S: Spoken[]): number[] {
 }
 
 /** Where a line could end: its last words, the same way from the end. */
-function endsOf(line: string[], S: Spoken[]): number[] {
+function endsOf(line: string[], S: SpokenWord[]): number[] {
   const n = line.length;
   const k = Math.min(5, n);
   if (!k) return [];
@@ -858,7 +858,7 @@ function endsOf(line: string[], S: Spoken[]): number[] {
   return out;
 }
 
-function near(tok: string | undefined, j: number, S: Spoken[]): boolean {
+function near(tok: string | undefined, j: number, S: SpokenWord[]): boolean {
   if (!tok) return false;
   return S[j - 1]?.tok === tok || S[j]?.tok === tok || S[j + 1]?.tok === tok;
 }
@@ -877,7 +877,7 @@ export function placeBeats(
   words: Word[],
   length = Number.POSITIVE_INFINITY,
 ): { takes: Take[]; missing: number[] } {
-  const S: Spoken[] = words.flatMap((w) =>
+  const S: SpokenWord[] = words.flatMap((w) =>
     lineWords(w.word).map((tok) => ({ tok, t0: w.start, t1: w.end })),
   );
   const lines = beats.map((b) => lineWords(b.say));
@@ -1098,6 +1098,10 @@ export async function renderCommentary(
   f: Fetch = fetch,
 ): Promise<{ ok: boolean; line: string; out?: string }> {
   const r = await commentaryById(env, id);
+  if (r?.kind === "stack") {
+    const { renderStack } = await import("./stack");
+    return renderStack(env, id, f);
+  }
   if (!r?.rec_key) return { ok: false, line: "Nothing recorded." };
   if (r.status === "draft" || r.status === "recording")
     return { ok: false, line: "It has not been recorded yet." };

@@ -9,6 +9,7 @@ import { esc } from "../layout";
 
 export type ClipsTab =
   | "clips"
+  | "make"
   | "posting"
   | "youtube"
   | "library"
@@ -53,6 +54,8 @@ export const TAB_GROUPS: Record<"stories" | "clips" | "search" | "published" | "
     // A place of its own since 2026-12-26 (it had been inside Published).
     clips: [
       { id: "clips", label: "All clips", href: "/admin/clips" },
+      // Clips with him between them (2026-12-26, video-make.ts).
+      { id: "make", label: "Make a video", href: "/admin/videos", of: ["videos"] },
       { id: "posting", label: "Posting", href: "/admin/clips/posting", of: ["clips"] },
       { id: "youtube", label: "YouTube", href: "/admin/clips/youtube", of: ["social"] },
       { id: "sources", label: "Clip sources", href: "/admin/clips/sources", of: ["clips"] },

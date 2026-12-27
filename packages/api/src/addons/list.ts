@@ -180,12 +180,13 @@ export const ADD_ONS: readonly AddOn[] = [
     name: "Your own videos",
     line: "Original videos, from the idea to still pictures, your voice and the film.",
     about:
-      "Ideas for videos, and a page for each one being made. The pictures and your recording are settled first.",
+      "Put clips in order with you between them, record everything in one go, and the video is put together. Also ideas for videos, and a page for each original one being made.",
     where: [
+      { label: "Clips, Make a video", href: "/admin/videos" },
       { label: "Stories, Making, Video ideas", href: "/admin/clips/essays" },
       { label: "Stories, Making, Videos", href: "/admin/productions" },
     ],
-    off: "Video ideas and Videos leave Making. The videos and recordings are kept.",
+    off: "Make a video, Video ideas and Videos are hidden. The videos and recordings are kept.",
     icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
   },
   {
@@ -276,7 +277,8 @@ export function addOnOfPage(path: string, query: (k: string) => string | undefin
   if (path === "/admin/clips/library")
     return [query("in") === "hansard" ? "hansard" : "recordings"];
   if (path === "/admin/clips/events") return ["events"];
-  if (at("/admin/clips/essays") || at("/admin/productions")) return ["videos"];
+  if (at("/admin/videos") || at("/admin/clips/essays") || at("/admin/productions"))
+    return ["videos"];
   if (at("/admin/practice")) return ["practice"];
   if (path === "/admin/uploads") return ["files"];
   if (path === "/admin/clips/youtube") return ["social"];

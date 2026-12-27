@@ -1,0 +1,770 @@
+// A video put together from parts (2026-12-26, the author: "it goes clip, then
+// voiceover and or camera and speak", and "I want this to be like an AI
+// editor"): clip, him, clip, him. A clip part is a stretch of a clip already
+// cut; a part of his is what he says there and what is seen while he says it.
+// He records every part in one go on any camera and uploads the one file
+// (lines.ts cuts it up), or records on the page; a part said again in a later
+// file replaces the one before. A video is a clip_commentaries row of kind
+// 'stack', so the upload, the unlisted addresses and the renderer are the
+// commentary's; its parts and recordings are in `plan`, where each part of his
+// was found is in `takes`. What is made is a clip row of kind 'essay' (Video
+// essay), off the site until he puts it on.
+
+import type { Env } from "../env";
+import { all, one, run } from "../lib/d1";
+import type { Word } from "./align";
+import {
+  type CommentaryRow,
+  SITE,
+  clipCues,
+  clipLength,
+  commentaryById,
+  hearRecording,
+  wordCues,
+} from "./commentary";
+import { type ClipRow, clipById, clipHeadline } from "./data";
+import { playable } from "./fed";
+import { type Span, cutSpans, shareOut } from "./lines";
+import { newId, ottawaDay, video } from "./watch";
+
+type Fetch = typeof fetch;
+
+export interface ClipPart {
+  id: string;
+  kind: "clip";
+  clip: string;
+  /** Seconds into the clip as cut. */
+  from: number;
+  to: number;
+}
+
+/** What is seen while he talks: the clip stopped, with him; him alone; or
+ *  other footage under his voice. */
+export type Look = "pause" | "full" | "over";
+export const LOOKS: ReadonlyArray<Look> = ["pause", "full", "over"];
+
+export interface YouPart {
+  id: string;
+  kind: "you";
+  /** What he says there; empty when he will just talk. */
+  say: string;
+  look: Look;
+  /** The footage under his voice, if chosen: a clip and where in it. */
+  shots?: Array<{ clip: string; at: number }>;
+}
+
+export type StackPart = ClipPart | YouPart;
+
+export interface Recording {
+  key: string;
+  mime: string;
+  seconds?: number;
+  at: string;
+  heard?: boolean;
+}
+
+export interface StackPlan {
+  title: string;
+  story: string;
+  parts: StackPart[];
+  recs: Recording[];
+}
+
+/** Where a part of his was found: which recording, and the stretch. */
+export interface StackTake extends Span {
+  part: string;
+  rec: number;
+}
+
+export const MAX_STACK_PARTS = 30;
+/** One picture under his voice runs about this long. */
+export const SHOT_S = 5;
+
+const parse = <T>(s: string | null | undefined, d: T): T => {
+  try {
+    return s ? ((JSON.parse(s) as T) ?? d) : d;
+  } catch {
+    return d;
+  }
+};
+const round = (n: number) => Math.round(n * 100) / 100;
+
+export function planOf(r: Pick<CommentaryRow, "plan">): StackPlan {
+  const p = parse<Partial<StackPlan>>(r.plan, {});
+  return {
+    title: p.title ?? "",
+    story: p.story ?? "",
+    parts: Array.isArray(p.parts) ? p.parts : [],
+    recs: Array.isArray(p.recs) ? p.recs : [],
+  };
+}
+export const stackTakes = (r: Pick<CommentaryRow, "takes">): StackTake[] =>
+  parse<StackTake[]>(r.takes, []).filter((t) => t && typeof t.part === "string");
+export const youParts = (p: StackPlan): YouPart[] =>
+  p.parts.filter((x): x is YouPart => x.kind === "you");
+
+export async function stackById(env: Env, id: string): Promise<CommentaryRow | null> {
+  if (!/^[a-f0-9]{16}$/.test(id)) return null;
+  const r = await commentaryById(env, id);
+  return r?.kind === "stack" ? r : null;
+}
+
+export async function stacks(env: Env): Promise<CommentaryRow[]> {
+  return all<CommentaryRow>(
+    env.DB,
+    "SELECT * FROM clip_commentaries WHERE kind = 'stack' ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 60",
+  ).catch(() => []);
+}
+
+const partId = () => newId().slice(0, 8);
+
+/** Parts as sent, checked: real clips, stretches inside them, his words kept
+ *  to a length. What is wrong with one is said, and it is left out. */
+export async function cleanParts(
+  env: Env,
+  raw: unknown,
+): Promise<{ parts: StackPart[]; wrong: string[] }> {
+  const parts: StackPart[] = [];
+  const wrong: string[] = [];
+  const used = new Set<string>();
+  const idOf = (v: unknown) => {
+    const s = typeof v === "string" && /^[a-z0-9]{4,16}$/.test(v) && !used.has(v) ? v : partId();
+    used.add(s);
+    return s;
+  };
+  for (const [i, x] of (Array.isArray(raw) ? raw : []).slice(0, MAX_STACK_PARTS).entries()) {
+    const p = (x ?? {}) as Record<string, unknown>;
+    if (p.kind === "clip") {
+      const c = await clipById(env, String(p.clip ?? ""));
+      if (!c?.clip_key) {
+        wrong.push(`Part ${i + 1}: no such clip.`);
+        continue;
+      }
+      const len = clipLength(c);
+      const from = Math.max(0, Math.min(len - 1, Number(p.from) || 0));
+      const asked = Number(p.to);
+      const to = Math.min(len, asked > from + 0.5 ? asked : len);
+      parts.push({ id: idOf(p.id), kind: "clip", clip: c.id, from: round(from), to: round(to) });
+    } else if (p.kind === "you") {
+      const shots: Array<{ clip: string; at: number }> = [];
+      for (const s of (Array.isArray(p.shots) ? p.shots : []).slice(0, 12)) {
+        const o = (s ?? {}) as Record<string, unknown>;
+        if (typeof o.clip === "string" && /^[a-f0-9]{16}$/.test(o.clip))
+          shots.push({ clip: o.clip, at: Math.max(0, round(Number(o.at) || 0)) });
+      }
+      parts.push({
+        id: idOf(p.id),
+        kind: "you",
+        say: String(p.say ?? "")
+          .trim()
+          .slice(0, 1500),
+        look: LOOKS.includes(p.look as Look) ? (p.look as Look) : "pause",
+        ...(shots.length ? { shots } : {}),
+      });
+    } else wrong.push(`Part ${i + 1}: a part is a clip or you.`);
+  }
+  return { parts, wrong };
+}
+
+export async function newStack(
+  env: Env,
+  o: { title?: string; story?: string; parts?: unknown },
+): Promise<{ id: string; wrong: string[] }> {
+  const { parts, wrong } = await cleanParts(env, o.parts ?? []);
+  const first = parts.find((p): p is ClipPart => p.kind === "clip");
+  const c = first ? await clipById(env, first.clip) : null;
+  const id = newId();
+  const plan: StackPlan = {
+    title: (o.title ?? "").trim().slice(0, 120) || (c ? clipHeadline(c) : "A new video"),
+    story: (o.story ?? "").trim() || c?.story || "",
+    parts,
+    recs: [],
+  };
+  await run(
+    env.DB,
+    "INSERT INTO clip_commentaries (id, clip_id, status, token, beats, kind, plan, updated_at) VALUES (?, ?, 'draft', ?, '[]', 'stack', ?, CURRENT_TIMESTAMP)",
+    [id, `stack:${id}`, crypto.randomUUID().replace(/-/g, "") + newId(), JSON.stringify(plan)],
+  );
+  return { id, wrong };
+}
+
+/** Change the title, the story or the parts. The recordings stay. */
+export async function saveStack(
+  env: Env,
+  id: string,
+  o: { title?: unknown; story?: unknown; parts?: unknown },
+): Promise<{ ok: boolean; wrong: string[] }> {
+  const r = await stackById(env, id);
+  if (!r) return { ok: false, wrong: ["No such video."] };
+  const plan = planOf(r);
+  let wrong: string[] = [];
+  if (o.parts !== undefined) {
+    const c = await cleanParts(env, o.parts);
+    wrong = c.wrong;
+    plan.parts = c.parts;
+  }
+  if (typeof o.title === "string" && o.title.trim()) plan.title = o.title.trim().slice(0, 120);
+  if (typeof o.story === "string") plan.story = o.story.trim().slice(0, 120);
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET plan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(plan), id],
+  );
+  return { ok: true, wrong };
+}
+
+export interface PartChange {
+  say?: string;
+  look?: Look;
+  clip?: string;
+  from?: number;
+  to?: number;
+}
+
+/** One change to one part, as the page's buttons make it. Pure. */
+export function changeParts(
+  parts: StackPart[],
+  act: string,
+  id: string,
+  o: PartChange = {},
+): StackPart[] {
+  const at = parts.findIndex((p) => p.id === id);
+  const p = parts[at];
+  const out = [...parts];
+  if (act === "add-you" || act === "add-clip") {
+    const made: StackPart =
+      act === "add-you"
+        ? { id: partId(), kind: "you", say: o.say ?? "", look: "pause" }
+        : { id: partId(), kind: "clip", clip: o.clip ?? "", from: o.from ?? 0, to: o.to ?? 0 };
+    out.splice(at < 0 ? out.length : at + 1, 0, made);
+    return out;
+  }
+  if (!p) return parts;
+  if (act === "remove") return parts.filter((x) => x.id !== id);
+  const to = act === "up" ? at - 1 : act === "down" ? at + 1 : at;
+  if (to !== at && to >= 0 && to < out.length) {
+    out.splice(at, 1);
+    out.splice(to, 0, p);
+    return out;
+  }
+  if (act === "save")
+    out[at] =
+      p.kind === "you"
+        ? { ...p, say: o.say ?? p.say, look: o.look ?? p.look }
+        : { ...p, from: o.from ?? p.from, to: o.to ?? p.to };
+  return out;
+}
+
+// --- The recording -------------------------------------------------------------
+
+/** A recording is whole: close the upload and add it to the video's. */
+export async function finishStackFile(
+  env: Env,
+  id: string,
+  seconds: unknown,
+): Promise<{ ok: boolean; line: string }> {
+  const r = await stackById(env, id);
+  if (!r?.rec_key || !r.upload_id || r.status !== "recording")
+    return { ok: false, line: "Not uploading." };
+  const parts = parse<Array<{ partNumber: number; etag: string }>>(r.parts, []);
+  if (!parts.length) return { ok: false, line: "Nothing was uploaded." };
+  await env.FILES.resumeMultipartUpload(r.rec_key, r.upload_id).complete(parts);
+  const s = Number(seconds);
+  await addRecording(env, r, {
+    key: r.rec_key,
+    mime: r.rec_mime ?? "video/mp4",
+    at: new Date().toISOString(),
+    ...(Number.isFinite(s) && s > 0 ? { seconds: Math.round(s * 10) / 10 } : {}),
+  });
+  return { ok: true, line: "Uploaded." };
+}
+
+export async function addRecording(env: Env, r: CommentaryRow, rec: Recording): Promise<void> {
+  const plan = planOf(r);
+  plan.recs.push(rec);
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET status = 'recorded', plan = ?, rec_key = ?, rec_mime = ?, upload_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(plan), rec.key, rec.mime, r.id],
+  );
+}
+
+const heardKey = (id: string, n: number) => `commentary/${id}/heard-${n}.json`;
+export async function heardWords(env: Env, id: string, n: number): Promise<Word[]> {
+  const o = await env.FILES.get(heardKey(id, n));
+  return o ? parse<Word[]>(await o.text(), []) : [];
+}
+
+const recUrl = (r: CommentaryRow, n: number) =>
+  `${SITE}/clips/rec/${r.token}/rec/${n}.${/webm/.test(planOf(r).recs[n]?.mime ?? "") ? "webm" : "mp4"}`;
+
+/** Hear each recording not heard yet and find the parts in it. A part found
+ *  in a later recording replaces where it was found before. */
+export async function findParts(
+  env: Env,
+  r: CommentaryRow,
+  f: Fetch,
+  afresh = false,
+): Promise<{ takes: StackTake[]; missing: number[]; silent: boolean }> {
+  const plan = planOf(r);
+  const mine = youParts(plan);
+  const takes = new Map<string, StackTake>();
+  const ids = new Set(mine.map((p) => p.id));
+  if (!afresh) for (const t of stackTakes(r)) if (ids.has(t.part)) takes.set(t.part, t);
+  let any = false;
+  for (const [n, rec] of plan.recs.entries()) {
+    let words: Word[];
+    if (rec.heard) {
+      // Heard already: looked at again only for parts with nowhere yet.
+      words = await heardWords(env, r.id, n);
+      if (words.length) any = true;
+      if (!afresh && mine.every((p) => takes.has(p.id))) continue;
+    } else {
+      words = await hearRecording(env, recUrl(r, n), rec.seconds, f);
+      await env.FILES.put(heardKey(r.id, n), JSON.stringify(words), {
+        httpMetadata: { contentType: "application/json" },
+      });
+      rec.heard = true;
+      if (words.length) any = true;
+    }
+    const fresh = afresh || !stackTakes(r).some((t) => t.rec === n);
+    shareOut(
+      mine.map((p) => p.say),
+      words,
+    ).forEach((s, i) => {
+      const p = mine[i];
+      if (s && p && (fresh || !takes.has(p.id))) takes.set(p.id, { part: p.id, rec: n, ...s });
+    });
+  }
+  const list = mine.flatMap((p) => takes.get(p.id) ?? []);
+  await run(env.DB, "UPDATE clip_commentaries SET takes = ?, plan = ? WHERE id = ?", [
+    JSON.stringify(list),
+    JSON.stringify(plan),
+    r.id,
+  ]);
+  return {
+    takes: list,
+    missing: mine.flatMap((p, i) => (takes.has(p.id) ? [] : [i + 1])),
+    silent: plan.recs.length > 0 && !any,
+  };
+}
+
+// --- The video -----------------------------------------------------------------
+
+/** A picture that may run under his voice. */
+export interface Under {
+  clip: string;
+  media: string;
+  /** Where the clip starts in its own recording, and how long it runs. */
+  start: number;
+  seconds: number;
+}
+
+/** The pictures under a stretch of his voice: those he chose, else the other
+ *  footage in turn, about five seconds each, moving on through a clip when it
+ *  comes round again. */
+export function underShots(
+  seconds: number,
+  pool: Under[],
+  chosen: Array<{ clip: string; at: number }> = [],
+  turn = 0,
+): Array<{ media: string; from: number; seconds: number }> {
+  const picks = chosen.flatMap((s) => {
+    const u = pool.find((x) => x.clip === s.clip);
+    return u ? [{ u, at: s.at }] : [];
+  });
+  if (!picks.length && !pool.length) return [];
+  const n = Math.max(1, picks.length || Math.round(seconds / SHOT_S));
+  const each = seconds / n;
+  return Array.from({ length: n }, (_, i) => {
+    const k = turn + i;
+    const u = picks[i]?.u ?? (pool[k % pool.length] as Under);
+    const room = Math.max(0, u.seconds - each);
+    const at =
+      picks[i]?.at ?? (room > 0 ? (3 + Math.floor(k / pool.length) * 7) % (room + 0.01) : 0);
+    return { media: u.media, from: u.start + Math.min(at, room), seconds: each };
+  });
+}
+
+export interface RenderPart {
+  kind: "clip" | "me" | "over";
+  url: string;
+  from: number;
+  to: number;
+  cues?: Array<{ t0: number; t1: number; text: string }>;
+  voice?: { url: string; from: number };
+  still?: { url: string; at: number };
+  audio_only?: boolean;
+  goes_on?: boolean;
+}
+
+/** The parts as the renderer takes them, in order. A part of his with nothing
+ *  recorded yet is left out, so the video can be seen as far as it goes. */
+export function renderParts(
+  plan: StackPlan,
+  takes: StackTake[],
+  o: {
+    tall: boolean;
+    clipUrl: (id: string, tall: boolean) => string;
+    recUrl: (n: number) => string;
+    voiceOnly: (n: number) => boolean;
+    words: (n: number) => Word[];
+    pool: Under[];
+  },
+): RenderPart[] {
+  const out: RenderPart[] = [];
+  const lastYou = youParts(plan)
+    .filter((p) => takes.some((t) => t.part === p.id))
+    .pop();
+  let turn = 0;
+  plan.parts.forEach((p, i) => {
+    if (p.kind === "clip") {
+      out.push({ kind: "clip", url: o.clipUrl(p.clip, o.tall), from: p.from, to: p.to });
+      return;
+    }
+    const t = takes.find((x) => x.part === p.id);
+    if (!t) return;
+    const words = o.words(t.rec);
+    const url = o.recUrl(t.rec);
+    const sound = o.voiceOnly(t.rec);
+    const last = p === lastYou && i === plan.parts.length - 1;
+    // The clip he stopped: the one before, or the first frame of the next.
+    const before = plan.parts
+      .slice(0, i)
+      .filter((x): x is ClipPart => x.kind === "clip")
+      .pop();
+    const after = plan.parts.slice(i).find((x): x is ClipPart => x.kind === "clip");
+    const stopped = before ?? after;
+    const still = stopped
+      ? {
+          url: o.clipUrl(stopped.clip, false),
+          at: before ? Math.max(0, before.to - 0.08) : (after?.from ?? 0),
+        }
+      : null;
+    // With only his voice there is no face to show: footage, or the clip.
+    const over = p.look === "over" || (sound && p.look === "full");
+    cutSpans(t, words, last).forEach((s, n) => {
+      const cuesFrom = (a: number, b: number) =>
+        wordCues(
+          words
+            .filter((w) => w.start >= a - 0.02 && w.start < b)
+            .map((w) => ({ ...w, start: w.start - a, end: w.end - a })),
+        );
+      if (over) {
+        const shots = underShots(s.to - s.from, o.pool, n === 0 ? p.shots : [], turn);
+        turn += shots.length;
+        let at = s.from;
+        for (const x of shots) {
+          out.push({
+            kind: "over",
+            url: x.media,
+            from: x.from,
+            to: x.from + x.seconds,
+            voice: { url, from: at },
+            cues: cuesFrom(at, at + x.seconds),
+          });
+          at += x.seconds;
+        }
+        if (shots.length) return;
+      }
+      out.push({
+        kind: "me",
+        url,
+        from: s.from,
+        to: s.to,
+        cues: cuesFrom(s.from, s.to),
+        ...(still && (p.look === "pause" || sound) ? { still } : {}),
+        ...(still && sound ? { audio_only: true } : {}),
+        ...(n > 0 ? { goes_on: true } : {}),
+      });
+    });
+  });
+  return out;
+}
+
+const lengthOf = (parts: Array<{ from: number; to: number }>) =>
+  parts.reduce((n, p) => n + (p.to - p.from), 0);
+
+/** The other footage of the story that can run under his voice: never a clip
+ *  still to come in the video, so nothing is given away. */
+async function poolFor(env: Env, plan: StackPlan, f: Fetch): Promise<Under[]> {
+  const used = new Set(plan.parts.flatMap((p) => (p.kind === "clip" ? [p.clip] : [])));
+  const chosen = youParts(plan).flatMap((p) => (p.shots ?? []).map((s) => s.clip));
+  const ids = [...new Set(chosen)];
+  if (plan.story)
+    for (const x of await all<{ id: string }>(
+      env.DB,
+      `SELECT id FROM clip_moments WHERE story = ? AND status = 'cut' AND clip_key IS NOT NULL
+       AND COALESCE(kind, 'clip') IN ('clip', 'exchange') ORDER BY post_score DESC, day DESC LIMIT 14`,
+      [plan.story],
+    ).catch(() => []))
+      if (!used.has(x.id) && !ids.includes(x.id)) ids.push(x.id);
+  const out: Under[] = [];
+  for (const id of ids) {
+    if (out.length >= Math.max(6, chosen.length)) break;
+    const c = await clipById(env, id);
+    const media = c?.media_url ? await playable(c.media_url, f).catch(() => null) : null;
+    if (c && media)
+      out.push({ clip: c.id, media, start: c.clip_start ?? 0, seconds: clipLength(c) });
+  }
+  return out;
+}
+
+/** Make the video, wide and tall, from what has been recorded so far. */
+export async function renderStack(
+  env: Env,
+  id: string,
+  f: Fetch = fetch,
+): Promise<{ ok: boolean; line: string; out?: string }> {
+  let r = await stackById(env, id);
+  if (!r) return { ok: false, line: "No such video." };
+  const fail = async (line: string) => {
+    await run(
+      env.DB,
+      "UPDATE clip_commentaries SET status = 'failed', error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [line, id],
+    );
+    return { ok: false, line };
+  };
+  if (!planOf(r).parts.length) return { ok: false, line: "It has no parts yet." };
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET status = 'rendering', error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [id],
+  );
+  try {
+    const found = await findParts(env, r, f);
+    r = (await stackById(env, id)) ?? r;
+    const plan = planOf(r);
+    if (found.silent) return fail("Nothing could be heard in the recording.");
+    const mine = youParts(plan);
+    if (plan.recs.length && mine.length && !found.takes.length)
+      return fail(
+        "None of your parts was found in what you said. Change the words of each part to be nearer what you said, then make it again.",
+      );
+    const rows = new Map<string, ClipRow>();
+    for (const p of plan.parts)
+      if (p.kind === "clip" && !rows.has(p.clip)) {
+        const c = await clipById(env, p.clip);
+        if (!c?.clip_key) return fail("One of its clips has no video any more.");
+        rows.set(p.clip, c);
+      }
+    const words: Word[][] = [];
+    for (let n = 0; n < plan.recs.length; n++) words.push(await heardWords(env, id, n));
+    const voiceOnly = (n: number) => /^audio\//.test(plan.recs[n]?.mime ?? "");
+    const needs = mine.some((p) => {
+      const t = found.takes.find((x) => x.part === p.id);
+      return t && (p.look === "over" || (p.look === "full" && voiceOnly(t.rec)));
+    });
+    const pool = needs ? await poolFor(env, plan, f) : [];
+    const token = r.token;
+    const row = r;
+    const build = (tall: boolean) =>
+      renderParts(plan, found.takes, {
+        tall,
+        clipUrl: (cid, t) =>
+          `${SITE}/clips/rec/${token}/clip/${cid}${t && rows.get(cid)?.vertical_key ? "-v" : ""}.mp4`,
+        recUrl: (n) => recUrl(row, n),
+        voiceOnly,
+        words: (n) => words[n] ?? [],
+        pool,
+      });
+    const wide = build(false);
+    if (!wide.length) return fail("There is nothing to show yet: add a clip or record a part.");
+    const total = lengthOf(wide);
+    const res = await video(env, "/clip/commentary", { layout: "wide", parts: wide }, f);
+    if (!res.ok)
+      return fail(`the cutter answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const out = r.out_id ?? newId();
+    const mp4 = await res.arrayBuffer();
+    await env.FILES.put(`clips/${out}.mp4`, mp4, { httpMetadata: { contentType: "video/mp4" } });
+    let verticalKey: string | null = null;
+    const v = await video(env, "/clip/commentary", { layout: "vertical", parts: build(true) }, f);
+    if (v.ok) {
+      verticalKey = `clips/${out}-v.mp4`;
+      await env.FILES.put(verticalKey, await v.arrayBuffer(), {
+        httpMetadata: { contentType: "video/mp4" },
+      });
+    }
+    const lead = [...rows.values()][0] ?? null;
+    const poster = lead ? await env.FILES.get(`clips/${lead.id}.jpg`) : null;
+    if (poster)
+      await env.FILES.put(`clips/${out}.jpg`, await poster.arrayBuffer(), {
+        httpMetadata: { contentType: "image/jpeg" },
+      });
+    const turns = JSON.stringify(
+      plan.parts.flatMap((p) => {
+        if (p.kind === "clip") {
+          const c = rows.get(p.clip);
+          const text = c
+            ? clipCues(c)
+                .filter((q) => q.t1 > p.from && q.t0 < p.to)
+                .map((q) => q.text)
+                .join(" ")
+            : "";
+          return text ? [{ name: c?.speaker || (c ? clipHeadline(c) : ""), text }] : [];
+        }
+        const t = found.takes.find((x) => x.part === p.id);
+        if (!t) return [];
+        const text = (words[t.rec] ?? [])
+          .filter((w) => w.start >= t.from - 0.02 && w.end <= t.to + 0.02)
+          .map((w) => w.word.trim())
+          .join(" ");
+        return text ? [{ name: "Chris Telford", text }] : [];
+      }),
+    );
+    if (r.out_id)
+      await run(
+        env.DB,
+        `UPDATE clip_moments SET clip_key = ?, clip_bytes = ?, clip_start = 0, clip_end = ?, vertical_key = ?, vertical_s = NULL, turns = ?, headline = ?,
+         status = 'cut', error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [`clips/${out}.mp4`, mp4.byteLength, total, verticalKey, turns, plan.title, out],
+      );
+    else
+      await run(
+        env.DB,
+        `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
+         status, public, kind, clip_key, clip_bytes, clip_start, clip_end, vertical_key, headline, turns, story, updated_at)
+         VALUES (?, ?, ?, 0, 0, 'Chris Telford', NULL, ?, NULL, 0, '[]', '[]', '[]', 'cut', 0, 'essay', ?, ?, 0, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+        [
+          out,
+          lead?.source_id ?? `essay:stack:${id}`,
+          ottawaDay(),
+          mine.map((p) => p.say).join(" "),
+          `clips/${out}.mp4`,
+          mp4.byteLength,
+          total,
+          verticalKey,
+          plan.title,
+          turns,
+          plan.story || null,
+        ],
+      );
+    await run(
+      env.DB,
+      "UPDATE clip_commentaries SET status = 'done', out_id = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [out, id],
+    );
+    const left = found.missing.length;
+    return {
+      ok: true,
+      out,
+      line: `Made: ${Math.floor(total / 60)}:${String(Math.round(total % 60)).padStart(2, "0")}, ${found.takes.length} of your ${mine.length} ${mine.length === 1 ? "part" : "parts"}${verticalKey ? ", wide and tall" : ", wide only (the tall version could not be made)"}.${left ? ` Not recorded yet: ${left === 1 ? "part" : "parts"} ${found.missing.join(", ")}.` : ""} It is off the site until you put it on.`,
+    };
+  } catch (err) {
+    return fail((err as Error).message);
+  }
+}
+
+/** Clips to add: those of the story, or any whose words or headline have what
+ *  was typed, best first. */
+export async function clipsToAdd(env: Env, plan: StackPlan, q: string): Promise<ClipRow[]> {
+  const used = new Set(plan.parts.flatMap((p) => (p.kind === "clip" ? [p.clip] : [])));
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5);
+  if (!words.length && !plan.story) return [];
+  const where = words.length
+    ? words
+        .map(
+          () =>
+            "(instr(lower(COALESCE(m.headline, '')), ?) > 0 OR instr(lower(COALESCE(m.text, '')), ?) > 0)",
+        )
+        .join(" AND ")
+    : "m.story = ?";
+  const rows = await all<ClipRow>(
+    env.DB,
+    `SELECT m.* FROM clip_moments m WHERE ${where} AND m.status = 'cut' AND m.clip_key IS NOT NULL
+     AND COALESCE(m.kind, 'clip') IN ('clip', 'exchange') ORDER BY m.day DESC, m.post_score DESC LIMIT 40`,
+    words.length ? words.flatMap((w) => [w, w]) : [plan.story],
+  ).catch(() => []);
+  return rows.filter((c) => !used.has(c.id)).slice(0, 24);
+}
+
+/** Stories with clips from the last weeks, to start a video from. */
+export async function storiesToMake(env: Env): Promise<Array<{ story: string; n: number }>> {
+  return all<{ story: string; n: number }>(
+    env.DB,
+    `SELECT story, COUNT(*) AS n FROM clip_moments WHERE story IS NOT NULL AND story != '' AND status = 'cut' AND clip_key IS NOT NULL
+     AND COALESCE(kind, 'clip') IN ('clip', 'exchange') AND day >= date('now', '-30 days')
+     GROUP BY story HAVING n >= 2 ORDER BY MAX(day) DESC, n DESC LIMIT 24`,
+  ).catch(() => []);
+}
+
+/** One of its recordings, for the cutter. */
+export async function recordingAt(
+  env: Env,
+  token: string,
+  n: number,
+): Promise<{ key: string; mime: string } | null> {
+  const r = await one<{ plan: string | null; kind: string }>(
+    env.DB,
+    "SELECT plan, kind FROM clip_commentaries WHERE token = ?",
+    [token],
+  ).catch(() => null);
+  if (r?.kind !== "stack") return null;
+  const rec = planOf(r).recs[n];
+  return rec ? { key: rec.key, mime: rec.mime } : null;
+}
+
+/** The clips a video uses, by id. */
+export async function clipsIn(env: Env, plan: StackPlan): Promise<Map<string, ClipRow>> {
+  const out = new Map<string, ClipRow>();
+  for (const p of plan.parts)
+    if (p.kind === "clip" && !out.has(p.clip)) {
+      const c = await clipById(env, p.clip);
+      if (c) out.set(c.id, c);
+    }
+  return out;
+}
+
+/** What has been looked up behind a clip, as facts he can use (record.ts). */
+export async function factsFor(
+  env: Env,
+  clip: ClipPart | null,
+): Promise<Array<{ text: string; source: string; url: string }>> {
+  if (!clip) return [];
+  const { recordOf } = await import("./record");
+  const k = await recordOf(env, clip.clip).catch(() => null);
+  if (!k) return [];
+  return [
+    ...k.record.claims
+      .filter((c) => c.says)
+      .map((c) => ({
+        text: c.says,
+        source: c.passages[0]?.title || "Source",
+        url: c.passages[0]?.url ?? "",
+      })),
+    ...k.record.background.map((b) => ({
+      text: b.text,
+      source: b.passage?.title || "Source",
+      url: b.passage?.url ?? "",
+    })),
+  ].slice(0, 7);
+}
+
+/** A video begun from a story: its best clips in the order they happened, each
+ *  exchange once, with a place for him after each. */
+export async function startFromStory(env: Env, story: string): Promise<{ id: string }> {
+  const rows = await all<ClipRow>(
+    env.DB,
+    `SELECT * FROM clip_moments WHERE story = ? AND status = 'cut' AND clip_key IS NOT NULL
+     AND COALESCE(kind, 'clip') IN ('clip', 'exchange') ORDER BY post_score DESC, day DESC LIMIT 20`,
+    [story],
+  ).catch(() => []);
+  const picked: ClipRow[] = [];
+  for (const c of rows) {
+    if (picked.length >= 4) break;
+    // The same stretch of the same recording cut twice is one clip here.
+    if (picked.some((x) => x.source_id === c.source_id && Math.abs(x.start_s - c.start_s) < 60))
+      continue;
+    picked.push(c);
+  }
+  picked.sort((a, b) => a.day.localeCompare(b.day) || a.start_s - b.start_s);
+  return newStack(env, {
+    title: story,
+    story,
+    parts: picked.flatMap((c) => [
+      { kind: "clip", clip: c.id },
+      { kind: "you", say: "", look: "pause" },
+    ]),
+  });
+}

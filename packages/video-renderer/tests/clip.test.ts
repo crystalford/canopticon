@@ -354,7 +354,54 @@ describe("commentary (2026-12-09)", () => {
     const ass = commentaryAss(req);
     expect(ass).toMatch(/Dialogue: 0,0:00:00\.00,0:00:02\.00,Cap,.*\}Hello/);
     expect(ass).toContain("}canopticon");
-    expect(validCommentary({ layout: "wide", parts: [] })).toMatch(/1 to 24/);
+    expect(validCommentary({ layout: "wide", parts: [] })).toMatch(/1 to 60/);
+  });
+  it("puts him above the clip on the tall frame: larger while it is stopped, smaller while it plays", async () => {
+    const { validCommentary, commentaryArgs, commentaryAss } = await import(
+      "../src/clip/commentary"
+    );
+    const parts = [
+      {
+        kind: "clip",
+        url: "https://c/tall.mp4",
+        from: 0,
+        to: 4,
+        cam: { url: "https://c/rec.mp4", from: 2 },
+        above: true,
+      },
+      {
+        kind: "me",
+        url: "https://c/rec.mp4",
+        from: 6,
+        to: 9,
+        still: { url: "https://c/wide.mp4", at: 4 },
+        cues: [{ t0: 0, t1: 2, text: "Tenfold is his number." }],
+      },
+      {
+        kind: "me",
+        url: "https://c/rec.mp4",
+        from: 11,
+        to: 13,
+        still: { url: "https://c/wide.mp4", at: 4 },
+        goes_on: true,
+      },
+    ];
+    const req = validCommentary({ layout: "vertical", parts });
+    if (typeof req === "string") throw new Error(req);
+    const a = commentaryArgs(req, "/o.mp4", "/c.ass").join(" ");
+    expect(a).toContain("crop=1080:1160:0:600");
+    expect(a).toContain("[p0][b0]vstack");
+    expect(a).toContain("scale=1080:1120");
+    expect(a).toContain("[me1][st1]vstack");
+    const ass = commentaryAss(req);
+    expect(ass).toMatch(/,CapT,.*\}Tenfold is his number/);
+    // One pause sign, where the clip stops; not again when he carries on.
+    expect(ass.match(/Dialogue: 3,/g)).toHaveLength(1);
+    const wide = validCommentary({ layout: "wide", parts });
+    if (typeof wide === "string") throw new Error(wide);
+    const w = commentaryArgs(wide, "/o.mp4", "/c.ass").join(" ");
+    expect(w).toContain("[st1][me1]hstack");
+    expect(w).toContain("overlay=28:28");
   });
   it("puts the camera in a corner box while the clip plays, hidden where asked, and splits a take beside the frozen clip", async () => {
     const { validCommentary, commentaryArgs, commentaryAss, shownExpr } = await import(

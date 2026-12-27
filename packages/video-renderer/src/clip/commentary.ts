@@ -36,6 +36,10 @@ export interface CommentaryPart {
   /** A clip piece: the camera at the same moment (the recording runs the
    *  whole session), shown in a corner box. */
   cam?: { url: string; from: number };
+  /** A clip piece with a camera, on the vertical: he fills the top of the
+   *  frame and the clip plays below him (2026-12-26). The wide frame keeps the
+   *  corner box. */
+  above?: boolean;
   /** A clip piece: stretches, in the clip's own seconds, with no corner box
    *  (the headline card on the wide frame, a graph on the vertical). */
   hide?: Array<[number, number]>;
@@ -45,6 +49,9 @@ export interface CommentaryPart {
    *  frozen where it stopped, full frame, dimmed so his captions read. Needs
    *  `still`. */
   audio_only?: boolean;
+  /** A split take that carries on from the one before (a pause in his talking
+   *  was cut out): no pause sign again. */
+  goes_on?: boolean;
   /** Footage under his voice: where his voice comes from. */
   voice?: { url: string; from: number };
   /** A take or footage: a receipt card on the wash over it, for its length. */
@@ -93,12 +100,13 @@ export interface CommentaryRequest {
   end_card?: boolean;
 }
 
-export const MAX_COMMENTARY_S = 600;
+export const MAX_COMMENTARY_S = 1200;
+export const MAX_PARTS = 60;
 
 export function validCommentary(body: unknown): CommentaryRequest | string {
   const b = body as Partial<CommentaryRequest> | null;
   const parts = Array.isArray(b?.parts) ? b.parts : [];
-  if (!parts.length || parts.length > 24) return "parts must hold 1 to 24 pieces";
+  if (!parts.length || parts.length > MAX_PARTS) return `parts must hold 1 to ${MAX_PARTS} pieces`;
   const out: CommentaryPart[] = [];
   let total = 0;
   for (const p of parts as Array<Partial<CommentaryPart>>) {
@@ -179,9 +187,11 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
       ...(graph ? { graph } : {}),
       ...(cues.length ? { cues } : {}),
       ...(cam ? { cam } : {}),
+      ...(cam && p.above === true ? { above: true } : {}),
       ...(cam && hide.length ? { hide } : {}),
       ...(still ? { still } : {}),
       ...(audioOnly ? { audio_only: true } : {}),
+      ...(still && p.goes_on === true ? { goes_on: true } : {}),
     });
   }
   if (total > MAX_COMMENTARY_S) return `the parts add up to more than ${MAX_COMMENTARY_S} seconds`;
@@ -210,6 +220,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,Geist,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,60,60,${marginV},1
+Style: CapT,Geist,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,110,110,${TALL.H - SPLIT_TALL.me + 34},1
 Style: CapR,Geist,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,${SPLIT_W + 40},40,${marginV},1
 ${LOOK_STYLE}
 
@@ -221,7 +232,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   for (const p of req.parts) {
     const dur = p.to - p.from;
     // Split on the wide frame: his captions on his half, the right.
-    const right = p.kind === "me" && p.still && !p.audio_only && !tall;
+    const split = p.kind === "me" && !!p.still && !p.audio_only;
+    const right = split && !tall;
+    if (split && !p.card && !p.graph && !p.goes_on)
+      ev.push(...pauseMark(at, Math.min(1.3, dur), tall));
     if (p.card) {
       ev.push(...washEvents(at, at + dur, f));
       ev.push(...receiptEvents(at, { ...p.card, seconds: dur }, f));
@@ -238,7 +252,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     if (p.kind !== "clip" && !p.card && !p.graph)
       for (const c of p.cues ?? [])
         ev.push(
-          `Dialogue: 0,${assTime(at + c.t0)},${assTime(at + Math.min(c.t1, dur))},${right ? "CapR" : "Cap"},,0,0,0,,{${captionTags(tall ? 1.36 : 1)}}${captionLines(assText(c.text), size, 600, tall ? 940 : right ? 560 : 1040).join("\\N")}`,
+          `Dialogue: 0,${assTime(at + c.t0)},${assTime(at + Math.min(c.t1, dur))},${right ? "CapR" : split ? "CapT" : "Cap"},,0,0,0,,{${captionTags(tall ? 1.36 : 1)}}${captionLines(assText(c.text), size, 600, tall ? (split ? 860 : 940) : right ? 560 : 1040).join("\\N")}`,
         );
     at += dur;
   }
@@ -260,6 +274,31 @@ export function graphBox(tall: boolean, bars = 4): CardBox {
 
 /** The wide frame splits in two halves of this width. */
 export const SPLIT_W = 640;
+
+/** The tall frame split (2026-12-26, the author: "vertical where I'm above and
+ *  then it's below"): while the clip is stopped he has the larger part, on top,
+ *  and the stopped clip the rest; while it plays (`above`), the clip has the
+ *  larger part, cut from its own tall version from where its picture starts, so
+ *  its captions come with it. The seams are placed so nothing that matters sits
+ *  under the platforms' own words at the bottom. */
+export const SPLIT_TALL = { me: 1120, playing: 760, clipY: 600 } as const;
+
+/** A pause sign on the stopped clip, for its first moment. */
+export function pauseMark(t: number, seconds: number, tall: boolean): string[] {
+  const [x, y, r] = tall ? [540, SPLIT_TALL.me + 304, 74] : [SPLIT_W / 2, 360, 46];
+  const c = Math.round(r * 0.5523);
+  const ring = `m ${r} 0 b ${r + c} 0 ${2 * r} ${r - c} ${2 * r} ${r} b ${2 * r} ${r + c} ${r + c} ${2 * r} ${r} ${2 * r} b ${r - c} ${2 * r} 0 ${r + c} 0 ${r} b 0 ${r - c} ${r - c} 0 ${r} 0`;
+  const bw = Math.round(r * 0.24);
+  const bh = Math.round(r * 0.84);
+  const gap = Math.round(r * 0.2);
+  const bar = (dx: number) => `m ${dx} 0 l ${dx + bw} 0 l ${dx + bw} ${bh} l ${dx} ${bh}`;
+  const at = (layer: number, tags: string, px: number, py: number, path: string) =>
+    `Dialogue: ${layer},${assTime(t)},${assTime(t + seconds)},Cap,,0,0,0,,{\\an7\\pos(${Math.round(px)},${Math.round(py)})\\fad(90,320)\\bord0\\shad0${tags}\\p1}${path}{\\p0}`;
+  return [
+    at(2, "\\1c&H0F0C0B&\\1a&H48&", x - r, y - r, ring),
+    at(3, "\\1c&HFFFFFF&", x - gap / 2 - bw, y - bh / 2, `${bar(0)} ${bar(bw + gap)}`),
+  ];
+}
 
 /** The corner box: where it sits and how big, by frame. On the wide frame,
  *  top left (the source line is top right, the graphs on the right, the
@@ -344,6 +383,14 @@ export function partVideo(
   if (p.kind === "clip") {
     const fit = `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2`;
     if (extra === null) return `[${main}:v:0]${fit},${tail}[v${i}]`;
+    if (p.above && tall) {
+      const top = SPLIT_TALL.playing;
+      return (
+        `[${main}:v:0]${fit},crop=${w}:${h - top}:0:${SPLIT_TALL.clipY},${tail}[b${i}];` +
+        `[${extra}:v:0]${faceCrop(w, top)},scale=${w}:${top},${tail},tpad=stop_mode=clone:stop_duration=2,trim=duration=${dur},setpts=PTS-STARTPTS[p${i}];` +
+        `[p${i}][b${i}]vstack=inputs=2,trim=duration=${dur},setpts=PTS-STARTPTS,${tail}[v${i}]`
+      );
+    }
     const b = tall ? PIP.vertical : PIP.wide;
     const shown = shownExpr(p);
     return (
@@ -364,17 +411,18 @@ export function partVideo(
       `[s${i}b]scale=${w}:${h}:force_original_aspect_ratio=decrease,eq=brightness=-0.22:saturation=0.8[sf${i}];` +
       `[sb${i}][sf${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[v${i}]`
     );
-  // Split: the clip frozen on one half (fitted over a blurred copy of
-  // itself), him on the other; left and right on the wide frame, top and
-  // bottom on the vertical.
-  const [hw, hh] = tall ? [w, h / 2] : [SPLIT_W, h];
+  // Split: the clip stopped on one side (fitted over a blurred copy of
+  // itself, a little dimmed), him on the other: beside it on the wide frame,
+  // above it on the vertical.
+  const [hw, hh] = tall ? [w, h - SPLIT_TALL.me] : [SPLIT_W, h];
+  const mh = tall ? SPLIT_TALL.me : h;
   return (
     `[${extra}:v:0]trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
     `[s${i}a]scale=${hw}:${hh}:force_original_aspect_ratio=increase,crop=${hw}:${hh},boxblur=30:2,eq=brightness=-0.3:saturation=0.7[sb${i}];` +
-    `[s${i}b]scale=${hw}:-2[sf${i}];` +
-    `[sb${i}][sf${i}]overlay=0:(H-h)/2,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[st${i}];` +
-    `[${main}:v:0]${faceCrop(hw, hh)},scale=${hw}:${hh},${tail}[me${i}];` +
-    `[st${i}][me${i}]${tall ? "vstack" : "hstack"}=inputs=2,${tail}[v${i}]`
+    `[s${i}b]scale=${hw}:-2,eq=brightness=-0.08:saturation=0.85[sf${i}];` +
+    `[sb${i}][sf${i}]overlay=0:${tall ? 0 : "(H-h)/2"},setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[st${i}];` +
+    `[${main}:v:0]${faceCrop(hw, mh)},scale=${hw}:${mh},${tail}[me${i}];` +
+    `${tall ? `[me${i}][st${i}]vstack` : `[st${i}][me${i}]hstack`}=inputs=2,${tail}[v${i}]`
   );
 }
 

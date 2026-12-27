@@ -9,6 +9,45 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Make a video: clip, him, clip, him** (2026-12-26, the author: "it goes clip,
+  then voiceover and or camera and speak", "the video is the product", "I want
+  this to be like an AI editor", "vertical where I'm above and then it's below",
+  and that he would read it "ish" to his Osmo Pocket 3 with his phone in his
+  hand, all in one video, "and the system sort of edits it"; `src/clips/stack.ts`,
+  `src/clips/lines.ts`, `src/site/pages/video-make.ts`,
+  `src/operator/routes/videos.ts`; `tests/video-stack.test.ts`,
+  `tests/video-lines.test.ts`). **Clips, Make a video** (`/admin/videos`): a video
+  is a list of parts, each a stretch of a cut clip or a place where he talks,
+  with what he says there and what is seen: the clip paused with him (the usual),
+  him alone, or other footage of the story under his voice. It starts from a
+  story's best clips with a place for him after each. **Recording**
+  (`/admin/videos/<id>/record`) is the page he holds: every part in order, large,
+  with the last words of the clip he is answering, and three ways to do it: any
+  camera and one file, this phone, or voice only. One recording holds every part:
+  it is cut into phrases at his pauses and the phrases are shared out among the
+  parts in order by the words they have in common (`shareOut`), so he need not
+  read word for word; a part said twice uses the last time, asides ("okay, next")
+  are dropped, and silences over 1.3 seconds are cut out (`cutSpans`). A later
+  file replaces only the parts it holds. **What is seen**: with only his voice,
+  or when he picks it, clips of the same story that are not in the video run
+  under him, so nothing still to come is given away (`poolFor`, `underShots`); if
+  there are none, the stopped clip stays up. A part with nothing recorded is left
+  out, so it can be made at any point. **The tall frame** (renderer,
+  `SPLIT_TALL`): he is above, the clip below; while it is stopped he has the
+  larger part and a pause sign shows on the clip for a moment (`pauseMark`). This
+  also turns the commentary's tall split the same way round (he had been under
+  the clip). The renderer now takes 60 pieces and 20 minutes. A video is a
+  `clip_commentaries` row of kind `stack`; what is made is a clip row of kind
+  `essay`, off the site until he puts it on.
+- **Claude at the desk** (2026-12-26, the same ask: "we can connect via MCP or
+  connect via here"; `src/clips/stack-mcp.ts`, `POST /mcp/desk/<token>`). A
+  private address, made and turned off on Make a video and stored encrypted, that
+  he adds to Claude as a custom connector: find clips, read one with its looked-up
+  facts, put a video in order, write his lines, have it made. It has no tool that
+  posts, publishes or deletes, and nothing else in Admin is reachable from it.
+  Editing this way runs on his Claude plan, not the site's credits. Probes give
+  numbers only: `GET /v1/admin/videos[?id=]`, `POST /v1/admin/videos`,
+  `POST /v1/admin/videos/stand-in?id=&rec=<clip>`.
 - **A recorded commentary's job makes its video again** (2026-12-25; `src/clips/jobs.ts` `runOne`; `tests/commentary-job.test.ts`). When Productions arrived on 21 December its case was put between "commentary" and the code that renders one, so every commentary, news package and video essay job ran the still-picture code and failed with "No such shot." A first recording was still made, late, by the half-hourly check (`renderWaiting`); "Make it again" in a new layout was not made at all. Found by walking Admin from a story to a finished commentary on the test copy.
 
 ## Entries moved from CLAUDE.md

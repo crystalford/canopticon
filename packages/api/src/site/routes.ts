@@ -249,6 +249,58 @@ app.get(
       },
     }),
 );
+// Make a video (2026-12-26, pages/video-make.ts).
+app.get("/video-make.js", async () => {
+  const { VIDEO_MAKE_JS } = await import("./pages/video-make");
+  return new Response(VIDEO_MAKE_JS, {
+    headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" },
+  });
+});
+app.get("/admin/videos", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/videos"), { status: 401 });
+  const { stacks, storiesToMake } = await import("../clips/stack");
+  const { renderVideos } = await import("./pages/video-make");
+  return html(
+    renderVideos({
+      rows: await stacks(c.env),
+      stories: await storiesToMake(c.env),
+      desk: await (await import("../clips/stack-mcp")).deskAddress(c.env),
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const S = await import("../clips/stack");
+  const r = await S.stackById(c.env, c.req.param("id"));
+  if (!r) return c.redirect("/admin/videos?error=No%20such%20video.", 302);
+  const V = await import("./pages/video-make");
+  const plan = S.planOf(r);
+  const part = c.req.query("part");
+  const q = (c.req.query("q") ?? "").trim().slice(0, 80);
+  const picked = V.pickPart(plan, new Set(S.stackTakes(r).map((t) => t.part)), part);
+  return html(
+    V.renderVideo({
+      r,
+      clips: await S.clipsIn(c.env, plan),
+      part,
+      more: await S.clipsToAdd(c.env, plan, q),
+      q,
+      facts: picked?.kind === "you" ? await S.factsFor(c.env, V.clipBefore(plan, picked.id)) : [],
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+app.get("/admin/videos/:id{[a-f0-9]{16}}/record", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const S = await import("../clips/stack");
+  const r = await S.stackById(c.env, c.req.param("id"));
+  if (!r) return c.redirect("/admin/videos?error=No%20such%20video.", 302);
+  const plan = S.planOf(r);
+  if (!S.youParts(plan).length) return c.redirect(`/admin/videos/${r.id}`, 302);
+  const { renderRecord } = await import("./pages/video-make");
+  return html(renderRecord({ r, clips: await S.clipsIn(c.env, plan), part: c.req.query("part") }));
+});
 app.get(
   "/record.js",
   () =>
@@ -1266,6 +1318,30 @@ const MCP_HEADERS = {
   "access-control-allow-headers":
     "content-type, accept, mcp-protocol-version, mcp-session-id, last-event-id",
 };
+// The author's own, for the videos he is making (clips/stack-mcp.ts): the
+// address is the key, and it answers nothing without it.
+app.post("/mcp/desk/:token{[a-f0-9]{64}}", async (c) => {
+  const D = await import("../clips/stack-mcp");
+  if (!(await D.deskAuthed(c.env, c.req.param("token")))) return c.notFound();
+  const msg = (await c.req.json().catch(() => null)) as unknown;
+  const head = { "content-type": "application/json", "cache-control": "no-store" };
+  type Msg = Parameters<typeof D.deskAnswer>[1];
+  if (Array.isArray(msg)) {
+    const out: unknown[] = [];
+    for (const m of msg.slice(0, 20)) {
+      const x = await D.deskAnswer(c.env, m as Msg);
+      if (x) out.push(x);
+    }
+    return out.length
+      ? new Response(JSON.stringify(out), { headers: head })
+      : new Response(null, { status: 202 });
+  }
+  const out = await D.deskAnswer(c.env, msg as Msg);
+  return out
+    ? new Response(JSON.stringify(out), { headers: head })
+    : new Response(null, { status: 202 });
+});
+app.get("/mcp/desk/:token", (c) => c.text("Method not allowed", 405));
 app.options("/mcp", () => new Response(null, { status: 204, headers: MCP_HEADERS }));
 app.get(
   "/mcp",
@@ -2035,11 +2111,22 @@ app.get("/clips/rec/:token/clip/:file", async (c) => {
     "SELECT kind FROM clip_commentaries WHERE token = ?",
     [token],
   ).catch(() => null);
-  if (rec?.kind !== "package" && rec?.kind !== "essay") return c.notFound();
+  if (rec?.kind !== "package" && rec?.kind !== "essay" && rec?.kind !== "stack")
+    return c.notFound();
   const row = await clipById(c.env, m[1] ?? "");
   const key = m[2] ? row?.vertical_key : row?.clip_key;
   if (!key) return c.notFound();
   return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
+});
+// Each recording of a video put together from parts (clips/stack.ts).
+app.get("/clips/rec/:token/rec/:file", async (c) => {
+  const m = /^(\d{1,3})\.(mp4|webm)$/.exec(c.req.param("file"));
+  const token = c.req.param("token");
+  if (!/^[a-f0-9]{48}$/.test(token) || !m) return c.notFound();
+  const { recordingAt } = await import("../clips/stack");
+  const rec = await recordingAt(c.env, token, Number(m[1]));
+  if (!rec) return c.notFound();
+  return fromR2(c.env.FILES, rec.key, c.req.header("range"), rec.mime);
 });
 app.get("/clips/rec/:token/:which", async (c) => {
   const token = c.req.param("token");
