@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T16:37:24Z",
-  "run_id": "52138780981",
-  "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=yt:byEeetLcqc8",
+  "requested_at": "2026-12-27T16:38:32Z",
+  "run_id": "52138941573",
+  "method": "POST",
+  "path": "/v1/admin/clips/stretch?job=1&source=cpac:3debca6d-406b-4747-b6e6-677885007a48&from=40&to=78",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"5f9bd81da4254c55\",\n      \"kind\": \"thread\",\n      \"status\": \"cut\",\n      \"start_s\": 1016.4,\n      \"end_s\": 1158.58,\n      \"headline\": \"Canada-U.S. trade talks, 13 and 15 December\",\n      \"post_score\": 6,\n      \"error\": null,\n      \"created_at\": \"2026-12-16 00:01:21\"\n    },\n    {\n      \"id\": \"185b11d2b37c42ea\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 888.78,\n      \"end_s\": 1004.36,\n      \"headline\": \"Hoekstra on the 286,000-name petition to expel him\",\n      \"post_score\": 7,\n      \"error\": null,\n      \"created_at\": \"2026-12-13 20:11:01\"\n    },\n    {\n      \"id\": \"05c575563da04978\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 1016.4,\n      \"end_s\": 1158.58,\n      \"headline\": \"Hoekstra on new U.S. auto tariffs coming January 1\",\n      \"post_score\": 7,\n      \"error\": null,\n      \"created_at\": \"2026-12-13 20:11:01\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"f592f99ec1ef434e\",\n    \"already\": false\n  }\n}"
 }
