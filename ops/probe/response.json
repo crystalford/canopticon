@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:50:05Z",
-  "run_id": "52147727006",
+  "requested_at": "2026-12-27T17:50:25Z",
+  "run_id": "52147774604",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=yt:vErP3NUHPx8&from=0&to=1500",
+  "path": "/v1/admin/clips/footage?source=yt:vErP3NUHPx8&from=1500&to=3000",
   "status": 200,
   "body": "{\n  \"source\": \"yt:vErP3NUHPx8\",\n  \"lines\": []\n}"
 }
