@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T21:34:00Z",
-  "run_id": "52174782802",
+  "requested_at": "2026-12-27T21:34:19Z",
+  "run_id": "52174839643",
   "method": "POST",
-  "path": "/v1/admin/clips/youtube/broken?ids=FwV1x-okIPI,QUJnD3S2vo0",
+  "path": "/v1/admin/clips/outside",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"FwV1x-okIPI: taken down\",\n    \"QUJnD3S2vo0: taken down\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"TikTok did not say what that video is (200). It may be private or removed.\",\n    \"TikTok did not say what that video is (200). It may be private or removed.\",\n    \"TikTok did not say what that video is (200). It may be private or removed.\"\n  ]\n}"
 }
