@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T04:34:31Z",
-  "run_id": "52057437031",
-  "method": "POST",
-  "path": "/v1/admin/videos/trial/end?id=121e38d5a67c4de0",
-  "status": 200,
-  "body": "{\n  \"ok\": true\n}"
+  "requested_at": "2026-12-27T04:34:59Z",
+  "run_id": "52057477897",
+  "method": "GET",
+  "path": "/v1/admin/videos/trial?id=121e38d5a67c4de0",
+  "status": 404,
+  "body": "{\n  \"ok\": false\n}"
 }
