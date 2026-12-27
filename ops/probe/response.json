@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:43:14Z",
-  "run_id": "52146920413",
+  "requested_at": "2026-12-27T17:43:36Z",
+  "run_id": "52146966622",
   "method": "POST",
-  "path": "/v1/admin/clips/read?ids=x&only=web:Canada%20Dispatch",
+  "path": "/v1/admin/clips/read?ids=x&only=global",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"62ce7db2544f42bc\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"b5675689ad4c480f\",\n    \"already\": false\n  }\n}"
 }
