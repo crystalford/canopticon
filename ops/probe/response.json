@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:56:56Z",
-  "run_id": "52148539371",
+  "requested_at": "2026-12-27T17:57:14Z",
+  "run_id": "52148587160",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=yt:OhbYge3WDiM",
+  "path": "/v1/admin/clips/footage?source=yt:ZL1zSUHtjJo&from=0&to=8300",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"a54aa0a2f3f24d05\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 55,\n      \"end_s\": 75,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-27 17:55:54\"\n    }\n  ]\n}"
+  "body": "{\n  \"source\": \"yt:ZL1zSUHtjJo\",\n  \"lines\": []\n}"
 }
