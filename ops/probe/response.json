@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T15:25:46Z",
-  "run_id": "52129898283",
+  "requested_at": "2026-12-27T15:26:07Z",
+  "run_id": "52129946544",
   "method": "POST",
-  "path": "/v1/admin/clips/hide?id=d41ce32f0a864d4c",
-  "status": 500,
-  "body": "{\n  \"error\": {\n    \"code\": \"internal_error\",\n    \"message\": \"Internal server error\",\n    \"trace_id\": \"ec1fe58b-4ec7-4842-a1a9-f246d5b4f7b2\"\n  }\n}"
+  "path": "/v1/admin/clips/hide?id=64b9e78a37784b5b",
+  "status": 200,
+  "body": "{\n  \"ok\": true\n}"
 }
