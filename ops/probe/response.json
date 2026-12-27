@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T03:11:35Z",
-  "run_id": "52048900904",
-  "method": "GET",
-  "path": "/v1/admin/clips/frames?cid=33aa9e02f5414f62&at=3,6.2,10,18,26&v=1",
+  "requested_at": "2026-12-27T03:11:58Z",
+  "run_id": "52048950469",
+  "method": "POST",
+  "path": "/v1/admin/videos/delete?id=33aa9e02f5414f62",
   "status": 200,
-  "body": "{\n  \"ok\": false,\n  \"line\": \"Nothing made yet.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Test: watch and pause.\"\n}"
 }
