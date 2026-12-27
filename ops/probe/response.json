@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T22:20:27Z",
-  "run_id": "52180297853",
+  "requested_at": "2026-12-27T22:20:48Z",
+  "run_id": "52180347037",
   "method": "POST",
-  "path": "/v1/admin/montages",
+  "path": "/v1/admin/montages/make?id=a65d69fb966b484c",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"a65d69fb966b484c\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
 }
