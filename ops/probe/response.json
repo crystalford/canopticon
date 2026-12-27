@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T16:35:28Z",
-  "run_id": "52138560349",
+  "requested_at": "2026-12-27T16:35:48Z",
+  "run_id": "52138601418",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=yt:F_huKaxqeNg",
+  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=yt:8MzKnHP7KSs",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"584e073757b64844\",\n      \"kind\": \"exchange\",\n      \"status\": \"cut\",\n      \"start_s\": 38.44,\n      \"end_s\": 304.34000000000003,\n      \"headline\": \"Carney questioned on the ethics fine over his Telesat CEO friendship\",\n      \"post_score\": 8,\n      \"error\": null,\n      \"created_at\": \"2026-12-20 20:32:46\"\n    },\n    {\n      \"id\": \"f609da6df70a488f\",\n      \"kind\": \"exchange\",\n      \"status\": \"cut\",\n      \"start_s\": 566.6,\n      \"end_s\": 774.74,\n      \"headline\": \"Carney confronted with his own 2012 bailout speech over Stellantis\",\n      \"post_score\": 8,\n      \"error\": null,\n      \"created_at\": \"2026-12-20 20:32:46\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"ce9d309abc4e4389\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 366.1,\n      \"end_s\": 497.6,\n      \"headline\": \"Carney asked why Stellantis gets money after he said it betrayed workers\",\n      \"post_score\": 7,\n      \"error\": null,\n      \"created_at\": \"2026-12-24 12:31:19\"\n    },\n    {\n      \"id\": \"51fc3e19a0b94d30\",\n      \"kind\": \"exchange\",\n      \"status\": \"cut\",\n      \"start_s\": 914.84,\n      \"end_s\": 1250.34,\n      \"headline\": \"Carney pressed on who backs the Building Canada Strong Act\",\n      \"post_score\": 7,\n      \"error\": null,\n      \"created_at\": \"2026-12-20 21:52:19\"\n    },\n    {\n      \"id\": \"d7c5d3e1c9ec470c\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 1052.96,\n      \"end_s\": 1131.92,\n      \"headline\": \"Carney asked why unions and Indigenous groups oppose C-39\",\n      \"post_score\": 7,\n      \"error\": null,\n      \"created_at\": \"2026-12-20 21:52:19\"\n    }\n  ]\n}"
 }
