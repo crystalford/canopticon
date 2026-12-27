@@ -19,6 +19,7 @@ import {
   speakerParts,
   turnsOf,
 } from "../clips/data";
+import { montageSources } from "../clips/montage";
 import type { ClipRecord } from "../clips/record";
 import type { SaidAnswer } from "../clips/said";
 import { saidSourceName } from "../clips/said";
@@ -81,7 +82,7 @@ export function clipMarkdown(r: ClipRow, record: ClipRecord | null = null): stri
     ...(r.dek ? [r.dek.trim(), ""] : []),
     `${where.charAt(0).toUpperCase()}${where.slice(1)}, ${dayWords(r.day)}.${s ? ` ${runTime(s)}.` : ""}`,
     "",
-    ...(ex ? ["## The exchange", "", ex, ""] : []),
+    ...(ex ? [r.source === "montage" ? "## What is said" : "## The exchange", "", ex, ""] : []),
     ...(record ? recordMarkdown(record) : []),
     ...(r.background ? ["## Background", "", r.background.trim(), ""] : []),
     ...(r.next ? ["## What happens next", "", r.next.trim(), ""] : []),
@@ -90,7 +91,9 @@ export function clipMarkdown(r: ClipRow, record: ClipRecord | null = null): stri
       : []),
     "## Source",
     "",
-    `${r.source_title}${src ? `. ${src.label}: ${src.href}` : ""}`,
+    ...(r.source === "montage"
+      ? montageSources(r).map((s) => `- ${s.name}: ${s.title}${s.url ? ` (${s.url})` : ""}`)
+      : [`${r.source_title}${src ? `. ${src.label}: ${src.href}` : ""}`]),
     "",
     isHouse(r)
       ? `${r.source === "senvu" ? "Senate of Canada" : "House of Commons"} proceedings, reproduced under the ${r.source === "senvu" ? "Senate's" : "Speaker's"} permission. Not an official record; the words are the closed captions.`

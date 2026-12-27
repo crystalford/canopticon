@@ -32,7 +32,7 @@ export async function recordShadow(env: Env, now = new Date()): Promise<string[]
     env.DB,
     `SELECT id, headline, story FROM clip_moments
      WHERE status = 'cut' AND shadow_pts IS NULL AND post_score IS NOT NULL AND day >= ?
-       AND COALESCE(kind, 'clip') NOT IN ('week', 'commentary', 'package', 'essay', 'practice')
+       AND COALESCE(kind, 'clip') NOT IN ('week', 'commentary', 'package', 'essay', 'practice', 'montage')
      LIMIT ${SHADOW_PER_RUN}`,
     [since],
   ).catch(() => []);

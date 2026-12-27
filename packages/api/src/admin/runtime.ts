@@ -3812,6 +3812,14 @@ app.post("/clips/outside", async (c) => {
   }
   return c.json({ ok: true, lines });
 });
+// Open a slot for a finished montage (2026-12-27, clips/montage.ts):
+// ?hash=<SHA-256 of a key the caller keeps>[&id=<a montage to replace>].
+app.post("/clips/montage", async (c) => {
+  const { openSlot } = await import("../clips/montage.ts");
+  return c.json(
+    await openSlot(c.env, { hash: c.req.query("hash") ?? "", id: c.req.query("id") || undefined }),
+  );
+});
 app.post("/clips/read", async (c) => {
   const { enqueue } = await import("../clips/jobs.ts");
   const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean).slice(0, 5);

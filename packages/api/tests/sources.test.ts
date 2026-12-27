@@ -59,7 +59,8 @@ describe("the sources", () => {
   it("lists each once, with a room for every Videos room", () => {
     const keys = CLIP_SOURCES.map((s) => s.key);
     expect(new Set(keys).size).toBe(keys.length);
-    for (const r of ROOMS) expect(CLIP_SOURCES.some((s) => s.room === r.id)).toBe(true);
+    for (const r of ROOMS.filter((x) => x.id !== "montages"))
+      expect(CLIP_SOURCES.some((s) => s.room === r.id)).toBe(true);
   });
 
   it("knows which source a recording belongs to", () => {

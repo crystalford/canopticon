@@ -927,4 +927,5 @@ export const KIND_WORDS: Record<string, string> = {
   pair: "Then and now",
   package: "News package",
   essay: "Video essay",
+  montage: "Montage",
 };

@@ -36,6 +36,7 @@ import { KIND_WORDS, PLAN_MIN } from "../../clips/editor";
 import { type FactCheck, ratingLine } from "../../clips/factcheck";
 import { type Job, barShare, jobFor, jobView } from "../../clips/jobs";
 import { MAIN_NAMES_DEFAULT, MAIN_QUALITY_MIN } from "../../clips/main-channel";
+import { montageNames } from "../../clips/montage";
 import type { Outlet } from "../../clips/outlets";
 import { clockWords } from "../../clips/pipeline";
 import {
@@ -687,6 +688,8 @@ export function sourceLabel(
  *  joined cut draws on (2026-12-13, the author: the rows did not say where
  *  a clip came from). */
 export function sourceTags(r: ClipRow): string {
+  if (r.source === "montage")
+    return `<span class="cq-src">${esc(montageNames(r).slice(0, 3).join(", ") || "Several recordings")}</span>`;
   const keys: SourceKey[] = [];
   const add = (k: SourceKey | undefined) => {
     if (k && !keys.includes(k)) keys.push(k);
@@ -1298,7 +1301,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     KIND_WORDS[r.kind ?? "clip"] ?? "Clip",
     dayWords(r.day),
     len !== null ? span(len) : r.status === "planned" ? `about ${span(plannedLength(r))}` : "",
-    n > 1 ? `${n} stretches` : "",
+    n > 1 ? (r.kind === "montage" ? `${n} recordings` : `${n} stretches`) : "",
     setting(r).replace(/^the /, "The "),
   ].filter(Boolean);
   // No tall version yet: being made, or a button to make it. One that is

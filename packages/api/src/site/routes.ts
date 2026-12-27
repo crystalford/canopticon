@@ -2123,6 +2123,35 @@ app.get("/clips/home/:file", async (c) => {
     m[2] === "mp3" ? "audio/mpeg" : "video/mp4",
   );
 });
+// A finished montage handed over (2026-12-27, clips/montage.ts): its files in
+// parts, then its picture and words. The key is the slot's own, for three
+// hours; anything else is not found.
+app.put("/clips/in/:id{[a-f0-9]{16}}/:file{wide|tall}/:n{[1-9][0-9]{0,2}}", async (c) => {
+  const m = await import("../clips/montage");
+  const id = c.req.param("id");
+  const slot = await m.slotOf(c.env, id, c.req.header("x-key"));
+  if (!slot) return c.notFound();
+  const body = await c.req.arrayBuffer();
+  if (!body.byteLength || body.byteLength > m.PART_BYTES)
+    return c.json({ ok: false, line: "A part is 20 MiB at most." }, 400);
+  const file = c.req.param("file") as "wide" | "tall";
+  return c.json(await m.putMontagePart(c.env, id, slot, file, Number(c.req.param("n")), body));
+});
+app.post("/clips/in/:id{[a-f0-9]{16}}/finish", async (c) => {
+  const m = await import("../clips/montage");
+  const id = c.req.param("id");
+  const slot = await m.slotOf(c.env, id, c.req.header("x-key"));
+  if (!slot) return c.notFound();
+  const f = await c.req.formData().catch(() => null);
+  const picture = f?.get("picture") as unknown as Blob | string | null;
+  let meta: ReturnType<typeof m.readMeta> = null;
+  try {
+    meta = m.readMeta(JSON.parse(String(f?.get("meta") ?? "")));
+  } catch {}
+  if (!meta || !picture || typeof picture === "string")
+    return c.json({ ok: false, line: "The words or the picture are missing." }, 400);
+  return c.json(await m.finishMontage(c.env, id, slot, meta, await picture.arrayBuffer()));
+});
 app.get("/clips/rec/:file", async (c) => {
   const m = /^([a-f0-9]{48})\.(mp4|webm)$/.exec(c.req.param("file"));
   if (!m) return c.notFound();
