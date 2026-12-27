@@ -330,6 +330,42 @@ export async function uploadVideo(
   return { ok: false, reason: "YouTube did not say the video's id." };
 }
 
+/** Take down uploads with no length: files that did not arrive whole. Each is
+ *  asked about first, and one with any length is left alone. */
+export async function removeBroken(
+  access: string,
+  ids: string[],
+  f: Fetch = fetch,
+): Promise<string[]> {
+  const headers = { authorization: `Bearer ${access}` };
+  const at = "https://www.googleapis.com/youtube/v3/videos";
+  const out: string[] = [];
+  for (const id of ids) {
+    const res = await f(`${at}?part=status,contentDetails&id=${id}`, { headers });
+    const v = (
+      (await res.json().catch(() => ({}))) as {
+        items?: Array<{
+          status?: { uploadStatus?: string };
+          contentDetails?: { duration?: string };
+        }>;
+      }
+    ).items?.[0];
+    if (!v) out.push(`${id}: not there`);
+    else if (
+      v.status?.uploadStatus === "processed" ||
+      !/^P0D$/.test(v.contentDetails?.duration ?? "")
+    )
+      out.push(`${id}: left alone, it has a length`);
+    else {
+      const gone = await f(`${at}?id=${id}`, { method: "DELETE", headers });
+      out.push(
+        gone.ok ? `${id}: taken down` : `${id}: ${youtubeError(gone.status, await gone.text())}`,
+      );
+    }
+  }
+  return out;
+}
+
 /** A plain reason from YouTube's error body. */
 export function youtubeError(status: number, text: string): string {
   let reason = "";

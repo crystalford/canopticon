@@ -79,7 +79,7 @@ export async function pipelineNow(env: Env, now: Date, hours: WatchHours): Promi
         env.DB,
         `SELECT s.title AS title, s.source AS source, j.done_at AS at
          FROM clip_sources s JOIN fetch_jobs j ON j.source_id = s.id
-         WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND j.status = 'done' ORDER BY j.done_at LIMIT 20`,
+         WHERE (s.id LIKE 'yt:%' OR s.id LIKE 'tt:%') AND s.status = 'seen' AND j.status = 'done' ORDER BY j.done_at LIMIT 20`,
       ),
     ),
     safe(
