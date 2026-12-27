@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T18:14:48Z",
-  "run_id": "52150776672",
-  "method": "GET",
-  "path": "/v1/admin/clips/footage?source=yt:vErP3NUHPx8&from=0&to=8300",
+  "requested_at": "2026-12-27T18:15:12Z",
+  "run_id": "52150827359",
+  "method": "POST",
+  "path": "/v1/admin/clips/read?ids=x&only=web:cpac",
   "status": 200,
-  "body": "{\n  \"source\": \"yt:vErP3NUHPx8\",\n  \"lines\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"22620a6e56294c0d\",\n    \"already\": true\n  }\n}"
 }
