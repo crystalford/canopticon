@@ -39,6 +39,15 @@ export interface ClipPart {
   /** His camera while this played, when he recorded as he watched: which
    *  recording, and where it stood when the clip stood at `at`. */
   cam?: { rec: number; at: number; from: number };
+  /** Why it is here, from the writer (writer.ts). */
+  why?: string;
+}
+
+/** What a line rests on: words found in a source, and where. */
+export interface Rest {
+  quote: string;
+  title: string;
+  url: string;
 }
 
 /** What is seen while he talks: the clip stopped, with him; him alone; or
@@ -54,6 +63,23 @@ export interface YouPart {
   look: Look;
   /** The footage under his voice, if chosen: a clip and where in it. */
   shots?: Array<{ clip: string; at: number }>;
+  rests?: Rest[];
+  why?: string;
+}
+
+/** What the writer (writer.ts) was asked for, and what it said about it. */
+export interface ScriptNote {
+  /** The one thing the video says. */
+  point: string;
+  /** Facts that would make it stronger, and the search for each. */
+  needs: Array<{ fact: string; search: string }>;
+  /** What the writing has cost so far. */
+  cents: number;
+  take?: string;
+  minutes?: number;
+  tone?: string;
+  on?: string;
+  error?: string;
 }
 
 export type StackPart = ClipPart | YouPart;
@@ -75,6 +101,7 @@ export interface StackPlan {
   recs: Recording[];
   /** The parts as they were before each of the last changes, newest last. */
   was?: StackPart[][];
+  note?: ScriptNote;
 }
 
 /** Where a part of his was found: which recording, and the stretch. */
@@ -106,6 +133,7 @@ export function planOf(r: Pick<CommentaryRow, "plan">): StackPlan {
     parts: Array.isArray(p.parts) ? p.parts : [],
     recs: Array.isArray(p.recs) ? p.recs : [],
     ...(Array.isArray(p.was) && p.was.length ? { was: p.was } : {}),
+    ...(p.note ? { note: p.note } : {}),
   };
 }
 export const stackTakes = (r: Pick<CommentaryRow, "takes">): StackTake[] =>
@@ -140,7 +168,7 @@ const shapeOf = (parts: StackPart[]) =>
     parts.map((p) => (p.kind === "clip" ? [p.id, p.clip, p.from, p.to] : [p.id, p.look])),
   );
 
-const partId = () => newId().slice(0, 8);
+export const partId = () => newId().slice(0, 8);
 
 /** Parts as sent, checked: real clips, stretches inside them, his words kept
  *  to a length. What is wrong with one is said, and it is left out. */
@@ -234,16 +262,18 @@ export async function saveStack(
     const c = await cleanParts(env, o.parts);
     wrong = c.wrong;
     const had = plan.parts;
-    // A clip kept by its id keeps his camera with it.
+    // A clip kept by its id keeps his camera with it, and a line what it
+    // rests on.
     plan.parts = c.parts.map((p) => {
       const before = had.find((x) => x.id === p.id);
-      return p.kind === "clip" &&
-        !p.cam &&
-        before?.kind === "clip" &&
-        before.cam &&
-        before.clip === p.clip
-        ? { ...p, cam: before.cam }
-        : p;
+      const why = before?.why ? { why: before.why } : {};
+      if (p.kind === "you")
+        return before?.kind === "you" && before.rests
+          ? { ...p, ...why, rests: before.rests }
+          : { ...p, ...why };
+      return !p.cam && before?.kind === "clip" && before.cam && before.clip === p.clip
+        ? { ...p, ...why, cam: before.cam }
+        : { ...p, ...why };
     });
     if (shapeOf(had) !== shapeOf(plan.parts)) plan.was = [...(plan.was ?? []), had].slice(-UNDOS);
   }
@@ -255,6 +285,31 @@ export async function saveStack(
     [JSON.stringify(plan), id],
   );
   return { ok: true, wrong };
+}
+
+/** The writer's parts (writer.ts), checked there, with what it said about them;
+ *  null leaves the parts as they are. The parts before are kept for Undo. */
+export async function writeParts(
+  env: Env,
+  id: string,
+  parts: StackPart[] | null,
+  note: ScriptNote,
+  title?: string,
+): Promise<void> {
+  const r = await stackById(env, id);
+  if (!r) return;
+  const plan = planOf(r);
+  if (parts) {
+    if (plan.parts.length) plan.was = [...(plan.was ?? []), plan.parts].slice(-UNDOS);
+    plan.parts = parts;
+  }
+  plan.note = note;
+  if (title) plan.title = title;
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET plan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(plan), id],
+  );
 }
 
 export interface PartChange {
@@ -940,11 +995,17 @@ export async function clipsToAdd(env: Env, plan: StackPlan, q: string): Promise<
   return rows.filter((c) => !used.has(c.id)).slice(0, 24);
 }
 
-/** Stories with clips from the last weeks, to start a video from. */
-export async function storiesToMake(env: Env): Promise<Array<{ story: string; n: number }>> {
-  return all<{ story: string; n: number }>(
+/** Stories with clips from the last weeks, to start a video from, each with its
+ *  best clip for a picture. */
+export async function storiesToMake(
+  env: Env,
+): Promise<Array<{ story: string; n: number; clip: string | null }>> {
+  return all<{ story: string; n: number; clip: string | null }>(
     env.DB,
-    `SELECT story, COUNT(*) AS n FROM clip_moments WHERE story IS NOT NULL AND story != '' AND status = 'cut' AND clip_key IS NOT NULL
+    `SELECT story, COUNT(*) AS n,
+       (SELECT id FROM clip_moments b WHERE b.story = clip_moments.story AND b.status = 'cut' AND b.clip_key IS NOT NULL
+         AND COALESCE(b.kind, 'clip') IN ('clip', 'exchange') ORDER BY b.post_score DESC, b.day DESC LIMIT 1) AS clip
+     FROM clip_moments WHERE story IS NOT NULL AND story != '' AND status = 'cut' AND clip_key IS NOT NULL
      AND COALESCE(kind, 'clip') IN ('clip', 'exchange') AND day >= date('now', '-30 days')
      GROUP BY story HAVING n >= 2 ORDER BY MAX(day) DESC, n DESC LIMIT 24`,
   ).catch(() => []);
@@ -966,14 +1027,21 @@ export async function recordingAt(
   return rec ? { key: rec.key, mime: rec.mime } : null;
 }
 
-/** What he said in a part, as it was heard. */
-export async function heardFor(env: Env, r: CommentaryRow, part: string): Promise<string> {
-  const t = stackTakes(r).find((x) => x.part === part);
-  if (!t) return "";
-  return (await heardWords(env, r.id, t.rec))
-    .filter((w) => w.start >= t.from - 0.02 && w.end <= t.to + 0.02)
-    .map((w) => w.word.trim())
-    .join(" ");
+/** What he said in each part he has recorded, as it was heard. */
+export async function heardAll(env: Env, r: CommentaryRow): Promise<Map<string, string>> {
+  const recs = new Map<number, Word[]>();
+  const out = new Map<string, string>();
+  for (const t of stackTakes(r)) {
+    if (!recs.has(t.rec)) recs.set(t.rec, await heardWords(env, r.id, t.rec));
+    out.set(
+      t.part,
+      (recs.get(t.rec) ?? [])
+        .filter((w) => w.start >= t.from - 0.02 && w.end <= t.to + 0.02)
+        .map((w) => w.word.trim())
+        .join(" "),
+    );
+  }
+  return out;
 }
 
 /** Videos of the last two weeks with parts he has still to record. */
@@ -1064,7 +1132,7 @@ export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; 
   if (r.status === "recorded" || r.status === "rendering")
     return { ok: false, line: "It is being made. Delete it when that has finished." };
   const plan = planOf(r);
-  const keys = plan.recs.flatMap((x, n) => [x.key, heardKey(id, n)]);
+  const keys = [`commentary/${id}/trial`, ...plan.recs.flatMap((x, n) => [x.key, heardKey(id, n)])];
   const out = r.out_id
     ? await one<{ public: number; buffer_sent: string | null; x_posted_at: string | null }>(
         env.DB,

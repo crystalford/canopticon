@@ -7,17 +7,47 @@
 export const VIDEO_MAKE_JS = `(()=>{
 const post=(u,b)=>fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
 
+/* The video as it stands, one entry a part; kept in step with what he changes. */
+const all=document.querySelector("[data-player-all]"),seq=all?JSON.parse(all.getAttribute("data-player-all")):[];
+const rowOf=el=>{const r=el.closest("[data-row]");return r?seq[+r.getAttribute("data-row")]:null};
+const clock=s=>{s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+
 /* Saved as he types. */
 document.querySelectorAll("form[data-auto]").forEach(f=>{
-  let t=0;const note=f.parentElement.querySelector("[data-saved]");
+  let t=0;const note=f.querySelector("[data-saved]")||f.parentElement.querySelector("[data-saved]");
   const body=()=>new URLSearchParams(new FormData(f));
-  const save=()=>{t=0;fetch(f.action,{method:"POST",body:body(),headers:{accept:"application/json"}}).then(r=>{if(note)note.textContent=r.ok?"Saved.":"That did not save."}).catch(()=>{if(note)note.textContent="That did not save."})};
+  const save=()=>{t=0;fetch(f.action,{method:"POST",body:body(),headers:{accept:"application/json"}}).then(r=>{if(note)note.textContent=r.ok?"Saved":"That did not save."}).catch(()=>{if(note)note.textContent="That did not save."})};
   f.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(save,600)});
   f.addEventListener("submit",e=>{e.preventDefault();clearTimeout(t);save()});
   window.addEventListener("pagehide",()=>{if(t)navigator.sendBeacon(f.action,body())});
 });
+const lineBoxes=[...document.querySelectorAll("textarea[data-grow]")];
+const grow=x=>{x.style.height="auto";x.style.height=x.scrollHeight+2+"px"};
+lineBoxes.forEach(x=>{x.addEventListener("input",()=>{grow(x);const p=rowOf(x);if(p)p.say=x.value})});
+const growAll=()=>lineBoxes.forEach(grow);growAll();if(document.fonts)document.fonts.ready.then(growAll);window.addEventListener("resize",growAll);
+/* One menu open at a time. */
+const menus=[...document.querySelectorAll(".vs-m")];
+document.addEventListener("click",e=>menus.forEach(m=>{if(m.open&&!m.contains(e.target))m.open=false}));
 
-/* Where a clip, or his own take, starts and stops. */
+/* What plays of a clip, chosen by pressing its sentences. */
+document.querySelectorAll("[data-cut]").forEach(cut=>{
+  const s=[...cut.querySelectorAll("[data-s]")],tip=cut.querySelector("[data-tip]"),from=cut.querySelector("[name=from]"),to=cut.querySelector("[name=to]");
+  const row=cut.closest("[data-row]"),said=row.querySelector("[data-said]"),len=row.querySelector("[data-len]");let first=-1;
+  const show=()=>{const a=parseFloat(from.value),z=parseFloat(to.value),p=rowOf(cut);const on=s.filter(b=>{const x=+b.dataset.from,y=+b.dataset.to,yes=Math.min(y,z)-Math.max(x,a)>(y-x)/2;b.setAttribute("aria-pressed",yes);return yes});if(s.length)said.textContent=on.map(b=>b.textContent).join(" ");len.textContent=clock(z-a);if(p){p.from=a;p.to=z}};
+  s.forEach((b,i)=>{b.onclick=()=>{
+    if(first<0){first=i;from.value=b.dataset.from;to.value=b.dataset.to;tip.textContent="Now press the last sentence to play."}
+    else{const a=Math.min(first,i),z=Math.max(first,i);first=-1;from.value=s[a].dataset.from;to.value=s[z].dataset.to;tip.textContent="Press the first sentence to play, then the last."}
+    from.dispatchEvent(new Event("input",{bubbles:true}))}});
+  cut.querySelector("form").addEventListener("input",show);
+});
+
+/* A line written again: a few seconds. */
+document.querySelectorAll("[data-rewrite]").forEach(f=>{f.addEventListener("submit",async e=>{e.preventDefault();const b=f.querySelector("button"),n=f.querySelector("[data-note]");b.disabled=true;n.textContent="Writing it. A few seconds.";
+  const r=await fetch(f.action,{method:"POST",body:new URLSearchParams(new FormData(f)),headers:{accept:"application/json"}}).then(x=>x.json()).catch(()=>({ok:false,line:"That did not work. Try again."}));
+  if(!r.ok){n.textContent=r.line;b.disabled=false;return}
+  history.replaceState(null,"",location.pathname+"#p-"+r.part);location.reload()})});
+
+/* Where his own take starts and stops. */
 document.querySelectorAll("[data-trim]").forEach(trim=>{
   const v=trim.querySelector("[data-player]"),a=trim.querySelector("[name=from]"),z=trim.querySelector("[name=to]");let stop=null;
   trim.querySelectorAll("[data-set]").forEach(b=>{b.hidden=false;b.onclick=()=>{const i=b.getAttribute("data-set")==="from"?a:z;i.value=v.currentTime.toFixed(1);i.dispatchEvent(new Event("input",{bubbles:true}))}});
@@ -26,34 +56,48 @@ document.querySelectorAll("[data-trim]").forEach(trim=>{
   v.addEventListener("timeupdate",()=>{if(stop!==null&&v.currentTime>=stop){v.pause();stop=null}});
 });
 
-/* The video played through in the page, before it is made. */
-const all=document.querySelector("[data-player-all]"),see=document.querySelector("[data-see]");
-if(all&&see){
-  const seq=JSON.parse(all.getAttribute("data-player-all")),q=s=>all.querySelector(s);
-  const clip=q("[data-clip]"),me=q("[data-me]"),card=q("[data-card]"),where=q("[data-where]"),hold=q("[data-hold]");
-  let i=-1,on=null,end=0,held=false,left=0,since=0,timer=0;
-  const load=(v,src,at)=>{if(v.getAttribute("src")!==src)v.setAttribute("src",src);const go=()=>{v.currentTime=at;v.play().catch(()=>{held=true;hold.textContent="Play"})};if(v.readyState>0)go();else v.addEventListener("loadedmetadata",go,{once:true})};
-  const quiet=()=>{clearTimeout(timer);clip.pause();me.pause();on=null};
+/* The video played through in the page, before it is made: beside the script,
+   or over the whole screen. */
+if(all){
+  const q=s=>all.querySelector(s),see=document.querySelector("[data-see]"),home=document.createComment("");all.before(home);
+  const clip=q("[data-clip]"),me=q("[data-me]"),card=q("[data-card]"),where=q("[data-where]"),line=q("[data-line]"),hold=q("[data-hold]"),aloud=q("[data-aloud]"),big=q("[data-big]");
+  const rows=[...document.querySelectorAll("[data-row]")],voice=window.speechSynthesis;
+  let i=-1,on=null,end=0,going=false,left=0,since=0,timer=0,said=null;
+  if(!voice)aloud.parentElement.hidden=true;
+  const load=(v,src,at)=>{if(v.getAttribute("src")!==src)v.setAttribute("src",src);const go=()=>{v.currentTime=at;if(going)v.play().catch(()=>{state(false)})};if(v.readyState>0)go();else{v.addEventListener("loadedmetadata",go,{once:true});v.load()}};
+  const state=on=>{going=on;hold.textContent=on?"Pause":i>=seq.length?"Play again":"Play"};
+  const quiet=()=>{clearTimeout(timer);clip.pause();me.pause();on=null;said=null;if(voice)voice.cancel()};
   const wait=ms=>{left=ms;since=Date.now();timer=setTimeout(()=>show(i+1),ms)};
-  const show=n=>{quiet();held=false;hold.textContent="Pause";i=n;
-    const p=seq[i];
-    if(!p){where.textContent="That is the end.";hold.textContent="Play again";i=seq.length;return}
+  const show=n=>{quiet();i=n;const p=seq[i];rows.forEach((r,k)=>r.classList.toggle("on",k===i));
+    if(!p){where.textContent="That is the end.";line.hidden=true;i=seq.length;state(false);return}
+    state(true);
+    if(rows[i]&&!all.classList.contains("full")&&matchMedia("(min-width:1000px)").matches)rows[i].scrollIntoView({block:"nearest"});
     where.textContent=(i+1)+" of "+seq.length+(p.kind==="clip"?". "+p.name:p.src?". You":". You, not recorded yet");
+    line.hidden=p.kind==="clip"||!p.say;line.textContent=p.say||"";
     all.classList.toggle("talk",p.kind==="you");all.classList.toggle("alone",p.kind==="you"&&!!p.full);
     if(p.kind==="clip"){on=clip;end=p.to;load(clip,p.src,p.from);return}
     const face=p.src&&!p.sound;me.hidden=!face;card.hidden=!!face;
     card.textContent=p.say||(p.src?"Your voice":"You will just talk here.");
-    if(p.src){on=me;end=p.to;load(me,p.src,p.from)}
-    else wait(Math.max(2500,p.say.split(/\\s+/).length*400));
+    if(p.src){on=me;end=p.to;load(me,p.src,p.from);return}
+    if(voice&&aloud.checked&&p.say){const u=new SpeechSynthesisUtterance(p.say);u.lang="en-CA";u.onend=u.onerror=()=>{if(said===u)show(i+1)};said=u;voice.speak(u);return}
+    wait(Math.max(2500,p.say.split(/\\s+/).length*400));
   };
-  const tick=()=>{if(all.hidden)return;if(on&&on.readyState>1&&!on.seeking&&on.currentTime>=end-0.03&&on.currentTime<end+1.5)show(i+1);requestAnimationFrame(tick)};
-  document.body.append(all);see.hidden=false;
-  see.onclick=()=>{all.hidden=false;document.body.classList.add("vm-on");[clip,me].forEach(v=>{v.play().catch(()=>{});v.pause()});show(0);tick();hold.focus()};
-  const shut=()=>{quiet();all.hidden=true;document.body.classList.remove("vm-on");see.focus()};
-  q("[data-shut]").onclick=shut;q("[data-skip]").onclick=()=>{if(i<seq.length)show(i+1)};q("[data-prev]").onclick=()=>show(Math.max(0,i-1));
-  hold.onclick=()=>{if(i>=seq.length){show(0);return}held=!held;hold.textContent=held?"Play":"Pause";
-    if(on)held?on.pause():on.play();else if(held){clearTimeout(timer);left-=Date.now()-since}else wait(Math.max(300,left))};
-  document.addEventListener("keydown",e=>{if(!all.hidden&&e.key==="Escape")shut()});
+  const tick=()=>{if(on&&going&&on.readyState>1&&!on.seeking&&on.currentTime>=end-0.03&&on.currentTime<end+1.5)show(i+1);requestAnimationFrame(tick)};
+  tick();
+  const start=n=>{[clip,me].forEach(v=>{if(!v.src)return;v.play().catch(()=>{});v.pause()});show(n)};
+  const full=yes=>{if(yes===all.classList.contains("full"))return;const was=going;if(on)on.pause();if(yes)document.body.append(all);else home.after(all);all.classList.toggle("full",yes);document.body.classList.toggle("vm-on",yes);big.textContent=yes?"Close":"Full screen";if(yes){all.setAttribute("role","dialog");hold.focus()}else all.removeAttribute("role");if(on&&was&&yes)on.play().catch(()=>state(false));else if(!yes){quiet();state(false)}};
+  big.onclick=()=>full(!all.classList.contains("full"));
+  if(see){see.hidden=false;see.onclick=()=>{full(true);start(0)}}
+  q("[data-skip]").onclick=()=>{if(i<seq.length)start(i+1)};q("[data-prev]").onclick=()=>start(Math.max(0,i-1));
+  hold.onclick=()=>{if(i<0||i>=seq.length){start(0);return}
+    if(!on&&!said&&!timer){start(i);return}
+    const go=!going;state(go);
+    if(on)go?on.play():on.pause();else if(said)go?voice.resume():voice.pause();else if(go)wait(Math.max(300,left));else{clearTimeout(timer);left-=Date.now()-since}};
+  document.querySelectorAll("[data-play]").forEach(b=>{b.onclick=()=>{if(matchMedia("(max-width:999px)").matches)full(true);start(+b.getAttribute("data-play"))}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&all.classList.contains("full"))full(false)});
+  window.addEventListener("pagehide",()=>{if(voice)voice.cancel()});
+  try{aloud.checked=localStorage.getItem("vm-aloud")==="1"}catch(e){}
+  aloud.onchange=()=>{try{localStorage.setItem("vm-aloud",aloud.checked?"1":"0")}catch(e){}};
 }
 
 /* What a recorder shares: the camera or microphone, and an upload that goes up

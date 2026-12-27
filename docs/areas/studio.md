@@ -9,6 +9,36 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Make a video: Claude writes the whole script** (2026-12-26, the author: "it
+  will actually make the entire script, so it will make a video that makes sense
+  (transcribe the part of the clip to use, then write the script for me to
+  narrate or commentate) ... like it is too manual right now needs to be a fully
+  robust system"). Pick a story, or say what it is about, and `clips/writer.ts`
+  reads up to 14 clips sentence by sentence, what has been looked up behind them
+  and his own pieces on the subject, then gives back the point, which stretch of
+  which clip plays, the order, and every line of his. It takes about two minutes
+  as a job of kind `script` and costs about 20 cents (`claude-video-script` in
+  clip_spend). The same writer changes the whole script when he says how, writes
+  one line again (`writeLine`, waited for), and looks up what it said was missing
+  and uses it (`lookUp`, through record.ts's own search and page reader).
+  - Code, not the model, sets the times: a stretch is the numbers of its first
+    and last sentence (`sentencesOf`, `stretchOf`), and a sentence ends only
+    where a caption ends. What a line rests on is kept only when its words are in
+    the source (`restsOf`). A figure nothing gives, and quoted words nobody said,
+    are marked on the line (`checksOn`).
+  - A line changed gets a new id, so what he recorded for the old words is not
+    used for the new ones; Undo brings back the words and the recording.
+  - The instructions name no kind of video. Aldershot found that a model told to
+    write a "video essay" or a "reaction" puts on its voice (`src/register.ts`
+    there).
+  - The page (`site/pages/video-make.ts`) is the whole script: each clip's words
+    beside its picture, his lines to type in where they stand, a player and
+    what's left to do beside it. What plays of a clip is chosen by pressing its
+    sentences. It replaces the list of parts with one open at a time.
+  - `POST /v1/admin/videos/write` starts one, `/videos/line` a line; only a video
+    started with `&trial=1` can be read back (`/videos/trial`), since a probe's
+    answer is public. Tests: `tests/video-writer.test.ts`.
+
 - **Make a video: clip, him, clip, him** (2026-12-26, the author: "it goes clip,
   then voiceover and or camera and speak", "the video is the product", "I want
   this to be like an AI editor", "vertical where I'm above and then it's below",

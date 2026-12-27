@@ -3427,6 +3427,50 @@ app.post("/videos", async (c) => {
     ...(await S.newStack(c.env, { title: String(b.title ?? ""), story, parts: b.parts })),
   });
 });
+// Have one written (clips/writer.ts), which costs about 20 cents. ?id= writes
+// an existing one; {story, take, minutes, tone, change, web} as the page sends
+// them. &trial=1 marks one started here to be read back whole by /videos/trial:
+// only a trial's script is ever given, since a probe's answer is public.
+app.post("/videos/write", async (c) => {
+  const W = await import("../clips/writer.ts");
+  const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const id = c.req.query("id");
+  if (id) {
+    await W.queueWrite(c.env, id, b as never);
+    return c.json({ ok: true, id });
+  }
+  const r = await W.begin(c.env, b as never);
+  if (r.id && c.req.query("trial") === "1")
+    await c.env.FILES.put(`commentary/${r.id}/trial`, "1").catch(() => null);
+  return c.json(r);
+});
+app.post("/videos/line", async (c) => {
+  const { writeLine } = await import("../clips/writer.ts");
+  const b = (await c.req.json().catch(() => ({}))) as { part?: string; change?: string };
+  const r = await writeLine(c.env, c.req.query("id") ?? "", b.part ?? "", b.change ?? "");
+  return c.json(r);
+});
+app.get("/videos/trial", async (c) => {
+  const S = await import("../clips/stack.ts");
+  const W = await import("../clips/writer.ts");
+  const r = await S.stackById(c.env, c.req.query("id") ?? "");
+  if (!r || !(await c.env.FILES.head(`commentary/${r.id}/trial`)))
+    return c.json({ ok: false }, 404);
+  const plan = S.planOf(r);
+  const clips = await S.clipsIn(c.env, plan);
+  const heard = W.heardIn(clips.values());
+  return c.json({
+    ok: true,
+    title: plan.title,
+    note: plan.note,
+    script: W.scriptText(plan, [...clips.values()], new Set()).split("\n"),
+    parts: plan.parts.map((p) =>
+      p.kind === "clip"
+        ? [p.id, p.from, p.to, p.why]
+        : [p.id, p.look, p.why, p.rests ?? [], W.checksOn(p, heard)],
+    ),
+  });
+});
 app.post("/videos/delete", async (c) => {
   const { removeStack } = await import("../clips/stack.ts");
   return c.json(await removeStack(c.env, c.req.query("id") ?? ""));

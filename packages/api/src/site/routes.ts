@@ -276,18 +276,31 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
   if (!r) return c.redirect("/admin/videos?error=No%20such%20video.", 302);
   const V = await import("./pages/video-make");
   const plan = S.planOf(r);
-  const part = c.req.query("part");
   const q = (c.req.query("q") ?? "").trim().slice(0, 80);
-  const picked = V.pickPart(plan, new Set(S.stackTakes(r).map((t) => t.part)), part);
+  const mine = S.youParts(plan);
+  const { jobFor, jobsNow } = await import("../clips/jobs");
   return html(
     V.renderVideo({
       r,
       clips: await S.clipsIn(c.env, plan),
-      part,
+      after: c.req.query("after"),
       more: await S.clipsToAdd(c.env, plan, q),
       q,
-      facts: picked?.kind === "you" ? await S.factsFor(c.env, V.clipBefore(plan, picked.id)) : [],
-      heard: picked ? await S.heardFor(c.env, r, picked.id) : "",
+      facts: new Map(
+        await Promise.all(
+          mine
+            .filter((p) => !p.rests?.length)
+            .map(
+              async (p) =>
+                [p.id, await S.factsFor(c.env, V.clipBefore(plan, p.id))] as [
+                  string,
+                  import("./pages/video-make").Fact[],
+                ],
+            ),
+        ),
+      ),
+      heard: await S.heardAll(c.env, r),
+      job: jobFor(await jobsNow(c.env), r.id) ?? null,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
