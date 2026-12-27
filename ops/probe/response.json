@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T16:08:49Z",
-  "run_id": "52135228576",
+  "requested_at": "2026-12-27T16:09:27Z",
+  "run_id": "52135276149",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=Brampton%20plant%20jobs",
+  "path": "/v1/admin/clips/library?q=Stellantis%20betrayed",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 110173,\n    \"recordings\": 433\n  },\n  \"hits\": [\n    {\n      \"text\": \"The Brampton plant is closed and now sold and those jobs are now.\",\n      \"speaker\": \"Kyle Seeback\",\n      \"party\": \"Conservative\",\n      \"source_id\": \"parlvu:46332\",\n      \"t\": 2950.2,\n      \"t_end\": 2954.6,\n      \"turn_t0\": 2937.5,\n      \"turn_t1\": 2981.6,\n      \"title\": \"Question Period for HoC Sitting No. 181\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/46332\"\n    },\n    {\n      \"text\": \"Neither the money being sent this year nor the first half of that half of billion dollar agreement is contingent on any workers going back on the job at the Brampton plant which has been idled since 2023.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:8MKmlEQNvdo\",\n      \"t\": 1875.5,\n      \"t_end\": 1888.3,\n      \"turn_t0\": 0,\n      \"turn_t1\": 2700,\n      \"title\": \"PM Carney calls for ‘fiscal discipline’ at G20 summit in Miami | Power Play for Dec. 14, 2026\",\n      \"day\": \"2026-12-14\",\n      \"source\": \"ctv\",\n      \"page_url\": \"https://www.youtube.com/watch?v=8MKmlEQNvdo\"\n    }\n  ]\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 110173,\n    \"recordings\": 433\n  },\n  \"hits\": []\n}"
 }
