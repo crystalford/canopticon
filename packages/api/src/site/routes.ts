@@ -2120,6 +2120,15 @@ app.put("/clips/in/:id{[a-f0-9]{16}}/:file{wide|tall}/:n{[1-9][0-9]{0,2}}", asyn
   const file = c.req.param("file") as "wide" | "tall";
   return c.json(await m.putMontagePart(c.env, id, slot, file, Number(c.req.param("n")), body));
 });
+// The same key reads that montage's files back while its slot is open, so one
+// that is not on the site can be checked before it is.
+app.get("/clips/in/:id{[a-f0-9]{16}}/:file{wide|tall}", async (c) => {
+  const m = await import("../clips/montage");
+  const id = c.req.param("id");
+  if (!(await m.slotOf(c.env, id, c.req.header("x-key")))) return c.notFound();
+  const key = `clips/${id}${c.req.param("file") === "tall" ? "-v" : ""}.mp4`;
+  return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
+});
 app.post("/clips/in/:id{[a-f0-9]{16}}/finish", async (c) => {
   const m = await import("../clips/montage");
   const id = c.req.param("id");
