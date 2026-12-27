@@ -4,8 +4,9 @@
 // pastes its ID and secret on Settings, approves once at Google, and the
 // tokens are kept encrypted ("youtube_oauth"), refreshed when spent.
 //
-// An upload is resumable (one POST for the address, one PUT of the bytes,
-// streamed from R2 so no video is held in memory). A vertical of three
+// An upload is resumable (one POST for the address, then the bytes in pieces of
+// CHUNK, each read from R2 as it is sent; a dropped connection asks YouTube what
+// it has and goes on from there). A vertical of three
 // minutes or less goes up as a Short; anything else as an ordinary video.
 // What went up is recorded in the clip's `buffer_sent` beside Buffer's
 // networks ({service: "youtube", name: "direct", id}), so every count and
@@ -206,6 +207,71 @@ export interface UploadMeta {
   privacy?: "public" | "unlisted" | "private";
 }
 
+/** Bytes sent at a time (2026-12-27, the author's 125 MB montage: "Network
+ *  connection lost." ten seconds in, twice, sent as one piece). YouTube wants
+ *  a multiple of 256 KiB. */
+export const CHUNK = 16 * 1024 * 1024;
+const TRIES = 6;
+
+/** Send a file to the address YouTube gave, piece by piece. Its last answer,
+ *  the video itself, is asked for again when it was lost, so a file that did
+ *  arrive is never sent twice. */
+export async function sendChunks(
+  env: Env,
+  key: string,
+  size: number,
+  where: string,
+  f: Fetch = fetch,
+  pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+): Promise<{ status: number; text: string }> {
+  let at = 0;
+  let bad = 0;
+  let last = { status: 0, text: "The connection to YouTube kept dropping." };
+  let ask = false;
+  while (bad < TRIES) {
+    try {
+      let body: ArrayBuffer | null = null;
+      if (!ask) {
+        const piece = await env.FILES.get(key, {
+          range: { offset: at, length: Math.min(CHUNK, size - at) },
+        });
+        if (!piece) return { status: 0, text: "The video file is not in storage." };
+        body = await piece.arrayBuffer();
+      }
+      const res = await f(where, {
+        method: "PUT",
+        redirect: "manual",
+        headers: body
+          ? {
+              "content-type": "video/mp4",
+              "content-range": `bytes ${at}-${at + body.byteLength - 1}/${size}`,
+            }
+          : { "content-range": `bytes */${size}` },
+        ...(body ? { body } : {}),
+      });
+      const text = await res.text();
+      if (res.status === 308) {
+        // What it has so far: "bytes=0-16777215", or nothing yet.
+        const got = /-(\d+)$/.exec(res.headers.get("range") ?? "");
+        const next = got ? Number(got[1]) + 1 : 0;
+        if (next > at) bad = 0;
+        else if (!ask) bad += 1;
+        at = next;
+        ask = false;
+        continue;
+      }
+      if (res.status < 500 && res.status !== 429) return { status: res.status, text };
+      last = { status: res.status, text };
+    } catch (e) {
+      last = { status: 0, text: (e as Error).message };
+    }
+    bad += 1;
+    ask = true;
+    await pause(Math.min(20_000, 1000 * 2 ** bad));
+  }
+  return last;
+}
+
 /** Upload one R2 object to YouTube. */
 export async function uploadVideo(
   env: Env,
@@ -216,7 +282,7 @@ export async function uploadVideo(
 ): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   const tok = await youtubeAccess(env, f, channel);
   if (!tok.ok) return tok;
-  const obj = await env.FILES.get(key);
+  const obj = await env.FILES.head(key);
   if (!obj) return { ok: false, reason: "The video file is not in storage." };
   const body = {
     snippet: {
@@ -249,13 +315,14 @@ export async function uploadVideo(
   if (!start.ok) return { ok: false, reason: youtubeError(start.status, await start.text()) };
   const where = start.headers.get("location");
   if (!where) return { ok: false, reason: "YouTube gave no upload address." };
-  const put = await f(where, {
-    method: "PUT",
-    headers: { "content-type": "video/mp4", "content-length": String(obj.size) },
-    body: obj.body,
-  }).catch((e: Error) => ({ ok: false, status: 0, text: async () => e.message }) as Response);
-  const text = await put.text();
-  if (!put.ok) return { ok: false, reason: youtubeError(put.status, text) };
+  const { status, text } = await sendChunks(env, key, obj.size, where, f);
+  if (status !== 200 && status !== 201)
+    return {
+      ok: false,
+      reason: status
+        ? youtubeError(status, text)
+        : `The upload to YouTube stopped partway (${text}). Nothing was posted. Try it again.`,
+    };
   try {
     const j = JSON.parse(text) as { id?: string };
     if (j.id) return { ok: true, id: j.id };

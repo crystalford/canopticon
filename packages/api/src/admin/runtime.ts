@@ -2414,6 +2414,30 @@ app.get("/clips/ytstatus", async (c) => {
       out[`channel${ch}`] = { error: a.reason };
       continue;
     }
+    // ?recent=1: the channel's newest uploads, finished or not.
+    if (c.req.query("recent") === "1") {
+      const g = async (path: string) =>
+        (await (
+          await fetch(`https://www.googleapis.com/youtube/v3/${path}`, {
+            headers: { authorization: `Bearer ${a.access}` },
+          })
+        ).json()) as { items?: Array<Record<string, Record<string, unknown>>> };
+      const me = await g("channels?part=contentDetails&mine=true");
+      const list = (me.items?.[0]?.contentDetails?.relatedPlaylists as { uploads?: string })
+        ?.uploads;
+      const got = list
+        ? await g(
+            `playlistItems?part=snippet,status,contentDetails&maxResults=8&playlistId=${list}`,
+          )
+        : {};
+      out[`channel${ch}`] = (got.items ?? []).map((v) => ({
+        id: v.contentDetails?.videoId,
+        title: v.snippet?.title,
+        at: v.snippet?.publishedAt,
+        privacy: v.status?.privacyStatus,
+      }));
+      continue;
+    }
     const res = await fetch(
       `https://www.googleapis.com/youtube/v3/videos?part=status,contentDetails,statistics&id=${ids.join(",")}`,
       { headers: { authorization: `Bearer ${a.access}` } },

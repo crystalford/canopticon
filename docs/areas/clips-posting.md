@@ -9,6 +9,15 @@ Where clips go and how often: X, Buffer, TikTok, the YouTube channels and their 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Long videos go to YouTube in pieces** (2026-12-27, the author, with a
+  screenshot, sharing the Stellantis montage: "tried sharing the stellantis on
+  youtube got this", "Network connection lost."; `sendChunks` in
+  `clips/youtube.ts`, `tests/youtube-chunks.test.ts`). The 125 MB file was sent
+  as one piece and dropped ten seconds in, twice. It is sent 16 MB at a time
+  now; when the connection drops YouTube is asked what it has and the rest
+  follows, and when only its last answer was lost the video's id is asked for
+  again, so a file that arrived is never sent twice. `GET
+  /v1/admin/clips/ytstatus?recent=1` lists each channel's newest uploads.
 ## Entries moved from CLAUDE.md
 
 - **Every posting button says which version it sends** (2026-12-26, the
