@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:42:28Z",
-  "run_id": "52146827807",
+  "requested_at": "2026-12-27T17:42:52Z",
+  "run_id": "52146874435",
   "method": "POST",
-  "path": "/v1/admin/clips/read?ids=x&only=cbc",
+  "path": "/v1/admin/clips/read?ids=x&only=web:Peace%20Tower%20Report",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"75dff4147dee4b36\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"be26e841d3614ef2\",\n    \"already\": false\n  }\n}"
 }
