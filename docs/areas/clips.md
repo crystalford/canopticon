@@ -9,6 +9,17 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A vertical video has no words above 280 pixels (27 December 2026).** The
+  author, with a screenshot of the G20 montage on TikTok: "the text at the top
+  seems to collide with TikTok's search". On his phone the search box reaches
+  about 252 pixels down a 1080 by 1920 picture. The ordinary vertical starts
+  its words at about 370 with a two-line headline and is clear at three lines;
+  a four-line one would touch. Only the two montages started at 120 to 200.
+  The Stellantis vertical was drawn again with its words from 290 and its
+  files replaced (`POST /v1/admin/clips/montage?hash=&id=` opens an existing
+  one). The G20 one is as he left it: he asked for no more edits to it. A
+  close-up (still a test) starts its graphics at 230 and has to move before it
+  is used.
 - **Montages are clips** (2026-12-27, the author, of the G20 and Stellantis montages made for him in a session: "could you post that and this into the clips section of canopticon so i can share them and stuff via socials? and so they are in the system?"; `clips/montage.ts`, `tests/montage.test.ts`). A finished video cut from many recordings is kept as a clip of kind `montage` with its wide and tall files, picture, who says what, and every recording it draws on (looked up from the clips it was cut from, `sourcesOfClips`; `segments` holds them as {name, title, day, url} with no `source`, so nothing cuts them again). Its page says "Montage", What is said and The recordings; Videos has a Montages room; `credited` names every outlet. It carries no score, so autopilot never posts it, and the passes that pick footage leave the kind out. **Handing one over**: `POST /v1/admin/clips/montage?hash=` opens a slot for three hours, given only the SHA-256 of a key the caller keeps (probe answers are public); the files go straight to `PUT /clips/in/<id>/<wide|tall>/<n>` in 20 MiB parts with that key in `x-key`, then `POST /clips/in/<id>/finish` with the picture and the words. `&id=` replaces one already there. `scripts/hand-montage.py` does all of it. Over 2:20 X is not offered, as for any clip.
 - **Lookups can be put on the site from a session** (2026-12-26, the author:
   "why do i have to press a button put it on the page cant you just put them
