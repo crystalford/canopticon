@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T04:20:22Z",
-  "run_id": "52055978143",
+  "requested_at": "2026-12-27T04:20:47Z",
+  "run_id": "52056022630",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=e3fd410460cc401f",
+  "path": "/v1/admin/videos/write?trial=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Ottawa's cyberattack advice, and who is really behind.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Being written.\",\n  \"id\": \"121e38d5a67c4de0\"\n}"
 }
