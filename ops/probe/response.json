@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T21:10:56Z",
-  "run_id": "52172012240",
-  "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=bd598da7a9fa6f78f20f87dbccd8f06ddcbf3c41f3726fe6549c4f8b234904a4&id=e79883db65ce4c31",
+  "requested_at": "2026-12-27T21:12:08Z",
+  "run_id": "52172182647",
+  "method": "GET",
+  "path": "/v1/admin/clips/ytstatus?ids=FwV1x-okIPI,QUJnD3S2vo0",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"e79883db65ce4c31\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"channel1\": [\n    {\n      \"id\": \"FwV1x-okIPI\",\n      \"status\": {\n        \"uploadStatus\": \"uploaded\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false,\n        \"selfDeclaredMadeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"P0D\",\n      \"views\": \"0\"\n    },\n    {\n      \"id\": \"QUJnD3S2vo0\",\n      \"status\": {\n        \"uploadStatus\": \"uploaded\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false,\n        \"selfDeclaredMadeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"P0D\",\n      \"views\": \"0\"\n    }\n  ],\n  \"channel2\": [\n    {\n      \"id\": \"FwV1x-okIPI\",\n      \"status\": {\n        \"uploadStatus\": \"uploaded\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"P0D\",\n      \"views\": \"0\"\n    },\n    {\n      \"id\": \"QUJnD3S2vo0\",\n      \"status\": {\n        \"uploadStatus\": \"uploaded\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"P0D\",\n      \"views\": \"0\"\n    }\n  ]\n}"
 }
