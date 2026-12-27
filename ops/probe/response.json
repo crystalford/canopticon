@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T21:04:53Z",
-  "run_id": "52171284880",
-  "method": "GET",
-  "path": "/v1/admin/montages?id=76a48145b8764099",
+  "requested_at": "2026-12-27T21:10:56Z",
+  "run_id": "52172012240",
+  "method": "POST",
+  "path": "/v1/admin/clips/montage?hash=bd598da7a9fa6f78f20f87dbccd8f06ddcbf3c41f3726fe6549c4f8b234904a4&id=e79883db65ce4c31",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"e79883db65ce4c31\",\n  \"seconds\": 297.53333333333336,\n  \"jobs\": [\n    {\n      \"status\": \"done\",\n      \"stage\": \"Joining the horizontal\",\n      \"pct\": 100,\n      \"line\": \"Made: 4:58, 59 shots, vertical and horizontal.\",\n      \"started_at\": \"2026-12-27 20:59:02\",\n      \"finished_at\": \"2026-12-27 21:04:08\"\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"sdbfe0afd\",\n      \"line\": \"Adam Chambers twice in a row.\"\n    },\n    {\n      \"shot\": \"sd398ef37\",\n      \"line\": \"Vassy Kapelos twice in a row.\"\n    },\n    {\n      \"shot\": \"s9833e1e7\",\n      \"line\": \"Mark Carney twice in a row.\"\n    }\n  ],\n  \"shots\": 59\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"e79883db65ce4c31\",\n  \"line\": \"Open for 3 hours.\"\n}"
 }
