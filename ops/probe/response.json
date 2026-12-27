@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T22:29:12Z",
-  "run_id": "52181316990",
-  "method": "GET",
-  "path": "/v1/admin/montages?id=a65d69fb966b484c",
+  "requested_at": "2026-12-27T22:29:38Z",
+  "run_id": "52181357168",
+  "method": "POST",
+  "path": "/v1/admin/clips/montage?hash=c7aa7d7d30170d121d5e4236c5b0ea9a74ae0bcf670ce7f6a59cec17eb311c28&id=ac02257a52c44682",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"ac02257a52c44682\",\n  \"seconds\": 209.4,\n  \"jobs\": [\n    {\n      \"status\": \"done\",\n      \"stage\": \"Joining the horizontal\",\n      \"pct\": 100,\n      \"line\": \"Made: 3:29, 4 shots, vertical and horizontal.\",\n      \"started_at\": \"2026-12-27 22:21:02\",\n      \"finished_at\": \"2026-12-27 22:28:18\"\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s35ac4d3d\",\n      \"line\": \"One person for 55 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"s35ac4d3d\",\n      \"line\": \"No name on screen.\"\n    },\n    {\n      \"shot\": \"s35ac4d3d\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"se0ae526b\",\n      \"line\": \"One person for 55 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"se0ae526b\",\n      \"line\": \"No name on screen.\"\n    },\n    {\n      \"shot\": \"se0ae526b\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"s501af4cd\",\n      \"line\": \"One person for 55 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"s501af4cd\",\n      \"line\": \"No name on screen.\"\n    },\n    {\n      \"shot\": \"s501af4cd\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"s4633d3d2\",\n      \"line\": \"One person for 43 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"s4633d3d2\",\n      \"line\": \"No name on screen.\"\n    },\n    {\n      \"shot\": \"s4633d3d2\",\n      \"line\": \"No words on screen.\"\n    }\n  ],\n  \"shots\": 4\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"ac02257a52c44682\",\n  \"line\": \"Open for 3 hours.\"\n}"
 }
