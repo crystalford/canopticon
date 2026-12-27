@@ -2506,27 +2506,29 @@ export function settingOf(source: string, title: string): string {
 export const sourceName = (source: string) =>
   source === "kino"
     ? "Kino Casino"
-    : isYouTube(source)
-      ? ytCredit(source)
-      : source === "cpac"
-        ? "CPAC"
-        : source === "ussen"
-          ? "US Senate"
-          : source === "senvu"
-            ? "Senate of Canada"
-            : source === "fed"
-              ? "Federal Reserve"
-              : source === "un"
-                ? "UN Web TV"
-                : source === "dvids"
-                  ? "US Department of War"
-                  : source === "unifeed"
-                    ? "United Nations"
-                    : source === "eu"
-                      ? "European Commission (© European Union, CC BY 4.0)"
-                      : source === "nasa"
-                        ? "NASA"
-                        : "House of Commons";
+    : source === "montage"
+      ? "Canopticon"
+      : isYouTube(source)
+        ? ytCredit(source)
+        : source === "cpac"
+          ? "CPAC"
+          : source === "ussen"
+            ? "US Senate"
+            : source === "senvu"
+              ? "Senate of Canada"
+              : source === "fed"
+                ? "Federal Reserve"
+                : source === "un"
+                  ? "UN Web TV"
+                  : source === "dvids"
+                    ? "US Department of War"
+                    : source === "unifeed"
+                      ? "United Nations"
+                      : source === "eu"
+                        ? "European Commission (© European Union, CC BY 4.0)"
+                        : source === "nasa"
+                          ? "NASA"
+                          : "House of Commons";
 
 /** A cut goes on the site when made, every source alike (since 2026-12-11,
  *  when news outlets' cuts stopped being commentary only; ytsrc.ts). */

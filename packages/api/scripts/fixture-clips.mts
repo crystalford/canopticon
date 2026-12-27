@@ -331,6 +331,70 @@ export const CLIPS: Array<Record<string, unknown> & { id: string; still: number 
   },
 ];
 
+// A finished montage (clips/montage.ts): many recordings, both shapes, no score.
+CLIPS.push({
+  ...(CLIPS[5] as (typeof CLIPS)[number]),
+  id: "c1a0000000000007",
+  public: 1,
+  source_id: "montage:c1a0000000000007",
+  source: "montage",
+  source_title: "The Stellantis plant in Brampton: how many jobs?",
+  page_url: null,
+  media_url: null,
+  day: "2026-12-06",
+  kind: "montage",
+  start_s: 0,
+  end_s: 297,
+  clip_start: 0,
+  clip_end: 297,
+  clip_key: "clips/c1a0000000000007.mp4",
+  vertical_key: "clips/c1a0000000000007-v.mp4",
+  vertical_s: 297,
+  headline: "The Stellantis plant in Brampton: how many jobs?",
+  dek: "The same question, put to Stellantis, Ottawa, Ontario, the union and the workers from May 2022 to December 2026.",
+  background:
+    "In May 2022 Ottawa and Ontario announced more than $1 billion for Stellantis plants in Windsor and Brampton.",
+  quote: null,
+  party: null,
+  speaker: "A reporter, Mélanie Joly, Mark Stewart",
+  post: "How many jobs will there be at the Stellantis plant in Brampton?",
+  post_score: null,
+  story: "Stellantis",
+  reasons: "[]",
+  turns: JSON.stringify([
+    {
+      speaker: "A reporter (To Mélanie Joly, Industry Minister)",
+      party: null,
+      text: "How many people will actually be working in three years’ time at that plant?",
+    },
+    {
+      speaker: "Mélanie Joly (Industry Minister)",
+      party: null,
+      text: "So that’s a very important question.",
+    },
+    {
+      speaker: "Mark Stewart (Then head of operations, Stellantis North America)",
+      party: null,
+      text: "Brampton will return to a three-shift operation.",
+    },
+  ]),
+  segments: JSON.stringify([
+    {
+      name: "CPAC",
+      title: "Minister Joly Comments on Stellantis’ Move to Reverse Sale of Brampton Plant",
+      day: "2026-12-11",
+      url: "https://www.cpac.ca/",
+    },
+    {
+      name: "CTV News",
+      title:
+        "Stellantis auto plant in Ont. moving to U.S. will impact ‘more like 20,000 jobs,’ worker says",
+      day: "2025-10-30",
+      url: "https://www.youtube.com/watch?v=Iy92BmS7XWY",
+    },
+  ]),
+});
+
 const bytes = (b64: string) => Uint8Array.from(Buffer.from(b64, "base64"));
 
 /** R2, as far as a clip's still needs it: `clips/<id>.jpg`. The video files

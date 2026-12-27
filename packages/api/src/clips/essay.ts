@@ -72,7 +72,7 @@ export async function essayFootageIds(env: Env, slug: string): Promise<string[]>
     env.DB,
     `SELECT id FROM clip_moments
      WHERE status = 'cut' AND clip_key IS NOT NULL
-       AND COALESCE(kind, 'clip') NOT IN ('commentary', 'package', 'essay', 'week', 'supercut')
+       AND COALESCE(kind, 'clip') NOT IN ('commentary', 'package', 'essay', 'week', 'supercut', 'montage')
        AND (related LIKE ? OR (? IS NOT NULL AND story = ?))
      ORDER BY (related LIKE ?) DESC, COALESCE(post_score, 0) DESC, day DESC
      LIMIT 6`,

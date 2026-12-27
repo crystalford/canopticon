@@ -27,6 +27,7 @@ import { DVIDS_NOTE } from "../../clips/dvids";
 import { EU_NOTE } from "../../clips/eu";
 import { type FactCheck, ratingLine } from "../../clips/factcheck";
 import { FED_NOTE } from "../../clips/fed";
+import { MONTAGE_NOTE, montageSources } from "../../clips/montage";
 import { NASA_NOTE } from "../../clips/nasa";
 import type { ClipRecord } from "../../clips/record";
 import { clipCardHtml, runTime } from "../../clips/shelf";
@@ -78,6 +79,18 @@ const paras = (t: string) =>
     .map((x) => `<p>${esc(x)}</p>`)
     .join("");
 
+/** The recordings a montage draws on, by outlet, each linked. */
+function montageList(r: ClipRow): string {
+  return `<ul class="clip-mt">${montageSources(r)
+    .map((s) => {
+      const t = s.url
+        ? `<a href="${esc(s.url)}" class="ulink" rel="noopener">${esc(s.title)}</a>`
+        : esc(s.title);
+      return `<li>${esc(s.name)}: ${t}${s.day ? `, ${esc(dayWords(s.day))}` : ""}</li>`;
+    })
+    .join("")}</ul>`;
+}
+
 /** The turns, or one turn made from the moment where none were stored. */
 function exchange(r: ClipRow): ClipTurn[] {
   const t = turnsOf(r);
@@ -100,6 +113,7 @@ export const ROOMS: Array<{ id: Room; name: string }> = [
   { id: "wh", name: "White House" },
   { id: "state", name: "State Department" },
   { id: "boc", name: "Bank of Canada" },
+  { id: "montages", name: "Montages" },
   { id: "news", name: "News commentary" },
   { id: "kino", name: "Kino Casino" },
 ];
@@ -433,7 +447,8 @@ export function renderClip(
   const dv = r.source === "dvids";
   const yt = isYouTube(r.source);
   const us = r.source === "ussen";
-  const house = r.source !== "cpac" && !fed && !un && !dv && !eu && !ns && !yt && !us;
+  const mt = r.source === "montage";
+  const house = r.source !== "cpac" && !mt && !fed && !un && !dv && !eu && !ns && !yt && !us;
   const dek = r.dek ?? (r.quote ? `“${r.quote}”` : "");
   const ld = {
     "@context": "https://schema.org",
@@ -477,7 +492,7 @@ export function renderClip(
       "Captions",
       us
         ? "The US Senate's live captions"
-        : yt || r.source === "kino"
+        : yt || mt || r.source === "kino"
           ? "A machine transcript of the video's sound"
           : ns
             ? "NASA's captions"
@@ -511,23 +526,25 @@ export function renderClip(
       href: "/videos",
       name: house
         ? "From Parliament"
-        : fed
-          ? "From the Federal Reserve"
-          : un
-            ? "From the United Nations"
-            : dv
-              ? "From the Pentagon"
-              : eu
-                ? "From the European Commission"
-                : ns
-                  ? "From NASA"
-                  : us
-                    ? "From the US Senate"
-                    : isYouTube(r.source)
-                      ? `From ${ytFrom(r.source)}`
-                      : r.source === "kino"
-                        ? "From Kino Casino"
-                        : "From CPAC",
+        : mt
+          ? "Montage"
+          : fed
+            ? "From the Federal Reserve"
+            : un
+              ? "From the United Nations"
+              : dv
+                ? "From the Pentagon"
+                : eu
+                  ? "From the European Commission"
+                  : ns
+                    ? "From NASA"
+                    : us
+                      ? "From the US Senate"
+                      : isYouTube(r.source)
+                        ? `From ${ytFrom(r.source)}`
+                        : r.source === "kino"
+                          ? "From Kino Casino"
+                          : "From CPAC",
     },
     // Not twice: "From CBC News" and then "CBC News".
     isYouTube(r.source) && ytFrom(r.source).toLowerCase() === where.toLowerCase() ? "" : cap(where),
@@ -536,16 +553,16 @@ export function renderClip(
   )}<h1 class="h-display${title.length > 70 ? " long" : ""}">${esc(title)}</h1>${dek ? `<p class="dek">${esc(dek)}</p>` : ""}</header>
 <figure class="clip-v"><video controls playsinline preload="metadata" poster="/clips/${r.id}.jpg" src="/clips/${r.id}.mp4"></video><figcaption>${esc(cap(where))}, ${esc(dayWords(r.day))}${clock ? `, ${esc(clock)}` : ""}${dur ? `. ${runTime(dur)}` : ""}.${src ? ` <a href="${esc(src.href)}" rel="noopener">${esc(src.label)}</a>.` : ""}</figcaption></figure>${clipEmbedControl(r)}
 ${r.story ? storyLineHtml(storyOfSubject(r.story)) : ""}<div class="rr"><div class="col prose clip-body">
-${rec ? recordTop(rec) : ""}<h2>The exchange</h2>
+${rec ? recordTop(rec) : ""}<h2>${mt ? "What is said" : "The exchange"}</h2>
 <ol class="clip-ex">${ex}</ol>
 ${rec ? recordBefore(rec) : ""}${recordCards(r)}
 ${background}${factChecksBlock(opts.factChecks ?? [])}
 ${r.next ? `<h2>What happens next</h2>${paras(r.next)}` : ""}
 ${fileOfStory(r.story) ? `<p class="clip-file">This clip is in the file <a href="/files/${esc(fileOfStory(r.story)?.slug ?? "")}" class="ulink">${esc(fileOfStory(r.story)?.title ?? "")}</a>, with what each side has said and the figures.</p>` : ""}
 ${rel.length ? `<h2>On this site</h2>${cards.length ? `<div class="clip-rel">${entryGrid(cards)}</div>` : ""}${loose.length ? `<ul>${loose.map((x) => `<li><a href="${esc(x.route)}" class="ulink">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}` : ""}
-<h2>Source</h2>
-<p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>
-<p class="clip-src">${r.source === "kino" ? esc(KINO_NOTE) : yt ? esc(ytNote(r.source)) : us ? esc(USSEN_NOTE) : ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
+<h2>${mt ? "The recordings" : "Source"}</h2>
+${mt ? montageList(r) : `<p>${esc(house ? `${r.source_title}, ${dayWords(r.day)}` : r.source_title)}.${src ? ` <a href="${esc(src.href)}" class="ulink" rel="noopener">${esc(src.label)}</a>.` : ""}</p>`}
+<p class="clip-src">${r.source === "kino" ? esc(KINO_NOTE) : mt ? esc(MONTAGE_NOTE) : yt ? esc(ytNote(r.source)) : us ? esc(USSEN_NOTE) : ns ? esc(NASA_NOTE) : eu ? esc(EU_NOTE) : dv ? esc(DVIDS_NOTE) : uf ? esc(UNIFEED_NOTE) : un ? esc(UN_NOTE) : fed ? esc(FED_NOTE) : house ? `${esc(r.source === "senvu" ? SENATE_NOTE : SPEAKER_NOTE)} The words above are the ${r.source === "senvu" ? "Senate's" : "House's"} closed captions, word for word; the captions in the video are timed to the speech.` : r.page_url?.includes("cpac.ca") ? esc(CPAC_WEB_NOTE) : "Video from CPAC, shown for news reporting with the source named. The words above are CPAC's own captions, word for word."}</p>
 </div><aside class="rail"><dl class="pfacts">${facts}</dl><div class="pfacts-a"><a href="/clips/${r.id}.mp4" download="canopticon-clip-${r.id}.mp4" class="btn sm">Download the clip</a>${src ? `<a href="${esc(src.href)}" class="btn sm" rel="noopener">Full recording</a>` : ""}</div></aside></div>${r.source === "kino" ? "" : afterClip(r.id, r.story)}</article>`;
   return shell({
     title,

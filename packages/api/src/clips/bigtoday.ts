@@ -697,7 +697,7 @@ export async function bigCards(env: Env, now = new Date()): Promise<BigCard[]> {
             day, kind, source_id
        FROM clip_moments
       WHERE day >= ? AND status = 'cut' AND public = 1
-        AND COALESCE(kind, 'clip') NOT IN ('commentary', 'package', 'essay', 'practice', 'week')
+        AND COALESCE(kind, 'clip') NOT IN ('commentary', 'package', 'essay', 'practice', 'week', 'montage')
       ORDER BY score DESC LIMIT 300`,
     [since],
   ).catch(() => []);

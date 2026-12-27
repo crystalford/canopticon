@@ -312,7 +312,8 @@ describe("where the videos come from", () => {
   it("lists every room's source with its own logo, a placeholder where none was fetched", async () => {
     const { CLIP_SOURCES, sourcesSection } = await import("../src/site/pages/clip-sources");
     const { ROOMS } = await import("../src/site/pages/clips");
-    for (const r of ROOMS) expect(CLIP_SOURCES.some((s) => s.room === r.id)).toBe(true);
+    for (const r of ROOMS.filter((x) => x.id !== "montages"))
+      expect(CLIP_SOURCES.some((s) => s.room === r.id)).toBe(true);
     const symbols = CLIP_SOURCES.map((s) => s.symbol);
     expect(new Set(symbols).size).toBe(symbols.length);
     const html = sourcesSection(new Map([["house", 12]]));

@@ -342,7 +342,7 @@ async function clipStories(env: Env): Promise<StoryRow[]> {
      FROM (SELECT story, post_score, headline, id FROM clip_moments
            WHERE status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND story IS NOT NULL
              AND day >= date('now', '-14 days')
-             AND COALESCE(kind, 'clip') NOT IN ('commentary', 'package', 'essay', 'week', 'practice')
+             AND COALESCE(kind, 'clip') NOT IN ('commentary', 'package', 'essay', 'week', 'practice', 'montage')
            ORDER BY COALESCE(post_score, 0) DESC)
      GROUP BY story ORDER BY best DESC, n DESC LIMIT 30`,
   ).catch(() => []);

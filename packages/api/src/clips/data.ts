@@ -4,6 +4,7 @@ import { getSecret } from "../write/stored-key";
 
 import type { Env } from "../env";
 import { all, one } from "../lib/d1";
+import { montageNames } from "./montage";
 
 export interface ClipRow {
   id: string;
@@ -403,6 +404,7 @@ const SENATE_COMMITTEES: Record<string, string> = {
 /** Where it was said, in words. */
 export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">): string {
   if (r.source === "kino") return "Kino Casino";
+  if (r.source === "montage") return "several recordings";
   if (r.source === "cpac") return r.source_title.replace(/\s+[–-]\s+\w+ \d{1,2}, \d{4}$/, "");
   if (r.source === "fed") return "the US Federal Reserve's press conference";
   if (r.source === "un") return "the UN Security Council";
@@ -530,10 +532,12 @@ export type Room =
   | "state"
   | "boc"
   | "news"
+  | "montages"
   | "kino";
 
 const roomOfSource = (source: string, title: string): Room => {
   if (source === "kino") return "kino";
+  if (source === "montage") return "montages";
   if (source === "cpac") return "cpac";
   if (source === "pmo") return "pmo";
   if (source === "wh") return "wh";
@@ -596,6 +600,12 @@ export const VERTICAL_MAX_S = 600;
 /** A post names CPAC when its video is CPAC's (the news-reporting terms the
  *  author chose for it: the source named on screen and in every post). */
 export function credited(post: string, r: Pick<ClipRow, "source" | "segments">): string {
+  // A montage names every outlet it draws on (montage.ts).
+  if (r.source === "montage") {
+    const names = montageNames(r).filter((n) => !post.includes(n));
+    if (!names.length) return post;
+    return `${post ? `${post}\n\n` : ""}Video: ${names.join(", ")}`;
+  }
   // A cut joined across recordings credits CPAC when any part is CPAC's.
   const fromCpac = r.source === "cpac" || /"source":"cpac:/.test(r.segments ?? "");
   // YouTube sources (2026-12-11, ytsrc.ts) are named in every post too.

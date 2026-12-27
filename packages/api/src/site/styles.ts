@@ -2207,6 +2207,8 @@ body.clip-embed { margin: 0; background: #fff; }
 .said-none { color: var(--muted); }
 .clip-page > .rr { margin-top: 40px; }
 .clip-body > h2:first-child { margin-top: 0; }
+.clip-mt { margin: 0 0 14px; padding-left: 18px; }
+.clip-mt li { margin: 0 0 8px; }
 .clip-ex { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 22px; }
 .clip-ex .cx { padding-left: 18px; border-left: 2px solid var(--hair); }
 .clip-ex .cx:first-child { border-left-color: var(--ink); }
