@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T15:28:59Z",
-  "run_id": "52130285876",
-  "method": "POST",
-  "path": "/v1/admin/clips/hide?id=d41ce32f0a864d4c",
+  "requested_at": "2026-12-27T15:27:52Z",
+  "run_id": "52129031658",
+  "method": "GET",
+  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=cpac:5f0b8655-269d-40b7-93ee-3e616ccb7c66",
   "status": 200,
-  "body": "{\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"0662c99fdf2e4d00\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 1326,\n      \"end_s\": 1366,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-27 15:15:45\"\n    },\n    {\n      \"id\": \"26b2e52632c24d5c\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 1268,\n      \"end_s\": 1290.6,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-27 15:15:10\"\n    },\n    {\n      \"id\": \"ec876999a3de430b\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 1145.8,\n      \"end_s\": 1190.2,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-27 15:14:03\"\n    },\n    {\n      \"id\": \"18324c8d87804d9d\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 674.08,\n      \"end_s\": 739.34,\n      \"headline\": \"Trump on Venezuela's oil at the G20 table\",\n      \"post_score\": 7,\n      \"error\": null,\n      \"created_at\": \"2026-12-15 18:39:17\"\n    }\n  ]\n}"
 }
