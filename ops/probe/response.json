@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:28:42Z",
-  "run_id": "52145140853",
+  "requested_at": "2026-12-27T17:29:09Z",
+  "run_id": "52145185497",
   "method": "POST",
-  "path": "/v1/admin/clips/read?ids=x&only=web:Peace%20Tower%20Report",
+  "path": "/v1/admin/clips/read?ids=x&only=web:Canada%20Dispatch",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"ad36d5188f184f1f\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"25acdf820db740ac\",\n    \"already\": false\n  }\n}"
 }
