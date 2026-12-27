@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T17:29:09Z",
-  "run_id": "52145185497",
+  "requested_at": "2026-12-27T17:29:30Z",
+  "run_id": "52145231191",
   "method": "POST",
-  "path": "/v1/admin/clips/read?ids=x&only=web:Canada%20Dispatch",
+  "path": "/v1/admin/clips/read?ids=x&only=web:BNN%20Bloomberg",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"25acdf820db740ac\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"dc44adf7fe564480\",\n    \"already\": false\n  }\n}"
 }
