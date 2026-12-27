@@ -358,6 +358,21 @@ export interface Under {
   /** Where the clip starts in its own recording, and how long it runs. */
   start: number;
   seconds: number;
+  /** From our own tall cut of it, the picture alone: its recording is gone. */
+  ours?: boolean;
+}
+
+/** Whether a clip's tall version runs second for second with the wide one (one
+ *  made shorter to fit a Short does not). */
+export const tallMatches = (c: ClipRow | null | undefined): boolean =>
+  !!c?.vertical_key && (c.vertical_s == null || Math.abs(c.vertical_s - clipLength(c)) < 3);
+
+/** Whether a recording still opens (CPAC and others take theirs down). */
+async function opens(url: string, f: Fetch): Promise<boolean> {
+  const stop = AbortSignal.timeout(8000);
+  const res = await f(url, { headers: { range: "bytes=0-99" }, signal: stop }).catch(() => null);
+  await res?.body?.cancel().catch(() => {});
+  return !!res?.ok;
 }
 
 /** The pictures under a stretch of his voice: those he chose, else the other
@@ -368,7 +383,7 @@ export function underShots(
   pool: Under[],
   chosen: Array<{ clip: string; at: number }> = [],
   turn = 0,
-): Array<{ media: string; from: number; seconds: number }> {
+): Array<{ media: string; from: number; seconds: number; ours?: boolean }> {
   const picks = chosen.flatMap((s) => {
     const u = pool.find((x) => x.clip === s.clip);
     return u ? [{ u, at: s.at }] : [];
@@ -382,7 +397,12 @@ export function underShots(
     const room = Math.max(0, u.seconds - each);
     const at =
       picks[i]?.at ?? (room > 0 ? (3 + Math.floor(k / pool.length) * 7) % (room + 0.01) : 0);
-    return { media: u.media, from: u.start + Math.min(at, room), seconds: each };
+    return {
+      media: u.media,
+      from: u.start + Math.min(at, room),
+      seconds: each,
+      ...(u.ours ? { ours: true } : {}),
+    };
   });
 }
 
@@ -393,9 +413,10 @@ export interface RenderPart {
   to: number;
   cues?: Array<{ t0: number; t1: number; text: string }>;
   voice?: { url: string; from: number };
-  still?: { url: string; at: number };
+  still?: { url: string; at: number; from_tall?: boolean };
   audio_only?: boolean;
   goes_on?: boolean;
+  from_tall?: boolean;
 }
 
 /** The parts as the renderer takes them, in order. A part of his with nothing
@@ -410,6 +431,8 @@ export function renderParts(
     voiceOnly: (n: number) => boolean;
     words: (n: number) => Word[];
     pool: Under[];
+    /** Whether a clip has a tall version to take its picture from. */
+    clean?: (id: string) => boolean;
   },
 ): RenderPart[] {
   const out: RenderPart[] = [];
@@ -437,8 +460,9 @@ export function renderParts(
     const stopped = before ?? after;
     const still = stopped
       ? {
-          url: o.clipUrl(stopped.clip, false),
+          url: o.clipUrl(stopped.clip, !!o.clean?.(stopped.clip)),
           at: before ? Math.max(0, before.to - 0.08) : (after?.from ?? 0),
+          ...(o.clean?.(stopped.clip) ? { from_tall: true } : {}),
         }
       : null;
     // With only his voice there is no face to show: footage, or the clip.
@@ -462,6 +486,7 @@ export function renderParts(
             to: x.from + x.seconds,
             voice: { url, from: at },
             cues: cuesFrom(at, at + x.seconds),
+            ...(x.ours ? { from_tall: true } : {}),
           });
           at += x.seconds;
         }
@@ -487,7 +512,12 @@ const lengthOf = (parts: Array<{ from: number; to: number }>) =>
 
 /** The other footage of the story that can run under his voice: never a clip
  *  still to come in the video, so nothing is given away. */
-async function poolFor(env: Env, plan: StackPlan, f: Fetch): Promise<Under[]> {
+async function poolFor(
+  env: Env,
+  plan: StackPlan,
+  clipUrl: (id: string) => string,
+  f: Fetch,
+): Promise<Under[]> {
   const used = new Set(plan.parts.flatMap((p) => (p.kind === "clip" ? [p.clip] : [])));
   const chosen = youParts(plan).flatMap((p) => (p.shots ?? []).map((s) => s.clip));
   const ids = [...new Set(chosen)];
@@ -504,8 +534,15 @@ async function poolFor(env: Env, plan: StackPlan, f: Fetch): Promise<Under[]> {
     if (out.length >= Math.max(6, chosen.length)) break;
     const c = await clipById(env, id);
     const media = c?.media_url ? await playable(c.media_url, f).catch(() => null) : null;
-    if (c && media)
-      out.push({ clip: c.id, media, start: c.clip_start ?? 0, seconds: clipLength(c) });
+    if (!c?.clip_key) continue;
+    const seconds = clipLength(c);
+    const live = !!media && (await opens(media, f));
+    if (!live && !tallMatches(c)) continue;
+    out.push(
+      live && media
+        ? { clip: c.id, media, start: c.clip_start ?? 0, seconds }
+        : { clip: c.id, media: clipUrl(c.id), start: 0, seconds, ours: true },
+    );
   }
   return out;
 }
@@ -556,14 +593,17 @@ export async function renderStack(
       const t = found.takes.find((x) => x.part === p.id);
       return t && (p.look === "over" || (p.look === "full" && voiceOnly(t.rec)));
     });
-    const pool = needs ? await poolFor(env, plan, f) : [];
     const token = r.token;
+    const pool = needs
+      ? await poolFor(env, plan, (cid) => `${SITE}/clips/rec/${token}/clip/${cid}-v.mp4`, f)
+      : [];
     const row = r;
     const build = (tall: boolean) =>
       renderParts(plan, found.takes, {
         tall,
         clipUrl: (cid, t) =>
-          `${SITE}/clips/rec/${token}/clip/${cid}${t && rows.get(cid)?.vertical_key ? "-v" : ""}.mp4`,
+          `${SITE}/clips/rec/${token}/clip/${cid}${t && tallMatches(rows.get(cid)) ? "-v" : ""}.mp4`,
+        clean: (cid) => tallMatches(rows.get(cid)),
         recUrl: (n) => recUrl(row, n),
         voiceOnly,
         words: (n) => words[n] ?? [],

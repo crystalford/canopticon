@@ -44,7 +44,7 @@ export interface CommentaryPart {
    *  (the headline card on the wide frame, a graph on the vertical). */
   hide?: Array<[number, number]>;
   /** A take: the clip frozen where it stopped, beside him (split screen). */
-  still?: { url: string; at: number };
+  still?: { url: string; at: number; from_tall?: boolean };
   /** A take recorded as sound only (2026-12-13): his voice over the clip
    *  frozen where it stopped, full frame, dimmed so his captions read. Needs
    *  `still`. */
@@ -54,6 +54,9 @@ export interface CommentaryPart {
   goes_on?: boolean;
   /** Footage under his voice: where his voice comes from. */
   voice?: { url: string; from: number };
+  /** Footage taken from a clip's own tall version: its words are above and
+   *  below the picture there, so the picture alone is taken, clean. */
+  from_tall?: boolean;
   /** A take or footage: a receipt card on the wash over it, for its length. */
   card?: { kicker?: string; quote: string; who: string };
   /** A take (2026-12-10, the video essay): one of the piece's own charts,
@@ -149,7 +152,11 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
       typeof p.still.url === "string" &&
       /^https:\/\//.test(p.still.url) &&
       Number(p.still.at) >= 0
-        ? { url: p.still.url, at: Number(p.still.at) }
+        ? {
+            url: p.still.url,
+            at: Number(p.still.at),
+            ...(p.still.from_tall === true ? { from_tall: true } : {}),
+          }
         : null;
     const voice =
       p.kind === "over" &&
@@ -183,6 +190,7 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
       from,
       to,
       ...(voice ? { voice } : {}),
+      ...(voice && p.from_tall === true ? { from_tall: true } : {}),
       ...(card ? { card } : {}),
       ...(graph ? { graph } : {}),
       ...(cues.length ? { cues } : {}),
@@ -283,6 +291,9 @@ export const SPLIT_W = 640;
  *  under the platforms' own words at the bottom. */
 export const SPLIT_TALL = { me: 1120, playing: 760, clipY: 600 } as const;
 
+/** The picture alone, out of a clip's tall version (cut.ts VERTICAL). */
+const TALL_PICTURE = "crop=1080:608:0:600,";
+
 /** A pause sign on the stopped clip, for its first moment. */
 export function pauseMark(t: number, seconds: number, tall: boolean): string[] {
   const [x, y, r] = tall ? [540, SPLIT_TALL.me + 304, 74] : [SPLIT_W / 2, 360, 46];
@@ -371,10 +382,11 @@ export function partVideo(
   if (p.kind === "over") {
     // Footage under his voice: fitted on the wide frame; on the vertical,
     // across the middle over a blurred, darkened copy of itself.
+    const pick = p.from_tall ? TALL_PICTURE : "";
     if (!tall)
-      return `[${main}:v:0]scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,${tail}[v${i}]`;
+      return `[${main}:v:0]${pick}scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,${tail}[v${i}]`;
     return (
-      `[${main}:v:0]split[o${i}a][o${i}b];` +
+      `[${main}:v:0]${pick}split[o${i}a][o${i}b];` +
       `[o${i}a]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=30:2,eq=brightness=-0.3:saturation=0.7[ob${i}];` +
       `[o${i}b]scale=${w}:-2[of${i}];` +
       `[ob${i}][of${i}]overlay=0:(H-h)/2,${tail}[v${i}]`
@@ -406,7 +418,7 @@ export function partVideo(
   // and dimmed, for as long as he speaks (the sound is his take's).
   if (p.audio_only)
     return (
-      `[${extra}:v:0]trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
+      `[${extra}:v:0]${p.still?.from_tall ? TALL_PICTURE : ""}trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
       `[s${i}a]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=30:2,eq=brightness=-0.3:saturation=0.7[sb${i}];` +
       `[s${i}b]scale=${w}:${h}:force_original_aspect_ratio=decrease,eq=brightness=-0.22:saturation=0.8[sf${i}];` +
       `[sb${i}][sf${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[v${i}]`
@@ -417,7 +429,7 @@ export function partVideo(
   const [hw, hh] = tall ? [w, h - SPLIT_TALL.me] : [SPLIT_W, h];
   const mh = tall ? SPLIT_TALL.me : h;
   return (
-    `[${extra}:v:0]trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
+    `[${extra}:v:0]${p.still?.from_tall ? TALL_PICTURE : ""}trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
     `[s${i}a]scale=${hw}:${hh}:force_original_aspect_ratio=increase,crop=${hw}:${hh},boxblur=30:2,eq=brightness=-0.3:saturation=0.7[sb${i}];` +
     `[s${i}b]scale=${hw}:-2,eq=brightness=-0.08:saturation=0.85[sf${i}];` +
     `[sb${i}][sf${i}]overlay=0:${tall ? 0 : "(H-h)/2"},setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[st${i}];` +
