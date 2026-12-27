@@ -477,10 +477,10 @@ export function postChips(
     });
   };
   // A YouTube channel connected directly.
-  const tube = (n: "youtube" | "youtube2") => {
+  const tube = (n: "youtube" | "youtube2" | "youtube3") => {
     const was = sentOf(n);
-    const channel = n === "youtube2" ? a.youtube2 : a.youtube;
-    const label = n === "youtube2" ? "YouTube 2nd" : "YouTube";
+    const channel = n === "youtube3" ? a.youtube3 : n === "youtube2" ? a.youtube2 : a.youtube;
+    const label = n === "youtube3" ? "Kino channel" : n === "youtube2" ? "YouTube 2nd" : "YouTube";
     if (was)
       return add({
         id: n,
@@ -498,7 +498,7 @@ export function postChips(
     const send = (form: "short" | "video") => ({
       state: "go" as const,
       action: `/op/admin/clips/youtube/send?form=${form}`,
-      ...(n === "youtube2" ? { name: "channel", value: "2" } : {}),
+      ...(n === "youtube" ? {} : { name: "channel", value: n === "youtube3" ? "3" : "2" }),
     });
     if (r.vertical_key || short)
       add({
@@ -547,27 +547,8 @@ export function postChips(
 
   // Kino Casino's clips (kino.ts) go to the Kino channel only.
   if (r.source === "kino") {
-    const was = sentOf("youtube3");
-    if (was)
-      add({
-        id: "youtube3",
-        shape: r.vertical_key && wantsShort(r) ? "vertical" : "horizontal",
-        label: "Kino channel",
-        state: "sent",
-        title: `On ${a.youtube3 ?? "the Kino Casino channel"}${r.yt_views != null ? `, ${r.yt_views.toLocaleString("en-CA")} views on YouTube` : ""}`,
-        ...(was.id ? { href: `https://youtu.be/${was.id}` } : {}),
-      });
-    else if (a.youtube3 && r.public)
-      add({
-        id: "youtube3",
-        shape: r.vertical_key && wantsShort(r) ? "vertical" : "horizontal",
-        label: "Kino channel",
-        state: "go",
-        title: `Upload to ${a.youtube3}`,
-        action: "/op/admin/clips/youtube/send",
-        name: "channel",
-        value: "3",
-      });
+    // Both versions, as on every other channel (2026-12-27).
+    tube("youtube3");
     return { chips, vertical: false };
   }
   buffered("tiktok");
