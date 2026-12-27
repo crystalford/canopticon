@@ -114,6 +114,20 @@ describe("a clip as sentences", () => {
     ]);
     expect(s[1]).toMatchObject({ t0: 3.2, t1: 9 });
   });
+  it("ends one in the middle of a caption where the word was heard", () => {
+    const cues = [
+      { t0: 0, t1: 4, text: "We are doing a lot. We are getting" },
+      { t0: 4, t1: 6, text: "bombarded, you know." },
+    ];
+    const heard = "We are doing a lot We are getting bombarded you know"
+      .split(" ")
+      .map((word, i) => ({ word, start: i * 0.5, end: i * 0.5 + 0.4 }));
+    expect(sentencesOf(cues, heard)).toEqual([
+      { t0: 0, t1: 2.4, text: "We are doing a lot." },
+      { t0: 2.5, t1: 5.4, text: "We are getting bombarded, you know." },
+    ]);
+    expect(sentencesOf(cues)).toHaveLength(1);
+  });
   it("takes its times from the captions, never into the sentence beside it", () => {
     const s = sentencesOf(CUES);
     expect(stretchOf(s, 2, 2, 30)).toEqual({ from: 3, to: 9.35 });
@@ -183,6 +197,10 @@ describe("what the writer answers", () => {
     ).toEqual([]);
     expect(checksOn(p("He said “gone up tenfold, for sure”."), heard)).toHaveLength(1);
     expect(checksOn(p("He said “probably gone up tenfold”."), heard)).toEqual([]);
+    // What stands between two quotations is his.
+    expect(
+      checksOn(p('It had a "probably" on it, and it meant "gone up tenfold".'), heard),
+    ).toEqual([]);
   });
 
   it("is never told to write a kind of video, which puts on a voice", () => {

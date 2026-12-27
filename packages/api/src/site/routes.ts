@@ -279,10 +279,13 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
   const q = (c.req.query("q") ?? "").trim().slice(0, 80);
   const mine = S.youParts(plan);
   const { jobFor, jobsNow } = await import("../clips/jobs");
+  const { heardClips } = await import("../clips/writer");
+  const clips = await S.clipsIn(c.env, plan);
   return html(
     V.renderVideo({
       r,
-      clips: await S.clipsIn(c.env, plan),
+      clips,
+      spoken: await heardClips(c.env, clips.values()),
       after: c.req.query("after"),
       more: await S.clipsToAdd(c.env, plan, q),
       q,

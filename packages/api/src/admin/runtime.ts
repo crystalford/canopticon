@@ -3463,7 +3463,12 @@ app.get("/videos/trial", async (c) => {
     ok: true,
     title: plan.title,
     note: plan.note,
-    script: W.scriptText(plan, [...clips.values()], new Set()).split("\n"),
+    script: W.scriptText(
+      plan,
+      [...clips.values()],
+      new Set(),
+      await W.heardClips(c.env, clips.values()),
+    ).split("\n"),
     parts: plan.parts.map((p) =>
       p.kind === "clip"
         ? [p.id, p.from, p.to, p.why]

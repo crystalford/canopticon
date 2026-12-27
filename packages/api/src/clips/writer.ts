@@ -25,7 +25,8 @@ import { OPUS_PRICE, readPage, webSearch } from "../write/engines";
 import { OPUS } from "../write/models";
 import { type Backing, ask, listAt, looseFigures } from "../write/points";
 import { loadStoredKey } from "../write/stored-key";
-import { clipCues, clipLength } from "./commentary";
+import type { Word } from "./align";
+import { SITE, clipCues, clipLength, hearRecording } from "./commentary";
 import { type ClipRow, clipById, clipHeadline, clipsSaying } from "./data";
 import {
   type Look as Lookup,
@@ -62,33 +63,124 @@ export interface Sentence {
   text: string;
 }
 
-/** The captions joined into sentences. One ends only where a caption ends, so
- *  a cut never lands inside a word; a transcript that runs on without a full
- *  stop is broken at a pause or after about 40 words. Pure. */
-export function sentencesOf(cues: Array<{ t0: number; t1: number; text: string }>): Sentence[] {
+/** Every word heard in a clip, by the clip's id (hearClips). */
+export type Heard = Map<string, Word[]>;
+const bare = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** The captions joined into sentences. The words are the captions' own, which
+ *  have been put right; the times are those of the words as heard in the clip,
+ *  so a sentence that ends in the middle of a caption ends there. With nothing
+ *  heard, one ends only where a caption does, so a cut never lands inside a
+ *  word. A transcript that runs on is broken at a pause. Pure. */
+export function sentencesOf(
+  cues: Array<{ t0: number; t1: number; text: string }>,
+  heard: Word[] = [],
+): Sentence[] {
+  // Each caption word with its time: as heard, else by its place in the line.
+  const words: Array<{ text: string; t0: number; t1: number; sure: boolean; last: boolean }> = [];
+  let at = 0;
+  for (const q of cues) {
+    const list = q.text.trim().split(/\s+/).filter(Boolean);
+    const size = list.join(" ").length || 1;
+    let done = 0;
+    list.forEach((text, i) => {
+      const t0 = q.t0 + ((q.t1 - q.t0) * done) / size;
+      done += text.length + 1;
+      const t1 = Math.min(q.t1, q.t0 + ((q.t1 - q.t0) * done) / size);
+      let got: Word | undefined;
+      const want = bare(text);
+      for (let k = at; want && k < Math.min(heard.length, at + 12); k++) {
+        const w = heard[k] as Word;
+        if (w.start > t0 + 2.5) break;
+        if (bare(w.word) === want && w.start > t0 - 2.5) {
+          got = w;
+          at = k + 1;
+          break;
+        }
+      }
+      words.push({
+        text,
+        t0: got?.start ?? t0,
+        t1: got?.end ?? t1,
+        sure: !!got,
+        last: i === list.length - 1,
+      });
+    });
+  }
   const out: Sentence[] = [];
-  let cur: Sentence | null = null;
-  cues.forEach((q, i) => {
-    const text = q.text.replace(/\s+/g, " ").trim();
-    if (!text) return;
-    if (cur) {
-      cur.text += ` ${text}`;
-      cur.t1 = q.t1;
-    } else cur = { t0: q.t0, t1: q.t1, text };
-    const next = cues[i + 1];
-    const words = cur.text.split(" ").length;
-    if (
-      !next ||
-      (/[.?!…]["”’']?$/.test(text) && words >= 3) ||
-      next.t0 - q.t1 > 1.2 ||
-      words >= 40
-    ) {
-      out.push(cur);
-      cur = null;
-    }
+  let first = 0;
+  words.forEach((w, i) => {
+    const next = words[i + 1];
+    const n = i - first + 1;
+    const gap = next ? next.t0 - w.t1 : 0;
+    // Where a break may go: a caption's end, or beside a word whose time is known.
+    const may = w.last || w.sure || !!next?.sure;
+    const ends = /[.?!…]["”’']?$/.test(w.text) && n >= 3;
+    if (next && !(may && (ends || gap > 1.2 || (n >= 45 && gap > 0.3) || (n >= 80 && w.last))))
+      return;
+    const a = words[first];
+    if (a)
+      out.push({
+        t0: a.t0,
+        t1: Math.max(a.t0, next ? Math.min(w.t1, Math.max(next.t0, a.t0)) : w.t1),
+        text: words
+          .slice(first, i + 1)
+          .map((x) => x.text)
+          .join(" "),
+      });
+    first = i + 1;
   });
   return out;
 }
+
+const heardAt = (c: ClipRow) =>
+  `clips/heard/${c.id}-${Math.round((c.clip_start ?? 0) * 10)}-${Math.round((c.clip_end ?? 0) * 10)}.json`;
+
+/** The words heard in each clip, as kept. */
+export async function heardClips(env: Env, clips: Iterable<ClipRow>): Promise<Heard> {
+  const out: Heard = new Map();
+  await Promise.all(
+    [...clips].map(async (c) => {
+      const o = await env.FILES.get(heardAt(c)).catch(() => null);
+      if (o) out.set(c.id, parse<Word[]>(await o.text(), []));
+    }),
+  );
+  return out;
+}
+
+/** The same, and those not heard yet heard now: a second or two each, on our
+ *  own machines, once. One that cannot be heard is cut by its captions. */
+export async function hearClips(
+  env: Env,
+  clips: ClipRow[],
+  token: string,
+  f: typeof fetch = fetch,
+): Promise<Heard> {
+  const out = await heardClips(env, clips);
+  const left = clips.filter((c) => !out.has(c.id));
+  const enough = Date.now() + 90_000;
+  const hear = async () => {
+    for (let c = left.shift(); c && Date.now() < enough; c = left.shift()) {
+      const words = await hearRecording(
+        env,
+        `${SITE}/clips/rec/${token}/clip/${c.id}.mp4`,
+        clipLength(c),
+        f,
+      ).catch(() => [] as Word[]);
+      if (!words.length) continue;
+      out.set(c.id, words);
+      await env.FILES.put(heardAt(c), JSON.stringify(words), {
+        httpMetadata: { contentType: "application/json" },
+      });
+    }
+  };
+  await Promise.all([hear(), hear(), hear()]);
+  return out;
+}
+
+/** A clip's sentences. */
+export const saidIn = (c: ClipRow, heard?: Heard): Sentence[] =>
+  sentencesOf(clipCues(c), heard?.get(c.id));
 
 /** Where a clip plays from and to for a run of its sentences, with a breath
  *  either side that never reaches the sentence next to it. Pure. */
@@ -255,6 +347,7 @@ const LINES = `HIS LINES
 - He reads them aloud word for word, so write the way he talks: contractions, everyday words, one thought to a sentence, sentences of different lengths. If a person would not say it to a friend across a table, do not write it.
 - The viewer has just watched the clip, so a line answers the words just heard. Never retell them, never describe the setting ("At a press conference in Ottawa, the minister said..."), never announce what comes next ("Let's look at...", "Here's...", "Now listen to..."). When the next speaker needs a name, work it into the thought.
 - A line says something the clip did not: what it leaves out, what it would mean for someone, how it fits with what another person in this said, what the record shows, what was not answered. If it only agrees with the clip or sums it up, cut it.
+- Never have him say he did something you cannot know he did: read a report, asked an office, looked for a number, watched a whole interview. Say what the source or the clip says or leaves out.
 - Judgement is his and is put as his. Say it with conviction where the facts carry it, and say exactly what is not known where they do not.
 - No hooks, no questions put to the viewer to keep them watching, no asking anyone to follow or comment, no slogans, no rhyming pairs, no "it's not X, it's Y" and no "X, not Y", no "that's the thing", no "and that matters". A question he would really put to the speaker is fine.
 - One number to a sentence, rounded as a person would say it. Say in words whose number it is.
@@ -291,10 +384,10 @@ WHAT IS SEEN WHILE HE TALKS
 ${FACTS}
 
 LENGTH
-The LENGTH line says about how long; he speaks about 150 words a minute, and each sentence has the second it starts at. When it leaves it to you, let the material decide and keep it as short as the point allows.
+The LENGTH line says about how long; he speaks about 150 words a minute, and each sentence has the second it starts at. When it leaves it to you, aim for three to five minutes in all: a longer one has to earn every extra clip.
 
 Also give:
-- title: a few plain words naming the subject, the way a person would.
+- title: a few plain words naming the subject, the way a person would search for it. No play on words, no second meaning, no comma with a twist after it.
 - point: the one thing it says, in a sentence.
 - why, for each part: a few words on why this part is here, for him to read while he checks it.
 - needs: up to three facts that would make it stronger and are not in the material, each with the web search most likely to find the original source. Empty when it has what it needs.
@@ -376,7 +469,7 @@ export const LINE_TOOL = {
 } as unknown as Tool;
 
 const lengthWords = (m: number) =>
-  m ? `about ${m} minutes, clips and lines together` : "as long as the material carries, no longer";
+  m ? `about ${m} minutes, clips and lines together` : "your choice";
 
 const TONE_WORDS: Record<Tone, string> = {
   straight: "measured and direct, no jokes, no sarcasm",
@@ -406,6 +499,7 @@ export function materialText(
   clips: ClipRow[],
   sources: Source[],
   o: { story: string; take?: string; minutes?: number; tone?: Tone },
+  heard?: Heard,
 ): string {
   return [
     o.story ? `THE STORY: ${o.story}` : "",
@@ -415,8 +509,9 @@ export function materialText(
     `THE CLIPS\n${clips
       .map((c, i) => {
         const who = speakers(c);
-        return `CLIP ${i + 1}: ${clipHeadline(c)}\n${c.day}, ${c.source_title}, ${Math.round(clipLength(c))} seconds${c.dek ? `\n${c.dek}` : ""}${who ? `\nWho speaks: ${who}` : ""}\n${sentencesOf(
-          clipCues(c),
+        return `CLIP ${i + 1}: ${clipHeadline(c)}\n${c.day}, ${c.source_title}, ${Math.round(clipLength(c))} seconds${c.dek ? `\n${c.dek}` : ""}${who ? `\nWho speaks: ${who}` : ""}\n${saidIn(
+          c,
+          heard,
         )
           .map((s, k) => `${k + 1}. (${s.t0.toFixed(0)} s) ${s.text}`)
           .join("\n")}`;
@@ -429,7 +524,12 @@ export function materialText(
 }
 
 /** The script as it stands, for it to change. */
-export function scriptText(plan: StackPlan, clips: ClipRow[], recorded: Set<string>): string {
+export function scriptText(
+  plan: StackPlan,
+  clips: ClipRow[],
+  recorded: Set<string>,
+  heard?: Heard,
+): string {
   return plan.parts
     .map((p) => {
       if (p.kind === "you")
@@ -437,7 +537,7 @@ export function scriptText(plan: StackPlan, clips: ClipRow[], recorded: Set<stri
       const n = clips.findIndex((c) => c.id === p.clip);
       const c = clips[n];
       if (!c) return `[${p.id}] a clip that is gone`;
-      const all = sentencesOf(clipCues(c));
+      const all = saidIn(c, heard);
       const at = playing(all, p.from, p.to);
       return `[${p.id}] CLIP ${n + 1}, sentences ${at ? `${at[0]} to ${at[1]}` : "all"}: ${
         at
@@ -481,6 +581,7 @@ export function readScript(
   clips: ClipRow[],
   sources: Source[],
   had: StackPart[] = [],
+  heard?: Heard,
 ): StackPart[] {
   const out: StackPart[] = [];
   const used = new Set<string>();
@@ -498,7 +599,7 @@ export function readScript(
     if (x.kind === "clip") {
       const c = clips[Number(x.clip) - 1];
       if (!c) continue;
-      const s = sentencesOf(clipCues(c));
+      const s = saidIn(c, heard);
       const [first, last] = [Number(x.first) || 1, Number(x.last) || s.length];
       const at = stretchOf(s, Math.max(1, first), Math.min(s.length, last), clipLength(c));
       if (!at || at.to - at.from < 0.8) continue;
@@ -553,9 +654,13 @@ export function checksOn(p: YouPart, heard: string): string[] {
     /[^\p{L}\p{N} ]/gu,
     "",
   );
-  for (const m of p.say.matchAll(/[“"]([^”"]{12,})[”"]/g)) {
-    const q = plain(m[1] ?? "").replace(/[^\p{L}\p{N} ]/gu, "");
-    if (!all.includes(q)) out.push(`Nobody in it says “${m[1]}” word for word.`);
+  // Paired in order, so what stands between two quotations is not one.
+  for (const m of p.say.matchAll(/“([^”]*)”|"([^"]*)"/g)) {
+    const said = (m[1] ?? m[2] ?? "").trim();
+    const q = plain(said)
+      .replace(/[^\p{L}\p{N} ]/gu, "")
+      .trim();
+    if (q.length >= 12 && !all.includes(q)) out.push(`Nobody in it says “${said}” word for word.`);
   }
   return out;
 }
@@ -584,7 +689,7 @@ export interface WriteArgs {
 }
 
 /** About what one costs, for the buttons. */
-export const WRITE_CENTS = 20;
+export const WRITE_CENTS = 25;
 export const LINE_CENTS = 5;
 
 const WRITER = { model: OPUS, price: OPUS_PRICE };
@@ -620,10 +725,12 @@ export async function writeScript(
     const clips = await clipsFor(env, plan, take || plan.title);
     if (!clips.length)
       return fail("No clip on this has its words yet. Pick another story, or add a clip first.");
+    await stage(`Listening to ${clips.length} ${clips.length === 1 ? "clip" : "clips"}`, 10);
+    const heard = await hearClips(env, clips, r.token);
     const sources = await sourcesFor(env, clips);
     let cents = 0;
     if (a.web && before?.needs.length) {
-      await stage("Looking up what was missing", 16);
+      await stage("Looking up what was missing", 22);
       const w = await lookUp(
         env,
         before.needs,
@@ -647,9 +754,9 @@ export async function writeScript(
         : "";
     const now =
       change && written
-        ? `CURRENT SCRIPT\nTitle: ${plan.title}\n${scriptText(plan, clips, recorded)}\n\nWHAT HE WANTS CHANGED: ${change}`
+        ? `CURRENT SCRIPT\nTitle: ${plan.title}\n${scriptText(plan, clips, recorded, heard)}\n\nWHAT HE WANTS CHANGED: ${change}`
         : recorded.size
-          ? `CURRENT SCRIPT\n${scriptText(plan, clips, recorded)}\n\nWHAT HE WANTS CHANGED: Write it afresh, keeping the parts marked recorded.`
+          ? `CURRENT SCRIPT\n${scriptText(plan, clips, recorded, heard)}\n\nWHAT HE WANTS CHANGED: Write it afresh, keeping the parts marked recorded.`
           : change
             ? `HE ALSO ASKS: ${change}`
             : "";
@@ -659,11 +766,11 @@ export async function writeScript(
       { ...WRITER, effort: "high" },
       WRITE_HOW,
       WRITE_TOOL,
-      `${materialText(clips, sources, { story: plan.story, ...keep })}${now ? `\n\n${now}` : ""}`,
+      `${materialText(clips, sources, { story: plan.story, ...keep }, heard)}${now ? `\n\n${now}` : ""}`,
     );
     cents += got.cents;
     await spend(env, "claude-video-script", cents).catch(() => {});
-    const parts = readScript(listAt(got.input, "parts"), clips, sources, plan.parts);
+    const parts = readScript(listAt(got.input, "parts"), clips, sources, plan.parts, heard);
     const mine = parts.filter((p) => p.kind === "you").length;
     if (!mine || mine === parts.length)
       return fail("What came back had no clips or no lines in it. Try again.");
@@ -727,7 +834,7 @@ export async function writeLine(
     { ...WRITER, effort: "medium" },
     LINE_HOW,
     LINE_TOOL,
-    `THE POINT: ${plan.note?.point ?? plan.title}\nTONE: ${TONE_WORDS[(plan.note?.tone as Tone) ?? "edge"] ?? TONE_WORDS.edge}\n\nTHE SCRIPT\n${scriptText(plan, clips, new Set())}\n\nTHE SOURCES\n${sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join("\n\n") || "None."}\n\nTHE LINE TO REWRITE: [${p.id}] ${p.say || "(nothing written yet)"}\n\nWHAT HE ASKS FOR: ${change.trim().slice(0, 600) || "Say it another way."}`,
+    `THE POINT: ${plan.note?.point ?? plan.title}\nTONE: ${TONE_WORDS[(plan.note?.tone as Tone) ?? "edge"] ?? TONE_WORDS.edge}\n\nTHE SCRIPT\n${scriptText(plan, clips, new Set(), await heardClips(env, clips))}\n\nTHE SOURCES\n${sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join("\n\n") || "None."}\n\nTHE LINE TO REWRITE: [${p.id}] ${p.say || "(nothing written yet)"}\n\nWHAT HE ASKS FOR: ${change.trim().slice(0, 600) || "Say it another way."}`,
   );
   await spend(env, "claude-video-script", got.cents).catch(() => {});
   const say = tidy(got.input.say, 1500);

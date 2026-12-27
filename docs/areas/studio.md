@@ -17,7 +17,7 @@ New entries go here, newest first: the date, what changed, where the code is, an
   reads up to 14 clips sentence by sentence, what has been looked up behind them
   and his own pieces on the subject, then gives back the point, which stretch of
   which clip plays, the order, and every line of his. It takes about two minutes
-  as a job of kind `script` and costs about 20 cents (`claude-video-script` in
+  as a job of kind `script` and costs about 25 cents (`claude-video-script` in
   clip_spend). The same writer changes the whole script when he says how, writes
   one line again (`writeLine`, waited for), and looks up what it said was missing
   and uses it (`lookUp`, through record.ts's own search and page reader).
@@ -26,6 +26,10 @@ New entries go here, newest first: the date, what changed, where the code is, an
     where a caption ends. What a line rests on is kept only when its words are in
     the source (`restsOf`). A figure nothing gives, and quoted words nobody said,
     are marked on the line (`checksOn`).
+  - The first real script stopped a clip in the middle of a sentence, since a
+    caption does not always end where a sentence does. Each clip is now listened
+    to once before it is written from (`hearClips`, kept at `clips/heard/`), and
+    a sentence starts and stops on its own words.
   - A line changed gets a new id, so what he recorded for the old words is not
     used for the new ones; Undo brings back the words and the recording.
   - The instructions name no kind of video. Aldershot found that a model told to

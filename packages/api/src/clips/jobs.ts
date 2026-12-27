@@ -95,7 +95,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   kino: 240,
   picture: 40,
   record: 150,
-  script: 100,
+  script: 150,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -123,7 +123,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   kino: "Hearing the stream",
   picture: "Making the pictures",
   record: "Reading the clip",
-  script: "Reading the clips",
+  script: "Listening to the clips",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
