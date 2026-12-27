@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T19:36:35Z",
-  "run_id": "52160749945",
+  "requested_at": "2026-12-27T19:45:31Z",
+  "run_id": "52161777461",
   "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=1c9075daf5ae8ae09bde959b4e3a22d6821fcb9d5e44bf3d65b53c142db535f8",
+  "path": "/v1/admin/clips/montage?hash=5f43c441ada24f404c60e18d5f19f5a322e08cbfa71630482ff912b76cd5d986&id=769e6eca4f486c20",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"9ab7e079e5a6e5e6\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"769e6eca4f486c20\",\n  \"line\": \"Open for 3 hours.\"\n}"
 }
