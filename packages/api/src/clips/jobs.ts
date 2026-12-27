@@ -50,7 +50,8 @@ export type JobKind =
   | "find"
   | "kino"
   | "picture"
-  | "record";
+  | "record"
+  | "script";
 
 export interface Job {
   id: string;
@@ -94,6 +95,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   kino: 240,
   picture: 40,
   record: 150,
+  script: 100,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -121,6 +123,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   kino: "Hearing the stream",
   picture: "Making the pictures",
   record: "Reading the clip",
+  script: "Reading the clips",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -346,6 +349,10 @@ async function runOne(
       const { makeRecord } = await import("./record");
       const { writer } = JSON.parse(j.args ?? "{}") as { writer?: "sonnet" | "opus" };
       return makeRecord(env, id, stage, { writer });
+    }
+    case "script": {
+      const { writeScript } = await import("./writer");
+      return writeScript(env, id, JSON.parse(j.args ?? "{}"), stage);
     }
     case "closeup": {
       // A close-up test (2026-12-16): the 9:16 crop, with and without the

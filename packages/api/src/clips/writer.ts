@@ -1,0 +1,779 @@
+// The script of a video, written whole (2026-12-26, the author: "it will
+// actually make the entire script, so it will make a video that makes sense
+// (transcribe the part of the clip to use, then write the script for me to
+// narrate or commentate)"). Claude reads every clip of a story, chooses the
+// stretch of each to play, puts them in order and writes what he says between
+// them. It is asked again to change the whole of it, one line of it, or to use
+// facts looked up on the web.
+//
+// What code holds, whatever the model says:
+//  - a stretch is named by the numbers of its first and last sentence, and the
+//    times come from the captions, so no time is ever a model's;
+//  - what a line rests on is kept only when its words are in the source named;
+//  - a figure in a line that no source or clip gives is marked for him to look
+//    at (checksOn), and so are words in quotation marks nobody in it said;
+//  - a line he has recorded keeps its recording unless the line was changed,
+//    and the parts as they were are one Undo away.
+// The instructions never name a kind of video: told to write an "essay" or a
+// "reaction", a model puts on its voice (learnt in Aldershot, src/register.ts).
+
+import type { Env } from "../env";
+import { all } from "../lib/d1";
+import { article } from "../site/content/store";
+import { type StreamFn, anthropicStream } from "../write/agent";
+import { OPUS_PRICE, readPage, webSearch } from "../write/engines";
+import { OPUS } from "../write/models";
+import { type Backing, ask, listAt, looseFigures } from "../write/points";
+import { loadStoredKey } from "../write/stored-key";
+import { clipCues, clipLength } from "./commentary";
+import { type ClipRow, clipById, clipHeadline, clipsSaying } from "./data";
+import {
+  type Look as Lookup,
+  choose,
+  claudeFind,
+  nearest,
+  plain,
+  recordOf,
+  titleOf,
+} from "./record";
+import {
+  type ClipPart,
+  LOOKS,
+  type Look,
+  MAX_STACK_PARTS,
+  type Rest,
+  type ScriptNote,
+  type StackPart,
+  type StackPlan,
+  type YouPart,
+  partId,
+  planOf,
+  stackById,
+  stackTakes,
+  writeParts,
+} from "./stack";
+import { ottawaDay, spend } from "./watch";
+
+// ---- a clip as sentences --------------------------------------------------------
+
+export interface Sentence {
+  t0: number;
+  t1: number;
+  text: string;
+}
+
+/** The captions joined into sentences. One ends only where a caption ends, so
+ *  a cut never lands inside a word; a transcript that runs on without a full
+ *  stop is broken at a pause or after about 40 words. Pure. */
+export function sentencesOf(cues: Array<{ t0: number; t1: number; text: string }>): Sentence[] {
+  const out: Sentence[] = [];
+  let cur: Sentence | null = null;
+  cues.forEach((q, i) => {
+    const text = q.text.replace(/\s+/g, " ").trim();
+    if (!text) return;
+    if (cur) {
+      cur.text += ` ${text}`;
+      cur.t1 = q.t1;
+    } else cur = { t0: q.t0, t1: q.t1, text };
+    const next = cues[i + 1];
+    const words = cur.text.split(" ").length;
+    if (
+      !next ||
+      (/[.?!…]["”’']?$/.test(text) && words >= 3) ||
+      next.t0 - q.t1 > 1.2 ||
+      words >= 40
+    ) {
+      out.push(cur);
+      cur = null;
+    }
+  });
+  return out;
+}
+
+/** Where a clip plays from and to for a run of its sentences, with a breath
+ *  either side that never reaches the sentence next to it. Pure. */
+export function stretchOf(
+  s: Sentence[],
+  first: number,
+  last: number,
+  length: number,
+): { from: number; to: number } | null {
+  const a = s[first - 1];
+  const z = s[last - 1];
+  if (!a || !z || last < first) return null;
+  const before = s[first - 2];
+  const after = s[last];
+  const two = (n: number) => Math.round(n * 100) / 100;
+  const from = first === 1 && a.t0 < 1.5 ? 0 : Math.max(0, before?.t1 ?? 0, a.t0 - 0.2);
+  const to = Math.min(length, z.t1 + 0.35, after ? Math.max(z.t1, after.t0 - 0.03) : length);
+  return { from: two(Math.min(from, a.t0)), to: two(Math.max(to, Math.min(length, z.t0 + 0.6))) };
+}
+
+/** The sentences a stretch plays: those more than half inside it. Pure. */
+export function playing(s: Sentence[], from: number, to: number): [number, number] | null {
+  const inside = s.flatMap((x, i) => {
+    const got = Math.min(x.t1, to) - Math.max(x.t0, from);
+    return got > (x.t1 - x.t0) / 2 ? [i + 1] : [];
+  });
+  const [a, z] = [inside[0], inside.at(-1)];
+  return a && z ? [a, z] : null;
+}
+
+// ---- what it is given ---------------------------------------------------------------
+
+/** A page, a looked-up fact or a piece of his, that a line may rest on. */
+export interface Source {
+  title: string;
+  url: string;
+  text: string;
+}
+
+export const MOST_CLIPS = 14;
+export const TONES = ["straight", "edge", "roast"] as const;
+export type Tone = (typeof TONES)[number];
+export const LENGTHS = [0, 2, 5, 10] as const;
+
+/** The clips to write from: those already in it, then the story's best, or
+ *  those that say what was typed. One stretch of a recording comes once. */
+export async function clipsFor(env: Env, plan: StackPlan, about = ""): Promise<ClipRow[]> {
+  const ids = [...new Set(plan.parts.flatMap((p) => (p.kind === "clip" ? [p.clip] : [])))];
+  if (plan.story)
+    for (const x of await all<{ id: string }>(
+      env.DB,
+      `SELECT id FROM clip_moments WHERE story = ? AND status = 'cut' AND clip_key IS NOT NULL
+       AND COALESCE(kind, 'clip') IN ('clip', 'exchange') ORDER BY post_score DESC, day DESC LIMIT 30`,
+      [plan.story],
+    ).catch(() => []))
+      if (!ids.includes(x.id)) ids.push(x.id);
+  if (!plan.story && about)
+    for (const id of await clipsSaying(env, about, 24)) if (!ids.includes(id)) ids.push(id);
+  const out: ClipRow[] = [];
+  for (const id of ids) {
+    if (out.length >= MOST_CLIPS) break;
+    const c = await clipById(env, id);
+    if (!c?.clip_key || !clipCues(c).length) continue;
+    const [a, z] = [c.clip_start ?? c.start_s, c.clip_end ?? c.end_s];
+    const twice = out.some((x) => {
+      const [b, y] = [x.clip_start ?? x.start_s, x.clip_end ?? x.end_s];
+      return x.source_id === c.source_id && Math.min(z, y) - Math.max(a, b) > (z - a) * 0.5;
+    });
+    if (!twice || plan.parts.some((p) => p.kind === "clip" && p.clip === id)) out.push(c);
+  }
+  return out;
+}
+
+const parse = <T>(s: string | null | undefined, d: T): T => {
+  try {
+    return s ? ((JSON.parse(s) as T) ?? d) : d;
+  } catch {
+    return d;
+  }
+};
+
+/** What has been looked up behind the clips, and what he has published on it. */
+async function sourcesFor(env: Env, clips: ClipRow[]): Promise<Source[]> {
+  const out: Source[] = [];
+  for (const c of clips) {
+    const k = (await recordOf(env, c.id).catch(() => null))?.record;
+    if (!k) continue;
+    for (const x of k.claims)
+      if (x.passages[0])
+        out.push({
+          title: x.passages[0].title,
+          url: x.passages[0].url,
+          text: `${x.says} ${x.passages.map((p) => `"${p.quote}"`).join(" ")}`,
+        });
+    for (const b of k.background)
+      out.push({
+        title: b.passage.title,
+        url: b.passage.url,
+        text: `${b.text} "${b.passage.quote}"`,
+      });
+    for (const b of k.before)
+      out.push({
+        title: b.title,
+        url: b.url,
+        text: `${b.who}, ${b.day ?? ""}: "${b.quote}" ${b.note}`,
+      });
+  }
+  const slugs = new Set(
+    clips.flatMap((c) =>
+      parse<string[]>(c.related, []).flatMap(
+        (r) => /^\/articles\/([a-z0-9-]+)$/.exec(r)?.[1] ?? [],
+      ),
+    ),
+  );
+  for (const slug of [...slugs].slice(0, 3)) {
+    const a = article(slug);
+    if (a)
+      out.push({
+        title: `His own piece: ${a.headline ?? a.title}`,
+        url: `/articles/${slug}`,
+        text: a.body.replace(/\s+/g, " ").slice(0, 1800),
+      });
+  }
+  const seen = new Set<string>();
+  return out.filter((s) => !seen.has(s.text) && seen.add(s.text)).slice(0, 40);
+}
+
+/** The pages that answer what the script said it was missing. */
+export async function lookUp(
+  env: Env,
+  needs: ScriptNote["needs"],
+  look: Lookup,
+): Promise<{ sources: Source[]; cents: number }> {
+  let cents = 0;
+  const lists = await Promise.all(
+    needs.slice(0, 3).map(async (n) => {
+      let urls: string[] = [];
+      if (look.find) {
+        const f = await look.find(n.search).catch(() => ({ urls: [] as string[], cents: 0 }));
+        cents += f.cents;
+        urls = f.urls;
+      }
+      if (!urls.length) urls = (await look.search(env, n.search).catch(() => [])).map((x) => x.url);
+      const pages = await Promise.all(
+        choose(urls, 3).map(async (url): Promise<Source[]> => {
+          const p = await look.read(env, url).catch(() => null);
+          return p
+            ? [{ title: titleOf(p.title ?? url), url: p.url, text: nearest(p.text, n.fact, 2600) }]
+            : [];
+        }),
+      );
+      return pages.flat();
+    }),
+  );
+  return { sources: lists.flat(), cents };
+}
+
+// ---- what is asked ------------------------------------------------------------------
+
+const HIM = `WHO SPEAKS
+Chris Telford, an independent Canadian commentator who does his own investigating. He puts his cards on the table: he says which side the evidence puts him on, and why. He is not a party man: he holds every party, government and person to the same test, and says so when someone he disagrees with was treated unfairly. He watches how a thing is said as well as what is said: who controls the frame, how a question was built, what the coverage leaves out. What gets him going is a public figure being let off, a number hidden in plain sight, an anchor steering a guest, a promise quietly shrunk.`;
+
+const LINES = `HIS LINES
+- He reads them aloud word for word, so write the way he talks: contractions, everyday words, one thought to a sentence, sentences of different lengths. If a person would not say it to a friend across a table, do not write it.
+- The viewer has just watched the clip, so a line answers the words just heard. Never retell them, never describe the setting ("At a press conference in Ottawa, the minister said..."), never announce what comes next ("Let's look at...", "Here's...", "Now listen to..."). When the next speaker needs a name, work it into the thought.
+- A line says something the clip did not: what it leaves out, what it would mean for someone, how it fits with what another person in this said, what the record shows, what was not answered. If it only agrees with the clip or sums it up, cut it.
+- Judgement is his and is put as his. Say it with conviction where the facts carry it, and say exactly what is not known where they do not.
+- No hooks, no questions put to the viewer to keep them watching, no asking anyone to follow or comment, no slogans, no rhyming pairs, no "it's not X, it's Y" and no "X, not Y", no "that's the thing", no "and that matters". A question he would really put to the speaker is fine.
+- One number to a sentence, rounded as a person would say it. Say in words whose number it is.
+- Aim at what people said and did, never at looks, family, health or identity. Never give someone a motive or accuse them of a crime unless a source does.
+- The transcripts are by machine: names and words can be misheard. Use the spelling in the headlines and notes, and do not build a point on a word that looks misheard.`;
+
+const FACTS = `FACTS
+- A fact, figure, date or quotation in a line comes from the clips or the numbered sources, and nowhere else. For each source a line uses, give its number and the words in it that carry the fact, copied exactly.
+- Put in quotation marks only words somebody says in the clips or a source.`;
+
+export const WRITE_HOW = `You are given clips that are already cut, as numbered sentences, and you make one video out of them: which stretch of which clip plays, in what order, and what Chris says between them. It should make sense from start to finish to someone who has never heard of the story, and leave them knowing something the clips alone would not have told them.
+
+${HIM}
+
+FIND THE POINT FIRST
+Read every clip before you choose any. Work out the one thing this video says, as a plain sentence a stranger understands. If HIS TAKE is given, that is the point: sharpen it, and tell it straight if the material does not carry it. Every clip and every line serves the point. A list of what different people said about a subject is not a video.
+
+CHOOSING WHAT PLAYS
+- A stretch is a clip's number and the numbers of its first and last sentence. Play the part that matters and stop where the point lands: usually 5 to 40 seconds, longer when an exchange earns it. The same clip may come back later for another part.
+- Leave out clips that repeat what another already showed. Using four well beats using nine.
+- Keep what the speaker meant. If they qualify a claim in the next breath, either play the qualification or have Chris say it. A question is played with enough of its answer to be fair.
+- Start with the stretch that puts the subject in front of someone who knows nothing, in the strongest words there are. Then each clip answers, deepens or contradicts what came just before it, and his line between them is what joins the two.
+- No more than two clips in a row without him, and never him twice in a row.
+
+${LINES}
+- Most lines are one to four sentences, 15 to 70 words. Vary them: a one-sentence reaction here, a longer explanation there. The line that carries the point can be longer.
+- The last line says where this leaves things: his verdict, or what is still unanswered and who could answer it. It does not sum up and does not say goodbye.
+
+WHAT IS SEEN WHILE HE TALKS
+- pause: the clip stops and he is beside it. For answering what was just said. The usual one.
+- over: his voice over other footage of the story. For background, dates and numbers.
+- full: he fills the frame. For his own view. Once or twice in a video.
+
+${FACTS}
+
+LENGTH
+The LENGTH line says about how long; he speaks about 150 words a minute, and each sentence has the second it starts at. When it leaves it to you, let the material decide and keep it as short as the point allows.
+
+Also give:
+- title: a few plain words naming the subject, the way a person would.
+- point: the one thing it says, in a sentence.
+- why, for each part: a few words on why this part is here, for him to read while he checks it.
+- needs: up to three facts that would make it stronger and are not in the material, each with the web search most likely to find the original source. Empty when it has what it needs.
+
+When there is a CURRENT SCRIPT, change what he asks for and leave the rest as it is: give a part you keep as {"kind":"same","id":...}. Parts marked recorded he has already said on camera, so keep those unless his request is about them.
+
+Call write_video once, with every part in order.`;
+
+export const LINE_HOW = `You rewrite one line of a video: what Chris Telford says at one place between clips. You are given the whole script so the line fits what plays before and after it.
+
+${HIM}
+
+${LINES}
+
+${FACTS}
+
+Do what he asks for. If he asks for nothing in particular, say it another way: a different angle on the same clip, no longer than it was. Call write_line once.`;
+
+const str = (description = "") => ({ type: "string", ...(description ? { description } : {}) });
+const RESTS = {
+  type: "array",
+  description: "The sources a line uses. Empty when it rests only on the clips.",
+  items: {
+    type: "object",
+    properties: {
+      source: { type: "integer" },
+      quote: str("The words in it that carry the fact, copied exactly."),
+    },
+    required: ["source", "quote"],
+  },
+};
+type Tool = Parameters<typeof ask>[3];
+export const WRITE_TOOL = {
+  name: "write_video",
+  description: "The whole video: every clip stretch and every line of his, in order.",
+  input_schema: {
+    type: "object",
+    properties: {
+      point: str("The one thing the video says."),
+      title: str(),
+      parts: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            kind: { type: "string", enum: ["clip", "you", "same"] },
+            id: str("For same: the id of the part kept."),
+            clip: { type: "integer", description: "For clip: its number." },
+            first: { type: "integer", description: "For clip: the first sentence that plays." },
+            last: { type: "integer", description: "For clip: the last sentence that plays." },
+            say: str("For you: what he says."),
+            look: { type: "string", enum: [...LOOKS] },
+            rests: RESTS,
+            why: str(),
+          },
+          required: ["kind"],
+        },
+      },
+      needs: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { fact: str("What is missing."), search: str("The web search for it.") },
+          required: ["fact", "search"],
+        },
+      },
+    },
+    required: ["point", "title", "parts", "needs"],
+  },
+} as unknown as Tool;
+export const LINE_TOOL = {
+  name: "write_line",
+  description: "The line, rewritten.",
+  input_schema: {
+    type: "object",
+    properties: { say: str(), rests: RESTS },
+    required: ["say", "rests"],
+  },
+} as unknown as Tool;
+
+const lengthWords = (m: number) =>
+  m ? `about ${m} minutes, clips and lines together` : "as long as the material carries, no longer";
+
+const TONE_WORDS: Record<Tone, string> = {
+  straight: "measured and direct, no jokes, no sarcasm",
+  edge: "sharp and dry, with a cutting line where it is earned, said plainly so nobody takes it for agreement; no name-calling",
+  roast:
+    "comedy: mock the dodge, the slip-up, the absurd answer; petty is allowed, every joke is plainly a joke, and the facts stay facts",
+};
+
+/** Who speaks in a clip, in order, by the first words of each turn. */
+function speakers(c: ClipRow): string {
+  const turns = parse<Array<{ name?: string; speaker?: string; role?: string; text?: string }>>(
+    c.turns,
+    [],
+  );
+  return turns
+    .slice(0, 14)
+    .map((t) => {
+      const who = [t.name || t.speaker, t.role].filter(Boolean).join(", ");
+      const first = (t.text ?? "").split(/\s+/).slice(0, 7).join(" ");
+      return who && first ? `${who} ("${first}...")` : "";
+    })
+    .filter(Boolean)
+    .join("; ");
+}
+
+export function materialText(
+  clips: ClipRow[],
+  sources: Source[],
+  o: { story: string; take?: string; minutes?: number; tone?: Tone },
+): string {
+  return [
+    o.story ? `THE STORY: ${o.story}` : "",
+    o.take ? `HIS TAKE: ${o.take}` : "",
+    `LENGTH: ${lengthWords(o.minutes ?? 0)}`,
+    `TONE: ${TONE_WORDS[o.tone ?? "edge"]}`,
+    `THE CLIPS\n${clips
+      .map((c, i) => {
+        const who = speakers(c);
+        return `CLIP ${i + 1}: ${clipHeadline(c)}\n${c.day}, ${c.source_title}, ${Math.round(clipLength(c))} seconds${c.dek ? `\n${c.dek}` : ""}${who ? `\nWho speaks: ${who}` : ""}\n${sentencesOf(
+          clipCues(c),
+        )
+          .map((s, k) => `${k + 1}. (${s.t0.toFixed(0)} s) ${s.text}`)
+          .join("\n")}`;
+      })
+      .join("\n\n")}`,
+    `THE SOURCES\n${sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join("\n\n") || "None. Use only what is said in the clips."}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** The script as it stands, for it to change. */
+export function scriptText(plan: StackPlan, clips: ClipRow[], recorded: Set<string>): string {
+  return plan.parts
+    .map((p) => {
+      if (p.kind === "you")
+        return `[${p.id}] CHRIS${recorded.has(p.id) ? " (recorded)" : ""}, ${p.look}: ${p.say || "(nothing written yet)"}`;
+      const n = clips.findIndex((c) => c.id === p.clip);
+      const c = clips[n];
+      if (!c) return `[${p.id}] a clip that is gone`;
+      const all = sentencesOf(clipCues(c));
+      const at = playing(all, p.from, p.to);
+      return `[${p.id}] CLIP ${n + 1}, sentences ${at ? `${at[0]} to ${at[1]}` : "all"}: ${
+        at
+          ? all
+              .slice(at[0] - 1, at[1])
+              .map((s) => s.text)
+              .join(" ")
+          : ""
+      }`;
+    })
+    .join("\n");
+}
+
+// ---- what comes back ------------------------------------------------------------------
+
+const tidy = (s: unknown, most: number) =>
+  String(s ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/\s+[—–]\s+/g, ", ")
+    .trim()
+    .slice(0, most);
+
+/** What a line rests on, kept when the words are in the source it names. */
+export function restsOf(raw: unknown, sources: Source[]): Rest[] {
+  const out: Rest[] = [];
+  for (const x of Array.isArray(raw) ? raw.slice(0, 5) : []) {
+    const o = (x ?? {}) as { source?: unknown; quote?: unknown };
+    const s = sources[Number(o.source) - 1];
+    const quote = tidy(String(o.quote ?? "").replace(/^["“]|["”]$/g, ""), 500);
+    if (!s || quote.length < 8 || !plain(s.text).includes(plain(quote))) continue;
+    if (!out.some((r) => r.url === s.url && r.quote === quote))
+      out.push({ quote, title: s.title.slice(0, 160), url: s.url });
+  }
+  return out;
+}
+
+/** The parts as the model gave them, checked against the clips it was shown.
+ *  Pure. */
+export function readScript(
+  raw: Array<Record<string, unknown>>,
+  clips: ClipRow[],
+  sources: Source[],
+  had: StackPart[] = [],
+): StackPart[] {
+  const out: StackPart[] = [];
+  const used = new Set<string>();
+  const add = (p: StackPart) => {
+    used.add(p.id);
+    out.push(p);
+  };
+  for (const x of raw.slice(0, MAX_STACK_PARTS)) {
+    const why = tidy(x.why, 200);
+    if (x.kind === "same") {
+      const p = had.find((q) => q.id === x.id && !used.has(q.id));
+      if (p) add(p);
+      continue;
+    }
+    if (x.kind === "clip") {
+      const c = clips[Number(x.clip) - 1];
+      if (!c) continue;
+      const s = sentencesOf(clipCues(c));
+      const [first, last] = [Number(x.first) || 1, Number(x.last) || s.length];
+      const at = stretchOf(s, Math.max(1, first), Math.min(s.length, last), clipLength(c));
+      if (!at || at.to - at.from < 0.8) continue;
+      const twin = (p: StackPart): p is ClipPart =>
+        p.kind === "clip" &&
+        p.clip === c.id &&
+        Math.abs(p.from - at.from) < 0.3 &&
+        Math.abs(p.to - at.to) < 0.3;
+      if (out.some(twin)) continue;
+      const kept = had.find((p) => twin(p) && !used.has(p.id));
+      add(kept ?? { id: partId(), kind: "clip", clip: c.id, ...at, ...(why ? { why } : {}) });
+      continue;
+    }
+    const say = tidy(x.say, 1500);
+    if (!say) continue;
+    const look: Look = LOOKS.includes(x.look as Look) ? (x.look as Look) : "pause";
+    const rests = restsOf(x.rests, sources);
+    const kept = had.find((p) => p.kind === "you" && p.say === say && !used.has(p.id));
+    const last = out.at(-1);
+    // Said straight after another line of his: one line, one recording.
+    if (!kept && last?.kind === "you" && !had.some((p) => p.id === last.id)) {
+      last.say = `${last.say} ${say}`;
+      if (rests.length) last.rests = [...(last.rests ?? []), ...rests];
+      continue;
+    }
+    add(
+      kept ?? {
+        id: partId(),
+        kind: "you",
+        say,
+        look,
+        ...(rests.length ? { rests } : {}),
+        ...(why ? { why } : {}),
+      },
+    );
+  }
+  return out;
+}
+
+/** What he should look at in a line before he says it: a figure nothing gives,
+ *  and words in quotation marks nobody said. Pure. */
+export function checksOn(p: YouPart, heard: string): string[] {
+  const rests: Backing[] = (p.rests ?? []).map((r) => ({
+    claim: r.title,
+    quote: r.quote,
+    url: r.url,
+  }));
+  const out = looseFigures(p.say, [...rests, { claim: "", quote: heard, url: "" }]).map(
+    (n) => `Nothing here gives the figure ${n}.`,
+  );
+  const all = plain(`${heard} ${rests.map((r) => r.quote).join(" ")}`).replace(
+    /[^\p{L}\p{N} ]/gu,
+    "",
+  );
+  for (const m of p.say.matchAll(/[“"]([^”"]{12,})[”"]/g)) {
+    const q = plain(m[1] ?? "").replace(/[^\p{L}\p{N} ]/gu, "");
+    if (!all.includes(q)) out.push(`Nobody in it says “${m[1]}” word for word.`);
+  }
+  return out;
+}
+
+/** Everything said in the clips of a video, for checking a line against. */
+export const heardIn = (clips: Iterable<ClipRow>): string =>
+  [...clips]
+    .map(
+      (c) =>
+        `${c.day} ${clipHeadline(c)} ${clipCues(c)
+          .map((q) => q.text)
+          .join(" ")}`,
+    )
+    .join(" ");
+
+// ---- writing it -------------------------------------------------------------------------
+
+export interface WriteArgs {
+  take?: string;
+  minutes?: number;
+  tone?: Tone;
+  /** What he wants changed. */
+  change?: string;
+  /** Look up what the last one said was missing, and use it. */
+  web?: boolean;
+}
+
+/** About what one costs, for the buttons. */
+export const WRITE_CENTS = 20;
+export const LINE_CENTS = 5;
+
+const WRITER = { model: OPUS, price: OPUS_PRICE };
+
+export async function writeScript(
+  env: Env,
+  id: string,
+  a: WriteArgs,
+  stage: (s: string, pct: number) => unknown = () => {},
+  o: { stream?: StreamFn; look?: Lookup } = {},
+): Promise<{ ok: boolean; line: string }> {
+  const r = await stackById(env, id);
+  if (!r) return { ok: false, line: "That video is gone." };
+  const plan = planOf(r);
+  const before = plan.note;
+  const take = a.take ?? before?.take ?? "";
+  const minutes = a.minutes ?? before?.minutes ?? 0;
+  const tone = a.tone ?? (TONES.find((t) => t === before?.tone) as Tone | undefined) ?? "edge";
+  const keep = { take, minutes, tone };
+  const fail = async (line: string) => {
+    await writeParts(env, id, null, {
+      ...(before ?? { point: "", needs: [], cents: 0 }),
+      ...keep,
+      error: line,
+    });
+    return { ok: false, line };
+  };
+  try {
+    await loadStoredKey(env);
+    const stream = o.stream ?? (await anthropicStream(env));
+    if (!stream) return fail("Claude is not connected. Add a key in Settings.");
+    await stage("Reading the clips", 8);
+    const clips = await clipsFor(env, plan, take || plan.title);
+    if (!clips.length)
+      return fail("No clip on this has its words yet. Pick another story, or add a clip first.");
+    const sources = await sourcesFor(env, clips);
+    let cents = 0;
+    if (a.web && before?.needs.length) {
+      await stage("Looking up what was missing", 16);
+      const w = await lookUp(
+        env,
+        before.needs,
+        o.look ?? { search: webSearch, read: readPage, find: claudeFind(stream) },
+      );
+      sources.push(...w.sources);
+      cents += w.cents;
+    }
+    // Facts a line of his already rests on stay there to be used.
+    for (const p of plan.parts)
+      if (p.kind === "you")
+        for (const x of p.rests ?? [])
+          if (!sources.some((s) => plain(s.text).includes(plain(x.quote))))
+            sources.push({ title: x.title, url: x.url, text: `"${x.quote}"` });
+    const written = plan.parts.some((p) => p.kind === "you" && p.say);
+    const recorded = new Set(stackTakes(r).map((t) => t.part));
+    const change = a.change?.trim()
+      ? a.change.trim().slice(0, 1200)
+      : a.web
+        ? "Use the new sources where they make a line stronger or more exact. Change only the lines they change."
+        : "";
+    const now =
+      change && written
+        ? `CURRENT SCRIPT\nTitle: ${plan.title}\n${scriptText(plan, clips, recorded)}\n\nWHAT HE WANTS CHANGED: ${change}`
+        : recorded.size
+          ? `CURRENT SCRIPT\n${scriptText(plan, clips, recorded)}\n\nWHAT HE WANTS CHANGED: Write it afresh, keeping the parts marked recorded.`
+          : change
+            ? `HE ALSO ASKS: ${change}`
+            : "";
+    await stage(`Writing it from ${clips.length} ${clips.length === 1 ? "clip" : "clips"}`, 28);
+    const got = await ask(
+      { env, stream, draftId: id },
+      { ...WRITER, effort: "high" },
+      WRITE_HOW,
+      WRITE_TOOL,
+      `${materialText(clips, sources, { story: plan.story, ...keep })}${now ? `\n\n${now}` : ""}`,
+    );
+    cents += got.cents;
+    await spend(env, "claude-video-script", cents).catch(() => {});
+    const parts = readScript(listAt(got.input, "parts"), clips, sources, plan.parts);
+    const mine = parts.filter((p) => p.kind === "you").length;
+    if (!mine || mine === parts.length)
+      return fail("What came back had no clips or no lines in it. Try again.");
+    const title = tidy(got.input.title, 120);
+    await writeParts(
+      env,
+      id,
+      parts,
+      {
+        ...keep,
+        point: tidy(got.input.point, 400),
+        needs: listAt(got.input, "needs")
+          .map((n) => ({ fact: tidy(n.fact, 240), search: tidy(n.search, 160) }))
+          .filter((n) => n.fact && n.search)
+          .slice(0, 3),
+        cents: Math.round(((before?.cents ?? 0) + cents) * 10) / 10,
+        on: ottawaDay(),
+      },
+      // A title he has typed himself stays.
+      !written && title && ["", plan.story, "A new video", take.slice(0, 80)].includes(plan.title)
+        ? title
+        : undefined,
+    );
+    return {
+      ok: true,
+      line: `Written: ${parts.length - mine} clips and ${mine} lines for you (${Math.round(cents)} cents).`,
+    };
+  } catch (e) {
+    return fail(`The script was not written: ${(e as Error).message.slice(0, 200)}`);
+  }
+}
+
+/** One line said another way, or as he asks. */
+export async function writeLine(
+  env: Env,
+  id: string,
+  part: string,
+  change: string,
+  o: { stream?: StreamFn } = {},
+): Promise<{ ok: boolean; line: string; part?: string }> {
+  const r = await stackById(env, id);
+  if (!r) return { ok: false, line: "That video is gone." };
+  const plan = planOf(r);
+  const p = plan.parts.find((x): x is YouPart => x.id === part && x.kind === "you");
+  if (!p) return { ok: false, line: "That line is gone." };
+  await loadStoredKey(env);
+  const stream = o.stream ?? (await anthropicStream(env));
+  if (!stream) return { ok: false, line: "Claude is not connected. Add a key in Settings." };
+  const clips: ClipRow[] = [];
+  for (const x of plan.parts)
+    if (x.kind === "clip" && !clips.some((c) => c.id === x.clip)) {
+      const c = await clipById(env, x.clip);
+      if (c) clips.push(c);
+    }
+  const sources = await sourcesFor(env, clips);
+  for (const x of p.rests ?? [])
+    if (!sources.some((s) => plain(s.text).includes(plain(x.quote))))
+      sources.push({ title: x.title, url: x.url, text: `"${x.quote}"` });
+  const got = await ask(
+    { env, stream, draftId: id },
+    { ...WRITER, effort: "medium" },
+    LINE_HOW,
+    LINE_TOOL,
+    `THE POINT: ${plan.note?.point ?? plan.title}\nTONE: ${TONE_WORDS[(plan.note?.tone as Tone) ?? "edge"] ?? TONE_WORDS.edge}\n\nTHE SCRIPT\n${scriptText(plan, clips, new Set())}\n\nTHE SOURCES\n${sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join("\n\n") || "None."}\n\nTHE LINE TO REWRITE: [${p.id}] ${p.say || "(nothing written yet)"}\n\nWHAT HE ASKS FOR: ${change.trim().slice(0, 600) || "Say it another way."}`,
+  );
+  await spend(env, "claude-video-script", got.cents).catch(() => {});
+  const say = tidy(got.input.say, 1500);
+  if (!say) return { ok: false, line: "Nothing came back. Try again." };
+  // A new id, so what he recorded for the old words is not taken for these.
+  const { rests: _old, ...rest } = p;
+  const rests = restsOf(got.input.rests, sources);
+  const made: YouPart = { ...rest, id: partId(), say, ...(rests.length ? { rests } : {}) };
+  const now = await stackById(env, id);
+  if (!now) return { ok: false, line: "That video is gone." };
+  const parts = planOf(now).parts.map((x) => (x.id === part ? made : x));
+  await writeParts(env, id, parts, {
+    ...(plan.note ?? { point: "", needs: [], cents: 0 }),
+    cents: Math.round(((plan.note?.cents ?? 0) + got.cents) * 10) / 10,
+  });
+  return { ok: true, line: "Rewritten.", part: made.id };
+}
+
+/** A video begun from a story, a subject or one clip, and handed to the
+ *  writer. */
+export async function begin(
+  env: Env,
+  o: { story?: string; clip?: string } & WriteArgs,
+): Promise<{ ok: boolean; line: string; id?: string }> {
+  const { newStack } = await import("./stack");
+  const story = (o.story ?? "").trim();
+  const about = (o.take ?? "").trim();
+  if (!story && !o.clip && !about)
+    return { ok: false, line: "Pick a story, or say what it is about." };
+  const c = o.clip ? await clipById(env, o.clip) : null;
+  const { id } = await newStack(env, {
+    title: story || (c ? clipHeadline(c) : about.slice(0, 80)),
+    story,
+    parts: c ? [{ kind: "clip", clip: c.id }] : [],
+  });
+  await queueWrite(env, id, o);
+  return { ok: true, line: "Being written.", id };
+}
+
+export async function queueWrite(env: Env, id: string, a: WriteArgs): Promise<void> {
+  const { enqueue } = await import("./jobs");
+  await enqueue(
+    env,
+    "script",
+    id,
+    a.change || a.web ? "Changing the script" : "Writing the script",
+    { page: `/admin/videos/${id}`, args: a as Record<string, unknown> },
+  );
+}

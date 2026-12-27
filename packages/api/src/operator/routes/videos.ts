@@ -13,6 +13,7 @@ import {
   startFromStory,
   undoStack,
 } from "../../clips/stack";
+import { LENGTHS, TONES, type WriteArgs, begin, queueWrite, writeLine } from "../../clips/writer";
 import { operatorApp } from "./app";
 
 const app = operatorApp();
@@ -26,6 +27,53 @@ app.post("/admin/videos/new", async (c) => {
   const story = String(b.story ?? "").trim();
   const r = story ? await startFromStory(c.env, story) : await newStack(c.env, {});
   return c.redirect(page(r.id), 303);
+});
+
+/** What he asked the writer for, from a form. */
+function asked(b: Record<string, unknown>): WriteArgs {
+  const minutes = LENGTHS.find((m) => String(m) === String(b.minutes ?? ""));
+  const tone = TONES.find((t) => t === b.tone);
+  const text = (v: unknown) =>
+    String(v ?? "")
+      .trim()
+      .slice(0, 1200);
+  return {
+    ...(b.take !== undefined ? { take: text(b.take) } : {}),
+    ...(minutes !== undefined ? { minutes } : {}),
+    ...(tone ? { tone } : {}),
+    ...(text(b.change) ? { change: text(b.change) } : {}),
+    ...(b.web ? { web: true } : {}),
+  };
+}
+
+// Claude writes a whole video (clips/writer.ts).
+app.post("/admin/videos/write", async (c) => {
+  const b = await c.req.parseBody();
+  const r = await begin(c.env, {
+    ...asked(b),
+    story: String(b.story ?? ""),
+    clip: String(b.clip ?? ""),
+  });
+  return r.id
+    ? c.redirect(page(r.id), 303)
+    : c.redirect(`/admin/videos?${say("error", r.line)}`, 303);
+});
+app.post("/admin/videos/:id{[a-f0-9]{16}}/write", async (c) => {
+  const id = c.req.param("id");
+  if (!(await stackById(c.env, id)))
+    return c.redirect(`/admin/videos?${say("error", "No such video.")}`, 303);
+  await queueWrite(c.env, id, asked(await c.req.parseBody()));
+  return c.redirect(page(id), 303);
+});
+// One line, said another way or as he asks: a few seconds, waited for.
+app.post("/admin/videos/:id{[a-f0-9]{16}}/line", async (c) => {
+  const id = c.req.param("id");
+  const b = await c.req.parseBody();
+  const r = await writeLine(c.env, id, String(b.part ?? ""), String(b.change ?? "")).catch(
+    (e: Error) => ({ ok: false, line: `That did not work: ${e.message.slice(0, 200)}`, part: "" }),
+  );
+  if (/json/.test(c.req.header("accept") ?? "")) return c.json(r, r.ok ? 200 : 400);
+  return c.redirect(page(id, r.ok ? `#p-${r.part}` : `?${say("error", r.line)}`), 303);
 });
 
 app.post("/admin/videos/:id{[a-f0-9]{16}}/title", async (c) => {
@@ -62,10 +110,7 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/part", async (c) => {
   const made = after.find((p) => !had.has(p.id));
   if (s.wrong.length) return c.redirect(page(id, `?${say("error", s.wrong.join(" "))}`), 303);
   if (act === "remove") return c.redirect(page(id), 303);
-  return c.redirect(
-    page(id, made?.kind === "you" ? `?part=${made.id}` : `#p-${made?.id ?? part}`),
-    303,
-  );
+  return c.redirect(page(id, `#p-${made?.id ?? part}`), 303);
 });
 
 app.post("/admin/videos/:id{[a-f0-9]{16}}/undo", async (c) => {
@@ -83,7 +128,7 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/take", async (c) => {
   const b = await c.req.parseBody();
   const ok = await setTake(c.env, id, String(b.part ?? ""), Number(b.from), Number(b.to));
   if (/json/.test(c.req.header("accept") ?? "")) return c.json({ ok }, ok ? 200 : 400);
-  return c.redirect(page(id, `?part=${encodeURIComponent(String(b.part ?? ""))}`), 303);
+  return c.redirect(page(id, `#p-${encodeURIComponent(String(b.part ?? ""))}`), 303);
 });
 
 app.post("/admin/videos/:id{[a-f0-9]{16}}/make", async (c) => {

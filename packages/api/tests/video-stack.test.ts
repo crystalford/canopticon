@@ -357,9 +357,20 @@ describe("a video from parts", () => {
     const r = (await stackById(env, id)) as never;
     const { clipsIn } = await import("../src/clips/stack");
     const clips = await clipsIn(env, planOf(r));
-    const html = renderVideo({ r, clips, more: [], q: "", facts: [], flash: {} });
-    expect(html).toContain("What you say here");
-    expect(html).toContain("To record");
+    const html = renderVideo({
+      r,
+      clips,
+      more: [],
+      q: "",
+      facts: new Map(),
+      heard: new Map(),
+      flash: {},
+    });
+    // The whole script on the page: the clip's words, and his lines to change.
+    expect(html).toContain("Attacks have gone up tenfold.</blockquote>");
+    expect(html).toContain("Tenfold is his number.</textarea>");
+    expect(html).toContain("0 of 2 recorded");
+    expect(html).toContain("1 line still empty");
     const rec = renderRecord({ r, clips });
     expect(rec).toContain("2 parts to record");
     expect(rec).toContain("Tenfold is his number.");
