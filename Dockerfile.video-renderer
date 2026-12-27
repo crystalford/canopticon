@@ -104,6 +104,14 @@ RUN pip3 install --break-system-packages --no-cache-dir --upgrade pip \
     whisperx==3.* \
     librosa==0.10.*
 
+# The montage's drawing and sound (2026-12-27; packages/video-renderer/src/
+# montage). numpy, scipy and Pillow are already here, from whisperx and librosa.
+# `--no-deps` so nothing moves the numpy they were installed against; the
+# headless build needs no display libraries. The import is the test.
+RUN pip3 install --break-system-packages --no-cache-dir --no-deps \
+    'opencv-python-headless==4.10.*' \
+  && python3 -c "import cv2, PIL, scipy, numpy"
+
 # Geist (2026-12-09): the face of the site, used for everything the clip
 # cutter draws over the footage (packages/video-renderer/src/clip/look.ts).
 # Vendored with its licence (SIL OFL 1.1) in packages/video-renderer/fonts.
