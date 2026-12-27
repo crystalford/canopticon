@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T18:48:29Z",
-  "run_id": "52154898425",
+  "requested_at": "2026-12-27T18:48:54Z",
+  "run_id": "52154954575",
   "method": "POST",
-  "path": "/v1/admin/clips/hide?id=4f239690aaa84efd",
+  "path": "/v1/admin/clips/hide?id=568feb42a9584149",
   "status": 200,
   "body": "{\n  \"ok\": true\n}"
 }
