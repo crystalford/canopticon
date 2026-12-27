@@ -219,7 +219,13 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
     expect(ADMIN_PLACES.filter((p) => !p.side)).toHaveLength(6);
     const labels = (g: keyof typeof TAB_GROUPS) => TAB_GROUPS[g].map((t) => t.label);
     expect(labels("stories")).toEqual(["Stories", "Coming up", "Making"]);
-    expect(labels("clips")).toEqual(["All clips", "Posting", "YouTube", "Clip sources"]);
+    expect(labels("clips")).toEqual([
+      "All clips",
+      "Make a video",
+      "Posting",
+      "YouTube",
+      "Clip sources",
+    ]);
     expect(labels("search")).toEqual(["Everything", "What was paid", "What was said"]);
     expect(labels("published")).toEqual(["Published"]);
     expect(labels("settings")).toEqual(["Add-ons", "Accounts", "Brand"]);

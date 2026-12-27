@@ -3386,6 +3386,69 @@ app.post("/clips/practice/stand-in", async (c) => {
   });
   return c.json({ ...s, seconds: secs });
 });
+// Videos put together from parts (2026-12-26, clips/stack.ts): numbers and
+// states only, since a probe's answer is public. POST /videos starts one from
+// a story or from parts in the body; /videos/stand-in gives it a clip's own
+// sound and picture as his recording and makes it, to try the whole path.
+app.get("/videos", async (c) => {
+  const S = await import("../clips/stack.ts");
+  const id = c.req.query("id");
+  if (!id) {
+    const rows = await S.stacks(c.env);
+    return c.json({
+      ok: true,
+      videos: rows.map((r) => [r.id, r.status, S.planOf(r).parts.length]),
+    });
+  }
+  const r = await S.stackById(c.env, id);
+  if (!r) return c.json({ ok: false }, 404);
+  const plan = S.planOf(r);
+  return c.json({
+    ok: true,
+    status: r.status,
+    error: r.error,
+    out: r.out_id,
+    parts: plan.parts.map((p) =>
+      p.kind === "clip" ? [p.id, "clip", p.clip, p.from, p.to] : [p.id, "you", p.look],
+    ),
+    recs: plan.recs.map((x) => [x.mime, x.seconds ?? null, !!x.heard]),
+    takes: S.stackTakes(r),
+  });
+});
+app.post("/videos", async (c) => {
+  const S = await import("../clips/stack.ts");
+  const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const story = String(b.story ?? "");
+  const id = c.req.query("id");
+  if (id) return c.json(await S.saveStack(c.env, id, b));
+  if (story && !b.parts) return c.json({ ok: true, ...(await S.startFromStory(c.env, story)) });
+  return c.json({
+    ok: true,
+    ...(await S.newStack(c.env, { title: String(b.title ?? ""), story, parts: b.parts })),
+  });
+});
+app.post("/videos/stand-in", async (c) => {
+  const S = await import("../clips/stack.ts");
+  const { clipById } = await import("../clips/data.ts");
+  const { enqueue } = await import("../clips/jobs.ts");
+  const r = await S.stackById(c.env, c.req.query("id") ?? "");
+  const rec = await clipById(c.env, c.req.query("rec") ?? "");
+  const obj = rec?.clip_key ? await c.env.FILES.get(rec.clip_key) : null;
+  if (!r || !rec || !obj) return c.json({ ok: false }, 404);
+  const key = `commentary/${r.id}/stand-in-${S.planOf(r).recs.length}.mp4`;
+  await c.env.FILES.put(key, await obj.arrayBuffer(), {
+    httpMetadata: { contentType: "video/mp4" },
+  });
+  // &voice=1: taken as sound only.
+  await S.addRecording(c.env, r, {
+    key,
+    mime: c.req.query("voice") === "1" ? "audio/mp4" : "video/mp4",
+    seconds: Math.max(3, (rec.clip_end ?? 0) - (rec.clip_start ?? 0)),
+    at: new Date().toISOString(),
+  });
+  await enqueue(c.env, "commentary", r.id, "Making the video", { page: `/admin/videos/${r.id}` });
+  return c.json({ ok: true });
+});
 app.get("/clips/package", async (c) => {
   const { commentaryById } = await import("../clips/commentary.ts");
   const r = await commentaryById(c.env, c.req.query("cid") ?? "");
