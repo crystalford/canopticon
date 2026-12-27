@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T16:36:30Z",
-  "run_id": "52138687600",
+  "requested_at": "2026-12-27T16:36:54Z",
+  "run_id": "52138734648",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=yt:21kX0QbfPVU",
+  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=yt:8MKmlEQNvdo",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"7dc6a6238de54725\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 539.98,\n      \"end_s\": 648.7,\n      \"headline\": \"Kim Campbell on Paul Martin's rivalry with Jean Chrétien\",\n      \"post_score\": 6,\n      \"error\": null,\n      \"created_at\": \"2026-12-15 02:12:49\"\n    },\n    {\n      \"id\": \"590eff0ab3294563\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 2612.58,\n      \"end_s\": 2690.6,\n      \"headline\": \"Perry Bellegarde on Paul Martin and First Nations\",\n      \"post_score\": 6,\n      \"error\": null,\n      \"created_at\": \"2026-12-15 02:12:49\"\n    }\n  ]\n}"
 }
