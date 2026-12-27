@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T20:49:26Z",
-  "run_id": "52169407481",
-  "method": "GET",
-  "path": "/v1/admin/clips/ytstatus?ids=FwV1x-okIPI,QUJnD3S2vo0",
+  "requested_at": "2026-12-27T20:49:59Z",
+  "run_id": "52169501983",
+  "method": "POST",
+  "path": "/v1/admin/montages/make?id=76a48145b8764099",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"channel1\": [\n    {\n      \"id\": \"FwV1x-okIPI\",\n      \"status\": {\n        \"uploadStatus\": \"uploaded\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false,\n        \"selfDeclaredMadeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"P0D\",\n      \"views\": \"0\"\n    },\n    {\n      \"id\": \"QUJnD3S2vo0\",\n      \"status\": {\n        \"uploadStatus\": \"uploaded\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false,\n        \"selfDeclaredMadeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"P0D\",\n      \"views\": \"0\"\n    }\n  ],\n  \"channel2\": [\n    {\n      \"id\": \"FwV1x-okIPI\",\n      \"status\": {\n        \"uploadStatus\": \"uploaded\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"P0D\",\n      \"views\": \"0\"\n    },\n    {\n      \"id\": \"QUJnD3S2vo0\",\n      \"status\": {\n        \"uploadStatus\": \"uploaded\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"P0D\",\n      \"views\": \"0\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
 }
