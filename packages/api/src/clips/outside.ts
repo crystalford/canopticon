@@ -37,7 +37,7 @@ export const captionTitle = (s: string) =>
 export async function askOutside(
   env: Env,
   id: string,
-  opts: { day?: string | undefined; link?: string | undefined } = {},
+  opts: { day?: string | undefined; link?: string | undefined; name?: string | undefined } = {},
   f: Fetch = fetch,
 ): Promise<{ ok: boolean; line: string; source?: string }> {
   const tiktok = /^tt:\d{15,20}$/.test(id);
@@ -67,16 +67,20 @@ export async function askOutside(
       title?: string;
       author_name?: string;
     } | null;
-    if (!v?.author_name || (!v.title && !tiktok))
+    // TikTok does not always answer a server. The link names the account, and
+    // the home downloader will say if the video is not there.
+    const by = opts.name?.trim() || v?.author_name || (tiktok && who !== "@_" ? who : "");
+    if (!by || (!v?.title && !tiktok))
       return {
         ok: false,
         line: `${site} did not say what that video is${res ? ` (${res.status})` : ""}. It may be private or removed.`,
       };
-    title = (
-      tiktok ? captionTitle(v.title ?? "") || `A TikTok by ${v.author_name}` : (v.title ?? "")
-    ).slice(0, 300);
+    title = (tiktok ? captionTitle(v?.title ?? "") || `A TikTok by ${by}` : (v?.title ?? "")).slice(
+      0,
+      300,
+    );
     // A channel that is watched keeps its own name and page.
-    source = channelNamed(v.author_name)?.source ?? `web:${outletOf(v.author_name)}`;
+    source = channelNamed(by)?.source ?? `web:${outletOf(by)}`;
     const day = /^\d{4}-\d{2}-\d{2}$/.test(opts.day ?? "")
       ? (opts.day as string)
       : tiktok
