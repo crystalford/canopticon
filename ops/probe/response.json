@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T03:07:53Z",
-  "run_id": "52048517876",
-  "method": "POST",
-  "path": "/v1/admin/videos/stand-in?id=33aa9e02f5414f62&rec=3fb324f8a0904280",
+  "requested_at": "2026-12-27T03:11:06Z",
+  "run_id": "52048858852",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=33aa9e02f5414f62",
   "status": 200,
-  "body": "{\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"failed\",\n  \"error\": \"the cutter answered 503: There is no Container instance available at this time.\\nThis is likely because you have reached your max concurrent instance count (set in wrangler config) or are you currently provisioning the Contain\",\n  \"out\": null,\n  \"parts\": [\n    [\n      \"aaaa1111\",\n      \"clip\",\n      \"b2d87b2ffe7d47c3\",\n      0,\n      6\n    ],\n    [\n      \"8b04883d\",\n      \"you\",\n      \"pause\"\n    ],\n    [\n      \"15b9392b\",\n      \"clip\",\n      \"b2d87b2ffe7d47c3\",\n      6,\n      14\n    ],\n    [\n      \"bbbb2222\",\n      \"you\",\n      \"pause\"\n    ]\n  ],\n  \"recs\": [\n    [\n      \"video/mp4\",\n      60.680000000000064,\n      true\n    ]\n  ],\n  \"takes\": [\n    {\n      \"part\": \"8b04883d\",\n      \"rec\": 0,\n      \"from\": 5.5,\n      \"to\": 14.14,\n      \"set\": true\n    },\n    {\n      \"part\": \"bbbb2222\",\n      \"rec\": 0,\n      \"from\": 32,\n      \"to\": 44.04,\n      \"set\": true\n    }\n  ]\n}"
 }
