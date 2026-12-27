@@ -14,7 +14,7 @@ import { type FootageHit, searchFootage, stretchFor } from "./library";
 type Fetch = typeof fetch;
 
 /** The recording a link names, as the clipper's source id: a CPAC episode
- *  (`?id=<uuid>`), a YouTube video, or a ParlVU event. Pure. */
+ *  (`?id=<uuid>`), a YouTube or TikTok video, or a ParlVU event. Pure. */
 export function linkSource(link: string): string | null {
   const s = link.trim();
   if (!s) return null;
@@ -24,6 +24,8 @@ export function linkSource(link: string): string | null {
     s,
   );
   if (yt?.[1]) return `yt:${yt[1]}`;
+  const tt = /tiktok\.com\/(?:@[\w.-]+\/video|v|embed(?:\/v2)?)\/(\d{15,20})/i.exec(s);
+  if (tt?.[1]) return `tt:${tt[1]}`;
   const pv = /(sen)?parlvu\.parl\.gc\.ca\/.*\/(\d{4,6})(?:[/?#]|$)/i.exec(s);
   if (pv?.[2]) return `${pv[1] ? "senvu" : "parlvu"}:${pv[2]}`;
   return null;
@@ -78,7 +80,7 @@ export async function findMoment(
   const quote = a.quote.trim().slice(0, 600);
   const source = linkSource(a.link ?? "");
   if (a.link?.trim() && !source)
-    return { ok: false, line: "That link is not a CPAC, YouTube or ParlVU recording." };
+    return { ok: false, line: "That link is not a CPAC, YouTube, TikTok or ParlVU recording." };
   if (!quote && !source) return { ok: false, line: "Paste the words you heard." };
   const notes: string[] = [];
   if (source) {
@@ -88,11 +90,11 @@ export async function findMoment(
       [source],
     ).catch(() => null);
     if (!row?.cues_key) {
-      if (source.startsWith("yt:")) {
-        if (!row) {
+      if (source.startsWith("yt:") || source.startsWith("tt:")) {
+        if (!row || source.startsWith("tt:")) {
           // Not from a watched channel: ask for it all the same (outside.ts).
           const { askOutside } = await import("./outside");
-          const r = await askOutside(env, source, {}, f);
+          const r = await askOutside(env, source, { link: a.link }, f);
           return {
             ok: false,
             line: r.ok

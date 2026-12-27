@@ -1,6 +1,7 @@
 // A video from a channel the clipper does not watch (2026-12-27, the author:
 // "we should find others not in our system because we have a pretty small
-// database"). He pastes a YouTube link; YouTube's own oEmbed answer names the
+// database"; TikTok too since the same day, for his answers to videos there).
+// He pastes a link; YouTube's or TikTok's own oEmbed answer names the
 // video and its channel, the home downloader fetches it, and its words go in
 // the footage library to be searched and cut by hand. It is filed under
 // `web:<channel's name>`, so the outlet is named on every cut. Nothing is
@@ -21,14 +22,33 @@ export const outletOf = (name: string) =>
     .trim()
     .slice(0, 60) || "YouTube";
 
+/** The day a TikTok video was posted: its number starts with the second it was
+ *  made. Pure. */
+export const tiktokDay = (id: string) =>
+  new Date(Number(BigInt(id) >> 32n) * 1000).toISOString().slice(0, 10);
+
+/** A TikTok caption as a title: its hashtags dropped from the end. Pure. */
+export const captionTitle = (s: string) =>
+  s
+    .replace(/(?:\s*#[\p{L}\p{N}_]+)+\s*$/u, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
 export async function askOutside(
   env: Env,
   id: string,
-  opts: { day?: string | undefined } = {},
+  opts: { day?: string | undefined; link?: string | undefined } = {},
   f: Fetch = fetch,
 ): Promise<{ ok: boolean; line: string; source?: string }> {
-  if (!/^yt:[\w-]{11}$/.test(id)) return { ok: false, line: "That is not a YouTube video." };
-  const url = `https://www.youtube.com/watch?v=${id.slice(3)}`;
+  const tiktok = /^tt:\d{15,20}$/.test(id);
+  if (!tiktok && !/^yt:[\w-]{11}$/.test(id))
+    return { ok: false, line: "That is not a YouTube or TikTok video." };
+  const site = tiktok ? "TikTok" : "YouTube";
+  // TikTok's address needs the account's name; the link has it.
+  const who = /tiktok\.com\/(@[\w.-]+)\//i.exec(opts.link ?? "")?.[1] ?? "@_";
+  const url = tiktok
+    ? `https://www.tiktok.com/${who}/video/${id.slice(3)}`
+    : `https://www.youtube.com/watch?v=${id.slice(3)}`;
   const had = await one<{ title: string; cues_key: string | null }>(
     env.DB,
     "SELECT title, cues_key FROM clip_sources WHERE id = ?",
@@ -39,23 +59,29 @@ export async function askOutside(
   let source: string | undefined;
   if (!had) {
     const res = await f(
-      `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`,
+      tiktok
+        ? `https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`
+        : `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`,
     ).catch(() => null);
     const v = (res?.ok ? await res.json().catch(() => null) : null) as {
       title?: string;
       author_name?: string;
     } | null;
-    if (!v?.title || !v.author_name)
+    if (!v?.author_name || (!v.title && !tiktok))
       return {
         ok: false,
-        line: `YouTube did not say what that video is${res ? ` (${res.status})` : ""}. It may be private or removed.`,
+        line: `${site} did not say what that video is${res ? ` (${res.status})` : ""}. It may be private or removed.`,
       };
-    title = v.title.slice(0, 300);
+    title = (
+      tiktok ? captionTitle(v.title ?? "") || `A TikTok by ${v.author_name}` : (v.title ?? "")
+    ).slice(0, 300);
     // A channel that is watched keeps its own name and page.
     source = channelNamed(v.author_name)?.source ?? `web:${outletOf(v.author_name)}`;
     const day = /^\d{4}-\d{2}-\d{2}$/.test(opts.day ?? "")
       ? (opts.day as string)
-      : new Date().toISOString().slice(0, 10);
+      : tiktok
+        ? tiktokDay(id.slice(3))
+        : new Date().toISOString().slice(0, 10);
     await run(
       env.DB,
       "INSERT OR IGNORE INTO clip_sources (id, source, title, day, page_url, note) VALUES (?, ?, ?, ?, ?, ?)",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { askOutside, hearPart, outletOf } from "../src/clips/outside";
+import { linkSource } from "../src/clips/find";
+import { askOutside, captionTitle, hearPart, outletOf, tiktokDay } from "../src/clips/outside";
 import { sourceName } from "../src/clips/watch";
 import { ASKED_BY_LINK, isYouTube, ytFrom, ytNote } from "../src/clips/ytsrc";
 
@@ -22,6 +23,39 @@ function db(row: unknown = null) {
 }
 const says = (v: unknown, status = 200) =>
   (async () => new Response(JSON.stringify(v), { status })) as unknown as typeof fetch;
+
+describe("a TikTok video, by its link (2026-12-27)", () => {
+  const link =
+    "https://www.tiktok.com/@someone.here/video/7720701650196876552?is_from_webapp=1&web_id=1";
+  it("is known by its number, whatever follows it in the link", () => {
+    expect(linkSource(link)).toBe("tt:7720701650196876552");
+    expect(linkSource("https://www.tiktok.com/@someone.here")).toBeNull();
+  });
+  it("carries the day it was posted in its number, and its caption as a title", () => {
+    expect(tiktokDay("7720701650196876552")).toBe("2026-12-18");
+    expect(captionTitle("What they said about #cdnpoli today #news #fyp")).toBe(
+      "What they said about #cdnpoli today",
+    );
+  });
+  it("is filed under the account's name with an address that opens", async () => {
+    const { env, calls } = db();
+    const r = await askOutside(
+      env,
+      "tt:7720701650196876552",
+      { link },
+      says({ title: "#news", author_name: "Someone Here" }),
+    );
+    expect(r).toMatchObject({ ok: true, source: "web:Someone Here" });
+    expect(calls[0]?.args).toEqual([
+      "tt:7720701650196876552",
+      "web:Someone Here",
+      "A TikTok by Someone Here",
+      "2026-12-18",
+      "https://www.tiktok.com/@someone.here/video/7720701650196876552",
+      ASKED_BY_LINK,
+    ]);
+  });
+});
 
 describe("a YouTube video from a channel that is not watched (2026-12-27)", () => {
   it("is filed under its channel's name and asked of the home downloader", async () => {

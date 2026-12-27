@@ -13,7 +13,10 @@ New entries go here, newest first: the date, what changed, where the code is, an
   screenshot, sharing the Stellantis montage: "tried sharing the stellantis on
   youtube got this", "Network connection lost."; `sendChunks` in
   `clips/youtube.ts`, `tests/youtube-chunks.test.ts`). The 125 MB file was sent
-  as one piece and dropped ten seconds in, twice. It is sent 16 MB at a time
+  as one piece and dropped ten seconds in, twice, each time leaving a public
+  video with no length on the channel (`POST /v1/admin/clips/youtube/broken?ids=`
+  takes such ones down and leaves any with a length alone; the author said yes to
+  removing these two). It is sent 16 MB at a time
   now; when the connection drops YouTube is asked what it has and the rest
   follows, and when only its last answer was lost the video's id is asked for
   again, so a file that arrived is never sent twice. `GET

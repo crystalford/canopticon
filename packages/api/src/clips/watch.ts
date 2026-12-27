@@ -1452,12 +1452,12 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
     await run(
       env.DB,
       `UPDATE clip_sources SET status = 'skipped', note = 'The home downloader could not fetch it: ' || COALESCE((SELECT error FROM fetch_jobs j WHERE j.source_id = clip_sources.id), '')
-       WHERE id LIKE 'yt:%' AND status = 'seen' AND id IN (SELECT source_id FROM fetch_jobs WHERE status = 'failed')`,
+       WHERE (id LIKE 'yt:%' OR id LIKE 'tt:%') AND status = 'seen' AND id IN (SELECT source_id FROM fetch_jobs WHERE status = 'failed')`,
     );
     const ready = await all<SourceRow & { token: string; seconds: number | null }>(
       env.DB,
       `SELECT s.*, j.token AS token, j.seconds AS seconds FROM clip_sources s JOIN fetch_jobs j ON j.source_id = s.id
-       WHERE s.id LIKE 'yt:%' AND s.status = 'seen' AND j.status = 'done'
+       WHERE (s.id LIKE 'yt:%' OR s.id LIKE 'tt:%') AND s.status = 'seen' AND j.status = 'done'
        ORDER BY s.note LIKE '${ASKED_BY_LINK}%' AND COALESCE(j.seconds, 0) > ${LINK_PART_S}, j.done_at LIMIT ?`,
       [opts.only ? 6 : 4],
     );
@@ -2434,6 +2434,7 @@ export async function planWorthy(
     sourceId.startsWith("nasa:") ||
     sourceId.startsWith("ussen:") ||
     sourceId.startsWith("yt:") ||
+    sourceId.startsWith("tt:") ||
     /^cpac:[0-9a-f-]{36}$/.test(sourceId)
   )
     return true;

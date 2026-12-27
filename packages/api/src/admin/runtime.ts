@@ -3829,9 +3829,9 @@ app.post("/clips/outside", async (c) => {
   for (const v of (Array.isArray(b.videos) ? b.videos : []).slice(0, 10)) {
     const id = linkSource(String(v.link ?? ""));
     lines.push(
-      id?.startsWith("yt:")
-        ? (await askOutside(c.env, id, { day: v.day })).line
-        : "Not a YouTube link.",
+      id && /^(yt|tt):/.test(id)
+        ? (await askOutside(c.env, id, { day: v.day, link: String(v.link ?? "") })).line
+        : "Not a YouTube or TikTok link.",
     );
   }
   return c.json({ ok: true, lines });
@@ -3977,6 +3977,16 @@ app.post("/clips/brake", async (c) => {
   }
   if (c.req.query("open") !== "1") return c.json({ ok: false, line: "open=1 or pause=1." });
   return c.json({ ok: true, brake: await openBrake(c.env, ch) });
+});
+
+// Take down uploads that never arrived whole (2026-12-27: two public copies of
+// one montage with no length): ?ids=. A video with any length is left alone.
+app.post("/clips/youtube/broken", async (c) => {
+  const { removeBroken, youtubeAccess } = await import("../clips/youtube.ts");
+  const a = await youtubeAccess(c.env, fetch, c.req.query("channel") === "2" ? 2 : 1);
+  if (!a.ok) return c.json({ ok: false, line: a.reason });
+  const ids = (c.req.query("ids") ?? "").split(",").filter((x) => /^[\w-]{11}$/.test(x));
+  return c.json({ ok: true, lines: await removeBroken(a.access, ids.slice(0, 5)) });
 });
 
 // Upload one clip to YouTube by hand: ?id=&channel=1|2[&form=short|video]

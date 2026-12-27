@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHUNK, sendChunks } from "../src/clips/youtube";
+import { CHUNK, removeBroken, sendChunks } from "../src/clips/youtube";
 
 const SIZE = CHUNK * 2 + 1000;
 const env = {
@@ -72,5 +72,32 @@ describe("a long video goes to YouTube in pieces (2026-12-27)", () => {
     const no = side([() => new Response("no", { status: 403 })]);
     expect((await sendChunks(env, "k", SIZE, "https://y", no.f, quick)).status).toBe(403);
     expect(no.asked).toHaveLength(1);
+  });
+});
+
+describe("uploads that never arrived whole", () => {
+  it("are taken down, and anything with a length is left alone", async () => {
+    const deleted: string[] = [];
+    const f = (async (u: string, i: RequestInit = {}) => {
+      const id = /id=([^&]+)/.exec(u)?.[1] ?? "";
+      if (i.method === "DELETE") {
+        deleted.push(id);
+        return new Response(null, { status: 204 });
+      }
+      const whole = id.startsWith("whole");
+      return Response.json({
+        items: [
+          {
+            status: { uploadStatus: whole ? "processed" : "uploaded" },
+            contentDetails: { duration: whole ? "PT4M57S" : "P0D" },
+          },
+        ],
+      });
+    }) as unknown as typeof fetch;
+    expect(await removeBroken("t", ["broken00001", "whole000001"], f)).toEqual([
+      "broken00001: taken down",
+      "whole000001: left alone, it has a length",
+    ]);
+    expect(deleted).toEqual(["broken00001"]);
   });
 });
