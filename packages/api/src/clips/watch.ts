@@ -4634,12 +4634,20 @@ export async function video(
   // The container drops now and then ("Container suddenly disconnected, try
   // again", seen on the editor's first run); every call here is safe to
   // repeat, so a server error is tried once more after a pause.
-  const t0 = Date.now();
+  let t0 = Date.now();
   const timed = async (r: Response) => {
     await spend(env, "container", containerCents((Date.now() - t0) / 1000)).catch(() => {});
     return r;
   };
-  const res = await once();
+  let res = await once();
+  // "There is no Container instance available at this time": it is starting,
+  // or has just been replaced by a new version, which takes a minute or two.
+  for (let k = 0; k < 6 && res.status === 503; k++) {
+    await res.body?.cancel().catch(() => {});
+    await new Promise((r) => setTimeout(r, VIDEO_RETRY_MS * (k + 1) * 2));
+    t0 = Date.now();
+    res = await once();
+  }
   if (res.status < 500) return timed(res);
   await res.body?.cancel().catch(() => {});
   await new Promise((r) => setTimeout(r, VIDEO_RETRY_MS));
