@@ -3427,6 +3427,10 @@ app.post("/videos", async (c) => {
     ...(await S.newStack(c.env, { title: String(b.title ?? ""), story, parts: b.parts })),
   });
 });
+app.post("/videos/delete", async (c) => {
+  const { removeStack } = await import("../clips/stack.ts");
+  return c.json(await removeStack(c.env, c.req.query("id") ?? ""));
+});
 app.post("/videos/stand-in", async (c) => {
   const S = await import("../clips/stack.ts");
   const { clipById } = await import("../clips/data.ts");
@@ -3498,7 +3502,8 @@ app.get("/clips/frames", async (c) => {
       bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
     frames.push({ at, jpg: btoa(bin) });
   }
-  return c.json({ ok: true, url, frames });
+  // Not the address: a probe's answer is public, and it is unlisted.
+  return c.json({ ok: true, frames });
 });
 // Undo a stand-in test: its video dismissed, the commentary back to its notes.
 app.post("/clips/commentary/reset", async (c) => {

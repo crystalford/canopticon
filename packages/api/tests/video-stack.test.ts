@@ -15,6 +15,7 @@ import {
   newStack,
   planOf,
   recordingAt,
+  removeStack,
   renderParts,
   saveStack,
   stackById,
@@ -78,6 +79,7 @@ beforeEach(() => {
     FILES: {
       get: async (k: string) => (files.has(k) ? { text: async () => files.get(k) } : null),
       put: async (k: string, v: string) => void files.set(k, String(v)),
+      delete: async () => {},
       createMultipartUpload: async () => ({ uploadId: "u1" }),
       resumeMultipartUpload: () => ({
         uploadPart: async (n: number) => ({ partNumber: n, etag: `e${n}` }),
@@ -131,6 +133,30 @@ describe("a video from parts", () => {
     expect(await recordingAt(env, r?.token ?? "", 2)).toBeNull();
     await saveStack(env, id, { parts: [] });
     expect(planOf((await stackById(env, id)) as never).recs).toHaveLength(2);
+  });
+
+  it("is deleted with its recordings, and what was made from it unless that is out", async () => {
+    for (const out of [0, 1]) {
+      const { id } = await newStack(env, { title: "T", parts: [{ kind: "clip", clip: A }] });
+      const made = String(out).repeat(16);
+      await env.DB.prepare(
+        "INSERT INTO clip_moments (id, source_id, day, start_s, end_s, text, score, reasons, related, around, status, public, kind) VALUES (?, 's1', '2026-12-15', 0, 0, 't', 0, '[]', '[]', '[]', 'cut', ?, 'essay')",
+      )
+        .bind(made, out)
+        .run();
+      await env.DB.prepare("UPDATE clip_commentaries SET out_id = ?, status = 'done' WHERE id = ?")
+        .bind(made, id)
+        .run();
+      expect((await removeStack(env, id)).ok).toBe(true);
+      expect(await stackById(env, id)).toBeNull();
+      const left = await env.DB.prepare("SELECT id FROM clip_moments WHERE id = ?")
+        .bind(made)
+        .all();
+      expect(left.results).toHaveLength(out);
+    }
+    // The clips it used are still there.
+    const all = await env.DB.prepare("SELECT id FROM clip_moments WHERE id = ?").bind(A).all();
+    expect(all.results).toHaveLength(1);
   });
 
   it("moves, adds, saves and removes one part", () => {

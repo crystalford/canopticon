@@ -199,7 +199,7 @@ export function renderVideo(a: {
 <form method="post" action="/op/admin/videos/${r.id}/title" class="vm-title" data-auto><label class="vh" for="vm-t">Title</label><input id="vm-t" name="title" value="${esc(plan.title)}" maxlength="120"><noscript><button class="btn sm" type="submit">Save</button></noscript></form>
 <p class="adm-k">${esc(standing(r))}${plan.parts.length ? `. About ${mmss(seconds)}` : ""}</p></div>
 <div class="vm-ha">${recordable ? `<a class="btn" href="${here}/record">Record</a>` : ""}<form method="post" action="/op/admin/videos/${r.id}/make"><button type="submit" class="btn primary"${busy || !plan.parts.length ? " disabled" : ""}>${busy ? "Being made" : r.out_id ? "Make it again" : "Make the video"}</button></form></div></header>`;
-  const body = `${head}${studioFlash(a.flash)}${result}<div class="vm${a.part && picked ? " one" : ""}">${list}${middle ? `<section class="vm-mid" aria-label="The part you picked"><p class="vm-back"><a href="${here}#p-${picked?.id}">The whole video</a></p>${middle}</section>` : ""}${more}</div>${SCRIPT}`;
+  const body = `${head}${studioFlash(a.flash)}${result}<div class="vm${a.part && picked ? " one" : ""}">${list}${middle ? `<section class="vm-mid" aria-label="The part you picked"><p class="vm-back"><a href="${here}#p-${picked?.id}">The whole video</a></p>${middle}</section>` : ""}${more}</div><details class="vm-del"><summary>Delete this video</summary><p class="adm-k">Its order, your lines and your recordings go for good. The clips themselves stay.</p><form method="post" action="/op/admin/videos/${r.id}/delete"><button type="submit" class="btn">Delete it for good</button></form></details>${SCRIPT}`;
   return page(plan.title, here, adminFrame("clips", body));
 }
 

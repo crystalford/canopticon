@@ -6,6 +6,7 @@ import {
   finishStackFile,
   newStack,
   planOf,
+  removeStack,
   saveStack,
   stackById,
   startFromStory,
@@ -74,6 +75,14 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/make", async (c) => {
     page(id, `?${say("done", "Making it now, a few minutes. You can leave this page.")}#video`),
     303,
   );
+});
+
+app.post("/admin/videos/:id{[a-f0-9]{16}}/delete", async (c) => {
+  const id = c.req.param("id");
+  const r = await removeStack(c.env, id);
+  return r.ok
+    ? c.redirect(`/admin/videos?${say("done", r.line)}`, 303)
+    : c.redirect(page(id, `?${say("error", r.line)}`), 303);
 });
 
 app.post("/admin/videos/:id{[a-f0-9]{16}}/finish", async (c) => {
