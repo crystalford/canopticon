@@ -263,11 +263,46 @@ app.get("/admin/videos", async (c) => {
   return html(
     renderVideos({
       rows: await stacks(c.env),
+      montages: await (await import("../clips/montage-make")).montages(c.env),
       stories: await storiesToMake(c.env),
       desk: await (await import("../clips/stack-mcp")).deskAddress(c.env),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
+});
+// The Montage maker (clips/montage-make.ts).
+app.get("/admin/montages/:id{[a-f0-9]{16}}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const M = await import("../clips/montage-make");
+  const r = await M.montageById(c.env, c.req.param("id"));
+  if (!r) return c.redirect("/admin/videos?error=No%20such%20montage.", 302);
+  const plan = M.planOf(r);
+  const q = (c.req.query("q") ?? "").trim().slice(0, 80);
+  const { searchFootage } = await import("../clips/library");
+  const { jobFor, jobsNow } = await import("../clips/jobs");
+  const { renderMontage } = await import("./pages/montage-make");
+  return html(
+    renderMontage({
+      r,
+      plan,
+      ...(await M.drawnFiles(c.env, r, plan)),
+      known: await M.recordings(
+        c.env,
+        plan.shots.map((s) => s.src),
+      ),
+      q,
+      after: c.req.query("after"),
+      hits: q ? await searchFootage(c.env, q, 30).catch(() => []) : [],
+      job: jobFor(await jobsNow(c.env), r.id) ?? null,
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+app.get("/admin/montages/:id{[a-f0-9]{16}}/:shot{s[a-z0-9]+}.jpg", async (c) => {
+  if (!signedIn(c)) return c.notFound();
+  const { picKey } = await import("../clips/montage-make");
+  const key = picKey(c.req.param("id"), c.req.param("shot"));
+  return fromR2(c.env.FILES, key, undefined, "image/jpeg");
 });
 app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
@@ -2178,6 +2213,15 @@ app.get("/clips/rec/:token/clip/:file", async (c) => {
     return c.notFound();
   const row = await clipById(c.env, m[1] ?? "");
   const key = m[2] ? row?.vertical_key : row?.clip_key;
+  if (!key) return c.notFound();
+  return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
+});
+// One drawn shot of a montage, for the join and for its page
+// (clips/montage-make.ts).
+app.get("/clips/mt/:token/:file", async (c) => {
+  const m = /^([a-f0-9]{24})\.mp4$/.exec(c.req.param("file"));
+  const { shotFile } = await import("../clips/montage-make");
+  const key = m?.[1] ? await shotFile(c.env, c.req.param("token"), m[1]) : null;
   if (!key) return c.notFound();
   return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
 });

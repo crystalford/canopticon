@@ -51,7 +51,8 @@ export type JobKind =
   | "kino"
   | "picture"
   | "record"
-  | "script";
+  | "script"
+  | "montage";
 
 export interface Job {
   id: string;
@@ -96,6 +97,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   picture: 40,
   record: 150,
   script: 150,
+  montage: 900,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -124,6 +126,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   picture: "Making the pictures",
   record: "Reading the clip",
   script: "Listening to the clips",
+  montage: "Listening to the shots",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -245,20 +248,27 @@ export async function runJobs(
     while (Date.now() - t0 < budgetMs) {
       const j = await one<Job>(
         env.DB,
-        "SELECT * FROM admin_jobs WHERE status = 'queued' ORDER BY kind = 'record', created_at LIMIT 1",
+        "SELECT * FROM admin_jobs WHERE status = 'queued' ORDER BY kind IN ('record', 'montage'), created_at LIMIT 1",
       );
       if (!j) break;
       const got = await run(
         env.DB,
-        "UPDATE admin_jobs SET status = 'running', started_at = CURRENT_TIMESTAMP, stage = ?, pct = 3 WHERE id = ? AND status = 'queued'",
-        [FIRST_STAGE[j.kind] ?? "Working", j.id],
+        "UPDATE admin_jobs SET status = 'running', started_at = CURRENT_TIMESTAMP, stage = ?, pct = MAX(pct, 3) WHERE id = ? AND status = 'queued'",
+        [j.stage ?? FIRST_STAGE[j.kind] ?? "Working", j.id],
       );
       if (!((got as { meta?: { changes?: number } }).meta?.changes ?? 0)) continue;
-      const r = await runOne(env, j, stageFor(env, j.id), f).catch((e: Error) => ({
-        ok: false,
-        line: e.message,
-        id: undefined,
-      }));
+      const r = await runOne(env, j, stageFor(env, j.id), f).catch(
+        (e: Error): Awaited<ReturnType<typeof runOne>> => ({
+          ok: false,
+          line: e.message,
+        }),
+      );
+      if (r.more) {
+        // Long work goes back in the line and carries on in the next run.
+        await run(env.DB, "UPDATE admin_jobs SET status = 'queued' WHERE id = ?", [j.id]);
+        lines.push(`${j.label}: ${r.line}`);
+        break;
+      }
       if (r.ok && r.id) await forStory(env, j, r.id).catch(() => null);
       await run(
         env.DB,
@@ -321,7 +331,7 @@ async function runOne(
   j: Job,
   stage: Stage,
   f: Fetch,
-): Promise<{ ok: boolean; line: string; id?: string | undefined }> {
+): Promise<{ ok: boolean; line: string; id?: string | undefined; more?: boolean }> {
   const id = j.target ?? "";
   switch (j.kind) {
     case "cut": {
@@ -349,6 +359,12 @@ async function runOne(
       const { makeRecord } = await import("./record");
       const { writer } = JSON.parse(j.args ?? "{}") as { writer?: "sonnet" | "opus" };
       return makeRecord(env, id, stage, { writer });
+    }
+    case "montage": {
+      // Drawn a shot at a time, over as many runs as it takes.
+      const { makeMontage } = await import("./montage-make");
+      const m = await makeMontage(env, id, stage, f);
+      return { ok: m.ok, line: m.line, ...(m.more ? { more: true } : {}) };
     }
     case "script": {
       const { writeScript } = await import("./writer");

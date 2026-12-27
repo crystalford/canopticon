@@ -16,6 +16,7 @@ import {
 } from "../../clips/commentary";
 import { type ClipRow, clipHeadline } from "../../clips/data";
 import { type Job, barShare, jobView } from "../../clips/jobs";
+import type { MontageRow } from "../../clips/montage-make";
 import {
   type ClipPart,
   type Look,
@@ -43,6 +44,7 @@ import {
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipsTabs } from "./clips-tabs";
+import { montageList } from "./montage-make";
 import { studioFlash, studioResult } from "./studio";
 
 type Flash = { error?: string | undefined; done?: string | undefined };
@@ -109,6 +111,7 @@ function working(j: Job | null | undefined, id: string, note: string): string {
 
 export function renderVideos(a: {
   rows: CommentaryRow[];
+  montages?: MontageRow[];
   stories: Array<{ story: string; n: number; clip?: string | null }>;
   /** The private address Claude edits through, when it is on. */
   desk?: string | null;
@@ -135,6 +138,7 @@ export function renderVideos(a: {
 <fieldset><legend>How it sounds</legend><div class="vn-os">${TONES.map((t) => choice("tone", t, TONE_NAMES[t], t === "edge")).join("")}</div></fieldset></div>
 <div class="vn-go"><button type="submit" class="btn primary big">Write the video</button><span class="adm-k">Takes about two minutes and uses ${cents(WRITE_CENTS)} of your Claude credit.</span></div></form></section>
 ${list ? `<section class="adm-card up"><h2 class="sec-h">Your videos <span class="sec-m">${a.rows.length}</span></h2><ul class="vm-cards">${list}</ul></section>` : ""}
+${montageList(a.montages ?? [])}
 <section class="adm-card up" id="claude"><h2 class="sec-h">Write it in a chat with Claude</h2>${
     a.desk
       ? `<p class="adm-k">Claude is able to find clips, put a video in order and write your lines. It can't post or publish anything. Anyone with this address can do the same, so keep it to yourself.</p><label class="vh" for="vm-desk">Private address</label><input id="vm-desk" class="st-input" readonly value="${esc(a.desk)}" onfocus="this.select()"><ol class="vm-steps"><li>Copy the address above.</li><li>In Claude, open Settings, then Connectors, and choose to add a custom connector.</li><li>Name it Canopticon videos, paste the address, and add it.</li><li>In a chat, switch the connector on and ask, for example, “Start a video from the cyberattack story.”</li></ol><form method="post" action="/op/admin/videos/desk/off"><button type="submit" class="btn">Turn it off</button></form>`

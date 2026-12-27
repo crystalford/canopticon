@@ -26,10 +26,20 @@
 // The Worker writes the MP4 to R2 from the response body. No long-lived
 // R2 credentials inside the Container.
 
+import { createReadStream } from "node:fs";
 import { SegmentSchema } from "@canopticon/shared/video/segment-schema";
-import Fastify from "fastify";
+import Fastify, { type FastifyReply } from "fastify";
 import { cutCommentary, validCommentary } from "./clip/commentary.js";
 import { cutAudio, cutClip, cutMulti, grabFrame, validClip, validMulti } from "./clip/cut.js";
+import {
+  type Made,
+  drawShot,
+  joinShots,
+  lookAt,
+  montageReady,
+  validJoin,
+  validShot,
+} from "./clip/montage.js";
 import { estimateContainerCostCents } from "./cost/meter.js";
 import { renderSegment } from "./render/orchestrator.js";
 import { transcribeVideoUrl } from "./sourcing/transcribe-video.js";
@@ -199,6 +209,52 @@ app.post("/frame", async (req, reply) => {
   }
   reply.code(200).header("content-type", "image/jpeg");
   return r.jpg;
+});
+
+// A montage: a look at a stretch, one shot drawn, the shots joined
+// (clip/montage.ts). The films are sent from disk, never held whole.
+app.post("/montage/look", async (req, reply) => {
+  const r = await lookAt(req.body);
+  if (!r.ok) reply.code(r.bad ? 400 : 500);
+  return r;
+});
+
+app.get("/montage/ready", async () => ({ ok: true, line: await montageReady() }));
+
+const film = (reply: FastifyReply, r: Made | { ok: false; error: string }) => {
+  if (!r.ok) {
+    reply.code(500);
+    return { ok: false, error: r.error };
+  }
+  const file = createReadStream(r.path);
+  file.on("close", () => void r.done());
+  reply
+    .code(200)
+    .header("content-type", "video/mp4")
+    .header("content-length", String(r.bytes))
+    .header("x-bytes", String(r.bytes))
+    .header("x-walltime-ms", String(r.ms))
+    .header("x-est-cost-cents", estimateContainerCostCents(r.ms).toFixed(4));
+  return reply.send(file);
+};
+
+app.post("/montage/shot", async (req, reply) => {
+  const parsed = validShot(req.body);
+  if (typeof parsed === "string") {
+    reply.code(400);
+    return { ok: false, error: parsed };
+  }
+  return film(reply, await drawShot(parsed));
+});
+
+app.post("/montage/join", async (req, reply) => {
+  const parsed = validJoin(req.body);
+  if (typeof parsed === "string") {
+    reply.code(400);
+    return { ok: false, error: parsed };
+  }
+  req.log.info({ shots: parsed.shots.length }, "montage join");
+  return film(reply, await joinShots(parsed));
 });
 
 app.setErrorHandler((err: Error, _req, reply) => {

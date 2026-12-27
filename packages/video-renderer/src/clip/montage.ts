@@ -1,0 +1,433 @@
+// A montage (2026-12-27, the author: "put these features in canopticon so that
+// canopticon can do these edits"): short turns from many recordings, cut
+// straight from the recordings, one file a shot, then joined with their sound
+// and music. Changing one shot draws that shot again and nothing else.
+//
+//   POST /montage/look  what a stretch looks like: where the camera changes,
+//                       and a still from each camera's stretch
+//   POST /montage/shot  one shot, drawn (montage/draw.py)
+//   POST /montage/join  the shots joined, voices levelled, music under them
+//                       (montage/sound.py)
+//
+// The drawing is Python because the frames are: OpenCV crops and pushes in
+// below a whole pixel, which ffmpeg's own zoom cannot do without a shake.
+
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createWriteStream, existsSync } from "node:fs";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { fileURLToPath } from "node:url";
+import { run, runStderr } from "./cut.js";
+
+export const MAX_SHOT_S = 60;
+export const MAX_SHOTS = 160;
+export const FPS = 30;
+/** The last picture stays and fades this long, in frames. */
+export const TAIL_FRAMES = 57;
+/** Stretches kept between calls, so the tall shot does not fetch again what
+ *  the wide one has just fetched. */
+const KEPT = join(tmpdir(), "montage-kept");
+const KEEP_MIN = 25;
+
+const https = (u: unknown): u is string => typeof u === "string" && /^https:\/\//.test(u);
+const num = (x: unknown, lo: number, hi: number, or: number) => {
+  const n = Number(x);
+  return x !== null && x !== undefined && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : or;
+};
+const words = (x: unknown, n: number) => (typeof x === "string" ? x.trim().slice(0, n) : "");
+const list = (x: unknown) => (Array.isArray(x) ? (x as Array<Record<string, unknown>>) : []);
+
+export interface Frame {
+  /** The share of the picture used, so a news channel's banner is left out. */
+  x?: [number, number];
+  y?: [number, number];
+  /** Where the speaker stands, across and up and down. */
+  cx?: number;
+  cy?: number;
+  z?: number;
+  /** The whole width on a tall frame (two people in one picture). */
+  whole?: boolean;
+}
+
+export interface ShotRequest {
+  url: string;
+  from: number;
+  to: number;
+  layout: "wide" | "vertical";
+  frames: number;
+  tail: number;
+  first?: boolean;
+  join?: boolean;
+  frame: Frame;
+  reframes: Array<Frame & { t: number }>;
+  date: string;
+  line?: { at: number[]; from: number; to: number };
+  track?: {
+    ask: string;
+    now?: { value: string; label: string };
+    pops: Array<{ t: number; value: string; label: string }>;
+  };
+  caps: Array<{ t: number; text: string }>;
+  who: Array<{ t: number; name: string; role: string }>;
+  card?: { big: string; small: string };
+  look?: { accent?: number[]; ground?: number[]; font?: string };
+}
+
+const share = (x: unknown): [number, number] | undefined => {
+  if (!Array.isArray(x)) return undefined;
+  const a = num(x[0], 0, 0.95, 0);
+  const b = num(x[1], 0.05, 1, 1);
+  return b - a >= 0.05 ? [a, b] : undefined;
+};
+
+export function validFrame(raw: unknown): Frame {
+  const f = (raw ?? {}) as Record<string, unknown>;
+  const x = share(f.x);
+  const y = share(f.y);
+  return {
+    ...(x ? { x } : {}),
+    ...(y ? { y } : {}),
+    cx: num(f.cx, 0, 1, 0.5),
+    cy: num(f.cy, 0, 1, 0.4),
+    z: num(f.z, 1, 3, 1),
+    whole: f.whole === true,
+  };
+}
+
+const colour = (x: unknown) =>
+  Array.isArray(x) && x.length === 3 && x.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)
+    ? (x as number[])
+    : undefined;
+
+export function validShot(body: unknown): ShotRequest | string {
+  const b = (body ?? {}) as Record<string, unknown>;
+  if (!https(b.url)) return "url must be https";
+  const from = Number(b.from);
+  const to = Number(b.to);
+  if (!(from >= 0) || !(to >= from + 0.4)) return "a shot runs from its start to its end";
+  if (to - from > MAX_SHOT_S) return `a shot is ${MAX_SHOT_S} seconds at most`;
+  const s = to - from;
+  const at = (x: Record<string, unknown>) => num(x.t, 0, s, 0);
+  const line = b.line as Record<string, unknown> | undefined;
+  const track = b.track as Record<string, unknown> | undefined;
+  const now = track?.now as Record<string, unknown> | undefined;
+  const card = b.card as Record<string, unknown> | undefined;
+  const look = b.look as Record<string, unknown> | undefined;
+  const accent = colour(look?.accent);
+  const ground = colour(look?.ground);
+  return {
+    url: b.url,
+    from,
+    to,
+    layout: b.layout === "vertical" ? "vertical" : "wide",
+    frames: Math.round(s * FPS),
+    tail: b.last === true ? TAIL_FRAMES : 0,
+    ...(b.first === true ? { first: true } : {}),
+    ...(b.join === true ? { join: true } : {}),
+    frame: validFrame(b.frame),
+    reframes: list(b.reframes)
+      .slice(0, 12)
+      .map((r) => ({ t: at(r), ...validFrame(r) })),
+    date: words(b.date, 40),
+    ...(line && Array.isArray(line.at) && line.at.length > 1
+      ? {
+          line: {
+            at: line.at.slice(0, 40).map((x) => num(x, 0, 1, 0)),
+            from: num(line.from, 0, 1, 0),
+            to: num(line.to, 0, 1, 0),
+          },
+        }
+      : {}),
+    ...(track && words(track.ask, 60)
+      ? {
+          track: {
+            ask: words(track.ask, 60),
+            ...(now && words(now.value, 24)
+              ? { now: { value: words(now.value, 24), label: words(now.label, 80) } }
+              : {}),
+            pops: list(track.pops)
+              .filter((p) => words(p.value, 24))
+              .slice(0, 6)
+              .map((p) => ({ t: at(p), value: words(p.value, 24), label: words(p.label, 80) })),
+          },
+        }
+      : {}),
+    caps: list(b.caps)
+      .slice(0, 40)
+      .map((c) => ({ t: at(c), text: words(c.text, 220) })),
+    who: list(b.who)
+      .filter((w) => words(w.name, 80))
+      .slice(0, 8)
+      .map((w) => ({ t: at(w), name: words(w.name, 80), role: words(w.role, 120) })),
+    ...(card && words(card.big, 60)
+      ? { card: { big: words(card.big, 60), small: words(card.small, 200) } }
+      : {}),
+    ...(look
+      ? {
+          look: {
+            ...(accent ? { accent } : {}),
+            ...(ground ? { ground } : {}),
+            ...(look.font === "geist" ? { font: "geist" } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+export interface JoinRequest {
+  shots: Array<{
+    url: string;
+    frames: number;
+    tail: number;
+    card?: boolean;
+    join?: boolean;
+    chapter?: boolean;
+    pops?: number[];
+    alone?: number;
+  }>;
+  music: string;
+}
+
+export function validJoin(body: unknown): JoinRequest | string {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const shots = list(b.shots);
+  if (!shots.length || shots.length > MAX_SHOTS) return `a montage has 1 to ${MAX_SHOTS} shots`;
+  if (!shots.every((s) => https(s.url))) return "a shot's url must be https";
+  return {
+    music: ["steady", "urgent", "calm", "none"].includes(String(b.music))
+      ? String(b.music)
+      : "steady",
+    shots: shots.map((s) => ({
+      url: s.url as string,
+      frames: Math.round(num(s.frames, 1, MAX_SHOT_S * FPS, 1)),
+      tail: Math.round(num(s.tail, 0, 300, 0)),
+      ...(s.card === true ? { card: true } : {}),
+      ...(s.join === true ? { join: true } : {}),
+      ...(s.chapter === true ? { chapter: true } : {}),
+      ...(Array.isArray(s.pops)
+        ? { pops: s.pops.slice(0, 6).map((p) => num(p, 0, MAX_SHOT_S, 0)) }
+        : {}),
+      ...(typeof s.alone === "number" ? { alone: num(s.alone, 0, MAX_SHOT_S, 0) } : {}),
+    })),
+  };
+}
+
+/** The two programs, in the source beside dist (tsc copies only TypeScript). */
+const program = (name: string) =>
+  fileURLToPath(new URL(`../../src/montage/${name}.py`, import.meta.url));
+
+const python = (name: string, args: string[]) => run("python3", [program(name), ...args]);
+
+/** Files kept from earlier calls, cleared once nothing has read them lately. */
+async function tidy(): Promise<void> {
+  await mkdir(KEPT, { recursive: true });
+  for (const f of await readdir(KEPT)) {
+    const s = await stat(join(KEPT, f)).catch(() => null);
+    if (s && Date.now() - s.mtimeMs > KEEP_MIN * 60_000)
+      await rm(join(KEPT, f), { force: true }).catch(() => {});
+  }
+}
+
+const making = new Map<string, Promise<string>>();
+
+/** A file made once and kept: a second call for the same one waits for the
+ *  first, and a half-written file never has the finished name. */
+async function kept(
+  key: string,
+  ext: string,
+  make: (out: string) => Promise<string | null>,
+): Promise<string> {
+  const name = `${createHash("sha256").update(key).digest("hex").slice(0, 24)}.${ext}`;
+  const path = join(KEPT, name);
+  await tidy();
+  if (existsSync(path)) {
+    await utimes(path, new Date(), new Date()).catch(() => {});
+    return path;
+  }
+  const had = making.get(name);
+  if (had) return had;
+  const job = (async () => {
+    const part = join(KEPT, `part-${name}`);
+    const err = await make(part);
+    if (err) throw new Error(err);
+    await rename(part, path);
+    return path;
+  })().finally(() => making.delete(name));
+  making.set(name, job);
+  return job;
+}
+
+/** The stretch itself, near lossless, a little past its end. */
+const segment = (url: string, from: number, to: number) =>
+  kept(`${url.split("?")[0]}|${from.toFixed(3)}|${to.toFixed(3)}`, "mkv", (out) =>
+    run("ffmpeg", [
+      ...["-hide_banner", "-loglevel", "error", "-y", "-ss", from.toFixed(3), "-i", url],
+      ...["-t", (to - from + 0.15).toFixed(3), "-map", "0:v:0", "-map", "0:a:0?"],
+      ...["-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-pix_fmt", "yuv420p"],
+      ...["-c:a", "pcm_s16le", "-ar", "48000", out],
+    ]),
+  );
+
+/** Where the camera changes inside a stretch, from ffmpeg's scene scores: a
+ *  change within half a second of either end, or of another, is left out. */
+export function parseCuts(stderr: string, seconds: number): number[] {
+  const out: number[] = [];
+  for (const m of stderr.matchAll(/pts_time:\s*([\d.]+)/g)) {
+    const t = Math.round(Number(m[1]) * 1000) / 1000;
+    if (t > 0.5 && t < seconds - 0.5 && t - (out[out.length - 1] ?? -1) > 0.5) out.push(t);
+  }
+  return out;
+}
+
+export async function lookAt(
+  b: unknown,
+): Promise<
+  | { ok: true; seconds: number; cuts: number[]; stills: Array<{ t: number; jpg: string }> }
+  | { ok: false; error: string; bad?: boolean }
+> {
+  const v = validShot(b);
+  if (typeof v === "string") return { ok: false, error: v, bad: true };
+  try {
+    const seg = await segment(v.url, v.from, v.to);
+    const seconds = v.to - v.from;
+    const cuts = parseCuts(
+      await runStderr("ffmpeg", [
+        ...["-hide_banner", "-nostats", "-i", seg, "-an"],
+        ...["-vf", "scale=320:-2,select='gt(scene,0.3)',showinfo", "-f", "null", "-"],
+      ]),
+      seconds,
+    );
+    const edges = [0, ...cuts, seconds];
+    const stills: Array<{ t: number; jpg: string }> = [];
+    for (let i = 0; i + 1 < edges.length && stills.length < 8; i++) {
+      const a = edges[i] as number;
+      const z = edges[i + 1] as number;
+      // Two looks at a long take, one at a short one.
+      for (const k of z - a > 4 ? [0.3, 0.7] : [0.5]) {
+        const t = a + (z - a) * k;
+        const jpg = await kept(`${seg}|${t.toFixed(2)}`, "jpg", (out) =>
+          run("ffmpeg", [
+            ...["-hide_banner", "-loglevel", "error", "-y", "-ss", t.toFixed(2), "-i", seg],
+            ...["-frames:v", "1", "-vf", "scale=960:-2", "-q:v", "4", out],
+          ]),
+        );
+        stills.push({
+          t: Math.round(t * 100) / 100,
+          jpg: (await readFile(jpg)).toString("base64"),
+        });
+      }
+    }
+    return { ok: true, seconds, cuts, stills };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
+export interface Made {
+  ok: true;
+  path: string;
+  bytes: number;
+  ms: number;
+  done: () => Promise<void>;
+}
+
+async function made(
+  build: (dir: string) => Promise<string>,
+): Promise<Made | { ok: false; error: string }> {
+  const dir = await mkdtemp(join(tmpdir(), "montage-"));
+  const done = () => rm(dir, { recursive: true, force: true }).catch(() => {});
+  const started = Date.now();
+  try {
+    const path = await build(dir);
+    return { ok: true, path, bytes: (await stat(path)).size, ms: Date.now() - started, done };
+  } catch (e) {
+    await done();
+    return { ok: false, error: (e as Error).message.slice(-400) };
+  }
+}
+
+export const drawShot = (req: ShotRequest) =>
+  made(async (dir) => {
+    const seg = await segment(req.url, req.from, req.to);
+    const { url: _url, ...rest } = req;
+    const spec = join(dir, "shot.json");
+    await writeFile(spec, JSON.stringify(rest), "utf8");
+    const out = join(dir, "shot.mp4");
+    const err = await python("draw", [spec, seg, out]);
+    if (err) throw new Error(`drawing: ${err}`);
+    return out;
+  });
+
+/** Fetched to disk without passing through memory whole. */
+const fetched = (url: string) =>
+  kept(url, "mp4", async (out) => {
+    for (let k = 0; ; k++) {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+        if (!res.ok || !res.body) throw new Error(`a shot answered ${res.status}`);
+        await pipeline(Readable.fromWeb(res.body as never), createWriteStream(out));
+        return null;
+      } catch (e) {
+        if (k >= 2) return (e as Error).message;
+        await new Promise((r) => setTimeout(r, 1500 * (k + 1)));
+      }
+    }
+  });
+
+export const joinShots = (req: JoinRequest) =>
+  made(async (dir) => {
+    const files: string[] = [];
+    for (let i = 0; i < req.shots.length; i += 6)
+      files.push(...(await Promise.all(req.shots.slice(i, i + 6).map((s) => fetched(s.url)))));
+    const spec = join(dir, "join.json");
+    await writeFile(
+      spec,
+      JSON.stringify({
+        music: req.music,
+        shots: req.shots.map(({ url: _u, ...s }, i) => ({ ...s, file: files[i] })),
+      }),
+      "utf8",
+    );
+    const wav = join(dir, "sound.wav");
+    const loud = await python("sound", [spec, wav]);
+    if (loud) throw new Error(`sound: ${loud}`);
+    const names = join(dir, "list.txt");
+    await writeFile(names, files.map((f) => `file '${f}'`).join("\n"), "utf8");
+    const out = join(dir, "montage.mp4");
+    const err = await run("ffmpeg", [
+      ...["-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", names],
+      ...["-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k"],
+      ...["-shortest", "-movflags", "+faststart", out],
+    ]);
+    if (err) throw new Error(`joining: ${err}`);
+    return out;
+  });
+
+/** Whether the container has what the drawing needs, for the health check. */
+export const montageReady = () =>
+  new Promise<string>((done) => {
+    const c = spawn("python3", ["-c", "import cv2, PIL, scipy; print(cv2.__version__)"]);
+    let out = "";
+    c.stdout.on("data", (d: Buffer) => {
+      out += d.toString();
+    });
+    c.stderr.on("data", (d: Buffer) => {
+      out += d.toString();
+    });
+    c.on("close", (code) => done(code === 0 ? `ready, OpenCV ${out.trim()}` : out.slice(-200)));
+    c.on("error", (e) => done(e.message));
+  });

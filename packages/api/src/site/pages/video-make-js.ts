@@ -25,6 +25,12 @@ const lineBoxes=[...document.querySelectorAll("textarea[data-grow]")];
 const grow=x=>{x.style.height="auto";x.style.height=x.scrollHeight+2+"px"};
 lineBoxes.forEach(x=>{x.addEventListener("input",()=>{grow(x);const p=rowOf(x);if(p)p.say=x.value})});
 const growAll=()=>lineBoxes.forEach(grow);growAll();if(document.fonts)document.fonts.ready.then(growAll);window.addEventListener("resize",growAll);
+/* A montage's line keeps up with what is typed under it. */
+document.querySelectorAll(".mt-f").forEach(f=>{const row=f.closest(".mt-r"),q=n=>f.querySelector("[name="+n+"]");
+  f.closest("details").addEventListener("toggle",growAll);
+  f.addEventListener("input",()=>{const big=q("big"),names=[...f.querySelectorAll("[name^=name]")].map(x=>x.value.trim()).filter(Boolean);
+    row.querySelector("[data-names]").textContent=big?big.value:names.join(", then ")||"No name yet";
+    row.querySelector("[data-said]").textContent=big?q("small").value:q("words").value.split("\\n").join(" ")})});
 /* One menu open at a time. */
 const menus=[...document.querySelectorAll(".vs-m")];
 document.addEventListener("click",e=>menus.forEach(m=>{if(m.open&&!m.contains(e.target))m.open=false}));
