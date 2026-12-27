@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T16:59:39Z",
-  "run_id": "52141480302",
-  "method": "POST",
-  "path": "/v1/admin/clips/outside",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"PM Trudeau and Ontario Premier Ford announce electric vehicle investments – May 2, 2022: asked for\",\n    \"Poilievre demands Joly resign after Stellantis agrees to sell idled Brampton assembly plant | FULL: asked for\",\n    \"Stellantis ‘betrayed’ workers with deal to sell Brampton plant: Unifor: asked for\",\n    \"Stellantis auto plant in Ont. moving to U.S. will impact ‘more like 20,000 jobs,’ worker says: asked for\",\n    \"Stellantis halts Brampton plant sale in deal worth up to $477M: asked for\",\n    \"Stellantis cancels Brampton plant sale in exchange for up to $477M in government aid: asked for\",\n    \"Carney Says No to the Stellantis Deal — The Buyer Fires Back: asked for\",\n    \"JUST IN: Unifor SAYS Stellantis Already Sold Brampton, 2,200 Workers Still Laid Off: asked for\"\n  ]\n}"
+  "requested_at": "2026-12-27T17:00:05Z",
+  "run_id": "52141533350",
+  "method": "GET",
+  "path": "/v1/admin/clips/jobs",
+  "status": 404,
+  "body": "{\n  \"error\": {\n    \"code\": \"not_found\",\n    \"message\": \"Not found\",\n    \"trace_id\": \"2d932bc6-b960-4724-bf1b-cc445f4d1da9\"\n  }\n}"
 }
