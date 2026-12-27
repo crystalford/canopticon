@@ -373,7 +373,7 @@ CHOOSING WHAT PLAYS
 - No more than two clips in a row without him, and never him twice in a row.
 
 ${LINES}
-- Most lines are one to four sentences, 15 to 70 words. Vary them: a one-sentence reaction here, a longer explanation there. The line that carries the point can be longer.
+- Most lines are one to four sentences, 15 to 70 words. Vary them: a one-sentence reaction here, a longer explanation there. The line that carries the point can be longer, never past about 110 words: he says it in one go. A new fact replaces a weaker one, or goes where the clip it answers is.
 - The last line says where this leaves things: his verdict, or what is still unanswered and who could answer it. It does not sum up and does not say goodbye.
 
 WHAT IS SEEN WHILE HE TALKS

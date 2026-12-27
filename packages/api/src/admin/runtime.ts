@@ -3450,6 +3450,12 @@ app.post("/videos/line", async (c) => {
   const r = await writeLine(c.env, c.req.query("id") ?? "", b.part ?? "", b.change ?? "");
   return c.json(r);
 });
+// The trial is over: what is done to it from here is his, and not read back.
+app.post("/videos/trial/end", async (c) => {
+  const id = c.req.query("id") ?? "";
+  if (/^[a-f0-9]{16}$/.test(id)) await c.env.FILES.delete(`commentary/${id}/trial`);
+  return c.json({ ok: true });
+});
 app.get("/videos/trial", async (c) => {
   const S = await import("../clips/stack.ts");
   const W = await import("../clips/writer.ts");
