@@ -72,7 +72,7 @@ function hansardRow(h: HansardHit, q: string): string {
 /** Find this moment (2026-12-17): the words he heard, and a link if he has
  *  one, cut in one go. */
 export function findCard(): string {
-  return `<section class="adm-card fl-find" id="find"><h2 class="adm-h">Find a moment you saw</h2><p class="adm-k">Paste the words someone said. Add the link to the recording if you have it (a CPAC episode, a YouTube video from a channel we watch, or ParlVU): it is read first if it has not been. The stretch around the words is cut and shows on the Clips page.</p>
+  return `<section class="adm-card fl-find" id="find"><h2 class="adm-h">Find a moment you saw</h2><p class="adm-k">Paste the words someone said. Add the link to the recording if you have it (a CPAC episode, any YouTube video, or ParlVU): it is read first if it has not been. The stretch around the words is cut and shows on the Clips page.</p>
 <form method="post" action="/op/admin/clips/find" class="fl-findf"><label class="vh" for="fl-fq">The words</label><textarea id="fl-fq" name="quote" rows="2" placeholder="It's quite modest… trade agreements, one views in the round" class="st-text"></textarea><label class="vh" for="fl-fl">Link</label><input id="fl-fl" type="url" name="link" placeholder="Link to the recording, if you have it" autocomplete="off" class="st-input"><button type="submit" class="btn sm primary">Find and cut it</button></form></section>`;
 }
 

@@ -89,11 +89,17 @@ export async function findMoment(
     ).catch(() => null);
     if (!row?.cues_key) {
       if (source.startsWith("yt:")) {
-        if (!row)
+        if (!row) {
+          // Not from a watched channel: ask for it all the same (outside.ts).
+          const { askOutside } = await import("./outside");
+          const r = await askOutside(env, source, {}, f);
           return {
             ok: false,
-            line: "That YouTube video is not from a channel the clipper watches, so it cannot be downloaded.",
+            line: r.ok
+              ? `${r.line}. Once your computer has it and it is read (usually within half an hour), press Find again.`
+              : r.line,
           };
+        }
         const { requestFetch } = await import("./homefetch");
         await run(env.DB, "UPDATE clip_sources SET status = 'seen' WHERE id = ?", [source]);
         await requestFetch(env, source, `https://www.youtube.com/watch?v=${source.slice(3)}`);

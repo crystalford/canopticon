@@ -133,13 +133,15 @@ import {
 } from "./unifeed";
 import { type XKeys, type XOAuth2, metrics, tokenRequest } from "./x";
 import {
+  ASKED_BY_LINK,
   COMMENTARY_CANDIDATES,
   SHOWS_PER_DAY,
   YT_CHANNELS,
   YT_MAX_S,
-  YT_SOURCES,
   channelOf,
   isPoliticsShow,
+  isWeb,
+  isYouTube,
   listChannel,
   looksFrench,
   namesSomeone,
@@ -1465,6 +1467,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
         !next.note?.startsWith("Breaking out on YouTube") &&
         !next.note?.startsWith("Most watched on YouTube") &&
         !next.note?.startsWith(ASKED_BY_HAND) &&
+        !next.note?.startsWith(ASKED_BY_LINK) &&
         (!worthyOn(chan, next) ||
           (chan.commentary && !newsWorthy(next.title) && !isPoliticsShow(next.title)))
       ) {
@@ -1496,6 +1499,7 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
           ctx,
           mps,
           f,
+          plan: !next.note?.startsWith(ASKED_BY_LINK),
         });
         lines.push(`${ytCredit(next.source)} ${next.title}: ${r.join(" ")}`);
       });
@@ -1705,6 +1709,8 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   // A check of one source (Admin's Sources page, or a download just
   // finished) ends here, after cutting what is planned, strongest first.
   if (opts.only) {
+    // A video asked for by link is only read (outside.ts).
+    if (isWeb(opts.only)) return { lines };
     lines.push(...(await cutNextPlanned(env, CUTS_PER_CHECK, f)).lines);
     return { lines };
   }
@@ -2463,7 +2469,7 @@ export function narrowScript<T extends { t0: number; t1: number }>(
 
 /** Where a recording was made, in words, for the editor. */
 export function settingOf(source: string, title: string): string {
-  if (YT_SOURCES.has(source)) return ytSetting(source, title);
+  if (isYouTube(source)) return ytSetting(source, title);
   if (source === "ussen")
     return `a hearing of the US Senate (${title}): senators question a nominee, officials or other witnesses, each senator in turn for a few minutes. The words are the Senate's live captions, typed in capitals and set back in ordinary case, so names and words can be misheard; a turn marked "Sen." or "Chair" is a senator, a turn with no name is usually the witness. A cut is a senator's question and the answer, or a sharp exchange, whole; the stakes for a Canadian viewer count`;
   if (source === "un")
@@ -2492,7 +2498,7 @@ export function settingOf(source: string, title: string): string {
 export const sourceName = (source: string) =>
   source === "kino"
     ? "Kino Casino"
-    : YT_SOURCES.has(source)
+    : isYouTube(source)
       ? ytCredit(source)
       : source === "cpac"
         ? "CPAC"
@@ -2712,6 +2718,9 @@ export async function keepTranscribed(
     ctx: Parameters<typeof findMoments>[1];
     mps: Parameters<typeof findMoments>[2];
     f: Fetch;
+    /** False for a video asked for by link: its words are kept, no cut is
+     *  planned and the editor is not called. */
+    plan?: boolean;
   },
 ): Promise<string[]> {
   if (rec.cues.length < 8) {
@@ -2722,12 +2731,16 @@ export async function keepTranscribed(
     return ["too little said in English, set aside."];
   }
   const key = await storeCues(env, next.id, rec.cues, rec.mps);
-  const kept = await keepMoments(env, next.id, rec.day, findMoments(rec.cues, rec.ctx, rec.mps));
+  const kept =
+    rec.plan === false
+      ? 0
+      : await keepMoments(env, next.id, rec.day, findMoments(rec.cues, rec.ctx, rec.mps));
   await run(
     env.DB,
     "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, day = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
     [rec.media, key, rec.title, rec.day, rec.note, next.id],
   );
+  if (rec.plan === false) return ["in the footage library."];
   const plan = await planSession(env, next.id, rec.f).catch((e: Error) => ({
     ok: false,
     lines: [`Planning failed: ${e.message}`],
