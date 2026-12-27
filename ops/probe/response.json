@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T16:34:07Z",
-  "run_id": "52138383864",
+  "requested_at": "2026-12-27T16:34:27Z",
+  "run_id": "52138433787",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=cpac:3debca6d-406b-4747-b6e6-677885007a48",
+  "path": "/v1/admin/clips/recordings?days=1&q=zzz&source=yt:NPxgvrnqUvU",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"b9e9df47d6114d24\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 1690.32,\n      \"end_s\": 1749.42,\n      \"headline\": \"Unifor's Lana Payne on 350 Brampton jobs out of 2,200\",\n      \"post_score\": 7,\n      \"error\": null,\n      \"created_at\": \"2026-12-11 21:05:17\"\n    },\n    {\n      \"id\": \"5e4f9d2857e04428\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 1412.26,\n      \"end_s\": 1504.3600000000001,\n      \"headline\": \"Unifor's Lana Payne on taxpayer money for the Stellantis deal\",\n      \"post_score\": 5,\n      \"error\": null,\n      \"created_at\": \"2026-12-11 21:05:17\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"7f72b29b07ba42af\",\n      \"kind\": \"exchange\",\n      \"status\": \"cut\",\n      \"start_s\": 151.54,\n      \"end_s\": 847.06,\n      \"headline\": \"Joly on the Stellantis Brampton deal and the $831 million lawsuit\",\n      \"post_score\": 8,\n      \"error\": null,\n      \"created_at\": \"2026-12-12 04:33:10\"\n    },\n    {\n      \"id\": \"810a3bebf40e4c50\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 1269.2,\n      \"end_s\": 1356.8,\n      \"headline\": \"Seeback blames Joly and Carney over Stellantis and Roshel\",\n      \"post_score\": 6,\n      \"error\": null,\n      \"created_at\": \"2026-12-12 04:33:10\"\n    },\n    {\n      \"id\": \"aefec85e2ca64d16\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 1751.64,\n      \"end_s\": 1851.1399999999999,\n      \"headline\": \"Lana Payne on the Stellantis deal's 350-job floor\",\n      \"post_score\": 7,\n      \"error\": null,\n      \"created_at\": \"2026-12-12 04:33:10\"\n    }\n  ]\n}"
 }
