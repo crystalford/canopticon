@@ -184,6 +184,12 @@ describe("a video from parts", () => {
     expect(out[3]).toMatchObject({ url: "m3", voice: { url: "rec0", from: 9.8 } });
   });
 
+  it("takes the stopped picture clean, out of the clip's tall version", () => {
+    const out = renderParts(plan, takes, { ...o, tall: false, clean: () => true });
+    expect(out[0]?.url).toBe("a");
+    expect(out[1]?.still).toEqual({ url: "a-v", at: 11.92, from_tall: true });
+  });
+
   it("with only his voice, shows the stopped clip or other footage, never an empty frame", () => {
     const out = renderParts(plan, takes, { ...o, voiceOnly: () => true, pool: [] });
     expect(out.filter((p) => p.kind === "me").every((p) => p.audio_only && p.still)).toBe(true);
@@ -197,6 +203,10 @@ describe("a video from parts", () => {
     const shots = underShots(15, pool);
     expect(shots.map((s) => s.media)).toEqual(["m1", "m2", "m1"]);
     expect(shots[2]?.from).toBeGreaterThan((shots[0]?.from ?? 0) + 5);
+    // Our own tall cut, when its recording is gone.
+    expect(underShots(4, [{ clip: A, media: "a", start: 0, seconds: 30, ours: true }])).toEqual([
+      { media: "a", from: 3, seconds: 4, ours: true },
+    ]);
     expect(underShots(4, pool, [{ clip: B, at: 12 }])).toEqual([
       { media: "m2", from: 412, seconds: 4 },
     ]);
