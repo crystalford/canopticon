@@ -37,6 +37,16 @@ describe("a TikTok video, by its link (2026-12-27)", () => {
       "What they said about #cdnpoli today",
     );
   });
+  it("is taken from the link alone when TikTok does not answer", async () => {
+    const { env } = db();
+    const no = says({ code: 400 });
+    const ask = (o: object) => askOutside(env, "tt:7720701650196876552", { link, ...o }, no);
+    expect((await ask({})).source).toBe("web:@someone.here");
+    expect(await ask({ name: "Someone Here" })).toMatchObject({
+      source: "web:Someone Here",
+      line: "A TikTok by Someone Here: asked for",
+    });
+  });
   it("is filed under the account's name with an address that opens", async () => {
     const { env, calls } = db();
     const r = await askOutside(

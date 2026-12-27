@@ -3823,14 +3823,15 @@ app.post("/clips/outside", async (c) => {
   const { askOutside } = await import("../clips/outside.ts");
   const { linkSource } = await import("../clips/find.ts");
   const b = (await c.req.json().catch(() => ({}))) as {
-    videos?: Array<{ link?: string; day?: string }>;
+    videos?: Array<{ link?: string; day?: string; name?: string }>;
   };
   const lines: string[] = [];
   for (const v of (Array.isArray(b.videos) ? b.videos : []).slice(0, 10)) {
     const id = linkSource(String(v.link ?? ""));
     lines.push(
       id && /^(yt|tt):/.test(id)
-        ? (await askOutside(c.env, id, { day: v.day, link: String(v.link ?? "") })).line
+        ? (await askOutside(c.env, id, { day: v.day, link: String(v.link ?? ""), name: v.name }))
+            .line
         : "Not a YouTube or TikTok link.",
     );
   }
