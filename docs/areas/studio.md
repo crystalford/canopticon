@@ -63,7 +63,9 @@ New entries go here, newest first: the date, what changed, where the code is, an
   `TO_SDR`: matched by eye and by number to an SDR original), and 4K HEVC and
   footage stored on its side were tried. The full-screen recorders, the
   commentary's too, sat under Admin's bottom menu on a phone, over their Finish
-  button; they are above it now.
+  button; they are above it now. While the video
+  maker restarts, after an update say, a call waits for it, up to three minutes
+  (`video` in `src/clips/watch.ts`).
 - **Claude at the desk** (2026-12-26, the same ask: "we can connect via MCP or
   connect via here"; `src/clips/stack-mcp.ts`, `POST /mcp/desk/<token>`). A
   private address, made and turned off on Make a video and stored encrypted, that

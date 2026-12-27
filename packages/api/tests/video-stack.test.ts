@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import type { DatabaseSync as Sqlite } from "node:sqlite";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
 import type { Word } from "../src/clips/align";
 import { beginUpload, commentaryById, putPart } from "../src/clips/commentary";
@@ -36,6 +36,7 @@ import {
   dropDeskToken,
   newDeskToken,
 } from "../src/clips/stack-mcp";
+import { video } from "../src/clips/watch";
 import type { Env } from "../src/env";
 import { renderRecord, renderVideo } from "../src/site/pages/video-make";
 
@@ -364,6 +365,31 @@ describe("a video from parts", () => {
     expect(rec).toContain("Tenfold is his number.");
     expect(rec).toContain("Just talk.");
     expect(rec).toContain("Attacks have gone up tenfold.");
+  });
+});
+
+describe("the video maker restarting", () => {
+  it("is waited for, a minute or two, before anything fails", async () => {
+    vi.useFakeTimers();
+    try {
+      let asked = 0;
+      const e = {
+        ...env,
+        VIDEO_INTERNAL_TOKEN: "t",
+        VIDEO: {
+          fetch: async () => {
+            asked += 1;
+            return new Response("", { status: asked < 4 ? 503 : 200 });
+          },
+        },
+      } as unknown as Env;
+      const got = video(e, "/clip/commentary", {});
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect((await got).status).toBe(200);
+      expect(asked).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

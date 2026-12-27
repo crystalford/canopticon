@@ -828,8 +828,14 @@ export async function renderStack(
     if (!wide.length) return fail("There is nothing to show yet: add a clip or record a part.");
     const total = lengthOf(wide);
     const res = await video(env, "/clip/commentary", { layout: "wide", parts: wide }, f);
-    if (!res.ok)
-      return fail(`the cutter answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) {
+      const why = (await res.text()).slice(0, 200);
+      return fail(
+        res.status === 503
+          ? "The video maker is busy or restarting. Your recording is safe: make it again in a few minutes."
+          : `The video could not be put together (${res.status}: ${why}). Your recording is safe.`,
+      );
+    }
     const out = r.out_id ?? newId();
     const mp4 = await res.arrayBuffer();
     await env.FILES.put(`clips/${out}.mp4`, mp4, { httpMetadata: { contentType: "video/mp4" } });
