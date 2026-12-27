@@ -163,6 +163,15 @@ app.post("/admin/:id/remove", async (c) => {
   return c.redirect(back(`Removed “${p.title}”.`));
 });
 
+// Take a line off Home's "Needs you", or put it back (site/needs.ts).
+app.post("/home/aside", async (c) => {
+  const b = await c.req.parseBody();
+  const key = String(b.key ?? "").slice(0, 300);
+  const days = Math.min(365, Math.max(0, Number(b.days) || 0));
+  if (key) await (await import("../../site/needs")).setAside(c.env, key, days);
+  return c.redirect("/admin", 303);
+});
+
 // Paste a link: fetch the file once, then the same door as a dropped file.
 const MAX_LINK_BYTES = 20 * 1024 * 1024;
 app.post("/admin/link", async (c) => {

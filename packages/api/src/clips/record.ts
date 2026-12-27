@@ -818,6 +818,11 @@ export async function showRecord(env: Env, id: string, shown: boolean): Promise<
   await run(env.DB, "UPDATE clip_records SET shown = ? WHERE clip_id = ?", [shown ? 1 : 0, id]);
 }
 
+/** Read and not wanted: off the page, and off the list to read. */
+export async function leaveRecord(env: Env, id: string): Promise<void> {
+  await run(env.DB, "UPDATE clip_records SET shown = 2 WHERE clip_id = ?", [id]);
+}
+
 /** The job: make one, replacing what there was. A new one waits to be shown
  *  again, since nobody has read it. */
 export async function makeRecord(

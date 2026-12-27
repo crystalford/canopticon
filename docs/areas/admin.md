@@ -9,6 +9,26 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Needs you is settled where it stands** (2026-12-27, the author, with a
+  screenshot of Home: "i dont like how the links are highlighted here also this
+  list needs work like i dont want lots of work for me to do.. and when i click
+  these, it goes to another page, which requires either opening or doing
+  something there, so again like as little friction as possible";
+  `src/site/needs.ts`, `tests/needs.test.ts`). Each line opens in its place to
+  show what it is (an upload's first paragraphs, what was found behind a clip,
+  the change a chat suggested), its buttons answer without leaving the page
+  (Publish, Not now; Add it to the clip's page, Leave it off; Publish, Leave it as
+  it is), and each has an Undo; a refusal is said on the line. The buttons post to
+  the routes that were there, so without JavaScript they are ordinary forms. A
+  file that reads as personal is never offered for publishing here. Three show and
+  the rest fold away. "Not now" on an alert, a file with no text or a changed
+  document is kept in the `home_aside` key (`POST /op/home/aside`); a lookup left
+  off is `clip_records.shown = 2`. **Off the list**: scripts to record, now under
+  Pick up where you left off with their own page (they and montages had been
+  listed there as commentaries with a dead link, `story/making.ts` `madeHere`),
+  and "good clips not on YouTube yet", which is still a filter on Clips. **The blue
+  on hover** is gone from Admin's rows and cards; a quiet underline shows what is
+  under the pointer.
 - **Claude 5.6** (2026-12-26, the author: "these are the models now … so we may
   have to upgrade our model"; `src/write/models.ts` holds every name and price).
   Opus 5.5 became 5.6 and Sonnet 5.5 became 5.6, at the same prices, everywhere
