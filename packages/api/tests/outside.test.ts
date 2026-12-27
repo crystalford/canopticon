@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askOutside, outletOf } from "../src/clips/outside";
+import { askOutside, hearPart, outletOf } from "../src/clips/outside";
 import { sourceName } from "../src/clips/watch";
 import { ASKED_BY_LINK, isYouTube, ytFrom, ytNote } from "../src/clips/ytsrc";
 
@@ -75,5 +75,29 @@ describe("a YouTube video from a channel that is not watched (2026-12-27)", () =
     expect(ytNote("web:CP24")).toContain("A short excerpt from CP24");
     expect(isYouTube("web:CP24")).toBe(true);
     expect(isYouTube("cpac")).toBe(false);
+  });
+
+  it("hears a long video a part at a time and goes on from there", async () => {
+    let kept: string | null = null;
+    const env = {
+      FILES: {
+        get: async () => (kept ? { text: async () => kept } : null),
+        put: async (_: string, v: string) => {
+          kept = v;
+        },
+      },
+    } as never;
+    const heard: number[] = [];
+    const hear = async (from: number) => {
+      heard.push(from);
+      return [{ word: "w", start: from, end: from + 1 }];
+    };
+    const a = await hearPart(env, "yt:x", 700, hear, 340);
+    expect(a).toMatchObject({ done: false, to: 340 });
+    await hearPart(env, "yt:x", 700, hear, 340);
+    const c = await hearPart(env, "yt:x", 700, hear, 340);
+    expect(c.done).toBe(true);
+    expect(heard).toEqual([0, 170, 340, 510, 680]);
+    expect(c.words).toHaveLength(5);
   });
 });

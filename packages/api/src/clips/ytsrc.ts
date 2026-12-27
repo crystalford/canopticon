@@ -121,6 +121,10 @@ export const channelNamed = (name: string) =>
 /** The note on a recording asked for by its link (outside.ts, 2026-12-27):
  *  read into the footage library, never planned or cut by itself. */
 export const ASKED_BY_LINK = "Asked for by link";
+/** The seconds of such a video heard in one check. A longer one is heard a
+ *  part at a time, after the shorter ones: on the first day a two-hour
+ *  announcement ran a check past its time and held up ten short videos. */
+export const LINK_PART_S = 1020;
 /** A video from a channel that is not watched: `web:<channel's name>`. */
 export const isWeb = (source: string) => source.startsWith("web:");
 export const isYouTube = (source: string) => YT_SOURCES.has(source) || isWeb(source);

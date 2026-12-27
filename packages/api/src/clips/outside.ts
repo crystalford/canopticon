@@ -8,8 +8,9 @@
 
 import type { Env } from "../env";
 import { one, run } from "../lib/d1";
+import type { Word } from "./align";
 import { requestFetch } from "./homefetch";
-import { ASKED_BY_LINK, channelNamed } from "./ytsrc";
+import { ASKED_BY_LINK, LINK_PART_S, channelNamed } from "./ytsrc";
 
 type Fetch = typeof fetch;
 
@@ -73,4 +74,29 @@ export async function askOutside(
     line: `${title}: asked for`,
     ...(source ? { source } : {}),
   };
+}
+
+/** The next part of a long video heard, kept in R2 after every stretch, so a
+ *  check that is stopped loses at most one stretch. */
+export async function hearPart(
+  env: Env,
+  id: string,
+  seconds: number,
+  hear: (from: number, dur: number) => Promise<Word[]>,
+  part = LINK_PART_S,
+): Promise<{ done: boolean; to: number; words: Word[] }> {
+  const key = `outside/${id}.json`;
+  const kept = await env.FILES.get(key).catch(() => null);
+  const at = (kept ? JSON.parse(await kept.text()) : { to: 0, words: [] }) as {
+    to: number;
+    words: Word[];
+  };
+  const until = Math.min(seconds, at.to + part);
+  while (at.to < until) {
+    const dur = Math.min(170, until - at.to);
+    at.words.push(...(await hear(at.to, dur)));
+    at.to += dur;
+    await env.FILES.put(key, JSON.stringify(at));
+  }
+  return { done: at.to >= seconds - 1, to: at.to, words: at.words };
 }
