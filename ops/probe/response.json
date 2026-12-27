@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T20:49:59Z",
-  "run_id": "52169501983",
-  "method": "POST",
-  "path": "/v1/admin/montages/make?id=76a48145b8764099",
+  "requested_at": "2026-12-27T20:51:59Z",
+  "run_id": "52169741104",
+  "method": "GET",
+  "path": "/v1/admin/montages?id=76a48145b8764099",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"rendering\",\n  \"error\": null,\n  \"out\": null,\n  \"seconds\": 297.53333333333336,\n  \"jobs\": [\n    {\n      \"status\": \"running\",\n      \"stage\": \"Drawing: 8 of 118\",\n      \"pct\": 29,\n      \"line\": null,\n      \"started_at\": \"2026-12-27 20:50:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"sdbfe0afd\",\n      \"line\": \"Adam Chambers twice in a row.\"\n    },\n    {\n      \"shot\": \"sd398ef37\",\n      \"line\": \"Vassy Kapelos twice in a row.\"\n    },\n    {\n      \"shot\": \"s9833e1e7\",\n      \"line\": \"Mark Carney twice in a row.\"\n    }\n  ],\n  \"shots\": 59\n}"
 }
