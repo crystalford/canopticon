@@ -110,8 +110,35 @@ const PARTS_SCHEMA = {
       },
       card: {
         type: "object",
-        properties: { big: { type: "string" }, small: { type: "string" } },
+        properties: {
+          big: { type: "string" },
+          small: { type: "string" },
+          black: { type: "boolean", description: "On black, with no footage behind it." },
+        },
         required: ["big"],
+      },
+      over: {
+        type: "array",
+        description:
+          "For a turn: pictures from other recordings while this voice goes on, showing what is being talked about. t is the second of the turn it comes in, s how long it stays (2 to 4 is usual), src and from the recording and its second.",
+        items: {
+          type: "object",
+          properties: {
+            t: { type: "number" },
+            s: { type: "number" },
+            src: { type: "string" },
+            from: { type: "number" },
+          },
+          required: ["t", "s", "src", "from"],
+        },
+      },
+      peak: {
+        type: "boolean",
+        description: "For one turn in the video: the moment everything before it builds to.",
+      },
+      scene: {
+        type: "boolean",
+        description: "For a turn with nobody talking: a place and its own sound.",
       },
       figure: {
         type: "object",
@@ -260,7 +287,24 @@ export const DESK_TOOLS = [
             type: "boolean",
             description: "A line across the top that moves through the dates.",
           },
-          music: { type: "string", enum: [...MUSIC] },
+          music: {
+            type: "string",
+            enum: [...MUSIC],
+            description:
+              "dark climbs from almost nothing to the turn marked peak, stops just before it, and lands on it.",
+          },
+          film: {
+            type: "boolean",
+            description:
+              "Made like a film: wide bars, film colour, grain, plain cuts, and each new voice heard before it is seen.",
+          },
+          zero: {
+            type: "object",
+            description:
+              'Counts down to a day in the corner: {day:"2026-12-28", what:"the strike"} reads "10 days before the strike".',
+            properties: { day: { type: "string" }, what: { type: "string" } },
+            required: ["day"],
+          },
         },
       },
     },
@@ -349,7 +393,7 @@ export const DESK_TOOLS = [
 ];
 
 const INSTRUCTIONS =
-  "You are helping Chris Telford edit a video on Canopticon: clips of politicians and broadcasts, with him answering between them. Read a clip before you use it. Put the clips in the order that tells the story, cut each to the part that matters, and stop it where a point lands. Write his lines as he talks: plain, direct, answering what was just said, with no scene-setting, no hooks, no slogans and no 'it's not X, it's Y'. Use only facts from read_clip or that you have checked, hold every side to the same test, and show him the order and his lines before you have the video made. For many voices on one question, use find_words and short turns: change speaker every turn, cut each before it is explained (under 10 seconds), never one person twice in a row or the same point twice, keep what each person meant, and put a date card where the time jumps. He records everything in one go from the video's page and does not need to read word for word. You cannot post or publish, and should not offer to. When he wants to answer somebody else's video, start_video with its link, and use answer_lines.";
+  "You are helping Chris Telford edit a video on Canopticon: clips of politicians and broadcasts, with him answering between them. Read a clip before you use it. Put the clips in the order that tells the story, cut each to the part that matters, and stop it where a point lands. Write his lines as he talks: plain, direct, answering what was just said, with no scene-setting, no hooks, no slogans and no 'it's not X, it's Y'. Use only facts from read_clip or that you have checked, hold every side to the same test, and show him the order and his lines before you have the video made. For many voices on one question, use find_words and short turns: change speaker every turn, cut each before it is explained (under 10 seconds), never one person twice in a row or the same point twice, keep what each person meant, and put a date card where the time jumps. To make it move like a film, turn film on with the dark music, mark one turn as the peak, let turns differ in length and get shorter on the way to it, put pictures of what is being talked about over the longer ones, and leave something quiet after it. He records everything in one go from the video's page and does not need to read word for word. You cannot post or publish, and should not offer to. When he wants to answer somebody else's video, start_video with its link, and use answer_lines.";
 const HOW = `${INSTRUCTIONS}\n\n${ANSWER_HOW}`;
 
 type Args = Record<string, unknown>;
@@ -389,7 +433,7 @@ async function videoText(env: Env, id: string): Promise<string | null> {
   const looks = turnChecks(plan);
   if (plan.mt)
     lines.push(
-      `Through the turns: ${plan.mt.ask ? `the question "${plan.mt.ask}"` : "no question"}, music ${plan.mt.music}, ${plan.mt.line ? "with" : "without"} the date line.`,
+      `Through the turns: ${plan.mt.ask ? `the question "${plan.mt.ask}"` : "no question"}, music ${plan.mt.music}, ${plan.mt.line ? "with" : "without"} the date line${plan.mt.film ? ", film look" : ""}${plan.mt.zero ? `, counting down to ${plan.mt.zero.day} (${plan.mt.zero.what})` : ""}.`,
     );
   for (const [i, p] of plan.parts.entries()) {
     if (p.kind === "clip") {
@@ -408,7 +452,7 @@ async function videoText(env: Env, id: string): Promise<string | null> {
     if (p.kind === "turn") {
       const s = p.shot;
       lines.push(
-        `\n${i + 1}. TURN (part ${p.id}, ${dateOf(s) || "no date"}, ${(s.to - s.from).toFixed(1)} s, recording ${s.src} ${s.from} to ${s.to}): ${turnWords(p)}${looks
+        `\n${i + 1}. TURN (part ${p.id}, ${dateOf(s) || "no date"}, ${(s.to - s.from).toFixed(1)} s, recording ${s.src} ${s.from} to ${s.to}${s.peak ? ", the peak" : ""}${s.scene ? ", a place" : ""}${s.over?.length ? `, ${s.over.length} pictures over it` : ""}): ${turnWords(p)}${looks
           .filter((c) => c.shot === p.id)
           .map((c) => `\n   LOOK: ${c.line}`)
           .join("")}`,

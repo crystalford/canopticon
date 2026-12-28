@@ -83,8 +83,22 @@ export interface ShotRequest {
   };
   caps: Array<{ t: number; text: string }>;
   who: Array<{ t: number; name: string; role: string }>;
-  card?: { big: string; small: string };
-  look?: { accent?: number[]; ground?: number[]; font?: string };
+  card?: { big: string; small: string; black?: boolean };
+  /** Other recordings' pictures while this one's voice goes on (2026-12-28).
+   *  `hold` keeps the last picture if that recording cuts away. */
+  over?: Array<{
+    t: number;
+    s: number;
+    url: string;
+    from: number;
+    frame: Frame;
+    hold?: boolean;
+    credit?: string;
+  }>;
+  /** Days left to the one everything leads to; `new` when it has just changed. */
+  count?: { text: string; new?: boolean };
+  credit?: string;
+  look?: { accent?: number[]; ground?: number[]; font?: string; film?: boolean };
 }
 
 const share = (x: unknown): [number, number] | undefined => {
@@ -129,6 +143,23 @@ export function validShot(body: unknown): ShotRequest | string {
   const look = b.look as Record<string, unknown> | undefined;
   const accent = colour(look?.accent);
   const ground = colour(look?.ground);
+  const count = b.count as Record<string, unknown> | undefined;
+  const over = list(b.over)
+    .filter((o) => https(o.url) && Number(o.from) >= 0 && Number(o.s) >= 0.1)
+    .slice(0, 12)
+    .map((o) => {
+      const t = at(o);
+      return {
+        t,
+        s: Math.min(s - t, Number(o.s)),
+        url: o.url as string,
+        from: Number(o.from),
+        frame: validFrame(o.frame),
+        ...(o.hold === true ? { hold: true } : {}),
+        ...(words(o.credit, 60) ? { credit: words(o.credit, 60) } : {}),
+      };
+    })
+    .filter((o) => o.s >= 0.1);
   return {
     url: b.url,
     from,
@@ -174,14 +205,26 @@ export function validShot(body: unknown): ShotRequest | string {
       .slice(0, 8)
       .map((w) => ({ t: at(w), name: words(w.name, 80), role: words(w.role, 120) })),
     ...(card && words(card.big, 60)
-      ? { card: { big: words(card.big, 60), small: words(card.small, 200) } }
+      ? {
+          card: {
+            big: words(card.big, 60),
+            small: words(card.small, 200),
+            ...(card.black === true ? { black: true } : {}),
+          },
+        }
       : {}),
+    ...(over.length ? { over } : {}),
+    ...(count && words(count.text, 30)
+      ? { count: { text: words(count.text, 30), ...(count.new === true ? { new: true } : {}) } }
+      : {}),
+    ...(words(b.credit, 60) ? { credit: words(b.credit, 60) } : {}),
     ...(look
       ? {
           look: {
             ...(accent ? { accent } : {}),
             ...(ground ? { ground } : {}),
             ...(look.font === "geist" ? { font: "geist" } : {}),
+            ...(look.film === true ? { film: true } : {}),
           },
         }
       : {}),
@@ -198,6 +241,12 @@ export interface JoinRequest {
     chapter?: boolean;
     pops?: number[];
     alone?: number;
+    /** What the score climbs to: it stops just before, and lands on it. */
+    peak?: boolean;
+    /** A place rather than a voice: its own sound, kept low. */
+    scene?: boolean;
+    /** The day has changed on the count. */
+    tick?: boolean;
   }>;
   music: string;
 }
@@ -208,7 +257,7 @@ export function validJoin(body: unknown): JoinRequest | string {
   if (!shots.length || shots.length > MAX_SHOTS) return `a montage has 1 to ${MAX_SHOTS} shots`;
   if (!shots.every((s) => https(s.url))) return "a shot's url must be https";
   return {
-    music: ["steady", "urgent", "calm", "none"].includes(String(b.music))
+    music: ["steady", "urgent", "calm", "dark", "none"].includes(String(b.music))
       ? String(b.music)
       : "steady",
     shots: shots.map((s) => ({
@@ -218,6 +267,9 @@ export function validJoin(body: unknown): JoinRequest | string {
       ...(s.card === true ? { card: true } : {}),
       ...(s.join === true ? { join: true } : {}),
       ...(s.chapter === true ? { chapter: true } : {}),
+      ...(s.peak === true ? { peak: true } : {}),
+      ...(s.scene === true ? { scene: true } : {}),
+      ...(s.tick === true ? { tick: true } : {}),
       ...(Array.isArray(s.pops)
         ? { pops: s.pops.slice(0, 6).map((p) => num(p, 0, MAX_SHOT_S, 0)) }
         : {}),
@@ -363,9 +415,19 @@ async function made(
 export const drawShot = (req: ShotRequest) =>
   made(async (dir) => {
     const seg = await segment(req.url, req.from, req.to);
-    const { url: _url, ...rest } = req;
+    const { url: _url, over, ...rest } = req;
+    const others = await Promise.all(
+      (over ?? []).map(async ({ url, ...o }) => ({
+        ...o,
+        file: await segment(url, o.from, o.from + o.s),
+      })),
+    );
     const spec = join(dir, "shot.json");
-    await writeFile(spec, JSON.stringify(rest), "utf8");
+    await writeFile(
+      spec,
+      JSON.stringify({ ...rest, ...(others.length ? { over: others } : {}) }),
+      "utf8",
+    );
     const out = join(dir, "shot.mp4");
     const err = await python("draw", [spec, seg, out]);
     if (err) throw new Error(`drawing: ${err}`);

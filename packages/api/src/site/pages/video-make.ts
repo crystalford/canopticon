@@ -416,7 +416,7 @@ export function renderVideo(a: {
   // A video of many voices is made of turns first; any other, of clips.
   const found = [
     hits.length
-      ? `<h3>Short turns, from any recording</h3>${heardList({ video: r.id, hits, after: a.after ?? "", q: a.q })}`
+      ? `<h3>Short turns, from any recording</h3>${heardList({ video: r.id, hits, after: a.after ?? "", over: plan.parts.find((p) => p.id === a.after)?.kind === "turn", q: a.q })}`
       : "",
     cutClips ? `${a.q ? "<h3>Clips already cut</h3>" : ""}${cutClips}` : "",
   ];

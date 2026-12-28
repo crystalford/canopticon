@@ -304,7 +304,7 @@ async function turnsOf(
     ...(await M.drawnFiles(env, r, laid)),
     known: await M.recordings(
       env,
-      laid.plan.shots.map((s) => s.src),
+      laid.plan.shots.flatMap((s) => [s.src, ...(s.over ?? []).map((o) => o.src)]),
     ),
     notes,
   };

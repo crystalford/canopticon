@@ -9,6 +9,7 @@ import {
   editShot,
   frameFrom,
   inRecording,
+  paceOf,
   phrases,
   requestsOf,
   saidBy,
@@ -153,6 +154,56 @@ describe("what is sent to be drawn", () => {
   it("frames the wide one its own way where the shot says so", () => {
     expect(requestsOf(plan(shots), "wide")[2]?.frame.cx).toBe(0.2);
     expect(requestsOf(plan(shots), "vertical")[2]?.frame.cx).toBeUndefined();
+  });
+});
+
+describe("made like a film", () => {
+  const a = shot({ id: "s00000001", src: "yt:a", from: 10, to: 16, day: "2026-12-18" });
+  const b = shot({ id: "s00000002", src: "yt:b", from: 40, to: 44, day: "2026-12-27" });
+  const over = [{ t: 1, s: 2, src: "yt:c", from: 5 }];
+  const film = { film: true, zero: { day: "2026-12-28", what: "the strike" } };
+
+  it("hears the next person over the picture before them", () => {
+    const [first, second] = requestsOf(plan([a, b], film), "wide");
+    expect(first?.over).toBeUndefined();
+    expect(second?.over?.[0]).toMatchObject({ t: 0, s: 0.35, src: "yt:a", from: 16, hold: true });
+    expect(second?.who[0]?.t).toBe(0.35);
+    // Without the look, nothing about a turn already drawn changes.
+    expect(requestsOf(plan([a, b]), "wide")[1]).not.toHaveProperty("over");
+  });
+  it("counts down, and says so when the day changes", () => {
+    const r = requestsOf(plan([a, a, b, { ...b, day: "2026-12-28" }], film), "vertical");
+    expect(r.map((x) => x.count)).toEqual([
+      { text: "10 days before the strike", new: true },
+      { text: "10 days before the strike" },
+      { text: "1 day before the strike", new: true },
+      undefined,
+    ]);
+    expect(r[0]?.date).toBe("18 December");
+  });
+  it("keeps the pictures over a voice inside the turn, and with it", () => {
+    const s = cleanShot({ ...a, over: [...over, { t: 5, s: 9, src: "yt:c", from: 1 }] }) as Shot;
+    expect(s.over?.map((o) => [o.t, o.s])).toEqual([
+      [1, 2],
+      [5, 1],
+    ]);
+    expect(editShot(s, { from: "10.5", to: "16" }).over?.[0]?.t).toBe(0.5);
+    expect(
+      cleanShot({ ...a, over: [{ t: 0, s: 2, src: "https://x", from: 1 }] }),
+    ).not.toHaveProperty("over");
+  });
+  it("says when the lengths do nothing, or run long toward the moment", () => {
+    const many = (len: (i: number) => number, peak = -1) =>
+      Array.from({ length: 10 }, (_, i) =>
+        shot({ id: `s0000001${i}`, from: 0, to: len(i), ...(i === peak ? { peak: true } : {}) }),
+      );
+    const lines = (s: Shot[]) =>
+      paceOf({ shots: s })
+        .map((x) => x.line)
+        .join(" ");
+    expect(lines(many(() => 5))).toMatch(/same length.*builds to/);
+    expect(lines(many((i) => 2 + i, 9))).toMatch(/Shorten the ones just before/);
+    expect(lines(many((i) => 12 - i, 9))).toBe("");
   });
 });
 

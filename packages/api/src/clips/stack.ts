@@ -148,6 +148,9 @@ export interface Voices {
   /** A line across the screen that moves through the dates. */
   line: boolean;
   music: Music;
+  /** Looks and moves like a film, and counts down to a day. */
+  film?: boolean;
+  zero?: { day: string; what: string };
   accent?: [number, number, number];
   /** What the video shows, in a sentence; the caption; what is behind it. */
   dek?: string;

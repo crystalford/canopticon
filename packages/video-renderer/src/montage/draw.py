@@ -27,10 +27,17 @@ shot = json.load(open(sys.argv[1]))
 SEG, OUT = sys.argv[2], sys.argv[3]
 TALL = shot["layout"] == "vertical"
 W, H = (1080, 1920) if TALL else (1920, 1080)
-PW, PH, PY = (1080, 922, 488) if TALL else (1920, 1080, 0)
+look = shot.get("look") or {}
+# The film look: a wide frame held in bars, colour like a graded film, grain,
+# a push that keeps moving, plain cuts, and the names out of the picture.
+FILM = bool(look.get("film"))
+BAR = 138
+if FILM:
+    PW, PH, PY = (1080, 1050, 384) if TALL else (1920, H - 2 * BAR, BAR)
+else:
+    PW, PH, PY = (1080, 922, 488) if TALL else (1920, 1080, 0)
 N = int(shot["frames"])
 TAIL = int(shot.get("tail", 0))
-look = shot.get("look") or {}
 ACCENT = tuple(look.get("accent") or (232, 62, 58))
 GROUND = tuple(look.get("ground") or (10, 12, 15))
 FACE = "/usr/share/fonts/opentype/inter/Inter-%s.otf"
@@ -129,10 +136,43 @@ _v = 1 - 0.30 * np.clip(
 _r = np.arange(PH)
 if TALL:
     _v = _v * np.minimum(1, np.minimum(_r, PH - 1 - _r) / 46)[:, None]
+elif FILM:
+    _v = _v * (1 - 0.55 * np.clip((_r - 0.62 * PH) / (0.34 * PH), 0, 1))[:, None]
 else:
     _v = _v * (1 - 0.62 * np.clip((_r - 690) / 270, 0, 1))[:, None]
     _v = _v * (1 - 0.5 * np.clip((250 - _r) / 250, 0, 1) ** 1.2)[:, None]
 SHADE = cv2.merge([(_v * 255).astype(np.uint8)] * 3)
+
+# The film's colour: a deeper curve, cold shadows and warm lights, a little
+# less of every colour; a glow round the lights; grain that never repeats.
+if FILM:
+    _s = 0.012 + 0.98 * _x + 0.028 * np.sin((_x - 0.5) * 2 * np.pi)
+    _low, _high = (1 - _x) ** 2, _x**2
+    GRADE = cv2.merge(
+        [
+            np.clip(255 * (_s + c), 0, 255).astype(np.uint8)[None, :, None]
+            for c in (-0.030 * _low + 0.020 * _high, 0.004 * _low + 0.004 * _high, 0.034 * _low - 0.034 * _high)
+        ]
+    )
+    _k = 0.80
+    MUTE = np.float32([[_k + (1 - _k) * (0.3 if j == 0 else 0.59 if j == 1 else 0.11) if i == j else (1 - _k) * (0.3, 0.59, 0.11)[j] for j in range(3)] for i in range(3)])
+    _g = np.random.default_rng(7)
+    GRAIN = [
+        cv2.resize(np.clip(_g.normal(128, 15, (PH // 2 + 40, PW // 2 + 40)), 0, 255).astype(np.uint8), None, fx=2, fy=2, interpolation=cv2.INTER_LINEAR)
+        for _ in range(5)
+    ]
+
+
+def filmed(o, k):
+    o = cv2.LUT(cv2.transform(o, MUTE), GRADE)
+    small = cv2.resize(o, (PW // 8, PH // 8), interpolation=cv2.INTER_AREA)
+    lit = cv2.GaussianBlur(cv2.subtract(small, (165, 165, 165, 0)), (0, 0), 7)
+    lit = cv2.merge([cv2.convertScaleAbs(lit[..., 0], alpha=0.75), cv2.convertScaleAbs(lit[..., 1], alpha=0.45), cv2.convertScaleAbs(lit[..., 2], alpha=0.4)])
+    o = cv2.add(o, cv2.resize(lit, (PW, PH), interpolation=cv2.INTER_LINEAR))
+    n = GRAIN[k % 5]
+    a, b = (k * 37) % 70, (k * 53) % 70
+    n = cv2.merge([n[a : a + PH, b : b + PW]] * 3)
+    return cv2.addWeighted(o, 1, n, 0.30, -0.30 * 128)
 
 
 def crop(im, c, z, whole):
@@ -205,22 +245,38 @@ def render(k, src):
     r = latest(shot.get("reframes"), t)
     if r:
         c.update(r)
-    pic = crop(src, c, c.get("z", 1.0) * (1.03 + 0.035 * u), bool(c.get("whole")))
-    if k < 2 and not shot.get("join") and not shot.get("first"):
+    # Another recording's picture over this voice.
+    o = over_at(k)
+    if o:
+        c = dict(o.get("frame") or {})
+    if FILM:
+        since = t - (o["t"] if o else r["t"] if r else 0)
+        z = 1.02 + min(0.16, 0.013 * since)
+    else:
+        z = 1.03 + 0.035 * u
+    pic = crop(src, c, c.get("z", 1.0) * z, bool(c.get("whole")))
+    if FILM:
+        pic = filmed(pic, k)
+    if card and card.get("black"):
+        pic = np.zeros_like(pic)
+    if k < 2 and not FILM and not shot.get("join") and not shot.get("first"):
         g = 0.45 if k == 0 else 0.2
         pic = cv2.addWeighted(pic, 1 - g, np.full_like(pic, 235 if k == 0 else 150), g, 0)
     pic = cv2.multiply(pic, SHADE, scale=1 / 255)
-    if TALL:
+    if TALL or FILM:
         fr = np.zeros((H, W, 3), np.uint8)
-        fr[:] = GROUND
-        fr[PY : PY + PH] = np.maximum(pic, np.uint8(GROUND))
+        if TALL:
+            fr[:] = GROUND
+        fr[PY : PY + PH] = np.maximum(pic, np.uint8(GROUND)) if TALL else pic
     else:
         fr = pic
-    if line:
+    if line and not FILM:
         date_line(fr, line["from"] + (line["to"] - line["from"]) * ease(k / 14))
     if card:
         o = ease((k - 2) / 8) * (1 - ease((k - N + 5) / 5) if N - k < 5 else 1)
         cy = PY + 330 if TALL else 400
+        if card.get("black"):
+            cy += 40 if TALL else 20
         fr[PY : PY + PH] = cv2.convertScaleAbs(fr[PY : PY + PH], alpha=1 - 0.42 * o)
         big = 104 if TALL else 132
         lines = len(wrap(card["big"], font(BOLD, big), W - 120))
@@ -244,6 +300,10 @@ def render(k, src):
             o,
         )
     top = []
+    if FILM:
+        if not card:
+            film_words(fr, t, k)
+        return fr
     if date and not card:
         top.append((date, BOLD, 44 if TALL else 46, LEFT[0], LEFT[1], "l", 560, WHITE))
     x, y = RIGHT
@@ -289,9 +349,85 @@ def render(k, src):
     return fr
 
 
+def film_words(fr, t, k):
+    """The date and what is left on the count at the top, who is talking and
+    where it is from under the picture, and what is said."""
+    y = 296 if TALL else 46
+    if date:
+        put(fr, text([(date, SEMI, 42 if TALL else 38, 70, y, "l", 640, SOFT)]))
+    n = shot.get("count")
+    if n:
+        new = n.get("new") and k < 20
+        size = int((46 if TALL else 44) * (1.22 - 0.22 * ease(k / 10) if new else 1))
+        put(fr, text([(n["text"], BOLD, size, W - 70, y - (4 if TALL else 5), "r", 560, ACCENT if new else WHITE)]))
+    o = over_at(k)
+    who = latest(shot.get("who"), t)
+    credit = (o or {}).get("credit") or shot.get("credit") or ""
+    if TALL:
+        yy = PY + PH - 112
+        if who:
+            rows = [(who["name"], BOLD, 42, 60, yy, "l", 940, WHITE), (who.get("role") or "", MED, 31, 60, yy + 52, "l", 960, SOFT)]
+            put(fr, text(rows), ease((t - who["t"]) * F / 8))
+        if credit:
+            put(fr, text([(credit, MED, 26, W - 60, PY + 22, "r", 600, SOFT)]), 0.8)
+    else:
+        yy = H - BAR + 30
+        if who:
+            rows = [(who["name"], BOLD, 36, 70, yy, "l", 1100, WHITE), (who.get("role") or "", MED, 27, 70, yy + 44, "l", 1200, GREY)]
+            put(fr, text(rows), ease((t - who["t"]) * F / 8))
+        if credit:
+            put(fr, text([(credit, MED, 27, W - 70, yy + 22, "r", 560, GREY)]))
+    cap = latest(shot.get("caps"), t)
+    if cap and cap["text"]:
+        f = 58 if TALL else 54
+        rows = len(wrap(cap["text"], font(SEMI, f), 960 if TALL else 1480))
+        y = PY + PH + 14 if TALL else H - BAR - 34 - int(f * 1.2) * rows
+        put(fr, text([(cap["text"], SEMI, f, W / 2, y, "c", 960 if TALL else 1480, WHITE)]))
+
+
+OVERS = shot.get("over") or []
+
+
+def over_at(k):
+    for o in OVERS:
+        a = int(round(o["t"] * F))
+        if a <= k < a + int(round(o["s"] * F)):
+            return o
+    return None
+
+
 def frames():
+    """The turn's own picture, or another recording's over its voice."""
+    own = read(SEG, N)
+    others = {}
+    for k in range(N):
+        mine = next(own)
+        o = over_at(k)
+        if not o:
+            yield mine
+            continue
+        i = OVERS.index(o)
+        if i not in others:
+            others[i] = [read(o["file"], int(round(o["s"] * F)) + 1), None, False]
+        got = others[i]
+        if not got[2]:
+            nxt = next(got[0], None)
+            # Carried over a cut, the last picture stays, so nothing flashes.
+            if o.get("hold") and got[1] is not None and nxt is not None and jumped(got[1], nxt):
+                got[2] = True
+            elif nxt is not None:
+                got[1] = nxt
+        yield got[1] if got[1] is not None else mine
+
+
+def jumped(a, b):
+    p, q = (cv2.resize(x, (64, 36), interpolation=cv2.INTER_AREA).astype(np.int16) for x in (a, b))
+    return float(np.abs(p - q).mean()) > 24
+
+
+def read(path, n):
     probe = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", SEG],
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", path],
         capture_output=True,
         text=True,
     ).stdout.strip().split("\n")[0].strip(",")
@@ -300,14 +436,14 @@ def frames():
     sw = min(1920, max(960, iw)) // 2 * 2
     sh = sw * 9 // 16 // 2 * 2
     fit = f"scale={sw}:{sh}:force_original_aspect_ratio=decrease:flags=bicubic,pad={sw}:{sh}:(ow-iw)/2:(oh-ih)/2,setsar=1"
-    speed = float(shot.get("speed") or 1)
+    speed = float(shot.get("speed") or 1) if path == SEG else 1
     p = subprocess.Popen(
-        ["ffmpeg", "-v", "error", "-i", SEG, "-an", "-vf", f"setpts=(PTS-STARTPTS)/{speed},fps={F},{fit}"]
-        + ["-frames:v", str(N), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        ["ffmpeg", "-v", "error", "-i", path, "-an", "-vf", f"setpts=(PTS-STARTPTS)/{speed},fps={F},{fit}"]
+        + ["-frames:v", str(n), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
         stdout=subprocess.PIPE,
     )
     last, size = None, sw * sh * 3
-    for _ in range(N):
+    for _ in range(n):
         b = p.stdout.read(size)
         if len(b) == size:
             last = np.frombuffer(b, np.uint8).reshape(sh, sw, 3)

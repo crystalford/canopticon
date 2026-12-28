@@ -29,7 +29,7 @@ const TAIL_FRAMES = 57;
 /** A shot added from the library starts and ends this much outside its words. */
 const BEFORE_S = 0.12;
 const AFTER_S = 0.3;
-export const MUSIC = ["steady", "urgent", "calm", "none"] as const;
+export const MUSIC = ["steady", "urgent", "calm", "dark", "none"] as const;
 export type Music = (typeof MUSIC)[number];
 
 export interface Frame {
@@ -39,6 +39,17 @@ export interface Frame {
   cy?: number;
   z?: number;
   whole?: boolean;
+}
+/** Another recording's picture while this turn's voice goes on. */
+export interface Over {
+  t: number;
+  /** How long it stays, in seconds. */
+  s: number;
+  src: string;
+  from: number;
+  frame?: Frame | undefined;
+  /** Its last picture stays if that recording cuts away. */
+  hold?: boolean;
 }
 export interface Shot {
   id: string;
@@ -56,7 +67,13 @@ export interface Shot {
    *  someone answering. */
   who: Array<{ t: number; name: string; role: string }>;
   caps: Array<{ t: number; text: string }>;
-  card?: { big: string; small: string };
+  card?: { big: string; small: string; black?: boolean };
+  over?: Over[] | undefined;
+  /** The moment the whole video builds to: the music climbs to it, stops just
+   *  before, and lands on it. */
+  peak?: boolean | undefined;
+  /** A place and its own sound, with nobody talking. */
+  scene?: boolean | undefined;
   /** The answer to the montage's question changes here. */
   figure?: Array<{ t: number; value: string; label: string }> | undefined;
   frame?: Frame;
@@ -81,6 +98,10 @@ export interface MontagePlan {
   /** A line across the screen that moves through the dates. */
   line: boolean;
   music: Music;
+  /** Made to look and move like a film (2026-12-28). */
+  film?: boolean;
+  /** Counts down to this day: "10 days before the strike". */
+  zero?: { day: string; what: string };
   accent?: [number, number, number];
   /** The caption for posting it. */
   post: string;
@@ -125,6 +146,22 @@ function cleanFrame(raw: unknown): Frame | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
+/** Pictures over a voice, in order and inside the turn. Pure. */
+export function cleanOver(raw: unknown, len: number): Over[] {
+  return list(raw)
+    .slice(0, 10)
+    .flatMap((o): Over[] => {
+      const src = words(o.src, 80);
+      const from = num(o.from, 0, 200_000);
+      const t = r3(num(o.t, 0, len) ?? 0);
+      const s = r3(Math.min(len - t, num(o.s, 0.1, 30) ?? 3));
+      const frame = cleanFrame(o.frame);
+      if (!/^[\w-]+:[\w:.-]+$/.test(src) || from === undefined || s < 0.1) return [];
+      return [{ t, s, src, from: r3(from), ...(frame ? { frame } : {}) }];
+    })
+    .sort((a, b) => a.t - b.t);
+}
+
 /** A shot as given, made safe. Its recording is checked by the caller. Pure. */
 export function cleanShot(raw: Record<string, unknown>): Shot | string {
   const src = words(raw.src, 80);
@@ -150,6 +187,7 @@ export function cleanShot(raw: Record<string, unknown>): Shot | string {
     .slice(0, 4)
     .map((x) => ({ t: at(x.t), value: words(x.value, 24), label: words(x.label, 80) }));
   const alone = num(raw.alone, 0, len);
+  const over = cleanOver(raw.over, len);
   return {
     id: /^s[a-z0-9]{6,16}$/.test(String(raw.id ?? "")) ? String(raw.id) : `s${newId().slice(0, 8)}`,
     kind: isCard ? "card" : "said",
@@ -166,7 +204,18 @@ export function cleanShot(raw: Record<string, unknown>): Shot | string {
       .slice(0, 40)
       .map((c) => ({ t: at(c.t), text: words(c.text, 220) }))
       .filter((c) => c.text),
-    ...(isCard ? { card: { big: words(card?.big, 60), small: words(card?.small, 200) } } : {}),
+    ...(isCard
+      ? {
+          card: {
+            big: words(card?.big, 60),
+            small: words(card?.small, 200),
+            ...(card?.black === true ? { black: true } : {}),
+          },
+        }
+      : {}),
+    ...(over.length ? { over } : {}),
+    ...(raw.peak === true ? { peak: true } : {}),
+    ...(raw.scene === true ? { scene: true } : {}),
     ...(figure.length ? { figure } : {}),
     ...(frame ? { frame } : {}),
     ...(reframes.length ? { reframes } : {}),
@@ -217,13 +266,46 @@ export interface ShotRequest {
   };
   caps: Array<{ t: number; text: string }>;
   who: Array<{ t: number; name: string; role: string }>;
-  card?: { big: string; small: string };
-  look?: { accent: number[] };
+  card?: { big: string; small: string; black?: boolean };
+  over?: Over[];
+  count?: { text: string; new?: boolean };
+  look?: { accent?: number[]; film?: boolean };
 }
 
 /** News channels run a banner across the bottom; it is cropped off unless the
  *  shot says otherwise. */
 export const NO_BANNER: [number, number] = [0, 0.8];
+
+/** The next person is heard this long before they are seen. */
+const LEAD_S = 0.35;
+
+/** What is left on the count, on the day a turn was said. Nothing on the day
+ *  itself or after it. Pure. */
+export function countOf(zero: MontagePlan["zero"], day: string): string {
+  if (!zero || !day) return "";
+  const n = Math.round((Date.parse(zero.day) - Date.parse(day)) / 86400_000);
+  return n > 0 ? `${n} ${n === 1 ? "day" : "days"} before${zero.what ? ` ${zero.what}` : ""}` : "";
+}
+
+/** The picture on screen as a turn ends, carried on. */
+function leavingOf(s: Shot): Over {
+  const o = s.over?.at(-1);
+  if (o && o.t + o.s > s.to - s.from - 0.05)
+    return { t: 0, s: LEAD_S, src: o.src, from: r3(o.from + o.s), frame: o.frame, hold: true };
+  const f = { y: NO_BANNER, ...s.frame, ...s.reframes?.at(-1) } as Frame & { t?: number };
+  const { t: _t, ...frame } = f;
+  return { t: 0, s: LEAD_S, src: s.src, from: s.to, frame, hold: true };
+}
+
+/** In a film a new voice starts over the picture before it. Not where he turned
+ *  up anyway, at a card, or in a turn too short to share. Pure. */
+export function leadIn(plan: MontagePlan, i: number, starts: ReadonlySet<number>): Over | null {
+  const s = plan.shots[i];
+  const b = plan.shots[i - 1];
+  if (!plan.film || !s || !b || starts.has(i) || s.join || s.peak) return null;
+  if ([s, b].some((x) => x.kind === "card" || x.scene) || s.to - s.from < 2.2) return null;
+  return (s.over?.[0]?.t ?? 9) < LEAD_S ? null : leavingOf(b);
+}
 
 /** Every shot as the renderer takes it, for one layout. `starts` are the shots
  *  that begin a run of them, after something else in the video; `end` is
@@ -251,6 +333,13 @@ export function requestsOf(
     const before = now;
     const last = s.figure?.[s.figure.length - 1];
     if (last) now = { value: last.value, label: last.label };
+    const lead = leadIn(plan, i, starts);
+    const over = [
+      ...(lead ? [lead] : []),
+      ...(s.over ?? []).map((o) => ({ ...o, frame: { y: NO_BANNER, ...o.frame } })),
+    ];
+    const count = plan.film ? countOf(plan.zero, s.day) : "";
+    const had = i ? countOf(plan.zero, plan.shots[i - 1]?.day ?? "") : "";
     return {
       layout,
       from: s.from,
@@ -263,7 +352,10 @@ export function requestsOf(
         ...base,
         ...r,
       })),
-      date: dateOf(s),
+      date:
+        plan.film && layout === "vertical" && count ? dateOf(s).replace(/ \d{4}$/, "") : dateOf(s),
+      ...(over.length ? { over } : {}),
+      ...(count ? { count: { text: count, ...(count !== had ? { new: true } : {}) } } : {}),
       ...(plan.line && at.length ? { line: { at, from, to: here } } : {}),
       ...(plan.ask
         ? {
@@ -275,9 +367,21 @@ export function requestsOf(
           }
         : {}),
       caps: s.kind === "card" ? [] : s.caps,
-      who: s.kind === "card" ? [] : s.who,
+      who:
+        s.kind === "card"
+          ? []
+          : lead
+            ? s.who.map((w) => ({ ...w, t: Math.max(w.t, LEAD_S) }))
+            : s.who,
       ...(s.card ? { card: s.card } : {}),
-      ...(plan.accent ? { look: { accent: plan.accent } } : {}),
+      ...(plan.accent || plan.film
+        ? {
+            look: {
+              ...(plan.accent ? { accent: plan.accent } : {}),
+              ...(plan.film ? { film: true } : {}),
+            },
+          }
+        : {}),
     };
   });
 }
@@ -331,7 +435,8 @@ export function checksOn(plan: MontagePlan): Check[] {
       if (len < 2.4) out.push({ shot: s.id, line: "Too short to read." });
       return;
     }
-    if (len > 10 && s.who.length < 2)
+    if (s.scene) return;
+    if (len > 10 && s.who.length < 2 && !s.over?.length)
       out.push({
         shot: s.id,
         line: `One person for ${Math.round(len)} seconds. Cut before they explain it.`,
@@ -364,6 +469,34 @@ export function checksOn(plan: MontagePlan): Check[] {
         });
     }
   });
+  if (plan.film) out.push(...paceOf(plan));
+  return out;
+}
+
+/** What makes a run of turns move like a film: lengths that differ and shorten
+ *  toward the moment it builds to. From the editing research of December 2026
+ *  (lengths that vary by a third or more; no steady speeding up). Pure. */
+export function paceOf(plan: Pick<MontagePlan, "shots">): Check[] {
+  const said = plan.shots.filter((s) => s.kind === "said");
+  if (said.length < 8) return [];
+  const mean = (x: number[]) => x.reduce((n, v) => n + v, 0) / Math.max(1, x.length);
+  const long = said.map((s) => s.to - s.from);
+  const m = mean(long);
+  const out: Check[] = [];
+  const first = said[0]?.id ?? "";
+  if (Math.sqrt(mean(long.map((v) => (v - m) ** 2))) / m < 0.35)
+    out.push({ shot: first, line: "The turns are all about the same length. Vary them." });
+  const at = plan.shots.findIndex((s) => s.peak);
+  if (at < 0)
+    return [...out, { shot: first, line: "Nothing is marked as the moment it builds to." }];
+  const up = plan.shots.slice(0, at).filter((s) => s.kind === "said");
+  const third = Math.floor(up.length / 3);
+  const lengths = (xs: Shot[]) => mean(xs.map((s) => s.to - s.from));
+  if (third >= 2 && lengths(up.slice(-third)) > lengths(up.slice(0, third)))
+    out.push({
+      shot: plan.shots[at]?.id ?? "",
+      line: "The turns get longer on the way to this. Shorten the ones just before it.",
+    });
   return out;
 }
 
@@ -500,6 +633,7 @@ async function hear(env: Env, s: Shot, media: string, f: Fetch): Promise<Shot> {
   return {
     ...s,
     ...got,
+    ...(s.over ? { over: cleanOver(s.over, len) } : {}),
     who: s.who.map((w) => ({ ...w, t: Math.min(w.t, len) })),
     ...(s.figure ? { figure: s.figure.map((x) => ({ ...x, t: Math.min(x.t, len) })) } : {}),
     heard: true,
@@ -752,6 +886,13 @@ export function editShot(s: Shot, b: Record<string, string>): Shot {
     out.caps = move(s.caps);
     out.who = move(s.who);
     if (s.figure) out.figure = move(s.figure);
+    if (s.over) {
+      const kept = cleanOver(
+        s.over.map((o) => ({ ...o, t: o.t + by })).filter((o) => o.t >= 0 && o.t < len),
+        len,
+      );
+      out.over = kept.length ? kept : undefined;
+    }
     if (s.reframes) out.reframes = move(s.reframes);
   }
   if (b.words !== undefined) {
@@ -783,6 +924,7 @@ export function editShot(s: Shot, b: Record<string, string>): Shot {
   }
   if (s.kind === "card" && (b.big !== undefined || b.small !== undefined))
     out.card = {
+      ...s.card,
       big: words(b.big ?? s.card?.big, 60),
       small: words(b.small ?? s.card?.small, 200),
     };
@@ -807,6 +949,11 @@ export function editShot(s: Shot, b: Record<string, string>): Shot {
     out.reframes = undefined;
   }
   if (b.has_join !== undefined) out.join = b.join === "1" ? true : undefined;
+  if (b.has_peak !== undefined) out.peak = b.peak === "1" ? true : undefined;
+  if (b.has_black !== undefined && out.card) {
+    const { black: _b, ...card } = out.card;
+    out.card = b.black === "1" ? { ...card, black: true } : card;
+  }
   return out;
 }
 
@@ -965,7 +1112,7 @@ export async function drawTurns(
   let laid = o.laid;
   const known = await recordings(
     env,
-    laid.plan.shots.map((s) => s.src),
+    laid.plan.shots.flatMap((s) => [s.src, ...(s.over ?? []).map((o) => o.src)]),
   );
   const open = new Map<string, string>();
   for (const [src, k] of known) if (k.media_url) open.set(src, await playable(k.media_url, f));
@@ -979,7 +1126,7 @@ export async function drawTurns(
   };
 
   // Listen, then look: looking needs the turn's real start and end.
-  const fresh = laid.plan.shots.filter((s) => !s.heard || s.seen === undefined);
+  const fresh = laid.plan.shots.filter((s) => !s.scene && (!s.heard || s.seen === undefined));
   if (fresh.length) {
     const was = new Map(fresh.map((s) => [s.id, s]));
     const now = new Map<string, Shot>();
@@ -1014,7 +1161,24 @@ export async function drawTurns(
   const all = tall.length + wide.length;
   let drawn = 0;
   const finished = await through(todo, until, async (x) => {
-    const res = await video(env, "/clip/montage/shot", { ...x.req, url: media(x.s) }, f);
+    const credit = (src: string) => {
+      const k = known.get(src);
+      return laid.plan.film && k ? { credit: outletOf(k.source) } : {};
+    };
+    const res = await video(
+      env,
+      "/clip/montage/shot",
+      {
+        ...x.req,
+        url: media(x.s),
+        ...credit(x.s.src),
+        // A picture whose recording has gone is left out: the voice has its own.
+        over: (x.req.over ?? []).flatMap(({ src, ...o }) =>
+          open.has(src) ? [{ ...o, url: open.get(src), ...credit(src) }] : [],
+        ),
+      },
+      f,
+    );
     if (!res.ok)
       throw new Error(
         `Turn ${x.i + 1} could not be drawn (${res.status}: ${(await res.text()).slice(0, 160)}).`,
@@ -1052,6 +1216,9 @@ export async function joinTurns(
         ...(x.s.join ? { join: true } : {}),
         ...(x.s.figure ? { pops: x.s.figure.map((p) => p.t) } : {}),
         ...(x.s.alone !== undefined ? { alone: x.s.alone } : {}),
+        ...(x.s.peak ? { peak: true } : {}),
+        ...(x.s.scene ? { scene: true } : {}),
+        ...(x.req.count?.new ? { tick: true } : {}),
       })),
     },
     f,
@@ -1065,13 +1232,16 @@ export async function joinTurns(
 
 /** The name of a run's joined file: what is in it, in order, and its music. */
 export const runName = (set: Drawn[], music: Music) =>
-  nameOf(`run:${music}`, set.map((x) => [x.name, x.s.alone ?? null]) as never);
+  nameOf(
+    `run:${music}`,
+    set.map((x) => [x.name, x.s.alone ?? null, ...(x.s.peak ? ["peak"] : [])]) as never,
+  );
 export const runSeconds = (set: Drawn[]) =>
   set.reduce((n, x) => n + framesOf(x.s) + (x.req.last ? TAIL_FRAMES : 0), 0) / FPS;
 
 /** What was said in a turn, by name. Pure. */
 export function saidBy(s: Shot): Array<{ speaker: string; party: null; text: string }> {
-  if (s.kind === "card") return [];
+  if (s.kind === "card" || s.scene) return [];
   const out: Array<{ speaker: string; party: null; text: string }> = [];
   for (const c of s.caps) {
     const w = [...s.who].reverse().find((x) => x.t <= c.t + 0.05) ?? s.who[0];
@@ -1089,15 +1259,16 @@ export function sourcesOf(
   known: Map<string, SourceLine>,
 ): MontageSource[] {
   const out = new Map<string, MontageSource>();
-  for (const s of plan.shots) {
-    const k = known.get(s.src);
-    if (!k || out.has(s.src)) continue;
-    out.set(s.src, {
-      name: outletOf(k.source),
-      title: k.title,
-      day: s.day || k.day,
-      ...(k.page_url?.startsWith("https://") ? { url: k.page_url } : {}),
-    });
-  }
+  for (const s of plan.shots)
+    for (const src of [s.src, ...(s.over ?? []).map((o) => o.src)]) {
+      const k = known.get(src);
+      if (!k || out.has(src)) continue;
+      out.set(src, {
+        name: outletOf(k.source),
+        title: k.title,
+        day: (src === s.src && s.day) || k.day,
+        ...(k.page_url?.startsWith("https://") ? { url: k.page_url } : {}),
+      });
+    }
   return [...out.values()];
 }

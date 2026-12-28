@@ -65,6 +65,8 @@ export function laidOut(plan: StackPlan): Laid {
     ask: mt.ask,
     line: mt.line,
     music: mt.music,
+    ...(mt.film ? { film: true } : {}),
+    ...(mt.zero ? { zero: mt.zero } : {}),
     ...(mt.accent ? { accent: mt.accent } : {}),
     post: mt.post ?? "",
     background: mt.background ?? "",
@@ -113,6 +115,7 @@ export function turnFrom(p: Record<string, unknown>, had?: Shot): Record<string,
     const s = editShot(had, b);
     // Its own words are found in the sound again, however they are broken.
     if (b.words !== undefined) s.heard = false;
+    Object.assign(s, more(p));
     return who.length
       ? { ...s, who: who.map((w, i) => ({ t: w.t ?? had.who[i]?.t ?? 0, ...w })) }
       : { ...s };
@@ -128,8 +131,17 @@ export function turnFrom(p: Record<string, unknown>, had?: Shot): Record<string,
     ...(card ? { card } : {}),
     ...(figure ? { figure: [{ t: 0, ...figure }] } : {}),
     ...(p.join === true ? { join: true } : {}),
+    ...more(p),
   };
 }
+
+/** What a turn may also be: with other pictures over it, the moment it all
+ *  builds to, or a place with its own sound. */
+const more = (p: Record<string, unknown>): Record<string, unknown> => ({
+  ...(Array.isArray(p.over) ? { over: p.over } : {}),
+  ...(typeof p.peak === "boolean" ? { peak: p.peak } : {}),
+  ...(typeof p.scene === "boolean" ? { scene: p.scene } : {}),
+});
 
 /** Change what runs all the way through: the question, the dates, the music. */
 export async function setVoices(
@@ -140,10 +152,21 @@ export async function setVoices(
   const r = await stackById(env, id);
   if (!r) return false;
   const plan = planOf(r);
-  const mt = { ...(plan.mt ?? PLAIN) };
+  let mt = { ...(plan.mt ?? PLAIN) };
   if (o.ask !== undefined) mt.ask = words(o.ask, 60);
   if (typeof o.line === "boolean") mt.line = o.line;
   mt.music = MUSIC.find((m) => m === o.music) ?? mt.music;
+  if (typeof o.film === "boolean") mt.film = o.film;
+  // The day it counts down to; none takes the count off.
+  if (o.zero !== undefined || o.zero_day !== undefined) {
+    const z = (o.zero ?? { day: o.zero_day, what: o.zero_what }) as Record<string, unknown>;
+    const day = words(z?.day, 10);
+    if (/^\d{4}-\d\d-\d\d$/.test(day)) mt.zero = { day, what: words(z.what, 24) };
+    else {
+      const { zero: _z, ...rest } = mt;
+      mt = rest;
+    }
+  }
   if (o.dek !== undefined) mt.dek = words(o.dek, 400);
   if (o.post !== undefined) mt.post = words(o.post, 1000);
   if (o.background !== undefined) mt.background = words(o.background, 4000);
@@ -345,7 +368,7 @@ export async function keepWithTurns(
   const shots = turnParts(plan).map((p) => p.shot);
   const known = await recordings(
     env,
-    shots.map((s) => s.src),
+    shots.flatMap((s) => [s.src, ...(s.over ?? []).map((o) => o.src)]),
   );
   const clips = plan.parts.flatMap((p) => (p.kind === "clip" ? [p.clip] : []));
   const sources = [...sourcesOf({ shots }, known), ...(await sourcesOfClips(env, clips))];
