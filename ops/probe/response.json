@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T05:12:27Z",
-  "run_id": "52229668237",
-  "method": "GET",
-  "path": "/v1/admin/clips/board?len=short",
+  "requested_at": "2026-12-28T05:12:51Z",
+  "run_id": "52229739770",
+  "method": "POST",
+  "path": "/v1/admin/videos",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"ms\": 356,\n  \"every\": 494,\n  \"total\": 402,\n  \"rows\": 40,\n  \"places\": [\n    {\n      \"id\": \"youtube\",\n      \"of\": 351,\n      \"out\": 39\n    },\n    {\n      \"id\": \"youtube2\",\n      \"of\": 351,\n      \"out\": 49\n    },\n    {\n      \"id\": \"tiktok\",\n      \"of\": 351,\n      \"out\": 87\n    },\n    {\n      \"id\": \"bluesky\",\n      \"of\": 351,\n      \"out\": 55\n    },\n    {\n      \"id\": \"x\",\n      \"of\": 351,\n      \"out\": 36\n    },\n    {\n      \"id\": \"threads\",\n      \"of\": 351,\n      \"out\": 53\n    }\n  ],\n  \"chips\": {\n    \"nowhere\": 270,\n    \"good\": 200,\n    \"talk\": 0,\n    \"read\": 1\n  },\n  \"days\": \"0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 28/1 69/12 22/6 16/13 11/7 9/9 19/14 11/10 29/22 13/11 16/11 34/7 54/5 0/0 9/2 1/0 2/0 1/1 1/1 57/0 0/0\",\n  \"from\": [\n    {\n      \"key\": \"cpac\",\n      \"n\": 71\n    },\n    {\n      \"key\": \"committees\",\n      \"n\": 59\n    },\n    {\n      \"key\": \"cbc\",\n      \"n\": 58\n    },\n    {\n      \"key\": \"kino\",\n      \"n\": 51\n    },\n    {\n      \"key\": \"house\",\n      \"n\": 49\n    },\n    {\n      \"key\": \"ctv\",\n      \"n\": 35\n    },\n    {\n      \"key\": \"wh\",\n      \"n\": 27\n    },\n    {\n      \"key\": \"global\",\n      \"n\": 24\n    },\n    {\n      \"key\": \"senate\",\n      \"n\": 14\n    },\n    {\n      \"key\": \"un\",\n      \"n\": 8\n    },\n    {\n      \"key\": \"ussen\",\n      \"n\": 5\n    },\n    {\n      \"key\": \"pmo\",\n      \"n\": 1\n    }\n  ],\n  \"toUpload\": 5,\n  \"waiting\": {\n    \"n\": 0,\n    \"today\": 0,\n    \"yesterday\": 0,\n    \"late\": 7\n  },\n  \"kinds\": [\n    {\n      \"key\": \"clip\",\n      \"n\": 335\n    },\n    {\n      \"key\": \"exchange\",\n      \"n\": 58\n    },\n    {\n      \"key\": \"thread\",\n      \"n\": 5\n    },\n    {\n      \"key\": \"pair\",\n      \"n\": 2\n    },\n    {\n      \"key\": \"essay\",\n      \"n\": 1\n    },\n    {\n      \"key\": \"package\",\n      \"n\": 1\n    }\n  ],\n  \"stories\": 84\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"703de4be077e43bf\",\n  \"wrong\": []\n}"
 }
