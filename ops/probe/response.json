@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T05:12:51Z",
-  "run_id": "52229739770",
+  "requested_at": "2026-12-28T05:13:20Z",
+  "run_id": "52229798540",
   "method": "POST",
-  "path": "/v1/admin/videos",
+  "path": "/v1/admin/videos/turns?id=703de4be077e43bf",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"703de4be077e43bf\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true\n}"
 }
