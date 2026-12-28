@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T10:51:05Z",
-  "run_id": "52279419290",
+  "requested_at": "2026-12-28T10:51:40Z",
+  "run_id": "52279534532",
   "method": "POST",
-  "path": "/v1/admin/clips/rehear?source=yt:v2iU51awX_c&from=700.5&to=714",
+  "path": "/v1/admin/clips/rehear?source=yt:v2iU51awX_c&from=697&to=711",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 14 s again: 4 lines replaced 6.\",\n  \"cues\": [\n    {\n      \"t\": 702.04,\n      \"end\": 705.04,\n      \"text\": \"But you'll be seeing the results as opposed to the talk.\"\n    },\n    {\n      \"t\": 705.18,\n      \"end\": 708.4,\n      \"text\": \"I'm Cuba, sir, but just to follow on that, you seem to elude\"\n    },\n    {\n      \"t\": 708.4,\n      \"end\": 710.8,\n      \"text\": \"the other day that you found someone who's willing to work with\"\n    },\n    {\n      \"t\": 710.8,\n      \"end\": 713.1,\n      \"text\": \"you here. Have you found the Dell seat in Havana?\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 14 s again: 6 lines replaced 5.\",\n  \"cues\": [\n    {\n      \"t\": 697.44,\n      \"end\": 699.92,\n      \"text\": \"There are some that are going to topple, they're not going to\"\n    },\n    {\n      \"t\": 699.92,\n      \"end\": 701.28,\n      \"text\": \"have a choice but to topple.\"\n    },\n    {\n      \"t\": 702.14,\n      \"end\": 705.06,\n      \"text\": \"But you'll be seeing the results as opposed to the talk.\"\n    },\n    {\n      \"t\": 705.18,\n      \"end\": 707.44,\n      \"text\": \"I'm curious, sir, just to follow on on that.\"\n    },\n    {\n      \"t\": 707.52,\n      \"end\": 710.22,\n      \"text\": \"You see a loop the other day that you found someone who's willing\"\n    },\n    {\n      \"t\": 710.22,\n      \"end\": 710.9,\n      \"text\": \"to work with you.\"\n    }\n  ]\n}"
 }
