@@ -78,6 +78,8 @@ export interface Answering {
   clip?: string;
   /** Filmed upright. */
   tall?: boolean;
+  /** Lines misheard and put right by hand, by their number from 1. */
+  words?: Record<string, string>;
   /** Why it failed. */
   line?: string;
   /** For one over 20 minutes: how long, and the part chosen. */

@@ -9,6 +9,7 @@ import {
   checkLines,
   checkRests,
   creditOf,
+  fixWords,
   overreach,
   partsFor,
   prepare,
@@ -18,6 +19,7 @@ import {
   settle,
   settleFor,
   startAnswer,
+  theirs,
   withAnswers,
 } from "../src/clips/answer";
 import {
@@ -173,6 +175,17 @@ describe("answering line by line", () => {
     const now = (await plan()).parts[1] as YouPart;
     expect(now).toMatchObject({ say: "No.", mark: { name: "Exaggeration", quote: SAID[1]?.text } });
     expect(markField(now)).toContain('value="Exaggeration"');
+  });
+
+  it("puts misheard words right, in the answer too, and leaves the times alone", async () => {
+    await putAnswers(env, id, [A2]);
+    expect(await fixWords(env, id, 2, "It is a disaster for the coast.")).toBe(true);
+    const you = (await plan()).parts[1] as YouPart;
+    expect(you.mark).toMatchObject({ quote: "It is a disaster for the coast.", from: 4.3 });
+    expect((await theirs(env, await plan()))?.said[1]).toMatchObject({ t0: 4.5, t1: 9 });
+    await fixWords(env, id, 2, "");
+    expect(((await plan()).parts[1] as YouPart).mark?.quote).toBe(SAID[1]?.text);
+    expect(await fixWords(env, id, 40, "x")).toBe(false);
   });
 
   it("keeps what he has recorded, and his own answers where nothing new covers them", () => {

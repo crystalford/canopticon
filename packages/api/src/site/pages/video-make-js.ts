@@ -35,8 +35,9 @@ document.querySelectorAll(".mt-f").forEach(f=>{const row=f.closest(".mt-r"),q=n=
 document.querySelectorAll("[data-lines]").forEach(box=>{
   const b=[...box.querySelectorAll("[data-l]")],bar=document.querySelector("[data-pick]"),q=n=>bar.querySelector(n);let a=-1,z=-1;
   const show=()=>{b.forEach((x,i)=>x.setAttribute("aria-pressed",a>=0&&i>=a&&i<=z));bar.hidden=a<0;if(a<0)return;
-    q("[name=first]").value=a+1;q("[name=last]").value=z+1;const t=b.slice(a,z+1).map(x=>x.textContent).join(" ");q("[data-picked]").textContent=t.length>120?t.slice(0,70).replace(/\\S*$/,"")+"\\u2026 "+t.slice(-40).replace(/^\\S*\\s/,""):t};
+    q("[data-fixing]").hidden=true;q("[data-fix]").hidden=a!==z;q("[name=first]").value=a+1;q("[name=last]").value=z+1;const t=b.slice(a,z+1).map(x=>x.textContent).join(" ");q("[data-picked]").textContent=t.length>120?t.slice(0,70).replace(/\\S*$/,"")+"\\u2026 "+t.slice(-40).replace(/^\\S*\\s/,""):t};
   b.forEach((x,i)=>{x.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();x.click()}};x.onclick=()=>{if(a<0||a!==z){a=z=i}else if(i===a){a=z=-1}else{z=Math.max(a,i);a=Math.min(a,i)}show()}});
+  q("[data-fix]").onclick=()=>{q("[data-fixing]").hidden=false;q("[name=words]").value=b[a].textContent;q("[name=words]").focus()};
   q("[data-drop]").onclick=()=>{a=z=-1;show()};
 });
 /* Their video on its way: the page looks again. */
