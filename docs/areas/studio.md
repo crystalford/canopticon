@@ -9,6 +9,9 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The film look's files are a fifth of the size, and its music sits further
+  under the voices** (2026-12-28; renderer `draw.py`, `sound.py`). The first one,
+  four minutes, came out at 350 MB because of the grain.
 - **A picture shown over a voice that cannot be fetched no longer stops the
   video** (2026-12-28; renderer `clip/montage.ts` `drawShot`, `draw.py` `read`).
   The turn keeps its own picture there.
