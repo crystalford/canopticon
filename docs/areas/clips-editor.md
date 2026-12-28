@@ -9,6 +9,16 @@ How moments are chosen, scored and cut: the editor and its bars, timing, opening
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A clip stops before the next sentence, and every clip is as loud as the
+  next** (2026-12-28; `clips/watch.ts` (`cleanEnds`), renderer `clip/cut.ts`
+  (`fade_s`, `EVEN_SOUND`), `tests/clips.test.ts`, `video-renderer/tests/clip.test.ts`).
+  A cut always kept 1.2 seconds after its last word, so four of the five Cuba
+  clips cut by hand ran on into the next sentence, its caption included. On a
+  recording whose lines are timed to the speech, the air now ends where the
+  next sentence starts, with a short fade so the last word is whole. The House
+  and Senate keep their own way (their captions trail; the ends are heard). The
+  sound had never been levelled: Trump in the Oval Office came out 14 LU under
+  the usual. Clips already cut are as they were until cut again.
 - **No closing card on new clips** (2026-12-26, the author: "lets remove the
   closing card from future clips also"; `src/clips/watch.ts`,
   `src/clips/closeup.ts`, `src/clips/short-fit.ts`; `tests/short-fit.test.ts`).
