@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T09:39:49Z",
-  "run_id": "52268085810",
+  "requested_at": "2026-12-28T09:40:11Z",
+  "run_id": "52268147007",
   "method": "POST",
-  "path": "/v1/admin/videos/open?of=production:whey-in-hot-coffee",
+  "path": "/v1/admin/videos/delete?id=bf626620fdbe4257",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"bf626620fdbe4257\",\n  \"parts\": [\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\"\n  ],\n  \"recordings\": 0,\n  \"said\": 0\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Whey protein in hot coffee.\"\n}"
 }
