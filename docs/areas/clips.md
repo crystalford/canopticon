@@ -9,6 +9,14 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Older footage says so in the Videos list, and "New footage" shows only what is
+  fresh** (2026-12-28, the author: "i cant tell which are genuinely new clips … or
+  old clips resurfaced due to the system"; `clips/board.ts` (`olderFootage`,
+  `OLDER_DAYS`, `fresh`), `site/pages/clips-board.ts`, `tests/clips-board.test.ts`).
+  "New" had meant "cut since you last looked", so a clip cut from an earlier
+  recording, for a montage or a story, said New. Footage more than three days old
+  when it was cut now reads "Older footage, Dec 14" and is never marked New. The
+  New footage button leaves those out, and what is made in the Studio.
 - **Clips became Videos, with Share on every row** (2026-12-27, the author:
   "clips could be called videos instead", since long ones are made too, and, of a
   mock without it, "what about the sharing to socials?"; `site/pages/clips-board.ts`,

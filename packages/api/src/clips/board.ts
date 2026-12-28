@@ -80,6 +80,18 @@ export type When = keyof typeof WHENS;
 /** The kinds he makes himself in the Studio; the rest are cut from a recording. */
 export const MADE = ["commentary", "package", "essay", "montage", "practice"];
 
+/** Footage from longer than this before it was cut is older footage: an earlier
+ *  recording gone back to, for a story or a film (2026-12-28, the author: "i
+ *  cant tell which are genuinely new clips … or old clips resurfaced"). */
+export const OLDER_DAYS = 3;
+export const olderFootage = (
+  recorded: string,
+  cut: string,
+  kind: string | null | undefined,
+): boolean =>
+  !MADE.includes(kind ?? "") &&
+  Date.parse(`${cut}T12:00:00Z`) - Date.parse(`${recorded}T12:00:00Z`) > OLDER_DAYS * 86400_000;
+
 /** Where a clip stands. Waiting ones are listed apart: they have no video. */
 export const STAGES = {
   "": "Cut",
@@ -121,6 +133,8 @@ export interface BoardQuery {
   /** Only clips that went to these, and only clips that did not go to those. */
   on: Place[];
   off: Place[];
+  /** Cut within days of being recorded: no older footage, nothing made here. */
+  fresh: boolean;
   /** Posted nowhere yet; scored 7 or more; worth a commentary. */
   nowhere: boolean;
   good: boolean;
@@ -174,6 +188,7 @@ export function readQuery(get: (k: string) => string | undefined, view = "list")
     to: day("to"),
     on,
     off: off.filter((p) => !on.includes(p)),
+    fresh: get("fresh") === "1",
     nowhere: get("nowhere") === "1",
     good: get("good") === "1",
     talk: get("talk") === "1",
@@ -206,6 +221,7 @@ export function boardHref(q: BoardQuery, change: Partial<BoardQuery> = {}): stri
   put("to", x.to);
   put("on", x.on.join(","));
   put("off", x.off.join(","));
+  put("fresh", x.fresh ? "1" : "");
   put("nowhere", x.nowhere ? "1" : "");
   put("good", x.good ? "1" : "");
   put("talk", x.talk ? "1" : "");
@@ -235,6 +251,7 @@ export const EVERYTHING: Partial<BoardQuery> = {
   to: "",
   on: [],
   off: [],
+  fresh: false,
   nowhere: false,
   good: false,
   talk: false,
@@ -353,6 +370,7 @@ interface Item {
   /** How many days ago that was. */
   ago: number;
   recorded: string;
+  older: boolean;
   score: number;
   seconds: number;
   views: number;
@@ -423,6 +441,7 @@ function passes(x: Item, q: BoardQuery, but?: Part): boolean {
   if (but !== "day" && q.when && x.ago >= Number(q.when)) return false;
   if (but !== "day" && q.day && x.day !== q.day) return false;
   if (but !== "from" && q.from && x.from !== q.from) return false;
+  if (q.fresh && (x.older || MADE.includes(x.kind))) return false;
   if (but !== "nowhere" && q.nowhere && x.out.size) return false;
   if (but !== "good" && q.good && x.score < GOOD) return false;
   if (but !== "talk" && q.talk && !x.talk) return false;
@@ -532,6 +551,7 @@ export async function board(
         (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${day}T12:00:00Z`)) / 86400_000,
       ),
       recorded: r.day,
+      older: olderFootage(r.day, day, r.kind),
       score: r.post_score != null ? r.post_score + (r.post_timing ?? 0) : wait ? (r.score ?? 0) : 0,
       seconds,
       stage: wait ? "wait" : r.status === "failed" ? "failed" : r.public ? "site" : "off",
