@@ -250,7 +250,7 @@ def scene_of(path, seconds):
     x = np.frombuffer(raw, np.float32).copy()[: int(round(seconds * SR))]
     if len(x) < SR // 10:
         return np.zeros(0)
-    x *= min(6, 0.06 / max(1e-6, np.sqrt(np.mean(x**2))))
+    x *= min(6, 0.095 / max(1e-6, np.sqrt(np.mean(x**2))))
     n = int(0.04 * SR)
     x[:n] *= np.linspace(0, 1, n)
     x[-n:] *= np.linspace(1, 0, n)
