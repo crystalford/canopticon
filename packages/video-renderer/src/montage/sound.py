@@ -251,7 +251,7 @@ def dark(total, peak, quiet):
     ir /= np.sqrt((ir**2).sum())
     x = dry + wet * 0.7 + fftconvolve(wet + dry * 0.12, ir)[:n_all] * 0.55
     # Quiet at first, so there is somewhere to go.
-    x *= 0.48 + 0.52 * climb(np.arange(n_all) / SR, total, peak)
+    x *= 0.64 + 0.36 * climb(np.arange(n_all) / SR, total, peak)
     env, h = np.ones(n_all), np.hanning(int(0.12 * SR))
     h /= h.sum()
     for a, b, g in quiet:
@@ -372,7 +372,7 @@ def main():
         h = np.hanning(int(0.35 * SR))
         # Set by what a phone plays, or it cannot be heard on one: under somebody
         # talking, this many dB below them at its fullest.
-        way, below = 0.5, {"dark": 13, "calm": 17}.get(mood, 15)
+        way, below = 0.5, {"dark": 10, "calm": 15}.get(mood, 13)
         under = 0.23
         if heard(voice) > 0 and heard(m) > 0:
             under = min(1.2, 10 ** (-below / 20) * heard(voice) / (heard(m) * (1 - way)))
