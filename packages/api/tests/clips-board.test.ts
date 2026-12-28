@@ -380,6 +380,18 @@ describe("Share", () => {
   });
 });
 
+it("says which footage is older, and never calls it new", async () => {
+  add(1, { headline: "Just out", day: "2026-12-26", cut_at: "2026-12-26 15:00:00" });
+  add(2, { headline: "From the G20", day: "2026-12-14", cut_at: "2026-12-26 15:00:00" });
+  const html = renderClipsBoard(
+    args({ board: await get(), seenBefore: "2026-12-26T00:00:00.000Z" }),
+    NOW,
+  );
+  expect(html.match(/adm-tag new/g)).toHaveLength(1);
+  expect(html).toContain("Older footage, Dec 14");
+  expect(await titles("fresh=1")).toEqual(["Just out"]);
+});
+
 it("draws the list and the wall, by the day it was cut", async () => {
   add(1, { headline: "Today's", cut_at: "2026-12-26 15:00:00" });
   add(2, { headline: "Yesterday's", buffer_sent: sent({ service: "tiktok", id: "t" }) });

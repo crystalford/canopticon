@@ -26,6 +26,7 @@ import {
   dayBefore,
   goneTo,
   narrowed,
+  olderFootage,
   tooLate,
 } from "../../clips/board";
 import { type ClipRow, clipHeadline, cutMoment, dayWords } from "../../clips/data";
@@ -56,8 +57,10 @@ const clock = (s: number) =>
 function about(r: ClipRow, a: BoardArgs, now: Date): string {
   const at = cutMoment(r);
   const day = at ? ottawaDay(at) : r.day;
-  const fresh = a.seenBefore && at && at.toISOString() > a.seenBefore;
+  const older = olderFootage(r.day, day, r.kind);
+  const fresh = !older && a.seenBefore && at && at.toISOString() > a.seenBefore;
   const tags = [
+    older ? `<span class="adm-tag">Older footage, ${esc(brief(r.day))}</span>` : "",
     fresh ? '<span class="adm-tag new">New</span>' : "",
     r.status === "failed" ? '<span class="adm-tag bad">Cutting failed</span>' : "",
     r.status === "interpreted"
@@ -77,7 +80,7 @@ function about(r: ClipRow, a: BoardArgs, now: Date): string {
     : "";
   const when = [
     day === ottawaDay(now) ? time.toLowerCase() : `${brief(day)}, ${time.toLowerCase()}`,
-    r.day !== day ? `recorded ${brief(r.day)}` : "",
+    r.day !== day && !older ? `footage from ${brief(r.day)}` : "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -374,7 +377,7 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
       : "";
   const hide = (k: string, v: string) =>
     v ? `<input type="hidden" name="${k}" value="${esc(v)}">` : "";
-  const keep = `${hide("day", q.day)}${hide("to", q.to)}${hide("nowhere", q.nowhere ? "1" : "")}${hide("good", q.good ? "1" : "")}`;
+  const keep = `${hide("day", q.day)}${hide("to", q.to)}${hide("fresh", q.fresh ? "1" : "")}${hide("nowhere", q.nowhere ? "1" : "")}${hide("good", q.good ? "1" : "")}`;
   const bar = `<form method="get" action="/admin/clips" class="cb-f" role="search" data-cb-f>${keep}<label class="cb-q"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="vh">Search your videos</span><input type="search" name="q" value="${esc(q.q)}" placeholder="Search videos" enterkeyhint="search" autocomplete="off"></label>${panel(a, now)}</form>`;
   const any = narrowed(q);
   const wait = q.stage === "wait";
@@ -386,7 +389,7 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
   const chips = `<div class="cb-chips">${
     wait
       ? ""
-      : `${chip("Clips", q.len === "short", { len: q.len === "short" ? "" : "short" })}${chip("Long videos", q.len === "over", { len: q.len === "over" ? "" : "over" })}${on("social") ? chip("Not posted", q.nowhere, { nowhere: !q.nowhere }) : ""}`
+      : `${chip("New footage", q.fresh, { fresh: !q.fresh })}${chip("Clips", q.len === "short", { len: q.len === "short" ? "" : "short" })}${chip("Long videos", q.len === "over", { len: q.len === "over" ? "" : "over" })}${on("social") ? chip("Not posted", q.nowhere, { nowhere: !q.nowhere }) : ""}`
   }${held(q)}</div>${count}`;
   // Newest first and by the day recorded are read by the day; the rest is one
   // ranking.
