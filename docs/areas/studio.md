@@ -25,7 +25,8 @@ New entries go here, newest first: the date, what changed, where the code is, an
     before. A video with turns is job `montage`, whichever parts it has, so it can
     take several runs and waits behind shorter work (`makeVideo`).
   - **His paused look works after a turn**: the run's last picture, from its tall
-    film without the name line. On the record page the words just before his line
+    film without the name line; beside him on the wide frame the middle of it,
+    so it fills the space (`Crop.x`, `w`). On the record page the words just before his line
     are that turn's.
   - **Finding what to add is one search** at the foot of the editor: his clips and
     every recording heard, under two headings. "Many voices on one question" in the

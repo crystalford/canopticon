@@ -85,6 +85,9 @@ export interface CommentaryPart {
 export interface Crop {
   y: number;
   h: number;
+  /** A narrower part of it, from this far across: all of it when left out. */
+  x?: number;
+  w?: number;
 }
 
 export interface GraphPart {
@@ -123,6 +126,15 @@ export function validGraph(raw: unknown): GraphPart | null {
 const validCrop = (c: unknown): boolean => {
   const { y, h } = (c ?? {}) as Partial<Crop>;
   return Number(y) >= 0 && Number(h) >= 200 && Number(y) + Number(h) <= 1920;
+};
+
+const cropOf = (c: Crop): Crop => {
+  const [x, w] = [Number(c.x), Number(c.w)];
+  return {
+    y: Number(c.y),
+    h: Number(c.h),
+    ...(x >= 0 && w >= 200 && x + w <= 1080 ? { x, w } : {}),
+  };
 };
 
 export interface CommentaryRequest {
@@ -185,7 +197,7 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
             at: Number(p.still.at),
             ...(p.still.from_tall === true ? { from_tall: true } : {}),
             ...(p.still.from_tall === true && validCrop(p.still.crop)
-              ? { crop: { y: Number(p.still.crop?.y), h: Number(p.still.crop?.h) } }
+              ? { crop: cropOf(p.still.crop as Crop) }
               : {}),
           }
         : null;
@@ -353,7 +365,11 @@ export const SPLIT_TALL = { me: 1120, playing: 760, clipY: 600 } as const;
  *  video fills the frame, so its own part of it is named. */
 const TALL_PICTURE = "crop=1080:608:0:600,";
 const pictureOf = (s: CommentaryPart["still"]) =>
-  !s?.from_tall ? "" : s.crop ? `crop=1080:${s.crop.h}:0:${s.crop.y},` : TALL_PICTURE;
+  !s?.from_tall
+    ? ""
+    : s.crop
+      ? `crop=${s.crop.w ?? 1080}:${s.crop.h}:${s.crop.x ?? 0}:${s.crop.y},`
+      : TALL_PICTURE;
 
 /** The name of what is wrong with a line, white on black, at the top left of
  *  the stopped clip: it comes in once the clip has moved over and stays. */

@@ -923,7 +923,7 @@ export interface RenderPart {
     url: string;
     at: number;
     from_tall?: boolean;
-    crop?: { y: number; h: number };
+    crop?: { y: number; h: number; x?: number; w?: number };
   };
   label?: string;
   clip_y?: number;
@@ -951,8 +951,12 @@ export interface TurnFilm {
   tall: string;
   seconds: number;
 }
-/** The part of a turn's tall frame that is the picture, above its name. */
-const TURN_PICTURE = { y: 488, h: 800 } as const;
+/** The part of a turn's tall frame that is the picture, above its name: all of
+ *  it below him, and the middle of it, the shape of the space, beside him. */
+const TURN_PICTURE = {
+  tall: { y: 488, h: 800 },
+  wide: { y: 488, h: 800, x: 150, w: 778 },
+} as const;
 /** The renderer takes a stretch of this many seconds at most. */
 const LONGEST_PIECE = 290;
 
@@ -1061,7 +1065,7 @@ export function renderParts(
           url: film.tall,
           at: before ? Math.max(0, film.seconds - 0.1) : 0.1,
           from_tall: true,
-          crop: TURN_PICTURE,
+          crop: o.tall ? TURN_PICTURE.tall : TURN_PICTURE.wide,
         }
       : stopped?.kind === "clip"
         ? {

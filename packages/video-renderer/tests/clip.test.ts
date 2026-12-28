@@ -783,5 +783,11 @@ describe("somebody else's video, fitted (2026-12-27)", () => {
     if (typeof req === "string") throw new Error(req);
     expect(commentaryAss(req)).toMatch(/0:00:06\.00,Cap,.*Slippery slope/);
     expect(commentaryArgs(req, "o.mp4", "a.ass").join(" ")).toContain("crop=1080:800:0:370");
+    // A narrower part of it, for the space beside him.
+    const still = req.parts[0]?.still;
+    if (still) still.crop = { y: 488, h: 800, x: 150, w: 778 };
+    const wide = validCommentary({ ...req, layout: "wide" });
+    if (typeof wide === "string") throw new Error(wide);
+    expect(commentaryArgs(wide, "o.mp4", "a.ass").join(" ")).toContain("crop=778:800:150:488");
   });
 });
