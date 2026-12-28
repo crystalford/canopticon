@@ -113,6 +113,12 @@ describe("a finished montage kept as a clip (2026-12-27)", () => {
     expect(await slotOf(env, id, undefined, 1000)).toBeNull();
     expect(await slotOf(env, id, KEY, 4 * 3600_000)).toBeNull();
     expect((await openSlot(env, { hash: "short" })).ok).toBe(false);
+    // One made in the Studio opens to be read, and to nothing else.
+    await env.DB.prepare(
+      "INSERT INTO clip_moments (id, source_id, day, start_s, end_s, text, score, kind) VALUES ('cccccccccccccccc', 'x', '2026-12-27', 0, 1, 'x', 0, 'essay')",
+    ).run();
+    const e = await openSlot(env, { hash: await sha256(KEY), id: "c".repeat(16) }, 0);
+    expect((await slotOf(env, e.id as string, KEY, 1000))?.read).toBe(true);
     expect((await openSlot(env, { hash: await sha256(KEY), id: "b".repeat(16) })).ok).toBe(false);
   });
 
