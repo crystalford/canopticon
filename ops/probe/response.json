@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T04:33:38Z",
-  "run_id": "52224999691",
-  "method": "GET",
-  "path": "/v1/admin/videos?id=2e1e8f7433ed4d0b",
+  "requested_at": "2026-12-28T04:34:07Z",
+  "run_id": "52225063998",
+  "method": "POST",
+  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=617929da0e2c4cd4",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"fd3db00775f74bbc\",\n  \"parts\": [\n    [\n      \"0776f7f4\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"1d5a54a9\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"159ece6c\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"56a6e21e\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"0bf35800\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"dde106a2\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"d88f5577\",\n      \"you\",\n      \"full\"\n    ]\n  ],\n  \"recs\": [\n    [\n      \"video/mp4\",\n      209.4,\n      true\n    ]\n  ],\n  \"takes\": [\n    {\n      \"part\": \"0776f7f4\",\n      \"rec\": 0,\n      \"from\": 2,\n      \"to\": 6.78,\n      \"set\": true\n    },\n    {\n      \"part\": \"1d5a54a9\",\n      \"rec\": 0,\n      \"from\": 7,\n      \"to\": 11.74,\n      \"set\": true\n    },\n    {\n      \"part\": \"159ece6c\",\n      \"rec\": 0,\n      \"from\": 12,\n      \"to\": 16.5,\n      \"set\": true\n    },\n    {\n      \"part\": \"56a6e21e\",\n      \"rec\": 0,\n      \"from\": 17.02,\n      \"to\": 21.5,\n      \"set\": true\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"617929da0e2c4cd4\",\n  \"line\": \"Open for 3 hours.\"\n}"
 }
