@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T04:44:09Z",
-  "run_id": "52226277428",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=dbbbf80aa3194499",
+  "requested_at": "2026-12-28T04:47:03Z",
+  "run_id": "52226616598",
+  "method": "GET",
+  "path": "/v1/admin/montages",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Lana Payne on the 350-job target at Stellantis Brampton.\"\n}"
+  "body": "{\n  \"montages\": [\n    {\n      \"id\": \"a65d69fb966b484c\",\n      \"status\": \"done\",\n      \"shots\": 4,\n      \"seconds\": 209.4\n    },\n    {\n      \"id\": \"76a48145b8764099\",\n      \"status\": \"done\",\n      \"shots\": 59,\n      \"seconds\": 297.53333333333336\n    }\n  ]\n}"
 }
