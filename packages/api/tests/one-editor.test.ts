@@ -317,6 +317,16 @@ describe("opening an older one", () => {
     expect((await making(env, null)).map((m) => m.href)).toEqual([`/admin/studio/open/${OLD}`]);
   });
 
+  it("is not made the old way any more, and says where to make it", async () => {
+    older({ status: "recorded", rec_key: "commentary/x/rec", rec_mime: "video/webm" });
+    const { renderCommentary } = await import("../src/clips/commentary");
+    expect((await renderCommentary(env, OLD)).line).toMatch(/Open it in the Studio/);
+    // Not tried again at every check.
+    expect(db.prepare("SELECT status FROM clip_commentaries WHERE id = ?").get(OLD)).toEqual({
+      status: "failed",
+    });
+  });
+
   it("opens a news package with no script as its clip and a place to answer", async () => {
     older({ kind: "package" });
     const p = await openOlder(env, OLD);

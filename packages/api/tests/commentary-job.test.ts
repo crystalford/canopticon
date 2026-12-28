@@ -26,6 +26,6 @@ describe("each kind of recording's job", () => {
     };
     expect(await lineOf("commentary")).toBe("Nothing recorded.");
     expect(await lineOf("practice")).toBe("Nothing recorded.");
-    expect(await lineOf("picture")).toBe("No such shot.");
+    expect(await lineOf("picture")).toBe("No line was given for the picture.");
   });
 });

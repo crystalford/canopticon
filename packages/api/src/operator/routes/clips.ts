@@ -2,21 +2,9 @@
 // form POST that redirects back with what happened.
 
 import { bufferChannels, isShort } from "../../clips/buffer";
-import {
-  beginUpload,
-  commentaryById,
-  finishFile,
-  finishUpload,
-  forgetTakes,
-  putPart,
-  saveNotes,
-  saveStyle,
-  startCommentary,
-  styleOf,
-  writeNotes,
-} from "../../clips/commentary";
+import { beginUpload, commentaryById, putPart } from "../../clips/commentary";
 import { barShare, enqueue, jobView, jobsNow } from "../../clips/jobs";
-import { finishPackage, saveScript, startPackage } from "../../clips/package";
+
 import {
   autoQueue,
   holdX,
@@ -36,6 +24,9 @@ import { dropSecret, getSecret, putSecret } from "../../write/stored-key";
 import { operatorApp } from "./app";
 
 const app = operatorApp();
+
+/** Said after a job is filed. */
+const LEAVE = " You can leave this page; it shows here when it is done.";
 
 /** Back to the desk, or, for an action on one clip (anchor "c-<id>"), to that
  *  clip's own page, where its buttons now live. */
@@ -79,148 +70,8 @@ const idOf = async (c: { req: { parseBody(): Promise<Record<string, unknown>> } 
   return { id: /^[a-f0-9]{16}$/.test(id) ? id : "", body: b };
 };
 
-// Commentary (2026-12-09): notes, the recording in parts, the video.
-const recPage = (clip: string, cid: string, kind: "done" | "error", msg: string) =>
-  `/admin/clips/${clip}/record/${cid}?${kind}=${encodeURIComponent(msg.slice(0, 400))}`;
-/** Said after a job is filed. */
-const LEAVE = " You can leave this page; it shows here when it is done.";
-
-const cidOk = (v: unknown) => (/^[a-f0-9]{16}$/.test(String(v ?? "")) ? String(v) : "");
-
-app.post("/admin/clips/commentary/new", async (c) => {
-  const { id } = await idOf(c);
-  if (!id) return c.redirect(back("error", "No clip."), 303);
-  const r = await startCommentary(c.env, id);
-  if (!r.ok) return c.redirect(back("error", r.line, `c-${id}`), 303);
-  return c.redirect(recPage(id, r.id, "done", r.line), 303);
-});
-
-app.post("/admin/clips/commentary/notes", async (c) => {
-  const b = await c.req.parseBody({ all: true });
-  const cid = cidOk(b.cid);
-  const r = cid ? await commentaryById(c.env, cid) : null;
-  if (!r) return c.redirect(back("error", "No such commentary."), 303);
-  const list = (v: unknown) => (Array.isArray(v) ? v : v === undefined ? [] : [v]).map(String);
-  const ats = list(b.at);
-  const says = list(b.say);
-  await saveNotes(
-    c.env,
-    cid,
-    says.map((say, i) => ({ at: Number.parseFloat(ats[i] ?? ""), say })),
-  );
-  return c.redirect(recPage(r.clip_id, cid, "done", "Notes saved."), 303);
-});
-
-app.post("/admin/clips/commentary/rewrite", async (c) => {
-  const b = await c.req.parseBody();
-  const cid = cidOk(b.cid);
-  const r = cid ? await commentaryById(c.env, cid) : null;
-  if (!r) return c.redirect(back("error", "No such commentary."), 303);
-  // "Write it this way": one of the other angles the last notes offered.
-  const pick = /^(issue|coverage|conversation)\|(.+)$/s.exec(String(b.pick ?? ""));
-  const w = await writeNotes(
-    c.env,
-    cid,
-    fetch,
-    pick ? (pick[2] ?? "") : String(b.take ?? ""),
-    pick ? (pick[1] ?? "") : String(b.angle ?? ""),
-    String(b.tone ?? ""),
-  );
-  return c.redirect(recPage(r.clip_id, cid, w.ok ? "done" : "error", w.line), 303);
-});
-
-// The research report the notes writer recommended (2026-12-13): a research
-// conversation seeded with its question and the clip; pressed again, it
-// opens that one. Once written, writing the notes again reads it.
-app.post("/admin/clips/commentary/research", async (c) => {
-  const b = await c.req.parseBody();
-  const cid = cidOk(b.cid);
-  const r = cid ? await commentaryById(c.env, cid) : null;
-  if (!r) return c.redirect(back("error", "No such commentary."), 303);
-  const { notesMetaOfRow, notesResearchBrief, attachResearch } = await import(
-    "../../clips/commentary"
-  );
-  const meta = notesMetaOfRow(r);
-  if (!meta?.research)
-    return c.redirect(recPage(r.clip_id, cid, "error", "No research was recommended."), 303);
-  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  if (!userId) return c.redirect(recPage(r.clip_id, cid, "error", "Sign in again."), 303);
-  const drafts = d1Drafts(c.env, userId);
-  if (meta.research.draftId && (await drafts.get(meta.research.draftId).catch(() => null)))
-    return c.redirect(`/admin/write/${meta.research.draftId}`, 303);
-  const clip = await (await import("../../clips/data")).clipById(c.env, r.clip_id);
-  if (!clip) return c.redirect(recPage(r.clip_id, cid, "error", "Its clip is gone."), 303);
-  const draft = await drafts.create("research");
-  await drafts.save(draft.id, {
-    meta: {
-      ...draft.meta,
-      seed: notesResearchBrief(clip, meta.research.question, meta.research.why),
-    },
-  });
-  await attachResearch(c.env, cid, draft.id);
-  return c.redirect(`/admin/write/${draft.id}?start=1`, 303);
-});
-
-app.post("/admin/clips/commentary/render", async (c) => {
-  const b = await c.req.parseBody();
-  const cid = cidOk(b.cid);
-  const r = cid ? await commentaryById(c.env, cid) : null;
-  if (!r) return c.redirect(back("error", "No such commentary."), 303);
-  await enqueue(c.env, "commentary", cid, "Making the commentary video", {
-    page: `/admin/clips/${r.clip_id}/record/${cid}`,
-  });
-  return c.redirect(recPage(r.clip_id, cid, "done", `Making the video.${LEAVE}`), 303);
-});
-
-// One recording read straight through and uploaded (2026-12-13): its lines
-// are found in it when the video is made. "Find the lines again" drops the
-// takes found before (after the notes were changed) and makes it again.
-app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/uploaded", async (c) => {
-  const cid = c.req.param("cid");
-  const b = (await c.req.json().catch(() => ({}))) as { seconds?: unknown; style?: unknown };
-  const f = await finishFile(c.env, cid, b.seconds, b.style);
-  if (!f.ok) return c.json(f);
-  const r = await commentaryById(c.env, cid);
-  await enqueue(c.env, "commentary", cid, "Finding your lines and making the video", {
-    page: r ? `/admin/clips/${r.clip_id}/record/${cid}` : undefined,
-  });
-  return c.json({
-    ok: true,
-    line: `${f.line} Your lines are being found in it and the video made, a few minutes. You can close this page.`,
-  });
-});
-
-app.post("/admin/clips/commentary/find-again", async (c) => {
-  const b = await c.req.parseBody();
-  const cid = cidOk(b.cid);
-  const r = cid ? await commentaryById(c.env, cid) : null;
-  if (!r) return c.redirect(back("error", "No such commentary."), 303);
-  await forgetTakes(c.env, cid);
-  await enqueue(c.env, "commentary", cid, "Finding your lines and making the video", {
-    page: `/admin/clips/${r.clip_id}/record/${cid}`,
-  });
-  return c.redirect(
-    recPage(r.clip_id, cid, "done", `Finding your lines again and making the video.${LEAVE}`),
-    303,
-  );
-});
-
-// The layout: kept for the next time; "Make it again" makes the video again
-// in it from the same recording.
-app.post("/admin/clips/commentary/style", async (c) => {
-  const b = await c.req.parseBody();
-  const cid = cidOk(b.cid);
-  const r = cid ? await commentaryById(c.env, cid) : null;
-  if (!r) return c.redirect(back("error", "No such commentary."), 303);
-  await saveStyle(c.env, cid, styleOf({ play: b.play, talk: b.talk }));
-  if (String(b.again ?? "") !== "1" || !["done", "failed"].includes(r.status))
-    return c.redirect(recPage(r.clip_id, cid, "done", "Layout kept."), 303);
-  await enqueue(c.env, "commentary", cid, "Making the commentary video again", {
-    page: `/admin/clips/${r.clip_id}/record/${cid}`,
-  });
-  return c.redirect(recPage(r.clip_id, cid, "done", `Making it again this way.${LEAVE}`), 303);
-});
-
+// His recording, sent up in parts as he makes it: for a video of the editor
+// (its addresses keep the commentary's name) and a practice take.
 app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/begin", async (c) => {
   const b = (await c.req.json().catch(() => ({}))) as { mime?: string };
   return c.json(await beginUpload(c.env, c.req.param("cid"), String(b.mime ?? "")));
@@ -231,40 +82,6 @@ app.put("/admin/clips/commentary/:cid{[a-f0-9]{16}}/part/:n{[0-9]{1,4}}", async 
   if (!body.byteLength) return c.json({ ok: false, line: "An empty part." });
   return c.json(await putPart(c.env, c.req.param("cid"), Number(c.req.param("n")), body));
 });
-
-app.post("/admin/clips/commentary/:cid{[a-f0-9]{16}}/finish", async (c) => {
-  const cid = c.req.param("cid");
-  const b = (await c.req.json().catch(() => ({}))) as {
-    takes?: unknown;
-    plays?: unknown;
-    style?: unknown;
-  };
-  const f = await finishUpload(c.env, cid, b.takes, b.plays, b.style);
-  if (!f.ok) return c.json(f);
-  const r = await commentaryById(c.env, cid);
-  await enqueue(c.env, "commentary", cid, "Making the commentary video", {
-    page: r ? `/admin/clips/${r.clip_id}/record/${cid}` : undefined,
-  });
-  return c.json({
-    ok: true,
-    line: `${f.line} The video is being made now, a few minutes. You can close this page; it shows on the clip's Admin page when it is done.`,
-  });
-});
-
-// The news package (2026-12-09): start one around a clip (Claude writes the
-// script), save his edits, and finish the recording (the video is made in
-// the background, as a commentary's is).
-app.post("/admin/clips/package/new", async (c) => {
-  const { id } = await idOf(c);
-  if (!id) return c.redirect(back("error", "No clip."), 303);
-  const r = await startPackage(c.env, id);
-  if (!r.ok) return c.redirect(back("error", r.line, `c-${id}`), 303);
-  return c.redirect(`/admin/clips/${id}/package/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
-});
-
-/** A package's or video essay's own page. */
-const studioPath = (r: { kind?: string | null; clip_id: string }, cid: string) =>
-  r.kind === "essay" ? `/admin/clips/essays/${cid}` : `/admin/clips/${r.clip_id}/package/${cid}`;
 
 // The video essay (2026-12-10): a package that starts from a piece, its top
 // as the script (essay.ts).
@@ -312,36 +129,6 @@ app.post("/admin/clips/essay/idea-status", async (c) => {
     await setIdeaStatus(c.env, id, to as "new" | "kept" | "dismissed");
   }
   return c.redirect(`/admin/clips/essays#idea-${id}`, 303);
-});
-
-app.post("/admin/clips/package/script", async (c) => {
-  const b = await c.req.parseBody();
-  const cid = cidOk(b.cid);
-  const r = cid ? await commentaryById(c.env, cid) : null;
-  if (!r || (r.kind !== "package" && r.kind !== "essay"))
-    return c.redirect(back("error", "No such package."), 303);
-  await saveScript(c.env, cid, String(b.script ?? ""), String(b.title ?? ""));
-  return c.redirect(`${studioPath(r, cid)}?done=${encodeURIComponent("Script saved.")}`, 303);
-});
-
-app.post("/admin/clips/package/:cid{[a-f0-9]{16}}/finish", async (c) => {
-  const cid = c.req.param("cid");
-  const b = (await c.req.json().catch(() => ({}))) as { seconds?: number };
-  const f = await finishPackage(c.env, cid, Number(b.seconds));
-  if (!f.ok) return c.json(f);
-  const r = await commentaryById(c.env, cid);
-  const essay = r?.kind === "essay";
-  await enqueue(
-    c.env,
-    "commentary",
-    cid,
-    essay ? "Making the video essay" : "Making the news package",
-    { page: r ? studioPath(r, cid) : undefined },
-  );
-  return c.json({
-    ok: true,
-    line: `${f.line} The ${essay ? "video essay" : "package"} is being made now, a few minutes. You can close this page; it shows here when it is done.`,
-  });
 });
 
 // Speaking practice (2026-12-10, practice/practice.ts): a take starts as a
