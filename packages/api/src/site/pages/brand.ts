@@ -16,6 +16,7 @@ import { settingsBack } from "./clips-tabs";
 import { COVER_TOKENS } from "./cover-tokens";
 import type { Entry } from "./entry";
 import { entryGrid } from "./entry";
+import { rowFold, rowGroup } from "./rows";
 
 const MONTHS = [
   "January",
@@ -74,16 +75,23 @@ function lineRow(l: BrandLine): string {
   return `<li class="br-line${l.status === "dropped" ? " gone" : ""}"><p class="br-said">${esc(l.text)}</p><p class="adm-k">${esc(dateWords(l.date))}${l.where ? `. ${esc(l.where)}` : ""}${l.note ? `. ${esc(l.note)}` : ""}</p></li>`;
 }
 
-function wordsCard(lines: BrandLine[]): string {
-  const groups = STATUS_ORDER.map((s) => {
+/** The lines, one row for each place they stand, opened when wanted. */
+function words(lines: BrandLine[]): string[] {
+  return STATUS_ORDER.flatMap((s) => {
     const ls = lines.filter((l) => l.status === s);
-    if (!ls.length) return "";
-    const body = `<ul class="br-lines">${ls.map(lineRow).join("")}</ul>`;
-    return s === "dropped" || s === "tried"
-      ? `<details class="br-group"><summary>${esc(STATUS_NAME[s])} <span class="adm-k">${ls.length}</span></summary>${body}</details>`
-      : `<div class="br-group"><h3>${esc(STATUS_NAME[s])}</h3>${body}</div>`;
-  }).join("");
-  return `<section class="adm-card br-words">${groups || '<p class="adm-q">No lines yet.</p>'}</section>`;
+    return ls.length
+      ? [
+          rowFold(
+            {
+              title: STATUS_NAME[s],
+              about: `${ls.length} ${ls.length === 1 ? "line" : "lines"}`,
+              id: `words-${s.replace(" ", "-")}`,
+            },
+            `<ul class="br-lines">${ls.map(lineRow).join("")}</ul>`,
+          ),
+        ]
+      : [];
+  });
 }
 
 export interface BrandLive {
@@ -121,17 +129,29 @@ function entryRow(e: BrandEntry, live: BrandLive): string {
   return `<li class="br-entry"><div class="br-when"><span>${esc(dateWords(e.date))}</span><span class="adm-tag">${esc(e.kind)}</span></div><div class="br-what"><h3>${esc(e.title)}</h3>${e.note ? `<p>${esc(e.note)}</p>` : ""}${files ? `<ul class="br-thumbs">${files}</ul>` : ""}${liveStrip(e.live, live)}</div></li>`;
 }
 
+/** What has been made, one row for each kind, newest first inside. */
+function made(entries: BrandEntry[], live: BrandLive): string[] {
+  return [...new Set(entries.map((e) => e.kind))].map((k) => {
+    const of = entries.filter((e) => e.kind === k);
+    return rowFold(
+      {
+        title: k,
+        about: esc(`${of.length === 1 ? "" : `${of.length}, the newest: `}${of[0]?.title ?? ""}`),
+        id: `made-${k.toLowerCase()}`,
+      },
+      `<ol class="br-timeline">${of.map((e) => entryRow(e, live)).join("")}</ol>`,
+    );
+  });
+}
+
 export function renderBrand(book: BrandBook, live: BrandLive): string {
   const body = `${settingsBack()}${adminHead(
     "Brand",
-    "The mark, the words, the banners and the looks made for Canopticon, newest first: where the style has been, and where it is going.",
+    "The mark, the colours, the words and everything made with them.",
   )}
-<h2 class="adm-sec">As it stands</h2>
 ${nowCard()}
-<h2 class="adm-sec">The words <span class="adm-k">${book.lines.length}</span></h2>
-${wordsCard(book.lines)}
-<h2 class="adm-sec">Everything made <span class="adm-k">${book.entries.length}</span></h2>
-<ol class="br-timeline">${book.entries.map((e) => entryRow(e, live)).join("")}</ol>
+${rowGroup("The words", words(book.lines))}
+${rowGroup("Everything made", made(book.entries, live))}
 <p class="adm-k br-how">Files live in the repository under content/brand, with each line and entry in brand.json. Whenever a session makes a logo, a banner, an ad, a cover style or a clip look, it adds the files and an entry there, and this page shows them after the next deploy.</p>`;
   return shell({
     title: "Brand",

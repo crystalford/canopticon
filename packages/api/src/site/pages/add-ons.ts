@@ -9,10 +9,10 @@ import { esc, shell } from "../layout";
 import { type AdminPlace, adminFrame, adminHead } from "./admin-frame";
 import { settingsBack } from "./clips-tabs";
 
-const KINDS: Array<[AddOnKind, string, string]> = [
-  ["source", "Where material comes from", "What Search, your stories and the chat look through."],
-  ["maker", "What you can make", "What you can turn it into."],
-  ["outlet", "Where it goes", "How it reaches people."],
+const KINDS: Array<[AddOnKind, string]> = [
+  ["source", "Where material comes from"],
+  ["maker", "What you can make"],
+  ["outlet", "Where it goes"],
 ];
 
 const icon = (a: AddOn) =>
@@ -63,10 +63,10 @@ export function renderAddOns(a: {
   flash: Flash;
 }): string {
   const one = (x: AddOn) =>
-    `<li id="${x.id}" class="ao${works(x.id, a.off) ? "" : " off"}">${icon(x)}<div class="ao-b"><h3><a href="/admin/add-ons/${x.id}">${esc(x.name)}</a></h3><p>${esc(x.line)}</p>${state(x, a.off, a.now[x.id])}</div>${toggle(x, a.off, "list")}</li>`;
+    `<li id="${x.id}" class="ao${works(x.id, a.off) ? "" : " off"}">${icon(x)}<div class="ao-b"><h3><a href="/admin/add-ons/${x.id}">${esc(x.name)}</a></h3>${state(x, a.off, a.now[x.id]) || `<span class="ao-n">${esc(x.line)}</span>`}</div>${toggle(x, a.off, "list")}</li>`;
   const sections = KINDS.map(
-    ([kind, name, about]) =>
-      `<section class="ao-s" aria-labelledby="ao-${kind}"><h2 id="ao-${kind}">${name}</h2><p>${about}</p><ul class="ao-l">${ADD_ONS.filter(
+    ([kind, name]) =>
+      `<section class="ao-s" aria-labelledby="ao-${kind}"><h2 id="ao-${kind}">${name}</h2><ul class="ao-l">${ADD_ONS.filter(
         (x) => x.kind === kind,
       )
         .map(one)
@@ -75,7 +75,7 @@ export function renderAddOns(a: {
   return page(
     "Add-ons",
     "/admin/add-ons",
-    `${settingsBack()}${adminHead("Add-ons", "Every tool in here. Switch off the ones you don't use and they leave Admin. Nothing is deleted, and you can switch them back on.")}${flash(a.flash)}${sections}`,
+    `${settingsBack()}${adminHead("Add-ons", "Switch off the ones you don't use and they leave Admin. Nothing is deleted.")}${flash(a.flash)}${sections}`,
   );
 }
 

@@ -629,20 +629,20 @@ a.stp-row:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px;
 .sh-done > span { font-size: var(--t-ui); color: var(--muted); }
 
 /* Add-ons (pages/add-ons.ts): a row each, with its switch. */
-.ao-s { margin-top: 32px; }
-.ao-s > h2 { margin: 0; font-size: var(--t-lg); font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
-.ao-s > p { margin: 4px 0 14px; font-size: var(--t-ui); color: var(--muted); }
-.ao-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.ao { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 18px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); scroll-margin-top: 90px; }
-.ao:hover { border-color: var(--rule-2); }
+.ao-s { margin-top: 24px; }
+.ao-s > h2 { margin: 0 0 8px; font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
+.ao-l { margin: 0; padding: 0; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); overflow: hidden; list-style: none; }
+.ao { position: relative; display: flex; align-items: center; gap: 13px; padding: 11px 16px; scroll-margin-top: 90px; }
+.ao + .ao { border-top: 1px solid var(--hair); }
+.ao:hover { background: var(--tint-3); }
 .ao-i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--cobalt-soft); color: var(--cobalt-ink); }
 .ao-b { flex: 1 1 auto; min-width: 0; }
 .ao-b h3 { margin: 0; font-size: var(--t-md); font-weight: 600; letter-spacing: -.012em; line-height: 1.35; }
 .ao-b h3 a { color: var(--ink); text-decoration: none; }
-.ao-b h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.ao-b h3 a::after { content: ""; position: absolute; inset: 0; }
 .ao-b h1 { margin: 0; font-size: var(--t-h2); font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
 .ao-b p { margin: 3px 0 0; font-size: var(--t-ui); line-height: 1.45; color: var(--body); }
-.ao-n { display: block; margin-top: 8px; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
+.ao-n { display: block; margin-top: 2px; font-size: var(--t-sm); line-height: 1.45; color: var(--muted); }
 .ao-n a, .ao-f { position: relative; z-index: 1; }
 .ao-f { flex: none; margin: -8px; }
 .ao-sw { display: block; padding: 8px; border: 0; background: none; cursor: pointer; border-radius: 12px; }

@@ -87,7 +87,7 @@ const ORDER: Record<Sort, string> = {
   oldest: "start ASC, id",
 };
 
-export const PAGE = 50;
+export const PAGE = 20;
 
 /** The words of a search as a full-text query: every word must be present,
  *  words in quotation marks must stand together, and a last word outside them
