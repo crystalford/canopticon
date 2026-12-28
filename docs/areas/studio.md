@@ -9,6 +9,13 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Music can be heard on a phone** (2026-12-28, the author: "I can't really hear
+  the music though"; renderer `src/montage/sound.py` (`heard`, `PHONE`, `swell`,
+  `LINE`)). Measured the way a phone's speaker plays it, with nothing under
+  350 Hz, the dark score was 24 to 41 dB below the voices and the other three
+  about 23. Every kind is now set by that measure: 13 dB under somebody talking
+  at its fullest for the dark one, 15 for steady and urgent, 17 for calm. The
+  dark one has a slow synthesiser line and its low figure doubled an octave up.
 - **The film look's files are a fifth of the size, and its music sits further
   under the voices** (2026-12-28; renderer `draw.py`, `sound.py`). The first one,
   four minutes, came out at 350 MB because of the grain.

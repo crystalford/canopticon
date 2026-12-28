@@ -135,6 +135,30 @@ def saws(f, z, bright):
     return out
 
 
+# Two long notes to a chord: A F, A C, B flat F, A C sharp.
+LINE = [((0, 69), (8, 65)), ((0, 69), (8, 72)), ((0, 70), (8, 65)), ((0, 69), (8, 73))]
+
+
+def swell(m, x):
+    """A brass-like synthesiser note that opens and closes, a little unsteady."""
+    z = np.arange(int(5.4 * SR)) / SR
+    shape = np.minimum(1, z / 0.7) * np.exp(-np.maximum(0, z - 2.2) * 0.75) * np.minimum(1, (5.4 - z) / 0.5)
+    drift = z + 0.0011 * np.sin(2 * np.pi * 4.7 * z) * np.minimum(1, z / 1.5) / 4.7
+    return (saws(hz(m), drift, 0.10 + 0.22 * x) + 0.5 * saws(hz(m - 12), drift, 0.12 + 0.2 * x)) * shape
+
+
+# What a phone's speaker plays of a sound: next to nothing under this.
+PHONE = butter(4, 350, "high", fs=SR, output="sos")
+
+
+def heard(x):
+    """How loud `x` is on a phone, over the half of it that is loudest."""
+    y = sosfilt(PHONE, x)
+    n = SR // 5
+    r = np.sort(np.sqrt((y[: len(y) // n * n].reshape(-1, n) ** 2).mean(1)))
+    return float(np.sqrt((r[len(r) // 2 :] ** 2).mean())) if len(r) else 0.0
+
+
 def climb(t, total, peak):
     """How far up the build is at `t`, 0 to 1."""
     top = peak if peak else total * 0.82
@@ -174,9 +198,15 @@ def dark(total, peak, quiet):
         low_ = saws(hz(root - 12), z, 0.12 + 0.5 * x) + 0.7 * saws(hz(root), z, 0.05 + 0.5 * x)
         slow = 1 + 0.18 * np.sin(2 * np.pi * z / 7.3)
         a = max(0, int(-t0 * SR))
-        put(dry, max(0, t0), (low_ * env * slow)[a:], 0.09 + 0.10 * x)
-        pad = sum(saws(hz(m), z, 0.02 + 0.22 * x) for m in ch)
-        put(wet, max(0, t0), (pad * env)[a:], 0.035 + 0.06 * x)
+        put(dry, max(0, t0), (low_ * env * slow)[a:], 0.06 + 0.06 * x)
+        pad = sum(saws(hz(m), z, 0.12 + 0.30 * x) for m in ch)
+        pad += 0.5 * sum(saws(hz(m + 12), z, 0.05 + 0.20 * x) for m in ch[1:])
+        put(wet, max(0, t0), (pad * env)[a:], 0.05 + 0.07 * x)
+        # A slow synthesiser line, in the range a phone can play.
+        for at_, m in LINE[b % 4]:
+            t1 = t0 + at_ * beat
+            if t1 > 1:
+                put(wet, t1, keep(("l", m, at_, int(x * 5)), lambda m=m, x=x: swell(m, x)), 0.20 + 0.16 * x)
         if x > 0.42:
             shake = 0.62 + 0.38 * np.sin(2 * np.pi * 7.5 * z)
             hi = sum(saws(hz(m + 12), z, 0.10 + 0.25 * x) for m in ch[1:3])
@@ -205,7 +235,8 @@ def dark(total, peak, quiet):
                 return saws(hz(m), z, 0.08 + 0.14 * q) * np.exp(-z * 13) * np.minimum(1, z * 500)
 
             g = min(1, (x - 0.30) / 0.25) * (0.30 if n % 4 == 0 else 0.20)
-            put(dry, t, keep(("f", q, m), figure), g)
+            put(dry, t, keep(("f", q, m), figure), g * 0.8)
+            put(dry, t, keep(("f", q, m + 12), lambda q=q, m=m: figure(q, m + 12)), g * 0.75)
     if peak:
         # Twelve seconds of rise, cut off before the moment.
         d = min(12.0, peak * 0.4)
@@ -220,7 +251,7 @@ def dark(total, peak, quiet):
     ir /= np.sqrt((ir**2).sum())
     x = dry + wet * 0.7 + fftconvolve(wet + dry * 0.12, ir)[:n_all] * 0.55
     # Quiet at first, so there is somewhere to go.
-    x *= 0.30 + 0.70 * climb(np.arange(n_all) / SR, total, peak)
+    x *= 0.48 + 0.52 * climb(np.arange(n_all) / SR, total, peak)
     env, h = np.ones(n_all), np.hanning(int(0.12 * SR))
     h /= h.sum()
     for a, b, g in quiet:
@@ -339,8 +370,12 @@ def main():
         k = np.ones(int(0.2 * SR)) / int(0.2 * SR)
         near = np.sqrt(fftconvolve(voice**2, k, "same").clip(0))
         h = np.hanning(int(0.35 * SR))
-        # The dark score is thick, so it gives more way: every word has to be clear.
-        way, under = (0.62, 0.19) if mood == "dark" else (0.5, 0.23)
+        # Set by what a phone plays, or it cannot be heard on one: under somebody
+        # talking, this many dB below them at its fullest.
+        way, below = 0.5, {"dark": 13, "calm": 17}.get(mood, 15)
+        under = 0.23
+        if heard(voice) > 0 and heard(m) > 0:
+            under = min(1.2, 10 ** (-below / 20) * heard(voice) / (heard(m) * (1 - way)))
         duck = fftconvolve(1 - way * np.clip(near / 0.07, 0, 1), h / h.sum(), "same")
         m = m * under * duck
         room = np.arange(int(0.9 * SR)) / SR
