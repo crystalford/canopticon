@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T05:19:32Z",
-  "run_id": "52230617516",
-  "method": "GET",
-  "path": "/v1/admin/videos/turns?id=703de4be077e43bf",
+  "requested_at": "2026-12-28T05:19:51Z",
+  "run_id": "52230654502",
+  "method": "POST",
+  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=0f487979e8984033",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"0f487979e8984033\",\n  \"parts\": [\n    \"turn\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"turn\",\n    \"clip\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    2,\n    4\n  ],\n  \"drawn\": 5,\n  \"pictures\": 3,\n  \"undos\": 2,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Putting the video together\",\n      \"pct\": 100,\n      \"line\": \"Made: 0:42, 2 of your 2 parts, wide and tall. It is off the site until you put it on.\",\n      \"started_at\": \"2026-12-28 05:18:02\",\n      \"finished_at\": \"2026-12-28 05:19:20\"\n    },\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Putting the video together\",\n      \"pct\": 100,\n      \"line\": \"Made: 0:37, 2 of your 2 parts, wide and tall. It is off the site until you put it on.\",\n      \"started_at\": \"2026-12-28 05:14:02\",\n      \"finished_at\": \"2026-12-28 05:15:50\"\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"0f487979e8984033\",\n  \"line\": \"Open for 3 hours.\"\n}"
 }
