@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T04:34:40Z",
-  "run_id": "52225126068",
+  "requested_at": "2026-12-28T04:41:35Z",
+  "run_id": "52225977536",
   "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=fd3db00775f74bbc",
+  "path": "/v1/admin/videos/delete?id=da6ed47dc41c4a74",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"fd3db00775f74bbc\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Whey protein in hot coffee.\"\n}"
 }
