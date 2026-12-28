@@ -299,6 +299,9 @@ a.rc-way { text-decoration: none; }
 .mt-ck label { display: flex; align-items: center; gap: 10px; min-height: 40px; color: var(--ink); }
 .mt-ck input[type="checkbox"] { width: 20px; height: 20px; flex: none; }
 .mt-src { margin: 10px 0 0; }
+.mt-over { list-style: none; margin: 8px 0 0; padding: 0; }
+.mt-over li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; color: var(--ink-2); font-size: 14px; }
+.vm-more .mt-hits form { display: flex; flex-wrap: wrap; gap: 6px; }
 .vm-more .mt-hits { display: block; }
 .vm-more .mt-hits li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 14px 0; border-top: 1px solid var(--hair); }
 .mt-hits p { margin: 0; line-height: 1.5; }

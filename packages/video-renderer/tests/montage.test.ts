@@ -39,6 +39,21 @@ describe("a montage's shot", () => {
   });
 
   it("leaves the question off when there is none, and a colour that is not one", () => {
+    const over = [
+      { t: 1, s: 99, url: "https://x/b.mp4", from: 3, credit: "CTV News" },
+      { t: 1, s: 2, url: "file:///etc/passwd", from: 3 },
+    ];
+    const film = validShot({
+      ...shot,
+      over,
+      look: { film: true },
+      card: { big: "x", black: true },
+    });
+    if (typeof film === "string") throw new Error(film);
+    expect(film.over).toHaveLength(1);
+    expect(film.over?.[0]?.s).toBeCloseTo(shot.to - shot.from - 1);
+    expect(film.look).toEqual({ film: true });
+    expect(film.card?.black).toBe(true);
     const v = validShot({ ...shot, track: { ask: "" }, look: { accent: [300, 0, 0] } });
     if (typeof v === "string") throw new Error(v);
     expect(v.track).toBeUndefined();
@@ -64,6 +79,11 @@ describe("the join", () => {
     if (typeof j === "string") throw new Error(j);
     expect(j.music).toBe("steady");
     expect(j.shots[0]).toMatchObject({ frames: 90, card: true, chapter: true, tail: 0 });
+    const dark = validJoin({
+      music: "dark",
+      shots: [{ url: "https://x/a.mp4", frames: 90, peak: true, scene: true, tick: true }],
+    });
+    expect(dark).toMatchObject({ music: "dark", shots: [{ peak: true, scene: true, tick: true }] });
     expect(validJoin({ shots: [] })).toMatch(/1 to/);
     expect(validJoin({ shots: [{ url: "file:///etc/passwd" }] })).toMatch(/https/);
   });

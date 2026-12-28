@@ -1,5 +1,5 @@
 import { enqueue } from "../../clips/jobs";
-import { type Shot, editShot, rolesIn, shotFrom } from "../../clips/montage-make";
+import { type Shot, cleanOver, editShot, rolesIn, shotFrom } from "../../clips/montage-make";
 import {
   LOOKS,
   type Look,
@@ -52,7 +52,11 @@ app.post("/admin/videos/voices", async (c) => {
 app.post("/admin/videos/:id{[a-f0-9]{16}}/voices", async (c) => {
   const id = c.req.param("id");
   const b = await c.req.parseBody();
-  const ok = await setVoices(c.env, id, { ...b, ...(b.has_line ? { line: b.line === "1" } : {}) });
+  const ok = await setVoices(c.env, id, {
+    ...b,
+    ...(b.has_line ? { line: b.line === "1" } : {}),
+    ...(b.has_film ? { film: b.film === "1" } : {}),
+  });
   if (/json/.test(c.req.header("accept") ?? "")) return c.json({ ok }, ok ? 200 : 404);
   return c.redirect(page(id), 303);
 });
@@ -190,7 +194,19 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/part", async (c) => {
       ),
     );
   else if (here?.kind === "turn" && act === "card") shot = cardBefore(here.shot);
-  else if (act === "add-turn")
+  else if (here?.kind === "turn" && act === "over") {
+    // The picture of something found, shown over this turn's voice; or one
+    // taken off again.
+    const off = num(b.off);
+    const len = here.shot.to - here.shot.from;
+    const had = here.shot.over ?? [];
+    const t = had.length ? Math.max(...had.map((o) => o.t + o.s)) : Math.min(1.2, len / 3);
+    const over =
+      off !== undefined
+        ? had.filter((_, i) => i !== off)
+        : cleanOver([...had, { t, s: 3, src: g("src"), from: Number(g("t")) }], len);
+    shot = { ...here.shot, over: over.length ? over : undefined };
+  } else if (act === "add-turn")
     // Something said, from the footage library.
     shot = {
       id: turnId(),

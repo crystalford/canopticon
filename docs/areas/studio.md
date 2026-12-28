@@ -9,6 +9,22 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A video of turns can be made like a film, and build to one moment**
+  (2026-12-28, the author, on the Cuba video: "you could actually make it almost
+  like from a movie … like a thriller or something that's like building up with
+  energy and momentum. So I want more of this"; `clips/montage-make.ts`
+  (`leadIn`, `countOf`, `paceOf`, `Over`), `clips/turns.ts`, renderer
+  `src/montage/draw.py` (`filmed`, `film_words`) and `sound.py` (`dark`, `climb`,
+  `boom`), `site/pages/video-turns.ts`, `clips/stack-mcp.ts`; tests "made like a
+  film" in `tests/montage-make.test.ts`). From the editing research done for
+  Aldershot: the next person is heard a third of a second before they are seen;
+  a voice goes on over other pictures (`over`); turns differ in length and
+  shorten toward the moment, and the checks say so when they do not; music that
+  climbs from a clock and a drone, stops a second before the moment, and lands
+  on it. The film look is wide bars, film colour and grain, a push that keeps
+  moving, plain cuts with no flash, the name and source under the picture, and a
+  count down to a day in the corner. All of it is off unless chosen, and a video
+  made without it is drawn exactly as before.
 - **A turn's captions no longer break inside "U.S."** (2026-12-28;
   `clips/montage-make.ts` (`NEW_SENTENCE`), `tests/montage-make.test.ts`). In the
   first Cuba film the screen read "a threat to U." and then "S. security". A
