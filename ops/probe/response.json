@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T12:28:28Z",
-  "run_id": "52294979958",
+  "requested_at": "2026-12-28T12:29:10Z",
+  "run_id": "52295043619",
   "method": "POST",
-  "path": "/v1/admin/clips/hide?id=709e1cf195494c6d&dismiss=1",
+  "path": "/v1/admin/clips/rehear?source=cpac:5801df01-6980-4eac-b3fb-7e8b90a0da83&from=966&to=986",
   "status": 200,
-  "body": "{\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 20 s again: 4 lines replaced 6.\",\n  \"cues\": [\n    {\n      \"t\": 966,\n      \"end\": 971.1,\n      \"text\": \"should should respond when we're hearing this type of thing so\"\n    },\n    {\n      \"t\": 971.1,\n      \"end\": 977.1,\n      \"text\": \"cubans support 100 what trump and rubio want to do in cuba to\"\n    },\n    {\n      \"t\": 977.1,\n      \"end\": 981.38,\n      \"text\": \"release all the political prisoners to invade or whatever they\"\n    },\n    {\n      \"t\": 981.38,\n      \"end\": 985.74,\n      \"text\": \"want to do to have freedom in cuba those people are\"\n    }\n  ]\n}"
 }
