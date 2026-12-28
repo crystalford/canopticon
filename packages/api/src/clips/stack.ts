@@ -1286,6 +1286,6 @@ export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; 
   if (keys.length) await env.FILES.delete(keys);
   return {
     ok: true,
-    line: `Deleted ${plan.title || "the video"}.${out && !drop ? " The finished video stays in Clips, since it is out." : ""}`,
+    line: `Deleted ${plan.title || "the video"}.${out && !drop ? " The finished video stays in Videos, since it is out." : ""}`,
   };
 }

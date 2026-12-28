@@ -50,7 +50,7 @@ describe("Overview", () => {
     ...o,
   });
 
-  it("shows the status strip, the best clips, what is coming up and the log by day, newest first", () => {
+  it("shows the status strip, what is coming up and the log by day, newest first", () => {
     const html = renderOverview({
       home: home({
         activity: [
@@ -67,9 +67,7 @@ describe("Overview", () => {
       now: new Date("2026-12-08T23:00:00Z"),
     });
     expect(html).toContain("<h1>What ran</h1>");
-    expect(html).toContain("Joly on Stellantis and the Brampton jobs");
     expect(html).toContain("$1.23");
-    expect(html).toContain("What needs you is on");
     expect(html).not.toContain("<h2>Needs you</h2>");
     expect(html).toContain("Coming up");
     expect(html.indexOf("8 December 2026")).toBeLessThan(html.indexOf("7 December 2026"));
@@ -92,8 +90,28 @@ describe("Overview", () => {
     expect(html).toContain("Buffer not connected");
     expect(html).not.toContain("Turn it on");
     expect(html).not.toContain("Uploads waiting to publish");
-    expect(html).toContain('<a href="/admin" class="ulink">Home</a>');
     expect(html).toContain("Nothing has run in the last two weeks.");
+  });
+});
+
+describe("the Settings page", () => {
+  it("leads to everything that is set up once, and drops what is switched off", async () => {
+    const { renderSetup } = await import("../src/site/pages/setup");
+    const { withAddOns } = await import("../src/addons/state");
+    const html = renderSetup({ autopilot: false });
+    for (const to of [
+      "/admin/settings",
+      "/admin/clips/sources",
+      "/admin/clips/posting",
+      "/admin/add-ons",
+      "/admin/brand",
+      "/admin/today",
+    ])
+      expect(html).toContain(`href="${to}" class="rw-r"`);
+    expect(html).toContain("Autopilot is off");
+    expect(withAddOns(new Set(["clips"]), () => renderSetup({ autopilot: false }))).not.toContain(
+      "/admin/clips/sources",
+    );
   });
 });
 
@@ -116,7 +134,7 @@ describe("Settings", () => {
     expect(html).toContain("It needs a key from Resend");
     expect(html).toContain("and a mailing address");
     expect(html).toContain('action="/op/admin/clips/keys/buffer"');
-    expect(html).toContain('<a href="/admin/add-ons" class="adm-l on side"');
+    expect(html).toContain('<a href="/admin/setup" class="adm-l on side"');
   });
 
   it("says who X posts as once connected", () => {
@@ -208,23 +226,18 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
     const { TAB_GROUPS } = await import("../src/site/pages/clips-tabs");
     expect(ADMIN_PLACES.map((p) => p.name)).toEqual([
       "Home",
-      "Research",
       "Stories",
       "Studio",
-      "Clips",
-      "Search",
+      "Videos",
       "Published",
+      "Search",
       "Settings",
     ]);
-    // The bar along the bottom of a phone holds six.
-    expect(ADMIN_PLACES.filter((p) => !p.side)).toHaveLength(6);
+    // Five along the bottom of a phone; Search and Settings are at its top.
+    expect(ADMIN_PLACES.filter((p) => !p.side)).toHaveLength(5);
     const labels = (g: keyof typeof TAB_GROUPS) => TAB_GROUPS[g].map((t) => t.label);
     expect(labels("stories")).toEqual(["Stories", "Coming up"]);
     expect(labels("studio")).toEqual(["Everything", "Video ideas", "Shot by shot", "Practice"]);
-    expect(labels("clips")).toEqual(["All clips", "Posting", "YouTube", "Clip sources"]);
-    expect(labels("search")).toEqual(["Everything", "What was paid", "What was said"]);
-    expect(labels("published")).toEqual(["Published"]);
-    expect(labels("settings")).toEqual(["Add-ons", "Accounts", "Brand"]);
     // Each place opens on its first tab.
     for (const [place, tabs] of Object.entries(TAB_GROUPS))
       expect(ADMIN_PLACES.find((p) => p.id === place)?.href, place).toBe(tabs[0]?.href);

@@ -257,7 +257,7 @@ describe("Home", () => {
         },
       ],
     });
-    expect(html).toContain("Pick up where you left off");
+    expect(html).toContain("Carry on");
     expect(html).toContain("Piece, draft ready to read");
     expect(html).not.toContain("Your stories");
     expect(html).not.toContain("nothing written");

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { CLIPS } from "../scripts/fixture-clips.mts";
-import { chipStrip, postChips, renderClipAdmin } from "../src/site/pages/clips-admin";
+import { postChips, renderClipAdmin } from "../src/site/pages/clips-admin";
 
 const clip = (o: Record<string, unknown> = {}) =>
   ({
@@ -31,18 +31,15 @@ const args = {
     { id: "tiktok", name: "TikTok", via: "Buffer", auto: true, today: 0, limit: 9, rule: "" },
   ],
 } as never;
-const lines = (html: string) => {
-  const at = html.indexOf("Horizontal</span>");
-  return { vertical: html.slice(0, at), horizontal: html.slice(at) };
-};
 const long = { clip_start: 791.62, clip_end: 972.44 };
 
 describe("a clip's page", () => {
-  it("has both shapes in its player, and a share button for each", () => {
+  it("has both shapes in its player, and one Share button", () => {
     const html = renderClipAdmin(clip(), args);
     expect(html).toContain('<label for="shape-t">Vertical</label>');
-    expect(html).toContain("Share the vertical");
-    expect(html).toContain("Share the horizontal");
+    expect(html.match(/<details class="cb-m vsh"/g)).toHaveLength(1);
+    for (const f of ["-v.mp4", ".mp4"])
+      expect(html).toContain(`href="/clips/abcdefabcdefabcd${f}" download=`);
     expect(html).toContain('href="/admin/clips" class="adm-l on"');
     // What the one button for everything sends, in words.
     expect(html).toMatch(
@@ -52,38 +49,36 @@ describe("a clip's page", () => {
   it("offers to make the vertical when there is none", () => {
     const html = renderClipAdmin(clip({ vertical_key: null }), args);
     expect(html).not.toContain("shape-t");
-    expect(html).not.toContain("Share the vertical");
     expect(html).toContain('action="/op/admin/clips/vertical"');
   });
   it("can be shared by hand before it is on the site", () => {
     const html = renderClipAdmin(clip({ public: 0 }), args);
-    expect(html).toContain("Put it on the site to post it from here");
+    expect(html).toContain("Put it on the site and you can post it from here");
     expect(html).toContain('href="/clips/abcdefabcdefabcd-v.mp4"');
     expect(html).not.toContain("youtube/send?form");
   });
 });
 
 describe("the posting buttons", () => {
-  it("stand under the version they send", () => {
-    const { vertical, horizontal } = lines(chipStrip(clip(), args));
-    for (const t of ["Share or save", "TikTok", "YouTube Short", "YouTube 2nd Short", "Bluesky"])
-      expect(vertical).toContain(t);
-    expect(vertical).toContain("youtube/send?form=short");
+  it("send the version chosen, each to its own place", () => {
+    const html = renderClipAdmin(clip(), args);
     for (const t of [
-      "Share or save",
-      "/op/admin/clips/post",
+      "youtube/send?form=short",
       "youtube/send?form=video",
+      "/op/admin/clips/post",
+      "/op/admin/clips/queue",
+      "TikTok",
+      "YouTube 2",
+      "Bluesky",
       "LinkedIn",
     ])
-      expect(horizontal).toContain(t);
-    expect(horizontal).not.toContain("form=short");
+      expect(html).toContain(t);
   });
   it("still send the vertical to YouTube past three minutes, and say it is no Short", () => {
-    const { vertical } = lines(chipStrip(clip(long), args));
-    expect(vertical).toContain("youtube/send?form=short");
-    expect(vertical).not.toContain("YouTube Short<");
-    expect(vertical).toContain("Runs 2.4 seconds past three minutes");
-    expect(vertical).toContain("Make it fit a Short");
+    const html = renderClipAdmin(clip(long), args);
+    expect(html).toContain("youtube/send?form=short");
+    expect(html).toContain("The vertical runs 2.4 seconds past three minutes");
+    expect(html).toContain("Make it fit a Short");
   });
   it("offer the Kino channel both versions, and no other YouTube", () => {
     const { chips } = postChips(clip({ source: "kino" }), {

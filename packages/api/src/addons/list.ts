@@ -238,7 +238,7 @@ export const ADD_ONS: readonly AddOn[] = [
       "Each clip has a button for every account you have connected, and each new piece has a post ready. Posting without you is a separate switch, on the Clip desk.",
     where: [
       { label: "Send it out, on each piece in Published", href: "/admin/published?show=pieces" },
-      { label: "Clips, YouTube", href: "/admin/clips/youtube" },
+      { label: "YouTube", href: "/admin/clips/youtube" },
       { label: "The post buttons on each clip", href: "/admin/clips" },
       { label: "Connect an account", href: "/admin/settings" },
     ],

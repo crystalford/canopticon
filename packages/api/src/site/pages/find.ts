@@ -18,8 +18,8 @@ import { type Fact, ended } from "../../write/facts";
 import { esc, shell } from "../layout";
 import { kindLabel, longDate } from "../theme";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
 import { money, recordHref } from "./records";
+import { rowGroup, rowOf } from "./rows";
 import { marked } from "./said";
 
 const FEW = 4;
@@ -342,46 +342,51 @@ export function renderFind(a: {
 
   let body = "";
   if (!f) {
-    const line = (p: Part, what: string, href: string, label: string) =>
-      !partOn(p)
-        ? ""
-        : `<li class="fd-r"><div class="fd-b"><p class="fd-t">${NAMES[p]}</p><p class="fd-m">${what}</p></div><div class="fd-a"><a href="${href}" class="btn sm">${label}</a></div></li>`;
+    const line = (p: Part, about: string, href: string) =>
+      partOn(p) ? rowOf({ href, title: NAMES[p], about }) : "";
     body = `${k ? `<div class="fd-for on"><p>Keeping for <a href="/admin/stories/${esc(k.slug)}" class="ulink">${esc(k.title)}</a></p><div class="fd-a"><a href="/admin/search" class="btn sm">Stop</a></div></div>` : ""}<p class="fd-try"><span>Try</span>${TRIES.map(
       (t) => `<a href="${esc(hrefOf(t, undefined, k?.slug))}" class="chipb">${esc(t)}</a>`,
-    ).join(
-      "",
-    )}</p><section class="adm-card fd-s"><div class="fd-h"><h2>What it looks through</h2></div><ul class="fd-l">${line(
-      "money",
-      a.size.payments
-        ? `${n(a.size.payments)} federal grants and contributions: who got them, how much, and what for.`
-        : "Federal grants and contributions. The file is not loaded at the moment.",
-      "/admin/records",
-      "With filters",
-    )}${line(
-      "house",
-      a.size.answers
-        ? `${n(a.size.answers)} questions and answers in Question Period since ${esc(a.size.since.slice(0, 4))}, from Hansard.`
-        : "Question Period, from Hansard.",
-      "/admin/clips/library?in=hansard",
-      "By member",
-    )}${line(
-      "video",
-      `What was said in ${n(a.size.recordings)} recordings: Parliament, news conferences, the Bank of Canada, the UN and the rest.${on("clips") ? " Any moment can be cut." : ""}`,
-      "/admin/clips/library",
-      "Paste a link",
-    )}${line(
-      "facts",
-      a.size.facts?.facts
-        ? `${n(a.size.facts.facts)} facts from ${n(a.size.facts.reports)} research ${a.size.facts.reports === 1 ? "report" : "reports"}, each checked against its page. New research starts from these.`
-        : "What your research has found, each fact checked against its page.",
-      "/admin",
-      "Research something",
-    )}${line(
-      "yours",
-      "Your pieces and research, every clip, and your chats.",
-      "/library",
-      "The Library",
-    )}</ul></section>`;
+    ).join("")}</p>${
+      on("research")
+        ? rowGroup("Find something new", [
+            rowOf({
+              href: "/admin/research",
+              title: "Research a question",
+              about: "Reads the web and what you have, and writes a report. About 50¢",
+            }),
+          ])
+        : ""
+    }${rowGroup(
+      "Look in one place",
+      [
+        line(
+          "money",
+          a.size.payments
+            ? `${n(a.size.payments)} federal grants and contributions`
+            : "Not loaded at the moment",
+          "/admin/records",
+        ),
+        line(
+          "house",
+          a.size.answers
+            ? `${n(a.size.answers)} questions and answers since ${esc(a.size.since.slice(0, 4))}, by member`
+            : "By member, from Hansard",
+          "/admin/clips/library?in=hansard",
+        ),
+        line(
+          "video",
+          `What was said in ${n(a.size.recordings)} recordings`,
+          "/admin/clips/library",
+        ),
+        line(
+          "facts",
+          a.size.facts?.facts
+            ? `${n(a.size.facts.facts)} facts from ${n(a.size.facts.reports)} research ${a.size.facts.reports === 1 ? "report" : "reports"}`
+            : "What your research has found",
+          "/admin/research",
+        ),
+      ].filter(Boolean),
+    )}`;
   } else {
     const words = searchedWords(q);
     const counts: Record<Part, string | null> = {
@@ -441,9 +446,6 @@ export function renderFind(a: {
     signedIn: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame(
-      "search",
-      `${adminHead("Search", f ? "" : "One box over everything you have switched on, and everything you have made.")}${clipsTabs("search")}${note}${box}${body}`,
-    ),
+    body: adminFrame("search", `${adminHead("Search")}${note}${box}${body}`),
   });
 }

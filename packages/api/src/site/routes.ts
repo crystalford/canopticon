@@ -720,7 +720,7 @@ app.get("/admin", async (c) => {
   const begun = (await making(c.env, userId).catch(() => [])).filter(
     (m) => !m.untouched && !isResting(m),
   );
-  const listed = new Set(begun.slice(0, 5).map((m) => m.href.split("/").pop() ?? ""));
+  const listed = new Set(begun.map((m) => m.href.split("/").pop() ?? ""));
   const { olderWork } = await import("../chat/piece");
   const older = userId
     ? (
@@ -746,7 +746,6 @@ app.get("/admin", async (c) => {
       // A chat whose piece is in the list above is not listed twice.
       chats: chats.filter((x) => x.working || !x.draftId || !listed.has(x.draftId)),
       older,
-      best: on("clips") ? (ran?.best ?? []) : [],
       monthCents,
       route: claudeRoute(c.env),
       error: c.req.query("error"),
@@ -2348,15 +2347,21 @@ app.get("/admin/brand/files/:name", async (c) => {
   });
 });
 
+// Settings: one list of what is set up once (pages/setup.ts).
+app.get("/admin/setup", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/setup"), { status: 401 });
+  const { renderSetup } = await import("./pages/setup");
+  return html(renderSetup({ autopilot: await autopilotOn(c.env).catch(() => false) }));
+});
+
 // The Clips list (2026-12-26): every clip, searched, sorted and filtered, with
 // a column for each place it can go (clips/board.ts, pages/clips-board.ts).
 app.get("/admin/clips", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips"), { status: 401 });
   const B = await import("../clips/board");
   const { renderClipsBoard } = await import("./pages/clips-board");
-  const { standLine } = await import("./pages/clips-admin");
+  const { openPlaces } = await import("./pages/share-sheet");
   const { COMMENTARY_CANDIDATES } = await import("../clips/ytsrc");
-  const { todayWork } = await import("../clips/data");
   // New since you last looked (2026-12-12): the cookie keeps the previous
   // visit and the latest; the latest moves on only after 15 minutes away, so
   // the page reloading itself when a job ends keeps the marks.
@@ -2364,18 +2369,8 @@ app.get("/admin/clips", async (c) => {
   const [prev, last] = (getCookie(c, "clips_seen") ?? "").split("|");
   const stale = !last || now.getTime() - Date.parse(last) > 15 * 60_000;
   const query = B.readQuery((k) => c.req.query(k), getCookie(c, "clips_view"));
-  const [reach, today, pipeline] = await Promise.all([
-    clipReach(c.env),
-    todayWork(c.env, ottawaDay()).catch(() => null),
-    clipsPipeline(c.env).catch(() => undefined),
-  ]);
-  const open = new Set<string>([
-    ...(reach.x ? ["x"] : []),
-    ...(reach.youtube ? ["youtube"] : []),
-    ...(reach.youtube2 ? ["youtube2"] : []),
-    ...Object.keys(reach.networks),
-    ...reach.outlets.filter((o) => o.via && o.id !== "substack").map((o) => o.id),
-  ]);
+  const reach = await clipReach(c.env);
+  const open = openPlaces(reach);
   const a = {
     ...reach,
     seenBefore: stale ? last || null : prev || null,
@@ -2387,7 +2382,6 @@ app.get("/admin/clips", async (c) => {
         ...a,
         query,
         board: await B.board(c.env, query, { talk: COMMENTARY_CANDIDATES, open }, now),
-        stand: standLine({ autopilot: a.autopilot, pipeline, today, day: ottawaDay() }),
       },
       now,
     ),

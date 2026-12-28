@@ -7,8 +7,6 @@ import type { AddOnId } from "../../addons/list";
 import { on } from "../../addons/state";
 import type { PieceState } from "../../chat/piece";
 import type { Change, Chat, ChatMessage } from "../../chat/store";
-import { goneTo } from "../../clips/board";
-import { type ClipRow, clipHeadline } from "../../clips/data";
 import type { Making } from "../../story/making";
 import { waitsOnDocument } from "../../write/check";
 import { offLength } from "../../write/length";
@@ -19,7 +17,6 @@ import { esc, shell } from "../layout";
 import { NEEDS_JS, type Need, needsList } from "../needs";
 import { type AdminPlace, adminFrame } from "./admin-frame";
 import { TICK, box, cost, day, inStory, prose } from "./chat-parts";
-import { mark } from "./clips-board";
 import { entryRow } from "./entry";
 import { photoCard, renderFront } from "./front";
 import { PICK, pointsScreen, questionOf, reportScreen, steps, workPanel } from "./research";
@@ -40,8 +37,11 @@ const page = (title: string, path: string, body: string, place: AdminPlace = "ho
 const STARTS: Array<[string, string, AddOnId?]> = [
   ["Write a piece", "Write a piece about ", "pieces"],
   ["Research a question", "/admin/research", "research"],
-  ["Test a claim", "/admin/research?what=claim", "research"],
   ["Answer a video", "/admin/studio#answer", "videos"],
+];
+/** Asked for less often, behind one button. */
+const MORE_STARTS: typeof STARTS = [
+  ["Test a claim", "/admin/research?what=claim", "research"],
   ["Read a document", "Read "],
   ["Change the front page", "Lead the front page with "],
   ["Change a title or photo", "Change the title of "],
@@ -75,7 +75,17 @@ export type OlderWork = {
   cents: number;
   updatedAt: string;
 };
-const LISTED = 8;
+const LISTED = 4;
+
+const starts = (list: typeof STARTS): string =>
+  list
+    .filter(([, , of]) => !of || on(of))
+    .map(([name, text]) =>
+      text.startsWith("/")
+        ? `<a href="${text}">${esc(name)}</a>`
+        : `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`,
+    )
+    .join("");
 
 export function renderChatHome(a: {
   chats: Chat[];
@@ -89,23 +99,12 @@ export function renderChatHome(a: {
   say?: string;
   /** What waits on him, each settled where it stands (site/needs.ts). */
   needs?: Need[];
-  /** The best clips of the last two days (admin-home.ts), best first. */
-  best?: ClipRow[];
   /** What he has begun and put work into, newest first (story/making.ts). */
   making?: Making[];
 }): string {
   const row = (href: string, title: string, about: string) =>
     `<a href="${esc(href)}" class="ac-row"><span><b>${esc(title)}</b><span>${esc(about)}</span></span></a>`;
-  // The day's clips, where each has gone, and a way to it (2026-12-26): Home
-  // had the work and the chats, and nothing of what the clipper made.
-  const clips = (a.best ?? [])
-    .map((r) => {
-      const gone = [...goneTo(r)].filter(([, g]) => g.due === undefined).map(([p]) => p);
-      const score = r.post_score != null ? r.post_score + (r.post_timing ?? 0) : null;
-      return `<a href="/admin/clips/${r.id}" class="ac-clip"><span class="cb-t"><img src="/clips/${r.id}.jpg" alt="" loading="lazy">${score !== null ? `<em>${score}</em>` : ""}</span><b>${esc(clipHeadline(r))}</b><span>${gone.length ? gone.map((p) => mark(p, 20)).join("") : "Posted nowhere yet"}</span></a>`;
-    })
-    .join("");
-  const begun = (a.making ?? []).slice(0, 5);
+  const begun = (a.making ?? []).slice(0, 3);
   const more = (a.making ?? []).length - begun.length;
   const making = begun
     .map((m) => row(m.href, m.title, `${m.kind}, ${m.state}. ${day(m.at)}`))
@@ -139,17 +138,9 @@ export function renderChatHome(a: {
     "/admin",
     `<div class="ac-home"><h1>What do you want to do?</h1>${a.done ? `<p class="adm-flash" role="status">${esc(a.done)}</p>` : ""}${a.error ? `<p class="adm-flash bad" role="alert">${esc(a.error)}</p>` : ""}${
       a.route
-        ? `${box("/op/chat/start", "Say it in your own words", true, "", a.say)}<div class="ac-starts" data-ac-starts hidden>${STARTS.filter(
-            ([, , of]) => !of || on(of),
-          )
-            .map(([name, text]) =>
-              text.startsWith("/")
-                ? `<a href="${text}">${esc(name)}</a>`
-                : `<button type="button" data-ac-start="${esc(text)}">${esc(name)}</button>`,
-            )
-            .join("")}</div>`
+        ? `${box("/op/chat/start", "Say it in your own words", true, "", a.say)}<div class="ac-starts" data-ac-starts hidden>${starts(STARTS)}<details class="ac-mo"><summary>More</summary><div>${starts(MORE_STARTS)}</div></details></div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${a.needs?.length ? `${needsList(a.needs)}<script>${NEEDS_JS}</script>` : ""}${clips ? `<section class="ac-clips"><h2>Best clips, last two days <a href="/admin/clips">All clips</a></h2><div>${clips}</div></section>` : ""}${making ? `<section class="ac-list"><h2>Pick up where you left off</h2>${making}${more > 0 ? `<p class="ac-all"><a href="/admin/studio">${more} more in the Studio</a></p>` : ""}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
+    }${a.needs?.length ? `${needsList(a.needs)}<script>${NEEDS_JS}</script>` : ""}${making ? `<section class="ac-list"><h2>Carry on${more > 0 ? ` <a href="/admin/studio">${more} more in the Studio</a>` : ""}</h2>${making}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
   );
 }
 
@@ -402,7 +393,7 @@ function researchChat(a: Parameters<typeof renderChat>[0] & { piece: PieceState 
     chat.title,
     `/admin/chat/${chat.id}`,
     `<div class="ac${side ? " two" : ""}" data-ac="${send}" data-rs${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><p><a href="/admin/research">Your research</a></p></div>${a.story ? `<p class="ac-in">In the story <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${body}</div><div${points ? " hidden" : ""}>${box(send, drawn ? "Ask for a change to the report" : "Reply")}</div></section>${side}</div>${points ? `<script>${PICK}</script>` : ""}`,
-    "research",
+    "search",
   );
 }
 

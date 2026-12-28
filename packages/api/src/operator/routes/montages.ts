@@ -141,7 +141,7 @@ app.post("/admin/montages/:id{[a-f0-9]{16}}/delete", async (c) => {
   const ok = await removeMontage(c.env, c.req.param("id"));
   return c.redirect(
     ok
-      ? `/admin/studio?${say("done", "Deleted. A video already made from it stays in Clips.")}`
+      ? `/admin/studio?${say("done", "Deleted. A video already made from it stays in Videos.")}`
       : none,
     303,
   );

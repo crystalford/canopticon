@@ -18,7 +18,7 @@ import type {
 import { keptAt } from "../../clips/yt-insights";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
+import { publishedBack } from "./clips-tabs";
 import { OPEN_AT_HASH, rowFold, rowGroup, rowOf } from "./rows";
 
 export interface YouTubePage {
@@ -355,13 +355,13 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     ].filter(Boolean),
     "It reads again with the full check, at most every six hours.",
   );
-  const body = `${adminHead(
+  const body = `${publishedBack()}${adminHead(
     "YouTube",
     a.lastRead
       ? `How long people watch your clips, and what they are watching elsewhere. Last read ${esc(a.lastRead)}, Ottawa time.`
       : "How long people watch your clips, and what they are watching elsewhere.",
     readBtn,
-  )}${clipsTabs("youtube")}${note}${look}${review}${top}${more}<script>${OPEN_AT_HASH}</script>`;
+  )}${note}${look}${review}${top}${more}<script>${OPEN_AT_HASH}</script>`;
   return shell({
     title: "YouTube",
     description: "What YouTube tells the clipper.",
@@ -370,6 +370,6 @@ export function renderYouTubePage(a: YouTubePage, now = new Date()): string {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("published", body),
   });
 }

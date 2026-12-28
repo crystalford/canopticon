@@ -6,7 +6,6 @@
 import type { WeekPlan, WeekRow } from "../../clips/week";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
 
 export function renderWeekPage(a: {
   weeks: Array<WeekRow & { status?: string | null; substack?: string | null }>;
@@ -39,7 +38,7 @@ export function renderWeekPage(a: {
     "This week in Parliament",
     "Every Friday after Question Period, the week's cuts are arranged into its stories: one video with a title at each story, and a post for Substack.",
     `<form method="post" action="/op/admin/clips/week"><button type="submit" class="btn sm">Arrange this week now</button></form>`,
-  )}${clipsTabs("clips")}${note}${weeks || '<section class="adm-card"><p class="adm-q">No week arranged yet. The first is arranged on Friday after Question Period, or now with the button above.</p></section>'}`;
+  )}${note}${weeks || '<section class="adm-card"><p class="adm-q">No week arranged yet. The first is arranged on Friday after Question Period, or now with the button above.</p></section>'}`;
   return shell({
     title: "This week in Parliament",
     description: "The week's programme and its post.",

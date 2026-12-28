@@ -13,7 +13,6 @@ import {
   board,
   boardHref,
   goneTo,
-  press,
   readQuery,
   toUpload,
 } from "../src/clips/board";
@@ -21,7 +20,8 @@ import { type ClipRow, cutMoment } from "../src/clips/data";
 import type { Env } from "../src/env";
 import clipRoutes from "../src/operator/routes/clips";
 import { postChips } from "../src/site/pages/clips-admin";
-import { type BoardArgs, cell, renderClipsBoard, short } from "../src/site/pages/clips-board";
+import { type BoardArgs, renderClipsBoard } from "../src/site/pages/clips-board";
+import { placeRow, shareSheet, short } from "../src/site/pages/share-sheet";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
   DatabaseSync: typeof Sqlite;
@@ -213,7 +213,7 @@ describe("finding clips", () => {
     expect(html).toMatch(/Recorded yesterday, (25 Dec|Dec 25)/);
     expect(html.match(/Too old to be cut by itself/g)).toHaveLength(1);
     expect(html).toContain("Cut it now");
-    expect(renderClipsBoard(args({ board: b }), NOW)).toContain("1 recorded today, 1 yesterday");
+    expect(renderClipsBoard(args({ board: b }), NOW)).toContain("Waiting to be cut (2)");
   });
 
   it("filters by where a clip went and where it did not", async () => {
@@ -258,15 +258,12 @@ describe("finding clips", () => {
 });
 
 describe("the address", () => {
-  it("takes a logo from posted, to not yet, to everything", () => {
-    const a = query("q=carney&sort=best");
-    const one = boardHref(a, press(a, "tiktok"));
-    expect(one).toBe("/admin/clips?q=carney&sort=best&on=tiktok");
-    const b = query(one.split("?")[1]);
-    const two = boardHref(b, press(b, "tiktok"));
-    expect(two).toContain("off=tiktok");
-    const c = query(two.split("?")[1]);
-    expect(boardHref(c, press(c, "tiktok"))).toBe("/admin/clips?q=carney&sort=best");
+  it("reads the one choice of where it went, and keeps the older addresses", () => {
+    expect(boardHref(query("at=tiktok"))).toBe("/admin/clips?on=tiktok");
+    expect(boardHref(query("at=-youtube,-youtube2"))).toBe("/admin/clips?off=youtube,youtube2");
+    // Set back to anywhere, it lets go of what the address had.
+    expect(boardHref(query("at=&on=tiktok&q=carney"))).toBe("/admin/clips?q=carney");
+    expect(query(TO_UPLOAD.split("?")[1])).toMatchObject({ off: ["youtube", "youtube2"] });
   });
   it("drops what it does not know", () => {
     expect(query("sort=zz&len=9&day=x&on=myspace,x&from=<b>&n=9999&when=8")).toMatchObject({
@@ -310,7 +307,7 @@ const args = (over: Partial<BoardArgs> = {}): BoardArgs =>
     ...over,
   }) as unknown as BoardArgs;
 
-describe("a square", () => {
+describe("Share", () => {
   const row = (o: Partial<ClipRow> = {}) =>
     ({
       id: id(1),
@@ -322,12 +319,18 @@ describe("a square", () => {
       vertical_key: "a-v",
       clip_start: 0,
       clip_end: 60,
+      day: "2026-12-25",
+      headline: "A clip",
+      text: "",
       ...o,
     }) as ClipRow;
-  const draw = (p: Parameters<typeof cell>[0], r: ClipRow, a = args()) =>
-    cell(p, r, a, goneTo(r), postChips(r, a).chips, "q=carney&off=x");
+  const draw = (p: Parameters<typeof placeRow>[0], r: ClipRow, a = args()) =>
+    placeRow(p, r, a, goneTo(r), postChips(r, a).chips);
+  const back = '<input type="hidden" name="at" value="q=carney">';
+  const sheet = (r: ClipRow, a = args()) =>
+    shareSheet(r, a, { places: ["youtube", "tiktok", "x"], back });
 
-  it("is the logo with its views and a way there once it went", () => {
+  it("says how a video is doing where it went, with a way there", () => {
     const html = draw(
       "youtube2",
       row({
@@ -336,31 +339,44 @@ describe("a square", () => {
       }),
     );
     expect(html).toContain('href="https://youtu.be/abc"');
-    expect(html).toContain("<small>1.2k</small>");
+    expect(html).toContain("1,234 views");
     expect(html).toContain("<b>2</b>");
-    expect(html).not.toContain("<form");
+    expect(html).not.toContain("<button");
   });
 
-  it("asks which version before anything is sent, and keeps his filters", () => {
+  it("sends the version chosen above, and keeps his filters", () => {
     const html = draw("youtube", row());
-    expect(html).toContain("Post to YouTube 1");
-    expect(html).toContain("The vertical, as a Short");
-    expect(html).toContain("The horizontal");
-    expect(html).toContain('name="at" value="q=carney&amp;off=x"');
-    expect(html.indexOf("<summary")).toBeLessThan(html.indexOf("<button"));
+    expect(html).toContain('aria-label="Post the vertical to YouTube 1"');
+    expect(html).toContain('aria-label="Post the horizontal to YouTube 1"');
+    expect(html).toContain("if-v");
+    // One shape only: it says which it takes.
+    expect(draw("x", row())).toContain("Takes the horizontal");
+    const all = sheet(row());
+    expect(all).toContain(back);
+    expect(all).toContain('download="canopticon-clip-');
+    expect(all.indexOf("Share or save the video")).toBeLessThan(all.indexOf("YouTube 1"));
+    expect(all.indexOf("<summary")).toBeLessThan(all.indexOf("<button"));
   });
 
-  it("says why a clip cannot go somewhere", () => {
+  it("says why a video cannot go somewhere", () => {
     expect(draw("x", row({ clip_end: 200 }))).toContain("Longer than 2:20");
-    expect(draw("tiktok", row({ vertical_key: null }))).toContain("Make the vertical");
-    expect(draw("tiktok", row({ public: 0 }))).toContain("Put it on the site first");
     expect(draw("threads", row())).toContain("Threads is not connected");
+    expect(sheet(row({ vertical_key: null }))).toContain("Make the vertical");
+  });
+
+  it("puts one off the site on it first, and can still hand it over", () => {
+    const html = sheet(row({ public: 0 }));
+    expect(html).toContain('formaction="/op/admin/clips/show"');
+    expect(html).toContain("Share or save the video");
+    expect(html).not.toContain("TikTok");
   });
 
   it("hands the video over while Buffer rests", () => {
     const a = args();
     (a.outlets?.[0] as { resting?: string }).resting = "2027-01-08T00:00:00Z";
-    expect(draw("tiktok", row(), a)).toContain("Share the vertical by hand");
+    const html = draw("tiktok", row(), a);
+    expect(html).toContain("data-share-video");
+    expect(html).toContain("Buffer takes no posts for now");
   });
 });
 
@@ -373,13 +389,28 @@ it("draws the list and the wall, by the day it was cut", async () => {
   expect(list.indexOf(">Today<")).toBeLessThan(list.indexOf(">Yesterday<"));
   expect(list.match(/adm-tag new/g)).toHaveLength(1);
   expect(list).toContain("Cutting failed");
-  expect(list).toContain('href="/admin/clips?on=tiktok"');
+  // Every one with a video can be shared from the list, and says where it is.
+  expect(list.match(/<details class="cb-m vsh"/g)).toHaveLength(2);
+  expect(list).toContain("Not posted yet");
+  expect(list).toContain('title="On TikTok"');
+  expect(list).toContain('<option value="-tiktok">');
   const wall = renderClipsBoard({ ...a, query: query("view=wall") }, NOW);
   expect(wall).toContain('class="cb-wall"');
   expect(wall).toContain('title="Not on X"');
   const none = renderClipsBoard(args({ query: query("q=zzz"), board: await get("q=zzz") }), NOW);
-  expect(none).toContain("No clips here");
-  expect(none).toContain("Show every clip");
+  expect(none).toContain("No videos here");
+  expect(none).toContain("Show every video");
+});
+
+it("tells short ones from long ones, and finds what he made himself", async () => {
+  add(1, { headline: "Short" });
+  add(2, { headline: "Long", clip_end: 400 });
+  add(3, { headline: "Mine", clip_end: 900, kind: "montage" });
+  expect(await titles("len=short")).toEqual(["Short"]);
+  expect((await titles("len=over")).sort()).toEqual(["Long", "Mine"]);
+  expect(await titles("kind=made")).toEqual(["Mine"]);
+  const html = renderClipsBoard(args({ board: await get("kind=made") }), NOW);
+  expect(html).toContain("Made in the Studio");
 });
 
 it("reads when a row was cut, from cut_at or created_at", () => {

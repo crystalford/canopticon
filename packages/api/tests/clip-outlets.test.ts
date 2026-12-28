@@ -16,8 +16,9 @@ import {
 } from "../src/clips/queue";
 import { secretOf, serviceOf } from "../src/clips/youtube";
 import { NETWORK_ICONS, networkIcon } from "../src/site/network-icons";
-import { chipStrip, postChips, renderClipsPosting } from "../src/site/pages/clips-admin";
+import { postChips, renderClipsPosting } from "../src/site/pages/clips-admin";
 import { youtubeRow } from "../src/site/pages/settings";
+import { shareSheet } from "../src/site/pages/share-sheet";
 import { SITE_CSS } from "../src/site/styles";
 
 const outlets: Outlet[] = [
@@ -331,13 +332,12 @@ describe("the posting strip (2026-12-12)", () => {
       bluesky: "go",
     });
     expect(chips.find((c) => c.id === "youtube")?.href).toBe("https://youtu.be/abc123");
-    const html = chipStrip(clip, args);
+    const html = shareSheet(clip, args, { back: "" });
     expect(html).toContain('name="channel" value="2"');
-    expect(html).toContain("YouTube 2nd");
-    expect(html).toContain("Queue for X");
+    expect(html).toContain("YouTube 2");
+    expect(html).toContain("Queue it");
     expect(html).not.toContain("Instagram");
-    // The second channel is offered both versions.
-    expect(html.match(/class="net-ic"/g)?.length).toBe(6);
+    expect(html.match(/class="vsh-p"/g)?.length).toBe(5);
   });
 
   it("hands over the video while Buffer refuses posts (2026-12-22)", () => {
@@ -358,8 +358,8 @@ describe("the posting strip (2026-12-12)", () => {
       ],
     } as never;
     expect(postChips(unsent, rest).chips.find((c) => c.id === "tiktok")?.state).toBe("hand");
-    const html = chipStrip(unsent, rest);
-    expect(html).toContain("Share to TikTok");
+    const html = shareSheet(unsent, rest, { back: "" });
+    expect(html).toContain("By hand");
     expect(html).toContain('href="/clips/abcdefabcdefabcd-v.mp4"');
     expect(html).toContain('data-share-text="He said &quot;no&quot;"');
   });

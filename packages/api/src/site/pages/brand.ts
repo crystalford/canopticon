@@ -12,7 +12,7 @@ import type { BrandBook, BrandEntry, BrandLine } from "../content/store";
 import { esc, shell } from "../layout";
 import { markSvg } from "../mark";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
+import { settingsBack } from "./clips-tabs";
 import { COVER_TOKENS } from "./cover-tokens";
 import type { Entry } from "./entry";
 import { entryGrid } from "./entry";
@@ -122,10 +122,10 @@ function entryRow(e: BrandEntry, live: BrandLive): string {
 }
 
 export function renderBrand(book: BrandBook, live: BrandLive): string {
-  const body = `${adminHead(
+  const body = `${settingsBack()}${adminHead(
     "Brand",
     "The mark, the words, the banners and the looks made for Canopticon, newest first: where the style has been, and where it is going.",
-  )}${clipsTabs("brand")}
+  )}
 <h2 class="adm-sec">As it stands</h2>
 ${nowCard()}
 <h2 class="adm-sec">The words <span class="adm-k">${book.lines.length}</span></h2>

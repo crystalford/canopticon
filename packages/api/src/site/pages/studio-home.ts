@@ -30,6 +30,9 @@ const REPLY = icon(
 const MANY = icon(
   '<circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.4"/><path d="M2.8 19c.5-3 2.6-4.5 5.2-4.5s4.700 1.500 5.200 4.500M15.500 15c2.600-.3 4.900.9 5.600 3.600"/>',
 );
+const CUT = icon(
+  '<circle cx="6.5" cy="7" r="2.7"/><circle cx="6.5" cy="17" r="2.7"/><path d="M8.8 8.6L20 17M8.8 15.4L20 7"/>',
+);
 const LENS = icon('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>');
 const MARK: Record<MakingKind, string> = {
   Piece: PEN,
@@ -180,6 +183,14 @@ export function renderStudio(a: {
           mark: MIC,
         })
       : "",
+    on("clips") && on("recordings")
+      ? rowOf({
+          href: "/admin/clips/library#find",
+          title: "Cut a clip",
+          about: "From a link, or a moment you remember",
+          mark: CUT,
+        })
+      : "",
     on("pieces")
       ? rowOf({
           href: "/admin?begin=piece",
@@ -189,9 +200,18 @@ export function renderStudio(a: {
         })
       : "",
   ].filter(Boolean);
-  const done = (a.finished ?? []).map((f) =>
-    rowOf({ href: f.href, title: f.title, mark: FILM, about: esc(`On the site. ${day(f.at)}`) }),
-  );
+  // Finished ones are in Videos with everything else, so here it is one way there.
+  const made = a.finished?.length ?? 0;
+  const done = made
+    ? [
+        rowOf({
+          href: "/admin/clips?kind=made",
+          title: "Your finished videos",
+          mark: FILM,
+          about: `${some(made, "video")} on the site, with the clips in Videos`,
+        }),
+      ]
+    : [];
   const body = `${adminHead("Studio", "Everything you make starts here and is kept here.")}${clipsTabs("studio")}${studioFlash(a.flash)}${rowGroup("Start something", start)}${rowGroup("Ready for you", waits.map(line))}${rowGroup("Under way", begun.map(line))}${rowGroup("Finished", done)}${old.length ? `<details class="rw-old"><summary>Not touched in three weeks (${old.length})</summary>${rowGroup("Begun earlier", old.map(line))}</details>` : ""}${never.length ? `<details class="rw-old"><summary>Set up and not started (${never.length})</summary>${rowGroup("Nothing in them yet", never.map(line))}</details>` : ""}${videos ? rowGroup("Another way to work", [withClaude(a.desk)]) : ""}<script>${OPEN_AT_HASH}</script>`;
   return shell({
     title: "Studio",
