@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T05:16:24Z",
-  "run_id": "52230204932",
-  "method": "GET",
+  "requested_at": "2026-12-28T05:16:50Z",
+  "run_id": "52230260062",
+  "method": "POST",
   "path": "/v1/admin/videos?id=703de4be077e43bf",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"0f487979e8984033\",\n  \"parts\": [\n    [\n      \"tst1\",\n      \"you\",\n      \"pause\"\n    ],\n    [\n      \"tst2\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"s74ee7428\",\n      \"turn\",\n      \"yt:vErP3NUHPx8\",\n      3640.22,\n      3643,\n      true\n    ],\n    [\n      \"s91846c35\",\n      \"turn\",\n      \"yt:vErP3NUHPx8\",\n      4015.9,\n      4018.88,\n      true\n    ],\n    [\n      \"s673ee789\",\n      \"turn\",\n      \"yt:pDVQuZnHpz4\",\n      353.1,\n      356.5,\n      true\n    ],\n    [\n      \"sffbdff03\",\n      \"turn\",\n      \"yt:VWTdleC7P58\",\n      0,\n      5.24,\n      true\n    ],\n    [\n      \"sd9552556\",\n      \"turn\",\n      \"yt:vErP3NUHPx8\",\n      5105.26,\n      5112.94,\n      true\n    ]\n  ],\n  \"recs\": [\n    [\n      \"video/mp4\",\n      60.680000000000064,\n      true\n    ]\n  ],\n  \"takes\": [\n    {\n      \"part\": \"tst1\",\n      \"rec\": 0,\n      \"from\": 1,\n      \"to\": 7.26,\n      \"set\": true\n    },\n    {\n      \"part\": \"tst2\",\n      \"rec\": 0,\n      \"from\": 9,\n      \"to\": 15.02,\n      \"set\": true\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"wrong\": []\n}"
 }
