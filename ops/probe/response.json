@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T18:36:48Z",
-  "run_id": "52359680093",
+  "requested_at": "2026-12-28T18:37:11Z",
+  "run_id": "52359748361",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=yt:tyUVdef-36g&from=0&to=900",
+  "path": "/v1/admin/clips/footage?source=yt:hvoWGCEgf8Y&from=0&to=900",
   "status": 200,
-  "body": "{\n  \"source\": \"yt:tyUVdef-36g\",\n  \"lines\": []\n}"
+  "body": "{\n  \"source\": \"yt:hvoWGCEgf8Y\",\n  \"lines\": [\n    {\n      \"t\": 0,\n      \"t_end\": 1,\n      \"speaker\": \"\",\n      \"text\": \"While in Washington, D.C.\"\n    },\n    {\n      \"t\": 1,\n      \"t_end\": 6.5,\n      \"speaker\": \"\",\n      \"text\": \"lawmakers from both sides of the political aisle are expressing concern over military action in Cuba.\"\n    },\n    {\n      \"t\": 6.5,\n      \"t_end\": 15.7,\n      \"speaker\": \"\",\n      \"text\": \"House Minority Leader Hakeem Jeffries, who was poised to become House Speaker in the New Year, posted on social media saying in part a war of aggression is not the answer.\"\n    },\n    {\n      \"t\": 15.7,\n      \"t_end\": 21.7,\n      \"speaker\": \"\",\n      \"text\": \"He went on to say the United States must not launch military action against Cuba.\"\n    },\n    {\n      \"t\": 18.3,\n      \"t_end\": 24.4,\n      \"speaker\": \"\",\n      \"text\": \"On the other side of the aisle, Republican Senator Rand Paul of Kentucky wrote on X.\"\n    },\n    {\n      \"t\": 24.7,\n      \"t_end\": 26.7,\n      \"speaker\": \"\",\n      \"text\": \"Can we not start a new war, please?\"\n    },\n    {\n      \"t\": 26.8,\n      \"t_end\": 29.7,\n      \"speaker\": \"\",\n      \"text\": \"Some of us are still trying to stop the last one.\"\n    }\n  ]\n}"
 }
