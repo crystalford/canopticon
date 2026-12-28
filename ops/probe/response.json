@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T10:56:22Z",
-  "run_id": "52280280410",
+  "requested_at": "2026-12-28T10:56:44Z",
+  "run_id": "52280339629",
   "method": "POST",
-  "path": "/v1/admin/clips/captions?source=un:1_rl0klhlp&from=8779&to=8850",
+  "path": "/v1/admin/clips/captions?source=yt:SVUaHRAYu9o&from=126.4&to=182.8",
   "status": 200,
   "body": "{\n  \"ok\": true,\n  \"line\": \"14 corrected lines kept.\"\n}"
 }
