@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T02:26:53Z",
-  "run_id": "52209489322",
+  "requested_at": "2026-12-28T02:27:58Z",
+  "run_id": "52209624503",
   "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=7b9ba3d48218468c",
+  "path": "/v1/admin/videos/delete?id=7853209b10bf4b19",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"7b9ba3d48218468c\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Answering Rachel Gilmore: A TikTok by Rachel Gilmore.\"\n}"
 }
