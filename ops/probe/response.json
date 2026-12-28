@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T04:30:21Z",
-  "run_id": "52224584501",
-  "method": "GET",
-  "path": "/v1/admin/videos?id=2e1e8f7433ed4d0b",
+  "requested_at": "2026-12-28T04:30:52Z",
+  "run_id": "52224641777",
+  "method": "POST",
+  "path": "/v1/admin/videos/stand-in?id=da6ed47dc41c4a74&rec=ac02257a52c44682&voice=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"0776f7f4\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"1d5a54a9\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"159ece6c\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"56a6e21e\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"0bf35800\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"dde106a2\",\n      \"you\",\n      \"full\"\n    ],\n    [\n      \"d88f5577\",\n      \"you\",\n      \"full\"\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
+  "body": "{\n  \"ok\": true\n}"
 }
