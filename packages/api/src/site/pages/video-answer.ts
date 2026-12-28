@@ -129,7 +129,7 @@ export function transcript(
   }</div>
 ${answered ? "" : check}<p class="adm-k${answered ? "" : " an-or"}" data-tip>${answered ? "" : "Or pick them yourself. "}Press a line to answer it. Press another to take in everything between.</p>
 <details class="an-d"${answered ? "" : " open"}><summary>${answered ? `Read all of it, ${mmss(t.length)}` : `All of it, ${mmss(t.length)}`}</summary><div class="an-l" data-lines>${paras.join("")}</div></details>
-<form method="post" action="${here}/answer" class="an-bar" data-pick hidden><input type="hidden" name="first"><input type="hidden" name="last"><span data-picked></span><button type="submit" class="btn primary">Answer this</button><button type="button" class="btn ghost" data-drop>Clear</button></form>
+<form method="post" action="${here}/answer" class="an-bar" data-pick hidden><input type="hidden" name="first"><input type="hidden" name="last"><span data-picked></span><button type="submit" class="btn primary">Answer this</button><button type="button" class="btn ghost" data-fix>Fix the words</button><button type="button" class="btn ghost" data-drop>Clear</button><div class="an-fix" data-fixing hidden><label for="an-words">What they really said</label><textarea id="an-words" class="st-text" name="words" rows="4" maxlength="1500"></textarea><button type="submit" class="btn" formaction="${here}/words">Save the words</button></div></form>
 ${answered ? check : ""}</section>`;
 }
 

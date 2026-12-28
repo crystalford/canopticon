@@ -54,6 +54,7 @@ import {
   type Source,
   hearClips,
   lookUp,
+  playing,
   restsOf,
   saidIn,
   stretchOf,
@@ -502,7 +503,41 @@ export async function theirs(env: Env, plan: StackPlan): Promise<Theirs | null> 
   const clip = plan.on?.clip ? await clipById(env, plan.on.clip) : null;
   if (!clip?.clip_key) return null;
   const { heardClips } = await import("./writer");
-  return { clip, length: clipLength(clip), said: saidIn(clip, await heardClips(env, [clip])) };
+  const said = saidIn(clip, await heardClips(env, [clip]));
+  // The times stay as heard; only the words are his to put right.
+  const right = plan.on?.words ?? {};
+  return {
+    clip,
+    length: clipLength(clip),
+    said: said.map((s, i) => (right[i + 1] ? { ...s, text: right[i + 1] as string } : s)),
+  };
+}
+
+/** A line of theirs that was misheard, put right. An answer already given to it
+ *  takes the new words. Empty puts back what was heard. */
+export async function fixWords(env: Env, id: string, n: number, text: string): Promise<boolean> {
+  const r = await stackById(env, id);
+  const plan = r ? planOf(r) : null;
+  const t = plan ? await theirs(env, plan) : null;
+  if (!plan?.on || !t || !t.said[n - 1]) return false;
+  const words = { ...plan.on.words };
+  const now = tidy(text, 1500);
+  if (now) words[n] = now;
+  else delete words[n];
+  const on = { ...plan.on, words };
+  const said = (await theirs(env, { ...plan, on }))?.said ?? t.said;
+  const parts = plan.parts.map((p) => {
+    if (p.kind !== "you" || !p.mark) return p;
+    const at = playing(said, p.mark.from, p.mark.to);
+    if (!at || n < at[0] || n > at[1]) return p;
+    const quote = said
+      .slice(at[0] - 1, at[1])
+      .map((s) => s.text)
+      .join(" ");
+    return { ...p, mark: { ...p.mark, quote } };
+  });
+  await setAnswering(env, id, on, { parts });
+  return true;
 }
 
 const linesOf = (t: Theirs) =>

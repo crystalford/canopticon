@@ -138,11 +138,13 @@ function clipRow(
   spoken?: Heard,
   /** Whose video this answers, when the clip is a stretch of it. */
   who = "",
+  /** Lines of it put right by hand (answer.ts). */
+  right: Record<string, string> = {},
 ): string {
   if (!c)
     return `<div class="vs-b"><p class="vs-n"><b>This clip is gone</b></p><div class="vs-do">${moreOn(r, p.id)}</div></div>`;
   const len = clipLength(c);
-  const all = saidIn(c, spoken);
+  const all = saidIn(c, spoken).map((s, i) => ({ ...s, text: right[i + 1] ?? s.text }));
   const at = playing(all, p.from, p.to);
   const said = at
     ? all
@@ -252,6 +254,7 @@ export function renderVideo(a: {
               a.clips.get(p.clip) ?? null,
               a.spoken,
               on && p.clip === on.clip ? on.who : "",
+              on && p.clip === on.clip ? on.words : undefined,
             )
           : youRow(r, plan, p, {
               heard: a.heard.get(p.id) ?? "",

@@ -87,6 +87,10 @@ body.vm-on { overflow: hidden; }
 .an-g { display: inline-block; margin: 0 4px; padding: 0 9px; border-radius: 99px; background: var(--ink); color: var(--card); font-size: 13px; font-weight: 600; line-height: 1.7; text-decoration: none; }
 .an-bar { position: sticky; z-index: 6; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--rule-2); border-radius: 14px; background: var(--card); }
 .an-bar[hidden] { display: none; }
+.an-fix { flex: 1 1 100%; display: grid; gap: 8px; justify-items: start; }
+.an-fix[hidden], .an-bar [hidden] { display: none; }
+.an-fix label { font-size: var(--t-sm); font-weight: 600; }
+.an-fix textarea { width: 100%; }
 .an-bar span { flex: 1 1 200px; font-size: var(--t-sm); line-height: 1.4; color: var(--ink-2); }
 .an-go { margin: 18px 0 0; padding: 18px 0 0; border-top: 1px solid var(--hair); }
 .an-h + .an-go { margin: 10px 0 0; padding: 0; border: 0; }

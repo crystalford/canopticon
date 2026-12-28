@@ -10,7 +10,7 @@
 import type { Env } from "../env";
 import { MCP_VERSIONS } from "../site/mcp";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
-import { ANSWER_HOW, checkRests, putAnswers, startAnswer, theirs } from "./answer";
+import { ANSWER_HOW, checkRests, fixWords, putAnswers, startAnswer, theirs } from "./answer";
 import { clipCues, clipLength } from "./commentary";
 import { clipById, clipHeadline } from "./data";
 import { enqueue } from "./jobs";
@@ -216,6 +216,16 @@ export const DESK_TOOLS = [
         },
       },
       close: { type: "string", description: "What he says at the end, 60 to 130 words." },
+      words: {
+        type: "array",
+        description:
+          "Lines the machine plainly misheard (a name, a bill's number), put right. Never reword what they said.",
+        items: {
+          type: "object",
+          properties: { line: { type: "integer" }, text: { type: "string" } },
+          required: ["line", "text"],
+        },
+      },
       point: { type: "string", description: "The one thing his video shows about theirs." },
       play: {
         type: "string",
@@ -383,6 +393,10 @@ export async function callDesk(env: Env, name: string, a: Args) {
     const raw = (Array.isArray(a.answers) ? a.answers : []).slice(0, 16) as Array<
       Record<string, unknown>
     >;
+    for (const w of (Array.isArray(a.words) ? a.words : []).slice(0, 20) as Array<
+      Record<string, unknown>
+    >)
+      await fixWords(env, id, Number(w.line), String(w.text ?? ""));
     const answers = await Promise.all(
       raw.map(async (x) => ({
         ...x,

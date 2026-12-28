@@ -3514,8 +3514,10 @@ app.post("/videos/answer", async (c) => {
   return c.json(await startAnswer(c.env, String(b.link ?? "")));
 });
 app.post("/videos/answers", async (c) => {
-  const { checkRests, putAnswers } = await import("../clips/answer.ts");
+  const { checkRests, fixWords, putAnswers } = await import("../clips/answer.ts");
   const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  for (const w of (Array.isArray(b.words) ? b.words : []) as Array<Record<string, unknown>>)
+    await fixWords(c.env, c.req.query("id") ?? "", Number(w.line), String(w.text ?? ""));
   const raw = (Array.isArray(b.answers) ? b.answers : []) as Array<Record<string, unknown>>;
   const answers = await Promise.all(
     raw.map(async (x) => ({
@@ -3553,8 +3555,12 @@ app.get("/videos/answer", async (c) => {
     said: t?.said.map((s, i) => `${i + 1}. ${s.t0.toFixed(1)}-${s.t1.toFixed(1)} ${s.text}`),
     parts: plan.parts.map((p) =>
       p.kind === "clip"
-        ? [p.from, p.to]
-        : [p.mark?.name ?? "", (p.rests ?? []).map((q) => (q.unread ? "NOT FOUND" : "found"))],
+        ? [p.id, p.from, p.to]
+        : [
+            p.id,
+            p.mark?.name ?? "",
+            (p.rests ?? []).map((q) => (q.unread ? "NOT FOUND" : "found")),
+          ],
     ),
   });
 });
@@ -3571,9 +3577,7 @@ app.post("/videos/stand-in", async (c) => {
   const obj = rec?.clip_key ? await c.env.FILES.get(rec.clip_key) : null;
   if (!r || !rec || !obj) return c.json({ ok: false }, 404);
   const key = `commentary/${r.id}/stand-in-${S.planOf(r).recs.length}.mp4`;
-  await c.env.FILES.put(key, await obj.arrayBuffer(), {
-    httpMetadata: { contentType: "video/mp4" },
-  });
+  await c.env.FILES.put(key, obj.body, { httpMetadata: { contentType: "video/mp4" } });
   // &voice=1: taken as sound only. {"watched": [...]} in the body: as if he had
   // recorded while watching (stack.ts fromWatching).
   const watched = ((await c.req.json().catch(() => ({}))) as { watched?: unknown }).watched;

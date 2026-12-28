@@ -30,7 +30,8 @@ New entries go here, newest first: the date, what changed, where the code is, an
   the words and times are the transcript's and what plays is whole sentences; their
   line and his answer move and go together (`inStep`); "Play what I answer" and
   "Play all of it" are two orders of the same answers (`partsFor`); a recorded
-  answer is never replaced. **What is wrong stands on the stopped picture while he
+  answer is never replaced. A line misheard is put right by pressing it ("Fix the
+  words"); its times stay as heard. **What is wrong stands on the stopped picture while he
   talks** (`label`). **Checking it line by line** is a button (two Claude calls and
   up to six lookups, about 45 cents, never run by itself) or free in a chat through
   the private address (`answer_lines`, `start_video` with a link), where each

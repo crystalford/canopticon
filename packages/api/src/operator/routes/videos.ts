@@ -49,6 +49,16 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/answer", async (c) => {
   const made = r.made[0];
   return c.redirect(page(id, made ? `#p-${made}` : `?${say("error", r.wrong[0] ?? r.line)}`), 303);
 });
+app.post("/admin/videos/:id{[a-f0-9]{16}}/words", async (c) => {
+  const id = c.req.param("id");
+  const b = await c.req.parseBody();
+  const { fixWords } = await import("../../clips/answer");
+  const ok = await fixWords(c.env, id, Number(b.first), String(b.words ?? ""));
+  return c.redirect(
+    page(id, ok ? "#said" : `?${say("error", "Those words could not be changed.")}`),
+    303,
+  );
+});
 app.post("/admin/videos/:id{[a-f0-9]{16}}/play", async (c) => {
   const id = c.req.param("id");
   const { setPlay } = await import("../../clips/answer");
