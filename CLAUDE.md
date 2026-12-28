@@ -25,6 +25,7 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 | Where clips come from, the home downloader, Hansard, the footage library | `docs/areas/clips-sources.md` |
 | Which moments are cut, scores, joined cuts, captions and the burned-in look | `docs/areas/clips-editor.md` |
 | Posting: X, Buffer, TikTok, YouTube, pace, the brake, the numbers read back | `docs/areas/clips-posting.md` |
+| What to add to the videos next, in order | `docs/video-list.md` |
 | Kino Casino | `docs/areas/kino.md` |
 | The Studio, where every video is made: answering a video, clips with him between them, essays with charts and pictures, montages, Practice, the films | `docs/areas/studio.md`, `docs/commentary-voice.md`, `docs/productions/` |
 | Admin: Chat, Overview, Traffic, Settings, Send it out, the brand book, the upload desk | `docs/areas/admin.md` |
