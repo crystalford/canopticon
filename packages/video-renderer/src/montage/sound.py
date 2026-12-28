@@ -339,8 +339,10 @@ def main():
         k = np.ones(int(0.2 * SR)) / int(0.2 * SR)
         near = np.sqrt(fftconvolve(voice**2, k, "same").clip(0))
         h = np.hanning(int(0.35 * SR))
-        duck = fftconvolve(1 - 0.5 * np.clip(near / 0.07, 0, 1), h / h.sum(), "same")
-        m = m * (0.30 if mood == "dark" else 0.23) * duck
+        # The dark score is thick, so it gives more way: every word has to be clear.
+        way, under = (0.62, 0.19) if mood == "dark" else (0.5, 0.23)
+        duck = fftconvolve(1 - way * np.clip(near / 0.07, 0, 1), h / h.sum(), "same")
+        m = m * under * duck
         room = np.arange(int(0.9 * SR)) / SR
 
         def side(seed):

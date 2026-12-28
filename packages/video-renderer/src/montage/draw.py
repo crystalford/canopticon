@@ -172,7 +172,7 @@ def filmed(o, k):
     n = GRAIN[k % 5]
     a, b = (k * 37) % 70, (k * 53) % 70
     n = cv2.merge([n[a : a + PH, b : b + PW]] * 3)
-    return cv2.addWeighted(o, 1, n, 0.30, -0.30 * 128)
+    return cv2.addWeighted(o, 1, n, 0.20, -0.20 * 128)
 
 
 def crop(im, c, z, whole):
@@ -468,7 +468,7 @@ def main():
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(F), "-i", "-"]
         + ["-i", SEG, "-map", "0:v", "-map", "1:a:0?"]
         + ["-af", f"asetpts=PTS-STARTPTS,aresample=48000,apad,atrim=duration={(N + TAIL) / F:.4f}"]
-        + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-g", "60"]
+        + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "24" if FILM else "19", "-pix_fmt", "yuv420p", "-g", "60"]
         + ["-profile:v", "high", "-video_track_timescale", "15360", "-c:a", "aac", "-b:a", "256k", "-ac", "2"]
         + ["-movflags", "+faststart", "-t", f"{(N + TAIL) / F:.4f}", OUT],
         stdin=subprocess.PIPE,
