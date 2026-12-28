@@ -9,6 +9,9 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **His picture sits lower on the wide split** (2026-12-27; `clips/stack.ts`
+  `UPRIGHT.wide`). In the first real answering video the other person's name line
+  showed from behind the label. The wide crop now starts at 350, not 300.
 - **One Studio, and answering somebody else's video in it** (2026-12-27, the
   author: "I don't want just like another area … shouldn't it all be in one like
   editor / studio kind of thing", and "everything creative … all can be done from
