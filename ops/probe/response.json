@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T10:48:03Z",
-  "run_id": "52279007512",
-  "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=8&q=Rubio",
+  "requested_at": "2026-12-28T10:48:37Z",
+  "run_id": "52279089566",
+  "method": "POST",
+  "path": "/v1/admin/clips/fetch?ids=yt:9YoC172HTyA,yt:OM8uxnfCqwo",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"President Trump Participates in a Working Visit with the Prime Minister of the State of Israel: asked for\",\n    \"President Trump Participates in Signing Time, Dec. 23, 2026: asked for\"\n  ]\n}"
 }
