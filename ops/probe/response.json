@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T09:38:44Z",
-  "run_id": "52267882393",
+  "requested_at": "2026-12-28T09:39:07Z",
+  "run_id": "52267974620",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=747ce8760a7f45e0",
+  "path": "/v1/admin/videos/open?of=06b13001271a4f11",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Seeback presses Joly on Stellantis and Brampton auto jobs.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"3b40e497ea5e4013\",\n  \"parts\": [\n    \"clip\",\n    \"pause\"\n  ],\n  \"recordings\": 0,\n  \"said\": 0\n}"
 }
