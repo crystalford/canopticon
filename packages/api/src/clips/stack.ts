@@ -792,7 +792,7 @@ export interface RenderPart {
 /** The part of an upright video that shows: stopped below him on the tall
  *  frame, stopped beside him on the wide one, and playing below him. A face
  *  sits a little above the middle of one. */
-const UPRIGHT = { tall: { y: 370, h: 800 }, wide: { y: 300, h: 1080 }, playing: 330 } as const;
+const UPRIGHT = { tall: { y: 370, h: 800 }, wide: { y: 350, h: 1080 }, playing: 330 } as const;
 
 /** The parts as the renderer takes them, in order. A part of his with nothing
  *  recorded yet is left out, so the video can be seen as far as it goes. */
