@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T11:05:45Z",
-  "run_id": "52281755604",
+  "requested_at": "2026-12-28T11:06:07Z",
+  "run_id": "52281818838",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=b13bccb13a9d45e9&headline=Trump%20asked%20about%20toppling%20Cuba%27s%20government&dek=Ten%20days%20before%20the%20US%20struck%20Havana%2C%20a%20reporter%20asked%20President%20Trump%20how%20an%20operation%20to%20topple%20Cuba%27s%20government%20would%20affect%20Americans.%20He%20said%20some%20regimes%20will%20not%20have%20a%20choice%20but%20to%20topple%2C%20and%20that%20people%20would%20see%20results%20rather%20than%20talk.&background=The%20United%20States%20struck%20Havana%20at%20about%202%20a.m.%20Eastern%20on%2028%20December%202026.%20US%20officials%20told%20CBS%20News%20that%20four%20warehouses%20holding%20drones%20were%20hit.%20President%20Trump%20said%20the%20target%20was%20Cuba%27s%20drone%20and%20missile%20program.&post=Trump%20on%2018%20December%2C%20asked%20about%20an%20operation%20in%20Cuba%2C%20ten%20days%20before%20the%20US%20struck%20Havana.%20Source%3A%20The%20White%20House&story=US%20strikes%20on%20Cuba",
+  "path": "/v1/admin/clips/page?id=e99e5d43200f43f2&headline=Cuba%20at%20the%20UN%20on%20US%20threats&dek=At%20the%20Security%20Council%20on%2016%20December%2C%20Cuba%27s%20representative%20said%20the%20US%20uses%20absurd%20pretexts%20to%20call%20Cuba%20a%20threat%2C%20called%20the%20tightened%20embargo%20an%20act%20of%20war%2C%20and%20said%20Cuba%20was%20still%20open%20to%20dialogue.%20The%20voice%20is%20the%20UN%27s%20interpreter.&background=The%20United%20States%20struck%20Havana%20at%20about%202%20a.m.%20Eastern%20on%2028%20December%202026.%20US%20officials%20told%20CBS%20News%20that%20four%20warehouses%20holding%20drones%20were%20hit.%20President%20Trump%20said%20the%20target%20was%20Cuba%27s%20drone%20and%20missile%20program.&post=Cuba%20at%20the%20UN%20Security%20Council%20on%2016%20December%2C%20twelve%20days%20before%20the%20US%20struck%20Havana.%20English%20by%20the%20UN%27s%20interpreter.%20Source%3A%20UN%20Web%20TV&story=US%20strikes%20on%20Cuba",
   "status": 200,
   "body": "{\n  \"line\": \"Changed headline, dek, background, post, story.\",\n  \"ok\": true\n}"
 }
