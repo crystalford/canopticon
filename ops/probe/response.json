@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T11:06:51Z",
-  "run_id": "52281884074",
+  "requested_at": "2026-12-28T11:07:12Z",
+  "run_id": "52281987155",
   "method": "POST",
-  "path": "/v1/admin/clips/page?id=bd44eb0dd6f44935&headline=Former%20Canadian%20ambassador%20on%20why%20Trump%20and%20Rubio%20want%20Cuba&dek=Mark%20Entwistle%2C%20Canada%27s%20former%20ambassador%20to%20Cuba%2C%20was%20asked%20by%20CTV%20News%20what%20the%20political%20calculation%20might%20be.%20He%20spoke%20of%20Marco%20Rubio%27s%20debt%20to%20Cuban%20American%20backers%20and%20of%20Trump%27s%20place%20in%20history%2C%20and%20said%20he%20believes%20they%20don%27t%20really%20know%20what%20to%20do%20about%20Cuba.&background=The%20United%20States%20struck%20Havana%20at%20about%202%20a.m.%20Eastern%20on%2028%20December%202026.%20US%20officials%20told%20CBS%20News%20that%20four%20warehouses%20holding%20drones%20were%20hit.%20President%20Trump%20said%20the%20target%20was%20Cuba%27s%20drone%20and%20missile%20program.&post=Canada%27s%20former%20ambassador%20to%20Cuba%20on%20why%20Washington%20is%20going%20after%20Havana.%20This%20aired%20on%2027%20December%2C%20before%20the%20strike.%20Source%3A%20CTV%20News&story=US%20strikes%20on%20Cuba",
+  "path": "/v1/admin/clips/page?id=ee21cdd176044ac7&headline=Trump%20and%20US%20lawmakers%20on%20Cuba%2C%20the%20night%20before%20the%20strike&dek=Global%20National%27s%20report%20on%2027%20December%3A%20President%20Trump%20says%20he%20won%27t%20accept%20even%20a%20small%20threat%20from%20Cuba%2C%20a%20US%20warship%20is%20seen%20off%20its%20coast%2C%20and%20lawmakers%20from%20both%20parties%20warn%20against%20an%20attack.&background=The%20United%20States%20struck%20Havana%20at%20about%202%20a.m.%20Eastern%20on%2028%20December%202026.%20US%20officials%20told%20CBS%20News%20that%20four%20warehouses%20holding%20drones%20were%20hit.%20President%20Trump%20said%20the%20target%20was%20Cuba%27s%20drone%20and%20missile%20program.&post=What%20Trump%20and%20US%20lawmakers%20were%20saying%20about%20Cuba%20the%20night%20before%20the%20strike.%20Source%3A%20Global%20News%2C%2027%20December&story=US%20strikes%20on%20Cuba",
   "status": 200,
   "body": "{\n  \"line\": \"Changed headline, dek, background, post, story.\",\n  \"ok\": true\n}"
 }
