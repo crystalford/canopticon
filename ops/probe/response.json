@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T05:10:20Z",
-  "run_id": "52229384528",
-  "method": "POST",
-  "path": "/v1/admin/videos/turns?open=1",
+  "requested_at": "2026-12-28T05:10:44Z",
+  "run_id": "52229470729",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"opened\": [\n    \"76a48145b8764099\",\n    \"a65d69fb966b484c\"\n  ]\n}"
+  "body": "{\n  \"videos\": [\n    {\n      \"id\": \"a65d69fb966b484c\",\n      \"status\": \"done\",\n      \"turns\": 4,\n      \"parts\": 4\n    },\n    {\n      \"id\": \"76a48145b8764099\",\n      \"status\": \"done\",\n      \"turns\": 59,\n      \"parts\": 59\n    }\n  ]\n}"
 }
