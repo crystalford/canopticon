@@ -9,6 +9,9 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Footage filmed on an upright phone fills the frame in a turn** (2026-12-28;
+  renderer `src/montage/draw.py` `read`). The strike on Havana was filmed that
+  way; it had been read as a thin strip between two black sides.
 - **A video of turns can be made like a film, and build to one moment**
   (2026-12-28, the author, on the Cuba video: "you could actually make it almost
   like from a movie … like a thriller or something that's like building up with
