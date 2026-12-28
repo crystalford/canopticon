@@ -432,9 +432,13 @@ def read(path, n):
         text=True,
     ).stdout.strip().split("\n")[0].strip(",")
     iw, ih = (int(v) for v in probe.split(",")[:2])
-    # Read as an ordinary 16:9 picture whatever shape it was kept in.
-    sw = min(1920, max(960, iw)) // 2 * 2
-    sh = sw * 9 // 16 // 2 * 2
+    # Read as an ordinary 16:9 picture whatever shape it was kept in; one filmed
+    # on a phone held upright keeps its own shape, or it would be a thin strip.
+    if ih > iw * 1.2:
+        sw, sh = 1080, 1080 * ih // iw // 2 * 2
+    else:
+        sw = min(1920, max(960, iw)) // 2 * 2
+        sh = sw * 9 // 16 // 2 * 2
     fit = f"scale={sw}:{sh}:force_original_aspect_ratio=decrease:flags=bicubic,pad={sw}:{sh}:(ow-iw)/2:(oh-ih)/2,setsar=1"
     speed = float(shot.get("speed") or 1) if path == SEG else 1
     p = subprocess.Popen(
