@@ -416,12 +416,16 @@ export const drawShot = (req: ShotRequest) =>
   made(async (dir) => {
     const seg = await segment(req.url, req.from, req.to);
     const { url: _url, over, ...rest } = req;
-    const others = await Promise.all(
-      (over ?? []).map(async ({ url, ...o }) => ({
-        ...o,
-        file: await segment(url, o.from, o.from + o.s),
-      })),
-    );
+    // Fetched with a second to spare: a third of a second on its own can come
+    // back empty. One that cannot be fetched is left out, never the whole turn.
+    const others = (
+      await Promise.all(
+        (over ?? []).map(async ({ url, ...o }) => {
+          const file = await segment(url, o.from, o.from + o.s + 1).catch(() => null);
+          return file ? [{ ...o, file }] : [];
+        }),
+      )
+    ).flat();
     const spec = join(dir, "shot.json");
     await writeFile(
       spec,

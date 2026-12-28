@@ -431,6 +431,8 @@ def read(path, n):
         capture_output=True,
         text=True,
     ).stdout.strip().split("\n")[0].strip(",")
+    if not probe and path != SEG:
+        return
     iw, ih = (int(v) for v in probe.split(",")[:2])
     # Read as an ordinary 16:9 picture whatever shape it was kept in; one filmed
     # on a phone held upright keeps its own shape, or it would be a thin strip.
@@ -452,6 +454,9 @@ def read(path, n):
         if len(b) == size:
             last = np.frombuffer(b, np.uint8).reshape(sh, sw, 3)
         if last is None:
+            # One shown over the voice can be missed; the turn's own cannot.
+            if path != SEG:
+                break
             sys.exit("the recording has no picture there")
         yield last
     p.stdout.close()
