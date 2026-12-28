@@ -84,7 +84,11 @@ export const MADE = ["commentary", "package", "essay", "montage", "practice"];
  *  recording gone back to, for a story or a film (2026-12-28, the author: "i
  *  cant tell which are genuinely new clips … or old clips resurfaced"). */
 export const OLDER_DAYS = 3;
-export const olderFootage = (recorded: string, cut: string, kind: string | null | undefined): boolean =>
+export const olderFootage = (
+  recorded: string,
+  cut: string,
+  kind: string | null | undefined,
+): boolean =>
   !MADE.includes(kind ?? "") &&
   Date.parse(`${cut}T12:00:00Z`) - Date.parse(`${recorded}T12:00:00Z`) > OLDER_DAYS * 86400_000;
 
