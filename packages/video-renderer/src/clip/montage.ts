@@ -93,6 +93,8 @@ export interface ShotRequest {
     from: number;
     frame: Frame;
     hold?: boolean;
+    /** How long it was on screen already, so its slow push carries on. */
+    on?: number;
     credit?: string;
   }>;
   /** Days left to the one everything leads to; `new` when it has just changed. */
@@ -156,6 +158,7 @@ export function validShot(body: unknown): ShotRequest | string {
         from: Number(o.from),
         frame: validFrame(o.frame),
         ...(o.hold === true ? { hold: true } : {}),
+        ...(Number(o.on) > 0 ? { on: num(o.on, 0, MAX_SHOT_S, 0) } : {}),
         ...(words(o.credit, 60) ? { credit: words(o.credit, 60) } : {}),
       };
     })

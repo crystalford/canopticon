@@ -250,7 +250,7 @@ def render(k, src):
     if o:
         c = dict(o.get("frame") or {})
     if FILM:
-        since = t - (o["t"] if o else r["t"] if r else 0)
+        since = t - (o["t"] - (o.get("on") or 0) if o else r["t"] if r else 0)
         z = 1.02 + min(0.16, 0.013 * since)
     else:
         z = 1.03 + 0.035 * u

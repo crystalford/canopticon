@@ -50,6 +50,8 @@ export interface Over {
   frame?: Frame | undefined;
   /** Its last picture stays if that recording cuts away. */
   hold?: boolean;
+  /** How long it was on screen before this, so its slow push carries on. */
+  on?: number;
 }
 export interface Shot {
   id: string;
@@ -291,10 +293,26 @@ export function countOf(zero: MontagePlan["zero"], day: string): string {
 function leavingOf(s: Shot): Over {
   const o = s.over?.at(-1);
   if (o && o.t + o.s > s.to - s.from - 0.05)
-    return { t: 0, s: LEAD_S, src: o.src, from: r3(o.from + o.s), frame: o.frame, hold: true };
+    return {
+      t: 0,
+      s: LEAD_S,
+      src: o.src,
+      from: r3(o.from + o.s),
+      frame: o.frame,
+      hold: true,
+      on: o.s,
+    };
   const f = { y: NO_BANNER, ...s.frame, ...s.reframes?.at(-1) } as Frame & { t?: number };
-  const { t: _t, ...frame } = f;
-  return { t: 0, s: LEAD_S, src: s.src, from: s.to, frame, hold: true };
+  const { t, ...frame } = f;
+  return {
+    t: 0,
+    s: LEAD_S,
+    src: s.src,
+    from: s.to,
+    frame,
+    hold: true,
+    on: r3(s.to - s.from - (t ?? 0)),
+  };
 }
 
 /** In a film a new voice starts over the picture before it. Not where he turned
@@ -393,9 +411,12 @@ export const secondsOf = (plan: Pick<MontagePlan, "shots">) =>
 /** The drawing's version: raised when the renderer draws differently, so
  *  every shot is drawn again. */
 const DRAWN = 1;
+const FILM_DRAWN = 2;
 
 async function nameOf(src: string, req: ShotRequest): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify([DRAWN, src, req]));
+  const bytes = new TextEncoder().encode(
+    JSON.stringify([req.look?.film ? FILM_DRAWN : DRAWN, src, req]),
+  );
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
