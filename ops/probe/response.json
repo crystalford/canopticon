@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-27T22:29:38Z",
-  "run_id": "52181357168",
-  "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=c7aa7d7d30170d121d5e4236c5b0ea9a74ae0bcf670ce7f6a59cec17eb311c28&id=ac02257a52c44682",
+  "requested_at": "2026-12-28T01:41:05Z",
+  "run_id": "52203932831",
+  "method": "GET",
+  "path": "/v1/admin/clips/health",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"ac02257a52c44682\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"status\": 200,\n  \"body\": \"{\\\"ok\\\":true,\\\"status\\\":200,\\\"body\\\":\\\"{\\\\\\\"ok\\\\\\\":true,\\\\\\\"service\\\\\\\":\\\\\\\"canopticon-video-renderer\\\\\\\",\\\\\\\"ts\\\\\\\":\\\\\\\"2026-12-28T01:41:05.171Z\\\\\\\"}\\\",\\\"montage\\\":\\\"ready, OpenCV 4.10.0\\\",\\\"ms\\\":3206}\"\n}"
 }
