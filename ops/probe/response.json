@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T09:40:59Z",
-  "run_id": "52268281607",
+  "requested_at": "2026-12-28T10:35:58Z",
+  "run_id": "52277059166",
   "method": "GET",
-  "path": "/v1/admin/videos/turns",
+  "path": "/v1/admin/clips/board?q=cuba",
   "status": 200,
-  "body": "{\n  \"videos\": [\n    {\n      \"id\": \"a65d69fb966b484c\",\n      \"status\": \"done\",\n      \"turns\": 4,\n      \"parts\": 4\n    },\n    {\n      \"id\": \"76a48145b8764099\",\n      \"status\": \"done\",\n      \"turns\": 59,\n      \"parts\": 59\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"ms\": 182,\n  \"every\": 0,\n  \"total\": 0,\n  \"rows\": 0,\n  \"places\": [],\n  \"chips\": {\n    \"nowhere\": 0,\n    \"good\": 0,\n    \"talk\": 0,\n    \"read\": 0\n  },\n  \"days\": \"0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0\",\n  \"from\": [],\n  \"toUpload\": 5,\n  \"waiting\": {\n    \"n\": 0,\n    \"today\": 0,\n    \"yesterday\": 0,\n    \"late\": 0\n  },\n  \"kinds\": [],\n  \"stories\": 0\n}"
 }
