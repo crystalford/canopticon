@@ -9,6 +9,9 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A picture shown over a voice that cannot be fetched no longer stops the
+  video** (2026-12-28; renderer `clip/montage.ts` `drawShot`, `draw.py` `read`).
+  The turn keeps its own picture there.
 - **Footage filmed on an upright phone fills the frame in a turn** (2026-12-28;
   renderer `src/montage/draw.py` `read`). The strike on Havana was filmed that
   way; it had been read as a thin strip between two black sides.
