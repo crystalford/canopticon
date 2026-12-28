@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T04:26:25Z",
-  "run_id": "52224115356",
+  "requested_at": "2026-12-28T04:26:49Z",
+  "run_id": "52224162778",
   "method": "POST",
-  "path": "/v1/admin/videos/open?of=production:whey-in-hot-coffee",
+  "path": "/v1/admin/videos/open?of=06b13001271a4f11",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"da6ed47dc41c4a74\",\n  \"parts\": [\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\"\n  ],\n  \"recordings\": 0,\n  \"said\": 0\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"8f04ea5b8c724e4b\",\n  \"parts\": [],\n  \"recordings\": 0,\n  \"said\": 0\n}"
 }
