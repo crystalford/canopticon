@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T11:41:01Z",
-  "run_id": "52287420742",
+  "requested_at": "2026-12-28T11:41:33Z",
+  "run_id": "52287480516",
   "method": "POST",
-  "path": "/v1/admin/clips/rehear?source=cpac:5801df01-6980-4eac-b3fb-7e8b90a0da83&from=421&to=441",
+  "path": "/v1/admin/clips/rehear?source=cpac:5801df01-6980-4eac-b3fb-7e8b90a0da83&from=952&to=990",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 20 s again: 5 lines replaced 6.\",\n  \"cues\": [\n    {\n      \"t\": 421,\n      \"end\": 424.86,\n      \"text\": \"enjoyed by citizens of democratic countries, including Canada.\"\n    },\n    {\n      \"t\": 425.12,\n      \"end\": 428.8,\n      \"text\": \"We are not asking Canada to impose a government on Cuba.\"\n    },\n    {\n      \"t\": 429.14,\n      \"end\": 433.36,\n      \"text\": \"We are asking Canada to support the Cuban people's right to choose\"\n    },\n    {\n      \"t\": 433.36,\n      \"end\": 437.68,\n      \"text\": \"their own government. We are not asking for confrontation for\"\n    },\n    {\n      \"t\": 437.68,\n      \"end\": 440.98,\n      \"text\": \"the sake of confrontation. We are asking for a...\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 38 s again: 9 lines replaced 10.\",\n  \"cues\": [\n    {\n      \"t\": 952,\n      \"end\": 955.04,\n      \"text\": \"Your focus is on the regime and not on U.S.\"\n    },\n    {\n      \"t\": 955.2,\n      \"end\": 959.1,\n      \"text\": \"policy, but I do have to ask just the constant rhetoric we see\"\n    },\n    {\n      \"t\": 959.1,\n      \"end\": 963.48,\n      \"text\": \"from Trump, from Rubio, the prospect of an invasion, just if\"\n    },\n    {\n      \"t\": 963.48,\n      \"end\": 968.36,\n      \"text\": \"you have any perspective on how Canada should respond when we're\"\n    },\n    {\n      \"t\": 968.36,\n      \"end\": 969.42,\n      \"text\": \"hearing this type of thing.\"\n    },\n    {\n      \"t\": 970.9,\n      \"end\": 976.12,\n      \"text\": \"So, Cuba supports 100 % what Trump and Rubio want to do in Cuba,\"\n    },\n    {\n      \"t\": 976.16,\n      \"end\": 981.2,\n      \"text\": \"to release all the political prisoners, to invade, or whatever\"\n    },\n    {\n      \"t\": 981.2,\n      \"end\": 984.22,\n      \"text\": \"they want to do, to have freedom in Cuba.\"\n    },\n    {\n      \"t\": 984.58,\n      \"end\": 988.98,\n      \"text\": \"Those people are criminal. Those people are not normal citizens.\"\n    }\n  ]\n}"
 }
