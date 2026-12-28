@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T02:05:53Z",
-  "run_id": "52206888090",
+  "requested_at": "2026-12-28T02:12:24Z",
+  "run_id": "52207698372",
   "method": "POST",
-  "path": "/v1/admin/videos/stand-in?id=7853209b10bf4b19&rec=9ab7e079e5a6e5e6",
-  "status": 500,
-  "body": "{\n  \"error\": {\n    \"code\": \"internal_error\",\n    \"message\": \"Internal server error\",\n    \"trace_id\": \"6780b2aa-4ad7-4079-b636-7ae59284782f\"\n  }\n}"
+  "path": "/v1/admin/videos/answers?id=7853209b10bf4b19",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"wrong\": [],\n  \"made\": [],\n  \"line\": \"0 lines answered.\",\n  \"unread\": []\n}"
 }
