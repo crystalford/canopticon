@@ -565,8 +565,11 @@ export const fadeOf = (x: unknown): { fade_s?: number } =>
   typeof x === "number" && Number.isFinite(x) && x < FADE_OUT_S ? { fade_s: Math.max(0.1, x) } : {};
 
 /** Every clip at one loudness (2026-12-28): a quiet room had come out 14 LU
- *  under a news studio, so its clip could hardly be heard on a phone. */
-export const EVEN_SOUND = "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100";
+ *  under a news studio, so its clip could hardly be heard on a phone. The
+ *  layout is named because the container's ffmpeg (5.1) cannot carry one from
+ *  the resampler to the fade, and every cut fails; newer ones can. */
+export const EVEN_SOUND =
+  "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=channel_layouts=stereo";
 
 /** The sound's filter: a fade over the speech's last FADE_OUT_S seconds,
  *  then silence for whatever is held after it. `speech` is the cut's length

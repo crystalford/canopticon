@@ -737,6 +737,8 @@ describe("the end fades out (2026-12-18)", () => {
       `${EVEN_SOUND},afade=t=out:st=${(40 - FADE_OUT_S).toFixed(2)}:d=${FADE_OUT_S},apad=pad_dur=1.6`,
     );
     expect(endAudio(40, 0)).not.toContain("apad");
+    // The container's ffmpeg needs the layout named before the fade.
+    expect(EVEN_SOUND).toMatch(/aresample=44100,aformat=channel_layouts=stereo$/);
     // The next sentence soon after: a short fade, so the last word is whole.
     const v = validClip({ url: "https://x/a.mp4", start_s: 1, duration_s: 40, fade_s: 0.02 });
     expect(v).toMatchObject({ fade_s: 0.1 });

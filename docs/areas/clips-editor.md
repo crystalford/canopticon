@@ -19,6 +19,10 @@ New entries go here, newest first: the date, what changed, where the code is, an
   and Senate keep their own way (their captions trail; the ends are heard). The
   sound had never been levelled: Trump in the Oval Office came out 14 LU under
   the usual. Clips already cut are as they were until cut again.
+  **Broke every cut from 11:25 to about 12:20 UTC the same day**: the container's
+  ffmpeg 5.1 could not pass a channel layout from the resampler to the fade, and
+  the newer one here could. The layout is now named. Cut one clip live after any
+  change to the renderer's filters.
 - **No closing card on new clips** (2026-12-26, the author: "lets remove the
   closing card from future clips also"; `src/clips/watch.ts`,
   `src/clips/closeup.ts`, `src/clips/short-fit.ts`; `tests/short-fit.test.ts`).

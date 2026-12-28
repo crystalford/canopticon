@@ -9,6 +9,11 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A turn's captions no longer break inside "U.S."** (2026-12-28;
+  `clips/montage-make.ts` (`NEW_SENTENCE`), `tests/montage-make.test.ts`). In the
+  first Cuba film the screen read "a threat to U." and then "S. security". A
+  full stop after an initial or a title, or inside a number, does not end a
+  line.
 - **The screens from before the one editor are gone** (2026-12-28, the author's
   "continue" to the offer to remove them; `clips/older.ts`, `clips/commentary.ts`,
   `site/routes.ts` (`nowAt`), `tests/one-editor.test.ts`). Taken out: the
