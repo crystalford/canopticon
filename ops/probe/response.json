@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T18:09:25Z",
-  "run_id": "52354836224",
+  "requested_at": "2026-12-28T18:09:51Z",
+  "run_id": "52354906230",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=1&q=Press%20Conference",
+  "path": "/v1/admin/clips/recordings?days=1&q=Rae",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 1,\n  \"recordings\": [\n    {\n      \"id\": \"yt:hi01ITCt71A\",\n      \"source\": \"wh\",\n      \"title\": \"President Trump Hosts a Press Conference, Dec. 28, 2026\",\n      \"day\": \"2026-12-28\",\n      \"status\": \"skipped\",\n      \"note\": \"The home downloader could not fetch it: WARNING: [youtube] hi01ITCt71A: Failed to download m3u8 information: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1087)\",\n      \"cuts\": 0,\n      \"planned\": 0\n    }\n  ],\n  \"fetches\": [\n    {\n      \"source_id\": \"yt:hi01ITCt71A\",\n      \"status\": \"failed\",\n      \"error\": \"WARNING: [youtube] hi01ITCt71A: Failed to download m3u8 information: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1087)\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 2,\n  \"recordings\": [\n    {\n      \"id\": \"yt:uWDHWAWjxmU\",\n      \"source\": \"global\",\n      \"title\": \"Hezbollah military commander Abu Issa killed in Israeli strike\",\n      \"day\": \"2026-12-27\",\n      \"status\": \"skipped\",\n      \"note\": \"An everyday upload: not a politics show, an interview, the day's story or someone in office\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:7j1UaaYtEuk\",\n      \"source\": \"cbc\",\n      \"title\": \"Israeli PM Gadi Eisenkot holds emergency security talks after violent Tel Aviv protests\",\n      \"day\": \"2026-12-27\",\n      \"status\": \"skipped\",\n      \"note\": \"An everyday upload: not a politics show, an interview, the day's story or someone in office\",\n      \"cuts\": 0,\n      \"planned\": 0\n    }\n  ],\n  \"fetches\": []\n}"
 }
