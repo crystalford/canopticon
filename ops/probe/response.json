@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T04:27:12Z",
-  "run_id": "52224210180",
-  "method": "POST",
-  "path": "/v1/admin/videos/open?of=835318a431054695",
+  "requested_at": "2026-12-28T04:29:58Z",
+  "run_id": "52224533898",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=da6ed47dc41c4a74",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"bd215b2c8c8f4734\",\n  \"parts\": [\n    \"clip\",\n    \"full\",\n    \"clip\",\n    \"full\",\n    \"clip\",\n    \"full\"\n  ],\n  \"recordings\": 0,\n  \"said\": 0\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"3fbdf301\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"ab31e084\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"fb1d8a1e\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"d286b3b3\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"140cce81\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"bb5b1df7\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"f1474433\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"804d4adb\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"3e3eac04\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"f4a6239a\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"24680b43\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"b054cc8b\",\n      \"you\",\n      \"show\"\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
 }
