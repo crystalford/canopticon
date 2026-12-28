@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T09:39:27Z",
-  "run_id": "52268038358",
+  "requested_at": "2026-12-28T09:39:49Z",
+  "run_id": "52268085810",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=3b40e497ea5e4013",
+  "path": "/v1/admin/videos/open?of=production:whey-in-hot-coffee",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Lana Payne on the 350-job target at Stellantis Brampton.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"bf626620fdbe4257\",\n  \"parts\": [\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\",\n    \"show:picture\"\n  ],\n  \"recordings\": 0,\n  \"said\": 0\n}"
 }
