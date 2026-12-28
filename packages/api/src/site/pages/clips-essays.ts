@@ -184,6 +184,6 @@ export function renderEssays(a: {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("stories", body),
+    body: adminFrame("studio", body),
   });
 }

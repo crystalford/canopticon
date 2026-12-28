@@ -354,7 +354,7 @@ describe("commentary (2026-12-09)", () => {
     const ass = commentaryAss(req);
     expect(ass).toMatch(/Dialogue: 0,0:00:00\.00,0:00:02\.00,Cap,.*\}Hello/);
     expect(ass).toContain("}canopticon");
-    expect(validCommentary({ layout: "wide", parts: [] })).toMatch(/1 to 60/);
+    expect(validCommentary({ layout: "wide", parts: [] })).toMatch(/1 to 90/);
   });
   it("puts him above the clip on the tall frame: larger while it is stopped, smaller while it plays", async () => {
     const { validCommentary, commentaryArgs, commentaryAss } = await import(
@@ -688,5 +688,51 @@ describe("the end fades out (2026-12-18)", () => {
       `afade=t=out:st=${(40 - FADE_OUT_S).toFixed(2)}:d=${FADE_OUT_S},apad=pad_dur=1.6`,
     );
     expect(endAudio(40, 0)).not.toContain("apad");
+  });
+});
+
+describe("somebody else's video, fitted (2026-12-27)", () => {
+  it("fits any shape to both frames, and keeps clear of TikTok's search box", async () => {
+    const { fitAss, fitFilter, validFit } = await import("../src/clip/fit.js");
+    expect(validFit({ url: "http://x", to: 5 })).toMatch(/https/);
+    expect(validFit({ url: "https://x/v.mp4", from: 0, to: 4000 })).toMatch(/1200/);
+    const req = validFit({
+      url: "https://x/v.mp4",
+      from: 0,
+      to: 20,
+      layout: "vertical",
+      credit: "Someone, TikTok",
+      cues: [{ t0: 0, t1: 2, text: "A line" }],
+    });
+    if (typeof req === "string") throw new Error(req);
+    // Filmed upright: it fills the frame, and its name sits below 280.
+    expect(fitFilter(req, 1080, 1920, "f.ass")).not.toContain("boxblur");
+    const y = Number(/pos\(44,(\d+)\)/.exec(fitAss(req, true))?.[1]);
+    expect(y).toBeGreaterThan(280);
+    // Wide: where a cut clip's picture sits.
+    expect(fitFilter(req, 1920, 1080, "f.ass")).toContain("overlay=(W-w)/2:600");
+    expect(fitFilter({ ...req, layout: "wide" }, 720, 1280, "f.ass")).toContain("boxblur");
+  });
+
+  it("keeps what is wrong on the stopped clip for as long as he talks", async () => {
+    const { commentaryAss, commentaryArgs, validCommentary } = await import(
+      "../src/clip/commentary.js"
+    );
+    const req = validCommentary({
+      layout: "vertical",
+      parts: [
+        {
+          kind: "me",
+          url: "https://x/me.mp4",
+          from: 0,
+          to: 6,
+          label: "Slippery slope",
+          still: { url: "https://x/v.mp4", at: 3, from_tall: true, crop: { y: 370, h: 800 } },
+        },
+      ],
+    });
+    if (typeof req === "string") throw new Error(req);
+    expect(commentaryAss(req)).toMatch(/0:00:06\.00,Cap,.*Slippery slope/);
+    expect(commentaryArgs(req, "o.mp4", "a.ass").join(" ")).toContain("crop=1080:800:0:370");
   });
 });

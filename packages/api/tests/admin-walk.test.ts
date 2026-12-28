@@ -43,8 +43,7 @@ describe("the walk through Admin", () => {
     expect(html).toContain('download="canopticon-clip-ab12ab12ab12ab12-horizontal.mp4"');
     for (const to of [
       "clips/save",
-      "clips/commentary/new",
-      "clips/package/new",
+      "videos/new",
       "clips/thennow",
       "clips/page",
       "clips/hide",

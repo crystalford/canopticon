@@ -21,6 +21,7 @@ import {
   endEvents,
   overlayEvents,
   receiptEvents,
+  textWidth,
   washEvents,
 } from "./look.js";
 
@@ -45,7 +46,13 @@ export interface CommentaryPart {
    *  (the headline card on the wide frame, a graph on the vertical). */
   hide?: Array<[number, number]>;
   /** A take: the clip frozen where it stopped, beside him (split screen). */
-  still?: { url: string; at: number; from_tall?: boolean };
+  still?: { url: string; at: number; from_tall?: boolean; crop?: Crop };
+  /** A split take: what is wrong with what was just said, in a word or two
+   *  ("Slippery slope"), on the stopped clip for as long as he talks. */
+  label?: string;
+  /** A clip piece with him above it: where on its tall frame the picture that
+   *  shows starts (600, a cut clip's, when left out). */
+  clip_y?: number;
   /** A take recorded as sound only (2026-12-13): his voice over the clip
    *  frozen where it stopped, full frame, dimmed so his captions read. Needs
    *  `still`. */
@@ -66,6 +73,12 @@ export interface CommentaryPart {
   /** A take (2026-12-10, the video essay): one of the piece's own charts,
    *  drawn large on the wash in the clip look while his voice carries on. */
   graph?: GraphPart;
+}
+
+/** The part of a tall frame that is the picture. */
+export interface Crop {
+  y: number;
+  h: number;
 }
 
 export interface GraphPart {
@@ -101,6 +114,11 @@ export function validGraph(raw: unknown): GraphPart | null {
   };
 }
 
+const validCrop = (c: unknown): boolean => {
+  const { y, h } = (c ?? {}) as Partial<Crop>;
+  return Number(y) >= 0 && Number(h) >= 200 && Number(y) + Number(h) <= 1920;
+};
+
 export interface CommentaryRequest {
   layout: "wide" | "vertical";
   parts: CommentaryPart[];
@@ -108,7 +126,7 @@ export interface CommentaryRequest {
 }
 
 export const MAX_COMMENTARY_S = 1200;
-export const MAX_PARTS = 60;
+export const MAX_PARTS = 90;
 
 export function validCommentary(body: unknown): CommentaryRequest | string {
   const b = body as Partial<CommentaryRequest> | null;
@@ -160,6 +178,9 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
             url: p.still.url,
             at: Number(p.still.at),
             ...(p.still.from_tall === true ? { from_tall: true } : {}),
+            ...(p.still.from_tall === true && validCrop(p.still.crop)
+              ? { crop: { y: Number(p.still.crop?.y), h: Number(p.still.crop?.h) } }
+              : {}),
           }
         : null;
     const voice =
@@ -200,10 +221,16 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
       ...(cues.length ? { cues } : {}),
       ...(cam ? { cam } : {}),
       ...(cam && p.above === true ? { above: true } : {}),
+      ...(cam && p.above === true && Number(p.clip_y) >= 0 && Number(p.clip_y) <= 760
+        ? { clip_y: Math.round(Number(p.clip_y) / 2) * 2 }
+        : {}),
       ...(cam && hide.length ? { hide } : {}),
       ...(still ? { still } : {}),
       ...(audioOnly ? { audio_only: true } : {}),
       ...(still && p.goes_on === true ? { goes_on: true } : {}),
+      ...(still && !audioOnly && typeof p.label === "string" && p.label.trim()
+        ? { label: p.label.trim().slice(0, 40) }
+        : {}),
       ...(still && p.was_above === true ? { was_above: true } : {}),
     });
   }
@@ -247,6 +274,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     // Split on the wide frame: his captions on his half, the right.
     const split = p.kind === "me" && !!p.still && !p.audio_only;
     const right = split && !tall;
+    if (split && p.label && !p.card && !p.graph)
+      ev.push(...labelEvents(at, dur, p.label, tall, !!p.goes_on));
     if (split && !p.card && !p.graph && !p.goes_on)
       ev.push(...pauseMark(at, Math.min(1.3, dur), tall));
     if (p.card) {
@@ -300,8 +329,40 @@ const TO_SDR =
  *  under the platforms' own words at the bottom. */
 export const SPLIT_TALL = { me: 1120, playing: 760, clipY: 600 } as const;
 
-/** The picture alone, out of a clip's tall version (cut.ts VERTICAL). */
+/** The picture alone, out of a clip's tall version (cut.ts VERTICAL); a phone
+ *  video fills the frame, so its own part of it is named. */
 const TALL_PICTURE = "crop=1080:608:0:600,";
+const pictureOf = (s: CommentaryPart["still"]) =>
+  !s?.from_tall ? "" : s.crop ? `crop=1080:${s.crop.h}:0:${s.crop.y},` : TALL_PICTURE;
+
+/** The name of what is wrong with a line, white on black, at the top left of
+ *  the stopped clip: it comes in once the clip has moved over and stays. */
+export function labelEvents(
+  t: number,
+  seconds: number,
+  text: string,
+  tall: boolean,
+  goesOn = false,
+): string[] {
+  const size = tall ? 50 : 30;
+  const [px, py] = tall ? [26, 14] : [16, 9];
+  const [x, y] = tall ? [48, SPLIT_TALL.me + 40] : [28, 30];
+  const w = Math.ceil(textWidth(text, size, 600)) + 2 * px;
+  const h = size + 2 * py;
+  const from = t + (goesOn ? 0 : Math.min(SLIDE_S + 0.1, seconds / 3));
+  const at = (layer: number, tags: string, dx: number, dy: number, body: string) =>
+    `Dialogue: ${layer},${assTime(from)},${assTime(t + seconds)},Cap,,0,0,0,,{\\an7\\pos(${x + dx},${y + dy})${goesOn ? "" : "\\fad(140,0)"}\\bord0\\shad0${tags}}${body}`;
+  return [
+    at(4, "\\1c&H0F0C0B&\\1a&H18&\\p1", 0, 0, `m 0 0 l ${w} 0 l ${w} ${h} l 0 ${h}{\\p0}`),
+    at(
+      5,
+      `\\fnGeist\\b600\\fs${size}\\1c&HFFFFFF&`,
+      px,
+      py - Math.round(size * 0.12),
+      assText(text),
+    ),
+  ];
+}
 
 /** A pause sign on the stopped clip, for its first moment. */
 export function pauseMark(t: number, seconds: number, tall: boolean): string[] {
@@ -411,7 +472,7 @@ export function partVideo(
     if (p.above && tall) {
       const top = SPLIT_TALL.playing;
       return (
-        `[${main}:v:0]${fit},crop=${w}:${h - top}:0:${SPLIT_TALL.clipY},${tail}[b${i}];` +
+        `[${main}:v:0]${fit},crop=${w}:${h - top}:0:${p.clip_y ?? SPLIT_TALL.clipY},${tail}[b${i}];` +
         `[${extra}:v:0]${faceCrop(w, top)},scale=${w}:${top},${tone}${tail},tpad=stop_mode=clone:stop_duration=2,trim=duration=${dur},setpts=PTS-STARTPTS[p${i}];` +
         `[p${i}][b${i}]vstack=inputs=2,trim=duration=${dur},setpts=PTS-STARTPTS,${tail}[v${i}]`
       );
@@ -431,7 +492,7 @@ export function partVideo(
   // and dimmed, for as long as he speaks (the sound is his take's).
   if (p.audio_only)
     return (
-      `[${extra}:v:0]${p.still?.from_tall ? TALL_PICTURE : ""}trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
+      `[${extra}:v:0]${pictureOf(p.still)}trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
       `[s${i}a]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=30:2,eq=brightness=-0.3:saturation=0.7[sb${i}];` +
       `[s${i}b]scale=${w}:${h}:force_original_aspect_ratio=decrease,eq=brightness=-0.22:saturation=0.8[sf${i}];` +
       `[sb${i}][sf${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[v${i}]`
@@ -443,7 +504,7 @@ export function partVideo(
   // (SLIDE_S); a take that goes on from the one before starts in place.
   const e = p.goes_on ? "1" : `(1-pow(1-min(t/${SLIDE_S},1),3))`;
   const ground =
-    `[${extra}:v:0]${p.still?.from_tall ? TALL_PICTURE : ""}trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
+    `[${extra}:v:0]${pictureOf(p.still)}trim=end_frame=1,setpts=PTS-STARTPTS,split[s${i}a][s${i}b];` +
     `[s${i}a]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=30:2,eq=brightness=-0.3:saturation=0.7,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB,trim=duration=${dur},format=yuv420p[sb${i}];`;
   const still = "eq=brightness=-0.08:saturation=0.85,setsar=1,loop=loop=-1:size=1,setpts=N/30/TB";
   if (tall) {

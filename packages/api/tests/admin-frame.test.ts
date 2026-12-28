@@ -116,7 +116,7 @@ describe("Settings", () => {
     expect(html).toContain("It needs a key from Resend");
     expect(html).toContain("and a mailing address");
     expect(html).toContain('action="/op/admin/clips/keys/buffer"');
-    expect(html).toContain('<a href="/admin/add-ons" class="adm-l on"');
+    expect(html).toContain('<a href="/admin/add-ons" class="adm-l on side"');
   });
 
   it("says who X posts as once connected", () => {
@@ -210,6 +210,7 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
       "Home",
       "Research",
       "Stories",
+      "Studio",
       "Clips",
       "Search",
       "Published",
@@ -218,14 +219,9 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
     // The bar along the bottom of a phone holds six.
     expect(ADMIN_PLACES.filter((p) => !p.side)).toHaveLength(6);
     const labels = (g: keyof typeof TAB_GROUPS) => TAB_GROUPS[g].map((t) => t.label);
-    expect(labels("stories")).toEqual(["Stories", "Coming up", "Making"]);
-    expect(labels("clips")).toEqual([
-      "All clips",
-      "Make a video",
-      "Posting",
-      "YouTube",
-      "Clip sources",
-    ]);
+    expect(labels("stories")).toEqual(["Stories", "Coming up"]);
+    expect(labels("studio")).toEqual(["Everything", "Video ideas", "Shot by shot", "Practice"]);
+    expect(labels("clips")).toEqual(["All clips", "Posting", "YouTube", "Clip sources"]);
     expect(labels("search")).toEqual(["Everything", "What was paid", "What was said"]);
     expect(labels("published")).toEqual(["Published"]);
     expect(labels("settings")).toEqual(["Add-ons", "Accounts", "Brand"]);

@@ -52,7 +52,8 @@ export type JobKind =
   | "picture"
   | "record"
   | "script"
-  | "montage";
+  | "montage"
+  | "answer";
 
 export interface Job {
   id: string;
@@ -98,6 +99,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   record: 150,
   script: 150,
   montage: 900,
+  answer: 240,
 };
 
 /** The first stage each kind shows once it starts. */
@@ -127,6 +129,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   record: "Reading the clip",
   script: "Listening to the clips",
   montage: "Listening to the shots",
+  answer: "Making their video ready",
 };
 
 /** A job the minute check has not finished after this long was stopped. */
@@ -365,6 +368,10 @@ async function runOne(
       const { makeMontage } = await import("./montage-make");
       const m = await makeMontage(env, id, stage, f);
       return { ok: m.ok, line: m.line, ...(m.more ? { more: true } : {}) };
+    }
+    case "answer": {
+      const { prepare } = await import("./answer");
+      return prepare(env, id, stage, f);
     }
     case "script": {
       const { writeScript } = await import("./writer");

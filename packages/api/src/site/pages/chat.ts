@@ -41,6 +41,7 @@ const STARTS: Array<[string, string, AddOnId?]> = [
   ["Write a piece", "Write a piece about ", "pieces"],
   ["Research a question", "/admin/research", "research"],
   ["Test a claim", "/admin/research?what=claim", "research"],
+  ["Answer a video", "/admin/studio#answer", "videos"],
   ["Read a document", "Read "],
   ["Change the front page", "Lead the front page with "],
   ["Change a title or photo", "Change the title of "],
@@ -148,7 +149,7 @@ export function renderChatHome(a: {
             )
             .join("")}</div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${a.needs?.length ? `${needsList(a.needs)}<script>${NEEDS_JS}</script>` : ""}${clips ? `<section class="ac-clips"><h2>Best clips, last two days <a href="/admin/clips">All clips</a></h2><div>${clips}</div></section>` : ""}${making ? `<section class="ac-list"><h2>Pick up where you left off</h2>${making}${more > 0 ? `<p class="ac-all"><a href="/admin/making">${more} more in Making</a></p>` : ""}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
+    }${a.needs?.length ? `${needsList(a.needs)}<script>${NEEDS_JS}</script>` : ""}${clips ? `<section class="ac-clips"><h2>Best clips, last two days <a href="/admin/clips">All clips</a></h2><div>${clips}</div></section>` : ""}${making ? `<section class="ac-list"><h2>Pick up where you left off</h2>${making}${more > 0 ? `<p class="ac-all"><a href="/admin/studio">${more} more in the Studio</a></p>` : ""}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <a href="/admin/today">What ran today</a> <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
   );
 }
 

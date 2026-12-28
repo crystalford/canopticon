@@ -9,6 +9,11 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Studio is a place of its own** (2026-12-27; `site/pages/admin-frame.ts`,
+  `clips-tabs.ts`, `studio-home.ts`). Everything that is made begins there and is
+  listed there; Stories lost its Making tab and Clips its Make a video tab. A
+  phone's bottom bar holds six, so Settings moved to a button in the bar at the
+  top. The whole entry is in `docs/areas/studio.md`.
 - **Needs you is settled where it stands** (2026-12-27, the author, with a
   screenshot of Home: "i dont like how the links are highlighted here also this
   list needs work like i dont want lots of work for me to do.. and when i click

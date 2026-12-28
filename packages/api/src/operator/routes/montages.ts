@@ -23,7 +23,7 @@ const app = operatorApp();
 const page = (id: string, q = "") => `/admin/montages/${id}${q}`;
 const say = (kind: "done" | "error", msg: string) =>
   `${kind}=${encodeURIComponent(msg.slice(0, 400))}`;
-const none = `/admin/videos?${say("error", "No such montage.")}`;
+const none = `/admin/studio?${say("error", "No such montage.")}`;
 const text = (v: unknown) => (typeof v === "string" ? v : undefined);
 
 app.post("/admin/montages/new", async (c) => {
@@ -141,7 +141,7 @@ app.post("/admin/montages/:id{[a-f0-9]{16}}/delete", async (c) => {
   const ok = await removeMontage(c.env, c.req.param("id"));
   return c.redirect(
     ok
-      ? `/admin/videos?${say("done", "Deleted. A video already made from it stays in Clips.")}`
+      ? `/admin/studio?${say("done", "Deleted. A video already made from it stays in Clips.")}`
       : none,
     303,
   );

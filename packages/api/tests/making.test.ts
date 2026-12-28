@@ -1,4 +1,4 @@
-// Stories, Making: everything begun and not finished (src/story/making.ts).
+// The Studio: everything begun and not finished (src/story/making.ts).
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import type { AddOnId } from "../src/addons/list";
 import { withAddOns } from "../src/addons/state";
 import type { Env } from "../src/env";
 import { beginWith } from "../src/site/pages/chat";
-import { renderMaking } from "../src/site/pages/making";
+import { renderStudio } from "../src/site/pages/studio-home";
 import { type Making, making } from "../src/story/making";
 import { d1Drafts } from "../src/write/drafts";
 
@@ -85,20 +85,19 @@ describe("the page", () => {
     at,
   });
   it("puts what waits on him first and folds what he has left", () => {
-    const html = renderMaking({
+    const html = renderStudio({
       list: [
         one("Begun", "2026-12-24T10:00:00Z", false),
         one("Ready", "2026-12-23T10:00:00Z"),
         one("Long ago", "2026-10-01T10:00:00Z"),
       ],
       ideas: 3,
-      practised: null,
       flash: {},
       now: new Date("2026-12-25T10:00:00Z"),
     });
     expect(html.indexOf("Ready for you")).toBeLessThan(html.indexOf("Under way"));
     expect(html).toContain("Not touched in three weeks (1)");
-    expect(html).toContain("3 from what is already on the site");
+    expect(html).toContain("3 ideas waiting");
     expect(html).toContain('href="/admin?begin=piece"');
   });
   it("begins the box with a piece, and with nothing it does not know", () => {

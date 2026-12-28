@@ -31,6 +31,7 @@ import { SegmentSchema } from "@canopticon/shared/video/segment-schema";
 import Fastify, { type FastifyReply } from "fastify";
 import { cutCommentary, validCommentary } from "./clip/commentary.js";
 import { cutAudio, cutClip, cutMulti, grabFrame, validClip, validMulti } from "./clip/cut.js";
+import { fitVideo, validFit } from "./clip/fit.js";
 import {
   type Made,
   drawShot,
@@ -209,6 +210,20 @@ app.post("/frame", async (req, reply) => {
   }
   reply.code(200).header("content-type", "image/jpeg");
   return r.jpg;
+});
+
+// POST /fit — somebody else's video, whole, fitted to one of the two frames
+// for him to answer (clip/fit.ts).
+app.post("/fit", async (req, reply) => {
+  const parsed = validFit(req.body);
+  if (typeof parsed === "string") {
+    reply.code(400);
+    return { ok: false, error: parsed };
+  }
+  req.log.info({ seconds: parsed.to - parsed.from, layout: parsed.layout }, "fit start");
+  const r = await fitVideo(parsed);
+  if (r.ok) reply.header("x-shape", r.tall ? "tall" : "wide");
+  return film(reply, r);
 });
 
 // A montage: a look at a stretch, one shot drawn, the shots joined

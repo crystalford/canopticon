@@ -247,12 +247,7 @@ function bigToday(cards: NonNullable<Home["big"]>): string {
     const article = c.pieces.find((p) => p.route.startsWith("/articles/"));
     const acts = [
       best
-        ? form(
-            "/op/admin/clips/commentary/new",
-            { id: best.id },
-            "Record commentary on the best clip",
-            true,
-          )
+        ? form("/op/admin/videos/new", { clip: best.id }, "Make a video with the best clip", true)
         : "",
       c.deskStory
         ? form(

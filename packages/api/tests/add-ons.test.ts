@@ -80,8 +80,8 @@ describe("the list", () => {
 
   it("puts every page with a tab under its add-on", () => {
     for (const t of Object.values(TAB_GROUPS).flat()) {
-      // Making holds what every maker has begun, so no one add-on owns it.
-      if (!t.of || t.id === "making") continue;
+      // The Studio holds what every maker has begun, so no one add-on owns it.
+      if (!t.of || t.id === "studio") continue;
       const owners = addOnOfPage(t.href, () => undefined);
       expect(owners.length, t.href).toBeGreaterThan(0);
       for (const o of owners) expect(t.of, t.href).toContain(o);
@@ -124,13 +124,9 @@ describe("while it is off", () => {
   it("leaves the menus, and a place opens on what is left", () => {
     expect(clipsTabs("stories")).toContain("Coming up");
     expect(without(["events"], () => clipsTabs("stories"))).not.toContain("Coming up");
-    // Making stays while anything can be made, and goes when nothing can.
-    expect(without(["practice", "videos"], () => clipsTabs("stories"))).toContain("Making");
-    expect(
-      without(["pieces", "research", "videos", "commentary", "practice"], () =>
-        clipsTabs("stories"),
-      ),
-    ).not.toContain("Making");
+    // The Studio stays while anything can be made, and goes when nothing can.
+    expect(without(["practice", "videos"], () => clipsTabs("studio"))).toContain("Everything");
+    expect(without(["practice"], () => clipsTabs("studio"))).not.toContain("Practice");
     const frame = without(["recordings", "social"], () => adminFrame("home", ""));
     expect(frame).toContain('href="/admin/published"');
     // What was said holds two add-ons, and opens on the one that is on.

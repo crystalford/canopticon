@@ -48,6 +48,42 @@ export interface Rest {
   quote: string;
   title: string;
   url: string;
+  /** The words were not found on that page when it was looked at. */
+  unread?: boolean;
+}
+
+/** What a line of his answers in somebody else's video (answer.ts). */
+export const MARK_KINDS = ["claim", "leap", "fallacy", "loaded"] as const;
+export type MarkKind = (typeof MARK_KINDS)[number];
+export interface Mark {
+  kind: MarkKind;
+  /** What is wrong with it, as it stands on the screen while he talks. */
+  name: string;
+  /** Their words, from the transcript, and where they are in the clip. */
+  quote: string;
+  from: number;
+  to: number;
+  /** The strongest thing they could say back, for him alone. */
+  back?: string;
+}
+
+/** The video being answered, and how far it has got. */
+export interface Answering {
+  source: string;
+  link: string;
+  who: string;
+  state: "waiting" | "long" | "ready" | "failed";
+  play: "answered" | "all";
+  /** The whole of it as a clip, once it is ready. */
+  clip?: string;
+  /** Filmed upright. */
+  tall?: boolean;
+  /** Why it failed. */
+  line?: string;
+  /** For one over 20 minutes: how long, and the part chosen. */
+  seconds?: number;
+  from?: number;
+  to?: number;
 }
 
 /** What is seen while he talks: the clip stopped, with him; him alone; or
@@ -65,6 +101,9 @@ export interface YouPart {
   shots?: Array<{ clip: string; at: number }>;
   rests?: Rest[];
   why?: string;
+  mark?: Mark;
+  /** His last word on it. */
+  last?: boolean;
 }
 
 /** What the writer (writer.ts) was asked for, and what it said about it. */
@@ -102,6 +141,7 @@ export interface StackPlan {
   /** The parts as they were before each of the last changes, newest last. */
   was?: StackPart[][];
   note?: ScriptNote;
+  on?: Answering;
 }
 
 /** Where a part of his was found: which recording, and the stretch. */
@@ -112,7 +152,7 @@ export interface StackTake extends Span {
   set?: boolean;
 }
 
-export const MAX_STACK_PARTS = 30;
+export const MAX_STACK_PARTS = 50;
 /** One picture under his voice runs about this long. */
 export const SHOT_S = 5;
 
@@ -134,6 +174,7 @@ export function planOf(r: Pick<CommentaryRow, "plan">): StackPlan {
     recs: Array.isArray(p.recs) ? p.recs : [],
     ...(Array.isArray(p.was) && p.was.length ? { was: p.was } : {}),
     ...(p.note ? { note: p.note } : {}),
+    ...(p.on ? { on: p.on } : {}),
   };
 }
 export const stackTakes = (r: Pick<CommentaryRow, "takes">): StackTake[] =>
@@ -164,9 +205,7 @@ const camOf = (v: unknown): ClipPart["cam"] | null => {
 const UNDOS = 12;
 /** Only what is in the video, not what is typed in a part. */
 const shapeOf = (parts: StackPart[]) =>
-  JSON.stringify(
-    parts.map((p) => (p.kind === "clip" ? [p.id, p.clip, p.from, p.to] : [p.id, p.look])),
-  );
+  JSON.stringify(parts.map((p) => (p.kind === "clip" ? [p.clip, p.from, p.to] : [p.id, p.look])));
 
 export const partId = () => newId().slice(0, 8);
 
@@ -220,6 +259,10 @@ export async function cleanParts(
           .slice(0, 1500),
         look: LOOKS.includes(p.look as Look) ? (p.look as Look) : "pause",
         ...(shots.length ? { shots } : {}),
+        // Only its name is his to change; the rest is kept by the part's id.
+        ...(p.mark && typeof (p.mark as Mark).name === "string"
+          ? { mark: { ...(p.mark as Mark), name: (p.mark as Mark).name.trim().slice(0, 40) } }
+          : {}),
       });
     } else wrong.push(`Part ${i + 1}: a part is a clip or you.`);
   }
@@ -248,6 +291,26 @@ export async function newStack(
   return { id, wrong };
 }
 
+/** In a video that answers another (answer.ts), a line of theirs and his answer
+ *  to it go together: take his out and theirs goes too, and move where theirs
+ *  starts or stops and the answer is to the new words. */
+async function inStep(env: Env, had: StackPart[], plan: StackPlan): Promise<StackPart[]> {
+  const on = plan.on as Answering;
+  const parts = plan.parts.map((p, i) => {
+    const before = plan.parts[i - 1];
+    if (p.kind !== "you" || !p.mark || before?.kind !== "clip" || before.clip !== on.clip) return p;
+    const from = on.play === "answered" ? before.from : p.mark.from;
+    return { ...p, mark: { ...p.mark, from: Math.min(from, before.to - 0.1), to: before.to } };
+  });
+  const answers = (list: StackPart[]) =>
+    list.flatMap((p) => (p.kind === "you" && p.mark ? [p.id] : [])).sort();
+  if (answers(had).join() === answers(parts).join()) return parts;
+  const c = await clipById(env, on.clip ?? "");
+  if (!c) return parts;
+  const { partsFor } = await import("./answer");
+  return partsFor(parts, c.id, clipLength(c), on.play);
+}
+
 /** Change the title, the story or the parts. The recordings stay. */
 export async function saveStack(
   env: Env,
@@ -267,14 +330,24 @@ export async function saveStack(
     plan.parts = c.parts.map((p) => {
       const before = had.find((x) => x.id === p.id);
       const why = before?.why ? { why: before.why } : {};
-      if (p.kind === "you")
-        return before?.kind === "you" && before.rests
-          ? { ...p, ...why, rests: before.rests }
-          : { ...p, ...why };
+      if (p.kind === "you") {
+        if (before?.kind !== "you") return { ...p, ...why };
+        const mark = before.mark
+          ? { mark: { ...before.mark, ...(p.mark ? { name: p.mark.name } : {}) } }
+          : {};
+        return {
+          ...p,
+          ...why,
+          ...(before.rests ? { rests: before.rests } : {}),
+          ...(before.last ? { last: true } : {}),
+          ...mark,
+        };
+      }
       return !p.cam && before?.kind === "clip" && before.cam && before.clip === p.clip
         ? { ...p, ...why, cam: before.cam }
         : { ...p, ...why };
     });
+    if (plan.on?.clip && plan.on.state === "ready") plan.parts = await inStep(env, had, plan);
     if (shapeOf(had) !== shapeOf(plan.parts)) plan.was = [...(plan.was ?? []), had].slice(-UNDOS);
   }
   if (typeof o.title === "string" && o.title.trim()) plan.title = o.title.trim().slice(0, 120);
@@ -312,8 +385,37 @@ export async function writeParts(
   );
 }
 
+/** Where the video being answered stands, and with it the parts or the title. */
+export async function setAnswering(
+  env: Env,
+  id: string,
+  on: Answering,
+  o: { parts?: StackPart[]; title?: string } = {},
+): Promise<void> {
+  const r = await stackById(env, id);
+  if (!r) return;
+  const plan = planOf(r);
+  if (o.parts && plan.parts.length && shapeOf(plan.parts) !== shapeOf(o.parts))
+    plan.was = [...(plan.was ?? []), plan.parts].slice(-UNDOS);
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET plan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [
+      JSON.stringify({
+        ...plan,
+        ...(o.parts ? { parts: o.parts } : {}),
+        ...(o.title ? { title: o.title.slice(0, 120) } : {}),
+        on,
+      }),
+      id,
+    ],
+  );
+}
+
 export interface PartChange {
   say?: string;
+  /** What is wrong with the line he answers. */
+  mark?: string;
   look?: Look;
   clip?: string;
   from?: number;
@@ -369,7 +471,12 @@ export function changeParts(
   if (act === "save")
     out[at] =
       p.kind === "you"
-        ? { ...p, say: o.say ?? p.say, look: o.look ?? p.look }
+        ? {
+            ...p,
+            say: o.say ?? p.say,
+            look: o.look ?? p.look,
+            ...(p.mark && o.mark !== undefined ? { mark: { ...p.mark, name: o.mark } } : {}),
+          }
         : { ...p, from: o.from ?? p.from, to: o.to ?? p.to };
   return out;
 }
@@ -663,7 +770,14 @@ export interface RenderPart {
   to: number;
   cues?: Array<{ t0: number; t1: number; text: string }>;
   voice?: { url: string; from: number };
-  still?: { url: string; at: number; from_tall?: boolean };
+  still?: {
+    url: string;
+    at: number;
+    from_tall?: boolean;
+    crop?: { y: number; h: number };
+  };
+  label?: string;
+  clip_y?: number;
   audio_only?: boolean;
   goes_on?: boolean;
   was_above?: boolean;
@@ -672,6 +786,11 @@ export interface RenderPart {
   above?: boolean;
   hide?: Array<[number, number]>;
 }
+
+/** The part of an upright video that shows: stopped below him on the tall
+ *  frame, stopped beside him on the wide one, and playing below him. A face
+ *  sits a little above the middle of one. */
+const UPRIGHT = { tall: { y: 370, h: 800 }, wide: { y: 300, h: 1080 }, playing: 330 } as const;
 
 /** The parts as the renderer takes them, in order. A part of his with nothing
  *  recorded yet is left out, so the video can be seen as far as it goes. */
@@ -687,6 +806,8 @@ export function renderParts(
     pool: Under[];
     /** Whether a clip has a tall version to take its picture from. */
     clean?: (id: string) => boolean;
+    /** Whether a clip was filmed upright, so it fills the tall frame. */
+    upright?: (id: string) => boolean;
   },
 ): RenderPart[] {
   const out: RenderPart[] = [];
@@ -708,7 +829,10 @@ export function renderParts(
           ? {
               cam: { url: o.recUrl(cam.rec), from: Math.max(0, cam.from + p.from - cam.at) },
               above: true,
-              hide: [[0, 3.8] as [number, number]],
+              // A cut clip's headline card sits where he does; theirs has none.
+              ...(o.upright?.(p.clip)
+                ? { clip_y: UPRIGHT.playing }
+                : { hide: [[0, 3.8] as [number, number]] }),
             }
           : {}),
       });
@@ -732,6 +856,9 @@ export function renderParts(
           url: o.clipUrl(stopped.clip, !!o.clean?.(stopped.clip)),
           at: before ? Math.max(0, before.to - 0.08) : (after?.from ?? 0),
           ...(o.clean?.(stopped.clip) ? { from_tall: true } : {}),
+          ...(o.clean?.(stopped.clip) && o.upright?.(stopped.clip)
+            ? { crop: o.tall ? UPRIGHT.tall : UPRIGHT.wide }
+            : {}),
         }
       : null;
     // With only his voice there is no face to show: footage, or the clip.
@@ -769,6 +896,7 @@ export function renderParts(
         cues: cuesFrom(s.from, s.to),
         ...(still && (p.look === "pause" || sound) ? { still } : {}),
         ...(still && sound ? { audio_only: true } : {}),
+        ...(still && !sound && p.look === "pause" && p.mark?.name ? { label: p.mark.name } : {}),
         ...(n > 0 ? { goes_on: true } : {}),
         ...(n === 0 && out[out.length - 1]?.above ? { was_above: true } : {}),
       });
@@ -874,6 +1002,7 @@ export async function renderStack(
         clipUrl: (cid, t) =>
           `${SITE}/clips/rec/${token}/clip/${cid}${t && tallMatches(rows.get(cid)) ? "-v" : ""}.mp4`,
         clean: (cid) => tallMatches(rows.get(cid)),
+        upright: (cid) => !!plan.on?.tall && cid === plan.on.clip,
         recUrl: (n) => recUrl(row, n),
         voiceOnly,
         words: (n) => words[n] ?? [],
@@ -1140,6 +1269,12 @@ export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; 
         [r.out_id],
       )
     : null;
+  // The copy of the video it answers goes with it; no other video uses it.
+  const whole = plan.on?.clip;
+  if (whole && /^[a-f0-9]{16}$/.test(whole)) {
+    keys.push(`clips/${whole}.mp4`, `clips/${whole}-v.mp4`, `clips/${whole}.jpg`);
+    await run(env.DB, "DELETE FROM clip_moments WHERE id = ? AND status = 'whole'", [whole]);
+  }
   const drop = !!out && !out.public && !out.buffer_sent && !out.x_posted_at;
   if (drop) {
     keys.push(`clips/${r.out_id}.mp4`, `clips/${r.out_id}-v.mp4`, `clips/${r.out_id}.jpg`);

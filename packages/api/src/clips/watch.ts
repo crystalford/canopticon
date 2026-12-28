@@ -2734,7 +2734,8 @@ export async function keepTranscribed(
     plan?: boolean;
   },
 ): Promise<string[]> {
-  if (rec.cues.length < 8) {
+  // A short video he asked for by link may hold only a few lines.
+  if (rec.cues.length < (rec.plan === false ? 2 : 8)) {
     await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
       "Too little was said in English to transcribe",
       next.id,
@@ -2751,7 +2752,11 @@ export async function keepTranscribed(
     "UPDATE clip_sources SET status = 'read', media_url = ?, cues_key = ?, title = ?, day = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
     [rec.media, key, rec.title, rec.day, rec.note, next.id],
   );
-  if (rec.plan === false) return ["in the footage library."];
+  if (rec.plan === false) {
+    const { settleFor } = await import("./answer");
+    await settleFor(env, next.id).catch(() => null);
+    return ["in the footage library."];
+  }
   const plan = await planSession(env, next.id, rec.f).catch((e: Error) => ({
     ok: false,
     lines: [`Planning failed: ${e.message}`],

@@ -1,5 +1,5 @@
 // Admin's frame: its places (2026-12-24, docs/admin-plan.md, step 2; Clips its
-// own since 2026-12-26, the author's ask). Down
+// own since 2026-12-26 and Studio since 2026-12-27, the author's asks). Down
 // the left on a computer, along the bottom on a phone. Home is the chat and
 // what needs him; Stories, Search and Published hold the pages there were
 // before, as tabs (clips-tabs.ts), until each is rebuilt around a story.
@@ -13,6 +13,7 @@ export type AdminPlace =
   | "home"
   | "research"
   | "stories"
+  | "studio"
   | "clips"
   | "search"
   | "published"
@@ -54,9 +55,18 @@ const PLACES: ReadonlyArray<{
     id: "stories",
     href: "/admin/clips/stories",
     name: "Stories",
-    note: "What you have on each subject, what is coming up, and what you are making",
+    note: "What you have on each subject, and what is coming up",
     icon: draw(
       '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    ),
+  },
+  {
+    id: "studio",
+    href: "/admin/studio",
+    name: "Studio",
+    note: "Everything you make: videos, montages, commentary, essays and pieces",
+    icon: draw(
+      '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3.3 9L20 4.6M8 7.8l2.6 -2.9M13.4 6.3L16 3.6"/>',
     ),
   },
   {
@@ -91,6 +101,8 @@ const PLACES: ReadonlyArray<{
     icon: draw(
       '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     ),
+    // On a phone it is in the bar at the top (layout.ts), beside the theme.
+    side: true,
   },
 ];
 

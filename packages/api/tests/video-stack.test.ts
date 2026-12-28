@@ -433,6 +433,7 @@ describe("the private address for Claude", () => {
       "read_video",
       "start_video",
       "change_video",
+      "answer_lines",
       "make_video",
     ]);
     expect(await call("find_clips", { query: "payments" })).toContain(B);

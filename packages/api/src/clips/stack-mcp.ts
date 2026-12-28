@@ -10,10 +10,12 @@
 import type { Env } from "../env";
 import { MCP_VERSIONS } from "../site/mcp";
 import { dropSecret, getSecret, putSecret } from "../write/stored-key";
+import { ANSWER_HOW, checkRests, putAnswers, startAnswer, theirs } from "./answer";
 import { clipCues, clipLength } from "./commentary";
 import { clipById, clipHeadline } from "./data";
 import { enqueue } from "./jobs";
 import {
+  MARK_KINDS,
   clipsIn,
   clipsToAdd,
   factsFor,
@@ -141,7 +143,7 @@ export const DESK_TOOLS = [
   tool(
     "read_video",
     "Read a video",
-    "One video: its parts in order, what each says, what Chris has recorded and what he actually said.",
+    "One video: its parts in order, what each says, what Chris has recorded and what he actually said. For one that answers somebody else's video, everything they say as numbered lines.",
     { video: ID },
     ["video"],
     read,
@@ -149,8 +151,13 @@ export const DESK_TOOLS = [
   tool(
     "start_video",
     "Start a video",
-    "Start a new video, from parts you give or from a story's best clips.",
-    { title: { type: "string" }, story: { type: "string" }, parts: PARTS_SCHEMA },
+    "Start a new video: from parts you give, from a story's best clips, or, given a link, one that answers somebody else's TikTok or YouTube video. A linked video takes a few minutes to arrive; read_video says when it is ready.",
+    {
+      title: { type: "string" },
+      story: { type: "string" },
+      link: { type: "string", description: "The full address of a TikTok or YouTube video." },
+      parts: PARTS_SCHEMA,
+    },
     [],
     change,
   ),
@@ -160,6 +167,67 @@ export const DESK_TOOLS = [
     "Change a video's title or its parts. Parts replaces the whole list, so send every part, in order.",
     { video: ID, title: { type: "string" }, parts: PARTS_SCHEMA },
     ["video"],
+    change,
+  ),
+  tool(
+    "answer_lines",
+    "Answer someone's video line by line",
+    "In a video that answers somebody else's: what is wrong with each line worth stopping on, and what Chris says back. Read every numbered line first (read_video), then look up what the answers turn on, at the original source. Each answer names the lines that must play for it to be fair to the speaker. An answer on lines he has already answered replaces it, unless he has recorded that one.",
+    {
+      video: ID,
+      answers: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            first: { type: "integer", description: "The first line that plays." },
+            last: { type: "integer", description: "The last line that plays." },
+            kind: {
+              type: "string",
+              enum: [...MARK_KINDS],
+              description:
+                "claim: checkable, and wrong or not shown. leap: the steps between are missing. fallacy: a known error in reasoning. loaded: exaggeration, a guess as a certainty, a verdict before evidence, an insult, a frame.",
+            },
+            name: {
+              type: "string",
+              description:
+                "What is wrong, in one to four ordinary words; it stands on the screen while he talks. Slippery slope, Contradicts herself.",
+            },
+            say: { type: "string", description: "What Chris says back, 40 to 120 words." },
+            back: {
+              type: "string",
+              description: "The strongest reply the speaker could make, for Chris alone.",
+            },
+            rests: {
+              type: "array",
+              description: "What it rests on. Each quotation is looked for on its page.",
+              items: {
+                type: "object",
+                properties: {
+                  quote: { type: "string", description: "The words on the page, exactly." },
+                  title: { type: "string" },
+                  url: { type: "string" },
+                },
+                required: ["quote", "title", "url"],
+              },
+            },
+          },
+          required: ["first", "last", "kind", "name", "say", "back"],
+        },
+      },
+      close: { type: "string", description: "What he says at the end, 60 to 130 words." },
+      point: { type: "string", description: "The one thing his video shows about theirs." },
+      play: {
+        type: "string",
+        enum: ["answered", "all"],
+        description: "Play only the lines he answers (the usual), or the whole video.",
+      },
+      afresh: {
+        type: "boolean",
+        description: "True to replace every answer he has not recorded.",
+      },
+    },
+    ["video", "answers"],
     change,
   ),
   tool(
@@ -173,7 +241,8 @@ export const DESK_TOOLS = [
 ];
 
 const INSTRUCTIONS =
-  "You are helping Chris Telford edit a video on Canopticon: clips of politicians and broadcasts, with him answering between them. Read a clip before you use it. Put the clips in the order that tells the story, cut each to the part that matters, and stop it where a point lands. Write his lines as he talks: plain, direct, answering what was just said, with no scene-setting, no hooks, no slogans and no 'it's not X, it's Y'. Use only facts from read_clip or that you have checked, hold every side to the same test, and show him the order and his lines before you have the video made. He records everything in one go from the video's page and does not need to read word for word. You cannot post or publish, and should not offer to.";
+  "You are helping Chris Telford edit a video on Canopticon: clips of politicians and broadcasts, with him answering between them. Read a clip before you use it. Put the clips in the order that tells the story, cut each to the part that matters, and stop it where a point lands. Write his lines as he talks: plain, direct, answering what was just said, with no scene-setting, no hooks, no slogans and no 'it's not X, it's Y'. Use only facts from read_clip or that you have checked, hold every side to the same test, and show him the order and his lines before you have the video made. He records everything in one go from the video's page and does not need to read word for word. You cannot post or publish, and should not offer to. When he wants to answer somebody else's video, start_video with its link, and use answer_lines.";
+const HOW = `${INSTRUCTIONS}\n\n${ANSWER_HOW}`;
 
 type Args = Record<string, unknown>;
 const text = (t: string, isError = false) => ({
@@ -193,6 +262,22 @@ async function videoText(env: Env, id: string): Promise<string | null> {
     `Video ${r.id}. Story: ${plan.story || "none"}. ${r.status === "done" ? "Made." : r.status === "failed" ? `Could not be made: ${r.error}` : r.status === "draft" ? "Not made yet." : "Being made."}`,
     `Page: ${SITE}/admin/videos/${r.id}. Where he records: ${recordAt(r.id)}`,
   ];
+  if (plan.on) {
+    const { settle } = await import("./answer");
+    await settle(env, id);
+    const on = planOf((await stackById(env, id)) ?? r).on ?? plan.on;
+    const t = await theirs(env, plan);
+    lines.push(
+      `It answers a video by ${on.who || "someone else"}: ${on.link}`,
+      t
+        ? `\nWHAT THEY SAY (number, second, words)\n${t.said.map((s, i) => `${i + 1}. (${s.t0.toFixed(0)}) ${s.text}`).join("\n")}\n\nTHE VIDEO AS IT STANDS`
+        : on.state === "failed"
+          ? `Their video could not be made ready: ${on.line ?? "it did not come"}.`
+          : on.state === "long"
+            ? "Their video is over 20 minutes. Chris chooses the part to answer on its page."
+            : "Their video is still being fetched and written down. Look again in a few minutes.",
+    );
+  }
   for (const [i, p] of plan.parts.entries()) {
     if (p.kind === "clip") {
       const c = clips.get(p.clip);
@@ -215,7 +300,7 @@ async function videoText(env: Env, id: string): Promise<string | null> {
           .join(" ")
       : "";
     lines.push(
-      `\n${i + 1}. CHRIS (part ${p.id}, look ${p.look}): ${p.say || "(he will just talk)"}\n   ${t ? `Recorded. He said: "${heard}"` : "Not recorded yet."}`,
+      `\n${i + 1}. CHRIS (part ${p.id}, look ${p.look}${p.mark ? `, on screen: ${p.mark.name || "nothing yet"}` : p.last ? ", his last word" : ""}): ${p.say || "(he will just talk)"}\n   ${t ? `Recorded. He said: "${heard}"` : "Not recorded yet."}`,
     );
   }
   return lines.join("\n");
@@ -269,6 +354,11 @@ export async function callDesk(env: Env, name: string, a: Args) {
   }
   if (name === "start_video") {
     const story = String(a.story ?? "").trim();
+    if (typeof a.link === "string" && a.link.trim()) {
+      const s = await startAnswer(env, a.link);
+      if (!s.ok || !s.id) return text(s.line, true);
+      return text(`${s.line}\n\n${await videoText(env, s.id)}`);
+    }
     const made =
       story && !Array.isArray(a.parts)
         ? { ...(await startFromStory(env, story)), wrong: [] as string[] }
@@ -287,6 +377,30 @@ export async function callDesk(env: Env, name: string, a: Args) {
     if (!s.ok) return text(s.wrong.join(" "), true);
     return text(
       `${s.wrong.length ? `${s.wrong.join(" ")}\n\n` : ""}${(await videoText(env, id)) ?? ""}`,
+    );
+  }
+  if (name === "answer_lines") {
+    const raw = (Array.isArray(a.answers) ? a.answers : []).slice(0, 16) as Array<
+      Record<string, unknown>
+    >;
+    const answers = await Promise.all(
+      raw.map(async (x) => ({
+        ...x,
+        first: Number(x.first),
+        last: Number(x.last),
+        rests: await checkRests(env, x.rests),
+      })),
+    );
+    const p = await putAnswers(env, id, answers, {
+      afresh: a.afresh === true,
+      ...(a.play === "all" || a.play === "answered" ? { play: a.play } : {}),
+      ...(typeof a.close === "string" ? { close: a.close } : {}),
+      ...(typeof a.point === "string" ? { point: a.point } : {}),
+    });
+    if (!p.ok) return text(p.line, true);
+    const lost = answers.flatMap((x) => x.rests.filter((q) => q.unread).map((q) => q.url));
+    return text(
+      `${p.line}${p.wrong.length ? ` ${p.wrong.join(" ")}` : ""}${lost.length ? ` These pages do not have the words quoted, so check them: ${lost.join(", ")}.` : ""}\n\n${await videoText(env, id)}`,
     );
   }
   if (name === "make_video") {
@@ -324,7 +438,7 @@ export async function deskAnswer(env: Env, msg: Rpc): Promise<Record<string, unk
       protocolVersion: MCP_VERSIONS.includes(asked) ? asked : MCP_VERSIONS[1],
       capabilities: { tools: { listChanged: false } },
       serverInfo: { name: "canopticon-desk", title: "Canopticon video desk", version: "1.0.0" },
-      instructions: INSTRUCTIONS,
+      instructions: HOW,
     });
   }
   if (msg.method === "ping") return ok({});
