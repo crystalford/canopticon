@@ -58,6 +58,20 @@ const say = (text: string, at = 0): Word[] =>
   text.split(" ").map((word, i) => ({ word, start: at + i * 0.33, end: at + i * 0.33 + 0.3 }));
 
 describe("the words on screen", () => {
+  it("never break inside U.S., a title or a number", () => {
+    for (const x of [
+      "They have used absurd pretexts to say that Cuba is a threat to U.S. security.",
+      "Mr. President, you just came from your bilateral with President Erdogan.",
+      "Inflation came in at 2.5 per cent.",
+    ])
+      expect(phrases(x)).toEqual([x]);
+    expect(
+      phrases(
+        "Will they hand over the country? No. Not to the U.S., and not to anyone else at all, ever.",
+      ),
+    ).toHaveLength(2);
+  });
+
   it("are whole phrases, broken where someone would breathe", () => {
     expect(phrases("350 jobs. That’s a lot different than 2,200.")).toEqual([
       "350 jobs. That’s a lot different than 2,200.",

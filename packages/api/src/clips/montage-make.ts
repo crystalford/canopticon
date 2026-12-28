@@ -411,11 +411,16 @@ export function matchWords(text: string, spoken: Word[], near = 0): Array<number
   return best && best.hits >= Math.max(1, want.length * 0.5) ? best.at : null;
 }
 
+/** Where one sentence ends and the next starts: not after an initial or a
+ *  title ("U.S. security", "Mr. President"), and not inside a number (2.5). */
+const NEW_SENTENCE =
+  /(?<=[.?!…]["”’]?)(?<!(?:^|[\s.("“])\p{Lu}\.)(?<!\b(?:Mr|Mrs|Ms|Dr|St|Sen|Gov|Gen|Rep|Prof)\.)\s+/u;
+
 /** A turn's words as lines for the screen: whole phrases, each long enough to
  *  make sense with the sound off, and few enough to read. Pure. */
 export function phrases(text: string, max = 84): string[] {
   const out: string[] = [];
-  for (const sentence of text.trim().match(/[^.?!]+[.?!…]*["”’]?\s*/g) ?? []) {
+  for (const sentence of text.trim().split(NEW_SENTENCE)) {
     const s = sentence.trim();
     if (!s) continue;
     if (s.length <= max) {
