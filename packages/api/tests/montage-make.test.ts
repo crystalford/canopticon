@@ -166,7 +166,14 @@ describe("made like a film", () => {
   it("hears the next person over the picture before them", () => {
     const [first, second] = requestsOf(plan([a, b], film), "wide");
     expect(first?.over).toBeUndefined();
-    expect(second?.over?.[0]).toMatchObject({ t: 0, s: 0.35, src: "yt:a", from: 16, hold: true });
+    expect(second?.over?.[0]).toMatchObject({
+      t: 0,
+      s: 0.35,
+      src: "yt:a",
+      from: 16,
+      hold: true,
+      on: 6,
+    });
     expect(second?.who[0]?.t).toBe(0.35);
     // Without the look, nothing about a turn already drawn changes.
     expect(requestsOf(plan([a, b]), "wide")[1]).not.toHaveProperty("over");
