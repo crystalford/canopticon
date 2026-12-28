@@ -431,20 +431,11 @@ async function runOne(
       return { ok: r.ok, line: r.lines.join(" ") };
     }
     case "picture": {
-      const a = JSON.parse(j.args ?? "{}") as {
-        count?: number;
-        change?: string;
-        part?: string;
-        what?: string;
-      };
+      const a = JSON.parse(j.args ?? "{}") as { part?: string; what?: string };
       // A picture for a line of a video (shows.ts).
-      if (a.part && a.what) {
-        const { drawPicture } = await import("./shows");
-        return drawPicture(env, id, a.part, a.what);
-      }
-      // The older shot-by-shot page (productions/productions.ts).
-      const { makePictures } = await import("../productions/productions");
-      return makePictures(env, id, a);
+      if (!a.part || !a.what) return { ok: false, line: "No line was given for the picture." };
+      const { drawPicture } = await import("./shows");
+      return drawPicture(env, id, a.part, a.what);
     }
     // "montage" is a video with turns in it: drawn over as many runs as it
     // takes, so it waits behind shorter work.

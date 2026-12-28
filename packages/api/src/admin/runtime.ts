@@ -3245,145 +3245,8 @@ app.get("/clips/un", async (c) => {
 // caption times (&start=&end=), cut again with cards after it saying what the
 // record shows (&cards=<JSON list of {kicker, quote, who, seconds}>), with
 // its own &headline=, &dek= and &post=.
-// Commentary from the probe (2026-12-09): write the notes for a clip
-// (?id=), and, to test the whole path without a camera, stand the clip's own
-// video in for a recording (?cid=&takes=[{clip_at,from,to}]) and make it.
-app.post("/clips/commentary/notes", async (c) => {
-  const { startCommentary, commentaryById } = await import("../clips/commentary.ts");
-  const r = await startCommentary(c.env, c.req.query("id") ?? "");
-  if (!r.ok) return c.json(r);
-  const row = await commentaryById(c.env, r.id);
-  return c.json({ ...r, token: row?.token, beats: JSON.parse(row?.beats ?? "[]") });
-});
-// A commentary with notes written by hand (2026-12-14): no Claude call.
-// ?id=<clip>&beats=[{"after":"words in a caption","say":"…"} or {"at":12.5,"say":"…"}]
-// A beat "after" words pauses at the end of the first burned caption holding them.
-app.post("/clips/commentary/by-hand", async (c) => {
-  const { clipById } = await import("../clips/data.ts");
-  const { clipCues, saveNotes, commentaryById } = await import("../clips/commentary.ts");
-  const { newId } = await import("../clips/watch.ts");
-  const clip = await clipById(c.env, c.req.query("id") ?? "");
-  if (!clip?.clip_key) return c.json({ ok: false, line: "That clip has no video yet." });
-  let raw: unknown;
-  try {
-    raw = JSON.parse(c.req.query("beats") ?? "[]");
-  } catch {
-    return c.json({ ok: false, line: "beats is not JSON" }, 400);
-  }
-  const cues = clipCues(clip);
-  const squash = (t: string) =>
-    t
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
-  const beats: Array<{ at: number; say: string }> = [];
-  for (const b of Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : []) {
-    const say = String(b.say ?? "").trim();
-    if (!say) continue;
-    if (typeof b.at === "number") {
-      beats.push({ at: b.at, say });
-      continue;
-    }
-    const after = squash(String(b.after ?? ""));
-    const cue = after ? cues.find((q) => squash(q.text).includes(after)) : undefined;
-    if (!cue)
-      return c.json({
-        ok: false,
-        line: `No caption holds "${String(b.after)}".`,
-        cues: cues.map((q) => ({ t0: q.t0, t1: q.t1, text: q.text })),
-      });
-    beats.push({ at: cue.t1, say });
-  }
-  if (!beats.length) return c.json({ ok: false, line: "No beats." });
-  const id = newId();
-  const token = crypto.randomUUID().replace(/-/g, "") + newId();
-  await c.env.DB.prepare(
-    "INSERT INTO clip_commentaries (id, clip_id, status, token, beats) VALUES (?, ?, 'draft', ?, '[]')",
-  )
-    .bind(id, clip.id, token)
-    .run();
-  await saveNotes(c.env, id, beats);
-  const row = await commentaryById(c.env, id);
-  return c.json({ ok: true, id, beats: JSON.parse(row?.beats ?? "[]") });
-});
-app.post("/clips/commentary/stand-in", async (c) => {
-  const { commentaryById, renderCommentary } = await import("../clips/commentary.ts");
-  const { clipById } = await import("../clips/data.ts");
-  const r = await commentaryById(c.env, c.req.query("cid") ?? "");
-  if (!r) return c.json({ ok: false, line: "No such commentary." });
-  const clip = await clipById(c.env, r.clip_id);
-  if (!clip?.clip_key) return c.json({ ok: false, line: "Its clip has no video." });
-  const obj = await c.env.FILES.get(clip.clip_key);
-  if (!obj) return c.json({ ok: false, line: "The clip's file is missing." });
-  const key = `commentary/${r.id}/stand-in.mp4`;
-  await c.env.FILES.put(key, await obj.arrayBuffer(), {
-    httpMetadata: { contentType: "video/mp4" },
-  });
-  let takes: unknown = [];
-  let plays: unknown = [];
-  try {
-    takes = JSON.parse(c.req.query("takes") ?? "[]");
-    plays = JSON.parse(c.req.query("plays") ?? "[]");
-  } catch {
-    return c.json({ ok: false, line: "takes or plays is not JSON" }, 400);
-  }
-  // &style={"play":"corner","talk":"split"} tries a layout.
-  const { styleOf } = await import("../clips/commentary.ts");
-  await c.env.DB.prepare(
-    "UPDATE clip_commentaries SET status = 'recorded', rec_key = ?, rec_mime = 'video/mp4', takes = ?, plays = ?, style = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-  )
-    .bind(
-      key,
-      JSON.stringify(takes),
-      JSON.stringify(plays),
-      JSON.stringify(styleOf(c.req.query("style") ?? null)),
-      r.id,
-    )
-    .run();
-  return c.json({ ...(await renderCommentary(c.env, r.id)), token: r.token });
-});
-// A news package from the probe (2026-12-09): write its script around a
-// clip (?id=), stand a clip's own video in for his recording (&rec=<clip id>,
-// default the same clip; its speech is heard as if he had read it), and file
-// the job that makes it. GET /clips/package?cid= says where it stands.
-// &piece=<slug> makes a video essay from that piece instead (&rec= needed).
-// /clips/practice/stand-in?piece=&step=&rec= files a practice take the same way.
-app.post("/clips/package/stand-in", async (c) => {
-  const { startPackage } = await import("../clips/package.ts");
-  const { commentaryById } = await import("../clips/commentary.ts");
-  const { clipById } = await import("../clips/data.ts");
-  const { enqueue } = await import("../clips/jobs.ts");
-  const id = c.req.query("id") ?? "";
-  const rec = await clipById(c.env, c.req.query("rec") || id);
-  if (!rec?.clip_key) return c.json({ ok: false, line: "The stand-in clip has no video." });
-  const obj = await c.env.FILES.get(rec.clip_key);
-  if (!obj) return c.json({ ok: false, line: "The stand-in clip's file is missing." });
-  // A video essay (2026-12-10): &piece=<slug> starts from the piece instead.
-  const piece = c.req.query("piece");
-  const s = piece
-    ? await (await import("../clips/essay.ts")).startEssay(c.env, piece)
-    : await startPackage(c.env, id);
-  if (!s.ok) return c.json(s);
-  const key = `commentary/${s.id}/stand-in.mp4`;
-  await c.env.FILES.put(key, await obj.arrayBuffer(), {
-    httpMetadata: { contentType: "video/mp4" },
-  });
-  const secs = Math.max(5, (rec.clip_end ?? 0) - (rec.clip_start ?? 0));
-  await c.env.DB.prepare(
-    "UPDATE clip_commentaries SET status = 'recorded', rec_key = ?, rec_mime = 'video/mp4', takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-  )
-    .bind(key, JSON.stringify([{ clip_at: 0, from: 0, to: secs }]), s.id)
-    .run();
-  await enqueue(
-    c.env,
-    "commentary",
-    s.id,
-    piece ? "Making the video essay (stand-in)" : "Making the news package (stand-in)",
-    { page: piece ? `/admin/clips/essays/${s.id}` : `/admin/clips/${id}/package/${s.id}` },
-  );
-  const row = await commentaryById(c.env, s.id);
-  return c.json({ ...s, seconds: secs, script: row?.script });
-});
+// A practice take from the probe: ?piece=&step=&rec=<clip id> stands a clip's
+// own video in for his recording.
 app.post("/clips/practice/stand-in", async (c) => {
   const { startTake } = await import("../practice/practice.ts");
   const { clipById } = await import("../clips/data.ts");
@@ -3635,23 +3498,6 @@ app.post("/videos/stand-in", async (c) => {
   await (await import("../clips/turns.ts")).makeVideo(c.env, r.id);
   return c.json({ ok: true });
 });
-app.get("/clips/package", async (c) => {
-  const { commentaryById } = await import("../clips/commentary.ts");
-  const r = await commentaryById(c.env, c.req.query("cid") ?? "");
-  if (!r) return c.json({ ok: false, line: "No such package." });
-  let plan: unknown = null;
-  try {
-    plan = JSON.parse(r.plan ?? "null");
-  } catch {}
-  return c.json({
-    status: r.status,
-    error: r.error,
-    out: r.out_id,
-    cents: r.cents,
-    script: r.script,
-    plan,
-  });
-});
 // Stills from a made commentary or package (2026-12-09), to look at it from
 // the probe: ?cid=&at=2,20,40 (seconds) &v=1 for the vertical. JPEGs as base64.
 app.get("/clips/frames", async (c) => {
@@ -3687,23 +3533,6 @@ app.get("/clips/frames", async (c) => {
   // Not the address: a probe's answer is public, and it is unlisted.
   return c.json({ ok: true, frames });
 });
-// Undo a stand-in test: its video dismissed, the commentary back to its notes.
-app.post("/clips/commentary/reset", async (c) => {
-  const { commentaryById } = await import("../clips/commentary.ts");
-  const r = await commentaryById(c.env, c.req.query("cid") ?? "");
-  if (!r) return c.json({ ok: false, line: "No such commentary." });
-  if (r.out_id)
-    await c.env.DB.prepare("UPDATE clip_moments SET status = 'dismissed', public = 0 WHERE id = ?")
-      .bind(r.out_id)
-      .run();
-  await c.env.DB.prepare(
-    "UPDATE clip_commentaries SET status = 'draft', out_id = NULL, takes = NULL, plays = NULL, style = NULL, rec_key = NULL, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-  )
-    .bind(r.id)
-    .run();
-  return c.json({ ok: true, line: "Back to its notes; the test video is dismissed." });
-});
-
 app.post("/clips/receipt", async (c) => {
   const { makeReceipt } = await import("../clips/watch.ts");
   const q = (k: string) => c.req.query(k);
@@ -4254,9 +4083,7 @@ app.post("/ai-run", async (c) => {
   }
 });
 
-/** Productions (2026-12-21): lay a video out from a plan (the JSON body), make
- *  pictures for its shots (`?slug=&n=1,2&count=2`, at once, or `&job=1` in the
- *  background), look at them, and keep one. */
+/** The videos laid out shot by shot before the editor (2026-12-21), to read. */
 app.get("/productions", async (c) => {
   const p = await import("../productions/productions");
   const slug = c.req.query("slug") ?? "";
@@ -4272,77 +4099,11 @@ app.get("/productions", async (c) => {
       id: s.id,
       line: s.line,
       how: s.how,
-      seconds: p.secondsOf(s),
-      todo: p.readyFor(s),
       kept: s.picture_id,
       pictures: pics.filter((x) => x.shot_id === s.id).map((x) => x.id),
     })),
   });
 });
-app.post("/productions", async (c) => {
-  const p = await import("../productions/productions");
-  return c.json(await p.layOut(c.env, (await c.req.json().catch(() => ({}))) as never));
-});
-app.post("/productions/pictures", async (c) => {
-  const p = await import("../productions/productions");
-  const v = await p.production(c.env, c.req.query("slug") ?? "");
-  if (!v) return c.json({ error: "No such video." }, 404);
-  const want = (c.req.query("n") ?? "").split(",").map(Number);
-  const count = Number(c.req.query("count")) || 2;
-  const shots = (await p.shotsOf(c.env, v.id)).filter((s) => want.includes(s.n));
-  if (c.req.query("job") === "1") {
-    const { enqueue } = await import("../clips/jobs");
-    for (const s of shots)
-      await enqueue(c.env, "picture", s.id, `Pictures for shot ${s.n}`, {
-        args: { count },
-        page: `/admin/productions/${v.slug}`,
-      });
-    return c.json({ queued: shots.length });
-  }
-  return c.json(await Promise.all(shots.map((s) => p.makePictures(c.env, s.id, { count }))));
-});
-app.get("/productions/picture", async (c) => {
-  const p = await import("../productions/productions");
-  const pic = await p.picture(c.env, c.req.query("id") ?? "");
-  const o = pic ? await c.env.FILES.get(pic.key) : null;
-  if (!pic || !o) return c.json({ error: "No such picture." }, 404);
-  const { Buffer } = await import("node:buffer");
-  return c.json({ mime: pic.mime, b64: Buffer.from(await o.arrayBuffer()).toString("base64") });
-});
-/** Every picture tried for up to six shots, small, on one sheet: a row a shot. */
-app.get("/productions/sheet", async (c) => {
-  const p = await import("../productions/productions");
-  const v = await p.production(c.env, c.req.query("slug") ?? "");
-  if (!v) return c.json({ error: "No such video." }, 404);
-  const want = (c.req.query("n") ?? "").split(",").map(Number);
-  const shots = (await p.shotsOf(c.env, v.id)).filter((s) => want.includes(s.n)).slice(0, 6);
-  const pics = await p.picturesOf(c.env, v.id);
-  const { Buffer } = await import("node:buffer");
-  let cells = "";
-  let x = 0;
-  const order: string[] = [];
-  for (const s of shots)
-    for (const pic of pics.filter((q) => q.shot_id === s.id).slice(0, 4)) {
-      const o = await c.env.FILES.get(pic.key);
-      if (!o) continue;
-      const b64 = Buffer.from(await o.arrayBuffer()).toString("base64");
-      cells += `<image x="${x}" y="0" width="216" height="384" href="data:${pic.mime};base64,${b64}"/>`;
-      order.push(`${s.n}:${pic.id}`);
-      x += 220;
-    }
-  if (!order.length) return c.json({ error: "No pictures." }, 404);
-  const { renderPng } = await import("../site/og/render");
-  const png = await renderPng(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${x}" height="384">${cells}</svg>`,
-  );
-  return c.json({ order, mime: "image/png", b64: Buffer.from(png).toString("base64") });
-});
-app.post("/productions/keep", async (c) => {
-  const p = await import("../productions/productions");
-  const ids = (c.req.query("ids") ?? "").split(",");
-  return c.json({ kept: await Promise.all(ids.map((id) => p.choose(c.env, id))) });
-});
-
 /** How the workspace's conversations actually behaved, from their stored
  *  messages: model calls per message, tools used and how much each returned,
  *  pages fetched more than once, whole-report rewrites against passage edits,

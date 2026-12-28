@@ -1,31 +1,15 @@
-// The video essay (2026-12-10, the author: the clips are fragments and the
-// pieces are ground with no voice; "video essays really is where it's at",
-// with him speaking at the forefront). A video essay is a news package that
-// starts from a published piece instead of a clip:
-//
-// - the script is the piece's top, which is already written to be read aloud
-//   (docs/writing-process.md), unchanged until he edits it;
-// - the footage is every cut clip related to the piece, and the clips of the
-//   story its story file covers;
-// - the cards are that story file's statements, word for word;
-// - the graphs are the piece's own chart, drawn full frame (the renderer's
-//   `graph` part).
-//
-// It is kept as a clip_commentaries row of kind "essay" whose clip_id is
-// "piece:<slug>", recorded on the package's page and recorder, and made by
-// renderPackage, which reads the piece from that id.
+// What a video essay draws on (2026-12-10): from a published piece, its chart,
+// the clips related to it and its story file; from an idea (essay-ideas.ts),
+// the same of everything the idea names. The essay itself is made in the one
+// editor (older.ts, stack.ts).
 
 import type { Env } from "../env";
-import { all, run } from "../lib/d1";
+import { all } from "../lib/d1";
 import { type StoryFile, allFiles, article, fileOfStory, storyFile } from "../site/content/store";
 import type { GraphOffer } from "./package";
-import { topOf } from "./package";
-import { newId } from "./watch";
-
-export const ESSAY_PREFIX = "piece:";
 
 /** The piece a video essay starts from, by its row's clip_id. */
-export function pieceOfEssay(clipId: string | null | undefined): string | null {
+function pieceOfEssay(clipId: string | null | undefined): string | null {
   const m = /^piece:([a-z0-9-]+)$/.exec(clipId ?? "");
   return m?.[1] ?? null;
 }
@@ -79,54 +63,6 @@ export async function essayFootageIds(env: Env, slug: string): Promise<string[]>
     [`%"${route}"%`, story, story, `%"${route}"%`],
   );
   return rows.map((r) => r.id);
-}
-
-/** A new video essay from a piece: its top as the script. */
-export async function startEssay(
-  env: Env,
-  slug: string,
-): Promise<{ ok: true; id: string; line: string } | { ok: false; line: string }> {
-  const a = article(slug);
-  if (!a) return { ok: false, line: "No such piece." };
-  const script = topOf(a.body).slice(0, 4000);
-  if (!script) return { ok: false, line: "That piece has no top to read." };
-  const id = newId();
-  const token = crypto.randomUUID().replace(/-/g, "") + newId();
-  await run(
-    env.DB,
-    "INSERT INTO clip_commentaries (id, clip_id, status, token, beats, kind, script, plan) VALUES (?, ?, 'draft', ?, '[]', 'essay', ?, ?)",
-    [
-      id,
-      `${ESSAY_PREFIX}${slug}`,
-      token,
-      script,
-      JSON.stringify({ title: (a.headline || a.title).slice(0, 120), piece: slug }),
-    ],
-  );
-  const words = script.split(/\s+/).filter(Boolean).length;
-  const clips = (await essayFootageIds(env, slug)).length;
-  return {
-    ok: true,
-    id,
-    line: `The piece's top is the script: ${words} words, about ${Math.round(words / 2.6)} seconds read aloud. ${clips ? `${clips} clip${clips === 1 ? "" : "s"} to draw footage from.` : "No clips are related to it yet, so it will be your face, the chart and the cards."}`,
-  };
-}
-
-export interface EssayRow {
-  id: string;
-  clip_id: string;
-  status: string;
-  out_id: string | null;
-  plan: string | null;
-  created_at: string;
-  updated_at: string | null;
-}
-
-export async function essays(env: Env): Promise<EssayRow[]> {
-  return all<EssayRow>(
-    env.DB,
-    "SELECT id, clip_id, status, out_id, plan, created_at, updated_at FROM clip_commentaries WHERE kind = 'essay' ORDER BY created_at DESC LIMIT 60",
-  );
 }
 
 /** What a video essay's footage, graphs and cards come from: for one made

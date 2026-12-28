@@ -9,6 +9,27 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The screens from before the one editor are gone** (2026-12-28, the author's
+  "continue" to the offer to remove them; `clips/older.ts`, `clips/commentary.ts`,
+  `site/routes.ts` (`nowAt`), `tests/one-editor.test.ts`). Taken out: the
+  commentary, news package and shot-by-shot pages with their recorders
+  (`site/pages/commentary.ts`, `package.ts`, `productions.ts`), their buttons, the
+  notes and shot-plan prompts, and the two older ways of making a video, about
+  3,700 lines with their tests and styles. The entries below that describe them
+  are history.
+  - **Nothing of his was removed.** The rows, recordings and pictures stay, an
+    unfinished one opens in the editor from the Studio as before, and a finished
+    one is its video. Deleting the copy opened from an older one brings the older
+    one back to the list; "See it as it was" is gone with the screens it showed.
+  - **Every old address still leads somewhere**: `/admin/clips/<clip>/record/<id>`,
+    `/package/<id>`, `/admin/clips/essays/<id>` and `/admin/productions/<slug>` go to
+    the finished video or the editor.
+  - Kept, because the editor or Practice uses them: the upload addresses under
+    `/op/admin/clips/commentary/<id>/`, hearing a recording, drawing a picture, a
+    piece's top and chart, and Video ideas. An older recording that is asked to be
+    made says to open it in the Studio.
+  - Probes gone: `/v1/admin/clips/commentary/*`, `/clips/package*`, and everything
+    under `/productions` but reading.
 - **Short turns are parts of the one editor, and the Montage maker's page is
   gone** (2026-12-28, the author's "go ahead" to bringing in the last separate
   one; `clips/turns.ts`, `clips/montage-make.ts`, `clips/stack.ts` (`TurnPart`,

@@ -276,8 +276,7 @@ export function addOnOfPage(path: string, query: (k: string) => string | undefin
   if (path === "/admin/clips/library")
     return [query("in") === "hansard" ? "hansard" : "recordings"];
   if (path === "/admin/clips/events") return ["events"];
-  if (at("/admin/videos") || at("/admin/clips/essays") || at("/admin/productions"))
-    return ["videos"];
+  if (at("/admin/videos") || at("/admin/clips/essays")) return ["videos"];
   if (at("/admin/practice")) return ["practice"];
   if (path === "/admin/uploads") return ["files"];
   if (path === "/admin/clips/youtube") return ["social"];

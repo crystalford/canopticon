@@ -64,7 +64,6 @@ import { sourceMark } from "./clip-sources";
 import type { PipelineParts } from "./clips-pipeline";
 import { settingsBack } from "./clips-tabs";
 import { uploadFold } from "./clips-uploads";
-import { commentaryRows } from "./commentary";
 import { OPEN_AT_HASH, rowFold, rowGroup } from "./rows";
 import { shareSheet } from "./share-sheet";
 
@@ -1407,4 +1406,26 @@ ${dl}${rowGroup("Send it out", [send, tall, on("social") ? uploadFold(r) : ""].f
     mainClass: "adm-page",
     body: adminFrame("clips", body),
   });
+}
+
+/** Make a video with this clip, and the older ones begun on it. */
+function commentaryRows(c: ClipRow, list: CommentaryRow[]): string[] {
+  if (!c.clip_key || c.kind === "commentary" || c.kind === "package" || c.kind === "essay")
+    return [];
+  const rows = list
+    .map(
+      (r) =>
+        `<li><a href="/admin/studio/open/${r.id}" class="ulink">${r.kind === "package" ? "News package" : "Commentary"} begun</a>${r.out_id ? ` · <a href="/admin/clips/${r.out_id}" class="ulink">the video</a>` : ""} <span class="adm-k">${esc(dayWords((r.updated_at ?? r.created_at).slice(0, 10)))}</span></li>`,
+    )
+    .join("");
+  return [
+    rowFold(
+      {
+        id: "talk",
+        title: "Make a video with this clip",
+        about: `You answer it, on camera or by voice${list.length ? `. ${list.length} begun` : ""}`,
+      },
+      `${rows ? `<ul class="cm-begun">${rows}</ul>` : ""}<p class="cl-p">It opens in the Studio with this clip in it. Write your lines or have Claude write them, add more clips, then record.</p><form method="post" action="/op/admin/videos/new"><input type="hidden" name="clip" value="${c.id}"><button type="submit" class="btn primary">Open it in the Studio</button></form>`,
+    ),
+  ];
 }

@@ -471,7 +471,7 @@ ${note?.point ? `<p class="vs-pt">${esc(note.point)}</p>` : ""}<p class="adm-k">
 }
 
 const gone = (r: CommentaryRow) =>
-  `${planOf(r).of ? `<p class="vm-of">Opened from an older video. <a href="/admin/studio/older/${esc(planOf(r).of ?? "")}" class="ulink">See it as it was</a></p>` : ""}<details class="vm-del"><summary>Delete this video</summary><p class="adm-k">Its order, your lines and your recordings go for good. The clips themselves stay.</p><form method="post" action="/op/admin/videos/${r.id}/delete"><button type="submit" class="btn">Delete it for good</button></form></details>`;
+  `<details class="vm-del"><summary>Delete this video</summary><p class="adm-k">Its order, your lines and your recordings go for good. The clips themselves stay.${planOf(r).of ? " The older video it was opened from comes back to your list, as it was." : ""}</p><form method="post" action="/op/admin/videos/${r.id}/delete"><button type="submit" class="btn">Delete it for good</button></form></details>`;
 
 /** What was on screen before a part of his: a clip or a short turn. */
 export function lastBefore(plan: StackPlan, id: string): ClipPart | TurnPart | null {
