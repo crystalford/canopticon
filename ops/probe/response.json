@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T01:59:56Z",
-  "run_id": "52206126026",
-  "method": "POST",
-  "path": "/v1/admin/videos/answer",
+  "requested_at": "2026-12-28T02:00:24Z",
+  "run_id": "52206192208",
+  "method": "GET",
+  "path": "/v1/admin/videos/answer?id=7853209b10bf4b19",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Your computer is fetching it.\",\n  \"id\": \"7853209b10bf4b19\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"title\": \"Answering a video\",\n  \"on\": {\n    \"source\": \"tt:7719990825383415047\",\n    \"link\": \"https://www.tiktok.com/@rachel_gilmore/video/7719990825383415047\",\n    \"who\": \"\",\n    \"state\": \"waiting\",\n    \"play\": \"answered\"\n  },\n  \"out\": null,\n  \"parts\": []\n}"
 }
