@@ -1096,11 +1096,12 @@ export async function renderCommentary(
   env: Env,
   id: string,
   f: Fetch = fetch,
-): Promise<{ ok: boolean; line: string; out?: string }> {
+  stage?: (s: string, pct: number) => Promise<unknown>,
+): Promise<{ ok: boolean; line: string; out?: string; more?: boolean }> {
   const r = await commentaryById(env, id);
   if (r?.kind === "stack") {
     const { renderStack } = await import("./stack");
-    return renderStack(env, id, f);
+    return renderStack(env, id, f, stage);
   }
   if (!r?.rec_key) return { ok: false, line: "Nothing recorded." };
   if (r.status === "draft" || r.status === "recording")

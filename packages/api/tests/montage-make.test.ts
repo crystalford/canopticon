@@ -9,15 +9,24 @@ import {
   editShot,
   frameFrom,
   inRecording,
-  makeMontage,
-  metaOf,
   phrases,
-  planOf,
-  putAfter,
   requestsOf,
+  saidBy,
   shotFrom,
   timed,
 } from "../src/clips/montage-make";
+import {
+  type StackPart,
+  type StackPlan,
+  changeParts,
+  fromWatching,
+  planOf,
+  renderParts,
+  renderStack,
+  runsIn,
+} from "../src/clips/stack";
+import { laidOut, openMontage, turnChecks, turnFrom } from "../src/clips/turns";
+import { withTurns } from "../src/clips/writer";
 
 const shot = (over: Partial<Shot> = {}): Shot => ({
   id: "s1",
@@ -210,12 +219,6 @@ describe("changing a shot", () => {
     });
     expect(JSON.parse(JSON.stringify(e))).toEqual(JSON.parse(JSON.stringify(s)));
   });
-  it("puts a new one after the one asked for, first, or last", () => {
-    const xs = [shot({ id: "s1" }), shot({ id: "s2" })];
-    expect(putAfter(xs, "s1", [{ id: "n" }]).map((x) => x.id)).toEqual(["s1", "n", "s2"]);
-    expect(putAfter(xs, "start", [{ id: "n" }]).map((x) => x.id)).toEqual(["n", "s1", "s2"]);
-    expect(putAfter(xs, "", [{ id: "n" }]).map((x) => x.id)).toEqual(["s1", "s2", "n"]);
-  });
 });
 
 describe("where a shot comes from", () => {
@@ -256,10 +259,10 @@ describe("where a shot comes from", () => {
   });
 });
 
-describe("the page it leaves behind", () => {
-  it("has each turn by the person who said it, an answer inside a shot included", () => {
-    const m = metaOf(
-      plan([
+describe("what was said in a turn", () => {
+  it("is each person's own, an answer inside it included", () => {
+    expect(
+      saidBy(
         shot({
           who: [
             { t: 0, name: "A reporter", role: "To Mélanie Joly" },
@@ -270,12 +273,122 @@ describe("the page it leaves behind", () => {
             { t: 3.1, text: "Good question." },
           ],
         }),
-      ]),
-    );
-    expect(m.turns.map((t) => t.speaker)).toEqual([
-      "A reporter (To Mélanie Joly)",
-      "Mélanie Joly (Industry Minister)",
+      ).map((t) => t.speaker),
+    ).toEqual(["A reporter (To Mélanie Joly)", "Mélanie Joly (Industry Minister)"]);
+  });
+});
+
+const turn = (id: string, over: Partial<Shot> = {}): StackPart => ({
+  id,
+  kind: "turn",
+  shot: shot({ id, ...over }),
+});
+const you = (id: string, say = "My answer."): StackPart => ({
+  id,
+  kind: "you",
+  say,
+  look: "pause",
+});
+const video = (parts: StackPart[], over: Partial<StackPlan> = {}): StackPlan => ({
+  title: "How many jobs?",
+  story: "",
+  parts,
+  recs: [],
+  mt: { ask: "How many jobs?", line: true, music: "steady" },
+  ...over,
+});
+
+describe("turns with him between them", () => {
+  const plan1 = video([turn("s00000001"), turn("s00000002"), you("me01"), turn("s00000003")]);
+  it("are films of their own, one for each run", () => {
+    expect([...runsIn(plan1.parts)]).toEqual([
+      [0, "s00000001,s00000002"],
+      [3, "s00000003"],
     ]);
+    const l = laidOut(plan1);
+    const r = requestsOf(l.plan, "wide", l.starts, l.end);
+    expect(r.map((x) => [!!x.first, !!x.last])).toEqual([
+      [true, false],
+      [false, false],
+      [true, true],
+    ]);
+    // Ending on him, no run's last picture is held.
+    const m = laidOut(video([turn("s00000001"), you("me01")]));
+    expect(requestsOf(m.plan, "wide", m.starts, m.end)[0]?.last).toBeUndefined();
+  });
+  it("go in among his lines, and he talks over the last of them stopped", () => {
+    const got = renderParts(plan1, [{ part: "me01", rec: 0, from: 1, to: 6 }], {
+      tall: true,
+      clipUrl: (id) => `clip/${id}`,
+      recUrl: (n) => `rec/${n}`,
+      voiceOnly: () => false,
+      words: () => [],
+      pool: [],
+      film: (t) => ({ wide: `w:${t}`, tall: `t:${t}`, seconds: t.includes(",") ? 400 : 5 }),
+    });
+    expect(got.filter((p) => p.kind === "clip").map((p) => [p.url, p.from, p.to])).toEqual([
+      // The renderer takes no stretch over 300 seconds.
+      ["t:s00000001,s00000002", 0, 200],
+      ["t:s00000001,s00000002", 200, 400],
+      ["t:s00000003", 0, 5],
+    ]);
+    expect(got[2]?.still).toMatchObject({
+      url: "t:s00000001,s00000002",
+      at: 399.9,
+      from_tall: true,
+    });
+  });
+  it("are looked at run by run", () => {
+    expect(turnChecks(video([turn("s00000001"), turn("s00000002")])).map((c) => c.line)).toContain(
+      "Mélanie Joly twice in a row.",
+    );
+    expect(turnChecks(video([turn("s00000001"), you("me01"), turn("s00000002")]))).toEqual([]);
+  });
+  it("stay where they are when he records while watching", () => {
+    const got = fromWatching(
+      plan1.parts,
+      [
+        { kind: "clip", part: "s00000001", from: 0, to: 5, t: 1 },
+        { kind: "clip", part: "s00000002", from: 0, to: 2, t: 6 },
+        { kind: "you", part: null, from: 8, to: 12 },
+      ],
+      0,
+    );
+    expect(got.parts.map((p) => p.kind)).toEqual(["turn", "turn", "you", "you", "turn"]);
+  });
+  it("go back in when a script comes back without them", () => {
+    expect(
+      withTurns(
+        [turn("s00000001"), you("me01"), turn("s00000002")],
+        [you("me01"), you("me02")],
+      ).map((p) => p.id),
+    ).toEqual(["s00000001", "me01", "s00000002", "me02"]);
+  });
+  it("are added, dated and changed like any other part", () => {
+    const s = shot({ id: "s00000009" });
+    const a = changeParts(plan1.parts, "add-turn", "s00000001", { shot: s });
+    expect(a[1]?.id).toBe("s00000009");
+    const b = changeParts(plan1.parts, "card", "s00000003", { shot: { ...s, kind: "card" } });
+    expect(b.map((p) => p.id).slice(2)).toEqual(["me01", "s00000009", "s00000003"]);
+  });
+  it("keep what Claude does not send", () => {
+    const had = shot({ frame: { cx: 0.3 } });
+    expect(turnFrom({ id: "s1", kind: "turn" }, had)).toMatchObject({
+      from: 100,
+      frame: { cx: 0.3 },
+      heard: true,
+    });
+    // Other words are listened for again.
+    expect(
+      turnFrom({ id: "s1", words: "One thing. And another thing altogether." }, had),
+    ).toMatchObject({ heard: false });
+    expect(
+      turnFrom({ src: "cpac:one", from: 1, to: 4, words: "Good question.", who: [{ name: "A" }] }),
+    ).toMatchObject({
+      src: "cpac:one",
+      caps: [{ text: "Good question." }],
+      who: [{ t: 0, name: "A" }],
+    });
   });
 });
 
@@ -288,7 +401,10 @@ describe("making it", () => {
       token: "c".repeat(48),
       error: null as string | null,
       out_id: null as string | null,
-      plan: JSON.stringify(plan(shots)),
+      kind: "stack",
+      clip_id: "stack:x",
+      takes: null as string | null,
+      plan: JSON.stringify(video(shots.map((x) => ({ id: x.id, kind: "turn", shot: x })))),
       updated_at: null,
     };
     const calls: string[] = [];
@@ -340,12 +456,15 @@ describe("making it", () => {
                 : [],
             }),
             run: async () => {
-              if (/SET status = \?/.test(q)) {
-                row.status = args[0] as string;
-                row.error = args[1] as string | null;
-              }
+              const status = /UPDATE clip_commentaries SET status = '(\w+)'/.exec(q)?.[1];
+              if (status) row.status = status;
+              if (/error = \?/.test(q)) row.error = args[0] as string;
               if (/SET plan = \?/.test(q)) row.plan = args[0] as string;
-              if (/SET out_id = \?/.test(q)) row.out_id = args[0] as string;
+              if (/SET kind = 'stack'/.test(q)) {
+                row.kind = "stack";
+                row.plan = args[1] as string;
+              }
+              if (/out_id = \?/.test(q)) row.out_id = args[0] as string;
               if (/INTO clip_moments/.test(q)) kept.push(args);
               return { meta: {} };
             },
@@ -358,7 +477,7 @@ describe("making it", () => {
 
   it("draws every shot in both shapes once, joins them, and keeps it off the site", async () => {
     const w = world([shot({ id: "s1" }), shot({ id: "s2", from: 200, to: 204 })]);
-    const r = await makeMontage(w.env, w.row.id);
+    const r = await renderStack(w.env, w.row.id);
     expect(r).toMatchObject({ ok: true });
     expect(w.calls.filter((c) => c.endsWith("/shot"))).toHaveLength(4);
     expect(w.calls.filter((c) => c.endsWith("/join"))).toHaveLength(2);
@@ -370,27 +489,46 @@ describe("making it", () => {
     // One shot changed: that one is drawn again, twice, and nothing else.
     w.calls.length = 0;
     const p = planOf(w.row);
-    const last = p.shots[1] as Shot;
-    w.row.plan = JSON.stringify({ ...p, shots: [p.shots[0], { ...last, to: 203.5 }] });
-    expect((await makeMontage(w.env, w.row.id)).out).toBe(r.out);
+    const last = p.parts[1] as Extract<StackPart, { kind: "turn" }>;
+    w.row.plan = JSON.stringify({
+      ...p,
+      parts: [p.parts[0], { ...last, shot: { ...last.shot, to: 203.5 } }],
+    });
+    expect((await renderStack(w.env, w.row.id)).out).toBe(r.out);
     expect(w.calls.filter((c) => c.endsWith("/shot"))).toHaveLength(2);
     expect([...w.files.keys()].filter((k) => k.startsWith("montages/"))).toHaveLength(4);
   });
 
   it("stops where its time runs out and carries on from there", async () => {
     const w = world([shot({ id: "s1" }), shot({ id: "s2", from: 200, to: 204 })]);
-    expect(await makeMontage(w.env, w.row.id, undefined, undefined, 0)).toMatchObject({
+    expect(await renderStack(w.env, w.row.id, undefined, undefined, 0)).toMatchObject({
       ok: true,
       more: true,
     });
-    expect((await makeMontage(w.env, w.row.id)).more).toBeUndefined();
+    expect((await renderStack(w.env, w.row.id)).more).toBeUndefined();
   });
 
   it("says which shot has lost its recording", async () => {
     const w = world([shot({ id: "s1" }), shot({ id: "s2", src: "yt:gone" })]);
-    const r = await makeMontage(w.env, w.row.id);
+    const r = await renderStack(w.env, w.row.id);
     expect(r.ok).toBe(false);
-    expect(r.line).toMatch(/Shot 2: its recording has no video any more/);
+    expect(r.line).toMatch(/The recording behind Mélanie Joly has no video any more/);
     expect(w.row.error).toBe(r.line);
+  });
+
+  it("opens a montage from before where it stands, and draws nothing again", async () => {
+    const shots = [shot({ id: "s00000001" }), shot({ id: "s00000002", from: 200, to: 204 })];
+    const w = world(shots);
+    const now = w.row.plan;
+    await renderStack(w.env, w.row.id);
+    w.row.kind = "montage";
+    w.row.plan = JSON.stringify({ ...plan(shots), was: [[shots[0]], []] });
+    expect(await openMontage(w.env, w.row.id)).toBe(true);
+    const p = planOf(w.row);
+    expect(p.parts).toEqual(JSON.parse(now as string).parts);
+    expect(p.was?.map((x) => x.length)).toEqual([0, 1]);
+    w.calls.length = 0;
+    await renderStack(w.env, w.row.id);
+    expect(w.calls.filter((c) => c.endsWith("/shot"))).toHaveLength(0);
   });
 });

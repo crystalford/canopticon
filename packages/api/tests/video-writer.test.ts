@@ -164,11 +164,9 @@ describe("what the writer answers", () => {
       [clip],
       [],
     );
-    expect(got.map((p) => (p.kind === "clip" ? [p.from, p.to] : p.say))).toEqual([
-      [3, 9.35],
-      "That is his number. Nobody else has it.",
-      [9.2, 12.35],
-    ]);
+    expect(
+      got.map((p) => (p.kind === "clip" ? [p.from, p.to] : p.kind === "you" && p.say)),
+    ).toEqual([[3, 9.35], "That is his number. Nobody else has it.", [9.2, 12.35]]);
   });
 
   it("keeps a source only when its words are there", () => {
@@ -244,7 +242,7 @@ describe("writing a video", () => {
     expect(c.asked[0]).toContain("2. (3 s) Attacks have probably gone up tenfold");
     const p = await plan(id);
     expect(p.title).toBe("The tenfold claim");
-    expect(p.parts.map((x) => (x.kind === "clip" ? x.clip : x.say))).toEqual([
+    expect(p.parts.map((x) => (x.kind === "clip" ? x.clip : x.kind === "you" && x.say))).toEqual([
       A,
       "Tenfold is his number, and he gave no source for it.",
       C,

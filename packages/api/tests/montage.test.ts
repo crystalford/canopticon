@@ -140,7 +140,8 @@ describe("a finished montage kept as a clip (2026-12-27)", () => {
     expect(files.has(`clips/${id}.jpg`)).toBe(true);
     expect(files.has(`clips-in/${id}.json`)).toBe(false);
     const ins = sql.find((x) => x.q.includes("INTO clip_moments"));
-    expect(ins?.q).toContain("'cut', ?, 'montage'");
+    expect(ins?.q).toContain("0, 'cut', ?, ?,");
+    expect(ins?.args[7]).toBe("montage");
     // On the site at once: handing one over is the yes.
     expect(ins?.args[6]).toBe(1);
     expect(ins?.q).not.toContain("post_score");

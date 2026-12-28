@@ -1,24 +1,23 @@
-// The Montage maker (2026-12-27, the author, after the G20 and Stellantis
-// montages were made for him in a session: "what have we learned from all this
-// that could make editing better, and like, to put these features in canopticon
-// so that canopticon can do these edits"). Short turns from many recordings,
-// back to back, cut straight from the recordings: no clip is made first.
+// Short turns from many recordings, back to back (2026-12-27 as the Montage
+// maker, the author, after the G20 and Stellantis montages were made for him in
+// a session: "put these features in canopticon so that canopticon can do these
+// edits"; from 2026-12-28 a kind of part in the one editor, stack.ts). A turn is
+// cut straight from its recording: no clip is made first.
 //
-// A montage is a clip_commentaries row of kind 'montage' whose `plan` is the
-// whole edit: the shots in order, what each says on screen, the question it
-// follows and the music. Everything the renderer draws is worked out from the
-// plan (`requestsOf`), so a shot's file is named by what it holds: change one
-// shot and only that one is drawn again. The finished video is a clip row of
-// kind 'montage' (montage.ts), off the site until he puts it on.
+// This file is the turns themselves: what one holds, how its words are timed
+// against the sound, how its speaker is found, what to look at, and drawing.
+// Everything the renderer draws is worked out from the turns in order
+// (`requestsOf`), so a turn's file is named by what it holds: change one and
+// only that one is drawn again. How they sit in a video is turns.ts.
 
 import type { Env } from "../env";
-import { all, one, run } from "../lib/d1";
+import { all, one } from "../lib/d1";
 import type { Word } from "./align";
 import { SITE } from "./commentary";
 import { type ClipRow, clipById } from "./data";
 import { playable } from "./fed";
-import { type MontageSource, keepMontage } from "./montage";
-import { newId, ottawaDay, sourceName, video, whisperWords } from "./watch";
+import type { MontageSource } from "./montage";
+import { newId, sourceName, video, whisperWords } from "./watch";
 
 type Fetch = typeof fetch;
 
@@ -87,20 +86,8 @@ export interface MontagePlan {
   post: string;
   background: string;
   shots: Shot[];
-  /** The shots before the last few changes, for Undo. */
-  was?: Shot[][];
 }
-export interface MontageRow {
-  id: string;
-  status: string;
-  token: string;
-  error: string | null;
-  out_id: string | null;
-  plan: string | null;
-  updated_at: string | null;
-}
-
-const words = (x: unknown, n: number) => (typeof x === "string" ? x.trim().slice(0, n) : "");
+export const words = (x: unknown, n: number) => (typeof x === "string" ? x.trim().slice(0, n) : "");
 const num = (x: unknown, lo: number, hi: number) => {
   const n = typeof x === "string" && !x.trim() ? Number.NaN : Number(x);
   return x !== null && x !== undefined && Number.isFinite(n)
@@ -191,27 +178,6 @@ export function cleanShot(raw: Record<string, unknown>): Shot | string {
   };
 }
 
-const EMPTY: MontagePlan = {
-  title: "A new montage",
-  dek: "",
-  story: "",
-  ask: "",
-  line: true,
-  music: "steady",
-  post: "",
-  background: "",
-  shots: [],
-};
-
-export function planOf(r: Pick<MontageRow, "plan">): MontagePlan {
-  try {
-    const p = JSON.parse(r.plan ?? "null") as Partial<MontagePlan> | null;
-    return { ...EMPTY, ...p, shots: Array.isArray(p?.shots) ? p.shots : [] };
-  } catch {
-    return { ...EMPTY };
-  }
-}
-
 // ------------------------------------------------------------------ dates
 
 const MONTHS =
@@ -259,8 +225,16 @@ export interface ShotRequest {
  *  shot says otherwise. */
 export const NO_BANNER: [number, number] = [0, 0.8];
 
-/** Every shot as the renderer takes it, for one layout. Pure. */
-export function requestsOf(plan: MontagePlan, layout: "wide" | "vertical"): ShotRequest[] {
+/** Every shot as the renderer takes it, for one layout. `starts` are the shots
+ *  that begin a run of them, after something else in the video; `end` is
+ *  whether the video ends on the last one, whose picture then stays and fades.
+ *  Pure. */
+export function requestsOf(
+  plan: MontagePlan,
+  layout: "wide" | "vertical",
+  starts: ReadonlySet<number> = new Set([0]),
+  end = true,
+): ShotRequest[] {
   const places = datePlaces(plan.shots);
   const at = [...places.values()];
   let was = 0;
@@ -281,8 +255,8 @@ export function requestsOf(plan: MontagePlan, layout: "wide" | "vertical"): Shot
       layout,
       from: s.from,
       to: s.to,
-      ...(i === 0 ? { first: true } : {}),
-      ...(i === plan.shots.length - 1 ? { last: true } : {}),
+      ...(starts.has(i) ? { first: true } : {}),
+      ...(end && i === plan.shots.length - 1 ? { last: true } : {}),
       ...(s.join ? { join: true } : {}),
       frame: base,
       reframes: (s.reframes ?? []).map((r) => ({
@@ -321,7 +295,7 @@ async function nameOf(src: string, req: ShotRequest): Promise<string> {
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const shotKey = (id: string, name: string) => `montages/${id}/${name}.mp4`;
+export const shotKey = (id: string, name: string) => `montages/${id}/${name}.mp4`;
 export const picKey = (id: string, shot: string) => `montages/${id}/${shot}.jpg`;
 
 // ------------------------------------------------------ what to look at
@@ -615,24 +589,9 @@ async function see(env: Env, id: string, s: Shot, media: string, f: Fetch): Prom
   };
 }
 
-// ------------------------------------------------------------- the rows
+// ------------------------------------------------------- the recordings
 
-const COLS = "id, status, token, error, out_id, plan, updated_at";
-export const montageById = (env: Env, id: string) =>
-  /^[a-f0-9]{16}$/.test(id)
-    ? one<MontageRow>(
-        env.DB,
-        `SELECT ${COLS} FROM clip_commentaries WHERE id = ? AND kind = 'montage'`,
-        [id],
-      ).catch(() => null)
-    : Promise.resolve(null);
-export const montages = (env: Env) =>
-  all<MontageRow>(
-    env.DB,
-    `SELECT ${COLS} FROM clip_commentaries WHERE kind = 'montage' ORDER BY updated_at DESC LIMIT 40`,
-  ).catch(() => []);
-
-interface SourceLine {
+export interface SourceLine {
   id: string;
   source: string;
   title: string;
@@ -678,145 +637,53 @@ export function inRecording(
   return { src: c.source_id, t: (c.clip_start ?? 0) + t };
 }
 
-/** Shots as given, each naming a recording it can be cut from. A shot may name
- *  a clip (`clip`) in place of a recording: its seconds are then the clip's. */
+/** Turns as given, each naming a recording it can be cut from, by their place
+ *  in the video. A turn may name a clip (`clip`) in place of a recording: its
+ *  seconds are then the clip's. */
 export async function cleanShots(
   env: Env,
-  raw: unknown,
-): Promise<{ shots: Shot[]; wrong: string[] }> {
+  given: Array<{ n: number; shot: Record<string, unknown> }>,
+): Promise<{ shots: Map<number, Shot>; wrong: string[] }> {
   const wrong: string[] = [];
-  const shots: Shot[] = [];
+  const shots = new Map<number, Shot>();
   const clips = new Map<string, ClipRow | null>();
-  const given = list(raw).slice(0, MAX_SHOTS);
-  for (const [i, x] of given.entries()) {
+  const ids = new Set<string>();
+  for (const { n, shot: x } of given.slice(0, MAX_SHOTS)) {
     let r = x;
     if (typeof x.clip === "string" && !x.src) {
       if (!clips.has(x.clip)) clips.set(x.clip, await clipById(env, x.clip));
       const c = clips.get(x.clip);
       if (!c) {
-        wrong.push(`Shot ${i + 1}: there is no clip ${x.clip}.`);
+        wrong.push(`Part ${n}: there is no clip ${x.clip}.`);
         continue;
       }
       const a = inRecording(c, Number(x.from) || 0);
       r = { ...x, src: a.src, from: a.t, to: a.t + (Number(x.to) - Number(x.from)) };
     }
     const s = cleanShot(r);
-    if (typeof s === "string") wrong.push(`Shot ${i + 1}: ${s}.`);
-    else shots.push(shots.some((y) => y.id === s.id) ? { ...s, id: `s${newId().slice(0, 8)}` } : s);
+    if (typeof s === "string") {
+      wrong.push(`Part ${n}: ${s}.`);
+      continue;
+    }
+    const id = ids.has(s.id) ? `s${newId().slice(0, 8)}` : s.id;
+    ids.add(id);
+    shots.set(n, { ...s, id });
   }
+  if (given.length > MAX_SHOTS) wrong.push(`A video has ${MAX_SHOTS} turns at most.`);
   const known = await recordings(
     env,
-    shots.map((s) => s.src),
+    [...shots.values()].map((s) => s.src),
   );
-  return {
-    wrong: [
-      ...wrong,
-      ...shots.flatMap((s, i) => {
-        const k = known.get(s.src);
-        return k?.media_url ? [] : [`Shot ${i + 1}: that recording has no video kept.`];
-      }),
-    ],
-    shots: shots
-      .filter((s) => known.get(s.src)?.media_url)
-      .map((s) => ({ ...s, day: s.day || (known.get(s.src)?.day ?? "") })),
-  };
-}
-
-export interface Change {
-  title?: string;
-  dek?: string;
-  story?: string;
-  ask?: string;
-  line?: boolean;
-  music?: string;
-  accent?: unknown;
-  post?: string;
-  background?: string;
-  shots?: unknown;
-}
-
-function withWords(plan: MontagePlan, o: Change): MontagePlan {
-  const accent =
-    Array.isArray(o.accent) &&
-    o.accent.length === 3 &&
-    o.accent.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)
-      ? (o.accent as [number, number, number])
-      : plan.accent;
-  return {
-    ...plan,
-    ...(o.title !== undefined ? { title: words(o.title, 140) || plan.title } : {}),
-    ...(o.dek !== undefined ? { dek: words(o.dek, 400) } : {}),
-    ...(o.story !== undefined ? { story: words(o.story, 80) } : {}),
-    ...(o.ask !== undefined ? { ask: words(o.ask, 60) } : {}),
-    ...(o.line !== undefined ? { line: o.line === true } : {}),
-    ...(o.music !== undefined ? { music: MUSIC.find((m) => m === o.music) ?? plan.music } : {}),
-    ...(o.post !== undefined ? { post: words(o.post, 1000) } : {}),
-    ...(o.background !== undefined ? { background: words(o.background, 4000) } : {}),
-    ...(accent ? { accent } : {}),
-  };
-}
-
-const store = (env: Env, id: string, plan: MontagePlan) =>
-  run(
-    env.DB,
-    "UPDATE clip_commentaries SET plan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-    [JSON.stringify(plan), id],
-  );
-
-export async function newMontage(env: Env, o: Change): Promise<{ id: string; wrong: string[] }> {
-  const { shots, wrong } = await cleanShots(env, o.shots ?? []);
-  const id = newId();
-  await run(
-    env.DB,
-    "INSERT INTO clip_commentaries (id, clip_id, status, token, beats, kind, plan, updated_at) VALUES (?, ?, 'draft', ?, '[]', 'montage', ?, CURRENT_TIMESTAMP)",
-    [
-      id,
-      `montage:${id}`,
-      crypto.randomUUID().replace(/-/g, "") + newId(),
-      JSON.stringify({ ...withWords(EMPTY, o), shots }),
-    ],
-  );
-  return { id, wrong };
-}
-
-/** Change the words, the settings or the shots. The shots before are kept for
- *  Undo, eight changes back. */
-export async function saveMontage(
-  env: Env,
-  id: string,
-  o: Change,
-  /** A word being typed: not a change of its own to undo. */
-  small = false,
-): Promise<{ ok: boolean; wrong: string[] }> {
-  const r = await montageById(env, id);
-  if (!r) return { ok: false, wrong: ["No such montage."] };
-  const plan = withWords(planOf(r), o);
-  if (o.shots === undefined) {
-    await store(env, id, plan);
-    return { ok: true, wrong: [] };
+  for (const [n, s] of shots) {
+    const k = known.get(s.src);
+    if (k?.media_url) shots.set(n, { ...s, day: s.day || k.day });
+    // One already in the video stays when its recording has gone, to be seen.
+    else if (!s.heard) {
+      wrong.push(`Part ${n}: that recording has no video kept.`);
+      shots.delete(n);
+    }
   }
-  const { shots, wrong } = await cleanShots(env, o.shots);
-  const was = small ? (plan.was ?? []) : [plan.shots, ...(plan.was ?? [])].slice(0, 8);
-  await store(env, id, { ...plan, shots, was });
-  return { ok: true, wrong };
-}
-
-export async function undoMontage(env: Env, id: string): Promise<boolean> {
-  const r = await montageById(env, id);
-  const plan = r ? planOf(r) : null;
-  const [before, ...rest] = plan?.was ?? [];
-  if (!plan || !before) return false;
-  await store(env, id, { ...plan, shots: before, was: rest });
-  return true;
-}
-
-export async function removeMontage(env: Env, id: string): Promise<boolean> {
-  const r = await montageById(env, id);
-  if (!r) return false;
-  const kept = await env.FILES.list({ prefix: `montages/${id}/`, limit: 1000 });
-  if (kept.objects.length) await env.FILES.delete(kept.objects.map((o) => o.key));
-  await run(env.DB, "DELETE FROM clip_commentaries WHERE id = ? AND kind = 'montage'", [id]);
-  return true;
+  return { shots, wrong };
 }
 
 // ------------------------------------------------- changing one shot
@@ -850,7 +717,7 @@ export function shotFrom(
 
 /** What each person was called on screen before, without the outlet, so a name
  *  is typed once. */
-export function rolesIn(plans: MontagePlan[]): Map<string, string> {
+export function rolesIn(plans: Array<Pick<MontagePlan, "shots">>): Map<string, string> {
   const out = new Map<string, string>();
   for (const p of plans)
     for (const s of p.shots)
@@ -860,17 +727,6 @@ export function rolesIn(plans: MontagePlan[]): Map<string, string> {
         if (role && !out.has(person(w.name))) out.set(person(w.name), role);
       }
   return out;
-}
-
-/** Put shots in after one already there, or at the end. Pure. */
-export function putAfter(
-  shots: Array<Shot | Record<string, unknown>>,
-  after: string,
-  add: Array<Record<string, unknown>>,
-): Array<Shot | Record<string, unknown>> {
-  const i = after === "start" ? -1 : shots.findIndex((s) => s.id === after);
-  const at = after === "start" || i >= 0 ? i + 1 : shots.length;
-  return [...shots.slice(0, at), ...add, ...shots.slice(at)];
 }
 
 /** What he changed on one shot's form. The words move with its start; words
@@ -949,40 +805,55 @@ export function editShot(s: Shot, b: Record<string, string>): Shot {
   return out;
 }
 
-/** Which of a montage's shots are drawn already, and which have a picture. */
-export async function drawnFiles(
-  env: Env,
-  r: MontageRow,
-  plan: MontagePlan,
-): Promise<{ film: Map<string, string>; pics: Set<string> }> {
+/** Everything kept for a video's turns. */
+export async function keptFor(env: Env, id: string): Promise<Set<string>> {
   const kept = new Set<string>();
   let cursor: string | undefined;
   do {
     const page = await env.FILES.list({
-      prefix: `montages/${r.id}/`,
+      prefix: `montages/${id}/`,
       ...(cursor ? { cursor } : {}),
     });
     for (const o of page.objects) kept.add(o.key);
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
+  return kept;
+}
+
+/** The turns as they stand in a video: which begin a run, and whether the
+ *  video ends on one. */
+export interface Laid {
+  plan: MontagePlan;
+  starts: ReadonlySet<number>;
+  end: boolean;
+}
+
+/** Which turns are drawn already, and which have a picture. */
+export async function drawnFiles(
+  env: Env,
+  r: { id: string; token: string },
+  a: Laid,
+): Promise<{ film: Map<string, string>; pics: Set<string> }> {
+  if (!a.plan.shots.length) return { film: new Map(), pics: new Set() };
+  const kept = await keptFor(env, r.id);
   const film = new Map<string, string>();
-  const reqs = requestsOf(plan, "wide");
-  for (const [i, s] of plan.shots.entries()) {
+  const reqs = requestsOf(a.plan, "wide", a.starts, a.end);
+  for (const [i, s] of a.plan.shots.entries()) {
     const name = await nameOf(s.src, reqs[i] as ShotRequest);
     if (kept.has(shotKey(r.id, name))) film.set(s.id, `/clips/mt/${r.token}/${name}.mp4`);
   }
   return {
     film,
-    pics: new Set(plan.shots.filter((s) => kept.has(picKey(r.id, s.id))).map((s) => s.id)),
+    pics: new Set(a.plan.shots.filter((s) => kept.has(picKey(r.id, s.id))).map((s) => s.id)),
   };
 }
 
-/** A shot's file at its unlisted address, for the renderer and the page. */
+/** A turn's file at its unlisted address, for the renderer and the page. */
 export async function shotFile(env: Env, token: string, name: string): Promise<string | null> {
   if (!/^[a-f0-9]{48}$/.test(token) || !/^[a-f0-9]{24}$/.test(name)) return null;
   const r = await one<{ id: string }>(
     env.DB,
-    "SELECT id FROM clip_commentaries WHERE token = ? AND kind = 'montage'",
+    "SELECT id FROM clip_commentaries WHERE token = ? AND kind = 'stack'",
     [token],
   ).catch(() => null);
   return r ? shotKey(r.id, name) : null;
@@ -1053,214 +924,165 @@ export async function streamToR2(env: Env, key: string, res: Response): Promise<
   }
 }
 
-export interface MakeResult {
-  ok: boolean;
-  line: string;
-  out?: string;
-  /** Not finished: carry on in the next run. */
-  more?: boolean;
+interface Owner {
+  id: string;
+  token: string;
+  laid: Laid;
+  /** Keep what was learnt about the turns, and say how they stand now. */
+  learnt: (was: Map<string, Shot>, now: Map<string, Shot>) => Promise<Laid>;
 }
+export interface Drawn {
+  req: ShotRequest;
+  s: Shot;
+  i: number;
+  name: string;
+}
+export interface DrawnAll {
+  laid: Laid;
+  tall: Drawn[];
+  wide: Drawn[];
+  known: Map<string, SourceLine>;
+  kept: Set<string>;
+}
+type Stage = (s: string, pct: number) => Promise<unknown>;
 
-/** Listen to and look at new shots, draw what has changed, join it. Whatever
- *  is done stays done, so a run that stops is picked up where it stopped. */
-export async function makeMontage(
+/** Listen to and look at new turns, then draw what has changed, in both
+ *  shapes. Whatever is done stays done, so a run that stops is picked up where
+ *  it stopped; null when it has more to do. */
+export async function drawTurns(
   env: Env,
-  id: string,
-  stage: (s: string, pct: number) => Promise<void> = async () => {},
+  o: Owner,
+  stage: Stage,
   f: Fetch = fetch,
   workMs = WORK_MS,
-): Promise<MakeResult> {
-  const r = await montageById(env, id);
-  if (!r) return { ok: false, line: "No such montage." };
+): Promise<DrawnAll | null> {
   const until = Date.now() + workMs;
-  const state = (status: string, error: string | null = null) =>
-    run(
-      env.DB,
-      "UPDATE clip_commentaries SET status = ?, error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-      [status, error, id],
-    );
-  const fail = async (line: string): Promise<MakeResult> => {
-    await state("failed", line);
-    return { ok: false, line };
-  };
-  let plan = planOf(r);
-  if (!plan.shots.length) return { ok: false, line: "It has no shots yet." };
-  await state("rendering");
-  try {
-    const known = await recordings(
-      env,
-      plan.shots.map((s) => s.src),
-    );
-    const open = new Map<string, string>();
-    for (const [src, k] of known) if (k.media_url) open.set(src, await playable(k.media_url, f));
-    const media = (s: Shot, n: number) => {
-      const u = open.get(s.src);
-      if (!u) throw new Error(`Shot ${n + 1}: its recording has no video any more.`);
-      return u;
-    };
-
-    // Listen, then look: looking needs the shot's real start and end.
-    const fresh = plan.shots.filter((s) => !s.heard || s.seen === undefined);
-    if (fresh.length) {
-      const learnt = new Map<string, Shot>();
-      const total = fresh.length;
-      const finished = await through(fresh, until, async (s) => {
-        const n = plan.shots.indexOf(s);
-        const a = s.heard ? s : await hear(env, s, media(s, n), f);
-        const b = s.seen === undefined ? await see(env, id, a, media(s, n), f) : a;
-        // Tried is tried: a shot that could not be read is drawn as it stands.
-        learnt.set(s.id, { ...b, heard: true, seen: b.seen ?? false });
-        await stage(
-          `Listening to and framing shot ${learnt.size} of ${total}`,
-          3 + (learnt.size / total) * 22,
-        );
-      });
-      // He may have changed something since: only what was learnt is written.
-      const nowRow = await montageById(env, id);
-      const now = nowRow ? planOf(nowRow) : plan;
-      plan = {
-        ...now,
-        shots: now.shots.map((s) => {
-          const was = plan.shots.find((x) => x.id === s.id);
-          const got = learnt.get(s.id);
-          return got && JSON.stringify(was) === JSON.stringify(s) ? got : s;
-        }),
-      };
-      await store(env, id, plan);
-      if (!finished) return { ok: true, more: true, line: "Still listening to the shots." };
+  let laid = o.laid;
+  const known = await recordings(
+    env,
+    laid.plan.shots.map((s) => s.src),
+  );
+  const open = new Map<string, string>();
+  for (const [src, k] of known) if (k.media_url) open.set(src, await playable(k.media_url, f));
+  const media = (s: Shot) => {
+    const u = open.get(s.src);
+    if (!u) {
+      const who = s.card?.big ?? s.who[0]?.name;
+      throw new Error(`The recording behind ${who || "one turn"} has no video any more.`);
     }
+    return u;
+  };
 
-    const kept = new Set<string>();
-    let cursor: string | undefined;
-    do {
-      const page = await env.FILES.list({
-        prefix: `montages/${id}/`,
-        ...(cursor ? { cursor } : {}),
-      });
-      for (const o of page.objects) kept.add(o.key);
-      cursor = page.truncated ? page.cursor : undefined;
-    } while (cursor);
-
-    const build = async (layout: "wide" | "vertical") =>
-      Promise.all(
-        requestsOf(plan, layout).map(async (req, i) => {
-          const s = plan.shots[i] as Shot;
-          return { req, s, i, name: await nameOf(s.src, req) };
-        }),
-      );
-    const tall = await build("vertical");
-    const wide = await build("wide");
-    // Both shapes of one shot together, so its stretch is fetched once.
-    const todo = tall
-      .flatMap((t, i) => [t, wide[i] as (typeof wide)[number]])
-      .filter((x) => !kept.has(shotKey(id, x.name)));
-    let drawn = 0;
-    const finished = await through(todo, until, async (x) => {
-      const res = await video(env, "/clip/montage/shot", { ...x.req, url: media(x.s, x.i) }, f);
-      if (!res.ok)
-        throw new Error(
-          `Shot ${x.i + 1} could not be drawn (${res.status}: ${(await res.text()).slice(0, 160)}).`,
-        );
-      await env.FILES.put(shotKey(id, x.name), await res.arrayBuffer(), {
-        httpMetadata: { contentType: "video/mp4" },
-      });
-      drawn += 1;
-      const done = tall.length + wide.length - todo.length + drawn;
+  // Listen, then look: looking needs the turn's real start and end.
+  const fresh = laid.plan.shots.filter((s) => !s.heard || s.seen === undefined);
+  if (fresh.length) {
+    const was = new Map(fresh.map((s) => [s.id, s]));
+    const now = new Map<string, Shot>();
+    const finished = await through(fresh, until, async (s) => {
+      const a = s.heard ? s : await hear(env, s, media(s), f);
+      const b = s.seen === undefined ? await see(env, o.id, a, media(s), f) : a;
+      // Tried is tried: a turn that could not be read is drawn as it stands.
+      now.set(s.id, { ...b, heard: true, seen: b.seen ?? false });
       await stage(
-        `Drawing: ${done} of ${tall.length + wide.length}`,
-        25 + (done / (tall.length + wide.length)) * 60,
+        `Listening to and framing turn ${now.size} of ${fresh.length}`,
+        3 + (now.size / fresh.length) * 22,
       );
     });
-    if (!finished || (drawn > 0 && Date.now() > until - 60_000))
-      return { ok: true, more: true, line: "Still drawing." };
-
-    const out = r.out_id ?? newId();
-    const join = async (set: typeof tall, key: string) => {
-      const res = await video(
-        env,
-        "/clip/montage/join",
-        {
-          music: plan.music,
-          shots: set.map((x) => ({
-            url: `${SITE}/clips/mt/${r.token}/${x.name}.mp4`,
-            frames: framesOf(x.s),
-            tail: x.req.last ? TAIL_FRAMES : 0,
-            ...(x.s.kind === "card" ? { card: true, chapter: true } : {}),
-            ...(x.s.join ? { join: true } : {}),
-            ...(x.s.figure ? { pops: x.s.figure.map((p) => p.t) } : {}),
-            ...(x.s.alone !== undefined ? { alone: x.s.alone } : {}),
-          })),
-        },
-        f,
-      );
-      if (!res.ok)
-        throw new Error(
-          `The shots could not be joined (${res.status}: ${(await res.text()).slice(0, 200)}).`,
-        );
-      return streamToR2(env, key, res);
-    };
-    await stage("Joining the vertical, with the music", 88);
-    await join(tall, `clips/${out}-v.mp4`);
-    await stage("Joining the horizontal", 94);
-    const bytes = await join(wide, `clips/${out}.mp4`);
-    const lead = plan.shots.find((s) => s.kind === "said" && kept.has(picKey(id, s.id)));
-    const pic = lead ? await env.FILES.get(picKey(id, lead.id)) : null;
-    if (pic)
-      await env.FILES.put(`clips/${out}.jpg`, await pic.arrayBuffer(), {
-        httpMetadata: { contentType: "image/jpeg" },
-      });
-    await keepMontage(env, out, metaOf(plan), {
-      sources: sourcesOf(plan, known),
-      bytes,
-      onSite: false,
-    });
-    await run(env.DB, "UPDATE clip_commentaries SET out_id = ? WHERE id = ?", [out, id]);
-    await state("done");
-    // Files no shot uses any more.
-    const used = new Set([...tall, ...wide].map((x) => shotKey(id, x.name)));
-    const old = [...kept].filter((k) => k.endsWith(".mp4") && !used.has(k));
-    if (old.length) await env.FILES.delete(old.slice(0, 1000));
-    const s = Math.round(secondsOf(plan));
-    return {
-      ok: true,
-      out,
-      line: `Made: ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}, ${plan.shots.length} shots, vertical and horizontal.`,
-    };
-  } catch (e) {
-    return fail((e as Error).message);
+    laid = await o.learnt(was, now);
+    if (!finished) return null;
   }
+
+  const kept = await keptFor(env, o.id);
+  const build = (layout: "wide" | "vertical"): Promise<Drawn[]> =>
+    Promise.all(
+      requestsOf(laid.plan, layout, laid.starts, laid.end).map(async (req, i) => {
+        const s = laid.plan.shots[i] as Shot;
+        return { req, s, i, name: await nameOf(s.src, req) };
+      }),
+    );
+  const tall = await build("vertical");
+  const wide = await build("wide");
+  // Both shapes of one turn together, so its stretch is fetched once.
+  const todo = tall
+    .flatMap((t, i) => [t, wide[i] as Drawn])
+    .filter((x) => !kept.has(shotKey(o.id, x.name)));
+  const all = tall.length + wide.length;
+  let drawn = 0;
+  const finished = await through(todo, until, async (x) => {
+    const res = await video(env, "/clip/montage/shot", { ...x.req, url: media(x.s) }, f);
+    if (!res.ok)
+      throw new Error(
+        `Turn ${x.i + 1} could not be drawn (${res.status}: ${(await res.text()).slice(0, 160)}).`,
+      );
+    await env.FILES.put(shotKey(o.id, x.name), await res.arrayBuffer(), {
+      httpMetadata: { contentType: "video/mp4" },
+    });
+    kept.add(shotKey(o.id, x.name));
+    drawn += 1;
+    const done = all - todo.length + drawn;
+    await stage(`Drawing: ${done} of ${all}`, 25 + (done / all) * 60);
+  });
+  if (!finished || (drawn > 0 && Date.now() > until - 60_000)) return null;
+  return { laid, tall, wide, known, kept };
 }
 
-/** What the finished clip's page says: every turn in order, by name. Pure. */
-export function metaOf(plan: MontagePlan) {
-  return {
-    headline: plan.title,
-    dek: plan.dek,
-    day: ottawaDay(),
-    story: plan.story,
-    post: plan.post || plan.dek || plan.title,
-    background: plan.background,
-    turns: plan.shots.flatMap((s) => {
-      if (s.kind === "card") return [];
-      const out: Array<{ speaker: string; party: null; text: string }> = [];
-      for (const c of s.caps) {
-        const w = [...s.who].reverse().find((x) => x.t <= c.t + 0.05) ?? s.who[0];
-        const speaker = w ? (w.role ? `${w.name} (${w.role})` : w.name) : "";
-        const prev = out[out.length - 1];
-        if (prev && prev.speaker === speaker) prev.text += ` ${c.text}`;
-        else out.push({ speaker, party: null, text: c.text });
-      }
-      return out;
-    }),
-    sources: [],
-    clips: [],
-    days: {},
-    seconds: Math.round(secondsOf(plan) * 1000) / 1000,
-  };
+/** Drawn turns joined, with their sound and the music, into one file. */
+export async function joinTurns(
+  env: Env,
+  o: { token: string; music: Music },
+  set: Drawn[],
+  key: string,
+  f: Fetch,
+): Promise<number> {
+  const res = await video(
+    env,
+    "/clip/montage/join",
+    {
+      music: o.music,
+      shots: set.map((x) => ({
+        url: `${SITE}/clips/mt/${o.token}/${x.name}.mp4`,
+        frames: framesOf(x.s),
+        tail: x.req.last ? TAIL_FRAMES : 0,
+        ...(x.s.kind === "card" ? { card: true, chapter: true } : {}),
+        ...(x.s.join ? { join: true } : {}),
+        ...(x.s.figure ? { pops: x.s.figure.map((p) => p.t) } : {}),
+        ...(x.s.alone !== undefined ? { alone: x.s.alone } : {}),
+      })),
+    },
+    f,
+  );
+  if (!res.ok)
+    throw new Error(
+      `The turns could not be joined (${res.status}: ${(await res.text()).slice(0, 200)}).`,
+    );
+  return streamToR2(env, key, res);
+}
+
+/** The name of a run's joined file: what is in it, in order, and its music. */
+export const runName = (set: Drawn[], music: Music) =>
+  nameOf(`run:${music}`, set.map((x) => [x.name, x.s.alone ?? null]) as never);
+export const runSeconds = (set: Drawn[]) =>
+  set.reduce((n, x) => n + framesOf(x.s) + (x.req.last ? TAIL_FRAMES : 0), 0) / FPS;
+
+/** What was said in a turn, by name. Pure. */
+export function saidBy(s: Shot): Array<{ speaker: string; party: null; text: string }> {
+  if (s.kind === "card") return [];
+  const out: Array<{ speaker: string; party: null; text: string }> = [];
+  for (const c of s.caps) {
+    const w = [...s.who].reverse().find((x) => x.t <= c.t + 0.05) ?? s.who[0];
+    const speaker = w ? (w.role ? `${w.name} (${w.role})` : w.name) : "";
+    const prev = out[out.length - 1];
+    if (prev && prev.speaker === speaker) prev.text += ` ${c.text}`;
+    else out.push({ speaker, party: null, text: c.text });
+  }
+  return out;
 }
 
 /** Every recording used, once, in the order it appears. Pure. */
-export function sourcesOf(plan: MontagePlan, known: Map<string, SourceLine>): MontageSource[] {
+export function sourcesOf(
+  plan: Pick<MontagePlan, "shots">,
+  known: Map<string, SourceLine>,
+): MontageSource[] {
   const out = new Map<string, MontageSource>();
   for (const s of plan.shots) {
     const k = known.get(s.src);

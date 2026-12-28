@@ -8,7 +8,10 @@
 // 'stack', so the upload, the unlisted addresses and the renderer are the
 // commentary's; its parts and recordings are in `plan`, where each part of his
 // was found is in `takes`. What is made is a clip row of kind 'essay' (Video
-// essay), off the site until he puts it on.
+// essay), off the site until he puts it on. A third kind of part, a turn
+// (2026-12-28), is a few seconds of somebody straight from a recording: many of
+// them in a row are a montage, drawn and joined by turns.ts, and he can talk
+// between them.
 
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
@@ -26,6 +29,7 @@ import {
 import { type ClipRow, clipById, clipHeadline } from "./data";
 import { playable } from "./fed";
 import { type Span, cutSpans, shareOut } from "./lines";
+import { type Music, type Shot, cleanShots, keptFor, picKey, saidBy } from "./montage-make";
 import { newId, ottawaDay, video } from "./watch";
 
 import type { Show } from "./shows";
@@ -129,7 +133,29 @@ export interface ScriptNote {
   error?: string;
 }
 
-export type StackPart = ClipPart | YouPart;
+/** A few seconds of somebody, or a date over footage, straight from a
+ *  recording (montage-make.ts). Its id is the shot's own. */
+export interface TurnPart {
+  id: string;
+  kind: "turn";
+  shot: Shot;
+  why?: string;
+}
+/** What runs all the way through a video's turns. */
+export interface Voices {
+  /** The question they follow, kept in the corner. */
+  ask: string;
+  /** A line across the screen that moves through the dates. */
+  line: boolean;
+  music: Music;
+  accent?: [number, number, number];
+  /** What the video shows, in a sentence; the caption; what is behind it. */
+  dek?: string;
+  post?: string;
+  background?: string;
+}
+
+export type StackPart = ClipPart | YouPart | TurnPart;
 
 export interface Recording {
   key: string;
@@ -159,6 +185,7 @@ export interface StackPlan {
   style?: string;
   /** What it was opened from: "production:<slug>", or an older recording's id. */
   of?: string;
+  mt?: Voices;
 }
 
 /** Where a part of his was found: which recording, and the stretch. */
@@ -169,7 +196,9 @@ export interface StackTake extends Span {
   set?: boolean;
 }
 
-export const MAX_STACK_PARTS = 50;
+export const MAX_STACK_PARTS = 200;
+/** Clips and lines of his; the rest are turns. */
+export const MAX_LONG_PARTS = 60;
 /** One picture under his voice runs about this long. */
 export const SHOT_S = 5;
 
@@ -195,12 +224,15 @@ export function planOf(r: Pick<CommentaryRow, "plan">): StackPlan {
     ...(Array.isArray(p.from) && p.from.length ? { from: p.from } : {}),
     ...(p.style ? { style: p.style } : {}),
     ...(p.of ? { of: p.of } : {}),
+    ...(p.mt ? { mt: p.mt } : {}),
   };
 }
 export const stackTakes = (r: Pick<CommentaryRow, "takes">): StackTake[] =>
   parse<StackTake[]>(r.takes, []).filter((t) => t && typeof t.part === "string");
 export const youParts = (p: StackPlan): YouPart[] =>
   p.parts.filter((x): x is YouPart => x.kind === "you");
+export const turnParts = (p: Pick<StackPlan, "parts">): TurnPart[] =>
+  p.parts.filter((x): x is TurnPart => x.kind === "turn");
 
 export async function stackById(env: Env, id: string): Promise<CommentaryRow | null> {
   if (!/^[a-f0-9]{16}$/.test(id)) return null;
@@ -225,15 +257,26 @@ const camOf = (v: unknown): ClipPart["cam"] | null => {
 const UNDOS = 12;
 /** Only what is in the video, not what is typed in a part. */
 const shapeOf = (parts: StackPart[]) =>
-  JSON.stringify(parts.map((p) => (p.kind === "clip" ? [p.clip, p.from, p.to] : [p.id, p.look])));
+  JSON.stringify(
+    parts.map((p) =>
+      p.kind === "clip"
+        ? [p.clip, p.from, p.to]
+        : p.kind === "turn"
+          ? [p.id, p.shot.from, p.shot.to]
+          : [p.id, p.look],
+    ),
+  );
 
 export const partId = () => newId().slice(0, 8);
 
-/** Parts as sent, checked: real clips, stretches inside them, his words kept
- *  to a length. What is wrong with one is said, and it is left out. */
+/** Parts as sent, checked: real clips, stretches inside them, turns with a
+ *  recording behind them, his words kept to a length. What is wrong with one
+ *  is said, and it is left out. */
 export async function cleanParts(
   env: Env,
   raw: unknown,
+  /** The parts as they were: a turn sent by its id keeps what is not sent. */
+  had: StackPart[] = [],
 ): Promise<{ parts: StackPart[]; wrong: string[] }> {
   const { cleanShow } = await import("./shows");
   const parts: StackPart[] = [];
@@ -244,8 +287,33 @@ export async function cleanParts(
     used.add(s);
     return s;
   };
-  for (const [i, x] of (Array.isArray(raw) ? raw : []).slice(0, MAX_STACK_PARTS).entries()) {
-    const p = (x ?? {}) as Record<string, unknown>;
+  const given = (Array.isArray(raw) ? raw : [])
+    .slice(0, MAX_STACK_PARTS)
+    .map((x) => (x ?? {}) as Record<string, unknown>);
+  const turns = given.flatMap((p, i) => (p.kind === "turn" ? [{ n: i + 1, p }] : []));
+  let shots = new Map<number, Shot>();
+  if (turns.length) {
+    const { turnFrom } = await import("./turns");
+    const c = await cleanShots(
+      env,
+      turns.map(({ n, p }) => ({ n, shot: turnFrom(p, turnIn(had, p.id)) })),
+    );
+    shots = c.shots;
+    wrong.push(...c.wrong);
+  }
+  let long = 0;
+  for (const [i, p] of given.entries()) {
+    if (p.kind === "turn") {
+      const shot = shots.get(i + 1);
+      if (!shot) continue;
+      const id = idOf(shot.id);
+      parts.push({ id, kind: "turn", shot: { ...shot, id } });
+      continue;
+    }
+    if (++long > MAX_LONG_PARTS) {
+      wrong.push(`A video has ${MAX_LONG_PARTS} clips and lines at most.`);
+      break;
+    }
     if (p.kind === "clip") {
       const c = await clipById(env, String(p.clip ?? ""));
       if (!c?.clip_key) {
@@ -287,10 +355,15 @@ export async function cleanParts(
           ? { mark: { ...(p.mark as Mark), name: (p.mark as Mark).name.trim().slice(0, 40) } }
           : {}),
       });
-    } else wrong.push(`Part ${i + 1}: a part is a clip or you.`);
+    } else wrong.push(`Part ${i + 1}: a part is a clip, a turn or you.`);
   }
   return { parts, wrong };
 }
+
+const turnIn = (parts: StackPart[], id: unknown): Shot | undefined => {
+  const p = parts.find((x) => x.id === id);
+  return p?.kind === "turn" ? p.shot : undefined;
+};
 
 export async function newStack(
   env: Env,
@@ -299,7 +372,7 @@ export async function newStack(
     story?: string;
     parts?: unknown;
     /** What else the plan holds from the start: what it draws on, its point. */
-    more?: Partial<Pick<StackPlan, "from" | "style" | "of" | "note" | "recs">>;
+    more?: Partial<Pick<StackPlan, "from" | "style" | "of" | "note" | "recs" | "mt">>;
   },
 ): Promise<{ id: string; wrong: string[] }> {
   const { parts, wrong } = await cleanParts(env, o.parts ?? []);
@@ -377,7 +450,7 @@ export async function saveStack(
   const plan = planOf(r);
   let wrong: string[] = [];
   if (o.parts !== undefined) {
-    const c = await cleanParts(env, o.parts);
+    const c = await cleanParts(env, o.parts, plan.parts);
     wrong = c.wrong;
     const had = plan.parts;
     // A clip kept by its id keeps his camera with it, and a line what it
@@ -399,6 +472,7 @@ export async function saveStack(
           ...mark,
         };
       }
+      if (p.kind === "turn") return { ...p, ...why };
       return !p.cam && before?.kind === "clip" && before.cam && before.clip === p.clip
         ? { ...p, ...why, cam: before.cam }
         : { ...p, ...why };
@@ -470,6 +544,8 @@ export async function setAnswering(
 
 export interface PartChange {
   say?: string;
+  /** A turn, as added or as changed (turns.ts). */
+  shot?: Shot;
   /** What is wrong with the line he answers. */
   mark?: string;
   look?: Look;
@@ -488,6 +564,8 @@ export async function undoStack(env: Env, id: string): Promise<boolean> {
   // What he has typed since stays.
   plan.parts = back.map((p) => {
     const now = plan.parts.find((x) => x.id === p.id);
+    if (p.kind === "turn" && now?.kind === "turn")
+      return p.shot.from === now.shot.from && p.shot.to === now.shot.to ? now : p;
     return p.kind === "you" && now?.kind === "you" ? { ...p, say: now.say } : p;
   });
   await run(
@@ -508,16 +586,23 @@ export function changeParts(
   const at = parts.findIndex((p) => p.id === id);
   const p = parts[at];
   const out = [...parts];
-  if (act === "add-you" || act === "add-clip") {
+  if (act === "add-you" || act === "add-clip" || (act === "add-turn" && o.shot)) {
     const made: StackPart =
-      act === "add-you"
-        ? { id: partId(), kind: "you", say: o.say ?? "", look: "pause" }
-        : { id: partId(), kind: "clip", clip: o.clip ?? "", from: o.from ?? 0, to: o.to ?? 0 };
+      act === "add-turn" && o.shot
+        ? { id: o.shot.id, kind: "turn", shot: o.shot }
+        : act === "add-you"
+          ? { id: partId(), kind: "you", say: o.say ?? "", look: "pause" }
+          : { id: partId(), kind: "clip", clip: o.clip ?? "", from: o.from ?? 0, to: o.to ?? 0 };
     out.splice(at < 0 ? out.length : at + 1, 0, made);
     return out;
   }
   if (!p) return parts;
   if (act === "remove") return parts.filter((x) => x.id !== id);
+  // A date over the start of the footage it introduces.
+  if (act === "card" && o.shot) {
+    out.splice(at, 0, { id: o.shot.id, kind: "turn", shot: o.shot });
+    return out;
+  }
   const to = act === "up" ? at - 1 : act === "down" ? at + 1 : at;
   if (to !== at && to >= 0 && to < out.length) {
     out.splice(at, 1);
@@ -526,14 +611,16 @@ export function changeParts(
   }
   if (act === "save")
     out[at] =
-      p.kind === "you"
-        ? {
-            ...p,
-            say: o.say ?? p.say,
-            look: o.look ?? p.look,
-            ...(p.mark && o.mark !== undefined ? { mark: { ...p.mark, name: o.mark } } : {}),
-          }
-        : { ...p, from: o.from ?? p.from, to: o.to ?? p.to };
+      p.kind === "turn"
+        ? { ...p, shot: o.shot ?? p.shot }
+        : p.kind === "you"
+          ? {
+              ...p,
+              say: o.say ?? p.say,
+              look: o.look ?? p.look,
+              ...(p.mark && o.mark !== undefined ? { mark: { ...p.mark, name: o.mark } } : {}),
+            }
+          : { ...p, from: o.from ?? p.from, to: o.to ?? p.to };
   return out;
 }
 
@@ -602,7 +689,7 @@ export function fromWatching(
     if (!(to > from)) continue;
     if (o.kind === "clip") {
       const p = parts[at];
-      if (p?.kind !== "clip" || to - from < 0.3) continue;
+      if (!p || p.kind === "you" || to - from < 0.3) continue;
       // His own parts passed over without a word stay where they were.
       for (let i = furthest + 1; i < at; i++) {
         const q = parts[i];
@@ -612,6 +699,12 @@ export function fromWatching(
         }
       }
       furthest = Math.max(furthest, at);
+      // A turn is played whole, with nothing kept of him watching it.
+      if (p.kind === "turn") {
+        if (!used.has(p.id)) out.push(p);
+        used.add(p.id);
+        continue;
+      }
       reached.set(p.id, Math.max(reached.get(p.id) ?? 0, to));
       const cam = { rec, at: from, from: num(o.t) };
       const last = out[out.length - 1];
@@ -852,6 +945,35 @@ export interface RenderPart {
  *  sits a little above the middle of one. */
 const UPRIGHT = { tall: { y: 370, h: 800 }, wide: { y: 350, h: 1080 }, playing: 330 } as const;
 
+/** A run of turns joined: both shapes, and how long it is. */
+export interface TurnFilm {
+  wide: string;
+  tall: string;
+  seconds: number;
+}
+/** The part of a turn's tall frame that is the picture, above its name. */
+const TURN_PICTURE = { y: 488, h: 800 } as const;
+/** The renderer takes a stretch of this many seconds at most. */
+const LONGEST_PIECE = 290;
+
+/** Which part, by its place, begins each run of turns, with the turns' ids
+ *  together. Pure. */
+export function runsIn(parts: StackPart[]): Map<number, string> {
+  const out = new Map<number, string>();
+  parts.forEach((p, i) => {
+    if (p.kind !== "turn" || parts[i - 1]?.kind === "turn") return;
+    const end = parts.findIndex((x, j) => j > i && x.kind !== "turn");
+    out.set(
+      i,
+      parts
+        .slice(i, end < 0 ? undefined : end)
+        .map((x) => x.id)
+        .join(),
+    );
+  });
+  return out;
+}
+
 /** The parts as the renderer takes them, in order. A part of his with nothing
  *  recorded yet is left out, so the video can be seen as far as it goes. */
 export function renderParts(
@@ -870,6 +992,8 @@ export function renderParts(
     upright?: (id: string) => boolean;
     /** Where a line's own picture is. */
     pictureUrl?: (part: string) => string;
+    /** The joined film of a run of turns, by the turns in it (turns.ts). */
+    film?: (turns: string) => TurnFilm | undefined;
   },
 ): RenderPart[] {
   const out: RenderPart[] = [];
@@ -877,7 +1001,23 @@ export function renderParts(
     .filter((p) => takes.some((t) => t.part === p.id))
     .pop();
   let turn = 0;
+  const runs = runsIn(plan.parts);
+  const filmAt = (i: number) => o.film?.(runs.get(i) ?? "");
   plan.parts.forEach((p, i) => {
+    if (p.kind === "turn") {
+      if (!runs.has(i)) return;
+      const film = filmAt(i);
+      if (!film) throw new Error("It was changed while it was being made. Make it again.");
+      const n = Math.ceil(film.seconds / LONGEST_PIECE);
+      for (let k = 0; k < n; k++)
+        out.push({
+          kind: "clip",
+          url: o.tall ? film.tall : film.wide,
+          from: round((film.seconds * k) / n),
+          to: round((film.seconds * (k + 1)) / n),
+        });
+      return;
+    }
     if (p.kind === "clip") {
       const cam = p.cam && !o.voiceOnly(p.cam.rec) ? p.cam : null;
       out.push({
@@ -907,22 +1047,32 @@ export function renderParts(
     const sound = o.voiceOnly(t.rec);
     const last = p === lastYou && i === plan.parts.length - 1;
     // The clip he stopped: the one before, or the first frame of the next.
-    const before = plan.parts
-      .slice(0, i)
-      .filter((x): x is ClipPart => x.kind === "clip")
-      .pop();
-    const after = plan.parts.slice(i).find((x): x is ClipPart => x.kind === "clip");
+    const seen = (from: number, to: number) =>
+      plan.parts.slice(from, to).filter((x): x is ClipPart | TurnPart => x.kind !== "you");
+    const before = seen(0, i).pop();
+    const after = seen(i, plan.parts.length)[0];
     const stopped = before ?? after;
-    const still = stopped
+    const film =
+      stopped?.kind === "turn"
+        ? filmAt([...runs.keys()].filter((k) => (before ? k < i : k > i)).at(before ? -1 : 0) ?? -1)
+        : undefined;
+    const still = film
       ? {
-          url: o.clipUrl(stopped.clip, !!o.clean?.(stopped.clip)),
-          at: before ? Math.max(0, before.to - 0.08) : (after?.from ?? 0),
-          ...(o.clean?.(stopped.clip) ? { from_tall: true } : {}),
-          ...(o.clean?.(stopped.clip) && o.upright?.(stopped.clip)
-            ? { crop: o.tall ? UPRIGHT.tall : UPRIGHT.wide }
-            : {}),
+          url: film.tall,
+          at: before ? Math.max(0, film.seconds - 0.1) : 0.1,
+          from_tall: true,
+          crop: TURN_PICTURE,
         }
-      : null;
+      : stopped?.kind === "clip"
+        ? {
+            url: o.clipUrl(stopped.clip, !!o.clean?.(stopped.clip)),
+            at: before ? Math.max(0, stopped.to - 0.08) : stopped.from,
+            ...(o.clean?.(stopped.clip) ? { from_tall: true } : {}),
+            ...(o.clean?.(stopped.clip) && o.upright?.(stopped.clip)
+              ? { crop: o.tall ? UPRIGHT.tall : UPRIGHT.wide }
+              : {}),
+          }
+        : null;
     // With only his voice there is no face to show: footage, or the clip.
     const over = p.look === "over" || (sound && p.look === "full");
     const spans = cutSpans(t, words, last);
@@ -1061,7 +1211,10 @@ export async function renderStack(
   env: Env,
   id: string,
   f: Fetch = fetch,
-): Promise<{ ok: boolean; line: string; out?: string }> {
+  stage: (s: string, pct: number) => Promise<unknown> = async () => {},
+  /** How long to go on before leaving the rest for the next run. */
+  workMs?: number,
+): Promise<{ ok: boolean; line: string; out?: string; more?: boolean }> {
   let r = await stackById(env, id);
   if (!r) return { ok: false, line: "No such video." };
   const fail = async (line: string) => {
@@ -1079,6 +1232,16 @@ export async function renderStack(
     [id],
   );
   try {
+    // Turns are drawn one at a time first, over as many runs as it takes.
+    let films = new Map<string, TurnFilm>();
+    if (turnParts(planOf(r)).length) {
+      const { makeTurns } = await import("./turns");
+      const t = await makeTurns(env, r, stage, f, workMs);
+      if ("line" in t) return t;
+      films = t.films;
+      r = (await stackById(env, id)) ?? r;
+      await stage("Putting the video together", 90);
+    }
     const found = await findParts(env, r, f);
     r = (await stackById(env, id)) ?? r;
     const plan = planOf(r);
@@ -1119,6 +1282,7 @@ export async function renderStack(
         words: (n) => words[n] ?? [],
         pool,
         pictureUrl: (part) => `${SITE}/clips/rec/${token}/pic/${part}`,
+        film: (turns) => films.get(turns),
       });
     const wide = build(false);
     if (!wide.length) return fail("There is nothing to show yet: add a clip or record a part.");
@@ -1133,15 +1297,19 @@ export async function renderStack(
       );
     }
     const out = r.out_id ?? newId();
-    const mp4 = await res.arrayBuffer();
-    await env.FILES.put(`clips/${out}.mp4`, mp4, { httpMetadata: { contentType: "video/mp4" } });
+    const keep = async (key: string, x: Response): Promise<number> => {
+      // One with a montage in it is long: never held whole.
+      if (films.size) return (await import("./montage-make")).streamToR2(env, key, x);
+      const mp4 = await x.arrayBuffer();
+      await env.FILES.put(key, mp4, { httpMetadata: { contentType: "video/mp4" } });
+      return mp4.byteLength;
+    };
+    const bytes = await keep(`clips/${out}.mp4`, res);
     let verticalKey: string | null = null;
     const v = await video(env, "/clip/commentary", { layout: "vertical", parts: build(true) }, f);
     if (v.ok) {
       verticalKey = `clips/${out}-v.mp4`;
-      await env.FILES.put(verticalKey, await v.arrayBuffer(), {
-        httpMetadata: { contentType: "video/mp4" },
-      });
+      await keep(verticalKey, v);
     }
     // A video with no clip in it takes its picture from itself, and its place
     // in the list from a source of its own.
@@ -1150,39 +1318,57 @@ export async function renderStack(
       (pool[0] && youParts(plan).some((p) => p.look === "over")
         ? await clipById(env, pool[0].clip)
         : null);
-    const poster = lead ? await env.FILES.get(`clips/${lead.id}.jpg`) : null;
+    const face = turnParts(plan).find((p) => p.shot.kind === "said");
+    const poster =
+      (lead ? await env.FILES.get(`clips/${lead.id}.jpg`) : null) ??
+      (face ? await env.FILES.get(picKey(id, face.id)) : null);
     if (!lead) await ownSource(env);
     if (poster)
       await env.FILES.put(`clips/${out}.jpg`, await poster.arrayBuffer(), {
         httpMetadata: { contentType: "image/jpeg" },
       });
-    const turns = JSON.stringify(
-      plan.parts.flatMap((p) => {
-        if (p.kind === "clip") {
-          const c = rows.get(p.clip);
-          const text = c
-            ? clipCues(c)
-                .filter((q) => q.t1 > p.from && q.t0 < p.to)
-                .map((q) => q.text)
-                .join(" ")
-            : "";
-          return text ? [{ name: c?.speaker || (c ? clipHeadline(c) : ""), text }] : [];
-        }
-        const t = found.takes.find((x) => x.part === p.id);
-        if (!t) return [];
-        const text = (words[t.rec] ?? [])
-          .filter((w) => w.start >= t.from - 0.02 && w.end <= t.to + 0.02)
-          .map((w) => w.word.trim())
-          .join(" ");
-        return text ? [{ name: "Chris Telford", text }] : [];
-      }),
-    );
-    if (r.out_id)
+    const said = plan.parts.flatMap((p) => {
+      if (p.kind === "turn") return saidBy(p.shot).map((x) => ({ name: x.speaker, text: x.text }));
+      if (p.kind === "clip") {
+        const c = rows.get(p.clip);
+        const text = c
+          ? clipCues(c)
+              .filter((q) => q.t1 > p.from && q.t0 < p.to)
+              .map((q) => q.text)
+              .join(" ")
+          : "";
+        return text ? [{ name: c?.speaker || (c ? clipHeadline(c) : ""), text }] : [];
+      }
+      const t = found.takes.find((x) => x.part === p.id);
+      if (!t) return [];
+      const text = (words[t.rec] ?? [])
+        .filter((w) => w.start >= t.from - 0.02 && w.end <= t.to + 0.02)
+        .map((w) => w.word.trim())
+        .join(" ");
+      return text ? [{ name: "Chris Telford", text }] : [];
+    });
+    const turns = JSON.stringify(said);
+    if (films.size) {
+      const { keepWithTurns } = await import("./turns");
+      await keepWithTurns(env, r, plan, { out, bytes, seconds: total, tall: !!verticalKey, said });
+    } else if (r.out_id)
       await run(
         env.DB,
+        // One that had turns and has none now is no longer several recordings.
         `UPDATE clip_moments SET clip_key = ?, clip_bytes = ?, clip_start = 0, clip_end = ?, vertical_key = ?, vertical_s = NULL, turns = ?, headline = ?,
+         segments = CASE WHEN source_id LIKE 'montage:%' THEN NULL ELSE segments END,
+         source_id = CASE WHEN source_id LIKE 'montage:%' THEN ? ELSE source_id END, kind = 'essay',
          status = 'cut', error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        [`clips/${out}.mp4`, mp4.byteLength, total, verticalKey, turns, plan.title, out],
+        [
+          `clips/${out}.mp4`,
+          bytes,
+          total,
+          verticalKey,
+          turns,
+          plan.title,
+          lead?.source_id ?? OWN_SOURCE,
+          out,
+        ],
       );
     else
       await run(
@@ -1197,7 +1383,7 @@ export async function renderStack(
           mine.map((p) => p.say).join(" "),
           JSON.stringify((plan.from ?? []).filter((s) => article(s)).map((s) => `/articles/${s}`)),
           `clips/${out}.mp4`,
-          mp4.byteLength,
+          bytes,
           total,
           verticalKey,
           plan.title,
@@ -1210,7 +1396,7 @@ export async function renderStack(
       "UPDATE clip_commentaries SET status = 'done', out_id = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
       [out, id],
     );
-    if (!lead) await ownFrame(env, token, out, f);
+    if (!poster && !lead) await ownFrame(env, token, out, f);
     const left = found.missing.length;
     return {
       ok: true,
@@ -1389,6 +1575,7 @@ export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; 
   const { picturePrefix } = await import("./shows");
   const pics = await env.FILES.list({ prefix: picturePrefix(id) }).catch(() => null);
   keys.push(...(pics?.objects ?? []).map((x) => x.key));
+  if (turnParts(plan).length) keys.push(...(await keptFor(env, id)));
   const out = r.out_id
     ? await one<{ public: number; buffer_sent: string | null; x_posted_at: string | null }>(
         env.DB,
@@ -1408,7 +1595,7 @@ export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; 
     await run(env.DB, "DELETE FROM clip_moments WHERE id = ?", [r.out_id]);
   }
   await run(env.DB, "DELETE FROM clip_commentaries WHERE id = ? AND kind = 'stack'", [id]);
-  if (keys.length) await env.FILES.delete(keys);
+  for (let i = 0; i < keys.length; i += 900) await env.FILES.delete(keys.slice(i, i + 900));
   // An idea it was made from is an idea again.
   await run(
     env.DB,
@@ -1417,6 +1604,6 @@ export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; 
   ).catch(() => null);
   return {
     ok: true,
-    line: `Deleted ${plan.title || "the video"}.${out && !drop ? " The finished video stays in Videos, since it is out." : ""}`,
+    line: `Deleted ${plan.title || "the video"}.${out && !drop ? " The finished video stays in Videos, since it is out." : r.out_id && !out ? " The finished video stays in Videos." : ""}`,
   };
 }

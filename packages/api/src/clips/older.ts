@@ -285,7 +285,12 @@ async function openRecorded(env: Env, id: string): Promise<Opened> {
   const r = await commentaryById(env, id);
   if (!r) return { ok: false, line: "No such video." };
   if (r.kind === "stack") return { ok: true, id };
-  if (r.kind === "practice" || r.kind === "montage" || r.clip_id.startsWith("practice:"))
+  if (r.kind === "montage") {
+    const { openMontage } = await import("./turns");
+    await openMontage(env, id);
+    return { ok: true, id };
+  }
+  if (r.kind === "practice" || r.clip_id.startsWith("practice:"))
     return { ok: false, line: "That one has a page of its own." };
   if (r.status === "recording" && r.upload_id)
     return { ok: false, line: "Its recording is still going up. Open it when that has finished." };

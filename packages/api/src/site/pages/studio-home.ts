@@ -169,7 +169,7 @@ export function renderStudio(a: {
             about: "Short turns from many people, back to back, with music",
             mark: MANY,
           },
-          `<form method="post" action="/op/admin/montages/new" class="vm-find"><label class="vh" for="mt-ask">The question it follows</label><input id="mt-ask" name="ask" class="st-input" maxlength="60" placeholder="How many jobs?"><button type="submit" class="btn primary">Start</button></form>`,
+          `<form method="post" action="/op/admin/videos/voices" class="vm-find"><label class="vh" for="mt-ask">The question it follows</label><input id="mt-ask" name="ask" class="st-input" maxlength="60" placeholder="How many jobs?"><button type="submit" class="btn primary">Start</button></form>`,
           a.begin === "montage",
         )
       : "",
