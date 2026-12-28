@@ -54,7 +54,7 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 ## Right now (22 December 2026)
 
 - **Automatic posting is off.** Chris posts clips by hand. Finding and cutting
-  go on. Clips, Posting (`/admin/clips/posting`) has
+  go on. Settings, Posting (`/admin/clips/posting`) has
   the switch.
 - **The House rose on 9 December and returns on 25 January 2027.** This week in
   Parliament is switched off.

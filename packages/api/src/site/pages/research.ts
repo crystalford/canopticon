@@ -14,6 +14,7 @@ import { esc, shell } from "../layout";
 import { adminFrame } from "./admin-frame";
 import { SCRIPT } from "./chat";
 import { box, cost, day, differsHtml, inStory, prose } from "./chat-parts";
+import { searchBack } from "./clips-tabs";
 import { rowFold, rowOf } from "./rows";
 import { reportChecks } from "./write";
 
@@ -289,8 +290,8 @@ export function renderResearch(a: {
     noindex: true,
     mainClass: "adm-page",
     body: adminFrame(
-      "research",
-      `<div class="ac-home rs-home"><h1>Research a question</h1><p class="rs-sub">It reads the web, your payments file, Question Period, your recordings and the facts you already have. A report takes about twenty minutes, then it shows you the points it could make.</p>${a.error ? `<p class="adm-flash bad" role="alert">${esc(a.error)}</p>` : ""}${a.connected ? form : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'}${shown.length ? `<section class="rw"><h2>Your research</h2><div class="rw-c">${shown.map(row).join("")}${rest.length ? `<details class="rs-more"><summary>${rest.length} older</summary>${rest.map(row).join("")}</details>` : ""}</div></section>` : ""}</div><script>${SCRIPT}</script>`,
+      "search",
+      `<div class="ac-home rs-home">${searchBack()}<h1>Research a question</h1><p class="rs-sub">It reads the web and everything you already have. A report takes about twenty minutes, then it shows you the points it could make.</p>${a.error ? `<p class="adm-flash bad" role="alert">${esc(a.error)}</p>` : ""}${a.connected ? form : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'}${shown.length ? `<section class="rw"><h2>Your research</h2><div class="rw-c">${shown.map(row).join("")}${rest.length ? `<details class="rs-more"><summary>${rest.length} older</summary>${rest.map(row).join("")}</details>` : ""}</div></section>` : ""}</div><script>${SCRIPT}</script>`,
       { flush: true },
     ),
   });

@@ -9,6 +9,22 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Admin came down to five places** (2026-12-27, the author: "it's way too big
+  and bloated, we want it to be sleek and user friendly so every surface has a
+  purpose"; `site/pages/admin-frame.ts`, `setup.ts`, `clips-tabs.ts`, `find.ts`,
+  `chat.ts`, `published.ts`, `admin-overview.ts`, `layout.ts`;
+  `tests/admin-frame.test.ts`). **Home** asks and says what needs him, **Stories**
+  is what there is on a subject, **Studio** makes, **Videos** finds and shares
+  (`docs/areas/clips.md`), **Published** says how it is doing. **Search** and
+  **Settings** stand beside them: in the bar at the top of a phone on every Admin
+  page, at the foot of the menu on a computer. Settings is one list at
+  `/admin/setup`: Accounts, Clip sources, Posting, Add-ons, Brand, What ran.
+  Research is a row in Search and YouTube opens from Published. A page that
+  belongs to a place has one way back to it; only Stories and the Studio keep
+  tabs. Home lost its best clips and most of its list of work, which Videos and
+  the Studio have, and its rarer starts are behind More. What is running in the
+  background is a strip on top of the phone's menu, where a pill had covered the
+  page. Every address is as it was, and nothing was deleted.
 - **Studio is a place of its own** (2026-12-27; `site/pages/admin-frame.ts`,
   `clips-tabs.ts`, `studio-home.ts`). Everything that is made begins there and is
   listed there; Stories lost its Making tab and Clips its Make a video tab. A

@@ -20,7 +20,7 @@ import {
 import { esc, shell } from "../layout";
 import { X_LIMIT, countedLength } from "../share";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
+import { searchBack } from "./clips-tabs";
 
 /** Where the job that reloads the file is started. */
 export const REFRESH_URL =
@@ -316,11 +316,11 @@ export function renderRecords(p: RecordsPage): string {
   const line = p.at
     ? `${p.at.rows.toLocaleString("en-CA")} federal grants and contributions, from the Government of Canada's own file${p.at.loaded ? `, loaded ${esc(day(p.at.loaded))}` : ""}.`
     : "Federal grants and contributions, from the Government of Canada's own file.";
-  const head = `${adminHead(
+  const head = `${searchBack()}${adminHead(
     "What was paid",
     line,
     `${p.cards && on("cards") ? `<a class="btn" href="/admin/records/cards">Cards (${p.cards})</a>` : ""}${p.at ? `<a class="btn" href="${REFRESH_URL}" rel="noopener" title="Starts on GitHub: the job downloads the file again and reloads it">Refresh</a>` : ""}`,
-  )}${clipsTabs("records")}`;
+  )}`;
   const body = p.at
     ? `${form(p)}${chips(p)}${p.error ? `<section class="adm-card rc-none"><h2>The search did not run</h2><p class="rc-err">${esc(p.error)}</p><p>If the file is being reloaded right now, the database is busy until it finishes. Try again in a few minutes.</p></section>` : results(p)}`
     : notLoaded(p.error);

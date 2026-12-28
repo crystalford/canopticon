@@ -128,9 +128,9 @@ function numbers(d: PublishedData, today: string): string {
     d.clips && on("social")
       ? tile(
           "/admin/clips/youtube",
-          "Clip views off the site",
+          "Video views",
           n(seen),
-          `${many(clips.length, "clip")} from the last 28 days`,
+          `${many(clips.length, "video")} from the last 28 days`,
         )
       : "",
     e
@@ -146,33 +146,6 @@ function numbers(d: PublishedData, today: string): string {
         )
       : "",
   ].join("")}</div>`;
-}
-
-/** The pages behind this one, each with what it is for. */
-function rest(): string {
-  const link = (href: string, name: string, about: string) =>
-    `<li><a href="${href}" class="pbl-l"><b>${name}</b><span>${about}</span></a></li>`;
-  return `<section class="pbl-more" aria-labelledby="pbl-more"><h2 id="pbl-more">More</h2><ul>${[
-    on("clips")
-      ? link("/admin/clips", "Clips", "What is being cut, what waits, and what ran today")
-      : "",
-    on("clips") && on("social")
-      ? link(
-          "/admin/clips?sort=best&amp;off=youtube,youtube2",
-          "Clips to upload",
-          "Good clips not on YouTube yet, to send by hand",
-        )
-      : "",
-    link(
-      "/admin/traffic",
-      "Visitors",
-      "Who reads the site, from where, and what they searched for",
-    ),
-    on("social")
-      ? link("/admin/clips/youtube", "YouTube", "How long people watch, and what they ask")
-      : "",
-    on("email") ? link("/admin/digest", "Weekly email", "Look at this week's, then send it") : "",
-  ].join("")}</ul></section>`;
 }
 
 const flashOf = (f: { error?: string | undefined; done?: string | undefined }) =>
@@ -210,7 +183,7 @@ export function renderPublished(
     [
       ["", "Everything"],
       ["pieces", "Pieces"],
-      ["clips", "Clips"],
+      ["clips", "Videos"],
       ...(social ? [["unsent", "Not sent yet"]] : []),
     ] as Array<[Show, string]>
   )
@@ -247,7 +220,7 @@ export function renderPublished(
     .map((o, i) => (i ? row(o).replace("<li>", `<li id="i${i}">`) : row(o)))
     .join("");
   const missing = [
-    d.clips ? "" : "Your clips could not be read just now.",
+    d.clips ? "" : "Your videos could not be read just now.",
     d.counted ? "" : "Views on the site could not be read just now.",
   ].filter(Boolean);
   return page(
@@ -255,9 +228,7 @@ export function renderPublished(
     "/admin/published",
     `${adminHead(
       "Published",
-      "Everything that is out, how often it has been seen, and where you have sent it.",
-      on("clips") ? '<a href="/admin/clips" class="btn">Clips</a>' : "",
-    )}${flashOf(a.flash)}${numbers(d, a.today)}${missing.length ? `<div class="adm-flash bad">${missing.join(" ")}</div>` : ""}<nav class="fd-c" aria-label="Show">${chips}</nav><div class="pbl-s"><span class="vh">Order</span>${sorts}</div>${clear}<section class="adm-card pbl" aria-label="What is out">${rows ? `<ul>${rows}</ul>` : `<p class="adm-q">${show === "unsent" ? "Everything from the last two weeks has been sent somewhere." : "Nothing yet."}</p>`}</section>${more}${rest()}`,
+    )}${flashOf(a.flash)}${numbers(d, a.today)}${missing.length ? `<div class="adm-flash bad">${missing.join(" ")}</div>` : ""}<nav class="fd-c" aria-label="Show">${chips}</nav><div class="pbl-s"><span class="vh">Order</span>${sorts}</div>${clear}<section class="adm-card pbl" aria-label="What is out">${rows ? `<ul>${rows}</ul>` : `<p class="adm-q">${show === "unsent" ? "Everything from the last two weeks has been sent somewhere." : "Nothing yet."}</p>`}</section>${more}`,
   );
 }
 
@@ -275,7 +246,7 @@ export function renderPublishedPiece(
   const social = on("social");
   const clips =
     a.clips.length && on("clips")
-      ? `<section class="adm-card"><h2>Clips that go with it</h2><ul class="pbl-c">${a.clips
+      ? `<section class="adm-card"><h2>Videos that go with it</h2><ul class="pbl-c">${a.clips
           .slice(0, 6)
           .map(
             (c) =>

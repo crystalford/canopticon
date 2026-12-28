@@ -1,8 +1,8 @@
-// Admin's frame: its places (2026-12-24, docs/admin-plan.md, step 2; Clips its
-// own since 2026-12-26 and Studio since 2026-12-27, the author's asks). Down
-// the left on a computer, along the bottom on a phone. Home is the chat and
-// what needs him; Stories, Search and Published hold the pages there were
-// before, as tabs (clips-tabs.ts), until each is rebuilt around a story.
+// Admin's frame: its places (2026-12-24, docs/admin-plan.md; five of them since
+// 2026-12-27, each with one job). Home asks and says what needs him, Stories is
+// what there is on a subject, the Studio makes, Videos finds and shares, and
+// Published says how it is doing. Down the left on a computer, along the bottom
+// on a phone. Search and Settings stand beside them, not among them.
 
 import type { AddOnId } from "../../addons/list";
 import { on } from "../../addons/state";
@@ -11,7 +11,6 @@ import { placeHref } from "./clips-tabs";
 
 export type AdminPlace =
   | "home"
-  | "research"
   | "stories"
   | "studio"
   | "clips"
@@ -30,7 +29,7 @@ const PLACES: ReadonlyArray<{
   icon: string;
   /** Shown while this add-on is on. */
   of?: AddOnId;
-  /** Down the side only: the bar along the bottom of a phone holds six. */
+  /** Down the side only: on a phone it is in the bar at the top. */
   side?: boolean;
 }> = [
   {
@@ -39,17 +38,6 @@ const PLACES: ReadonlyArray<{
     name: "Home",
     note: "Ask for anything, and what needs you",
     icon: draw('<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'),
-  },
-  {
-    id: "research",
-    href: "/admin/research",
-    name: "Research",
-    note: "Ask a question, and what your research could say",
-    icon: draw(
-      '<path d="M5 4.5h9l5 5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V6"/><circle cx="11" cy="13" r="3"/><path d="M13.2 15.2L16 18"/>',
-    ),
-    of: "research",
-    side: true,
   },
   {
     id: "stories",
@@ -72,19 +60,12 @@ const PLACES: ReadonlyArray<{
   {
     id: "clips",
     href: "/admin/clips",
-    name: "Clips",
-    note: "Every clip, how it is doing on YouTube, and where clips come from",
+    name: "Videos",
+    note: "Every video, short and long, and everywhere it can go",
     icon: draw(
       '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.2 9.3v5.4l4.6-2.7z"/>',
     ),
     of: "clips",
-  },
-  {
-    id: "search",
-    href: "/admin/search",
-    name: "Search",
-    note: "What was paid, what was said, and your own work, in one box",
-    icon: draw('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
   },
   {
     id: "published",
@@ -94,14 +75,22 @@ const PLACES: ReadonlyArray<{
     icon: draw('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>'),
   },
   {
+    id: "search",
+    href: "/admin/search",
+    name: "Search",
+    note: "What was paid, what was said, your own work, and new research",
+    icon: draw('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+    // Search and Settings stand in the bar at the top of a phone (layout.ts).
+    side: true,
+  },
+  {
     id: "settings",
-    href: "/admin/add-ons",
+    href: "/admin/setup",
     name: "Settings",
-    note: "Your add-ons, accounts, keys and the brand",
+    note: "Accounts, where clips come from, posting, add-ons and the brand",
     icon: draw(
       '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     ),
-    // On a phone it is in the bar at the top (layout.ts), beside the theme.
     side: true,
   },
 ];

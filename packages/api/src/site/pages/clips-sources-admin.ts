@@ -15,7 +15,7 @@ import type { RadarStory, RankRow, SourceStat, SourcesReport } from "../../clips
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 import { GROUPS, sourceMark } from "./clip-sources";
-import { clipsTabs } from "./clips-tabs";
+import { settingsBack } from "./clips-tabs";
 import { OPEN_AT_HASH, rowFold, rowGroup, rowOf } from "./rows";
 
 export interface SourcesPage {
@@ -300,7 +300,7 @@ export function renderSourcesAdmin(a: SourcesPage): string {
     sum((s) => s.read),
     "recording",
   )}, ${sum((s) => s.posted)} posted, ${money(r.totalCents / 7)} a day. Tap a source for its numbers, its limits and what it costs.`;
-  const body = `${adminHead("Clip sources", esc(week))}${clipsTabs("sources")}${note}${look}${groups}${more}<script>${OPEN_AT_HASH}</script>`;
+  const body = `${settingsBack()}${adminHead("Clip sources", esc(week))}${note}${look}${groups}${more}<script>${OPEN_AT_HASH}</script>`;
   return shell({
     title: "Clip sources",
     description: "The sources the clipper watches.",
@@ -309,6 +309,6 @@ export function renderSourcesAdmin(a: SourcesPage): string {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("settings", body),
   });
 }

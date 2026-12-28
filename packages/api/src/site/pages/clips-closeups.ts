@@ -6,7 +6,6 @@ import type { CloseupTest } from "../../clips/closeup";
 import { type ClipRow, clipHeadline } from "../../clips/data";
 import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
 
 const secs = (n: number | null) => (n === null ? "" : `${Math.round(n)} s`);
 
@@ -29,7 +28,7 @@ export function renderCloseups(tests: Array<CloseupTest & { clip: ClipRow | null
   const body = `${adminHead(
     "Close-ups",
     "Tests of a vertical cut where the speaker fills the frame, with and without the long pauses. Nothing here is posted.",
-  )}${clipsTabs("clips")}${cards || '<section class="adm-card"><p class="adm-q">No close-up tests yet.</p></section>'}<section class="adm-card"><h2 class="sec-h">How they are made</h2><p>A few frames across the cut go through object detection; the largest person in each is taken as the speaker, and the 9:16 window is centred on them for the whole cut. Shortening pauses takes out only silence: any pause longer than 0.7 seconds is cut down to 0.3 seconds, half after the last word and half before the next. Every word stays, at its own speed.</p></section>`;
+  )}${cards || '<section class="adm-card"><p class="adm-q">No close-up tests yet.</p></section>'}<section class="adm-card"><h2 class="sec-h">How they are made</h2><p>A few frames across the cut go through object detection; the largest person in each is taken as the speaker, and the 9:16 window is centred on them for the whole cut. Shortening pauses takes out only silence: any pause longer than 0.7 seconds is cut down to 0.3 seconds, half after the last word and half before the next. Every word stays, at its own speed.</p></section>`;
   return shell({
     title: "Close-ups",
     description: "Close-up tests beside the letterboxed vertical.",

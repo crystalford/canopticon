@@ -61,7 +61,7 @@ export function studioHead(a: {
     )
     .join("");
   return `<header class="st-head">
-<nav class="st-crumbs" aria-label="Where you are"><a href="/admin/clips">Clips</a><span aria-hidden="true">/</span><a href="${a.crumbHref ?? `/admin/clips/${a.clipId}`}">${esc(a.clipTitle)}</a><span aria-hidden="true">/</span><span>${esc(a.kind)}</span></nav>
+<nav class="st-crumbs" aria-label="Where you are"><a href="/admin/clips">Videos</a><span aria-hidden="true">/</span><a href="${a.crumbHref ?? `/admin/clips/${a.clipId}`}">${esc(a.clipTitle)}</a><span aria-hidden="true">/</span><span>${esc(a.kind)}</span></nav>
 <div class="st-title"><div><h1>${esc(a.title)}</h1><p class="st-status ${a.status.tone}"><span class="st-dot" aria-hidden="true"></span>${esc(a.status.word)}</p></div>${a.action ? `<div class="st-act">${a.action}</div>` : ""}</div>
 <ol class="st-steps">${steps}</ol>
 </header>`;

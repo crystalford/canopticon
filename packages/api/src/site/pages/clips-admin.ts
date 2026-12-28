@@ -52,7 +52,7 @@ import {
   slotWords,
 } from "../../clips/queue";
 import { type KeptRecord, RECORD_CENTS } from "../../clips/record";
-import { SHORT_LIMIT_S, couldFit, fitsShort, verticalSeconds } from "../../clips/short-fit";
+import { fitsShort } from "../../clips/short-fit";
 import { NETWORKS, type Network, fileFor, openNetworks } from "../../clips/social";
 import { CLIP_SOURCES, type SourceKey, keyOfRecording } from "../../clips/source-registry";
 import { wantsShort } from "../../clips/youtube";
@@ -62,10 +62,11 @@ import { networkIcon } from "../network-icons";
 import { adminFrame, adminHead } from "./admin-frame";
 import { sourceMark } from "./clip-sources";
 import type { PipelineParts } from "./clips-pipeline";
-import { clipsTabs } from "./clips-tabs";
+import { settingsBack } from "./clips-tabs";
 import { uploadFold } from "./clips-uploads";
 import { commentaryRows } from "./commentary";
 import { OPEN_AT_HASH, rowFold, rowGroup } from "./rows";
+import { shareSheet } from "./share-sheet";
 
 export interface ClipsAdminArgs {
   /** Each waiting cut's place in every network's line (drip.ts `linePlaces`). */
@@ -580,47 +581,6 @@ export const SHAPE_ICON: Record<Shape, string> = {
 export const shareFile = (r: ClipRow, shape: Shape, cls = "pb-n pb-s", label = "Share or save") =>
   `<a class="${cls}" href="/clips/${r.id}${shape === "vertical" ? "-v" : ""}.mp4" download="canopticon-clip-${r.id}-${shape}.mp4" data-share-video data-share-text="${esc(r.post ?? r.quote ?? "")}" title="On a phone, opens its share menu with the ${shape} video. On a computer, downloads it. The caption is copied either way."><span data-share-label>${esc(label)}</span></a>`;
 
-/** The strip itself: buttons inside the caller's form, the vertical's on one
- *  line and the horizontal's on another. */
-export function chipStrip(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): string {
-  if (!on("social")) return "";
-  const { chips, vertical } = postChips(r, a);
-  const one = (c: Chip) => {
-    const inner = `${networkIcon(c.id, 18)}<span>${esc(c.label)}</span>${c.state === "sent" ? '<span class="pb-ok" aria-label="sent">✓</span>' : ""}`;
-    if (c.state === "go")
-      return `<button type="submit" class="pb-n" formaction="${esc(c.action ?? "")}"${c.name ? ` name="${c.name}" value="${esc(c.value ?? "")}"` : ""} title="${esc(c.title)}">${inner}</button>`;
-    if (c.state === "hand")
-      return `<a class="pb-n" href="${esc(c.href ?? "")}" download="canopticon-clip-${r.id}-vertical.mp4" data-share-video data-share-text="${esc(r.post ?? r.quote ?? "")}" title="${esc(c.title)}">${networkIcon(c.id, 18)}<span data-share-label>${esc(c.label)}</span></a>`;
-    const cls = `pb-n ${c.state === "sent" ? "done" : "q"}`;
-    return c.href
-      ? `<a class="${cls}" href="${esc(c.href)}" rel="noopener" target="_blank" title="${esc(c.title)}">${inner}</a>`
-      : `<span class="${cls}" title="${esc(c.title)}">${inner}</span>`;
-  };
-  const xGo = chips.some((c) => c.id === "x" && c.state === "go");
-  const xQueued = chips.some((c) => c.id === "x" && c.state === "queued");
-  const len = length(r);
-  const over = fitsShort(r) ? 0 : verticalSeconds(r) - SHORT_LIMIT_S;
-  const line = (shape: Shape) => {
-    const mine = chips.filter((c) => c.shape === shape).map(one);
-    const file = shape === "vertical" ? r.vertical_key : r.clip_key;
-    const extra =
-      shape === "horizontal"
-        ? `${xGo ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/queue">Queue for X</button>' : ""}${xQueued ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/hold">Hold X</button>' : ""}`
-        : couldFit(r)
-          ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/vertical">Make it fit a Short</button>'
-          : !r.vertical_key && (vertical || (r.clip_key && (len === null || len <= VERTICAL_MAX_S)))
-            ? '<button type="submit" class="pb-a" formaction="/op/admin/clips/vertical">Make the vertical</button>'
-            : "";
-    if (!file && !mine.length && !extra) return "";
-    const note =
-      shape === "vertical" && r.vertical_key && over > 0
-        ? `<span class="pb-note">Runs ${over < 60 ? `${over.toFixed(over < 10 ? 1 : 0)} seconds` : span(over)} past three minutes, so it cannot be a Short or go to Instagram.</span>`
-        : "";
-    return `<div class="pb"><span class="pb-k">${SHAPE_ICON[shape]}${shape === "vertical" ? "Vertical" : "Horizontal"}</span>${file ? shareFile(r, shape) : ""}${mine.join("")}${extra}${note}</div>`;
-  };
-  return `${line("vertical")}${line("horizontal")}`;
-}
-
 /** What "Post everywhere now" sends to each, in words. YouTube picks its own
  *  version: a Short up to three minutes, else the horizontal. */
 function everywhere(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): string {
@@ -1116,7 +1076,7 @@ export function renderClipsPosting(a: ClipsAdminArgs): string {
     : '<p class="adm-q">None since yesterday.</p>';
   // A page of its own since 2026-12-26: it had stood around the list, which
   // is now for finding a clip and seeing where it went (clips-board.ts).
-  const body = `${adminHead("Posting", "What goes out by itself, where and how often, and what the clipper is doing.")}${clipsTabs("posting")}${note}
+  const body = `${settingsBack()}${adminHead("Posting", "What goes out by itself, and what the clipper is doing.")}${note}
 ${on("social") ? autopilotCard({ ...a, stats }) : stats}
 ${editsCard(a.edits)}
 <details class="adm-card cq-fold"><summary><h2>Behind the scenes</h2></summary>
@@ -1132,7 +1092,7 @@ ${editsCard(a.edits)}
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("settings", body),
   });
 }
 
@@ -1232,16 +1192,11 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
   const all = r.public && !okSent.length && !r.x_id ? everywhere(r, a) : "";
   const strip = !r.clip_key
     ? ""
-    : `${r.public ? "" : '<p class="adm-k">Put it on the site to post it from here. You can share or save either video now.</p>'}${chipStrip(r, a)}${failed ? `<p class="cq-p bad">${esc(failed.name ?? "Buffer failed")}</p>` : ""}${
+    : `${failed ? `<p class="cq-p bad">${esc(failed.name ?? "Buffer failed")}</p>` : ""}${
         all
           ? `<div class="cc-acts"><button type="submit" class="btn sm" formaction="/op/admin/clips/shorts-now">Post everywhere now</button><span class="adm-k">Sends ${esc(all)}.</span></div>`
           : ""
-      }${(() => {
-        const rest = a.outlets?.find((o) => o.id === "tiktok")?.resting;
-        return rest && r.vertical_key && !okSent.some((b) => b.service === "tiktok")
-          ? `<p class="adm-k">Buffer's monthly allowance is used up until ${esc(dayWords(ottawaDay(new Date(rest))))}. Until then Share to TikTok hands you the vertical video and copies the caption, and you post it in TikTok.</p>`
-          : "";
-      })()}${len !== null && len > X_MAX_S ? '<p class="adm-k">X is not offered: the clip is longer than 2:20, the most it takes from an ordinary account.</p>' : ""}${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}${r.yt_views != null ? `<p class="adm-k">On YouTube: ${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, ${r.yt_comments ?? 0} comments.</p>` : ""}${statsLines(
+      }${r.x_views != null ? `<p class="adm-k">On X: ${r.x_views} views, ${r.x_reposts ?? 0} reposts, ${r.x_replies ?? 0} replies, ${r.x_likes ?? 0} likes.</p>` : ""}${r.yt_views != null ? `<p class="adm-k">On YouTube: ${r.yt_views.toLocaleString("en-CA")} views, ${r.yt_likes ?? 0} likes, ${r.yt_comments ?? 0} comments.</p>` : ""}${statsLines(
         statsOf(r.net_stats),
       )
         .map((l) => `<p class="adm-k">${esc(l)}</p>`)
@@ -1335,14 +1290,12 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
     ...okSent.map((b) => NET_NAMES[b.service ?? ""] ?? b.service ?? ""),
   ].filter((x, k, all) => x && all.indexOf(x) === k);
   const dl = r.clip_key
-    ? `<div class="cqd-go"><a href="#send" class="btn primary">Send it out</a>${
-        r.vertical_key ? shareFile(r, "vertical", "btn", "Share the vertical") : ""
-      }${shareFile(r, "horizontal", "btn", "Share the horizontal")}</div>`
+    ? `<div class="cqd-go">${shareSheet(r, a, { back, main: true })}</div>`
     : "";
   const send = rowFold(
     {
       id: "send",
-      title: "Caption and posting",
+      title: "Caption",
       about: esc(
         went.length
           ? `Sent to ${went.join(", ")}`
@@ -1356,11 +1309,10 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
 <div class="cc-acts"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm ghost" data-copy-target="cap-${r.id}">Copy</button></div>
 ${
   on("social")
-    ? `<div class="cqd-dest one"><div class="cqd-strip">${strip || '<a href="/admin/settings" class="ulink">Connect an account</a>'}</div></div>
+    ? `${strip ? `<div class="cqd-strip">${strip}</div>` : ""}
 <div class="cqd-dest"><span class="cqd-k">Substack</span><div class="cc-acts">${substackLine}</div></div>`
     : ""
 }</form></div>`,
-    !!r.public && !!r.clip_key && !went.length,
   );
   const fc = a.factChecks;
   const make = [
@@ -1440,7 +1392,7 @@ ${
       `<div class="cc-acts"><form method="post">${hid}${r.public ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/hide">Take it off the site</button>` : r.clip_key ? `<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/show">Put it on the site</button>` : ""}<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/dismiss">Dismiss</button></form></div>`,
     ),
   ];
-  const body = `${on("clips") ? '<p class="up-back"><a href="/admin/clips">Clips</a></p>' : ""}
+  const body = `${on("clips") ? '<p class="up-back"><a href="/admin/clips">Videos</a></p>' : ""}
 <div class="cqd-h"><h1>${esc(clipHeadline(r))}</h1><div class="cq-tags">${standing(r)}<span class="adm-k">${esc(facts.join(", "))}</span></div>${r.dek ? `<p class="cc-dek">${esc(r.dek)}</p>` : ""}${r.clip_key || a.story || r.story ? `<p class="cqd-links">${r.clip_key ? `<a href="/clips/${r.id}" class="ulink">The clip's page on the site</a>` : ""}${r.story ? ` <a href="/admin/clips?story=${encodeURIComponent(r.story)}" class="ulink">All your clips on ${esc(r.story)}</a>` : ""}${a.story ? ` <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">For the story: ${esc(a.story.title)}</a>` : ""}</p>` : ""}</div>${note}
 ${r.kind === "commentary" && !r.public && r.clip_key ? `<section class="adm-card"><h2>Your commentary</h2><p class="adm-q">Off the site until you put it there. Watch both versions first.</p><form method="post">${hid}<button type="submit" class="btn primary" formaction="/op/admin/clips/show">Put it on the site</button></form></section>` : ""}
 ${videos}

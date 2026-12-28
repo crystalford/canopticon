@@ -148,7 +148,7 @@ describe("the page", () => {
   it("says what could not be read, and never calls it nothing", () => {
     const html = look(data([{ ...piece, site: null }], { clips: false, counted: false }));
     expect(html).toContain(
-      "Your clips could not be read just now. Views on the site could not be read just now.",
+      "Your videos could not be read just now. Views on the site could not be read just now.",
     );
     expect(html).not.toContain("Not opened yet");
   });

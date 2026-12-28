@@ -9,6 +9,20 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Clips became Videos, with Share on every row** (2026-12-27, the author:
+  "clips could be called videos instead", since long ones are made too, and, of a
+  mock without it, "what about the sharing to socials?"; `site/pages/clips-board.ts`,
+  `share-sheet.ts`, `clips/board.ts`, `tests/clips-board.test.ts`). The address is
+  still `/admin/clips`. On the seeded copy the page had 410 buttons and links and
+  the first clip stood at the bottom of a phone's screen. Now it is a search,
+  **Filters**, three buttons (Clips, up to three minutes; Long videos; Not posted)
+  and the list. A row says where the video is out, as logos, with its views in
+  all. **Share** opens one sheet: the video by the phone's own share menu, tall or
+  wide, then every place it can go, with its views where it went and Post where it
+  has not. A video's own page has the same button in place of its strip of
+  networks. Filters holds what stood on the page: the order, the source, where it
+  went (`at=tiktok`, `at=-tiktok`), the score, waiting to be cut, the days, list or
+  pictures. `kind=made` is what he made in the Studio.
 - **A vertical video has no words above 280 pixels (27 December 2026).** The
   author, with a screenshot of the G20 montage on TikTok: "the text at the top
   seems to collide with TikTok's search". On his phone the search box reaches

@@ -69,12 +69,16 @@ export const SORT_BY: Array<{ name: string; ways: [Sort, Sort] }> = [
 export const LENGTHS = {
   "": "Any length",
   short: "Up to 3 minutes",
+  over: "Over 3 minutes",
   medium: "3 to 10 minutes",
   long: "Over 10 minutes",
 } as const;
 export type Length = keyof typeof LENGTHS;
 export const WHENS = { "": "Any day", "7": "Last 7 days", "30": "Last 30 days" } as const;
 export type When = keyof typeof WHENS;
+
+/** The kinds he makes himself in the Studio; the rest are cut from a recording. */
+export const MADE = ["commentary", "package", "essay", "montage", "practice"];
 
 /** Where a clip stands. Waiting ones are listed apart: they have no video. */
 export const STAGES = {
@@ -141,7 +145,12 @@ export function readQuery(get: (k: string) => string | undefined, view = "list")
   const sort = get("sort") ?? "";
   const len = get("len") ?? "";
   const when = get("when") ?? "";
-  const on = places(get("on"));
+  // "tiktok" is posted there and "-tiktok" is not yet: the one choice in Filters.
+  const at = get("at");
+  const picked = (at ?? "").split(",");
+  const on = at === undefined ? places(get("on")) : PLACES.filter((p) => picked.includes(p));
+  const off =
+    at === undefined ? places(get("off")) : PLACES.filter((p) => picked.includes(`-${p}`));
   const v = get("view") ?? view;
   const stage = get("stage") ?? "";
   const tall = get("tall") ?? "";
@@ -164,7 +173,7 @@ export function readQuery(get: (k: string) => string | undefined, view = "list")
     day: day("day"),
     to: day("to"),
     on,
-    off: places(get("off")).filter((p) => !on.includes(p)),
+    off: off.filter((p) => !on.includes(p)),
     nowhere: get("nowhere") === "1",
     good: get("good") === "1",
     talk: get("talk") === "1",
@@ -231,24 +240,12 @@ export const EVERYTHING: Partial<BoardQuery> = {
   talk: false,
   read: false,
 };
-/** The ones kept in the Filters panel, for the number on its button. */
-export const PANEL = ["stage", "story", "kind", "tall", "min", "max", "since", "until"] as const;
-
 /** Whether anything is narrowing the list. The strip's own days do not. */
 export const narrowed = (q: BoardQuery): boolean =>
   (Object.keys(EVERYTHING) as Array<keyof BoardQuery>).some((k) => {
     const v = q[k];
     return k !== "to" && (Array.isArray(v) ? v.length > 0 : v !== "" && v !== null && v !== false);
   });
-
-/** A logo pressed once shows the clips posted there, twice the ones that were
- *  not, and a third time everything again. */
-export function press(q: BoardQuery, p: Place): Partial<BoardQuery> {
-  const rest = (l: Place[]) => l.filter((x) => x !== p);
-  if (q.on.includes(p)) return { on: rest(q.on), off: [...q.off, p] };
-  if (q.off.includes(p)) return { off: rest(q.off) };
-  return { on: [...q.on, p] };
-}
 
 // ---- where a clip has gone ----------------------------------------------------------
 
@@ -416,7 +413,8 @@ function passes(x: Item, q: BoardQuery, but?: Part): boolean {
   if (q.stage === "site" || q.stage === "off" || q.stage === "failed")
     if (x.stage !== q.stage) return false;
   if (but !== "story" && q.story && x.story !== q.story) return false;
-  if (but !== "kind" && q.kind && x.kind !== q.kind) return false;
+  if (but !== "kind" && q.kind)
+    if (q.kind === "made" ? !MADE.includes(x.kind) : x.kind !== q.kind) return false;
   if (q.tall && x.tall !== q.tall) return false;
   if (q.min !== null && x.score < q.min) return false;
   if (q.max !== null && x.score > q.max) return false;
@@ -433,7 +431,7 @@ function passes(x: Item, q: BoardQuery, but?: Part): boolean {
   if (q.off.some((p) => p !== but && (x.out.has(p) || !suits(x, p)))) return false;
   if (but !== "len" && q.len) {
     const is = x.seconds <= 180 ? "short" : x.seconds <= 600 ? "medium" : "long";
-    if (is !== q.len) return false;
+    if (q.len === "over" ? is === "short" : is !== q.len) return false;
   }
   return true;
 }

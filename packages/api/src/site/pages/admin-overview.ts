@@ -1,9 +1,9 @@
 // Admin's Overview (2026-12-08), made the home screen (2026-12-10, the
 // author: "bring it together… I'm gonna be using it"): the automation's state
-// in a strip, the day's best clips, what ran, what goes out next and what is
+// in a strip, what ran, what goes out next and what is
 // coming up. What needs him is on Home alone (2026-12-25).
 
-import { type ClipRow, clipHeadline, dayWords, setting } from "../../clips/data";
+import { dayWords } from "../../clips/data";
 import { countdown, daysUntil, soonEvents } from "../../clips/events";
 import { type LanePlace, slotWords } from "../../clips/queue";
 import type { ActivityItem } from "../admin-activity";
@@ -11,6 +11,7 @@ import type { Home } from "../admin-home";
 import { esc, shell } from "../layout";
 import { followUps } from "./admin";
 import { adminFrame, adminHead } from "./admin-frame";
+import { settingsBack } from "./clips-tabs";
 
 const TORONTO = "America/Toronto";
 
@@ -114,7 +115,7 @@ function strip(h: Home, waiting: number): string {
       "Autopilot",
       `<i class="hm-dot${h.autopilot ? " on" : ""}"></i>${h.autopilot ? "On" : "Paused"}`,
       h.autopilot ? "Posting 7 am to 11 pm" : "Nothing posts by itself",
-      "/admin/clips",
+      "/admin/clips/posting",
     ),
     tile(
       "Cut today",
@@ -179,19 +180,7 @@ function goingOut(h: Home, now: Date): string {
           : '<p class="adm-q">Nothing more today.</p>';
     return `<div class="hm-lane"><h3>${esc(name)}</h3>${body}</div>`;
   };
-  return `<section class="adm-card"><h2>Going out next <a href="/admin/clips" class="hm-h-a">Clips</a></h2>${lane("X", h.line?.x, Boolean(h.x))}${lane("TikTok", h.line?.shorts, h.buffer)}</section>`;
-}
-
-function bestClips(list: ClipRow[]): string {
-  if (!list.length)
-    return `<section class="adm-card"><h2>Best clips, last two days</h2><p class="adm-q">Nothing cut in the last two days. The House sits again on 25 January; press conferences and the Senate are read as they come.</p></section>`;
-  const cards = list
-    .map((r) => {
-      const score = (r.post_score ?? 0) + (r.post_timing ?? 0);
-      return `<a href="/admin/clips/${r.id}" class="hm-clip"><img src="/clips/${r.id}.jpg" alt="" width="320" height="180" loading="lazy"><span class="hm-clip-m"><span class="adm-k">${esc(setting(r).replace(/^the /, "The "))}, ${esc(dayWords(r.day))}</span><b>${esc(clipHeadline(r))}</b><span class="hm-clip-s"><span class="ap-sc">${score}</span>${r.x_id ? '<span class="adm-tag ok">X</span>' : ""}${r.buffer_sent ? '<span class="adm-tag ok">Buffer</span>' : ""}</span></span></a>`;
-    })
-    .join("");
-  return `<section class="adm-card"><h2>Best clips, last two days <a href="/admin/clips" class="hm-h-a">All cuts</a></h2><div class="hm-clips">${cards}</div></section>`;
+  return `<section class="adm-card"><h2>Going out next <a href="/admin/clips/posting" class="hm-h-a">Posting</a></h2>${lane("X", h.line?.x, Boolean(h.x))}${lane("TikTok", h.line?.shorts, h.buffer)}</section>`;
 }
 
 /** Big today (2026-12-13): the day's biggest news stories by how many outlets
@@ -292,7 +281,7 @@ export function renderOverview(a: {
     : a.flash?.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const body = `<p class="up-back"><a href="/admin">Home</a></p>${adminHead("What ran", `${esc(today)}. What needs you is on <a href="/admin" class="ulink">Home</a>.`)}${flash}${strip(a.home, a.waiting)}<div class="adm-grid"><div class="adm-col">${bigToday(a.home.big ?? [])}${bestClips(a.home.best)}${log(a.home.activity)}</div><div class="adm-col">${goingOut(a.home, now)}${comingUp(now)}${datesPassed(now)}</div></div>`;
+  const body = `${settingsBack()}${adminHead("What ran", esc(today))}${flash}${strip(a.home, a.waiting)}<div class="adm-grid"><div class="adm-col">${log(a.home.activity)}${bigToday(a.home.big ?? [])}</div><div class="adm-col">${goingOut(a.home, now)}${comingUp(now)}${datesPassed(now)}</div></div>`;
   return shell({
     title: "What ran",
     description: "Admin: what ran, and what goes out next.",
@@ -301,6 +290,6 @@ export function renderOverview(a: {
     signedIn: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("home", body),
+    body: adminFrame("settings", body),
   });
 }

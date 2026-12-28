@@ -102,7 +102,7 @@ describe("background jobs", () => {
         flash: {},
       },
     );
-    expect(html).toContain('title="Sent to TikTok"');
+    expect(html).toContain("Posted");
     expect(html).toContain('formaction="/op/admin/clips/shorts-now?to=youtube"');
     expect(html).toContain('formaction="/op/admin/clips/shorts-now?to=threads"');
     expect(html).not.toContain('formaction="/op/admin/clips/shorts-now?to=tiktok"');

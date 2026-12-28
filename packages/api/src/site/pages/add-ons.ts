@@ -7,7 +7,7 @@ import { ADD_ONS, type AddOn, type AddOnId, type AddOnKind, addOn, works } from 
 import type { Now } from "../../addons/now";
 import { esc, shell } from "../layout";
 import { type AdminPlace, adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
+import { settingsBack } from "./clips-tabs";
 
 const KINDS: Array<[AddOnKind, string, string]> = [
   ["source", "Where material comes from", "What Search, your stories and the chat look through."],
@@ -75,7 +75,7 @@ export function renderAddOns(a: {
   return page(
     "Add-ons",
     "/admin/add-ons",
-    `${adminHead("Add-ons", "Every tool in here. Switch off the ones you don't use and they leave Admin. Nothing is deleted, and you can switch them back on.")}${clipsTabs("addons")}${flash(a.flash)}${sections}`,
+    `${settingsBack()}${adminHead("Add-ons", "Every tool in here. Switch off the ones you don't use and they leave Admin. Nothing is deleted, and you can switch them back on.")}${flash(a.flash)}${sections}`,
   );
 }
 

@@ -9,7 +9,7 @@ import { esc, shell } from "../layout";
 import type { ShareModel } from "../share-data";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipConnections } from "./clips-admin";
-import { clipsTabs } from "./clips-tabs";
+import { settingsBack } from "./clips-tabs";
 import { OPEN_AT_HASH, rowFold, rowGroup, rowOf } from "./rows";
 import { type SocialArgs, networksNote, socialRow } from "./settings-social";
 import { accountRow } from "./share";
@@ -507,7 +507,7 @@ export function renderSettings(a: SettingsArgs): string {
     : a.flash.done
       ? `<div class="adm-flash">${esc(a.flash.done)}</div>`
       : "";
-  const body = `${adminHead("Accounts", "What Canopticon is connected to.")}${clipsTabs("connections")}${flash}${accountGroups(a)}<details class="rw-old"><summary>How clips reach each network</summary>${networksNote()}</details><p class="adm-k">Each key is tested when you paste it, stored encrypted and never shown again.</p><script>${OPEN_AT_HASH}</script>`;
+  const body = `${settingsBack()}${adminHead("Accounts", "What Canopticon is connected to.")}${flash}${accountGroups(a)}<details class="rw-old"><summary>How clips reach each network</summary>${networksNote()}</details><p class="adm-k">Each key is tested when you paste it, stored encrypted and never shown again.</p><script>${OPEN_AT_HASH}</script>`;
   return shell({
     title: "Accounts",
     description: "What Canopticon is connected to.",

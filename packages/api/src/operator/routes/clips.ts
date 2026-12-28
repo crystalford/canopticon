@@ -1049,7 +1049,12 @@ for (const [path, sql, msg] of [
   app.post(`/admin/clips/${path}`, async (c) => {
     const { id, body } = await idOf(c);
     if (id) await run(c.env.DB, sql, [id]);
-    return c.redirect(backTo(path === "dismiss" ? {} : body, "done", msg), 303);
+    return c.redirect(
+      String(body.from ?? "") === "list" && path !== "dismiss"
+        ? after(body, id, "done", msg)
+        : backTo(path === "dismiss" ? {} : body, "done", msg),
+      303,
+    );
   });
 }
 

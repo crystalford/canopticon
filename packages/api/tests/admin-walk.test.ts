@@ -37,8 +37,8 @@ describe("the walk through Admin", () => {
       { claude: true, apify: null, x: null, flash: {} },
     );
     const at = (t: string) => html.indexOf(t);
-    expect(at("<video")).toBeLessThan(at('href="#send"'));
-    expect(at('href="#send"')).toBeLessThan(at("Make something from it"));
+    expect(at("<video")).toBeLessThan(at('class="cb-m vsh"'));
+    expect(at('class="cb-m vsh"')).toBeLessThan(at("Make something from it"));
     expect(html).toContain('download="canopticon-clip-ab12ab12ab12ab12-vertical.mp4"');
     expect(html).toContain('download="canopticon-clip-ab12ab12ab12ab12-horizontal.mp4"');
     for (const to of [
