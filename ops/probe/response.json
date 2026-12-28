@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T05:42:14Z",
-  "run_id": "52233583325",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=703de4be077e43bf",
+  "requested_at": "2026-12-28T05:42:40Z",
+  "run_id": "52233655514",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Test: voices with him between them.\"\n}"
+  "body": "{\n  \"videos\": [\n    {\n      \"id\": \"a65d69fb966b484c\",\n      \"status\": \"done\",\n      \"turns\": 4,\n      \"parts\": 4\n    },\n    {\n      \"id\": \"76a48145b8764099\",\n      \"status\": \"done\",\n      \"turns\": 59,\n      \"parts\": 59\n    }\n  ]\n}"
 }
