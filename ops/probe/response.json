@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T09:40:11Z",
-  "run_id": "52268147007",
+  "requested_at": "2026-12-28T09:40:35Z",
+  "run_id": "52268216275",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=bf626620fdbe4257",
+  "path": "/v1/admin/videos/open",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Whey protein in hot coffee.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"recorded\": [\n    {\n      \"id\": \"835318a431054695\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"1c86b66bcf914a07\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"c24b4698212d44f8\",\n      \"kind\": \"package\",\n      \"status\": \"done\"\n    },\n    {\n      \"id\": \"7bda6759b05d432b\",\n      \"kind\": \"essay\",\n      \"status\": \"done\"\n    },\n    {\n      \"id\": \"06b13001271a4f11\",\n      \"kind\": \"package\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"6b48f6a4ecd44cd3\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"2fbaa9a32dfd4c61\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"ab123202d51144e9\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    }\n  ],\n  \"laidOut\": [\n    \"production:msg-and-ai-chips\",\n    \"production:whey-in-hot-coffee\"\n  ],\n  \"opened\": 0\n}"
 }
