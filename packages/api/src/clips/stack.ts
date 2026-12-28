@@ -1597,6 +1597,8 @@ export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; 
   if (drop) {
     keys.push(`clips/${r.out_id}.mp4`, `clips/${r.out_id}-v.mp4`, `clips/${r.out_id}.jpg`);
     await run(env.DB, "DELETE FROM clip_moments WHERE id = ?", [r.out_id]);
+    // One with turns had a recording of its own (montage.ts).
+    await run(env.DB, "DELETE FROM clip_sources WHERE id = ?", [`montage:${r.out_id}`]);
   }
   await run(env.DB, "DELETE FROM clip_commentaries WHERE id = ? AND kind = 'stack'", [id]);
   for (let i = 0; i < keys.length; i += 900) await env.FILES.delete(keys.slice(i, i + 900));
