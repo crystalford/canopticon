@@ -302,6 +302,16 @@ async function openRecorded(env: Env, id: string): Promise<Opened> {
         [c.story, c.id],
       ).catch(() => []))
         footage.push(x.id);
+    // One with no script written yet is its clip, and a place to answer it.
+    if (c && !(r.script ?? "").trim()) {
+      const made = await newStack(env, {
+        title: title || c.headline || "A video",
+        story: c.story ?? "",
+        parts: [{ kind: "clip", clip: c.id }, { kind: "you" }],
+        more: { of: id, recs: recOf(r, false, takesOf(r)[0]?.to) },
+      });
+      return { ok: true, id: made.id };
+    }
     const made = await fromScript(env, {
       title: title || c?.headline || "A video",
       script: r.script ?? "",
