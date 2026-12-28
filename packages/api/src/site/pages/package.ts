@@ -121,7 +121,7 @@ ${studioPanel(3, "video", essay ? "The video essay" : "The package", "", studioR
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("stories", body),
+    body: adminFrame("studio", body),
   });
 }
 

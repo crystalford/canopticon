@@ -2,7 +2,7 @@
 // the page in order, each with its picture, who is talking and the words on
 // screen, to change where they stand; the question it follows, the dates and
 // the music beside them; and a search of everything the site has heard, to add
-// the next one. The form that starts one sits on Make a video.
+// the next one. The form that starts one is in the Studio.
 
 import { type Job, barShare, jobView } from "../../clips/jobs";
 import type { FootageHit } from "../../clips/library";
@@ -16,7 +16,6 @@ import {
   dateOf,
   framesOf,
   outletOf,
-  planOf,
   secondsOf,
 } from "../../clips/montage-make";
 import { esc, shell } from "../layout";
@@ -32,25 +31,6 @@ const MUSIC_NAMES: Record<Music, string> = {
   calm: "Slow and calm",
   none: "No music",
 };
-
-const STANDS: Record<string, string> = {
-  rendering: "Being made now",
-  done: "Made",
-  failed: "Stopped, open it to see why",
-};
-
-/** The montages, and the form that starts one, on Make a video. */
-export function montageList(rows: MontageRow[]): string {
-  const list = rows
-    .map((r) => {
-      const p = planOf(r);
-      return `<li><a href="/admin/montages/${r.id}"><b>${esc(p.title)}</b><span>${p.shots.length ? `${some(p.shots.length, "shot")}, ${mmss(secondsOf(p))}` : "Nothing in it yet"}${STANDS[r.status] ? `. ${STANDS[r.status]}` : ""}</span></a></li>`;
-    })
-    .join("");
-  return `<section class="adm-card up" id="montage"><h2 class="sec-h">Make a montage</h2><p class="adm-k">Short turns from many people on one question, back to back, with music. Cut straight from any recording the site has.</p>
-<form method="post" action="/op/admin/montages/new" class="vm-find mt-new"><label class="vh" for="mt-ask">The question it follows</label><input id="mt-ask" name="ask" class="st-input" maxlength="60" placeholder="How many jobs?"><button type="submit" class="btn primary">Start</button></form>
-${list ? `<ul class="mt-list">${list}</ul>` : ""}</section>`;
-}
 
 const menu = (r: MontageRow, s: Shot, i: number, n: number) => {
   const act = (to: string, label: string) =>
@@ -192,7 +172,7 @@ export function renderMontage(a: {
         ? '<p class="adm-k">Nobody was heard saying those words. Try fewer of them.</p>'
         : ""
   }</section>`;
-  const head = `<header class="vm-h"><div class="vm-ht"><p class="up-back"><a href="/admin/videos">Make a video</a></p>
+  const head = `<header class="vm-h"><div class="vm-ht"><p class="up-back"><a href="/admin/studio">Studio</a></p>
 <form method="post" action="/op${here}/set" class="vm-title" data-auto><label class="vh" for="vm-t">Title</label><input id="vm-t" name="title" value="${esc(plan.title)}" maxlength="140"><noscript><button class="btn sm">Save</button></noscript></form>
 <p class="adm-k">${n ? `${mmss(secondsOf(plan))}. ${some(n, "shot")}, ${some(people.size, "person", "people")}.` : "Nothing in it yet."}</p></div>
 <div class="vm-ha">${plan.was?.length ? `<form method="post" action="/op${here}/undo"><button type="submit" class="btn ghost">Undo</button></form>` : ""}</div></header>`;
@@ -205,6 +185,6 @@ export function renderMontage(a: {
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("clips", body),
+    body: adminFrame("studio", body),
   });
 }

@@ -3506,6 +3506,58 @@ app.get("/videos/trial", async (c) => {
     ),
   });
 });
+// Answering somebody else's video (clips/answer.ts): begin from a link; give
+// the answers; look at how it stands.
+app.post("/videos/answer", async (c) => {
+  const { startAnswer } = await import("../clips/answer.ts");
+  const b = (await c.req.json().catch(() => ({}))) as { link?: string };
+  return c.json(await startAnswer(c.env, String(b.link ?? "")));
+});
+app.post("/videos/answers", async (c) => {
+  const { checkRests, putAnswers } = await import("../clips/answer.ts");
+  const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const raw = (Array.isArray(b.answers) ? b.answers : []) as Array<Record<string, unknown>>;
+  const answers = await Promise.all(
+    raw.map(async (x) => ({
+      ...x,
+      first: Number(x.first),
+      last: Number(x.last),
+      rests: await checkRests(c.env, x.rests),
+    })),
+  );
+  const r = await putAnswers(c.env, c.req.query("id") ?? "", answers, {
+    afresh: b.afresh === true,
+    ...(b.play === "all" || b.play === "answered" ? { play: b.play } : {}),
+    ...(typeof b.close === "string" ? { close: b.close } : {}),
+    ...(typeof b.point === "string" ? { point: b.point } : {}),
+  });
+  return c.json({ ...r, unread: answers.flatMap((x) => x.rests.filter((q) => q.unread)) });
+});
+app.get("/videos/answer", async (c) => {
+  const A = await import("../clips/answer.ts");
+  const S = await import("../clips/stack.ts");
+  const id = c.req.query("id") ?? "";
+  await A.settle(c.env, id);
+  const r = await S.stackById(c.env, id);
+  if (!r) return c.json({ ok: false }, 404);
+  const plan = S.planOf(r);
+  const t = await A.theirs(c.env, plan);
+  return c.json({
+    ok: true,
+    status: r.status,
+    error: r.error,
+    title: plan.title,
+    on: plan.on,
+    out: r.out_id,
+    seconds: t?.length,
+    said: t?.said.map((s, i) => `${i + 1}. ${s.t0.toFixed(1)}-${s.t1.toFixed(1)} ${s.text}`),
+    parts: plan.parts.map((p) =>
+      p.kind === "clip"
+        ? [p.from, p.to]
+        : [p.mark?.name ?? "", (p.rests ?? []).map((q) => (q.unread ? "NOT FOUND" : "found"))],
+    ),
+  });
+});
 app.post("/videos/delete", async (c) => {
   const { removeStack } = await import("../clips/stack.ts");
   return c.json(await removeStack(c.env, c.req.query("id") ?? ""));

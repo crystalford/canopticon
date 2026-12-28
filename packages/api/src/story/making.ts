@@ -221,3 +221,21 @@ export async function makingMore(env: Env): Promise<{ ideas: number; practised: 
   ]);
   return { ideas: ideas?.n ?? 0, practised: take?.at ?? null };
 }
+
+/** Videos with him in them, and montages, that are on the site: the last few. */
+export async function finishedVideos(
+  env: Env,
+): Promise<Array<{ href: string; title: string; at: string }>> {
+  if (!on("videos")) return [];
+  const rows = await all<{ id: string; headline: string | null; at: string }>(
+    env.DB,
+    `SELECT id, headline, COALESCE(cut_at, updated_at, created_at) AS at FROM clip_moments
+      WHERE kind IN ('commentary', 'package', 'essay', 'montage') AND status = 'cut' AND public = 1
+      ORDER BY at DESC LIMIT 6`,
+  ).catch(() => []);
+  return rows.map((r) => ({
+    href: `/admin/clips/${r.id}`,
+    title: r.headline || "A video",
+    at: iso(r.at),
+  }));
+}

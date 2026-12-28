@@ -26,7 +26,7 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 | Which moments are cut, scores, joined cuts, captions and the burned-in look | `docs/areas/clips-editor.md` |
 | Posting: X, Buffer, TikTok, YouTube, pace, the brake, the numbers read back | `docs/areas/clips-posting.md` |
 | Kino Casino | `docs/areas/kino.md` |
-| His own videos: commentary, packages, video essays, Practice, Productions, the films | `docs/areas/studio.md`, `docs/commentary-voice.md`, `docs/productions/` |
+| The Studio, where every video is made: answering a video, clips with him between them, montages, essays, commentary, Practice, Productions, the films | `docs/areas/studio.md`, `docs/commentary-voice.md`, `docs/productions/` |
 | Admin: Chat, Overview, Traffic, Settings, Send it out, the brand book, the upload desk | `docs/areas/admin.md` |
 | Admin as a whole: the plan agreed on 24 December 2026, step by step | `docs/admin-plan.md` |
 | The Records desk: federal grants and contributions, how the file is loaded, cards made from one record | `docs/areas/records-desk.md` |

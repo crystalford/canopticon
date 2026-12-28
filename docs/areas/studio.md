@@ -9,6 +9,39 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **One Studio, and answering somebody else's video in it** (2026-12-27, the
+  author: "I don't want just like another area … shouldn't it all be in one like
+  editor / studio kind of thing", and "everything creative … all can be done from
+  the same place"; `site/pages/studio-home.ts`, `clips/answer.ts`,
+  `site/pages/video-answer.ts`, `video-renderer/src/clip/fit.ts`,
+  `tests/answer.test.ts`). **The Studio** (`/admin/studio`) is a place of its own
+  in Admin's menu: the ways to begin, then everything begun and finished, of every
+  kind. It took in Making and the front page of Make a video, whose addresses lead
+  to it, and the list of montages. Video ideas, Shot by shot and Practice are its
+  tabs. A clip's page has one way in, "Make a video with this clip", which opens
+  the editor with the clip in it; commentary and news packages begun before still
+  open on their own screens, and nothing was deleted. **Answering a video** is a
+  way to begin in the same editor. He pastes a TikTok or YouTube link; his computer
+  fetches it (`outside.ts`), it is written down, and the whole of it is fitted to
+  both frames (`POST /clip/fit`) and kept as a clip row with status `whole`, which
+  no list shows. The plan has `on` (which video, how far it has got, what plays)
+  and each answer a `mark`: what is wrong, their words and where, and the strongest
+  reply they could make. **What code holds**: an answer names lines by number, so
+  the words and times are the transcript's and what plays is whole sentences; their
+  line and his answer move and go together (`inStep`); "Play what I answer" and
+  "Play all of it" are two orders of the same answers (`partsFor`); a recorded
+  answer is never replaced. **What is wrong stands on the stopped picture while he
+  talks** (`label`). **Checking it line by line** is a button (two Claude calls and
+  up to six lookups, about 45 cents, never run by itself) or free in a chat through
+  the private address (`answer_lines`, `start_video` with a link), where each
+  quotation is looked for on its page. **His own lines are held to the same test**
+  (`overreach`). Learnt from the first one, made by hand that day: a whale claim he
+  remembered as hers turned out to be another person's words with something real
+  behind them, so the rules say to check whose words they are and to answer the
+  distance between "could" and "will". Probes: `POST /v1/admin/videos/answer`
+  ({link}), `POST /videos/answers?id=` ({answers, close}), `GET /videos/answer?id=`.
+  **Next**: the video essay's charts and cards, and the montage's shots, as parts
+  in this editor, so that one screen makes every kind.
 - **The Montage maker** (2026-12-27, the author, after the G20 and Stellantis
   montages were made for him in a session: "what have we learned from all this
   that could make editing better, and like, to put these features in canopticon

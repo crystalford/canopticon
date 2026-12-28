@@ -61,6 +61,44 @@ body.vm-on { overflow: hidden; }
 .vm-take .st-video { max-height: 46vh; object-fit: contain; }
 .vm-take audio { width: 100%; }
 .vm-take blockquote { margin: 12px 0; padding: 0; line-height: 1.5; color: var(--ink-2); }
+/* Somebody else's video, to answer: what they said, and the lines answered. */
+.an-w > p { margin: 8px 0 14px; line-height: 1.5; }
+.an-w .vs-steps { margin: 16px 0; }
+.an-w .vs-steps .on .vs-dot { border-color: var(--cobalt); }
+.an-w .vs-steps li:not(.on):not(.done) b { color: var(--ink-2); font-weight: 550; }
+.an-st { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.an-st .st-input { display: block; width: 110px; margin: 4px 0 0; }
+.an { margin: 0 0 22px; scroll-margin: 80px; }
+.an-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.an-h .sec-h { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.an-p { display: flex; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.an-p button { min-height: 38px; padding: 0 13px; border: 0; background: var(--card); color: var(--ink-2); font: inherit; font-size: var(--t-sm); font-weight: 550; cursor: pointer; }
+.an-p button + button { border-left: 1px solid var(--rule); }
+.an-p .on { background: var(--cobalt-soft); color: var(--cobalt-ink); }
+.an-d > summary { min-height: 40px; display: flex; align-items: center; color: var(--cobalt-ink); font-weight: 550; font-size: var(--t-ui); cursor: pointer; }
+.an-l { max-width: 74ch; font-size: 17px; line-height: 1.75; }
+.an-l p { position: relative; margin: 0 0 14px; padding-left: 52px; }
+.an-t { position: absolute; left: 0; font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.an-l [data-l] { padding: 2px 3px; margin: 0 -3px; border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; cursor: pointer; }
+.an-l [data-l]:hover { background: var(--tint); }
+.an-l [data-l]:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 1px; }
+.an-l .m { background: var(--cobalt-soft); }
+.an-l [data-l][aria-pressed="true"] { background: var(--cobalt); color: #fff; }
+.an-g { display: inline-block; margin: 0 4px; padding: 0 9px; border-radius: 99px; background: var(--ink); color: var(--card); font-size: 13px; font-weight: 600; line-height: 1.7; text-decoration: none; }
+.an-bar { position: sticky; z-index: 6; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--rule-2); border-radius: 14px; background: var(--card); }
+.an-bar[hidden] { display: none; }
+.an-bar span { flex: 1 1 200px; font-size: var(--t-sm); line-height: 1.4; color: var(--ink-2); }
+.an-go { margin: 18px 0 0; padding: 18px 0 0; border-top: 1px solid var(--hair); }
+.an-h + .an-go { margin: 10px 0 0; padding: 0; border: 0; }
+.an-or { margin: 20px 0 0; padding: 16px 0 0; border-top: 1px solid var(--hair); }
+.an-go label { display: block; margin: 0 0 8px; font-size: var(--t-ui); font-weight: 650; }
+.an-mk { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.an-mk label, .an-mk span { flex: none; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.an-mk .st-input { flex: 1; min-width: 0; max-width: 340px; min-height: 40px; font-weight: 600; }
+.an-b { margin: 0 0 8px; max-width: 68ch; font-size: var(--t-ui); line-height: 1.55; color: var(--ink); }
+.an-u { display: block; margin: 3px 0 0; color: var(--brick); font-size: var(--t-sm); }
+.sth-or { margin: 16px 0 0; }
+@media (max-width: 860px) { .an-bar { bottom: calc(76px + env(safe-area-inset-bottom)); } .an-l p { padding-left: 0; } .an-t { position: static; display: block; line-height: 1.5; } }
 /* The whole script: the picture, and beside it what is said. */
 .vs-pt { margin: 4px 0 6px; max-width: 68ch; font-size: 17px; line-height: 1.45; color: var(--body); }
 .vs-w { margin: 0 0 20px; }

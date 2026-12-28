@@ -313,10 +313,11 @@ export async function lookUp(
   env: Env,
   needs: ScriptNote["needs"],
   look: Lookup,
+  most = 3,
 ): Promise<{ sources: Source[]; cents: number }> {
   let cents = 0;
   const lists = await Promise.all(
-    needs.slice(0, 3).map(async (n) => {
+    needs.slice(0, most).map(async (n) => {
       let urls: string[] = [];
       if (look.find) {
         const f = await look.find(n.search).catch(() => ({ urls: [] as string[], cents: 0 }));
@@ -647,7 +648,12 @@ export function checksOn(p: YouPart, heard: string): string[] {
     quote: r.quote,
     url: r.url,
   }));
-  const out = looseFigures(p.say, [...rests, { claim: "", quote: heard, url: "" }]).map(
+  // "Section 107" and "Bill C-39" are names, not figures.
+  const say = p.say.replace(
+    /\b(sections?|clauses?|bills?|articles?|parts?|chapters?|schedules?|subsections?)\s+(?:[A-Z]-?)?\d[\d.]*/gi,
+    "$1",
+  );
+  const out = looseFigures(say, [...rests, { claim: "", quote: heard, url: "" }]).map(
     (n) => `Nothing here gives the figure ${n}.`,
   );
   const all = plain(`${heard} ${rests.map((r) => r.quote).join(" ")}`).replace(
@@ -704,6 +710,11 @@ export async function writeScript(
   const r = await stackById(env, id);
   if (!r) return { ok: false, line: "That video is gone." };
   const plan = planOf(r);
+  // Somebody else's video is gone through line by line instead (answer.ts).
+  if (plan.on) {
+    const { checkLines } = await import("./answer");
+    return checkLines(env, id, a, stage, o);
+  }
   const before = plan.note;
   const take = a.take ?? before?.take ?? "";
   const minutes = a.minutes ?? before?.minutes ?? 0;
@@ -834,7 +845,7 @@ export async function writeLine(
     { ...WRITER, effort: "medium" },
     LINE_HOW,
     LINE_TOOL,
-    `THE POINT: ${plan.note?.point ?? plan.title}\nTONE: ${TONE_WORDS[(plan.note?.tone as Tone) ?? "edge"] ?? TONE_WORDS.edge}\n\nTHE SCRIPT\n${scriptText(plan, clips, new Set(), await heardClips(env, clips))}\n\nTHE SOURCES\n${sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join("\n\n") || "None."}\n\nTHE LINE TO REWRITE: [${p.id}] ${p.say || "(nothing written yet)"}\n\nWHAT HE ASKS FOR: ${change.trim().slice(0, 600) || "Say it another way."}`,
+    `${p.mark ? `HE IS ANSWERING: “${p.mark.quote}”\nWHAT IS WRONG WITH IT: ${p.mark.name || p.mark.kind}\n` : ""}THE POINT: ${plan.note?.point ?? plan.title}\nTONE: ${TONE_WORDS[(plan.note?.tone as Tone) ?? "edge"] ?? TONE_WORDS.edge}\n\nTHE SCRIPT\n${scriptText(plan, clips, new Set(), await heardClips(env, clips))}\n\nTHE SOURCES\n${sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join("\n\n") || "None."}\n\nTHE LINE TO REWRITE: [${p.id}] ${p.say || "(nothing written yet)"}\n\nWHAT HE ASKS FOR: ${change.trim().slice(0, 600) || "Say it another way."}`,
   );
   await spend(env, "claude-video-script", got.cents).catch(() => {});
   const say = tidy(got.input.say, 1500);
@@ -880,7 +891,7 @@ export async function queueWrite(env: Env, id: string, a: WriteArgs): Promise<vo
     env,
     "script",
     id,
-    a.change || a.web ? "Changing the script" : "Writing the script",
+    a.change || a.web ? "Changing the script" : "Writing what you say",
     { page: `/admin/videos/${id}`, args: a as Record<string, unknown> },
   );
 }

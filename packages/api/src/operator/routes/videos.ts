@@ -25,8 +25,57 @@ const say = (kind: "done" | "error", msg: string) =>
 app.post("/admin/videos/new", async (c) => {
   const b = await c.req.parseBody();
   const story = String(b.story ?? "").trim();
-  const r = story ? await startFromStory(c.env, story) : await newStack(c.env, {});
+  // From a clip's page: that clip, and a place to answer it.
+  const clip = /^[a-f0-9]{16}$/.test(String(b.clip ?? "")) ? String(b.clip) : "";
+  const r = story
+    ? await startFromStory(c.env, story)
+    : await newStack(c.env, clip ? { parts: [{ kind: "clip", clip }, { kind: "you" }] } : {});
   return c.redirect(page(r.id), 303);
+});
+
+// Somebody else's video, to answer (clips/answer.ts).
+app.post("/admin/videos/answer", async (c) => {
+  const { startAnswer } = await import("../../clips/answer");
+  const r = await startAnswer(c.env, String((await c.req.parseBody()).link ?? ""));
+  return r.ok && r.id
+    ? c.redirect(page(r.id), 303)
+    : c.redirect(`/admin/studio?${say("error", r.line)}#answer`, 303);
+});
+app.post("/admin/videos/:id{[a-f0-9]{16}}/answer", async (c) => {
+  const id = c.req.param("id");
+  const b = await c.req.parseBody();
+  const { putAnswers } = await import("../../clips/answer");
+  const r = await putAnswers(c.env, id, [{ first: Number(b.first), last: Number(b.last) }]);
+  const made = r.made[0];
+  return c.redirect(page(id, made ? `#p-${made}` : `?${say("error", r.wrong[0] ?? r.line)}`), 303);
+});
+app.post("/admin/videos/:id{[a-f0-9]{16}}/play", async (c) => {
+  const id = c.req.param("id");
+  const { setPlay } = await import("../../clips/answer");
+  await setPlay(c.env, id, (await c.req.parseBody()).play === "all" ? "all" : "answered");
+  return c.redirect(page(id), 303);
+});
+/** "4:05", "1:02:03" or "245" as seconds. */
+const clock = (v: unknown) =>
+  String(v ?? "")
+    .trim()
+    .split(":")
+    .reduce((n, x) => n * 60 + Number(x || Number.NaN), 0);
+app.post("/admin/videos/:id{[a-f0-9]{16}}/stretch", async (c) => {
+  const id = c.req.param("id");
+  const b = await c.req.parseBody();
+  const { chooseStretch } = await import("../../clips/answer");
+  const ok = await chooseStretch(c.env, id, clock(b.from), clock(b.to));
+  return c.redirect(
+    page(id, ok ? "" : `?${say("error", "Give a start and an end, 20 minutes apart at most.")}`),
+    303,
+  );
+});
+app.post("/admin/videos/:id{[a-f0-9]{16}}/again", async (c) => {
+  const id = c.req.param("id");
+  const { tryAgain } = await import("../../clips/answer");
+  const r = await tryAgain(c.env, id);
+  return c.redirect(page(id, r.ok ? "" : `?${say("error", r.line)}`), 303);
 });
 
 /** What he asked the writer for, from a form. */
@@ -56,12 +105,12 @@ app.post("/admin/videos/write", async (c) => {
   });
   return r.id
     ? c.redirect(page(r.id), 303)
-    : c.redirect(`/admin/videos?${say("error", r.line)}`, 303);
+    : c.redirect(`/admin/studio?${say("error", r.line)}`, 303);
 });
 app.post("/admin/videos/:id{[a-f0-9]{16}}/write", async (c) => {
   const id = c.req.param("id");
   if (!(await stackById(c.env, id)))
-    return c.redirect(`/admin/videos?${say("error", "No such video.")}`, 303);
+    return c.redirect(`/admin/studio?${say("error", "No such video.")}`, 303);
   await queueWrite(c.env, id, asked(await c.req.parseBody()));
   return c.redirect(page(id), 303);
 });
@@ -87,7 +136,7 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/title", async (c) => {
 app.post("/admin/videos/:id{[a-f0-9]{16}}/part", async (c) => {
   const id = c.req.param("id");
   const r = await stackById(c.env, id);
-  if (!r) return c.redirect(`/admin/videos?${say("error", "No such video.")}`, 303);
+  if (!r) return c.redirect(`/admin/studio?${say("error", "No such video.")}`, 303);
   const b = await c.req.parseBody();
   const act = String(b.act ?? "");
   const part = String(b.part ?? "");
@@ -98,6 +147,7 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/part", async (c) => {
   const to = num(b.to);
   const after = changeParts(before, act, part, {
     ...(typeof b.say === "string" ? { say: b.say } : {}),
+    ...(typeof b.mark === "string" ? { mark: b.mark } : {}),
     ...(LOOKS.includes(b.look as Look) ? { look: b.look as Look } : {}),
     ...(typeof b.clip === "string" ? { clip: b.clip } : {}),
     ...(from !== undefined ? { from } : {}),
@@ -134,7 +184,7 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/take", async (c) => {
 app.post("/admin/videos/:id{[a-f0-9]{16}}/make", async (c) => {
   const id = c.req.param("id");
   const r = await stackById(c.env, id);
-  if (!r) return c.redirect(`/admin/videos?${say("error", "No such video.")}`, 303);
+  if (!r) return c.redirect(`/admin/studio?${say("error", "No such video.")}`, 303);
   await enqueue(c.env, "commentary", id, "Making the video", { page: page(id) });
   return c.redirect(
     page(id, `?${say("done", "Making it now, a few minutes. You can leave this page.")}#video`),
@@ -146,7 +196,7 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/delete", async (c) => {
   const id = c.req.param("id");
   const r = await removeStack(c.env, id);
   return r.ok
-    ? c.redirect(`/admin/videos?${say("done", r.line)}`, 303)
+    ? c.redirect(`/admin/studio?${say("done", r.line)}`, 303)
     : c.redirect(page(id, `?${say("error", r.line)}`), 303);
 });
 
@@ -166,7 +216,7 @@ app.post("/admin/videos/desk/:act{on|off}", async (c) => {
   const { dropDeskToken, newDeskToken } = await import("../../clips/stack-mcp");
   if (c.req.param("act") === "on") await newDeskToken(c.env);
   else await dropDeskToken(c.env);
-  return c.redirect("/admin/videos#claude", 303);
+  return c.redirect("/admin/studio#claude", 303);
 });
 
 export default app;

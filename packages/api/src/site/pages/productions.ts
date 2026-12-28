@@ -31,7 +31,7 @@ const page = (title: string, path: string, body: string) =>
     noindex: true,
     app: true,
     mainClass: "adm-page",
-    body: adminFrame("stories", body),
+    body: adminFrame("studio", body),
   });
 
 export function renderProductions(

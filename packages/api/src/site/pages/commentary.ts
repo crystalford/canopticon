@@ -236,41 +236,26 @@ ${lines ? `<ol class="rd-lines">${lines}</ol>` : "<p>No lines yet.</p>"}
   });
 }
 
-/** The commentary list on a clip's Admin page. */
+/** What has been made over a clip, and the one way to begin: the Studio's
+ *  editor with this clip in it (2026-12-27; commentary and news packages had a
+ *  screen each, and those begun there still open there). */
 export function commentaryRows(c: ClipRow, list: CommentaryRow[]): string[] {
   if (!c.clip_key || c.kind === "commentary" || c.kind === "package" || c.kind === "essay")
     return [];
-  const begun = (pkg: boolean) => {
-    const mine = list.filter((r) => (r.kind === "package") === pkg);
-    const rows = mine
-      .map(
-        (r) =>
-          `<li><a href="/admin/clips/${c.id}/${pkg ? "package" : "record"}/${r.id}" class="ulink">${esc(STATUS[r.status] ?? r.status)}</a>${r.out_id ? ` · <a href="/admin/clips/${r.out_id}" class="ulink">the video</a>` : ""} <span class="adm-k">${esc(dayWords((r.updated_at ?? r.created_at).slice(0, 10)))}</span></li>`,
-      )
-      .join("");
-    return { n: mine.length, html: rows ? `<ul class="cm-begun">${rows}</ul>` : "" };
-  };
-  const talk = begun(false);
-  const pkg = begun(true);
-  const about = (what: string, n: number) => (n ? `${what}. ${n} begun` : what);
-  const go = (to: string, label: string) =>
-    `<form method="post" action="/op/admin/clips/${to}/new"><input type="hidden" name="id" value="${c.id}"><button type="submit" class="btn primary">${label}</button></form>`;
+  const rows = list
+    .map(
+      (r) =>
+        `<li><a href="/admin/clips/${c.id}/${r.kind === "package" ? "package" : "record"}/${r.id}" class="ulink">${r.kind === "package" ? "News package" : "Commentary"}: ${esc((STATUS[r.status] ?? r.status).toLowerCase())}</a>${r.out_id ? ` · <a href="/admin/clips/${r.out_id}" class="ulink">the video</a>` : ""} <span class="adm-k">${esc(dayWords((r.updated_at ?? r.created_at).slice(0, 10)))}</span></li>`,
+    )
+    .join("");
   return [
     rowFold(
       {
         id: "talk",
-        title: "Record commentary",
-        about: about("Your voice between parts of the clip", talk.n),
+        title: "Make a video with this clip",
+        about: `You answer it, on camera or by voice${list.length ? `. ${list.length} begun` : ""}`,
       },
-      `${talk.html}<p class="cl-p">Claude writes your lines first. Then read them all to your own camera and upload the file, record them as voice only, or talk as the clip plays and stops.</p>${go("commentary", "Record commentary")}`,
-    ),
-    rowFold(
-      {
-        id: "package",
-        title: "Make a news package",
-        about: about("You on camera, with footage of the story", pkg.n),
-      },
-      `${pkg.html}<p class="cl-p">You read a short script to camera. Your face opens and closes it, and in between your voice runs over footage of the story, receipt cards from the story file and a soundbite or two. Claude writes the script first; you can change it.</p>${go("package", "Make a news package")}`,
+      `${rows ? `<ul class="cm-begun">${rows}</ul>` : ""}<p class="cl-p">It opens in the Studio with this clip in it. Write your lines or have Claude write them, add more clips, then record.</p><form method="post" action="/op/admin/videos/new"><input type="hidden" name="clip" value="${c.id}"><button type="submit" class="btn primary">Open it in the Studio</button></form>`,
     ),
   ];
 }

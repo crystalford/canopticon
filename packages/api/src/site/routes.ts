@@ -256,26 +256,41 @@ app.get("/video-make.js", async () => {
     headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" },
   });
 });
-app.get("/admin/videos", async (c) => {
-  if (!signedIn(c)) return html(signIn("/admin/videos"), { status: 401 });
-  const { stacks, storiesToMake } = await import("../clips/stack");
-  const { renderVideos } = await import("./pages/video-make");
+// The Studio (2026-12-27): Making and Make a video in one page.
+app.get("/admin/studio", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/studio"), { status: 401 });
+  const { finishedVideos, making, makingMore } = await import("../story/making");
+  const { storiesToMake } = await import("../clips/stack");
+  const { deskAddress } = await import("../clips/stack-mcp");
+  const { renderStudio } = await import("./pages/studio-home");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const [list, finished, stories, desk, more] = await Promise.all([
+    making(c.env, userId),
+    finishedVideos(c.env),
+    storiesToMake(c.env),
+    deskAddress(c.env),
+    makingMore(c.env),
+  ]);
   return html(
-    renderVideos({
-      rows: await stacks(c.env),
-      montages: await (await import("../clips/montage-make")).montages(c.env),
-      stories: await storiesToMake(c.env),
-      desk: await (await import("../clips/stack-mcp")).deskAddress(c.env),
+    renderStudio({
+      list,
+      finished,
+      stories,
+      desk,
+      ...more,
+      begin: c.req.query("begin"),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
 });
+for (const was of ["/admin/videos", "/admin/making"])
+  app.get(was, (c) => c.redirect(`/admin/studio${new URL(c.req.url).search}`, 302));
 // The Montage maker (clips/montage-make.ts).
 app.get("/admin/montages/:id{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const M = await import("../clips/montage-make");
   const r = await M.montageById(c.env, c.req.param("id"));
-  if (!r) return c.redirect("/admin/videos?error=No%20such%20montage.", 302);
+  if (!r) return c.redirect("/admin/studio?error=No%20such%20montage.", 302);
   const plan = M.planOf(r);
   const q = (c.req.query("q") ?? "").trim().slice(0, 80);
   const { searchFootage } = await import("../clips/library");
@@ -307,8 +322,10 @@ app.get("/admin/montages/:id{[a-f0-9]{16}}/:shot{s[a-z0-9]+}.jpg", async (c) => 
 app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const S = await import("../clips/stack");
+  const A = await import("../clips/answer");
+  await A.settle(c.env, c.req.param("id")).catch(() => null);
   const r = await S.stackById(c.env, c.req.param("id"));
-  if (!r) return c.redirect("/admin/videos?error=No%20such%20video.", 302);
+  if (!r) return c.redirect("/admin/studio?error=No%20such%20video.", 302);
   const V = await import("./pages/video-make");
   const plan = S.planOf(r);
   const q = (c.req.query("q") ?? "").trim().slice(0, 80);
@@ -339,6 +356,13 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
       ),
       heard: await S.heardAll(c.env, r),
       job: jobFor(await jobsNow(c.env), r.id) ?? null,
+      ...(plan.on
+        ? {
+            theirs: await A.theirs(c.env, plan),
+            seen: plan.on.state === "waiting" ? await A.downloader(c.env) : null,
+            claude: !!(await (await import("../clips/stack-mcp")).deskAddress(c.env)),
+          }
+        : {}),
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );
@@ -348,7 +372,7 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}/watch", async (c) => {
   const S = await import("../clips/stack");
   const r = await S.stackById(c.env, c.req.param("id"));
   const plan = r ? S.planOf(r) : null;
-  if (!r || !plan?.parts.some((p) => p.kind === "clip")) return c.redirect("/admin/videos", 302);
+  if (!r || !plan?.parts.some((p) => p.kind === "clip")) return c.redirect("/admin/studio", 302);
   const { renderWatch } = await import("./pages/video-make");
   return html(renderWatch({ r, clips: await S.clipsIn(c.env, plan) }));
 });
@@ -356,7 +380,7 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}/record", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const S = await import("../clips/stack");
   const r = await S.stackById(c.env, c.req.param("id"));
-  if (!r) return c.redirect("/admin/videos?error=No%20such%20video.", 302);
+  if (!r) return c.redirect("/admin/studio?error=No%20such%20video.", 302);
   const plan = S.planOf(r);
   if (!S.youParts(plan).length) return c.redirect(`/admin/videos/${r.id}`, 302);
   const { renderRecord } = await import("./pages/video-make");
@@ -2758,22 +2782,6 @@ app.get("/admin/productions/:slug{[a-z0-9-]+}", async (c) => {
       shots,
       pictures,
       busy,
-      flash: { error: c.req.query("error"), done: c.req.query("done") },
-    }),
-  );
-});
-
-// What he has begun and not finished (2026-12-25, story/making.ts).
-app.get("/admin/making", async (c) => {
-  if (!signedIn(c)) return html(signIn("/admin/making"), { status: 401 });
-  const { making, makingMore } = await import("../story/making");
-  const { renderMaking } = await import("./pages/making");
-  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  const [list, more] = await Promise.all([making(c.env, userId), makingMore(c.env)]);
-  return html(
-    renderMaking({
-      list,
-      ...more,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
   );

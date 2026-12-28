@@ -6,7 +6,7 @@ The full version he read is the Claude Doc "Canopticon Admin: the full plan". Th
 
 **The shape: Find, Story, Make, Send.** You find something, follow it as a story, make something from it, and send it out. The story is the centre.
 
-**Five places:** Home (the chat, what needs him, the stories he is on), Stories, Search, Published, Settings.
+**Five places:** Home (the chat, what needs him, the stories he is on), Stories, Search, Published, Settings. Clips was added on 26 December and Studio on 27 December 2026, both his asks.
 
 **Every tool is an add-on he can switch on or off, of one of three kinds.** Sources, where material comes from: federal grants, Hansard, recordings, web research, uploads, events. Makers, what can be made: pieces, clips, videos, commentary, record cards, practice. Outlets, where it goes: the site, social accounts, the weekly email. A new idea has to be one of the three. Off hides a tool everywhere and deletes nothing.
 

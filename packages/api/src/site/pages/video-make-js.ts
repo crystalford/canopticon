@@ -31,6 +31,16 @@ document.querySelectorAll(".mt-f").forEach(f=>{const row=f.closest(".mt-r"),q=n=
   f.addEventListener("input",()=>{const big=q("big"),names=[...f.querySelectorAll("[name^=name]")].map(x=>x.value.trim()).filter(Boolean);
     row.querySelector("[data-names]").textContent=big?big.value:names.join(", then ")||"No name yet";
     row.querySelector("[data-said]").textContent=big?q("small").value:q("words").value.split("\\n").join(" ")})});
+/* What they said: press a line, and another to take in all between. */
+document.querySelectorAll("[data-lines]").forEach(box=>{
+  const b=[...box.querySelectorAll("[data-l]")],bar=document.querySelector("[data-pick]"),q=n=>bar.querySelector(n);let a=-1,z=-1;
+  const show=()=>{b.forEach((x,i)=>x.setAttribute("aria-pressed",a>=0&&i>=a&&i<=z));bar.hidden=a<0;if(a<0)return;
+    q("[name=first]").value=a+1;q("[name=last]").value=z+1;const t=b.slice(a,z+1).map(x=>x.textContent).join(" ");q("[data-picked]").textContent=t.length>120?t.slice(0,70).replace(/\\S*$/,"")+"\\u2026 "+t.slice(-40).replace(/^\\S*\\s/,""):t};
+  b.forEach((x,i)=>{x.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();x.click()}};x.onclick=()=>{if(a<0||a!==z){a=z=i}else if(i===a){a=z=-1}else{z=Math.max(a,i);a=Math.min(a,i)}show()}});
+  q("[data-drop]").onclick=()=>{a=z=-1;show()};
+});
+/* Their video on its way: the page looks again. */
+if(document.querySelector("[data-wait]"))setInterval(()=>{if(!document.hidden)location.reload()},12000);
 /* One menu open at a time. */
 const menus=[...document.querySelectorAll(".vs-m")];
 document.addEventListener("click",e=>menus.forEach(m=>{if(m.open&&!m.contains(e.target))m.open=false}));

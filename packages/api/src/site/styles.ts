@@ -305,6 +305,8 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 /* Admin wears its own header: the mark and the theme, no public menu. */
 body:has(.adm) .hd-in > .nav, body:has(.adm) .hd-search, body:has(.adm) .hd .admin, body:has(.adm) footer.ft { display: none; }
 body:has(.adm) .theme-t { margin-left: auto; }
+.hd-gear { display: none; }
+@media (max-width: 860px) { body:has(.adm) .hd-gear { display: inline-grid; place-items: center; width: 34px; height: 34px; margin: 0 -10px 0 auto; border: 1px solid var(--hair); border-radius: 10px; background: var(--card); color: var(--muted); } body:has(.adm) .hd-gear + .theme-t { margin-left: 0; } }
 body:has(.adm) .hd .hd-in { max-width: none; min-height: 60px; padding: 8px 20px; border-bottom: 1px solid var(--hair); }
 @media (min-width: 861px) { body:not(.app) .adm-nav { position: sticky; top: 61px; height: calc(100vh - 61px); box-sizing: border-box; overflow-y: auto; } }
 @media (max-width: 860px) { body:has(.adm) .hd .hd-in { min-height: 52px; padding: 6px 16px; } .adm-body .tbl { display: block; overflow-x: auto; } .adm-body code { overflow-wrap: anywhere; } }
