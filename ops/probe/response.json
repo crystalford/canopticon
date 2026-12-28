@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T05:13:49Z",
-  "run_id": "52229859245",
-  "method": "POST",
-  "path": "/v1/admin/videos/stand-in?id=703de4be077e43bf&rec=3fb324f8a0904280",
+  "requested_at": "2026-12-28T05:15:50Z",
+  "run_id": "52230135461",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=703de4be077e43bf",
   "status": 200,
-  "body": "{\n  \"ok\": true\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"0f487979e8984033\",\n  \"parts\": [\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"turn\",\n    \"turn\",\n    \"turn\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0\n  ],\n  \"drawn\": 5,\n  \"pictures\": 3,\n  \"undos\": 1,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"running\",\n      \"stage\": \"Putting the video together\",\n      \"pct\": 90,\n      \"line\": null,\n      \"started_at\": \"2026-12-28 05:14:02\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"sd9552556\",\n      \"line\": \"Jumps from 9 November 2026 to 2 May 2022. A date card would carry it.\"\n    }\n  ]\n}"
 }
