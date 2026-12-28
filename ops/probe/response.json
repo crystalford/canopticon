@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T11:40:33Z",
-  "run_id": "52287314825",
+  "requested_at": "2026-12-28T11:41:01Z",
+  "run_id": "52287420742",
   "method": "POST",
-  "path": "/v1/admin/clips/rehear?source=yt:pLyUmtXYYYs&from=728&to=748",
+  "path": "/v1/admin/clips/rehear?source=cpac:5801df01-6980-4eac-b3fb-7e8b90a0da83&from=421&to=441",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 20 s again: 7 lines replaced 6.\",\n  \"cues\": [\n    {\n      \"t\": 729.7,\n      \"end\": 731.1,\n      \"text\": \"I'd have to check that out.\"\n    },\n    {\n      \"t\": 731.24,\n      \"end\": 734.02,\n      \"text\": \"Mr. President, you just came from your bilateral with President\"\n    },\n    {\n      \"t\": 734.02,\n      \"end\": 737.74,\n      \"text\": \"Erdogan. Has Turkey agreed to accept Cuban leaders in exile?\"\n    },\n    {\n      \"t\": 738.02,\n      \"end\": 741.12,\n      \"text\": \"Well, what they want is they want, you know, they want the F\"\n    },\n    {\n      \"t\": 741.12,\n      \"end\": 745.18,\n      \"text\": \"-35 plane. And they've agreed to do what is necessary to get\"\n    },\n    {\n      \"t\": 745.18,\n      \"end\": 746.58,\n      \"text\": \"that, which is the S -400.\"\n    },\n    {\n      \"t\": 746.58,\n      \"end\": 747.58,\n      \"text\": \"You know all about it.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 20 s again: 5 lines replaced 6.\",\n  \"cues\": [\n    {\n      \"t\": 421,\n      \"end\": 424.86,\n      \"text\": \"enjoyed by citizens of democratic countries, including Canada.\"\n    },\n    {\n      \"t\": 425.12,\n      \"end\": 428.8,\n      \"text\": \"We are not asking Canada to impose a government on Cuba.\"\n    },\n    {\n      \"t\": 429.14,\n      \"end\": 433.36,\n      \"text\": \"We are asking Canada to support the Cuban people's right to choose\"\n    },\n    {\n      \"t\": 433.36,\n      \"end\": 437.68,\n      \"text\": \"their own government. We are not asking for confrontation for\"\n    },\n    {\n      \"t\": 437.68,\n      \"end\": 440.98,\n      \"text\": \"the sake of confrontation. We are asking for a...\"\n    }\n  ]\n}"
 }
