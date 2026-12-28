@@ -224,7 +224,17 @@ export async function keepMontage(
   env: Env,
   id: string,
   meta: MontageMeta,
-  o: { sources: MontageSource[]; bytes: number; onSite: boolean },
+  o: {
+    sources: MontageSource[];
+    bytes: number;
+    onSite: boolean;
+    /** Made in the Studio with him in it (stack.ts). */
+    kind?: "montage" | "essay";
+    /** No tall version could be made. */
+    wideOnly?: boolean;
+    /** Made again: the words he has written on its own page since stay. */
+    keepWords?: boolean;
+  },
 ): Promise<void> {
   const speakers = [
     ...new Set(
@@ -242,10 +252,15 @@ export async function keepMontage(
     env.DB,
     `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, text, quote, score, status, public, kind,
        clip_key, clip_bytes, clip_start, clip_end, vertical_key, vertical_s, headline, dek, background, post, turns, segments, story, cut_at, updated_at)
-     VALUES (?, ?, ?, 0, ?, ?, ?, NULL, 0, 'cut', ?, 'montage', ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-     ON CONFLICT(id) DO UPDATE SET day = excluded.day, end_s = excluded.end_s, speaker = excluded.speaker, text = excluded.text,
+     VALUES (?, ?, ?, 0, ?, ?, ?, NULL, 0, 'cut', ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+     ON CONFLICT(id) DO UPDATE SET source_id = excluded.source_id, kind = excluded.kind, clip_key = excluded.clip_key,
+       vertical_key = excluded.vertical_key, status = 'cut', day = excluded.day, end_s = excluded.end_s, speaker = excluded.speaker, text = excluded.text,
        clip_bytes = excluded.clip_bytes, clip_end = excluded.clip_end, vertical_s = excluded.vertical_s, headline = excluded.headline,
-       dek = excluded.dek, background = excluded.background, post = excluded.post, turns = excluded.turns, segments = excluded.segments,
+       ${
+         o.keepWords
+           ? "dek = COALESCE(excluded.dek, clip_moments.dek), background = COALESCE(excluded.background, clip_moments.background), post = COALESCE(clip_moments.post, excluded.post)"
+           : "dek = excluded.dek, background = excluded.background, post = excluded.post"
+       }, turns = excluded.turns, segments = excluded.segments,
        story = excluded.story, updated_at = CURRENT_TIMESTAMP`,
     [
       id,
@@ -255,11 +270,12 @@ export async function keepMontage(
       speakers.slice(0, 1000),
       words,
       o.onSite ? 1 : 0,
+      o.kind ?? "montage",
       fileKey(id, "wide"),
       o.bytes,
       meta.seconds,
-      fileKey(id, "tall"),
-      meta.seconds,
+      o.wideOnly ? null : fileKey(id, "tall"),
+      o.wideOnly ? null : meta.seconds,
       meta.headline,
       meta.dek || null,
       meta.background || null,

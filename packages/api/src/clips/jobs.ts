@@ -363,12 +363,6 @@ async function runOne(
       const { writer } = JSON.parse(j.args ?? "{}") as { writer?: "sonnet" | "opus" };
       return makeRecord(env, id, stage, { writer });
     }
-    case "montage": {
-      // Drawn a shot at a time, over as many runs as it takes.
-      const { makeMontage } = await import("./montage-make");
-      const m = await makeMontage(env, id, stage, f);
-      return { ok: m.ok, line: m.line, ...(m.more ? { more: true } : {}) };
-    }
     case "answer": {
       const { prepare } = await import("./answer");
       return prepare(env, id, stage, f);
@@ -452,10 +446,13 @@ async function runOne(
       const { makePictures } = await import("../productions/productions");
       return makePictures(env, id, a);
     }
+    // "montage" is a video with turns in it: drawn over as many runs as it
+    // takes, so it waits behind shorter work.
+    case "montage":
     case "commentary":
     case "practice": {
-      const r = await renderCommentary(env, id, f);
-      return { ok: r.ok, line: r.line };
+      const r = await renderCommentary(env, id, f, stage);
+      return { ok: r.ok, line: r.line, ...(r.more ? { more: true } : {}) };
     }
     case "kino": {
       // Kino Casino (kino.ts): one part of a stream heard; the last part

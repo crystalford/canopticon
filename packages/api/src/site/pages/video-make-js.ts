@@ -25,8 +25,8 @@ const lineBoxes=[...document.querySelectorAll("textarea[data-grow]")];
 const grow=x=>{x.style.height="auto";x.style.height=x.scrollHeight+2+"px"};
 lineBoxes.forEach(x=>{x.addEventListener("input",()=>{grow(x);const p=rowOf(x);if(p)p.say=x.value})});
 const growAll=()=>lineBoxes.forEach(grow);growAll();if(document.fonts)document.fonts.ready.then(growAll);window.addEventListener("resize",growAll);
-/* A montage's line keeps up with what is typed under it. */
-document.querySelectorAll(".mt-f").forEach(f=>{const row=f.closest(".mt-r"),q=n=>f.querySelector("[name="+n+"]");
+/* A turn's line keeps up with what is typed under it. */
+document.querySelectorAll(".mt-f").forEach(f=>{const row=f.closest("[data-row]"),q=n=>f.querySelector("[name="+n+"]");
   f.closest("details").addEventListener("toggle",growAll);
   f.addEventListener("input",()=>{const big=q("big"),names=[...f.querySelectorAll("[name^=name]")].map(x=>x.value.trim()).filter(Boolean);
     row.querySelector("[data-names]").textContent=big?big.value:names.join(", then ")||"No name yet";
@@ -92,15 +92,15 @@ if(all){
     if(!p){where.textContent="That is the end.";line.hidden=true;i=seq.length;state(false);return}
     state(true);
     if(rows[i]&&!all.classList.contains("full")&&matchMedia("(min-width:1000px)").matches)rows[i].scrollIntoView({block:"nearest"});
-    where.textContent=(i+1)+" of "+seq.length+(p.kind==="clip"?". "+p.name:p.src?". You":". You, not recorded yet");
+    where.textContent=(i+1)+" of "+seq.length+(p.name?". "+p.name:p.kind==="clip"?"":p.src?". You":". You, not recorded yet");
     line.hidden=p.kind==="clip"||!p.say;line.textContent=p.say||"";
     all.classList.toggle("talk",p.kind==="you");all.classList.toggle("alone",p.kind==="you"&&!!p.full);
     if(p.kind==="clip"){on=clip;end=p.to;load(clip,p.src,p.from);return}
     const face=p.src&&!p.sound&&!p.card;shown.hidden=!p.card;if(p.card)shown.innerHTML=p.card;me.hidden=!face;card.hidden=!!face||!!p.card;
     card.textContent=p.say||(p.src?"Your voice":"You will just talk here.");
     if(p.src){on=me;end=p.to;load(me,p.src,p.from);return}
-    if(voice&&aloud.checked&&p.say){const u=new SpeechSynthesisUtterance(p.say);u.lang="en-CA";u.onend=u.onerror=()=>{if(said===u)show(i+1)};said=u;voice.speak(u);return}
-    wait(Math.max(2500,p.say.split(/\\s+/).length*400));
+    if(voice&&aloud.checked&&p.say&&!p.name){const u=new SpeechSynthesisUtterance(p.say);u.lang="en-CA";u.onend=u.onerror=()=>{if(said===u)show(i+1)};said=u;voice.speak(u);return}
+    wait(p.wait?p.wait*1000:Math.max(2500,p.say.split(/\\s+/).length*400));
   };
   const tick=()=>{if(on&&going&&on.readyState>1&&!on.seeking&&on.currentTime>=end-0.03&&on.currentTime<end+1.5)show(i+1);requestAnimationFrame(tick)};
   tick();

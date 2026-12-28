@@ -9,6 +9,44 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Short turns are parts of the one editor, and the Montage maker's page is
+  gone** (2026-12-28, the author's "go ahead" to bringing in the last separate
+  one; `clips/turns.ts`, `clips/montage-make.ts`, `clips/stack.ts` (`TurnPart`,
+  `runsIn`), `site/pages/video-turns.ts`, `tests/montage-make.test.ts`). A video
+  holds a third kind of part beside a clip and a line of his: a **turn**, a few
+  seconds of somebody straight from a recording, or a date over footage
+  (`{id, kind: "turn", shot}`). So he can talk between the voices, and put a run
+  of other people's words into a commentary, an essay or an answer.
+  - **How it is made** (`makeTurns`): turns next to each other are a run. Each is
+    drawn to its own file as before and nothing is drawn twice; each run is joined
+    with its music into a film, and the films go in among the clips and his lines
+    like clips. Only the video's last picture is held, and only when it ends on a
+    turn. A video that is only turns is that one join, kept as a montage as
+    before. A video with turns is job `montage`, whichever parts it has, so it can
+    take several runs and waits behind shorter work (`makeVideo`).
+  - **His paused look works after a turn**: the run's last picture, from its tall
+    film without the name line. On the record page the words just before his line
+    are that turn's.
+  - **Finding what to add is one search** at the foot of the editor: his clips and
+    every recording heard, under two headings. "Many voices on one question" in the
+    Studio starts an empty video with that search run. What runs through the turns
+    (the question, the date line, the music) is `plan.mt`, a card that shows once
+    there is a turn.
+  - **A finished video with turns names every recording it draws on**, his clips'
+    too, the way a montage does (`keepWithTurns`: source `montage:<id>`, kind
+    `essay` when he or a clip is in it). Made again, a caption changed on its own
+    page stays.
+  - **Montages from before** are the same rows made into videos where they stand
+    (`openMontage`): same id, drawn files and finished video; the plan as it was is
+    kept at `montages/<id>/before.json`. `/admin/montages/<id>` leads to the editor.
+  - **Claude's private address** finds words in any recording (`find_words`), and
+    reads, adds and changes turns; the rules for cutting many voices are in its
+    instructions. The writer keeps every turn unless he asks for a change.
+  - "Try making it again" on a video that failed now goes to the video; it had
+    pointed at the older commentary page.
+  - Probes: `GET /v1/admin/videos/turns[?id=&shots=1]`, `POST /videos/turns?id=`
+    (what runs through them), `?open=1` (the older montages), `POST
+    /videos/make?id=`. These replace `/v1/admin/montages`.
 - **One editor for every video he is in** (2026-12-27, the author: "shouldn't it
   all be in one like editor / studio kind of thing", then "go ahead" to moving the
   last of the older screens in; `clips/shows.ts`, `clips/older.ts`,
@@ -38,7 +76,7 @@ New entries go here, newest first: the date, what changed, where the code is, an
     `?old=1`. Shot by shot is no longer a tab.
   - A video with no clip in it has a source of its own (`own:studio`) and takes its
     picture from itself. His own piece counts as a source for the figures in a line.
-  - The Montage maker is still a page of its own.
+  - The Montage maker is still a page of its own. (Until 2026-12-28, above.)
 - **His picture sits lower on the wide split** (2026-12-27; `clips/stack.ts`
   `UPRIGHT.wide`). In the first real answering video the other person's name line
   showed from behind the label. The wide crop now starts at 350, not 300.

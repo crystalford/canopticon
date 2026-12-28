@@ -280,13 +280,9 @@ describe("opening an older one", () => {
       A,
       60,
     );
-    expect(parts.map((p) => (p.kind === "clip" ? [p.from, p.to] : p.say))).toEqual([
-      [0, 10],
-      "First",
-      [10, 40],
-      "",
-      [40, 60],
-    ]);
+    expect(
+      parts.map((p) => (p.kind === "clip" ? [p.from, p.to] : p.kind === "you" && p.say)),
+    ).toEqual([[0, 10], "First", [10, 40], "", [40, 60]]);
     expect(takes.map((t) => [t.from, t.to])).toEqual([
       [12, 20],
       [55, 60],

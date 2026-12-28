@@ -13,7 +13,8 @@ import { dropSecret, getSecret, putSecret } from "../write/stored-key";
 import { ANSWER_HOW, checkRests, fixWords, putAnswers, startAnswer, theirs } from "./answer";
 import { clipCues, clipLength } from "./commentary";
 import { clipById, clipHeadline } from "./data";
-import { enqueue } from "./jobs";
+import { searchFootage } from "./library";
+import { MUSIC, dateOf, outletOf } from "./montage-make";
 import type { Show } from "./shows";
 import {
   MARK_KINDS,
@@ -30,6 +31,9 @@ import {
   startFromStory,
   storiesToMake,
 } from "./stack";
+
+import { makeVideo, setVoices, turnChecks } from "./turns";
+import { turnWords } from "./writer";
 
 const SITE = "https://canopticon.com";
 const KEY = "desk_token";
@@ -68,7 +72,7 @@ const shown = (s: Show): string =>
 const PARTS_SCHEMA = {
   type: "array",
   description:
-    "Every part, in order. A clip: {kind:'clip', clip:<clip id>, from, to} (seconds into the clip; leave both out for all of it). Chris: {kind:'you', say, look}. Keep the id of a part already there, so what he recorded for it stays with it.",
+    "Every part, in order. A clip: {kind:'clip', clip:<clip id>, from, to} (seconds into the clip; leave both out for all of it). A short turn, a few seconds of somebody straight from any recording: {kind:'turn', src, from, to, who, words}, all from find_words; many in a row are a montage, with music. A date over footage between turns: {kind:'turn', src, from, to, card:{big, small}}, about 3.3 seconds. Chris: {kind:'you', say, look}. Keep the id of a part already there, so what he recorded for it stays with it; a turn already there needs only its id, kind and what changes.",
   items: {
     type: "object",
     properties: {
@@ -76,10 +80,46 @@ const PARTS_SCHEMA = {
         type: "string",
         description: "The part's id from read_video; leave out for a new one.",
       },
-      kind: { type: "string", enum: ["clip", "you"] },
+      kind: { type: "string", enum: ["clip", "turn", "you"] },
       clip: { type: "string" },
       from: { type: "number" },
       to: { type: "number" },
+      src: { type: "string", description: "For a turn: the recording, from find_words." },
+      who: {
+        type: "array",
+        description:
+          'For a turn: who is talking and what they are, with the source ("Industry Minister. CPAC"). A second person answering inside it has t, the seconds in.',
+        items: {
+          type: "object",
+          properties: {
+            name: { type: "string" },
+            role: { type: "string" },
+            t: { type: "number" },
+          },
+          required: ["name"],
+        },
+      },
+      words: {
+        type: "string",
+        description:
+          "For a turn: exactly what is said, from its first word to its last. It is found in the sound, which sets where the turn starts and stops.",
+      },
+      when: {
+        type: "string",
+        description: "For a turn: the date on screen, when it is not the recording's own.",
+      },
+      card: {
+        type: "object",
+        properties: { big: { type: "string" }, small: { type: "string" } },
+        required: ["big"],
+      },
+      figure: {
+        type: "object",
+        description:
+          "For a turn, when the video follows a question: the answer changes here ({value:'2,000', label:'at least. Roshel’s plan'}).",
+        properties: { value: { type: "string" }, label: { type: "string" } },
+        required: ["value"],
+      },
       say: {
         type: "string",
         description:
@@ -167,6 +207,14 @@ export const DESK_TOOLS = [
     read,
   ),
   tool(
+    "find_words",
+    "Find words in any recording",
+    'Find who said something, in every recording the site has heard, with the recording and the seconds, to use as short turns. A few plain words; a "phrase in quotes" must be exact.',
+    { query: { type: "string" } },
+    ["query"],
+    read,
+  ),
+  tool(
     "read_clip",
     "Read a clip",
     "Everything said in a clip, with the second each line starts, and the facts looked up behind it with their sources. Read a clip before cutting it or writing an answer to it.",
@@ -198,8 +246,24 @@ export const DESK_TOOLS = [
   tool(
     "change_video",
     "Change a video",
-    "Change a video's title or its parts. Parts replaces the whole list, so send every part, in order.",
-    { video: ID, title: { type: "string" }, parts: PARTS_SCHEMA },
+    "Change a video's title, its parts, or what runs all the way through its turns. Parts replaces the whole list, so send every part, in order.",
+    {
+      video: ID,
+      title: { type: "string" },
+      parts: PARTS_SCHEMA,
+      turns: {
+        type: "object",
+        description: "What runs through the turns.",
+        properties: {
+          ask: { type: "string", description: "The question they follow, kept in the corner." },
+          line: {
+            type: "boolean",
+            description: "A line across the top that moves through the dates.",
+          },
+          music: { type: "string", enum: [...MUSIC] },
+        },
+      },
+    },
     ["video"],
     change,
   ),
@@ -285,7 +349,7 @@ export const DESK_TOOLS = [
 ];
 
 const INSTRUCTIONS =
-  "You are helping Chris Telford edit a video on Canopticon: clips of politicians and broadcasts, with him answering between them. Read a clip before you use it. Put the clips in the order that tells the story, cut each to the part that matters, and stop it where a point lands. Write his lines as he talks: plain, direct, answering what was just said, with no scene-setting, no hooks, no slogans and no 'it's not X, it's Y'. Use only facts from read_clip or that you have checked, hold every side to the same test, and show him the order and his lines before you have the video made. He records everything in one go from the video's page and does not need to read word for word. You cannot post or publish, and should not offer to. When he wants to answer somebody else's video, start_video with its link, and use answer_lines.";
+  "You are helping Chris Telford edit a video on Canopticon: clips of politicians and broadcasts, with him answering between them. Read a clip before you use it. Put the clips in the order that tells the story, cut each to the part that matters, and stop it where a point lands. Write his lines as he talks: plain, direct, answering what was just said, with no scene-setting, no hooks, no slogans and no 'it's not X, it's Y'. Use only facts from read_clip or that you have checked, hold every side to the same test, and show him the order and his lines before you have the video made. For many voices on one question, use find_words and short turns: change speaker every turn, cut each before it is explained (under 10 seconds), never one person twice in a row or the same point twice, keep what each person meant, and put a date card where the time jumps. He records everything in one go from the video's page and does not need to read word for word. You cannot post or publish, and should not offer to. When he wants to answer somebody else's video, start_video with its link, and use answer_lines.";
 const HOW = `${INSTRUCTIONS}\n\n${ANSWER_HOW}`;
 
 type Args = Record<string, unknown>;
@@ -322,6 +386,11 @@ async function videoText(env: Env, id: string): Promise<string | null> {
             : "Their video is still being fetched and written down. Look again in a few minutes.",
     );
   }
+  const looks = turnChecks(plan);
+  if (plan.mt)
+    lines.push(
+      `Through the turns: ${plan.mt.ask ? `the question "${plan.mt.ask}"` : "no question"}, music ${plan.mt.music}, ${plan.mt.line ? "with" : "without"} the date line.`,
+    );
   for (const [i, p] of plan.parts.entries()) {
     if (p.kind === "clip") {
       const c = clips.get(p.clip);
@@ -333,6 +402,16 @@ async function videoText(env: Env, id: string): Promise<string | null> {
         : "";
       lines.push(
         `\n${i + 1}. CLIP (part ${p.id}, clip ${p.clip}, ${p.from} to ${p.to} s): ${c ? clipHeadline(c) : "gone"}\n   "${said}"`,
+      );
+      continue;
+    }
+    if (p.kind === "turn") {
+      const s = p.shot;
+      lines.push(
+        `\n${i + 1}. TURN (part ${p.id}, ${dateOf(s) || "no date"}, ${(s.to - s.from).toFixed(1)} s, recording ${s.src} ${s.from} to ${s.to}): ${turnWords(p)}${looks
+          .filter((c) => c.shot === p.id)
+          .map((c) => `\n   LOOK: ${c.line}`)
+          .join("")}`,
       );
       continue;
     }
@@ -370,6 +449,17 @@ export async function callDesk(env: Env, name: string, a: Args) {
             `- ${c.id}: ${clipHeadline(c)} (${c.day}, ${Math.round(clipLength(c))} s${c.story ? `, story: ${c.story}` : ""})`,
         )
         .join("\n") || "No clips.",
+    );
+  }
+  if (name === "find_words") {
+    const hits = await searchFootage(env, String(a.query ?? ""), 30);
+    return text(
+      hits
+        .map(
+          (h) =>
+            `- ${h.speaker || "Someone"} (${outletOf(h.source)}, ${h.day}): "${h.text}"\n  src ${h.source_id}, from ${h.t}, to ${h.t_end}`,
+        )
+        .join("\n") || "Nobody was heard saying those words. Try fewer of them.",
     );
   }
   if (name === "read_clip") {
@@ -419,6 +509,8 @@ export async function callDesk(env: Env, name: string, a: Args) {
       ...(Array.isArray(a.parts) ? { parts: a.parts } : {}),
     });
     if (!s.ok) return text(s.wrong.join(" "), true);
+    if (a.turns && typeof a.turns === "object")
+      await setVoices(env, id, a.turns as Record<string, unknown>);
     return text(
       `${s.wrong.length ? `${s.wrong.join(" ")}\n\n` : ""}${(await videoText(env, id)) ?? ""}`,
     );
@@ -453,9 +545,7 @@ export async function callDesk(env: Env, name: string, a: Args) {
   }
   if (name === "make_video") {
     if (!(await stackById(env, id))) return text("No such video.", true);
-    const j = await enqueue(env, "commentary", id, "Making the video", {
-      page: `/admin/videos/${id}`,
-    });
+    const j = await makeVideo(env, id);
     return text(
       `${j.already ? "It is being made already." : "Being made now, a few minutes."} It shows at ${SITE}/admin/videos/${id}, and stays private.`,
     );

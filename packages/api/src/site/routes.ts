@@ -285,40 +285,48 @@ app.get("/admin/studio", async (c) => {
 });
 for (const was of ["/admin/videos", "/admin/making"])
   app.get(was, (c) => c.redirect(`/admin/studio${new URL(c.req.url).search}`, 302));
-// The Montage maker (clips/montage-make.ts).
+// The Montage maker's page until 2026-12-28: its montages are videos now.
 app.get("/admin/montages/:id{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
-  const M = await import("../clips/montage-make");
-  const r = await M.montageById(c.env, c.req.param("id"));
-  if (!r) return c.redirect("/admin/studio?error=No%20such%20montage.", 302);
-  const plan = M.planOf(r);
-  const q = (c.req.query("q") ?? "").trim().slice(0, 80);
-  const { searchFootage } = await import("../clips/library");
-  const { jobFor, jobsNow } = await import("../clips/jobs");
-  const { renderMontage } = await import("./pages/montage-make");
-  return html(
-    renderMontage({
-      r,
-      plan,
-      ...(await M.drawnFiles(c.env, r, plan)),
-      known: await M.recordings(
-        c.env,
-        plan.shots.map((s) => s.src),
-      ),
-      q,
-      after: c.req.query("after"),
-      hits: q ? await searchFootage(c.env, q, 30).catch(() => []) : [],
-      job: jobFor(await jobsNow(c.env), r.id) ?? null,
-      flash: { error: c.req.query("error"), done: c.req.query("done") },
-    }),
+  const { openMontage } = await import("../clips/turns");
+  const id = c.req.param("id");
+  return c.redirect(
+    (await openMontage(c.env, id))
+      ? `/admin/videos/${id}`
+      : "/admin/studio?error=No%20such%20video.",
+    302,
   );
 });
-app.get("/admin/montages/:id{[a-f0-9]{16}}/:shot{s[a-z0-9]+}.jpg", async (c) => {
+app.get("/admin/videos/:id{[a-f0-9]{16}}/turn/:shot{s[a-z0-9]+}.jpg", async (c) => {
   if (!signedIn(c)) return c.notFound();
   const { picKey } = await import("../clips/montage-make");
-  const key = picKey(c.req.param("id"), c.req.param("shot"));
-  return fromR2(c.env.FILES, key, undefined, "image/jpeg");
+  return fromR2(
+    c.env.FILES,
+    picKey(c.req.param("id"), c.req.param("shot")),
+    undefined,
+    "image/jpeg",
+  );
 });
+/** What the pages of one video need to know of its short turns. */
+async function turnsOf(
+  env: Env,
+  r: import("../clips/commentary").CommentaryRow,
+): Promise<import("./pages/video-turns").Turns> {
+  const T = await import("../clips/turns");
+  const M = await import("../clips/montage-make");
+  const plan = (await import("../clips/stack")).planOf(r);
+  const laid = T.laidOut(plan);
+  const notes = new Map<string, string[]>();
+  for (const x of T.turnChecks(plan)) notes.set(x.shot, [...(notes.get(x.shot) ?? []), x.line]);
+  return {
+    ...(await M.drawnFiles(env, r, laid)),
+    known: await M.recordings(
+      env,
+      laid.plan.shots.map((s) => s.src),
+    ),
+    notes,
+  };
+}
 app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const S = await import("../clips/stack");
@@ -332,6 +340,7 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
   const mine = S.youParts(plan);
   const { jobFor, jobsNow } = await import("../clips/jobs");
   const { heardClips } = await import("../clips/writer");
+  const { searchFootage } = await import("../clips/library");
   const clips = await S.clipsIn(c.env, plan);
   return html(
     V.renderVideo({
@@ -339,18 +348,24 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
       clips,
       spoken: await heardClips(c.env, clips.values()),
       after: c.req.query("after"),
-      more: await S.clipsToAdd(c.env, plan, q),
+      more: plan.mt && !q ? [] : await S.clipsToAdd(c.env, plan, q),
       q,
+      hits: q ? await searchFootage(c.env, q, 24).catch(() => []) : [],
+      turns: await turnsOf(c.env, r),
       facts: new Map(
         await Promise.all(
           mine
             .filter((p) => !p.rests?.length)
             .map(
               async (p) =>
-                [p.id, await S.factsFor(c.env, V.clipBefore(plan, p.id))] as [
-                  string,
-                  import("./pages/video-make").Fact[],
-                ],
+                [
+                  p.id,
+                  // Of the clip just before it, not one from before a turn.
+                  await S.factsFor(
+                    c.env,
+                    V.lastBefore(plan, p.id)?.kind === "clip" ? V.clipBefore(plan, p.id) : null,
+                  ),
+                ] as [string, import("./pages/video-make").Fact[]],
             ),
         ),
       ),
@@ -425,9 +440,11 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}/watch", async (c) => {
   const S = await import("../clips/stack");
   const r = await S.stackById(c.env, c.req.param("id"));
   const plan = r ? S.planOf(r) : null;
-  if (!r || !plan?.parts.some((p) => p.kind === "clip")) return c.redirect("/admin/studio", 302);
+  if (!r || !plan?.parts.some((p) => p.kind !== "you")) return c.redirect("/admin/studio", 302);
   const { renderWatch } = await import("./pages/video-make");
-  return html(renderWatch({ r, clips: await S.clipsIn(c.env, plan) }));
+  return html(
+    renderWatch({ r, clips: await S.clipsIn(c.env, plan), turns: await turnsOf(c.env, r) }),
+  );
 });
 app.get("/admin/videos/:id{[a-f0-9]{16}}/record", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
@@ -437,7 +454,14 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}/record", async (c) => {
   const plan = S.planOf(r);
   if (!S.youParts(plan).length) return c.redirect(`/admin/videos/${r.id}`, 302);
   const { renderRecord } = await import("./pages/video-make");
-  return html(renderRecord({ r, clips: await S.clipsIn(c.env, plan), part: c.req.query("part") }));
+  return html(
+    renderRecord({
+      r,
+      clips: await S.clipsIn(c.env, plan),
+      turns: await turnsOf(c.env, r),
+      part: c.req.query("part"),
+    }),
+  );
 });
 app.get(
   "/record.js",

@@ -3433,7 +3433,11 @@ app.get("/videos", async (c) => {
     error: r.error,
     out: r.out_id,
     parts: plan.parts.map((p) =>
-      p.kind === "clip" ? [p.id, "clip", p.clip, p.from, p.to] : [p.id, "you", p.look],
+      p.kind === "clip"
+        ? [p.id, "clip", p.clip, p.from, p.to]
+        : p.kind === "turn"
+          ? [p.id, "turn", p.shot.src, p.shot.from, p.shot.to, !!p.shot.heard]
+          : [p.id, "you", p.look],
     ),
     recs: plan.recs.map((x) => [x.mime, x.seconds ?? null, !!x.heard]),
     takes: S.stackTakes(r),
@@ -3500,8 +3504,8 @@ app.get("/videos/trial", async (c) => {
       await W.heardClips(c.env, clips.values()),
     ).split("\n"),
     parts: plan.parts.map((p) =>
-      p.kind === "clip"
-        ? [p.id, p.from, p.to, p.why]
+      p.kind !== "you"
+        ? [p.id, p.kind, p.why]
         : [p.id, p.look, p.why, p.rests ?? [], W.checksOn(p, heard)],
     ),
   });
@@ -3556,11 +3560,13 @@ app.get("/videos/answer", async (c) => {
     parts: plan.parts.map((p) =>
       p.kind === "clip"
         ? [p.id, p.from, p.to]
-        : [
-            p.id,
-            p.mark?.name ?? "",
-            (p.rests ?? []).map((q) => (q.unread ? "NOT FOUND" : "found")),
-          ],
+        : p.kind === "turn"
+          ? [p.id, "turn"]
+          : [
+              p.id,
+              p.mark?.name ?? "",
+              (p.rests ?? []).map((q) => (q.unread ? "NOT FOUND" : "found")),
+            ],
     ),
   });
 });
@@ -3595,7 +3601,7 @@ app.post("/videos/open", async (c) => {
     ok: true,
     id: r.id,
     parts: plan?.parts.map((p) =>
-      p.kind === "clip" ? "clip" : `${p.look}${p.show ? `:${p.show.kind}` : ""}`,
+      p.kind !== "you" ? p.kind : `${p.look}${p.show ? `:${p.show.kind}` : ""}`,
     ),
     recordings: plan?.recs.length,
     said: v ? S.stackTakes(v).length : 0,
@@ -3609,7 +3615,6 @@ app.post("/videos/delete", async (c) => {
 app.post("/videos/stand-in", async (c) => {
   const S = await import("../clips/stack.ts");
   const { clipById } = await import("../clips/data.ts");
-  const { enqueue } = await import("../clips/jobs.ts");
   const r = await S.stackById(c.env, c.req.query("id") ?? "");
   const rec = await clipById(c.env, c.req.query("rec") ?? "");
   const obj = rec?.clip_key ? await c.env.FILES.get(rec.clip_key) : null;
@@ -3627,7 +3632,7 @@ app.post("/videos/stand-in", async (c) => {
     ...(Array.isArray(watched) ? { watched: true } : {}),
   });
   if (Array.isArray(watched)) await S.addWatched(c.env, r.id, watched);
-  await enqueue(c.env, "commentary", r.id, "Making the video", { page: `/admin/videos/${r.id}` });
+  await (await import("../clips/turns.ts")).makeVideo(c.env, r.id);
   return c.json({ ok: true });
 });
 app.get("/clips/package", async (c) => {
@@ -3939,42 +3944,53 @@ app.post("/clips/montage", async (c) => {
     await openSlot(c.env, { hash: c.req.query("hash") ?? "", id: c.req.query("id") || undefined }),
   );
 });
-// The Montage maker (clips/montage-make.ts): start one, change one, make one,
-// and read how one stands. Never its unlisted address.
-app.post("/montages", async (c) => {
-  const M = await import("../clips/montage-make.ts");
-  const b = (await c.req.json().catch(() => ({}))) as import("../clips/montage-make.ts").Change;
-  const id = c.req.query("id");
-  if (id) return c.json({ id, ...(await M.saveMontage(c.env, id, b)) });
-  return c.json({ ok: true, ...(await M.newMontage(c.env, b)) });
+// Short turns inside a video (clips/turns.ts): change what runs through them,
+// make it, and read how one stands. Never its unlisted address. ?open=1 makes
+// the montages from before turns were parts into videos of the editor.
+app.post("/videos/turns", async (c) => {
+  const T = await import("../clips/turns.ts");
+  if (c.req.query("open") === "1") {
+    const { all: rows } = await import("../lib/d1.ts");
+    const old = await rows<{ id: string }>(
+      c.env.DB,
+      "SELECT id FROM clip_commentaries WHERE kind = 'montage'",
+    );
+    const opened: string[] = [];
+    for (const r of old) if (await T.openMontage(c.env, r.id)) opened.push(r.id);
+    return c.json({ ok: true, opened });
+  }
+  const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  return c.json({ ok: await T.setVoices(c.env, c.req.query("id") ?? "", b) });
 });
-app.post("/montages/make", async (c) => {
-  const M = await import("../clips/montage-make.ts");
-  const { enqueue } = await import("../clips/jobs.ts");
-  const r = await M.montageById(c.env, c.req.query("id") ?? "");
-  if (!r) return c.json({ ok: false, line: "No such montage." });
-  const j = await enqueue(c.env, "montage", r.id, "Making the montage", {
-    page: `/admin/montages/${r.id}`,
-  });
+app.post("/videos/make", async (c) => {
+  const S = await import("../clips/stack.ts");
+  const r = await S.stackById(c.env, c.req.query("id") ?? "");
+  if (!r) return c.json({ ok: false, line: "No such video." });
+  const j = await (await import("../clips/turns.ts")).makeVideo(c.env, r.id);
   return c.json({ ok: true, already: j.already });
 });
-app.get("/montages", async (c) => {
+app.get("/videos/turns", async (c) => {
+  const S = await import("../clips/stack.ts");
+  const T = await import("../clips/turns.ts");
   const M = await import("../clips/montage-make.ts");
-  const id = c.req.query("id");
+  const { all: rows } = await import("../lib/d1.ts");
+  const id = c.req.query("id") ?? "";
   if (!id)
     return c.json({
-      montages: (await M.montages(c.env)).map((r) => {
-        const p = M.planOf(r);
-        return { id: r.id, status: r.status, shots: p.shots.length, seconds: M.secondsOf(p) };
+      videos: (await S.stacks(c.env)).flatMap((r) => {
+        const p = S.planOf(r);
+        const n = S.turnParts(p).length;
+        return n ? [{ id: r.id, status: r.status, turns: n, parts: p.parts.length }] : [];
       }),
     });
-  const r = await M.montageById(c.env, id);
+  const r = await S.stackById(c.env, id);
   if (!r) return c.json({ ok: false }, 404);
-  const plan = M.planOf(r);
-  const { all: rows } = await import("../lib/d1.ts");
+  const plan = S.planOf(r);
+  const laid = T.laidOut(plan);
+  const files = await M.drawnFiles(c.env, r, laid);
   const jobs = await rows(
     c.env.DB,
-    "SELECT status, stage, pct, line, started_at, finished_at FROM admin_jobs WHERE kind = 'montage' AND target = ? ORDER BY created_at DESC LIMIT 2",
+    "SELECT kind, status, stage, pct, line, started_at, finished_at FROM admin_jobs WHERE target = ? ORDER BY created_at DESC LIMIT 3",
     [id],
   );
   return c.json({
@@ -3982,10 +3998,14 @@ app.get("/montages", async (c) => {
     status: r.status,
     error: r.error,
     out: r.out_id,
-    seconds: M.secondsOf(plan),
+    parts: plan.parts.map((p) => p.kind),
+    runs: [...laid.starts],
+    drawn: files.film.size,
+    pictures: files.pics.size,
+    undos: plan.was?.length ?? 0,
     jobs,
-    checks: M.checksOn(plan),
-    ...(c.req.query("shots") === "1" ? { shots: plan.shots } : { shots: plan.shots.length }),
+    checks: T.turnChecks(plan),
+    ...(c.req.query("shots") === "1" ? { shots: laid.plan.shots } : {}),
   });
 });
 app.post("/clips/read", async (c) => {

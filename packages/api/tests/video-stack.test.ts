@@ -224,7 +224,13 @@ describe("a video from parts", () => {
       2,
     );
     expect(
-      got.parts.map((p) => (p.kind === "clip" ? [p.clip[0], p.from, p.to, p.cam?.from] : p.say)),
+      got.parts.map((p) =>
+        p.kind === "clip"
+          ? [p.clip[0], p.from, p.to, p.cam?.from]
+          : p.kind === "you"
+            ? p.say
+            : p.id,
+      ),
     ).toEqual([
       ["a", 0, 8, 1],
       "",
@@ -430,6 +436,7 @@ describe("the private address for Claude", () => {
     expect(DESK_TOOLS.map((t) => t.name)).toEqual([
       "list_videos",
       "find_clips",
+      "find_words",
       "read_clip",
       "read_video",
       "start_video",

@@ -1,4 +1,5 @@
 import { enqueue } from "../../clips/jobs";
+import { type Shot, editShot, rolesIn, shotFrom } from "../../clips/montage-make";
 import {
   LOOKS,
   type Look,
@@ -13,6 +14,7 @@ import {
   startFromStory,
   undoStack,
 } from "../../clips/stack";
+import { cardBefore, makeVideo, setVoices, turnId, turnsMade } from "../../clips/turns";
 import { LENGTHS, TONES, type WriteArgs, begin, queueWrite, writeLine } from "../../clips/writer";
 import { operatorApp } from "./app";
 
@@ -31,6 +33,28 @@ app.post("/admin/videos/new", async (c) => {
     ? await startFromStory(c.env, story)
     : await newStack(c.env, clip ? { parts: [{ kind: "clip", clip }, { kind: "you" }] } : {});
   return c.redirect(page(r.id), 303);
+});
+
+// Many voices on one question (clips/turns.ts): an empty video that follows it,
+// with the search for who said what already run.
+app.post("/admin/videos/voices", async (c) => {
+  const ask = String((await c.req.parseBody()).ask ?? "")
+    .trim()
+    .slice(0, 60);
+  const r = await newStack(c.env, {
+    title: ask,
+    more: { mt: { ask, line: true, music: "steady" } },
+  });
+  const q = ask.replace(/[?]/g, "").trim();
+  return c.redirect(page(r.id, q ? `?q=${encodeURIComponent(q)}#more` : "#more"), 303);
+});
+// What runs all the way through its turns.
+app.post("/admin/videos/:id{[a-f0-9]{16}}/voices", async (c) => {
+  const id = c.req.param("id");
+  const b = await c.req.parseBody();
+  const ok = await setVoices(c.env, id, { ...b, ...(b.has_line ? { line: b.line === "1" } : {}) });
+  if (/json/.test(c.req.header("accept") ?? "")) return c.json({ ok }, ok ? 200 : 404);
+  return c.redirect(page(id), 303);
 });
 
 // Somebody else's video, to answer (clips/answer.ts).
@@ -155,7 +179,36 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/part", async (c) => {
   const before = planOf(r).parts;
   const from = num(b.from);
   const to = num(b.to);
+  const here = before.find((p) => p.id === part);
+  const g = (k: string) => (typeof b[k] === "string" ? (b[k] as string) : "");
+  let shot: Shot | undefined;
+  if (here?.kind === "turn" && act === "save")
+    shot = editShot(
+      here.shot,
+      Object.fromEntries(
+        Object.entries(b).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])),
+      ),
+    );
+  else if (here?.kind === "turn" && act === "card") shot = cardBefore(here.shot);
+  else if (act === "add-turn")
+    // Something said, from the footage library.
+    shot = {
+      id: turnId(),
+      ...shotFrom(
+        {
+          src: g("src"),
+          t: Number(g("t")),
+          t_end: Number(g("t_end")),
+          text: g("text"),
+          speaker: g("speaker"),
+          day: g("day"),
+          source: g("source"),
+        },
+        rolesIn(await turnsMade(c.env)),
+      ),
+    } as Shot;
   const after = changeParts(before, act, part, {
+    ...(shot ? { shot } : {}),
     ...(typeof b.say === "string" ? { say: b.say } : {}),
     ...(typeof b.mark === "string" ? { mark: b.mark } : {}),
     ...(LOOKS.includes(b.look as Look) ? { look: b.look as Look } : {}),
@@ -169,7 +222,17 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/part", async (c) => {
   const had = new Set(before.map((p) => p.id));
   const made = after.find((p) => !had.has(p.id));
   if (s.wrong.length) return c.redirect(page(id, `?${say("error", s.wrong.join(" "))}`), 303);
-  if (act === "remove") return c.redirect(page(id), 303);
+  if (act === "remove") {
+    const at = before.findIndex((p) => p.id === part);
+    const near = before[at + 1] ?? before[at - 1];
+    return c.redirect(page(id, near ? `#p-${near.id}` : ""), 303);
+  }
+  // Found by a search: the next one is often in the same list.
+  if (act === "add-turn" && made)
+    return c.redirect(
+      page(id, `?${g("q") ? `q=${encodeURIComponent(g("q"))}&` : ""}after=${made.id}#more`),
+      303,
+    );
   return c.redirect(page(id, `#p-${made?.id ?? part}`), 303);
 });
 
@@ -257,7 +320,7 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/make", async (c) => {
   const id = c.req.param("id");
   const r = await stackById(c.env, id);
   if (!r) return c.redirect(`/admin/studio?${say("error", "No such video.")}`, 303);
-  await enqueue(c.env, "commentary", id, "Making the video", { page: page(id) });
+  await makeVideo(c.env, id);
   return c.redirect(
     page(id, `?${say("done", "Making it now, a few minutes. You can leave this page.")}#video`),
     303,
@@ -277,9 +340,7 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/finish", async (c) => {
   const b = (await c.req.json().catch(() => ({}))) as { seconds?: unknown; watched?: unknown };
   const f = await finishStackFile(c.env, id, b.seconds, b.watched);
   if (!f.ok) return c.json(f);
-  await enqueue(c.env, "commentary", id, "Finding your parts and making the video", {
-    page: page(id),
-  });
+  await makeVideo(c.env, id, "Finding your parts and making the video");
   return c.json({ ok: true, line: "Uploaded. Your parts are being found and the video made." });
 });
 

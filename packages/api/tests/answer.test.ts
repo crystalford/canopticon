@@ -103,7 +103,11 @@ beforeEach(async () => {
 const plan = async () => planOf((await stackById(env, id)) as never);
 const shape = (parts: StackPart[]) =>
   parts.map((p) =>
-    p.kind === "clip" ? [p.from, p.to] : p.mark?.name || (p.last ? "last" : "you"),
+    p.kind === "clip"
+      ? [p.from, p.to]
+      : p.kind === "turn"
+        ? p.id
+        : p.mark?.name || (p.last ? "last" : "you"),
   );
 const A2 = { first: 2, last: 2, kind: "loaded", name: "Verdict before evidence", say: "Why?" };
 const A3 = { first: 3, last: 4, kind: "leap", name: "Contradicts itself", say: "Which is it?" };

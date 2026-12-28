@@ -164,7 +164,8 @@ async function recorded(
   });
 }
 
-/** A video put together from parts, or a montage: each has its own page. */
+/** A video of the editor. One from before turns were parts (kind 'montage')
+ *  opens there too. */
 function madeHere(r: Rec): Making {
   const montage = r.kind === "montage";
   let title = "";
@@ -177,14 +178,15 @@ function madeHere(r: Rec): Making {
     said = new Set((JSON.parse(r.takes || "[]") as Array<{ part: string }>).map((t) => t.part));
   } catch {}
   const lines = parts.filter((p) => p.kind === "you");
+  const turns = montage ? parts.length : parts.filter((p) => p.kind === "turn").length;
   const mine = lines.length;
   const left = lines.filter((p) => !said.has(p.id ?? "")).length;
   const some = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const [state, yours] = r.live
     ? (["on the site", false] as const)
     : r.status === "draft"
-      ? montage
-        ? ([`${some(parts.length, "shot")} so far`, true] as const)
+      ? turns && !mine
+        ? ([`${some(turns, "short turn")} so far`, true] as const)
         : ([
             !mine
               ? "nothing to record yet"
@@ -198,7 +200,7 @@ function madeHere(r: Rec): Making {
       : (RECORDED[r.status] ?? ([r.status, false] as const));
   return {
     href: montage
-      ? `/admin/montages/${r.id}`
+      ? `/admin/studio/open/${r.id}`
       : `/admin/videos/${r.id}${r.status === "draft" && left === mine && mine ? "/record" : ""}`,
     title: title || "A video",
     kind: "Video",

@@ -28,6 +28,7 @@ import { loadStoredKey } from "../write/stored-key";
 import type { Word } from "./align";
 import { SITE, clipCues, clipLength, hearRecording } from "./commentary";
 import { type ClipRow, clipById, clipHeadline, clipsSaying } from "./data";
+import { saidBy } from "./montage-make";
 import {
   type Look as Lookup,
   choose,
@@ -46,11 +47,13 @@ import {
   type ScriptNote,
   type StackPart,
   type StackPlan,
+  type TurnPart,
   type YouPart,
   partId,
   planOf,
   stackById,
   stackTakes,
+  turnParts,
   writeParts,
 } from "./stack";
 import { ottawaDay, spend } from "./watch";
@@ -524,6 +527,14 @@ export function materialText(
     .join("\n\n");
 }
 
+/** Who says what in a turn (stack.ts), or the date it puts up. */
+export const turnWords = (p: TurnPart): string =>
+  p.shot.kind === "card"
+    ? `a date on screen: ${[p.shot.card?.big, p.shot.card?.small].filter(Boolean).join(". ")}`
+    : saidBy(p.shot)
+        .map((x) => `${x.speaker || "someone"}: ${x.text}`)
+        .join(" / ");
+
 /** The script as it stands, for it to change. */
 export function scriptText(
   plan: StackPlan,
@@ -535,6 +546,7 @@ export function scriptText(
     .map((p) => {
       if (p.kind === "you")
         return `[${p.id}] CHRIS${recorded.has(p.id) ? " (recorded)" : ""}, ${p.look}: ${p.say || "(nothing written yet)"}`;
+      if (p.kind === "turn") return `[${p.id}] A SHORT TURN, ${turnWords(p) || "nothing said"}`;
       const n = clips.findIndex((c) => c.id === p.clip);
       const c = clips[n];
       if (!c) return `[${p.id}] a clip that is gone`;
@@ -572,6 +584,21 @@ export function restsOf(raw: unknown, sources: Source[]): Rest[] {
     if (!out.some((r) => r.url === s.url && r.quote === quote))
       out.push({ quote, title: s.title.slice(0, 160), url: s.url });
   }
+  return out;
+}
+
+/** Turns that were in the video and are not in the new parts, put back after the
+ *  part they followed. Pure. */
+export function withTurns(had: StackPart[], now: StackPart[]): StackPart[] {
+  const out = [...now];
+  had.forEach((p, i) => {
+    if (p.kind !== "turn" || out.some((x) => x.id === p.id)) return;
+    const before = had
+      .slice(0, i)
+      .filter((x) => out.some((y) => y.id === x.id))
+      .pop();
+    out.splice(before ? out.findIndex((x) => x.id === before.id) + 1 : 0, 0, p);
+  });
   return out;
 }
 
@@ -734,7 +761,8 @@ export async function writeScript(
     if (!stream) return fail("Claude is not connected. Add a key in Settings.");
     await stage("Reading the clips", 8);
     const clips = await clipsFor(env, plan, take || plan.title);
-    if (!clips.length)
+    const turns = turnParts(plan);
+    if (!clips.length && !turns.length)
       return fail("No clip on this has its words yet. Pick another story, or add a clip first.");
     await stage(`Listening to ${clips.length} ${clips.length === 1 ? "clip" : "clips"}`, 10);
     const heard = await hearClips(env, clips, r.token);
@@ -766,8 +794,8 @@ export async function writeScript(
     const now =
       change && written
         ? `CURRENT SCRIPT\nTitle: ${plan.title}\n${scriptText(plan, clips, recorded, heard)}\n\nWHAT HE WANTS CHANGED: ${change}`
-        : recorded.size
-          ? `CURRENT SCRIPT\n${scriptText(plan, clips, recorded, heard)}\n\nWHAT HE WANTS CHANGED: Write it afresh, keeping the parts marked recorded.`
+        : recorded.size || turns.length
+          ? `CURRENT SCRIPT\n${scriptText(plan, clips, recorded, heard)}\n\nWHAT HE WANTS CHANGED: Write it afresh, keeping the parts marked recorded and every short turn, by its id.`
           : change
             ? `HE ALSO ASKS: ${change}`
             : "";
@@ -781,7 +809,9 @@ export async function writeScript(
     );
     cents += got.cents;
     await spend(env, "claude-video-script", cents).catch(() => {});
-    const parts = readScript(listAt(got.input, "parts"), clips, sources, plan.parts, heard);
+    const back = readScript(listAt(got.input, "parts"), clips, sources, plan.parts, heard);
+    // Turns are his to take out: any left out unasked go back where they were.
+    const parts = change ? back : withTurns(plan.parts, back);
     const mine = parts.filter((p) => p.kind === "you").length;
     if (!mine || mine === parts.length)
       return fail("What came back had no clips or no lines in it. Try again.");

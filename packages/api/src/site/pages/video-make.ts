@@ -18,6 +18,7 @@ import {
 } from "../../clips/commentary";
 import { type ClipRow, clipHeadline } from "../../clips/data";
 import { type Job, barShare, jobView } from "../../clips/jobs";
+import type { FootageHit } from "../../clips/library";
 import { sourceText } from "../../clips/shows";
 import {
   type ClipPart,
@@ -25,9 +26,11 @@ import {
   type StackPart,
   type StackPlan,
   type StackTake,
+  type TurnPart,
   type YouPart,
   planOf,
   stackTakes,
+  turnParts,
   youParts,
 } from "../../clips/stack";
 import {
@@ -45,6 +48,19 @@ import { adminFrame } from "./admin-frame";
 import { studioFlash, studioResult } from "./studio";
 import { getting, markField, markNames, theirReply, transcript } from "./video-answer";
 import { picSrc, showCard } from "./video-show";
+import {
+  NO_TURNS,
+  type Turns,
+  heardList,
+  spokenIn,
+  through,
+  turnNames,
+  turnPic,
+  turnRow,
+  turnSaid,
+  turnSeconds,
+  turnShot,
+} from "./video-turns";
 
 type Flash = { error?: string | undefined; done?: string | undefined };
 
@@ -77,15 +93,26 @@ const page = (title: string, path: string, body: string, mainClass = "adm-page")
 
 const SCRIPT = '<script defer src="/video-make.js"></script>';
 
+/** "2 clips, 14 short turns, 3 lines for you". */
+const counted = (clips: number, turns: number, mine: number, own: string) =>
+  [
+    clips || !turns ? some(clips, "clip") : "",
+    turns ? some(turns, "short turn") : "",
+    mine || !turns ? `${some(mine, own)} for you` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+
 /** What a video stands at, in a few words. */
 export function standing(r: CommentaryRow): string {
   const plan = planOf(r);
   const mine = youParts(plan);
   const got = new Set(stackTakes(r).map((t) => t.part));
   const said = mine.filter((p) => got.has(p.id)).length;
-  const clips = plan.parts.length - mine.length;
+  const turns = turnParts(plan).length;
+  const clips = plan.parts.length - mine.length - turns;
   if (!plan.parts.length) return "Nothing in it yet";
-  const have = `${some(clips, "clip")}, ${some(mine.length, "part")} for you`;
+  const have = counted(clips, turns, mine.length, "part");
   if (r.status === "recording") return `${have}. An upload did not finish`;
   if (r.status === "recorded" || r.status === "rendering") return `${have}. Being made now`;
   return `${have}${mine.length ? `. ${said === mine.length ? "All recorded" : `${said} recorded`}` : ""}`;
@@ -120,14 +147,14 @@ const act = (to: string, label: string) =>
   `<button type="submit" name="act" value="${to}">${label}</button>`;
 
 /** What can be done to a part besides changing it. */
-function moreOn(r: CommentaryRow, id: string): string {
-  return `<details class="vs-m"><summary aria-label="More for this part" title="More"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></summary><form method="post" action="/op/admin/videos/${r.id}/part"><input type="hidden" name="part" value="${id}">${act("up", "Move up")}${act("down", "Move down")}${act("add-you", "Add a line after")}<a href="/admin/videos/${r.id}?after=${id}#more">Add a clip after</a>${act("remove", "Take it out")}</form></details>`;
+function moreOn(r: CommentaryRow, id: string, spoken = false): string {
+  return `<details class="vs-m"><summary aria-label="More for this part" title="More"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></summary><form method="post" action="/op/admin/videos/${r.id}/part"><input type="hidden" name="part" value="${id}">${act("up", "Move up")}${act("down", "Move down")}${act("add-you", "Add a line after")}<a href="/admin/videos/${r.id}?after=${id}#more">Add what someone said after</a>${spoken ? act("card", "Date card before it") : ""}${act("remove", "Take it out")}</form></details>`;
 }
 
 /** What is on screen while he talks, as a small picture. */
-function lookPic(look: Look, clip: string | null, shown = ""): string {
+function lookPic(look: Look, src: string, shown = ""): string {
   if (look === "show") return shown || '<span class="vs-me">Not chosen</span>';
-  const img = clip ? `<img src="${pic(clip)}" alt="" loading="lazy">` : "<span></span>";
+  const img = src ? `<img src="${src}" alt="" loading="lazy">` : "<span></span>";
   if (look === "full") return '<span class="vs-me">You</span>';
   if (look === "over") return `${img}<span class="vs-cap">Your voice</span>`;
   return `<span class="vs-half">${img}<span class="vs-me">You</span></span>`;
@@ -211,6 +238,9 @@ export function renderVideo(a: {
   spoken?: Heard;
   /** The script being written, or the video being made. */
   job?: Job | null;
+  /** Its short turns, and what people were heard saying in any recording. */
+  turns?: Turns;
+  hits?: FootageHit[];
   /** The video this one answers, laid out, once it is ready. */
   theirs?: Theirs | null;
   /** When his computer last asked for work. */
@@ -227,18 +257,24 @@ export function renderVideo(a: {
   const got = new Set(takes.map((t) => t.part));
   const here = `/admin/videos/${r.id}`;
   // A piece it was made from is a source for what he says, as a clip is.
-  const heard = `${heardIn(a.clips.values())} ${sourceText(plan)}`;
+  const spoken = turnParts(plan);
+  const tn = a.turns ?? NO_TURNS;
+  const heard = `${heardIn(a.clips.values())} ${sourceText(plan)} ${spokenIn(spoken)}`;
   const checks = new Map(mine.map((p) => [p.id, checksOn(p, heard)]));
   const on = plan.on;
   const waiting = !!on && on.state !== "ready";
   const lasts = (p: StackPart) => {
     if (p.kind === "clip") return p.to - p.from;
+    if (p.kind === "turn") return turnSeconds(p.shot);
     const t = takes.find((x) => x.part === p.id);
     return t ? t.to - t.from : speaks(p.say);
   };
   const seconds = plan.parts.reduce((n, p) => n + lasts(p), 0);
   const busy = r.status === "recorded" || r.status === "rendering";
   const writing = a.job?.kind === "script";
+  const only = !!spoken.length && spoken.length === plan.parts.length;
+  // Begun to follow a question, with nothing found for it yet.
+  const voices = !!spoken.length || !!plan.mt;
 
   let at = 0;
   const rows = plan.parts
@@ -246,15 +282,18 @@ export function renderVideo(a: {
       const start = at;
       const len = lasts(p);
       at += len;
-      const clip = p.kind === "clip" ? p.clip : (clipBefore(plan, p.id)?.clip ?? null);
       const shot =
         p.kind === "clip"
           ? `<img src="${pic(p.clip)}" alt="" loading="lazy">`
-          : lookPic(
-              p.look,
-              p.look === "over" ? (p.shots?.[0]?.clip ?? clip) : clip,
-              p.show ? showCard(p.show, picSrc(r, p)) : "",
-            );
+          : p.kind === "turn"
+            ? turnShot(r.id, p, tn)
+            : lookPic(
+                p.look,
+                p.look === "over" && p.shots?.[0]
+                  ? pic(p.shots[0].clip)
+                  : beforePic(r.id, plan, p.id, tn),
+                p.show ? showCard(p.show, picSrc(r, p)) : "",
+              );
       return `<li class="vs-r" id="p-${p.id}" data-row="${i}"><span class="vs-t">${mmss(start)}</span><button type="button" class="vs-p" data-play="${i}" aria-label="Play from here">${shot}<span class="vs-len" data-len>${mmss(len)}</span></button>${
         p.kind === "clip"
           ? clipRow(
@@ -265,93 +304,148 @@ export function renderVideo(a: {
               on && p.clip === on.clip ? on.who : "",
               on && p.clip === on.clip ? on.words : undefined,
             )
-          : youRow(r, plan, p, {
-              heard: a.heard.get(p.id) ?? "",
-              facts: a.facts.get(p.id) ?? [],
-              checks: [
-                ...(checks.get(p.id) ?? []),
-                // Told him beside the line, and not one of the things left to do.
-                ...(p.mark || p.last ? overreach(p.say) : []),
-              ],
-            })
+          : p.kind === "turn"
+            ? turnRow({
+                video: r.id,
+                p,
+                ask: plan.mt?.ask ?? "",
+                t: tn,
+                more: moreOn(r, p.id, p.shot.kind === "said"),
+              })
+            : youRow(r, plan, p, {
+                heard: a.heard.get(p.id) ?? "",
+                facts: a.facts.get(p.id) ?? [],
+                checks: [
+                  ...(checks.get(p.id) ?? []),
+                  // Told him beside the line, and not one of the things left to do.
+                  ...(p.mark || p.last ? overreach(p.say) : []),
+                ],
+              })
       }</li>`;
     })
     .join("");
 
   const empty = mine.filter((p) => !p.say && !got.has(p.id));
-  const flagged = mine.filter((p) => checks.get(p.id)?.length);
+  const flagged = [
+    ...mine.filter((p) => checks.get(p.id)?.length),
+    ...spoken.filter((p) => tn.notes.get(p.id)?.length),
+  ];
   const left = mine.filter((p) => !got.has(p.id));
   const post = (to: string, label: string, primary: boolean, off = false, hidden = "") =>
     `<form method="post" action="/op${here}/${to}">${hidden}<button type="submit" class="btn${primary ? " primary" : ""}"${off ? " disabled" : ""}>${label}</button></form>`;
   const wrote = !!plan.parts.length && !!mine.length && !empty.length;
   const lines = (n: number) => some(n, "line");
   const recorded = !!mine.length && !left.length;
+  const clipCount = plan.parts.length - mine.length - spoken.length;
+  const people = new Set(spoken.flatMap((p) => p.shot.who.map((w) => w.name.toLowerCase())));
   const step = (done: boolean, name: string, about: string, doIt: string) =>
     `<li class="${done ? "done" : ""}"><span class="vs-dot" aria-hidden="true"></span><div><b>${name}${done ? '<span class="vh"> (done)</span>' : ""}</b>${about ? `<span>${about}</span>` : ""}${doIt}</div></li>`;
-  const steps = `<section class="vs-card vs-do1"><h2>What's left</h2><ol class="vs-steps">${step(
-    wrote,
-    on ? "Answer their lines" : "Write the script",
-    wrote
-      ? `${lines(mine.length)} for you, ${some(plan.parts.length - mine.length, "clip")}`
-      : on
-        ? empty.length
-          ? `${lines(empty.length)} with nothing written. Write what you say, or leave it and just talk.`
-          : "Pick the lines yourself, or have it checked."
-        : empty.length
-          ? `${lines(empty.length)} still empty. Claude is able to pick what plays and write them all, ${cents(WRITE_CENTS)}.`
-          : "",
-    wrote
+  const undrawn = spoken.filter((p) => !tn.film.has(p.id)).length;
+  const steps = `<section class="vs-card vs-do1"><h2>What's left</h2><ol class="vs-steps">${
+    only || (voices && !plan.parts.length)
+      ? step(
+          only,
+          "Find people saying it",
+          only
+            ? `${some(spoken.length, "short turn")}, ${some(people.size, "person", "people")}`
+            : "Search every recording for the words, and add the best.",
+          only ? "" : '<a class="btn primary" href="#more">Search</a>',
+        )
+      : step(
+          wrote,
+          on ? "Answer their lines" : "Write the script",
+          wrote
+            ? counted(clipCount, spoken.length, mine.length, "line")
+            : on
+              ? empty.length
+                ? `${lines(empty.length)} with nothing written. Write what you say, or leave it and just talk.`
+                : "Pick the lines yourself, or have it checked."
+              : empty.length
+                ? `${lines(empty.length)} still empty. Claude is able to pick what plays and write them all, ${cents(WRITE_CENTS)}.`
+                : "",
+          wrote
+            ? ""
+            : on
+              ? `<a class="btn${mine.length ? "" : " primary"}" href="#said">What they said</a>`
+              : post("write", "Write it for me", true, writing),
+        )
+  }${flagged.length ? step(false, `Look at ${some(flagged.length, "part")}`, flagged[0]?.kind === "turn" ? "A turn may be too long, said twice, or missing its name." : "Something in it has no source here.", `<a class="btn" href="#p-${flagged[0]?.id}">Show me</a>`) : ""}${
+    only || (!plan.parts.length && voices)
       ? ""
-      : on
-        ? `<a class="btn${mine.length ? "" : " primary"}" href="#said">What they said</a>`
-        : post("write", "Write it for me", true, writing),
-  )}${flagged.length ? step(false, `Look at ${some(flagged.length, "line")}`, "Something in it has no source here.", `<a class="btn" href="#p-${flagged[0]?.id}">Show me</a>`) : ""}${step(
-    recorded,
-    "Record your lines",
-    mine.length ? `${got.size ? mine.length - left.length : 0} of ${mine.length} recorded` : "",
-    recorded || !mine.length
-      ? ""
-      : `<a class="btn${wrote ? " primary" : ""}" href="${here}/record">Record</a>`,
-  )}${step(
+      : step(
+          recorded,
+          "Record your lines",
+          mine.length
+            ? `${got.size ? mine.length - left.length : 0} of ${mine.length} recorded`
+            : "",
+          recorded || !mine.length
+            ? ""
+            : `<a class="btn${wrote ? " primary" : ""}" href="${here}/record">Record</a>`,
+        )
+  }${step(
     !!r.out_id && !busy,
     "Make the video",
-    busy ? "Being made now" : "Wide and tall, with captions",
+    busy
+      ? "Being made now"
+      : undrawn
+        ? `Wide and tall. ${some(undrawn, "turn")} to draw, which takes longest the first time.`
+        : "Wide and tall, with captions",
     post(
       "make",
       busy ? "Being made" : r.out_id ? "Make it again" : "Make the video",
-      recorded && !r.out_id,
+      (recorded || only) && !r.out_id,
       busy || writing || !plan.parts.length,
     ),
   )}</ol></section>`;
   const change =
-    plan.parts.length && !on
+    plan.parts.length && !on && !only
       ? `<section class="vs-card"><h2><label for="vs-ch">Change the script</label></h2><form method="post" action="/op${here}/write"><textarea id="vs-ch" class="st-text" name="change" rows="3" maxlength="1200" required placeholder="Shorter. Start with Macklem. Go harder on the cash advice."></textarea><div class="vs-cf"><button type="submit" class="btn"${writing ? " disabled" : ""}>Change it</button><span class="adm-k">${cents(WRITE_CENTS)}</span></div></form></section>`
       : "";
   const needs = note?.needs.length
     ? `<section class="vs-card"><h2>Would make it stronger</h2><ul class="vs-needs">${note.needs.map((n) => `<li>${esc(n.fact)}</li>`).join("")}</ul><form method="post" action="/op${here}/write"><input type="hidden" name="web" value="1"><div class="vs-cf"><button type="submit" class="btn"${writing ? " disabled" : ""}>Look these up and use them</button><span class="adm-k">${cents(WRITE_CENTS)}</span></div></form></section>`
     : "";
-  const more = `<section class="vm-more" id="more" aria-label="Add a clip"><h2>${a.after ? "Add a clip here" : "Add a clip"}</h2><form method="get" action="${here}#more" class="vm-find">${a.after ? `<input type="hidden" name="after" value="${esc(a.after)}">` : ""}<label class="vh" for="vm-q">Find a clip by what was said</label><input id="vm-q" class="st-input" type="search" name="q" value="${esc(a.q)}" placeholder="Find by what was said"><button type="submit" class="btn">Find</button></form>${
-    a.more.length
-      ? `<ul>${a.more
-          .map(
-            (c) =>
-              `<li><img src="${pic(c.id)}" alt="" loading="lazy"><div><b>${esc(clipHeadline(c))}</b><span>${mmss(clipLength(c))}</span><form method="post" action="/op/admin/videos/${r.id}/part"><input type="hidden" name="part" value="${esc(a.after ?? "")}"><input type="hidden" name="clip" value="${c.id}"><button type="submit" name="act" value="add-clip" class="btn sm">Add</button></form></div></li>`,
-          )
-          .join("")}</ul>`
-      : `<p class="adm-k">${a.q ? "No clip has those words." : plan.story ? "Every clip of this story is in it." : "Type a few words to find clips."}</p>`
+  const hits = a.hits ?? [];
+  const cutClips = a.more.length
+    ? `<ul>${a.more
+        .map(
+          (c) =>
+            `<li><img src="${pic(c.id)}" alt="" loading="lazy"><div><b>${esc(clipHeadline(c))}</b><span>${mmss(clipLength(c))}</span><form method="post" action="/op/admin/videos/${r.id}/part"><input type="hidden" name="part" value="${esc(a.after ?? "")}"><input type="hidden" name="clip" value="${c.id}"><button type="submit" name="act" value="add-clip" class="btn sm">Add</button></form></div></li>`,
+        )
+        .join("")}</ul>`
+    : "";
+  // A video of many voices is made of turns first; any other, of clips.
+  const found = [
+    hits.length
+      ? `<h3>Short turns, from any recording</h3>${heardList({ video: r.id, hits, after: a.after ?? "", q: a.q })}`
+      : "",
+    cutClips ? `${a.q ? "<h3>Clips already cut</h3>" : ""}${cutClips}` : "",
+  ];
+  if (!voices) found.reverse();
+  const more = `<section class="vm-more" id="more" aria-label="Add what someone said"><h2>${a.after ? "Add what someone said here" : "Add what someone said"}</h2><form method="get" action="${here}#more" class="vm-find">${a.after ? `<input type="hidden" name="after" value="${esc(a.after)}">` : ""}<label class="vh" for="vm-q">Words that were said</label><input id="vm-q" class="st-input" type="search" name="q" value="${esc(a.q)}" placeholder="${voices ? "350 jobs" : "Find by what was said"}"><button type="submit" class="btn">Find</button></form>${
+    found.join("") ||
+    `<p class="adm-k">${a.q ? "Nobody was heard saying those words. Try fewer of them." : plan.story && !voices ? "Every clip of this story is in it. Search for anything else that was said." : "Type a few words. It looks through your clips and every recording the site has heard."}</p>`
   }</section>`;
 
   const paste =
-    plan.parts.length || on
+    plan.parts.length || on || voices
       ? ""
       : `<section class="adm-card up"><h2 class="sec-h"><label for="vs-paste">Paste a script</label></h2><form method="post" action="/op${here}/script"><textarea id="vs-paste" class="st-text" name="script" rows="6" maxlength="20000" required placeholder="It is cut into lines you can record one at a time."></textarea><div class="vs-cf"><button type="submit" class="btn">Make it into lines</button></div></form><form method="post" action="/op${here}/part"><button type="submit" name="act" value="add-you" class="btn ghost">Or start with one empty line</button></form></section>`;
+  const failedVideo = `<div class="st-empty bad"><p>${esc(r.error ?? "It could not be made.")}</p>${post("make", "Try making it again", true)}</div>`;
   const result =
-    r.out_id || r.status === "failed" || busy
-      ? `<section class="adm-card up vm-res" id="video"><h2 class="sec-h">The video</h2>${studioResult({ status: r.status === "draft" || r.status === "recording" ? "done" : r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "video", tall: true })}</section>`
-      : "";
+    busy && a.job?.kind === "montage"
+      ? working(
+          a.job,
+          r.id,
+          "The first time takes longest. After that only the turns you change are drawn again. You can leave this page.",
+        )
+      : r.status === "failed"
+        ? `<section class="adm-card up vm-res" id="video"><h2 class="sec-h">The video</h2>${failedVideo}</section>`
+        : r.out_id || busy
+          ? `<section class="adm-card up vm-res" id="video"><h2 class="sec-h">The video</h2>${studioResult({ status: r.status === "draft" || r.status === "recording" ? "done" : r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "video", tall: true })}</section>`
+          : "";
   const head = `<header class="vm-h"><div class="vm-ht"><p class="up-back"><a href="/admin/studio">Studio</a></p>
 <form method="post" action="/op/admin/videos/${r.id}/title" class="vm-title" data-auto><label class="vh" for="vm-t">Title</label><input id="vm-t" name="title" value="${esc(plan.title)}" maxlength="120"><noscript><button class="btn sm" type="submit">Save</button></noscript></form>
-${note?.point ? `<p class="vs-pt">${esc(note.point)}</p>` : ""}<p class="adm-k">${plan.parts.length ? `About ${mmss(seconds)}. ${some(plan.parts.length - mine.length, "clip")}, ${some(mine.length, "line")} for you.` : "Nothing in it yet."}</p></div>
+${note?.point ? `<p class="vs-pt">${esc(note.point)}</p>` : ""}<p class="adm-k">${plan.parts.length ? `About ${mmss(seconds)}. ${counted(clipCount, spoken.length, mine.length, "line")}.` : "Nothing in it yet."}</p></div>
 <div class="vm-ha">${plan.was?.length ? `<form method="post" action="/op/admin/videos/${r.id}/undo"><button type="submit" class="btn ghost">Undo</button></form>` : ""}${plan.parts.length ? '<button type="button" class="btn vs-see" data-see hidden>Watch it so far</button>' : ""}</div></header>`;
   const failed =
     note?.error && !writing
@@ -368,13 +462,31 @@ ${note?.point ? `<p class="vs-pt">${esc(note.point)}</p>` : ""}<p class="adm-k">
         `${head}${studioFlash(a.flash)}${getting(r, on, a.job, a.seen ?? null)}${gone(r)}${SCRIPT}`,
       ),
     );
-  const see = JSON.stringify(seen(r, plan, a.clips)).replace(/</g, "\\u003c");
-  const body = `${head}${studioFlash(a.flash)}${writing ? working(a.job, r.id, on ? "Three or four minutes. You can leave this page and come back." : "About two minutes. You can leave this page and come back.") : ""}${failed}${result}${on && a.theirs ? `${transcript(r, plan, a.theirs, { busy: writing, claude: !!a.claude, recorded: got.size })}${markNames()}` : ""}<div class="vs"><section class="vs-main" aria-label="The script, in order">${rows ? `<ol class="vs-list">${rows}</ol>` : `<p class="adm-k">${writing ? "The script appears here when it is written." : "Add a clip below, paste a script, or have Claude write it."}</p>`}${writing ? "" : paste}</section><aside class="vs-side">${plan.parts.length ? player(see, plan) : ""}${blank ? "" : steps}${change}${needs}</aside></div>${blank ? "" : more}${gone(r)}${SCRIPT}`;
+  const first = plan.parts.find((p) => p.kind !== "you");
+  const poster =
+    first?.kind === "clip" ? pic(first.clip) : first ? turnPic(r.id, first.id, tn) : "";
+  const see = JSON.stringify(seen(r, plan, a.clips, tn)).replace(/</g, "\\u003c");
+  const body = `${head}${studioFlash(a.flash)}${writing ? working(a.job, r.id, on ? "Three or four minutes. You can leave this page and come back." : "About two minutes. You can leave this page and come back.") : ""}${failed}${result}${on && a.theirs ? `${transcript(r, plan, a.theirs, { busy: writing, claude: !!a.claude, recorded: got.size })}${markNames()}` : ""}<div class="vs"><section class="vs-main" aria-label="The script, in order">${rows ? `<ol class="vs-list">${rows}</ol>` : voices ? "" : `<p class="adm-k">${writing ? "The script appears here when it is written." : "Add a clip below, paste a script, or have Claude write it."}</p>`}${writing ? "" : paste}</section><aside class="vs-side">${plan.parts.length ? player(see, poster) : ""}${blank ? "" : steps}${spoken.length ? through(r.id, plan) : ""}${change}${needs}</aside></div>${blank ? "" : more}${gone(r)}${SCRIPT}`;
   return page(plan.title, here, adminFrame("studio", body));
 }
 
 const gone = (r: CommentaryRow) =>
   `${planOf(r).of ? `<p class="vm-of">Opened from an older video. <a href="/admin/studio/older/${esc(planOf(r).of ?? "")}" class="ulink">See it as it was</a></p>` : ""}<details class="vm-del"><summary>Delete this video</summary><p class="adm-k">Its order, your lines and your recordings go for good. The clips themselves stay.</p><form method="post" action="/op/admin/videos/${r.id}/delete"><button type="submit" class="btn">Delete it for good</button></form></details>`;
+
+/** What was on screen before a part of his: a clip or a short turn. */
+export function lastBefore(plan: StackPlan, id: string): ClipPart | TurnPart | null {
+  const at = plan.parts.findIndex((p) => p.id === id);
+  return (
+    plan.parts
+      .slice(0, Math.max(0, at))
+      .filter((p): p is ClipPart | TurnPart => p.kind !== "you")
+      .pop() ?? null
+  );
+}
+function beforePic(video: string, plan: StackPlan, id: string, t: Turns): string {
+  const p = lastBefore(plan, id);
+  return p?.kind === "clip" ? pic(p.clip) : p ? turnPic(video, p.id, t) : "";
+}
 
 /** The clip a part of his answers: the last one before it. */
 export function clipBefore(plan: StackPlan, id: string): ClipPart | null {
@@ -405,7 +517,7 @@ ${heard ? `<blockquote>${esc(heard)}</blockquote>` : ""}
 }
 
 /** The video as it stands, for the page to play through. */
-function seen(r: CommentaryRow, plan: StackPlan, clips: Map<string, ClipRow>) {
+function seen(r: CommentaryRow, plan: StackPlan, clips: Map<string, ClipRow>, turns: Turns) {
   const takes = stackTakes(r);
   return plan.parts.map((p) => {
     const show = p.kind === "you" && p.look === "show" ? p.show : undefined;
@@ -419,6 +531,15 @@ function seen(r: CommentaryRow, plan: StackPlan, clips: Map<string, ClipRow>) {
         to: p.to,
         name: c ? clipHeadline(c) : "",
       };
+    }
+    if (p.kind === "turn") {
+      const film = turns.film.get(p.id);
+      const len = turnSeconds(p.shot);
+      const name = turnNames(p.shot);
+      // Until it is drawn, its words stand in for it.
+      return film
+        ? { id: p.id, kind: "clip", src: film, from: 0, to: len, name }
+        : { id: p.id, kind: "you", say: turnSaid(p.shot), full: true, name, wait: len };
     }
     const t = takes.find((x) => x.part === p.id);
     const sound = !!t && /^audio\//.test(plan.recs[t.rec]?.mime ?? "");
@@ -434,15 +555,15 @@ function seen(r: CommentaryRow, plan: StackPlan, clips: Map<string, ClipRow>) {
   });
 }
 
-const player = (data: string, plan: StackPlan) => {
-  const first = plan.parts.find((p): p is ClipPart => p.kind === "clip");
-  return `<div class="vp" data-player-all="${esc(data)}" aria-label="The video so far"><div class="vm-screen"><div class="vm-top"><video data-me playsinline preload="none"></video><p data-card></p><div data-show hidden></div></div><div class="vm-bot"><video data-clip playsinline preload="none"${first ? ` poster="${pic(first.clip)}"` : ""}></video></div></div><p class="vp-k" data-where>Press play to see it so far.</p><p class="vp-say" data-line hidden></p><div class="vp-b"><button type="button" class="btn sm" data-prev>Back</button><button type="button" class="btn primary sm" data-hold>Play</button><button type="button" class="btn sm" data-skip>Next</button><button type="button" class="btn sm" data-big>Full screen</button></div><label class="vp-a"><input type="checkbox" data-aloud> Read my lines aloud until I record them</label></div>`;
+const player = (data: string, poster: string) => {
+  return `<div class="vp" data-player-all="${esc(data)}" aria-label="The video so far"><div class="vm-screen"><div class="vm-top"><video data-me playsinline preload="none"></video><p data-card></p><div data-show hidden></div></div><div class="vm-bot"><video data-clip playsinline preload="none"${poster ? ` poster="${poster}"` : ""}></video></div></div><p class="vp-k" data-where>Press play to see it so far.</p><p class="vp-say" data-line hidden></p><div class="vp-b"><button type="button" class="btn sm" data-prev>Back</button><button type="button" class="btn primary sm" data-hold>Play</button><button type="button" class="btn sm" data-skip>Next</button><button type="button" class="btn sm" data-big>Full screen</button></div><label class="vp-a"><input type="checkbox" data-aloud> Read my lines aloud until I record them</label></div>`;
 };
 
 /** The page in his hand while he records: everything he says, in order. */
 export function renderRecord(a: {
   r: CommentaryRow;
   clips: Map<string, ClipRow>;
+  turns?: Turns;
   /** One part said again, alone. */
   part?: string | undefined;
 }): string {
@@ -453,13 +574,19 @@ export function renderRecord(a: {
   const mine = one ? [one] : all;
   const here = `/admin/videos/${a.r.id}`;
   const lines = mine.map((p) => {
-    const before = clipBefore(plan, p.id);
-    const c = before ? a.clips.get(before.clip) : null;
+    const before = lastBefore(plan, p.id);
+    const c = before?.kind === "clip" ? a.clips.get(before.clip) : null;
     return {
       n: all.indexOf(p) + 1,
       say: p.say,
-      after: before && c ? lastWords(c, before.to) : "",
-      clip: before && c ? c.id : "",
+      after:
+        before?.kind === "turn"
+          ? turnSaid(before.shot).slice(-150)
+          : before && c
+            ? lastWords(c, before.to)
+            : "",
+      pic: beforePic(a.r.id, plan, p.id, a.turns ?? NO_TURNS),
+      has: !!before,
       done: got.has(p.id),
     };
   });
@@ -482,7 +609,7 @@ export function renderRecord(a: {
 <ol class="rd-lines vm-lines">${lines
     .map(
       (l) =>
-        `<li value="${l.n}">${l.clip ? `<div class="vm-after"><img src="${pic(l.clip)}" alt="" loading="lazy"><span>${esc(l.after || "After this clip")}</span></div>` : ""}<p>${l.say ? esc(l.say) : "Just talk."}</p>${l.done ? '<span class="vm-s ok">Recorded already</span>' : ""}</li>`,
+        `<li value="${l.n}">${l.has ? `<div class="vm-after">${l.pic ? `<img src="${l.pic}" alt="" loading="lazy">` : "<i></i>"}<span>${esc(l.after || "After this clip")}</span></div>` : ""}<p>${l.say ? esc(l.say) : "Just talk."}</p>${l.done ? '<span class="vm-s ok">Recorded already</span>' : ""}</li>`,
     )
     .join("")}</ol>
 </div><noscript><p>Recording and uploading need JavaScript.</p></noscript>${SCRIPT}`;
@@ -491,19 +618,26 @@ export function renderRecord(a: {
 
 /** Recorded as he watches: the clips play, he stops them to talk, and his
  *  camera runs the whole time. */
-export function renderWatch(a: { r: CommentaryRow; clips: Map<string, ClipRow> }): string {
+export function renderWatch(a: {
+  r: CommentaryRow;
+  clips: Map<string, ClipRow>;
+  turns?: Turns;
+}): string {
   const plan = planOf(a.r);
   const here = `/admin/videos/${a.r.id}`;
   const data = JSON.stringify({
     cid: a.r.id,
     part: PART_BYTES,
-    seq: plan.parts.map((p) =>
-      p.kind === "clip"
-        ? { id: p.id, kind: "clip", src: `/clips/${p.clip}.mp4`, from: p.from, to: p.to }
-        : { id: p.id, kind: "you", say: p.say },
-    ),
+    // A turn plays once it is drawn; until then it is passed over here.
+    seq: plan.parts.flatMap((p): Array<Record<string, unknown>> => {
+      if (p.kind === "you") return [{ id: p.id, kind: "you", say: p.say }];
+      if (p.kind === "clip")
+        return [{ id: p.id, kind: "clip", src: `/clips/${p.clip}.mp4`, from: p.from, to: p.to }];
+      const src = a.turns?.film.get(p.id);
+      return src ? [{ id: p.id, kind: "clip", src, from: 0, to: turnSeconds(p.shot) }] : [];
+    }),
   }).replace(/</g, "\\u003c");
-  const clips = plan.parts.filter((p) => p.kind === "clip").length;
+  const clips = plan.parts.filter((p) => p.kind !== "you").length;
   const body = `<div class="rd vm-rd" data-watch="${esc(data)}">
 <p class="rd-h"><a href="${here}/record">${esc(plan.title)}</a></p>
 <h1 class="vm-rh">Watch and pause</h1>
