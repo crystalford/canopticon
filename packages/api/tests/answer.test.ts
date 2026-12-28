@@ -77,6 +77,7 @@ beforeEach(async () => {
         return v === undefined ? null : { text: async () => String(v) };
       },
       put: async (k: string, v: string) => void files.set(k, v),
+      list: async () => ({ objects: [] }),
       delete: async (k: string | string[]) => {
         for (const x of [k].flat()) files.delete(x);
       },

@@ -271,12 +271,12 @@ const studioPath = (r: { kind?: string | null; clip_id: string }, cid: string) =
 app.post("/admin/clips/essay/new", async (c) => {
   const b = await c.req.parseBody();
   const slug = String(b.slug ?? "");
-  const { startEssay } = await import("../../clips/essay");
+  const { startFromPiece } = await import("../../clips/older");
   const r = /^[a-z0-9-]{3,120}$/.test(slug)
-    ? await startEssay(c.env, slug)
+    ? await startFromPiece(c.env, slug)
     : { ok: false as const, line: "No such piece." };
   if (!r.ok) return c.redirect(`/admin/clips/essays?error=${encodeURIComponent(r.line)}`, 303);
-  return c.redirect(`/admin/clips/essays/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
+  return c.redirect(`/admin/videos/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
 });
 
 // Video essay ideas (2026-12-13): proposed from across the site, in the
@@ -300,7 +300,7 @@ app.post("/admin/clips/essay/from-idea", async (c) => {
     ? await startIdeaEssay(c.env, id)
     : { ok: false as const, line: "No such idea." };
   if (!r.ok) return c.redirect(`/admin/clips/essays?error=${encodeURIComponent(r.line)}`, 303);
-  return c.redirect(`/admin/clips/essays/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
+  return c.redirect(`/admin/videos/${r.id}?done=${encodeURIComponent(r.line)}`, 303);
 });
 
 app.post("/admin/clips/essay/idea-status", async (c) => {

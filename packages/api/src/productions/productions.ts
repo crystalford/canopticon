@@ -346,6 +346,33 @@ export async function keepRef(env: Env, shotId: string, dataUrl: string): Promis
   return true;
 }
 
+/** One picture from a description, or from a picture to change. */
+export async function draw(
+  env: Env,
+  prompt: string,
+  ref: ArrayBuffer | null = null,
+): Promise<{ bytes?: Uint8Array; why: string }> {
+  const ai = env.AI as unknown as {
+    run: (m: string, i: unknown) => Promise<{ image?: string }>;
+  };
+  const form = new FormData();
+  form.append("prompt", prompt);
+  form.append("width", String(W));
+  form.append("height", String(H));
+  form.append("seed", String(Math.floor(Math.random() * 1e9)));
+  if (ref) form.append("input_image_0", new Blob([ref], { type: "image/jpeg" }));
+  const body = new Response(form);
+  try {
+    const r = await ai.run(PICTURE_MODEL, {
+      multipart: { body: body.body, contentType: body.headers.get("content-type") },
+    });
+    if (!r.image) throw new Error("no picture came back");
+    return { bytes: fromBase64(r.image), why: "" };
+  } catch (e) {
+    return { why: String((e as Error).message ?? e).slice(0, 300) };
+  }
+}
+
 /** Make pictures for a shot; with `change`, from the picture it has. The first
  *  picture a shot ever gets is kept, so the rough cut is never blank. */
 export async function makePictures(
@@ -368,32 +395,17 @@ export async function makePictures(
   const count = Math.max(1, Math.min(4, Math.round(opts.count ?? 2)));
   const ids: string[] = [];
   let why = "";
-  const ai = env.AI as unknown as {
-    run: (m: string, i: unknown) => Promise<{ image?: string }>;
-  };
   for (let i = 0; i < count; i++) {
-    const form = new FormData();
-    form.append("prompt", prompt);
-    form.append("width", String(W));
-    form.append("height", String(H));
-    form.append("seed", String(Math.floor(Math.random() * 1e9)));
-    if (refBytes) form.append("input_image_0", new Blob([refBytes], { type: "image/jpeg" }));
-    const body = new Response(form);
-    try {
-      const r = await ai.run(PICTURE_MODEL, {
-        multipart: { body: body.body, contentType: body.headers.get("content-type") },
-      });
-      if (!r.image) throw new Error("no picture came back");
+    const d = await draw(env, prompt, refBytes);
+    if (d.bytes)
       ids.push(
-        await keepBytes(env, shotId, fromBase64(r.image), {
+        await keepBytes(env, shotId, d.bytes, {
           prompt,
           model: PICTURE_MODEL,
           cents: pictureCents(refBytes ? 1 : 0),
         }),
       );
-    } catch (e) {
-      why = String((e as Error).message ?? e).slice(0, 300);
-    }
+    else why = d.why;
   }
   if (!s.picture_id && ids[0]) await choose(env, ids[0]);
   return ids.length

@@ -472,13 +472,13 @@ describe("a take recorded as sound only (2026-12-13)", () => {
     const { validCommentary, commentaryArgs, commentaryAss } = await import(
       "../src/clip/commentary"
     );
-    // Without a frozen clip there is nothing to show.
-    expect(
-      validCommentary({
-        layout: "wide",
-        parts: [{ kind: "me", url: "https://c/voice.webm", from: 0, to: 3, audio_only: true }],
-      }),
-    ).toMatch(/freeze/);
+    // With nothing to show, his words stand on a dark ground (2026-12-27).
+    const bare = validCommentary({
+      layout: "wide",
+      parts: [{ kind: "me", url: "https://c/voice.webm", from: 0, to: 3, audio_only: true }],
+    });
+    if (typeof bare === "string") throw new Error(bare);
+    expect(commentaryArgs(bare, "/o.mp4", "/c.ass").join(" ")).toContain("color=c=0x0f1216");
     const req = validCommentary({
       layout: "wide",
       parts: [
@@ -507,6 +507,55 @@ describe("a take recorded as sound only (2026-12-13)", () => {
     // The sound is his.
     expect(a).toContain("[1:a:0]highpass");
     expect(commentaryAss(req)).toMatch(/Dialogue: 0,0:00:04\.00,0:00:06\.00,Cap,/);
+  });
+});
+
+describe("what is shown in his place (2026-12-27)", () => {
+  const voice = { kind: "me", url: "https://c/v.webm", audio_only: true };
+  const card = { quote: "The words.", who: "Somebody" };
+  it("fills the frame with a picture, pushing in once however often he paused", async () => {
+    const { validCommentary, commentaryArgs } = await import("../src/clip/commentary");
+    const req = validCommentary({
+      layout: "vertical",
+      parts: [
+        { ...voice, from: 0, to: 2, picture: "https://c/a.jpg", held: { at: 0, of: 5 } },
+        {
+          ...voice,
+          from: 4,
+          to: 7,
+          picture: "https://c/a.jpg",
+          held: { at: 2, of: 5 },
+          goes_on: true,
+        },
+      ],
+    });
+    if (typeof req === "string") throw new Error(req);
+    const a = commentaryArgs(req, "/o.mp4", "/c.ass").join(" ");
+    expect(a).toContain("-i https://c/v.webm -i https://c/a.jpg");
+    expect(a).toContain("(on+0)/150");
+    expect(a).toContain("(on+60)/150");
+    // Nothing that is not an address is opened.
+    const bad = validCommentary({
+      layout: "wide",
+      parts: [{ ...voice, from: 0, to: 2, picture: "/etc/passwd" }],
+    });
+    expect(typeof bad === "string" ? "" : bad.parts[0]?.picture).toBeUndefined();
+  });
+  it("brings a card in once, and keeps it up through a pause cut out", async () => {
+    const { validCommentary, commentaryAss } = await import("../src/clip/commentary");
+    const req = validCommentary({
+      layout: "wide",
+      parts: [
+        { ...voice, from: 0, to: 2, card },
+        { ...voice, from: 4, to: 7, card, goes_on: true },
+      ],
+    });
+    if (typeof req === "string") throw new Error(req);
+    const said = commentaryAss(req)
+      .split("\n")
+      .filter((l) => l.includes("The words."));
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain("0:00:00.00,0:00:05.00");
   });
 });
 

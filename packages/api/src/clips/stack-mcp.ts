@@ -14,6 +14,7 @@ import { ANSWER_HOW, checkRests, fixWords, putAnswers, startAnswer, theirs } fro
 import { clipCues, clipLength } from "./commentary";
 import { clipById, clipHeadline } from "./data";
 import { enqueue } from "./jobs";
+import type { Show } from "./shows";
 import {
   MARK_KINDS,
   clipsIn,
@@ -56,6 +57,14 @@ export async function deskAuthed(env: Env, got: string): Promise<boolean> {
   return diff === 0;
 }
 
+/** What a line shows, in words. */
+const shown = (s: Show): string =>
+  s.kind === "chart"
+    ? `a chart, "${s.title}": ${s.items.map((i) => `${i.label} ${i.text}`).join(", ")}`
+    : s.kind === "quote"
+      ? `the words "${s.quote}", ${s.who}`
+      : `a picture${s.about ? `: ${s.about.slice(0, 120)}` : ""}`;
+
 const PARTS_SCHEMA = {
   type: "array",
   description:
@@ -78,9 +87,34 @@ const PARTS_SCHEMA = {
       },
       look: {
         type: "string",
-        enum: ["pause", "full", "over"],
+        enum: ["pause", "full", "over", "show"],
         description:
-          "What is seen while he talks. pause (the usual): the clip stopped, with him above or beside it. full: him alone. over: other footage under his voice.",
+          "What is seen while he talks. pause (the usual): the clip stopped, with him above or beside it. full: him alone. over: other footage under his voice. show: a chart or somebody's words, given in `show`.",
+      },
+      show: {
+        type: "object",
+        description:
+          "For show. A chart: {kind:'chart', title, items:[{label, value, text}], source}, up to six bars, text being the figure as it should read (\"$4.1 billion\"). Words: {kind:'quote', quote, who}, exactly as they were said or written, never put together or shortened, with who said them and when. A picture is put in by Chris on the line's own page and stays with the line.",
+        properties: {
+          kind: { type: "string", enum: ["chart", "quote"] },
+          title: { type: "string" },
+          items: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                label: { type: "string" },
+                value: { type: "number" },
+                text: { type: "string" },
+              },
+              required: ["label", "value", "text"],
+            },
+          },
+          source: { type: "string" },
+          quote: { type: "string" },
+          who: { type: "string" },
+        },
+        required: ["kind"],
       },
       shots: {
         type: "array",
@@ -310,7 +344,7 @@ async function videoText(env: Env, id: string): Promise<string | null> {
           .join(" ")
       : "";
     lines.push(
-      `\n${i + 1}. CHRIS (part ${p.id}, look ${p.look}${p.mark ? `, on screen: ${p.mark.name || "nothing yet"}` : p.last ? ", his last word" : ""}): ${p.say || "(he will just talk)"}\n   ${t ? `Recorded. He said: "${heard}"` : "Not recorded yet."}`,
+      `\n${i + 1}. CHRIS (part ${p.id}, look ${p.look}${p.look === "show" ? ` (${p.show ? shown(p.show) : "nothing chosen yet"})` : ""}${p.mark ? `, on screen: ${p.mark.name || "nothing yet"}` : p.last ? ", his last word" : ""}): ${p.say || "(he will just talk)"}\n   ${t ? `Recorded. He said: "${heard}"` : "Not recorded yet."}`,
     );
   }
   return lines.join("\n");

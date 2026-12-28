@@ -437,9 +437,19 @@ async function runOne(
       return { ok: r.ok, line: r.lines.join(" ") };
     }
     case "picture": {
-      // The Productions page (productions/productions.ts): stills for a shot.
+      const a = JSON.parse(j.args ?? "{}") as {
+        count?: number;
+        change?: string;
+        part?: string;
+        what?: string;
+      };
+      // A picture for a line of a video (shows.ts).
+      if (a.part && a.what) {
+        const { drawPicture } = await import("./shows");
+        return drawPicture(env, id, a.part, a.what);
+      }
+      // The older shot-by-shot page (productions/productions.ts).
       const { makePictures } = await import("../productions/productions");
-      const a = JSON.parse(j.args ?? "{}") as { count?: number; change?: string };
       return makePictures(env, id, a);
     }
     case "commentary":

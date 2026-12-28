@@ -7,7 +7,7 @@ import type { AddOnId } from "../../addons/list";
 import { on as isOn } from "../../addons/state";
 import { esc } from "../layout";
 
-export type ClipsTab = "events" | "stories" | "studio" | "productions" | "essays" | "practice";
+export type ClipsTab = "events" | "stories" | "studio" | "essays" | "practice";
 
 type Tab = {
   id: ClipsTab;
@@ -32,7 +32,6 @@ export const TAB_GROUPS: Record<"stories" | "studio", Tab[]> = {
       of: ["pieces", "research", "videos", "commentary", "practice"],
     },
     { id: "essays", label: "Video ideas", href: "/admin/clips/essays", of: ["videos"] },
-    { id: "productions", label: "Shot by shot", href: "/admin/productions", of: ["videos"] },
     { id: "practice", label: "Practice", href: "/admin/practice", of: ["practice"] },
   ],
 };

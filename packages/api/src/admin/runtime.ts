@@ -3564,6 +3564,44 @@ app.get("/videos/answer", async (c) => {
     ),
   });
 });
+/** The older videos and the pieces, opened in the one editor (clips/older.ts):
+ *  what kind of part each has, never the words. ?of= opens one, ?piece= starts
+ *  one, with neither it lists what is still to open. */
+app.post("/videos/open", async (c) => {
+  const O = await import("../clips/older.ts");
+  const S = await import("../clips/stack.ts");
+  const piece = c.req.query("piece");
+  const of = c.req.query("of");
+  if (!piece && !of) {
+    const { all } = await import("../lib/d1.ts");
+    const opened = await O.openedAs(c.env);
+    const rows = await all<{ id: string; kind: string | null; status: string }>(
+      c.env.DB,
+      "SELECT id, kind, status FROM clip_commentaries WHERE COALESCE(kind, 'commentary') IN ('commentary', 'package', 'essay') AND clip_id NOT LIKE 'practice:%' ORDER BY created_at",
+    );
+    const made = await all<{ slug: string }>(c.env.DB, "SELECT slug FROM video_productions");
+    return c.json({
+      ok: true,
+      recorded: rows.filter((r) => !opened.has(r.id)),
+      laidOut: made.map((r) => `production:${r.slug}`).filter((x) => !opened.has(x)),
+      opened: opened.size,
+    });
+  }
+  const r = piece ? await O.startFromPiece(c.env, piece) : await O.openOlder(c.env, of ?? "");
+  if (!r.ok) return c.json(r, 400);
+  const v = await S.stackById(c.env, r.id);
+  const plan = v ? S.planOf(v) : null;
+  return c.json({
+    ok: true,
+    id: r.id,
+    parts: plan?.parts.map((p) =>
+      p.kind === "clip" ? "clip" : `${p.look}${p.show ? `:${p.show.kind}` : ""}`,
+    ),
+    recordings: plan?.recs.length,
+    said: v ? S.stackTakes(v).length : 0,
+  });
+});
+
 app.post("/videos/delete", async (c) => {
   const { removeStack } = await import("../clips/stack.ts");
   return c.json(await removeStack(c.env, c.req.query("id") ?? ""));

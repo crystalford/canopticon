@@ -1480,6 +1480,7 @@ a.cb-d:hover { background: var(--tint); color: var(--ink); }
 a.rw-r:hover b, .rw-l:hover b, .rw-f > summary:hover b { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outline: 2px solid var(--cobalt); outline-offset: -2px; border-radius: 12px; }
 .rw-f > summary { cursor: pointer; list-style: none; }
+.rw-f > summary.rw-r { padding: 12px 16px; }
 .rw-f > summary::-webkit-details-marker { display: none; }
 .rw-f[open] > summary .rw-go { transform: rotate(90deg); }
 .rw-in { padding: 4px 16px 18px; }

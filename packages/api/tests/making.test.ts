@@ -61,9 +61,7 @@ describe("what is being made", () => {
     expect(list).toHaveLength(4);
     expect(of("A notice")).toMatchObject({ state: "draft ready to read", yours: true });
     expect(of("Where your tax goes")?.state).toBe("1 of 2 shots recorded");
-    expect(of("The commentary")?.href).toBe(
-      `/admin/clips/${"c".repeat(16)}/record/${"a".repeat(16)}`,
-    );
+    expect(of("The commentary")?.href).toBe(`/admin/studio/open/${"a".repeat(16)}`);
     expect(of("The essay")).toMatchObject({ state: "being made", yours: false });
     expect(list.some((m) => m.href.endsWith(empty.id))).toBe(false);
   });

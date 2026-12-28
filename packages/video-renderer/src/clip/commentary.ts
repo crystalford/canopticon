@@ -73,6 +73,12 @@ export interface CommentaryPart {
   /** A take (2026-12-10, the video essay): one of the piece's own charts,
    *  drawn large on the wash in the clip look while his voice carries on. */
   graph?: GraphPart;
+  /** A take (2026-12-27, the one editor): a picture in his place, filling the
+   *  frame while he talks, pushing in slowly. */
+  picture?: string;
+  /** How far into the picture's time this take starts, and how long the picture
+   *  is up in all, when a pause was cut out of the middle of it. */
+  held?: { at: number; of: number };
 }
 
 /** The part of a tall frame that is the picture. */
@@ -208,7 +214,14 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
         : null;
     const graph = p.kind === "me" && !card ? validGraph(p.graph) : null;
     const audioOnly = p.kind === "me" && p.audio_only === true;
-    if (audioOnly && !still) return "a voice-only take needs the clip to freeze";
+    const picture =
+      p.kind === "me" &&
+      !card &&
+      !graph &&
+      typeof p.picture === "string" &&
+      /^https:\/\//.test(p.picture)
+        ? p.picture
+        : null;
     out.push({
       kind: p.kind,
       url: p.url,
@@ -225,13 +238,16 @@ export function validCommentary(body: unknown): CommentaryRequest | string {
         ? { clip_y: Math.round(Number(p.clip_y) / 2) * 2 }
         : {}),
       ...(cam && hide.length ? { hide } : {}),
-      ...(still ? { still } : {}),
+      ...(picture ? { picture } : still ? { still } : {}),
       ...(audioOnly ? { audio_only: true } : {}),
-      ...(still && p.goes_on === true ? { goes_on: true } : {}),
-      ...(still && !audioOnly && typeof p.label === "string" && p.label.trim()
+      ...(picture && Number(p.held?.at) >= 0 && Number(p.held?.of) > 0
+        ? { held: { at: Number(p.held?.at), of: Number(p.held?.of) } }
+        : {}),
+      ...((still || picture || card || graph) && p.goes_on === true ? { goes_on: true } : {}),
+      ...(still && !picture && !audioOnly && typeof p.label === "string" && p.label.trim()
         ? { label: p.label.trim().slice(0, 40) }
         : {}),
-      ...(still && p.was_above === true ? { was_above: true } : {}),
+      ...(still && !picture && p.was_above === true ? { was_above: true } : {}),
     });
   }
   if (total > MAX_COMMENTARY_S) return `the parts add up to more than ${MAX_COMMENTARY_S} seconds`;
@@ -269,8 +285,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
   const ev: string[] = [];
   let at = 0;
-  for (const p of req.parts) {
+  for (const [i, p] of req.parts.entries()) {
     const dur = p.to - p.from;
+    // A card or a chart stays up through a pause cut out of his talking, and
+    // comes in once.
+    let up = dur;
+    for (const q of req.parts.slice(i + 1)) {
+      if (!q.goes_on || !(q.card || q.graph)) break;
+      up += q.to - q.from;
+    }
     // Split on the wide frame: his captions on his half, the right.
     const split = p.kind === "me" && !!p.still && !p.audio_only;
     const right = split && !tall;
@@ -278,17 +301,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
       ev.push(...labelEvents(at, dur, p.label, tall, !!p.goes_on));
     if (split && !p.card && !p.graph && !p.goes_on)
       ev.push(...pauseMark(at, Math.min(1.3, dur), tall));
-    if (p.card) {
-      ev.push(...washEvents(at, at + dur, f));
-      ev.push(...receiptEvents(at, { ...p.card, seconds: dur }, f));
+    if (p.card && !p.goes_on) {
+      ev.push(...washEvents(at, at + up, f));
+      ev.push(...receiptEvents(at, { ...p.card, seconds: up }, f));
     }
-    if (p.graph) {
-      ev.push(...washEvents(at, at + dur, f));
+    if (p.graph && !p.goes_on) {
+      ev.push(...washEvents(at, at + up, f));
       ev.push(
-        ...overlayEvents(
-          { ...p.graph, t0: at, t1: at + dur },
-          graphBox(tall, p.graph.items.length),
-        ),
+        ...overlayEvents({ ...p.graph, t0: at, t1: at + up }, graphBox(tall, p.graph.items.length)),
       );
     }
     if (p.kind !== "clip" && !p.card && !p.graph)
@@ -421,6 +441,11 @@ export function commentaryInputs(req: CommentaryRequest): {
     args.push("-ss", ss.toFixed(2), "-t", t.toFixed(2), "-i", url);
     return n++;
   };
+  // One frame, held by the filter: a picture has no place to seek to.
+  const addPicture = (url: string) => {
+    args.push("-i", url);
+    return n++;
+  };
   for (const p of req.parts) {
     const dur = p.to - p.from;
     const main = add(p.from, dur, p.url);
@@ -428,9 +453,11 @@ export function commentaryInputs(req: CommentaryRequest): {
       ? add(p.voice.from, dur, p.voice.url)
       : p.cam
         ? add(p.cam.from, dur, p.cam.url)
-        : p.still
-          ? add(p.still.at, 1, p.still.url)
-          : null;
+        : p.picture
+          ? addPicture(p.picture)
+          : p.still
+            ? add(p.still.at, 1, p.still.url)
+            : null;
     idx.push({ main, extra });
   }
   return { args, idx };
@@ -487,6 +514,23 @@ export function partVideo(
       `[b${i}][p${i}]overlay=${b.x}:${b.y}:eof_action=repeat${shown ? `:enable='${shown}'` : ""},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p[v${i}]`
     );
   }
+  // A picture: whole, over a blurred copy of itself where its shape is not the
+  // frame's, drawn half as large again so the slow push in does not shake.
+  if (p.picture && extra !== null) {
+    const frames = Math.max(1, Math.round((p.to - p.from) * 30));
+    const [at, of] = [p.held?.at ?? 0, p.held?.of ?? p.to - p.from];
+    const [w2, h2] = [w * 1.5, h * 1.5];
+    return (
+      `[${extra}:v:0]trim=end_frame=1,setpts=PTS-STARTPTS,format=yuv420p,split[s${i}a][s${i}b];` +
+      `[s${i}a]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=30:2,eq=brightness=-0.3:saturation=0.7,scale=${w2}:${h2}[sb${i}];` +
+      `[s${i}b]scale=${w2}:${h2}:force_original_aspect_ratio=decrease[sf${i}];` +
+      `[sb${i}][sf${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,zoompan=z='1+0.05*(on+${Math.round(at * 30)})/${Math.max(1, Math.round(of * 30))}':d=${frames}:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=${w}x${h}:fps=30,trim=duration=${dur},setpts=PTS-STARTPTS,${tail}[v${i}]`
+    );
+  }
+  // His voice alone with nothing behind it: a dark ground, for a card, a chart
+  // or his words.
+  if (p.audio_only && extra === null)
+    return `color=c=0x0f1216:s=${w}x${h}:r=30:d=${dur},${tail}[v${i}]`;
   if (extra === null) return `[${main}:v:0]${faceCrop(w, h)},scale=${w}:${h},${tone}${tail}[v${i}]`;
   // Voice only: the clip frozen where it stopped, fitted over a blurred copy
   // and dimmed, for as long as he speaks (the sound is his take's).

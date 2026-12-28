@@ -367,6 +367,59 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
     }),
   );
 });
+// What people see while he says one line (pages/video-show.ts).
+app.get("/admin/videos/:id{[a-f0-9]{16}}/show", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const S = await import("../clips/stack");
+  const r = await S.stackById(c.env, c.req.param("id"));
+  const plan = r ? S.planOf(r) : null;
+  const part = plan?.parts.find((p) => p.id === c.req.query("part"));
+  if (!r || !plan || part?.kind !== "you")
+    return c.redirect(r ? `/admin/videos/${r.id}` : "/admin/studio", 302);
+  const { pickable } = await import("../clips/shows");
+  const { renderShow } = await import("./pages/video-show");
+  const { jobsNow } = await import("../clips/jobs");
+  return html(
+    renderShow({
+      r,
+      plan,
+      part,
+      pick: pickable(plan, part),
+      drawing: (await jobsNow(c.env)).some(
+        (j) =>
+          j.kind === "picture" &&
+          j.target === r.id &&
+          (j.status === "queued" || j.status === "running") &&
+          (j.args ?? "").includes(part.id),
+      ),
+      flash: { error: c.req.query("error"), done: c.req.query("done") },
+    }),
+  );
+});
+// Something begun on an older screen, opened in the editor (clips/older.ts).
+app.get("/admin/studio/older/:of{[a-z0-9:-]+}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const of = c.req.param("of");
+  const slug = /^production:([a-z0-9-]+)$/.exec(of)?.[1];
+  const r = slug ? null : await commentaryById(c.env, of);
+  const at = slug
+    ? `/admin/productions/${slug}`
+    : r?.kind === "essay"
+      ? `/admin/clips/essays/${r.id}`
+      : r
+        ? `/admin/clips/${r.clip_id}/${r.kind === "package" ? "package" : "record"}/${r.id}`
+        : "";
+  return c.redirect(at ? `${at}?old=1` : "/admin/studio?error=No%20such%20video.", 302);
+});
+app.get("/admin/studio/open/:of{[a-z0-9:-]+}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const { openOlder } = await import("../clips/older");
+  const r = await openOlder(c.env, c.req.param("of"));
+  return c.redirect(
+    r.ok ? `/admin/videos/${r.id}` : `/admin/studio?error=${encodeURIComponent(r.line)}`,
+    302,
+  );
+});
 app.get("/admin/videos/:id{[a-f0-9]{16}}/watch", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const S = await import("../clips/stack");
@@ -2215,6 +2268,15 @@ app.get("/clips/rec/:token/rec/:file", async (c) => {
   if (!rec) return c.notFound();
   return fromR2(c.env.FILES, rec.key, c.req.header("range"), rec.mime);
 });
+// A picture shown under one of his lines (clips/shows.ts).
+app.get("/clips/rec/:token/pic/:part{[a-z0-9]{4,16}}", async (c) => {
+  const token = c.req.param("token");
+  if (!/^[a-f0-9]{48}$/.test(token)) return c.notFound();
+  const { pictureAt } = await import("../clips/shows");
+  const p = await pictureAt(c.env, token, c.req.param("part"));
+  if (!p) return c.notFound();
+  return fromR2(c.env.FILES, p.key, c.req.header("range"), p.mime);
+});
 app.get("/clips/rec/:token/:which", async (c) => {
   const token = c.req.param("token");
   const which = c.req.param("which");
@@ -2718,18 +2780,7 @@ app.get("/admin/clips/uploads", (c) =>
 // own page (the package page, started from a piece).
 // Productions (2026-12-21, productions/productions.ts): the videos being made,
 // one video shot by shot, and its pictures and recorded lines.
-app.get("/admin/productions", async (c) => {
-  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
-  const { productions, shotsOf } = await import("../productions/productions");
-  const { renderProductions } = await import("./pages/productions");
-  const list = await productions(c.env);
-  return html(
-    renderProductions(
-      await Promise.all(list.map(async (p) => ({ p, shots: await shotsOf(c.env, p.id) }))),
-      { error: c.req.query("error"), done: c.req.query("done") },
-    ),
-  );
-});
+app.get("/admin/productions", (c) => c.redirect(`/admin/studio${new URL(c.req.url).search}`, 302));
 app.get("/admin/productions/picture/:id{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const { picture } = await import("../productions/productions");
@@ -2759,7 +2810,9 @@ app.get("/admin/productions/:slug{[a-z0-9-]+}", async (c) => {
   const { renderProduction } = await import("./pages/productions");
   const { jobsNow } = await import("../clips/jobs");
   const p = await production(c.env, c.req.param("slug"));
-  if (!p) return c.redirect("/admin/productions?error=No%20such%20video.", 302);
+  if (!p) return c.redirect("/admin/studio?error=No%20such%20video.", 302);
+  // Opens in the editor since 2026-12-27; the page it had is kept behind ?old=1.
+  if (!c.req.query("old")) return c.redirect(`/admin/studio/open/production:${p.slug}`, 302);
   const [shots, pictures, jobs] = await Promise.all([
     shotsOf(c.env, p.id),
     picturesOf(c.env, p.id),
@@ -2846,9 +2899,8 @@ app.get("/admin/practice/:slug{[a-z0-9-]{3,120}}", async (c) => {
 
 app.get("/admin/clips/essays", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/essays"), { status: 401 });
-  const { essays, pieceOfEssay } = await import("../clips/essay");
   const { renderEssays, piecesFor } = await import("./pages/clips-essays");
-  const { allArticles, article: art } = await import("./content/store");
+  const { allArticles } = await import("./content/store");
   const rel = await all<{ related: string | null }>(
     c.env.DB,
     "SELECT related FROM clip_moments WHERE status = 'cut' AND clip_key IS NOT NULL AND related LIKE '%/articles/%' AND COALESCE(kind, 'clip') NOT IN ('commentary', 'package', 'essay')",
@@ -2861,32 +2913,15 @@ app.get("/admin/clips/essays", async (c) => {
     } catch {}
     for (const route of new Set(list)) count.set(route, (count.get(route) ?? 0) + 1);
   }
-  const rows = await essays(c.env).catch(() => []);
   const { essayIdeas } = await import("../clips/essay-ideas");
   const ideas = await essayIdeas(c.env).catch(() => []);
   const looking = !!(await one<{ id: string }>(
     c.env.DB,
     "SELECT id FROM admin_jobs WHERE kind = 'ideas' AND status IN ('queued', 'running') LIMIT 1",
   ).catch(() => null));
-  const started = rows.map((e) => {
-    const slug = pieceOfEssay(e.clip_id) ?? "";
-    let title = "";
-    try {
-      title = JSON.parse(e.plan ?? "{}").title ?? "";
-    } catch {}
-    return {
-      id: e.id,
-      slug,
-      title: title || art(slug)?.title || slug,
-      status: e.status,
-      out_id: e.out_id,
-      when: e.updated_at ?? e.created_at,
-    };
-  });
   return html(
     renderEssays({
       pieces: piecesFor(allArticles(), count),
-      started,
       ideas,
       looking,
       flash: { error: c.req.query("error"), done: c.req.query("done") },
@@ -2897,6 +2932,8 @@ app.get("/admin/clips/essays", async (c) => {
 app.get("/admin/clips/essays/:cid{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const rec = await commentaryById(c.env, c.req.param("cid"));
+  if (rec?.kind === "stack") return c.redirect(`/admin/videos/${rec.id}`, 302);
+  if (rec?.kind === "essay" && !c.req.query("old")) return c.redirect(nowAt(rec), 302);
   const { pieceOfEssay, essaySources } = await import("../clips/essay");
   const src =
     rec?.kind === "essay" ? await essaySources(c.env, rec.clip_id).catch(() => null) : null;
@@ -3117,12 +3154,18 @@ app.get("/admin/clips/library", async (c) => {
   );
 });
 
+/** Where something begun on an older screen is now: its finished video, or the
+ *  editor. The page it had is kept behind ?old=1. */
+const nowAt = (r: { id: string; status: string; out_id: string | null }) =>
+  r.status === "done" && r.out_id ? `/admin/clips/${r.out_id}` : `/admin/studio/open/${r.id}`;
+
 app.get("/admin/clips/:id{[a-f0-9]{16}}/package/:cid{[a-f0-9]{16}}", async (c) => {
   if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
   const row = await clipById(c.env, c.req.param("id"));
   const rec = await commentaryById(c.env, c.req.param("cid"));
   if (!row || !rec || rec.clip_id !== row.id || rec.kind !== "package")
     return c.redirect("/admin/clips?error=No%20such%20package.", 302);
+  if (!c.req.query("old")) return c.redirect(nowAt(rec), 302);
   return html(
     renderPackagePage(row, rec, { error: c.req.query("error"), done: c.req.query("done") }),
   );
@@ -3144,6 +3187,7 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}/record/:cid{[a-f0-9]{16}}", async (c) =>
   const rec = await commentaryById(c.env, c.req.param("cid"));
   if (!row || !rec || rec.clip_id !== row.id)
     return c.redirect("/admin/clips?error=No%20such%20commentary.", 302);
+  if (!c.req.query("old")) return c.redirect(nowAt(rec), 302);
   return html(renderRecord(row, rec, { error: c.req.query("error"), done: c.req.query("done") }));
 });
 

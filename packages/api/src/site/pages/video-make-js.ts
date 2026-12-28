@@ -58,6 +58,9 @@ document.querySelectorAll("[data-cut]").forEach(cut=>{
   cut.querySelector("form").addEventListener("input",show);
 });
 
+/* A chart, words or a picture is chosen on a page of its own. */
+document.querySelectorAll("[data-look]").forEach(s=>s.addEventListener("change",()=>{if(s.value==="show")location.href=s.dataset.look}));
+
 /* A line written again: a few seconds. */
 document.querySelectorAll("[data-rewrite]").forEach(f=>{f.addEventListener("submit",async e=>{e.preventDefault();const b=f.querySelector("button"),n=f.querySelector("[data-note]");b.disabled=true;n.textContent="Writing it. A few seconds.";
   const r=await fetch(f.action,{method:"POST",body:new URLSearchParams(new FormData(f)),headers:{accept:"application/json"}}).then(x=>x.json()).catch(()=>({ok:false,line:"That did not work. Try again."}));
@@ -77,7 +80,7 @@ document.querySelectorAll("[data-trim]").forEach(trim=>{
    or over the whole screen. */
 if(all){
   const q=s=>all.querySelector(s),see=document.querySelector("[data-see]"),home=document.createComment("");all.before(home);
-  const clip=q("[data-clip]"),me=q("[data-me]"),card=q("[data-card]"),where=q("[data-where]"),line=q("[data-line]"),hold=q("[data-hold]"),aloud=q("[data-aloud]"),big=q("[data-big]");
+  const clip=q("[data-clip]"),me=q("[data-me]"),card=q("[data-card]"),shown=q("[data-show]"),where=q("[data-where]"),line=q("[data-line]"),hold=q("[data-hold]"),aloud=q("[data-aloud]"),big=q("[data-big]");
   const rows=[...document.querySelectorAll("[data-row]")],voice=window.speechSynthesis;
   let i=-1,on=null,end=0,going=false,left=0,since=0,timer=0,said=null;
   if(!voice)aloud.parentElement.hidden=true;
@@ -93,7 +96,7 @@ if(all){
     line.hidden=p.kind==="clip"||!p.say;line.textContent=p.say||"";
     all.classList.toggle("talk",p.kind==="you");all.classList.toggle("alone",p.kind==="you"&&!!p.full);
     if(p.kind==="clip"){on=clip;end=p.to;load(clip,p.src,p.from);return}
-    const face=p.src&&!p.sound;me.hidden=!face;card.hidden=!!face;
+    const face=p.src&&!p.sound&&!p.card;shown.hidden=!p.card;if(p.card)shown.innerHTML=p.card;me.hidden=!face;card.hidden=!!face||!!p.card;
     card.textContent=p.say||(p.src?"Your voice":"You will just talk here.");
     if(p.src){on=me;end=p.to;load(me,p.src,p.from);return}
     if(voice&&aloud.checked&&p.say){const u=new SpeechSynthesisUtterance(p.say);u.lang="en-CA";u.onend=u.onerror=()=>{if(said===u)show(i+1)};said=u;voice.speak(u);return}

@@ -12,6 +12,7 @@
 
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
+import { article } from "../site/content/store";
 import type { Word } from "./align";
 import {
   type CommentaryRow,
@@ -26,6 +27,8 @@ import { type ClipRow, clipById, clipHeadline } from "./data";
 import { playable } from "./fed";
 import { type Span, cutSpans, shareOut } from "./lines";
 import { newId, ottawaDay, video } from "./watch";
+
+import type { Show } from "./shows";
 
 type Fetch = typeof fetch;
 
@@ -88,10 +91,10 @@ export interface Answering {
   to?: number;
 }
 
-/** What is seen while he talks: the clip stopped, with him; him alone; or
- *  other footage under his voice. */
-export type Look = "pause" | "full" | "over";
-export const LOOKS: ReadonlyArray<Look> = ["pause", "full", "over"];
+/** What is seen while he talks: the clip stopped, with him; him alone; other
+ *  footage under his voice; or a chart, words or a picture (shows.ts). */
+export type Look = "pause" | "full" | "over" | "show";
+export const LOOKS: ReadonlyArray<Look> = ["pause", "full", "over", "show"];
 
 export interface YouPart {
   id: string;
@@ -101,6 +104,9 @@ export interface YouPart {
   look: Look;
   /** The footage under his voice, if chosen: a clip and where in it. */
   shots?: Array<{ clip: string; at: number }>;
+  /** The chart, words or picture, for `show`. Kept when he looks at another
+   *  way, so coming back brings it back. */
+  show?: Show;
   rests?: Rest[];
   why?: string;
   mark?: Mark;
@@ -133,6 +139,9 @@ export interface Recording {
   heard?: boolean;
   /** Recorded while watching: each take's place is known, not looked for. */
   watched?: boolean;
+  /** The file belongs to an older video this one was opened from (older.ts), so
+   *  deleting this one leaves it. */
+  shared?: boolean;
 }
 
 export interface StackPlan {
@@ -144,6 +153,12 @@ export interface StackPlan {
   was?: StackPart[][];
   note?: ScriptNote;
   on?: Answering;
+  /** The pieces and story files it draws on, by their slugs. */
+  from?: string[];
+  /** How a picture drawn for it should look. */
+  style?: string;
+  /** What it was opened from: "production:<slug>", or an older recording's id. */
+  of?: string;
 }
 
 /** Where a part of his was found: which recording, and the stretch. */
@@ -177,6 +192,9 @@ export function planOf(r: Pick<CommentaryRow, "plan">): StackPlan {
     ...(Array.isArray(p.was) && p.was.length ? { was: p.was } : {}),
     ...(p.note ? { note: p.note } : {}),
     ...(p.on ? { on: p.on } : {}),
+    ...(Array.isArray(p.from) && p.from.length ? { from: p.from } : {}),
+    ...(p.style ? { style: p.style } : {}),
+    ...(p.of ? { of: p.of } : {}),
   };
 }
 export const stackTakes = (r: Pick<CommentaryRow, "takes">): StackTake[] =>
@@ -217,6 +235,7 @@ export async function cleanParts(
   env: Env,
   raw: unknown,
 ): Promise<{ parts: StackPart[]; wrong: string[] }> {
+  const { cleanShow } = await import("./shows");
   const parts: StackPart[] = [];
   const wrong: string[] = [];
   const used = new Set<string>();
@@ -253,6 +272,7 @@ export async function cleanParts(
         if (typeof o.clip === "string" && /^[a-f0-9]{16}$/.test(o.clip))
           shots.push({ clip: o.clip, at: Math.max(0, round(Number(o.at) || 0)) });
       }
+      const show = cleanShow(p.show);
       parts.push({
         id: idOf(p.id),
         kind: "you",
@@ -261,6 +281,7 @@ export async function cleanParts(
           .slice(0, 1500),
         look: LOOKS.includes(p.look as Look) ? (p.look as Look) : "pause",
         ...(shots.length ? { shots } : {}),
+        ...(show ? { show } : {}),
         // Only its name is his to change; the rest is kept by the part's id.
         ...(p.mark && typeof (p.mark as Mark).name === "string"
           ? { mark: { ...(p.mark as Mark), name: (p.mark as Mark).name.trim().slice(0, 40) } }
@@ -273,7 +294,13 @@ export async function cleanParts(
 
 export async function newStack(
   env: Env,
-  o: { title?: string; story?: string; parts?: unknown },
+  o: {
+    title?: string;
+    story?: string;
+    parts?: unknown;
+    /** What else the plan holds from the start: what it draws on, its point. */
+    more?: Partial<Pick<StackPlan, "from" | "style" | "of" | "note" | "recs">>;
+  },
 ): Promise<{ id: string; wrong: string[] }> {
   const { parts, wrong } = await cleanParts(env, o.parts ?? []);
   const first = parts.find((p): p is ClipPart => p.kind === "clip");
@@ -284,6 +311,7 @@ export async function newStack(
     story: (o.story ?? "").trim() || c?.story || "",
     parts,
     recs: [],
+    ...o.more,
   };
   await run(
     env.DB,
@@ -291,6 +319,31 @@ export async function newStack(
     [id, `stack:${id}`, crypto.randomUUID().replace(/-/g, "") + newId(), JSON.stringify(plan)],
   );
   return { id, wrong };
+}
+
+/** The whole plan, as it now is. */
+export const writePlan = (env: Env, id: string, plan: StackPlan) =>
+  run(
+    env.DB,
+    "UPDATE clip_commentaries SET plan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(plan), id],
+  );
+
+/** The parts of one opened from an older video (older.ts), as they were there,
+ *  and where each was said in its recordings. */
+export async function saveOpened(
+  env: Env,
+  id: string,
+  parts: StackPart[],
+  takes: StackTake[],
+): Promise<void> {
+  const r = await stackById(env, id);
+  if (!r) return;
+  await writePlan(env, id, { ...planOf(r), parts });
+  await run(env.DB, "UPDATE clip_commentaries SET takes = ? WHERE id = ?", [
+    JSON.stringify(takes),
+    id,
+  ]);
 }
 
 /** In a video that answers another (answer.ts), a line of theirs and his answer
@@ -341,6 +394,7 @@ export async function saveStack(
           ...p,
           ...why,
           ...(before.rests ? { rests: before.rests } : {}),
+          ...(!p.show && before.show ? { show: before.show } : {}),
           ...(before.last ? { last: true } : {}),
           ...mark,
         };
@@ -787,6 +841,10 @@ export interface RenderPart {
   cam?: { url: string; from: number };
   above?: boolean;
   hide?: Array<[number, number]>;
+  graph?: { kind: "bars" | "number"; title: string; items: unknown[]; source?: string };
+  card?: { quote: string; who: string };
+  picture?: string;
+  held?: { at: number; of: number };
 }
 
 /** The part of an upright video that shows: stopped below him on the tall
@@ -810,6 +868,8 @@ export function renderParts(
     clean?: (id: string) => boolean;
     /** Whether a clip was filmed upright, so it fills the tall frame. */
     upright?: (id: string) => boolean;
+    /** Where a line's own picture is. */
+    pictureUrl?: (part: string) => string;
   },
 ): RenderPart[] {
   const out: RenderPart[] = [];
@@ -865,7 +925,10 @@ export function renderParts(
       : null;
     // With only his voice there is no face to show: footage, or the clip.
     const over = p.look === "over" || (sound && p.look === "full");
-    cutSpans(t, words, last).forEach((s, n) => {
+    const spans = cutSpans(t, words, last);
+    const all = spans.reduce((sum, s) => sum + (s.to - s.from), 0);
+    let done = 0;
+    spans.forEach((s, n) => {
       const cuesFrom = (a: number, b: number) =>
         wordCues(
           words
@@ -890,6 +953,34 @@ export function renderParts(
         }
         if (shots.length) return;
       }
+      const show = p.look === "show" ? p.show : undefined;
+      if (show) {
+        const pic = show.kind === "picture" ? o.pictureUrl?.(p.id) : undefined;
+        out.push({
+          kind: "me",
+          url,
+          from: s.from,
+          to: s.to,
+          cues: cuesFrom(s.from, s.to),
+          ...(sound ? { audio_only: true } : {}),
+          ...(show.kind === "chart"
+            ? {
+                graph: {
+                  kind: show.items.length === 1 ? "number" : "bars",
+                  title: show.title,
+                  items: show.items,
+                  ...(show.source ? { source: show.source } : {}),
+                },
+              }
+            : show.kind === "quote"
+              ? { card: { quote: show.quote, who: show.who } }
+              : {}),
+          ...(pic ? { picture: pic, held: { at: round(done), of: round(all) } } : {}),
+          ...(n > 0 ? { goes_on: true } : {}),
+        });
+        done += s.to - s.from;
+        return;
+      }
       out.push({
         kind: "me",
         url,
@@ -897,7 +988,7 @@ export function renderParts(
         to: s.to,
         cues: cuesFrom(s.from, s.to),
         ...(still && (p.look === "pause" || sound) ? { still } : {}),
-        ...(still && sound ? { audio_only: true } : {}),
+        ...(sound ? { audio_only: true } : {}),
         ...(still && !sound && p.look === "pause" && p.mark?.name ? { label: p.mark.name } : {}),
         ...(n > 0 ? { goes_on: true } : {}),
         ...(n === 0 && out[out.length - 1]?.above ? { was_above: true } : {}),
@@ -945,6 +1036,24 @@ async function poolFor(
     );
   }
   return out;
+}
+
+/** The source of a video that has no clip in it. */
+export const OWN_SOURCE = "own:studio";
+const ownSource = (env: Env) =>
+  run(
+    env.DB,
+    "INSERT OR IGNORE INTO clip_sources (id, source, title, day, status, note) VALUES (?, 'own', 'Made by Chris Telford', ?, 'read', 'Videos with no clip in them')",
+    [OWN_SOURCE, ottawaDay()],
+  );
+/** A frame of the finished video, for the picture of one with no clip. */
+async function ownFrame(env: Env, token: string, out: string, f: Fetch): Promise<void> {
+  const url = `${SITE}/clips/rec/${token}/out.mp4`;
+  const res = await video(env, "/clip/frame", { url, at_s: 1 }, f).catch(() => null);
+  if (res?.ok)
+    await env.FILES.put(`clips/${out}.jpg`, await res.arrayBuffer(), {
+      httpMetadata: { contentType: "image/jpeg" },
+    });
 }
 
 /** Make the video, wide and tall, from what has been recorded so far. */
@@ -1009,6 +1118,7 @@ export async function renderStack(
         voiceOnly,
         words: (n) => words[n] ?? [],
         pool,
+        pictureUrl: (part) => `${SITE}/clips/rec/${token}/pic/${part}`,
       });
     const wide = build(false);
     if (!wide.length) return fail("There is nothing to show yet: add a clip or record a part.");
@@ -1033,8 +1143,15 @@ export async function renderStack(
         httpMetadata: { contentType: "video/mp4" },
       });
     }
-    const lead = [...rows.values()][0] ?? null;
+    // A video with no clip in it takes its picture from itself, and its place
+    // in the list from a source of its own.
+    const lead =
+      [...rows.values()][0] ??
+      (pool[0] && youParts(plan).some((p) => p.look === "over")
+        ? await clipById(env, pool[0].clip)
+        : null);
     const poster = lead ? await env.FILES.get(`clips/${lead.id}.jpg`) : null;
+    if (!lead) await ownSource(env);
     if (poster)
       await env.FILES.put(`clips/${out}.jpg`, await poster.arrayBuffer(), {
         httpMetadata: { contentType: "image/jpeg" },
@@ -1072,12 +1189,13 @@ export async function renderStack(
         env.DB,
         `INSERT INTO clip_moments (id, source_id, day, start_s, end_s, speaker, party, text, quote, score, reasons, related, around,
          status, public, kind, clip_key, clip_bytes, clip_start, clip_end, vertical_key, headline, turns, story, updated_at)
-         VALUES (?, ?, ?, 0, 0, 'Chris Telford', NULL, ?, NULL, 0, '[]', '[]', '[]', 'cut', 0, 'essay', ?, ?, 0, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+         VALUES (?, ?, ?, 0, 0, 'Chris Telford', NULL, ?, NULL, 0, '[]', ?, '[]', 'cut', 0, 'essay', ?, ?, 0, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
         [
           out,
-          lead?.source_id ?? `essay:stack:${id}`,
+          lead?.source_id ?? OWN_SOURCE,
           ottawaDay(),
           mine.map((p) => p.say).join(" "),
+          JSON.stringify((plan.from ?? []).filter((s) => article(s)).map((s) => `/articles/${s}`)),
           `clips/${out}.mp4`,
           mp4.byteLength,
           total,
@@ -1092,6 +1210,7 @@ export async function renderStack(
       "UPDATE clip_commentaries SET status = 'done', out_id = ?, error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
       [out, id],
     );
+    if (!lead) await ownFrame(env, token, out, f);
     const left = found.missing.length;
     return {
       ok: true,
@@ -1263,7 +1382,13 @@ export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; 
   if (r.status === "recorded" || r.status === "rendering")
     return { ok: false, line: "It is being made. Delete it when that has finished." };
   const plan = planOf(r);
-  const keys = [`commentary/${id}/trial`, ...plan.recs.flatMap((x, n) => [x.key, heardKey(id, n)])];
+  const keys = [
+    `commentary/${id}/trial`,
+    ...plan.recs.flatMap((x, n) => [...(x.shared ? [] : [x.key]), heardKey(id, n)]),
+  ];
+  const { picturePrefix } = await import("./shows");
+  const pics = await env.FILES.list({ prefix: picturePrefix(id) }).catch(() => null);
+  keys.push(...(pics?.objects ?? []).map((x) => x.key));
   const out = r.out_id
     ? await one<{ public: number; buffer_sent: string | null; x_posted_at: string | null }>(
         env.DB,
@@ -1284,6 +1409,12 @@ export async function removeStack(env: Env, id: string): Promise<{ ok: boolean; 
   }
   await run(env.DB, "DELETE FROM clip_commentaries WHERE id = ? AND kind = 'stack'", [id]);
   if (keys.length) await env.FILES.delete(keys);
+  // An idea it was made from is an idea again.
+  await run(
+    env.DB,
+    "UPDATE essay_ideas SET status = 'kept', commentary_id = NULL WHERE commentary_id = ?",
+    [id],
+  ).catch(() => null);
   return {
     ok: true,
     line: `Deleted ${plan.title || "the video"}.${out && !drop ? " The finished video stays in Videos, since it is out." : ""}`,

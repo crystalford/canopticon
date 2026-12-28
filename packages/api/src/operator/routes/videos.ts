@@ -173,6 +173,68 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/part", async (c) => {
   return c.redirect(page(id, `#p-${made?.id ?? part}`), 303);
 });
 
+// What people see while he says a line: a chart, words or a picture
+// (clips/shows.ts), chosen on the line's own page.
+app.post("/admin/videos/:id{[a-f0-9]{16}}/show", async (c) => {
+  const id = c.req.param("id");
+  const V = await import("../../clips/shows");
+  const b = await c.req.parseBody();
+  const part = String(b.part ?? "");
+  const r = await stackById(c.env, id);
+  const p = r ? planOf(r).parts.find((x) => x.id === part) : null;
+  if (!r || p?.kind !== "you")
+    return c.redirect(`/admin/studio?${say("error", "No such line.")}`, 303);
+  const back = (q: string) => c.redirect(page(id, `/show?part=${part}&${q}`), 303);
+  if (b.none) {
+    await V.setShow(c.env, id, part, null);
+    return c.redirect(page(id, `#p-${part}`), 303);
+  }
+  const what = String(b.draw ?? "")
+    .trim()
+    .slice(0, 600);
+  if (what) {
+    await enqueue(c.env, "picture", id, "Drawing a picture", {
+      args: { part, what },
+      page: page(id, `/show?part=${part}`),
+    });
+    return back(say("done", "Drawing it. Half a minute or so."));
+  }
+  if (b.file instanceof File) {
+    const k = await V.keepPicture(c.env, id, part, new Uint8Array(await b.file.arrayBuffer()));
+    return k.ok ? c.redirect(page(id, `#p-${part}`), 303) : back(say("error", k.line));
+  }
+  const show = b.pick
+    ? V.pickable(planOf(r), p).find((x) => x.id === b.pick)?.show
+    : b.chart
+      ? V.chartFrom(String(b.title ?? ""), String(b.chart), String(b.source ?? ""))
+      : V.cleanShow({ kind: "quote", quote: b.quote, who: b.who });
+  if (!show)
+    return back(
+      say(
+        "error",
+        b.chart
+          ? "Each line of a chart needs a name and a number, like “Alberta: 41”."
+          : "There is nothing there to show.",
+      ),
+    );
+  await V.setShow(c.env, id, part, show);
+  return c.redirect(page(id, `#p-${part}`), 303);
+});
+
+// A script of his own, cut into lines, for a video with nothing in it yet.
+app.post("/admin/videos/:id{[a-f0-9]{16}}/script", async (c) => {
+  const id = c.req.param("id");
+  const { linesOf } = await import("../../clips/older");
+  const lines = linesOf(String((await c.req.parseBody()).script ?? "").slice(0, 20_000));
+  const r = await stackById(c.env, id);
+  if (!r || planOf(r).parts.length || !lines.length)
+    return c.redirect(page(id, `?${say("error", "There is nothing to make lines of.")}`), 303);
+  const s = await saveStack(c.env, id, {
+    parts: lines.map((x) => ({ kind: "you", say: x, look: "full" })),
+  });
+  return c.redirect(page(id, s.ok ? "" : `?${say("error", s.wrong.join(" "))}`), 303);
+});
+
 app.post("/admin/videos/:id{[a-f0-9]{16}}/undo", async (c) => {
   const id = c.req.param("id");
   const ok = await undoStack(c.env, id);

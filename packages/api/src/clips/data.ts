@@ -405,6 +405,7 @@ const SENATE_COMMITTEES: Record<string, string> = {
 export function setting(r: Pick<ClipRow, "source" | "source_title" | "reasons">): string {
   if (r.source === "kino") return "Kino Casino";
   if (r.source === "montage") return "several recordings";
+  if (r.source === "own") return "Canopticon";
   if (r.source === "cpac") return r.source_title.replace(/\s+[–-]\s+\w+ \d{1,2}, \d{4}$/, "");
   if (r.source === "fed") return "the US Federal Reserve's press conference";
   if (r.source === "un") return "the UN Security Council";
