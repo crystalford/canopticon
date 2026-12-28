@@ -830,7 +830,7 @@ export async function checkRests(
     const o = (x ?? {}) as Record<string, unknown>;
     const quote = tidy(String(o.quote ?? "").replace(/^["“]|["”]$/g, ""), 500);
     const url = String(o.url ?? "");
-    if (!/^https:\/\/[^\s"<>]+$/.test(url) || quote.length < 4) continue;
+    if (!/^https:\/\/[^\s"<>]+$/.test(url) || quote.length < (/\d/.test(quote) ? 2 : 4)) continue;
     const page = await read(env, url).catch(() => null);
     const there = !!page && plain(page.text).includes(plain(quote));
     out.push({

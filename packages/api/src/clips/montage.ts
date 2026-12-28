@@ -51,6 +51,8 @@ interface Slot {
   hash: string;
   until: string;
   files: Partial<Record<FileName, { uploadId: string; parts: R2UploadedPart[]; bytes?: number }>>;
+  /** Opens the files to be read and nothing else. */
+  read?: boolean;
 }
 const slotKey = (id: string) => `clips-in/${id}.json`;
 const fileKey = (id: string, f: FileName) => `clips/${id}${f === "tall" ? "-v" : ""}.mp4`;
@@ -72,19 +74,23 @@ export async function openSlot(
   now = Date.now(),
 ): Promise<{ ok: boolean; id?: string; line: string }> {
   if (!/^[a-f0-9]{64}$/.test(a.hash)) return { ok: false, line: "Give the key's SHA-256." };
+  let read = false;
   if (a.id) {
     const r = await one<{ kind: string | null }>(
       env.DB,
       "SELECT kind FROM clip_moments WHERE id = ?",
       [a.id],
     );
-    if (r?.kind !== "montage") return { ok: false, line: "That is not a montage." };
+    // A video made in the Studio is read back to be checked, never written.
+    if (r?.kind === "essay") read = true;
+    else if (r?.kind !== "montage") return { ok: false, line: "That is not a montage." };
   }
   const id = a.id ?? hex(crypto.getRandomValues(new Uint8Array(8)));
   const slot: Slot = {
     hash: a.hash,
     until: new Date(now + SLOT_HOURS * 3600_000).toISOString(),
     files: {},
+    ...(read ? { read } : {}),
   };
   await env.FILES.put(slotKey(id), JSON.stringify(slot));
   return { ok: true, id, line: `Open for ${SLOT_HOURS} hours.` };

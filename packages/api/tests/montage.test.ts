@@ -113,6 +113,13 @@ describe("a finished montage kept as a clip (2026-12-27)", () => {
     expect(await slotOf(env, id, undefined, 1000)).toBeNull();
     expect(await slotOf(env, id, KEY, 4 * 3600_000)).toBeNull();
     expect((await openSlot(env, { hash: "short" })).ok).toBe(false);
+    // One made in the Studio opens to be read, and to nothing else.
+    const essay = {
+      ...(env as object),
+      DB: { prepare: () => ({ bind: () => ({ first: async () => ({ kind: "essay" }) }) }) },
+    } as never;
+    const e = await openSlot(essay, { hash: await sha256(KEY), id: "c".repeat(16) }, 0);
+    expect((await slotOf(essay, e.id as string, KEY, 1000))?.read).toBe(true);
     expect((await openSlot(env, { hash: await sha256(KEY), id: "b".repeat(16) })).ok).toBe(false);
   });
 

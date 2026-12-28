@@ -2137,7 +2137,7 @@ app.put("/clips/in/:id{[a-f0-9]{16}}/:file{wide|tall}/:n{[1-9][0-9]{0,2}}", asyn
   const m = await import("../clips/montage");
   const id = c.req.param("id");
   const slot = await m.slotOf(c.env, id, c.req.header("x-key"));
-  if (!slot) return c.notFound();
+  if (!slot || slot.read) return c.notFound();
   const body = await c.req.arrayBuffer();
   if (!body.byteLength || body.byteLength > m.PART_BYTES)
     return c.json({ ok: false, line: "A part is 20 MiB at most." }, 400);
@@ -2157,7 +2157,7 @@ app.post("/clips/in/:id{[a-f0-9]{16}}/finish", async (c) => {
   const m = await import("../clips/montage");
   const id = c.req.param("id");
   const slot = await m.slotOf(c.env, id, c.req.header("x-key"));
-  if (!slot) return c.notFound();
+  if (!slot || slot.read) return c.notFound();
   const f = await c.req.formData().catch(() => null);
   const picture = f?.get("picture") as unknown as Blob | string | null;
   let meta: ReturnType<typeof m.readMeta> = null;
