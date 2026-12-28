@@ -4059,6 +4059,7 @@ export interface VerticalParts {
   m: {
     clip_start: number;
     clip_end: number;
+    end_s: number;
     burn_cues: string | null;
     headline: string | null;
     source_id: string;
@@ -4094,9 +4095,10 @@ export async function verticalParts(
     day: string;
     segments: string | null;
     cards: string | null;
+    end_s: number;
   }>(
     env.DB,
-    "SELECT clip_start, clip_end, burn_cues, headline, source_id, speaker, day, segments, cards FROM clip_moments WHERE id = ?",
+    "SELECT clip_start, clip_end, end_s, burn_cues, headline, source_id, speaker, day, segments, cards FROM clip_moments WHERE id = ?",
     [id],
   );
   if (!m || m.clip_start === null || m.clip_end === null)
@@ -4182,6 +4184,11 @@ export async function cutVertical(
   const p = await verticalParts(env, id, f);
   if (!p.ok) return p;
   const { m, s, cutSegs, cues, source, overlays, cards, chapters } = p;
+  // The same fade as the wide cut: short when the next sentence is close.
+  const fade =
+    cutSegs.length || chamberOf(s.source) || !(m.end_s < m.clip_end)
+      ? {}
+      : { fade_s: m.clip_end - m.end_s };
   const segs = cutSegs.length
     ? cutSegs
     : [
@@ -4204,6 +4211,7 @@ export async function cutVertical(
         layout: "vertical",
         title: m.headline ?? "",
         source,
+        ...fade,
         ...(x.tighten ? { tighten: true } : {}),
         ...(cards ? { cards } : {}),
         ...(overlays.length ? { overlays } : {}),
@@ -4225,6 +4233,7 @@ export async function cutVertical(
             layout: "vertical",
             title: m.headline ?? "",
             source,
+            ...fade,
           },
           f,
         );
@@ -4762,6 +4771,26 @@ async function spokenFrench(
 
 /** Caption lines for the burn-in: the official words, moved by the lag,
  *  without bracketed marks or the Speaker's labels. */
+/** A second of air at each end, less where the sentence before or after is
+ *  closer than that (2026-12-28: four of five clips cut by hand ran on into
+ *  the next sentence). For recordings whose lines are timed to the speech; a
+ *  chamber's captions trail it, and its ends are found by ear (`airAfter`). */
+export function cleanEnds(
+  cues: Array<{ t: number; end: number }>,
+  from: number,
+  to: number,
+): { start: number; end: number } {
+  const before = Math.max(
+    0,
+    ...cues.filter((c) => c.end <= from + 0.3 && c.t < from - 0.5).map((c) => c.end),
+  );
+  const next = Math.min(...cues.filter((c) => c.t >= to - 0.3).map((c) => c.t));
+  return {
+    start: Math.max(0, Math.min(from, Math.max(from - 1.1, before + 0.05))),
+    end: Math.max(to, Math.min(to + 1.2, next - 0.05)),
+  };
+}
+
 export function burnCues(
   cues: Cue[],
   from: number,
@@ -4872,10 +4901,17 @@ export async function cutMoment(
       } else lag = 4.5;
     }
     // A second of air before the first word and after the last.
-    const start = Math.max(0, (first ?? m.start_s - lag) - 1.1);
-    const end = lastEnd ?? (last ?? m.end_s - lag) + 1.2;
+    const clean = chamberOf(s.source) ? null : cleanEnds(cues, m.start_s, m.end_s);
+    const start = clean?.start ?? Math.max(0, (first ?? m.start_s - lag) - 1.1);
+    const end = clean?.end ?? lastEnd ?? (last ?? m.end_s - lag) + 1.2;
     const dur = Math.min(140, end - start);
-    const burned = burnCues(cues, m.start_s, m.end_s, lags ?? lag, start);
+    const burned = burnCues(
+      clean ? cues.filter((c) => c.t < m.end_s - 0.02) : cues,
+      m.start_s,
+      m.end_s,
+      lags ?? lag,
+      start,
+    );
     const res = await video(
       env,
       "/clip",
@@ -4886,6 +4922,7 @@ export async function cutMoment(
         cues: burned,
         source: sourceName(s.source),
         ...(m.headline ? { title: m.headline } : {}),
+        ...(clean ? { fade_s: end - m.end_s } : {}),
       },
       f,
     );

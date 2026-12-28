@@ -57,6 +57,8 @@ export interface ClipRequest {
   /** The wide layout's end card (2026-12-09): the last frame held for
    *  END_CARD_S, darkened, with where to find the full exchange. */
   end_card?: boolean;
+  /** A shorter fade, when the next sentence comes soon after the last word. */
+  fade_s?: number;
 }
 
 /** How long the end card holds (2026-12-09). */
@@ -138,6 +140,7 @@ export function validClip(body: unknown): ClipRequest | string {
     ...(title ? { title } : {}),
     ...(source ? { source } : {}),
     ...(b.end_card === true ? { end_card: true } : {}),
+    ...fadeOf(b.fade_s),
   };
 }
 
@@ -557,12 +560,20 @@ function verticalHeadEvents(
  *  the author: clips stopped dead and jumped to the logo; "let it breathe"). */
 export const FADE_OUT_S = 0.7;
 
+/** A fade asked for, kept between a click-free 0.1 s and the usual. */
+export const fadeOf = (x: unknown): { fade_s?: number } =>
+  typeof x === "number" && Number.isFinite(x) && x < FADE_OUT_S ? { fade_s: Math.max(0.1, x) } : {};
+
+/** Every clip at one loudness (2026-12-28): a quiet room had come out 14 LU
+ *  under a news studio, so its clip could hardly be heard on a phone. */
+export const EVEN_SOUND = "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100";
+
 /** The sound's filter: a fade over the speech's last FADE_OUT_S seconds,
  *  then silence for whatever is held after it. `speech` is the cut's length
  *  before anything is held. */
-export function endAudio(speech: number, held: number): string {
-  const st = Math.max(0, speech - FADE_OUT_S);
-  const fade = `afade=t=out:st=${st.toFixed(2)}:d=${FADE_OUT_S}`;
+export function endAudio(speech: number, held: number, fadeS = FADE_OUT_S): string {
+  const st = Math.max(0, speech - fadeS);
+  const fade = `${EVEN_SOUND},afade=t=out:st=${st.toFixed(2)}:d=${fadeS}`;
   return held ? `${fade},apad=pad_dur=${held}` : fade;
 }
 
@@ -591,7 +602,7 @@ export function ffmpegArgs(req: ClipRequest, out: string, assPath: string | null
     "-vf",
     vf.join(","),
     "-af",
-    endAudio(req.duration_s, req.end_card ? END_CARD_S : 0),
+    endAudio(req.duration_s, req.end_card ? END_CARD_S : 0, req.fade_s),
     "-c:v",
     "libx264",
     "-preset",
@@ -668,7 +679,7 @@ export function verticalArgs(req: ClipRequest, out: string, assPath: string | nu
     "-map",
     "0:a:0?",
     "-af",
-    endAudio(req.duration_s, held),
+    endAudio(req.duration_s, held, req.fade_s),
     ...ENCODE,
     out,
   ];
@@ -700,6 +711,7 @@ export interface MultiRequest {
   title?: string;
   source?: string;
   end_card?: boolean;
+  fade_s?: number;
   cards?: Card[];
   overlays?: Overlay[];
   chapters?: Chapter[];
@@ -754,6 +766,7 @@ export function validMulti(body: unknown): MultiRequest | string {
     ...(title ? { title } : {}),
     ...(source ? { source } : {}),
     ...(b.end_card === true ? { end_card: true } : {}),
+    ...fadeOf(b.fade_s),
   };
 }
 
@@ -902,7 +915,7 @@ export function multiArgs(req: MultiRequest, out: string, assPath: string | null
     (n, g) => n + (g.keep?.length ? g.keep.reduce((m, [x, y]) => m + (y - x), 0) : g.duration_s),
     0,
   );
-  const audio = `;[ca]${endAudio(speech, heldFor(req))}[ca2]`;
+  const audio = `;[ca]${endAudio(speech, heldFor(req), req.fade_s)}[ca2]`;
   return [
     "-hide_banner",
     "-loglevel",

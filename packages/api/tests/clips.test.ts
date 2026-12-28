@@ -32,7 +32,7 @@ import {
   toCues,
   unionSpans,
 } from "../src/clips/parlvu";
-import { burnCues, floorStream, frenchWordShare } from "../src/clips/watch";
+import { burnCues, cleanEnds, floorStream, frenchWordShare } from "../src/clips/watch";
 import { oauthHeader } from "../src/clips/x";
 
 const HLS =
@@ -381,6 +381,22 @@ describe("caption lag", () => {
     expect(lags[0]).toBeCloseTo(4);
     expect(lags[2]).toBeCloseTo(7);
     expect(lags[1]).toBeCloseTo(5.5);
+  });
+
+  it("leaves a second at each end, and stops before the next sentence", () => {
+    const cues = [
+      { t: 90, end: 99.8 },
+      { t: 100, end: 110 },
+      { t: 110.1, end: 115 },
+      { t: 130, end: 135 },
+      { t: 140, end: 141 },
+    ];
+    const tight = cleanEnds(cues, 100, 110);
+    expect(tight.start).toBeCloseTo(99.85);
+    expect(tight.end).toBeCloseTo(110.05);
+    const roomy = cleanEnds(cues, 130, 135);
+    expect(roomy.start).toBeCloseTo(128.9);
+    expect(roomy.end).toBeCloseTo(136.2);
   });
 
   it("moves the burned captions by the lag and strips marks", () => {
