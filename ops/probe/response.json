@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T11:34:04Z",
-  "run_id": "52286351128",
+  "requested_at": "2026-12-28T11:34:26Z",
+  "run_id": "52286413487",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=yt:XEgkqTlOTt0&from=66&to=96",
+  "path": "/v1/admin/clips/footage?source=yt:XEgkqTlOTt0&from=155&to=235",
   "status": 200,
-  "body": "{\n  \"source\": \"yt:XEgkqTlOTt0\",\n  \"lines\": [\n    {\n      \"t\": 66.4,\n      \"t_end\": 68.2,\n      \"speaker\": \"\",\n      \"text\": \"Now, new signs the U.S.\"\n    },\n    {\n      \"t\": 68.3,\n      \"t_end\": 70.6,\n      \"speaker\": \"\",\n      \"text\": \"may be planning some kind of military action.\"\n    },\n    {\n      \"t\": 70.8,\n      \"t_end\": 74,\n      \"speaker\": \"\",\n      \"text\": \"Today, Canada's Minister of Foreign Affairs issued a statement.\"\n    },\n    {\n      \"t\": 74.2,\n      \"t_end\": 81.5,\n      \"speaker\": \"\",\n      \"text\": \"The government of Canada is closely following developments in Cuba.\"\n    },\n    {\n      \"t\": 77.6,\n      \"t_end\": 91,\n      \"speaker\": \"\",\n      \"text\": \"We call on all parties to advance a diplomatic resolution that respects international law, prioritizes the well -being of the Cuban people, and reinforces security and stability in our region and our hemisphere.\"\n    },\n    {\n      \"t\": 91.5,\n      \"t_end\": 95.1,\n      \"speaker\": \"\",\n      \"text\": \"Canada will remain a steadfast friend to the Cuban people.\"\n    },\n    {\n      \"t\": 95.6,\n      \"t_end\": 97.5,\n      \"speaker\": \"\",\n      \"text\": \"Candace Cole has our top story tonight.\"\n    }\n  ]\n}"
+  "body": "{\n  \"source\": \"yt:XEgkqTlOTt0\",\n  \"lines\": [\n    {\n      \"t\": 155.5,\n      \"t_end\": 157.1,\n      \"speaker\": \"\",\n      \"text\": \"The warnings come as U.S.\"\n    },\n    {\n      \"t\": 157.3,\n      \"t_end\": 160,\n      \"speaker\": \"\",\n      \"text\": \"Marines are set to carry out a series of military efforts.\"\n    },\n    {\n      \"t\": 161.1,\n      \"t_end\": 167.8,\n      \"speaker\": \"\",\n      \"text\": \"Guantanamo Bay, part of the Trump administration's ongoing pressure campaign against Cuba's communist regime.\"\n    },\n    {\n      \"t\": 167.8,\n      \"t_end\": 170,\n      \"speaker\": \"\",\n      \"text\": \"Cuba has endured months of hardships.\"\n    }\n  ]\n}"
 }
