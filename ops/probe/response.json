@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T11:39:33Z",
-  "run_id": "52287208189",
+  "requested_at": "2026-12-28T11:40:33Z",
+  "run_id": "52287314825",
   "method": "POST",
-  "path": "/v1/admin/clips/captions?source=yt:SVUaHRAYu9o&from=119.3&to=127.2",
+  "path": "/v1/admin/clips/rehear?source=yt:pLyUmtXYYYs&from=728&to=748",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"2 corrected lines kept.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 20 s again: 7 lines replaced 6.\",\n  \"cues\": [\n    {\n      \"t\": 729.7,\n      \"end\": 731.1,\n      \"text\": \"I'd have to check that out.\"\n    },\n    {\n      \"t\": 731.24,\n      \"end\": 734.02,\n      \"text\": \"Mr. President, you just came from your bilateral with President\"\n    },\n    {\n      \"t\": 734.02,\n      \"end\": 737.74,\n      \"text\": \"Erdogan. Has Turkey agreed to accept Cuban leaders in exile?\"\n    },\n    {\n      \"t\": 738.02,\n      \"end\": 741.12,\n      \"text\": \"Well, what they want is they want, you know, they want the F\"\n    },\n    {\n      \"t\": 741.12,\n      \"end\": 745.18,\n      \"text\": \"-35 plane. And they've agreed to do what is necessary to get\"\n    },\n    {\n      \"t\": 745.18,\n      \"end\": 746.58,\n      \"text\": \"that, which is the S -400.\"\n    },\n    {\n      \"t\": 746.58,\n      \"end\": 747.58,\n      \"text\": \"You know all about it.\"\n    }\n  ]\n}"
 }
