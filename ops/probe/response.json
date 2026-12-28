@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T11:17:25Z",
-  "run_id": "52283683584",
-  "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=9&q=Coalition&source=cpac:5801df01-6980-4eac-b3fb-7e8b90a0da83",
+  "requested_at": "2026-12-28T11:18:03Z",
+  "run_id": "52283790651",
+  "method": "POST",
+  "path": "/v1/admin/clips/page?id=904fe712346b451b&headline=Trump%20and%20US%20lawmakers%20on%20Cuba%2C%20the%20night%20before%20the%20strike&dek=Global%20National%27s%20report%20on%2027%20December%3A%20President%20Trump%20says%20he%20won%27t%20accept%20even%20a%20small%20threat%20from%20Cuba%2C%20a%20US%20warship%20is%20seen%20off%20its%20coast%2C%20and%20lawmakers%20from%20both%20parties%20warn%20against%20an%20attack.&background=The%20United%20States%20struck%20Havana%20at%20about%202%20a.m.%20Eastern%20on%2028%20December%202026.%20US%20officials%20told%20CBS%20News%20that%20four%20warehouses%20holding%20drones%20were%20hit.%20President%20Trump%20said%20the%20target%20was%20Cuba%27s%20drone%20and%20missile%20program.&post=What%20Trump%20and%20US%20lawmakers%20were%20saying%20about%20Cuba%20the%20night%20before%20the%20strike.%20Source%3A%20Global%20News%2C%2027%20December&story=US%20strikes%20on%20Cuba",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 2,\n  \"recordings\": [\n    {\n      \"id\": \"yt:sere3a2NdIw\",\n      \"source\": \"global\",\n      \"title\": \"Cuban Canadians Coalition calls for a “more consistent and firm approach\\\" towards Cuban regime\",\n      \"day\": \"2026-12-21\",\n      \"status\": \"skipped\",\n      \"note\": \"An everyday upload: only the politics shows and full interviews are read\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"cpac:5801df01-6980-4eac-b3fb-7e8b90a0da83\",\n      \"source\": \"cpac\",\n      \"title\": \"Cuban Canadians Coalition Raises Concerns Over Human Rights in Cuba\",\n      \"day\": \"2026-12-21\",\n      \"status\": \"read\",\n      \"note\": \"503 lines transcribed from the room's sound (English only)\",\n      \"cuts\": 1,\n      \"planned\": 0\n    }\n  ],\n  \"fetches\": [],\n  \"moments\": [\n    {\n      \"id\": \"d773f996504e4ccd\",\n      \"kind\": \"clip\",\n      \"status\": \"cut\",\n      \"start_s\": 230.4,\n      \"end_s\": 257.9,\n      \"headline\": null,\n      \"post_score\": null,\n      \"error\": null,\n      \"created_at\": \"2026-12-28 11:04:00\"\n    }\n  ]\n}"
+  "body": "{\n  \"line\": \"Changed headline, dek, background, post, story.\",\n  \"ok\": true\n}"
 }
