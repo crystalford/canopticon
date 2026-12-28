@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T18:12:45Z",
-  "run_id": "52355423795",
-  "method": "POST",
-  "path": "/v1/admin/clips/read?ids=yt:hi01ITCt71A,yt:6cpnR9B478g,yt:yOpUi1U3Jns,yt:rLpyo3ORrCQ,yt:NpsI6Moyd9E",
+  "requested_at": "2026-12-28T18:13:26Z",
+  "run_id": "52355492559",
+  "method": "GET",
+  "path": "/v1/admin/clips/footage?source=yt:bYiI07i_pqk&from=0&to=400",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"3ebfd6632f0e41ac\",\n    \"already\": false\n  }\n}"
+  "body": "{\n  \"source\": \"yt:bYiI07i_pqk\",\n  \"lines\": [\n    {\n      \"t\": 0,\n      \"t_end\": 1.8,\n      \"speaker\": \"\",\n      \"text\": \"We begin with breaking news.\"\n    },\n    {\n      \"t\": 1.8,\n      \"t_end\": 18.8,\n      \"speaker\": \"\",\n      \"text\": \"has launched military strikes on Cuba, marking its dramatic escalation and tensions between the two countries.\"\n    },\n    {\n      \"t\": 19.9,\n      \"t_end\": 29,\n      \"speaker\": \"\",\n      \"text\": \"Blas, we're heard and smoke could be seen in Havana early this morning.\"\n    },\n    {\n      \"t\": 25,\n      \"t_end\": 32,\n      \"speaker\": \"\",\n      \"text\": \"says it hit a naval shipyard in air strikes carried out by F -35 fighter jets.\"\n    },\n    {\n      \"t\": 32,\n      \"t_end\": 34.4,\n      \"speaker\": \"\",\n      \"text\": \"One person was reportedly injured.\"\n    },\n    {\n      \"t\": 34.5,\n      \"t_end\": 42.1,\n      \"speaker\": \"\",\n      \"text\": \"Trump says the precision strikes were to eliminate Cuba's drone and missile program.\"\n    },\n    {\n      \"t\": 38,\n      \"t_end\": 42.1,\n      \"speaker\": \"\",\n      \"text\": \"It comes after months of the U.S.\"\n    },\n    {\n      \"t\": 42.1,\n      \"t_end\": 45,\n      \"speaker\": \"\",\n      \"text\": \"tightening and economic stranglehold over Cuba.\"\n    },\n    {\n      \"t\": 45.5,\n      \"t_end\": 53.2,\n      \"speaker\": \"\",\n      \"text\": \"Trump told the Wall Street Journal he's not expecting additional strikes on Cuba, but that could change if Cuba retaliates.\"\n    },\n    {\n      \"t\": 53.4,\n      \"t_end\": 56.7,\n      \"speaker\": \"\",\n      \"text\": \"Meanwhile, the U.S.\"\n    },\n    {\n      \"t\": 53.4,\n      \"t_end\": 58.9,\n      \"speaker\": \"\",\n      \"text\": \"government is urging all American citizens in Cuba to shelter in place.\"\n    }\n  ]\n}"
 }
