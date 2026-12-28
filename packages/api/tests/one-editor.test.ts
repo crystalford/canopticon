@@ -321,6 +321,13 @@ describe("opening an older one", () => {
     expect((await making(env, null)).map((m) => m.href)).toEqual([`/admin/studio/open/${OLD}`]);
   });
 
+  it("opens a news package with no script as its clip and a place to answer", async () => {
+    older({ kind: "package" });
+    const p = await openOlder(env, OLD);
+    if (!p.ok) throw new Error(p.line);
+    expect((await planFor(p.id)).plan.parts.map((x) => x.kind)).toEqual(["clip", "you"]);
+  });
+
   it("opens a news package as lines, and one laid out shot by shot with its pictures", async () => {
     older({ kind: "package", script: "One line here.\n\nTwo lines here.", plan: '{"title":"P"}' });
     const p = await openOlder(env, OLD);
