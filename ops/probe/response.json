@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T04:42:23Z",
-  "run_id": "52226075982",
+  "requested_at": "2026-12-28T04:42:58Z",
+  "run_id": "52226120640",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=8f04ea5b8c724e4b",
+  "path": "/v1/admin/videos/delete?id=bd215b2c8c8f4734",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Lana Payne on the 350-job target at Stellantis Brampton.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Seeback presses Joly on Stellantis and Brampton auto jobs.\"\n}"
 }
