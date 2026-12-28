@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T18:48:42Z",
-  "run_id": "52361742734",
+  "requested_at": "2026-12-28T18:49:07Z",
+  "run_id": "52361824846",
   "method": "POST",
-  "path": "/v1/admin/clips/rehear?source=yt:XEgkqTlOTt0&from=112&to=132",
+  "path": "/v1/admin/clips/hide?id=2ebd381e23614974&dismiss=1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 20 s again: 6 lines replaced 5.\",\n  \"cues\": [\n    {\n      \"t\": 112,\n      \"end\": 115.58,\n      \"text\": \"against Cuba's communist regime, as this U.S.\"\n    },\n    {\n      \"t\": 115.72,\n      \"end\": 118.96,\n      \"text\": \"warship was spotted off the coast of Cuba on Christmas Eve.\"\n    },\n    {\n      \"t\": 119.22,\n      \"end\": 122.38,\n      \"text\": \"According to Fox News, Trump said Sunday the U.S.\"\n    },\n    {\n      \"t\": 122.5,\n      \"end\": 126.48,\n      \"text\": \"has a chance to free Cuba and says the island nation has and\"\n    },\n    {\n      \"t\": 126.48,\n      \"end\": 129.9,\n      \"text\": \"is manufacturing drones and missiles across the country.\"\n    },\n    {\n      \"t\": 130.18,\n      \"end\": 131.84,\n      \"text\": \"This, as U.S. lawmakers\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true\n}"
 }
