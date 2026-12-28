@@ -86,6 +86,7 @@ beforeEach(() => {
     FILES: {
       get: async (k: string) => (files.has(k) ? { text: async () => files.get(k) } : null),
       put: async (k: string, v: string) => void files.set(k, String(v)),
+      list: async () => ({ objects: [] }),
       delete: async () => {},
       createMultipartUpload: async () => ({ uploadId: "u1" }),
       resumeMultipartUpload: () => ({

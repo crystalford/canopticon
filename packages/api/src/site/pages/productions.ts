@@ -12,8 +12,7 @@ import {
   secondsOf,
 } from "../../productions/productions";
 import { esc, shell } from "../layout";
-import { adminFrame, adminHead } from "./admin-frame";
-import { clipsTabs } from "./clips-tabs";
+import { adminFrame } from "./admin-frame";
 import { type StudioStatus, stepsOf, studioFlash, studioHead, studioPanel } from "./studio";
 
 type Flash = { error?: string | undefined; done?: string | undefined };
@@ -33,24 +32,6 @@ const page = (title: string, path: string, body: string) =>
     mainClass: "adm-page",
     body: adminFrame("studio", body),
   });
-
-export function renderProductions(
-  list: Array<{ p: Production; shots: Shot[] }>,
-  flash: Flash,
-): string {
-  const cards = list
-    .map(({ p, shots }) => {
-      const pics = shots.filter((s) => s.picture_id).slice(0, 5);
-      const secs = shots.reduce((n, s) => n + secondsOf(s), 0);
-      return `<li><a class="pd-card" href="/admin/productions/${esc(p.slug)}"><span class="pd-film">${pics.map((s) => `<img src="${src(s.picture_id as string)}" alt="" loading="lazy">`).join("")}</span><b>${esc(p.title)}</b><span class="adm-k">${shots.length} shots, ${clock(secs)}. ${pics.length ? shots.filter((s) => s.picture_id).length : 0} with a picture, ${shots.filter((s) => s.voice_s).length} recorded.</span></a></li>`;
-    })
-    .join("");
-  return page(
-    "Productions",
-    "/admin/productions",
-    `${adminHead("Videos", "Videos being made. Each is settled on still pictures and your voice first, so motion is only paid for once the video already works.")}${clipsTabs("productions")}${studioFlash(flash)}${list.length ? `<ul class="pd-list">${cards}</ul>` : '<div class="st-empty"><p>No videos being made. One starts from an idea.</p><p><a href="/admin/clips/essays" class="btn">Open Video ideas</a></p></div>'}`,
-  );
-}
 
 function shotCard(s: Shot, pics: Picture[], busy: boolean): string {
   const mine = pics.filter((p) => p.shot_id === s.id);
@@ -119,7 +100,7 @@ export function renderProduction(a: {
     kind: "Production",
     clipId: "",
     clipTitle: "Productions",
-    crumbHref: "/admin/productions",
+    crumbHref: "/admin/studio",
     title: p.title,
     status,
     steps: stepsOf([

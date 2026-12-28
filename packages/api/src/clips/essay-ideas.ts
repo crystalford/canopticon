@@ -553,20 +553,19 @@ export async function startIdeaEssay(
     .trim()
     .slice(0, 9000);
   if (!script) return { ok: false, line: "The script came back empty." };
-  const id = newId();
-  const token = crypto.randomUUID().replace(/-/g, "") + newId();
-  await run(
-    env.DB,
-    "INSERT INTO clip_commentaries (id, clip_id, status, token, beats, kind, script, plan, cents) VALUES (?, ?, 'draft', ?, '[]', 'essay', ?, ?, ?)",
-    [
-      id,
-      `${IDEA_PREFIX}${idea.id}`,
-      token,
-      script,
-      JSON.stringify({ title: clean(String(input.title || idea.title), 120), idea: idea.id }),
-      res.cents,
-    ],
-  );
+  // Into the editor as lines, with what each could show (older.ts).
+  const { essaySources } = await import("./essay");
+  const { fromScript } = await import("./older");
+  const src = await essaySources(env, `${IDEA_PREFIX}${idea.id}`).catch(() => null);
+  const { id } = await fromScript(env, {
+    title: clean(String(input.title || idea.title), 120),
+    script,
+    from: [...(src?.pieces ?? []), ...(src?.files ?? []).map((f) => f.slug)],
+    story: src?.files[0]?.story ?? "",
+    footage: src?.footage ?? [],
+    point: idea.point,
+    cents: res.cents,
+  });
   await run(env.DB, "UPDATE essay_ideas SET status = 'made', commentary_id = ? WHERE id = ?", [
     id,
     idea.id,

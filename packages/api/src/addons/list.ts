@@ -184,7 +184,6 @@ export const ADD_ONS: readonly AddOn[] = [
     where: [
       { label: "Studio", href: "/admin/studio" },
       { label: "Studio, Video ideas", href: "/admin/clips/essays" },
-      { label: "Studio, Shot by shot", href: "/admin/productions" },
     ],
     off: "Videos leave the Studio. The videos and recordings are kept.",
     icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',

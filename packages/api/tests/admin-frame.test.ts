@@ -237,7 +237,7 @@ describe("Admin's places, consolidated (2026-12-11)", () => {
     expect(ADMIN_PLACES.filter((p) => !p.side)).toHaveLength(5);
     const labels = (g: keyof typeof TAB_GROUPS) => TAB_GROUPS[g].map((t) => t.label);
     expect(labels("stories")).toEqual(["Stories", "Coming up"]);
-    expect(labels("studio")).toEqual(["Everything", "Video ideas", "Shot by shot", "Practice"]);
+    expect(labels("studio")).toEqual(["Everything", "Video ideas", "Practice"]);
     // Each place opens on its first tab.
     for (const [place, tabs] of Object.entries(TAB_GROUPS))
       expect(ADMIN_PLACES.find((p) => p.id === place)?.href, place).toBe(tabs[0]?.href);

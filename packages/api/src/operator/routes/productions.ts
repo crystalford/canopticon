@@ -24,7 +24,7 @@ async function to(env: Env, shotId: string, kind: "done" | "error", msg: string)
     "SELECT p.slug FROM video_productions p JOIN production_shots s ON s.production_id = p.id WHERE s.id = ?",
     [shotId],
   );
-  return `/admin/productions${r ? `/${r.slug}` : ""}?${kind}=${encodeURIComponent(msg)}${r ? `#s-${shotId}` : ""}`;
+  return `/admin/productions${r ? `/${r.slug}` : ""}?old=1&${kind}=${encodeURIComponent(msg)}${r ? `#s-${shotId}` : ""}`;
 }
 
 app.post("/admin/productions/shot", async (c) => {
@@ -44,7 +44,7 @@ app.post("/admin/productions/keep", async (c) => {
 async function file(env: Env, id: string, args: Record<string, unknown>) {
   const s = await shot(env, id);
   if (!s) return null;
-  const page = (await to(env, id, "done", "")).replace(/\?[^#]*/, "");
+  const page = (await to(env, id, "done", "")).replace(/&done=/, "");
   return enqueue(env, "picture", id, `Pictures for shot ${s.n}`, { args, page });
 }
 

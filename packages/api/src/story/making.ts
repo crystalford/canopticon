@@ -5,6 +5,7 @@
 
 import { on } from "../addons/state";
 import { draftTitle } from "../chat/piece";
+import { openedAs } from "../clips/older";
 import type { Env } from "../env";
 import { all, one } from "../lib/d1";
 import { productions, shotsOf } from "../productions/productions";
@@ -76,14 +77,15 @@ async function writing(env: Env, userId: string): Promise<Making[]> {
   });
 }
 
-async function laidOut(env: Env): Promise<Making[]> {
-  const list = await productions(env);
+/** Opened in the editor: the one there stands for it. */
+async function laidOut(env: Env, opened: Map<string, string>): Promise<Making[]> {
+  const list = (await productions(env)).filter((p) => !opened.has(`production:${p.slug}`));
   return Promise.all(
     list.map(async (p) => {
       const shots = await shotsOf(env, p.id);
       const voiced = shots.filter((s) => s.voice_s).length;
       return {
-        href: `/admin/productions/${p.slug}`,
+        href: `/admin/studio/open/production:${p.slug}`,
         title: p.title,
         kind: "Video" as const,
         state: shots.length
@@ -103,6 +105,7 @@ type Rec = {
   kind: string | null;
   status: string;
   plan: string | null;
+  takes: string | null;
   out_id: string | null;
   live: number;
   at: string;
@@ -111,12 +114,16 @@ type Rec = {
 
 /** What has been recorded, or is to be: everything not finished, or, over some
  *  clips, all of it. */
-async function recorded(env: Env, over?: string[]): Promise<Making[]> {
+async function recorded(
+  env: Env,
+  over?: string[],
+  opened: Map<string, string> = new Map(),
+): Promise<Making[]> {
   const ids = over?.slice(0, 80) ?? [];
   if (over && !ids.length) return [];
   const rows = await all<Rec>(
     env.DB,
-    `SELECT r.id, r.clip_id, r.kind, r.status, r.plan, r.out_id, COALESCE(o.public, 0) AS live,
+    `SELECT r.id, r.clip_id, r.kind, r.status, r.plan, r.takes, r.out_id, COALESCE(o.public, 0) AS live,
             COALESCE(r.updated_at, r.created_at) AS at, c.headline
        FROM clip_commentaries r
        LEFT JOIN clip_moments c ON c.id = r.clip_id
@@ -127,6 +134,7 @@ async function recorded(env: Env, over?: string[]): Promise<Making[]> {
     ids,
   );
   return rows.flatMap((r) => {
+    if (opened.has(r.id)) return [];
     if (r.kind === "stack" || r.kind === "montage") return on("videos") ? [madeHere(r)] : [];
     const kind =
       r.kind === "essay" ? "Essay" : r.kind === "package" ? "News package" : "Commentary";
@@ -142,11 +150,9 @@ async function recorded(env: Env, over?: string[]): Promise<Making[]> {
       {
         // Made, it is a video of its own, with its own page to send it from.
         href:
-          over && r.status === "done" && r.out_id
+          r.status === "done" && r.out_id
             ? `/admin/clips/${r.out_id}`
-            : kind === "Essay"
-              ? `/admin/clips/essays/${r.id}`
-              : `/admin/clips/${r.clip_id}/${kind === "News package" ? "package" : "record"}/${r.id}`,
+            : `/admin/studio/open/${r.id}`,
         title: title || r.headline || (kind === "Essay" ? "A video essay" : "A clip"),
         kind: kind as MakingKind,
         state,
@@ -162,25 +168,38 @@ async function recorded(env: Env, over?: string[]): Promise<Making[]> {
 function madeHere(r: Rec): Making {
   const montage = r.kind === "montage";
   let title = "";
-  let parts: Array<{ kind?: string }> = [];
+  let parts: Array<{ id?: string; kind?: string }> = [];
+  let said = new Set<string>();
   try {
     const p = JSON.parse(r.plan ?? "{}");
     title = p.title ?? "";
     parts = (montage ? p.shots : p.parts) ?? [];
+    said = new Set((JSON.parse(r.takes || "[]") as Array<{ part: string }>).map((t) => t.part));
   } catch {}
-  const mine = parts.filter((p) => p.kind === "you").length;
+  const lines = parts.filter((p) => p.kind === "you");
+  const mine = lines.length;
+  const left = lines.filter((p) => !said.has(p.id ?? "")).length;
   const some = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const [state, yours] = r.live
     ? (["on the site", false] as const)
     : r.status === "draft"
       ? montage
         ? ([`${some(parts.length, "shot")} so far`, true] as const)
-        : ([`${some(mine, "line")} for you to record`, true] as const)
+        : ([
+            !mine
+              ? "nothing to record yet"
+              : !left
+                ? "recorded, ready to make"
+                : left < mine
+                  ? `${mine - left} of ${mine} lines recorded`
+                  : `${some(mine, "line")} for you to record`,
+            true,
+          ] as const)
       : (RECORDED[r.status] ?? ([r.status, false] as const));
   return {
     href: montage
       ? `/admin/montages/${r.id}`
-      : `/admin/videos/${r.id}${r.status === "draft" && mine ? "/record" : ""}`,
+      : `/admin/videos/${r.id}${r.status === "draft" && left === mine && mine ? "/record" : ""}`,
     title: title || "A video",
     kind: "Video",
     state,
@@ -191,13 +210,15 @@ function madeHere(r: Rec): Making {
 }
 
 /** Everything recorded over these clips, finished or not. */
-export const recordedOn = (env: Env, clips: string[]) => recorded(env, clips);
+export const recordedOn = async (env: Env, clips: string[]) =>
+  recorded(env, clips, await openedAs(env));
 
 export async function making(env: Env, userId: string | null): Promise<Making[]> {
+  const opened = await openedAs(env);
   const parts = await Promise.all([
     userId ? writing(env, userId).catch(() => []) : [],
-    on("videos") ? laidOut(env).catch(() => []) : [],
-    recorded(env).catch(() => []),
+    on("videos") ? laidOut(env, opened).catch(() => []) : [],
+    recorded(env, undefined, opened).catch(() => []),
   ]);
   return parts.flat().sort((a, b) => b.at.localeCompare(a.at));
 }

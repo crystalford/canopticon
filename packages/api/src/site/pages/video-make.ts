@@ -18,6 +18,7 @@ import {
 } from "../../clips/commentary";
 import { type ClipRow, clipHeadline } from "../../clips/data";
 import { type Job, barShare, jobView } from "../../clips/jobs";
+import { sourceText } from "../../clips/shows";
 import {
   type ClipPart,
   type Look,
@@ -43,6 +44,7 @@ import { esc, shell } from "../layout";
 import { adminFrame } from "./admin-frame";
 import { studioFlash, studioResult } from "./studio";
 import { getting, markField, markNames, theirReply, transcript } from "./video-answer";
+import { picSrc, showCard } from "./video-show";
 
 type Flash = { error?: string | undefined; done?: string | undefined };
 
@@ -58,6 +60,7 @@ const LOOK_NAMES: Record<Look, { name: string; about: string }> = {
   },
   full: { name: "Just you", about: "You fill the frame." },
   over: { name: "Other footage", about: "Your voice over other clips from the story." },
+  show: { name: "A chart, words or a picture", about: "It fills the frame while you talk." },
 };
 
 const page = (title: string, path: string, body: string, mainClass = "adm-page") =>
@@ -122,7 +125,8 @@ function moreOn(r: CommentaryRow, id: string): string {
 }
 
 /** What is on screen while he talks, as a small picture. */
-function lookPic(look: Look, clip: string | null): string {
+function lookPic(look: Look, clip: string | null, shown = ""): string {
+  if (look === "show") return shown || '<span class="vs-me">Not chosen</span>';
   const img = clip ? `<img src="${pic(clip)}" alt="" loading="lazy">` : "<span></span>";
   if (look === "full") return '<span class="vs-me">You</span>';
   if (look === "over") return `${img}<span class="vs-cap">Your voice</span>`;
@@ -188,7 +192,7 @@ function youRow(
           .join("")}</ul></details>`
       : "";
   return `<div class="vs-b vs-you"><form method="post" action="/op/admin/videos/${r.id}/part" data-auto><input type="hidden" name="part" value="${p.id}"><input type="hidden" name="act" value="save">${markField(p)}<label class="vh" for="say-${p.id}">What you say here</label><textarea id="say-${p.id}" class="vs-say" name="say" data-grow rows="${Math.max(2, Math.ceil(p.say.length / 52))}" maxlength="1500" placeholder="Leave it empty and just talk, or have Claude write it.">${esc(p.say)}</textarea>
-<div class="vs-l"><label class="vh" for="look-${p.id}">What people see while you talk</label><select id="look-${p.id}" name="look">${(Object.keys(LOOK_NAMES) as Look[]).map((k) => `<option value="${k}"${p.look === k ? " selected" : ""}>${LOOK_NAMES[k].name}</option>`).join("")}</select><span class="adm-k" data-saved role="status"></span><noscript><button class="btn sm" type="submit">Save</button></noscript></div></form>
+<div class="vs-l"><label class="vh" for="look-${p.id}">What people see while you talk</label><select id="look-${p.id}" name="look" data-look="/admin/videos/${r.id}/show?part=${p.id}"${p.show ? " data-has" : ""}>${(Object.keys(LOOK_NAMES) as Look[]).map((k) => `<option value="${k}"${p.look === k ? " selected" : ""}>${LOOK_NAMES[k].name}</option>`).join("")}</select>${p.look === "show" ? `<a class="btn sm" href="/admin/videos/${r.id}/show?part=${p.id}">${p.show ? "Change it" : "Choose it"}</a>` : ""}<span class="adm-k" data-saved role="status"></span><noscript><button class="btn sm" type="submit">Save</button></noscript></div></form>
 ${o.checks.map((x) => `<p class="vs-ck">${esc(x)}</p>`).join("")}${p.why ? `<p class="vs-y">${esc(p.why)}</p>` : ""}
 <div class="vs-do"><a class="vs-rec${take ? " got" : ""}" href="/admin/videos/${r.id}/record?part=${p.id}"><i aria-hidden="true"></i>${take ? "Record again" : "Record"}</a><details class="vs-c"><summary>${p.say ? "Rewrite" : "Write it"}</summary><form method="post" action="/op/admin/videos/${r.id}/line" class="vs-rw" data-rewrite><input type="hidden" name="part" value="${p.id}"><label class="vh" for="rw-${p.id}">How should it change?</label><input id="rw-${p.id}" class="st-input" name="change" maxlength="600" placeholder="Shorter, or angrier, or leave this empty"><button type="submit" class="btn sm">${p.say ? "Rewrite this line" : "Write this line"}</button><span class="adm-k" data-note role="status">${cents(LINE_CENTS)}</span></form></details>${theirReply(p)}${facts}${take ? takePanel(r, plan, take, o.heard) : ""}${moreOn(r, p.id)}</div></div>`;
 }
@@ -222,7 +226,8 @@ export function renderVideo(a: {
   const takes = stackTakes(r);
   const got = new Set(takes.map((t) => t.part));
   const here = `/admin/videos/${r.id}`;
-  const heard = heardIn(a.clips.values());
+  // A piece it was made from is a source for what he says, as a clip is.
+  const heard = `${heardIn(a.clips.values())} ${sourceText(plan)}`;
   const checks = new Map(mine.map((p) => [p.id, checksOn(p, heard)]));
   const on = plan.on;
   const waiting = !!on && on.state !== "ready";
@@ -245,7 +250,11 @@ export function renderVideo(a: {
       const shot =
         p.kind === "clip"
           ? `<img src="${pic(p.clip)}" alt="" loading="lazy">`
-          : lookPic(p.look, p.look === "over" ? (p.shots?.[0]?.clip ?? clip) : clip);
+          : lookPic(
+              p.look,
+              p.look === "over" ? (p.shots?.[0]?.clip ?? clip) : clip,
+              p.show ? showCard(p.show, picSrc(r, p)) : "",
+            );
       return `<li class="vs-r" id="p-${p.id}" data-row="${i}"><span class="vs-t">${mmss(start)}</span><button type="button" class="vs-p" data-play="${i}" aria-label="Play from here">${shot}<span class="vs-len" data-len>${mmss(len)}</span></button>${
         p.kind === "clip"
           ? clipRow(
@@ -332,6 +341,10 @@ export function renderVideo(a: {
       : `<p class="adm-k">${a.q ? "No clip has those words." : plan.story ? "Every clip of this story is in it." : "Type a few words to find clips."}</p>`
   }</section>`;
 
+  const paste =
+    plan.parts.length || on
+      ? ""
+      : `<section class="adm-card up"><h2 class="sec-h"><label for="vs-paste">Paste a script</label></h2><form method="post" action="/op${here}/script"><textarea id="vs-paste" class="st-text" name="script" rows="6" maxlength="20000" required placeholder="It is cut into lines you can record one at a time."></textarea><div class="vs-cf"><button type="submit" class="btn">Make it into lines</button></div></form><form method="post" action="/op${here}/part"><button type="submit" name="act" value="add-you" class="btn ghost">Or start with one empty line</button></form></section>`;
   const result =
     r.out_id || r.status === "failed" || busy
       ? `<section class="adm-card up vm-res" id="video"><h2 class="sec-h">The video</h2>${studioResult({ status: r.status === "draft" || r.status === "recording" ? "done" : r.status, error: r.error, token: r.token, outId: r.out_id, cid: r.id, noun: "video", tall: true })}</section>`
@@ -356,12 +369,12 @@ ${note?.point ? `<p class="vs-pt">${esc(note.point)}</p>` : ""}<p class="adm-k">
       ),
     );
   const see = JSON.stringify(seen(r, plan, a.clips)).replace(/</g, "\\u003c");
-  const body = `${head}${studioFlash(a.flash)}${writing ? working(a.job, r.id, on ? "Three or four minutes. You can leave this page and come back." : "About two minutes. You can leave this page and come back.") : ""}${failed}${result}${on && a.theirs ? `${transcript(r, plan, a.theirs, { busy: writing, claude: !!a.claude, recorded: got.size })}${markNames()}` : ""}<div class="vs"><section class="vs-main" aria-label="The script, in order">${rows ? `<ol class="vs-list">${rows}</ol>` : `<p class="adm-k">${writing ? "The script appears here when it is written." : "Add a clip below to begin, or have Claude write it."}</p>`}</section><aside class="vs-side">${plan.parts.length ? player(see, plan) : ""}${blank ? "" : steps}${change}${needs}</aside></div>${blank ? "" : more}${gone(r)}${SCRIPT}`;
+  const body = `${head}${studioFlash(a.flash)}${writing ? working(a.job, r.id, on ? "Three or four minutes. You can leave this page and come back." : "About two minutes. You can leave this page and come back.") : ""}${failed}${result}${on && a.theirs ? `${transcript(r, plan, a.theirs, { busy: writing, claude: !!a.claude, recorded: got.size })}${markNames()}` : ""}<div class="vs"><section class="vs-main" aria-label="The script, in order">${rows ? `<ol class="vs-list">${rows}</ol>` : `<p class="adm-k">${writing ? "The script appears here when it is written." : "Add a clip below, paste a script, or have Claude write it."}</p>`}${writing ? "" : paste}</section><aside class="vs-side">${plan.parts.length ? player(see, plan) : ""}${blank ? "" : steps}${change}${needs}</aside></div>${blank ? "" : more}${gone(r)}${SCRIPT}`;
   return page(plan.title, here, adminFrame("studio", body));
 }
 
 const gone = (r: CommentaryRow) =>
-  `<details class="vm-del"><summary>Delete this video</summary><p class="adm-k">Its order, your lines and your recordings go for good. The clips themselves stay.</p><form method="post" action="/op/admin/videos/${r.id}/delete"><button type="submit" class="btn">Delete it for good</button></form></details>`;
+  `${planOf(r).of ? `<p class="vm-of">Opened from an older video. <a href="/admin/studio/older/${esc(planOf(r).of ?? "")}" class="ulink">See it as it was</a></p>` : ""}<details class="vm-del"><summary>Delete this video</summary><p class="adm-k">Its order, your lines and your recordings go for good. The clips themselves stay.</p><form method="post" action="/op/admin/videos/${r.id}/delete"><button type="submit" class="btn">Delete it for good</button></form></details>`;
 
 /** The clip a part of his answers: the last one before it. */
 export function clipBefore(plan: StackPlan, id: string): ClipPart | null {
@@ -395,6 +408,7 @@ ${heard ? `<blockquote>${esc(heard)}</blockquote>` : ""}
 function seen(r: CommentaryRow, plan: StackPlan, clips: Map<string, ClipRow>) {
   const takes = stackTakes(r);
   return plan.parts.map((p) => {
+    const show = p.kind === "you" && p.look === "show" ? p.show : undefined;
     if (p.kind === "clip") {
       const c = clips.get(p.clip);
       return {
@@ -412,8 +426,9 @@ function seen(r: CommentaryRow, plan: StackPlan, clips: Map<string, ClipRow>) {
       id: p.id,
       kind: "you",
       say: p.say,
-      full: p.look === "full" && !sound,
+      full: (p.look === "full" && !sound) || !!show,
       sound,
+      ...(show ? { card: showCard(show, picSrc(r, p)) } : {}),
       ...(t ? { src: recSrc(r, plan, t.rec), from: t.from, to: t.to } : {}),
     };
   });
@@ -421,7 +436,7 @@ function seen(r: CommentaryRow, plan: StackPlan, clips: Map<string, ClipRow>) {
 
 const player = (data: string, plan: StackPlan) => {
   const first = plan.parts.find((p): p is ClipPart => p.kind === "clip");
-  return `<div class="vp" data-player-all="${esc(data)}" aria-label="The video so far"><div class="vm-screen"><div class="vm-top"><video data-me playsinline preload="none"></video><p data-card></p></div><div class="vm-bot"><video data-clip playsinline preload="none"${first ? ` poster="${pic(first.clip)}"` : ""}></video></div></div><p class="vp-k" data-where>Press play to see it so far.</p><p class="vp-say" data-line hidden></p><div class="vp-b"><button type="button" class="btn sm" data-prev>Back</button><button type="button" class="btn primary sm" data-hold>Play</button><button type="button" class="btn sm" data-skip>Next</button><button type="button" class="btn sm" data-big>Full screen</button></div><label class="vp-a"><input type="checkbox" data-aloud> Read my lines aloud until I record them</label></div>`;
+  return `<div class="vp" data-player-all="${esc(data)}" aria-label="The video so far"><div class="vm-screen"><div class="vm-top"><video data-me playsinline preload="none"></video><p data-card></p><div data-show hidden></div></div><div class="vm-bot"><video data-clip playsinline preload="none"${first ? ` poster="${pic(first.clip)}"` : ""}></video></div></div><p class="vp-k" data-where>Press play to see it so far.</p><p class="vp-say" data-line hidden></p><div class="vp-b"><button type="button" class="btn sm" data-prev>Back</button><button type="button" class="btn primary sm" data-hold>Play</button><button type="button" class="btn sm" data-skip>Next</button><button type="button" class="btn sm" data-big>Full screen</button></div><label class="vp-a"><input type="checkbox" data-aloud> Read my lines aloud until I record them</label></div>`;
 };
 
 /** The page in his hand while he records: everything he says, in order. */

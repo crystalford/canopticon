@@ -88,21 +88,10 @@ describe("the video essay", () => {
     expect(readAloud(260)).toBe("about 2 minutes");
     const html = renderEssays({
       pieces,
-      started: [
-        {
-          id: "aaaaaaaaaaaaaaaa",
-          slug: "new",
-          title: "New",
-          status: "draft",
-          out_id: null,
-          when: "2026-12-10 12:00",
-        },
-      ],
       flash: {},
     });
     expect(html).toContain('action="/op/admin/clips/essay/new"');
-    expect(html).toContain("Make another");
-    expect(html).toContain("Script ready, not recorded");
+    expect(html).toContain("Make it a video");
     expect(html).toContain("3 clips, a chart");
     expect(clipsTabs("essays")).toContain('href="/admin/clips/essays" class="ctab on"');
   });

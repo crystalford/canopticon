@@ -9,6 +9,36 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **One editor for every video he is in** (2026-12-27, the author: "shouldn't it
+  all be in one like editor / studio kind of thing", then "go ahead" to moving the
+  last of the older screens in; `clips/shows.ts`, `clips/older.ts`,
+  `site/pages/video-show.ts`, `video-renderer/src/clip/commentary.ts`,
+  `tests/one-editor.test.ts`). **A chart, words or a picture** is a fourth thing
+  to see while he says a line (`look: "show"`, `YouPart.show`), beside the paused
+  clip, his face and other footage. It is chosen on the line's own page: the charts
+  of the pieces the video draws on (`plan.from`) and of its story's file, that
+  file's statements word for word, a quotation the line rests on, or his own: a
+  chart typed as "Alberta: $4.1 billion", words, a picture of his, or one drawn
+  from a description (about 1.7 cents, a button). A picture's address is never
+  taken from outside. The renderer holds a card or a picture through a pause cut
+  out of his talking, and his voice alone needs no clip behind it any more.
+  - **A video essay is that**: a piece's top as his lines (`linesOf`, 55 words at
+    most, cut only between sentences), his face first and last, a chart by the line
+    with most of its words and figures, a statement by a line that names who said
+    it, footage under the rest (`layOutLines`). No Claude call. An idea writes its
+    script as before and opens the same way. A script can be pasted into an empty
+    video.
+  - **What was begun before opens in the editor** (`openOlder`, at
+    `/admin/studio/open/<id>` or `/open/production:<slug>`): a commentary as its
+    clip cut at each pause, a package or an essay as lines, a video laid out shot by
+    shot as lines with their pictures, each with what he had recorded. The new one
+    says what it came from (`plan.of`), so it opens once. It reads the older
+    recordings and pictures where they are (`Recording.shared`), so the older one is
+    whole, comes back if the new one is deleted, and has its old page behind
+    `?old=1`. Shot by shot is no longer a tab.
+  - A video with no clip in it has a source of its own (`own:studio`) and takes its
+    picture from itself. His own piece counts as a source for the figures in a line.
+  - The Montage maker is still a page of its own.
 - **His picture sits lower on the wide split** (2026-12-27; `clips/stack.ts`
   `UPRIGHT.wide`). In the first real answering video the other person's name line
   showed from behind the label. The wide crop now starts at 350, not 300.
