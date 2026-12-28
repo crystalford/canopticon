@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T10:46:31Z",
-  "run_id": "52278763530",
+  "requested_at": "2026-12-28T10:46:52Z",
+  "run_id": "52278825165",
   "method": "POST",
-  "path": "/v1/admin/clips/fetch?ids=yt:SVUaHRAYu9o,yt:XEgkqTlOTt0",
+  "path": "/v1/admin/clips/outside",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"Tensions become ‘serious’ between U.S. and Cuba: former ambassador: asked for\",\n    \"Global National: Dec. 27, 2026 | US ramps up pressure campaign against Cuba: asked for\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"Lawmakers speak out against U.S. strike on Cuba: asked for\"\n  ]\n}"
 }
