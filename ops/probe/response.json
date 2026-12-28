@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T10:47:38Z",
-  "run_id": "52278946942",
+  "requested_at": "2026-12-28T10:48:03Z",
+  "run_id": "52279007512",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=8&q=Cuba",
+  "path": "/v1/admin/clips/recordings?days=8&q=Rubio",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 5,\n  \"recordings\": [\n    {\n      \"id\": \"yt:hvoWGCEgf8Y\",\n      \"source\": \"web:CBS Miami\",\n      \"title\": \"Lawmakers speak out against U.S. strike on Cuba\",\n      \"day\": \"2026-12-28\",\n      \"status\": \"seen\",\n      \"note\": \"Asked for by link\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:XEgkqTlOTt0\",\n      \"source\": \"global\",\n      \"title\": \"Global National: Dec. 27, 2026 | US ramps up pressure campaign against Cuba\",\n      \"day\": \"2026-12-27\",\n      \"status\": \"seen\",\n      \"note\": \"Asked for by hand\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:SVUaHRAYu9o\",\n      \"source\": \"ctv\",\n      \"title\": \"Tensions become ‘serious’ between U.S. and Cuba: former ambassador\",\n      \"day\": \"2026-12-27\",\n      \"status\": \"seen\",\n      \"note\": \"Asked for by hand\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:sere3a2NdIw\",\n      \"source\": \"global\",\n      \"title\": \"Cuban Canadians Coalition calls for a “more consistent and firm approach\\\" towards Cuban regime\",\n      \"day\": \"2026-12-21\",\n      \"status\": \"skipped\",\n      \"note\": \"An everyday upload: only the politics shows and full interviews are read\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"cpac:5801df01-6980-4eac-b3fb-7e8b90a0da83\",\n      \"source\": \"cpac\",\n      \"title\": \"Cuban Canadians Coalition Raises Concerns Over Human Rights in Cuba\",\n      \"day\": \"2026-12-21\",\n      \"status\": \"read\",\n      \"note\": \"503 lines transcribed from the room's sound (English only)\",\n      \"cuts\": 0,\n      \"planned\": 0\n    }\n  ],\n  \"fetches\": [\n    {\n      \"source_id\": \"yt:SVUaHRAYu9o\",\n      \"status\": \"done\",\n      \"error\": null\n    },\n    {\n      \"source_id\": \"yt:XEgkqTlOTt0\",\n      \"status\": \"claimed\",\n      \"error\": null\n    },\n    {\n      \"source_id\": \"yt:hvoWGCEgf8Y\",\n      \"status\": \"queued\",\n      \"error\": null\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"n\": 0,\n  \"recordings\": [],\n  \"fetches\": []\n}"
 }
