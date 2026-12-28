@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T09:37:34Z",
-  "run_id": "52267722818",
+  "requested_at": "2026-12-28T09:38:09Z",
+  "run_id": "52267816476",
   "method": "POST",
-  "path": "/v1/admin/videos/open",
+  "path": "/v1/admin/videos/open?of=835318a431054695",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"recorded\": [\n    {\n      \"id\": \"835318a431054695\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"1c86b66bcf914a07\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"c24b4698212d44f8\",\n      \"kind\": \"package\",\n      \"status\": \"done\"\n    },\n    {\n      \"id\": \"7bda6759b05d432b\",\n      \"kind\": \"essay\",\n      \"status\": \"done\"\n    },\n    {\n      \"id\": \"06b13001271a4f11\",\n      \"kind\": \"package\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"6b48f6a4ecd44cd3\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"2fbaa9a32dfd4c61\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    },\n    {\n      \"id\": \"ab123202d51144e9\",\n      \"kind\": \"commentary\",\n      \"status\": \"draft\"\n    }\n  ],\n  \"laidOut\": [\n    \"production:msg-and-ai-chips\",\n    \"production:whey-in-hot-coffee\"\n  ],\n  \"opened\": 0\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"747ce8760a7f45e0\",\n  \"parts\": [\n    \"clip\",\n    \"full\",\n    \"clip\",\n    \"full\",\n    \"clip\",\n    \"full\"\n  ],\n  \"recordings\": 0,\n  \"said\": 0\n}"
 }
