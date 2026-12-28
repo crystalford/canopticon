@@ -225,19 +225,19 @@ function option(
 function form(p: RecordsPage): string {
   const { ask } = p;
   const exactDates = !ask.when && (ask.from || ask.to);
+  const set = !!(ask.org || ask.min || ask.when || ask.kind || ask.sort || exactDates);
   const whenOptions = periods(p.today)
     .map((w) => option(w.id, w.name, ask.when))
     .join("");
   return `<form class="adm-card rc-ask" method="get" action="/admin/records" role="search">
 <div class="rc-q"><label class="rc-vh" for="rc-q">Search the records</label><input id="rc-q" type="search" name="q" value="${esc(ask.q ?? "")}" placeholder="A recipient, a program, or words in the description" autocomplete="off"><button class="btn primary tall" type="submit">Search</button></div>
-<div class="rc-f">
+<details class="rc-d"${set ? " open" : ""}><summary>Filters and order</summary><div class="rc-f">
 <label><span>Department</span><select name="org">${option("", "Every department", ask.org)}${p.orgs.map((o) => option(o.org, o.title, ask.org)).join("")}</select></label>
 <label><span>Amount</span><select name="min">${option("", "Any amount", ask.min)}${AMOUNTS.map(([v, name]) => option(v, name, ask.min)).join("")}</select></label>
 <label><span>Started</span><select name="when">${option("", exactDates ? "The dates below" : "Any time", ask.when)}${whenOptions}</select></label>
 <label><span>Kind</span><select name="kind">${option("", "Grants and contributions", ask.kind)}${option("G", "Grants", ask.kind)}${option("C", "Contributions", ask.kind)}</select></label>
 <label><span>Order</span><select name="sort">${SORTS.map((s) => option(s, SORT_NAMES[s], ask.sort ?? "largest")).join("")}</select></label>
-</div>
-<details class="rc-d"${exactDates ? " open" : ""}><summary>Exact dates</summary><div class="rc-f"><label><span>Started on or after</span><input type="date" name="from" value="${esc(ask.when ? "" : (ask.from ?? ""))}"></label><label><span>Started on or before</span><input type="date" name="to" value="${esc(ask.when ? "" : (ask.to ?? ""))}"></label></div><p>Exact dates are used in place of the Started choice above.</p></details>
+<label><span>Started on or after</span><input type="date" name="from" value="${esc(ask.when ? "" : (ask.from ?? ""))}"></label><label><span>Started on or before</span><input type="date" name="to" value="${esc(ask.when ? "" : (ask.to ?? ""))}"></label></div><p>Exact dates are used in place of the Started choice.</p></details>
 </form>`;
 }
 

@@ -22,13 +22,13 @@ describe("the brand book", () => {
       covers: [],
       clips: [{ id: "abc123", headline: "Joly on Stellantis" }],
     });
-    expect(html).toContain("As it stands");
+    expect(html).toContain("Everything made");
     expect(html).toContain("On the banners");
     expect(html).toContain("An instrument for seeing what you live inside.");
     expect(html).toContain("/admin/brand/files/x-header-a-1500x500.png");
     expect(html).toContain('download="youtube-banner-c-2560x1440.png"');
     expect(html).toContain("/clips/abc123.jpg");
-    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('<details class="rw-f" id="made-banner">');
   });
 
   it("is copied to storage on deploy", () => {

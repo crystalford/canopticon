@@ -12,7 +12,8 @@ export const BRAND_CSS = `
 .br-mk.dark figcaption { color: var(--on-ink); }
 .br-type-a { margin: 0; font-size: var(--t-h2); font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
 .br-type-b { margin: 4px 0; color: var(--ink-2); }
-.br-pal { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.br-pal { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.br-now { margin-bottom: 26px; }
 .br-pal li { display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; }
 .br-pal b { font-weight: 500; font-size: var(--t-sm); color: var(--ink); }
 .br-pal .adm-k { grid-column: 2; }

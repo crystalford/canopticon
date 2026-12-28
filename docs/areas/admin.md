@@ -9,6 +9,11 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The three longest pages were shortened** (2026-12-27; `brand.ts`,
+  `records.ts`, `add-ons.ts`). Brand was over sixteen phone screens: the lines and
+  what has been made are rows that open. What was paid lists 20 at a time, with
+  its filters folded until one is on. Add-ons is one row a tool, with what the
+  tool does on its own page.
 - **Admin came down to five places** (2026-12-27, the author: "it's way too big
   and bloated, we want it to be sleek and user friendly so every surface has a
   purpose"; `site/pages/admin-frame.ts`, `setup.ts`, `clips-tabs.ts`, `find.ts`,

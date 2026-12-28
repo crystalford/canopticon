@@ -256,13 +256,13 @@ describe("the loader and the desk, on the sample", () => {
     expect(smallest.rows.every((r) => r.value !== null)).toBe(true);
   });
 
-  it("pages fifty at a time", async () => {
+  it("pages twenty at a time", async () => {
     const one = await store.search(env, at, {});
-    expect(one.rows).toHaveLength(50);
+    expect(one.rows).toHaveLength(20);
     expect(one.more).toBe(true);
-    const four = await store.search(env, at, { page: 4 });
-    expect(four.rows).toHaveLength(47);
-    expect(four.more).toBe(false);
+    const last = await store.search(env, at, { page: 10 });
+    expect(last.rows).toHaveLength(17);
+    expect(last.more).toBe(false);
   });
 
   it("finds one record by its department and reference number", async () => {
