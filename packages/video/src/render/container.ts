@@ -19,8 +19,8 @@ export class RenderContainer extends Container<Env> {
   override defaultPort = 8080;
   // A render is one request/response (POST /render, wait for the MP4).
   // It stays awake a minute after the last call and no longer: awake and idle
-  // it costs about 11 cents an hour, and the clipper calls it a few hundred
-  // times a day, so at five minutes most of what it cost was waiting
-  // (2026-12-29, the author: "my Cloudflare bill was $158 last month").
+  // it costs about 11 cents an hour, and five minutes after each of the
+  // clipper's calls came to about $6 of December (2026-12-29, the author: "my
+  // Cloudflare bill was $158 last month").
   override sleepAfter = "1m";
 }

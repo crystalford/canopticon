@@ -14,8 +14,11 @@ New entries go here, newest first: the date, what changed, where the code is, an
   in"; `clips/costs.ts`, `tests/costs.test.ts`, probe `/v1/admin/costs?days=`;
   `packages/video/src/render/container.ts`). Claude is on the Cloudflare bill (AI
   Gateway). The tally had $71 for December: Claude about $54, the renderer $10,
-  Whisper $5. It never counted the renderer staying awake for five minutes after
-  each of about 300 calls a day; it now sleeps after one.
+  Whisper $5. The renderer staying awake for five minutes after each call was not
+  counted: about $6 more. It now sleeps after one minute, which halves that. The
+  days since 21 December run at about $1.30, apart from the 26th ($10, nearly all of
+  it 43 look-ups of what is behind a clip). So most of a $158 bill is not here: it
+  is before 8 December, or another project on the same Cloudflare account.
 - **The three longest pages were shortened** (2026-12-27; `brand.ts`,
   `records.ts`, `add-ons.ts`). Brand was over sixteen phone screens: the lines and
   what has been made are rows that open. What was paid lists 20 at a time, with
