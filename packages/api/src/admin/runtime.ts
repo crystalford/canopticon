@@ -1578,6 +1578,12 @@ app.get("/models", async (c) => {
   return c.json(out);
 });
 
+/** What the clipper and the studio cost, by what it went on and by day, with the
+ *  renderer's idle time worked out (clips/costs.ts). */
+app.get("/costs", async (c) =>
+  c.json(await (await import("../clips/costs.ts")).costs(c.env, Number(c.req.query("days")) || 31)),
+);
+
 /** Where the workspace's Claude spending went: per kind of conversation and
  *  the costliest conversations, by token type. No titles, no text. */
 app.get("/spend", async (c) => {
