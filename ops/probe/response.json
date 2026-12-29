@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T12:43:34Z",
-  "run_id": "52523073643",
+  "requested_at": "2026-12-29T12:44:15Z",
+  "run_id": "52523184246",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=go%20bag%20Canadians",
+  "path": "/v1/admin/clips/library?q=cyber%20centre%20assessment",
   "status": 200,
   "body": "{\n  \"size\": {\n    \"lines\": 113104,\n    \"recordings\": 464\n  },\n  \"hits\": []\n}"
 }
