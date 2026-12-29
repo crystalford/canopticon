@@ -87,6 +87,21 @@ describe("the last word", () => {
     );
     expect(s.to).toBeLessThan(103.66);
   });
+  it("and the first are not somebody else's, said just before", () => {
+    const heard = [
+      ...say("Well, when did you learn", 98.8, 0.25),
+      ...say("Well, we know, we have a lot of pictures that you'll never have.", 100.8, 0.25),
+    ];
+    const text = "Well, we know. We have a lot of pictures that you'll never have.";
+    // As it went wrong: the first word matched the question's.
+    const e = endsIn(text, heard, 100.6);
+    expect(heard[e?.first ?? 0]?.start).toBeGreaterThan(100.7);
+    const from = settle(
+      shot({ from: 100.7, to: 104.5, caps: [{ t: 0, text }] }),
+      around({ words: heard, pauses: [[100.05, 100.78]] }),
+    ).from;
+    expect(from).toBeGreaterThan(100.5);
+  });
   it("is said to be missing where it was not heard", () => {
     expect(settle(shot({ caps }), around({ words: say("nothing like it at all", 100) })).lost).toBe(
       true,

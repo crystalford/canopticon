@@ -26,6 +26,10 @@ New entries go here, newest first: the date, what changed, where the code is, an
   says every turn ends on its last word, or which may not. New things to look at:
   whoever is talking is not in the picture, words not found in the sound, a
   question on a card.
+  Added the same evening: a first or last word standing apart from the rest is
+  somebody else's (Trump's "Well, we know" had matched the question's "Well, when
+  did you"); captions are split into lines of a length, so none is left with a word
+  or two; and lines he breaks himself stay broken there.
 - **The dark music is lower, slower and never stops** (2026-12-29, the author: "more
   ambient, darker, lower it is too high of a register and is too pronounced", "the
   music cuts and i guess restarts"; `montage/sound.py`). Long low chords, air and a

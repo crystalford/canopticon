@@ -56,6 +56,17 @@ export function endsIn(
   const at = matchWords(text, spoken, near);
   if (!at) return null;
   const hits = at.flatMap((x, i) => (x === null ? [] : [{ i, x }]));
+  // "Well," from the question before is not the "Well," this answer starts on:
+  // a first or last word standing apart from the rest belongs to somebody else.
+  const apart = (p?: { i: number; x: number }, q?: { i: number; x: number }) =>
+    !!p &&
+    !!q &&
+    q.x - p.x > q.i - p.i + 1 &&
+    (spoken[q.x]?.start ?? 0) - (spoken[p.x]?.end ?? 0) > 0.8;
+  for (let n = 0; n < 2 && hits.length > 3; n++) {
+    if (apart(hits[0], hits[1])) hits.shift();
+    if (apart(hits[hits.length - 2], hits[hits.length - 1])) hits.pop();
+  }
   const a = hits[0];
   const z = hits[hits.length - 1];
   if (!a || !z) return null;
