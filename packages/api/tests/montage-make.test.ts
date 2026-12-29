@@ -73,6 +73,14 @@ describe("the words on screen", () => {
     ).toHaveLength(2);
   });
 
+  it("are never one long block, even with nowhere to breathe", () => {
+    const got = phrases(
+      "An official in Finance Minister Francois-Philippe Champagne's office said Canadian banks were only told about its advice to withdraw cash a few hours before it went public",
+    );
+    expect(got).toHaveLength(3);
+    expect(Math.max(...got.map((x) => x.length))).toBeLessThan(70);
+  });
+
   it("are whole phrases, broken where someone would breathe", () => {
     expect(phrases("350 jobs. That’s a lot different than 2,200.")).toEqual([
       "350 jobs. That’s a lot different than 2,200.",

@@ -570,6 +570,22 @@ export function matchWords(text: string, spoken: Word[], near = 0): Array<number
 const NEW_SENTENCE =
   /(?<=[.?!…]["”’]?)(?<!(?:^|[\s.("“])\p{Lu}\.)(?<!\b(?:Mr|Mrs|Ms|Dr|St|Sen|Gov|Gen|Rep|Prof)\.)\s+/u;
 
+/** A run of words with nowhere to breathe, in even pieces of `max` at most. */
+function evenly(p: string, max: number): string[] {
+  if (p.length <= max) return [p];
+  const aim = p.length / Math.ceil(p.length / max);
+  const out: string[] = [];
+  let line = "";
+  for (const w of p.split(/\s+/)) {
+    // Broken at the space nearest the aim.
+    if (line && line.length + w.length / 2 > aim) {
+      out.push(line);
+      line = w;
+    } else line = line ? `${line} ${w}` : w;
+  }
+  return line ? [...out, line] : out;
+}
+
 /** A turn's words as lines for the screen: whole phrases, each long enough to
  *  make sense with the sound off, and few enough to read. Pure. */
 export function phrases(text: string, max = 84): string[] {
@@ -584,7 +600,9 @@ export function phrases(text: string, max = 84): string[] {
       continue;
     }
     // Broken where a speaker would breathe, into even lines.
-    const parts = s.split(/(?<=[,;:])\s+|\s+(?=(?:and|but|because|so|which|that|when|if|or)\s)/i);
+    const parts = s
+      .split(/(?<=[,;:])\s+|\s+(?=(?:and|but|because|so|which|that|when|if|or)\s)/i)
+      .flatMap((p) => evenly(p, max));
     const n = Math.ceil(s.length / max);
     const aim = s.length / n;
     let line = "";

@@ -9,6 +9,8 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A long line with no pause in it is broken up** (2026-12-29; `evenly` in
+  `clips/montage-make.ts`). One of 28 words had stood on screen as a six-line block.
 - **A turn that never comes back is drawn again** (2026-12-29; `soon` in
   `clips/montage-make.ts`). One had held a film at 51 of 58 for twenty minutes and
   then failed it. It is waited for three minutes, asked for once more, and named if
