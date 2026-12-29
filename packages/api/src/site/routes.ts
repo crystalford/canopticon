@@ -2091,17 +2091,23 @@ app.get("/fetcher/next", async (c) => {
   if (!job) return c.json({ agent: hf.AGENT_VERSION });
   // A Kick list, a stream's sound or one stretch (kino.ts): the mode and,
   // for a stretch, its seconds.
-  let args: { from?: number; to?: number } = {};
-  try {
-    args = JSON.parse(job.args || "{}");
-  } catch {}
-  return c.json({
-    agent: hf.AGENT_VERSION,
-    id: job.id,
-    url: job.url,
-    mode: job.mode ?? "video",
-    ...(job.mode === "section" ? { from: Number(args.from), to: Number(args.to) } : {}),
-  });
+  return c.json({ agent: hf.AGENT_VERSION, ...hf.jobForProgram(job) });
+});
+// The one program for Canopticon and Aldershot (2026-12-29,
+// clips/one-downloader.ts): what is waiting, everything due for one video,
+// not now, and still working.
+app.post("/fetcher/:ask{work|claim|back|alive}", async (c) => {
+  const hf = await import("../clips/homefetch");
+  if (!(await hf.fetcherAuthed(c.env, c.req.header("authorization"))))
+    return c.json({ error: "Not this one." }, 403);
+  const od = await import("../clips/one-downloader");
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const ask = c.req.param("ask");
+  if (ask === "work") return c.json(await od.work(c.env, b));
+  if (ask === "claim") return c.json(await od.claimVideo(c.env, b));
+  return c.json(
+    ask === "back" ? await od.giveBack(c.env, b.ids) : await od.stillAlive(c.env, b.ids),
+  );
 });
 // What a list job read (yt-dlp's JSON for a Kick channel's streams).
 app.post("/fetcher/:id{[a-f0-9]{16}}/result", async (c) => {

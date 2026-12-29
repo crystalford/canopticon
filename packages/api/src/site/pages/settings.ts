@@ -3,7 +3,7 @@
 // page); each key is pasted here, tested at once, stored encrypted and never
 // shown again.
 
-import { type AgentStatus, agentOnline, agoWords } from "../../clips/homefetch";
+import { type AgentStatus, agentOnline, agoWords, isOne } from "../../clips/homefetch";
 import { X_VIA_BUFFER } from "../../clips/queue";
 import { esc, shell } from "../layout";
 import type { ShareModel } from "../share-data";
@@ -76,6 +76,10 @@ function bufferRow(hint: string | null): string {
 export function fetcherRow(f: NonNullable<SettingsArgs["fetcher"]>): string {
   const on = agentOnline(f.status);
   const st = f.status;
+  // The program for both sites is running: it is installed from Aldershot. The
+  // old one's install and removal stay out of the way, as removing it would take
+  // the folder this one reads its key from.
+  const both = on && isOne(st);
   const recent = st.recent.length
     ? `<details class="sh-con"><summary>Recent downloads</summary><ul class="cl-steps">${st.recent
         .map(
@@ -86,13 +90,14 @@ export function fetcherRow(f: NonNullable<SettingsArgs["fetcher"]>): string {
     : "";
   const cmd = (t: string) =>
     `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm 'https://canopticon.com/fetcher/install.ps1?t=${t}' | iex"`;
-  const setup = f.setup
-    ? `<div class="adm-flash"><p><strong>Install it:</strong> on your Windows computer, open <strong>PowerShell</strong> (Start menu, type PowerShell), paste this line and press Enter. It installs into your own folder, needs no administrator rights, and starts by itself at sign-in.</p><p><code class="cl-cmd" id="fetcher-cmd">${esc(cmd(f.setup))}</code></p><p><button type="button" class="btn sm" data-copy-target="fetcher-cmd">Copy the line</button></p><p class="adm-k">This line holds the downloader's key, so it is shown only now. To see it again, make a new key below (the old one stops working).</p></div>`
-    : "";
+  const setup =
+    f.setup && !both
+      ? `<div class="adm-flash"><p><strong>Install it:</strong> on your Windows computer, open <strong>PowerShell</strong> (Start menu, type PowerShell), paste this line and press Enter. It installs into your own folder, needs no administrator rights, and starts by itself at sign-in.</p><p><code class="cl-cmd" id="fetcher-cmd">${esc(cmd(f.setup))}</code></p><p><button type="button" class="btn sm" data-copy-target="fetcher-cmd">Copy the line</button></p><p class="adm-k">This line holds the downloader's key, so it is shown only now. To see it again, make a new key below (the old one stops working).</p></div>`
+      : "";
   const status = f.hasToken
-    ? `${mark(on)}<span class="sh-acc-n"><strong>Home downloader</strong> ${on ? `is running (asked for work ${esc(agoWords(st.seenAt))}, version ${esc(st.version ?? "?")})` : st.seenAt ? `last asked for work ${esc(agoWords(st.seenAt))}: is the computer on?` : "is set up but has not asked for work yet"}. This week: ${st.done} downloaded, ${st.queued} waiting${st.failed ? `, ${st.failed} failed` : ""}.${st.pace ? ` ${esc(st.pace.waiting ?? "")} ${esc(st.pace.pace)}` : ""}</span>`
+    ? `${mark(on)}<span class="sh-acc-n"><strong>${both ? "One downloader for Canopticon and Aldershot" : "Home downloader"}</strong> ${on ? `is running (asked for work ${esc(agoWords(st.seenAt))}${both ? "" : `, version ${esc(st.version ?? "?")}`})` : st.seenAt ? `last asked for work ${esc(agoWords(st.seenAt))}: is the computer on?` : "is set up but has not asked for work yet"}. This week: ${st.done} downloaded, ${st.queued} waiting${st.failed ? `, ${st.failed} failed` : ""}.${st.pace ? ` ${esc(st.pace.waiting ?? "")} ${esc(st.pace.pace)}` : ""}</span>`
     : `${mark(false)}<span class="sh-acc-n"><strong>Home downloader</strong> is not set up. It runs on your Windows computer and downloads the YouTube videos the clipper asks for (YouTube refuses cloud servers), for free.</span>`;
-  return `<ul class="sh-accs"><li class="sh-acc">${status}<form method="post" action="/op/admin/fetcher/setup"><button type="submit" class="btn sm${f.hasToken ? " ghost" : " primary"}">${f.hasToken ? "Make a new key" : "Set it up"}</button></form></li></ul>${setup}${recent}<p class="adm-k">To remove it from the computer: <code>powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://canopticon.com/fetcher/uninstall.ps1 | iex"</code></p>`;
+  return `<ul class="sh-accs"><li class="sh-acc">${status}${both ? "" : `<form method="post" action="/op/admin/fetcher/setup"><button type="submit" class="btn sm${f.hasToken ? " ghost" : " primary"}">${f.hasToken ? "Make a new key" : "Set it up"}</button></form>`}</li></ul>${setup}${recent}${both ? `<p class="adm-k">It is installed from Aldershot's Settings.</p>` : `<p class="adm-k">To remove it from the computer: <code>powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://canopticon.com/fetcher/uninstall.ps1 | iex"</code></p>`}`;
 }
 
 /** The Kino Casino channel (2026-12-20, clips/kino.ts): a third channel

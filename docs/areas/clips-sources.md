@@ -9,6 +9,22 @@ Every place the clipper reads: ParlVU, the Senate, the Fed, the UN, CPAC, the Yo
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Ready for one downloader for Canopticon and Aldershot** (2026-12-29, the
+  author wants one program for both; the Aldershot session makes it;
+  `clips/one-downloader.ts`, migration 0134, `tests/one-downloader.test.ts`). Four
+  addresses beside the old ones, on the same key: `POST /fetcher/work` says what is
+  waiting and claims nothing, `/fetcher/claim` takes everything due for one video,
+  `/fetcher/back` gives some back with no try used, `/fetcher/alive` says it is
+  still working. The program decides when YouTube may be asked and sends its pace
+  here, so a refusal is counted there and not again here. While it has asked in the
+  last ten minutes the old program gets no work; if it stops, the old one carries on
+  by itself. Until it first asks, the old program works as before, except that it no
+  longer takes the first four of an hour one after the other (`BURST` 0). Settings
+  names the new program and hides the old one's install and removal while it runs:
+  the old removal deletes the folder the new one reads its key from. To do once the
+  old one has been off for a few days: take out `AGENT_PS1`, `installPs1`,
+  `UNINSTALL_PS1`, `/fetcher/next`, the `.ps1` addresses, and `resting`, `noteAsked`
+  and `restFromYouTube`.
 - **UN meetings are cut in English by name** (2026-12-29; `streamFor` in
   `clips/un.ts`, migration 0133, `tests/un.test.ts`). The cutter takes a stream's
   first sound, which the UN usually makes English. The Security Council's meeting on
