@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T19:47:40Z",
-  "run_id": "52599951084",
+  "requested_at": "2026-12-29T19:48:12Z",
+  "run_id": "52600034391",
   "method": "POST",
-  "path": "/v1/admin/clips/rehear?source=un:1_dkmbjo9l&from=1386&to=1404",
+  "path": "/v1/admin/clips/rehear?source=un:1_dkmbjo9l&from=2556&to=2592",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 18 s again: 6 lines replaced 5.\",\n  \"cues\": [\n    {\n      \"t\": 1386,\n      \"end\": 1387.84,\n      \"text\": \"over the law of force.\"\n    },\n    {\n      \"t\": 1389.06,\n      \"end\": 1392.84,\n      \"text\": \"Yesterday, the United States carried out military strikes against\"\n    },\n    {\n      \"t\": 1392.84,\n      \"end\": 1396.94,\n      \"text\": \"Cuba. I condemn these strikes as a violation of international\"\n    },\n    {\n      \"t\": 1396.94,\n      \"end\": 1399.74,\n      \"text\": \"law. The Charter is clear.\"\n    },\n    {\n      \"t\": 1400.1,\n      \"end\": 1403.84,\n      \"text\": \"It prohibits the threat or use of force against the territory\"\n    },\n    {\n      \"t\": 1403.84,\n      \"end\": 1403.98,\n      \"text\": \"in Cuba.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Heard 36 s again: 6 lines replaced 5.\",\n  \"cues\": [\n    {\n      \"t\": 2560.56,\n      \"end\": 2561.4,\n      \"text\": \"Mr.\"\n    },\n    {\n      \"t\": 2562.34,\n      \"end\": 2567.24,\n      \"text\": \"President Members of the Council\"\n    },\n    {\n      \"t\": 2569.28,\n      \"end\": 2576.04,\n      \"text\": \"I am a Cuban citizen who after 12 and a half years of political\"\n    },\n    {\n      \"t\": 2576.04,\n      \"end\": 2582.4,\n      \"text\": \"prison and repression against me and my family had to go into\"\n    },\n    {\n      \"t\": 2582.4,\n      \"end\": 2584.22,\n      \"text\": \"exile to save my life\"\n    },\n    {\n      \"t\": 2587.2,\n      \"end\": 2591.84,\n      \"text\": \"in the morning yesterday and throughout the day I received hundreds\"\n    }\n  ]\n}"
 }
