@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T15:11:50Z",
-  "run_id": "52549380869",
+  "requested_at": "2026-12-29T15:12:21Z",
+  "run_id": "52549480264",
   "method": "GET",
-  "path": "/v1/admin/clips/health",
+  "path": "/v1/admin/costs/files",
   "status": 200,
-  "body": "{\n  \"status\": 200,\n  \"body\": \"{\\\"ok\\\":true,\\\"status\\\":200,\\\"body\\\":\\\"{\\\\\\\"ok\\\\\\\":true,\\\\\\\"service\\\\\\\":\\\\\\\"canopticon-video-renderer\\\\\\\",\\\\\\\"ts\\\\\\\":\\\\\\\"2026-12-29T15:11:49.624Z\\\\\\\",\\\\\\\"up\\\\\\\":2}\\\",\\\"montage\\\":\\\"ready, OpenCV 4.10.0\\\",\\\"ms\\\":3724}\"\n}"
+  "body": "{\n  \"fetched\": {\n    \"gb\": 26.9,\n    \"files\": 407,\n    \"over_a_month_old_gb\": 0\n  },\n  \"clips\": {\n    \"gb\": 18.4,\n    \"files\": 2093,\n    \"over_a_month_old_gb\": 0\n  },\n  \"montages\": {\n    \"gb\": 0.9,\n    \"files\": 577,\n    \"over_a_month_old_gb\": 0\n  },\n  \"cards\": {\n    \"gb\": 0.4,\n    \"files\": 1093,\n    \"over_a_month_old_gb\": 0\n  },\n  \"brand\": {\n    \"gb\": 0.1,\n    \"files\": 1217,\n    \"over_a_month_old_gb\": 0\n  },\n  \"commentary\": {\n    \"gb\": 0.1,\n    \"files\": 4,\n    \"over_a_month_old_gb\": 0\n  },\n  \"productions\": {\n    \"gb\": 0,\n    \"files\": 39,\n    \"over_a_month_old_gb\": 0\n  },\n  \"uploads\": {\n    \"gb\": 0,\n    \"files\": 185,\n    \"over_a_month_old_gb\": 0\n  },\n  \"extracted\": {\n    \"gb\": 0,\n    \"files\": 181,\n    \"over_a_month_old_gb\": 0\n  },\n  \"og\": {\n    \"gb\": 0,\n    \"files\": 41,\n    \"over_a_month_old_gb\": 0\n  },\n  \"outside\": {\n    \"gb\": 0,\n    \"files\": 2,\n    \"over_a_month_old_gb\": 0\n  },\n  \"hearing\": {\n    \"gb\": 0,\n    \"files\": 1,\n    \"over_a_month_old_gb\": 0\n  },\n  \"clips-in\": {\n    \"gb\": 0,\n    \"files\": 12,\n    \"over_a_month_old_gb\": 0\n  }\n}"
 }
