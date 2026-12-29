@@ -170,3 +170,20 @@ await say("Workers, processor time by project", async () => {
   for (const [k, v] of [...by].sort((a, b) => b[1].c - a[1].c).slice(0, 12))
     console.log(`  ${called(k)}: ${Math.round(v.c / 1e6)} s, ${v.r} requests`);
 });
+
+await say("Now", async () => {
+  const d = await ask(
+    `query($a: String!) { viewer { accounts(filter: {accountTag: $a}) {
+      s: workersInvocationsScheduled(limit: 1000, filter: {scriptName: "canopticon-api", datetime_geq: "2026-12-29T03:00:00Z", datetime_lt: "2026-12-29T11:00:00Z"}) { cron cpuTimeUs datetime status }
+      w: workersInvocationsAdaptive(limit: 5000, filter: {scriptName: "canopticon-api", datetime_geq: "2026-12-29T03:00:00Z", datetime_lt: "2026-12-29T11:00:00Z"}) { dimensions { datetimeHour status } sum { requests cpuTimeUs } quantiles { cpuTimeP50 cpuTimeP90 cpuTimeP99 } } } } }`,
+    { a: account },
+  );
+  const a = d.viewer.accounts[0];
+  const c = a.s.map((x) => ({ ...x, m: Number(x.datetime.slice(14, 16)) }));
+  for (const [n, f] of [["on the half hour", (x) => x.m % 30 === 0], ["other minutes", (x) => x.m % 30 !== 0]]) {
+    const v = c.filter(f).map((x) => x.cpuTimeUs / 1000).sort((p, q) => p - q);
+    console.log(`  ${n}: ${v.length} runs, ${Math.round(v.reduce((p, q) => p + q, 0) / 1000)}s in all, middle ${v[v.length >> 1]?.toFixed(0)} ms, top ${v.at(-1)?.toFixed(0)} ms`);
+  }
+  for (const x of a.w.sort((p, q) => (p.dimensions.datetimeHour < q.dimensions.datetimeHour ? -1 : 1)))
+    console.log(`  ${x.dimensions.datetimeHour.slice(5, 13)} ${x.dimensions.status} ${x.sum.requests} ${Math.round(x.sum.cpuTimeUs / 1e6)}s p50 ${Math.round(x.quantiles.cpuTimeP50 / 1000)} p90 ${Math.round(x.quantiles.cpuTimeP90 / 1000)} p99 ${Math.round(x.quantiles.cpuTimeP99 / 1000)} ms`);
+});
