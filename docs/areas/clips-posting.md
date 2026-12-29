@@ -19,8 +19,9 @@ New entries go here, newest first: the date, what changed, where the code is, an
   (`clips_youtube_auto`, the YouTube card on Settings, Posting; the probe is
   `/v1/admin/clips/youtube/plan`), so the other networks stay by hand. `split`
   works out both lines at once: the first channel takes what is made here
-  (compilations, his own videos) and clips of the listed names at quality 7 or
-  more, as before; the second takes the rest from its own bar. Two videos of the
+  (compilations, his own videos) and clips at quality 7 or more that have a listed
+  name in them, as before, or score 8 with their timing, whoever speaks (by names
+  alone it had one clip waiting and the second twelve); the second takes the rest from its own bar. Two videos of the
   same moment never both go up in the same form on either channel; the full one
   and a Short of it may, on one channel. Clips over three minutes go up too, wide.
   Share says so when a video is on the other channel.

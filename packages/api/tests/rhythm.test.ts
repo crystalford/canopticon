@@ -153,7 +153,7 @@ describe("the main YouTube channel", () => {
     const mainTakes = (
       n: string[],
       c: { quality: number; headline: string; turns: string | null },
-    ) => strong({ kind: "clip", news: 0, score: c.quality, ...c } as never, n, 7);
+    ) => strong({ kind: "clip", score: 7, ...c } as never, n, 7);
     expect(
       mainTakes(names, {
         quality: 6,

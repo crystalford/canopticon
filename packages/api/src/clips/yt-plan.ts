@@ -5,8 +5,9 @@
 // long versions").
 //
 //  - Every video goes to one channel. The first takes what he or Claude put
-//    together (a compilation, his own videos) and a clip of a listed name scored
-//    well (main-channel.ts). The second takes the rest.
+//    together (a compilation, his own videos) and a clip of good quality that
+//    has a listed name in it (main-channel.ts) or is on the day's big story. The
+//    second takes the rest.
 //  - Three minutes or less with a vertical is a Short; anything longer goes up
 //    wide, as an ordinary video.
 //  - Two videos of the same moment never both go up in the same form. The full
@@ -37,6 +38,11 @@ export const setYoutubeAuto = async (env: Env, on: boolean): Promise<void> => {
 /** Put together here, not cut from one recording: they have no score. */
 export const MADE = ["montage", "essay", "commentary"];
 
+/** Quality and timing together: the first channel takes one this strong whoever
+ *  is in it. By the listed names alone it had one clip waiting and the second
+ *  channel twelve (2026-12-29). */
+export const BIG_MIN = 8;
+
 export interface YtRow {
   id: string;
   day: string;
@@ -47,8 +53,6 @@ export interface YtRow {
   quality: number | null;
   /** Quality and timing together. */
   score: number | null;
-  /** From a news channel's own broadcast. */
-  news: number;
   source_id: string;
   start_s: number;
   end_s: number;
@@ -102,10 +106,11 @@ export function onYouTube(
 /** The first channel's, by what it is and how good it is. Pure. */
 export function strong(r: YtRow, names: string[], min: number): boolean {
   if (MADE.includes(r.kind ?? "")) return true;
-  // A news channel's own footage needs a point more.
-  const news = r.news ? 1 : 0;
-  if ((r.quality ?? 0) - news < MAIN_QUALITY_MIN || (r.score ?? 0) - news < min) return false;
-  return bigPlayer(names, r.headline, ...speakersOf(r.turns)) !== null;
+  if ((r.quality ?? 0) < MAIN_QUALITY_MIN || (r.score ?? 0) < min) return false;
+  return (
+    // On the day's big story, whoever is speaking.
+    (r.score ?? 0) >= BIG_MIN || bigPlayer(names, r.headline, ...speakersOf(r.turns)) !== null
+  );
 }
 
 /** Every waiting video on its one channel, in order. Pure. */
@@ -138,8 +143,8 @@ export function split(
     headline: r.headline,
     story: r.story,
     lead: r.lead,
-    // One put together here stands with the best.
-    post_score: r.score ?? (MADE.includes(r.kind ?? "") ? 9 : null),
+    // One put together here goes ahead of a clip.
+    post_score: r.score ?? (MADE.includes(r.kind ?? "") ? 10 : null),
     fresh: isFresh(r, o.today, o.yesterday, o.now),
     form: formOf(r),
     ...(o.shortOf.has(r.id) ? { of: o.shortOf.get(r.id) as string } : {}),
@@ -185,13 +190,11 @@ export async function ytLines(
   now = new Date(),
 ): Promise<{ lines: Record<Ch, YtCand[]>; past: Record<Ch, LanePast[]> }> {
   const { HELD, keptSql, ottawaDay } = await import("./queue");
-  const { NEWS_SOURCES, paces } = await import("./drip");
+  const { paces } = await import("./drip");
   const { mainNames } = await import("./main-channel");
-  const news = NEWS_SOURCES.map((k) => `'${k}'`).join(", ");
   const cols = `m.id, m.day, m.kind, COALESCE(m.lead, 0) AS lead, m.headline, m.story, m.post_score AS quality,
     m.post_score + COALESCE(m.post_timing, 0) AS score, m.source_id, m.start_s, m.end_s, m.segments, m.vertical_key,
-    m.vertical_s, m.clip_start, m.clip_end, m.cut_at, m.turns, m.buffer_sent, m.youtube_manual_at,
-    CASE WHEN (SELECT source FROM clip_sources x WHERE x.id = m.source_id) IN (${news}) THEN 1 ELSE 0 END AS news`;
+    m.vertical_s, m.clip_start, m.clip_end, m.cut_at, m.turns, m.buffer_sent, m.youtube_manual_at`;
   const shortOf = await shortVersions(env);
   const ids = [...shortOf.keys()].filter((x) => /^[a-f0-9]{16}$/.test(x));
   const isShort = ids.length ? `m.id IN (${ids.map((x) => `'${x}'`).join(", ")})` : "0";
