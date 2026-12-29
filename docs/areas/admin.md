@@ -9,16 +9,22 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
-- **What it all costs, and the renderer sleeps sooner** (2026-12-29, the author:
-  "my Cloudflare bill was $158 last month, so we're gonna have to try to rein that
-  in"; `clips/costs.ts`, `tests/costs.test.ts`, probe `/v1/admin/costs?days=`;
-  `packages/video/src/render/container.ts`). Claude is on the Cloudflare bill (AI
-  Gateway). The tally had $71 for December: Claude about $54, the renderer $10,
-  Whisper $5. The renderer staying awake for five minutes after each call was not
-  counted: about $6 more. It now sleeps after one minute, which halves that. The
-  days since 21 December run at about $1.30, apart from the 26th ($10, nearly all of
-  it 43 look-ups of what is behind a clip). So most of a $158 bill is not here: it
-  is before 8 December, or another project on the same Cloudflare account.
+- **The Cloudflare bill, project by project** (2026-12-29, the author: "my
+  Cloudflare bill was $158 last month, so we're gonna have to try to rein that in",
+  then, of the machine on the invoice, "how do we know which machine that is,
+  considering we have at least 4 projects?"; `scripts/what-it-costs.mjs`, run by
+  hand with the workflow What it costs; `clips/costs.ts`;
+  `packages/video/src/render/container.ts` and its test). The invoice adds every
+  project together; Cloudflare's usage records do not. 29 November to 28 December,
+  US$94.39 before tax. Memory of the machines that make video was $45: about $16
+  Canopticon's (150 hours awake, 45 of processor time) and most of the rest one
+  in another project that was up 271 hours in a row from 18 December. Workers AI
+  was $27.70, $18 of it one model on 20 and 21 December, asked in a way this site
+  does not ask. Of 487 GB in R2, 47 are Canopticon's. Canopticon's renderer now
+  sleeps one minute after its last call instead of five, and a call nobody read to
+  the end no longer keeps it up. `/v1/admin/clips/health` says `up`, the seconds
+  since it woke. The Claude the site uses is not on that invoice: the site's own
+  count for December is $54 (`/v1/admin/costs`).
 - **The three longest pages were shortened** (2026-12-27; `brand.ts`,
   `records.ts`, `add-ons.ts`). Brand was over sixteen phone screens: the lines and
   what has been made are rows that open. What was paid lists 20 at a time, with
