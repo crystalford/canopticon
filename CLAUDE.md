@@ -52,11 +52,11 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 - Until 2026-12-22 everything was in this one file, about 80,000 words, read
   whole by every session. It was split so a session reads only what it needs.
 
-## Right now (22 December 2026)
+## Right now (29 December 2026)
 
-- **Automatic posting is off.** Chris posts clips by hand. Finding and cutting
-  go on. Settings, Posting (`/admin/clips/posting`) has
-  the switch.
+- **YouTube posts by itself, both channels** (his direct yes, 29 December), each
+  video to one channel. **Every other network is by hand.** Settings, Posting
+  (`/admin/clips/posting`) has both switches.
 - **The House rose on 9 December and returns on 25 January 2027.** This week in
   Parliament is switched off.
 - **Kino Casino is on hold** until he has reviewed the first batch.
@@ -100,7 +100,7 @@ These are his own asks, each made more than once.
    (`src/site/content/store.ts`). A new surface reads the store; it is never a
    second copy.
 4. **Nothing runs unattended, except the clipper.** Its schedules find and cut
-   clips. Posting by itself happens only while he has autopilot switched on.
+   clips. Posting by itself happens only where he has switched it on.
    Every other schedule stays off. If a queue needs draining, add a button.
 5. **AI output is an input, never a function.** Nothing calls a model when a
    page is rendered. Whatever a model wrote was stored first.
