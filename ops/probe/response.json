@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T20:32:31Z",
-  "run_id": "52607904549",
-  "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=a4f8150fc4454645",
+  "requested_at": "2026-12-29T20:33:29Z",
+  "run_id": "52608072347",
+  "method": "GET",
+  "path": "/v1/admin/clips/youtube/plan",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"a4f8150fc4454645\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"on\": true,\n  \"channels\": [\n    {\n      \"ch\": 1,\n      \"perDay\": 4,\n      \"from\": \"07:00\",\n      \"until\": \"23:00\",\n      \"today\": 5,\n      \"waiting\": 19,\n      \"next\": [\n        {\n          \"id\": \"f98ad8a573e34708\",\n          \"headline\": \"U.S. and Cuban ambassadors clash over Cuba's children at the UN\",\n          \"form\": \"short\",\n          \"part\": false,\n          \"at\": \"2026-12-30T12:00:00.000Z\"\n        },\n        {\n          \"id\": \"bf56be88681a4c1c\",\n          \"headline\": \"Ottawa told Canadians to keep cash at home\",\n          \"form\": \"video\",\n          \"part\": false,\n          \"at\": \"2026-12-30T16:00:00.000Z\"\n        },\n        {\n          \"id\": \"3038906040514b87\",\n          \"headline\": \"U.S. ambassador tells Cuba to spend its hidden cash on food\",\n          \"form\": \"short\",\n          \"part\": false,\n          \"at\": \"2026-12-30T20:00:00.000Z\"\n        },\n        {\n          \"id\": \"ce9d309abc4e4389\",\n          \"headline\": \"Carney asked why Stellantis gets money after he said it betrayed workers\",\n          \"form\": \"short\",\n          \"part\": false,\n          \"at\": \"2026-12-31T00:00:00.000Z\"\n        },\n        {\n          \"id\": \"b0b9ffdbdf474c57\",\n          \"headline\": \"Trump asked for evidence that Cuba was an imminent threat\",\n          \"form\": \"short\",\n          \"part\": false,\n          \"at\": \"2026-12-31T12:00:00.000Z\"\n        },\n        {\n          \"id\": \"f838b9a2f7c745e5\",\n          \"headline\": \"Trump on going all the way in Cuba and international law\",\n          \"form\": \"short\",\n          \"part\": false,\n          \"at\": \"2027-01-01T12:00:00.000Z\"\n        }\n      ]\n    },\n    {\n      \"ch\": 2,\n      \"perDay\": 5,\n      \"from\": \"07:00\",\n      \"until\": \"23:00\",\n      \"today\": 5,\n      \"waiting\": 1,\n      \"next\": [\n        {\n          \"id\": \"523623f1f4ce4c4d\",\n          \"headline\": \"New B.C. premier on removing SOGI 123 from schools\",\n          \"form\": \"short\",\n          \"part\": false,\n          \"at\": \"2026-12-30T12:00:00.000Z\"\n        }\n      ]\n    }\n  ]\n}"
 }
