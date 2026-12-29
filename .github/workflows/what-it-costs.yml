@@ -1,0 +1,33 @@
+name: What it costs
+
+# Which project spent what on the Cloudflare account, from Cloudflare's own
+# usage records. By hand, read only. See scripts/what-it-costs.mjs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "First day, YYYY-MM-DD (default: 30 days ago)"
+        required: false
+      until:
+        description: "Last day, YYYY-MM-DD (default: today)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/what-it-costs.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SINCE: ${{ inputs.since }}
+          UNTIL: ${{ inputs.until }}
