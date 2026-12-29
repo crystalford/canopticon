@@ -597,17 +597,18 @@ export function checksOn(plan: MontagePlan): Check[] {
         shot: s.id,
         line: "Its words were not all found in the sound. Listen to how it ends.",
       });
-    const bare = (s.away ?? []).find(([a, b]) => {
+    const bare = (s.away ?? []).map(([a, b]) => {
       const held = (s.over ?? []).reduce(
         (n, o) => n + Math.max(0, Math.min(b, o.t + o.s) - Math.max(a, o.t)),
         0,
       );
-      return b - a - held > 2.5;
+      return b - a - held;
     });
-    if (bare)
+    const gone = Math.max(0, ...bare);
+    if (gone > 2.5)
       out.push({
         shot: s.id,
-        line: `Whoever is talking is not in the picture for ${Math.round(bare[1] - bare[0])} seconds. Put footage over it, or use another line.`,
+        line: `Whoever is talking is not in the picture for ${Math.round(gone)} seconds. Put footage over it, or use another line.`,
       });
     if (s.cutOut && covers(plan, i, new Set([0])).foot?.hold)
       out.push({
@@ -1235,12 +1236,14 @@ export async function drawnFiles(
 
 /** A turn's file at its unlisted address, for the renderer and the page. */
 export async function shotFile(env: Env, token: string, name: string): Promise<string | null> {
-  if (!/^[a-f0-9]{48}$/.test(token) || !/^[a-f0-9]{24}$/.test(name)) return null;
-  const r = await one<{ id: string }>(
+  if (!/^[a-f0-9]{48}$/.test(token) || !/^([a-f0-9]{24}|whole)$/.test(name)) return null;
+  const r = await one<{ id: string; out_id: string | null }>(
     env.DB,
-    "SELECT id FROM clip_commentaries WHERE token = ? AND kind = 'stack'",
+    "SELECT id, out_id FROM clip_commentaries WHERE token = ? AND kind = 'stack'",
     [token],
   ).catch(() => null);
+  // The finished film, which has no public address while it is off the site.
+  if (name === "whole") return r?.out_id ? `clips/${r.out_id}.mp4` : null;
   return r ? shotKey(r.id, name) : null;
 }
 

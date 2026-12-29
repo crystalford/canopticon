@@ -2248,7 +2248,7 @@ app.get("/clips/rec/:token/clip/:file", async (c) => {
 // One drawn shot of a montage, for the join and for its page
 // (clips/montage-make.ts).
 app.get("/clips/mt/:token/:file", async (c) => {
-  const m = /^([a-f0-9]{24})\.mp4$/.exec(c.req.param("file"));
+  const m = /^([a-f0-9]{24}|whole)\.mp4$/.exec(c.req.param("file"));
   const { shotFile } = await import("../clips/montage-make");
   const key = m?.[1] ? await shotFile(c.env, c.req.param("token"), m[1]) : null;
   if (!key) return c.notFound();
