@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T23:25:05Z",
-  "run_id": "52636403940",
-  "method": "GET",
-  "path": "/v1/admin/clips/footage?source=yt:z_t1GVL3lCM&from=476&to=522",
+  "requested_at": "2026-12-29T23:31:13Z",
+  "run_id": "52637331835",
+  "method": "POST",
+  "path": "/v1/admin/videos?id=274607f8f80647c8",
   "status": 200,
-  "body": "{\n  \"source\": \"yt:z_t1GVL3lCM\",\n  \"lines\": [\n    {\n      \"t\": 480,\n      \"t_end\": 485.9,\n      \"speaker\": \"\",\n      \"text\": \"Some experts have contended that the photos you shared overnight don't look that sophisticated.\"\n    },\n    {\n      \"t\": 482.6,\n      \"t_end\": 490.7,\n      \"speaker\": \"\",\n      \"text\": \"But what evidence do you have that A, this was an imminent threat and that these threats and that these weapons were sophisticated?\"\n    },\n    {\n      \"t\": 490.8,\n      \"t_end\": 492.1,\n      \"speaker\": \"\",\n      \"text\": \"Well, when did you learn about that?\"\n    },\n    {\n      \"t\": 492.8,\n      \"t_end\": 495.8,\n      \"speaker\": \"\",\n      \"text\": \"Well, we know, we have a lot of pictures that you'll never have.\"\n    },\n    {\n      \"t\": 496,\n      \"t_end\": 498.7,\n      \"speaker\": \"\",\n      \"text\": \"And we see the level of sophistication.\"\n    },\n    {\n      \"t\": 498.7,\n      \"t_end\": 502.1,\n      \"speaker\": \"\",\n      \"text\": \"We also see that some of the weapons were delivered there.\"\n    },\n    {\n      \"t\": 502.1,\n      \"t_end\": 503.5,\n      \"speaker\": \"\",\n      \"text\": \"They were made by Cuba.\"\n    },\n    {\n      \"t\": 503.6,\n      \"t_end\": 510.3,\n      \"speaker\": \"\",\n      \"text\": \"The ones made by Cuba were in fact less sophisticated, but they had some highly sophisticated weapons that would have done damage.\"\n    },\n    {\n      \"t\": 510.4,\n      \"t_end\": 518.5,\n      \"speaker\": \"\",\n      \"text\": \"And by the way, the ones made by Cuba were not very sophisticated but very powerful.\"\n    },\n    {\n      \"t\": 514.3,\n      \"t_end\": 518.5,\n      \"speaker\": \"\",\n      \"text\": \"They had a lot of, they had a lot of bite.\"\n    },\n    {\n      \"t\": 518.6,\n      \"t_end\": 524.5,\n      \"speaker\": \"\",\n      \"text\": \"Yes, ma 'am.\"\n    },\n    {\n      \"t\": 518.6,\n      \"t_end\": 524.5,\n      \"speaker\": \"\",\n      \"text\": \"I've been, I've been hearing about it for months.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"wrong\": []\n}"
 }
