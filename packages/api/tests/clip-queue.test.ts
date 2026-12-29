@@ -159,6 +159,11 @@ describe("long verticals", () => {
     const long = shortsChannels(chans, { long: true, ytFull: false, ytLow: false });
     expect(long.shorts.map((c) => c.service)).toEqual(["tiktok"]);
     expect(long.note).toContain("over three minutes");
+    // By one network's own button, whatever length that network takes.
+    const ig = [{ service: "instagram" }];
+    const by = { long: true, ytFull: false, ytLow: false };
+    expect(shortsChannels(ig, { ...by, picked: 243 }).shorts).toHaveLength(1);
+    expect(shortsChannels(ig, { ...by, picked: 1200 }).note).toContain("longer than that network");
     const short = shortsChannels(chans, { long: false, ytFull: true, ytLow: false });
     expect(short.shorts.map((c) => c.service)).toEqual(["tiktok", "instagram"]);
     expect(short.note).toContain("3 went out in the last 24 hours");

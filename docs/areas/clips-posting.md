@@ -9,6 +9,19 @@ Where clips go and how often: X, Buffer, TikTok, the YouTube channels and their 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Long videos can be sent from Share like any other** (2026-12-29, the author,
+  with a screenshot of Share on "Before the US bombed Havana": "these new longer
+  forms should be shareable to socials"; `site/pages/share-sheet.ts`, `postChips`
+  in `site/pages/clips-admin.ts`, `BUFFER_MAX_S` in `clips/short-fit.ts`,
+  `onSite` in `operator/routes/clips.ts`, `tests/clips-board.test.ts`). Share
+  held everything over three minutes to a Short's limit and showed no networks at
+  all for a video off the site. Each network is now judged by the length it takes
+  (Instagram 15 minutes, TikTok, Bluesky, Mastodon and LinkedIn 10, Threads 5,
+  Facebook 20, X 2:20; YouTube takes it as an ordinary video), and a video off
+  the site is offered everywhere: posting it puts it on the site first, and takes
+  it off again if the post is refused at once. While Buffer takes no posts, X is
+  by hand, as TikTok is. A video no longer says it is waiting in X's line while
+  X's posts a day are 0. Automatic posting keeps its own limits.
 - **X goes through Buffer even before Buffer has said which channels it has**
   (2026-12-29; `clips/queue.ts` (`routeOfX`, `bufferSays`),
   `tests/x-via-buffer.test.ts`). Buffer ran out of requests before a channel list

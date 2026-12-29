@@ -8,7 +8,15 @@ import { on } from "../../addons/state";
 import { type Gone, PLACES, PLACE_NAMES, type Place, goneTo } from "../../clips/board";
 import { type ClipRow, VERTICAL_MAX_S, clipHeadline } from "../../clips/data";
 import { X_MAX_S, ottawaDay, slotWords } from "../../clips/queue";
-import { SHORT_LIMIT_S, couldFit, fitsShort, verticalSeconds } from "../../clips/short-fit";
+import {
+  BUFFER_MAX_S,
+  SHORT_LIMIT_S,
+  SHORT_ROOM_S,
+  couldFit,
+  fitsShort,
+  verticalSeconds,
+} from "../../clips/short-fit";
+import { NETWORKS } from "../../clips/social";
 import { esc } from "../layout";
 import { networkIcon } from "../network-icons";
 import {
@@ -73,7 +81,11 @@ function whyNot(p: Place, r: ClipRow, a: RowArgs): string {
             (a.outlets ?? []).some((o) => o.id === p && o.via) ||
             (p === "youtube" && !!a.youtube);
   if (!open) return `${PLACE_NAMES[p]} is not connected. Connect it in Settings.`;
-  if (!fitsShort(r)) return "Longer than the three minutes it takes.";
+  // What it is reached through decides how long a video it takes.
+  const most = (a.networks as Record<string, string> | undefined)?.[p]
+    ? (NETWORKS.find((n) => n.id === p)?.maxS ?? SHORT_LIMIT_S)
+    : (BUFFER_MAX_S[p] ?? SHORT_LIMIT_S);
+  if ((len ?? 0) > most) return `Takes ${most / 60} minutes at most.`;
   return `${PLACE_NAMES[p]} takes the vertical, and there is none yet.`;
 }
 
@@ -121,17 +133,17 @@ export function placeRow(
   if (!mine.length) return line("", esc(whyNot(p, r, a)));
   const one = (c: Chip, cls: string) =>
     c.state === "hand"
-      ? `<a class="btn sm${cls}" href="${esc(c.href ?? "")}" download="canopticon-clip-${r.id}-vertical.mp4" data-share-video data-share-text="${esc(r.post ?? r.quote ?? "")}"><span data-share-label>By hand</span></a>`
+      ? `<a class="btn sm${cls}" href="${esc(c.href ?? "")}" download="canopticon-clip-${r.id}-${c.shape}.mp4" data-share-video data-share-text="${esc(r.post ?? r.quote ?? "")}"><span data-share-label>By hand</span></a>`
       : `<button type="submit" class="btn sm${cls}" formaction="${esc(c.action ?? "")}"${c.name ? ` name="${c.name}" value="${esc(c.value ?? "")}"` : ""} aria-label="${esc(`Post the ${c.shape} to ${name}`)}">Post</button>`;
   // A place that takes both sends the one chosen above; one that takes a
   // single shape says which.
   const of = (s: Shape) => mine.find((c) => c.shape === s);
   const [tall, wide] = [of("vertical"), of("horizontal")];
+  const only = mine[0] as Chip;
   const queue =
-    p === "x"
+    p === "x" && only.state === "go"
       ? '<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/queue">Queue it</button>'
       : "";
-  const only = mine[0] as Chip;
   return line(
     `<span class="vsh-g">${queue}${tall && wide ? `${one(tall, " if-v")}${one(wide, " if-h")}` : one(only, "")}</span>`,
     tall && wide
@@ -176,7 +188,7 @@ export function shareSheet(
 ): string {
   if (!r.clip_key) return "";
   const gone = goneTo(r);
-  const { chips } = postChips(r, a);
+  const { chips } = postChips(r, a, true);
   const len = length(r);
   const id = `sh-${r.id}`;
   const both = !!r.vertical_key;
@@ -197,19 +209,25 @@ export function shareSheet(
       ? '<button type="submit" class="btn vsh-mk" formaction="/op/admin/clips/vertical">Make the vertical</button>'
       : "";
   const over = both && !tall ? verticalSeconds(r) - SHORT_LIMIT_S : 0;
+  // Said only of one that nearly fits. A film of four minutes was never meant
+  // to be a Short, and each place below says what it takes (2026-12-29).
   const fit =
-    over > 0
-      ? `<p class="vsh-off">The vertical runs ${over < 60 ? `${over.toFixed(over < 10 ? 1 : 0)} seconds` : span(over)} past three minutes, so it cannot be a Short or go to Instagram.</p>${couldFit(r) ? '<button type="submit" class="btn vsh-mk" formaction="/op/admin/clips/vertical">Make it fit a Short</button>' : ""}`
+    over > 0 && over <= SHORT_ROOM_S
+      ? `<p class="vsh-off">The vertical runs ${over < 60 ? `${over.toFixed(over < 10 ? 1 : 0)} seconds` : span(over)} past three minutes, so YouTube takes it as an ordinary video and not a Short.</p>${couldFit(r) ? '<button type="submit" class="btn vsh-mk" formaction="/op/admin/clips/vertical">Make it fit a Short</button>' : ""}`
       : "";
   const off =
     !r.public && on("social")
-      ? '<p class="vsh-off">Only you can see it. Put it on the site and you can post it from here.</p><button type="submit" class="btn vsh-mk" formaction="/op/admin/clips/show">Put it on the site</button>'
+      ? '<p class="vsh-off">Only you can see it now. Posting it anywhere puts it on the site too.</p>'
+      : "";
+  const put =
+    !r.public && on("social")
+      ? '<button type="submit" class="btn vsh-mk" formaction="/op/admin/clips/show">Put it on the site</button>'
       : "";
   const places = on("social")
     ? `<ul>${(o.places ?? placesOf(a, gone))
-        .filter((p) => gone.has(p) || (!!r.public && (p === "youtube3") === (r.source === "kino")))
+        .filter((p) => gone.has(p) || (p === "youtube3") === (r.source === "kino"))
         .map((p) => placeRow(p, r, a, gone, chips))
         .join("")}</ul>`
     : "";
-  return `<details class="cb-m vsh" data-cb-m><summary class="btn ${o.main ? "vsh-m" : "sm"}" aria-label="${esc(`Share ${clipHeadline(r)}`)}">${UP}Share</summary><div class="cb-pop"><strong>Share</strong><p class="vsh-t">${esc(clipHeadline(r))}</p><form method="post"><input type="hidden" name="id" value="${r.id}">${o.back}${shapes}<p class="vsh-u">Copies the caption too.</p>${make}${fit}${off}${places}</form></div></details>`;
+  return `<details class="cb-m vsh" data-cb-m><summary class="btn ${o.main ? "vsh-m" : "sm"}" aria-label="${esc(`Share ${clipHeadline(r)}`)}">${UP}Share</summary><div class="cb-pop"><strong>Share</strong><p class="vsh-t">${esc(clipHeadline(r))}</p><form method="post"><input type="hidden" name="id" value="${r.id}">${o.back}${shapes}<p class="vsh-u">Copies the caption too.</p>${make}${fit}${off}${places}${put}</form></div></details>`;
 }

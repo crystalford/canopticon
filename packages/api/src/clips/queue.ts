@@ -26,7 +26,7 @@ import { bufferChannels, isShort, postInput, postToChannel } from "./buffer";
 import { HOUSE_SQL, clipById, clipTitle } from "./data";
 import { HOUSE_AWAY_UNTIL } from "./editor";
 import { isFresh, laneOrder, schedule } from "./rhythm";
-import { fitsShort } from "./short-fit";
+import { bufferTakes, fitsShort } from "./short-fit";
 import { KEY_SQL } from "./source-registry";
 import { sourceBars } from "./source-state";
 import { type LaneCand, type LanePast, arrange, spansOf } from "./spread";
@@ -795,7 +795,9 @@ export async function lineUp(
   const { paces } = await import("./drip");
   const pc = await paces(env);
   return {
-    x: plan(xl, xByHand, pc.x, (c) => xEarliest(c, now)),
+    // Nobody is in a line that never moves: with X's posts a day at 0, a
+    // video said "X 5th in line" while everything was posted by hand.
+    x: pc.x.perDay > 0 ? plan(xl, xByHand, pc.x, (c) => xEarliest(c, now)) : new Map(),
     shorts: plan(sl, so, pc.tiktok),
   };
 }
@@ -1002,14 +1004,27 @@ export async function youtubeToday(env: Env, now = new Date(), calendar = false)
  *  are not used and, from autopilot, for a cut scored high enough. */
 export function shortsChannels<T extends { service: string }>(
   all_: T[],
-  o: { long: boolean; ytFull: boolean; ytLow: boolean },
+  o: {
+    long: boolean;
+    ytFull: boolean;
+    ytLow: boolean;
+    /** One network, by its own button (2026-12-29): whatever length it takes. */
+    picked?: number;
+  },
 ): { shorts: T[]; note: string } {
-  const fits = o.long ? all_.filter((ch) => ch.service === "tiktok") : all_;
+  const fits =
+    o.long && o.picked !== undefined
+      ? all_.filter((ch) => bufferTakes(ch.service, o.picked ?? null))
+      : o.long
+        ? all_.filter((ch) => ch.service === "tiktok")
+        : all_;
   const shorts = fits.filter((ch) => ch.service !== "youtube" || (!o.ytFull && !o.ytLow));
   const note =
-    (o.long && fits.length < all_.length
-      ? " YouTube and Instagram left out: over three minutes, so TikTok only."
-      : "") +
+    (o.long && o.picked !== undefined && !fits.length
+      ? " Not posted: it is longer than that network takes."
+      : o.long && fits.length < all_.length
+        ? " YouTube and Instagram left out: over three minutes, so TikTok only."
+        : "") +
     (fits.some((ch) => ch.service === "youtube") && shorts.length < fits.length
       ? o.ytFull
         ? ` YouTube left out: ${YOUTUBE_PER_DAY} went out in the last 24 hours.`
@@ -1300,7 +1315,10 @@ export async function sendShorts(
       ? { ok: /Uploading|Posting/.test(ytLine), line: ytLine.trim() }
       : { ok: false, line: "Buffer is not connected." };
   const list = await bufferChannels(token);
-  if (!list.ok) return { ok: false, line: `Buffer: ${list.reason}` };
+  if (!list.ok) {
+    const { refusedUntil } = await import("./outlets");
+    return { ok: false, line: bufferSays(list.reason, refusedUntil(list.reason, Date.now())) };
+  }
   // One network by button (2026-12-10), any channel Buffer has for it;
   // otherwise every short-video channel.
   const all_ = (
@@ -1344,6 +1362,7 @@ export async function sendShorts(
     long: !fitsShort(r),
     ytFull,
     ytLow,
+    ...(opts.only ? { picked: (r.clip_end ?? 0) - (r.clip_start ?? 0) } : {}),
   });
   if (!shorts.length)
     return { ok: /Uploading|Posting/.test(ytLine), line: `${ytNote}${ytLine}`.trim() };

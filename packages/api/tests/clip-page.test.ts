@@ -53,9 +53,9 @@ describe("a clip's page", () => {
   });
   it("can be shared by hand before it is on the site", () => {
     const html = renderClipAdmin(clip({ public: 0 }), args);
-    expect(html).toContain("Put it on the site and you can post it from here");
+    expect(html).toContain("Posting it anywhere puts it on the site too");
     expect(html).toContain('href="/clips/abcdefabcdefabcd-v.mp4"');
-    expect(html).not.toContain("youtube/send?form");
+    expect(html).toContain("youtube/send?form");
   });
 });
 
