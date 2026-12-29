@@ -256,9 +256,34 @@ export const isXService = (service: string): boolean => /^(twitter|x)$/i.test(se
  *  pay for X's API as well): Buffer when its channel list has an X channel,
  *  else X's own API when its keys are kept, else not at all. */
 export async function xRoute(env: Env): Promise<"buffer" | "api" | null> {
-  const { bufferServices } = await import("./outlets");
-  if ((await bufferServices(env).catch(() => [] as string[])).some(isXService)) return "buffer";
-  return (await xKeys(env)) ? "api" : null;
+  const { bufferState } = await import("./outlets");
+  // If the list cannot be read at all, that is not a reason to pay X either.
+  const b = await bufferState(env).catch(() => ({ services: [] as string[], known: false }));
+  return routeOfX(b, !!(await xKeys(env)));
+}
+
+/** Buffer connected but refusing before it ever said which channels it has
+ *  still means Buffer: X's own API costs money, and he moved off it (2026-12-29).
+ *  Only a Buffer that has answered, without X, leaves X to its API. Pure. */
+export function routeOfX(
+  buffer: { services: string[]; known: boolean },
+  keys: boolean,
+): "buffer" | "api" | null {
+  if (!buffer.known || buffer.services.some(isXService)) return "buffer";
+  return keys ? "api" : null;
+}
+
+/** What Buffer's refusal says to him: when it takes posts again, if it said. Pure. */
+export function bufferSays(reason: string, until: number | undefined): string {
+  if (!until) return `Buffer: ${reason}`;
+  const at = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    day: "numeric",
+    month: "long",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(until);
+  return `Buffer has used up its requests and takes nothing until ${at}. The clip was not posted.`;
 }
 
 export async function postingLimits(env: Env): Promise<{ x: number; shorts: number }> {
@@ -889,7 +914,10 @@ async function postToXViaBuffer(
   const token = (await getSecret(env, "buffer_token")).value;
   if (!token) return { ok: false, line: "Buffer is not connected." };
   const list = await bufferChannels(token);
-  if (!list.ok) return { ok: false, line: `Buffer: ${list.reason}` };
+  if (!list.ok) {
+    const { refusedUntil } = await import("./outlets");
+    return { ok: false, line: bufferSays(list.reason, refusedUntil(list.reason, Date.now())) };
+  }
   const ch = list.channels.find((c) => isXService(c.service));
   if (!ch) return { ok: false, line: "Buffer has no X channel." };
   const len = r.clip_start !== null && r.clip_end !== null ? r.clip_end - r.clip_start : undefined;
