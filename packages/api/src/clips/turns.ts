@@ -263,26 +263,6 @@ export async function makeTurns(
     await joinTurns(env, o, tall, `clips/${out}-v.mp4`, f);
     await stage("Joining the horizontal", 94);
     const bytes = await joinTurns(env, o, wide, `clips/${out}.mp4`, f);
-    // Heard again as it came out: a turn that lost its last word is named.
-    await stage("Listening to the finished film", 97);
-    let t0 = 0;
-    const turns = laid.plan.shots.map((s) => {
-      const at = t0;
-      t0 += framesOf(s) / 30;
-      return { id: s.id, tail: s.tail ?? [], at, end: t0 };
-    });
-    const missing = await soon(
-      listenBack(env, `https://canopticon.com/clips/${out}.mp4?heard=${Date.now()}`, turns, f),
-      90_000,
-      "The film was not heard",
-    ).catch(() => null);
-    const numbers = (missing ?? []).map((id) => turns.findIndex((x) => x.id === id) + 1);
-    const heardLine =
-      missing === null
-        ? ""
-        : numbers.length
-          ? ` ${numbers.length === 1 ? `Turn ${numbers[0]} may lose` : `Turns ${numbers.join(", ")} may lose`} the last word: listen to ${numbers.length === 1 ? "it" : "them"}.`
-          : " Every turn ends on its last word.";
     const lead = laid.plan.shots.find((s) => s.kind === "said" && kept.has(picKey(r.id, s.id)));
     const pic = lead ? await env.FILES.get(picKey(r.id, lead.id)) : null;
     if (pic)
@@ -305,6 +285,32 @@ export async function makeTurns(
       [out, r.id],
     );
     await tidy([]);
+    // Heard again as it came out, off the site or on it: a turn that lost its
+    // last word is named.
+    await stage("Listening to the finished film", 97);
+    let t0 = 0;
+    const turns = laid.plan.shots.map((s) => {
+      const at = t0;
+      t0 += framesOf(s) / 30;
+      return { id: s.id, tail: s.tail ?? [], at, end: t0 };
+    });
+    const missing = await soon(
+      listenBack(
+        env,
+        `https://canopticon.com/clips/mt/${r.token}/whole.mp4?v=${Date.now()}`,
+        turns,
+        f,
+      ),
+      90_000,
+      "The film was not heard",
+    ).catch(() => null);
+    const numbers = (missing ?? []).map((id) => turns.findIndex((x) => x.id === id) + 1);
+    const heardLine =
+      missing === null
+        ? " It could not be listened to, so watch how each turn ends."
+        : numbers.length
+          ? ` ${numbers.length === 1 ? `Turn ${numbers[0]} may lose` : `Turns ${numbers.join(", ")} may lose`} the last word: listen to ${numbers.length === 1 ? "it" : "them"}.`
+          : " Every turn ends on its last word.";
     const short = plan.short_of
       ? ""
       : await (await import("./short-version")).firstShort(env, r.id, s);
