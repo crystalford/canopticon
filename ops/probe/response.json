@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T23:23:07Z",
-  "run_id": "52636048593",
-  "method": "POST",
-  "path": "/v1/admin/clips/un/follow?source=un:1_dkmbjo9l",
+  "requested_at": "2026-12-29T23:23:39Z",
+  "run_id": "52636151413",
+  "method": "GET",
+  "path": "/v1/admin/clips/footage?source=un:1_dkmbjo9l&from=3860&to=3870",
   "status": 200,
-  "body": "{\n  \"by\": -1156.816,\n  \"line\": \"UN Threats to international peace and security (Cuba) - Security Council, 10314th meeting: the UN moved it by 19 min 17 s, and its lines, clips and turns moved with it.\"\n}"
+  "body": "{\n  \"source\": \"un:1_dkmbjo9l\",\n  \"lines\": [\n    {\n      \"t\": 3861.8,\n      \"t_end\": 3870.7,\n      \"speaker\": \"Representative of the United States\",\n      \"text\": \"He was damn right And the American people, and especially the to give that order.\"\n    }\n  ]\n}"
 }
