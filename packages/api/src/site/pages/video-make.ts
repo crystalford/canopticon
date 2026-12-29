@@ -19,6 +19,8 @@ import {
 import { type ClipRow, clipHeadline } from "../../clips/data";
 import { type Job, barShare, jobView } from "../../clips/jobs";
 import type { FootageHit } from "../../clips/library";
+import { SHORT_LIMIT_S } from "../../clips/short-fit";
+import { SHORT_VERSION_S } from "../../clips/short-version";
 import { sourceText } from "../../clips/shows";
 import {
   type ClipPart,
@@ -241,6 +243,8 @@ export function renderVideo(a: {
   /** Its short turns, and what people were heard saying in any recording. */
   turns?: Turns;
   hits?: FootageHit[];
+  /** The Short made of it, if there is one. */
+  short?: { id: string; status: string; plan: StackPlan } | null;
   /** The video this one answers, laid out, once it is ready. */
   theirs?: Theirs | null;
   /** When his computer last asked for work. */
@@ -447,6 +451,18 @@ export function renderVideo(a: {
 <form method="post" action="/op/admin/videos/${r.id}/title" class="vm-title" data-auto><label class="vh" for="vm-t">Title</label><input id="vm-t" name="title" value="${esc(plan.title)}" maxlength="120"><noscript><button class="btn sm" type="submit">Save</button></noscript></form>
 ${note?.point ? `<p class="vs-pt">${esc(note.point)}</p>` : ""}<p class="adm-k">${plan.parts.length ? `About ${mmss(seconds)}. ${counted(clipCount, spoken.length, mine.length, "line")}.` : "Nothing in it yet."}</p></div>
 <div class="vm-ha">${plan.was?.length ? `<form method="post" action="/op/admin/videos/${r.id}/undo"><button type="submit" class="btn ghost">Undo</button></form>` : ""}${plan.parts.length ? '<button type="button" class="btn vs-see" data-see hidden>Watch it so far</button>' : ""}</div></header>`;
+  // Over three minutes and made of turns, it has a Short of its own
+  // (short-version.ts); that one says what it is of.
+  const sum = (p: StackPlan) => turnParts(p).reduce((n, t) => n + turnSeconds(t.shot), 0);
+  const shorter = plan.short_of
+    ? `<section class="vs-card"><h2>The Short version</h2><p class="adm-k">Of a longer video. Under three minutes it is a YouTube Short, and goes up after the longer one on the same channel.</p><a class="btn" href="/admin/videos/${esc(plan.short_of)}">Open the longer one</a></section>`
+    : only && seconds > SHORT_LIMIT_S
+      ? `<section class="vs-card"><h2>The Short version</h2>${
+          a.short
+            ? `<p class="adm-k">${mmss(sum(a.short.plan))}, ${turnParts(a.short.plan).length} of its ${some(spoken.length, "turn")}${a.short.status === "done" ? "" : a.short.status === "failed" ? ". It could not be made" : ". Being made"}. Open it to change which turns are in it.</p><div class="vs-cf"><a class="btn" href="/admin/videos/${a.short.id}">Open it</a>${post("short", "Pick the turns again", false, busy)}</div>`
+            : `<p class="adm-k">About ${mmss(SHORT_VERSION_S)}, for YouTube Shorts: how it opens, the moment it builds to, how it ends, and as many people as fit.</p>${post("short", "Make the Short version", false, busy)}`
+        }</section>`
+      : "";
   const failed =
     note?.error && !writing
       ? `<section class="adm-card up vs-w"><h2 class="sec-h">${on ? "It was not checked" : "The script was not written"}</h2><p>${esc(note.error)}</p>${post("write", "Try again", true)}</section>`
@@ -466,7 +482,7 @@ ${note?.point ? `<p class="vs-pt">${esc(note.point)}</p>` : ""}<p class="adm-k">
   const poster =
     first?.kind === "clip" ? pic(first.clip) : first ? turnPic(r.id, first.id, tn) : "";
   const see = JSON.stringify(seen(r, plan, a.clips, tn)).replace(/</g, "\\u003c");
-  const body = `${head}${studioFlash(a.flash)}${writing ? working(a.job, r.id, on ? "Three or four minutes. You can leave this page and come back." : "About two minutes. You can leave this page and come back.") : ""}${failed}${result}${on && a.theirs ? `${transcript(r, plan, a.theirs, { busy: writing, claude: !!a.claude, recorded: got.size })}${markNames()}` : ""}<div class="vs"><section class="vs-main" aria-label="The script, in order">${rows ? `<ol class="vs-list">${rows}</ol>` : voices ? "" : `<p class="adm-k">${writing ? "The script appears here when it is written." : "Add a clip below, paste a script, or have Claude write it."}</p>`}${writing ? "" : paste}</section><aside class="vs-side">${plan.parts.length ? player(see, poster) : ""}${blank ? "" : steps}${spoken.length ? through(r.id, plan) : ""}${change}${needs}</aside></div>${blank ? "" : more}${gone(r)}${SCRIPT}`;
+  const body = `${head}${studioFlash(a.flash)}${writing ? working(a.job, r.id, on ? "Three or four minutes. You can leave this page and come back." : "About two minutes. You can leave this page and come back.") : ""}${failed}${result}${on && a.theirs ? `${transcript(r, plan, a.theirs, { busy: writing, claude: !!a.claude, recorded: got.size })}${markNames()}` : ""}<div class="vs"><section class="vs-main" aria-label="The script, in order">${rows ? `<ol class="vs-list">${rows}</ol>` : voices ? "" : `<p class="adm-k">${writing ? "The script appears here when it is written." : "Add a clip below, paste a script, or have Claude write it."}</p>`}${writing ? "" : paste}</section><aside class="vs-side">${plan.parts.length ? player(see, poster) : ""}${blank ? "" : steps}${shorter}${spoken.length ? through(r.id, plan) : ""}${change}${needs}</aside></div>${blank ? "" : more}${gone(r)}${SCRIPT}`;
   return page(plan.title, here, adminFrame("studio", body));
 }
 

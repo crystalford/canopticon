@@ -371,6 +371,14 @@ export async function netLane(
   now: Date,
   route?: Route,
 ): Promise<{ cands: DripCand[]; past: LanePast[] }> {
+  // The first YouTube channel's line is worked out with the second's, so
+  // nothing reaches both (yt-plan.ts).
+  if (net === "youtube") {
+    const { ytLines } = await import("./yt-plan");
+    const { withWaves } = await import("./queue");
+    const y = await ytLines(env, now);
+    return { cands: await withWaves(env, y.lines[1], now), past: y.past[1] };
+  }
   const bars = await sourceBars(env);
   const since = ottawaDay(new Date(now.getTime() - (KEEP_DAYS + 1) * 86400_000));
   const [rows, done] = await Promise.all([
@@ -392,14 +400,10 @@ export async function netLane(
   ]);
   const today = ottawaDay(now);
   const yesterday = ottawaDay(new Date(now.getTime() - 86400_000));
-  // The main YouTube channel: the big players only (main-channel.ts).
-  const { mainNames, mainTakes } = await import("./main-channel");
-  const names = net === "youtube" ? await mainNames(env) : [];
   const { bigPlayer, speakersOf } = await import("./main-channel");
   const firstNames = FIRST_ON[net] ?? [];
   const cands = rows
     .filter((r) => !sentTo(r.buffer_sent, net) && fits(net, r, route))
-    .filter((r) => net !== "youtube" || mainTakes(names, r))
     .map((r) => ({
       id: r.id,
       day: r.day,
@@ -513,8 +517,6 @@ export type UpNext = {
   dayCap: number;
   waiting: number;
   next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
-  /** Why the network is held (the YouTube brake), when it is. */
-  held?: string;
 };
 
 export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
@@ -562,16 +564,6 @@ export async function upNext(env: Env, now = new Date()): Promise<UpNext[]> {
       });
     }
   }
-  // The YouTube brake, said on its row (no call to YouTube here).
-  const brake = await import("./yt-brake");
-  for (const u of out)
-    if (u.net === "youtube" || u.net === "youtube2") {
-      const w = brake.brakeWords(
-        await brake.brakeOf(env, u.net === "youtube" ? 1 : 2),
-        now.getTime(),
-      );
-      if (w) u.held = w;
-    }
   return out;
 }
 
@@ -595,15 +587,6 @@ async function postOne(
   ).catch(() => null);
   if (pending) return null;
   const lane = await netLane(env, net, pace, now, route);
-  // The main YouTube channel's brake, as the second's (yt-brake.ts).
-  let testing = false;
-  if (net === "youtube") {
-    const brake = await import("./yt-brake");
-    const g = await brake.gate(env, 1, now);
-    if (!g.may) return null;
-    testing = g.testing;
-    lane.cands = brake.afterSince(lane.cands, g.since);
-  }
   // A clip whose post to this network failed as a job is not offered again.
   if (route === "direct") {
     const failed = await all<{ target: string }>(
@@ -654,7 +637,6 @@ async function postOne(
       args: { channel: 1 },
       page: `/admin/clips/${c.id}`,
     });
-    if (testing) await (await import("./yt-brake")).markTest(env, 1, c.id, now);
     return `Autopilot, YouTube${lead ? " (lead)" : ""}: ${c.headline ?? c.id}: uploading.`;
   }
   const { sendShorts } = await import("./queue");
@@ -691,12 +673,12 @@ export async function keepFailure(
 
 /** Autopilot's turn on every network but X and the second YouTube channel
  *  (they have their own lanes): at most one post each a run. */
-export async function dripAll(env: Env, now = new Date()): Promise<string[]> {
+export async function dripAll(env: Env, now = new Date(), only?: DripNet): Promise<string[]> {
   const [p, r] = await Promise.all([paces(env), routes(env)]);
   const lines: string[] = [];
   for (const net of DRIP_NETS) {
     const route = r[net];
-    if (!route || net === "x" || net === "youtube2") continue;
+    if (!route || net === "x" || net === "youtube2" || (only && net !== only)) continue;
     const line = await postOne(env, net, route, p[net], now).catch(
       (e: Error) => `${DRIP_NAMES[net]}: ${e.message}`,
     );
@@ -719,10 +701,18 @@ export async function linePlaces(
     l.push({ net, place });
     out.set(id, l);
   };
+  // A line moves only while its network posts by itself.
+  const { autopilotOn } = await import("./queue");
+  const [all_, tube] = await Promise.all([
+    autopilotOn(env),
+    import("./yt-plan").then((m) => m.youtubeAuto(env)),
+  ]);
+  if (!all_ && !tube) return out;
   const [p, r] = await Promise.all([paces(env), routes(env)]);
   const dayStart = ottawaAt(ottawaDay(now), "00:00").getTime();
   for (const net of DRIP_NETS) {
     if (net === "x" || net === "youtube2" || !r[net] || p[net].perDay <= 0) continue;
+    if (!all_ && net !== "youtube") continue;
     const lane = await netLane(env, net, p[net], now, r[net]).catch(() => null);
     if (!lane) continue;
     const { order, later } = arrange(lane.cands, lane.past, dayStart, 99);

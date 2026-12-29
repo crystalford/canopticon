@@ -101,12 +101,3 @@ export function speakersOf(turns: string | null): string[] {
     return [];
   }
 }
-
-/** Whether the main channel may take a clip. */
-export function mainTakes(
-  names: string[],
-  c: { quality: number | null; headline: string | null; turns: string | null },
-): boolean {
-  if ((c.quality ?? 0) < MAIN_QUALITY_MIN) return false;
-  return bigPlayer(names, c.headline, ...speakersOf(c.turns)) !== null;
-}

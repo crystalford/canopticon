@@ -334,6 +334,7 @@ app.get("/admin/videos/:id{[a-f0-9]{16}}", async (c) => {
       q,
       hits: q ? await searchFootage(c.env, q, 24).catch(() => []) : [],
       turns: await turnsOf(c.env, r),
+      short: await (await import("../clips/short-version")).shortOf(c.env, r.id),
       facts: new Map(
         await Promise.all(
           mine
@@ -2443,7 +2444,7 @@ app.get("/admin/clips", async (c) => {
 
 /** Everywhere a clip can go now, and what is under way: what a row needs. */
 async function clipReach(env: Env) {
-  const [x, y1, y2, y3, buffer, networks, autopilot, jobs, outlets, line, places] =
+  const [x, y1, y2, y3, buffer, networks, autopilot, jobs, outlets, line, places, shorts] =
     await Promise.all([
       xHandle(env),
       getSecret(env, "youtube_oauth"),
@@ -2456,6 +2457,7 @@ async function clipReach(env: Env) {
       import("../clips/outlets").then((m) => m.outlets(env)).catch(() => []),
       lineUp(env).catch(() => undefined),
       import("../clips/drip").then((m) => m.linePlaces(env)).catch(() => undefined),
+      import("../clips/yt-plan").then((m) => m.shortVersions(env)),
     ]);
   return {
     claude: !!claudeRoute(env),
@@ -2471,6 +2473,7 @@ async function clipReach(env: Env) {
     outlets,
     line,
     places,
+    shorts,
   };
 }
 
@@ -2504,6 +2507,9 @@ app.get("/admin/clips/posting", async (c) => {
         .mainNames(c.env)
         .catch(() => undefined),
       upNext: await (await import("../clips/drip")).upNext(c.env).catch(() => undefined),
+      yt: (await getSecret(c.env, "youtube_oauth")).hint
+        ? await (await import("../clips/yt-plan")).ytBoard(c.env).catch(() => undefined)
+        : undefined,
       places: await (await import("../clips/drip")).linePlaces(c.env).catch(() => undefined),
       substack: await (async () => {
         const o = await (await import("../clips/outlets")).outlets(c.env).catch(() => []);

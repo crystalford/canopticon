@@ -85,9 +85,7 @@ describe("direct YouTube uploads", () => {
 
 describe("the second channel's own lane (2026-12-12)", () => {
   it("takes the next waiting cut, two at most on one story a day", async () => {
-    const { pickSecond, YT2_MIN_SCORE, YT2_AUTO_PER_DAY } = await import("../src/clips/youtube");
-    expect(YT2_MIN_SCORE).toBe(6);
-    expect(YT2_AUTO_PER_DAY).toBeGreaterThan(3);
+    const { pickSecond } = await import("../src/clips/youtube");
     const c = (id: string, story: string | null) => ({
       id,
       day: "2026-12-12",

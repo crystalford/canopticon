@@ -155,7 +155,7 @@ describe("Kino Casino from Kick", () => {
     for (const [file, marker] of [
       ["src/clips/drip.ts", "netLane"],
       ["src/clips/queue.ts", "xLane"],
-      ["src/clips/youtube.ts", "secondLane"],
+      ["src/clips/yt-plan.ts", "ytLines"],
       ["src/clips/substack.ts", "substack"],
     ] as const)
       expect(readFileSync(file, "utf8"), `${file} (${marker})`).toContain(

@@ -3798,6 +3798,13 @@ app.post("/videos/make", async (c) => {
   const j = await (await import("../clips/turns.ts")).makeVideo(c.env, r.id);
   return c.json({ ok: true, already: j.already });
 });
+// The Short of a longer video: POST ?id= (body {keep:[turn ids]} to choose).
+app.post("/videos/short", async (c) => {
+  const b = (await c.req.json().catch(() => ({}))) as { keep?: unknown };
+  const keep = Array.isArray(b.keep) ? b.keep.map(String) : undefined;
+  const M = await import("../clips/short-version.ts");
+  return c.json(await M.makeShort(c.env, c.req.query("id") ?? "", keep));
+});
 app.get("/videos/turns", async (c) => {
   const S = await import("../clips/stack.ts");
   const T = await import("../clips/turns.ts");
@@ -3901,26 +3908,15 @@ app.post("/clips/hearing", async (c) => {
   return c.json({ ok: true, id, title: hp.title, day: hp.day, start: hp.start, row, job });
 });
 
-// A YouTube channel's brake: GET shows both; POST ?ch=1|2&open=1 opens one.
-app.get("/clips/brake", async (c) => {
-  const { brakeOf } = await import("../clips/yt-brake.ts");
-  return c.json({ ok: true, ch1: await brakeOf(c.env, 1), ch2: await brakeOf(c.env, 2) });
-});
-// ?ch=1|2&open=1, or &pause=1&until=<ISO> (then it tests with one new cut).
-app.post("/clips/brake", async (c) => {
-  const { openBrake, pauseBrake } = await import("../clips/yt-brake.ts");
-  const ch = c.req.query("ch") === "1" ? 1 : 2;
-  if (c.req.query("pause") === "1") {
-    const until = new Date(c.req.query("until") ?? "");
-    if (!Number.isFinite(until.getTime()))
-      return c.json({ ok: false, line: "until=<ISO> needed." });
-    return c.json({
-      ok: true,
-      brake: await pauseBrake(c.env, ch, until, c.req.query("why") || "Paused by hand"),
-    });
-  }
-  if (c.req.query("open") !== "1") return c.json({ ok: false, line: "open=1 or pause=1." });
-  return c.json({ ok: true, brake: await openBrake(c.env, ch) });
+// What goes up on each YouTube channel and when (clips/yt-plan.ts). POST ?on=1
+// or 0 switches posting by itself.
+app.get("/clips/youtube/plan", async (c) =>
+  c.json(await (await import("../clips/yt-plan.ts")).ytBoard(c.env)),
+);
+app.post("/clips/youtube/plan", async (c) => {
+  const Y = await import("../clips/yt-plan.ts");
+  await Y.setYoutubeAuto(c.env, c.req.query("on") === "1");
+  return c.json(await Y.ytBoard(c.env));
 });
 
 // Take down uploads that never arrived whole (2026-12-27: two public copies of
@@ -3936,7 +3932,7 @@ app.post("/clips/youtube/broken", async (c) => {
 // Upload one clip to YouTube by hand: ?id=&channel=1|2[&form=short|video]
 // (2026-12-17, the author asked for one clip on each channel now). Files the
 // same job as the clip page's button; a hand upload is never held by the
-// main channel's pace or the brake.
+// main channel's pace.
 app.post("/clips/youtube/send", async (c) => {
   const { enqueue } = await import("../clips/jobs.ts");
   const id = c.req.query("id") ?? "";

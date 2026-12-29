@@ -343,6 +343,16 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/make", async (c) => {
   );
 });
 
+// The Short of a longer video (clips/short-version.ts).
+app.post("/admin/videos/:id{[a-f0-9]{16}}/short", async (c) => {
+  const id = c.req.param("id");
+  const { makeShort } = await import("../../clips/short-version");
+  const m = await makeShort(c.env, id);
+  return m.ok && m.id
+    ? c.redirect(page(m.id, `?${say("done", m.line)}#video`), 303)
+    : c.redirect(page(id, `?${say("error", m.line)}`), 303);
+});
+
 app.post("/admin/videos/:id{[a-f0-9]{16}}/delete", async (c) => {
   const id = c.req.param("id");
   const r = await removeStack(c.env, id);

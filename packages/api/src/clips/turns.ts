@@ -269,11 +269,14 @@ export async function makeTurns(
       [out, r.id],
     );
     await tidy([]);
+    const short = plan.short_of
+      ? ""
+      : await (await import("./short-version")).firstShort(env, r.id, s);
     const t = Math.round(s);
     return {
       ok: true,
       out,
-      line: `Made: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, ${laid.plan.shots.length} turns, wide and tall. It is off the site until you put it on.`,
+      line: `Made: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, ${laid.plan.shots.length} turns, wide and tall. ${plan.short_of ? "It goes to YouTube after the longer one." : "It is off the site until you put it on."}${short}`,
     };
   }
 

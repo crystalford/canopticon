@@ -56,6 +56,7 @@ import { bufferTakes, fitsShort } from "../../clips/short-fit";
 import { NETWORKS, type Network, fileFor, openNetworks } from "../../clips/social";
 import { CLIP_SOURCES, type SourceKey, keyOfRecording } from "../../clips/source-registry";
 import { wantsShort } from "../../clips/youtube";
+import type { YtBoard } from "../../clips/yt-plan";
 import { COMMENTARY_CANDIDATES } from "../../clips/ytsrc";
 import { esc, shell } from "../layout";
 import { networkIcon } from "../network-icons";
@@ -115,6 +116,10 @@ export interface ClipsAdminArgs {
   pace?: Record<DripNet, Pace> | undefined;
   /** Who the main YouTube channel takes (clips/main-channel.ts). */
   mainNames?: string[] | undefined;
+  /** What goes up on the two YouTube channels, and when (clips/yt-plan.ts). */
+  yt?: YtBoard | undefined;
+  /** The Short versions, and the longer video each is of. */
+  shorts?: Map<string, string> | undefined;
   /** Each network's next post (clips/drip.ts `upNext`). */
   upNext?: UpNext[] | undefined;
   /** Substack's Notes (clips/substack.ts `substackNext`), when connected. */
@@ -493,6 +498,12 @@ export function postChips(
   // A YouTube channel connected directly.
   const tube = (n: "youtube" | "youtube2" | "youtube3") => {
     const was = sentOf(n);
+    // One channel for each video (2026-12-29).
+    if (
+      !was &&
+      ((n === "youtube" && sentOf("youtube2")) || (n === "youtube2" && sentOf("youtube")))
+    )
+      return;
     const channel = n === "youtube3" ? a.youtube3 : n === "youtube2" ? a.youtube2 : a.youtube;
     const label = n === "youtube3" ? "Kino channel" : n === "youtube2" ? "YouTube 2nd" : "YouTube";
     if (was)
@@ -689,6 +700,32 @@ function whenWords(iso: string, now = new Date()): string {
   return slotWords(now.toISOString()).slice(0, 3) === w.slice(0, 3) ? w.replace(/^\S+ /, "") : w;
 }
 
+/** The two YouTube channels (2026-12-29, the author: "I want to be posting
+ *  constantly now"): the switch, and what goes up on each and when. */
+function ytCard(
+  y: YtBoard,
+  a: Pick<ClipsAdminArgs, "youtube" | "youtube2">,
+  now = new Date(),
+): string {
+  const what = (n: YtBoard["channels"][number]["next"][number]) =>
+    n.part ? "Short version" : n.form === "short" ? "Short" : "Full video";
+  const lane = (c: YtBoard["channels"][number]) => {
+    const name = c.ch === 1 ? a.youtube : a.youtube2;
+    const rows = c.next
+      .slice(0, 6)
+      .map(
+        (n) =>
+          `<li><time datetime="${esc(n.at ?? "")}">${esc(n.at ? whenWords(n.at, now) : "")}</time><a href="/admin/clips/${n.id}" class="ap-t">${esc(n.headline ?? "A video")}</a><span class="ap-count">${what(n)}</span></li>`,
+      )
+      .join("");
+    const count = c.perDay
+      ? `${c.today} of ${c.perDay} today${c.waiting ? `, ${c.waiting} waiting` : ""}`
+      : "Off";
+    return `<div class="ap-lane"><div class="ap-lh"><div class="ap-li">${networkIcon("youtube", 24)}<div class="ap-lt"><h3>YouTube ${c.ch}${name ? ` <span class="adm-k">${esc(name)}</span>` : ""}</h3><p>${c.ch === 1 ? "The strongest" : "Everything else"}</p></div></div><span class="ap-count">${count}</span></div>${rows ? `<ol class="ap-sched">${rows}</ol>` : `<p class="ap-empty">${c.perDay ? "Nothing waiting. The next video that suits it goes up at its next free time." : "Set how often it posts under Where clips go, and how often."}</p>`}</div>`;
+  };
+  return `<section class="adm-card ap${y.on ? " on" : ""}" id="youtube"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>${y.on ? "YouTube posts by itself" : "YouTube is paused"}</h2><p>Each video goes to one channel only. A compilation goes up in full, and its Short version follows on the same channel.</p></div></div><form method="post" action="/op/admin/clips/youtube/auto"><input type="hidden" name="on" value="${y.on ? "0" : "1"}"><button type="submit" class="btn sm${y.on ? " ghost" : " primary"}">${y.on ? "Pause YouTube" : "Turn it on"}</button></form></div><div class="ap-lanes">${y.channels.map(lane).join("")}</div></section>`;
+}
+
 /** The desk's top (2026-12-09, fourth pass): a status line, then each lane
  *  as a panel with today's posts against its limit and what goes out today,
  *  in order, with its time and score; the rest rolled into one line. The
@@ -743,22 +780,22 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     waiting: number;
     next: { id: string; headline: string | null; score: number | null; at: string | null } | null;
     hand?: boolean;
-    /** Why autopilot is holding this network (the YouTube brake). */
-    held?: string;
   };
-  const ups: UpRow[] = (a.upNext ?? []).map((u) => ({
-    net: u.net,
-    name:
-      u.net === "youtube2"
-        ? (outs.find((o) => o.id === "youtube2")?.name ?? "YouTube, second")
-        : DRIP_NAMES[u.net],
-    today: u.today,
-    perDay: u.pace.perDay,
-    dayCap: u.dayCap ?? u.pace.perDay,
-    waiting: u.waiting,
-    next: u.next,
-    ...(u.held ? { held: u.held } : {}),
-  }));
+  // Both YouTube channels have a card of their own above (ytCard).
+  const ups: UpRow[] = (a.upNext ?? [])
+    .filter((u) => !a.yt || (u.net !== "youtube" && u.net !== "youtube2"))
+    .map((u) => ({
+      net: u.net,
+      name:
+        u.net === "youtube2"
+          ? (outs.find((o) => o.id === "youtube2")?.name ?? "YouTube, second")
+          : DRIP_NAMES[u.net],
+      today: u.today,
+      perDay: u.pace.perDay,
+      dayCap: u.dayCap ?? u.pace.perDay,
+      waiting: u.waiting,
+      next: u.next,
+    }));
   if (a.x) {
     const first = xSlots[0];
     ups.unshift({
@@ -785,17 +822,15 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       next: a.substack.next,
     });
   const when = (u: UpRow) =>
-    u.held
-      ? '<span class="un-at off">Held</span>'
-      : !u.next
-        ? "<span></span>"
-        : !on && !u.hand
-          ? '<span class="un-at off">Paused</span>'
-          : u.perDay <= 0
-            ? '<span class="un-at off">Off</span>'
-            : u.next?.at
-              ? `<time class="un-at" datetime="${esc(u.next.at)}">${esc(whenWords(u.next.at < nextCheck ? nextCheck : u.next.at, now))}</time>`
-              : '<span class="un-at off">Tomorrow</span>';
+    !u.next
+      ? "<span></span>"
+      : !on && !u.hand
+        ? '<span class="un-at off">Paused</span>'
+        : u.perDay <= 0
+          ? '<span class="un-at off">Off</span>'
+          : u.next?.at
+            ? `<time class="un-at" datetime="${esc(u.next.at)}">${esc(whenWords(u.next.at < nextCheck ? nextCheck : u.next.at, now))}</time>`
+            : '<span class="un-at off">Tomorrow</span>';
   // One row a network: its name, then the clip with today's count (and why
   // it is held) under it, the score, the time, Hold. The count sits under the
   // headline so it wraps there instead of running past the card's edge.
@@ -806,7 +841,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
       u.next
         ? `<a href="/admin/clips/${u.next.id}" class="un-t">${esc(u.next.headline ?? "A clip")}</a>`
         : '<span class="un-t un-none">Nothing waiting it can take</span>'
-    }<span class="un-n">${counts(u)}</span>${u.held ? `<span class="un-held">${esc(u.held)}</span>` : ""}</div>${
+    }<span class="un-n">${counts(u)}</span></div>${
       u.next?.score == null
         ? "<span></span>"
         : `<span class="ap-sc" title="Posting score">${u.next.score}</span>`
@@ -817,7 +852,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     }</li>`;
   const moreHand = hand.slice(1);
   const upNextList = ups.length
-    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Each network posts at its own rhythm: one gap after its last post, yours by hand included. Today's news goes to the front of the line, never sooner. A clip leaves the line a day after it was cut. Times are estimates.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
+    ? `<div class="un"><div class="ap-lh"><h3>Up next</h3><span class="adm-k">Each network posts at its own rhythm: one gap after its last post, yours by hand included. Today's news goes to the front of the line, never sooner. A clip leaves the line a week after it was cut. Times are estimates.</span></div><ol class="un-list">${ups.map(upRow).join("")}</ol>${
         moreHand.length
           ? `<p class="ap-more">You also queued for X: ${moreHand.map((h) => `<a href="/admin/clips/${h.id}" class="ulink">${esc(h.headline)}</a>`).join(", ")}.</p>`
           : ""
@@ -872,18 +907,18 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
     : "";
   // The main YouTube channel's names (2026-12-16, main-channel.ts).
   const namesForm = shown.has("youtube")
-    ? `<form method="post" action="/op/admin/clips/main-names" class="ap-pace" id="main-names"><div class="ap-lh"><h3>Who the main YouTube channel takes</h3><span class="adm-k">Only clips where one of these people speaks or is named in the headline, scored ${MAIN_QUALITY_MIN} or more on quality alone (timing points do not count). Everything else goes to the second channel as before. One name a line, or commas between.</span></div><textarea name="names" rows="5" class="st-text" aria-label="Names the main YouTube channel takes">${esc((a.mainNames ?? MAIN_NAMES_DEFAULT).join(", "))}</textarea><button type="submit" class="btn sm primary">Save the names</button></form>`
+    ? `<form method="post" action="/op/admin/clips/main-names" class="ap-pace" id="main-names"><div class="ap-lh"><h3>Who the first YouTube channel takes</h3><span class="adm-k">Clips where one of these people speaks or is named in the headline, scored ${MAIN_QUALITY_MIN} or more on quality alone, and every video you make here. Everything else goes to the second channel. One name a line, or commas between.</span></div><textarea name="names" rows="5" class="st-text" aria-label="Names the first YouTube channel takes">${esc((a.mainNames ?? MAIN_NAMES_DEFAULT).join(", "))}</textarea><button type="submit" class="btn sm primary">Save the names</button></form>`
     : "";
   const how = `<ul class="ap-steps">
 <li><strong>Finding.</strong> Every half hour from 7 am to 11 pm: Question Period, the Senate and committees, the US Senate, the Federal Reserve, the UN, the European Commission, the Pentagon, NASA, CPAC, the Prime Minister, the White House and the news channels.</li>
 <li><strong>Choosing.</strong> Claude reads each recording, plans the cuts and scores each from 1 to 10 for how worth posting it is.</li>
 <li><strong>Cutting.</strong> Three cuts each half hour, the day's biggest first.</li>
-<li><strong>Posting.</strong> Each network has its own rhythm (the table above): the time between posts, its hours and the lowest score it takes. Nothing else decides when a clip goes out. At each half-hourly check, a network whose gap has passed since its last post (yours by hand included) takes the best clip waiting for it: today's leads first, then by score, today's news ahead at the same score. If nothing clears its score, the slot stays empty. A story gets two posts a day on a network, three while every outlet is on it, never two in a row, and a cut that repeats one already posted there is skipped. The main YouTube channel takes only the names listed under "Who the main YouTube channel takes"; the second channel takes what the main one does not. Each check reads every upload's views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day. A clip leaves the line a day after it was cut.</li>
+<li><strong>Posting.</strong> Each network has its own rhythm (the table above): the time between posts, its hours and the lowest score it takes. Nothing else decides when a clip goes out. At each half-hourly check, a network whose gap has passed since its last post (yours by hand included) takes the best clip waiting for it: today's leads first, then by score, today's news ahead at the same score. If nothing clears its score, the slot stays empty. A story gets two posts a day on a network, three while every outlet is on it, never two in a row, and a cut that repeats one already posted there is skipped. The first YouTube channel takes videos you made here, and clips of the people listed under "Who the first YouTube channel takes"; the second takes what the first one does not, and no video goes to both. Each check reads every upload's views back, and the editor sees which clips were watched when it scores new ones. Substack gets up to three Notes a day. A clip leaves the line a week after it was cut.</li>
 </ul>`;
   const perDay = live.reduce((n, o) => n + (o.pace?.perDay ?? 0), 0) + (a.x ? pace.x.perDay : 0);
   const sub = on
     ? `Posting to ${live.length + (a.x ? 1 : 0)} networks, each at its own rhythm, at most ${perDay} posts a day in all.`
-    : "Paused. Nothing goes out unless you post it or queue it.";
+    : `Paused. ${a.yt?.on ? "Nothing goes to the other networks" : "Nothing goes out"} unless you post it or queue it.`;
   // One card for the top of the page (2026-12-13, the author: "very busy at
   // the top of clips page"): the state, the checks and today's count in two
   // lines, what goes out next, and everything else folded.
@@ -1051,14 +1086,19 @@ export function todayCard(t: TodayWork, today: string): string {
 /** Where things stand, in one line over the list: who is posting, the last
  *  and next check, and today's cuts. */
 export function standLine(
-  a: Pick<ClipsAdminArgs, "autopilot" | "pipeline"> & { today?: TodayWork | null; day: string },
+  a: Pick<ClipsAdminArgs, "autopilot" | "pipeline" | "yt"> & {
+    today?: TodayWork | null;
+    day: string;
+  },
 ): string {
   const today = a.today ? todayParts(a.today, a.day) : null;
   return [
     on("social")
       ? a.autopilot
         ? '<a href="/admin/clips/posting" class="ulink">Autopilot is on.</a>'
-        : "You are posting by hand."
+        : a.yt?.on
+          ? '<a href="/admin/clips/posting" class="ulink">YouTube posts by itself.</a> The rest you post by hand.'
+          : "You are posting by hand."
       : "",
     a.pipeline ? a.pipeline.status : "",
     today ? `<b>Today:</b> ${esc(today.line)}` : "",
@@ -1089,6 +1129,7 @@ export function renderClipsPosting(a: ClipsAdminArgs): string {
   // A page of its own since 2026-12-26: it had stood around the list, which
   // is now for finding a clip and seeing where it went (clips-board.ts).
   const body = `${settingsBack()}${adminHead("Posting", "What goes out by itself, and what the clipper is doing.")}${note}
+${a.yt ? ytCard(a.yt, a) : ""}
 ${on("social") ? autopilotCard({ ...a, stats }) : stats}
 ${editsCard(a.edits)}
 <details class="adm-card cq-fold"><summary><h2>Behind the scenes</h2></summary>

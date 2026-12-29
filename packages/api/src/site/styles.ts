@@ -1065,7 +1065,7 @@ button.is-busy { opacity: 0.7; }
 .ap-h h2 { margin: 0; font-size: var(--t-md); font-weight: 650; letter-spacing: -0.01em; color: var(--ink); }
 .ap-h p { margin: 2px 0 0; font-size: var(--t-ui); color: var(--muted); }
 .ap-h form { margin: 0; }
-.ap-state { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.ap-state { display: flex; flex: 1 1 300px; align-items: flex-start; gap: 12px; min-width: 0; }
 .ap-dot { flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: var(--rule); outline: 4px solid var(--tint); }
 .ap.on .ap-dot { background: var(--green); outline-color: var(--green-bg); }
 .ap-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1px; background: var(--hair); border-top: 1px solid var(--hair); }
@@ -1121,6 +1121,9 @@ button.is-busy { opacity: 0.7; }
 .ap-count strong { color: var(--ink); font-weight: 650; }
 .ap-to { display: inline-flex; gap: 3px; }
 @media (max-width: 520px) { .ap-sched li { grid-template-columns: auto minmax(0, 1fr); align-items: start; } .ap-sched .ap-side { grid-column: 2; } }
+#youtube .ap-sched li { grid-template-columns: 98px minmax(0, 1fr) auto; }
+#youtube .ap-sched time { justify-self: start; }
+@media (max-width: 520px) { #youtube .ap-sched li { grid-template-columns: 98px minmax(0, 1fr); row-gap: 2px; } #youtube .ap-sched .ap-count { grid-column: 2; } }
 .net-ic { flex: none; display: block; }
 .ap-to .net-ic { border-radius: 5px; }
 .ap-nets { padding: 16px 22px 18px; border-top: 1px solid var(--hair); background: var(--paper); }

@@ -1439,6 +1439,23 @@ app.get("/admin/clips/youtube/callback", async (c) => {
 
 // Upload one clip to YouTube in the background. form=short|video, or chosen
 // by the clip (a vertical of three minutes or less is a Short).
+// YouTube posts by itself, both channels, whatever the other networks do
+// (clips/yt-plan.ts).
+app.post("/admin/clips/youtube/auto", async (c) => {
+  const on = String((await c.req.parseBody()).on ?? "") === "1";
+  await (await import("../../clips/yt-plan")).setYoutubeAuto(c.env, on);
+  return c.redirect(
+    toPosting(
+      "done",
+      on
+        ? "YouTube posts by itself now, the first at the next half hour."
+        : "YouTube is paused. Nothing goes up unless you post it.",
+      "youtube",
+    ),
+    303,
+  );
+});
+
 app.post("/admin/clips/youtube/send", async (c) => {
   const { id, body } = await idOf(c);
   if (!id) return c.redirect("/admin/clips?error=No%20clip.", 303);
@@ -1451,7 +1468,9 @@ app.post("/admin/clips/youtube/send", async (c) => {
   // A hand upload is never held by the channel's pace or day (2026-12-17,
   // the author: a button pressed by hand overrides autopilot's limits). It
   // still counts, so autopilot waits after it.
-  const site = await onSite(c.env, id);
+  // A Short version needs no page for YouTube.
+  const { shortVersions } = await import("../../clips/yt-plan");
+  const site = (await shortVersions(c.env)).has(id) ? { says: "" } : await onSite(c.env, id);
   const what = form === "short" ? "the vertical" : form === "video" ? "the horizontal" : "a clip";
   await enqueue(
     c.env,

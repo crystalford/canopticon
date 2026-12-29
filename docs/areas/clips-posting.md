@@ -9,6 +9,26 @@ Where clips go and how often: X, Buffer, TikTok, the YouTube channels and their 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **YouTube posts by itself again, both channels, one video to one channel**
+  (2026-12-29, the author: "I want to be posting constantly now from now on.
+  Basically all the videos we process should be posted to those channels in long
+  form and short form … the high bar being the primary channel, the lower bar
+  being the lower channel, and never posting duplicates to either of the channels.
+  However, we can post the short versions and the long versions";
+  `clips/yt-plan.ts`, `tests/yt-plan.test.ts`). A switch of its own
+  (`clips_youtube_auto`, the YouTube card on Settings, Posting; the probe is
+  `/v1/admin/clips/youtube/plan`), so the other networks stay by hand. `split`
+  works out both lines at once: the first channel takes what is made here
+  (compilations, his own videos) and clips of the listed names at quality 7 or
+  more, as before; the second takes the rest from its own bar. Two videos of the
+  same moment never both go up in the same form on either channel; the full one
+  and a Short of it may, on one channel. Clips over three minutes go up too, wide.
+  Share says so when a video is on the other channel.
+- **The brake is gone** (2026-12-29, the author, on Shorts with 0 views: "I left
+  it for days and I tried posting … ignore the fact that some get 0 views and
+  just kind of push through"). `yt-brake.ts` paused a channel after a run of
+  videos nobody was shown. That day the first channel's newest eight had 0 to 31
+  views and one clip on the second had 775 within two hours.
 - **Long videos can be sent from Share like any other** (2026-12-29, the author,
   with a screenshot of Share on "Before the US bombed Havana": "these new longer
   forms should be shareable to socials"; `site/pages/share-sheet.ts`, `postChips`
