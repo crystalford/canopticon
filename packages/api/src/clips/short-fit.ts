@@ -9,6 +9,19 @@
 // same day, the author: "remove the closing card from future clips also").
 
 export const SHORT_LIMIT_S = 180;
+/** The longest video each network takes through Buffer (2026-12-29; Buffer's
+ *  help pages: Reels to 15 minutes, TikTok to 10, Threads to 5). A Short's
+ *  three minutes for any not here. */
+export const BUFFER_MAX_S: Record<string, number> = {
+  tiktok: 600,
+  instagram: 900,
+  threads: 300,
+  facebook: 1200,
+  linkedin: 600,
+};
+/** Whether Buffer's channel for a network takes one this long. Pure. */
+export const bufferTakes = (net: string, seconds: number | null): boolean =>
+  (seconds ?? 0) <= (BUFFER_MAX_S[net] ?? SHORT_LIMIT_S);
 /** What is aimed at: the limit less a frame or two and the file's own rounding. */
 export const SHORT_TARGET_S = 179.3;
 /** The closing card on verticals made before 26 December 2026, whose length was

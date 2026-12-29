@@ -686,18 +686,46 @@ app.post("/admin/clips/substack", async (c) => {
   return c.redirect(back(r.ok ? "done" : "error", r.line, `c-${id}`), 303);
 });
 
+/** Posting a video that only he can see puts it on the site first (2026-12-29,
+ *  the author: "these new longer forms should be shareable to socials"): the
+ *  networks fetch it from its public address. Taken off again if nothing went. */
+async function onSite(env: Env, id: string): Promise<{ says: string; undo: () => Promise<void> }> {
+  const did = id
+    ? await run(
+        env.DB,
+        "UPDATE clip_moments SET public = 1 WHERE id = ? AND public = 0 AND clip_key IS NOT NULL",
+        [id],
+      )
+    : null;
+  const put = !!did?.meta?.changes;
+  return {
+    says: put ? " It is on the site too." : "",
+    undo: async () => {
+      if (put) await run(env.DB, "UPDATE clip_moments SET public = 0 WHERE id = ?", [id]);
+    },
+  };
+}
+
 app.post("/admin/clips/shorts-now", async (c) => {
   const { id, body } = await idOf(c);
   // ?to=youtube sends to that one network (2026-12-10).
   const to = c.req.query("to") ?? "";
+  const site = await onSite(c.env, id);
   const r = await sendShorts(c.env, id, "now", /^[a-z]{3,12}$/.test(to) ? { only: to } : {});
-  return c.redirect(after(body, id, r.ok ? "done" : "error", r.line), 303);
+  if (!r.ok) await site.undo();
+  return c.redirect(
+    after(body, id, r.ok ? "done" : "error", r.line + (r.ok ? site.says : "")),
+    303,
+  );
 });
 
 app.post("/admin/clips/post", async (c) => {
   const { id, body } = await idOf(c);
   const text = String(body.text ?? "").trim();
+  const site = await onSite(c.env, id);
   const r = await postToX(c.env, id, text || undefined);
+  if (!r.ok) await site.undo();
+  else r.line += site.says;
   return c.redirect(after(body, id, r.ok ? "done" : "error", r.line), 303);
 });
 
@@ -705,7 +733,10 @@ app.post("/admin/clips/queue", async (c) => {
   const { id, body } = await idOf(c);
   const text = String(body.text ?? "").trim();
   if (id && text) await run(c.env.DB, "UPDATE clip_moments SET post = ? WHERE id = ?", [text, id]);
+  const site = await onSite(c.env, id);
   const r = await queueForX(c.env, [id]);
+  if (!r.ok) await site.undo();
+  else r.line += site.says;
   return c.redirect(after(body, id, r.ok ? "done" : "error", r.line), 303);
 });
 
@@ -1420,6 +1451,7 @@ app.post("/admin/clips/youtube/send", async (c) => {
   // A hand upload is never held by the channel's pace or day (2026-12-17,
   // the author: a button pressed by hand overrides autopilot's limits). It
   // still counts, so autopilot waits after it.
+  const site = await onSite(c.env, id);
   const what = form === "short" ? "the vertical" : form === "video" ? "the horizontal" : "a clip";
   await enqueue(
     c.env,
@@ -1441,7 +1473,7 @@ app.post("/admin/clips/youtube/send", async (c) => {
       : channel === 2
         ? `Uploading ${what} to the second YouTube channel in the background.`
         : `Uploading ${what} to YouTube in the background.`;
-  return c.redirect(after(body, id, "done", msg), 303);
+  return c.redirect(after(body, id, "done", msg + site.says), 303);
 });
 
 // The home downloader (2026-12-11): make its key, then Settings shows the
@@ -1540,11 +1572,12 @@ app.post("/admin/clips/social/send", async (c) => {
   const s = await import("../../clips/social");
   const net = String(body.net ?? "");
   if (!id || !s.isNetwork(net)) return c.redirect("/admin/clips?error=No%20such%20network.", 303);
+  const site = await onSite(c.env, id);
   await enqueue(c.env, "social", `${id}:${net}`, `Posting a clip to ${s.networkInfo(net).name}`, {
     page: `/admin/clips/${id}`,
   });
   return c.redirect(
-    after(body, id, "done", `Posting to ${s.networkInfo(net).name} in the background.`),
+    after(body, id, "done", `Posting to ${s.networkInfo(net).name} in the background.${site.says}`),
     303,
   );
 });

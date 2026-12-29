@@ -364,11 +364,29 @@ describe("Share", () => {
     expect(sheet(row({ vertical_key: null }))).toContain("Make the vertical");
   });
 
-  it("puts one off the site on it first, and can still hand it over", () => {
+  it("offers one off the site everywhere, and says posting puts it on", () => {
     const html = sheet(row({ public: 0 }));
     expect(html).toContain('formaction="/op/admin/clips/show"');
     expect(html).toContain("Share or save the video");
-    expect(html).not.toContain("TikTok");
+    expect(html).toContain("Posting it anywhere puts it on the site too");
+    expect(html).toContain('formaction="/op/admin/clips/shorts-now?to=tiktok"');
+  });
+
+  it("treats a four-minute film as a long video, each place by its own limit", () => {
+    const film = row({ public: 0, clip_end: 243, vertical_s: 243 });
+    const a = args({
+      networks: { instagram: "me", threads: "me", facebook: "me", bluesky: "me" },
+    } as never);
+    const html = shareSheet(film, a, { back });
+    expect(html).not.toContain("past three minutes");
+    for (const n of ["instagram", "threads", "facebook", "bluesky"])
+      expect(html).toContain(`name="net" value="${n}"`);
+    expect(html).toContain("youtube/send?form=video");
+    expect(html).toContain("shorts-now?to=tiktok");
+    // Six minutes is more than Threads takes; the others still do.
+    const six = shareSheet(row({ clip_end: 360, vertical_s: 360 }), a, { back });
+    expect(six).toContain("Takes 5 minutes at most.");
+    expect(six).toContain('name="net" value="instagram"');
   });
 
   it("hands the video over while Buffer rests", () => {

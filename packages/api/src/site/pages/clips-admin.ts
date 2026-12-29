@@ -52,7 +52,7 @@ import {
   slotWords,
 } from "../../clips/queue";
 import { type KeptRecord, RECORD_CENTS } from "../../clips/record";
-import { fitsShort } from "../../clips/short-fit";
+import { bufferTakes, fitsShort } from "../../clips/short-fit";
 import { NETWORKS, type Network, fileFor, openNetworks } from "../../clips/social";
 import { CLIP_SOURCES, type SourceKey, keyOfRecording } from "../../clips/source-registry";
 import { wantsShort } from "../../clips/youtube";
@@ -393,8 +393,11 @@ export type Shape = "vertical" | "horizontal";
 export function postChips(
   r: ClipRow,
   a: Omit<ClipsAdminArgs, "m">,
+  /** The Share sheet offers one that is off the site too: posting it puts it on. */
+  offSite = false,
 ): { chips: Chip[]; vertical: boolean } {
   const len = length(r);
+  const ready = !!r.public || (offSite && !!r.clip_key);
   const sentAll = bufferOf(r).filter((b) => b.service !== "failed") as Array<{
     service: string;
     id?: string;
@@ -406,8 +409,9 @@ export function postChips(
   const sentOf = (n: string) => sentAll.find((b) => b.service === n);
   const viaBuffer = new Set((a.outlets ?? []).filter((o) => o.via === "Buffer").map((o) => o.id));
   const direct = a.networks ?? {};
-  const open = new Set(r.public ? openNetworks(r, direct) : []);
+  const open = new Set(ready ? openNetworks(r, direct) : []);
   const long = !fitsShort(r);
+  const resting = a.outlets?.find((o) => o.resting)?.resting;
   const chips: Chip[] = [];
   let needsVertical = false;
   const add = (c: Chip) => chips.push(c);
@@ -431,7 +435,16 @@ export function postChips(
       state: "queued",
       title: "Queued for X",
     });
-  else if (a.x && r.public && (len === null || len <= X_MAX_S))
+  else if (a.x && ready && (len === null || len <= X_MAX_S) && a.x === X_VIA_BUFFER && resting)
+    add({
+      id: "x",
+      shape: "horizontal",
+      label: "Share to X",
+      state: "hand",
+      title: `Buffer takes no posts until ${dayWords(ottawaDay(new Date(resting)))}: gives you the horizontal video and copies the caption`,
+      href: `/clips/${r.id}.mp4`,
+    });
+  else if (a.x && ready && (len === null || len <= X_MAX_S))
     add({
       id: "x",
       shape: "horizontal",
@@ -452,12 +465,12 @@ export function postChips(
         state: was.queued ? "queued" : "sent",
         title: was.queued ? `In Buffer's schedule for ${name(n)}` : `Sent to ${name(n)}`,
       });
-    if (!viaBuffer.has(n) || !r.public) return;
+    if (!viaBuffer.has(n) || !ready) return;
     if (!r.vertical_key) {
       needsVertical = true;
       return;
     }
-    if (long && n !== "tiktok") return;
+    if (long && !bufferTakes(n, len)) return;
     const rest = a.outlets?.find((o) => o.id === n)?.resting;
     if (rest)
       return add({
@@ -491,7 +504,7 @@ export function postChips(
         title: `On ${channel ?? "YouTube"}${r.yt_views != null ? `, ${r.yt_views.toLocaleString("en-CA")} views on YouTube` : ""}`,
         ...(was.id ? { href: `https://youtu.be/${was.id}` } : {}),
       });
-    if (!channel || !r.public) return;
+    if (!channel || !ready) return;
     // Both versions, each saying what it is (2026-12-26): the vertical is a
     // Short up to three minutes, made first when missing, and an ordinary
     // upload past that. The horizontal is always an ordinary video.
