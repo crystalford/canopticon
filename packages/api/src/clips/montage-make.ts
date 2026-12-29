@@ -1057,6 +1057,18 @@ async function through<T>(xs: T[], until: number, work: (x: T) => Promise<void>)
   return !left.length;
 }
 
+/** The longest one turn may take to draw: the usual is under half a minute. */
+const SHOT_MS = 3 * 60_000;
+class TooSlow extends Error {}
+/** The answer, or an error once it has been waited for this long. */
+export async function soon<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, no) => {
+    t = setTimeout(() => no(new TooSlow(`${what} in ${Math.round(ms / 60_000)} minutes.`)), ms);
+  });
+  return Promise.race([p, late]).finally(() => clearTimeout(t));
+}
+
 /** A long film into R2 in parts, so it is never held whole. */
 export async function streamToR2(env: Env, key: string, res: Response): Promise<number> {
   const PART = 16 * 1024 * 1024;
@@ -1186,20 +1198,20 @@ export async function drawTurns(
       const k = known.get(src);
       return laid.plan.film && k ? { credit: outletOf(k.source) } : {};
     };
-    const res = await video(
-      env,
-      "/clip/montage/shot",
-      {
-        ...x.req,
-        url: media(x.s),
-        ...credit(x.s.src),
-        // A picture whose recording has gone is left out: the voice has its own.
-        over: (x.req.over ?? []).flatMap(({ src, ...o }) =>
-          open.has(src) ? [{ ...o, url: open.get(src), ...credit(src) }] : [],
-        ),
-      },
-      f,
-    );
+    const ask = () =>
+      soon(video(env, "/clip/montage/shot", body, f), SHOT_MS, `Turn ${x.i + 1} was not drawn`);
+    const body = {
+      ...x.req,
+      url: media(x.s),
+      ...credit(x.s.src),
+      // A picture whose recording has gone is left out: the voice has its own.
+      over: (x.req.over ?? []).flatMap(({ src, ...o }) =>
+        open.has(src) ? [{ ...o, url: open.get(src), ...credit(src) }] : [],
+      ),
+    };
+    // One that never answers is asked for again: it had held a film for twenty
+    // minutes and then failed it (2026-12-29).
+    const res = await ask().catch((e) => (e instanceof TooSlow ? ask() : Promise.reject(e)));
     if (!res.ok)
       throw new Error(
         `Turn ${x.i + 1} could not be drawn (${res.status}: ${(await res.text()).slice(0, 160)}).`,

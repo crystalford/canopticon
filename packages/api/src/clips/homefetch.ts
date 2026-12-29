@@ -15,6 +15,15 @@
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
+import {
+  ASKED_TO_STOP,
+  ON_YOUTUBE,
+  type PaceRow,
+  noteAsked,
+  paceSays,
+  restFromYouTube,
+  resting,
+} from "./home-pace";
 
 /** The agent's version: a newer one is fetched and restarted by the agent. */
 // 2 (2026-12-11): fetches Deno, which yt-dlp now needs for YouTube, and
@@ -30,6 +39,9 @@ export const PART_BYTES = 20 * 1024 * 1024;
 export const CLAIM_TIMEOUT_MIN = 90;
 /** A job failing this many times is given up. */
 export const MAX_TRIES = 3;
+/** How long before one that failed is tried again: others go first (2026-12-29:
+ *  three tries a minute apart gave up eighteen videos in one bad hour). */
+export const AGAIN_MS = [2 * 60_000, 20 * 60_000];
 
 /** What a job asks of the downloader: a whole video (null), a Kick
  *  channel's list of past streams ('list', sent back as JSON), a stream's
@@ -140,10 +152,16 @@ export async function claimNext(env: Env, version: string): Promise<FetchJob | n
      WHERE status = 'claimed' AND claimed_at < datetime('now', ?)`,
     [MAX_TRIES, `-${CLAIM_TIMEOUT_MIN} minutes`],
   );
+  // YouTube at the pace it has shown it will take (home-pace.ts); the rest go on.
+  const now = Date.now();
+  const rest = await resting(env, now);
   const next = await one<FetchJob>(
     env.DB,
     // A list or a stretch is small and something waits on it: first.
-    "SELECT * FROM fetch_jobs WHERE status = 'queued' AND (not_before IS NULL OR not_before <= datetime('now')) ORDER BY CASE mode WHEN 'list' THEN 0 WHEN 'section' THEN 1 ELSE 2 END, created_at LIMIT 1",
+    `SELECT * FROM fetch_jobs WHERE status = 'queued' AND (not_before IS NULL OR not_before <= datetime('now'))
+       AND COALESCE(again_at, 0) <= ? AND (? = 0 OR NOT ${ON_YOUTUBE})
+     ORDER BY CASE mode WHEN 'list' THEN 0 WHEN 'section' THEN 1 ELSE 2 END, created_at LIMIT 1`,
+    [now, rest ? 1 : 0],
   );
   if (!next) return null;
   await run(
@@ -151,6 +169,7 @@ export async function claimNext(env: Env, version: string): Promise<FetchJob | n
     "UPDATE fetch_jobs SET status = 'claimed', claimed_at = CURRENT_TIMESTAMP, upload_id = NULL, parts = NULL WHERE id = ? AND status = 'queued'",
     [next.id],
   );
+  if (/youtube\.com\/|youtu\.be\//.test(next.url)) await noteAsked(env, now);
   return next;
 }
 
@@ -271,11 +290,27 @@ export async function failFetch(env: Env, id: string, error: string): Promise<vo
     );
     return;
   }
+  // YouTube asking the computer to slow down is no fault of the video: it waits
+  // its turn and loses none of its tries.
+  if (ASKED_TO_STOP.test(error)) {
+    await run(
+      env.DB,
+      "UPDATE fetch_jobs SET status = 'queued', claimed_at = NULL, error = ?, again_at = ? WHERE id = ?",
+      [error.slice(0, 400), await restFromYouTube(env), id],
+    );
+    return;
+  }
+  const j = await one<{ tries: number }>(env.DB, "SELECT tries FROM fetch_jobs WHERE id = ?", [id]);
   await run(
     env.DB,
-    `UPDATE fetch_jobs SET tries = tries + 1, error = ?, claimed_at = NULL,
+    `UPDATE fetch_jobs SET tries = tries + 1, error = ?, claimed_at = NULL, again_at = ?,
        status = CASE WHEN tries + 1 >= ? THEN 'failed' ELSE 'queued' END WHERE id = ?`,
-    [error.slice(0, 400), MAX_TRIES, id],
+    [
+      error.slice(0, 400),
+      Date.now() + (AGAIN_MS[Math.min(AGAIN_MS.length - 1, j?.tries ?? 0)] as number),
+      MAX_TRIES,
+      id,
+    ],
   );
 }
 
@@ -290,13 +325,15 @@ export interface AgentStatus {
   done: number;
   failed: number;
   recent: Array<Pick<FetchJob, "source_id" | "url" | "status" | "error" | "created_at">>;
+  /** How fast it asks YouTube, and why it is waiting (home-pace.ts). */
+  pace?: { pace: string; waiting: string | null };
 }
 
 /** What the Settings page says about the downloader. */
 export async function agentStatus(env: Env): Promise<AgentStatus> {
-  const a = await one<{ seen_at: string | null; version: string | null }>(
+  const a = await one<{ seen_at: string | null; version: string | null } & PaceRow>(
     env.DB,
-    "SELECT seen_at, version FROM fetch_agents WHERE id = 'home'",
+    "SELECT seen_at, version, pause_until, asked, told FROM fetch_agents WHERE id = 'home'",
   ).catch(() => null);
   const counts = await all<{ status: string; n: number }>(
     env.DB,
@@ -314,6 +351,7 @@ export async function agentStatus(env: Env): Promise<AgentStatus> {
     done: n("done"),
     failed: n("failed"),
     recent,
+    pace: paceSays(a),
   };
 }
 
