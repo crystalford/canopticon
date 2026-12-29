@@ -31,7 +31,8 @@ already, so carry the working code over rather than inventing it again.
   track (Aldershot).
 - **Pauses.** Hold on a face after a line, and stop everything dead before the one
   that matters (Aldershot).
-- **Shorts from the long one.** Three to five, each with its own opening.
+- **More Shorts from the long one.** One of about 2:30 is made now (29 December).
+  Next, two or three more, each with its own opening.
 
 ## 3. Showing the evidence
 
@@ -54,6 +55,12 @@ already, so carry the working code over rather than inventing it again.
 
 ## 5. Him in it
 
+- **It starts from what he says, not from a script written for him** (29 December,
+  the author: "when I load it up, it doesn't say what I want to say, so it's
+  always kind of like a whole project … tailor the script. It takes a long time").
+  He watches the clips and talks. The words are kept as he said them, the slips and
+  dead air come out, and the clips go in around them. Claude checks facts and
+  suggests; it does not put words in his mouth.
 - **His voice over a film like the Cuba one**, and him on camera in the same look.
   Recording and the pause style work now; neither has been tried with the film look.
 - **An editor's pass.** Claude goes over a finished cut, makes up to eight changes
@@ -64,3 +71,5 @@ already, so carry the working code over rather than inventing it again.
 - 28 December 2026: film look, countdown, music that builds to one moment, each new
   voice heard before it is seen, pictures over a voice, checks on pace.
 - 28 December 2026: music set by what a phone can play.
+- 29 December 2026: a Short version of every compilation, and YouTube posting by
+  itself on both channels.
