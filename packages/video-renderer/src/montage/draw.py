@@ -272,7 +272,9 @@ def render(k, src):
         fr = pic
     if line and not FILM:
         date_line(fr, line["from"] + (line["to"] - line["from"]) * ease(k / 14))
-    if card:
+    if card and FILM:
+        film_card(fr, k)
+    elif card:
         o = ease((k - 2) / 8) * (1 - ease((k - N + 5) / 5) if N - k < 5 else 1)
         cy = PY + 330 if TALL else 400
         if card.get("black"):
@@ -347,6 +349,23 @@ def render(k, src):
         y = PY + PH + 34 if TALL else 888
         put(fr, text([(cap["text"], SEMI, 56 if TALL else 52, W / 2, y, "c", 960 if TALL else 1500, WHITE)]))
     return fr
+
+
+def film_card(fr, k):
+    """A film's card: on the same left edge as the names and the date, low in
+    the frame, in the names' own weight. It comes and goes slowly."""
+    o = ease((k - 3) / 16) * (1 - ease((k - N + 12) / 12) if N - k < 12 else 1)
+    if not card.get("black"):
+        fr[PY : PY + PH] = cv2.convertScaleAbs(fr[PY : PY + PH], alpha=1 - 0.5 * o)
+    big, small, wide = (76, 40, 900) if TALL else (84, 38, 1240)
+    said = card.get("small") or ""
+    rows = len(wrap(card["big"], font(SEMI, big), wide))
+    under = len(wrap(said, font(MED, small), wide)) if said else 0
+    y = PY + PH - 96 - int(big * 1.2) * rows - (int(small * 1.2) * under + 22 if said else 0)
+    items = [(card["big"], SEMI, big, 70, y, "l", wide, WHITE)]
+    if said:
+        items.append((said, MED, small, 72, y + int(big * 1.2) * rows + 22, "l", wide, GREY))
+    put(fr, text(items), o)
 
 
 def film_words(fr, t, k):

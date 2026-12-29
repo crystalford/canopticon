@@ -5,6 +5,8 @@
 //
 //   POST /montage/look  what a stretch looks like: where the camera changes,
 //                       and a still from each camera's stretch
+//   POST /montage/ends  the sound around a stretch, where it falls quiet, and
+//                       every change of camera, all on one clock
 //   POST /montage/shot  one shot, drawn (montage/draw.py)
 //   POST /montage/join  the shots joined, voices levelled, music under them
 //                       (montage/sound.py)
@@ -389,6 +391,107 @@ export async function lookAt(
     return { ok: true, seconds, cuts, stills };
   } catch (e) {
     return { ok: false, error: (e as Error).message };
+  }
+}
+
+// ---------------------------------------------------- where a turn ends
+// A turn that ends a word early, or shows somebody else for half a second, is
+// the plainest mistake an edit can make (2026-12-29, the author on the Cuba
+// film: "it cuts off before she says the most important part"). So the sound
+// is measured, a little before the turn to a little after it.
+
+/** This much is read before a turn and after it. */
+export const ROOM_S: [number, number] = [2, 4];
+const RATE = 16_000;
+
+/** Where it falls quiet between words, in seconds: under a fifth of how loud
+ *  the talking is, for a sixth of a second or more. Pure. */
+export function pausesIn(x: Float32Array, rate = RATE): Array<[number, number]> {
+  const step = Math.round(rate / 50);
+  const e: number[] = [];
+  for (let i = 0; i + step <= x.length; i += step) {
+    let sum = 0;
+    for (let k = i; k < i + step; k++) sum += (x[k] as number) ** 2;
+    e.push(Math.sqrt(sum / step));
+  }
+  if (!e.length) return [];
+  const by = [...e].sort((a, b) => a - b);
+  const loud = by[Math.floor(by.length * 0.9)] as number;
+  const floor = by[Math.floor(by.length * 0.05)] as number;
+  const line = Math.max(loud * 0.2, Math.min(floor * 1.6, loud * 0.35));
+  const out: Array<[number, number]> = [];
+  let from = -1;
+  for (let i = 0; i <= e.length; i++) {
+    const quiet = i < e.length && (e[i] as number) < line;
+    if (quiet && from < 0) from = i;
+    if (!quiet && from >= 0) {
+      if (i - from >= 8) out.push([from / 50, i / 50]);
+      from = -1;
+    }
+  }
+  return out;
+}
+
+/** Every change of camera, those by the ends too. Pure. */
+export function allCuts(stderr: string): number[] {
+  const out: number[] = [];
+  for (const m of stderr.matchAll(/pts_time:\s*([\d.]+)/g)) {
+    const t = Math.round(Number(m[1]) * 1000) / 1000;
+    if (t > 0.05 && t - (out[out.length - 1] ?? -1) > 0.1) out.push(t);
+  }
+  return out;
+}
+
+export async function endsOf(b: unknown): Promise<
+  | {
+      ok: true;
+      /** The second of the recording the sound starts at; the rest is from there. */
+      at: number;
+      seconds: number;
+      cuts: number[];
+      pauses: Array<[number, number]>;
+      mp3: string;
+    }
+  | { ok: false; error: string; bad?: boolean }
+> {
+  const v = validShot(b);
+  if (typeof v === "string") return { ok: false, error: v, bad: true };
+  const at = Math.max(0, Math.round((v.from - ROOM_S[0]) * 1000) / 1000);
+  const to = v.to + ROOM_S[1];
+  const dir = await mkdtemp(join(tmpdir(), "ends-"));
+  try {
+    // Cut the same way a shot is, so a second here is a second there.
+    const seg = await segment(v.url, at, to);
+    const raw = join(dir, "sound.raw");
+    const mp3 = join(dir, "sound.mp3");
+    const err = await run("ffmpeg", [
+      ...["-hide_banner", "-loglevel", "error", "-y", "-i", seg],
+      ...["-map", "0:a:0", "-ac", "1", "-ar", String(RATE), "-f", "f32le", raw],
+      ...["-map", "0:a:0", "-ac", "1", "-ar", String(RATE), "-b:a", "64k", mp3],
+    ]);
+    if (err) throw new Error(err);
+    const bytes = await readFile(raw);
+    const x = new Float32Array(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + (bytes.length & ~3)),
+    );
+    const cuts = allCuts(
+      await runStderr("ffmpeg", [
+        ...["-hide_banner", "-nostats", "-i", seg, "-an"],
+        ...["-vf", "scale=320:-2,select='gt(scene,0.3)',showinfo", "-f", "null", "-"],
+      ]),
+    );
+    return {
+      ok: true,
+      at,
+      seconds: x.length / RATE,
+      cuts,
+      pauses: pausesIn(x),
+      mp3: (await readFile(mp3)).toString("base64"),
+    };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message.slice(-300) };
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 }
 

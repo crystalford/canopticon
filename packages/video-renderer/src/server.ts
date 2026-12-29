@@ -35,6 +35,7 @@ import { fitVideo, validFit } from "./clip/fit.js";
 import {
   type Made,
   drawShot,
+  endsOf,
   joinShots,
   lookAt,
   montageReady,
@@ -232,6 +233,12 @@ app.post("/fit", async (req, reply) => {
 // (clip/montage.ts). The films are sent from disk, never held whole.
 app.post("/montage/look", async (req, reply) => {
   const r = await lookAt(req.body);
+  if (!r.ok) reply.code(r.bad ? 400 : 500);
+  return r;
+});
+
+app.post("/montage/ends", async (req, reply) => {
+  const r = await endsOf(req.body);
   if (!r.ok) reply.code(r.bad ? 400 : 500);
   return r;
 });

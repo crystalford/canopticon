@@ -17,6 +17,7 @@ import { SITE } from "./commentary";
 import { type ClipRow, clipById } from "./data";
 import { playable } from "./fed";
 import type { MontageSource } from "./montage";
+import { SLIVER_S, mend } from "./turn-ends";
 import { newId, sourceName, video, whisperWords } from "./watch";
 
 type Fetch = typeof fetch;
@@ -90,6 +91,23 @@ export interface Shot {
   /** The words were timed against the sound, and the speaker was found. */
   heard?: boolean;
   seen?: boolean;
+  /** Its ends were moved by hand, so its words no longer say where they are. */
+  trim?: boolean;
+  // Found out by turn-ends.ts, not given:
+  /** Its ends were checked against the sound and the picture. */
+  ended?: boolean;
+  /** Seconds of steady picture just before it and just after it. */
+  before?: number;
+  after?: number;
+  /** The recording changes camera this far in, too near an end to be a shot. */
+  cutIn?: number;
+  cutOut?: number;
+  /** Not all its words were found in the sound. */
+  lost?: boolean;
+  /** The last words of it, as a machine hears them. */
+  tail?: string[];
+  /** Stretches where nobody is near enough to the camera to be talking. */
+  away?: Array<[number, number]>;
 }
 export interface MontagePlan {
   title: string;
@@ -226,7 +244,38 @@ export function cleanShot(raw: Record<string, unknown>): Shot | string {
     ...(alone !== undefined ? { alone: r3(alone) } : {}),
     ...(raw.heard === true ? { heard: true } : {}),
     ...(typeof raw.seen === "boolean" ? { seen: raw.seen } : {}),
+    ...(raw.trim === true ? { trim: true } : {}),
+    ...(raw.ended === true ? learntOf(raw, len) : {}),
   };
+}
+
+/** What was found out about a turn before, kept while it stays as it was. */
+function learntOf(raw: Record<string, unknown>, len: number): Partial<Shot> {
+  const n = (k: string, hi: number) => {
+    const v = num(raw[k], 0, hi);
+    return v === undefined ? {} : { [k]: r3(v) };
+  };
+  const tail = (Array.isArray(raw.tail) ? raw.tail : []).slice(0, 2).map((x) => words(x, 40));
+  const away = (Array.isArray(raw.away) ? raw.away : []).slice(0, 12).flatMap((x) => {
+    const a = num(Array.isArray(x) ? x[0] : null, 0, len);
+    const b = num(Array.isArray(x) ? x[1] : null, 0, len);
+    return a !== undefined && b !== undefined && b > a ? [[a, b] as [number, number]] : [];
+  });
+  return {
+    ended: true,
+    ...n("before", 10),
+    ...n("after", 10),
+    ...n("cutIn", len),
+    ...n("cutOut", len),
+    ...(raw.lost === true ? { lost: true } : {}),
+    ...(tail.length ? { tail } : {}),
+    ...(away.length ? { away } : {}),
+  };
+}
+const LEARNT = ["ended", "before", "after", "cutIn", "cutOut", "lost", "tail"] as const;
+/** Forget it: the turn has changed. */
+export function unlearnt(s: Shot, ...more: Array<"away" | "trim">): void {
+  for (const k of [...LEARNT, ...more]) delete s[k];
 }
 
 // ------------------------------------------------------------------ dates
@@ -325,6 +374,78 @@ export function leadIn(plan: MontagePlan, i: number, starts: ReadonlySet<number>
   return (s.over?.[0]?.t ?? 9) < LEAD_S ? null : leavingOf(b);
 }
 
+/** Pictures over a voice with no scrap of the voice's own left between them, or
+ *  before or after them: half a second of a face looks like a mistake. Pure. */
+export function snug(over: Over[], len: number): Over[] {
+  const out = over.map((o) => ({ ...o }));
+  out.forEach((o, i) => {
+    if (!i && o.t > 0 && o.t < SCRAP_S && o.from >= o.t) {
+      o.from = r3(o.from - o.t);
+      o.s = r3(o.s + o.t);
+      o.t = 0;
+    }
+    const to = out[i + 1]?.t ?? len;
+    const gap = to - (o.t + o.s);
+    if (gap > 0.001 && gap < SCRAP_S) o.s = r3(to - o.t);
+  });
+  return out;
+}
+const SCRAP_S = 0.7;
+
+/** What covers a change of camera too near a turn's end: at its start the
+ *  picture before it stays until then, at its end the next one comes early.
+ *  Where there is none to borrow, its own is used. `own` is the frame its own
+ *  picture is in. Pure. */
+export function covers(
+  plan: Pick<MontagePlan, "shots">,
+  i: number,
+  starts: ReadonlySet<number>,
+): { head?: Over; foot?: Over; borrowed?: boolean } {
+  const s = plan.shots[i];
+  if (!s || s.kind === "card") return {};
+  const len = s.to - s.from;
+  const frameAt = (t: number): Frame => {
+    const { t: _t, ...r } = [...(s.reframes ?? [])].reverse().find((x) => x.t <= t + 0.02) ?? {
+      t: 0,
+    };
+    return { y: NO_BANNER, ...s.frame, ...r };
+  };
+  const out: { head?: Over; foot?: Over; borrowed?: boolean } = {};
+  const first = s.over?.[0];
+  if (s.cutIn && !(first && first.t < 0.05 && first.s >= s.cutIn - 0.05)) {
+    const b = plan.shots[i - 1];
+    const steady = b?.over?.length ? 0 : (b?.after ?? 0);
+    out.head =
+      b && b.kind === "said" && !b.scene && !starts.has(i) && steady >= s.cutIn
+        ? { ...leavingOf(b), s: s.cutIn }
+        : { t: 0, s: s.cutIn, src: s.src, from: r3(s.from + s.cutIn), frame: frameAt(s.cutIn) };
+  }
+  const last = s.over?.at(-1);
+  if (s.cutOut && !(last && last.t <= s.cutOut + 0.05 && last.t + last.s > len - 0.1)) {
+    const gap = r3(len - s.cutOut);
+    const n = plan.shots[i + 1];
+    if (n && n.kind === "said" && !n.scene && !starts.has(i + 1) && (n.before ?? 0) >= gap) {
+      out.foot = {
+        t: s.cutOut,
+        s: gap,
+        src: n.src,
+        from: r3(n.from - gap),
+        frame: { y: NO_BANNER, ...n.frame, ...n.reframes?.[0] },
+      };
+      out.borrowed = true;
+    } else
+      out.foot = {
+        t: s.cutOut,
+        s: gap,
+        src: s.src,
+        from: r3(Math.max(s.from, s.from + s.cutOut - 0.07)),
+        frame: frameAt(s.cutOut - 0.1),
+        hold: true,
+      };
+  }
+  return out;
+}
+
 /** Every shot as the renderer takes it, for one layout. `starts` are the shots
  *  that begin a run of them, after something else in the video; `end` is
  *  whether the video ends on the last one, whose picture then stays and fades.
@@ -351,10 +472,17 @@ export function requestsOf(
     const before = now;
     const last = s.figure?.[s.figure.length - 1];
     if (last) now = { value: last.value, label: last.label };
-    const lead = leadIn(plan, i, starts);
+    const mine = covers(plan, i, starts);
+    // The next one's picture is up already when it was borrowed.
+    const lead =
+      mine.head ?? (i && covers(plan, i - 1, starts).borrowed ? null : leadIn(plan, i, starts));
     const over = [
       ...(lead ? [lead] : []),
-      ...(s.over ?? []).map((o) => ({ ...o, frame: { y: NO_BANNER, ...o.frame } })),
+      ...snug(s.over ?? [], s.to - s.from).map((o) => ({
+        ...o,
+        frame: { y: NO_BANNER, ...o.frame },
+      })),
+      ...(mine.foot ? [mine.foot] : []),
     ];
     const count = plan.film ? countOf(plan.zero, s.day) : "";
     const had = i ? countOf(plan.zero, plan.shots[i - 1]?.day ?? "") : "";
@@ -389,7 +517,7 @@ export function requestsOf(
         s.kind === "card"
           ? []
           : lead
-            ? s.who.map((w) => ({ ...w, t: Math.max(w.t, LEAD_S) }))
+            ? s.who.map((w) => ({ ...w, t: Math.max(w.t, Math.min(lead.s, LEAD_S)) }))
             : s.who,
       ...(s.card ? { card: s.card } : {}),
       ...(plan.accent || plan.film
@@ -412,10 +540,12 @@ export const secondsOf = (plan: Pick<MontagePlan, "shots">) =>
  *  every shot is drawn again. */
 const DRAWN = 1;
 const FILM_DRAWN = 2;
+/** A film's cards were laid out again (2026-12-29). */
+const CARD_DRAWN = 3;
 
 async function nameOf(src: string, req: ShotRequest): Promise<string> {
   const bytes = new TextEncoder().encode(
-    JSON.stringify([req.look?.film ? FILM_DRAWN : DRAWN, src, req]),
+    JSON.stringify([req.look?.film ? (req.card ? CARD_DRAWN : FILM_DRAWN) : DRAWN, src, req]),
   );
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -454,9 +584,38 @@ export function checksOn(plan: MontagePlan): Check[] {
     if (s.kind === "card") {
       if (!s.card?.big) out.push({ shot: s.id, line: "This card has nothing on it." });
       if (len < 2.4) out.push({ shot: s.id, line: "Too short to read." });
+      if (plan.film && /\?\s*$/.test(s.card?.big ?? ""))
+        out.push({
+          shot: s.id,
+          line: "A question on a card. Say what this is, or let the first person who speaks open it.",
+        });
       return;
     }
     if (s.scene) return;
+    if (s.lost)
+      out.push({
+        shot: s.id,
+        line: "Its words were not all found in the sound. Listen to how it ends.",
+      });
+    const bare = (s.away ?? []).find(([a, b]) => {
+      const held = (s.over ?? []).reduce(
+        (n, o) => n + Math.max(0, Math.min(b, o.t + o.s) - Math.max(a, o.t)),
+        0,
+      );
+      return b - a - held > 2.5;
+    });
+    if (bare)
+      out.push({
+        shot: s.id,
+        line: `Whoever is talking is not in the picture for ${Math.round(bare[1] - bare[0])} seconds. Put footage over it, or use another line.`,
+      });
+    if (s.cutOut && covers(plan, i, new Set([0])).foot?.hold)
+      out.push({
+        shot: s.id,
+        line: "The picture changes just before they finish. Put footage over the end.",
+      });
+    if ((s.over ?? []).some((o) => o.s < SLIVER_S && o.t + o.s < len - 0.1))
+      out.push({ shot: s.id, line: "A picture over this voice is too short to be seen." });
     if (len > 10 && s.who.length < 2 && !s.over?.length)
       out.push({
         shot: s.id,
@@ -523,7 +682,7 @@ export function paceOf(plan: Pick<MontagePlan, "shots">): Check[] {
 
 // --------------------------------------------------- finding the words
 
-const toks = (s: string) =>
+export const toks = (s: string) =>
   s
     .toLowerCase()
     .replace(/[’']/g, "")
@@ -720,6 +879,14 @@ export function frameFrom(boxes: Box[], w: number, h: number): Frame {
   };
 }
 
+/** Somebody near enough to the camera to be the one talking: in the wide view
+ *  of a room there is nobody. Pure. */
+export const nearEnough = (boxes: Box[], h: number): boolean =>
+  boxes.some(
+    (b) =>
+      b.label === "person" && (b.score ?? 0) >= 0.7 && b.box && (b.box.ymax - b.box.ymin) / h > 0.3,
+  );
+
 interface Looked {
   ok: boolean;
   seconds: number;
@@ -739,13 +906,14 @@ async function see(env: Env, id: string, s: Shot, media: string, f: Fetch): Prom
     await env.FILES.put(picKey(id, s.id), bytes(mid.jpg), {
       httpMetadata: { contentType: "image/jpeg" },
     });
-  if (s.frame || s.reframes?.length) return { ...s, seen: s.seen ?? false };
   const edges = [0, ...got.cuts, got.seconds];
+  const away: Array<[number, number]> = [];
   const frames: Array<Frame & { t: number }> = [];
   for (let i = 0; i + 1 < edges.length; i++) {
     const a = edges[i] as number;
     const inside = got.stills.filter((x) => x.t >= a && x.t < (edges[i + 1] as number));
     const seen: Frame[] = [];
+    let close = false;
     for (const x of inside) {
       const boxes = (await env.AI.run(
         "@cf/facebook/detr-resnet-50" as never,
@@ -753,15 +921,23 @@ async function see(env: Env, id: string, s: Shot, media: string, f: Fetch): Prom
           image: [...bytes(x.jpg)],
         } as never,
       ).catch(() => [])) as Box[];
-      seen.push(frameFrom(Array.isArray(boxes) ? boxes : [], 960, 540));
+      const found = Array.isArray(boxes) ? boxes : [];
+      if (nearEnough(found, 540)) close = true;
+      seen.push(frameFrom(found, 960, 540));
     }
+    if (seen.length && !close) away.push([r3(a), r3(edges[i + 1] as number)]);
     const pick = seen.find((x) => x.whole) ?? seen[0] ?? { cx: 0.5 };
     const cx = seen.length ? seen.reduce((n, x) => n + (x.cx ?? 0.5), 0) / seen.length : 0.5;
     frames.push({ t: a, ...pick, cx: Math.round(cx * 100) / 100, whole: !!pick.whole });
   }
+  const { away: _w, ...was } = s;
+  const alone = away.length && s.kind !== "card" ? { away } : {};
+  // Framed by hand: only what was seen is kept.
+  if (s.frame || s.reframes?.length) return { ...was, ...alone, seen: s.seen ?? false };
   const { t: _t, ...first } = frames[0] ?? { t: 0, cx: 0.5 };
   return {
-    ...s,
+    ...was,
+    ...alone,
     frame: s.kind === "card" ? { cx: 0.5 } : first,
     ...(frames.length > 1 && s.kind !== "card" ? { reframes: frames } : {}),
     seen: true,
@@ -934,6 +1110,8 @@ export function editShot(s: Shot, b: Record<string, string>): Shot {
       out.over = kept.length ? kept : undefined;
     }
     if (s.reframes) out.reframes = move(s.reframes);
+    unlearnt(out, "away");
+    out.trim = true;
   }
   if (b.words !== undefined) {
     const lines = b.words
@@ -945,6 +1123,7 @@ export function editShot(s: Shot, b: Record<string, string>): Shot {
     else {
       out.caps = lines.map((text) => ({ t: 0, text: text.slice(0, 220) }));
       out.heard = false;
+      unlearnt(out, "trim");
     }
   }
   out.who = out.who
@@ -988,7 +1167,10 @@ export function editShot(s: Shot, b: Record<string, string>): Shot {
     out.frame = { ...had, cx: (cx ?? 50) / 100, whole };
     out.reframes = undefined;
   }
-  if (b.has_join !== undefined) out.join = b.join === "1" ? true : undefined;
+  if (b.has_join !== undefined && !!s.join !== (b.join === "1")) {
+    out.join = b.join === "1" ? true : undefined;
+    unlearnt(out);
+  }
   if (b.has_peak !== undefined) out.peak = b.peak === "1" ? true : undefined;
   if (b.has_black !== undefined && out.card) {
     const { black: _b, ...card } = out.card;
@@ -1178,13 +1360,23 @@ export async function drawTurns(
   };
 
   // Listen, then look: looking needs the turn's real start and end.
-  const fresh = laid.plan.shots.filter((s) => !s.scene && (!s.heard || s.seen === undefined));
+  // Every turn's ends are checked, one timed by hand too.
+  const fresh = laid.plan.shots.filter(
+    (s) => !s.scene && (!s.heard || !s.ended || s.seen === undefined),
+  );
   if (fresh.length) {
     const was = new Map(fresh.map((s) => [s.id, s]));
     const now = new Map<string, Shot>();
+    const joins = new Map(
+      laid.plan.shots.map((s, i) => [
+        s.id,
+        { before: !!s.join, after: !!laid.plan.shots[i + 1]?.join },
+      ]),
+    );
     const finished = await through(fresh, until, async (s) => {
-      const a = s.heard ? s : await hear(env, s, media(s), f);
-      const b = s.seen === undefined ? await see(env, o.id, a, media(s), f) : a;
+      const h = s.heard ? s : await hear(env, s, media(s), f);
+      const a = h.ended ? h : await mend(env, h, media(s), joins.get(s.id) ?? {}, f);
+      const b = s.seen === undefined || a !== h ? await see(env, o.id, a, media(s), f) : a;
       // Tried is tried: a turn that could not be read is drawn as it stands.
       now.set(s.id, { ...b, heard: true, seen: b.seen ?? false });
       await stage(

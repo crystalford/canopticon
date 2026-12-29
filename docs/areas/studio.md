@@ -9,6 +9,29 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Turns no longer lose their last word, and a stray half second of picture is
+  covered** (2026-12-29, the author on the Cuba film: Denmark "cuts out before it
+  says dangerous precedent (so it cuts off before she says the most important
+  part)", Trump "cuts briefly to a news clip … it looks like a mistake", Waltz is
+  "just making a face", "make sure you update the system so that it stops making
+  these obvious errors in editing"; `clips/turn-ends.ts`, `/clip/montage/ends` in
+  the renderer, `tests/turn-ends.test.ts`). The causes: a last word a machine
+  spells differently was dropped and the turn ended at the word before; a turn with
+  its times given by hand was never checked; and a change of camera within half a
+  second of an end was ignored on purpose. Now every turn is measured before it is
+  drawn. The last word is found by its place and the sound says when it is over.
+  Where the recording changes camera after they finish, the turn ends there; before
+  that, the picture next door covers it. Ends he moves by hand stay, out of the
+  middle of a word. The finished film is then heard again, and the line under it
+  says every turn ends on its last word, or which may not. New things to look at:
+  whoever is talking is not in the picture, words not found in the sound, a
+  question on a card.
+- **The dark music is lower, slower and never stops** (2026-12-29, the author: "more
+  ambient, darker, lower it is too high of a register and is too pronounced", "the
+  music cuts and i guess restarts"; `montage/sound.py`). Long low chords, air and a
+  far-off thump; the tune, the clock and the brass are gone, and so is the second of
+  silence before the peak. A line that stands alone (`alone`) now has it fall back
+  by more than half. A film's card sits on the names' left edge, low in the frame.
 - **A long line with no pause in it is broken up** (2026-12-29; `evenly` in
   `clips/montage-make.ts`). One of 28 words had stood on screen as a six-line block.
 - **A turn that never comes back is drawn again** (2026-12-29; `soon` in

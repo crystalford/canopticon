@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { FPS, TAIL_FRAMES, parseCuts, validJoin, validShot } from "../src/clip/montage";
+import {
+  FPS,
+  TAIL_FRAMES,
+  allCuts,
+  parseCuts,
+  pausesIn,
+  validJoin,
+  validShot,
+} from "../src/clip/montage";
 
 const shot = { url: "https://example.org/a.mp4", from: 10, to: 14.5, layout: "vertical" };
 
@@ -67,6 +75,26 @@ describe("the camera's changes", () => {
       .map((t) => `[Parsed_showinfo_2 @ 0x1] n: 1 pts: 1 pts_time:${t} duration: 1`)
       .join("\n");
     expect(parseCuts(err, 10)).toEqual([2.4, 7.9]);
+  });
+});
+
+describe("round a turn", () => {
+  it("every change of camera counts, those by its ends too", () => {
+    const err = ["0", "0.2", "0.25", "9.8"].map((t) => `pts_time:${t} x`).join("\n");
+    expect(allCuts(err)).toEqual([0.2, 9.8]);
+  });
+  it("finds where it falls quiet, over a room that is never silent", () => {
+    const rate = 1000;
+    const x = new Float32Array(4 * rate).map((_, i) => {
+      const t = i / rate;
+      const talking = (t > 0.5 && t < 1.9) || (t > 2.3 && t < 3.4);
+      return (talking ? 0.3 : 0.01) * Math.sin(i * 1.7);
+    });
+    const p = pausesIn(x, rate);
+    expect(p).toHaveLength(3);
+    expect(p[1]?.[0]).toBeCloseTo(1.9, 1);
+    expect(p[1]?.[1]).toBeCloseTo(2.3, 1);
+    expect(pausesIn(new Float32Array(0))).toEqual([]);
   });
 });
 
