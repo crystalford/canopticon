@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T15:53:53Z",
-  "run_id": "52557302069",
+  "requested_at": "2026-12-29T17:32:27Z",
+  "run_id": "52575706436",
   "method": "GET",
-  "path": "/v1/admin/clips/health",
+  "path": "/v1/admin/videos",
   "status": 200,
-  "body": "{\n  \"status\": 200,\n  \"body\": \"{\\\"ok\\\":true,\\\"status\\\":200,\\\"body\\\":\\\"{\\\\\\\"ok\\\\\\\":true,\\\\\\\"service\\\\\\\":\\\\\\\"canopticon-video-renderer\\\\\\\",\\\\\\\"ts\\\\\\\":\\\\\\\"2026-12-29T15:53:52.731Z\\\\\\\",\\\\\\\"up\\\\\\\":2}\\\",\\\"montage\\\":\\\"ready, OpenCV 4.10.0\\\",\\\"ms\\\":3499}\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"videos\": [\n    [\n      \"b4692297f15f4d15\",\n      \"done\",\n      23\n    ],\n    [\n      \"e11759ee26fc46ef\",\n      \"done\",\n      29\n    ],\n    [\n      \"76a48145b8764099\",\n      \"done\",\n      59\n    ],\n    [\n      \"691235b7afa146bb\",\n      \"done\",\n      31\n    ],\n    [\n      \"50442fb5e5b84d88\",\n      \"done\",\n      21\n    ],\n    [\n      \"75459c2f1e8c4196\",\n      \"done\",\n      34\n    ],\n    [\n      \"dbd0ebe8bce244e2\",\n      \"done\",\n      25\n    ],\n    [\n      \"de62ebd573c546eb\",\n      \"draft\",\n      15\n    ],\n    [\n      \"a65d69fb966b484c\",\n      \"done\",\n      4\n    ],\n    [\n      \"121e38d5a67c4de0\",\n      \"draft\",\n      10\n    ],\n    [\n      \"d7f1d7e6efc34bcd\",\n      \"draft\",\n      8\n    ]\n  ]\n}"
 }
