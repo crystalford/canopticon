@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T19:30:19Z",
-  "run_id": "52596897444",
-  "method": "POST",
-  "path": "/v1/admin/clips/captions?source=un:1_dkmbjo9l&from=4990&to=5050",
+  "requested_at": "2026-12-29T19:30:45Z",
+  "run_id": "52596992502",
+  "method": "GET",
+  "path": "/v1/admin/clips/un",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"15 corrected lines kept.\"\n}"
+  "body": "{\n  \"listed\": [\n    {\n      \"entry\": \"1_dkmbjo9l\",\n      \"title\": \"Threats to international peace and security (Cuba) - Security Council, 10314th meeting\",\n      \"day\": \"2026-12-29\",\n      \"url\": \"https://webtv.un.org/en/asset/k1d/k1dkmbjo9l\"\n    },\n    {\n      \"entry\": \"1_0w1x407m\",\n      \"title\": \"Peace and Security in Africa - Security Council, 10313th meeting\",\n      \"day\": \"2026-12-28\",\n      \"url\": \"https://webtv.un.org/en/asset/k10/k10w1x407m\"\n    },\n    {\n      \"entry\": \"1_gbapumxf\",\n      \"title\": \"The situation in Somalia - Security Council, 10310th meeting\",\n      \"day\": \"2026-12-23\",\n      \"url\": \"https://webtv.un.org/en/asset/k1g/k1gbapumxf\"\n    },\n    {\n      \"entry\": \"1_aabnznfs\",\n      \"title\": \"International Residual Mechanism for Criminal Tribunals - Security Council, 10311th meeting\",\n      \"day\": \"2026-12-23\",\n      \"url\": \"https://webtv.un.org/en/asset/k1a/k1aabnznfs\"\n    },\n    {\n      \"entry\": \"1_qawdw53x\",\n      \"title\": \"Sudan and South Sudan - Security Council, 10307th meeting\",\n      \"day\": \"2026-12-21\",\n      \"url\": \"https://webtv.un.org/en/asset/k1q/k1qawdw53x\"\n    },\n    {\n      \"entry\": \"1_8cmu6120\",\n      \"title\": \"International Residual Mechanism for Criminal Tribunals - Security Council, 10309th meeting\",\n      \"day\": \"2026-12-21\",\n      \"url\": \"https://webtv.un.org/en/asset/k18/k18cmu6120\"\n    }\n  ],\n  \"entry\": \"1_dkmbjo9l\",\n  \"title\": \"Threats to international peace and security (Cuba) - Security Council, 10314th meeting\",\n  \"cues\": 2694,\n  \"turnMarks\": 62,\n  \"stream\": \"https://cdnapisec.kaltura.com/p/2503451/sp/250345100/playManifest/entryId/1_n6cgl3bt/format/applehttp/protocol/https/a.m3u8\"\n}"
 }
