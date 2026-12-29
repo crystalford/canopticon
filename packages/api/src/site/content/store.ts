@@ -604,7 +604,9 @@ export interface StaleMark {
   docs: Array<{ id: string; title: string }>;
 }
 
-const STORE = raw as unknown as Store;
+// The Worker is given it as text (wrangler.toml, rules), which it reads far
+// faster than 10 MB of program; the tests and scripts get it already parsed.
+const STORE = (typeof raw === "string" ? JSON.parse(raw) : raw) as unknown as Store;
 
 /** Pieces to re-check because a document they quote or rest on changed. */
 export function staleMarks(): StaleMark[] {

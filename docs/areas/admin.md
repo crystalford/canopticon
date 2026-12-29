@@ -9,6 +9,14 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The site starts lighter** (2026-12-29, the author: "across the board, if we
+  can just sort of optimize it"; the `Text` rule in `packages/api/wrangler.toml`,
+  `src/site/content/store.ts`). A page takes 2 to 20 ms to make, but in a quiet
+  hour the middle page view used 440, because nearly every one woke a new copy of
+  the Worker, which read all 10 MB of the published writing as program code. It is
+  now text, parsed once. Starting and answering went from about 490 ms to 350 in
+  Cloudflare's own runtime (workerd). The minute timer costs almost nothing. The
+  renderer, told to stop, now finishes the call it is on first.
 - **The Cloudflare bill, project by project** (2026-12-29, the author: "my
   Cloudflare bill was $158 last month, so we're gonna have to try to rein that in",
   then, of the machine on the invoice, "how do we know which machine that is,

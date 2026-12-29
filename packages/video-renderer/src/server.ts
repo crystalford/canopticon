@@ -279,9 +279,11 @@ app.setErrorHandler((err: Error, _req, reply) => {
   reply.code(500).send({ ok: false, error: err.message });
 });
 
-// Asked to stop, it stops at once. The first process of a container is not
-// stopped by SIGTERM unless it says so (2026-12-29).
-for (const s of ["SIGTERM", "SIGINT"] as const) process.on(s, () => process.exit(0));
+// Asked to stop, it finishes the call it is on, takes no more, and stops. The
+// first process of a container is not stopped by SIGTERM unless it says so
+// (2026-12-29).
+for (const s of ["SIGTERM", "SIGINT"] as const)
+  process.on(s, () => void app.close().finally(() => process.exit(0)));
 
 const start = async (): Promise<void> => {
   try {

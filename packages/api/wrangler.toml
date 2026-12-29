@@ -25,6 +25,15 @@ type = "Data"
 globs = ["**/*.ttf"]
 fallthrough = true
 
+# Everything published, as text the site parses once when it starts
+# (src/site/content/store.ts). Bundled as code, its 10 MB were read as a
+# program by every copy of the Worker that woke, which was most of the
+# processor time a quiet hour used (2026-12-29).
+[[rules]]
+type = "Text"
+globs = ["**/store.gen.json"]
+fallthrough = true
+
 # Custom domains for canopticon.com / www.canopticon.com are configured
 # via the Cloudflare dashboard (Workers & Pages → canopticon-api →
 # Settings → Domains & Routes). Those persist across deploys and don't
