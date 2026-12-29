@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T23:08:21Z",
-  "run_id": "52633776202",
+  "requested_at": "2026-12-29T23:09:00Z",
+  "run_id": "52633894759",
   "method": "GET",
-  "path": "/v1/admin/clips/moments?source=un",
-  "status": 404,
-  "body": "{\n  \"error\": {\n    \"code\": \"not_found\",\n    \"message\": \"Not found\",\n    \"trace_id\": \"b8263065-5ee8-4eb9-a544-c104e1e51b94\"\n  }\n}"
+  "path": "/v1/admin/clips/un",
+  "status": 200,
+  "body": "{\n  \"listed\": [\n    {\n      \"entry\": \"1_dkmbjo9l\",\n      \"title\": \"Threats to international peace and security (Cuba) - Security Council, 10314th meeting\",\n      \"day\": \"2026-12-29\",\n      \"url\": \"https://webtv.un.org/en/asset/k1d/k1dkmbjo9l\"\n    },\n    {\n      \"entry\": \"1_0w1x407m\",\n      \"title\": \"Peace and Security in Africa - Security Council, 10313th meeting\",\n      \"day\": \"2026-12-28\",\n      \"url\": \"https://webtv.un.org/en/asset/k10/k10w1x407m\"\n    },\n    {\n      \"entry\": \"1_gbapumxf\",\n      \"title\": \"The situation in Somalia - Security Council, 10310th meeting\",\n      \"day\": \"2026-12-23\",\n      \"url\": \"https://webtv.un.org/en/asset/k1g/k1gbapumxf\"\n    },\n    {\n      \"entry\": \"1_aabnznfs\",\n      \"title\": \"International Residual Mechanism for Criminal Tribunals - Security Council, 10311th meeting\",\n      \"day\": \"2026-12-23\",\n      \"url\": \"https://webtv.un.org/en/asset/k1a/k1aabnznfs\"\n    },\n    {\n      \"entry\": \"1_qawdw53x\",\n      \"title\": \"Sudan and South Sudan - Security Council, 10307th meeting\",\n      \"day\": \"2026-12-21\",\n      \"url\": \"https://webtv.un.org/en/asset/k1q/k1qawdw53x\"\n    },\n    {\n      \"entry\": \"1_8cmu6120\",\n      \"title\": \"International Residual Mechanism for Criminal Tribunals - Security Council, 10309th meeting\",\n      \"day\": \"2026-12-21\",\n      \"url\": \"https://webtv.un.org/en/asset/k18/k18cmu6120\"\n    }\n  ],\n  \"entry\": \"1_dkmbjo9l\",\n  \"title\": \"Threats to international peace and security (Cuba) - Security Council, 10314th meeting\",\n  \"cues\": 2692,\n  \"turnMarks\": 62,\n  \"stream\": \"https://cdnapisec.kaltura.com/p/2503451/sp/250345100/playManifest/entryId/1_n6cgl3bt/defaultAudioLang/en/format/applehttp/protocol/https/a.m3u8\"\n}"
 }
