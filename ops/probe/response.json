@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T23:44:41Z",
-  "run_id": "52639330147",
+  "requested_at": "2026-12-29T23:45:16Z",
+  "run_id": "52639413219",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=un:1_dkmbjo9l&from=984&to=1000",
+  "path": "/v1/admin/clips/footage?source=un:1_dkmbjo9l&from=3286&to=3306",
   "status": 200,
-  "body": "{\n  \"source\": \"un:1_dkmbjo9l\",\n  \"lines\": [\n    {\n      \"t\": 990.5,\n      \"t_end\": 997.8,\n      \"speaker\": \"Mr. Jeffrey Sachs\",\n      \"text\": \"A potential threat is neither an armed attack nor an imminent one.\"\n    },\n    {\n      \"t\": 994.3,\n      \"t_end\": 1007.9,\n      \"speaker\": \"Mr. Jeffrey Sachs\",\n      \"text\": \"If a potential threat were sufficient, any country could bomb any neighbour that possesses weapons and article two, section four would have no meaning.\"\n    }\n  ]\n}"
+  "body": "{\n  \"source\": \"un:1_dkmbjo9l\",\n  \"lines\": [\n    {\n      \"t\": 3289.8,\n      \"t_end\": 3297.2,\n      \"speaker\": \"Representative of the United Kingdom\",\n      \"text\": \"We have not seen the evidence that would justify an international law.\"\n    },\n    {\n      \"t\": 3293.9,\n      \"t_end\": 3301.8,\n      \"speaker\": \"Representative of the United Kingdom\",\n      \"text\": \"The military action taken on 28th December and consequently cannot support it.\"\n    },\n    {\n      \"t\": 3301.9,\n      \"t_end\": 3315.8,\n      \"speaker\": \"Representative of the United Kingdom\",\n      \"text\": \"Mr. president, the United Kingdom has long expressed serious concerns about restrictions on human rights and fundamental freedoms in Cuba, including civil and political rights.\"\n    }\n  ]\n}"
 }
