@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T12:39:21Z",
-  "run_id": "52522412128",
+  "requested_at": "2026-12-29T12:39:49Z",
+  "run_id": "52522475308",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=running%20out%20of%20cash",
+  "path": "/v1/admin/clips/library?q=pull%20money%20bank",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 113104,\n    \"recordings\": 464\n  },\n  \"hits\": [\n    {\n      \"text\": \"That led some branches to have completely run out of cash.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:OOcBMTP-FWw\",\n      \"t\": 264.9,\n      \"t_end\": 268.3,\n      \"turn_t0\": 0,\n      \"turn_t1\": 1311.6,\n      \"title\": \"Global National: Dec. 23, 2026 | Canadian diplomat building hit in Russian drone strike on Ukraine\",\n      \"day\": \"2026-12-23\",\n      \"source\": \"global\",\n      \"page_url\": \"https://www.youtube.com/watch?v=OOcBMTP-FWw\"\n    },\n    {\n      \"text\": \"Prior to some Canadian bank branches running out of cash, an issue the central bank now says they're dealing with by sending more cash to the big banks.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:8-P3nt0yVVk\",\n      \"t\": 45.7,\n      \"t_end\": 52.8,\n      \"turn_t0\": 0,\n      \"turn_t1\": 1315.2,\n      \"title\": \"Tiff Macklem “more comfortable” with interest rate level after 2 rate hikes, inflation drop\",\n      \"day\": \"2026-12-27\",\n      \"source\": \"global\",\n      \"page_url\": \"https://www.youtube.com/watch?v=8-P3nt0yVVk\"\n    }\n  ]\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 113104,\n    \"recordings\": 464\n  },\n  \"hits\": [\n    {\n      \"text\": \"Still, some Canadians considered pulling money from their bank, prompting the CVIC to tell everybody, nope, your deposits are safe, the finance minister chimed in with his confidence in Canada's financial institutions.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:qQU7sVfRxXQ\",\n      \"t\": 24.2,\n      \"t_end\": 37.5,\n      \"turn_t0\": 0,\n      \"turn_t1\": 684.6,\n      \"title\": \"Are Canadians in for more cyberattacks in 2027?\",\n      \"day\": \"2026-12-21\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=qQU7sVfRxXQ\"\n    }\n  ]\n}"
 }
