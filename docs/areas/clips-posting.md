@@ -9,6 +9,12 @@ Where clips go and how often: X, Buffer, TikTok, the YouTube channels and their 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **X goes through Buffer even before Buffer has said which channels it has**
+  (2026-12-29; `clips/queue.ts` (`routeOfX`, `bufferSays`),
+  `tests/x-via-buffer.test.ts`). Buffer ran out of requests before a channel list
+  was ever kept, so X read as missing from it and a post would have gone by X's
+  own paid API, which he moved off on 21 December. It now goes to Buffer, which
+  says when it takes posts again (7 January 2027, about 9:20 pm).
 - **Long videos go to YouTube in pieces** (2026-12-27, the author, with a
   screenshot, sharing the Stellantis montage: "tried sharing the stellantis on
   youtube got this", "Network connection lost."; `sendChunks` in
