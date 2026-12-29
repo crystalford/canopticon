@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T14:25:09Z",
-  "run_id": "52540823078",
-  "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=bf56be88681a4c1c",
+  "requested_at": "2026-12-29T14:29:49Z",
+  "run_id": "52541642357",
+  "method": "GET",
+  "path": "/v1/admin/costs?days=31",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"bf56be88681a4c1c\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"counted\": 71.11,\n  \"what\": {\n    \"claude\": 40.22,\n    \"container\": 10,\n    \"record\": 8.94,\n    \"whisper\": 4.69,\n    \"claude-across\": 1.47,\n    \"x-read\": 1.23,\n    \"claude-notes\": 0.89,\n    \"claude-video-script\": 0.77,\n    \"x-post\": 0.54,\n    \"kino-scan\": 0.47,\n    \"claude-scores\": 0.45,\n    \"claude-roundup\": 0.38,\n    \"claude-week\": 0.34,\n    \"claude-essay-ideas\": 0.25,\n    \"claude-package\": 0.16,\n    \"claude-review\": 0.16,\n    \"claude-thennow\": 0.12,\n    \"claude-stories\": 0.03\n  },\n  \"days\": {\n    \"2026-12-08\": 1,\n    \"2026-12-09\": 3.67,\n    \"2026-12-10\": 5.06,\n    \"2026-12-11\": 3.45,\n    \"2026-12-12\": 3.18,\n    \"2026-12-13\": 3.51,\n    \"2026-12-14\": 2.86,\n    \"2026-12-15\": 2.88,\n    \"2026-12-16\": 7.72,\n    \"2026-12-17\": 4.15,\n    \"2026-12-18\": 4.38,\n    \"2026-12-19\": 2.51,\n    \"2026-12-20\": 6.1,\n    \"2026-12-21\": 0.86,\n    \"2026-12-22\": 1.55,\n    \"2026-12-23\": 1.72,\n    \"2026-12-24\": 1.27,\n    \"2026-12-25\": 0.85,\n    \"2026-12-26\": 10.29,\n    \"2026-12-27\": 1.42,\n    \"2026-12-28\": 1.67,\n    \"2026-12-29\": 1.01\n  },\n  \"idle\": {\n    \"five_minutes\": 5.69,\n    \"one_minute\": 3.06\n  },\n  \"calls\": 6609\n}"
 }
