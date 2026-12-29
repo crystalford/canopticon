@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T12:28:45Z",
-  "run_id": "52520631146",
+  "requested_at": "2026-12-29T12:29:09Z",
+  "run_id": "52520694655",
   "method": "POST",
-  "path": "/v1/admin/videos/short?id=75459c2f1e8c4196",
+  "path": "/v1/admin/videos/short?id=76a48145b8764099",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"50442fb5e5b84d88\",\n  \"line\": \"Making the Short version: 2:27, 21 of its 34 turns.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"691235b7afa146bb\",\n  \"line\": \"Making the Short version: 2:24, 31 of its 59 turns.\"\n}"
 }
