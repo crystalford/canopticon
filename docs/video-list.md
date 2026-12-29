@@ -17,8 +17,8 @@ already, so carry the working code over rather than inventing it again.
   wrong word. Each one can be measured. It fixes what it can and lists the rest.
 - **Claude can see the film** (Aldershot: `look_at_film`, `look_at_shot`). From a
   Claude chat, a film can be written and changed but not looked at.
-- **Footage arrives.** The home downloader failed on nearly every YouTube video on
-  28 December. Say so on Home the same hour, and take a file from a phone instead.
+- **Footage when his computer is off.** Say so on Home the same hour, and take a
+  file from a phone instead.
 - **Quicker to remake.** Four minutes took 10 to 20. Show how long is left.
 
 ## 2. Long videos
@@ -73,3 +73,5 @@ already, so carry the working code over rather than inventing it again.
 - 28 December 2026: music set by what a phone can play.
 - 29 December 2026: a Short version of every compilation, and YouTube posting by
   itself on both channels.
+- 29 December 2026: the home downloader learns how fast YouTube will let it go, and
+  loses nothing while it waits.

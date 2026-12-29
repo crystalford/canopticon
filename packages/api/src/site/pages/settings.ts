@@ -90,7 +90,7 @@ export function fetcherRow(f: NonNullable<SettingsArgs["fetcher"]>): string {
     ? `<div class="adm-flash"><p><strong>Install it:</strong> on your Windows computer, open <strong>PowerShell</strong> (Start menu, type PowerShell), paste this line and press Enter. It installs into your own folder, needs no administrator rights, and starts by itself at sign-in.</p><p><code class="cl-cmd" id="fetcher-cmd">${esc(cmd(f.setup))}</code></p><p><button type="button" class="btn sm" data-copy-target="fetcher-cmd">Copy the line</button></p><p class="adm-k">This line holds the downloader's key, so it is shown only now. To see it again, make a new key below (the old one stops working).</p></div>`
     : "";
   const status = f.hasToken
-    ? `${mark(on)}<span class="sh-acc-n"><strong>Home downloader</strong> ${on ? `is running (asked for work ${esc(agoWords(st.seenAt))}, version ${esc(st.version ?? "?")})` : st.seenAt ? `last asked for work ${esc(agoWords(st.seenAt))}: is the computer on?` : "is set up but has not asked for work yet"}. This week: ${st.done} downloaded, ${st.queued} waiting${st.failed ? `, ${st.failed} failed` : ""}.</span>`
+    ? `${mark(on)}<span class="sh-acc-n"><strong>Home downloader</strong> ${on ? `is running (asked for work ${esc(agoWords(st.seenAt))}, version ${esc(st.version ?? "?")})` : st.seenAt ? `last asked for work ${esc(agoWords(st.seenAt))}: is the computer on?` : "is set up but has not asked for work yet"}. This week: ${st.done} downloaded, ${st.queued} waiting${st.failed ? `, ${st.failed} failed` : ""}.${st.pace ? ` ${esc(st.pace.waiting ?? "")} ${esc(st.pace.pace)}` : ""}</span>`
     : `${mark(false)}<span class="sh-acc-n"><strong>Home downloader</strong> is not set up. It runs on your Windows computer and downloads the YouTube videos the clipper asks for (YouTube refuses cloud servers), for free.</span>`;
   return `<ul class="sh-accs"><li class="sh-acc">${status}<form method="post" action="/op/admin/fetcher/setup"><button type="submit" class="btn sm${f.hasToken ? " ghost" : " primary"}">${f.hasToken ? "Make a new key" : "Set it up"}</button></form></li></ul>${setup}${recent}<p class="adm-k">To remove it from the computer: <code>powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://canopticon.com/fetcher/uninstall.ps1 | iex"</code></p>`;
 }
@@ -405,7 +405,7 @@ export function accountList(a: SettingsArgs): Account[] {
       state: f.hasToken ? (running ? "on" : "look") : "off",
       line: f.hasToken
         ? running
-          ? "Running on your computer"
+          ? (f.status.pace?.waiting ?? "Running on your computer")
           : f.status.seenAt
             ? `Last heard from ${agoWords(f.status.seenAt)}. Is the computer on?`
             : "Set up, but not heard from yet"

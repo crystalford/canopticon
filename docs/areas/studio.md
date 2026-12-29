@@ -9,6 +9,10 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A turn that never comes back is drawn again** (2026-12-29; `soon` in
+  `clips/montage-make.ts`). One had held a film at 51 of 58 for twenty minutes and
+  then failed it. It is waited for three minutes, asked for once more, and named if
+  it still does not come.
 - **The Short version of a compilation** (2026-12-29, the author: "let's say you
   made a 4-minute 30 second compilation clip … let's make a 2-minute 30 second
   version … so we can put it on YouTube as a short as well as YouTube as a long

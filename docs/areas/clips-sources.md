@@ -9,6 +9,20 @@ Every place the clipper reads: ParlVU, the Senate, the Fed, the UN, CPAC, the Yo
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The home downloader learns how fast YouTube will have it** (2026-12-29, the
+  author, on the version he had just had made for Aldershot: "it's now like a
+  different type of system that learns … how many requests it requires or maxes
+  out at"; `clips/home-pace.ts`, migration 0132, `tests/home-pace.test.ts`). Each
+  time YouTube asks the computer to slow down is written down with how many videos
+  it had been asked for in the hour before. Nothing more is asked of it for one
+  hour, then two, then four; the most in an hour goes from 20 to 12, 8 and 4, and
+  back up a step after three days without being asked. The first four in an hour go
+  one after the other and the rest are spread out. The video that was refused loses
+  none of its tries, and Kick and the rest go on. One that fails for another reason
+  is tried again after 2 minutes, then 20 (three tries a minute apart had given up
+  eighteen in a week). It is all on the site, so nothing on his computer changes.
+  Aldershot's downloader shares the connection and is not counted here, so this one
+  begins slower than its 30. Settings says the pace and what YouTube has asked.
 - **A TikTok link can be brought in** (2026-12-27, the author, who wants to answer
   videos there: "break up what they're saying, and then it will give me the slot
   for me to basically respond"; `clips/outside.ts`, `linkSource` in
