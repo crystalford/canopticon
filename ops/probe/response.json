@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T10:08:48Z",
-  "run_id": "52497848955",
+  "requested_at": "2026-12-29T10:09:24Z",
+  "run_id": "52497948168",
   "method": "GET",
-  "path": "/v1/admin/clips/buffer/channels",
+  "path": "/v1/admin/clips/pace",
   "status": 200,
-  "body": "{\n  \"ok\": false,\n  \"reason\": \"Buffer answered 429: too many requests. (retry-after: 835864; ratelimit: \\\"15m\\\"; r=149; t=900, \\\"24h\\\"; r=570; t=27701, \\\"30d\\\"; r=0; t=835864; ratelimit-policy: \\\"15m\\\"; q=150; w=900; pk=:MWVhNDY5NWZjNTNj:, \\\"24h\\\"; q=600; w=86400; pk=:MWVhNDY5NWZjNTNj:, \\\"30d\\\"; q=3000; w=2592000; pk=:MWVhNDY5NWZjNTNj:)\"\n}"
+  "body": "{\n  \"tiktok\": {\n    \"gapMin\": 0,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 0\n  },\n  \"youtube\": {\n    \"gapMin\": 0,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 0\n  },\n  \"youtube2\": {\n    \"gapMin\": 0,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 0\n  },\n  \"instagram\": {\n    \"gapMin\": 240,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 6,\n    \"perDay\": 4\n  },\n  \"threads\": {\n    \"gapMin\": 320,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 8,\n    \"perDay\": 3\n  },\n  \"facebook\": {\n    \"gapMin\": 320,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 3\n  },\n  \"bluesky\": {\n    \"gapMin\": 320,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 3\n  },\n  \"mastodon\": {\n    \"gapMin\": 320,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 3\n  },\n  \"linkedin\": {\n    \"gapMin\": 960,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 8,\n    \"perDay\": 1\n  },\n  \"x\": {\n    \"gapMin\": 0,\n    \"from\": \"07:00\",\n    \"until\": \"23:00\",\n    \"min\": 7,\n    \"perDay\": 0\n  }\n}"
 }
