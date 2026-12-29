@@ -71,6 +71,34 @@ describe("which channel", () => {
 
 describe("no duplicates", () => {
   const same = { source_id: "one" };
+  it("a second edit of a film that is up stays off, and its Short goes where that film is", () => {
+    const film = (id: string, used: YtRow["used"], o: Partial<YtRow> = {}) =>
+      row(id, {
+        kind: "montage",
+        quality: null,
+        score: null,
+        ...long,
+        ...(used ? { used } : {}),
+        ...o,
+      });
+    const a = [
+      { source: "x", from: 0, to: 60 },
+      { source: "y", from: 0, to: 40 },
+    ];
+    const up = film("first", a, { buffer_sent: on("youtube", false) });
+    const edit = film("edit", [...a.slice(0, 1), { source: "z", from: 0, to: 30 }]);
+    const part = row("part", { kind: "montage", quality: null, score: null });
+    const other = film("other", [{ source: "x", from: 50, to: 150 }]);
+    const o = { shortOf: new Map([["part", "edit"]]) };
+    const r = run([part, edit, other], [up], o);
+    expect([...r.first].sort()).toEqual(["other", "part"]);
+    expect(r.second).toEqual([]);
+    // With nothing up yet, one of the two edits goes, and no Short before it.
+    expect(run([part, edit, film("first", a)], [], o).first).toEqual(["edit"]);
+    // A clip the film uses is still posted.
+    const clip = row("clip", { source_id: "x", end_s: 60, score: 6 });
+    expect(run([clip], [up]).second).toEqual(["clip"]);
+  });
   it("the same moment never goes up twice in one form, on either channel", () => {
     const up = row("up", { ...same, buffer_sent: on("youtube2", true) });
     const r = run([row("again", { ...same, headline: "Carney", quality: 8, score: 8 })], [up]);

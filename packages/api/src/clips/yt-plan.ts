@@ -65,6 +65,8 @@ export interface YtRow {
   turns: string | null;
   buffer_sent: string | null;
   youtube_manual_at: string | null;
+  /** The footage in one put together here, turn by turn. */
+  used?: Span[];
 }
 
 export type YtCand = LaneCand & {
@@ -130,11 +132,23 @@ export function split(
   },
 ): Record<Ch, YtCand[]> {
   const out: Record<Ch, YtCand[]> = { 1: [], 2: [] };
-  const taken: Array<{ spans: Span[]; form: Form | null; ch: Ch }> = [];
+  const taken: Array<{
+    spans: Span[];
+    used: Span[] | undefined;
+    form: Form | null;
+    ch: Ch;
+    up: boolean;
+  }> = [];
   const chOf = new Map<string, Ch>();
   for (const r of sent)
     for (const p of onYouTube(r)) {
-      taken.push({ spans: spansOf(r), form: p.form ?? formOf(r), ch: p.ch });
+      taken.push({
+        spans: spansOf(r),
+        used: r.used,
+        form: p.form ?? formOf(r),
+        ch: p.ch,
+        up: true,
+      });
       chOf.set(r.id, p.ch);
     }
   const cand = (r: YtRow): YtCand => ({
@@ -154,21 +168,60 @@ export function split(
   const rows = new Map(waiting.map((r) => [r.id, r]));
   for (const c of laneOrder(waiting.map(cand), (x) => x.post_score, o.today)) {
     const r = rows.get(c.id) as YtRow;
-    if (c.of) {
-      // After the longer one is up, where it is.
-      const ch = chOf.get(c.of);
-      if (ch) out[ch].push(c);
-      continue;
-    }
+    if (c.of) continue;
     let ch: Ch = strong(r, o.names, o.mins[1]) ? 1 : 2;
     if (ch === 2 && (r.score ?? 0) < o.mins[2]) continue;
     const spans = spansOf(r);
-    const same = taken.filter((t) => repeats(spans, t.spans));
-    if (same.some((t) => t.form === c.form)) continue;
+    // Two put together here are compared by the footage in them. One and a clip
+    // it uses are not: the clip is worth seeing whole.
+    const same = taken.filter((t) =>
+      r.used && t.used ? repeats(r.used, t.used) : repeats(spans, t.spans),
+    );
+    const again = same.find((t) => t.form === c.form);
+    if (again) {
+      // A second edit of a film that is up stays off, and its Short may go
+      // where that film is (2026-12-29, two edits of one Havana film).
+      if (again.up) chOf.set(r.id, again.ch);
+      continue;
+    }
     if (same[0]) ch = same[0].ch;
     else if (o.off.includes(ch)) ch = ch === 1 ? 2 : 1;
-    taken.push({ spans, form: c.form, ch });
+    taken.push({ spans, used: r.used, form: c.form, ch, up: false });
     out[ch].push(c);
+  }
+  // Each Short version, after the longer one is up and where it is.
+  const shorts = [...rows.values()].filter((r) => o.shortOf.has(r.id)).map(cand);
+  for (const c of shorts) {
+    const ch = chOf.get(c.of as string);
+    if (ch) out[ch].push(c);
+  }
+  if (shorts.length)
+    for (const ch of [1, 2] as const) out[ch] = laneOrder(out[ch], (x) => x.post_score, o.today);
+  return out;
+}
+
+/** The footage in each film put together here, by the finished film's id. */
+async function footageUsed(env: Env): Promise<Map<string, Span[]>> {
+  const { planOf } = await import("./stack");
+  const { laidOut } = await import("./turns");
+  const rows = await all<{ out_id: string; plan: string }>(
+    env.DB,
+    `SELECT * FROM clip_commentaries WHERE kind = 'stack' AND out_id IS NOT NULL
+       AND created_at >= datetime('now', '-60 days')`,
+  ).catch(() => []);
+  const out = new Map<string, Span[]>();
+  for (const r of rows) {
+    try {
+      const spans = laidOut(planOf(r as never)).plan.shots.flatMap((s) => {
+        const x = s as { src?: string; from?: number; to?: number };
+        return x.src && typeof x.from === "number" && typeof x.to === "number"
+          ? [{ source: x.src, from: x.from, to: x.to }]
+          : [];
+      });
+      if (spans.length) out.set(r.out_id, spans);
+    } catch {
+      // One that cannot be read is compared as it was before.
+    }
   }
   return out;
 }
@@ -202,7 +255,7 @@ export async function ytLines(
     "COALESCE(cut_at, created_at)",
     "COALESCE(m.cut_at, m.created_at)",
   );
-  const [waiting, sent, bad, names, p] = await Promise.all([
+  const [waiting, sent, bad, names, p, used] = await Promise.all([
     all<YtRow>(
       env.DB,
       `SELECT ${cols} FROM clip_moments m
@@ -228,7 +281,12 @@ export async function ytLines(
     ).catch(() => []),
     mainNames(env),
     paces(env),
+    footageUsed(env),
   ]);
+  for (const r of [...waiting, ...sent]) {
+    const u = used.get(r.id);
+    if (u) r.used = u;
+  }
   const failed = new Set(bad.map((b) => b.target));
   // The parent must be public for its Short version to follow it, and it is: it
   // is on a channel already.
