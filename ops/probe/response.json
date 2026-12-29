@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T12:44:15Z",
-  "run_id": "52523184246",
+  "requested_at": "2026-12-29T12:44:39Z",
+  "run_id": "52523296885",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=cyber%20centre%20assessment",
+  "path": "/v1/admin/clips/library?q=hospitals%20cyber",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 113104,\n    \"recordings\": 464\n  },\n  \"hits\": []\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 113104,\n    \"recordings\": 464\n  },\n  \"hits\": [\n    {\n      \"text\": \"That's why it's important that, you know, you obviously have, you know, with DNI, you have a good cyber center, we do the same, just to make sure that nothing bad happens to our energy grid or to our hospitals or to our defense forces for that matter.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"cpac:3b331795-7891-486d-8bf5-d87011b03c4f\",\n      \"t\": 213.8,\n      \"t_end\": 232.7,\n      \"turn_t0\": 0,\n      \"turn_t1\": 2700,\n      \"title\": \"G20 Summit: 3rd Plenary Session\",\n      \"day\": \"2026-12-15\",\n      \"source\": \"cpac\",\n      \"page_url\": \"https://www.cpac.ca/headline-politics/episode/g20-summit-3rd-plenary-session?id=3b331795-7891-486d-8bf5-d87011b03c4f\"\n    }\n  ]\n}"
 }
