@@ -9,6 +9,17 @@ Every place the clipper reads: ParlVU, the Senate, the Fed, the UN, CPAC, the Yo
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A UN meeting is followed when the UN moves it** (2026-12-29;
+  `clips/un-moved.ts`, `partsOf` in `clips/un.ts`, `tests/un-moved.test.ts`,
+  `POST /v1/admin/clips/un/follow?source=`). Hours after a meeting the UN trims the
+  empty room off the front of its recording. The meeting on Cuba moved by 19 min
+  17 s in an afternoon, so a film made again that evening had the wrong people under
+  the right words. Its transcript is timed again with it, so the two transcripts say
+  how far it moved, and its lines, clips and turns move too: looked for at each
+  check for five days, and before anything is cut from one. The finished recording
+  also lists two sounds called English, the room's own first; the interpreter's is
+  the one kept with the other languages, and is now asked for by its own id, with
+  the larger picture (the 480-line one had been used).
 - **Ready for one downloader for Canopticon and Aldershot** (2026-12-29, the
   author wants one program for both; the Aldershot session makes it;
   `clips/one-downloader.ts`, migration 0134, `tests/one-downloader.test.ts`). Four

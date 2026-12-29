@@ -204,7 +204,7 @@ export async function makeVideo(env: Env, id: string, label = "Making the video"
  *  film of each run comes back, by the turns in it. */
 export async function makeTurns(
   env: Env,
-  r: CommentaryRow,
+  row0: CommentaryRow,
   stage: (s: string, pct: number) => Promise<unknown>,
   f: Fetch,
   workMs?: number,
@@ -212,6 +212,15 @@ export async function makeTurns(
   { ok: boolean; line: string; out?: string; more?: boolean } | { films: Map<string, TurnFilm> }
 > {
   const began = Date.now();
+  // A UN meeting is trimmed hours after it ends: its turns go where it went.
+  let r = row0;
+  for (const id of new Set(
+    turnParts(planOf(r)).flatMap((p) => [p.shot.src, ...(p.shot.over ?? []).map((o) => o.src)]),
+  ))
+    if (id.startsWith("un:")) {
+      const { followMeeting } = await import("./un-moved");
+      if (await followMeeting(env, id, f).catch(() => null)) r = (await stackById(env, r.id)) ?? r;
+    }
   const again = (line: string) => ({ ok: true, more: true, line });
   const got = await drawTurns(
     env,
