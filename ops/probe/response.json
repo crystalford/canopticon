@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-28T22:45:42Z",
-  "run_id": "52401867897",
-  "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=ef86f0527bb14e38",
+  "requested_at": "2026-12-29T10:08:48Z",
+  "run_id": "52497848955",
+  "method": "GET",
+  "path": "/v1/admin/clips/buffer/channels",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"ef86f0527bb14e38\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": false,\n  \"reason\": \"Buffer answered 429: too many requests. (retry-after: 835864; ratelimit: \\\"15m\\\"; r=149; t=900, \\\"24h\\\"; r=570; t=27701, \\\"30d\\\"; r=0; t=835864; ratelimit-policy: \\\"15m\\\"; q=150; w=900; pk=:MWVhNDY5NWZjNTNj:, \\\"24h\\\"; q=600; w=86400; pk=:MWVhNDY5NWZjNTNj:, \\\"30d\\\"; q=3000; w=2592000; pk=:MWVhNDY5NWZjNTNj:)\"\n}"
 }
