@@ -2,8 +2,8 @@
 // beyond Parliament to US and world sources that work the way ParlVU does).
 // UN Web TV lists each meeting with its video on Kaltura (partner 2503451); a
 // meeting is a live entry whose recording (`recordedEntryId`) carries an HLS
-// stream with every interpretation channel as an audio track (English first,
-// so the cutter's first audio track is English) and an English transcript
+// stream with every interpretation channel as an audio track (the cutter takes
+// the first, so English is asked for) and an English transcript
 // made live by machine. The transcript names no speakers, but the President
 // gives the floor by name ("I now give the floor to the representative of
 // France."), so each of those starts a turn (`markUnTurns`).
@@ -87,9 +87,11 @@ async function api<T>(f: Fetch, ks: string, path: string): Promise<T> {
 }
 
 /** The stream to cut from: Kaltura's own address for the entry, which answers
- *  each time with freshly signed parts. */
+ *  each time with freshly signed parts. English is asked for by name: it is
+ *  usually first and is not always. The meeting on Cuba of 29 December 2026
+ *  listed Russian first, and its clips would have been in Russian. */
 export const streamFor = (entry: string) =>
-  `${KALTURA}/p/${PARTNER}/sp/${PARTNER}00/playManifest/entryId/${entry}/format/applehttp/protocol/https/a.m3u8`;
+  `${KALTURA}/p/${PARTNER}/sp/${PARTNER}00/playManifest/entryId/${entry}/defaultAudioLang/en/format/applehttp/protocol/https/a.m3u8`;
 
 const stamp = (s: string): number => s.split(":").reduce((acc, n) => acc * 60 + Number(n), 0);
 

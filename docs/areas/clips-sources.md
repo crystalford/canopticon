@@ -9,6 +9,11 @@ Every place the clipper reads: ParlVU, the Senate, the Fed, the UN, CPAC, the Yo
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **UN meetings are cut in English by name** (2026-12-29; `streamFor` in
+  `clips/un.ts`, migration 0133, `tests/un.test.ts`). The cutter takes a stream's
+  first sound, which the UN usually makes English. The Security Council's meeting on
+  Cuba listed Russian first, so its turns had a Russian interpreter under English
+  captions. The address now asks for English, for meetings already read too.
 - **The home downloader learns how fast YouTube will have it** (2026-12-29, the
   author, on the version he had just had made for Aldershot: "it's now like a
   different type of system that learns … how many requests it requires or maxes
