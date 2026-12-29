@@ -1,6 +1,6 @@
 {
-  "requested_at": "2026-12-29T10:09:24Z",
-  "run_id": "52497948168",
+  "requested_at": "2026-12-29T11:13:10Z",
+  "run_id": "52508346820",
   "method": "GET",
   "path": "/v1/admin/clips/pace",
   "status": 200,
