@@ -52,7 +52,7 @@ describe("which channel", () => {
   it("the strongest go to the first and the rest to the second", () => {
     const r = run([
       row("carney", { headline: "Carney on Cuba", quality: 7, score: 7 }),
-      row("weak", { headline: "Carney on parking", quality: 5, score: 7 }),
+      row("weak", { headline: "Carney on parking", quality: 5, score: 6 }),
       row("macklem", { quality: 7, score: 7 }),
       row("cuba", { headline: "Cuba denies talks", quality: 7, score: 9 }),
       row("olszewski", { headline: "Olszewski on a cyberattack", quality: 6, score: 8 }),
