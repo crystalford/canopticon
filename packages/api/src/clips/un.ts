@@ -93,6 +93,40 @@ async function api<T>(f: Fetch, ks: string, path: string): Promise<T> {
 export const streamFor = (entry: string) =>
   `${KALTURA}/p/${PARTNER}/sp/${PARTNER}00/playManifest/entryId/${entry}/defaultAudioLang/en/format/applehttp/protocol/https/a.m3u8`;
 
+/** The same, asked for by its parts: the largest picture, and the interpreter's
+ *  English. Once the UN has finished with a meeting the room's own sound is
+ *  often in the list too, first and also called English (the meeting on Cuba,
+ *  2026-12-29), so of two the one kept with the other languages is taken. Null
+ *  when the list cannot be read. Pure. */
+export function partsOf(master: string): string[] | null {
+  const lines = master.split("\n");
+  const sound = lines.flatMap((l) => {
+    if (!l.startsWith("#EXT-X-MEDIA:TYPE=AUDIO")) return [];
+    const lang = /LANGUAGE="(\w+)"/.exec(l)?.[1];
+    const m = /\/v\/(\d+)\/[^"]*?flavorId\/(\w+)/.exec(l);
+    return lang && m ? [{ lang, v: m[1], id: m[2] as string }] : [];
+  });
+  const picture = lines
+    .flatMap((l, i) => {
+      const w = /RESOLUTION=(\d+)x/.exec(l)?.[1];
+      const id = /flavorId\/(\w+)/.exec(lines[i + 1] ?? "")?.[1];
+      return w && id ? [{ w: Number(w), id }] : [];
+    })
+    .sort((a, b) => b.w - a.w)[0];
+  const en = sound.filter((x) => x.lang === "en");
+  const others = sound.find((x) => x.lang !== "en")?.v;
+  const voice = en.find((x) => x.v === others) ?? en[0];
+  return picture && voice ? [picture.id, voice.id] : null;
+}
+async function streamOf(entry: string, f: Fetch): Promise<string> {
+  const url = streamFor(entry);
+  const res = await f(url, { headers: { "user-agent": UA } }).catch(() => null);
+  const got = res?.ok ? partsOf(await res.text()) : null;
+  return got
+    ? `${KALTURA}/p/${PARTNER}/sp/${PARTNER}00/playManifest/entryId/${entry}/flavorIds/${got.join(",")}/format/applehttp/protocol/https/a.m3u8`
+    : url;
+}
+
 const stamp = (s: string): number => s.split(":").reduce((acc, n) => acc * 60 + Number(n), 0);
 
 export function parseVtt(vtt: string): Cue[] {
@@ -196,7 +230,7 @@ export async function fetchMeeting(
   if (!body.startsWith("WEBVTT")) return { wait: "The transcript is not WebVTT" };
   const cues = markUnTurns(parseVtt(body));
   if (cues.length < 40) return { wait: "The transcript is too short yet" };
-  return { title: e.name ?? a.title, day: a.day, media: streamFor(rec), cues };
+  return { title: e.name ?? a.title, day: a.day, media: await streamOf(rec, f), cues };
 }
 
 /** The line under a UN clip. */

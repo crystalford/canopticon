@@ -3234,6 +3234,11 @@ app.get("/clips/unifeed", async (c) => {
   }
 });
 
+// Where the UN has a meeting now; what is kept from it moves with it.
+app.post("/clips/un/follow", async (c) => {
+  const { followMeeting } = await import("../clips/un-moved.ts");
+  return c.json((await followMeeting(c.env, c.req.query("source") ?? "")) ?? { line: "Unmoved." });
+});
 app.get("/clips/un", async (c) => {
   const { fetchMeeting, listMeetings } = await import("../clips/un.ts");
   try {

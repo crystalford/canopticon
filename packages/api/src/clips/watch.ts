@@ -747,6 +747,15 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
   if (want("un"))
     await forSource("un", async () => {
       try {
+        // The UN trims a meeting hours after it, which moves every second in it.
+        for (const r of await all<{ id: string }>(
+          env.DB,
+          "SELECT id FROM clip_sources WHERE source = 'un' AND status = 'read' AND day >= ? ORDER BY day DESC LIMIT 4",
+          [ottawaDay(new Date(now.getTime() - 5 * 86400_000))],
+        )) {
+          const got = await (await import("./un-moved")).followMeeting(env, r.id, f);
+          if (got) lines.push(got.line);
+        }
         const since = ottawaDay(new Date(now.getTime() - 2 * 86400_000));
         for (const a of (await listMeetings(f)).filter((x) => x.day >= since))
           await run(
@@ -4821,8 +4830,16 @@ export async function cutMoment(
   id: string,
   f: Fetch = fetch,
 ): Promise<{ line: string; ok: boolean; french?: boolean }> {
-  const m = await one<MomentRow>(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id]);
+  let m = await one<MomentRow>(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id]);
   if (!m) return { line: "No such moment.", ok: false };
+  // Where the UN has it now, before it is cut by its seconds.
+  if (m.source_id.startsWith("un:")) {
+    const moved = await (await import("./un-moved"))
+      .followMeeting(env, m.source_id, f)
+      .catch(() => null);
+    if (moved)
+      m = (await one<MomentRow>(env.DB, "SELECT * FROM clip_moments WHERE id = ?", [id])) ?? m;
+  }
   const s = await one<SourceRow>(env.DB, "SELECT * FROM clip_sources WHERE id = ?", [m.source_id]);
   if (!s?.cues_key) return { line: "Its recording has no captions stored.", ok: false };
   const fail = async (why: string) => {
