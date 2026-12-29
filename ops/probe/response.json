@@ -1,6 +1,6 @@
 {
-  "requested_at": "2026-12-29T12:14:56Z",
-  "run_id": "52518325417",
+  "requested_at": "2026-12-29T12:19:55Z",
+  "run_id": "52519167572",
   "method": "GET",
   "path": "/v1/admin/clips/youtube/plan",
   "status": 200,
