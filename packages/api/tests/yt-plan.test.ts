@@ -17,7 +17,6 @@ const row = (id: string, o: Partial<YtRow> = {}): YtRow =>
     story: null,
     quality: 6,
     score: 6,
-    news: 0,
     source_id: `src:${id}`,
     start_s: 0,
     end_s: 60,
@@ -54,12 +53,14 @@ describe("which channel", () => {
     const r = run([
       row("carney", { headline: "Carney on Cuba", quality: 7, score: 7 }),
       row("weak", { headline: "Carney on parking", quality: 5, score: 7 }),
-      row("macklem", { quality: 8, score: 8 }),
+      row("macklem", { quality: 7, score: 7 }),
+      row("cuba", { headline: "Cuba denies talks", quality: 7, score: 9 }),
+      row("olszewski", { headline: "Olszewski on a cyberattack", quality: 6, score: 8 }),
       row("poor", { quality: 4, score: 4 }),
       row("made", { kind: "montage", quality: null, score: null, ...long }),
     ]);
-    expect(r.first).toEqual(["made", "carney"]);
-    expect(r.second).toEqual(["macklem", "weak"]);
+    expect(r.first).toEqual(["made", "cuba", "carney"]);
+    expect(r.second).toEqual(["olszewski", "macklem", "weak"]);
   });
 
   it("gives everything to the other while one is off", () => {
