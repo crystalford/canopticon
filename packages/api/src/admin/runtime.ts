@@ -2852,6 +2852,13 @@ app.post("/clips/thennow", async (c) => {
 });
 
 // A clip off the site (?id=).
+app.post("/clips/show", async (c) => {
+  await c.env.DB.prepare("UPDATE clip_moments SET public = 1 WHERE id = ? AND clip_key IS NOT NULL")
+    .bind(c.req.query("id") ?? "")
+    .run();
+  return c.json({ ok: true });
+});
+
 app.post("/clips/hide", async (c) => {
   // &dismiss=1 also takes it off Admin's lists (status dismissed).
   await c.env.DB.prepare(

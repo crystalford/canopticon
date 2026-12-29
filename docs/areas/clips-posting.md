@@ -7,6 +7,16 @@ Where clips go and how often: X, Buffer, TikTok, the YouTube channels and their 
 
 ## Log
 
+- **Two edits of one film count as the same film** (2026-12-29, the author's rule:
+  "never posting duplicates to either of the channels"; `split` and `footageUsed` in
+  `clips/yt-plan.ts`, `tests/yt-plan.test.ts`). Films put together from many clips
+  were never seen as repeats: only single clips were compared. Two are now compared
+  by the footage in them, and half or more shared is the same film. The second edit
+  stays off YouTube; its Short may still go, on the channel the first is on. A clip
+  a film uses is still posted whole. Found with "Before the US bombed Havana", 77%
+  the footage of the one already up. `POST /v1/admin/clips/show?id=` puts one on
+  the site, as the Admin button does.
+
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
 - **YouTube posts by itself again, both channels, one video to one channel**
