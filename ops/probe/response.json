@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T23:23:39Z",
-  "run_id": "52636151413",
+  "requested_at": "2026-12-29T23:24:15Z",
+  "run_id": "52636240142",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=un:1_dkmbjo9l&from=3860&to=3870",
+  "path": "/v1/admin/clips/footage?source=un:1_dkmbjo9l&from=3460&to=3476",
   "status": 200,
-  "body": "{\n  \"source\": \"un:1_dkmbjo9l\",\n  \"lines\": [\n    {\n      \"t\": 3861.8,\n      \"t_end\": 3870.7,\n      \"speaker\": \"Representative of the United States\",\n      \"text\": \"He was damn right And the American people, and especially the to give that order.\"\n    }\n  ]\n}"
+  "body": "{\n  \"source\": \"un:1_dkmbjo9l\",\n  \"lines\": [\n    {\n      \"t\": 3463.5,\n      \"t_end\": 3474.1,\n      \"speaker\": \"Representative of Denmark\",\n      \"text\": \"The military action against Cuba was not in line with the UN charter and international law, and constitutes a dangerous precedent.\"\n    },\n    {\n      \"t\": 3469.5,\n      \"t_end\": 3477.8,\n      \"speaker\": \"Representative of Denmark\",\n      \"text\": \"Under the charter, international dispute shall be settled by peaceful means.\"\n    },\n    {\n      \"t\": 3474.2,\n      \"t_end\": 3485.8,\n      \"speaker\": \"Representative of Denmark\",\n      \"text\": \"We urge both the United States and Cuba to show maximum restraint and prevent any further military escalation.\"\n    }\n  ]\n}"
 }
