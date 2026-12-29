@@ -9,6 +9,13 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **What it all costs, and the renderer sleeps sooner** (2026-12-29, the author:
+  "my Cloudflare bill was $158 last month, so we're gonna have to try to rein that
+  in"; `clips/costs.ts`, `tests/costs.test.ts`, probe `/v1/admin/costs?days=`;
+  `packages/video/src/render/container.ts`). Claude is on the Cloudflare bill (AI
+  Gateway). The tally had $71 for December: Claude about $54, the renderer $10,
+  Whisper $5. It never counted the renderer staying awake for five minutes after
+  each of about 300 calls a day; it now sleeps after one.
 - **The three longest pages were shortened** (2026-12-27; `brand.ts`,
   `records.ts`, `add-ons.ts`). Brand was over sixteen phone screens: the lines and
   what has been made are rows that open. What was paid lists 20 at a time, with

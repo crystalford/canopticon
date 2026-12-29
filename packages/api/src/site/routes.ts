@@ -2152,11 +2152,18 @@ app.get("/clips/home/:file", async (c) => {
   // A Kino stream's sound is MP3 (kino.ts, version 6 of the downloader).
   const m = /^([a-f0-9]{40})\.(mp4|mp3)$/.exec(c.req.param("file"));
   if (!m) return c.notFound();
-  const j = await one<{ key: string | null }>(
-    c.env.DB,
-    "SELECT key FROM fetch_jobs WHERE token = ? AND status = 'done'",
-    [m[1]],
-  ).catch(() => null);
+  // The database not answering is not the same as no such file: said as not
+  // found, it had failed a video that was nearly drawn (2026-12-29).
+  const look = () =>
+    one<{ key: string | null }>(
+      c.env.DB,
+      "SELECT key FROM fetch_jobs WHERE token = ? AND status = 'done'",
+      [m[1]],
+    );
+  const j = await look().catch(async () => {
+    await new Promise((r) => setTimeout(r, 1500));
+    return look();
+  });
   if (!j?.key) return c.notFound();
   return fromR2(
     c.env.FILES,

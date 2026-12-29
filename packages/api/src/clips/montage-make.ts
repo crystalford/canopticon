@@ -1233,7 +1233,8 @@ export async function drawTurns(
     const res = await ask().catch((e) => (e instanceof TooSlow ? ask() : Promise.reject(e)));
     if (!res.ok)
       throw new Error(
-        `Turn ${x.i + 1} could not be drawn (${res.status}: ${(await res.text()).slice(0, 160)}).`,
+        // Not the address a recording is read at: it is unlisted.
+        `Turn ${x.i + 1} could not be drawn (${res.status}: ${(await res.text()).replace(/https?:\/\/[^\s"]+/g, "its recording").slice(0, 160)}).`,
       );
     await env.FILES.put(shotKey(o.id, x.name), await res.arrayBuffer(), {
       httpMetadata: { contentType: "video/mp4" },

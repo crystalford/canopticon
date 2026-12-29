@@ -18,7 +18,9 @@ import type { Env } from "../env.ts";
 export class RenderContainer extends Container<Env> {
   override defaultPort = 8080;
   // A render is one request/response (POST /render, wait for the MP4).
-  // Keep the container warm briefly in case another segment renders
-  // shortly after, without paying for indefinite idle container time.
-  override sleepAfter = "5m";
+  // It stays awake a minute after the last call and no longer: awake and idle
+  // it costs about 11 cents an hour, and the clipper calls it a few hundred
+  // times a day, so at five minutes most of what it cost was waiting
+  // (2026-12-29, the author: "my Cloudflare bill was $158 last month").
+  override sleepAfter = "1m";
 }
