@@ -572,7 +572,8 @@ const NEW_SENTENCE =
 
 /** A run of words with nowhere to breathe, in even pieces of `max` at most. */
 function evenly(p: string, max: number): string[] {
-  if (p.length <= max) return [p];
+  // A little over still reads; it is the blocks that do not.
+  if (p.length <= max * 1.2) return [p];
   const aim = p.length / Math.ceil(p.length / max);
   const out: string[] = [];
   let line = "";
