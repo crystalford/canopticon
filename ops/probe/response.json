@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T12:39:49Z",
-  "run_id": "52522475308",
+  "requested_at": "2026-12-29T12:40:17Z",
+  "run_id": "52522552391",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=pull%20money%20bank",
+  "path": "/v1/admin/clips/library?q=deposits%20are%20safe",
   "status": 200,
   "body": "{\n  \"size\": {\n    \"lines\": 113104,\n    \"recordings\": 464\n  },\n  \"hits\": [\n    {\n      \"text\": \"Still, some Canadians considered pulling money from their bank, prompting the CVIC to tell everybody, nope, your deposits are safe, the finance minister chimed in with his confidence in Canada's financial institutions.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:qQU7sVfRxXQ\",\n      \"t\": 24.2,\n      \"t_end\": 37.5,\n      \"turn_t0\": 0,\n      \"turn_t1\": 684.6,\n      \"title\": \"Are Canadians in for more cyberattacks in 2027?\",\n      \"day\": \"2026-12-21\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=qQU7sVfRxXQ\"\n    }\n  ]\n}"
 }
