@@ -2744,7 +2744,7 @@ app.post("/clips/buffer/forget", async (c) => {
 // Failed downloads back on the queue (after an agent fix).
 app.post("/clips/fetcher/retry", async (c) => {
   const r = await c.env.DB.prepare(
-    "UPDATE fetch_jobs SET status = 'queued', tries = 0, error = NULL, claimed_at = NULL, again_at = NULL WHERE status IN ('failed', 'claimed')",
+    "UPDATE fetch_jobs SET status = 'queued', tries = 0, error = NULL, claimed_at = NULL, taken_by = NULL, again_at = NULL WHERE status IN ('failed', 'claimed')",
   ).run();
   // The recordings set aside when those fetches failed wait again.
   const back = await c.env.DB.prepare(

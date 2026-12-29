@@ -16,12 +16,15 @@ const NOW = Date.parse("2026-12-29T15:00:00Z");
 const MIN = 60_000;
 
 describe("the pace", () => {
-  it("lets the first few through, then spreads the rest over the hour", () => {
+  it("spreads them over the hour from the first", () => {
     const asked = (n: number) => JSON.stringify(Array.from({ length: n }, () => NOW));
-    expect(restOf({ asked: asked(BURST - 1) }, NOW)).toBeNull();
-    const r = restOf({ asked: asked(BURST) }, NOW);
-    expect(r).toMatchObject({ why: "pace", until: NOW + 3 * MIN });
+    expect(BURST).toBe(0);
+    expect(restOf({ asked: asked(0) }, NOW)).toBeNull();
+    expect(restOf({ asked: asked(1) }, NOW)).toMatchObject({ why: "pace", until: NOW + 3 * MIN });
+    expect(restOf({ asked: asked(1) }, NOW + 3 * MIN)).toBeNull();
     expect(restOf({ asked: asked(PACES[0] as number) }, NOW)?.why).toBe("enough");
+    // An hour later nothing is counted.
+    expect(restOf({ asked: asked(20) }, NOW + 61 * MIN)).toBeNull();
   });
   it("goes a step slower each time it is asked, and faster after three quiet days", () => {
     const told = [0, 1, 2].map((h) => ({ at: NOW - h * 60 * MIN, hour: 9 })).reverse();

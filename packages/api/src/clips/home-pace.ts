@@ -7,10 +7,10 @@
 // pace is worked out from that list: a step slower each time, a step faster after
 // three days without being asked.
 //
-// It is all here: the program is handed nothing from YouTube until it is time,
-// and what is not on YouTube goes on meanwhile. Aldershot's downloader runs on
-// the same computer and this site cannot see what that one has asked for, so this
-// one begins slower than it does.
+// For the old program it is all decided here: it is handed nothing from YouTube
+// until it is time, and what is not on YouTube goes on meanwhile. The program for
+// both sites (one-downloader.ts) decides for itself and sends the same three
+// fields, so Settings reads them the same way.
 
 import type { Env } from "../env";
 import { one, run } from "../lib/d1";
@@ -21,8 +21,9 @@ const DAY = 24 * HOUR;
 export const PACES = [20, 12, 8, 4];
 /** This long without YouTube asking for a rest, and it goes a step faster. */
 export const QUIET_MS = 3 * DAY;
-/** The first few in an hour go one after the other. */
-export const BURST = 4;
+/** None go one straight after the other: the program for both sites spreads them
+ *  all over the hour, and this says the wait the way it does. */
+export const BURST = 0;
 /** How long YouTube is left alone when it asks: longer for each time in a day. */
 export const PAUSE_MS = [1, 2, 4].map((h) => h * HOUR);
 const KEPT = 20;
@@ -82,6 +83,7 @@ export function restOf(row: PaceRow | null | undefined, now = Date.now()): Rest 
     return { until: row.pause_until, why: "asked", most };
   const lately = askedLately(row, now);
   const used = lately.length;
+  if (!used) return null;
   if (used >= most) return { until: (lately[used - most] as number) + HOUR, why: "enough", most };
   const until = used < BURST ? 0 : (lately[used - 1] as number) + HOUR / most;
   return until > now ? { until, why: "pace", most } : null;

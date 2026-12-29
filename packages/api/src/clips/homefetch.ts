@@ -68,6 +68,31 @@ export interface FetchJob {
   created_at: string;
   claimed_at: string | null;
   done_at: string | null;
+  /** 'one' while the program for both sites has it (one-downloader.ts). */
+  taken_by?: string | null;
+}
+
+/** A job that may be fetched now; takes the time in milliseconds. */
+export const DUE =
+  "status = 'queued' AND (not_before IS NULL OR not_before <= datetime('now')) AND COALESCE(again_at, 0) <= ?";
+/** Which goes first. */
+export const IN_ORDER = "CASE mode WHEN 'list' THEN 0 WHEN 'section' THEN 1 ELSE 2 END, created_at";
+/** The old program gets no work for this long after the new one asked, and
+ *  carries on by itself if the new one stops. */
+export const ONE_HOLDS_MS = 10 * 60_000;
+
+/** A job as a program is given it. Pure. */
+export function jobForProgram(j: Pick<FetchJob, "id" | "url" | "mode" | "args">) {
+  let args: { from?: number; to?: number } = {};
+  try {
+    args = JSON.parse(j.args || "{}");
+  } catch {}
+  return {
+    id: j.id,
+    url: j.url,
+    mode: j.mode ?? ("video" as const),
+    ...(j.mode === "section" ? { from: Number(args.from), to: Number(args.to) } : {}),
+  };
 }
 
 const rand = (n: number) =>
@@ -137,46 +162,53 @@ export async function keepResult(
 export const fetchOf = (env: Env, sourceId: string) =>
   one<FetchJob>(env.DB, "SELECT * FROM fetch_jobs WHERE source_id = ?", [sourceId]);
 
-/** The next job for the agent, claimed; null when there is none. Records
- *  that the agent asked, and puts stale claims back on the queue first. */
+/** Claims nobody finished go back on the queue, or are given up. */
+export const putStaleBack = (env: Env) =>
+  run(
+    env.DB,
+    `UPDATE fetch_jobs SET status = CASE WHEN tries + 1 >= ? THEN 'failed' ELSE 'queued' END,
+       tries = tries + 1, error = 'The download stopped partway', claimed_at = NULL, taken_by = NULL
+     WHERE status = 'claimed' AND claimed_at < datetime('now', ?)`,
+    [MAX_TRIES, `-${CLAIM_TIMEOUT_MIN} minutes`],
+  );
+
+/** The next job for the old program, claimed; null when there is none, or
+ *  while the program for both sites is running. Records that it asked, and puts
+ *  stale claims back on the queue first. */
 export async function claimNext(env: Env, version: string): Promise<FetchJob | null> {
+  const now = Date.now();
+  const other = await one<{ one_seen_at: number | null }>(
+    env.DB,
+    "SELECT one_seen_at FROM fetch_agents WHERE id = 'home'",
+  );
+  if (other?.one_seen_at && now - other.one_seen_at < ONE_HOLDS_MS) {
+    await run(env.DB, "UPDATE fetch_agents SET seen_at = CURRENT_TIMESTAMP WHERE id = 'home'");
+    return null;
+  }
   await run(
     env.DB,
     "INSERT INTO fetch_agents (id, seen_at, version) VALUES ('home', CURRENT_TIMESTAMP, ?) ON CONFLICT(id) DO UPDATE SET seen_at = CURRENT_TIMESTAMP, version = excluded.version",
     [version.slice(0, 20)],
   );
-  await run(
-    env.DB,
-    `UPDATE fetch_jobs SET status = CASE WHEN tries + 1 >= ? THEN 'failed' ELSE 'queued' END,
-       tries = tries + 1, error = 'The download stopped partway', claimed_at = NULL
-     WHERE status = 'claimed' AND claimed_at < datetime('now', ?)`,
-    [MAX_TRIES, `-${CLAIM_TIMEOUT_MIN} minutes`],
-  );
-  // YouTube at the pace it has shown it will take (home-pace.ts); the rest go on.
-  const now = Date.now();
+  await putStaleBack(env);
   const rest = await resting(env, now);
   const next = await one<FetchJob>(
     env.DB,
-    // A list or a stretch is small and something waits on it: first.
-    `SELECT * FROM fetch_jobs WHERE status = 'queued' AND (not_before IS NULL OR not_before <= datetime('now'))
-       AND COALESCE(again_at, 0) <= ? AND (? = 0 OR NOT ${ON_YOUTUBE})
-     ORDER BY CASE mode WHEN 'list' THEN 0 WHEN 'section' THEN 1 ELSE 2 END, created_at LIMIT 1`,
+    `SELECT * FROM fetch_jobs WHERE ${DUE} AND (? = 0 OR NOT ${ON_YOUTUBE}) ORDER BY ${IN_ORDER} LIMIT 1`,
     [now, rest ? 1 : 0],
   );
   if (!next) return null;
-  await run(
+  const got = await run(
     env.DB,
-    "UPDATE fetch_jobs SET status = 'claimed', claimed_at = CURRENT_TIMESTAMP, upload_id = NULL, parts = NULL WHERE id = ? AND status = 'queued'",
+    "UPDATE fetch_jobs SET status = 'claimed', claimed_at = CURRENT_TIMESTAMP, upload_id = NULL, parts = NULL, taken_by = NULL WHERE id = ? AND status = 'queued'",
     [next.id],
   );
+  // The other program had it first.
+  if (!got.meta?.changes) return null;
   if (/youtube\.com\/|youtu\.be\//.test(next.url)) await noteAsked(env, now);
   return next;
 }
 
-// A stream's sound is MP3 since version 6 (2026-12-20: in an MP4 the
-// whole index of a thirteen-hour stream was read for every three-minute
-// piece heard, and one 90-minute part took over twenty minutes); MP3 can be
-// entered anywhere. The key keeps .mp4; the address says which.
 const keyOf = (id: string) => `fetched/${id}.mp4`;
 
 /** Start the upload of a fetched video. */
@@ -284,7 +316,7 @@ export async function failFetch(env: Env, id: string, error: string): Promise<vo
   if (wait !== null) {
     await run(
       env.DB,
-      `UPDATE fetch_jobs SET status = 'queued', claimed_at = NULL, error = ?,
+      `UPDATE fetch_jobs SET status = 'queued', claimed_at = NULL, taken_by = NULL, error = ?,
          not_before = datetime('now', ?) WHERE id = ?`,
       [`Waiting: ${error.slice(0, 380)}`, `+${wait} seconds`, id],
     );
@@ -292,7 +324,22 @@ export async function failFetch(env: Env, id: string, error: string): Promise<vo
   }
   // YouTube asking the computer to slow down is no fault of the video: it waits
   // its turn and loses none of its tries.
+  const j = await one<{ tries: number; taken_by: string | null }>(
+    env.DB,
+    "SELECT tries, taken_by FROM fetch_jobs WHERE id = ?",
+    [id],
+  );
   if (ASKED_TO_STOP.test(error)) {
+    // The program for both sites has begun the rest itself, and tells this one
+    // the next time it asks. Counted here too, one refusal would be two.
+    if (j?.taken_by === "one") {
+      await run(
+        env.DB,
+        "UPDATE fetch_jobs SET status = 'queued', claimed_at = NULL, taken_by = NULL, error = ? WHERE id = ?",
+        [error.slice(0, 400), id],
+      );
+      return;
+    }
     await run(
       env.DB,
       "UPDATE fetch_jobs SET status = 'queued', claimed_at = NULL, error = ?, again_at = ? WHERE id = ?",
@@ -300,10 +347,9 @@ export async function failFetch(env: Env, id: string, error: string): Promise<vo
     );
     return;
   }
-  const j = await one<{ tries: number }>(env.DB, "SELECT tries FROM fetch_jobs WHERE id = ?", [id]);
   await run(
     env.DB,
-    `UPDATE fetch_jobs SET tries = tries + 1, error = ?, claimed_at = NULL, again_at = ?,
+    `UPDATE fetch_jobs SET tries = tries + 1, error = ?, claimed_at = NULL, taken_by = NULL, again_at = ?,
        status = CASE WHEN tries + 1 >= ? THEN 'failed' ELSE 'queued' END WHERE id = ?`,
     [
       error.slice(0, 400),
@@ -366,6 +412,9 @@ export function agoWords(at: string | null, now = Date.now()): string {
   if (h < 48) return `${h} hour${h === 1 ? "" : "s"} ago`;
   return `${Math.round(h / 24)} days ago`;
 }
+
+/** The program for both sites is the one running (one-downloader.ts). */
+export const isOne = (s: Pick<AgentStatus, "version">) => !!s.version?.startsWith("one-");
 
 /** The agent is running: it asked for work in the last five minutes. */
 export const agentOnline = (s: Pick<AgentStatus, "seenAt">, now = Date.now()) =>
