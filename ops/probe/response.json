@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T23:44:04Z",
-  "run_id": "52639272615",
+  "requested_at": "2026-12-29T23:44:41Z",
+  "run_id": "52639330147",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=un:1_dkmbjo9l&from=1404&to=1432",
+  "path": "/v1/admin/clips/footage?source=un:1_dkmbjo9l&from=984&to=1000",
   "status": 200,
-  "body": "{\n  \"source\": \"un:1_dkmbjo9l\",\n  \"lines\": []\n}"
+  "body": "{\n  \"source\": \"un:1_dkmbjo9l\",\n  \"lines\": [\n    {\n      \"t\": 990.5,\n      \"t_end\": 997.8,\n      \"speaker\": \"Mr. Jeffrey Sachs\",\n      \"text\": \"A potential threat is neither an armed attack nor an imminent one.\"\n    },\n    {\n      \"t\": 994.3,\n      \"t_end\": 1007.9,\n      \"speaker\": \"Mr. Jeffrey Sachs\",\n      \"text\": \"If a potential threat were sufficient, any country could bomb any neighbour that possesses weapons and article two, section four would have no meaning.\"\n    }\n  ]\n}"
 }
