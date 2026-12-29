@@ -65,6 +65,7 @@ app.post("/clip/multi", (c) => forward(c as never, "/multi"));
 app.post("/clip/commentary", (c) => forward(c as never, "/commentary"));
 app.post("/clip/fit", (c) => forward(c as never, "/fit"));
 app.post("/clip/montage/look", (c) => forward(c as never, "/montage/look"));
+app.post("/clip/montage/ends", (c) => forward(c as never, "/montage/ends"));
 app.post("/clip/montage/shot", (c) => forward(c as never, "/montage/shot"));
 app.post("/clip/montage/join", (c) => forward(c as never, "/montage/join"));
 

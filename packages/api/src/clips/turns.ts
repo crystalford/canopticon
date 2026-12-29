@@ -20,6 +20,7 @@ import {
   checksOn,
   drawTurns,
   editShot,
+  framesOf,
   joinTurns,
   phrases,
   picKey,
@@ -27,7 +28,9 @@ import {
   runSeconds,
   saidBy,
   shotKey,
+  soon,
   sourcesOf,
+  unlearnt,
   words,
 } from "./montage-make";
 import {
@@ -42,6 +45,7 @@ import {
   turnParts,
   writePlan,
 } from "./stack";
+import { listenBack } from "./turn-ends";
 import { newId, ottawaDay } from "./watch";
 
 type Fetch = typeof fetch;
@@ -114,7 +118,10 @@ export function turnFrom(p: Record<string, unknown>, had?: Shot): Record<string,
     }
     const s = editShot(had, b);
     // Its own words are found in the sound again, however they are broken.
-    if (b.words !== undefined) s.heard = false;
+    if (b.words !== undefined) {
+      s.heard = false;
+      unlearnt(s, "trim");
+    }
     Object.assign(s, more(p));
     return who.length
       ? { ...s, who: who.map((w, i) => ({ t: w.t ?? had.who[i]?.t ?? 0, ...w })) }
@@ -247,6 +254,26 @@ export async function makeTurns(
     await joinTurns(env, o, tall, `clips/${out}-v.mp4`, f);
     await stage("Joining the horizontal", 94);
     const bytes = await joinTurns(env, o, wide, `clips/${out}.mp4`, f);
+    // Heard again as it came out: a turn that lost its last word is named.
+    await stage("Listening to the finished film", 97);
+    let t0 = 0;
+    const turns = laid.plan.shots.map((s) => {
+      const at = t0;
+      t0 += framesOf(s) / 30;
+      return { id: s.id, tail: s.tail ?? [], at, end: t0 };
+    });
+    const missing = await soon(
+      listenBack(env, `https://canopticon.com/clips/${out}.mp4?heard=${Date.now()}`, turns, f),
+      90_000,
+      "The film was not heard",
+    ).catch(() => null);
+    const numbers = (missing ?? []).map((id) => turns.findIndex((x) => x.id === id) + 1);
+    const heardLine =
+      missing === null
+        ? ""
+        : numbers.length
+          ? ` ${numbers.length === 1 ? `Turn ${numbers[0]} may lose` : `Turns ${numbers.join(", ")} may lose`} the last word: listen to ${numbers.length === 1 ? "it" : "them"}.`
+          : " Every turn ends on its last word.";
     const lead = laid.plan.shots.find((s) => s.kind === "said" && kept.has(picKey(r.id, s.id)));
     const pic = lead ? await env.FILES.get(picKey(r.id, lead.id)) : null;
     if (pic)
@@ -276,7 +303,7 @@ export async function makeTurns(
     return {
       ok: true,
       out,
-      line: `Made: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, ${laid.plan.shots.length} turns, wide and tall. ${plan.short_of ? "It goes to YouTube after the longer one." : "It is off the site until you put it on."}${short}`,
+      line: `Made: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, ${laid.plan.shots.length} turns, wide and tall.${heardLine} ${plan.short_of ? "It goes to YouTube after the longer one." : "It is off the site until you put it on."}${short}`,
     };
   }
 

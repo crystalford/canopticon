@@ -117,11 +117,15 @@ def music(total, marks, quiet, mood):
 
 
 # ------------------------------------------------- the score that builds
-# One line from the first second to the moment everything turns on: a drone and
-# a clock, then a heartbeat, then a low figure whose tone opens as it climbs,
-# then strings that rise until it all stops. After the moment, what is left.
-DARK_BPM = 96
-DARK = [(38, (50, 57, 62, 65)), (38, (50, 57, 60, 65)), (34, (50, 53, 58, 65)), (33, (49, 52, 57, 64))]
+# Low and slow, under the voices from the first second to the last (made again
+# 2026-12-29, the author: "more ambient, darker, lower it is too high of a
+# register and is too pronounced", and of the stop before the moment: "the music
+# cuts and i guess restarts"). Long low chords that move into each other, a
+# breath of air, and a far-off thump. Nothing is played above middle C, there is
+# no tune and no clock, and it never stops.
+SPAN = 11.0
+# A root and the notes over it: D minor, B flat, G minor, A with nothing decided.
+DARK = [(38, (50, 53, 57)), (34, (50, 53, 58)), (31, (46, 50, 55)), (33, (45, 52, 57))]
 
 
 def saws(f, z, bright):
@@ -129,34 +133,25 @@ def saws(f, z, bright):
     out = np.zeros(len(z))
     for det, ph in ((0.9975, 0.3), (1.0021, 1.7)):
         for h in range(1, 13):
-            if f * h > 5200:
+            if f * h > 1600:
                 break
             out += np.sin(2 * np.pi * f * det * h * z + ph * h) / h * np.exp(-h / (1.3 + 9 * bright))
     return out
-
-
-# Two long notes to a chord: A F, A C, B flat F, A C sharp.
-LINE = [((0, 69), (8, 65)), ((0, 69), (8, 72)), ((0, 70), (8, 65)), ((0, 69), (8, 73))]
-
-
-def swell(m, x):
-    """A brass-like synthesiser note that opens and closes, a little unsteady."""
-    z = np.arange(int(5.4 * SR)) / SR
-    shape = np.minimum(1, z / 0.7) * np.exp(-np.maximum(0, z - 2.2) * 0.75) * np.minimum(1, (5.4 - z) / 0.5)
-    drift = z + 0.0011 * np.sin(2 * np.pi * 4.7 * z) * np.minimum(1, z / 1.5) / 4.7
-    return (saws(hz(m), drift, 0.10 + 0.22 * x) + 0.5 * saws(hz(m - 12), drift, 0.12 + 0.2 * x)) * shape
 
 
 # What a phone's speaker plays of a sound: next to nothing under this.
 PHONE = butter(4, 350, "high", fs=SR, output="sos")
 
 
-def heard(x):
-    """How loud `x` is on a phone, over the half of it that is loudest."""
-    y = sosfilt(PHONE, x)
+def loudest(y):
     n = SR // 5
     r = np.sort(np.sqrt((y[: len(y) // n * n].reshape(-1, n) ** 2).mean(1)))
     return float(np.sqrt((r[len(r) // 2 :] ** 2).mean())) if len(r) else 0.0
+
+
+def heard(x):
+    """How loud `x` is on a phone, over the half of it that is loudest."""
+    return loudest(sosfilt(PHONE, x))
 
 
 def climb(t, total, peak):
@@ -164,112 +159,82 @@ def climb(t, total, peak):
     top = peak if peak else total * 0.82
     up = 0.10 + 0.88 * np.clip(t / max(1, top), 0, 1) ** 1.25
     left = np.clip((t - top) / max(1, total - top), 0, 1)
-    return np.where(t < top, up, 0.62 - 0.38 * left)
+    return np.where(t < top, up, 0.98 - 0.5 * left)
+
+
+def swell(z, up, down):
+    """Opens over `up` seconds and closes over `down`, with no corner in it."""
+    x = np.minimum(1, z / up) * np.minimum(1, (z[-1] - z) / down)
+    return np.sin(np.pi / 2 * np.clip(x, 0, 1)) ** 2
 
 
 def dark(total, peak, quiet):
-    n_all, beat = int((total + 5) * SR), 60 / DARK_BPM
+    n_all = int((total + 5) * SR)
     rng = np.random.default_rng(11)
     dry, wet = np.zeros(n_all), np.zeros(n_all)
 
     def put(b, t, w, g):
         p = int(t * SR)
+        if p < 0:
+            w, p = w[-p:], 0
         e = min(n_all, p + len(w))
-        if 0 <= p < n_all:
+        if p < n_all and len(w):
             b[p:e] += w[: e - p] * g
 
-    E = lambda t: float(climb(np.float64(t), total, peak))
-    kept = {}
-
-    def keep(key, make):
-        if key not in kept:
-            kept[key] = make()
-        return kept[key]
-
-    # The clock is wound from the moment itself, so a beat falls on it.
-    zero = (peak or 0) % (beat * 16)
-    span, first = beat * 16, zero - beat * 16 if zero else 0
-    for b in range(int((total - first) / span) + 2):
-        t0 = first + b * span
+    E = lambda t: float(climb(np.float64(max(0, t)), total, peak))
+    # A chord begins on the moment itself.
+    first = ((peak or 0) % SPAN) - SPAN
+    over = 5.0
+    z = np.arange(int((SPAN + 2 * over) * SR)) / SR
+    for b in range(int((total - first) / SPAN) + 2):
+        t0 = first + b * SPAN
         root, ch = DARK[b % 4]
-        z = np.arange(int((span + 2.0) * SR)) / SR
-        env = np.minimum(1, z / 2.0) * np.minimum(1, (z[-1] - z) / 2.0)
-        x = E(max(0, t0 + span / 2))
-        low_ = saws(hz(root - 12), z, 0.12 + 0.5 * x) + 0.7 * saws(hz(root), z, 0.05 + 0.5 * x)
-        slow = 1 + 0.18 * np.sin(2 * np.pi * z / 7.3)
-        a = max(0, int(-t0 * SR))
-        put(dry, max(0, t0), (low_ * env * slow)[a:], 0.06 + 0.06 * x)
-        pad = sum(saws(hz(m), z, 0.12 + 0.30 * x) for m in ch)
-        pad += 0.5 * sum(saws(hz(m + 12), z, 0.05 + 0.20 * x) for m in ch[1:])
-        put(wet, max(0, t0), (pad * env)[a:], 0.05 + 0.07 * x)
-        # A slow synthesiser line, in the range a phone can play.
-        for at_, m in LINE[b % 4]:
-            t1 = t0 + at_ * beat
-            if t1 > 1:
-                put(wet, t1, keep(("l", m, at_, int(x * 5)), lambda m=m, x=x: swell(m, x)), 0.20 + 0.16 * x)
-        if x > 0.42:
-            shake = 0.62 + 0.38 * np.sin(2 * np.pi * 7.5 * z)
-            hi = sum(saws(hz(m + 12), z, 0.10 + 0.25 * x) for m in ch[1:3])
-            put(wet, max(0, t0), (hi * env * shake)[a:], 0.10 * (x - 0.42))
-    step = beat / 4
-    z30 = np.arange(int(0.045 * SR)) / SR
-    tick = band(2100, 6500, rng.normal(0, 1, len(z30))) * np.exp(-z30 * 150)
-    tick += 0.5 * np.sin(2 * np.pi * 1850 * z30) * np.exp(-z30 * 190)
-    for s in range(int((total - first) / step)):
-        t, n = first + s * step, s % 16
-        if t < 0:
-            continue
-        x, root = E(t), DARK[int((t - first) / span) % 4][0]
-        if n % 4 == 0 or (x > 0.62 and n % 2 == 0):
-            put(dry, t, tick, (0.17 if n % 8 == 0 else 0.11) * (0.6 + 0.6 * x))
-        if x < 0.55 and n in (0, 3):
-            put(dry, t, keep(("k", root), lambda: low(root - 12)), (0.5 if n == 0 else 0.3) * min(1, x * 3))
-        if x >= 0.55 and n % 4 == 0:
-            put(dry, t, keep(("k", root), lambda: low(root - 12)), 0.62)
-        if x > 0.30:
-            q = min(5, int((x - 0.30) / 0.12))
-            m = root + (0, 0, 12, 0, 7, 0, 12, 0, 0, 3, 0, 12, 0, 7, 0, 10)[n]
-
-            def figure(q=q, m=m):
-                z = np.arange(int(0.26 * SR)) / SR
-                return saws(hz(m), z, 0.08 + 0.14 * q) * np.exp(-z * 13) * np.minimum(1, z * 500)
-
-            g = min(1, (x - 0.30) / 0.25) * (0.30 if n % 4 == 0 else 0.20)
-            put(dry, t, keep(("f", q, m), figure), g * 0.8)
-            put(dry, t, keep(("f", q, m + 12), lambda q=q, m=m: figure(q, m + 12)), g * 0.75)
-    if peak:
-        # Twelve seconds of rise, cut off before the moment.
-        d = min(12.0, peak * 0.4)
-        z = np.arange(int(d * SR)) / SR
-        u = z / d
-        ph = 2 * np.pi * np.cumsum(220 * 2 ** (u * 1.5)) / SR
-        rise = (np.sin(ph) + 0.6 * np.sin(ph * 1.498) + 0.4 * np.sin(ph * 2.003)) * u**2.2
-        rise += band(600, 7000, rng.normal(0, 1, len(z))) * u**3.2 * 0.7
-        put(wet, peak - d, rise, 0.13)
-    room = np.arange(int(3.0 * SR)) / SR
-    ir = sosfilt(butter(1, 3200, "low", fs=SR, output="sos"), rng.normal(0, 1, len(room))) * np.exp(-room * 2.0)
+        x = E(t0 + SPAN / 2)
+        env = swell(z, 2 * over, 2 * over)
+        slow = 1 + 0.12 * np.sin(2 * np.pi * z / 9.1 + b)
+        low_ = saws(hz(root), z, 0.10 + 0.16 * x) + 0.6 * np.sin(2 * np.pi * hz(root - 12) * z)
+        put(dry, t0 - over, low_ * env * slow, 0.10 + 0.04 * x)
+        for k, m in enumerate(ch):
+            # Each note leans in and out by itself, so the chord is never still.
+            lean = 0.72 + 0.28 * np.sin(2 * np.pi * z / (6.3 + 1.7 * k) + 1.9 * k + b)
+            put(wet, t0 - over, saws(hz(m), z, 0.42 + 0.30 * x) * env * lean, 0.12 + 0.05 * x)
+    # Air moving in a large dark room.
+    n = band(140, 620, rng.normal(0, 1, n_all))
+    tt = np.arange(n_all) / SR
+    wet += n * (0.45 + 0.55 * np.sin(np.pi * tt / 14.7) ** 2) * 0.05
+    # The thump, a long way off: more often as it builds.
+    y = np.arange(int(2.6 * SR)) / SR
+    thump = np.sin(2 * np.pi * (41 * y + 12 * (1 - np.exp(-y * 10)) / 10)) * np.exp(-y * 2.4) * np.minimum(1, y * 60)
+    t = first
+    while t < total:
+        if t > 2:
+            put(dry, t, thump, 0.20 + 0.22 * E(t))
+            put(wet, t, thump, 0.10)
+        t += SPAN if E(t) < 0.45 else SPAN / 2
+    room = np.arange(int(4.0 * SR)) / SR
+    ir = sosfilt(butter(1, 1500, "low", fs=SR, output="sos"), rng.normal(0, 1, len(room))) * np.exp(-room * 1.5)
     ir /= np.sqrt((ir**2).sum())
-    x = dry + wet * 0.7 + fftconvolve(wet + dry * 0.12, ir)[:n_all] * 0.55
-    # Quiet at first, so there is somewhere to go.
-    x *= 0.64 + 0.36 * climb(np.arange(n_all) / SR, total, peak)
-    env, h = np.ones(n_all), np.hanning(int(0.12 * SR))
+    x = dry + wet * 0.6 + fftconvolve(wet + dry * 0.10, ir)[:n_all] * 0.55
+    x = sosfilt(butter(2, 1000, "low", fs=SR, output="sos"), x)
+    x *= 0.66 + 0.34 * climb(tt, total, peak)
+    env, h = np.ones(n_all), np.hanning(int(1.4 * SR))
     h /= h.sum()
     for a, b, g in quiet:
         m = np.ones(n_all)
-        m[max(0, int(a * SR)) : int(b * SR)] = g
+        # It falls back for a line that stands alone; it does not stop.
+        m[max(0, int(a * SR)) : int(b * SR)] = max(g, 0.4)
         env *= fftconvolve(m, h, "same")
-    tt = np.arange(n_all) / SR
-    env *= np.interp(tt, [0, 1.2, total - 3.2, total - 0.2, total + 9], [0, 1, 1, 0, 0])
+    env *= np.interp(tt, [0, 2.0, total - 3.6, total - 0.2, total + 9], [0, 1, 1, 0, 0])
     return x * env / max(1e-6, np.percentile(np.abs(x), 99.7))
 
 
 def boom():
-    """The moment: a drop under everything and a wall of low brass over it."""
-    z = np.arange(int(5.0 * SR)) / SR
-    sub = np.sin(2 * np.pi * (34 * z + 26 * (1 - np.exp(-z * 9)) / 9)) * np.exp(-z * 1.1)
-    wall = sum(saws(hz(m), z, 0.5) for m in (26, 33, 38, 41)) * np.minimum(1, z * 25) * np.exp(-z * 1.25)
-    crack = band(80, 2600, np.random.default_rng(3).normal(0, 1, len(z))) * np.exp(-z * 7)
-    return np.tanh(1.1 * sub + 0.30 * wall + 0.8 * crack) * np.minimum(1, (z[-1] - z) / 1.0)
+    """The moment: a low swell that arrives with it, felt more than heard."""
+    z = np.arange(int(6.0 * SR)) / SR
+    sub = np.sin(2 * np.pi * (36 * z + 9 * (1 - np.exp(-z * 5)) / 5)) * np.exp(-z * 0.8)
+    wall = sum(saws(hz(m), z, 0.12) for m in (26, 33, 38)) * np.exp(-z * 0.9)
+    x = sosfilt(butter(2, 500, "low", fs=SR, output="sos"), 1.0 * sub + 0.18 * wall)
+    return np.tanh(x) * np.minimum(1, z * 9) * np.minimum(1, (z[-1] - z) / 2.0)
 
 
 def scene_of(path, seconds):
@@ -337,8 +302,7 @@ def main():
         d = s["frames"] / F
         if s.get("peak") and peak is None:
             peak = t
-            quiet.append((t - 1.15, t, 0.0))
-            add(fx, t, boom(), 0.55)
+            add(fx, t - 0.1, boom(), 0.26)
         if s.get("tick"):
             for off in (0, 0.09):
                 add(fx, t + off, click, 0.16)
@@ -372,10 +336,13 @@ def main():
         h = np.hanning(int(0.35 * SR))
         # Set by what a phone plays, or it cannot be heard on one: under somebody
         # talking, this many dB below them at its fullest.
-        way, below = 0.5, {"dark": 10, "calm": 15}.get(mood, 13)
+        way, below = 0.5, {"dark": 17, "calm": 15}.get(mood, 13)
         under = 0.23
         if heard(voice) > 0 and heard(m) > 0:
             under = min(1.2, 10 ** (-below / 20) * heard(voice) / (heard(m) * (1 - way)))
+        if mood == "dark" and loudest(m) > 0:
+            # What a phone cannot play still fills a room: not past this.
+            under = min(under, 10 ** (-12 / 20) * loudest(voice) / (loudest(m) * (1 - way)))
         duck = fftconvolve(1 - way * np.clip(near / 0.07, 0, 1), h / h.sum(), "same")
         m = m * under * duck
         room = np.arange(int(0.9 * SR)) / SR
