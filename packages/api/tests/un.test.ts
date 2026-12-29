@@ -70,7 +70,7 @@ describe("the UN Security Council", () => {
 
   it("cuts from Kaltura's own address for the recording", () => {
     expect(streamFor("1_amm4dsci")).toBe(
-      "https://cdnapisec.kaltura.com/p/2503451/sp/250345100/playManifest/entryId/1_amm4dsci/format/applehttp/protocol/https/a.m3u8",
+      "https://cdnapisec.kaltura.com/p/2503451/sp/250345100/playManifest/entryId/1_amm4dsci/defaultAudioLang/en/format/applehttp/protocol/https/a.m3u8",
     );
   });
 
