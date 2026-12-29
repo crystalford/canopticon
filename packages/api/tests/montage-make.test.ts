@@ -81,6 +81,17 @@ describe("the words on screen", () => {
     expect(Math.max(...got.map((x) => x.length))).toBeLessThan(70);
   });
 
+  it("leave no line of a word or two", () => {
+    expect(
+      phrases(
+        "Some experts have contended that the photos you shared overnight don't look that sophisticated.",
+      ),
+    ).toEqual([
+      "Some experts have contended",
+      "that the photos you shared overnight don't look that sophisticated.",
+    ]);
+  });
+
   it("are whole phrases, broken where someone would breathe", () => {
     expect(phrases("350 jobs. That’s a lot different than 2,200.")).toEqual([
       "350 jobs. That’s a lot different than 2,200.",

@@ -763,16 +763,24 @@ export function phrases(text: string, max = 84): string[] {
     const parts = s
       .split(/(?<=[,;:])\s+|\s+(?=(?:and|but|because|so|which|that|when|if|or)\s)/i)
       .flatMap((p) => evenly(p, max));
-    const n = Math.ceil(s.length / max);
-    const aim = s.length / n;
-    let line = "";
-    for (const p of parts) {
-      if (line && (line.length + p.length > max || line.length > aim)) {
-        out.push(line);
-        line = p;
-      } else line = line ? `${line} ${p}` : p;
+    const aim = s.length / Math.ceil(s.length / max);
+    // The split whose lines are nearest the same length, so none is left with a
+    // word or two that mean nothing alone ("that sophisticated.").
+    const best: Array<{ cost: number; from: number }> = [{ cost: 0, from: 0 }];
+    for (let i = 1; i <= parts.length; i++) {
+      let pick = { cost: Number.POSITIVE_INFINITY, from: i - 1 };
+      for (let j = i - 1; j >= 0; j--) {
+        const len = parts.slice(j, i).join(" ").length;
+        if (len > max * 1.2 && j < i - 1) break;
+        const cost = (best[j]?.cost ?? 0) + (len - aim) ** 2;
+        if (cost < pick.cost) pick = { cost, from: j };
+      }
+      best.push(pick);
     }
-    if (line) out.push(line);
+    const lines: string[] = [];
+    for (let i = parts.length; i > 0; i = best[i]?.from ?? 0)
+      lines.unshift(parts.slice(best[i]?.from ?? 0, i).join(" "));
+    out.push(...lines);
   }
   return out;
 }
@@ -785,6 +793,7 @@ export function timed(
   spoken: Word[],
   at: number,
   near = 0,
+  lines = phrases(text),
 ): { from: number; to: number; caps: Array<{ t: number; text: string }> } | null {
   const m = matchWords(text, spoken, near);
   if (!m) return null;
@@ -799,7 +808,7 @@ export function timed(
   const from = r3(at + start);
   const caps: Array<{ t: number; text: string }> = [];
   let k = 0;
-  for (const p of phrases(text)) {
+  for (const p of lines) {
     const n = toks(p).length;
     const hit = m.slice(k, k + n).find((x) => x !== null);
     k += n;
@@ -826,7 +835,9 @@ async function hear(env: Env, s: Shot, media: string, f: Fetch): Promise<Shot> {
   );
   if (!res.ok) return s;
   const spoken = await whisperWords(env, await res.arrayBuffer()).catch(() => [] as Word[]);
-  const got = timed(text, spoken, at, s.from - at);
+  // Lines he broke himself stay as he broke them.
+  const lines = s.caps.flatMap((c) => (c.text.length > 100 ? phrases(c.text) : [c.text]));
+  const got = timed(text, spoken, at, s.from - at, lines);
   if (!got || got.to - got.from > MAX_SHOT_S) return { ...s, heard: true };
   const len = got.to - got.from;
   return {
