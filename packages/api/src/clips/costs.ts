@@ -26,6 +26,32 @@ export function idleSeconds(calls: Array<{ end: number; s: number }>, after: num
   return sorted.length ? idle + after : 0;
 }
 
+/** What is kept in R2, by its first folder: gigabytes and files. */
+export async function kept(env: Env) {
+  const by = new Map<string, { gb: number; files: number; old: number }>();
+  const old = Date.now() - 30 * 86_400_000;
+  let cursor: string | undefined;
+  for (let k = 0; k < 400; k++) {
+    const page = await env.FILES.list(cursor ? { cursor } : {});
+    for (const o of page.objects) {
+      const top = o.key.split("/")[0] ?? "";
+      const t = by.get(top) ?? { gb: 0, files: 0, old: 0 };
+      t.gb += o.size / 1e9;
+      t.files += 1;
+      if (o.uploaded.getTime() < old) t.old += o.size / 1e9;
+      by.set(top, t);
+    }
+    if (!page.truncated) break;
+    cursor = page.cursor;
+  }
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return Object.fromEntries(
+    [...by]
+      .sort((a, b) => b[1].gb - a[1].gb)
+      .map(([k, v]) => [k, { gb: r(v.gb), files: v.files, over_a_month_old_gb: r(v.old) }]),
+  );
+}
+
 export async function costs(env: Env, days: number) {
   const since = `-${Math.min(62, Math.max(1, days))} days`;
   const [rows, calls] = await Promise.all([

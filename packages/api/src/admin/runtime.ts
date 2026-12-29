@@ -1578,6 +1578,8 @@ app.get("/models", async (c) => {
   return c.json(out);
 });
 
+app.get("/costs/files", async (c) => c.json(await (await import("../clips/costs.ts")).kept(c.env)));
+
 /** What the clipper and the studio cost, by what it went on and by day, with the
  *  renderer's idle time worked out (clips/costs.ts). */
 app.get("/costs", async (c) =>

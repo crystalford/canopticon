@@ -56,6 +56,8 @@ app.get("/health", async (_req, _reply) => ({
   ok: true,
   service: "canopticon-video-renderer",
   ts: new Date().toISOString(),
+  /** Seconds since it woke: small when it had been asleep. */
+  up: Math.round(process.uptime()),
 }));
 
 app.post("/render", async (req, reply) => {
@@ -276,6 +278,10 @@ app.setErrorHandler((err: Error, _req, reply) => {
   app.log.error(err);
   reply.code(500).send({ ok: false, error: err.message });
 });
+
+// Asked to stop, it stops at once. The first process of a container is not
+// stopped by SIGTERM unless it says so (2026-12-29).
+for (const s of ["SIGTERM", "SIGINT"] as const) process.on(s, () => process.exit(0));
 
 const start = async (): Promise<void> => {
   try {
