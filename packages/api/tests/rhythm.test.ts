@@ -147,10 +147,13 @@ describe("a lane's order", () => {
 
 describe("the main YouTube channel", () => {
   it("takes the big players only, on quality alone", async () => {
-    const { mainTakes, bigPlayer, MAIN_NAMES_DEFAULT, parseNames } = await import(
-      "../src/clips/main-channel"
-    );
+    const { bigPlayer, MAIN_NAMES_DEFAULT, parseNames } = await import("../src/clips/main-channel");
+    const { strong } = await import("../src/clips/yt-plan");
     const names = MAIN_NAMES_DEFAULT;
+    const mainTakes = (
+      n: string[],
+      c: { quality: number; headline: string; turns: string | null },
+    ) => strong({ kind: "clip", news: 0, score: c.quality, ...c } as never, n, 7);
     expect(
       mainTakes(names, {
         quality: 6,

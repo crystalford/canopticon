@@ -383,6 +383,14 @@ export const DESK_TOOLS = [
     change,
   ),
   tool(
+    "make_short",
+    "Make the Short version",
+    "For a finished video over three minutes made of short turns: its Short, about 2:30, as a video of its own, for YouTube Shorts. Give the turns to keep, by their part ids from read_video: what opens it, the turn it builds to, how it ends, and what the point needs in between. Never keep an answer without what it answers. Left out, they are picked by rule. Doing it again changes the Short there is.",
+    { video: ID, keep: { type: "array", items: { type: "string" } } },
+    ["video"],
+    change,
+  ),
+  tool(
     "make_video",
     "Make the video",
     "Put the video together as it stands, wide and tall. Parts he has not recorded are left out. It takes a few minutes and stays private; Chris puts it on the site or posts it himself.",
@@ -586,6 +594,11 @@ export async function callDesk(env: Env, name: string, a: Args) {
     return text(
       `${p.line}${p.wrong.length ? ` ${p.wrong.join(" ")}` : ""}${lost.length ? ` These pages do not have the words quoted, so check them: ${lost.join(", ")}.` : ""}\n\n${await videoText(env, id)}`,
     );
+  }
+  if (name === "make_short") {
+    const { makeShort } = await import("./short-version");
+    const m = await makeShort(env, id, Array.isArray(a.keep) ? a.keep.map(String) : undefined);
+    return m.ok ? text(`${m.line}\n\n${await videoText(env, m.id ?? "")}`) : text(m.line, true);
   }
   if (name === "make_video") {
     if (!(await stackById(env, id))) return text("No such video.", true);

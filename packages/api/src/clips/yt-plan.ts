@@ -1,0 +1,331 @@
+// What goes to which YouTube channel, and in what order (2026-12-29, the
+// author: "I want to be posting constantly now … the high bar being the primary
+// channel, the lower bar being the lower channel, and never posting duplicates
+// to either of the channels. However, we can post the short versions and the
+// long versions").
+//
+//  - Every video goes to one channel. The first takes what he or Claude put
+//    together (a compilation, his own videos) and a clip of a listed name scored
+//    well (main-channel.ts). The second takes the rest.
+//  - Three minutes or less with a vertical is a Short; anything longer goes up
+//    wide, as an ordinary video.
+//  - Two videos of the same moment never both go up in the same form. The full
+//    one and a Short of it may, and then on the same channel.
+//  - The Short version of a longer video (short-version.ts) goes up after it,
+//    on the channel it went to.
+
+import type { Env } from "../env";
+import { all } from "../lib/d1";
+import { dropSecret, getSecret, putSecret } from "../write/stored-key";
+import { MAIN_QUALITY_MIN, bigPlayer, speakersOf } from "./main-channel";
+import { isFresh, laneOrder, schedule } from "./rhythm";
+import { fitsShort } from "./short-fit";
+import { type LaneCand, type LanePast, type Span, arrange, repeats, spansOf } from "./spread";
+
+export type Ch = 1 | 2;
+export type Form = "short" | "video";
+
+/** YouTube posts by itself, whatever the other networks do. */
+const KEY = "clips_youtube_auto";
+export const youtubeAuto = async (env: Env): Promise<boolean> =>
+  (await getSecret(env, KEY).catch(() => ({ value: null }))).value === "on";
+export const setYoutubeAuto = async (env: Env, on: boolean): Promise<void> => {
+  if (on) await putSecret(env, KEY, "on", "on");
+  else await dropSecret(env, KEY);
+};
+
+/** Put together here, not cut from one recording: they have no score. */
+export const MADE = ["montage", "essay", "commentary"];
+
+export interface YtRow {
+  id: string;
+  day: string;
+  kind: string | null;
+  lead: number;
+  headline: string | null;
+  story: string | null;
+  quality: number | null;
+  /** Quality and timing together. */
+  score: number | null;
+  /** From a news channel's own broadcast. */
+  news: number;
+  source_id: string;
+  start_s: number;
+  end_s: number;
+  segments: string | null;
+  vertical_key: string | null;
+  vertical_s: number | null;
+  clip_start: number | null;
+  clip_end: number | null;
+  cut_at: string | null;
+  turns: string | null;
+  buffer_sent: string | null;
+  youtube_manual_at: string | null;
+}
+
+export type YtCand = LaneCand & {
+  day: string;
+  headline: string | null;
+  lead: number;
+  post_score: number | null;
+  fresh: boolean;
+  form: Form;
+  /** The longer video this is the Short of. */
+  of?: string;
+};
+
+const formOf = (r: YtRow): Form => (r.vertical_key && fitsShort(r) ? "short" : "video");
+
+/** Where a video is on YouTube already, as this site knows it. */
+export function onYouTube(
+  r: Pick<YtRow, "buffer_sent" | "youtube_manual_at">,
+): Array<{ ch: Ch; at: number; form: Form | null }> {
+  const out: Array<{ ch: Ch; at: number; form: Form | null }> = [];
+  try {
+    for (const e of JSON.parse(r.buffer_sent || "[]") as Array<{
+      service?: string;
+      at?: string;
+      short?: boolean;
+    }>)
+      if (e.service === "youtube" || e.service === "youtube2")
+        out.push({
+          ch: e.service === "youtube" ? 1 : 2,
+          at: e.at ? Date.parse(e.at) || 0 : 0,
+          form: e.short === undefined ? null : e.short ? "short" : "video",
+        });
+  } catch {}
+  if (r.youtube_manual_at && !out.length)
+    out.push({ ch: 1, at: Date.parse(`${r.youtube_manual_at.replace(" ", "T")}Z`), form: null });
+  return out;
+}
+
+/** The first channel's, by what it is and how good it is. Pure. */
+export function strong(r: YtRow, names: string[], min: number): boolean {
+  if (MADE.includes(r.kind ?? "")) return true;
+  // A news channel's own footage needs a point more.
+  const news = r.news ? 1 : 0;
+  if ((r.quality ?? 0) - news < MAIN_QUALITY_MIN || (r.score ?? 0) - news < min) return false;
+  return bigPlayer(names, r.headline, ...speakersOf(r.turns)) !== null;
+}
+
+/** Every waiting video on its one channel, in order. Pure. */
+export function split(
+  waiting: YtRow[],
+  sent: YtRow[],
+  o: {
+    names: string[];
+    mins: Record<Ch, number>;
+    /** A Short version's id, and the longer video it is of. */
+    shortOf: Map<string, string>;
+    /** Channels that take nothing: the other has everything. */
+    off: Ch[];
+    now: number;
+    today: string;
+    yesterday: string;
+  },
+): Record<Ch, YtCand[]> {
+  const out: Record<Ch, YtCand[]> = { 1: [], 2: [] };
+  const taken: Array<{ spans: Span[]; form: Form | null; ch: Ch }> = [];
+  const chOf = new Map<string, Ch>();
+  for (const r of sent)
+    for (const p of onYouTube(r)) {
+      taken.push({ spans: spansOf(r), form: p.form ?? formOf(r), ch: p.ch });
+      chOf.set(r.id, p.ch);
+    }
+  const cand = (r: YtRow): YtCand => ({
+    id: r.id,
+    day: r.day,
+    headline: r.headline,
+    story: r.story,
+    lead: r.lead,
+    // One put together here stands with the best.
+    post_score: r.score ?? (MADE.includes(r.kind ?? "") ? 9 : null),
+    fresh: isFresh(r, o.today, o.yesterday, o.now),
+    form: formOf(r),
+    ...(o.shortOf.has(r.id) ? { of: o.shortOf.get(r.id) as string } : {}),
+    // Repeats are settled here, across both channels.
+    spans: [],
+  });
+  const rows = new Map(waiting.map((r) => [r.id, r]));
+  for (const c of laneOrder(waiting.map(cand), (x) => x.post_score, o.today)) {
+    const r = rows.get(c.id) as YtRow;
+    if (c.of) {
+      // After the longer one is up, where it is.
+      const ch = chOf.get(c.of);
+      if (ch) out[ch].push(c);
+      continue;
+    }
+    let ch: Ch = strong(r, o.names, o.mins[1]) ? 1 : 2;
+    if (ch === 2 && (r.score ?? 0) < o.mins[2]) continue;
+    const spans = spansOf(r);
+    const same = taken.filter((t) => repeats(spans, t.spans));
+    if (same.some((t) => t.form === c.form)) continue;
+    if (same[0]) ch = same[0].ch;
+    else if (o.off.includes(ch)) ch = ch === 1 ? 2 : 1;
+    taken.push({ spans, form: c.form, ch });
+    out[ch].push(c);
+  }
+  return out;
+}
+
+/** The longer video each Short version is of, by the finished videos' ids. */
+export async function shortVersions(env: Env): Promise<Map<string, string>> {
+  const rows = await all<{ id: string; of: string }>(
+    env.DB,
+    `SELECT s.out_id AS id, p.out_id AS of FROM clip_commentaries s
+     JOIN clip_commentaries p ON p.id = json_extract(s.plan, '$.short_of')
+     WHERE s.kind = 'stack' AND s.plan LIKE '%"short_of"%' AND s.out_id IS NOT NULL AND p.out_id IS NOT NULL`,
+  ).catch(() => []);
+  return new Map(rows.map((r) => [r.id, r.of]));
+}
+
+/** Both channels' lines, and what has gone to each. */
+export async function ytLines(
+  env: Env,
+  now = new Date(),
+): Promise<{ lines: Record<Ch, YtCand[]>; past: Record<Ch, LanePast[]> }> {
+  const { HELD, keptSql, ottawaDay } = await import("./queue");
+  const { NEWS_SOURCES, paces } = await import("./drip");
+  const { mainNames } = await import("./main-channel");
+  const news = NEWS_SOURCES.map((k) => `'${k}'`).join(", ");
+  const cols = `m.id, m.day, m.kind, COALESCE(m.lead, 0) AS lead, m.headline, m.story, m.post_score AS quality,
+    m.post_score + COALESCE(m.post_timing, 0) AS score, m.source_id, m.start_s, m.end_s, m.segments, m.vertical_key,
+    m.vertical_s, m.clip_start, m.clip_end, m.cut_at, m.turns, m.buffer_sent, m.youtube_manual_at,
+    CASE WHEN (SELECT source FROM clip_sources x WHERE x.id = m.source_id) IN (${news}) THEN 1 ELSE 0 END AS news`;
+  const shortOf = await shortVersions(env);
+  const ids = [...shortOf.keys()].filter((x) => /^[a-f0-9]{16}$/.test(x));
+  const isShort = ids.length ? `m.id IN (${ids.map((x) => `'${x}'`).join(", ")})` : "0";
+  const kept = keptSql(now).replace(
+    "COALESCE(cut_at, created_at)",
+    "COALESCE(m.cut_at, m.created_at)",
+  );
+  const [waiting, sent, bad, names, p] = await Promise.all([
+    all<YtRow>(
+      env.DB,
+      `SELECT ${cols} FROM clip_moments m
+       WHERE m.status = 'cut' AND m.clip_key IS NOT NULL AND (m.public = 1 OR ${isShort})
+         AND m.source_id NOT LIKE 'kick%' AND COALESCE(m.x_queue_at, '') != ? AND ${kept}
+         AND COALESCE(m.kind, 'clip') NOT IN ('supercut', 'week', 'practice', 'package', 'whole')
+         AND (m.post_score IS NOT NULL OR m.kind IN (${MADE.map((k) => `'${k}'`).join(", ")}))
+         AND COALESCE(m.buffer_sent, '') NOT LIKE '%"youtube%' AND m.youtube_manual_at IS NULL
+       ORDER BY m.day DESC LIMIT 200`,
+      [HELD],
+    ).catch(() => []),
+    all<YtRow>(
+      env.DB,
+      `SELECT ${cols} FROM clip_moments m
+       WHERE (m.buffer_sent LIKE '%"youtube%' OR m.youtube_manual_at IS NOT NULL)
+         AND COALESCE(m.cut_at, m.created_at) >= datetime('now', '-60 days')
+       ORDER BY m.day DESC LIMIT 600`,
+    ).catch(() => []),
+    // One YouTube would not take is left for half a day.
+    all<{ target: string }>(
+      env.DB,
+      "SELECT target FROM admin_jobs WHERE kind = 'youtube' AND status = 'failed' AND created_at > datetime('now', '-12 hours')",
+    ).catch(() => []),
+    mainNames(env),
+    paces(env),
+  ]);
+  const failed = new Set(bad.map((b) => b.target));
+  // The parent must be public for its Short version to follow it, and it is: it
+  // is on a channel already.
+  const lines = split(
+    waiting.filter((r) => !failed.has(r.id)),
+    sent,
+    {
+      names,
+      mins: { 1: p.youtube.min, 2: p.youtube2.min },
+      shortOf,
+      off: [...(p.youtube.perDay ? [] : [1 as Ch]), ...(p.youtube2.perDay ? [] : [2 as Ch])],
+      now: now.getTime(),
+      today: ottawaDay(now),
+      yesterday: ottawaDay(new Date(now.getTime() - 86400_000)),
+    },
+  );
+  const past: Record<Ch, LanePast[]> = { 1: [], 2: [] };
+  for (const r of sent)
+    for (const x of onYouTube(r)) past[x.ch].push({ story: r.story, spans: [], at: x.at });
+  return { lines, past };
+}
+
+export interface YtNext {
+  id: string;
+  headline: string | null;
+  form: Form;
+  /** The Short of a longer video. */
+  part: boolean;
+  at: string | null;
+}
+export interface YtBoard {
+  on: boolean;
+  channels: Array<{
+    ch: Ch;
+    perDay: number;
+    from: string;
+    until: string;
+    today: number;
+    waiting: number;
+    next: YtNext[];
+  }>;
+}
+
+/** What goes up on each channel over the next days, and when: an estimate, as
+ *  a new cut can come ahead. */
+export async function ytBoard(env: Env, now = new Date()): Promise<YtBoard> {
+  const { GAP_SLACK_MIN, ottawaAt, ottawaDay, withWaves } = await import("./queue");
+  const { paces } = await import("./drip");
+  const [on, y, p] = await Promise.all([youtubeAuto(env), ytLines(env, now), paces(env)]);
+  const channels = await Promise.all(
+    ([1, 2] as const).map(async (ch) => {
+      const pace = ch === 1 ? p.youtube : p.youtube2;
+      const midnight = ottawaAt(ottawaDay(now), "00:00").getTime();
+      const past = [...y.past[ch]];
+      const today = past.filter((x) => x.at >= midnight).length;
+      let left = await withWaves(env, y.lines[ch], now);
+      const next: YtNext[] = [];
+      for (let d = 0; d < 4 && left.length && pace.perDay; d++) {
+        const day = ottawaDay(new Date(now.getTime() + d * 86400_000));
+        const n = d ? 0 : today;
+        const start = ottawaAt(day, "00:00").getTime();
+        const { order, later } = arrange(left, past, start, Math.max(0, pace.perDay - n));
+        const times = schedule(
+          order,
+          later,
+          {
+            cap: pace.perDay,
+            gapMin: pace.gapMin,
+            postedToday: n,
+            last: past.length ? Math.max(...past.map((x) => x.at)) : null,
+            now: now.getTime(),
+            from: ottawaAt(day, pace.from).getTime(),
+            until: ottawaAt(day, pace.until).getTime(),
+          },
+          GAP_SLACK_MIN,
+        );
+        const go = order.filter((c) => times.get(c.id));
+        for (const c of go) {
+          const at = times.get(c.id) as number;
+          next.push({
+            id: c.id,
+            headline: c.headline,
+            form: c.form,
+            part: !!c.of,
+            at: new Date(at).toISOString(),
+          });
+          past.push({ story: c.story, spans: [], at });
+        }
+        left = left.filter((c) => !go.includes(c));
+      }
+      return {
+        ch,
+        perDay: pace.perDay,
+        from: pace.from,
+        until: pace.until,
+        today,
+        waiting: y.lines[ch].length,
+        next,
+      };
+    }),
+  );
+  return { on, channels };
+}

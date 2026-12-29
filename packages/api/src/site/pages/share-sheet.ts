@@ -80,6 +80,9 @@ function whyNot(p: Place, r: ClipRow, a: RowArgs): string {
           : !!(a.networks as Record<string, string> | undefined)?.[p] ||
             (a.outlets ?? []).some((o) => o.id === p && o.via) ||
             (p === "youtube" && !!a.youtube);
+  const sent = goneTo(r);
+  if ((p === "youtube" && sent.has("youtube2")) || (p === "youtube2" && sent.has("youtube")))
+    return `It is on ${PLACE_NAMES[p === "youtube" ? "youtube2" : "youtube"]}. Each video goes to one channel.`;
   if (!open) return `${PLACE_NAMES[p]} is not connected. Connect it in Settings.`;
   // What it is reached through decides how long a video it takes.
   const most = (a.networks as Record<string, string> | undefined)?.[p]
@@ -217,7 +220,7 @@ export function shareSheet(
       : "";
   const off =
     !r.public && on("social")
-      ? '<p class="vsh-off">Only you can see it now. Posting it anywhere puts it on the site too.</p>'
+      ? `<p class="vsh-off">${a.shorts?.has(r.id) ? "The Short version of a longer video. It needs no page of its own for YouTube; posting it anywhere else puts it on the site too." : "Only you can see it now. Posting it anywhere puts it on the site too."}</p>`
       : "";
   const put =
     !r.public && on("social")

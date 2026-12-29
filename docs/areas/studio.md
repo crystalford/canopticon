@@ -9,6 +9,16 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The Short version of a compilation** (2026-12-29, the author: "let's say you
+  made a 4-minute 30 second compilation clip … let's make a 2-minute 30 second
+  version … so we can put it on YouTube as a short as well as YouTube as a long
+  form"; `clips/short-version.ts`, `tests/yt-plan.test.ts`). A video of its own
+  in the editor (`short_of` in its plan), made of some of the longer one's turns:
+  the opening, the turn it builds to, the end, then as many different people as
+  fit in about 2:30 (`pickTurns`). Made by itself the first time a compilation
+  over three minutes is made, or by the button beside its turns; Claude picks the
+  turns with `make_short` at the editing desk. It has no page on the site, and
+  goes to YouTube after the longer one, on the same channel.
 - **Music can be heard on a phone** (2026-12-28, the author: "I can't really hear
   the music though"; renderer `src/montage/sound.py` (`heard`, `PHONE`, `swell`,
   `LINE`)). Measured the way a phone's speaker plays it, with nothing under

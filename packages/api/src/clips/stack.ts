@@ -188,6 +188,8 @@ export interface StackPlan {
   style?: string;
   /** What it was opened from: "production:<slug>", or an older recording's id. */
   of?: string;
+  /** The longer video this is the Short of (short-version.ts). */
+  short_of?: string;
   mt?: Voices;
 }
 
@@ -227,6 +229,7 @@ export function planOf(r: Pick<CommentaryRow, "plan">): StackPlan {
     ...(Array.isArray(p.from) && p.from.length ? { from: p.from } : {}),
     ...(p.style ? { style: p.style } : {}),
     ...(p.of ? { of: p.of } : {}),
+    ...(p.short_of ? { short_of: p.short_of } : {}),
     ...(p.mt ? { mt: p.mt } : {}),
   };
 }

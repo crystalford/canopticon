@@ -580,7 +580,15 @@ async function shortsToday(env: Env, now: Date): Promise<{ n: number; last: numb
  *  hand more than KEEP_DAYS ago come off the queue; then at most one clip
  *  to X and one short to Buffer, each when its lane allows. */
 export async function autoQueue(env: Env, now = new Date()): Promise<string[]> {
-  if (!(await autopilotOn(env)) || !(await isOn(env, "social", false))) return [];
+  if (!(await autopilotOn(env)) || !(await isOn(env, "social", false))) {
+    // YouTube alone, when only it posts by itself (yt-plan.ts).
+    if (!(await (await import("./yt-plan")).youtubeAuto(env))) return [];
+    const first = await (await import("./drip")).dripAll(env, now, "youtube");
+    const second = await (await import("./youtube"))
+      .autoSecondYouTube(env, now)
+      .catch((e: Error) => [`Second YouTube: ${e.message}`]);
+    return [...first, ...second];
+  }
   const lines: string[] = [];
   const today = ottawaDay(now);
   const stale = await run(

@@ -66,7 +66,11 @@ function about(r: ClipRow, a: BoardArgs, now: Date): string {
     r.status === "interpreted"
       ? '<span class="adm-tag bad">Set aside: spoken in French</span>'
       : "",
-    r.clip_key && !r.public ? '<span class="adm-tag">Off the site</span>' : "",
+    a.shorts?.has(r.id)
+      ? '<span class="adm-tag">Short version</span>'
+      : r.clip_key && !r.public
+        ? '<span class="adm-tag">Off the site</span>'
+        : "",
     /"service":"failed"/.test(r.buffer_sent ?? "")
       ? '<span class="adm-tag bad">A post failed</span>'
       : "",

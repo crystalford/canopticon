@@ -21,7 +21,7 @@ import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { getSecret, putSecret } from "../write/stored-key";
 import { type ClipRow, clipById } from "./data";
-import { FITS_SHORT_SQL, fitsShort } from "./short-fit";
+import { fitsShort } from "./short-fit";
 
 type Fetch = typeof fetch;
 
@@ -415,7 +415,9 @@ export async function sendYouTube(
 ): Promise<{ ok: boolean; line: string; videoId?: string; playlists?: string }> {
   let r = await clipById(env, id);
   if (!r) return { ok: false, line: "No such clip." };
-  if (!r.public) return { ok: false, line: "Put the clip on the site first." };
+  // The Short version of a longer video goes up without a page of its own.
+  if (!r.public && !(await (await import("./yt-plan")).shortVersions(env)).has(id))
+    return { ok: false, line: "Put the clip on the site first." };
   // A Short needs the vertical (2026-12-20, the author found three clips
   // under two minutes uploaded as ordinary videos: their vertical had not
   // been made, and the upload fell back to the wide file without a word).
@@ -580,22 +582,8 @@ export async function autoWeekYouTube(env: Env, now = new Date()): Promise<strin
   return [];
 }
 
-/** The second channel's own lane (2026-12-12 evening, the author: "the
- *  second youtube channel i want to be more relaxed with … more clips,
- *  because it is the secondary channel"). Until then it took only cuts
- *  scored under 7, or the overflow once the main channel's day was used, and
- *  nearly every cut posted had scored 7, so nothing had reached it. Now it
- *  takes the cuts the main lanes leave: scored YT2_MIN_SCORE up to under
- *  AUTO_MIN_SCORE (quality plus timing; the news channels' too), never one
- *  already on either channel, up to YT2_AUTO_PER_DAY a day, YT2_GAP_MIN
- *  apart, at most YT2_STORY_PER_DAY a story a day, the newest day first and
- *  the best first. */
-export const YT2_MIN_SCORE = 6;
-export const YT2_AUTO_PER_DAY = 10;
-/** Its spacing is the posting hours shared out by its posts a day since the
- *  drip (2026-12-13, clips/drip.ts, which also holds its pace); this was the
- *  fixed gap before. */
-export const YT2_GAP_MIN = 110;
+/** The second channel's line: what the first one does not take, at its own pace
+ *  (yt-plan.ts), at most this many of a story a day. */
 export const YT2_STORY_PER_DAY = 2;
 /** No bursts on YouTube (2026-12-17): twice a channel's Shorts went flat
  *  after a day of uploads close together (the second channel took about 15
@@ -638,7 +626,7 @@ export async function secondLane(
   pace: import("./drip").Pace;
   cands: Yt2Cand[];
 }> {
-  const { keptSql, oldestDay, ottawaAt, ottawaDay, recentlyCut } = await import("./queue");
+  const { oldestDay, ottawaAt, ottawaDay, recentlyCut } = await import("./queue");
   const today = ottawaDay(now);
   const t = now.getTime();
   // Today's uploads to the second channel: how many, when the last, which stories.
@@ -666,34 +654,20 @@ export async function secondLane(
     const k = (r.story ?? "").trim().toLowerCase();
     if (k) stories.set(k, (stories.get(k) ?? 0) + 1);
   }
-  const { paces, NEWS_EXTRA, NEWS_SOURCES } = await import("./drip");
-  const all2 = await paces(env);
-  const pace = all2.youtube2;
-  // The cuts the main channel will not take; its own (8 and up) too once
-  // the main channel has had today's three (2026-12-13: the catch-all).
-  const { mainChannelOpen } = await import("./queue");
-  const top = (await mainChannelOpen(env, now)).dayFull ? 99 : all2.youtube.min;
-  // The news channels' own footage needs one point more everywhere, on the
-  // main channel too, so its 8s come here.
-  const news = `COALESCE((SELECT source FROM clip_sources x WHERE x.id = clip_moments.source_id), '') IN (${NEWS_SOURCES.map((k) => `'${k}'`).join(", ")})`;
-  const cands = await all<Yt2Cand>(
-    env.DB,
-    `SELECT id, day, story, headline, cut_at, post_score + COALESCE(post_timing, 0) AS s FROM clip_moments
-     WHERE status = 'cut' AND public = 1 AND clip_key IS NOT NULL AND post_score IS NOT NULL AND source_id NOT LIKE 'kick%'
-       AND COALESCE(kind, 'clip') NOT IN ('supercut', 'commentary', 'week', 'essay', 'package', 'practice')
-       AND post_score + COALESCE(post_timing, 0) >= CASE WHEN ${news} THEN ? ELSE ? END
-       AND post_score + COALESCE(post_timing, 0) < CASE WHEN ${news} THEN ? ELSE ? END
-       AND COALESCE(buffer_sent, '') NOT LIKE '%"youtube%'
-       AND vertical_key IS NOT NULL AND ${FITS_SHORT_SQL}
-       AND ${keptSql(now)}
-     ORDER BY day DESC, s DESC, score DESC LIMIT 40`,
-    [pace.min + NEWS_EXTRA, pace.min, top + NEWS_EXTRA, top],
-  ).catch(() => []);
-  // Today's news first (rhythm.ts), the rest in the lane's order.
-  const { isFresh, laneOrder } = await import("./rhythm");
-  const yesterday = ottawaDay(new Date(t - 86400_000));
-  for (const c of cands) c.fresh = isFresh(c, today, yesterday, t);
-  return { n, last, stories, pace, cands: laneOrder(cands, (c) => c.s, today) };
+  const { paces } = await import("./drip");
+  const pace = (await paces(env)).youtube2;
+  // Worked out with the first channel's line, so nothing reaches both
+  // (yt-plan.ts).
+  const { ytLines } = await import("./yt-plan");
+  const cands = (await ytLines(env, now)).lines[2].map((c) => ({
+    id: c.id,
+    day: c.day,
+    story: c.story,
+    headline: c.headline,
+    s: c.post_score ?? 0,
+    fresh: c.fresh,
+  }));
+  return { n, last, stories, pace, cands };
 }
 
 /** When the second channel's next cut may go (null: not today): its
@@ -729,12 +703,6 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
   if (busy) return [];
   const lane = await secondLane(env, now);
   if (lane.pace.perDay <= 0) return [];
-  // The brake (yt-brake.ts): paused while Shorts draw no views, then one new
-  // cut as a test, and only cuts made since once it opens again.
-  const brake = await import("./yt-brake");
-  const g = await brake.gate(env, 2, now);
-  if (!g.may) return [];
-  lane.cands = brake.afterSince(lane.cands, g.since);
   const c = pickSecond(lane.cands, lane.stories);
   if (!c) return [];
   // Its rhythm (rhythm.ts): the next free time is now or past, inside its hours.
@@ -746,10 +714,7 @@ export async function autoSecondYouTube(env: Env, now = new Date()): Promise<str
     args: { channel: 2 },
     page: `/admin/clips/${c.id}`,
   });
-  if (g.testing) await brake.markTest(env, 2, c.id, now);
-  return [
-    `Autopilot, second YouTube channel${g.testing ? " (a test after a pause)" : ""}: ${c.headline ?? c.id}: uploading.`,
-  ];
+  return [`Autopilot, second YouTube channel: ${c.headline ?? c.id}: uploading.`];
 }
 
 /** How the clips on YouTube did (2026-12-12, the author: "can you actually

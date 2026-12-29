@@ -328,12 +328,12 @@ describe("the posting strip (2026-12-12)", () => {
       x: "go",
       tiktok: "sent",
       youtube: "sent",
-      youtube2: "go",
       bluesky: "go",
     });
     expect(chips.find((c) => c.id === "youtube")?.href).toBe("https://youtu.be/abc123");
     const html = shareSheet(clip, args, { back: "" });
-    expect(html).toContain('name="channel" value="2"');
+    // Each video goes to one channel (2026-12-29).
+    expect(html).toContain("It is on YouTube 1. Each video goes to one channel.");
     expect(html).toContain("YouTube 2");
     expect(html).toContain("Queue it");
     expect(html).not.toContain("Instagram");
