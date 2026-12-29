@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-29T12:58:48Z",
-  "run_id": "52525638519",
+  "requested_at": "2026-12-29T12:59:11Z",
+  "run_id": "52525697885",
   "method": "POST",
-  "path": "/v1/admin/videos?id=76a48145b8764099",
+  "path": "/v1/admin/clips/page?id=f2cd7e387a7045b7&headline=The%20Stellantis%20plant%20in%20Brampton%3A%20how%20many%20jobs%3F",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"wrong\": []\n}"
+  "body": "{\n  \"line\": \"Changed headline.\",\n  \"ok\": true\n}"
 }
