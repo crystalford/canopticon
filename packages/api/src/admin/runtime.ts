@@ -2347,6 +2347,14 @@ app.post("/clips/autopilot", async (c) => {
   if (on === "0" || on === "1") await setAutopilot(c.env, on === "1");
   return c.json({ ok: true, on: await autopilotOn(c.env) });
 });
+// Finding and cutting clips by itself (the switch on the Videos page).
+app.post("/clips/clipping", async (c) => {
+  const { clippingPaused, setClipping } = await import("../clips/queue.ts");
+  const on = c.req.query("on");
+  if (on === "0" || on === "1") await setClipping(c.env, on === "1");
+  const since = await clippingPaused(c.env);
+  return c.json({ ok: true, on: since === null, pausedSince: since });
+});
 app.get("/clips/edits", async (c) => {
   const { editStates } = await import("../clips/edits-state.ts");
   return c.json({ ok: true, edits: await editStates(c.env) });

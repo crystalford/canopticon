@@ -49,6 +49,24 @@ import { brief, mark, shareSheet, short } from "./share-sheet";
 export interface BoardArgs extends RowArgs {
   board: Board;
   query: BoardQuery;
+  /** Since when no clips are found or cut by themselves; null when they are. */
+  paused?: string | null;
+}
+
+/** Pause finding and cutting clips, and turn it back on. */
+function clipping(paused: string | null, now: Date): string {
+  const at = paused ? new Date(paused) : null;
+  const time = at
+    ?.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "America/Toronto",
+    })
+    .toLowerCase();
+  const day = at ? ottawaDay(at) : "";
+  const since = at ? ` since ${day === ottawaDay(now) ? "" : `${brief(day)}, `}${time}` : "";
+  const off = paused !== null;
+  return `<form method="post" action="/op/admin/clips/clipping" class="cb-sw${off ? " off" : ""}"><input type="hidden" name="on" value="${off ? 1 : 0}"><button type="submit" role="switch" aria-checked="${!off}" aria-label="Find and cut new clips"><i></i></button><p><b>${off ? `New clips are paused${since}` : "Finding and cutting new clips"}</b><small>${off ? "Nothing is looked for or cut by itself. Posting carries on." : "From the news, Parliament and your other sources, by itself."}</small></p></form>`;
 }
 
 const clock = (s: number) =>
@@ -476,7 +494,7 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
       ? `<p class="cb-more"><a href="${esc(boardHref(q, { n: q.n + STEP }))}#c-${b.rows.at(-1)?.id ?? ""}" class="btn">Show ${Math.min(STEP, b.total - b.rows.length)} more</a><span>${b.rows.length} of ${b.total.toLocaleString("en-CA")}</span></p>`
       : "";
   const cols = on("social") && !wait ? b.places.length : 0;
-  const body = `<header class="cb-h"><h1>Videos</h1><a href="/admin/clips/library#find" class="btn">Cut a new clip</a></header>${note}
+  const body = `<header class="cb-h"><h1>Videos</h1><a href="/admin/clips/library#find" class="btn">Cut a new clip</a></header>${clipping(a.paused ?? null, now)}${note}
 ${bar}${chips}${wait ? '<p class="cb-tell">Every half hour the next three are cut: newest recordings first, then the best.</p>' : ""}
 <div class="cb ${wait ? "list" : q.view}" style="--cols:${cols}">${b.rows.length ? list : none}</div>${more}<script>${SCRIPT}</script>`;
   return shell({

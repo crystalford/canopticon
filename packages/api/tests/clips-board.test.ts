@@ -432,6 +432,31 @@ it("draws the list and the wall, by the day it was cut", async () => {
   expect(none).toContain("Show every video");
 });
 
+it("pauses finding and cutting clips, and says since when", async () => {
+  const { clippingPaused, setClipping } = await import("../src/clips/queue");
+  const e = { ...env, SESSION_SECRET: "s".repeat(40) } as Env;
+  expect(await clippingPaused(e)).toBeNull();
+  const page = async () =>
+    renderClipsBoard({ ...args({ board: await get() }), paused: await clippingPaused(e) }, NOW);
+  expect(await page()).toContain("Finding and cutting new clips");
+  await setClipping(e, false, new Date("2026-12-26T01:05:00Z"));
+  expect(await page()).toContain("New clips are paused since Dec 25, 8:05 pm");
+  // Pressed twice, it keeps the first time.
+  await setClipping(e, false, NOW);
+  expect(await clippingPaused(e)).toBe("2026-12-26T01:05:00.000Z");
+  expect(await page()).toContain('name="on" value="1"');
+  await setClipping(e, true);
+  expect(await clippingPaused(e)).toBeNull();
+  // Not known is not a reason to cut.
+  expect(await clippingPaused({} as Env)).toBe("");
+});
+
+it("the schedule and a finished download both ask first", () => {
+  const read = (f: string) => readFileSync(`src/${f}`, "utf8");
+  expect(read("index.ts").match(/clippingPaused\(env\)/g)).toHaveLength(2);
+  expect(read("clips/homefetch.ts")).toContain("clippingPaused(env)");
+});
+
 it("tells a busy story once a day, its film or its best on top, the rest folded", async () => {
   const cuba = "US strikes on Cuba";
   for (let n = 1; n <= 4; n++) add(n, { story: cuba, post_score: n });

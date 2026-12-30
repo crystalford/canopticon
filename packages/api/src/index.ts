@@ -328,16 +328,18 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
     // network's rhythm at the half-hourly check (clips/rhythm.ts, 2026-12-18;
     // today's news had been released here within minutes of being cut).
     if (new Date(controller.scheduledTime).getUTCMinutes() % 30 !== 0) return;
-    const { autoQueue, claim, inWatchWindow, postDue, release, watchHours } = await import(
-      "./clips/queue.ts"
-    );
+    const { autoQueue, claim, clippingPaused, inWatchWindow, postDue, release, watchHours } =
+      await import("./clips/queue.ts");
     const { renderWaiting } = await import("./clips/commentary.ts");
     const { cutNextPlanned, runClipWatch, CUTS_PER_CHECK } = await import("./clips/watch.ts");
     ctx.waitUntil(
       (async () => {
         // On sitting-day afternoons, a full check every half hour; otherwise
         // the planned cuts still waiting, three a run. One at a time.
-        const cutting = env.CLIPS_ENABLED === "1" && (await isOn(env, "clips"));
+        const cutting =
+          env.CLIPS_ENABLED === "1" &&
+          (await isOn(env, "clips")) &&
+          (await clippingPaused(env)) === null;
         if (cutting && (await claim(env, "watch", 25))) {
           try {
             if (inWatchWindow(new Date(), await watchHours(env))) await runClipWatch(env);
@@ -358,10 +360,11 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = async (controller, env, 
   if (CLIP_CRONS.has(controller.cron)) {
     if (env.CLIPS_ENABLED === "1") {
       const { runClipWatch } = await import("./clips/watch.ts");
-      const { claim, release } = await import("./clips/queue.ts");
+      const { claim, clippingPaused, release } = await import("./clips/queue.ts");
       ctx.waitUntil(
         (async () => {
-          if (!(await isOn(env, "clips")) || !(await claim(env, "watch", 25))) return;
+          if (!(await isOn(env, "clips")) || (await clippingPaused(env)) !== null) return;
+          if (!(await claim(env, "watch", 25))) return;
           try {
             await runClipWatch(env);
           } finally {

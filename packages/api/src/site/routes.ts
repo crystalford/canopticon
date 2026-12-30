@@ -2433,6 +2433,7 @@ app.get("/admin/clips", async (c) => {
     ...reach,
     seenBefore: stale ? last || null : prev || null,
     flash: { error: c.req.query("error"), done: c.req.query("done") },
+    paused: await (await import("../clips/queue")).clippingPaused(c.env),
   };
   const res = html(
     renderClipsBoard(

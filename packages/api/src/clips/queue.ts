@@ -234,6 +234,30 @@ export async function setAutopilot(env: Env, on: boolean): Promise<void> {
   else await dropSecret(env, "clips_autopilot");
 }
 
+/** Since when finding and cutting clips by itself has been paused, from the
+ *  switch on the Videos page (2026-12-29, the author: "there should be a switch
+ *  on the videos page to sort of like, pause clipping / news seeking"); null when
+ *  it is on. What he asks for by hand is still done, and posting is not part of
+ *  it. When it cannot be read it counts as paused: nothing is cut on a guess. */
+export async function clippingPaused(env: Env): Promise<string | null> {
+  try {
+    const r = await one<{ hint: string | null }>(
+      env.DB,
+      "SELECT hint FROM operator_secrets WHERE name = 'clips_paused'",
+    );
+    return r ? (r.hint ?? "") : null;
+  } catch {
+    return "";
+  }
+}
+export async function setClipping(env: Env, on: boolean, now = new Date()): Promise<void> {
+  if (on) return dropSecret(env, "clips_paused");
+  if ((await clippingPaused(env)) === null) {
+    const saved = await putSecret(env, "clips_paused", "paused", now.toISOString());
+    if (!saved.ok) throw new Error(saved.reason);
+  }
+}
+
 /** The day limits: X and shorts, from the Clips page, else the defaults. */
 /** The X account's name, as stored when X was connected (no call to X:
  *  the Clips pages had asked X on every load). Null when not connected. */
