@@ -1,0 +1,50 @@
+name: Report inbox
+
+# Puts one research report from Chris's Claude chats into Admin, where it waits
+# for Publish (packages/api/src/admin/reports.ts). Started once per report by
+# the Claude session that found it, which cannot reach canopticon.com itself.
+#
+# The report travels as an input, gzipped and base64, and is read from the
+# event file. It is never put in an environment variable, echoed or committed:
+# this repository and its logs are public, and a report waiting in Admin is not.
+#
+# Uses the same secrets as the admin probe: CF_ACCESS_CLIENT_ID,
+# CF_ACCESS_CLIENT_SECRET.
+
+on:
+  workflow_dispatch:
+    inputs:
+      report:
+        description: "JSON {title, date, chat, artifact_id, sha256, text}, gzipped, then base64"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: report-inbox-${{ github.run_id }}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send it to Admin
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          jq -r '.inputs.report' "${GITHUB_EVENT_PATH}" | base64 -d | gunzip > "${RUNNER_TEMP}/report.json"
+          jq -e '.text | length > 0' "${RUNNER_TEMP}/report.json" > /dev/null
+          STATUS="$(curl -sS -m 60 -o "${RUNNER_TEMP}/answer.json" -w '%{http_code}' \
+            -X POST https://canopticon.com/v1/admin/reports \
+            -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
+            -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
+            -H "content-type: application/json" \
+            --data-binary @"${RUNNER_TEMP}/report.json")"
+          # Only the outcome is printed, never the title or the text.
+          echo "status ${STATUS}"
+          jq -r '"ok \(.ok) duplicate \(.duplicate // false) characters \(.chars // 0)"' "${RUNNER_TEMP}/answer.json"
+          test "${STATUS}" = "200"
