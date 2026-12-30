@@ -432,6 +432,28 @@ it("draws the list and the wall, by the day it was cut", async () => {
   expect(none).toContain("Show every video");
 });
 
+it("tells a busy story once a day, its film or its best on top, the rest folded", async () => {
+  const cuba = "US strikes on Cuba";
+  for (let n = 1; n <= 4; n++) add(n, { story: cuba, post_score: n });
+  add(5, { story: cuba, kind: "montage", headline: "The film", post_score: null });
+  add(6, { story: "Interest rates", headline: "Rates one" });
+  add(7, { story: "Interest rates", headline: "Rates two" });
+  // Yesterday's are yesterday's.
+  add(8, { story: cuba, headline: "The day before", cut_at: "2026-12-24 15:00:00" });
+  const html = renderClipsBoard(args({ board: await get() }), NOW);
+  expect(html.match(/class="cb-st"/g)).toHaveLength(1);
+  expect(html).toContain("4 more on US strikes on Cuba");
+  expect(html).toContain("None posted yet");
+  expect(html.indexOf("The film")).toBeLessThan(html.indexOf("4 more on"));
+  // Everything is still there, and each is there once.
+  for (let n = 1; n <= 8; n++) expect(html.split(`id="c-${id(n)}"`)).toHaveLength(2);
+  // Looking at one story, or for a word, is not folded.
+  for (const s of [`story=${encodeURIComponent(cuba)}`, "q=clip", "sort=best"])
+    expect(renderClipsBoard(args({ query: query(s), board: await get(s) }), NOW)).not.toContain(
+      'class="cb-st"',
+    );
+});
+
 it("tells short ones from long ones, and finds what he made himself", async () => {
   add(1, { headline: "Short" });
   add(2, { headline: "Long", clip_end: 400 });
