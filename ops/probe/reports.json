@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T18:36:00Z",
+  "run_id": "52814478442",
+  "method": "GET",
+  "path": "/v1/admin/reports",
+  "status": 200,
+  "body": "{\n  \"count\": 1,\n  \"reports\": [\n    {\n      \"id\": \"f17aef8d-18ca-4c37-a314-b36e5e356f61\",\n      \"publication_status\": \"working-material\",\n      \"artifact_id\": \"e1d2fbb0-7cb6-54a2-838a-944b8fe70819\",\n      \"sha256\": \"c7b90fffe6e705ef4953ee55bd47f94a867c773f9546017388a76065b04345f9\",\n      \"status\": \"waiting\"\n    }\n  ]\n}"
+}
