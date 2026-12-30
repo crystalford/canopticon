@@ -19,7 +19,7 @@ import { createAndExtract } from "../operator/routes/upload";
 import { fieldOf } from "../site/content/store";
 import { hubTopics } from "../site/data";
 import { invalidateUploads } from "../site/uploads";
-import { fileArrived } from "../story/research";
+import { fileArrived, keepChat } from "../story/research";
 
 const app = new Hono<AuthContext>();
 
@@ -124,15 +124,19 @@ app.post("/reports", requireAuth(), async (c) => {
       },
     },
   );
+  const chat = clean(b?.chat, 120);
   // Into the project that follows its chat, as private as it arrived.
   if (p.duplicate !== true)
     await fileArrived(
       c.env,
       userId,
       p.pieceId,
-      clean(b?.chat, 120),
+      chat,
       older.map((o) => o.id),
     );
+  // Sent again, word for word, by one that now says which chat it came from:
+  // the chat is kept, and nothing else about it changes.
+  else if (chat && artifact) await keepChat(c.env, userId, p.pieceId, artifact, chat);
   return c.json({
     ok: true,
     id: p.pieceId,

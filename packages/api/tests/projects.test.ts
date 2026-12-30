@@ -22,6 +22,7 @@ import { followed, myStories, publicStories } from "../src/story/own";
 import {
   fileArrived,
   filedIn,
+  keepChat,
   publicReports,
   reportCounts,
   takesNew,
@@ -230,6 +231,26 @@ describe("a new report", () => {
     report("new", "Another", { live: false, chat: MIXED });
     await fileArrived(env, ME, "new", MIXED);
     expect((await unfiled(env, ME)).map((x) => x.id)).toContain("new");
+  });
+
+  it("is followed once a report that came without its chat says which it was", async () => {
+    // The blacked-out copies of 30 December 2026 were sent with no chat.
+    report("book", "Crystals", { chat: "" });
+    await post("/stories/start", { title: "The book" });
+    const file = () => post("/stories/the-book/research", { reports: [{ ref: "a-book" }] });
+    expect((await file()).chats).toBe(0);
+    await keepChat(env, ME, "book", "a-other", "chat-book");
+    expect((await file()).chats).toBe(0);
+    await keepChat(env, ME, "book", "a-book", "chat-book");
+    expect((await file()).chats).toBe(1);
+    // One that has its chat keeps it.
+    await keepChat(env, ME, "china", "a-china", "chat-book");
+    expect((await file()).chats).toBe(1);
+    expect(
+      lite
+        .prepare("SELECT json_extract(metadata, '$.chat') AS s FROM pieces WHERE id = 'china'")
+        .get().s,
+    ).toBe(FILM);
   });
 
   it("is not filed while he has that off", async () => {

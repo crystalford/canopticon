@@ -25,6 +25,8 @@ New entries go here, newest first: the date, what changed, where the code is, an
     when every report from that chat is in the project. A chat that mixes subjects is
     not followed: its reports wait under Not in a project
     (`/admin/stories/unfiled`). Stop on the project's page turns it off.
+    The eleven copies blacked out that day had arrived without their chat; a
+    report sent again word for word with its chat now has it kept (`keepChat`).
   - **The project's chat and its writer** are given all its research by title, up to
     80 reports, and read in full the ones that bear on what was asked. One sorted as
     personal is never given to them.

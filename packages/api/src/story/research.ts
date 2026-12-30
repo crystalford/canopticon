@@ -212,6 +212,16 @@ export async function followChats(env: Env, userId: string, story: string): Prom
   return whole.length;
 }
 
+/** Says which chat a report came from, where it arrived without one. */
+export const keepChat = (env: Env, userId: string, id: string, artifact: string, chat: string) =>
+  run(
+    env.DB,
+    `UPDATE pieces SET metadata = json_set(metadata, '$.chat', ?)
+      WHERE id = ? AND user_id = ? AND json_extract(metadata, '$.artifact_id') = ?
+        AND COALESCE(json_extract(metadata, '$.chat'), '') = ''`,
+    [chat, id, userId, artifact],
+  );
+
 /** A report that just arrived goes to the project that follows its chat. It
  *  stays as private as it came. A corrected copy keeps the old one's place. */
 export async function fileArrived(
