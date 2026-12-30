@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T23:43:13Z",
+  "run_id": "52864243775",
+  "method": "POST",
+  "path": "/op/stories/aldershot/research",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"filed\": 5,\n  \"missing\": [],\n  \"chats\": 1\n}"
+}
