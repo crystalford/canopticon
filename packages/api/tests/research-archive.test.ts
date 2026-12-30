@@ -334,7 +334,9 @@ describe("the download, end to end", () => {
     await fetchAs("/op/export", db(true));
     // The guard that keeps the research pipeline's drafts and any third-party
     // text out of an archive. If someone drops it, this is the test that says so.
-    expect(sawGuard).toContain("json_extract(metadata, '$.ingested_from') = 'feed-upload'");
+    expect(sawGuard).toContain(
+      "json_extract(metadata, '$.ingested_from') IN ('feed-upload', 'claude-report')",
+    );
     expect(sawGuard).toContain("web-fetched");
   });
 

@@ -8,7 +8,7 @@
 // admin/runtime.ts re-exports them under the same names.
 
 /** The operator's own uploads, never anything web-fetched. */
-export const OWN_UPLOADS_SQL = `json_extract(metadata, '$.ingested_from') = 'feed-upload'
+export const OWN_UPLOADS_SQL = `json_extract(metadata, '$.ingested_from') IN ('feed-upload', 'claude-report')
    AND (tags IS NULL OR tags NOT LIKE '%web-fetched%')`;
 
 /**

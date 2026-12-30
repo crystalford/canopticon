@@ -29,6 +29,7 @@ vi.mock("../src/operator/routes/upload", () => ({
 
 const { default: app } = await import("../src/admin/reports");
 
+const empty = { bind: () => empty, all: async () => ({ results: [] }) };
 const send = (body: unknown) =>
   app.request(
     "/reports",
@@ -37,7 +38,7 @@ const send = (body: unknown) =>
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     },
-    { DB: {} } as never,
+    { DB: { prepare: () => empty } } as never,
   );
 
 const sha = async (s: string) =>

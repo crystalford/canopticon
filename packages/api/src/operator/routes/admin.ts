@@ -93,21 +93,29 @@ async function setStatus(
   );
 }
 
+/** What Publish does to one document. Also behind POST /v1/admin/reports/publish. */
+export async function publishPiece(
+  db: D1Database,
+  id: string,
+  pick: { sortedAs?: string | null; topic?: string | null } = {},
+): Promise<void> {
+  await run(
+    db,
+    // A report from the inbox (admin/reports.ts) is dated the day it was made.
+    `UPDATE pieces SET publication_status = 'published',
+            published_at = COALESCE(published_at, json_extract(metadata, '$.report_date'), ?)
+      WHERE id = ?`,
+    [new Date().toISOString(), id],
+  );
+  await setStatus(db, id, "published", pick);
+}
+
 app.post("/admin/:id/publish", async (c) => {
   const userId = await resolveOperatorId(c.env.DB);
   if (!userId) return c.redirect(fail("No operator user"));
   const p = await owned(c.env.DB, userId, c.req.param("id"));
   if (!p) return c.redirect(fail("That document is not in Admin"));
-  const pick = await choices(c);
-  await run(
-    c.env.DB,
-    // A report from the inbox (admin/reports.ts) is dated the day it was made.
-    `UPDATE pieces SET publication_status = 'published',
-            published_at = COALESCE(published_at, json_extract(metadata, '$.report_date'), ?)
-      WHERE id = ?`,
-    [new Date().toISOString(), p.id],
-  );
-  await setStatus(c.env.DB, p.id, "published", pick);
+  await publishPiece(c.env.DB, p.id, await choices(c));
   // The old processing pipeline is retired (2026-12-08): nothing ran it
   // unless Admin stayed open, and its model calls had been failing. The
   // engines still hear of the new page.
