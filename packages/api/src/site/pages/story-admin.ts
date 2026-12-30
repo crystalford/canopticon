@@ -2,6 +2,9 @@
 // of one story first: "go"). A story in one place: what the record holds on it
 // and what he kept, what has been made from it, and a box to ask for more. The
 // lists behind each row carry the same buttons as the one search, and Keep.
+// Since 30 December 2026 it is called a project in Admin, and holds the
+// research filed in it (project-admin.ts). The addresses and the code keep
+// the older word.
 
 import type { AddOnId } from "../../addons/list";
 import { on } from "../../addons/state";
@@ -24,6 +27,8 @@ import { adminFrame, adminHead } from "./admin-frame";
 import { SCRIPT } from "./chat";
 import { box } from "./chat-parts";
 import { cutButton, findButton, houseRow, moneyRow, row, videoRow } from "./find";
+import { researchCard } from "./project-admin";
+import type { Narrowed } from "./project-parts";
 import { money, recordHref } from "./records";
 import { marked } from "./said";
 
@@ -36,7 +41,7 @@ const at = (s: Story, part = "") => `/admin/stories/${s.slug}${part ? `/${part}`
 const page = (s: Story, title: string, path: string, body: string, script = "") =>
   shell({
     title,
-    description: `Admin: the story ${s.title}.`,
+    description: `Admin: the project ${s.title}.`,
     path,
     noindex: true,
     signedIn: true,
@@ -259,16 +264,21 @@ function made(d: StoryDesk): string {
 const act = (s: MyStory, to: "close" | "open" | "show" | "hide", label: string) =>
   `<form method="post" action="/op/stories/${esc(s.slug)}/${to}"><button type="submit" class="btn">${esc(label)}</button></form>`;
 
+/** Its page on the site: a project's when it holds published research. */
+const siteAt = (s: MyStory, reports: number) =>
+  `/${s.own && reports ? "projects" : "stories"}/${esc(s.slug)}`;
+
 /** Its name, whether it is on the site, and closing it. */
-function manage(s: MyStory): string {
+function manage(s: MyStory, reports: number): string {
+  const to = siteAt(s, reports);
   const site = !s.own
     ? '<p class="stp-w">It is on the site. A new name shows there too.</p>'
     : s.live
-      ? `<p class="stp-w">Anyone can read it at <a href="/stories/${esc(s.slug)}" class="ulink">canopticon.com/stories/${esc(s.slug)}</a>.</p>${act(s, "hide", "Take it off the site")}`
-      : s.pieces.length
-        ? `<p class="stp-w">Only you can see it. On the site it would show its published pieces and clips, never what you kept.</p>${act(s, "show", "Put it on the site")}`
-        : '<p class="stp-w">Only you can see it. It can go on the site once a piece from it is published.</p>';
-  return `<details class="adm-card stp-set"><summary>Name and settings</summary><form method="post" action="/op/stories/${esc(s.slug)}/edit" class="nst-f"><label><b>Name</b><input name="title" value="${esc(s.title)}" maxlength="90" required autocomplete="off"></label><label><b>What it is about</b><input name="dek" value="${esc(s.dek)}" maxlength="240" autocomplete="off"></label><button type="submit" class="btn primary">Save</button></form><div class="stp-two"><h3>The site</h3>${site}</div><div class="stp-two"><h3>${s.closed ? "Closed" : "Finished with it?"}</h3><p class="stp-w">${s.closed ? "It is off your list. Everything in it is still here." : "Closing takes it off your list. Everything in it stays, and you can open it again."}</p>${s.closed ? act(s, "open", "Open it again") : act(s, "close", "Close the story")}</div></details>`;
+      ? `<p class="stp-w">Anyone can read it at <a href="${to}" class="ulink">canopticon.com${to}</a>. It shows its published reports, pieces and clips, never what you kept or a report still waiting.</p>${act(s, "hide", "Take it off the site")}`
+      : s.pieces.length || reports
+        ? `<p class="stp-w">Only you can see it. On the site it would show its published reports, pieces and clips, never what you kept or a report still waiting.</p>${act(s, "show", "Put it on the site")}`
+        : '<p class="stp-w">Only you can see it. It can go on the site once a report or a piece in it is published.</p>';
+  return `<details class="adm-card stp-set"><summary>Name and settings</summary><form method="post" action="/op/stories/${esc(s.slug)}/edit" class="nst-f"><label><b>Name</b><input name="title" value="${esc(s.title)}" maxlength="90" required autocomplete="off"></label><label><b>What it is about</b><input name="dek" value="${esc(s.dek)}" maxlength="240" autocomplete="off"></label><button type="submit" class="btn primary">Save</button></form><div class="stp-two"><h3>The site</h3>${site}</div><div class="stp-two"><h3>${s.closed ? "Closed" : "Finished with it?"}</h3><p class="stp-w">${s.closed ? "It is off your list. Everything in it is still here." : "Closing takes it off your list. Everything in it stays, and you can open it again."}</p>${s.closed ? act(s, "open", "Open it again") : act(s, "close", "Close the project")}</div></details>`;
 }
 
 export function renderStoryPage(
@@ -278,12 +288,17 @@ export function renderStoryPage(
     show?: string | undefined;
     error?: string | undefined;
     done?: string | undefined;
+    /** What its research is narrowed to, and where a report can be moved. */
+    by?: Narrowed;
+    others?: MyStory[];
   },
 ): string {
   const s = d.story;
-  const show = a.show === "gathered" || a.show === "made" ? a.show : "";
+  const show = a.show === "gathered" || a.show === "made" || a.show === "research" ? a.show : "";
+  const research = researchCard(d, a.by ?? { find: "", subject: "" }, a.others ?? []);
   const chips = `<nav class="fd-c" aria-label="Show">${[
     ["Everything", ""],
+    ...(research ? [["Research", "research"]] : []),
     ["Made", "made"],
     ["Gathered", "gathered"],
   ]
@@ -298,7 +313,7 @@ export function renderStoryPage(
       ? `<div class="adm-flash" role="status">${esc(a.done)}</div>`
       : "";
   const ask = a.connected
-    ? `<section class="stp-ask" id="ask" aria-label="Ask">${box("/op/chat/start", "Ask about this story, or make something from it", false, s.slug)}<div class="ac-starts" data-ac-starts hidden>${STARTS.filter(
+    ? `<section class="stp-ask" id="ask" aria-label="Ask">${box("/op/chat/start", "Ask about this project, or make something from it", false, s.slug)}<div class="ac-starts" data-ac-starts hidden>${STARTS.filter(
         ([, , of]) => !of || on(of),
       )
         .map(
@@ -307,17 +322,24 @@ export function renderStoryPage(
         )
         .join("")}</div></section>`
     : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>';
+  const rest = `${show === "" || show === "made" ? made(d) : ""}${show === "" || show === "gathered" ? gathered(d) : ""}`;
+  // With research in it, that is the page, and the rest stands beside it.
+  const body =
+    show || !research
+      ? `<div class="stp${show ? " one" : ""}">${show === "research" ? research : rest}</div>`
+      : `<div class="stp pj-two">${research}<div class="stp one">${rest}</div></div>`;
+  const out = d.filed.filter((r) => r.live).length;
   return page(
     s,
     s.title,
     at(s),
-    `<p class="up-back"><a href="/admin/clips/stories">Stories</a></p>${adminHead(
+    `<p class="up-back"><a href="/admin/clips/stories">Projects</a></p>${adminHead(
       s.title,
       esc(s.dek),
-      s.live && s.pieces.length
-        ? `<a href="/stories/${esc(s.slug)}" class="btn">See it on the site</a>`
+      s.live && (s.pieces.length || out)
+        ? `<a href="${siteAt(s, out)}" class="btn">See it on the site</a>`
         : '<span class="stp-only">Only you can see this</span>',
-    )}${s.closed ? `<div class="adm-flash">This story is closed. ${act(s, "open", "Open it again")}</div>` : ""}${note}${chips}<div class="stp${show ? " one" : ""}">${show === "gathered" ? "" : made(d)}${show === "made" ? "" : gathered(d)}</div>${ask}${manage(s)}`,
+    )}${s.closed ? `<div class="adm-flash">This project is closed. ${act(s, "open", "Open it again")}</div>` : ""}${note}${chips}${body}${ask}${manage(s, out)}`,
     SCRIPT,
   );
 }
@@ -380,7 +402,7 @@ export function renderStoryList(a: {
     `<section class="adm-card fd-s"><div class="fd-h"><h2>${esc(h)}</h2>${about ? `<span>${esc(about)}</span>` : ""}</div><ul class="fd-l">${rows.join("")}</ul></section>`;
   const failed =
     '<section class="adm-card fd-s"><div class="fd-h"><h2>That could not be read just now</h2></div><p class="fd-m">The record did not answer in time. Try again in a minute.</p></section>';
-  const none = `<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing${name ? ` for ${esc(name)}` : ""}</h2></div><p class="fd-m">${list.part === "money" ? "The government's file uses legal names. If a company comes up empty, add its legal or older name on the story's page." : "Nothing in this part of the record names it."}</p></section>`;
+  const none = `<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing${name ? ` for ${esc(name)}` : ""}</h2></div><p class="fd-m">${list.part === "money" ? "The government's file uses legal names. If a company comes up empty, add its legal or older name on the project's page." : "Nothing in this part of the record names it."}</p></section>`;
   const back = `story:${s.slug}:${list.part}`;
   const from = s.from ? ` It starts on ${longDate(s.from)}.` : "";
   let title = "";
@@ -389,7 +411,7 @@ export function renderStoryList(a: {
   if (list.part === "money") {
     title = "Federal agreements";
     about =
-      "Grants and contributions to the names this story looks for, largest first. Each amount is what was agreed, which can be more than has been paid.";
+      "Grants and contributions to the names this project looks for, largest first. Each amount is what was agreed, which can be more than has been paid.";
     const f = list.found;
     body = !f
       ? failed
@@ -430,7 +452,7 @@ export function renderStoryList(a: {
         : none;
   } else if (list.part === "research") {
     title = "Research on it";
-    about = "The reports your pieces on this story rest on, and any researched from its chats.";
+    about = "The reports your pieces in this project rest on, and any researched from its chats.";
     body = card(
       many(list.reports.length, "report"),
       "",
@@ -443,9 +465,9 @@ export function renderStoryList(a: {
       ),
     );
   } else {
-    title = "Kept for this story";
+    title = "Kept for this project";
     about =
-      "What you kept, word for word. A piece or research started from this story is given all of it.";
+      "What you kept, word for word. A piece or research started from this project is given all of it.";
     body =
       (["money", "house", "video"] as const)
         .map((k) => {
@@ -473,7 +495,7 @@ export function renderStoryList(a: {
             : "";
         })
         .join("") ||
-      '<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing kept yet</h2></div><p class="fd-m">Open the agreements, Question Period or the recordings from the story and press Keep.</p></section>';
+      '<section class="adm-card fd-s"><div class="fd-h"><h2>Nothing kept yet</h2></div><p class="fd-m">Open the agreements, Question Period or the recordings from the project and press Keep.</p></section>';
   }
   const narrow =
     list.part === "money" || list.part === "house" || list.part === "video"
@@ -511,11 +533,23 @@ export function subjectsFree(list: Subject[]): string {
     .join("")}</div></section>`;
 }
 
-/** On Admin's Stories tab, above the clipper's own list: every story he is
- *  on, and the closed ones folded away. */
-export function storyDoors(list: MyStory[], clips: Map<string, number>): string {
+/** On Admin's Projects tab, above the clipper's own list: every one he is on,
+ *  the reports in none of them, and the closed ones folded away. */
+export function storyDoors(
+  list: MyStory[],
+  clips: Map<string, number>,
+  reports: Map<string, number> = new Map(),
+  loose = 0,
+): string {
   const about = (s: MyStory) => {
     const c = clips.get(s.slug) ?? 0;
+    const r = reports.get(s.slug) ?? 0;
+    if (r)
+      return listed([
+        many(r, "report"),
+        ...(s.pieces.length ? [many(s.pieces.length, "piece")] : []),
+        ...(c ? [many(c, "clip")] : []),
+      ]);
     const holds = [
       s.pieces.length ? many(s.pieces.length, "piece") : "",
       c ? many(c, "clip") : "",
@@ -533,5 +567,5 @@ export function storyDoors(list: MyStory[], clips: Map<string, number>): string 
   };
   const open = list.filter((s) => !s.closed);
   const closed = list.filter((s) => s.closed);
-  return `<section class="adm-card stp-s stp-doors" aria-label="Your stories">${open.map(row_).join("") || '<p class="stp-row off">No stories yet. Start one, or search for something and keep it.</p>'}${closed.length ? `<details class="stp-more"><summary>Closed (${n(closed.length)})</summary>${closed.map(row_).join("")}</details>` : ""}</section>`;
+  return `<section class="adm-card stp-s stp-doors" aria-label="Your projects">${open.map(row_).join("") || '<p class="stp-row off">No projects yet. Start one, or search for something and keep it.</p>'}${loose ? line("/admin/stories/unfiled", "Not in a project", `${many(loose, "report")} to file`) : ""}${closed.length ? `<details class="stp-more"><summary>Closed (${n(closed.length)})</summary>${closed.map(row_).join("")}</details>` : ""}</section>`;
 }

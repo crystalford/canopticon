@@ -59,7 +59,7 @@ export interface KeepingFor {
 function keepOf(kind: KeepKind, ref: string, q: string, only: Part | undefined, k?: KeepingFor) {
   const part = only ?? "";
   if (!k)
-    return `<a href="/admin/stories/keep?${esc(new URLSearchParams({ kind, ref, q, ...(part ? { in: part } : {}) }).toString())}" class="btn sm">Keep for a story</a>`;
+    return `<a href="/admin/stories/keep?${esc(new URLSearchParams({ kind, ref, q, ...(part ? { in: part } : {}) }).toString())}" class="btn sm">Keep for a project</a>`;
   const on = k.kept.has(`${kind}-${ref}`);
   const f = { from: "search", kind, ref, q, in: part, ...(on ? { drop: "1" } : {}) };
   return `<form method="post" action="/op/stories/${esc(k.slug)}/keep" id="k-${esc(encodeURIComponent(`${kind}-${ref}`))}">${Object.entries(
@@ -423,7 +423,7 @@ export function renderFind(a: {
             ? ""
             : `<form method="post" action="/op/stories/${esc(k.slug)}/names"><input type="hidden" name="from" value="search"><input type="hidden" name="q" value="${esc(q)}"><input type="hidden" name="in" value="${a.only ?? ""}"><input type="hidden" name="name" value="${esc(said)}"><button type="submit" class="btn sm">Always look for “${esc(said)}”</button></form>`
         }<a href="${esc(hrefOf(q, a.only))}" class="btn sm">Stop</a></div></div>`
-      : `<div class="fd-for"><p>Worth following?</p><div class="fd-a"><a href="/admin/stories/new?${esc(new URLSearchParams({ title: said, names: said, q }).toString())}" class="btn sm primary">Start a story about “${esc(said)}”</a></div></div>`;
+      : `<div class="fd-for"><p>Worth following?</p><div class="fd-a"><a href="/admin/stories/new?${esc(new URLSearchParams({ title: said, names: said, q }).toString())}" class="btn sm primary">Start a project about “${esc(said)}”</a></div></div>`;
     body = `${bar}${chips}${
       failed.length
         ? `<div class="adm-flash bad">${esc(listWords(failed))} did not answer in time. <a href="${esc(hrefOf(q, a.only, k?.slug))}">Search again</a>.</div>`

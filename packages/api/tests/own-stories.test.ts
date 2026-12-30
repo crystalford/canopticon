@@ -108,7 +108,7 @@ describe("starting one", () => {
   it("goes from a search to a story that holds what was found", async () => {
     const f = await searchAll(env, null, "NextStar");
     const found = renderFind({ found: f, size });
-    expect(found).toContain("Start a story about “NextStar”");
+    expect(found).toContain("Start a project about “NextStar”");
     expect(found).toContain(`/admin/stories/keep?kind=house&amp;ref=${NOTICE}&amp;q=NextStar`);
     const pick = renderKeepFor(
       {
@@ -124,7 +124,7 @@ describe("starting one", () => {
       await read(env, "house", NOTICE),
       await myStories(env, me),
     );
-    expect(pick).toContain("Which story?");
+    expect(pick).toContain("Which project?");
     expect(pick).toContain("asks when the notice on NextStar");
     const to = await post("/stories/start", {
       title: "The battery plant notice",
@@ -144,7 +144,7 @@ describe("starting one", () => {
     const html = renderStoryPage(d, { connected: true });
     expect(html).toContain("Only you can see this");
     expect(html).toContain("1 kept by you");
-    expect(html).toContain("It can go on the site once a piece from it is published");
+    expect(html).toContain("It can go on the site once a report or a piece in it is published");
     // The chat begun there is given what he kept.
     expect(await storyAbout(env, me, s)).toContain("asks when the notice on NextStar");
   });
@@ -187,7 +187,7 @@ describe("starting one", () => {
 
   it("asks again when there is no name, with what was typed still there", async () => {
     const to = await post("/stories/start", { title: " ", names: "Roshel" });
-    expect(to).toContain("/admin/stories/new?names=Roshel&error=Give the story a name.");
+    expect(to).toContain("/admin/stories/new?names=Roshel&error=Give the project a name.");
     const form = renderNewStory(
       { title: "", dek: "", names: '"><script>', clip: "", kind: "", ref: "", q: "", in: "" },
       "Give the story a name.",

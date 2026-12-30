@@ -8,6 +8,7 @@ import { PUBLICATION } from "../chat/store";
 import type { Env } from "../env";
 import { all, one, run } from "../lib/d1";
 import { type Story, article, fileStories, storyDef } from "../site/content/store";
+import { publicReports } from "./research";
 import { clipsCut, piecesOfStories } from "./store";
 
 /** A story as Admin shows it. */
@@ -148,7 +149,7 @@ export function namesTyped(text: string): string[] {
 }
 
 /** Pages under /admin/stories that are not a story. */
-const TAKEN = new Set(["new", "keep"]);
+const TAKEN = new Set(["new", "keep", "unfiled"]);
 
 export interface NewStory {
   title: string;
@@ -230,15 +231,17 @@ export const touchStory = (env: Env, userId: string, slug: string) =>
 export const closeStory = (env: Env, userId: string, s: MyStory, closed: boolean) =>
   put(env, userId, s, { closed });
 
-/** On the site, or off it. A story goes up once a piece from it is out, since
- *  its page there is its pieces. */
+/** On the site, or off it. A story goes up once a piece from it is out or a
+ *  report filed in it is published, since that is what its page there holds. */
 export async function showStory(
   env: Env,
   userId: string,
   s: MyStory,
   live: boolean,
 ): Promise<boolean> {
-  if (!s.own || (live && !s.pieces.length)) return false;
+  if (!s.own) return false;
+  if (live && !s.pieces.length && !(await publicReports(env, userId)).get(s.slug)?.length)
+    return false;
   await put(env, userId, s, { live });
   return true;
 }

@@ -53,10 +53,10 @@ export const ADD_ONS: readonly AddOn[] = [
     where: [
       { label: "Search, Money", href: "/admin/search" },
       { label: "Search, What was paid", href: "/admin/records" },
-      { label: "Each story's agreements" },
+      { label: "Each project's agreements" },
       { label: "The chat, when you ask who was paid" },
     ],
-    off: "Payments leave Search, your stories and the chat. Record cards go with them. The file stays loaded.",
+    off: "Payments leave Search, your projects and the chat. Record cards go with them. The file stays loaded.",
     icon: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
   },
   {
@@ -69,10 +69,10 @@ export const ADD_ONS: readonly AddOn[] = [
     where: [
       { label: "Search, In the House", href: "/admin/search" },
       { label: "Search, What was said", href: "/admin/clips/library?in=hansard" },
-      { label: "Each story's answers" },
+      { label: "Each project's answers" },
       { label: "The chat, when you ask what someone said" },
     ],
-    off: "Hansard leaves Search, your stories and the chat. What has been read in is kept.",
+    off: "Hansard leaves Search, your projects and the chat. What has been read in is kept.",
     icon: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   },
   {
@@ -85,10 +85,10 @@ export const ADD_ONS: readonly AddOn[] = [
     where: [
       { label: "Search, Recordings", href: "/admin/search" },
       { label: "Search, What was said", href: "/admin/clips/library" },
-      { label: "Each story's moments on video" },
+      { label: "Each project's moments on video" },
       { label: "The chat, when you ask what someone said" },
     ],
-    off: "Recordings leave Search, your stories and the chat. Clips are cut from them, so no new recordings are read and no clips are made. Everything already read is kept.",
+    off: "Recordings leave Search, your projects and the chat. Clips are cut from them, so no new recordings are read and no clips are made. Everything already read is kept.",
     icon: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/>',
   },
   {
@@ -101,7 +101,7 @@ export const ADD_ONS: readonly AddOn[] = [
     where: [
       { label: "The chat, Research a question", href: "/admin" },
       { label: "The chat, Test a claim", href: "/admin" },
-      { label: "Each story's Ask box" },
+      { label: "Each project's Ask box" },
     ],
     off: "The chat no longer starts research or tests claims. Reports you have stay where they are.",
     icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z"/>',
@@ -127,8 +127,8 @@ export const ADD_ONS: readonly AddOn[] = [
     line: "Budgets, summits, court dates and reports worth getting ready for.",
     about:
       "A calendar of what is coming, with how many recordings and clips each one brought. A piece can be prepared before the day.",
-    where: [{ label: "Stories, Coming up", href: "/admin/clips/events" }],
-    off: "Coming up leaves Stories. The dates are kept.",
+    where: [{ label: "Projects, Coming up", href: "/admin/clips/events" }],
+    off: "Coming up leaves Projects. The dates are kept.",
     icon: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
   },
   {
@@ -140,7 +140,7 @@ export const ADD_ONS: readonly AddOn[] = [
       "Say what it is about. The writer shows you its points first, then the page as it is written. Nothing is live until you press Publish.",
     where: [
       { label: "The chat, Write a piece", href: "/admin" },
-      { label: "Each story's Ask box" },
+      { label: "Each project's Ask box" },
     ],
     off: "The chat no longer starts new pieces. Published pieces stay live, and one you have started stays in its chat.",
     icon: '<path d="M5 19l1-4L16.5 4.5l3 3L9 18z"/><path d="M14 7l3 3M12 20h8"/>',
@@ -154,7 +154,7 @@ export const ADD_ONS: readonly AddOn[] = [
       "It reads new recordings through the day, picks the moments worth watching and cuts them. You can also cut any moment you find in Search.",
     where: [
       { label: "Clips", href: "/admin/clips" },
-      { label: "Stories, Subjects the clipper noticed", href: "/admin/clips/stories" },
+      { label: "Projects, Subjects the clipper noticed", href: "/admin/clips/stories" },
       { label: "Cut it, beside any moment in Search", href: "/admin/search" },
       { label: "Which recordings it reads", href: "/admin/clips/sources" },
     ],

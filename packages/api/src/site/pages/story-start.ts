@@ -10,7 +10,7 @@ import { adminFrame, adminHead } from "./admin-frame";
 const page = (title: string, path: string, body: string) =>
   shell({
     title,
-    description: "Admin: a story.",
+    description: "Admin: a project.",
     path,
     noindex: true,
     signedIn: true,
@@ -40,16 +40,16 @@ export interface Typed {
 }
 
 const form = (t: Typed, first: boolean) =>
-  `<form method="post" action="/op/stories/start" class="nst-f">${hidden({ clip: t.clip, kind: t.kind, ref: t.ref, q: t.q, in: t.in })}<label><b>What is the story?</b><input name="title" value="${esc(t.title)}" maxlength="90" required${first ? " autofocus" : ""} autocomplete="off" placeholder="The Brampton plant sale"></label><label><b>Names to look for</b><span>Companies, people, bills or subjects, with commas between them. Payments, Question Period and the recordings are searched for each one.</span><input name="names" value="${esc(t.names)}" maxlength="900" autocomplete="off" placeholder="Stellantis, Roshel, Brampton plant"></label><label><b>What do you want to find out?</b><span>One line, if you know. The writer is given it.</span><input name="dek" value="${esc(t.dek)}" maxlength="240" autocomplete="off"></label><button type="submit" class="btn primary">Start the story</button></form>`;
+  `<form method="post" action="/op/stories/start" class="nst-f">${hidden({ clip: t.clip, kind: t.kind, ref: t.ref, q: t.q, in: t.in })}<label><b>What is the project?</b><input name="title" value="${esc(t.title)}" maxlength="90" required${first ? " autofocus" : ""} autocomplete="off" placeholder="The Brampton plant sale"></label><label><b>Names to look for</b> <span>Optional. Companies, people, bills or subjects, with commas between them. Payments, Question Period and the recordings are searched for each one.</span><input name="names" value="${esc(t.names)}" maxlength="900" autocomplete="off" placeholder="Stellantis, Roshel, Brampton plant"></label><label><b>What do you want to find out?</b><span>One line, if you know. The writer is given it.</span><input name="dek" value="${esc(t.dek)}" maxlength="240" autocomplete="off"></label><button type="submit" class="btn primary">Start the project</button></form>`;
 
 const flash = (error: string | undefined) =>
   error ? `<div class="adm-flash bad" role="alert">${esc(error)}</div>` : "";
 
 export function renderNewStory(t: Typed, error?: string): string {
   return page(
-    "Start a story",
+    "Start a project",
     "/admin/stories/new",
-    `<p class="up-back"><a href="/admin/clips/stories">Stories</a></p>${adminHead("Start a story", "Only you can see it until you put it on the site.")}${flash(error)}<section class="adm-card nst">${form(t, true)}</section>`,
+    `<p class="up-back"><a href="/admin/clips/stories">Projects</a></p>${adminHead("Start a project", "Only you can see it until you put it on the site.")}${flash(error)}<section class="adm-card nst">${form(t, true)}</section>`,
   );
 }
 
@@ -60,10 +60,10 @@ export function renderKeepFor(
   stories: MyStory[],
 ): string {
   const back = `/admin/search?${new URLSearchParams({ ...(t.q ? { q: t.q } : {}), ...(t.in ? { in: t.in } : {}) })}`;
-  const head = `<p class="up-back"><a href="${esc(back)}">Search</a></p>${adminHead("Keep it for a story", "What you keep is what the writer is given.")}`;
+  const head = `<p class="up-back"><a href="${esc(back)}">Search</a></p>${adminHead("Keep it for a project", "What you keep is what the writer is given.")}`;
   if (!found)
     return page(
-      "Keep it for a story",
+      "Keep it for a project",
       "/admin/stories/keep",
       `${head}${flash("That is no longer in the record.")}`,
     );
@@ -78,8 +78,8 @@ export function renderKeepFor(
     )
     .join("");
   return page(
-    "Keep it for a story",
+    "Keep it for a project",
     "/admin/stories/keep",
-    `${head}<section class="adm-card nst"><blockquote class="nst-q">${t.kind === "money" ? esc(words) : `“${esc(words)}”`}<cite>${esc(found.about.replace(/\d{4}-\d{2}-\d{2}/g, longDate))}</cite></blockquote>${pick ? `<div class="stp-h"><h2>Which story?</h2><a href="#new" class="btn sm">A new one</a></div><ul class="nst-l">${pick}</ul>` : ""}</section><section class="adm-card nst" id="new"><h2>${pick ? "Or start a new one" : "Start a story with it"}</h2>${form(t, false)}</section>`,
+    `${head}<section class="adm-card nst"><blockquote class="nst-q">${t.kind === "money" ? esc(words) : `“${esc(words)}”`}<cite>${esc(found.about.replace(/\d{4}-\d{2}-\d{2}/g, longDate))}</cite></blockquote>${pick ? `<div class="stp-h"><h2>Which project?</h2><a href="#new" class="btn sm">A new one</a></div><ul class="nst-l">${pick}</ul>` : ""}</section><section class="adm-card nst" id="new"><h2>${pick ? "Or start a new one" : "Start a project with it"}</h2>${form(t, false)}</section>`,
   );
 }

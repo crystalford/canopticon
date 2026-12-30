@@ -23,6 +23,7 @@ import {
 } from "./find";
 import { type Making, recordedOn } from "./making";
 import type { MyStory } from "./own";
+import { type FiledReport, filedIn, takesNew } from "./research";
 import { type Kept, type StoryWork, moneyRef, storyStore, storyWork } from "./store";
 
 const SITE = "https://canopticon.com";
@@ -57,6 +58,11 @@ export interface StoryDesk {
   names: FollowName[];
   kept: Kept[];
   work: StoryWork[];
+  /** The research filed in it, the ones still waiting too. */
+  filed: FiledReport[];
+  /** Whether new reports from its chats are filed here; null when it has none. */
+  takesNew: boolean | null;
+  /** What its pieces rest on and is not filed here. */
   reports: Report[];
   statements: number;
   money: Found | null;
@@ -78,7 +84,7 @@ export async function storyDesk(
 ): Promise<StoryDesk> {
   const own = storyView(story).pieces;
   const last = own[0]?.date ?? "";
-  const [items, work] = await Promise.all([
+  const [items, work, filed, takes] = await Promise.all([
     userId
       ? storyStore(env, userId, story).items()
       : Promise.resolve({
@@ -88,6 +94,8 @@ export async function storyDesk(
           cards: [] as string[],
         }),
     userId ? storyWork(env, userId, story.slug) : Promise.resolve([] as StoryWork[]),
+    userId ? filedIn(env, userId, story.slug) : Promise.resolve([] as FiledReport[]),
+    userId ? takesNew(env, userId, story.slug) : Promise.resolve(null),
   ]);
   const { names, kept } = items;
   const [money, house, video, clips, cutting, cards] = await Promise.all([
@@ -135,7 +143,9 @@ export async function storyDesk(
     names,
     kept,
     work,
-    reports: storyReports(story, work),
+    filed,
+    takesNew: takes,
+    reports: storyReports(story, work).filter((r) => !filed.some((f) => f.slug === r.id)),
     statements: story.file ? (storyFile(story.file)?.statements.length ?? 0) : 0,
     money,
     house,
@@ -173,13 +183,22 @@ export function tooLittle(kept: number, reports: number, pieces: number): string
   return `The story has ${has} for it, no research and nothing published, so the writer would have too little to write from.`;
 }
 
+/** More reports than this are too many to read whole before every answer. */
+const READ_ALL = 8;
+
 const reportLines = (reports: Report[]) =>
-  reports.slice(0, 12).map((r) => `- ${r.id}: ${r.title}${r.date ? ` (${r.date})` : ""}`);
+  reports.slice(0, 80).map((r) => `- ${r.id}: ${r.title}${r.date ? ` (${r.date})` : ""}`);
 
 /** The research made for a story, kept but maybe not out yet, by its id. */
 async function researchFor(env: Env, userId: string, story: Story): Promise<Report[]> {
   const work = await storyWork(env, userId, story.slug);
-  const known = storyReports(story, work);
+  const filed = (await filedIn(env, userId, story.slug))
+    .filter((r) => !r.personal)
+    .map((r) => ({ id: r.slug, title: r.title, date: r.date }));
+  const known = [
+    ...filed,
+    ...storyReports(story, work).filter((r) => !filed.some((f) => f.id === r.id)),
+  ];
   const out = new Set(known.map((r) => r.id));
   return [
     ...work.flatMap((w) =>
@@ -244,7 +263,9 @@ export async function storyBriefing(env: Env, userId: string, story: Story): Pro
       ? [
           "",
           "## Research made for it",
-          "Documents in the record, by id: read each with read_document before you write. These you may quote with <q>.",
+          reports.length > READ_ALL
+            ? "Documents in the record, by id. Go by their titles: read in full, with read_document, every one that bears on what was asked before you write, and search_documents for the rest. These you may quote with <q>."
+            : "Documents in the record, by id: read each with read_document before you write. These you may quote with <q>.",
           ...reportLines(reports),
         ]
       : []),

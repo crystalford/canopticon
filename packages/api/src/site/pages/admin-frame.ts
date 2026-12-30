@@ -1,6 +1,6 @@
 // Admin's frame: its places (2026-12-24, docs/admin-plan.md; five of them since
-// 2026-12-27, each with one job). Home asks and says what needs him, Stories is
-// what there is on a subject, the Studio makes, Videos finds and shares, and
+// 2026-12-27, each with one job). Home asks and says what needs him, Projects
+// (Stories until 2026-12-30) is what there is on each, the Studio makes, Videos finds and shares, and
 // Published says how it is doing. Down the left on a computer, along the bottom
 // on a phone. Search and Settings stand beside them, not among them.
 
@@ -42,8 +42,8 @@ const PLACES: ReadonlyArray<{
   {
     id: "stories",
     href: "/admin/clips/stories",
-    name: "Stories",
-    note: "What you have on each subject, and what is coming up",
+    name: "Projects",
+    note: "Each project's research and what you made from it, and what is coming up",
     icon: draw(
       '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     ),

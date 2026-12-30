@@ -7,7 +7,13 @@
 import { dayWords } from "../../clips/data";
 import { type ClipCard, runTime } from "../../clips/shelf";
 import { AUTHOR } from "../author";
-import { type FileStatement, type Story, fields, storyFile } from "../content/store";
+import {
+  type FileStatement,
+  type Story,
+  fields,
+  projectReports,
+  storyFile,
+} from "../content/store";
 import { esc, pageHead, shell } from "../layout";
 import { photoFor, photoImg } from "../photos";
 import { type StoryView, allStories, singlePieces, storyView } from "../stories";
@@ -121,6 +127,18 @@ function upTo(s: Story): string {
   )}</section>`;
 }
 
+/** The published reports filed in it (2026-12-30, src/story/research.ts). */
+function researchOf(s: Story): string {
+  const list = projectReports(s.slug);
+  if (!list.length) return "";
+  return `<section class="sec pj" aria-labelledby="sy-rs"><div class="sec-h"><h2 id="sy-rs">The research</h2></div><ul class="pj-l">${list
+    .map(
+      (r) =>
+        `<li><a href="/p/${esc(r.slug)}"><b>${esc(r.title)}</b><span>${esc(longDate(r.date))}</span></a></li>`,
+    )
+    .join("")}</ul></section>`;
+}
+
 /** One statement from each of the first few people quoted in the file. */
 function oneEach(list: FileStatement[], max = 4): FileStatement[] {
   const who = new Map<string, FileStatement>();
@@ -194,7 +212,7 @@ export function renderStory(
       facts: `${holds(v)}, updated ${entryDate(v.updated)}`,
       follow: followLinks("news"),
       after: narrow,
-    })}<div class="entr-list">${rows.map(([, h]) => h).join("")}</div>${said}${upTo(s)}${
+    })}<div class="entr-list">${rows.map(([, h]) => h).join("")}</div>${said}${researchOf(s)}${upTo(s)}${
       others.length
         ? `<section class="sec" aria-labelledby="sy-oth"><div class="sec-h"><h2 id="sy-oth">Other stories</h2><a href="/stories" class="sec-a">All stories</a></div><div class="sy-rows">${others.map(storyRow).join("")}</div></section>`
         : ""

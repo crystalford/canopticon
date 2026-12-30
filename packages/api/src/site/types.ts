@@ -193,6 +193,7 @@ export const PLACE_LIST: readonly PlaceDef[] = [
     tabs: [
       ["Everything", "/library"],
       ["Research", "/research"],
+      ["Projects", "/projects"],
       ["Federal payments", "/paid"],
       ["Open questions", "/questions"],
       ["Tags", "/tags"],
@@ -217,6 +218,7 @@ const IN_PLACE: Record<string, PlaceId> = {
   videos: "videos",
   library: "library",
   research: "library",
+  projects: "library",
   open: "library",
 };
 export const placeOf = (id: string | undefined): PlaceDef | undefined =>

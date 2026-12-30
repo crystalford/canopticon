@@ -7,7 +7,9 @@
 // accessors are where "held" is enforced: a held document is stored and can
 // be read by Admin, but nothing here hands it to a public caller.
 
+import type { ProjectReport } from "../../story/research";
 import type { ShownRead } from "../../write/read";
+export type { ProjectReport };
 import { sharedTerms } from "../links";
 import { passageHref } from "../md";
 import raw from "./store.gen.json";
@@ -836,6 +838,18 @@ export function setStartedStories(
   cutFor = cut;
   renamed = named;
 }
+
+/** The stories started in Admin that are on the site. */
+export const startedStories = (): Story[] =>
+  storyDefs().filter((s) => startedThere.some((x) => x.slug === s.slug));
+
+/** The published reports filed in each project (src/story/research.ts). A
+ *  report that is not published never reaches this. */
+let filedReports = new Map<string, ProjectReport[]>();
+export function setProjectReports(by: Map<string, ProjectReport[]>): void {
+  filedReports = by;
+}
+export const projectReports = (slug: string): ProjectReport[] => filedReports.get(slug) ?? [];
 
 /** Every story on the site, each with what was written for it since. */
 export const storyDefs = (): Story[] =>

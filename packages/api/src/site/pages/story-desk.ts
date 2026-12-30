@@ -39,7 +39,7 @@ function storyCard(s: DeskStory): string {
   const started = s.draftId
     ? `<a href="/admin/write/${esc(s.draftId)}" class="btn sm primary">Open the conversation</a>`
     : `${on("pieces") ? `<form method="post" action="/op/admin/clips/stories/write">${hidden}<input type="hidden" name="mode" value="article"><button type="submit" class="btn sm primary">Write a piece</button></form>` : ""}${on("research") ? `<form method="post" action="/op/admin/clips/stories/write">${hidden}<input type="hidden" name="mode" value="research"><button type="submit" class="btn sm">Research it</button></form>` : ""}`;
-  const follow = `<a href="/admin/stories/new?${esc(new URLSearchParams({ title: s.story, clip: s.story }).toString())}" class="btn sm">Start a story</a>`;
+  const follow = `<a href="/admin/stories/new?${esc(new URLSearchParams({ title: s.story, clip: s.story }).toString())}" class="btn sm">Start a project</a>`;
   const aside =
     s.status === "aside"
       ? `<form method="post" action="/op/admin/clips/stories/mark">${hidden}<input type="hidden" name="status" value="open"><button type="submit" class="btn sm ghost">Put it back</button></form>`
@@ -74,13 +74,13 @@ export function renderStoryDesk(a: {
     ? `<details class="sd-fold"><summary>Write or research from your clips (${a.stories.length})</summary><p class="adm-q">What the clips of the last ${DESK_DAYS} days scored ${DESK_MIN_SCORE} or more were about, those with nothing written on them first. Each button starts a chat that is given the clips and what is already on file.</p>${open.map(storyCard).join("") || '<section class="adm-card"><p class="adm-q">Every story in the last two weeks has a piece behind it.</p></section>'}${fold("Written about already", covered)}${fold("Set aside", aside)}</details>`
     : "";
   const body = `${adminHead(
-    "Stories",
-    "Everything you have made on a subject, in one place. New clips, pieces and cards about it file themselves.",
-    '<a href="/admin/stories/new" class="btn primary">Start a story</a>',
+    "Projects",
+    "Everything you have on one thing, in one place: its research, what you kept and what you made. New clips, pieces and cards about it file themselves.",
+    '<a href="/admin/stories/new" class="btn primary">Start a project</a>',
   )}${clipsTabs("stories")}${note}${a.doors ?? ""}${a.subjects ?? ""}${clips}`;
   return shell({
-    title: "Stories",
-    description: "What has been made on each subject.",
+    title: "Projects",
+    description: "What there is on each project.",
     path: "/admin/clips/stories",
     signedIn: true,
     noindex: true,
@@ -95,7 +95,7 @@ export function renderStoryBrief(story: string, brief: string): string {
   const body = `${adminHead(
     story,
     "What a conversation started from this story is given as its first message.",
-    `<a href="/admin/clips/stories" class="btn sm ghost">Back to the stories</a>`,
+    `<a href="/admin/clips/stories" class="btn sm ghost">Back to the projects</a>`,
   )}<section class="adm-card"><pre class="sd-brief">${esc(brief)}</pre></section>`;
   return shell({
     title: `The brief: ${story}`,

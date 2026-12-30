@@ -211,6 +211,7 @@ function footer(): string {
     ["/library", "Everything"],
     ["/research", "Research"],
     ["/paid", "Search federal payments"],
+    ["/projects", "Projects"],
     ["/questions", "Open questions"],
     ["/tags", "Tags"],
     ["/about#use", "Connect an AI tool"],
