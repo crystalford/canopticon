@@ -19,7 +19,8 @@
 
 import type { Env } from "../env";
 import type { Word } from "./align";
-import { type Shot, cleanOver, matchWords, toks } from "./montage-make";
+import { playable } from "./fed";
+import { type Shot, cleanOver, matchWords, recordings, toks } from "./montage-make";
 import { video, whisperWords } from "./watch";
 
 type Fetch = typeof fetch;
@@ -62,7 +63,11 @@ export function endsIn(
     !!p &&
     !!q &&
     q.x - p.x > q.i - p.i + 1 &&
-    (spoken[q.x]?.start ?? 0) - (spoken[p.x]?.end ?? 0) > 0.8;
+    (spoken[q.x]?.start ?? 0) - (spoken[p.x]?.end ?? 0) > 0.8 &&
+    // With a sentence finished in between: a phrase begun twice is one turn.
+    spoken
+      .slice(p.x, q.x)
+      .some((w) => ENDS.test(w.word.trim()));
   for (let n = 0; n < 2 && hits.length > 3; n++) {
     if (apart(hits[0], hits[1])) hits.shift();
     if (apart(hits[hits.length - 2], hits[hits.length - 1])) hits.pop();
@@ -88,7 +93,21 @@ export function endsIn(
     if (!here || !prev || here.start - prev.end > 0.7 || ENDS.test(prev.word.trim())) break;
     first--;
   }
-  return { first, last, at, whole: left === 0 || last > z.x };
+  // Counted along to, it should at least begin like the word it stands for.
+  const want = toks(text).at(-1) ?? "";
+  const heard = toks(spoken[last]?.word ?? "").join("");
+  const like = z.i === at.length - 1 || (want.slice(0, 2) === heard.slice(0, 2) && !!heard);
+  if (!like)
+    // It does not, so the sentence is heard out.
+    for (let k = last; k < Math.min(spoken.length, last + 9); k++) {
+      const w = spoken[k];
+      if (!w || w.start - (spoken[last]?.end ?? 0) > 3) break;
+      if (ENDS.test(w.word.trim())) {
+        last = k;
+        break;
+      }
+    }
+  return { first, last, at, whole: like };
 }
 
 /** Everything timed inside a turn, moved with its start. */
@@ -136,8 +155,14 @@ export function settle(s: Shot, a: Around, join: { before?: boolean; after?: boo
     const w1 = a.words[got.last] as Word;
     const prev = a.words[got.first - 1];
     const next = a.words[got.last + 1];
-    const p = a.pauses.find(([x, y]) => y >= w0.start - 0.5 && y <= w0.start + 0.3 && x < w0.start);
-    begun = p ? p[1] : w0.start;
+    // One word drawn out over somebody else's question ("Well," at the start of
+    // it, "we know" after it): the time that was given is the better guide.
+    const w0b = a.words[got.first + 1];
+    const drawn = !!w0b && w0b.start - w0.start > 1.2 && s.from > w0.start + 0.8;
+    const p = drawn
+      ? a.pauses.find(([, y]) => y > s.from - 0.6 && y < w0b.start + 0.3)
+      : a.pauses.find(([x, y]) => y >= w0.start - 0.5 && y <= w0.start + 0.3 && x < w0.start);
+    begun = p ? p[1] : drawn ? s.from : w0.start;
     const q = a.pauses.find(([x, y]) => x >= w1.end - 0.4 && x <= w1.end + 0.9 && y > w1.end);
     done = q ? q[0] : w1.end;
     if (!join.before) {
@@ -215,6 +240,38 @@ export function settle(s: Shot, a: Around, join: { before?: boolean; after?: boo
   };
 }
 
+/** What is heard and seen round a stretch; null when it cannot be measured. */
+async function round(
+  env: Env,
+  media: string,
+  from: number,
+  to: number,
+  f: Fetch,
+): Promise<Around | null> {
+  const res = await video(env, "/clip/montage/ends", { url: media, from, to }, f);
+  if (!res.ok) return null;
+  const got = (await res.json().catch(() => null)) as {
+    at: number;
+    cuts: number[];
+    pauses: Array<[number, number]>;
+    mp3: string;
+  } | null;
+  if (!got?.mp3) return null;
+  const bytes = Uint8Array.from(atob(got.mp3), (c) => c.charCodeAt(0));
+  const words = await whisperWords(env, bytes.buffer as ArrayBuffer).catch(() => [] as Word[]);
+  return {
+    words: words.map((w) => ({ ...w, start: w.start + got.at, end: w.end + got.at })),
+    cuts: got.cuts.map((c) => c + got.at),
+    pauses: got.pauses.map(([a, b]) => [a + got.at, b + got.at]),
+  };
+}
+
+/** The same for a recording by its id, to be read. */
+export async function listenTo(env: Env, id: string, from: number, to: number, f: Fetch = fetch) {
+  const s = (await recordings(env, [id])).get(id);
+  return s?.media_url ? round(env, await playable(s.media_url, f), from, to, f) : null;
+}
+
 /** Measure round a turn and settle its ends. One that cannot be measured is
  *  left as it was, and tried again the next time. */
 export async function mend(
@@ -225,26 +282,8 @@ export async function mend(
   f: Fetch,
 ): Promise<Shot> {
   if (s.kind === "card" || s.scene) return { ...s, ended: true };
-  const res = await video(env, "/clip/montage/ends", { url: media, from: s.from, to: s.to }, f);
-  if (!res.ok) return s;
-  const got = (await res.json().catch(() => null)) as {
-    at: number;
-    cuts: number[];
-    pauses: Array<[number, number]>;
-    mp3: string;
-  } | null;
-  if (!got?.mp3) return s;
-  const bytes = Uint8Array.from(atob(got.mp3), (c) => c.charCodeAt(0));
-  const words = await whisperWords(env, bytes.buffer as ArrayBuffer).catch(() => [] as Word[]);
-  return settle(
-    s,
-    {
-      words: words.map((w) => ({ ...w, start: w.start + got.at, end: w.end + got.at })),
-      cuts: got.cuts.map((c) => c + got.at),
-      pauses: got.pauses.map(([a, b]) => [a + got.at, b + got.at]),
-    },
-    join,
-  );
+  const a = await round(env, media, s.from, s.to, f);
+  return a ? settle(s, a, join) : s;
 }
 
 /** Which turns do not end on the words they should, in the film as heard. `at`

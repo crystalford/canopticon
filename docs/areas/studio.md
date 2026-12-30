@@ -30,6 +30,16 @@ New entries go here, newest first: the date, what changed, where the code is, an
   somebody else's (Trump's "Well, we know" had matched the question's "Well, when
   did you"); captions are split into lines of a length, so none is left with a word
   or two; and lines he breaks himself stay broken there.
+  Watching that film join by join found four more, fixed in turn: ffmpeg's scene
+  score missed a change between two dark pictures and one mixed over two frames
+  (the anchor was still on the end of Trump), so changes are now found by comparing
+  every frame (`cutsIn`); footage over a voice could start or end on a scrap of
+  another view (a third of a second of a drone; a street in Caracas), and now never
+  shows less than a second of one (`whole_views` in `montage/draw.py`); a phrase
+  begun twice ("a lot of, they had a lot of bite") is heard to its end; and the line
+  under a finished film names the turns whose words were not all found rather than
+  saying all is well. `POST /v1/admin/clips/listen?source=&from=&to=` gives the
+  words, pauses and changes of camera in a stretch, and keeps nothing.
 - **The dark music is lower, slower and never stops** (2026-12-29, the author: "more
   ambient, darker, lower it is too high of a register and is too pronounced", "the
   music cuts and i guess restarts"; `montage/sound.py`). Long low chords, air and a

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   FPS,
   TAIL_FRAMES,
-  allCuts,
-  parseCuts,
+  cutsIn,
+  inner,
   pausesIn,
   validJoin,
   validShot,
@@ -69,20 +69,32 @@ describe("a montage's shot", () => {
   });
 });
 
+/** Frames of 64 by 36, each a flat grey with a little noise. */
+const film = (greys: number[]) => {
+  const N = 64 * 36 * 3;
+  const x = new Uint8Array(greys.length * N);
+  greys.forEach((g, k) => {
+    for (let i = 0; i < N; i++) x[k * N + i] = g + ((i * 7 + k * 13) % 3);
+  });
+  return x;
+};
+const run = (g: number, n: number) => Array.from({ length: n }, () => g);
+
 describe("the camera's changes", () => {
-  it("are read from ffmpeg, leaving out ones at the ends or on top of another", () => {
-    const err = ["0.2", "2.4", "2.6", "7.9", "9.8"]
-      .map((t) => `[Parsed_showinfo_2 @ 0x1] n: 1 pts: 1 pts_time:${t} duration: 1`)
-      .join("\n");
-    expect(parseCuts(err, 10)).toEqual([2.4, 7.9]);
+  it("are found between two dark pictures, and when mixed over two frames", () => {
+    expect(cutsIn(film([...run(20, 30), ...run(34, 30)]))).toEqual([1]);
+    expect(cutsIn(film([...run(20, 30), 32, ...run(44, 30)]))).toEqual([1]);
+  });
+  it("are not a flash, or a picture that slowly brightens", () => {
+    expect(cutsIn(film([...run(20, 30), 90, ...run(20, 30)]))).toEqual([]);
+    expect(cutsIn(film(Array.from({ length: 60 }, (_, i) => 20 + i * 3)))).toEqual([]);
+  });
+  it("count as shots of their own only well inside", () => {
+    expect(inner([0.2, 2.4, 2.6, 7.9, 9.8], 10)).toEqual([2.4, 7.9]);
   });
 });
 
 describe("round a turn", () => {
-  it("every change of camera counts, those by its ends too", () => {
-    const err = ["0", "0.2", "0.25", "9.8"].map((t) => `pts_time:${t} x`).join("\n");
-    expect(allCuts(err)).toEqual([0.2, 9.8]);
-  });
   it("finds where it falls quiet, over a room that is never silent", () => {
     const rate = 1000;
     const x = new Float32Array(4 * rate).map((_, i) => {

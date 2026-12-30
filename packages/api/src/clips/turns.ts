@@ -310,7 +310,11 @@ export async function makeTurns(
         ? " It could not be listened to, so watch how each turn ends."
         : numbers.length
           ? ` ${numbers.length === 1 ? `Turn ${numbers[0]} may lose` : `Turns ${numbers.join(", ")} may lose`} the last word: listen to ${numbers.length === 1 ? "it" : "them"}.`
-          : " Every turn ends on its last word.";
+          : " Every turn that could be checked ends on its last word.";
+    const unsure = laid.plan.shots.flatMap((x, i) => (x.lost ? [i + 1] : []));
+    const lostLine = unsure.length
+      ? ` Not all the words were found in ${unsure.length === 1 ? `turn ${unsure[0]}` : `turns ${unsure.join(", ")}`}: watch how ${unsure.length === 1 ? "it ends" : "they end"}.`
+      : "";
     const short = plan.short_of
       ? ""
       : await (await import("./short-version")).firstShort(env, r.id, s);
@@ -318,7 +322,7 @@ export async function makeTurns(
     return {
       ok: true,
       out,
-      line: `Made: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, ${laid.plan.shots.length} turns, wide and tall.${heardLine} ${plan.short_of ? "It goes to YouTube after the longer one." : "It is off the site until you put it on."}${short}`,
+      line: `Made: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, ${laid.plan.shots.length} turns, wide and tall.${heardLine}${lostLine} ${plan.short_of ? "It goes to YouTube after the longer one." : "It is off the site until you put it on."}${short}`,
     };
   }
 

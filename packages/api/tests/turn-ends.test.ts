@@ -102,6 +102,40 @@ describe("the last word", () => {
     ).from;
     expect(from).toBeGreaterThan(100.5);
   });
+  it("is kept when a phrase is begun twice", () => {
+    const heard = say(
+      "but very powerful. They had a lot of, they had a lot of bite. Yes, ma'am.",
+      100,
+    );
+    const text = "but very powerful. They had a lot of bite.";
+    const e = endsIn(text, heard, 100);
+    expect(heard[e?.last ?? 0]?.word).toBe("bite.");
+    // Not heard at all: the sentence is heard out, and it is said.
+    const other = endsIn(text.replace("bite", "zing"), heard, 100);
+    expect(other).toMatchObject({ whole: false });
+    expect(heard[other?.last ?? 0]?.word).toBe("bite.");
+  });
+  it("and the first, drawn out over somebody else's question, go by the time given", () => {
+    const heard = [
+      { word: "Well,", start: 100.8, end: 102.2 },
+      ...say("we know, we have a lot of pictures that you'll never have.", 102.9, 0.25),
+    ];
+    const s = settle(
+      shot({
+        from: 102.6,
+        to: 106,
+        caps: [{ t: 0, text: "Well, we know. We have a lot of pictures that you'll never have." }],
+      }),
+      around({
+        words: heard,
+        pauses: [
+          [100.4, 100.75],
+          [102.35, 102.72],
+        ],
+      }),
+    );
+    expect(s.from).toBeGreaterThan(102.4);
+  });
   it("is said to be missing where it was not heard", () => {
     expect(settle(shot({ caps }), around({ words: say("nothing like it at all", 100) })).lost).toBe(
       true,
@@ -139,8 +173,8 @@ describe("a change of camera by a turn's end", () => {
     expect(s.after).toBeCloseTo(0.07, 2);
   });
   it("is covered when they are still talking: by the next picture, or the last one held", () => {
-    const a = settle(shot({ ...said, to: 103.4 }), around({ words, cuts: [102.8] }));
-    expect(a.cutOut).toBeCloseTo(2.8, 2);
+    const a = settle(shot({ ...said, to: 103.4 }), around({ words, cuts: [102.6] }));
+    expect(a.cutOut).toBeCloseTo(2.6, 2);
     const next = shot({ id: "s2222222", src: "un:two", from: 50, to: 55, before: 2 });
     const c = covers(film([a, next]), 0, new Set([0]));
     expect(c.foot).toMatchObject({ src: "un:two" });
@@ -148,6 +182,9 @@ describe("a change of camera by a turn's end", () => {
     const r = requestsOf(film([a, next]), "wide");
     expect(r[0]?.over?.at(-1)?.src).toBe("un:two");
     expect(r[1]?.over).toBeUndefined();
+    // One that opens on other footage has no picture of its own to lend.
+    const other = { ...next, over: [{ t: 0, s: 3, src: "yt:b", from: 1 }] };
+    expect(covers(film([a, other]), 0, new Set([0])).foot).toMatchObject({ hold: true });
     const held = film([a, { ...next, before: 0.1 }]);
     expect(covers(held, 0, new Set([0])).foot).toMatchObject({ src: "un:one", hold: true });
     expect(checksOn(held).some((x) => /just before they finish/.test(x.line))).toBe(true);

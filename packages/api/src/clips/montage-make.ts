@@ -424,7 +424,16 @@ export function covers(
   if (s.cutOut && !(last && last.t <= s.cutOut + 0.05 && last.t + last.s > len - 0.1)) {
     const gap = r3(len - s.cutOut);
     const n = plan.shots[i + 1];
-    if (n && n.kind === "said" && !n.scene && !starts.has(i + 1) && (n.before ?? 0) >= gap) {
+    // The next one's own picture, when that is what it opens on.
+    const opens = !n?.over?.length || (n.over[0]?.t ?? 0) > LEAD_S;
+    if (
+      n &&
+      opens &&
+      n.kind === "said" &&
+      !n.scene &&
+      !starts.has(i + 1) &&
+      (n.before ?? 0) >= gap
+    ) {
       out.foot = {
         t: s.cutOut,
         s: gap,
@@ -610,7 +619,7 @@ export function checksOn(plan: MontagePlan): Check[] {
         shot: s.id,
         line: `Whoever is talking is not in the picture for ${Math.round(gone)} seconds. Put footage over it, or use another line.`,
       });
-    if (s.cutOut && covers(plan, i, new Set([0])).foot?.hold)
+    if (s.cutOut && len - s.cutOut > 0.6 && covers(plan, i, new Set([0])).foot?.hold)
       out.push({
         shot: s.id,
         line: "The picture changes just before they finish. Put footage over the end.",
