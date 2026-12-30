@@ -199,11 +199,13 @@ function versions(r: ClipRow, a: RowArgs, gone: Map<Place, Gone>): string {
   const up = gone.has("youtube") || gone.has("youtube2");
   const itself = up
     ? "It is on YouTube."
-    : a.ytAuto
-      ? r.public
-        ? "Posts by itself."
-        : "Posts by itself once this is on the site."
-      : "";
+    : a.ytHeld
+      ? `YouTube does not get this by itself: it has mostly the same footage as “${esc(a.ytHeld)}”.`
+      : a.ytAuto
+        ? r.public
+          ? "Posts by itself."
+          : "Posts by itself once this is on the site."
+        : "";
   const s = a.shortFiles?.get(r.id);
   const short_ = s
     ? row(

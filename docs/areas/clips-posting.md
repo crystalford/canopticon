@@ -7,6 +7,14 @@ Where clips go and how often: X, Buffer, TikTok, the YouTube channels and their 
 
 ## Log
 
+- **Finished films go first on YouTube, and one kept off says why** (2026-12-30;
+  `MADE_SCORE`, `held` in `clips/yt-plan.ts`, `ytCard` in `site/pages/clips-admin.ts`,
+  `ytHeld` in `site/pages/share-sheet.ts`, `tests/yt-plan.test.ts`). A film is
+  graded like a clip once it is made, and one graded 7 waited behind every clip
+  graded 8. A video put together here now goes ahead of the clips whatever its
+  grade. One kept off because it is mostly the same footage as another is listed
+  on Settings, Posting, and named on its own Share window; before, it just never
+  appeared. Found with the 3:29 film on the Havana strike.
 - **Two edits of one film count as the same film** (2026-12-29, the author's rule:
   "never posting duplicates to either of the channels"; `split` and `footageUsed` in
   `clips/yt-plan.ts`, `tests/yt-plan.test.ts`). Films put together from many clips

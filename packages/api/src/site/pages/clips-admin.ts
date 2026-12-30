@@ -125,6 +125,9 @@ export interface ClipsAdminArgs {
   shortFiles?: Map<string, { id: string; seconds: number; at: string } | null> | undefined;
   /** YouTube posts by itself. */
   ytAuto?: boolean | undefined;
+  /** The video this one is mostly the same footage as, when YouTube's line
+   *  keeps it off for that. */
+  ytHeld?: string | null | undefined;
   /** Each network's next post (clips/drip.ts `upNext`). */
   upNext?: UpNext[] | undefined;
   /** Substack's Notes (clips/substack.ts `substackNext`), when connected. */
@@ -728,7 +731,17 @@ function ytCard(
       : "Off";
     return `<div class="ap-lane"><div class="ap-lh"><div class="ap-li">${networkIcon("youtube", 24)}<div class="ap-lt"><h3>YouTube ${c.ch}${name ? ` <span class="adm-k">${esc(name)}</span>` : ""}</h3><p>${c.ch === 1 ? "The strongest" : "Everything else"}</p></div></div><span class="ap-count">${count}</span></div>${rows ? `<ol class="ap-sched">${rows}</ol>` : `<p class="ap-empty">${c.perDay ? "Nothing waiting. The next video that suits it goes up at its next free time." : "Set how often it posts under Where clips go, and how often."}</p>`}</div>`;
   };
-  return `<section class="adm-card ap${y.on ? " on" : ""}" id="youtube"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>${y.on ? "YouTube posts by itself" : "YouTube is paused"}</h2><p>Each video goes to one channel only. A compilation goes up in full, and its Short version follows on the same channel.</p></div></div><form method="post" action="/op/admin/clips/youtube/auto"><input type="hidden" name="on" value="${y.on ? "0" : "1"}"><button type="submit" class="btn sm${y.on ? " ghost" : " primary"}">${y.on ? "Pause YouTube" : "Turn it on"}</button></form></div><div class="ap-lanes">${y.channels.map(lane).join("")}</div></section>`;
+  const films = y.held.filter((h) => h.like);
+  const keptOff = films.length
+    ? `<details class="ap-held"><summary>Kept off as repeats (${films.length})</summary><ul>${films
+        .slice(0, 20)
+        .map(
+          (h) =>
+            `<li><a href="/admin/clips/${h.id}">${esc(h.headline ?? "A video")}</a> has mostly the same footage as “${esc(h.like ?? "")}”.</li>`,
+        )
+        .join("")}</ul></details>`
+    : "";
+  return `<section class="adm-card ap${y.on ? " on" : ""}" id="youtube"><div class="ap-h"><div class="ap-state"><span class="ap-dot" aria-hidden="true"></span><div><h2>${y.on ? "YouTube posts by itself" : "YouTube is paused"}</h2><p>Each video goes to one channel only. A compilation goes up in full, and its Short version follows on the same channel.</p></div></div><form method="post" action="/op/admin/clips/youtube/auto"><input type="hidden" name="on" value="${y.on ? "0" : "1"}"><button type="submit" class="btn sm${y.on ? " ghost" : " primary"}">${y.on ? "Pause YouTube" : "Turn it on"}</button></form></div><div class="ap-lanes">${y.channels.map(lane).join("")}</div>${keptOff}</section>`;
 }
 
 /** The desk's top (2026-12-09, fourth pass): a status line, then each lane
