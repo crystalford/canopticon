@@ -161,7 +161,9 @@ export function settle(s: Shot, a: Around, join: { before?: boolean; after?: boo
     const drawn = !!w0b && w0b.start - w0.start > 1.2 && s.from > w0.start + 0.8;
     const p = drawn
       ? a.pauses.find(([, y]) => y > s.from - 0.6 && y < w0b.start + 0.3)
-      : a.pauses.find(([x, y]) => y >= w0.start - 0.5 && y <= w0.start + 0.3 && x < w0.start);
+      : (a.pauses.find(([x, y]) => y >= w0.start - 0.5 && y <= w0.start + 0.3 && x < w0.start) ??
+        // Placed by the machine at the start of the quiet it comes after.
+        a.pauses.find(([x, y]) => x <= w0.start + 0.1 && y > w0.start && y < w0.start + 1));
     begun = p ? p[1] : drawn ? s.from : w0.start;
     const q = a.pauses.find(([x, y]) => x >= w1.end - 0.4 && x <= w1.end + 0.9 && y > w1.end);
     done = q ? q[0] : w1.end;

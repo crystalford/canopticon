@@ -9,6 +9,14 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A busy story is one row a day on the Videos page** (2026-12-29, the author, on a
+  day of twenty-three clips on Cuba: "maybe group the clips or something … the feed
+  gets full of these clips"; `byStory` in `site/pages/clips-board.ts`,
+  `tests/clips-board.test.ts`). From three videos on one story in a day, the best
+  one stands (a film from the Studio before any cut) and the rest fold into one line
+  under it, "12 more on US strikes on Cuba", saying how many are not posted. Only
+  where everything is shown by day: a story picked in Filters, a search, another
+  order or the wall of pictures are as before.
 - **Older footage says so in the Videos list, and "New footage" shows only what is
   fresh** (2026-12-28, the author: "i cant tell which are genuinely new clips … or
   old clips resurfaced due to the system"; `clips/board.ts` (`olderFootage`,

@@ -371,6 +371,44 @@ function held(q: BoardQuery): string {
   ].join("");
 }
 
+/** This many videos on one story in a day are one row, with the rest folded. */
+export const FOLD = 3;
+/** A day's videos with each busy story told once (2026-12-29, the author, on a
+ *  day of twenty-three on Cuba: "maybe group the clips or something … the feed
+ *  gets full of these clips"): its best one stands where its newest was, the one
+ *  made in the Studio before any cut, and the others go under it. Pure. */
+export function byStory(
+  rows: ClipRow[],
+  shorts: { has(id: string): boolean } = new Set<string>(),
+): Array<{ row: ClipRow; story: string; rest: ClipRow[] }> {
+  const of = new Map<string, ClipRow[]>();
+  for (const r of rows) if (r.story) of.set(r.story, [...(of.get(r.story) ?? []), r]);
+  const worth = (r: ClipRow) =>
+    (MADE.includes(r.kind ?? "") && !shorts.has(r.id) ? 100 : 0) + (scoreOf(r) ?? 0);
+  const told = new Set<string>();
+  return rows.flatMap((r) => {
+    const all = r.story ? (of.get(r.story) ?? []) : [];
+    if (all.length < FOLD || !r.story) return [{ row: r, story: "", rest: [] }];
+    if (told.has(r.story)) return [];
+    told.add(r.story);
+    const row = all.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+    return [{ row, story: r.story, rest: all.filter((x) => x !== row) }];
+  });
+}
+
+/** The others on a story, folded under its best one. */
+function folded(story: string, rest: ClipRow[], a: BoardArgs, now: Date): string {
+  const seen = rest.filter((r) => r.clip_key).slice(0, 3);
+  const thumbs = seen
+    .map(
+      (r) =>
+        `<img src="/clips/${r.id}.jpg?v=${encodeURIComponent(r.updated_at ?? "")}" alt="" loading="lazy">`,
+    )
+    .join("");
+  const waiting = on("social") ? rest.filter((r) => !goneTo(r).size).length : 0;
+  return `<li class="cb-st"><details><summary><span class="cb-sp" aria-hidden="true">${thumbs}</span><span class="cb-sw"><b>${rest.length} more on ${esc(story)}</b>${waiting ? `<small>${waiting === rest.length ? "None posted yet" : `${waiting} not posted yet`}</small>` : ""}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ol class="cb-l">${rest.map((r) => listRow(r, a, now)).join("")}</ol></details></li>`;
+}
+
 export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
   const q = a.query;
   const b = a.board;
@@ -418,10 +456,18 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
     else groups.push({ name, rows: [r] });
   }
   const one = wait ? waitRow : q.view === "wall" ? wallCard : listRow;
+  // Folded only where he is looking through everything by the day.
+  const fold = byDay && !wait && !q.story && !q.q && q.view !== "wall";
+  const drawn = (rows: ClipRow[]) =>
+    fold
+      ? byStory(rows, a.shorts)
+          .map((x) => one(x.row, a, now) + (x.rest.length ? folded(x.story, x.rest, a, now) : ""))
+          .join("")
+      : rows.map((r) => one(r, a, now)).join("");
   const list = groups
     .map(
       (g) =>
-        `${g.name ? `<h2 class="cb-g">${esc(g.name)}</h2>` : ""}<ol class="${q.view === "wall" && !wait ? "cb-wall" : "cb-l"}">${g.rows.map((r) => one(r, a, now)).join("")}</ol>`,
+        `${g.name ? `<h2 class="cb-g">${esc(g.name)}</h2>` : ""}<ol class="${q.view === "wall" && !wait ? "cb-wall" : "cb-l"}">${drawn(g.rows)}</ol>`,
     )
     .join("");
   const none = `<div class="cb-none"><h2>No videos here</h2><p>${q.q ? `Nothing with “${esc(q.q)}” in its title, its people or what was said${any && (q.on.length || q.off.length || q.day || q.from || q.len || q.when) ? ", with these filters" : ""}.` : any ? "No video fits every filter you have on." : "Nothing has been cut or made yet."}</p>${any ? '<a href="/admin/clips" class="btn">Show every video</a>' : ""}</div>`;
@@ -451,6 +497,7 @@ const SCRIPT = `(function(){var d=document,f=d.querySelector("[data-cb-f]");
 if(f){f.addEventListener("submit",function(){f.querySelectorAll("input,select").forEach(function(x){if(!x.value)x.disabled=true;});});
 addEventListener("pageshow",function(){f.querySelectorAll("input,select").forEach(function(x){x.disabled=false;});});}
 var m=d.querySelector(".cb-more-f"),s=d.querySelector("[data-cb-days]");if(m&&s)m.addEventListener("toggle",function(){var on=s.querySelector(".on");s.scrollLeft=on?on.offsetLeft-s.clientWidth/2:s.scrollWidth;});
+function show(){var x=location.hash.length>1&&d.getElementById(location.hash.slice(1)),p=x&&x.closest(".cb-st details");if(p&&!p.open){p.open=true;x.scrollIntoView();}}show();addEventListener("hashchange",show);
 function shut(but){d.querySelectorAll("[data-cb-m][open]").forEach(function(m){if(m!==but)m.open=false;});}
 d.addEventListener("click",function(e){shut(e.target.closest&&e.target.closest("[data-cb-m]"));});
 d.addEventListener("keydown",function(e){if(e.key==="Escape"){var m=d.querySelector("[data-cb-m][open]");shut(null);if(m)m.querySelector("summary").focus();}});

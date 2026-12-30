@@ -1405,6 +1405,21 @@ a.cb-d:hover { background: var(--tint); color: var(--ink); }
 .cb-r + .cb-r { border-top: 1px solid var(--hair); }
 .cb-r:hover { background: var(--tint-3); }
 .cb-r:target { background: var(--cobalt-soft); }
+.cb-st { border-top: 1px solid var(--hair); }
+.cb-st + .cb-r { border-top: 1px solid var(--hair); }
+.cb-st summary { display: grid; grid-template-columns: 144px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; min-height: 56px; padding: 8px 16px; cursor: pointer; list-style: none; }
+.cb-st summary::-webkit-details-marker { display: none; }
+.cb-st summary:hover { background: var(--tint-3); }
+.cb-st summary > svg { color: var(--muted); transition: rotate .16s ease; }
+.cb-st details[open] > summary > svg { rotate: 180deg; }
+.cb-st details[open] > summary { border-bottom: 1px solid var(--hair); }
+.cb-sp { display: flex; }
+.cb-sp img { width: 60px; height: 38px; object-fit: cover; border-radius: 7px; outline: 2px solid var(--card); }
+.cb-sp img + img { margin-left: -22px; }
+.cb-sw { display: grid; gap: 1px; min-width: 0; }
+.cb-sw b { font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
+.cb-sw small { font-size: var(--t-sm); color: var(--muted); }
+.cb-st .cb-l { border: 0; border-radius: 0; background: var(--tint-3); }
 .cb-t { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 9px; background: var(--tint); overflow: hidden; }
 .cb-t img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cb-t > i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: var(--t-sm); color: var(--muted); }
@@ -1441,6 +1456,8 @@ a.cb-d:hover { background: var(--tint); color: var(--ink); }
   .cb-r { grid-template-columns: 112px minmax(0, 1fr); gap: 0 12px; padding: 14px 12px; align-items: start; }
   .cb-e { grid-column: 2; justify-content: space-between; gap: 10px; margin-top: 8px; }
   .cb-r.wait { grid-template-columns: minmax(0, 1fr) auto; }
+  .cb-st summary { grid-template-columns: 112px minmax(0, 1fr) auto; padding: 8px 12px; }
+  .cb-sp img { width: 52px; height: 34px; }
   .cb-r.wait .cb-s { grid-column: 2; }
   .cb-r.wait .cb-go, .cb-r.wait .jb { grid-column: 1 / -1; margin: 10px 0 0; }
 }
