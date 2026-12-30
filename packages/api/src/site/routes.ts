@@ -2458,21 +2458,37 @@ app.get("/admin/clips", async (c) => {
 
 /** Everywhere a clip can go now, and what is under way: what a row needs. */
 async function clipReach(env: Env) {
-  const [x, y1, y2, y3, buffer, networks, autopilot, jobs, outlets, line, places, shorts] =
-    await Promise.all([
-      xHandle(env),
-      getSecret(env, "youtube_oauth"),
-      getSecret(env, "youtube2_oauth"),
-      getSecret(env, "youtube3_oauth"),
-      getSecret(env, "buffer_token"),
-      import("../clips/social").then((m) => m.connectedNetworks(env)),
-      autopilotOn(env),
-      jobsNow(env),
-      import("../clips/outlets").then((m) => m.outlets(env)).catch(() => []),
-      lineUp(env).catch(() => undefined),
-      import("../clips/drip").then((m) => m.linePlaces(env)).catch(() => undefined),
-      import("../clips/yt-plan").then((m) => m.shortVersions(env)),
-    ]);
+  const [
+    x,
+    y1,
+    y2,
+    y3,
+    buffer,
+    networks,
+    autopilot,
+    jobs,
+    outlets,
+    line,
+    places,
+    shorts,
+    shortFiles,
+    ytAuto,
+  ] = await Promise.all([
+    xHandle(env),
+    getSecret(env, "youtube_oauth"),
+    getSecret(env, "youtube2_oauth"),
+    getSecret(env, "youtube3_oauth"),
+    getSecret(env, "buffer_token"),
+    import("../clips/social").then((m) => m.connectedNetworks(env)),
+    autopilotOn(env),
+    jobsNow(env),
+    import("../clips/outlets").then((m) => m.outlets(env)).catch(() => []),
+    lineUp(env).catch(() => undefined),
+    import("../clips/drip").then((m) => m.linePlaces(env)).catch(() => undefined),
+    import("../clips/yt-plan").then((m) => m.shortVersions(env)),
+    import("../clips/yt-plan").then((m) => m.shortFiles(env)),
+    import("../clips/yt-plan").then((m) => m.youtubeAuto(env)).catch(() => false),
+  ]);
   return {
     claude: !!claudeRoute(env),
     apify: null,
@@ -2488,6 +2504,8 @@ async function clipReach(env: Env) {
     line,
     places,
     shorts,
+    shortFiles,
+    ytAuto,
   };
 }
 
@@ -3109,6 +3127,14 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
       flash: { error: c.req.query("error"), done: c.req.query("done") },
       commentary: await commentariesOf(c.env, row.id),
       record: await (await import("../clips/record")).recordOf(c.env, row.id),
+      ...(await (async () => {
+        const Y = await import("../clips/yt-plan");
+        return {
+          shorts: await Y.shortVersions(c.env),
+          shortFiles: await Y.shortFiles(c.env),
+          ytAuto: await Y.youtubeAuto(c.env).catch(() => false),
+        };
+      })()),
       story: await (async () => {
         const user = await resolveOperatorId(c.env.DB).catch(() => null);
         if (!user) return null;

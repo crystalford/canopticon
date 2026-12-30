@@ -9,6 +9,13 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Share shows a long video's three versions by where each goes** (2026-12-30, the
+  author: "how would the system know to share the full length vertical to tiktok,
+  and the others to youtube"; `versions` in `site/pages/share-sheet.ts`,
+  `shortFiles` in `clips/yt-plan.ts`, `tests/clips-board.test.ts`). For TikTok, the
+  full vertical; for YouTube, the full horizontal; for YouTube Shorts, the Short made
+  of it. The two for YouTube say they post by themselves. The buttons to post from
+  the page send the right one to each network, with nothing to choose first.
 - **Finding and cutting clips can be paused** (2026-12-29, the author: "there should
   be a switch on the videos page to sort of like, pause clipping / news seeking";
   `clippingPaused` in `clips/queue.ts`, `POST /v1/admin/clips/clipping?on=`). While

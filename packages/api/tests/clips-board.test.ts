@@ -389,6 +389,32 @@ describe("Share", () => {
     expect(six).toContain('name="net" value="instagram"');
   });
 
+  it("shows a long video's three versions by where each goes", () => {
+    const film = row({ public: 0, clip_end: 209, vertical_s: 209, buffer_sent: null });
+    const none = shareSheet(film, args(), { back });
+    expect(none).toContain("For TikTok");
+    expect(none).toContain("For YouTube<");
+    expect(none).not.toContain("For YouTube Shorts");
+    const a = args({
+      shortFiles: new Map([[film.id, { id: "b".repeat(16), seconds: 176, at: "" }]]),
+      ytAuto: true,
+    } as never);
+    const html = shareSheet(film, a, { back });
+    const part = (n: string) => html.slice(html.indexOf(n), html.indexOf("</li>", html.indexOf(n)));
+    expect(part("For TikTok")).toContain(`/clips/${film.id}-v.mp4`);
+    expect(part("For YouTube<")).toContain(`/clips/${film.id}.mp4`);
+    expect(part("For YouTube<")).toContain("once this is on the site");
+    expect(part("For YouTube Shorts")).toContain(`/clips/${"b".repeat(16)}-v.mp4`);
+    expect(part("For YouTube Shorts")).toContain("2:56");
+    // Nothing to choose first, and TikTok's own button sends the vertical.
+    expect(html).not.toContain('type="radio"');
+    expect(html).toContain("The full video, vertical");
+    const making = args({ shortFiles: new Map([[film.id, null]]) } as never);
+    expect(shareSheet(film, making, { back })).toContain("The Short is being made.");
+    // A clip under three minutes is as it was.
+    expect(shareSheet(row(), a, { back })).not.toContain("For TikTok");
+  });
+
   it("hands the video over while Buffer rests", () => {
     const a = args();
     (a.outlets?.[0] as { resting?: string }).resting = "2027-01-08T00:00:00Z";

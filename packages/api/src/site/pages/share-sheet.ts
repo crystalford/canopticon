@@ -102,6 +102,8 @@ export function placeRow(
   a: RowArgs,
   gone: Map<Place, Gone>,
   chips: Chip[],
+  /** Of a long video, the version that goes here. */
+  shape?: Shape,
 ): string {
   const name = PLACE_NAMES[p];
   const line = (end: string, about = "") =>
@@ -141,8 +143,8 @@ export function placeRow(
   // A place that takes both sends the one chosen above; one that takes a
   // single shape says which.
   const of = (s: Shape) => mine.find((c) => c.shape === s);
-  const [tall, wide] = [of("vertical"), of("horizontal")];
-  const only = mine[0] as Chip;
+  const [tall, wide] = shape ? [] : [of("vertical"), of("horizontal")];
+  const only = ((shape && of(shape)) ?? mine[0]) as Chip;
   const queue =
     p === "x" && only.state === "go"
       ? '<button type="submit" class="btn sm ghost" formaction="/op/admin/clips/queue">Queue it</button>'
@@ -154,7 +156,9 @@ export function placeRow(
       : only.state === "hand"
         ? "Buffer takes no posts for now"
         : r.vertical_key
-          ? `Takes the ${only.shape}`
+          ? shape
+            ? `The full video, ${only.shape}`
+            : `Takes the ${only.shape}`
           : "",
   );
 }
@@ -175,6 +179,57 @@ const placesOf = (a: RowArgs, gone: Map<Place, Gone>): Place[] => {
   const open = openPlaces(a);
   return PLACES.filter((p) => open.has(p) || gone.has(p));
 };
+
+/** Which version of a long video a place is for: the phone feeds take it tall. */
+const longShape = (p: Place): Shape =>
+  p === "tiktok" || p === "instagram" || p === "threads" ? "vertical" : "horizontal";
+
+/** A long video is three files, each for somewhere (2026-12-30, the author: "how
+ *  would the system know to share the full length vertical to tiktok, and the
+ *  others to youtube"): each by the name of the place it is for. */
+function versions(r: ClipRow, a: RowArgs, gone: Map<Place, Gone>): string {
+  const row = (to: Place, name: string, about: string, note: string, act: string) =>
+    `<li class="vsh-p">${mark(to, 28).replace(/<b>\d<\/b>/, "")}<span class="vsh-n"><b>${name}</b><small>${about}</small>${note ? `<small>${note}</small>` : ""}</span>${act}</li>`;
+  const go = (x: ClipRow, s: Shape, name: string) =>
+    shareFile(x, s, "btn sm", "Share").replace(
+      "<a ",
+      `<a aria-label="Share the video for ${name}" `,
+    );
+  const full = span(length(r) ?? 0);
+  const up = gone.has("youtube") || gone.has("youtube2");
+  const itself = up
+    ? "It is on YouTube."
+    : a.ytAuto
+      ? r.public
+        ? "Posts by itself."
+        : "Posts by itself once this is on the site."
+      : "";
+  const s = a.shortFiles?.get(r.id);
+  const short_ = s
+    ? row(
+        "youtube",
+        "For YouTube Shorts",
+        `The Short, vertical, ${span(s.seconds)}`,
+        a.ytAuto ? "Posts by itself after the full one." : "",
+        go({ ...r, id: s.id } as ClipRow, "vertical", "YouTube Shorts"),
+      )
+    : s === null
+      ? row("youtube", "For YouTube Shorts", "The Short is being made.", "", "")
+      : "";
+  return `<ul class="vsh-w">${row(
+    "tiktok",
+    "For TikTok",
+    `The full video, vertical, ${span(verticalSeconds(r))}`,
+    "",
+    go(r, "vertical", "TikTok"),
+  )}${row(
+    "youtube",
+    "For YouTube",
+    `The full video, horizontal, ${full}`,
+    itself,
+    go(r, "horizontal", "YouTube"),
+  )}${short_}</ul>`;
+}
 
 /** Share: the video itself, by the phone's own menu, then every place. */
 export function shareSheet(
@@ -204,14 +259,19 @@ export function shareSheet(
     `<input type="radio" name="${id}" id="${id}-${s[0]}" class="vh vsh-${s[0]}"${at ? " checked" : ""}>`;
   // A long video is a wide one first; a short one is tall.
   const tall = both && fitsShort(r);
-  const shapes = both
-    ? `${radio("vertical", tall)}${radio("horizontal", !tall)}<div class="vsh-s"><label for="${id}-v">Vertical</label><label for="${id}-h">Horizontal</label></div>${file("vertical", " if-v")}${file("horizontal", " if-h")}`
-    : file("horizontal", "");
+  const over = both && !tall ? verticalSeconds(r) - SHORT_LIMIT_S : 0;
+  // One that nearly fits may still be made to, so its vertical can be sent as it
+  // is; a film was never meant to, and its versions are named instead.
+  const long = over > SHORT_ROOM_S || (over > 0 && !!a.shortFiles?.has(r.id));
+  const shapes = long
+    ? versions(r, a, gone)
+    : both
+      ? `${radio("vertical", tall)}${radio("horizontal", !tall)}<div class="vsh-s"><label for="${id}-v">Vertical</label><label for="${id}-h">Horizontal</label></div>${file("vertical", " if-v")}${file("horizontal", " if-h")}`
+      : file("horizontal", "");
   const make =
     !both && r.status === "cut" && (len === null || len <= VERTICAL_MAX_S)
       ? '<button type="submit" class="btn vsh-mk" formaction="/op/admin/clips/vertical">Make the vertical</button>'
       : "";
-  const over = both && !tall ? verticalSeconds(r) - SHORT_LIMIT_S : 0;
   // Said only of one that nearly fits. A film of four minutes was never meant
   // to be a Short, and each place below says what it takes (2026-12-29).
   const fit =
@@ -227,9 +287,9 @@ export function shareSheet(
       ? '<button type="submit" class="btn vsh-mk" formaction="/op/admin/clips/show">Put it on the site</button>'
       : "";
   const places = on("social")
-    ? `<ul>${(o.places ?? placesOf(a, gone))
+    ? `${long ? '<p class="vsh-l">Post from here</p>' : ""}<ul>${(o.places ?? placesOf(a, gone))
         .filter((p) => gone.has(p) || (p === "youtube3") === (r.source === "kino"))
-        .map((p) => placeRow(p, r, a, gone, chips))
+        .map((p) => placeRow(p, r, a, gone, chips, long ? longShape(p) : undefined))
         .join("")}</ul>`
     : "";
   return `<details class="cb-m vsh" data-cb-m><summary class="btn ${o.main ? "vsh-m" : "sm"}" aria-label="${esc(`Share ${clipHeadline(r)}`)}">${UP}Share</summary><div class="cb-pop"><strong>Share</strong><p class="vsh-t">${esc(clipHeadline(r))}</p><form method="post"><input type="hidden" name="id" value="${r.id}">${o.back}${shapes}<p class="vsh-u">Copies the caption too.</p>${make}${fit}${off}${places}${put}</form></div></details>`;

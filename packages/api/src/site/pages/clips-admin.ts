@@ -120,6 +120,11 @@ export interface ClipsAdminArgs {
   yt?: YtBoard | undefined;
   /** The Short versions, and the longer video each is of. */
   shorts?: Map<string, string> | undefined;
+  /** The Short there is of a longer video, by the longer one's id; null while
+   *  it is being made (clips/yt-plan.ts `shortFiles`). */
+  shortFiles?: Map<string, { id: string; seconds: number; at: string } | null> | undefined;
+  /** YouTube posts by itself. */
+  ytAuto?: boolean | undefined;
   /** Each network's next post (clips/drip.ts `upNext`). */
   upNext?: UpNext[] | undefined;
   /** Substack's Notes (clips/substack.ts `substackNext`), when connected. */

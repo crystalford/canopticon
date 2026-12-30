@@ -1411,6 +1411,13 @@ a.cb-d:hover { background: var(--tint); color: var(--ink); }
 .vsh-g { display: inline-flex; flex: none; gap: 4px; }
 .vsh-p .vsh-v { flex: none; font-size: var(--t-ui); font-variant-numeric: tabular-nums; color: var(--body); }
 .vsh-p .btn { flex: none; }
+.vsh .vsh-w { margin: 0; }
+.vsh .vsh-w .vsh-p { min-height: 60px; }
+.vsh .vsh-w .vsh-p:first-child { border-top: 0; }
+.vsh .vsh-w .btn { border-color: var(--ink); background: var(--ink); color: var(--card); }
+.vsh .vsh-l { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--hair); font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.vsh .vsh-l + ul { margin-top: 2px; }
+.vsh .vsh-l + ul .vsh-p:first-child { border-top: 0; }
 .vsh .vsh-off { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--hair); font-size: var(--t-ui); }
 .cb-r + .cb-r { border-top: 1px solid var(--hair); }
 .cb-r:hover { background: var(--tint-3); }
