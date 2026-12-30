@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T23:41:17Z",
+  "run_id": "52863967702",
+  "method": "POST",
+  "path": "/op/stories/factory-reset/show",
+  "status": 200,
+  "body": "{\n  \"to\": \"/admin/stories/factory-reset?done=It+is+on+the+site.\"\n}"
+}
