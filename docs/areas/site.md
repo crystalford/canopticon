@@ -9,6 +9,20 @@ Structure and design of what readers see: the sections and the Library, the fron
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Projects readers can open** (2026-12-30, the author, asked who can open the
+  Factory Reset page: "Anyone can open the factory reset page", "any of my projects
+  because it's just research"; `src/site/projects.ts`, `src/site/pages/projects.ts`,
+  `src/site/pages/project-parts.ts`; `tests/projects.test.ts`). `/projects`, a tab of
+  the Library, lists them; `/projects/<slug>` has a project's published reports by
+  day, with a search box and its subjects as links, and above them anything published
+  from it. Each has a Markdown twin and is in the sitemap. The list is read by one
+  query that takes published documents only (`publicReports`), so a report that is
+  waiting or taken down is gone from the page within the minute; what he keeps, the
+  chat and the names it looks for are never read there. A project he has not put on
+  the site has no page. The eight stories keep `/stories/<slug>`, and show a report
+  if one is filed in them. This replaces "no project names in public titles"
+  (`docs/blackbox/README.md`) for the projects he puts on the site.
+
 - **Clips lead somewhere: a page for every subject, all the clips reachable,
   and one search** (2026-12-26, the author: "go through the site itself. Let's
   again do another big upgrade … we gotta pull things together";

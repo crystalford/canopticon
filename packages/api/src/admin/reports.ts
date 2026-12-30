@@ -19,6 +19,7 @@ import { createAndExtract } from "../operator/routes/upload";
 import { fieldOf } from "../site/content/store";
 import { hubTopics } from "../site/data";
 import { invalidateUploads } from "../site/uploads";
+import { fileArrived } from "../story/research";
 
 const app = new Hono<AuthContext>();
 
@@ -123,6 +124,15 @@ app.post("/reports", requireAuth(), async (c) => {
       },
     },
   );
+  // Into the project that follows its chat, as private as it arrived.
+  if (p.duplicate !== true)
+    await fileArrived(
+      c.env,
+      userId,
+      p.pieceId,
+      clean(b?.chat, 120),
+      older.map((o) => o.id),
+    );
   return c.json({
     ok: true,
     id: p.pieceId,

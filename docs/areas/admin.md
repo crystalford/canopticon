@@ -9,6 +9,32 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Stories are Projects, and a project holds its research** (2026-12-30, the
+  author: "Canopticon should have a project file. So like factory reset is a
+  project. So I could open that project and that's where all the research that I've
+  done goes to"; from a mock he said was fine; `src/story/research.ts`,
+  `site/pages/project-admin.ts`, `site/pages/project-parts.ts`,
+  `operator/routes/stories.ts`; `tests/projects.test.ts`). One place, so nothing does
+  the same job twice: a project is a story, and only the word changed. The
+  addresses, the tables and the code keep the older one.
+  - **Filing** is a row of `story_items` (kind `report`: the document, what the
+    project calls it, its subject there). A project's page has its reports by day,
+    with a search box and its subjects, and ⋯ beside each moves it or takes it out.
+    Filing never publishes: a waiting report is marked "Only you".
+  - **New reports file themselves** by the chat they came from (kind `chat`),
+    when every report from that chat is in the project. A chat that mixes subjects is
+    not followed: its reports wait under Not in a project
+    (`/admin/stories/unfiled`). Stop on the project's page turns it off.
+  - **The project's chat and its writer** are given all its research by title, up to
+    80 reports, and read in full the ones that bear on what was asked. One sorted as
+    personal is never given to them.
+  - Filling one through the probe: `POST /op/stories/start` with a title and a line,
+    `POST /op/stories/<slug>/research` with `reports` as `[{ref, title, subject}]`
+    (ref is the chat artifact's id), then `POST /op/stories/<slug>/show`. The bodies
+    are in public logs, so only ever titles that are already public.
+  - "Projects are private" (`docs/blackbox/README.md`) is about the two hub pages at
+    `/admin/projects/`, which stay private. These are public: `docs/areas/site.md`.
+
 - **Reports sent from his chats are now listed in Admin, and can be published by
   name** (2026-12-30, the author: "Can you publish all the ones you just uploaded to
   Canopticon?"; `src/lib/corpus-guards.ts`, `src/admin/runtime.ts`,

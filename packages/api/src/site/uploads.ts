@@ -15,6 +15,7 @@ import { subjectVocabulary } from "../graph/lib/crosslinks";
 import { all } from "../lib/d1";
 import { resolveOperatorId } from "../public/data";
 import { publicStories } from "../story/own";
+import { publicReports } from "../story/research";
 import { piecesOfStories } from "../story/store";
 import { d1Entries, entryOverlay } from "../write/entries";
 import { liveArticles } from "../write/publish";
@@ -25,6 +26,7 @@ import {
   conceptsNamedIn,
   fieldOf,
   setGraphLabels,
+  setProjectReports,
   setPublishedArticles,
   setRecordEntries,
   setShownReads,
@@ -156,6 +158,9 @@ export async function refreshUploads(env: Env, force = false): Promise<void> {
       // The stories started in Admin that are on the site.
       const begun = await publicStories(env, userId).catch(() => null);
       if (begun) setStartedStories(begun.own, begun.named, begun.cut);
+      // And the published reports filed in each.
+      const filed = await publicReports(env, userId).catch(() => null);
+      if (filed) setProjectReports(filed);
       loaded = true;
       if (started === generation) fetchedAt = Date.now();
     } catch {

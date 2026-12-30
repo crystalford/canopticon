@@ -351,7 +351,7 @@ export function renderChat(a: {
   return page(
     a.chat.title,
     `/admin/chat/${a.chat.id}`,
-    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin" class="btn sm">New chat</a></div>${from ? steps(2, [`/admin/chat/${from}`, `/admin/chat/${from}?at=points`]) : ""}${a.story ? `<p class="ac-in">In the story <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat, a.messages.find((m) => m.role === "user")?.text ?? "") : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : "Reply")}</section>${side}</div>`,
+    `<div class="ac${side ? " two" : ""}" data-ac="${send}"${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><h1>${esc(a.chat.title)}</h1><a href="/admin" class="btn sm">New chat</a></div>${from ? steps(2, [`/admin/chat/${from}`, `/admin/chat/${from}?at=points`]) : ""}${a.story ? `<p class="ac-in">In the project <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${log}${piece && !working ? pieceCard(piece, a.chat, a.messages.find((m) => m.role === "user")?.text ?? "") : ""}${a.error ? `<p class="ac-bad" role="alert">${esc(a.error)}</p>` : ""}${a.done ? `<p class="ac-ok" role="status">${esc(a.done)}</p>` : ""}${working ? `<div class="ac-wait" data-ac-poll>${esc(a.chat.line ?? "Working…")}</div>` : ""}${open ? again : ""}</div>${box(send, piece?.draft.kind === "article" && drawn ? "Ask for a change to the piece" : "Reply")}</section>${side}</div>`,
   );
 }
 
@@ -392,7 +392,7 @@ function researchChat(a: Parameters<typeof renderChat>[0] & { piece: PieceState 
   return page(
     chat.title,
     `/admin/chat/${chat.id}`,
-    `<div class="ac${side ? " two" : ""}" data-ac="${send}" data-rs${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><p><a href="/admin/research">Your research</a></p></div>${a.story ? `<p class="ac-in">In the story <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${body}</div><div${points ? " hidden" : ""}>${box(send, drawn ? "Ask for a change to the report" : "Reply")}</div></section>${side}</div>${points ? `<script>${PICK}</script>` : ""}`,
+    `<div class="ac${side ? " two" : ""}" data-ac="${send}" data-rs${a.start && open ? " data-ac-go" : ""}><section class="ac-talk"><div class="ac-top"><p><a href="/admin/research">Your research</a></p></div>${a.story ? `<p class="ac-in">In the project <a href="/admin/stories/${esc(a.story.slug)}" class="ulink">${esc(a.story.title)}</a></p>` : ""}<div class="ac-log" data-ac-log aria-live="polite">${body}</div><div${points ? " hidden" : ""}>${box(send, drawn ? "Ask for a change to the report" : "Reply")}</div></section>${side}</div>${points ? `<script>${PICK}</script>` : ""}`,
     "search",
   );
 }

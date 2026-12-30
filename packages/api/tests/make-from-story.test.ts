@@ -116,7 +116,7 @@ const theClip = (isPublic = 0) =>
 describe("a clip", () => {
   it("cut from a story's list goes back to that story", async () => {
     expect(await page()).toContain("cut a clip from a recording");
-    expect(await cutIt()).toContain("under Made in this story");
+    expect(await cutIt()).toContain("under Made in this project");
     expect(await page()).toContain("A clip is being cut");
     theClip();
     await runJobs(env);
@@ -259,7 +259,7 @@ describe("Home", () => {
     });
     expect(html).toContain("Carry on");
     expect(html).toContain("Piece, draft ready to read");
-    expect(html).not.toContain("Your stories");
+    expect(html).not.toContain("Your projects");
     expect(html).not.toContain("nothing written");
   });
 });

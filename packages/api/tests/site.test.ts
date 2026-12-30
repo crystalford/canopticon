@@ -86,11 +86,14 @@ describe("held documents never reach a public surface", () => {
   });
 });
 
-describe("projects are private", () => {
+// The old hub pages from the handoff. The author's projects that hold research
+// are public since 30 December 2026: tests/projects.test.ts.
+describe("the project hubs are private", () => {
   it("project hubs are not listed for a reader", async () => {
     const lib = await text("/library");
     expect(lib).not.toContain("/admin/projects/");
-    expect(lib).not.toContain(">Projects<");
+    expect(lib).not.toMatch(/<h[1-6][^>]*>Projects</);
+    for (const hub of ["Ancaster", "Aldershot"]) expect(lib).not.toContain(`>${hub}</`);
     expect(await text("/sitemap.xml")).not.toContain("/admin");
   });
 

@@ -208,7 +208,7 @@ app.post("/admin/clips/library/cut", async (c) => {
     },
   );
   return c.redirect(
-    `${page}&done=${encodeURIComponent(j.already ? "That stretch is already being cut." : story ? "Cutting it. It shows under Made in this story when it is done, in a few minutes." : "Cutting it. It shows on the Clip desk when it is done.")}`,
+    `${page}&done=${encodeURIComponent(j.already ? "That stretch is already being cut." : story ? "Cutting it. It shows under Made in this project when it is done, in a few minutes." : "Cutting it. It shows on the Clip desk when it is done.")}`,
     303,
   );
 });
@@ -258,7 +258,7 @@ app.post("/admin/clips/library/hansard", async (c) => {
     page: story ? `/admin/stories/${story.slug}?show=made` : "/admin/clips",
   });
   return c.redirect(
-    `${page}&done=${encodeURIComponent(j.already ? "That one is already being found." : story ? "Finding it on ParlVU and cutting it. It shows under Made in this story when it is done." : "Finding it on ParlVU and cutting it. It shows on the Clip desk when it is done.")}`,
+    `${page}&done=${encodeURIComponent(j.already ? "That one is already being found." : story ? "Finding it on ParlVU and cutting it. It shows under Made in this project when it is done." : "Finding it on ParlVU and cutting it. It shows on the Clip desk when it is done.")}`,
     303,
   );
 });

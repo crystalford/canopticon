@@ -141,6 +141,8 @@ import { renderNotFound, renderNotice } from "./pages/notice";
 import { renderPapers } from "./pages/papers";
 import { renderPrivacy } from "./pages/privacy";
 import { probeMarkdown, probesMarkdown, renderProbe, renderProbes } from "./pages/probes";
+import { narrowed } from "./pages/project-parts";
+import { projectMarkdown, projectsMarkdown, renderProject, renderProjects } from "./pages/projects";
 import {
   proposalMarkdown,
   proposalsMarkdown,
@@ -164,6 +166,7 @@ import { renderTheory } from "./pages/theory";
 import { renderTags, renderTopic } from "./pages/topic";
 import { PREVIEW_FLAG, renderEmptyPreview } from "./pages/write";
 import { photoFigure, photoFile, photoFor } from "./photos";
+import { allProjects, projectOf } from "./projects";
 import { SITE_JS } from "./script";
 import { shareModel } from "./share-data";
 import { allStories, storyView } from "./stories";
@@ -1682,7 +1685,11 @@ app.get("/sitemap.xml", async (c) => {
     ["/methods", ""],
     ["/proposals", ""],
     ["/stories", allStories()[0]?.updated ?? ""],
-    ...allStories().map((v): [string, string] => [`/stories/${v.story.slug}`, v.updated]),
+    ...allStories()
+      .filter((v) => !projectOf(v.story.slug))
+      .map((v): [string, string] => [`/stories/${v.story.slug}`, v.updated]),
+    ["/projects", allProjects()[0]?.updated ?? ""],
+    ...allProjects().map((p): [string, string] => [`/projects/${p.story.slug}`, p.updated]),
     ["/ideas", ""],
     ["/news", ""],
     ["/checked", ""],
@@ -2908,15 +2915,23 @@ app.get("/admin/clips/stories", async (c) => {
   const { deskStories } = await import("../clips/desk");
   const { renderStoryDesk } = await import("./pages/story-desk");
   const { myStories } = await import("../story/own");
+  const { reportCounts, unfiled } = await import("../story/research");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  const [stories, mine] = await Promise.all([
+  const [stories, mine, reports, loose] = await Promise.all([
     deskStories(c.env).catch(() => []),
     myStories(c.env, userId),
+    userId ? reportCounts(c.env, userId).catch(() => new Map()) : new Map(),
+    userId ? unfiled(c.env, userId).catch(() => []) : [],
   ]);
   return html(
     renderStoryDesk({
       stories,
-      doors: storyDoors(mine, new Map(mine.map((s) => [s.slug, storyView(s).clips.length]))),
+      doors: storyDoors(
+        mine,
+        new Map(mine.map((s) => [s.slug, storyView(s).clips.length])),
+        reports,
+        loose.length,
+      ),
       subjects: on("clips") ? subjectsFree(subjects()) : "",
       flash: { error: c.req.query("error"), done: c.req.query("done") },
     }),
@@ -2950,6 +2965,25 @@ app.get("/admin/stories/new", async (c) => {
     ),
   );
 });
+// Reports from his chats that are in no project yet, each with where to put it.
+app.get("/admin/stories/unfiled", async (c) => {
+  if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
+  const { unfiled } = await import("../story/research");
+  const { myStories } = await import("../story/own");
+  const { renderUnfiled } = await import("./pages/project-admin");
+  const userId = await resolveOperatorId(c.env.DB).catch(() => null);
+  const [reports, mine] = await Promise.all([
+    userId ? unfiled(c.env, userId) : [],
+    myStories(c.env, userId),
+  ]);
+  return html(
+    renderUnfiled(
+      reports,
+      mine.filter((s) => !s.closed),
+      { error: c.req.query("error"), done: c.req.query("done") },
+    ),
+  );
+});
 app.get("/admin/stories/keep", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/search"), { status: 401 });
   const { KEEPS, read } = await import("../story/store");
@@ -2974,14 +3008,19 @@ app.get("/admin/stories/keep", async (c) => {
 app.get("/admin/stories/:slug{[a-z0-9-]+}", async (c, next) => {
   if (!signedIn(c)) return html(signIn("/admin/clips/stories"), { status: 401 });
   const { storyDesk } = await import("../story/view");
-  const { followed } = await import("../story/own");
+  const { followed, myStories } = await import("../story/own");
   const { renderStoryPage } = await import("./pages/story-admin");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
   const story = await followed(c.env, userId, c.req.param("slug"));
   if (!story) return next();
+  const desk = await storyDesk(c.env, userId, story);
   return html(
-    renderStoryPage(await storyDesk(c.env, userId, story), {
+    renderStoryPage(desk, {
       connected: !!claudeRoute(c.env),
+      by: narrowed((k) => c.req.query(k)),
+      others: desk.filed.length
+        ? (await myStories(c.env, userId)).filter((s) => !s.closed && s.slug !== story.slug)
+        : [],
       show: c.req.query("show"),
       error: c.req.query("error"),
       done: c.req.query("done"),
@@ -3316,8 +3355,22 @@ app.get("/stories/:slug", (c, next) => {
   const md = raw.endsWith(".md");
   const s = storyDef(md ? raw.slice(0, -3) : raw);
   if (!s) return next();
+  // One that holds research has one page, and it is its project's.
+  if (projectOf(s.slug)) return c.redirect(`/projects/${raw}`, 302);
   if (md) return new Response(storyMarkdown(s), { headers: mdHeaders });
   return html(renderStory(s, { show: c.req.query("show") }, { signedIn: signedIn(c) }));
+});
+
+// ---- projects (2026-12-30): his research, kept by what it is for -------------
+app.get("/projects", (c) => html(renderProjects({ signedIn: signedIn(c) })));
+app.get("/projects.md", () => new Response(projectsMarkdown(), { headers: mdHeaders }));
+app.get("/projects/:slug", (c, next) => {
+  const raw = c.req.param("slug");
+  const md = raw.endsWith(".md");
+  const p = projectOf(md ? raw.slice(0, -3) : raw);
+  if (!p) return next();
+  if (md) return new Response(projectMarkdown(p), { headers: mdHeaders });
+  return html(renderProject(p, narrowed((k) => c.req.query(k)), { signedIn: signedIn(c) }));
 });
 
 app.get("/search", (c) =>

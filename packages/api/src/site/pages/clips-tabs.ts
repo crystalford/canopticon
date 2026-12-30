@@ -19,7 +19,7 @@ type Tab = {
 
 export const TAB_GROUPS: Record<"stories" | "studio", Tab[]> = {
   stories: [
-    { id: "stories", label: "Stories", href: "/admin/clips/stories" },
+    { id: "stories", label: "Projects", href: "/admin/clips/stories" },
     { id: "events", label: "Coming up", href: "/admin/clips/events", of: ["events"] },
   ],
   // Everything that is made, in one place (2026-12-27): Making, Make a video
@@ -55,7 +55,7 @@ export function clipsTabs(active: ClipsTab): string {
       return `<a href="${t.href}" class="ctab${on ? " on" : ""}"${on ? ` aria-current="page"` : ""}>${esc(t.label)}</a>`;
     })
     .join("");
-  return `<nav class="ctabs" aria-label="${esc(`${name[0]?.toUpperCase()}${name.slice(1)}`)}">${row}</nav>`;
+  return `<nav class="ctabs" aria-label="${name === "stories" ? "Projects" : "Studio"}">${row}</nav>`;
 }
 
 /** The way back, on a page that belongs to a place. */
