@@ -9,6 +9,13 @@ What the clipper is and how a day runs: the first full description, the Clips pa
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Finding and cutting clips can be paused** (2026-12-29, the author: "there should
+  be a switch on the videos page to sort of like, pause clipping / news seeking";
+  `clippingPaused` in `clips/queue.ts`, `POST /v1/admin/clips/clipping?on=`). While
+  it is off the schedules look for nothing and cut nothing, a finished download is
+  not read, and the page says since when. What he asks for by hand is still done,
+  the home downloader and posting carry on, and turning it on again reads what the
+  usual days still reach.
 - **A busy story is one row a day on the Videos page** (2026-12-29, the author, on a
   day of twenty-three clips on Cuba: "maybe group the clips or something … the feed
   gets full of these clips"; `byStory` in `site/pages/clips-board.ts`,

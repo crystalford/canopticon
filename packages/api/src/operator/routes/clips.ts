@@ -1439,6 +1439,14 @@ app.get("/admin/clips/youtube/callback", async (c) => {
 
 // Upload one clip to YouTube in the background. form=short|video, or chosen
 // by the clip (a vertical of three minutes or less is a Short).
+// Finding and cutting clips by itself, on or paused: the switch on the Videos
+// page (clips/queue.ts).
+app.post("/admin/clips/clipping", async (c) => {
+  const on = String((await c.req.parseBody()).on ?? "") === "1";
+  await (await import("../../clips/queue")).setClipping(c.env, on);
+  return c.redirect("/admin/clips", 303);
+});
+
 // YouTube posts by itself, both channels, whatever the other networks do
 // (clips/yt-plan.ts).
 app.post("/admin/clips/youtube/auto", async (c) => {

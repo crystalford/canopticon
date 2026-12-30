@@ -1304,6 +1304,16 @@ details.cq-day > summary::-webkit-details-marker { display: none; }
 .cb-h { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
 .cb-h h1 { margin: 0; font-size: clamp(30px, 3.4vw, 40px); line-height: 1.06; font-weight: 700; letter-spacing: -.04em; }
 .cb-h .btn { flex: none; }
+.cb-sw { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 11px 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); }
+.cb-sw.off { background: var(--tint-2); }
+.cb-sw button { flex: none; display: grid; place-items: center; width: 46px; height: 44px; margin: -6px 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.cb-sw button i { position: relative; width: 46px; height: 28px; border-radius: 999px; background: var(--switch); transition: background .15s; }
+.cb-sw button i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 999px; background: var(--card); transition: left .15s; }
+.cb-sw button[aria-checked="true"] i { background: var(--cobalt); }
+.cb-sw button[aria-checked="true"] i::after { left: 21px; }
+.cb-sw p { margin: 0; min-width: 0; }
+.cb-sw b { display: block; font-size: var(--t-ui); font-weight: 600; color: var(--ink); }
+.cb-sw small { display: block; font-size: var(--t-sm); line-height: 1.4; color: var(--muted); }
 .cb-f { display: flex; gap: 8px; margin: 0 0 12px; }
 .cb-q { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; height: 46px; padding: 0 15px; border: 1px solid var(--rule-2); border-radius: 13px; background: var(--card); color: var(--muted); }
 .cb-q:focus-within { border-color: var(--cobalt); }

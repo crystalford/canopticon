@@ -288,6 +288,10 @@ export async function readSoon(env: Env, jobId: string): Promise<void> {
     ? { key: r.source, name: r.source.slice(4) }
     : sourceSpec(r.source);
   if (!spec) return;
+  // Paused on the Videos page: it is read when that is on again. One he asked
+  // for by its link is still read.
+  const { clippingPaused } = await import("./queue");
+  if (!spec.key.startsWith("web:") && (await clippingPaused(env)) !== null) return;
   await enqueue(env, "check", spec.key, `Reading what ${spec.name} just downloaded`, {
     page: "/admin/clips",
   });
