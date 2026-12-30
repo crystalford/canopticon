@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T23:43:51Z",
+  "run_id": "52864335761",
+  "method": "POST",
+  "path": "/op/stories/how-canopticon-writes-and-works/show",
+  "status": 200,
+  "body": "{\n  \"to\": \"/admin/stories/how-canopticon-writes-and-works?done=It+is+on+the+site.\"\n}"
+}
