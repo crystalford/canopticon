@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T23:18:35Z",
+  "run_id": "52860629937",
+  "method": "POST",
+  "path": "/v1/admin/reports/publish",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"published\": [\n    {\n      \"artifact_id\": \"543ac498-d9c8-536b-bfc2-5b9226a13a3c\",\n      \"slug\": \"factory-reset-footage-research-verified-items-pass-27-december-2026\",\n      \"title\": \"FACTORY RESET: Footage research, verified-items pass (27 December 2026)\"\n    }\n  ],\n  \"refused\": []\n}"
+}
