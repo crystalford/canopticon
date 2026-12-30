@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T23:42:10Z",
+  "run_id": "52864089882",
+  "method": "POST",
+  "path": "/op/stories/factory-reset/research",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"filed\": 2,\n  \"missing\": [],\n  \"chats\": 1\n}"
+}
