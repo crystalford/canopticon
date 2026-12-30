@@ -1,7 +1,7 @@
 // The report inbox: a research report made in one of Chris's Claude chats
 // arrives here by itself and waits in Admin like any dropped file (his ask,
 // 30 December 2026: "every time I make a research report … it gets basically
-// automatically uploaded to Canopticon"). Nothing here publishes. It is the
+// automatically uploaded to Canopticon"). Arriving never publishes. It is the
 // same door as the upload desk (operator/routes/upload.ts, hold: true), with
 // two things a file cannot carry: which chat artifact it is, so it is never
 // sent twice, and the day it was made, which becomes its date when published.
@@ -11,8 +11,14 @@
 
 import { Hono } from "hono";
 import { type AuthContext, requireAuth } from "../auth/middleware";
-import { all } from "../lib/d1";
+import { purgeTypedGraphForPiece } from "../graph/lib/digestion-typed";
+import { all, run } from "../lib/d1";
+import { pingIndexNow } from "../lib/indexnow";
+import { publishPiece } from "../operator/routes/admin";
 import { createAndExtract } from "../operator/routes/upload";
+import { fieldOf } from "../site/content/store";
+import { hubTopics } from "../site/data";
+import { invalidateUploads } from "../site/uploads";
 
 const app = new Hono<AuthContext>();
 
@@ -82,6 +88,24 @@ app.post("/reports", requireAuth(), async (c) => {
   const day = clean(b?.date, 10);
   const title = clean(b?.title, 200);
   const userId = c.get("user_id");
+  // A corrected copy of a report still waiting takes its place. One already
+  // decided (published, kept private) is left as it is.
+  const older = artifact
+    ? await all<{ id: string }>(
+        c.env.DB,
+        `SELECT id FROM pieces
+          WHERE user_id = ? AND publication_status = 'working-material'
+            AND json_extract(metadata, '$.ingested_from') = 'claude-report'
+            AND json_extract(metadata, '$.admin_status') = 'waiting'
+            AND json_extract(metadata, '$.artifact_id') = ?
+            AND json_extract(metadata, '$.content_sha256') <> ?`,
+        [userId, artifact, await sha256Of(bytes)],
+      )
+    : [];
+  for (const o of older) {
+    await purgeTypedGraphForPiece(c.env, userId, o.id);
+    await run(c.env.DB, "DELETE FROM pieces WHERE id = ? AND user_id = ?", [o.id, userId]);
+  }
   const p = await createAndExtract(
     c.env,
     userId,
@@ -104,8 +128,56 @@ app.post("/reports", requireAuth(), async (c) => {
     id: p.pieceId,
     title: p.title,
     duplicate: p.duplicate === true,
+    replaced: older.length,
     chars: text.length,
   });
+});
+
+// Publish for several reports at once, when he has said which: the Publish
+// button in Admin, pressed once for each one named. Only reports from this
+// inbox that are waiting, and only those named here; there is no "all".
+app.post("/reports/publish", requireAuth(), async (c) => {
+  const b = (await c.req.json().catch(() => null)) as { reports?: unknown } | null;
+  const named = (Array.isArray(b?.reports) ? b.reports : []) as Array<Record<string, unknown>>;
+  if (!named.length || named.length > 100)
+    return c.json({ ok: false, error: "Name 1 to 100 reports." }, 400);
+  const userId = c.get("user_id");
+  const published: Array<{ artifact_id: string; slug: string; title: string }> = [];
+  const refused: string[] = [];
+  for (const n of named) {
+    const artifact = clean(n.artifact_id, 80);
+    const rows = artifact
+      ? await all<{ id: string; slug: string; title: string }>(
+          c.env.DB,
+          `SELECT id, slug, title FROM pieces
+            WHERE user_id = ? AND publication_status = 'working-material'
+              AND json_extract(metadata, '$.ingested_from') = 'claude-report'
+              AND json_extract(metadata, '$.admin_status') = 'waiting'
+              AND json_extract(metadata, '$.artifact_id') = ?`,
+          [userId, artifact],
+        )
+      : [];
+    const row = rows[0];
+    if (!row || rows.length > 1) {
+      refused.push(artifact);
+      continue;
+    }
+    const field = fieldOf(clean(n.topic, 80));
+    const topic = hubTopics().some((h) => h.name === field) ? field : null;
+    await publishPiece(c.env.DB, row.id, { sortedAs: "research", topic });
+    published.push({ artifact_id: artifact, slug: row.slug, title: row.title });
+  }
+  if (published.length) {
+    invalidateUploads();
+    const pages = [...published.map((p) => `/p/${p.slug}`), "/library", "/sitemap.xml"];
+    const ping = pingIndexNow(c.env, pages).catch(() => {});
+    try {
+      c.executionCtx.waitUntil(ping);
+    } catch {
+      // No execution context (tests): the ping is already running.
+    }
+  }
+  return c.json({ ok: refused.length === 0, published, refused });
 });
 
 export default app;

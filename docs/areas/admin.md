@@ -9,6 +9,16 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Reports sent from his chats are now listed in Admin, and can be published by
+  name** (2026-12-30, the author: "Can you publish all the ones you just uploaded to
+  Canopticon?"; `src/lib/corpus-guards.ts`, `src/admin/runtime.ts`,
+  `src/admin/reports.ts`, `tests/admin-reports-publish.test.ts`). The 61 reports sent
+  that afternoon were stored but showed nowhere: Admin and the site list only
+  `feed-upload`, and these carry `claude-report`. Both now count as his own uploads.
+  `POST /v1/admin/reports/publish` presses Publish for the reports it is given by
+  artifact id, with a field for each. It has no "all", and a report that is not
+  waiting is refused. A corrected copy sent for a report still waiting takes its
+  place.
 - **Research reports arrive by themselves** (2026-12-30, the author: "every time I
   make a research report, which is a new artifact, it gets basically automatically
   uploaded to Canopticon"; `src/admin/reports.ts`,

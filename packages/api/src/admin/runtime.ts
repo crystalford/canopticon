@@ -29,6 +29,7 @@ app.use("*", requireAuth());
 // `pieces` holds two things that look identical in the schema and are not:
 //
 //   feed-upload    the operator's OWN documents, uploaded by them.
+//   claude-report  the same, sent from his Claude chats (admin/reports.ts).
 //   record-expand  third-party pages the retired crawler banked as SOURCE
 //                  material (graph/lib/record-builder.ts:710), which sets
 //                  working-material deliberately — it was never meant to be
@@ -57,7 +58,7 @@ app.use("*", requireAuth());
 export const DEEP_RESEARCH_SQL = `json_extract(metadata, '$.ingested_from') = 'deep-research'
    AND (tags IS NULL OR tags LIKE '%auto-research%')`;
 
-export const OWN_UPLOADS_SQL = `json_extract(metadata, '$.ingested_from') = 'feed-upload'
+export const OWN_UPLOADS_SQL = `json_extract(metadata, '$.ingested_from') IN ('feed-upload', 'claude-report')
    AND (tags IS NULL OR tags NOT LIKE '%web-fetched%')`;
 
 /** SQL fragment: the crawler's banked third-party material. */
