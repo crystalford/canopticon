@@ -57,7 +57,8 @@ describe("which channel", () => {
       row("cuba", { headline: "Cuba denies talks", quality: 7, score: 9 }),
       row("olszewski", { headline: "Olszewski on a cyberattack", quality: 6, score: 8 }),
       row("poor", { quality: 4, score: 4 }),
-      row("made", { kind: "montage", quality: null, score: null, ...long }),
+      // A graded film still goes ahead of a clip graded higher (2026-12-30).
+      row("made", { kind: "montage", quality: 7, score: 7, ...long }),
     ]);
     expect(r.first).toEqual(["made", "cuba", "carney"]);
     expect(r.second).toEqual(["olszewski", "macklem", "weak"]);
@@ -93,6 +94,9 @@ describe("no duplicates", () => {
     const r = run([part, edit, other], [up], o);
     expect([...r.first].sort()).toEqual(["other", "part"]);
     expect(r.second).toEqual([]);
+    const held = new Map<string, string>();
+    run([edit], [up], { held });
+    expect([...held]).toEqual([["edit", "first"]]);
     // With nothing up yet, one of the two edits goes, and no Short before it.
     expect(run([part, edit, film("first", a)], [], o).first).toEqual(["edit"]);
     // A clip the film uses is still posted.

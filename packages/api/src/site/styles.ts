@@ -1115,6 +1115,9 @@ button.is-busy { opacity: 0.7; }
 @media (prefers-reduced-motion: reduce) { .jbar span { transition: none; } }
 .ap-lanes:has(.ap-main) { grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); }
 @media (max-width: 760px) { .ap-lanes:has(.ap-main) { grid-template-columns: 1fr; } }
+.ap-held { padding: 12px 20px 16px; border-top: 1px solid var(--hair); font-size: 14px; }
+.ap-held summary { cursor: pointer; font-weight: 600; }
+.ap-held ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
 .ap-lt p { margin: 2px 0 0; font-size: var(--t-sm); color: var(--muted); }
 .ap-li { display: flex; align-items: center; gap: 10px; }
 .ap-count { font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }

@@ -3133,6 +3133,9 @@ app.get("/admin/clips/:id{[a-f0-9]{16}}", async (c) => {
           shorts: await Y.shortVersions(c.env),
           shortFiles: await Y.shortFiles(c.env),
           ytAuto: await Y.youtubeAuto(c.env).catch(() => false),
+          ytHeld: Y.MADE.includes(row.kind ?? "")
+            ? (await Y.ytLines(c.env).catch(() => null))?.held.find((h) => h.id === row.id)?.like
+            : undefined,
         };
       })()),
       story: await (async () => {

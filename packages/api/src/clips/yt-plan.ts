@@ -43,6 +43,10 @@ export const MADE = ["montage", "essay", "commentary"];
  *  channel twelve (2026-12-29). */
 export const BIG_MIN = 8;
 
+/** What a video put together here counts as in the line: past any clip's
+ *  quality and timing together. */
+export const MADE_SCORE = 20;
+
 export interface YtRow {
   id: string;
   day: string;
@@ -129,10 +133,13 @@ export function split(
     now: number;
     today: string;
     yesterday: string;
+    /** Filled with each one held as a repeat, and the video it repeats. */
+    held?: Map<string, string>;
   },
 ): Record<Ch, YtCand[]> {
   const out: Record<Ch, YtCand[]> = { 1: [], 2: [] };
   const taken: Array<{
+    id: string;
     spans: Span[];
     used: Span[] | undefined;
     form: Form | null;
@@ -143,6 +150,7 @@ export function split(
   for (const r of sent)
     for (const p of onYouTube(r)) {
       taken.push({
+        id: r.id,
         spans: spansOf(r),
         used: r.used,
         form: p.form ?? formOf(r),
@@ -157,8 +165,8 @@ export function split(
     headline: r.headline,
     story: r.story,
     lead: r.lead,
-    // One put together here goes ahead of a clip.
-    post_score: r.score ?? (MADE.includes(r.kind ?? "") ? 10 : null),
+    // One put together here goes ahead of a clip, whatever it was graded.
+    post_score: MADE.includes(r.kind ?? "") ? Math.max(r.score ?? 0, MADE_SCORE) : r.score,
     fresh: isFresh(r, o.today, o.yesterday, o.now),
     form: formOf(r),
     ...(o.shortOf.has(r.id) ? { of: o.shortOf.get(r.id) as string } : {}),
@@ -182,11 +190,12 @@ export function split(
       // A second edit of a film that is up stays off, and its Short may go
       // where that film is (2026-12-29, two edits of one Havana film).
       if (again.up) chOf.set(r.id, again.ch);
+      o.held?.set(r.id, again.id);
       continue;
     }
     if (same[0]) ch = same[0].ch;
     else if (o.off.includes(ch)) ch = ch === 1 ? 2 : 1;
-    taken.push({ spans, used: r.used, form: c.form, ch, up: false });
+    taken.push({ id: r.id, spans, used: r.used, form: c.form, ch, up: false });
     out[ch].push(c);
   }
   // Each Short version, after the longer one is up and where it is.
@@ -271,7 +280,11 @@ export async function shortFiles(
 export async function ytLines(
   env: Env,
   now = new Date(),
-): Promise<{ lines: Record<Ch, YtCand[]>; past: Record<Ch, LanePast[]> }> {
+): Promise<{
+  lines: Record<Ch, YtCand[]>;
+  past: Record<Ch, LanePast[]>;
+  held: Array<{ id: string; headline: string | null; like: string | null }>;
+}> {
   const { HELD, keptSql, ottawaDay } = await import("./queue");
   const { paces } = await import("./drip");
   const { mainNames } = await import("./main-channel");
@@ -320,6 +333,7 @@ export async function ytLines(
   const failed = new Set(bad.map((b) => b.target));
   // The parent must be public for its Short version to follow it, and it is: it
   // is on a channel already.
+  const repeated = new Map<string, string>();
   const lines = split(
     waiting.filter((r) => !failed.has(r.id)),
     sent,
@@ -331,12 +345,19 @@ export async function ytLines(
       now: now.getTime(),
       today: ottawaDay(now),
       yesterday: ottawaDay(new Date(now.getTime() - 86400_000)),
+      held: repeated,
     },
   );
   const past: Record<Ch, LanePast[]> = { 1: [], 2: [] };
   for (const r of sent)
     for (const x of onYouTube(r)) past[x.ch].push({ story: r.story, spans: [], at: x.at });
-  return { lines, past };
+  const named = new Map([...waiting, ...sent].map((r) => [r.id, r.headline]));
+  const held = [...repeated].map(([id, of]) => ({
+    id,
+    headline: named.get(id) ?? null,
+    like: named.get(of) ?? null,
+  }));
+  return { lines, past, held };
 }
 
 export interface YtNext {
@@ -358,6 +379,8 @@ export interface YtBoard {
     waiting: number;
     next: YtNext[];
   }>;
+  /** Kept off as mostly the same footage as another, named. */
+  held: Array<{ id: string; headline: string | null; like: string | null }>;
 }
 
 /** What goes up on each channel over the next days, and when: an estimate, as
@@ -418,5 +441,5 @@ export async function ytBoard(env: Env, now = new Date()): Promise<YtBoard> {
       };
     }),
   );
-  return { on, channels };
+  return { on, channels, held: y.held };
 }
