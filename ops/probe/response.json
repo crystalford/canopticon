@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-30T22:20:42Z",
-  "run_id": "52851890960",
+  "requested_at": "2026-12-30T22:21:07Z",
+  "run_id": "52851940222",
   "method": "GET",
-  "path": "/v1/admin/clips/recordings?days=30&q=Challenger",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"n\": 3,\n  \"recordings\": [\n    {\n      \"id\": \"yt:BX4HIotIPqM\",\n      \"source\": \"web:The Wheel Network\",\n      \"title\": \"Dodge Production in Canada (Charger, Challenger, Chrysler 300 @Stellantis Brampton Assembly Plant)\",\n      \"day\": \"2026-12-30\",\n      \"status\": \"seen\",\n      \"note\": \"Asked for by link\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:bfG_6xq0Mqg\",\n      \"source\": \"web:Creatch & Cars\",\n      \"title\": \"FINAL Dodge Challenger Rolls Off of Assembly Line\",\n      \"day\": \"2026-12-30\",\n      \"status\": \"seen\",\n      \"note\": \"Asked for by link\",\n      \"cuts\": 0,\n      \"planned\": 0\n    },\n    {\n      \"id\": \"yt:snCnDxsyLMg\",\n      \"source\": \"web:Stellantis North America\",\n      \"title\": \"Last 2018 Dodge Challenger SRT Demon Rolls Off the Brampton Assembly Plant Line\",\n      \"day\": \"2026-12-30\",\n      \"status\": \"seen\",\n      \"note\": \"Asked for by link\",\n      \"cuts\": 0,\n      \"planned\": 0\n    }\n  ],\n  \"fetches\": [\n    {\n      \"source_id\": \"yt:snCnDxsyLMg\",\n      \"status\": \"done\",\n      \"error\": null\n    },\n    {\n      \"source_id\": \"yt:BX4HIotIPqM\",\n      \"status\": \"queued\",\n      \"error\": null\n    },\n    {\n      \"source_id\": \"yt:bfG_6xq0Mqg\",\n      \"status\": \"queued\",\n      \"error\": null\n    }\n  ]\n}"
+  "path": "/v1/admin/clips/sheet?source=yt:OhbYge3WDiM&from=0&to=130&n=36",
+  "status": 400,
+  "body": "{\n  \"ok\": false,\n  \"line\": \"404: {\\\"message\\\":\\\"Route POST:/sheet not found\\\",\\\"error\\\":\\\"Not Found\\\",\\\"statusCode\\\":404}\"\n}"
 }
