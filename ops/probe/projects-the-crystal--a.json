@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T23:42:07Z",
+  "run_id": "52864089964",
+  "method": "POST",
+  "path": "/op/stories/start",
+  "status": 200,
+  "body": "{\n  \"to\": \"/admin/stories/the-crystal-ford?done=Started.+Only+you+can+see+it.\"\n}"
+}
