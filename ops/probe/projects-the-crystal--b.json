@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-30T23:43:11Z",
-  "run_id": "52864243795",
+  "requested_at": "2026-12-30T23:57:07Z",
+  "run_id": "52866191833",
   "method": "POST",
   "path": "/op/stories/the-crystal-ford/research",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"filed\": 3,\n  \"missing\": [],\n  \"chats\": 0\n}"
+  "body": "{\n  \"ok\": true,\n  \"filed\": 3,\n  \"missing\": [],\n  \"chats\": 1\n}"
 }
