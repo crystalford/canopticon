@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T23:43:50Z",
+  "run_id": "52864335742",
+  "method": "POST",
+  "path": "/op/stories/aldershot/show",
+  "status": 200,
+  "body": "{\n  \"to\": \"/admin/stories/aldershot?done=It+is+on+the+site.\"\n}"
+}
