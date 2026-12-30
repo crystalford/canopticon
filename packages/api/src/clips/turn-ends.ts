@@ -167,6 +167,16 @@ export function settle(s: Shot, a: Around, join: { before?: boolean; after?: boo
     begun = p ? p[1] : drawn ? s.from : w0.start;
     const q = a.pauses.find(([x, y]) => x >= w1.end - 0.4 && x <= w1.end + 0.9 && y > w1.end);
     done = q ? q[0] : w1.end;
+    // One word drawn out over a pause is said after it ("we may go all the way
+    // … strategically"): it ends as long after as it takes to say.
+    const held = a.pauses.find(
+      ([x, y]) => x < w1.start + 0.3 && y > w1.start + 0.6 && y < w1.end && y - x > 0.5,
+    );
+    if (held) {
+      const takes = held[1] + 0.1 + 0.07 * w1.word.trim().length;
+      const then = a.pauses.find(([x]) => x > held[1] + 0.25 && x < takes + 0.3);
+      done = then ? then[0] : takes;
+    }
     if (!join.before) {
       const start = p
         ? Math.max(p[0] + 0.02, begun - 0.14)
@@ -175,10 +185,11 @@ export function settle(s: Shot, a: Around, join: { before?: boolean; after?: boo
       if (s.from > begun - 0.02 || (prev && prev.end > s.from + 0.1)) from = start;
     }
     if (!join.after) {
-      const end = q
-        ? Math.min(done + AIR_S, q[1] - 0.03)
-        : Math.min(done + 0.12, Math.max(done, (next?.start ?? 1e9) - 0.02));
-      const nextIn = next && next.start < s.to - 0.06;
+      const end =
+        q && !held
+          ? Math.min(done + AIR_S, q[1] - 0.03)
+          : Math.min(done + 0.12, Math.max(done, (next?.start ?? 1e9) - 0.02));
+      const nextIn = next && Math.max(next.start, held ? done : 0) < s.to - 0.06;
       if (s.to < end - 0.02 || nextIn) to = end;
     }
   } else if (!join.after && s.kind === "said" && !s.scene && !quiet(s.to)) {
