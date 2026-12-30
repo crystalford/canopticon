@@ -7,6 +7,11 @@ Every place the clipper reads: ParlVU, the Senate, the Fed, the UN, CPAC, the Yo
 
 ## Log
 
+- **Footage where nobody talks is kept** (2026-12-30; `keepTranscribed` in
+  `clips/watch.ts`, `tests/asked-while-paused.test.ts`). A video asked for by its
+  link with nothing said in it, such as a factory's own reel, was set aside as "too
+  little said". It is now kept for its picture, to be looked at with the sheet and
+  used over a voice.
 - **A video asked for by its link is read while finding clips is paused, and
   nothing else is** (2026-12-30; `case "check"` in `clips/jobs.ts`, the list of
   fetched videos in `clips/watch.ts`, `tests/asked-while-paused.test.ts`). Two
