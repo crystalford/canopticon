@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T23:43:51Z",
+  "run_id": "52864335802",
+  "method": "POST",
+  "path": "/op/stories/ancaster/show",
+  "status": 200,
+  "body": "{\n  \"to\": \"/admin/stories/ancaster?done=It+is+on+the+site.\"\n}"
+}
