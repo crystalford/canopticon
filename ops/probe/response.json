@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-30T01:12:28Z",
-  "run_id": "52652464461",
-  "method": "POST",
-  "path": "/v1/admin/clips/clipping?on=0",
+  "requested_at": "2026-12-30T01:12:52Z",
+  "run_id": "52652521031",
+  "method": "GET",
+  "path": "/v1/admin/clips/health",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"on\": false,\n  \"pausedSince\": \"2026-12-30T01:12:28.527Z\"\n}"
+  "body": "{\n  \"status\": 200,\n  \"body\": \"{\\\"ok\\\":true,\\\"status\\\":200,\\\"body\\\":\\\"{\\\\\\\"ok\\\\\\\":true,\\\\\\\"service\\\\\\\":\\\\\\\"canopticon-video-renderer\\\\\\\",\\\\\\\"ts\\\\\\\":\\\\\\\"2026-12-30T01:12:51.534Z\\\\\\\",\\\\\\\"up\\\\\\\":2}\\\",\\\"montage\\\":\\\"ready, OpenCV 4.10.0\\\",\\\"ms\\\":3463}\"\n}"
 }
