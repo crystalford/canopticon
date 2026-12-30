@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-30T21:53:26Z",
-  "run_id": "52847552424",
+  "requested_at": "2026-12-30T21:53:53Z",
+  "run_id": "52847613697",
   "method": "GET",
-  "path": "/v1/admin/clips/demand",
+  "path": "/v1/admin/clips/trends",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"stories\": [],\n  \"lines\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"last\": {\n    \"at\": \"2026-12-19 12:00:32\",\n    \"error\": null\n  },\n  \"trends\": []\n}"
 }
