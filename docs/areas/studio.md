@@ -9,6 +9,12 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Footage can say when it is from** (2026-12-30, the author, on covering voices
+  with footage: "every picture has to earn its place. Actual plants and stuff";
+  `tag` on a turn and on each picture over it, `clips/montage-make.ts`,
+  `tests/dated-footage.test.ts`). It stands where the outlet's name does
+  ("Stellantis, 2018"). Anything older than the story it is used in gets one. First
+  used in the Stellantis film, which shows the Brampton line building cars in 2018.
 - **Turns no longer lose their last word, and a stray half second of picture is
   covered** (2026-12-29, the author on the Cuba film: Denmark "cuts out before it
   says dangerous precedent (so it cuts off before she says the most important
