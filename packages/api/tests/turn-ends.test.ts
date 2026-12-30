@@ -136,6 +136,24 @@ describe("the last word", () => {
     );
     expect(s.from).toBeGreaterThan(102.4);
   });
+  it("is waited for when he pauses before it", () => {
+    // As heard: "way" to 102.9, quiet to 104.08, and the word drawn out over it.
+    const heard = [
+      ...say("We may go all the way", 101, 0.3),
+      { word: "strategically", start: 102.9, end: 104.6 },
+      ...say("we didn't have to.", 104.65, 0.3),
+    ];
+    const s = settle(
+      shot({
+        from: 100.9,
+        to: 104.5,
+        caps: [{ t: 0, text: "We may go all the way strategically." }],
+      }),
+      around({ words: heard, pauses: [[102.88, 104.08]] }),
+    );
+    expect(s.to).toBeGreaterThan(104.95);
+    expect(s.to).toBeLessThan(105.4);
+  });
   it("is said to be missing where it was not heard", () => {
     expect(settle(shot({ caps }), around({ words: say("nothing like it at all", 100) })).lost).toBe(
       true,

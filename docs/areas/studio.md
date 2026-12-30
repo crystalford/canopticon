@@ -40,6 +40,10 @@ New entries go here, newest first: the date, what changed, where the code is, an
   under a finished film names the turns whose words were not all found rather than
   saying all is well. `POST /v1/admin/clips/listen?source=&from=&to=` gives the
   words, pauses and changes of camera in a stretch, and keeps nothing.
+  And a last word said after a pause ("we may go all the way … strategically"),
+  which the machine writes down before it, is waited for. A change to how turns are
+  drawn has to raise `FILM_DRAWN` and its neighbours in `montage-make.ts`, or turns
+  already drawn are kept as they were.
 - **The dark music is lower, slower and never stops** (2026-12-29, the author: "more
   ambient, darker, lower it is too high of a register and is too pronounced", "the
   music cuts and i guess restarts"; `montage/sound.py`). Long low chords, air and a

@@ -547,10 +547,10 @@ export const secondsOf = (plan: Pick<MontagePlan, "shots">) =>
 
 /** The drawing's version: raised when the renderer draws differently, so
  *  every shot is drawn again. */
-const DRAWN = 1;
-const FILM_DRAWN = 2;
+const DRAWN = 2;
+const FILM_DRAWN = 4;
 /** A film's cards were laid out again (2026-12-29). */
-const CARD_DRAWN = 3;
+const CARD_DRAWN = 5;
 
 async function nameOf(src: string, req: ShotRequest): Promise<string> {
   const bytes = new TextEncoder().encode(
