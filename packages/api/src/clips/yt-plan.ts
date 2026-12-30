@@ -237,6 +237,36 @@ export async function shortVersions(env: Env): Promise<Map<string, string>> {
   return new Map(rows.map((r) => [r.id, r.of]));
 }
 
+/** What there is of each longer video for YouTube Shorts, by the longer one's
+ *  id: the Short's own id and seconds, or null while it is being made. */
+export async function shortFiles(
+  env: Env,
+): Promise<Map<string, { id: string; seconds: number; at: string } | null>> {
+  const rows = await all<{
+    of: string;
+    id: string | null;
+    status: string;
+    key: string | null;
+    s: number | null;
+    at: string | null;
+  }>(
+    env.DB,
+    `SELECT p.out_id AS of, m.id AS id, s.status AS status, m.vertical_key AS key,
+       COALESCE(m.vertical_s, m.clip_end - m.clip_start) AS s, m.updated_at AS at
+     FROM clip_commentaries s
+     JOIN clip_commentaries p ON p.id = json_extract(s.plan, '$.short_of')
+     LEFT JOIN clip_moments m ON m.id = s.out_id
+     WHERE s.kind = 'stack' AND s.plan LIKE '%"short_of"%' AND p.out_id IS NOT NULL
+     ORDER BY s.created_at`,
+  ).catch(() => []);
+  const out = new Map<string, { id: string; seconds: number; at: string } | null>();
+  for (const r of rows)
+    if (r.status === "done" && r.id && r.key)
+      out.set(r.of, { id: r.id, seconds: r.s ?? 0, at: r.at ?? "" });
+    else if (r.status === "rendering") out.set(r.of, null);
+  return out;
+}
+
 /** Both channels' lines, and what has gone to each. */
 export async function ytLines(
   env: Env,
