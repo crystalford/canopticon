@@ -412,6 +412,24 @@ async function runOne(
         // long one is transcribed for minutes, longer than a request lasts.
         const a = JSON.parse(j.args || "{}") as { ids?: unknown };
         const ids = Array.isArray(a.ids) ? a.ids.map(String).slice(0, 5) : [];
+        // While finding clips is paused, a check asked for by id reads what he
+        // asked for by link and nothing else: on 30 December one also looked for
+        // the day's news and asked for 13 videos of it.
+        const { clippingPaused } = await import("./queue");
+        if (!only && (await clippingPaused(env)) !== null) {
+          const own = ids.length
+            ? await all<{ source: string }>(
+                env.DB,
+                `SELECT DISTINCT source FROM clip_sources WHERE source LIKE 'web:%' AND id IN (${ids.map(() => "?").join(",")})`,
+                ids,
+              )
+            : [];
+          if (!own.length) return { ok: false, line: "Finding clips is paused." };
+          const lines: string[] = [];
+          for (const s of own)
+            lines.push(...(await runClipWatch(env, { f, only: s.source as SourceKey, ids })).lines);
+          return { ok: true, line: lines.join(" ") || "Nothing new." };
+        }
         const r = await runClipWatch(env, {
           f,
           ...(only ? { only } : {}),

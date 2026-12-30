@@ -7,6 +7,14 @@ Every place the clipper reads: ParlVU, the Senate, the Fed, the UN, CPAC, the Yo
 
 ## Log
 
+- **A video asked for by its link is read while finding clips is paused, and
+  nothing else is** (2026-12-30; `case "check"` in `clips/jobs.ts`, the list of
+  fetched videos in `clips/watch.ts`, `tests/asked-while-paused.test.ts`). Two
+  faults, both found bringing in footage of the Brampton plant. The videos sat
+  unread behind news fetched before the pause, because only the oldest six were
+  looked at. And reading them by id ran the whole news check, which asked the home
+  downloader for 13 videos nobody wanted; `POST /v1/admin/clips/fetcher/unask`
+  took those back before any had started.
 - **What a recording shows** (2026-12-30, the author: "every picture has to earn its
   place. Actual plants and stuff"; `clips/sheet.ts`, `/sheet` in the renderer,
   `tests/sheet.test.ts`). The footage library finds what was said in a recording and
