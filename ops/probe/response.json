@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-30T21:53:53Z",
-  "run_id": "52847613697",
+  "requested_at": "2026-12-30T21:54:12Z",
+  "run_id": "52847675262",
   "method": "GET",
-  "path": "/v1/admin/clips/trends",
+  "path": "/v1/admin/clips/row?id=ce9d309abc4e4389",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"last\": {\n    \"at\": \"2026-12-19 12:00:32\",\n    \"error\": null\n  },\n  \"trends\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"row\": {\n    \"id\": \"ce9d309abc4e4389\",\n    \"kind\": \"clip\",\n    \"status\": \"cut\",\n    \"source_id\": \"yt:8MzKnHP7KSs\",\n    \"start_s\": 366.1,\n    \"end_s\": 497.6,\n    \"created_at\": \"2026-12-24 12:31:19\",\n    \"cut_at\": \"2026-12-24 12:32:17\",\n    \"updated_at\": \"2026-12-24 12:32:17\",\n    \"quote\": \"One of them that I wanted to talk to you about was Stellantis and the decision very recently to give Stellantis over his period of time $423 million taxpayer dollars.\",\n    \"reasons\": \"[\\\"Planned by the editor: The PM's own words on the conditions of the Stellantis deal, put to him through his own 'betrayed' line.\\\",\\\"News of the day: cut on the lower bar\\\",\\\"Moved from yt:TPoYa9yyh_s to a fuller recording\\\"]\",\n    \"segments\": \"[{\\\"from\\\":366.1,\\\"to\\\":497.6,\\\"first\\\":1,\\\"last\\\":17,\\\"firstText\\\":\\\"One of them that I wanted to talk to you about was Stellantis and the decision very recently to give Stellantis over his period of time $423 million taxpayer dollars.\\\",\\\"lastText\\\":\\\"So we're creating space for the workers to reinvest in their future, in the future of the supply chain for the company, which means other jobs in southern Ontario and across Canada, and to move forward that way.\\\",\\\"speaker\\\":null,\\\"party\\\":null,\\\"source\\\":\\\"yt:8MzKnHP7KSs\\\",\\\"start_s\\\":365.1,\\\"duration_s\\\":133.7}]\",\n    \"headline\": \"Carney asked why Stellantis gets money after he said it betrayed workers\",\n    \"post_score\": 7,\n    \"story\": \"Stellantis\",\n    \"public\": 1,\n    \"clip_start\": 365.1,\n    \"clip_end\": 498.8,\n    \"vertical_key\": \"clips/ce9d309abc4e4389-v.mp4\",\n    \"vertical_s\": null,\n    \"clip_key\": \"clips/ce9d309abc4e4389.mp4\",\n    \"cut_kind\": \"clip\"\n  },\n  \"jobs\": []\n}"
 }
