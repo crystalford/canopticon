@@ -9,6 +9,16 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Research reports arrive by themselves** (2026-12-30, the author: "every time I
+  make a research report, which is a new artifact, it gets basically automatically
+  uploaded to Canopticon"; `src/admin/reports.ts`,
+  `.github/workflows/report-inbox.yml`, `tests/admin-reports.test.ts`). A daily
+  Claude task looks for new reports in his chats, asks `GET /v1/admin/reports` which
+  have come already, and starts the workflow once for each new one. The report waits
+  in Admin like a dropped file and nothing publishes without Publish. The text is
+  checked by its hash on arrival, and it carries the day it was made, which becomes
+  its date when published. The report travels as a workflow input and is never
+  committed or printed, because this repository and its logs are public.
 - **The site starts lighter** (2026-12-29, the author: "across the board, if we
   can just sort of optimize it"; the `Text` rule in `packages/api/wrangler.toml`,
   `src/site/content/store.ts`). A page takes 2 to 20 ms to make, but in a quiet

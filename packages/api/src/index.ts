@@ -202,10 +202,12 @@ v1.route("/posts", postsRoutes);
 v1.route("/characters", charactersRoutes);
 
 import adminIngestLibraryRoutes from "./admin/ingest-library.ts";
+import adminReportsRoutes from "./admin/reports.ts";
 import adminRuntimeRoutes from "./admin/runtime.ts";
 import adminSeedRoutes from "./admin/seed-corpus.ts";
 v1.route("/admin", adminSeedRoutes);
 v1.route("/admin", adminIngestLibraryRoutes);
+v1.route("/admin", adminReportsRoutes);
 v1.route("/admin", adminRuntimeRoutes);
 
 // Studio compartment — gated by env.STUDIO_ENABLED. When false, the

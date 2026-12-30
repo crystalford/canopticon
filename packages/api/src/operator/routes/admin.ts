@@ -101,7 +101,9 @@ app.post("/admin/:id/publish", async (c) => {
   const pick = await choices(c);
   await run(
     c.env.DB,
-    `UPDATE pieces SET publication_status = 'published', published_at = COALESCE(published_at, ?)
+    // A report from the inbox (admin/reports.ts) is dated the day it was made.
+    `UPDATE pieces SET publication_status = 'published',
+            published_at = COALESCE(published_at, json_extract(metadata, '$.report_date'), ?)
       WHERE id = ?`,
     [new Date().toISOString(), p.id],
   );

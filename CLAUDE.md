@@ -101,6 +101,8 @@ These are his own asks, each made more than once.
    second copy.
 4. **Nothing runs unattended, except the clipper.** Its schedules find and cut
    clips. Posting by itself happens only where he has switched it on.
+   (Research reports from his chats also arrive in Admin daily, sent by a
+   Claude task outside this repo; they wait there for Publish.)
    Every other schedule stays off. If a queue needs draining, add a button.
 5. **AI output is an input, never a function.** Nothing calls a model when a
    page is rendered. Whatever a model wrote was stored first.
