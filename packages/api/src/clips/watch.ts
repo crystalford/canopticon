@@ -2728,6 +2728,9 @@ export async function hearUncaptioned(
 /** A transcribed recording kept and planned: its lines stored, its moments
  *  kept, the source marked read, and the editor run. Too little said, and
  *  the source is set aside. */
+/** What a recording kept for its pictures alone is noted as. */
+export const FOOTAGE_ONLY = "Pictures only: nothing is said in it";
+
 export async function keepTranscribed(
   env: Env,
   next: SourceRow,
@@ -2745,8 +2748,18 @@ export async function keepTranscribed(
     plan?: boolean;
   },
 ): Promise<string[]> {
-  // A short video he asked for by link may hold only a few lines.
-  if (rec.cues.length < (rec.plan === false ? 2 : 8)) {
+  // One he asked for by link where nobody talks is footage: a factory line, a
+  // drone over a plant. It was thrown away as having too little said until
+  // 30 December 2026. Its picture is kept, and there are no words to find.
+  if (rec.plan === false && rec.cues.length < 2) {
+    await run(
+      env.DB,
+      "UPDATE clip_sources SET status = 'read', media_url = ?, title = ?, day = ?, read_at = CURRENT_TIMESTAMP, note = ? WHERE id = ?",
+      [rec.media, rec.title, rec.day, FOOTAGE_ONLY, next.id],
+    );
+    return ["kept for its pictures; nothing is said in it."];
+  }
+  if (rec.cues.length < 8 && rec.plan !== false) {
     await run(env.DB, "UPDATE clip_sources SET status = 'skipped', note = ? WHERE id = ?", [
       "Too little was said in English to transcribe",
       next.id,

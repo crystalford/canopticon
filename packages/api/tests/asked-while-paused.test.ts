@@ -60,6 +60,18 @@ it("checks everything while it is on, as before", async () => {
   expect(ran).toHaveLength(1);
   expect(ran[0]?.only).toBeUndefined();
 });
+it("keeps one where nobody talks for its pictures", async () => {
+  const { keepTranscribed } = await import("../src/clips/watch");
+  const row = (id: string) =>
+    ({ ...db.prepare("SELECT * FROM clip_sources WHERE id = ?").get(id) }) as never;
+  const rec = { media: "https://v/x.mp4", title: "The line", day: "2023-12-22", cues: [] };
+  const rest = { note: "", ctx: {}, mps: [], f: fetch, plan: false };
+  await keepTranscribed(env, row("yt:aaaaaaaaaaa"), { ...rec, ...rest } as never);
+  expect(row("yt:aaaaaaaaaaa")).toMatchObject({ status: "read", media_url: "https://v/x.mp4" });
+  // News with nothing said is still set aside.
+  await keepTranscribed(env, row("yt:bbbbbbbbbbb"), { ...rec, ...rest, plan: true } as never);
+  expect(row("yt:bbbbbbbbbbb")).toMatchObject({ status: "skipped" });
+});
 it("looks past the news waiting ahead of it", () => {
   const src = readFileSync("src/clips/watch.ts", "utf8");
   expect(src).toContain('opts.only?.startsWith("web:") ? "AND s.source = ?" : ""');
