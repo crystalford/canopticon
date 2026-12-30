@@ -2767,6 +2767,22 @@ app.get("/clips/sheet", async (c) => {
   return c.json({ ...r, jpg: btoa(bin) });
 });
 
+// Videos asked for by mistake, taken back before the downloader has started
+// them: {ids}. One already started, or done, is left.
+app.post("/clips/fetcher/unask", async (c) => {
+  const b = (await c.req.json().catch(() => ({}))) as { ids?: unknown };
+  const ids = (Array.isArray(b.ids) ? b.ids.map(String) : [])
+    .filter((x) => /^(yt|tt):[\w-]+$/.test(x))
+    .slice(0, 30);
+  if (!ids.length) return c.json({ ok: false, line: "No ids." }, 400);
+  const r = await c.env.DB.prepare(
+    `DELETE FROM fetch_jobs WHERE status = 'queued' AND claimed_at IS NULL AND source_id IN (${ids.map(() => "?").join(",")})`,
+  )
+    .bind(...ids)
+    .run();
+  return c.json({ ok: true, taken: r.meta.changes });
+});
+
 // The home downloader (read-only): whether it has asked for work, and its
 // last jobs. No tokens or addresses: probe answers are committed.
 // Failed downloads back on the queue (after an agent fix).

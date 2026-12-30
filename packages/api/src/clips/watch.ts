@@ -1467,8 +1467,10 @@ async function watchOnce(env: Env, opts: WatchOpts = {}): Promise<WatchReport> {
       env.DB,
       `SELECT s.*, j.token AS token, j.seconds AS seconds FROM clip_sources s JOIN fetch_jobs j ON j.source_id = s.id
        WHERE (s.id LIKE 'yt:%' OR s.id LIKE 'tt:%') AND s.status = 'seen' AND j.status = 'done'
+         ${opts.only?.startsWith("web:") ? "AND s.source = ?" : ""}
        ORDER BY s.note LIKE '${ASKED_BY_LINK}%' AND COALESCE(j.seconds, 0) > ${LINK_PART_S}, j.done_at LIMIT ?`,
-      [opts.only ? 6 : 4],
+      // One asked for by its link is not kept behind the news waiting ahead of it.
+      [...(opts.only?.startsWith("web:") ? [opts.only] : []), opts.only ? 6 : 4],
     );
     for (const next of ready.filter((r) => want(r.source))) {
       // Asked for under an older rule, or a French copy: set aside unread.
