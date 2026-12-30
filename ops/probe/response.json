@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-30T22:48:20Z",
-  "run_id": "52856127538",
-  "method": "GET",
-  "path": "/v1/admin/clips/health",
+  "requested_at": "2026-12-30T22:59:49Z",
+  "run_id": "52857809555",
+  "method": "POST",
+  "path": "/v1/admin/clips/fetcher/unask",
   "status": 200,
-  "body": "{\n  \"status\": 200,\n  \"body\": \"{\\\"ok\\\":true,\\\"status\\\":200,\\\"body\\\":\\\"{\\\\\\\"ok\\\\\\\":true,\\\\\\\"service\\\\\\\":\\\\\\\"canopticon-video-renderer\\\\\\\",\\\\\\\"ts\\\\\\\":\\\\\\\"2026-12-30T22:48:19.799Z\\\\\\\",\\\\\\\"up\\\\\\\":397}\\\",\\\"montage\\\":\\\"ready, OpenCV 4.10.0\\\",\\\"ms\\\":293}\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"taken\": 13\n}"
 }
