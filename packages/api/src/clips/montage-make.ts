@@ -49,6 +49,9 @@ export interface Over {
   src: string;
   from: number;
   frame?: Frame | undefined;
+  /** What stands beside it on screen in place of the outlet's name, when the
+   *  picture is older than the story: "Stellantis, 2018". */
+  tag?: string;
   /** Its last picture stays if that recording cuts away. */
   hold?: boolean;
   /** How long it was on screen before this, so its slow push carries on. */
@@ -66,6 +69,8 @@ export interface Shot {
    *  not the whole date ("October 2025"). */
   day: string;
   when?: string | undefined;
+  /** What stands on its picture in place of the outlet's name. */
+  tag?: string;
   /** Who is talking, from the shot's start; a second one later in the shot is
    *  someone answering. */
   who: Array<{ t: number; name: string; role: string }>;
@@ -177,7 +182,8 @@ export function cleanOver(raw: unknown, len: number): Over[] {
       const s = r3(Math.min(len - t, num(o.s, 0.1, 30) ?? 3));
       const frame = cleanFrame(o.frame);
       if (!/^[\w-]+:[\w:.-]+$/.test(src) || from === undefined || s < 0.1) return [];
-      return [{ t, s, src, from: r3(from), ...(frame ? { frame } : {}) }];
+      const tag = words(o.tag, 60);
+      return [{ t, s, src, from: r3(from), ...(frame ? { frame } : {}), ...(tag ? { tag } : {}) }];
     })
     .sort((a, b) => a.t - b.t);
 }
@@ -216,6 +222,7 @@ export function cleanShot(raw: Record<string, unknown>): Shot | string {
     to: r3(to),
     day: /^\d{4}-\d\d-\d\d$/.test(day) ? day : "",
     ...(when ? { when } : {}),
+    ...(words(raw.tag, 60) ? { tag: words(raw.tag, 60) } : {}),
     who: list(raw.who)
       .slice(0, 8)
       .map((w) => ({ t: at(w.t), name: words(w.name, 80), role: words(w.role, 120) }))
@@ -303,6 +310,7 @@ export interface ShotRequest {
   layout: "wide" | "vertical";
   from: number;
   to: number;
+  tag?: string;
   first?: boolean;
   last?: boolean;
   join?: boolean;
@@ -499,6 +507,7 @@ export function requestsOf(
       layout,
       from: s.from,
       to: s.to,
+      ...(s.tag ? { tag: s.tag } : {}),
       ...(starts.has(i) ? { first: true } : {}),
       ...(end && i === plan.shots.length - 1 ? { last: true } : {}),
       ...(s.join ? { join: true } : {}),
@@ -1428,19 +1437,19 @@ export async function drawTurns(
   const all = tall.length + wide.length;
   let drawn = 0;
   const finished = await through(todo, until, async (x) => {
-    const credit = (src: string) => {
+    const credit = (src: string, tag?: string) => {
       const k = known.get(src);
-      return laid.plan.film && k ? { credit: outletOf(k.source) } : {};
+      return laid.plan.film && k ? { credit: tag || outletOf(k.source) } : {};
     };
     const ask = () =>
       soon(video(env, "/clip/montage/shot", body, f), SHOT_MS, `Turn ${x.i + 1} was not drawn`);
     const body = {
       ...x.req,
       url: media(x.s),
-      ...credit(x.s.src),
+      ...credit(x.s.src, x.s.tag),
       // A picture whose recording has gone is left out: the voice has its own.
       over: (x.req.over ?? []).flatMap(({ src, ...o }) =>
-        open.has(src) ? [{ ...o, url: open.get(src), ...credit(src) }] : [],
+        open.has(src) ? [{ ...o, url: open.get(src), ...credit(src, o.tag) }] : [],
       ),
     };
     // One that never answers is asked for again: it had held a film for twenty

@@ -128,6 +128,11 @@ const PARTS_SCHEMA = {
             s: { type: "number" },
             src: { type: "string" },
             from: { type: "number" },
+            tag: {
+              type: "string",
+              description:
+                'What stands beside it on screen in place of the outlet\'s name. Give the year of any picture older than the story: "Stellantis, 2018".',
+            },
           },
           required: ["t", "s", "src", "from"],
         },
