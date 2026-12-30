@@ -500,7 +500,7 @@ a.ei-d:hover { border-color: var(--cobalt-line); color: var(--cobalt-ink); }
 .stp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .stp.one { grid-template-columns: minmax(0, 1fr); }
 .stp-s { margin: 0; padding: 18px 20px 8px; }
-.stp-s h2 { margin: 0 0 4px; font-size: var(--t-lg); font-weight: 700; letter-spacing: -.02em; }
+.stp-s h2, .adm-card.stp-s > h2 { margin: 0 0 4px; font-size: var(--t-lg); font-weight: 700; letter-spacing: -.02em; }
 .stp-row { display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px 0; border-top: 1px solid var(--hair); color: var(--ink); text-decoration: none; }
 .stp-s h2 + .stp-row, .stp-doors .stp-row:first-child { border-top: 0; }
 .stp-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
