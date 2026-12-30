@@ -3234,6 +3234,15 @@ app.get("/clips/unifeed", async (c) => {
   }
 });
 
+// The words in a stretch of a recording as the machine hears them now, with
+// their times, where it falls quiet and where the camera changes. Keeps nothing.
+app.post("/clips/listen", async (c) => {
+  const { listenTo } = await import("../clips/turn-ends.ts");
+  const from = Number(c.req.query("from"));
+  const to = Number(c.req.query("to"));
+  if (!(to > from) || to - from > 55) return c.json({ line: "At most 55 seconds." }, 400);
+  return c.json((await listenTo(c.env, c.req.query("source") ?? "", from, to)) ?? { ok: false });
+});
 // Where the UN has a meeting now; what is kept from it moves with it.
 app.post("/clips/un/follow", async (c) => {
   const { followMeeting } = await import("../clips/un-moved.ts");

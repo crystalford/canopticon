@@ -427,8 +427,17 @@ def frames():
             continue
         i = OVERS.index(o)
         if i not in others:
-            others[i] = [read(o["file"], int(round(o["s"] * F)) + 1), None, False]
+            n = int(round(o["s"] * F))
+            late, stop = (0, n + 1) if o.get("hold") else whole_views(o["file"], n)
+            it = read(o["file"], late + n + 1)
+            for _ in range(late):
+                next(it, None)
+            others[i] = [it, None, False, stop - late]
         got = others[i]
+        got[3] -= 1
+        # A scrap of the next view never shows: the last picture stays.
+        if got[3] < 0 and got[1] is not None:
+            got[2] = True
         if not got[2]:
             nxt = next(got[0], None)
             # Carried over a cut, the last picture stays, so nothing flashes.
@@ -437,6 +446,44 @@ def frames():
             elif nxt is not None:
                 got[1] = nxt
         yield got[1] if got[1] is not None else mine
+
+
+# A view on screen for less than this looks like a mistake.
+SCRAP = int(1.0 * F)
+
+
+def whole_views(path, n):
+    """Footage over a voice, without a scrap of another view at either end: how
+    many frames to skip, and the frame to stop at. The file runs a second past
+    what was asked for."""
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", path, "-an", "-vf", f"setpts=PTS-STARTPTS,fps={F},scale=64:36:flags=area"]
+        + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        capture_output=True,
+    ).stdout
+    x = np.frombuffer(raw, np.uint8)
+    x = x[: len(x) // 6912 * 6912].reshape(-1, 36, 64, 3).astype(np.int16)
+    cuts = cuts_in(x)
+    if n < SCRAP * 1.5:
+        return 0, n + 1
+    first = [c for c in cuts if 0 < c < SCRAP]
+    late = first[-1] if first and len(x) - first[-1] > SCRAP else 0
+    last = [c for c in cuts if late + n - SCRAP < c < late + n]
+    return late, last[0] if last else late + n + 1
+
+
+def cuts_in(x):
+    """Frames where the camera changed: clip/montage.ts, cutsIn."""
+    if len(x) < 4:
+        return []
+    d = np.abs(x[1:] - x[:-1]).mean((1, 2, 3))
+    out = []
+    for k in np.flatnonzero(d > 5):
+        near = np.r_[d[max(0, k - 8) : k], d[k + 1 : k + 9]]
+        lasts = np.abs(x[min(len(x) - 1, k + 3)] - x[max(0, k - 1)]).mean() > 5
+        if d[k] > 5 * np.median(near) + 1 and lasts and (not out or k + 1 - out[-1] > 3):
+            out.append(int(k) + 1)
+    return out
 
 
 def jumped(a, b):

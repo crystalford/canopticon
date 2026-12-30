@@ -33,7 +33,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-import { run, runStderr } from "./cut.js";
+import { run } from "./cut.js";
 
 export const MAX_SHOT_S = 60;
 export const MAX_SHOTS = 160;
@@ -339,15 +339,49 @@ const segment = (url: string, from: number, to: number) =>
     ]),
   );
 
-/** Where the camera changes inside a stretch, from ffmpeg's scene scores: a
- *  change within half a second of either end, or of another, is left out. */
-export function parseCuts(stderr: string, seconds: number): number[] {
+/** A tiny copy of every frame, 64 by 36, for telling one picture from the next. */
+const THUMB = 64 * 36 * 3;
+/** Every change of camera, as seconds from the start: a frame that differs from
+ *  the last far more than its neighbours do from theirs, and stays different.
+ *  ffmpeg's scene score misses a change between two dark pictures, and one mixed
+ *  over two frames (2026-12-29: a news anchor left on the end of Trump). Pure. */
+export function cutsIn(x: Uint8Array, fps = FPS): number[] {
+  const n = Math.floor(x.length / THUMB);
+  const apart = (a: number, b: number) => {
+    let sum = 0;
+    for (let i = 0, p = a * THUMB, q = b * THUMB; i < THUMB; i++)
+      sum += Math.abs((x[p + i] as number) - (x[q + i] as number));
+    return sum / THUMB;
+  };
+  const d = Array.from({ length: Math.max(0, n - 1) }, (_, k) => apart(k, k + 1));
   const out: number[] = [];
-  for (const m of stderr.matchAll(/pts_time:\s*([\d.]+)/g)) {
-    const t = Math.round(Number(m[1]) * 1000) / 1000;
-    if (t > 0.5 && t < seconds - 0.5 && t - (out[out.length - 1] ?? -1) > 0.5) out.push(t);
-  }
+  d.forEach((v, k) => {
+    if (v < 5) return;
+    const near = [...d.slice(Math.max(0, k - 8), k), ...d.slice(k + 1, k + 9)].sort(
+      (a, b) => a - b,
+    );
+    if (v < 5 * (near[Math.floor(near.length / 2)] ?? 0) + 1) return;
+    if (apart(Math.max(0, k - 1), Math.min(n - 1, k + 3)) < 5) return;
+    const t = Math.round(((k + 1) / fps) * 1000) / 1000;
+    if (t - (out[out.length - 1] ?? -1) > 0.1) out.push(t);
+  });
   return out;
+}
+/** Those far enough inside to be shots of their own. Pure. */
+export function inner(cuts: number[], seconds: number): number[] {
+  const out: number[] = [];
+  for (const t of cuts)
+    if (t > 0.5 && t < seconds - 0.5 && t - (out[out.length - 1] ?? -1) > 0.5) out.push(t);
+  return out;
+}
+async function cutsOf(seg: string, dir: string): Promise<number[]> {
+  const raw = join(dir, "thumbs.raw");
+  const err = await run("ffmpeg", [
+    ...["-hide_banner", "-loglevel", "error", "-y", "-i", seg, "-map", "0:v:0"],
+    ...["-vf", `fps=${FPS},scale=64:36:flags=area`, "-f", "rawvideo", "-pix_fmt", "rgb24", raw],
+  ]);
+  if (err) throw new Error(err);
+  return cutsIn(await readFile(raw));
 }
 
 export async function lookAt(
@@ -361,11 +395,9 @@ export async function lookAt(
   try {
     const seg = await segment(v.url, v.from, v.to);
     const seconds = v.to - v.from;
-    const cuts = parseCuts(
-      await runStderr("ffmpeg", [
-        ...["-hide_banner", "-nostats", "-i", seg, "-an"],
-        ...["-vf", "scale=320:-2,select='gt(scene,0.3)',showinfo", "-f", "null", "-"],
-      ]),
+    const dir = await mkdtemp(join(tmpdir(), "look-"));
+    const cuts = inner(
+      await cutsOf(seg, dir).finally(() => rm(dir, { recursive: true, force: true })),
       seconds,
     );
     const edges = [0, ...cuts, seconds];
@@ -432,16 +464,6 @@ export function pausesIn(x: Float32Array, rate = RATE): Array<[number, number]> 
   return out;
 }
 
-/** Every change of camera, those by the ends too. Pure. */
-export function allCuts(stderr: string): number[] {
-  const out: number[] = [];
-  for (const m of stderr.matchAll(/pts_time:\s*([\d.]+)/g)) {
-    const t = Math.round(Number(m[1]) * 1000) / 1000;
-    if (t > 0.05 && t - (out[out.length - 1] ?? -1) > 0.1) out.push(t);
-  }
-  return out;
-}
-
 export async function endsOf(b: unknown): Promise<
   | {
       ok: true;
@@ -474,12 +496,7 @@ export async function endsOf(b: unknown): Promise<
     const x = new Float32Array(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + (bytes.length & ~3)),
     );
-    const cuts = allCuts(
-      await runStderr("ffmpeg", [
-        ...["-hide_banner", "-nostats", "-i", seg, "-an"],
-        ...["-vf", "scale=320:-2,select='gt(scene,0.3)',showinfo", "-f", "null", "-"],
-      ]),
-    );
+    const cuts = await cutsOf(seg, dir);
     return {
       ok: true,
       at,
