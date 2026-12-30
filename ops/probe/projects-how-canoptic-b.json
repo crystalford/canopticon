@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T23:43:12Z",
+  "run_id": "52864243657",
+  "method": "POST",
+  "path": "/op/stories/how-canopticon-writes-and-works/research",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"filed\": 6,\n  \"missing\": [],\n  \"chats\": 0\n}"
+}
