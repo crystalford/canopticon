@@ -259,7 +259,10 @@ export function shareSheet(
     `<input type="radio" name="${id}" id="${id}-${s[0]}" class="vh vsh-${s[0]}"${at ? " checked" : ""}>`;
   // A long video is a wide one first; a short one is tall.
   const tall = both && fitsShort(r);
-  const long = both && !tall;
+  const over = both && !tall ? verticalSeconds(r) - SHORT_LIMIT_S : 0;
+  // One that nearly fits may still be made to, so its vertical can be sent as it
+  // is; a film was never meant to, and its versions are named instead.
+  const long = over > SHORT_ROOM_S || (over > 0 && !!a.shortFiles?.has(r.id));
   const shapes = long
     ? versions(r, a, gone)
     : both
@@ -269,7 +272,6 @@ export function shareSheet(
     !both && r.status === "cut" && (len === null || len <= VERTICAL_MAX_S)
       ? '<button type="submit" class="btn vsh-mk" formaction="/op/admin/clips/vertical">Make the vertical</button>'
       : "";
-  const over = both && !tall ? verticalSeconds(r) - SHORT_LIMIT_S : 0;
   // Said only of one that nearly fits. A film of four minutes was never meant
   // to be a Short, and each place below says what it takes (2026-12-29).
   const fit =
