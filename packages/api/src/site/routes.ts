@@ -3370,7 +3370,8 @@ app.get("/projects/:slug", (c, next) => {
   const p = projectOf(md ? raw.slice(0, -3) : raw);
   if (!p) return next();
   if (md) return new Response(projectMarkdown(p), { headers: mdHeaders });
-  return html(renderProject(p, narrowed((k) => c.req.query(k)), { signedIn: signedIn(c) }));
+  const by = narrowed((k) => c.req.query(k));
+  return html(renderProject(p, by, { signedIn: signedIn(c) }));
 });
 
 app.get("/search", (c) =>
