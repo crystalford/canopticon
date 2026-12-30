@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-30T20:09:18Z",
+  "run_id": "52830453972",
+  "method": "POST",
+  "path": "/v1/admin/reports/publish",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"published\": [\n    {\n      \"artifact_id\": \"15c3601a-e724-5d0a-a6e5-5986128be976\",\n      \"slug\": \"fire-as-a-dialogue-mcluhan-a-research-map-for-canopticon-thread-1\",\n      \"title\": \"Fire as a Dialogue (McLuhan): A Research Map for CANOPTICON Thread 1\"\n    }\n  ],\n  \"refused\": []\n}"
+}
