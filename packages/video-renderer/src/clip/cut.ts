@@ -1124,6 +1124,70 @@ export async function cutAudio(
 }
 
 /** One frame of a recording as a JPEG, for a clip's poster picture. */
+/** The seconds asked for on a sheet: numbers in order, SHEET_MOST at most. Pure. */
+export const SHEET_MOST = 40;
+export function sheetTimes(raw: unknown): number[] {
+  return (Array.isArray(raw) ? raw : [])
+    .map(Number)
+    .filter((n) => Number.isFinite(n) && n >= 0)
+    .slice(0, SHEET_MOST);
+}
+
+/** Small pictures of a recording at the seconds asked for, on one sheet, in
+ *  order, `across` to a row. One that cannot be read is left dark, so the
+ *  others keep their places. */
+export async function sheetOf(
+  url: string,
+  ats: number[],
+  across = 6,
+): Promise<{ ok: true; jpg: Buffer } | { ok: false; error: string }> {
+  const dir = await mkdtemp(join(tmpdir(), "sht-"));
+  const name = (i: number) => join(dir, `f${String(i).padStart(3, "0")}.jpg`);
+  const fit = "scale=320:180:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2";
+  const quiet = ["-hide_banner", "-loglevel", "error", "-y"];
+  try {
+    let last: string | null = null;
+    let read = 0;
+    const one = async (i: number) => {
+      const err = await run("ffmpeg", [
+        ...quiet,
+        ...["-ss", (ats[i] ?? 0).toFixed(2), "-i", url, "-frames:v", "1"],
+        ...["-vf", `${fit},format=yuvj420p`, "-q:v", "5", name(i)],
+      ]);
+      const there = await readFile(name(i)).then(
+        (b) => b.length > 0,
+        () => false,
+      );
+      if (there) read += 1;
+      else {
+        last = err || "no picture there";
+        await run("ffmpeg", [
+          ...quiet,
+          ...["-f", "lavfi", "-i", "color=c=black:s=320x180", "-frames:v", "1"],
+          ...["-vf", "format=yuvj420p", name(i)],
+        ]);
+      }
+    };
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        while (next < ats.length) await one(next++);
+      }),
+    );
+    if (!read) return { ok: false, error: `ffmpeg: ${last ?? "nothing read"}` };
+    const out = join(dir, "sheet.jpg");
+    const err = await run("ffmpeg", [
+      ...quiet,
+      ...["-i", join(dir, "f%03d.jpg"), "-frames:v", "1"],
+      ...["-vf", `tile=${across}x${Math.ceil(ats.length / across)}:padding=4`, "-q:v", "6", out],
+    ]);
+    if (err) return { ok: false, error: `ffmpeg: ${err}` };
+    return { ok: true, jpg: await readFile(out) };
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 export async function grabFrame(
   url: string,
   at_s: number,

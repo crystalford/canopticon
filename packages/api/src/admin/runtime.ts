@@ -2748,6 +2748,25 @@ app.post("/clips/buffer/forget", async (c) => {
   return c.json({ ok: true, removed: sent.length - kept.length, kept });
 });
 
+// What a recording shows (clips/sheet.ts): ?source=&from=&to=&n=, small pictures
+// of the stretch in order, six to a row, with their seconds. Never its address.
+app.get("/clips/sheet", async (c) => {
+  const { sheetFor } = await import("../clips/sheet.ts");
+  const num = (k: string) => Number(c.req.query(k) ?? 0) || 0;
+  const r = await sheetFor(c.env, {
+    source: c.req.query("source") ?? "",
+    from: num("from"),
+    to: num("to"),
+    n: num("n") || undefined,
+  });
+  if (!r.ok) return c.json(r, 400);
+  const b = new Uint8Array(r.jpg);
+  let bin = "";
+  for (let i = 0; i < b.length; i += 0x8000)
+    bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return c.json({ ...r, jpg: btoa(bin) });
+});
+
 // The home downloader (read-only): whether it has asked for work, and its
 // last jobs. No tokens or addresses: probe answers are committed.
 // Failed downloads back on the queue (after an agent fix).

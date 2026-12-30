@@ -7,6 +7,13 @@ Every place the clipper reads: ParlVU, the Senate, the Fed, the UN, CPAC, the Yo
 
 ## Log
 
+- **What a recording shows** (2026-12-30, the author: "every picture has to earn its
+  place. Actual plants and stuff"; `clips/sheet.ts`, `/sheet` in the renderer,
+  `tests/sheet.test.ts`). The footage library finds what was said in a recording and
+  nothing about its picture. `GET /v1/admin/clips/sheet?source=&from=&to=&n=` gives
+  up to 36 small pictures of a stretch on one sheet, with their seconds. Nothing is
+  kept and no model is called. First used to find the Brampton plant in the news
+  reports already here.
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
 - **A UN meeting is followed when the UN moves it** (2026-12-29;

@@ -30,7 +30,16 @@ import { createReadStream } from "node:fs";
 import { SegmentSchema } from "@canopticon/shared/video/segment-schema";
 import Fastify, { type FastifyReply } from "fastify";
 import { cutCommentary, validCommentary } from "./clip/commentary.js";
-import { cutAudio, cutClip, cutMulti, grabFrame, validClip, validMulti } from "./clip/cut.js";
+import {
+  cutAudio,
+  cutClip,
+  cutMulti,
+  grabFrame,
+  sheetOf,
+  sheetTimes,
+  validClip,
+  validMulti,
+} from "./clip/cut.js";
 import { fitVideo, validFit } from "./clip/fit.js";
 import {
   type Made,
@@ -207,6 +216,23 @@ app.post("/frame", async (req, reply) => {
     return { ok: false, error: "url must be https" };
   }
   const r = await grabFrame(b.url, Number(b.at_s) || 0);
+  if (!r.ok) {
+    reply.code(500);
+    return { ok: false, error: r.error };
+  }
+  reply.code(200).header("content-type", "image/jpeg");
+  return r.jpg;
+});
+
+// POST /sheet — { url, ats } → small pictures of a recording on one JPEG.
+app.post("/sheet", async (req, reply) => {
+  const b = req.body as { url?: unknown; ats?: unknown };
+  const ats = sheetTimes(b?.ats);
+  if (typeof b?.url !== "string" || !/^https:\/\//.test(b.url) || !ats.length) {
+    reply.code(400);
+    return { ok: false, error: "an https url and the seconds to look at" };
+  }
+  const r = await sheetOf(b.url, ats);
   if (!r.ok) {
     reply.code(500);
     return { ok: false, error: r.error };
