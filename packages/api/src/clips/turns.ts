@@ -18,6 +18,7 @@ import {
   type MontagePlan,
   type Shot,
   checksOn,
+  cutsLine,
   drawTurns,
   editShot,
   framesOf,
@@ -29,6 +30,7 @@ import {
   saidBy,
   shotKey,
   soon,
+  soundFirst,
   sourcesOf,
   unlearnt,
   words,
@@ -200,6 +202,46 @@ export async function makeVideo(env: Env, id: string, label = "Making the video"
   return enqueue(env, kind, id, label, { page: `/admin/videos/${id}` });
 }
 
+/** Have its sound made and nothing else, to be heard before it is drawn
+ *  (2026-12-30, the author: "maybe even try the audio first rather than building
+ *  the entire video, which takes so long"). */
+export async function makeSound(
+  env: Env,
+  id: string,
+  stage: (s: string, pct: number) => Promise<unknown>,
+  f: Fetch = fetch,
+): Promise<{ ok: boolean; line: string }> {
+  const r = await stackById(env, id);
+  if (!r) return { ok: false, line: "That video is gone." };
+  const laid = laidOut(planOf(r));
+  if (!laid.plan.shots.length) return { ok: false, line: "It has no turns to hear." };
+  const got = await soundFirst(env, { ...ownerOf(env, r), laid }, stage, f);
+  const t = Math.round(got.seconds);
+  return {
+    ok: true,
+    line: `Its sound is ready to hear, ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}. ${got.line}`,
+  };
+}
+
+/** Where a video's turns are kept, and how what is learnt about them is written. */
+const ownerOf = (env: Env, r: CommentaryRow) => ({
+  id: r.id,
+  token: r.token,
+  learnt: async (was: Map<string, Shot>, now: Map<string, Shot>) => {
+    // He may have changed something since: only what was learnt is written.
+    const row = await stackById(env, r.id);
+    const plan = planOf(row ?? r);
+    plan.parts = plan.parts.map((p): StackPart => {
+      const s = p.kind === "turn" ? now.get(p.id) : undefined;
+      return p.kind === "turn" && s && JSON.stringify(was.get(p.id)) === JSON.stringify(p.shot)
+        ? { ...p, shot: s }
+        : p;
+    });
+    await writePlan(env, r.id, plan);
+    return laidOut(plan);
+  },
+});
+
 /** Draw a video's turns. One that is only turns is then finished; otherwise the
  *  film of each run comes back, by the turns in it. */
 export async function makeTurns(
@@ -224,32 +266,15 @@ export async function makeTurns(
   const again = (line: string) => ({ ok: true, more: true, line });
   const got = await drawTurns(
     env,
-    {
-      id: r.id,
-      token: r.token,
-      laid: laidOut(planOf(r)),
-      learnt: async (was, now) => {
-        // He may have changed something since: only what was learnt is written.
-        const row = await stackById(env, r.id);
-        const plan = planOf(row ?? r);
-        plan.parts = plan.parts.map((p): StackPart => {
-          const s = p.kind === "turn" ? now.get(p.id) : undefined;
-          return p.kind === "turn" && s && JSON.stringify(was.get(p.id)) === JSON.stringify(p.shot)
-            ? { ...p, shot: s }
-            : p;
-        });
-        await writePlan(env, r.id, plan);
-        return laidOut(plan);
-      },
-    },
+    { ...ownerOf(env, r), laid: laidOut(planOf(r)) },
     stage,
     f,
     workMs,
   );
   if (!got) return again("Still drawing.");
-  const { laid, tall, wide, kept } = got;
+  const { laid, tall, wide, kept, media } = got;
   const plan = planOf((await stackById(env, r.id)) ?? r);
-  const o = { token: r.token, music: laid.plan.music };
+  const o = { token: r.token, music: laid.plan.music, media };
   // Files no turn uses any more.
   const tidy = async (films: string[]) => {
     const used = new Set([...[...tall, ...wide].map((x) => shotKey(r.id, x.name)), ...films]);
@@ -322,7 +347,7 @@ export async function makeTurns(
     return {
       ok: true,
       out,
-      line: `Made: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, ${laid.plan.shots.length} turns, wide and tall.${heardLine}${lostLine} ${plan.short_of ? "It goes to YouTube after the longer one." : "It is off the site until you put it on."}${short}`,
+      line: `Made: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, ${laid.plan.shots.length} turns, wide and tall.${heardLine}${lostLine} ${cutsLine(laid.plan.shots)} ${plan.short_of ? "It goes to YouTube after the longer one." : "It is off the site until you put it on."}${short}`,
     };
   }
 

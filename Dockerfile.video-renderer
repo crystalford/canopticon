@@ -112,6 +112,13 @@ RUN pip3 install --break-system-packages --no-cache-dir --no-deps \
     'opencv-python-headless==4.10.*' \
   && python3 -c "import cv2, PIL, scipy, numpy"
 
+# The word aligner's model (2026-12-30; packages/video-renderer/src/montage/
+# align.py): where each word of a line starts and ends in the sound. Kept at half
+# size (630 MB) in a layer of its own, above everything that changes more often.
+ENV TORCH_HOME=/opt/torch
+COPY packages/video-renderer/src/montage/align.py /opt/align.py
+RUN python3 /opt/align.py keep && du -sh /opt/torch
+
 # Geist (2026-12-09): the face of the site, used for everything the clip
 # cutter draws over the footage (packages/video-renderer/src/clip/look.ts).
 # Vendored with its licence (SIL OFL 1.1) in packages/video-renderer/fonts.

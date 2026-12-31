@@ -67,6 +67,8 @@ app.post("/clip/sheet", (c) => forward(c as never, "/sheet"));
 app.post("/clip/fit", (c) => forward(c as never, "/fit"));
 app.post("/clip/montage/look", (c) => forward(c as never, "/montage/look"));
 app.post("/clip/montage/ends", (c) => forward(c as never, "/montage/ends"));
+app.post("/clip/montage/heard", (c) => forward(c as never, "/montage/heard"));
+app.post("/clip/montage/sound", (c) => forward(c as never, "/montage/sound"));
 app.post("/clip/montage/shot", (c) => forward(c as never, "/montage/shot"));
 app.post("/clip/montage/join", (c) => forward(c as never, "/montage/join"));
 

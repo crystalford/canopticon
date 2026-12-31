@@ -343,6 +343,14 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/make", async (c) => {
   );
 });
 
+// Its sound by itself, to be heard before the pictures are drawn.
+app.post("/admin/videos/:id{[a-f0-9]{16}}/sound", async (c) => {
+  const id = c.req.param("id");
+  const { enqueue } = await import("../../clips/jobs");
+  await enqueue(c.env, "sound", id, "Making its sound", { page: `/admin/videos/${id}` });
+  return c.redirect(page(id, `?${say("done", "Making the sound now, a minute or two.")}`), 303);
+});
+
 // The Short of a longer video (clips/short-version.ts).
 app.post("/admin/videos/:id{[a-f0-9]{16}}/short", async (c) => {
   const id = c.req.param("id");

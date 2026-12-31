@@ -2255,11 +2255,19 @@ app.get("/clips/rec/:token/clip/:file", async (c) => {
 // One drawn shot of a montage, for the join and for its page
 // (clips/montage-make.ts).
 app.get("/clips/mt/:token/:file", async (c) => {
-  const m = /^([a-f0-9]{24}|whole)\.mp4$/.exec(c.req.param("file"));
+  const m = /^([a-f0-9]{24}|whole|sound)\.(mp4|mp3)$/.exec(c.req.param("file"));
   const { shotFile } = await import("../clips/montage-make");
-  const key = m?.[1] ? await shotFile(c.env, c.req.param("token"), m[1]) : null;
+  const key =
+    m?.[1] && (m[1] === "sound") === (m[2] === "mp3")
+      ? await shotFile(c.env, c.req.param("token"), m[1])
+      : null;
   if (!key) return c.notFound();
-  return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
+  return fromR2(
+    c.env.FILES,
+    key,
+    c.req.header("range"),
+    m?.[2] === "mp3" ? "audio/mpeg" : "video/mp4",
+  );
 });
 // Each recording of a video put together from parts (clips/stack.ts).
 app.get("/clips/rec/:token/rec/:file", async (c) => {

@@ -41,6 +41,7 @@ import {
   validMulti,
 } from "./clip/cut.js";
 import { fitVideo, validFit } from "./clip/fit.js";
+import { heardIn, validHeard } from "./clip/heard.js";
 import {
   type Made,
   drawShot,
@@ -48,6 +49,7 @@ import {
   joinShots,
   lookAt,
   montageReady,
+  soundOnly,
   validJoin,
   validShot,
 } from "./clip/montage.js";
@@ -269,9 +271,21 @@ app.post("/montage/ends", async (req, reply) => {
   return r;
 });
 
+// Where the words of a line really are (clip/heard.ts).
+app.post("/montage/heard", async (req, reply) => {
+  const parsed = validHeard(req.body);
+  if (typeof parsed === "string") {
+    reply.code(400);
+    return { ok: false, error: parsed };
+  }
+  const r = await heardIn(parsed);
+  if (!r.ok) reply.code(500);
+  return r;
+});
+
 app.get("/montage/ready", async () => ({ ok: true, line: await montageReady() }));
 
-const film = (reply: FastifyReply, r: Made | { ok: false; error: string }) => {
+const film = (reply: FastifyReply, r: Made | { ok: false; error: string }, type = "video/mp4") => {
   if (!r.ok) {
     reply.code(500);
     return { ok: false, error: r.error };
@@ -280,7 +294,7 @@ const film = (reply: FastifyReply, r: Made | { ok: false; error: string }) => {
   file.on("close", () => void r.done());
   reply
     .code(200)
-    .header("content-type", "video/mp4")
+    .header("content-type", type)
     .header("content-length", String(r.bytes))
     .header("x-bytes", String(r.bytes))
     .header("x-walltime-ms", String(r.ms))
@@ -305,6 +319,15 @@ app.post("/montage/join", async (req, reply) => {
   }
   req.log.info({ shots: parsed.shots.length }, "montage join");
   return film(reply, await joinShots(parsed));
+});
+
+app.post("/montage/sound", async (req, reply) => {
+  const parsed = validJoin(req.body, true);
+  if (typeof parsed === "string") {
+    reply.code(400);
+    return { ok: false, error: parsed };
+  }
+  return film(reply, await soundOnly(parsed), "audio/mpeg");
 });
 
 app.setErrorHandler((err: Error, _req, reply) => {

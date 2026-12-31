@@ -253,7 +253,20 @@ def scene_of(path, seconds):
     return np.clip(x, -0.5, 0.5)
 
 
-def voice_of(path, seconds):
+def ring(x):
+    """What a small room does with the last word when the talking went straight
+    on and the voice had to stop there: it dies away in place of stopping dead."""
+    n = int(0.16 * SR)
+    end = x[-n:] * np.linspace(0, 1, min(n, len(x))) ** 0.5
+    z = np.arange(int(0.55 * SR)) / SR
+    r = np.random.default_rng(7).normal(0, 1, len(z)) * np.exp(-z * 11)
+    r = sosfilt(butter(1, [250, 3200], "band", fs=SR, output="sos"), r)
+    r /= max(1e-9, np.sqrt((r**2).sum()))
+    # Only what comes after the voice, about 12 dB under it.
+    return fftconvolve(end, r)[n:] * 0.5
+
+
+def voice_of(path, seconds, ends=None):
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", str(SR), "-af"]
         + ["highpass=f=85,afftdn=nr=8:nf=-42,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=140:makeup=1"]
@@ -267,9 +280,27 @@ def voice_of(path, seconds):
     loud = e > max(0.004, np.percentile(e, 95) * 0.25)
     if loud.any():
         x *= min(9, 0.105 / max(1e-6, np.sqrt(np.mean(x[loud] ** 2))))
-    a, b = int(0.018 * SR), int(0.05 * SR)
-    x[:a] *= np.linspace(0, 1, a)
-    x[-b:] *= np.linspace(1, 0, b)
+    if ends is None:
+        a, b = int(0.018 * SR), int(0.05 * SR)
+        x[:a] *= np.linspace(0, 1, a)
+        x[-b:] *= np.linspace(1, 0, b)
+        return x
+    # The recording's own quiet comes up before the first word and goes away
+    # after the last one, under whatever is next.
+    up, down, tight = ends
+    a = max(int(0.006 * SR), min(len(x) // 3, int(up * SR)))
+    b = max(int(0.012 * SR), min(len(x) // 3, int(down * SR)))
+    tail = ring(x) if tight else np.zeros(0)
+    x[:a] *= np.sin(np.linspace(0, np.pi / 2, a)) ** 2
+    x[-b:] *= np.cos(np.linspace(0, np.pi / 2, b)) ** 2
+    if len(tail):
+        y = np.zeros(len(x) - b + len(tail))
+        y[: len(x)] = x
+        # It comes up as the voice goes down.
+        k = min(b, len(tail))
+        tail[:k] *= np.linspace(0, 1, k)
+        y[len(x) - b :] += tail
+        return y
     return x
 
 
@@ -315,7 +346,14 @@ def main():
             if mood != "dark":
                 add(fx, t - 0.34, air, 0.06)
         else:
-            add(voice, t, voice_of(s["file"], d))
+            v = s.get("voice")
+            if v:
+                # Its own stretch of sound, a little longer than its picture.
+                w = voice_of(s["file"], v["seconds"], (v["up"], v["down"], v.get("tight")))
+                at = t - v["lead"]
+                add(voice, at, w if at >= 0 else w[int(-at * SR) :])
+            else:
+                add(voice, t, voice_of(s["file"], d))
             if i and not s.get("join") and mood != "dark":
                 add(fx, t - 0.01, click, 0.05)
         for p in s.get("pops") or []:
@@ -356,6 +394,7 @@ def main():
     raw = out.astype(np.float32).tobytes()
     take = ["-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-"]
     level = "loudnorm=I=-15:TP=-1.5:LRA=9"
+    rate = ["-b:a", "160k"] if sys.argv[2].endswith(".mp3") else []
     if mood == "dark":
         # One gain for all of it: levelling as it goes would undo the build.
         said = subprocess.run(
@@ -366,7 +405,7 @@ def main():
         now = float(json.loads(said[said.rindex("{") :])["input_i"])
         level = f"volume={min(18, -15.5 - now):.2f}dB,alimiter=limit=0.84:level=false"
     subprocess.run(
-        ["ffmpeg", "-v", "error", "-y", *take, "-af", level, "-ar", str(SR), sys.argv[2]],
+        ["ffmpeg", "-v", "error", "-y", *take, "-af", level, "-ar", str(SR), *rate, sys.argv[2]],
         input=raw,
         check=True,
     )

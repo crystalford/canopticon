@@ -3864,6 +3864,13 @@ app.post("/videos/turns", async (c) => {
   const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   return c.json({ ok: await T.setVoices(c.env, c.req.query("id") ?? "", b) });
 });
+// Its sound by itself, before it is drawn (clips/turns.ts, makeSound).
+app.post("/videos/sound", async (c) => {
+  const id = c.req.query("id") ?? "";
+  const { enqueue } = await import("../clips/jobs.ts");
+  const j = await enqueue(c.env, "sound", id, "Making its sound", { page: `/admin/videos/${id}` });
+  return c.json({ ok: true, already: j.already });
+});
 app.post("/videos/make", async (c) => {
   const S = await import("../clips/stack.ts");
   const r = await S.stackById(c.env, c.req.query("id") ?? "");

@@ -10,6 +10,7 @@
 //   POST /montage/shot  one shot, drawn (montage/draw.py)
 //   POST /montage/join  the shots joined, voices levelled, music under them
 //                       (montage/sound.py)
+//   POST /montage/sound the same sound and no picture, to be heard first
 //
 // The drawing is Python because the frames are: OpenCV crops and pushes in
 // below a whole pixel, which ffmpeg's own zoom cannot do without a shake.
@@ -238,7 +239,20 @@ export function validShot(body: unknown): ShotRequest | string {
 
 export interface JoinRequest {
   shots: Array<{
-    url: string;
+    /** The drawn turn. None when only the sound is made. */
+    url?: string;
+    /** Its voice, cut by itself and a little longer than its picture, so it is
+     *  not chopped at the join (2026-12-30). `lead` is how much of it is heard
+     *  before the picture; `tight` when they talked straight on past the end. */
+    voice?: {
+      url: string;
+      from: number;
+      to: number;
+      lead: number;
+      up: number;
+      down: number;
+      tight?: boolean;
+    };
     frames: number;
     tail: number;
     card?: boolean;
@@ -256,17 +270,38 @@ export interface JoinRequest {
   music: string;
 }
 
-export function validJoin(body: unknown): JoinRequest | string {
+function validVoice(x: unknown): { voice?: NonNullable<JoinRequest["shots"][number]["voice"]> } {
+  const v = (x ?? null) as Record<string, unknown> | null;
+  if (!v || !https(v.url)) return {};
+  const from = num(v.from, 0, 200_000, -1);
+  const to = num(v.to, 0, 200_000, -1);
+  if (from < 0 || to - from < 0.2 || to - from > MAX_SHOT_S + 6) return {};
+  return {
+    voice: {
+      url: v.url,
+      from,
+      to,
+      lead: num(v.lead, 0, 4, 0),
+      up: num(v.up, 0, 2, 0.02),
+      down: num(v.down, 0, 2, 0.05),
+      ...(v.tight === true ? { tight: true } : {}),
+    },
+  };
+}
+
+/** `only` is the sound by itself: a turn then needs no drawing. */
+export function validJoin(body: unknown, only = false): JoinRequest | string {
   const b = (body ?? {}) as Record<string, unknown>;
   const shots = list(b.shots);
   if (!shots.length || shots.length > MAX_SHOTS) return `a montage has 1 to ${MAX_SHOTS} shots`;
-  if (!shots.every((s) => https(s.url))) return "a shot's url must be https";
+  if (!only && !shots.every((s) => https(s.url))) return "a shot's url must be https";
   return {
     music: ["steady", "urgent", "calm", "dark", "none"].includes(String(b.music))
       ? String(b.music)
       : "steady",
     shots: shots.map((s) => ({
-      url: s.url as string,
+      ...(https(s.url) ? { url: s.url } : {}),
+      ...(s.card === true ? {} : validVoice(s.voice)),
       frames: Math.round(num(s.frames, 1, MAX_SHOT_S * FPS, 1)),
       tail: Math.round(num(s.tail, 0, 300, 0)),
       ...(s.card === true ? { card: true } : {}),
@@ -577,23 +612,70 @@ const fetched = (url: string) =>
     }
   });
 
+/** A stretch of a recording's sound. */
+const soundOf = (v: { url: string; from: number; to: number }) =>
+  kept(`${v.url.split("?")[0]}|${v.from.toFixed(3)}|${v.to.toFixed(3)}|sound`, "wav", (out) =>
+    run("ffmpeg", [
+      ...["-hide_banner", "-loglevel", "error", "-y", "-ss", v.from.toFixed(3), "-i", v.url],
+      ...["-t", (v.to - v.from).toFixed(3), "-map", "0:a:0", "-ac", "2", "-ar", "48000"],
+      ...["-c:a", "pcm_s16le", out],
+    ]),
+  );
+
+/** All the sound of a montage, from the voices' own stretches where they are
+ *  given, else from the drawn turns. */
+async function mixed(req: JoinRequest, files: Array<string | undefined>, dir: string, out: string) {
+  const voices: Array<string | undefined> = [];
+  for (let i = 0; i < req.shots.length; i += 6)
+    voices.push(
+      ...(await Promise.all(
+        req.shots.slice(i, i + 6).map((s) => (s.voice ? soundOf(s.voice) : undefined)),
+      )),
+    );
+  const spec = join(dir, "join.json");
+  await writeFile(
+    spec,
+    JSON.stringify({
+      music: req.music,
+      shots: req.shots.map(({ url: _u, voice, ...s }, i) => ({
+        ...s,
+        file: voices[i] ?? files[i],
+        ...(voice && voices[i]
+          ? {
+              voice: {
+                seconds: voice.to - voice.from,
+                lead: voice.lead,
+                up: voice.up,
+                down: voice.down,
+                ...(voice.tight ? { tight: true } : {}),
+              },
+            }
+          : {}),
+      })),
+    }),
+    "utf8",
+  );
+  const loud = await python("sound", [spec, out]);
+  if (loud) throw new Error(`sound: ${loud}`);
+}
+
+/** The sound of a montage and nothing else, to be heard before it is drawn. */
+export const soundOnly = (req: JoinRequest) =>
+  made(async (dir) => {
+    const out = join(dir, "sound.mp3");
+    await mixed(req, [], dir, out);
+    return out;
+  });
+
 export const joinShots = (req: JoinRequest) =>
   made(async (dir) => {
     const files: string[] = [];
     for (let i = 0; i < req.shots.length; i += 6)
-      files.push(...(await Promise.all(req.shots.slice(i, i + 6).map((s) => fetched(s.url)))));
-    const spec = join(dir, "join.json");
-    await writeFile(
-      spec,
-      JSON.stringify({
-        music: req.music,
-        shots: req.shots.map(({ url: _u, ...s }, i) => ({ ...s, file: files[i] })),
-      }),
-      "utf8",
-    );
+      files.push(
+        ...(await Promise.all(req.shots.slice(i, i + 6).map((s) => fetched(s.url as string)))),
+      );
     const wav = join(dir, "sound.wav");
-    const loud = await python("sound", [spec, wav]);
-    if (loud) throw new Error(`sound: ${loud}`);
+    await mixed(req, files, dir, wav);
     const names = join(dir, "list.txt");
     await writeFile(names, files.map((f) => `file '${f}'`).join("\n"), "utf8");
     const out = join(dir, "montage.mp4");

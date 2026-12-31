@@ -9,6 +9,26 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Every voice is cut on its words, and a film's sound is made first**
+  (2026-12-30, the author on the Stellantis film: "it chops off some of the dialogue
+  … precision cuts at words and the ends of words … still needs to be perfected",
+  "maybe even try the audio first rather than building the entire video, which takes
+  so long"; `clips/word-cut.ts`, `place` in `clips/turn-ends.ts`, `soundFirst` and
+  `soundFor` in `clips/montage-make.ts`; in the renderer `clip/heard.ts`,
+  `montage/align.py`, `montage/sound.py`; `tests/word-cut.test.ts`). The times had
+  come from a speech recogniser, which can be half a second out: five of that film's
+  fifteen lines ended inside a word. Now the renderer is told the words and finds
+  each one in the sound, to about a fiftieth of a second, on our own machine and for
+  nothing. The method is Aldershot's (`container/align.py` there). The cut then goes
+  where the voice has died away. Three things follow:
+  - The voice is cut apart from its picture and runs a little past it at both ends,
+    so it rings out under the next turn in place of stopping at the join.
+  - Where somebody talks straight on there is no clean end. The cut goes between the
+    two words, a little room is put after it, and the line under the film names the
+    turn and how much later the next pause is.
+  - A line whose words are not found is timed the old way and named as not checked.
+  "Hear the sound" on a video of turns makes the whole soundtrack in a minute or two,
+  with the same mix as the finished film (`POST /v1/admin/videos/sound?id=`).
 - **Footage can say when it is from** (2026-12-30, the author, on covering voices
   with footage: "every picture has to earn its place. Actual plants and stuff";
   `tag` on a turn and on each picture over it, `clips/montage-make.ts`,
