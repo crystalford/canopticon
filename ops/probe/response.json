@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T22:50:52Z",
-  "run_id": "53051167088",
+  "requested_at": "2026-12-31T22:51:18Z",
+  "run_id": "53051216145",
   "method": "POST",
-  "path": "/v1/admin/videos/say/line?id=7ba574e5fb6e4887&part=12ecc750&s=So%20when%20he%20says%20%22then%22%2C%20he%20means%20this%20past%20summer%2C%20when%20the%20satellite%20deal%20was%20announced.%20He%20told%20CTV%20he%20was%20late%20by%20a%20few%20weeks%20or%20months.%20But%20the%20ethics%20commissioner%27s%20letter%20is%20out%20now%2C%20and%20it%20doesn%27t%20talk%20about%20the%20summer.%20It%20says%20March%2018%2C%202025.%20That%27s%20the%20report%20he%20filed%20four%20days%20after%20he%20became%20prime%20minister%2C%20and%20he%20left%20his%20friend%20off%20it.%20So%20he%20was%20late%20by%20about%20a%20year%20and%20a%20half.%20He%20says%20he%20accepts%20the%20finding%2C%20but%20the%20finding%20he%27s%20describing%20isn%27t%20the%20one%20he%20got.",
+  "path": "/v1/admin/videos/say",
   "status": 200,
-  "body": "{\n  \"ok\": false,\n  \"line\": \"That is not a sound recording.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"8b5efd0c08354a5f\",\n  \"wrong\": []\n}"
 }
