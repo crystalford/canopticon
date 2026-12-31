@@ -323,11 +323,8 @@ describe("writing a video", () => {
     const { hisChanges } = await import("../src/clips/talk");
     expect(await hisChanges(env)).toBe("");
     const mine = "So they went up a bit, from 40 to 44, and he is calling that a flood.";
-    await writeParts(
-      env,
-      id,
-      p.parts.map((x) => (x.kind === "you" ? { ...x, say: mine } : x)),
-    );
+    const parts = p.parts.map((x) => (x.kind === "you" ? { ...x, say: mine } : x));
+    await writeParts(env, id, parts, { point: "", needs: [], cents: 0 });
     expect(await hisChanges(env)).toContain(`WHAT HE MADE IT: ${mine}`);
     expect(p.parts[1]).toMatchObject({ look: "show", show: { kind: "chart" } });
     expect(job().kind).toBe("ready");
