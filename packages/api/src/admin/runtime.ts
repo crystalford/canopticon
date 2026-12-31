@@ -3406,6 +3406,59 @@ app.post("/videos", async (c) => {
     ...(await S.newStack(c.env, { title: String(b.title ?? ""), story, parts: b.parts })),
   });
 });
+// One to read out (clips/spoken.ts), its script given: {title, story, point,
+// parts}. Nothing is asked of a model. Its clips are drawn at once.
+app.post("/videos/say", async (c) => {
+  const S = await import("../clips/stack.ts");
+  const { SPOKEN } = await import("../clips/spoken.ts");
+  const { enqueue } = await import("../clips/jobs.ts");
+  const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const m = await S.newStack(c.env, {
+    title: String(b.title ?? ""),
+    story: String(b.story ?? ""),
+    parts: b.parts,
+    more: {
+      spoken: true,
+      mt: { ...SPOKEN },
+      note: { point: String(b.point ?? "").slice(0, 400), needs: [], cents: 0 },
+    },
+  });
+  // What each line rests on, as given.
+  const r = await S.stackById(c.env, m.id);
+  const given = (Array.isArray(b.parts) ? b.parts : []).filter((p) => p?.kind === "you");
+  if (r) {
+    const plan = S.planOf(r);
+    S.youParts(plan).forEach((p, i) => {
+      const rests = given[i]?.rests;
+      if (Array.isArray(rests))
+        p.rests = rests.slice(0, 5).map((x) => ({
+          quote: String(x?.quote ?? "").slice(0, 500),
+          title: String(x?.title ?? "").slice(0, 160),
+          url: String(x?.url ?? ""),
+        }));
+    });
+    await S.writePlan(c.env, m.id, plan);
+  }
+  await enqueue(c.env, "ready", m.id, "Getting the clips ready", { page: `/admin/say/${m.id}` });
+  return c.json({ ok: true, ...m });
+});
+// Stand in for his voice, to try the whole way through: a stretch of sound sent
+// as the body, for one line. ?id=&part=&s=
+app.post("/videos/say/line", async (c) => {
+  const { keepLine } = await import("../clips/spoken.ts");
+  const b = (await c.req.json().catch(() => ({}))) as { mime?: string; b64?: string };
+  const bytes = Uint8Array.from(atob(b.b64 ?? ""), (x) => x.charCodeAt(0));
+  return c.json(
+    await keepLine(
+      c.env,
+      c.req.query("id") ?? "",
+      c.req.query("part") ?? "",
+      bytes.buffer,
+      b.mime ?? "",
+      Number(c.req.query("s")),
+    ),
+  );
+});
 // Have one written (clips/writer.ts), which costs about 20 cents. ?id= writes
 // an existing one; {story, take, minutes, tone, change, web} as the page sends
 // them. &trial=1 marks one started here to be read back whole by /videos/trial:

@@ -171,8 +171,10 @@ function madeHere(r: Rec): Making {
   let title = "";
   let parts: Array<{ id?: string; kind?: string }> = [];
   let said = new Set<string>();
+  let spoken = false;
   try {
     const p = JSON.parse(r.plan ?? "{}");
+    spoken = p.spoken === true;
     title = p.title ?? "";
     parts = (montage ? p.shots : p.parts) ?? [];
     said = new Set((JSON.parse(r.takes || "[]") as Array<{ part: string }>).map((t) => t.part));
@@ -201,7 +203,9 @@ function madeHere(r: Rec): Making {
   return {
     href: montage
       ? `/admin/studio/open/${r.id}`
-      : `/admin/videos/${r.id}${r.status === "draft" && left === mine && mine ? "/record" : ""}`,
+      : spoken
+        ? `/admin/say/${r.id}`
+        : `/admin/videos/${r.id}${r.status === "draft" && left === mine && mine ? "/record" : ""}`,
     title: title || "A video",
     kind: "Video",
     state,

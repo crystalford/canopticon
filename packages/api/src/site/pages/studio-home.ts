@@ -13,6 +13,7 @@ import { esc, shell } from "../layout";
 import { adminFrame, adminHead } from "./admin-frame";
 import { clipsTabs } from "./clips-tabs";
 import { OPEN_AT_HASH, rowFold, rowGroup, rowOf } from "./rows";
+import { todayCard } from "./say";
 import { studioFlash } from "./studio";
 
 const icon = (d: string) =>
@@ -121,6 +122,8 @@ function withClaude(desk: string | null | undefined): string {
 }
 
 export function renderStudio(a: {
+  /** Read it out: what waits to be read, and what is in the news. */
+  today?: Parameters<typeof todayCard>[0];
   list: Making[];
   /** Videos made and on the site lately, newest first. */
   finished?: Array<{ href: string; title: string; at: string }>;
@@ -157,7 +160,7 @@ export function renderStudio(a: {
             mark: REPLY,
           },
           `<form method="post" action="/op/admin/videos/answer" class="vm-find"><label class="vh" for="an-link">Link to the video</label><input id="an-link" name="link" type="url" class="st-input" required placeholder="A TikTok or YouTube link"><button type="submit" class="btn primary">Start</button></form><p class="adm-k">Your computer fetches it. Then you read all of it here, and pick what to answer or have it checked for claims that don't hold, leaps in logic and loaded language.</p>`,
-          !a.begin || a.begin === "answer",
+          a.today ? a.begin === "answer" : !a.begin || a.begin === "answer",
         )
       : "",
     videos ? fromClips(a.stories ?? [], a.begin === "clips") : "",
@@ -212,7 +215,7 @@ export function renderStudio(a: {
         }),
       ]
     : [];
-  const body = `${adminHead("Studio", "Everything you make starts here and is kept here.")}${clipsTabs("studio")}${studioFlash(a.flash)}${rowGroup("Start something", start)}${rowGroup("Ready for you", waits.map(line))}${rowGroup("Under way", begun.map(line))}${rowGroup("Finished", done)}${old.length ? `<details class="rw-old"><summary>Not touched in three weeks (${old.length})</summary>${rowGroup("Begun earlier", old.map(line))}</details>` : ""}${never.length ? `<details class="rw-old"><summary>Set up and not started (${never.length})</summary>${rowGroup("Nothing in them yet", never.map(line))}</details>` : ""}${videos ? rowGroup("Another way to work", [withClaude(a.desk)]) : ""}<script>${OPEN_AT_HASH}</script>`;
+  const body = `${adminHead("Studio", "Everything you make starts here and is kept here.")}${clipsTabs("studio")}${studioFlash(a.flash)}${videos && a.today ? todayCard(a.today) : ""}${rowGroup(a.today ? "Other ways to start" : "Start something", start)}${rowGroup("Ready for you", waits.map(line))}${rowGroup("Under way", begun.map(line))}${rowGroup("Finished", done)}${old.length ? `<details class="rw-old"><summary>Not touched in three weeks (${old.length})</summary>${rowGroup("Begun earlier", old.map(line))}</details>` : ""}${never.length ? `<details class="rw-old"><summary>Set up and not started (${never.length})</summary>${rowGroup("Nothing in them yet", never.map(line))}</details>` : ""}${videos ? rowGroup("Another way to work", [withClaude(a.desk)]) : ""}<script>${OPEN_AT_HASH}</script>`;
   return shell({
     title: "Studio",
     description: "What is being made.",

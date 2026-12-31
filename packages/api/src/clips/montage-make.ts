@@ -17,6 +17,7 @@ import { SITE } from "./commentary";
 import { type ClipRow, clipById } from "./data";
 import { playable } from "./fed";
 import type { MontageSource } from "./montage";
+import type { ChartItem } from "./shows";
 import { SLIVER_S, mend, place } from "./turn-ends";
 import { newId, sourceName, video, whisperWords } from "./watch";
 
@@ -116,6 +117,15 @@ export interface Shot {
   placed?: PlacedAt;
   /** Stretches where nobody is near enough to the camera to be talking. */
   away?: Array<[number, number]>;
+  /** His own voice over this picture (spoken.ts). Worked out each time from what
+   *  he recorded, never kept on a turn; with no address it is a line he has not
+   *  read yet, which holds its place and is not drawn. */
+  mine?:
+    | { url: string; from: number; to: number; up: number; down: number }
+    | { url: ""; from?: never; to?: never; up?: never; down?: never };
+  holds?: boolean;
+  chart?: { title: string; source: string; items: ChartItem[] };
+  quote?: { text: string; who: string };
 }
 export interface PlacedAt {
   a: number;
@@ -364,6 +374,10 @@ export interface ShotRequest {
   over?: Over[];
   count?: { text: string; new?: boolean };
   look?: { accent?: number[]; film?: boolean };
+  mine?: true;
+  holds?: true;
+  chart?: Shot["chart"];
+  quote?: Shot["quote"];
 }
 
 /** News channels run a banner across the bottom; it is cropped off unless the
@@ -413,7 +427,8 @@ export function leadIn(plan: MontagePlan, i: number, starts: ReadonlySet<number>
   const s = plan.shots[i];
   const b = plan.shots[i - 1];
   if (!plan.film || !s || !b || starts.has(i) || s.join || s.peak) return null;
-  if ([s, b].some((x) => x.kind === "card" || x.scene) || s.to - s.from < 2.2) return null;
+  if ([s, b].some((x) => x.kind === "card" || x.scene || x.mine) || s.to - s.from < 2.2)
+    return null;
   return (s.over?.[0]?.t ?? 9) < LEAD_S ? null : leavingOf(b);
 }
 
@@ -445,7 +460,7 @@ export function covers(
   starts: ReadonlySet<number>,
 ): { head?: Over; foot?: Over; borrowed?: boolean } {
   const s = plan.shots[i];
-  if (!s || s.kind === "card") return {};
+  if (!s || s.kind === "card" || s.mine) return {};
   const len = s.to - s.from;
   const frameAt = (t: number): Frame => {
     const { t: _t, ...r } = [...(s.reframes ?? [])].reverse().find((x) => x.t <= t + 0.02) ?? {
@@ -459,7 +474,7 @@ export function covers(
     const b = plan.shots[i - 1];
     const steady = b?.over?.length ? 0 : (b?.after ?? 0);
     out.head =
-      b && b.kind === "said" && !b.scene && !starts.has(i) && steady >= s.cutIn
+      b && b.kind === "said" && !b.mine && !b.scene && !starts.has(i) && steady >= s.cutIn
         ? { ...leavingOf(b), s: s.cutIn }
         : { t: 0, s: s.cutIn, src: s.src, from: r3(s.from + s.cutIn), frame: frameAt(s.cutIn) };
   }
@@ -473,6 +488,7 @@ export function covers(
       n &&
       opens &&
       n.kind === "said" &&
+      !n.mine &&
       !n.scene &&
       !starts.has(i + 1) &&
       (n.before ?? 0) >= gap
@@ -573,6 +589,10 @@ export function requestsOf(
             ? s.who.map((w) => ({ ...w, t: Math.max(w.t, Math.min(lead.s, LEAD_S)) }))
             : s.who,
       ...(s.card ? { card: s.card } : {}),
+      ...(s.mine ? { mine: true as const } : {}),
+      ...(s.holds ? { holds: true as const } : {}),
+      ...(s.chart ? { chart: s.chart } : {}),
+      ...(s.quote ? { quote: s.quote } : {}),
       ...(plan.accent || plan.film
         ? {
             look: {
@@ -1247,7 +1267,7 @@ export function editShot(s: Shot, b: Record<string, string>): Shot {
 /** Whether its words have still to be looked for in the sound. One moved by hand
  *  is left where he put it. */
 export const unplaced = (s: Shot) =>
-  s.kind === "said" && !s.scene && !s.trim && !s.placed && !!s.caps.length;
+  s.kind === "said" && !s.mine && !s.scene && !s.trim && !s.placed && !!s.caps.length;
 
 /** Everything kept for a video's turns. */
 export async function keptFor(env: Env, id: string): Promise<Set<string>> {
@@ -1436,7 +1456,7 @@ export async function drawTurns(
   // Listen, then look: looking needs the turn's real start and end.
   // Every turn's ends are checked, one timed by hand too.
   const fresh = laid.plan.shots.filter(
-    (s) => !s.scene && (!s.heard || !s.ended || s.seen === undefined || unplaced(s)),
+    (s) => !s.scene && !s.mine && (!s.heard || !s.ended || s.seen === undefined || unplaced(s)),
   );
   if (fresh.length) {
     const was = new Map(fresh.map((s) => [s.id, s]));
@@ -1476,7 +1496,7 @@ export async function drawTurns(
   // Both shapes of one turn together, so its stretch is fetched once.
   const todo = tall
     .flatMap((t, i) => [t, wide[i] as Drawn])
-    .filter((x) => !kept.has(shotKey(o.id, x.name)));
+    .filter((x) => !kept.has(shotKey(o.id, x.name)) && x.s.mine?.url !== "");
   const all = tall.length + wide.length;
   let drawn = 0;
   const finished = await through(todo, until, async (x) => {
@@ -1526,6 +1546,15 @@ export function soundFor(
   only = false,
 ): Record<string, unknown> {
   const url = media.get(s.src);
+  if (s.mine && s.mine.from !== undefined) {
+    const { url: his, from, to, up, down } = s.mine;
+    return {
+      frames: framesOf(s),
+      tail: req.last ? TAIL_FRAMES : 0,
+      ...(s.join ? { join: true } : {}),
+      voice: { url: his, from, to, lead: 0, up, down },
+    };
+  }
   const p = s.placed && !s.placed.not && !s.trim ? s.placed : null;
   const voice =
     p && url && s.kind === "said" && !s.scene && p.a <= s.from + 0.001 && p.z >= s.to - 0.3
@@ -1590,6 +1619,8 @@ export async function soundFirst(
   o: Owner,
   stage: Stage,
   f: Fetch = fetch,
+  /** What it is the sound of, to know it again. */
+  of = "",
 ): Promise<{ key: string; seconds: number; line: string }> {
   let laid = o.laid;
   const known = await recordings(
@@ -1642,6 +1673,7 @@ export async function soundFirst(
   const key = soundKey(o.id);
   await env.FILES.put(key, await res.arrayBuffer(), {
     httpMetadata: { contentType: "audio/mpeg" },
+    ...(of ? { customMetadata: { of } } : {}),
   });
   return { key, seconds: secondsOf(laid.plan), line: cutsLine(laid.plan.shots) };
 }
@@ -1682,6 +1714,7 @@ export const runName = (set: Drawn[], music: Music) =>
       x.name,
       x.s.alone ?? null,
       ...(x.s.peak ? ["peak"] : []),
+      ...(x.s.mine?.url ? [x.s.mine] : []),
       ...(x.s.placed && !x.s.placed.not ? [x.s.placed.a, x.s.placed.z] : []),
     ]) as never,
   );

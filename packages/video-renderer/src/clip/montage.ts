@@ -103,6 +103,16 @@ export interface ShotRequest {
   /** Days left to the one everything leads to; `new` when it has just changed. */
   count?: { text: string; new?: boolean };
   credit?: string;
+  /** His own voice over it (2026-12-31): the picture is held back. */
+  mine?: boolean;
+  /** This goes on into the next one, a pause of his cut out between them. */
+  holds?: boolean;
+  chart?: {
+    title: string;
+    source: string;
+    items: Array<{ label: string; value: number; text: string; hot?: boolean }>;
+  };
+  quote?: { text: string; who: string };
   look?: { accent?: number[]; ground?: number[]; font?: string; film?: boolean };
 }
 
@@ -131,6 +141,26 @@ const colour = (x: unknown) =>
   Array.isArray(x) && x.length === 3 && x.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)
     ? (x as number[])
     : undefined;
+
+/** A chart or a document's words, in place of the picture. */
+function shown(b: Record<string, unknown>): Pick<ShotRequest, "chart" | "quote"> {
+  const c = b.chart as Record<string, unknown> | undefined;
+  const items = list(c?.items)
+    .filter((i) => words(i.text, 16) && Number(i.value) >= 0)
+    .slice(0, 6)
+    .map((i) => ({
+      label: words(i.label, 40),
+      value: Number(i.value),
+      text: words(i.text, 16),
+      ...(i.hot === true ? { hot: true } : {}),
+    }));
+  if (c && items.length)
+    return { chart: { title: words(c.title, 90), source: words(c.source, 80), items } };
+  const q = b.quote as Record<string, unknown> | undefined;
+  return words(q?.text, 300)
+    ? { quote: { text: words(q?.text, 300), who: words(q?.who, 140) } }
+    : {};
+}
 
 export function validShot(body: unknown): ShotRequest | string {
   const b = (body ?? {}) as Record<string, unknown>;
@@ -224,6 +254,9 @@ export function validShot(body: unknown): ShotRequest | string {
       ? { count: { text: words(count.text, 30), ...(count.new === true ? { new: true } : {}) } }
       : {}),
     ...(words(b.credit, 60) ? { credit: words(b.credit, 60) } : {}),
+    ...(b.mine === true ? { mine: true } : {}),
+    ...(b.holds === true ? { holds: true } : {}),
+    ...shown(b),
     ...(look
       ? {
           look: {

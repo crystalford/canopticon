@@ -38,6 +38,7 @@ import {
   recordOf,
   titleOf,
 } from "./record";
+import { type Show, cleanShow } from "./shows";
 import {
   type ClipPart,
   LOOKS,
@@ -410,6 +411,83 @@ ${FACTS}
 
 Do what he asks for. If he asks for nothing in particular, say it another way: a different angle on the same clip, no longer than it was. Call write_line once.`;
 
+// ---- a video he reads into a microphone ---------------------------------------------
+
+/** What he asked for on 31 December 2026: "plain facts, claims, arguments,
+ *  fallacies ... just, skeptical, investigative", and "no fake AI wrapping it
+ *  up, social media style shit". */
+export const SAY_HOW = `You are given clips that are already cut, as numbered sentences, and pages looked up about what is claimed in them. You make one short video: a clip plays, Chris answers it, the next clip plays, Chris answers that. He reads his lines into a microphone; people hear him over the speaker's picture.
+
+${HIM}
+
+FIND WHAT IS WRONG WITH IT, OR WHAT IS MISSING FROM IT
+Go through what is said and test it the way a skeptical investigator would:
+- A number: compared with which year, which place, out of how many? Is there another year that tells a different story?
+- A promise or a demand: does the law or the budget already have it? What would actually change?
+- A claim with no source: say that none was given, and what could be found.
+- What the speaker said a few minutes earlier, or last year, that does not fit with this.
+- The way it is argued: a false choice, an answer to a question nobody asked, blame moved to someone else, one case standing for all of them. Say in plain words what was done; use the name of the fallacy only when it makes it clearer.
+- What a reporter asked and how it was dodged, or what no reporter asked.
+Where the claim holds up, he says so, and says what is real about it. He is not hunting for one side.
+The video is about one thing, and every clip and line serves it.
+
+CHOOSING WHAT PLAYS
+- A stretch is a clip's number and the numbers of its first and last sentence. Play only the words he answers: usually 5 to 15 seconds, 25 at most. The same clip can come back.
+- Start with a clip, never with him, in the strongest words there are. Then him, then a clip, and so on. End on him.
+- Keep what the speaker meant. If they qualify it in the next breath, play that too or have him say it.
+
+${LINES}
+- Start on the answer itself: the first words respond to the last words of the clip. No warm-up.
+- The usual line is 30 to 60 words. One fact carries each line, then what it means, then stop.
+- The last line ends on the fact or on what is still not answered. No summing up, no lesson, no goodbye, no line made to be quoted.
+
+THE MANNER, from an invented story (never use its words):
+Clip: "We have doubled the number of bus drivers since we took office."
+Him: "Doubled since when? They took office the winter half the drivers were laid off. Go back one more year and it's three hundred and ten drivers then, three hundred and six now. So they've nearly got back to where it was."
+
+WHAT IS SEEN WHILE HE TALKS
+- pause: the speaker's picture goes on, dimmed, with his words large over it. The usual one.
+- show: a chart or the words of a document, when the line rests on one. A chart has 1 to 4 figures, each from a source or a clip, named and written as it should appear. A document's words are copied exactly from a source, 25 words at most, with whose they are. Use it for the line where seeing it proves the point: once or twice in a video.
+
+${FACTS}
+
+LENGTH
+The LENGTH line says how long the whole video is. He speaks about 150 words a minute.
+
+Also give:
+- title: a few plain words naming the subject, the way a person would search for it.
+- point: the one thing it says, in a sentence he could say to a friend.
+- why, for each part: a few words on why it is here.
+- needs: up to three facts that are still missing, each with a web search. Empty when it has what it needs.
+
+When there is a CURRENT SCRIPT, change what he asks for and leave the rest: give a part you keep as {"kind":"same","id":...}. Keep parts marked recorded unless his request is about them.
+
+Call write_video once, with every part in order.`;
+
+/** What has to be looked up before anything is written. */
+export const CHECK_HOW = `You read what was said in some clips and pick what to look up before a skeptical commentator answers it. Give the four or five claims most worth checking: numbers and the year or place they are compared with, what the law already says about what is being demanded, a comparison with somewhere else, a claim given with no source, what the same person said before. For each, the fact to find and the web search most likely to reach the original source: an official page, the law itself, the police or statistics agency's own figures, the full transcript. Name the place, the body and the year in the search. Call to_check once.`;
+const CHECK_TOOL = {
+  name: "to_check",
+  description: "What to look up.",
+  input_schema: {
+    type: "object",
+    properties: {
+      checks: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            fact: { type: "string", description: "The fact to find." },
+            search: { type: "string", description: "The web search for it." },
+          },
+          required: ["fact", "search"],
+        },
+      },
+    },
+    required: ["checks"],
+  },
+};
+
 const str = (description = "") => ({ type: "string", ...(description ? { description } : {}) });
 const RESTS = {
   type: "array",
@@ -445,6 +523,30 @@ export const WRITE_TOOL = {
             say: str("For you: what he says."),
             look: { type: "string", enum: [...LOOKS] },
             rests: RESTS,
+            show: {
+              type: "object",
+              description: "For you, with look show: the chart or the document's words.",
+              properties: {
+                kind: { type: "string", enum: ["chart", "quote"] },
+                title: str("For a chart: what is counted, and where."),
+                source: str("For a chart: whose figures, and when."),
+                items: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      label: str("The year, place or thing, a few words."),
+                      value: { type: "number" },
+                      text: str("The figure as it is shown: 98, 45%, $4.1 billion."),
+                    },
+                    required: ["label", "value", "text"],
+                  },
+                },
+                quote: str("For a quote: the document's words, copied exactly."),
+                who: str("For a quote: whose words, and where."),
+              },
+              required: ["kind"],
+            },
             why: str(),
           },
           required: ["kind"],
@@ -587,6 +689,39 @@ export function restsOf(raw: unknown, sources: Source[]): Rest[] {
   return out;
 }
 
+/** What a line puts on screen, kept only when every figure in it, or every word
+ *  of it, is in a source or was said in a clip. Pure. */
+export function shownBy(raw: unknown, sources: Source[], said: string): Show | null {
+  const s = cleanShow(raw);
+  if (s?.kind === "quote")
+    return sources.some((x) => plain(x.text).includes(plain(s.quote))) ? s : null;
+  if (s?.kind !== "chart") return null;
+  const have = sources.map((x) => ({ claim: x.title, quote: x.text, url: x.url }));
+  if (
+    looseFigures(s.items.map((i) => i.text).join(" . "), [
+      ...have,
+      { claim: "", quote: said, url: "" },
+    ]).length
+  )
+    return null;
+  // The bar has to be as long as the number beside it says.
+  const n = s.items.map((i) => Number(/-?[\d,]+(?:\.\d+)?/.exec(i.text)?.[0]?.replace(/,/g, "")));
+  if (n.some((v) => !Number.isFinite(v))) return null;
+  const by = s.items.map((i, k) => i.value / (n[k] || 1));
+  if (s.items.length > 1 && by.some((b) => Math.abs(b / (by[0] || 1) - 1) > 0.02)) {
+    const units = s.items.map(
+      (i) => /trillion|billion|million|%/i.exec(i.text)?.[0]?.toLowerCase() ?? "",
+    );
+    if (new Set(units).size < 2) s.items = s.items.map((i, k) => ({ ...i, value: n[k] as number }));
+  }
+  const most = Math.max(...s.items.map((i) => i.value));
+  if (!s.items.some((i) => i.hot) && s.items.length > 1)
+    s.items = s.items.map((i, k) =>
+      i.value === most && k === 0 ? i : k === s.items.length - 1 ? { ...i, hot: true } : i,
+    );
+  return s;
+}
+
 /** Turns that were in the video and are not in the new parts, put back after the
  *  part they followed. Pure. */
 export function withTurns(had: StackPart[], now: StackPart[]): StackPart[] {
@@ -645,6 +780,7 @@ export function readScript(
     if (!say) continue;
     const look: Look = LOOKS.includes(x.look as Look) ? (x.look as Look) : "pause";
     const rests = restsOf(x.rests, sources);
+    const show = look === "show" ? shownBy(x.show, sources, heardIn(clips)) : null;
     const kept = had.find((p) => p.kind === "you" && p.say === say && !used.has(p.id));
     const last = out.at(-1);
     // Said straight after another line of his: one line, one recording.
@@ -658,7 +794,8 @@ export function readScript(
         id: partId(),
         kind: "you",
         say,
-        look,
+        look: look === "show" && !show ? "pause" : look,
+        ...(show ? { show } : {}),
         ...(rests.length ? { rests } : {}),
         ...(why ? { why } : {}),
       },
@@ -724,6 +861,8 @@ export interface WriteArgs {
 /** About what one costs, for the buttons. */
 export const WRITE_CENTS = 25;
 export const LINE_CENTS = 5;
+/** One to read into a microphone: what it says is checked before it is written. */
+export const SAY_CENTS = 45;
 
 const WRITER = { model: OPUS, price: OPUS_PRICE };
 
@@ -768,6 +907,37 @@ export async function writeScript(
     const heard = await hearClips(env, clips, r.token);
     const sources = await sourcesFor(env, clips);
     let cents = 0;
+    if (plan.spoken && !a.change && !a.web && clips.length) {
+      await stage("Working out what to check", 14);
+      const said = clips
+        .slice(0, 6)
+        .map(
+          (c, i) =>
+            `CLIP ${i + 1}: ${clipHeadline(c)}, ${c.day}\n${saidIn(c, heard)
+              .map((s) => s.text)
+              .join(" ")}`,
+        )
+        .join("\n\n");
+      const q = await ask(
+        { env, stream, draftId: id },
+        { ...WRITER, effort: "medium" },
+        CHECK_HOW,
+        CHECK_TOOL as unknown as Tool,
+        `${take ? `WHAT HE THINKS: ${take}\n\n` : ""}${said}`,
+      );
+      cents += q.cents;
+      await stage("Looking it up", 20);
+      const w = await lookUp(
+        env,
+        listAt(q.input, "checks")
+          .map((n) => ({ fact: tidy(n.fact, 240), search: tidy(n.search, 160) }))
+          .filter((n) => n.fact && n.search),
+        o.look ?? { search: webSearch, read: readPage, find: claudeFind(stream) },
+        5,
+      );
+      sources.push(...w.sources);
+      cents += w.cents;
+    }
     if (a.web && before?.needs.length) {
       await stage("Looking up what was missing", 22);
       const w = await lookUp(
@@ -803,7 +973,7 @@ export async function writeScript(
     const got = await ask(
       { env, stream, draftId: id },
       { ...WRITER, effort: "high" },
-      WRITE_HOW,
+      plan.spoken ? SAY_HOW : WRITE_HOW,
       WRITE_TOOL,
       `${materialText(clips, sources, { story: plan.story, ...keep }, heard)}${now ? `\n\n${now}` : ""}`,
     );
@@ -835,6 +1005,10 @@ export async function writeScript(
         ? title
         : undefined,
     );
+    if (plan.spoken) {
+      const { enqueue } = await import("./jobs");
+      await enqueue(env, "ready", id, "Getting the clips ready", { page: `/admin/say/${id}` });
+    }
     return {
       ok: true,
       line: `Written: ${parts.length - mine} clips and ${mine} lines for you (${Math.round(cents)} cents).`,
@@ -917,11 +1091,16 @@ export async function begin(
 
 export async function queueWrite(env: Env, id: string, a: WriteArgs): Promise<void> {
   const { enqueue } = await import("./jobs");
+  const row = await stackById(env, id);
+  const r = row ? planOf(row) : null;
   await enqueue(
     env,
     "script",
     id,
     a.change || a.web ? "Changing the script" : "Writing what you say",
-    { page: `/admin/videos/${id}`, args: a as Record<string, unknown> },
+    {
+      page: r?.spoken ? `/admin/say/${id}` : `/admin/videos/${id}`,
+      args: a as Record<string, unknown>,
+    },
   );
 }
