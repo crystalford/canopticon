@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T19:05:22Z",
-  "run_id": "53022227931",
+  "requested_at": "2026-12-31T19:05:42Z",
+  "run_id": "53022275517",
   "method": "POST",
-  "path": "/v1/admin/videos/say/line?id=ad77704f80e9467e&part=3f37a861&s=21.611000",
+  "path": "/v1/admin/videos/say/line?id=ad77704f80e9467e&part=53246723&s=14.898000",
   "status": 200,
   "body": "{\n  \"ok\": true,\n  \"line\": \"Kept.\"\n}"
 }
