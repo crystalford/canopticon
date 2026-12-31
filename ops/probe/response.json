@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T23:26:28Z",
-  "run_id": "53055269788",
+  "requested_at": "2026-12-31T23:27:18Z",
+  "run_id": "53055328448",
   "method": "GET",
   "path": "/v1/admin/videos/turns?id=745706ebbc454bbb",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 1,\n  \"pictures\": 4,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Drawing: 10 of 16\",\n      \"pct\": 63,\n      \"line\": null,\n      \"started_at\": \"2026-12-31 23:25:02\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 1,\n  \"pictures\": 4,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 16 of 16\",\n      \"pct\": 100,\n      \"line\": \"Ready to read.\",\n      \"started_at\": \"2026-12-31 23:25:02\",\n      \"finished_at\": \"2026-12-31 23:27:09\"\n    }\n  ],\n  \"checks\": []\n}"
 }
