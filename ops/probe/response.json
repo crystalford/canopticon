@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T20:58:23Z",
-  "run_id": "53037235229",
+  "requested_at": "2026-12-31T21:09:31Z",
+  "run_id": "53038708611",
   "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=f0e8acd26691446b",
+  "path": "/v1/admin/videos/delete?id=2d95dc98f0e041fe",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"f0e8acd26691446b\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Doug Ford on home invasions.\"\n}"
 }
