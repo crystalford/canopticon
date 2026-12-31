@@ -83,7 +83,7 @@ describe("the cut", () => {
     expect(cutOn(bad, words)).toBeNull();
     // Heard well, but not the word it ends on.
     const end = placed({ loud: [[1, 7]] });
-    end.words[1] = [3.4, 3.8, 0.3];
+    end.words[1] = [3.4, 3.8, 0.9];
     end.words[2] = [3.9, 4.4, 0.02];
     expect(cutOn(end, words)).toBeNull();
   });
@@ -93,6 +93,28 @@ describe("the cut", () => {
     const got = bestCut({ at: 0, ways: [far, good], levels: heard }, [words, words]);
     expect(got?.pick).toBe(1);
     expect(bestCut({ at: 0, ways: [far, null], levels: heard }, [words, words])?.cut).toBeNull();
+  });
+  it("takes a last word that was swallowed, and stops before the next sound", () => {
+    const p = placed({
+      loud: [
+        [3, 4.5],
+        [4.7, 5.5],
+      ],
+      before: 2,
+      after: 6,
+    });
+    p.words.splice(0, 0, [2.6, 2.9, 0.95]);
+    p.words[2] = [3.4, 3.8, 0.13];
+    p.words[3] = [3.9, 4.4, 0.42];
+    const c = cutOn(p, ["worked", ...words]);
+    expect(c?.d).toBeCloseTo(4.5, 1);
+    expect(c?.z).toBeLessThan(4.72);
+  });
+  it("does not take a word stretched over what was really said", () => {
+    const p = placed({ loud: [[1, 6]] });
+    p.words[1] = [3.1, 5.4, 0.14];
+    p.words[2] = [5.5, 5.8, 0.9];
+    expect(cutOn(p, words)).toBeNull();
   });
   it("does not take a room that never goes quiet for the voice", () => {
     const c = cutOn(placed({ loud: [[1, 9]], before: 2, after: 6 }), words);
