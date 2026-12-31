@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T13:52:51Z",
-  "run_id": "52976596912",
-  "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=9ab1fd8d31544915",
+  "requested_at": "2026-12-31T13:53:21Z",
+  "run_id": "52976667579",
+  "method": "GET",
+  "path": "/v1/admin/clips/footage?source=cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80&from=1465&to=1485",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"9ab1fd8d31544915\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"source\": \"cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80\",\n  \"lines\": [\n    {\n      \"t\": 1470.7,\n      \"t_end\": 1474.4,\n      \"speaker\": \"\",\n      \"text\": \"Let's be clear, this isn't just a Toronto issue.\"\n    },\n    {\n      \"t\": 1474.7,\n      \"t_end\": 1483.1,\n      \"speaker\": \"\",\n      \"text\": \"Here in Peel region, police have reported 59 home invasions so far this year, nearly double the number recorded in 2020.\"\n    },\n    {\n      \"t\": 1483.1,\n      \"t_end\": 1493.5,\n      \"speaker\": \"\",\n      \"text\": \"York, Durham, and Holton Regions have experienced a combined 68 home invasions so far this year.\"\n    }\n  ]\n}"
 }
