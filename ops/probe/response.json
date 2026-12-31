@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T12:38:14Z",
-  "run_id": "52966018977",
-  "method": "GET",
-  "path": "/v1/admin/clips/ytstatus?ids=YBFTbR55hEs,VRxJElCil4w",
+  "requested_at": "2026-12-31T12:38:36Z",
+  "run_id": "52966061630",
+  "method": "POST",
+  "path": "/v1/admin/clips/autopilot",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"channel1\": [\n    {\n      \"id\": \"YBFTbR55hEs\",\n      \"status\": {\n        \"uploadStatus\": \"processed\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false,\n        \"selfDeclaredMadeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"PT2M56S\",\n      \"views\": \"0\"\n    },\n    {\n      \"id\": \"VRxJElCil4w\",\n      \"status\": {\n        \"uploadStatus\": \"processed\",\n        \"privacyStatus\": \"public\",\n        \"license\": \"youtube\",\n        \"embeddable\": true,\n        \"publicStatsViewable\": true,\n        \"madeForKids\": false,\n        \"selfDeclaredMadeForKids\": false\n      },\n      \"regionRestriction\": null,\n      \"contentRating\": {},\n      \"licensedContent\": false,\n      \"duration\": \"PT3M30S\",\n      \"views\": \"0\"\n    }\n  ],\n  \"channel2\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"on\": false\n}"
 }
