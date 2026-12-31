@@ -29,6 +29,13 @@ New entries go here, newest first: the date, what changed, where the code is, an
   - A line whose words are not found is timed the old way and named as not checked.
   "Hear the sound" on a video of turns makes the whole soundtrack in a minute or two,
   with the same mix as the finished film (`POST /v1/admin/videos/sound?id=`).
+  Tried on that film the same evening, which added: each way of saying a number is
+  weighed ("three fifty", "three hundred and fifty"); a swallowed last word counts
+  when the words round it are plain; a voice's tail stops at the next sound of any
+  kind; a House that never goes quiet is not taken for the voice. All fifteen lines
+  then ended on their last word, checked in the finished mix. One line said away from
+  the microphone was placed by hand. To see where a line is and how it would be cut:
+  `POST /v1/admin/clips/words?source=&from=&to=` with `{text}`.
 - **Footage can say when it is from** (2026-12-30, the author, on covering voices
   with footage: "every picture has to earn its place. Actual plants and stuff";
   `tag` on a turn and on each picture over it, `clips/montage-make.ts`,
