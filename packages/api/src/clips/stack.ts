@@ -161,6 +161,11 @@ export interface Voices {
 export type StackPart = ClipPart | YouPart | TurnPart;
 
 export interface Recording {
+  /** The line it is a take of, when each line is recorded by itself; how loud it
+   *  was from start to end (a digit each), and what was wrong with its sound. */
+  part?: string;
+  wave?: string;
+  flaw?: string;
   key: string;
   mime: string;
   seconds?: number;
@@ -193,6 +198,8 @@ export interface StackPlan {
   mt?: Voices;
   /** Read line by line into a microphone and made as one film (spoken.ts). */
   spoken?: true;
+  /** The finished video he has downloaded, so it is not offered first again. */
+  got?: true;
 }
 
 /** Where a part of his was found: which recording, and the stretch. */
@@ -234,6 +241,7 @@ export function planOf(r: Pick<CommentaryRow, "plan">): StackPlan {
     ...(p.short_of ? { short_of: p.short_of } : {}),
     ...(p.mt ? { mt: p.mt } : {}),
     ...(p.spoken ? { spoken: true as const } : {}),
+    ...(p.got ? { got: true as const } : {}),
   };
 }
 export const stackTakes = (r: Pick<CommentaryRow, "takes">): StackTake[] =>
@@ -798,20 +806,55 @@ export async function addRecordingOf(
   id: string,
   rec: Recording,
   part: string,
-): Promise<void> {
+  /** Off when an earlier take of the line stays the one in the video. */
+  use = true,
+): Promise<number> {
   const r = await stackById(env, id);
-  if (!r) return;
+  if (!r) return -1;
   const plan = planOf(r);
   plan.recs.push(rec);
+  const had = stackTakes(r);
   const takes = [
-    ...stackTakes(r).filter((t) => t.part !== part),
-    { part, rec: plan.recs.length - 1, from: 0, to: rec.seconds ?? 0, set: true },
+    ...had.filter((t) => t.part !== part || !use),
+    ...(use || !had.some((t) => t.part === part)
+      ? [{ part, rec: plan.recs.length - 1, from: 0, to: rec.seconds ?? 0, set: true }]
+      : []),
   ];
   await run(
     env.DB,
     "UPDATE clip_commentaries SET plan = ?, takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
     [JSON.stringify(plan), JSON.stringify(takes), id],
   );
+  return plan.recs.length - 1;
+}
+
+/** Another take of a line put in the video. */
+export async function pickTake(
+  env: Env,
+  id: string,
+  part: string,
+  rec: number,
+): Promise<{ ok: boolean; line: string }> {
+  const r = await stackById(env, id);
+  const plan = r ? planOf(r) : null;
+  const x = plan?.recs[rec];
+  if (!r || !x || x.part !== part) return { ok: false, line: "That take is gone." };
+  // One heard before starts and ends at its words; one not heard is heard later.
+  const words = x.heard ? await heardWords(env, id, rec) : [];
+  const [a, z] = [words[0], words[words.length - 1]];
+  const take: StackTake = {
+    part,
+    rec,
+    from: a?.start ?? 0,
+    to: z?.end ?? x.seconds ?? 0,
+    set: true,
+  };
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify([...stackTakes(r).filter((t) => t.part !== part), take]), id],
+  );
+  return { ok: true, line: "That take is in the video now." };
 }
 
 const heardKey = (id: string, n: number) => `commentary/${id}/heard-${n}.json`;
@@ -840,6 +883,8 @@ export async function findParts(
   for (const t of stackTakes(r)) if (ids.has(t.part) && (!afresh || t.set)) takes.set(t.part, t);
   let any = false;
   for (const [n, rec] of plan.recs.entries()) {
+    // A take of a line that is not the one used: nobody will hear it.
+    if (rec.part && ![...takes.values()].some((t) => t.rec === n)) continue;
     const fresh = afresh || !rec.heard;
     let words: Word[];
     if (rec.heard) {
