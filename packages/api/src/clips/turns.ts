@@ -13,6 +13,7 @@ import { keepMontage, sourcesOfClips } from "./montage";
 import {
   type Check,
   type Drawn,
+  FILM_STYLES,
   type Laid,
   MUSIC,
   type MontagePlan,
@@ -72,6 +73,7 @@ export function laidOut(plan: StackPlan): Laid {
     line: mt.line,
     music: mt.music,
     ...(mt.film ? { film: true } : {}),
+    ...(mt.style ? { style: mt.style } : {}),
     ...(mt.zero ? { zero: mt.zero } : {}),
     ...(mt.accent ? { accent: mt.accent } : {}),
     post: mt.post ?? "",
@@ -166,6 +168,8 @@ export async function setVoices(
   if (typeof o.line === "boolean") mt.line = o.line;
   mt.music = MUSIC.find((m) => m === o.music) ?? mt.music;
   if (typeof o.film === "boolean") mt.film = o.film;
+  const style = FILM_STYLES.find((x) => x === o.style);
+  if (style) mt.style = style;
   // The day it counts down to; none takes the count off.
   if (o.zero !== undefined || o.zero_day !== undefined) {
     const z = (o.zero ?? { day: o.zero_day, what: o.zero_what }) as Record<string, unknown>;

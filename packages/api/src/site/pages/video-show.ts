@@ -20,6 +20,12 @@ export function showCard(show: Show, src = ""): string {
   if (show.kind === "picture") return `<img src="${esc(src)}" alt="" loading="lazy">`;
   if (show.kind === "quote")
     return `<span class="sw sw-q"><b>${esc(show.quote)}</b>${show.who ? `<i>${esc(show.who)}</i>` : ""}</span>`;
+  if (show.kind === "said")
+    return `<span class="sw sw-q"><b>${esc(show.quote)}</b><i>${esc(show.who)}</i></span>`;
+  if (show.kind === "versus")
+    return `<span class="sw sw-q"><b>${esc(show.left.text)}</b><i>${esc(show.left.who)}</i><b>${esc(show.right.text)}</b><i>${esc(show.right.who)}</i></span>`;
+  if (show.kind === "timeline")
+    return `<span class="sw sw-q"><b>${esc(show.title)}</b>${show.items.map((i) => `<i>${esc(i.when)}: ${esc(i.text)}</i>`).join("")}</span>`;
   const most = Math.max(...show.items.map((i) => i.value), 0) || 1;
   const bars = show.items
     .map(
@@ -31,7 +37,15 @@ export function showCard(show: Show, src = ""): string {
 }
 
 export const showName = (s: Show): string =>
-  s.kind === "chart" ? "A chart" : s.kind === "quote" ? "Words" : "A picture";
+  s.kind === "chart"
+    ? "A chart"
+    : s.kind === "picture"
+      ? "A picture"
+      : s.kind === "timeline"
+        ? "Dates"
+        : s.kind === "versus"
+          ? "Two side by side"
+          : "Words";
 
 export function renderShow(a: {
   r: CommentaryRow;

@@ -17,7 +17,7 @@ import { SITE } from "./commentary";
 import { type ClipRow, clipById } from "./data";
 import { playable } from "./fed";
 import type { MontageSource } from "./montage";
-import type { ChartItem } from "./shows";
+import type { ChartItem, Moment, Side } from "./shows";
 import { SLIVER_S, mend, place } from "./turn-ends";
 import { newId, sourceName, video, whisperWords } from "./watch";
 
@@ -58,6 +58,10 @@ export interface Over {
   /** How long it was on screen before this, so its slow push carries on. */
   on?: number;
 }
+/** The looks of a film he reads, in the order they take turns (draw.py). */
+export const FILM_STYLES = ["night", "ink", "paper", "deep"] as const;
+export type FilmStyle = (typeof FILM_STYLES)[number];
+
 export interface Shot {
   id: string;
   /** Someone talking, or a date and a line over footage. */
@@ -125,7 +129,13 @@ export interface Shot {
     | { url: ""; from?: never; to?: never; up?: never; down?: never };
   holds?: boolean;
   chart?: { title: string; source: string; items: ChartItem[] };
-  quote?: { text: string; who: string };
+  quote?: { text: string; who: string; before?: string; after?: string };
+  board?:
+    | { kind: "said"; text: string; mark: string; who: string }
+    | { kind: "versus"; left: Side; right: Side }
+    | { kind: "timeline"; title: string; source: string; items: Moment[] };
+  /** Where this is in the line he is saying, and how long the line is. */
+  beat?: { at: number; of: number };
 }
 export interface PlacedAt {
   a: number;
@@ -151,6 +161,8 @@ export interface MontagePlan {
   music: Music;
   /** Made to look and move like a film (2026-12-28). */
   film?: boolean;
+  /** Which of the looks a film he reads has (LOOKS_OF). */
+  style?: FilmStyle;
   /** Counts down to this day: "10 days before the strike". */
   zero?: { day: string; what: string };
   accent?: [number, number, number];
@@ -373,11 +385,13 @@ export interface ShotRequest {
   card?: { big: string; small: string; black?: boolean };
   over?: Over[];
   count?: { text: string; new?: boolean };
-  look?: { accent?: number[]; film?: boolean };
+  look?: { accent?: number[]; film?: boolean; style?: FilmStyle };
   mine?: true;
   holds?: true;
   chart?: Shot["chart"];
   quote?: Shot["quote"];
+  board?: Shot["board"];
+  beat?: Shot["beat"];
 }
 
 /** News channels run a banner across the bottom; it is cropped off unless the
@@ -593,11 +607,14 @@ export function requestsOf(
       ...(s.holds ? { holds: true as const } : {}),
       ...(s.chart ? { chart: s.chart } : {}),
       ...(s.quote ? { quote: s.quote } : {}),
+      ...(s.board ? { board: s.board } : {}),
+      ...(s.beat ? { beat: s.beat } : {}),
       ...(plan.accent || plan.film
         ? {
             look: {
               ...(plan.accent ? { accent: plan.accent } : {}),
               ...(plan.film ? { film: true } : {}),
+              ...(plan.film && plan.style ? { style: plan.style } : {}),
             },
           }
         : {}),

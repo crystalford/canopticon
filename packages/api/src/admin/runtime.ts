@@ -3411,6 +3411,7 @@ app.post("/videos", async (c) => {
 app.post("/videos/say", async (c) => {
   const S = await import("../clips/stack.ts");
   const { SPOKEN } = await import("../clips/spoken.ts");
+  const { FILM_STYLES } = await import("../clips/montage-make.ts");
   const { enqueue } = await import("../clips/jobs.ts");
   const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const m = await S.newStack(c.env, {
@@ -3419,7 +3420,10 @@ app.post("/videos/say", async (c) => {
     parts: b.parts,
     more: {
       spoken: true,
-      mt: { ...SPOKEN },
+      mt: {
+        ...SPOKEN,
+        style: FILM_STYLES.find((x) => x === b.style) ?? "night",
+      },
       note: { point: String(b.point ?? "").slice(0, 400), needs: [], cents: 0 },
     },
   });

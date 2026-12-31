@@ -5,7 +5,8 @@
 
 import type { CommentaryRow } from "../../clips/commentary";
 import type { Job } from "../../clips/jobs";
-import { MUSIC } from "../../clips/montage-make";
+import { FILM_STYLES, type FilmStyle, MUSIC } from "../../clips/montage-make";
+import { showWords } from "../../clips/shows";
 import type { Waiting } from "../../clips/spoken";
 import { type Rest, planOf, stackTakes, youParts } from "../../clips/stack";
 import { LINE_CENTS, SAY_CENTS } from "../../clips/writer";
@@ -18,6 +19,14 @@ const MUSIC_NAMES: Record<(typeof MUSIC)[number], string> = {
   steady: "Steady pulse",
   urgent: "Fast",
   none: "None",
+};
+
+/** The looks, as he picks between them: a name, its ground, its mark, its type. */
+const STYLE_NAMES: Record<FilmStyle, [string, string]> = {
+  night: ["Night", "Colour, with red"],
+  ink: ["Ink", "Black and white, with green"],
+  paper: ["Paper", "Grey, with book type"],
+  deep: ["Deep", "Dark blue, with cyan"],
 };
 
 /** How long he takes to say it, in seconds. */
@@ -119,12 +128,7 @@ export function renderSay(a: {
       clips,
       rests: (p.rests ?? []).slice(0, 3).map(rest).join(", "),
       check: (a.checks?.get(p.id) ?? []).join(" "),
-      show:
-        show?.kind === "chart"
-          ? `Chart: ${show.title || show.items[0]?.label || ""}`
-          : show?.kind === "quote"
-            ? `On screen: “${show.quote}”`
-            : "",
+      show: show ? showWords(show) : "",
       took: t ? Math.max(1, Math.round(t.to - t.from)) : 0,
       takes: all,
     };
@@ -137,6 +141,7 @@ export function renderSay(a: {
   );
   const failed = !lines.length && plan.note?.error;
   const music = plan.mt?.music ?? "dark";
+  const style = plan.mt?.style;
   const btn = (attr: string, label: string, cls = "") =>
     `<button type="button" class="sy-b${cls}" ${attr}>${label}</button>`;
   const body = `<div class="sy" data-say-it="${esc(data)}">
@@ -162,7 +167,7 @@ export function renderSay(a: {
 <div class="sy-row"><a class="sy-b go" data-dl="tall" download>Download for TikTok</a><a class="sy-b" data-dl="wide" download>Download wide</a></div>
 <div class="sy-row sy-shape" role="group" aria-label="Which shape to watch">${btn('data-see="tall" aria-pressed="true"', "Watch tall")}${btn('data-see="wide" aria-pressed="false"', "Watch wide")}</div>
 ${plan.note?.point ? `<div class="sy-post"><p class="sy-k">Words to post with it</p><p data-post>${esc(plan.note.point)}</p>${btn("data-copy", "Copy")}</div>` : ""}
-<div class="sy-fix"><h3>Change something</h3><ol data-fix></ol><div class="sy-mus"><label for="sy-mus">Music</label><select id="sy-mus" data-music>${MUSIC.map((m) => `<option value="${m}"${m === music ? " selected" : ""}>${MUSIC_NAMES[m]}</option>`).join("")}</select></div><div class="sy-row">${btn("data-make", "Make it again")}</div></div>
+<div class="sy-fix"><h3>Change something</h3><ol data-fix></ol><fieldset class="sy-looks"><legend>Look</legend>${FILM_STYLES.map((s) => `<label class="sy-lk ${s}"><input type="radio" name="style" value="${s}" data-style${s === style ? " checked" : ""}><span aria-hidden="true"><i>Aa</i></span><b>${STYLE_NAMES[s][0]}</b><small>${STYLE_NAMES[s][1]}</small></label>`).join("")}</fieldset><div class="sy-mus"><label for="sy-mus">Music</label><select id="sy-mus" data-music>${MUSIC.map((m) => `<option value="${m}"${m === music ? " selected" : ""}>${MUSIC_NAMES[m]}</option>`).join("")}</select></div><div class="sy-row">${btn("data-make", "Make it again")}</div></div>
 <p class="sy-k">${r.out_id ? `Nothing is posted. <a href="/admin/clips/${r.out_id}">Put it on the site or share it</a>` : ""}</p></div></section>
 <noscript><p class="sy-p">Recording needs JavaScript.</p></noscript></div><script defer src="/say.js"></script>`;
   return shell({

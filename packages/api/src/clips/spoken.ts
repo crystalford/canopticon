@@ -15,6 +15,8 @@ import type { Word } from "./align";
 import type { CommentaryRow } from "./commentary";
 import { cutSpans } from "./lines";
 import {
+  FILM_STYLES,
+  type FilmStyle,
   type Frame,
   type Laid,
   NO_BANNER,
@@ -47,6 +49,10 @@ import { drawClips, laidOut, makeTurns, soundOfAll } from "./turns";
 
 type Fetch = typeof fetch;
 type Stage = (s: string, pct: number) => Promise<unknown>;
+
+/** The look after the last video's, so no two in a row are the same. Pure. */
+export const styleAfter = (last?: FilmStyle): FilmStyle =>
+  FILM_STYLES[(last ? FILM_STYLES.indexOf(last) + 1 : 0) % FILM_STYLES.length] ?? "night";
 
 /** How such a video looks and sounds until he says otherwise. */
 export const SPOKEN = { ask: "", line: false, music: "dark", film: true } as const;
@@ -191,7 +197,21 @@ export function laidSpoken(
       ...(show?.kind === "chart"
         ? { chart: { title: show.title, source: show.source ?? "", items: show.items } }
         : {}),
-      ...(show?.kind === "quote" ? { quote: { text: show.quote, who: show.who } } : {}),
+      ...(show?.kind === "quote"
+        ? {
+            quote: {
+              text: show.quote,
+              who: show.who,
+              ...(show.before ? { before: show.before } : {}),
+              ...(show.after ? { after: show.after } : {}),
+            },
+          }
+        : {}),
+      ...(show?.kind === "said"
+        ? { board: { kind: "said" as const, text: show.quote, mark: show.mark, who: show.who } }
+        : {}),
+      ...(show?.kind === "versus" ? { board: show } : {}),
+      ...(show?.kind === "timeline" ? { board: { ...show, source: show.source ?? "" } } : {}),
     };
     if (!take) {
       shots.push({
@@ -215,6 +235,9 @@ export function laidSpoken(
     ).flatMap((s) => pieces(s.from, s.to, heard));
     const all = spans.reduce((n, s) => n + s.to - s.from, 0);
     let at = before ? under.to : Math.max(0, under.from - all);
+    // Stopped on the speaker's last picture while he goes through their words.
+    const stopped = show?.kind === "said";
+    let done = 0;
     spans.forEach((s, n) => {
       const len = r3(Math.max(0.5, s.to - s.from));
       const up = caps.filter((c) => c.t < s.from + 0.02).at(-1);
@@ -236,10 +259,12 @@ export function laidSpoken(
           up: n ? 0.02 : 0.06,
           down: n < spans.length - 1 ? 0.03 : 0.12,
         },
+        ...(plan.mt?.style ? { beat: { at: r3(done), of: r3(all) } } : {}),
         ...(n ? { join: true } : {}),
         ...(n < spans.length - 1 ? { holds: true } : {}),
       });
-      at += len;
+      if (!stopped) at += len;
+      done += len;
     });
   });
   return { plan: { ...base, shots }, starts: new Set([0]), end: true };
@@ -492,11 +517,13 @@ export async function beginSpoken(
   const take = (o.take ?? "").trim().slice(0, 1200);
   const c = o.clip ? await clipById(env, o.clip) : null;
   if (!story && !take && !c) return { ok: false, line: "Pick a story, or say what it is about." };
+  const { stacks } = await import("./stack");
+  const last = (await stacks(env)).map(planOf).find((p) => p.spoken && !p.short_of)?.mt?.style;
   const { id } = await newStack(env, {
     title: story || (c ? clipHeadline(c) : take.slice(0, 80)),
     story: story || c?.story || "",
     parts: c ? [{ kind: "clip", clip: c.id }] : [],
-    more: { spoken: true, mt: { ...SPOKEN } },
+    more: { spoken: true, mt: { ...SPOKEN, style: styleAfter(last) } },
   });
   await run(env.DB, "UPDATE clip_commentaries SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [
     id,

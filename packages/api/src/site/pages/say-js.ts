@@ -133,7 +133,7 @@ const stopAll=()=>{if(rolling)stop();if(thru)thruOff();halt();stopTake();$$("[da
 /* ---- making it, and after */
 const make=async()=>{stopAll();save();msg("Finishing the upload.");await going;if(lost&&d.lines.some(l=>!l.took)){lost=0;return}
   const r=await post(base+"/make").catch(()=>({ok:false,line:"It did not start. Check your connection."}));if(!r.ok){msg(r.line);return}st={panel:"make",stage:"Starting",pct:2,film:st.film};far=3;seen=[];left=0;$("[data-eta]").textContent="";show("make");stream&&stream.getTracks().forEach(t=>t.stop());stream=null;poll()};
-$$("[data-make]").forEach(b=>{b.onclick=async()=>{const m=$("[data-music]");await post("/op/admin/videos/"+d.id+"/voices",new URLSearchParams({music:m.value})).catch(()=>0);make()}});
+$$("[data-make]").forEach(b=>{b.onclick=async()=>{const m=$("[data-music]");await post("/op/admin/videos/"+d.id+"/voices",new URLSearchParams({music:m.value,...(($("[data-style]:checked")||{}).value?{style:$("[data-style]:checked").value}:{})})).catch(()=>0);make()}});
 $("[data-back]").onclick=()=>show("read");
 const file=k=>d.title.replace(/[^\\p{L}\\p{N} ._-]/gu,"").trim().slice(0,80)+(k==="tall"?" tall":" wide")+".mp4";
 const see=k=>{$("[data-out]").src=st[k];$$("[data-see]").forEach(b=>b.setAttribute("aria-pressed",b.getAttribute("data-see")===k))};

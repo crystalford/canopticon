@@ -127,4 +127,31 @@ describe("the join", () => {
     expect(validJoin({ shots: [] })).toMatch(/1 to/);
     expect(validJoin({ shots: [{ url: "file:///etc/passwd" }] })).toMatch(/https/);
   });
+
+  it("takes what a line he reads puts on screen, and drops what it cannot draw", () => {
+    const shot = (x: object) =>
+      validShot({ url: "https://x.example/a.mp4", from: 0, to: 4, mine: true, ...x }) as Record<
+        string,
+        unknown
+      >;
+    expect(
+      shot({
+        look: { film: true, style: "ink" },
+        beat: { at: 2, of: 9 },
+        quote: { text: "for life", who: "The Code", before: "liable" },
+      }),
+    ).toMatchObject({
+      look: { film: true, style: "ink" },
+      beat: { at: 2, of: 9 },
+      quote: { before: "liable" },
+    });
+    expect(shot({ look: { film: true, style: "amber" } }).look).toEqual({ film: true });
+    expect(
+      shot({ board: { kind: "said", text: "We need it", mark: "need", who: "A" } }).board,
+    ).toEqual({ kind: "said", text: "We need it", mark: "need", who: "A" });
+    expect(
+      shot({ board: { kind: "timeline", items: [{ when: "2024", text: "one" }] } }).board,
+    ).toBeUndefined();
+    expect(shot({ board: { kind: "versus", left: { text: "a" } } }).board).toBeUndefined();
+  });
 });
