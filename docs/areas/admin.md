@@ -9,6 +9,9 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **No alarm while clipping is switched off** (2026-12-31; `site/admin-home.ts`).
+  Needs you said "No check has finished in over two hours" after clipping had been
+  switched off on the Videos page. It now asks the switch first.
 - **A link that stands on its own is a button** (2026-12-31, the author: "it's just
   a text underline link.. it makes things look incomplete. like you made a button,
   but then didnt make a button for the other"; `site/needs.ts`, `site/script.ts` the
