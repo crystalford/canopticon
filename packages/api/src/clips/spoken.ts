@@ -397,7 +397,8 @@ export async function spokenFilm(
     : made;
 }
 
-/** One line as he read it, kept. Reading it again replaces it. */
+/** One line as he read it, kept beside the takes of it there are. The newest is
+ *  the one in the video unless the page says an earlier one sounds better. */
 export async function keepLine(
   env: Env,
   id: string,
@@ -405,7 +406,8 @@ export async function keepLine(
   body: ArrayBuffer,
   mime: string,
   seconds: number,
-): Promise<{ ok: boolean; line: string }> {
+  o: { wave?: string; flaw?: string; use?: boolean } = {},
+): Promise<{ ok: boolean; line: string; rec?: number }> {
   const r = await stackById(env, id);
   const p = r ? youParts(planOf(r)).find((x) => x.id === part) : null;
   if (!r || !p) return { ok: false, line: "That line is gone. Reload the page." };
@@ -421,7 +423,7 @@ export async function keepLine(
     };
   const key = `commentary/${id}/say-${part}-${Date.now().toString(36)}`;
   await env.FILES.put(key, body, { httpMetadata: { contentType: kind } });
-  await addRecordingOf(
+  const rec = await addRecordingOf(
     env,
     id,
     {
@@ -430,10 +432,14 @@ export async function keepLine(
       seconds: Math.round(seconds * 10) / 10,
       at: new Date().toISOString(),
       watched: true,
+      part,
+      ...(/^\d{8,60}$/.test(o.wave ?? "") ? { wave: o.wave as string } : {}),
+      ...(o.flaw ? { flaw: o.flaw.slice(0, 40) } : {}),
     },
     part,
+    o.use !== false,
   );
-  return { ok: true, line: "Kept." };
+  return { ok: true, line: "Kept.", rec };
 }
 
 /** One line and the clip it answers, as a video of its own, from the same
@@ -499,10 +505,19 @@ export async function beginSpoken(
   return { ok: true, line: "Being written.", id };
 }
 
+export interface Waiting {
+  r: CommentaryRow;
+  pic: string;
+  at: "ready" | "read" | "failed" | "making" | "writing";
+  /** How far a job on it has got. */
+  pct?: number;
+}
+const FIRST: Array<Waiting["at"]> = ["ready", "read", "failed", "making", "writing"];
+
 /** The top of the Studio: videos waiting to be read, and what is in the news
  *  with clips to answer. Nothing here asks a model. */
 export async function sayToday(env: Env): Promise<{
-  waiting: Array<{ r: CommentaryRow; pic: string; writing: boolean }>;
+  waiting: Waiting[];
   stories: Array<{ story: string; clip: string; headline: string; n: number }>;
 }> {
   const { stacks } = await import("./stack");
@@ -511,20 +526,31 @@ export async function sayToday(env: Env): Promise<{
   const [rows, jobs] = await Promise.all([stacks(env), jobsNow(env).catch(() => [])]);
   const since = Date.now() - 10 * 86400_000;
   const mine = rows.filter((r) => planOf(r).spoken);
+  // Finished ones stay until he has downloaded them.
   const open = mine
     .filter(
       (r) =>
-        r.status !== "done" &&
+        !(r.status === "done" && planOf(r).got) &&
         Date.parse(`${(r.updated_at ?? r.created_at ?? "").replace(" ", "T")}Z`) > since,
     )
-    .slice(0, 4);
-  const waiting = await Promise.all(
+    .slice(0, 6);
+  const waiting: Waiting[] = await Promise.all(
     open.map(async (r) => {
       const plan = planOf(r);
       const t = plan.parts.find((p) => p.kind === "turn");
       const c = plan.parts.find((p) => p.kind === "clip");
       const has = t ? await env.FILES.head(picKey(r.id, t.id)).catch(() => null) : null;
       const j = jobFor(jobs, r.id);
+      const at: Waiting["at"] =
+        j?.kind === "script"
+          ? "writing"
+          : j && j.kind !== "ready"
+            ? "making"
+            : r.status === "failed"
+              ? "failed"
+              : r.status === "done" && r.out_id
+                ? "ready"
+                : "read";
       return {
         r,
         pic: has
@@ -532,10 +558,14 @@ export async function sayToday(env: Env): Promise<{
           : c?.kind === "clip"
             ? `/clips/${c.clip}.jpg`
             : "",
-        writing: j?.kind === "script" && (j.status === "queued" || j.status === "running"),
+        at,
+        ...(j && at !== "read" ? { pct: Math.round(j.pct ?? 0) } : {}),
       };
     }),
   );
+  // What he can do now comes first, and one begun before one that is not.
+  const begun = (w: Waiting) => (stackTakes(w.r).length ? 0 : 1);
+  waiting.sort((a, b) => FIRST.indexOf(a.at) - FIRST.indexOf(b.at) || begun(a) - begun(b));
   const clips = await all<{ id: string; story: string | null; headline: string | null }>(
     env.DB,
     `SELECT id, story, COALESCE(headline, '') AS headline FROM clip_moments

@@ -114,7 +114,7 @@ describe("reading it out, page by page", () => {
       headers: { "content-type": "audio/webm;codecs=opus", origin: "https://canopticon.com" },
       body: new Uint8Array(4000),
     });
-    expect(await sent.json()).toEqual({ ok: true, line: "Kept." });
+    expect(await sent.json()).toEqual({ ok: true, line: "Kept.", rec: 0 });
     const r = await stackById(env, id);
     expect(stackTakes(r as never)).toMatchObject([{ part, rec: 0, to: 3.2 }]);
     const short = await shortFrom(env, id, part as string);
@@ -125,6 +125,54 @@ describe("reading it out, page by page", () => {
     });
     expect(await made.json()).toEqual({ ok: true });
     expect(await (await go(`/admin/say/${id}/state`)).json()).toMatchObject({ panel: "make" });
+  });
+  it("keeps every take, and puts in the one he picks", async () => {
+    const { id } = await one();
+    const part = youParts(planOf((await stackById(env, id)) as never))[0]?.id;
+    const post = (path: string, body?: Uint8Array) =>
+      go(`/op/admin/say/${id}/${path}`, {
+        method: "POST",
+        headers: { "content-type": "audio/webm", origin: "https://canopticon.com" },
+        ...(body ? { body } : {}),
+      }).then((r) => r.json());
+    const used = async () => stackTakes((await stackById(env, id)) as never).map((t) => t.rec);
+    const sound = new Uint8Array(4000);
+    await post(`line/${part}?s=3&w=0123456789`, sound);
+    await post(`line/${part}?s=4&w=9876543210&n=too+loud&use=0`, sound);
+    expect(await used()).toEqual([0]);
+    await post(`line/${part}?s=5`, sound);
+    expect(await used()).toEqual([2]);
+    expect(await post(`take/${part}/1`)).toMatchObject({ ok: true });
+    expect(await used()).toEqual([1]);
+    expect(await post(`take/${part}/9`)).toMatchObject({ ok: false });
+    const page = await (await go(`/admin/say/${id}`)).text();
+    expect(page).toContain("9876543210");
+    expect(page).toContain("too loud");
+    // Only the take in the video is listened to when it is made.
+    const { findParts } = await import("../src/clips/stack");
+    const heard: string[] = [];
+    await findParts(
+      env,
+      (await stackById(env, id)) as never,
+      (async (u: string) => {
+        heard.push(String(u));
+        return new Response("", { status: 404 });
+      }) as never,
+    ).catch(() => null);
+    expect(new Set(heard).size).toBeLessThanOrEqual(1);
+  });
+  it("stops offering a finished one once he has downloaded it", async () => {
+    const { id } = await one();
+    db.prepare("UPDATE clip_commentaries SET status = 'done', out_id = ? WHERE id = ?").run(
+      "c".repeat(16),
+      id,
+    );
+    expect((await sayToday(env)).waiting.map((w) => w.at)).toEqual(["ready"]);
+    await go(`/op/admin/say/${id}/got`, {
+      method: "POST",
+      headers: { origin: "https://canopticon.com" },
+    });
+    expect((await sayToday(env)).waiting).toEqual([]);
   });
   it("shows a stranger nothing", async () => {
     const { id } = await one();

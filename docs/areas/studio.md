@@ -9,6 +9,21 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Reading a line, made easier** (2026-12-31, the author: "make the system
+  better and like easy to use and look great", then of the plan: "Let's just
+  build it"). On `/admin/say/<id>`: a check of his sound once a day (level, noise
+  in the room, and it plays back); every take of a line kept with its shape and
+  what was wrong with it, the newest one used unless it was too loud or too quiet
+  and an earlier one was not (`pickTake` in `clips/stack.ts`, `part`, `wave` and
+  `flaw` on a recording; a take nobody uses is never listened to when it is
+  made); his line broken where a breath goes, and a note under it when it reads
+  like something written (`clips/plain-speech.ts`, which runs on the page and
+  costs nothing); Play it through, which plays the clips and his takes in order
+  before anything is made; how far the making is, in steps, with the time left
+  measured from how fast it is going; a word from the browser when it is ready.
+  The Studio's first card is the one next thing: watch a finished one, carry on
+  reading, or pick a story. Tests: `tests/plain-speech.test.ts`,
+  `tests/read-it-out-pages.test.ts`.
 - **What the first film through Read it out showed** (2026-12-31). (1) A line he read as written now shows as written when the machine writes a number its own way ("45%" for "forty-five percent"): `plainWords` in `clips/spoken.ts`. One he said his own way still shows as heard. (2) The tall film look is darker behind the name, which a white lectern swallowed (`montage/draw.py`). (3) The page says how long making takes: about six minutes for two minutes. The signed-in pages, a line sent up, Make the video and the whole script step (picking what to check, looking it up, writing, asking for the clips) are run against a real database, with a stand-in for the model: `tests/read-it-out-pages.test.ts`, `tests/video-writer.test.ts`.
 
 - **Read it out: a story, his lines, a finished video, on one screen** (2026-12-31,

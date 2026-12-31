@@ -6,6 +6,7 @@
 import type { CommentaryRow } from "../../clips/commentary";
 import type { Job } from "../../clips/jobs";
 import { MUSIC } from "../../clips/montage-make";
+import type { Waiting } from "../../clips/spoken";
 import { type Rest, planOf, stackTakes, youParts } from "../../clips/stack";
 import { LINE_CENTS, SAY_CENTS } from "../../clips/writer";
 import { esc, shell } from "../layout";
@@ -79,7 +80,7 @@ export function renderSay(a: {
   const plan = planOf(r);
   const takes = stackTakes(r);
   const state = stateOf(a);
-  let clips: Array<{ id: string; who: string; said: string; at: string }> = [];
+  let clips: Array<{ id: string; who: string; said: string; s: number }> = [];
   const lines = plan.parts.flatMap((p) => {
     if (p.kind === "turn") {
       const who = p.shot.who[0];
@@ -87,12 +88,30 @@ export function renderSay(a: {
         id: p.shot.id,
         who: who?.name ?? "",
         said: p.shot.caps.map((c) => c.text).join(" "),
-        at: "",
+        s: Math.round((p.shot.to - p.shot.from) * 10) / 10,
       });
       return [];
     }
     if (p.kind !== "you") return [];
     const t = takes.find((x) => x.part === p.id);
+    const file = (n: number) =>
+      `/clips/rec/${r.token}/rec/${n}.${/webm/.test(plan.recs[n]?.mime ?? "") ? "webm" : "mp4"}`;
+    // Every take of it, oldest first; the one kept before takes were kept has
+    // only its place in the video.
+    const all = plan.recs.flatMap((x, n) =>
+      x.part === p.id || n === t?.rec
+        ? [
+            {
+              rec: n,
+              s: Math.max(1, Math.round(n === t?.rec ? t.to - t.from : (x.seconds ?? 1))),
+              wave: x.wave ?? "",
+              flaw: x.flaw ?? "",
+              url: file(n),
+              on: n === t?.rec,
+            },
+          ]
+        : [],
+    );
     const show = p.look === "show" ? p.show : undefined;
     const line = {
       id: p.id,
@@ -107,9 +126,7 @@ export function renderSay(a: {
             ? `On screen: “${show.quote}”`
             : "",
       took: t ? Math.max(1, Math.round(t.to - t.from)) : 0,
-      take: t
-        ? `/clips/rec/${r.token}/rec/${t.rec}.${/webm/.test(plan.recs[t.rec]?.mime ?? "") ? "webm" : "mp4"}`
-        : "",
+      takes: all,
     };
     clips = [];
     return [line];
@@ -123,7 +140,7 @@ export function renderSay(a: {
   const btn = (attr: string, label: string, cls = "") =>
     `<button type="button" class="sy-b${cls}" ${attr}>${label}</button>`;
   const body = `<div class="sy" data-say-it="${esc(data)}">
-<header class="sy-top"><a class="sy-x" href="/admin/studio" aria-label="Back to the Studio"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>${esc(plan.title)}</h1><a class="sy-e" href="/admin/videos/${r.id}">Change the script</a></header>
+<header class="sy-top"><a class="sy-x" href="/admin/studio" aria-label="Back to the Studio"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>${esc(plan.title)}</h1><button type="button" class="sy-a sy-thru" data-all hidden>Play it through</button><a class="sy-e" href="/admin/videos/${r.id}">Change the script</a></header>
 
 <section class="sy-p sy-wait" data-panel="write" hidden><div><h2 data-w-h>${failed ? "The script was not written" : "Writing your script"}</h2><p data-w-s>${failed ? esc(plan.note?.error ?? "") : "The clips are read, what they claim is looked up, then your lines are written. About three minutes, and you can leave this page."}</p>${failed ? `<form method="post" action="/op/admin/say/${r.id}/write"><button class="sy-b go" type="submit">Try again, about ${SAY_CENTS} cents</button></form>` : '<div class="sy-bar"><i data-fill></i></div><p class="sy-k" data-stage></p>'}</div></section>
 
@@ -131,13 +148,15 @@ export function renderSay(a: {
 <nav class="sy-seg" data-seg aria-label="Your lines"></nav>
 <div class="sy-two">
 <div class="sy-clip"><div class="sy-v"><video data-clip playsinline preload="auto"></video><div class="sy-nov" data-nov><p data-nov-t></p></div><button type="button" class="sy-big" data-play aria-label="Play the clip"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600L19 12z"/></svg></button></div><p class="sy-who"><b data-who></b><span data-said></span></p></div>
-<div class="sy-line"><label class="sy-k" for="sy-say" data-n></label><textarea id="sy-say" class="sy-say" data-words rows="3" spellcheck="true"></textarea><p class="sy-warn" data-check hidden></p><p class="sy-k" data-show hidden></p><p class="sy-k sy-rests" data-rests hidden></p><p class="sy-alt"><button type="button" class="sy-a" data-other>Write this line another way</button><span class="sy-k">about ${LINE_CENTS} cents</span></p></div>
+<div class="sy-line"><p class="sy-k" data-n></p><div class="sy-say sy-br" data-read></div><textarea aria-label="Your line" class="sy-say" data-words rows="3" spellcheck="true" hidden></textarea><p class="sy-note" data-plain hidden></p><p class="sy-warn" data-check hidden></p><p class="sy-k" data-show hidden></p><p class="sy-k sy-rests" data-rests hidden></p><p class="sy-alt"><button type="button" class="sy-a" data-edit>Change the words</button><button type="button" class="sy-a" data-other>Write this line another way</button><span class="sy-k">about ${LINE_CENTS} cents</span></p></div>
 </div>
-<div class="sy-ctl"><p class="sy-msg" data-msg role="status"></p><div class="sy-keys">${btn("data-hear hidden", "Listen")}<button type="button" class="sy-rec" data-rec><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="sy-ring" cx="44" cy="44" r="40"/><circle class="sy-lvl" cx="44" cy="44" r="40" data-lvl/></svg><i></i><span class="vh" data-rec-t>Record</span></button>${btn("data-next hidden", "Next", " go")}</div><p class="sy-k sy-rl" data-rl>Record</p><p class="sy-k sy-kbd">Space records and stops. Enter goes on. P plays the clip. The arrows move between lines.</p></div>
-<div class="sy-mic"><label class="vh" for="sy-mic">Microphone</label><select id="sy-mic" data-mic hidden></select></div>
+<div class="sy-ctl"><div class="sy-takes" data-takes role="group" aria-label="Your takes of this line" hidden></div><p class="sy-msg" data-msg role="status"></p><div class="sy-keys">${btn("data-hear hidden", "Listen")}<button type="button" class="sy-rec" data-rec><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="sy-ring" cx="44" cy="44" r="40"/><circle class="sy-lvl" cx="44" cy="44" r="40" data-lvl/></svg><i></i><span class="vh" data-rec-t>Record</span></button>${btn("data-next hidden", "Next", " go")}</div><p class="sy-k sy-rl" data-rl>Record</p><p class="sy-k sy-kbd"><kbd>Space</kbd> record and stop <kbd>Enter</kbd> next <kbd>P</kbd> play the clip <kbd>L</kbd> listen <kbd>E</kbd> change the words <kbd>←</kbd><kbd>→</kbd> move between lines</p></div>
+<div class="sy-mic"><label class="vh" for="sy-mic">Microphone</label><select id="sy-mic" data-mic hidden></select><button type="button" class="sy-a" data-try-open>Check your sound</button></div>
 </section>
 
-<section class="sy-p sy-make" data-panel="make" hidden><div><h2 data-m-h>Making your video</h2><p data-m-s>The sound is ready first, so you can listen while the pictures are drawn. A two-minute video takes about six minutes, and you can leave this page.</p><div class="sy-bar" data-m-bar><i data-fill></i></div><p class="sy-k" data-stage></p><div class="sy-snd" data-snd hidden><p>Your sound is ready.</p><audio controls preload="metadata" data-audio></audio></div><div class="sy-row" data-m-again hidden>${btn("data-make", "Make it again", " go")}${btn("data-back", "Back to your lines")}</div></div></section>
+<div class="sy-try" data-try hidden role="dialog" aria-modal="true" aria-labelledby="sy-try-h"><div><h2 id="sy-try-h">Check your sound</h2><p data-try-s>Press start, wait a second, then read this the way you mean to talk:</p><p class="sy-say">I looked at the numbers, and they don’t say what he says they say.</p><div class="sy-vu" aria-hidden="true"><i data-vu></i></div><ul class="sy-find" data-try-f hidden></ul><audio controls data-try-a hidden></audio><div class="sy-row">${btn("data-try-go", "Start", " go")}${btn("data-try-ok", "Skip")}</div></div></div>
+
+<section class="sy-p sy-make" data-panel="make" hidden><div><h2 data-m-h>Making your video</h2><p data-m-s>The sound is ready first, so you can listen while the pictures are drawn. A two-minute video takes about six minutes, and you can leave this page.</p><ol class="sy-steps" data-steps><li data-step="sound">The sound</li><li data-step="pictures">The pictures</li><li data-step="join">Put together</li></ol><div class="sy-bar" data-m-bar><i data-fill></i></div><p class="sy-k sy-eta"><span data-stage></span><span data-eta></span></p><div data-tell-w hidden>${btn("data-tell", "Tell me when it’s ready")}</div><div class="sy-snd" data-snd hidden><p>Your sound is ready.</p><audio controls preload="metadata" data-audio></audio></div><div class="sy-row" data-m-again hidden>${btn("data-make", "Make it again", " go")}${btn("data-back", "Back to your lines")}</div></div></section>
 
 <section class="sy-p sy-done" data-panel="done" hidden><div class="sy-out"><video controls playsinline preload="metadata" data-out></video></div><div class="sy-act"><h2>Your video is ready</h2>
 <div class="sy-row"><a class="sy-b go" data-dl="tall" download>Download for TikTok</a><a class="sy-b" data-dl="wide" download>Download wide</a></div>
@@ -161,11 +180,11 @@ ${plan.note?.point ? `<div class="sy-post"><p class="sy-k">Words to post with it
 /** The top of the Studio: what is written and waiting to be read, or a story to
  *  have written. */
 export function todayCard(a: {
-  waiting: Array<{ r: CommentaryRow; pic: string; writing: boolean }>;
+  waiting: Waiting[];
   stories: Array<{ story: string; clip: string; headline: string; n: number }>;
 }): string {
   const w = a.waiting
-    .map(({ r, pic, writing }, i) => {
+    .map(({ r, pic, at, pct }, i) => {
       const plan = planOf(r);
       const mine = youParts(plan);
       const got = new Set(stackTakes(r).map((t) => t.part));
@@ -180,14 +199,27 @@ export function todayCard(a: {
               : speaking(p.say)),
         0,
       );
-      const where = writing
-        ? "Being written now"
-        : !mine.length
-          ? "Not written yet"
-          : left
-            ? `${left === mine.length ? `${mine.length} ${mine.length === 1 ? "line" : "lines"} to read` : `${left} of ${mine.length} lines left to read`}, about ${mmss(s)}`
-            : "Every line read";
-      return `<article class="td${i ? " small" : ""}">${pic ? `<img src="${pic}" alt="">` : ""}<div><h3>${esc(plan.title)}</h3>${plan.note?.point ? `<p>${esc(plan.note.point)}</p>` : ""}<p class="adm-k">${where}</p><a class="btn${i ? "" : " primary big"}" href="/admin/say/${r.id}">${writing ? "See how far it is" : left === mine.length ? "Start reading" : left ? "Carry on" : "Open it"}</a></div></article>`;
+      const far = pct ? `, ${pct}%` : "";
+      const [where, go] =
+        at === "ready"
+          ? ["Finished. Watch it and download it", "Watch it"]
+          : at === "making"
+            ? [`Being made${far}`, "See how far it is"]
+            : at === "writing"
+              ? [`Being written${far}`, "See how far it is"]
+              : at === "failed"
+                ? ["It was not made", "See what happened"]
+                : !mine.length
+                  ? ["Not written yet", "Open it"]
+                  : left === mine.length
+                    ? [
+                        `${mine.length} ${left === 1 ? "line" : "lines"} to read, about ${mmss(s)}`,
+                        "Start reading",
+                      ]
+                    : left
+                      ? [`${left} of ${mine.length} lines left to read`, "Carry on reading"]
+                      : ["Every line read", "Make the video"];
+      return `<article class="td${i ? " small" : ""}">${pic ? `<img src="${pic}" alt="">` : ""}<div><h3>${esc(plan.title)}</h3>${plan.note?.point ? `<p>${esc(plan.note.point)}</p>` : ""}<p class="adm-k">${where}</p><a class="btn${i ? "" : " primary big"}" href="/admin/say/${r.id}">${go}</a></div></article>`;
     })
     .join("");
   const pick = a.stories
@@ -209,5 +241,5 @@ export function todayCard(a: {
     .join(
       "",
     )}</fieldset><button type="submit" class="btn${w ? "" : " primary big"}">Write my script</button></div><p class="adm-k">About three minutes and ${SAY_CENTS} cents of your Claude credit. What they claim is looked up first.</p></form>`;
-  return `<section class="td-w">${w}${w ? `<details class="td-more"><summary>Write another one</summary>${form}</details>` : `<h2 class="sec-h">Today's video</h2><p class="td-in">Pick a story. You get the clips and your lines, and you read them into your microphone.</p>${form}`}</section>`;
+  return `<section class="td-w">${w}${w ? `<details class="td-more"${a.waiting.some((x) => x.at === "read") ? "" : " open"}><summary>Write another one</summary>${form}</details>` : `<h2 class="sec-h">Today's video</h2><p class="td-in">Pick a story. You get the clips and your lines, and you read them into your microphone.</p>${form}`}</section>`;
 }

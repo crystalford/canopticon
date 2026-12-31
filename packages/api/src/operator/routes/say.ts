@@ -1,7 +1,7 @@
 // Read it out (clips/spoken.ts, site/pages/say.ts).
 
 import { beginSpoken, keepLine, shortFrom } from "../../clips/spoken";
-import { planOf, stackById, stackTakes } from "../../clips/stack";
+import { pickTake, planOf, stackById, stackTakes, writePlan } from "../../clips/stack";
 import { makeVideo } from "../../clips/turns";
 import { queueWrite } from "../../clips/writer";
 import { operatorApp } from "./app";
@@ -40,14 +40,32 @@ app.post("/admin/say/:id{[a-f0-9]{16}}/line/:part{[a-z0-9]{4,16}}", async (c) =>
     await c.req.arrayBuffer(),
     c.req.header("content-type") ?? "",
     Number(c.req.query("s")),
+    {
+      wave: c.req.query("w") ?? "",
+      flaw: c.req.query("n") ?? "",
+      use: c.req.query("use") !== "0",
+    },
   );
   return c.json(r);
+});
+
+app.post("/admin/say/:id{[a-f0-9]{16}}/take/:part{[a-z0-9]{4,16}}/:rec{[0-9]{1,3}}", async (c) =>
+  c.json(await pickTake(c.env, c.req.param("id"), c.req.param("part"), Number(c.req.param("rec")))),
+);
+
+// He has downloaded it, so the Studio stops offering it first.
+app.post("/admin/say/:id{[a-f0-9]{16}}/got", async (c) => {
+  const r = await stackById(c.env, c.req.param("id"));
+  if (r?.out_id && !planOf(r).got) await writePlan(c.env, r.id, { ...planOf(r), got: true });
+  return c.json({ ok: true });
 });
 
 app.post("/admin/say/:id{[a-f0-9]{16}}/make", async (c) => {
   const r = await stackById(c.env, c.req.param("id"));
   if (!r || !planOf(r).parts.length) return c.json({ ok: false, line: "That video is gone." });
   if (!stackTakes(r).length) return c.json({ ok: false, line: "Read a line first." });
+  const { got: _g, ...plan } = planOf(r);
+  if (_g) await writePlan(c.env, r.id, plan);
   await makeVideo(c.env, r.id);
   return c.json({ ok: true });
 });
