@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T23:29:44Z",
-  "run_id": "53055614454",
-  "method": "POST",
-  "path": "/v1/admin/videos/make?id=745706ebbc454bbb",
+  "requested_at": "2026-12-31T23:30:16Z",
+  "run_id": "53055677381",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=745706ebbc454bbb",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"rendering\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"s4f8c02da\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      10.1,\n      23.45,\n      true\n    ],\n    [\n      \"fbe7b109\",\n      \"you\",\n      \"pause\"\n    ],\n    [\n      \"sf7a92aa0\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      87.95,\n      99.42,\n      true\n    ],\n    [\n      \"441ce8eb\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sc022a2e4\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      242.27,\n      252.98,\n      true\n    ],\n    [\n      \"82974436\",\n      \"you\",\n      \"pause\"\n    ],\n    [\n      \"s8d9837ca\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      252.98,\n      257.56,\n      true\n    ],\n    [\n      \"f9b8164e\",\n      \"you\",\n      \"pause\"\n    ]\n  ],\n  \"recs\": [\n    [\n      \"audio/webm\",\n      1.9,\n      false\n    ],\n    [\n      \"audio/webm\",\n      5.7,\n      false\n    ],\n    [\n      \"audio/webm\",\n      3.7,\n      false\n    ],\n    [\n      \"audio/webm\",\n      7.2,\n      false\n    ]\n  ],\n  \"takes\": [\n    {\n      \"part\": \"fbe7b109\",\n      \"rec\": 0,\n      \"from\": 0,\n      \"to\": 1.9,\n      \"set\": true\n    },\n    {\n      \"part\": \"441ce8eb\",\n      \"rec\": 1,\n      \"from\": 0,\n      \"to\": 5.7,\n      \"set\": true\n    },\n    {\n      \"part\": \"82974436\",\n      \"rec\": 2,\n      \"from\": 0,\n      \"to\": 3.7,\n      \"set\": true\n    },\n    {\n      \"part\": \"f9b8164e\",\n      \"rec\": 3,\n      \"from\": 0,\n      \"to\": 7.2,\n      \"set\": true\n    }\n  ]\n}"
 }
