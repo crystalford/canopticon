@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T22:34:40Z",
-  "run_id": "53049256628",
-  "method": "GET",
-  "path": "/v1/admin/clips/one?id=4bb6ac4d97894f60",
-  "status": 404,
-  "body": "{\n  \"error\": {\n    \"code\": \"not_found\",\n    \"message\": \"Not found\",\n    \"trace_id\": \"f75e3009-77a4-4e7c-a5de-fdf3b49a0472\"\n  }\n}"
+  "requested_at": "2026-12-31T22:35:19Z",
+  "run_id": "53049350892",
+  "method": "POST",
+  "path": "/v1/admin/videos/say",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"id\": \"7ba574e5fb6e4887\",\n  \"wrong\": []\n}"
 }
