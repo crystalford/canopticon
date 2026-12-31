@@ -115,6 +115,8 @@ export interface YouPart {
   say: string;
   /** The line as it was written for him, kept when he changes it (talk.ts). */
   wrote?: string;
+  /** The best comment somebody could leave under it, and whether it wins. */
+  back?: { say: string; beaten?: true };
   look: Look;
   /** The footage under his voice, if chosen: a clip and where in it. */
   shots?: Array<{ clip: string; at: number }>;
@@ -498,6 +500,7 @@ export async function saveStack(
           ...why,
           ...(before.rests ? { rests: before.rests } : {}),
           ...(before.wrote ? { wrote: before.wrote } : {}),
+          ...(before.back ? { back: before.back } : {}),
           ...(!p.show && before.show ? { show: before.show } : {}),
           ...(before.last ? { last: true } : {}),
           ...mark,

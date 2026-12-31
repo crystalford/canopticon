@@ -126,6 +126,8 @@ export function renderSay(a: {
       id: p.id,
       say: p.say,
       clips,
+      back: p.back?.say ?? "",
+      beaten: !!p.back?.beaten,
       rests: (p.rests ?? []).slice(0, 3).map(rest).join(", "),
       check: (a.checks?.get(p.id) ?? []).join(" "),
       show: show ? showWords(show) : "",
@@ -153,7 +155,7 @@ export function renderSay(a: {
 <nav class="sy-seg" data-seg aria-label="Your lines"></nav>
 <div class="sy-two">
 <div class="sy-clip"><div class="sy-v"><video data-clip playsinline preload="auto"></video><div class="sy-nov" data-nov><p data-nov-t></p></div><button type="button" class="sy-big" data-play aria-label="Play the clip"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600L19 12z"/></svg></button></div><p class="sy-who"><b data-who></b><span data-said></span></p></div>
-<div class="sy-line"><p class="sy-k" data-n></p><div class="sy-say sy-br" data-read></div><textarea aria-label="Your line" class="sy-say" data-words rows="3" spellcheck="true" hidden></textarea><p class="sy-note" data-plain hidden></p><p class="sy-warn" data-check hidden></p><p class="sy-k" data-show hidden></p><p class="sy-k sy-rests" data-rests hidden></p><p class="sy-alt"><button type="button" class="sy-a" data-edit>Change the words</button><button type="button" class="sy-a" data-other>Write this line another way</button><span class="sy-k">about ${LINE_CENTS} cents</span></p></div>
+<div class="sy-line"><p class="sy-k" data-n></p><div class="sy-say sy-br" data-read></div><textarea aria-label="Your line" class="sy-say" data-words rows="3" spellcheck="true" hidden></textarea><p class="sy-note" data-plain hidden></p><p class="sy-warn" data-check hidden></p><p class="sy-k sy-back" data-back-w hidden></p><p class="sy-k" data-show hidden></p><p class="sy-k sy-rests" data-rests hidden></p><p class="sy-alt"><button type="button" class="sy-a" data-edit>Change the words</button><button type="button" class="sy-a" data-other>Write this line another way</button><span class="sy-k">about ${LINE_CENTS} cents</span></p></div>
 </div>
 <div class="sy-ctl"><div class="sy-takes" data-takes role="group" aria-label="Your takes of this line" hidden></div><p class="sy-msg" data-msg role="status"></p><div class="sy-keys">${btn("data-hear hidden", "Listen")}<button type="button" class="sy-rec" data-rec><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="sy-ring" cx="44" cy="44" r="40"/><circle class="sy-lvl" cx="44" cy="44" r="40" data-lvl/></svg><i></i><span class="vh" data-rec-t>Record</span></button>${btn("data-next hidden", "Next", " go")}</div><p class="sy-k sy-rl" data-rl>Record</p><p class="sy-k sy-kbd"><kbd>Space</kbd> record and stop <kbd>Enter</kbd> next <kbd>P</kbd> play the clip <kbd>L</kbd> listen <kbd>E</kbd> change the words <kbd>←</kbd><kbd>→</kbd> move between lines</p></div>
 <div class="sy-mic"><label class="vh" for="sy-mic">Microphone</label><select id="sy-mic" data-mic hidden></select><button type="button" class="sy-a" data-try-open>Check your sound</button></div>
@@ -242,6 +244,15 @@ export function todayCard(a: {
     .map(
       ([v, l]) =>
         `<label class="vn-o"><input type="radio" name="minutes" value="${v}"${v === 2 ? " checked" : ""}><span>${l}</span></label>`,
+    )
+    .join("")}</fieldset><fieldset class="td-l"><legend class="vh">How it sounds</legend>${[
+    ["straight", "Straight"],
+    ["edge", "Sharp"],
+    ["roast", "Make fun of it"],
+  ]
+    .map(
+      ([v, l]) =>
+        `<label class="vn-o"><input type="radio" name="tone" value="${v}"${v === "edge" ? " checked" : ""}><span>${l}</span></label>`,
     )
     .join(
       "",

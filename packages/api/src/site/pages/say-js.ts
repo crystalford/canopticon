@@ -61,7 +61,7 @@ const use=(l,t)=>{if(t.on)return;l.takes.forEach(x=>{x.on=x===t});l.took=t.s;chi
 const where=()=>{const l=d.lines[i];return "Line "+(i+1)+" of "+d.lines.length+(l.took?", recorded, "+mmss(l.took):"")+". The video is about "+mmss(long())+"."};
 const put=(sel,t,html)=>{const x=$(sel);x.hidden=!t;if(html)x.innerHTML=t;else x.textContent=t};
 const line=()=>{const l=d.lines[i];$("[data-n]").textContent=where();words.value=l.say;words.hidden=true;reading.hidden=false;$("[data-edit]").textContent="Change the words";lay();chips();
-  put("[data-check]",l.check?l.check+" Check it before you say it.":"");put("[data-show]",l.show);put("[data-rests]",l.rests?"From "+l.rests:"",true);
+  put("[data-check]",l.check?l.check+" Check it before you say it.":"");put("[data-back-w]",l.back?(l.beaten?"This one is weak. Someone will say: ":"Someone will say: ")+"\u201c"+l.back+"\u201d":"");$("[data-back-w]").classList.toggle("sy-warn",!!l.beaten);put("[data-show]",l.show);put("[data-rests]",l.rests?"From "+l.rests:"",true);
   const c=l.clips[l.clips.length-1];$("[data-who]").textContent=c?c.who:"";$("[data-said]").textContent=l.clips.map(x=>x.said).join(" ");
   film();marks();keys();msg("")};
 const go=n=>{if(rolling||n<0||n>=d.lines.length)return;save();stopAll();i=n;line();root.scrollTop=0};

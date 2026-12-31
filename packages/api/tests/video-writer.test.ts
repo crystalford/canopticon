@@ -288,6 +288,8 @@ describe("writing a video", () => {
           {
             line: 1,
             heard: "something went up",
+            comment: "It still went up.",
+            beaten: true,
             clear: false,
             say: "Attacks went from 40 a year to 44 a year, so they did go up, but only by a few.",
           },
@@ -319,6 +321,7 @@ describe("writing a video", () => {
     expect(c.asked[2]).not.toContain("stat.example");
     const p = await plan(id);
     expect((p.parts[1] as YouPart).say).toContain("so they did go up");
+    expect((p.parts[1] as YouPart).back).toEqual({ say: "It still went up.", beaten: true });
     // What he changes before he reads it goes to the writer the next time.
     const { hisChanges } = await import("../src/clips/talk");
     expect(await hisChanges(env)).toBe("");
