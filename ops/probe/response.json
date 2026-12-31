@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T23:34:12Z",
-  "run_id": "53056136371",
+  "requested_at": "2026-12-31T23:34:31Z",
+  "run_id": "53056171126",
   "method": "POST",
-  "path": "/v1/admin/videos/say",
+  "path": "/v1/admin/videos/delete?id=745706ebbc454bbb",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"e30ec65576464b25\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted TEST.\"\n}"
 }
