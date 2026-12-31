@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T14:03:26Z",
-  "run_id": "52978100007",
-  "method": "POST",
-  "path": "/v1/admin/clips/autopilot",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"on\": false\n}"
+  "requested_at": "2026-12-31T14:16:00Z",
+  "run_id": "52979956231",
+  "method": "GET",
+  "path": "/v1/admin/clips/youtube/plan",
+  "status": 500,
+  "body": "{\n  \"error\": {\n    \"code\": \"internal_error\",\n    \"message\": \"Internal server error\",\n    \"trace_id\": \"33c90386-343d-47a9-85e1-72d5a8cf46d4\"\n  }\n}"
 }
