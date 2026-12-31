@@ -7,6 +7,7 @@ Every place the clipper reads: ParlVU, the Senate, the Fed, the UN, CPAC, the Yo
 
 ## Log
 
+- **A long recording is heard over more than one check** (2026-12-30): with clipping back on, Ford's news conference stayed unread because a check that runs out of time lost everything it had transcribed and started again. `transcribeWhole` (`clips/watch.ts`) now keeps each 170 s part in R2 (`heard-parts/`), and the next check goes on from there. `tests/heard-kept.test.ts`.
 - **Footage where nobody talks is kept** (2026-12-30; `keepTranscribed` in
   `clips/watch.ts`, `tests/asked-while-paused.test.ts`). A video asked for by its
   link with nothing said in it, such as a factory's own reel, was set aside as "too
