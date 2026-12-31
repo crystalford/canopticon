@@ -64,6 +64,34 @@ export const isSpoken = (p: StackPlan): boolean =>
   p.parts.every((x) => x.kind !== "clip") &&
   p.recs.every((x) => /^audio\//.test(x.mime));
 
+const ONES =
+  "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
+    " ",
+  );
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+/** The words of a line with its numbers in figures, for telling whether two are
+ *  the same: a machine writes "45%" where he was given "forty-five percent".
+ *  Pure. */
+export function plainWords(s: string): string[] {
+  const w = toks(
+    s
+      .replace(/%/g, " percent ")
+      .replace(/(\d),(?=\d{3})/g, "$1")
+      .replace(/-/g, " "),
+  );
+  const out: string[] = [];
+  for (let i = 0; i < w.length; i++) {
+    const x = w[i] as string;
+    const t = TENS.indexOf(x);
+    const o = ONES.indexOf(w[i + 1] ?? "");
+    if (t >= 0 && o > 0 && o < 10) {
+      out.push(String((t + 2) * 10 + o));
+      i++;
+    } else out.push(t >= 0 ? String((t + 2) * 10) : ONES.includes(x) ? String(ONES.indexOf(x)) : x);
+  }
+  return out;
+}
+
 /** His words on the screen: as written where he read them near enough word for
  *  word, so a name is spelled right, else as they were heard. Times are the
  *  recording's own. Pure. */
@@ -75,7 +103,7 @@ export function wordsShown(
   const first = words[0];
   if (!first) return [];
   const heard = words.map((w) => w.word.trim()).join(" ");
-  const [want, got] = [toks(say), toks(heard)];
+  const [want, got] = [plainWords(say), plainWords(heard)];
   const had = new Map<string, number>();
   for (const w of got) had.set(w, (had.get(w) ?? 0) + 1);
   let same = 0;
@@ -86,8 +114,8 @@ export function wordsShown(
   }
   const read =
     want.length > 0 &&
-    same >= want.length * 0.82 &&
-    Math.abs(got.length - want.length) <= Math.max(2, want.length * 0.15);
+    same >= want.length * 0.76 &&
+    Math.abs(got.length - want.length) <= Math.max(2, want.length * 0.2);
   const text = read ? say : heard;
   const t = timed(text, words, 0, 0, phrases(text, max));
   if (!t) return [{ t: first.start, text: phrases(heard, max).join(" ") }];

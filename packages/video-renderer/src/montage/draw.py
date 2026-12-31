@@ -136,6 +136,9 @@ _v = 1 - 0.30 * np.clip(
 _r = np.arange(PH)
 if TALL:
     _v = _v * np.minimum(1, np.minimum(_r, PH - 1 - _r) / 46)[:, None]
+    # Behind the name, which a white lectern would swallow.
+    if FILM:
+        _v = _v * (1 - 0.62 * np.clip((_r - 0.76 * PH) / (0.12 * PH), 0, 1))[:, None]
 elif FILM:
     _v = _v * (1 - 0.55 * np.clip((_r - 0.62 * PH) / (0.34 * PH), 0, 1))[:, None]
 else:

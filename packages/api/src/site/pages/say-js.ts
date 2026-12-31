@@ -12,7 +12,7 @@ const msg=t=>{$("[data-msg]").textContent=t||""};
 /* ---- which part of the screen is up */
 const show=p=>{if(panel!==p){stopAll();panel=p}$$("[data-panel]").forEach(x=>{x.hidden=x.getAttribute("data-panel")!==p});if(p==="read")line();if(p==="done")done();if(p==="make")making()};
 const bar=()=>{$$("[data-fill]").forEach(x=>{x.style.width=Math.max(3,st.pct||0)+"%"});$$("[data-stage]").forEach(x=>{x.textContent=st.stage||""})};
-const making=()=>{bar();const bad=!!st.error&&!st.stage;$("[data-m-h]").textContent=bad?"It was not made":"Making your video";$("[data-m-s]").textContent=bad?st.error:"The sound is ready first, so you can listen while the pictures are drawn. You can leave this page.";$("[data-m-bar]").hidden=bad;$("[data-m-again]").hidden=!bad;
+const making=()=>{bar();const bad=!!st.error&&!st.stage;$("[data-m-h]").textContent=bad?"It was not made":"Making your video";$("[data-m-s]").textContent=bad?st.error:"The sound is ready first, so you can listen while the pictures are drawn. A two-minute video takes about six minutes, and you can leave this page.";$("[data-m-bar]").hidden=bad;$("[data-m-again]").hidden=!bad;
   const a=$("[data-audio]");$("[data-snd]").hidden=!st.sound;if(st.sound&&a.getAttribute("src")!==st.sound)a.src=st.sound};
 const poll=async()=>{clearTimeout(timer);const s=await fetch("/admin/say/"+d.id+"/state",json).then(r=>r.ok?r.json():null).catch(()=>null);
   if(s){const was=st;st=s;if(panel==="write"&&s.panel!=="write"){location.reload();return}

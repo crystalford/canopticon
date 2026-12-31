@@ -137,7 +137,7 @@ export function renderSay(a: {
 <div class="sy-mic"><label class="vh" for="sy-mic">Microphone</label><select id="sy-mic" data-mic hidden></select></div>
 </section>
 
-<section class="sy-p sy-make" data-panel="make" hidden><div><h2 data-m-h>Making your video</h2><p data-m-s>The sound is ready first, so you can listen while the pictures are drawn. You can leave this page.</p><div class="sy-bar" data-m-bar><i data-fill></i></div><p class="sy-k" data-stage></p><div class="sy-snd" data-snd hidden><p>Your sound is ready.</p><audio controls preload="metadata" data-audio></audio></div><div class="sy-row" data-m-again hidden>${btn("data-make", "Make it again", " go")}${btn("data-back", "Back to your lines")}</div></div></section>
+<section class="sy-p sy-make" data-panel="make" hidden><div><h2 data-m-h>Making your video</h2><p data-m-s>The sound is ready first, so you can listen while the pictures are drawn. A two-minute video takes about six minutes, and you can leave this page.</p><div class="sy-bar" data-m-bar><i data-fill></i></div><p class="sy-k" data-stage></p><div class="sy-snd" data-snd hidden><p>Your sound is ready.</p><audio controls preload="metadata" data-audio></audio></div><div class="sy-row" data-m-again hidden>${btn("data-make", "Make it again", " go")}${btn("data-back", "Back to your lines")}</div></div></section>
 
 <section class="sy-p sy-done" data-panel="done" hidden><div class="sy-out"><video controls playsinline preload="metadata" data-out></video></div><div class="sy-act"><h2>Your video is ready</h2>
 <div class="sy-row"><a class="sy-b go" data-dl="tall" download>Download for TikTok</a><a class="sy-b" data-dl="wide" download>Download wide</a></div>
@@ -185,7 +185,7 @@ export function todayCard(a: {
         : !mine.length
           ? "Not written yet"
           : left
-            ? `${left === mine.length ? `${mine.length} lines to read` : `${left} of ${mine.length} lines left to read`}, about ${mmss(s)}`
+            ? `${left === mine.length ? `${mine.length} ${mine.length === 1 ? "line" : "lines"} to read` : `${left} of ${mine.length} lines left to read`}, about ${mmss(s)}`
             : "Every line read";
       return `<article class="td${i ? " small" : ""}">${pic ? `<img src="${pic}" alt="">` : ""}<div><h3>${esc(plan.title)}</h3>${plan.note?.point ? `<p>${esc(plan.note.point)}</p>` : ""}<p class="adm-k">${where}</p><a class="btn${i ? "" : " primary big"}" href="/admin/say/${r.id}">${writing ? "See how far it is" : left === mine.length ? "Start reading" : left ? "Carry on" : "Open it"}</a></div></article>`;
     })

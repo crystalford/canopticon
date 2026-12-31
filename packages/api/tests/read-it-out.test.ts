@@ -101,6 +101,18 @@ describe("a video read into a microphone", () => {
         .join(" "),
     ).toContain("not buy that");
   });
+  it("does not put a misheard number on the screen when he read the line", () => {
+    const say =
+      "Toronto is up forty-five percent from last year, and still under the 149 it had in 2024.";
+    const got = words(
+      "Toronto is up 45% from last year, and still under the 140 night had in 2024.",
+    );
+    expect(
+      wordsShown(say, got, 72)
+        .map((c) => c.text)
+        .join(" "),
+    ).toBe(say);
+  });
   it("is made the other way when a cut clip or a camera is in it", () => {
     expect(isSpoken(plan)).toBe(true);
     expect(isSpoken({ ...plan, recs: [{ key: "k", mime: "video/mp4", at: "" }] })).toBe(false);
