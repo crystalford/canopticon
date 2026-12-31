@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T22:51:18Z",
-  "run_id": "53051216145",
+  "requested_at": "2026-12-31T22:51:57Z",
+  "run_id": "53051250265",
   "method": "POST",
-  "path": "/v1/admin/videos/say",
+  "path": "/v1/admin/videos/delete?id=7ba574e5fb6e4887",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"8b5efd0c08354a5f\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Carney says he was a few months late. It was a year and a half..\"\n}"
 }
