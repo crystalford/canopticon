@@ -301,7 +301,8 @@ def render(k, src):
     if card and card.get("black"):
         pic = np.zeros_like(pic)
     if MINE:
-        pic = held_back(pic, 1 if shot.get("join") else ease(k / 14))
+        # From the first frame it is plainly not the speaker talking any more.
+        pic = held_back(pic, 1 if shot.get("join") else ease((k + (5 if STYLE else 0)) / 14))
     if k < 2 and not FILM and not shot.get("join") and not shot.get("first"):
         g = 0.45 if k == 0 else 0.2
         pic = cv2.addWeighted(pic, 1 - g, np.full_like(pic, 235 if k == 0 else 150), g, 0)
@@ -526,7 +527,21 @@ def words_of(s, on):
 
 
 def flow(ws, face, face_on, size, width):
-    """Words in lines, each with its place: (word, marked, x, line)."""
+    """Words in lines, each with its place, in the narrowest lines that keep the
+    same number of them, so the last one is not a word on its own."""
+    got = set_out(ws, face, face_on, size, width)
+    lo, hi = width * 0.5, width
+    while got[1] > 1 and hi - lo > 6:
+        mid = (lo + hi) / 2
+        if set_out(ws, face, face_on, size, mid)[1] > got[1]:
+            lo = mid
+        else:
+            hi = mid
+    return set_out(ws, face, face_on, size, hi) if got[1] > 1 else got
+
+
+def set_out(ws, face, face_on, size, width):
+    """(word, marked, x, line) for each."""
     out, x, n = [], 0.0, 0
     gap = _measure.textlength(" ", font=font(face, size))
     for w, on in ws:
@@ -743,14 +758,14 @@ def film_words(fr, t, k):
         yy = PY + PH - 112
         if who:
             rows = [(who["name"], BOLD, 42, 60, yy, "l", 940, WHITE), (who.get("role") or "", MED, 31, 60, yy + 52, "l", 960, SOFT)]
-            put(fr, text(rows), ease((t - who["t"]) * F / 8))
+            put(fr, text(rows), 1 if MINE and STYLE else ease((t - who["t"]) * F / 8))
         if credit:
             put(fr, text([(credit, MED, 26, W - 60, PY + 22, "r", 600, SOFT)]), 0.8)
     else:
         yy = H - BAR + 30
         if who:
             rows = [(who["name"], BOLD, 36, 70, yy, "l", 1100, WHITE), (who.get("role") or "", MED, 27, 70, yy + 44, "l", 1200, GREY)]
-            put(fr, text(rows), ease((t - who["t"]) * F / 8))
+            put(fr, text(rows), 1 if MINE and STYLE else ease((t - who["t"]) * F / 8))
         if credit:
             put(fr, text([(credit, MED, 27, W - 70, yy + 22, "r", 560, GREY)]))
     cap = latest(shot.get("caps"), t)
