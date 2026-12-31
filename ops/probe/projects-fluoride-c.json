@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-31T00:44:58Z",
+  "run_id": "52872917324",
+  "method": "POST",
+  "path": "/op/stories/fluoride/show",
+  "status": 200,
+  "body": "{\n  \"to\": \"/admin/stories/fluoride?done=It+is+on+the+site.\"\n}"
+}
