@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T21:43:32Z",
-  "run_id": "53043049220",
+  "requested_at": "2026-12-31T21:44:36Z",
+  "run_id": "53043154123",
   "method": "GET",
   "path": "/v1/admin/videos/turns?id=caf6b65fdb714994",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 0,\n  \"pictures\": 1,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Listening to and framing turn 1 of 4\",\n      \"pct\": 9,\n      \"line\": null,\n      \"started_at\": \"2026-12-31 21:43:02\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s47d09f6c\",\n      \"line\": \"One person for 10 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"sc4eb7848\",\n      \"line\": \"One person for 17 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 1,\n  \"pictures\": 4,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Drawing: 10 of 16\",\n      \"pct\": 63,\n      \"line\": null,\n      \"started_at\": \"2026-12-31 21:43:02\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s47d09f6c\",\n      \"line\": \"One person for 10 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"sc4eb7848\",\n      \"line\": \"One person for 17 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
 }
