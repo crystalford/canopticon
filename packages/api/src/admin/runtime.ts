@@ -3519,7 +3519,15 @@ app.get("/videos/trial", async (c) => {
     parts: plan.parts.map((p) =>
       p.kind !== "you"
         ? [p.id, p.kind, p.why]
-        : [p.id, p.look, p.why, p.rests ?? [], W.checksOn(p, heard), p.back ?? null, p.show ?? null],
+        : [
+            p.id,
+            p.look,
+            p.why,
+            p.rests ?? [],
+            W.checksOn(p, heard),
+            p.back ?? null,
+            p.show ?? null,
+          ],
     ),
   });
 });
