@@ -2635,19 +2635,37 @@ export async function transcribeWhole(
   for (let from = startAt; from < end; from += STEP) {
     const dur = Math.min(STEP, end - from);
     if (dur < 1) break;
-    const aud = await video(
-      env,
-      "/clip/audio",
-      { url: media, start_s: from, duration_s: dur },
-      f,
-    ).catch(() => null);
-    if (!aud?.ok) continue;
-    const ws = await whisperWords(env, await aud.arrayBuffer()).catch(() => [] as Word[]);
+    // A part already heard is read back: a long press conference takes more
+    // than one check, and each goes on from where the last one stopped.
+    const key = await heardKey(media, from, dur);
+    let ws = await env.FILES?.get(key)
+      .then((o) => o?.json<Word[]>())
+      .catch(() => undefined);
+    if (!ws) {
+      const aud = await video(
+        env,
+        "/clip/audio",
+        { url: media, start_s: from, duration_s: dur },
+        f,
+      ).catch(() => null);
+      if (!aud?.ok) continue;
+      const got = await whisperWords(env, await aud.arrayBuffer()).catch(() => null);
+      if (!got) continue;
+      ws = got;
+      await env.FILES?.put(key, JSON.stringify(ws)).catch(() => {});
+    }
     if (!keep(ws.map((w) => w.word).join(" "))) continue;
     for (const w of ws)
       if (w.start < dur) out.push({ ...w, start: w.start + from, end: w.end + from });
   }
   return out;
+}
+
+/** Where one heard part of a recording is kept. */
+export async function heardKey(media: string, from: number, dur: number): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(media));
+  const hex = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `heard-parts/${hex}/${from}-${dur}.json`;
 }
 
 /** European Commission press conferences read and planned a day, at most. */
