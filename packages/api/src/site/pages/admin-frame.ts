@@ -110,7 +110,7 @@ export function adminFrame(
         `<a href="${placeHref(p.id, p.href)}" class="adm-l${p.id === current ? " on" : ""}${p.side ? " side" : ""}"${p.id === current ? ' aria-current="page"' : ""} title="${esc(p.note)}">${p.icon}<span>${esc(p.name)}</span></a>`,
     )
     .join("");
-  return `<div class="adm"><nav class="adm-nav" aria-label="Admin">${links}<aside class="jobs" data-jobs hidden aria-live="polite" aria-label="Working in the background"></aside><div class="adm-nav-f"><a href="/" class="adm-l quiet">View the site</a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div></div>`;
+  return `<div class="adm"><nav class="adm-nav" aria-label="Admin">${links}<aside class="jobs" data-jobs hidden aria-live="polite" aria-label="Working in the background"></aside><div class="adm-nav-f"><a href="/" class="adm-l"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 4.5h6v6M19.500 4.500L11 13M17 14v4.500H5.500V7H10"/></svg><span>View the site</span></a></div></nav><div class="adm-body${opts.flush ? " flush" : ""}">${body}</div></div>`;
 }
 
 /** A page's own head: its name and one quiet line. */

@@ -22,7 +22,7 @@ export function renderCloseups(tests: Array<CloseupTest & { clip: ClipRow | null
         t.found === 0
           ? "No person found in the frames looked at, so the crop is the middle."
           : `The speaker was found in ${t.found} of ${t.frames} frames looked at.`;
-      return `<section class="adm-card"><h2 class="sec-h">${esc(head)}</h2><p class="adm-k">${esc(found)} <a href="/admin/clips/${esc(t.id)}" class="ulink">The clip in Admin</a></p><div class="cu-row">${letterbox}<figure><video controls playsinline preload="metadata" src="/clips/${esc(t.id)}-c.mp4"></video><figcaption><strong>Close-up</strong>${secs(t.seconds)}, as cut</figcaption></figure><figure><video controls playsinline preload="metadata" src="/clips/${esc(t.id)}-ct.mp4"></video><figcaption><strong>Close-up, pauses shortened</strong>${secs(t.tight)}${t.removed ? `, ${t.removed.toFixed(1)} s of silence taken out` : ", no long pauses found"}</figcaption></figure></div></section>`;
+      return `<section class="adm-card"><h2 class="sec-h">${esc(head)}</h2><p class="adm-k">${esc(found)} <a href="/admin/clips/${esc(t.id)}" class="btn sm">The clip in Admin</a></p><div class="cu-row">${letterbox}<figure><video controls playsinline preload="metadata" src="/clips/${esc(t.id)}-c.mp4"></video><figcaption><strong>Close-up</strong>${secs(t.seconds)}, as cut</figcaption></figure><figure><video controls playsinline preload="metadata" src="/clips/${esc(t.id)}-ct.mp4"></video><figcaption><strong>Close-up, pauses shortened</strong>${secs(t.tight)}${t.removed ? `, ${t.removed.toFixed(1)} s of silence taken out` : ", no long pauses found"}</figcaption></figure></div></section>`;
     })
     .join("");
   const body = `${adminHead(

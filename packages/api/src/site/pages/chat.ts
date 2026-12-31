@@ -140,7 +140,7 @@ export function renderChatHome(a: {
       a.route
         ? `${box("/op/chat/start", "Say it in your own words", true, "", a.say)}<div class="ac-starts" data-ac-starts hidden>${starts(STARTS)}<details class="ac-mo"><summary>More</summary><div>${starts(MORE_STARTS)}</div></details></div>`
         : '<p class="adm-flash bad">Claude is not connected. Paste your key in <a href="/admin/settings">Settings</a>.</p>'
-    }${a.needs?.length ? `${needsList(a.needs)}<script>${NEEDS_JS}</script>` : ""}${making ? `<section class="ac-list"><h2>Carry on${more > 0 ? ` <a href="/admin/studio">${more} more in the Studio</a>` : ""}</h2>${making}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads">All your uploads</a>' : ""} <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
+    }${a.needs?.length ? `${needsList(a.needs)}<script>${NEEDS_JS}</script>` : ""}${making ? `<section class="ac-list"><h2>Carry on${more > 0 ? ` <a href="/admin/studio" class="btn sm">${more} more in the Studio</a>` : ""}</h2>${making}</section>` : ""}${rows.length ? `<section class="ac-list"><h2>Recent chats</h2>${chats}</section>` : ""}<p class="ac-note">${on("files") ? '<a href="/admin/uploads" class="btn sm">All your uploads</a>' : ""} <span>${a.route ? `${cost(a.monthCents)} spent here this month. ${billed}` : ""}</span></p></div>`,
   );
 }
 

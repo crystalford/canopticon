@@ -283,7 +283,9 @@ function line(n: Need): string {
         `<form method="post" action="${esc(x.to)}" data-done="${esc(x.done)}"${x.see ? ` data-see="${esc(x.see)}"` : ""}${x.undo ? ` data-undo="${esc(x.undo.to)}" data-undo-send="${esc(JSON.stringify(x.undo.send ?? {}))}"` : ""}>${fields(x.send)}<button type="submit" class="btn sm${x.primary ? " primary" : ""}">${esc(x.label)}</button></form>`,
     )
     .join("");
-  const more = n.more ? `<a class="nd-m" href="${esc(n.more.href)}">${esc(n.more.label)}</a>` : "";
+  const more = n.more
+    ? `<a class="btn sm nd-m" href="${esc(n.more.href)}">${esc(n.more.label)}</a>`
+    : "";
   const head = `<b>${esc(n.title)}</b><span>${esc(n.about)}</span>`;
   return `<li class="nd" data-need>${
     n.inside

@@ -162,7 +162,7 @@ function part(p: Part, count: string, rows: string[], more: string, under = ""):
 }
 
 const all = (href: string, label: string) =>
-  `<p class="fd-all"><a href="${esc(href)}" class="ulink">${esc(label)}</a></p>`;
+  `<p class="fd-all"><a href="${esc(href)}" class="btn sm">${esc(label)}</a></p>`;
 
 function moneyPart(f: AllFound, only: Part | undefined, k?: KeepingFor): string {
   const m = f.money;

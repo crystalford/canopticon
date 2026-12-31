@@ -9,6 +9,12 @@ The signed-in side: its frame and places, Overview, Traffic and Search Console, 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **A link that stands on its own is a button** (2026-12-31, the author: "it's just
+  a text underline link.. it makes things look incomplete. like you made a button,
+  but then didnt make a button for the other"; `site/needs.ts`, `site/script.ts` the
+  jobs tray, `pages/chat.ts`, `clips-admin.ts`, `settings.ts` and the rest). Beside a
+  button, at the end of a card or alone on a line, it is `btn sm`. A link inside a
+  sentence stays underlined. "View the site" is a row like the others, with an icon.
 - **Stories are Projects, and a project holds its research** (2026-12-30, the
   author: "Canopticon should have a project file. So like factory reset is a
   project. So I could open that project and that's where all the research that I've

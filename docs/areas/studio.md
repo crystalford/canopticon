@@ -9,6 +9,12 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Whose words a clip is** (2026-12-31, from the Carney trial). An exchange kept
+  without a speaker had its headline printed as the person's name. The writer now
+  names who is speaking (`who` on a clip part, `writer.ts`), and with nobody known the
+  outlet stands alone (`asTurns` in `spoken.ts`). The writer also said Carney had not
+  explained something he explains in the clip: it reads everything a person says
+  first. The recording screen's underlined actions are buttons (`say-css.ts`).
 - **How his lines are written** (2026-12-31, the author: "compressing things into
   this weird speak"). The rules every writer of his spoken lines shares are in
   `clips/talk.ts`; the reasons, with before and after, are under "Weird speak" in

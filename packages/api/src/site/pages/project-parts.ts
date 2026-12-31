@@ -85,5 +85,5 @@ export function researchList<R extends ProjectReport>(
           .join("")}</ul>`,
     )
     .join("");
-  return `${box}${chips}${rows || `<p class="pj-n">No report ${by.find ? `has “${esc(by.find)}” in its title` : "is filed here"}. <a href="${to({ find: "", subject: "" })}" class="ulink">See them all</a></p>`}`;
+  return `${box}${chips}${rows || `<p class="pj-n">No report ${by.find ? `has “${esc(by.find)}” in its title` : "is filed here"}. <a href="${to({ find: "", subject: "" })}" class="btn sm">See them all</a></p>`}`;
 }

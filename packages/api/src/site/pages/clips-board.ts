@@ -444,7 +444,7 @@ export function renderClipsBoard(a: BoardArgs, now = new Date()): string {
   const chip = (label: string, at: boolean, change: Partial<BoardQuery>) =>
     `<a href="${esc(boardHref(q, change))}" class="cb-chip${at ? " on" : ""}"${at ? ' aria-current="true"' : ""}>${label}</a>`;
   const count = any
-    ? `<p class="cb-n"><b>${b.total.toLocaleString("en-CA")}</b> ${b.total === 1 ? "video" : "videos"} <a href="${esc(boardHref({ ...q, ...EVERYTHING }))}" class="ulink">Clear</a></p>`
+    ? `<p class="cb-n"><b>${b.total.toLocaleString("en-CA")}</b> ${b.total === 1 ? "video" : "videos"} <a href="${esc(boardHref({ ...q, ...EVERYTHING }))}" class="btn sm">Clear</a></p>`
     : "";
   const chips = `<div class="cb-chips">${
     wait

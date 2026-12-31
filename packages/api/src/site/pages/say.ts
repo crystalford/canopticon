@@ -147,7 +147,7 @@ export function renderSay(a: {
   const btn = (attr: string, label: string, cls = "") =>
     `<button type="button" class="sy-b${cls}" ${attr}>${label}</button>`;
   const body = `<div class="sy" data-say-it="${esc(data)}">
-<header class="sy-top"><a class="sy-x" href="/admin/studio" aria-label="Back to the Studio"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>${esc(plan.title)}</h1><button type="button" class="sy-a sy-thru" data-all hidden>Play it through</button><a class="sy-e" href="/admin/videos/${r.id}">Change the script</a></header>
+<header class="sy-top"><a class="sy-x" href="/admin/studio" aria-label="Back to the Studio"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>${esc(plan.title)}</h1><button type="button" class="sy-a sy-thru" data-all hidden>Play it through</button><a class="sy-a sy-e" href="/admin/videos/${r.id}">Change the script</a></header>
 
 <section class="sy-p sy-wait" data-panel="write" hidden><div><h2 data-w-h>${failed ? "The script was not written" : "Writing your script"}</h2><p data-w-s>${failed ? esc(plan.note?.error ?? "") : "The clips are read, what they claim is looked up, then your lines are written and read back by someone hearing them for the first time. About four minutes, and you can leave this page."}</p>${failed ? `<form method="post" action="/op/admin/say/${r.id}/write"><button class="sy-b go" type="submit">Try again, about ${SAY_CENTS} cents</button></form>` : '<div class="sy-bar"><i data-fill></i></div><p class="sy-k" data-stage></p>'}</div></section>
 
@@ -170,7 +170,7 @@ export function renderSay(a: {
 <div class="sy-row sy-shape" role="group" aria-label="Which shape to watch">${btn('data-see="tall" aria-pressed="true"', "Watch tall")}${btn('data-see="wide" aria-pressed="false"', "Watch wide")}</div>
 ${plan.note?.point ? `<div class="sy-post"><p class="sy-k">Words to post with it</p><p data-post>${esc(plan.note.point)}</p>${btn("data-copy", "Copy")}</div>` : ""}
 <div class="sy-fix"><h3>Change something</h3><ol data-fix></ol><fieldset class="sy-looks"><legend>Look</legend>${FILM_STYLES.map((s) => `<label class="sy-lk ${s}"><input type="radio" name="style" value="${s}" data-style${s === style ? " checked" : ""}><span aria-hidden="true"><i>Aa</i></span><b>${STYLE_NAMES[s][0]}</b><small>${STYLE_NAMES[s][1]}</small></label>`).join("")}</fieldset><div class="sy-mus"><label for="sy-mus">Music</label><select id="sy-mus" data-music>${MUSIC.map((m) => `<option value="${m}"${m === music ? " selected" : ""}>${MUSIC_NAMES[m]}</option>`).join("")}</select></div><div class="sy-row">${btn("data-make", "Make it again")}</div></div>
-<p class="sy-k">${r.out_id ? `Nothing is posted. <a href="/admin/clips/${r.out_id}">Put it on the site or share it</a>` : ""}</p></div></section>
+<p class="sy-k">${r.out_id ? `Nothing is posted.</p><p><a class="sy-b" href="/admin/clips/${r.out_id}">Put it on the site or share it</a>` : ""}</p></div></section>
 <noscript><p class="sy-p">Recording needs JavaScript.</p></noscript></div><script defer src="/say.js"></script>`;
   return shell({
     title: plan.title,

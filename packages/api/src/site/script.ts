@@ -1078,7 +1078,7 @@ export const SITE_JS = `(function () {
         if (j.page && j.page !== location.pathname && (j.status === "done" || j.status === "failed")) {
           var a = d.createElement("a");
           a.href = j.page;
-          a.className = "ulink";
+          a.className = "btn sm";
           a.textContent = "Open";
           li.appendChild(a);
         }
