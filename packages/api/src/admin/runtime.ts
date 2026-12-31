@@ -3477,7 +3477,10 @@ app.post("/videos/write", async (c) => {
     await W.queueWrite(c.env, id, b as never);
     return c.json({ ok: true, id });
   }
-  const r = await W.begin(c.env, b as never);
+  // {spoken: true}: one he reads into a microphone.
+  const r = b.spoken
+    ? await (await import("../clips/spoken.ts")).beginSpoken(c.env, b as never)
+    : await W.begin(c.env, b as never);
   if (r.id && c.req.query("trial") === "1")
     await c.env.FILES.put(`commentary/${r.id}/trial`, "1").catch(() => null);
   return c.json(r);
@@ -3516,7 +3519,15 @@ app.get("/videos/trial", async (c) => {
     parts: plan.parts.map((p) =>
       p.kind !== "you"
         ? [p.id, p.kind, p.why]
-        : [p.id, p.look, p.why, p.rests ?? [], W.checksOn(p, heard)],
+        : [
+            p.id,
+            p.look,
+            p.why,
+            p.rests ?? [],
+            W.checksOn(p, heard),
+            p.back ?? null,
+            p.show ?? null,
+          ],
     ),
   });
 });
