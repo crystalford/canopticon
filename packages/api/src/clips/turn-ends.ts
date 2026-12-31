@@ -315,13 +315,17 @@ export async function place(
   const lines = s.caps.flatMap((c) => (c.text.length > 100 ? phrases(c.text) : [c.text]));
   const ways = saysOf(lines);
   if (!ways.length) return miss();
-  const res = await video(
-    env,
-    "/clip/montage/heard",
-    { url: media, from: s.from, to: s.to, says: ways.map((w) => w.flat()) },
-    f,
-  );
-  if (!res.ok) return miss();
+  const ask = () =>
+    video(
+      env,
+      "/clip/montage/heard",
+      { url: media, from: s.from, to: s.to, says: ways.map((w) => w.flat()) },
+      f,
+    ).catch(() => null);
+  // Asked twice: the first after a rest finds the machine still waking.
+  const first = await ask();
+  const res = first?.ok ? first : await ask();
+  if (!res?.ok) return miss();
   const h = (await res.json().catch(() => null)) as HeardWays | null;
   const got = h?.ways
     ? bestCut(

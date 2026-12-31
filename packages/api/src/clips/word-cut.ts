@@ -186,6 +186,10 @@ export function quietest(levels: number[], a: number, b: number): number {
   return at * STEP + STEP / 2;
 }
 
+/** A word spread over a second and more, and not heard well, is standing in for
+ *  something else that was said there. */
+const drawn = (w: [number, number, number]) => w[1] - w[0] > 1.3 && w[2] < 0.5;
+
 /** How sure it is that these are the words: how well they match, less for each
  *  long hole between two of them. A number spelled the way it was not said leaves
  *  its first word seconds away from the rest ("three … hundred fifty jobs"). */
@@ -199,7 +203,7 @@ export function sureness(h: Placed, words: string[]): number {
     if (!w || words[i] === ANY) return;
     sum += w[2];
     n++;
-    if (was !== null && w[0] - was > 1.6) holes++;
+    if ((was !== null && w[0] - was > 1.6) || drawn(w)) holes++;
     was = w[1];
   });
   return n ? sum / n - holes * 0.2 : 0;
@@ -222,7 +226,13 @@ export function cutOn(h: Placed, words: string[]): Cut | null {
   if (ry && rz.s - ry.e > 1.6 && rz.p < 0.8) return null;
   // The words it begins and ends on have to be heard themselves.
   if (words[0] === ANY || words.at(-1) === ANY || !h.words[0] || !h.words.at(-1)) return null;
-  if (mean(real.slice(0, 2)) < EDGE_AT || mean(real.slice(-2)) < EDGE_AT) return null;
+  // Many people swallow the end of a sentence ("with the company"): the last word
+  // may be faint where the four together are plain.
+  const sure = (two: typeof real, four: typeof real, edge: { p: number } | undefined) =>
+    (edge?.p ?? 0) >= 0.1 && (mean(two) >= EDGE_AT || mean(four) >= 0.5);
+  if (!sure(real.slice(0, 2), real.slice(0, 4), real[0])) return null;
+  if (!sure(real.slice(-2), real.slice(-4), real.at(-1))) return null;
+  if ([...real.slice(0, 3), ...real.slice(-2)].some((x) => drawn([x.s, x.e, x.p]))) return null;
   const end = h.levels.length * STEP;
   const line = quietLine(h.levels);
   const at = (t: number) => h.levels[Math.round(t / STEP)] ?? -99;
@@ -261,6 +271,14 @@ export function cutOn(h: Placed, words: string[]): Cut | null {
     ...(tightOut ? { tightOut: true as const } : {}),
   };
   out.z = tightOut ? out.d : Math.min(n - 0.04, out.d + 0.6, end);
+  // Whatever makes a sound next is not the end of this line, whether or not it was
+  // heard as words: a cough, a cheer, somebody away from the microphone.
+  if (!tightOut)
+    for (let t = out.d + 0.04; t < out.z; t += STEP)
+      if (at(t) > line && at(t + STEP) > line && at(t + 2 * STEP) > line) {
+        out.z = Math.max(out.d + 0.06, t - 0.02);
+        break;
+      }
   out.from = tightIn ? out.a : Math.max(out.a, out.b - 0.1);
   // A quarter of a second of air, where there is that much.
   out.to = tightOut ? out.d : Math.min(out.z, out.d + 0.26);
