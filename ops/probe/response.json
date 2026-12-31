@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T20:49:17Z",
-  "run_id": "53036080895",
-  "method": "POST",
-  "path": "/v1/admin/videos/make?id=2d95dc98f0e041fe",
+  "requested_at": "2026-12-31T20:50:24Z",
+  "run_id": "53036237966",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=2d95dc98f0e041fe",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 1,\n  \"pictures\": 4,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"queued\",\n      \"stage\": null,\n      \"pct\": 0,\n      \"line\": null,\n      \"started_at\": null,\n      \"finished_at\": null\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Drawing: 12 of 16\",\n      \"pct\": 70,\n      \"line\": null,\n      \"started_at\": \"2026-12-31 20:47:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s814b6c15\",\n      \"line\": \"One person for 10 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"se544fc59\",\n      \"line\": \"One person for 17 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
 }
