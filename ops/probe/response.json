@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T19:30:32Z",
-  "run_id": "53025665634",
-  "method": "GET",
-  "path": "/v1/admin/videos?id=ad77704f80e9467e",
+  "requested_at": "2026-12-31T19:31:03Z",
+  "run_id": "53025741644",
+  "method": "POST",
+  "path": "/v1/admin/videos/delete?id=ad77704f80e9467e",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"055e443e652242d4\",\n  \"parts\": [\n    [\n      \"s09faeef3\",\n      \"turn\",\n      \"cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80\",\n      1474.516,\n      1484.6,\n      true\n    ],\n    [\n      \"3f37a861\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s52a609af\",\n      \"turn\",\n      \"cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80\",\n      1591.35,\n      1598.643,\n      true\n    ],\n    [\n      \"53246723\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s856c8801\",\n      \"turn\",\n      \"cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80\",\n      2835.01,\n      2841.832,\n      true\n    ],\n    [\n      \"d648de15\",\n      \"you\",\n      \"pause\"\n    ],\n    [\n      \"s0c17e534\",\n      \"turn\",\n      \"cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80\",\n      2850.067,\n      2867.172,\n      true\n    ],\n    [\n      \"9b172e57\",\n      \"you\",\n      \"pause\"\n    ]\n  ],\n  \"recs\": [\n    [\n      \"audio/webm\",\n      21.6,\n      true\n    ],\n    [\n      \"audio/webm\",\n      14.9,\n      true\n    ],\n    [\n      \"audio/webm\",\n      23,\n      true\n    ],\n    [\n      \"audio/webm\",\n      18.8,\n      true\n    ]\n  ],\n  \"takes\": [\n    {\n      \"part\": \"3f37a861\",\n      \"rec\": 0,\n      \"from\": 0,\n      \"to\": 21.14,\n      \"set\": true\n    },\n    {\n      \"part\": \"53246723\",\n      \"rec\": 1,\n      \"from\": 0,\n      \"to\": 14.88,\n      \"set\": true\n    },\n    {\n      \"part\": \"d648de15\",\n      \"rec\": 2,\n      \"from\": 0,\n      \"to\": 22.94,\n      \"set\": true\n    },\n    {\n      \"part\": \"9b172e57\",\n      \"rec\": 3,\n      \"from\": 0,\n      \"to\": 18.74,\n      \"set\": true\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Doug Ford on home invasions.\"\n}"
 }
