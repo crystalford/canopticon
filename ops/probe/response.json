@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T23:24:46Z",
-  "run_id": "53055042812",
-  "method": "POST",
-  "path": "/v1/admin/videos/say",
+  "requested_at": "2026-12-31T23:25:20Z",
+  "run_id": "53055134499",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=745706ebbc454bbb",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"745706ebbc454bbb\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 0,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Finding the clips\",\n      \"pct\": 3,\n      \"line\": null,\n      \"started_at\": \"2026-12-31 23:25:02\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
 }
