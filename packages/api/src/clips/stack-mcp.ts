@@ -15,7 +15,7 @@ import { clipCues, clipLength } from "./commentary";
 import { clipById, clipHeadline } from "./data";
 import { searchFootage } from "./library";
 import { MUSIC, dateOf, outletOf } from "./montage-make";
-import type { Show } from "./shows";
+import { type Show, showWords } from "./shows";
 import {
   MARK_KINDS,
   clipsIn,
@@ -67,7 +67,9 @@ const shown = (s: Show): string =>
     ? `a chart, "${s.title}": ${s.items.map((i) => `${i.label} ${i.text}`).join(", ")}`
     : s.kind === "quote"
       ? `the words "${s.quote}", ${s.who}`
-      : `a picture${s.about ? `: ${s.about.slice(0, 120)}` : ""}`;
+      : s.kind !== "picture"
+        ? showWords(s)
+        : `a picture${s.about ? `: ${s.about.slice(0, 120)}` : ""}`;
 
 const PARTS_SCHEMA = {
   type: "array",

@@ -9,6 +9,19 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **What is on screen while he talks, and four looks** (2026-12-31). A line he
+  reads can now show a document's words marked on the page they stand on
+  (`contextOf` in `clips/writer.ts` keeps what is before and after them),
+  somebody's own words with the part he answers underlined and the picture
+  stopped, what was said beside what the record says, or dates in a row, as well
+  as a chart. `shownBy` keeps one only when its words are in a clip or a source.
+  A film he reads takes the look after the last one's: Night, Ink, Paper, Deep
+  (`FILM_STYLES`, `STYLES` in `montage/draw.py`); he can change it under Change
+  something. None is amber. In these the tall picture and its words sit above
+  what TikTok and YouTube write along the bottom, and the rest of the frame is
+  the same picture out of focus. Films made before keep the look they had: only
+  a plan with `mt.style` is drawn this way. Source Serif 4 is vendored for it.
+  Tests: `tests/on-screen.test.ts`, the renderer's `tests/montage.test.ts`.
 - **Reading a line, made easier** (2026-12-31, the author: "make the system
   better and like easy to use and look great", then of the plan: "Let's just
   build it"). On `/admin/say/<id>`: a check of his sound once a day (level, noise

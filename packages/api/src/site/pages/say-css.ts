@@ -115,6 +115,20 @@ export const SAY_CSS = `
 .sy-fix li:first-child { border-top: 0; padding-top: 0; }
 .sy-fix li p { font-size: 15px; line-height: 1.45; }
 .sy-fix li div { display: flex; gap: 14px; }
+.sy-looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.sy-looks legend { padding: 0 0 8px; font-size: 14px; color: var(--q); }
+.sy-lk { position: relative; display: grid; gap: 2px; align-content: start; cursor: pointer; }
+.sy-lk input { position: absolute; opacity: 0; }
+.sy-lk span { display: grid; place-items: center start; height: 58px; padding: 0 12px; margin-bottom: 4px; border: 2px solid var(--l); border-radius: 12px; color: #fff; }
+.sy-lk i { font-style: normal; font-size: 22px; font-weight: 600; line-height: 1.25; border-bottom: 4px solid; }
+.sy-lk b { font-size: 14px; font-weight: 600; }
+.sy-lk small { font-size: 12px; line-height: 1.35; color: var(--q); }
+.sy-lk.night span { background: linear-gradient(120deg, #1d2a2c, #3a2c24); } .sy-lk.night i { border-color: #e83e3a; }
+.sy-lk.ink span { background: linear-gradient(120deg, #0b0b0b, #4a4a4a); } .sy-lk.ink i { border-color: #68d696; }
+.sy-lk.paper span { background: linear-gradient(120deg, #24272c, #6d737b); } .sy-lk.paper i { border-color: #d4302c; font-family: Georgia, serif; }
+.sy-lk.deep span { background: linear-gradient(120deg, #040b18, #1c4560); } .sy-lk.deep i { border-color: #5ccee6; }
+.sy-lk:has(input:checked) span { border-color: #f3f4f6; }
+.sy-lk:has(input:focus-visible) span { outline: 3px solid #8fb0ff; outline-offset: 3px; }
 .sy-mus { display: flex; align-items: center; gap: 12px; }
 @media (min-width: 900px) {
   .sy-top { padding: 14px 32px 8px; }

@@ -17,9 +17,31 @@ export interface ChartItem {
   text: string;
   hot?: boolean;
 }
+export interface Side {
+  who: string;
+  text: string;
+}
+export interface Moment {
+  when: string;
+  text: string;
+  hot?: boolean;
+}
 export type Show =
   | { kind: "chart"; title: string; items: ChartItem[]; source?: string }
-  | { kind: "quote"; quote: string; who: string; url?: string }
+  /** A document's words; what stands before and after them on its page. */
+  | {
+      kind: "quote";
+      quote: string;
+      who: string;
+      url?: string;
+      before?: string;
+      after?: string;
+    }
+  /** What somebody in it said, with the part he answers marked. */
+  | { kind: "said"; quote: string; mark: string; who: string }
+  /** What was said beside what the record says. */
+  | { kind: "versus"; left: Side; right: Side }
+  | { kind: "timeline"; title: string; items: Moment[]; source?: string }
   | { kind: "picture"; key: string; mime: string; about?: string };
 
 const line = (v: unknown, max: number) =>
@@ -36,8 +58,48 @@ export function cleanShow(raw: unknown): Show | null {
     const quote = line(o.quote, 300);
     const who = line(o.who, 140);
     const url = String(o.url ?? "");
+    const [before, after] = [line(o.before, 260), line(o.after, 260)];
     return quote
-      ? { kind: "quote", quote, who, ...(/^https:\/\//.test(url) ? { url } : {}) }
+      ? {
+          kind: "quote",
+          quote,
+          who,
+          ...(/^https:\/\//.test(url) ? { url } : {}),
+          ...(before ? { before } : {}),
+          ...(after ? { after } : {}),
+        }
+      : null;
+  }
+  if (o.kind === "said") {
+    const quote = line(o.quote, 300);
+    const mark = line(o.mark, 300);
+    return quote
+      ? { kind: "said", quote, mark: quote.includes(mark) ? mark : "", who: line(o.who, 140) }
+      : null;
+  }
+  if (o.kind === "versus") {
+    const side = (v: unknown): Side => {
+      const x = (v ?? {}) as Record<string, unknown>;
+      return { who: line(x.who, 60), text: line(x.text, 220) };
+    };
+    const [left, right] = [side(o.left), side(o.right)];
+    return left.text && right.text ? { kind: "versus", left, right } : null;
+  }
+  if (o.kind === "timeline") {
+    const items = (Array.isArray(o.items) ? o.items : [])
+      .slice(0, 5)
+      .map((v) => {
+        const x = (v ?? {}) as Record<string, unknown>;
+        return {
+          when: line(x.when, 24),
+          text: line(x.text, 90),
+          ...(x.hot ? { hot: true } : {}),
+        };
+      })
+      .filter((x) => x.when && x.text);
+    const source = line(o.source, 80);
+    return items.length > 1
+      ? { kind: "timeline", title: line(o.title, 90), items, ...(source ? { source } : {}) }
       : null;
   }
   if (o.kind !== "chart" || !Array.isArray(o.items)) return null;
@@ -251,3 +313,17 @@ export async function pictureAt(
     ? { key: p.show.key, mime: p.show.mime }
     : null;
 }
+
+/** One in a sentence, for a page or a chat. Pure. */
+export const showWords = (s: Show): string =>
+  s.kind === "chart"
+    ? `Chart: ${s.title || s.items[0]?.label || ""}`
+    : s.kind === "quote"
+      ? `On a page: “${s.quote}”`
+      : s.kind === "said"
+        ? `Their words on screen, marked: “${s.mark || s.quote}”`
+        : s.kind === "versus"
+          ? `Side by side: ${s.left.who} and ${s.right.who}`
+          : s.kind === "timeline"
+            ? `Dates in a row: ${s.items.map((i) => i.when).join(", ")}`
+            : "A picture";

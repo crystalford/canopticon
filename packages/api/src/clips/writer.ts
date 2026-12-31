@@ -438,6 +438,7 @@ CHOOSING WHAT PLAYS
 
 ${LINES}
 - Start on the answer itself: the first words respond to the last words of the clip. No warm-up.
+- Say whose claim or number it is before you give it, so nobody hears it as his. Keep a sentence under 20 words, so he can say it in one breath.
 - The usual line is 30 to 60 words. One fact carries each line, then what it means, then stop.
 - The last line ends on the fact or on what is still not answered. No summing up, no lesson, no goodbye, no line made to be quoted.
 
@@ -447,7 +448,12 @@ Him: "Doubled since when? They took office the winter half the drivers were laid
 
 WHAT IS SEEN WHILE HE TALKS
 - pause: the speaker's picture goes on, dimmed, with his words large over it. The usual one.
-- show: a chart or the words of a document, when the line rests on one. A chart has 1 to 4 figures, each from a source or a clip, named and written as it should appear. A document's words are copied exactly from a source, 25 words at most, with whose they are. Use it for the line where seeing it proves the point: once or twice in a video.
+- show: something put on screen, when seeing it proves the point. Use it for about half the lines, a different kind each time where the facts allow it:
+  - chart: 1 to 4 figures, each from a source or a clip, named and written as it should appear.
+  - quote: a document's words, copied exactly from a source, 25 words at most, with whose they are. They are marked on the page they come from.
+  - said: a sentence or two somebody says in a clip, copied exactly, with the few words his line is about given as mark. For a line that takes apart how something was put.
+  - versus: what somebody says in a clip (left) beside what a source says (right), both copied exactly, 25 words at most each, with whose they are. For a line where the two do not fit.
+  - timeline: 2 to 5 dates in order, each with a few words on what happened, all from the sources or the clips. For a line about what came first or what changed.
 
 ${FACTS}
 
@@ -501,6 +507,12 @@ const RESTS = {
     required: ["source", "quote"],
   },
 };
+const SIDE = {
+  type: "object",
+  description: "For versus: whose words, and the words, copied exactly.",
+  properties: { who: str(), text: str() },
+  required: ["who", "text"],
+};
 type Tool = Parameters<typeof ask>[3];
 export const WRITE_TOOL = {
   name: "write_video",
@@ -525,11 +537,11 @@ export const WRITE_TOOL = {
             rests: RESTS,
             show: {
               type: "object",
-              description: "For you, with look show: the chart or the document's words.",
+              description: "For you, with look show: what is put on screen.",
               properties: {
-                kind: { type: "string", enum: ["chart", "quote"] },
-                title: str("For a chart: what is counted, and where."),
-                source: str("For a chart: whose figures, and when."),
+                kind: { type: "string", enum: ["chart", "quote", "said", "versus", "timeline"] },
+                title: str("For a chart or a timeline: what it shows, and where."),
+                source: str("For a chart or a timeline: whose figures or record, and when."),
                 items: {
                   type: "array",
                   items: {
@@ -542,8 +554,23 @@ export const WRITE_TOOL = {
                     required: ["label", "value", "text"],
                   },
                 },
-                quote: str("For a quote: the document's words, copied exactly."),
-                who: str("For a quote: whose words, and where."),
+                dates: {
+                  type: "array",
+                  description: "For a timeline, oldest first.",
+                  items: {
+                    type: "object",
+                    properties: {
+                      when: str("The date as it is shown: 2024, March 2025."),
+                      text: str("What happened, in a few words."),
+                    },
+                    required: ["when", "text"],
+                  },
+                },
+                quote: str("For a quote or said: the words, copied exactly."),
+                mark: str("For said: the part of them his line is about, copied exactly."),
+                who: str("For a quote or said: whose words, and where."),
+                left: SIDE,
+                right: SIDE,
               },
               required: ["kind"],
             },
@@ -689,14 +716,66 @@ export function restsOf(raw: unknown, sources: Source[]): Rest[] {
   return out;
 }
 
+/** What stands before and after words on the page they come from, back to where
+ *  a sentence starts and on to where one ends. Nothing when the page is not plain
+ *  writing there. Pure. */
+export function contextOf(page: string, quote: string): { before?: string; after?: string } {
+  const ws = quote.match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (!ws.length) return {};
+  const at = new RegExp(ws.join("[^\\p{L}\\p{N}]+"), "iu").exec(page);
+  if (!at) return {};
+  const one = (t: string) => t.replace(/\s+/g, " ").trim();
+  const read = (t: string) => t.length > 12 && !/https?:|[|#*_[\]{}<>]|\.\.\./.test(t);
+  const back = page.slice(Math.max(0, at.index - 240), at.index);
+  const start = [...back.matchAll(/[.!?]["”’)]?\s+(?=[\p{Lu}(“"])|\n{2,}/gu)].at(-1);
+  const before = one(
+    start
+      ? back.slice(start.index + start[0].length)
+      : at.index <= 240
+        ? back
+        : back.replace(/^\S*\s/, ""),
+  );
+  const next = page.slice(at.index + at[0].length, at.index + at[0].length + 240);
+  const stop = /[.!?]["”’)]?(?=\s|$)|\n{2,}/u.exec(next);
+  const after = one(stop ? next.slice(0, stop.index + stop[0].length) : next.replace(/\s\S*$/, ""));
+  return {
+    ...(read(before) ? { before: start || at.index <= 240 ? before : `… ${before}` } : {}),
+    ...(read(after) || /^[.!?]["”’)]?$/.test(after)
+      ? { after: stop || next.length < 240 ? after : `${after} …` }
+      : {}),
+  };
+}
+
 /** What a line puts on screen, kept only when every figure in it, or every word
  *  of it, is in a source or was said in a clip. Pure. */
 export function shownBy(raw: unknown, sources: Source[], said: string): Show | null {
-  const s = cleanShow(raw);
-  if (s?.kind === "quote")
-    return sources.some((x) => plain(x.text).includes(plain(s.quote))) ? s : null;
-  if (s?.kind !== "chart") return null;
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const s = cleanShow(o.kind === "timeline" && o.dates ? { ...o, items: o.dates } : raw);
+  const from = (text: string) => sources.find((x) => plain(x.text).includes(plain(text)));
+  const spoken = (text: string) => plain(said).includes(plain(text));
+  if (s?.kind === "quote") {
+    const page = from(s.quote);
+    return page ? { ...s, ...contextOf(page.text, s.quote) } : null;
+  }
+  if (s?.kind === "said") return spoken(s.quote) ? s : null;
+  if (s?.kind === "versus") return spoken(s.left.text) && from(s.right.text) ? s : null;
   const have = sources.map((x) => ({ claim: x.title, quote: x.text, url: x.url }));
+  if (s?.kind === "timeline") {
+    const all = s.items.map((i) => `${i.when} ${i.text}`).join(" . ");
+    if (looseFigures(all, [...have, { claim: "", quote: said, url: "" }]).length) return null;
+    // Each year has to be in what was read: a figure check lets years by.
+    const known = `${said} ${have.map((x) => `${x.claim} ${x.quote}`).join(" ")}`;
+    if (
+      s.items.some((i) =>
+        (i.when.match(/\b(?:1[6-9]|20)\d\d\b/g) ?? []).some((y) => !known.includes(y)),
+      )
+    )
+      return null;
+    if (!s.items.some((i) => i.hot))
+      s.items = s.items.map((i, k) => (k === s.items.length - 1 ? { ...i, hot: true } : i));
+    return s;
+  }
+  if (s?.kind !== "chart") return null;
   if (
     looseFigures(s.items.map((i) => i.text).join(" . "), [
       ...have,

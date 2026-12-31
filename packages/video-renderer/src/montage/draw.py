@@ -32,18 +32,35 @@ look = shot.get("look") or {}
 # a push that keeps moving, plain cuts, and the names out of the picture.
 FILM = bool(look.get("film"))
 BAR = 138
+# How a video he reads looks (2026-12-31): each has its own colour, type and
+# paper, so one day's is not the last one's again. Nothing is amber.
+STYLES = {
+    "night": dict(accent=(232, 62, 58), ground=(10, 12, 15), font="inter", marker=(255, 186, 178), size=70),
+    "ink": dict(accent=(104, 214, 150), ground=(7, 7, 7), font="geist", marker=(176, 236, 200), size=80),
+    "deep": dict(accent=(92, 206, 238), ground=(4, 11, 24), font="geist", marker=(170, 226, 246), size=70),
+    "paper": dict(accent=(212, 48, 44), ground=(17, 19, 23), font="serif", marker=(255, 178, 172), size=76),
+}
+STYLE = look.get("style") if FILM and look.get("style") in STYLES else None
+HOW = STYLES.get(STYLE) or {}
 if FILM:
     PW, PH, PY = (1080, 1050, 384) if TALL else (1920, H - 2 * BAR, BAR)
+    # Everything that has to be read sits above what TikTok and YouTube write
+    # along the bottom of a tall video.
+    if STYLE and TALL:
+        PH, PY = 930, 300
 else:
     PW, PH, PY = (1080, 922, 488) if TALL else (1920, 1080, 0)
 N = int(shot["frames"])
 TAIL = int(shot.get("tail", 0))
-ACCENT = tuple(look.get("accent") or (232, 62, 58))
-GROUND = tuple(look.get("ground") or (10, 12, 15))
+ACCENT = tuple(look.get("accent") or HOW.get("accent") or (232, 62, 58))
+GROUND = tuple(look.get("ground") or HOW.get("ground") or (10, 12, 15))
 FACE = "/usr/share/fonts/opentype/inter/Inter-%s.otf"
-if look.get("font") == "geist":
+if "geist" in (look.get("font"), HOW.get("font")):
     FACE = "/usr/share/fonts/truetype/geist/Geist-%s.ttf"
 BOLD, SEMI, MED = (FACE % x for x in ("Bold", "SemiBold", "Medium"))
+SERIF, SERIF_B = (f"/usr/share/fonts/truetype/geist/SourceSerif4-{x}.ttf" for x in ("Regular", "SemiBold"))
+# His own words, and the words of others when they stand alone.
+VOICE = SERIF_B if HOW.get("font") == "serif" else SEMI
 
 _fonts = {}
 _measure = ImageDraw.Draw(Image.new("L", (8, 8)))
@@ -166,12 +183,24 @@ if FILM:
     ]
 
 
+    INKED = np.clip(255 * (_x + 0.10 * np.sin((_x - 0.5) * 2 * np.pi)), 0, 255).astype(np.uint8)
+    DUO = cv2.merge([np.clip(a + (b - a) * _x**0.94, 0, 255).astype(np.uint8)[None, :, None] for a, b in ((3, 226), (12, 242), (30, 252))])
+
+
 def filmed(o, k):
     o = cv2.LUT(cv2.transform(o, MUTE), GRADE)
     small = cv2.resize(o, (PW // 8, PH // 8), interpolation=cv2.INTER_AREA)
     lit = cv2.GaussianBlur(cv2.subtract(small, (165, 165, 165, 0)), (0, 0), 7)
     lit = cv2.merge([cv2.convertScaleAbs(lit[..., 0], alpha=0.75), cv2.convertScaleAbs(lit[..., 1], alpha=0.45), cv2.convertScaleAbs(lit[..., 2], alpha=0.4)])
     o = cv2.add(o, cv2.resize(lit, (PW, PH), interpolation=cv2.INTER_LINEAR))
+    if STYLE and STYLE != "night":
+        g = cv2.cvtColor(o, cv2.COLOR_RGB2GRAY)
+        if STYLE == "ink":
+            o = cv2.cvtColor(cv2.LUT(g, INKED), cv2.COLOR_GRAY2RGB)
+        elif STYLE == "deep":
+            o = cv2.addWeighted(cv2.LUT(cv2.cvtColor(g, cv2.COLOR_GRAY2RGB), DUO), 0.66, o, 0.34, 0)
+        else:
+            o = cv2.addWeighted(cv2.cvtColor(g, cv2.COLOR_GRAY2RGB), 0.62, o, 0.38, 0)
     n = GRAIN[k % 5]
     a, b = (k * 37) % 70, (k * 53) % 70
     n = cv2.merge([n[a : a + PH, b : b + PW]] * 3)
@@ -224,7 +253,10 @@ card = shot.get("card")
 # His own voice (2026-12-31): somebody else's picture goes on without its sound,
 # held well back so nobody takes his words for theirs; or a chart, or a document.
 MINE = bool(shot.get("mine"))
-chart, quote = shot.get("chart"), shot.get("quote")
+chart, quote, board = shot.get("chart"), shot.get("quote"), shot.get("board")
+# Where this is in the line he is saying, which may be cut into several shots.
+BEAT = shot.get("beat") or {}
+SAID_AT, SAID_OF = float(BEAT.get("at") or 0), float(BEAT.get("of") or 0) or N / F
 
 
 def date_line(fr, p):
@@ -258,6 +290,8 @@ def render(k, src):
         c = dict(o.get("frame") or {})
     if FILM:
         since = t - (o["t"] - (o.get("on") or 0) if o else r["t"] if r else 0)
+        if BEAT:
+            since = SAID_AT + t
         z = 1.02 + min(0.16, 0.013 * since)
     else:
         z = 1.03 + 0.035 * u
@@ -276,6 +310,8 @@ def render(k, src):
         fr = np.zeros((H, W, 3), np.uint8)
         if TALL:
             fr[:] = GROUND
+            if STYLE:
+                around(fr, pic)
         fr[PY : PY + PH] = np.maximum(pic, np.uint8(GROUND)) if TALL else pic
     else:
         fr = pic
@@ -314,8 +350,12 @@ def render(k, src):
     if FILM:
         if chart:
             film_chart(fr, k)
+        elif quote and STYLE:
+            film_page(fr, k)
         elif quote:
             film_quote(fr, k)
+        elif board:
+            {"said": film_said, "versus": film_versus, "timeline": film_times}[board["kind"]](fr, k)
         if not card:
             film_words(fr, t, k)
         return fr
@@ -381,17 +421,39 @@ def film_card(fr, k):
     put(fr, text(items), o)
 
 
+_ramp = np.clip(np.abs(np.arange(H) - (PY + PH / 2)) - PH / 2, 0, None)
+_fall = np.clip(1 - _ramp / 620, 0.12, 1)[:, None, None].astype(np.float32)
+
+
+def around(fr, pic):
+    """The rest of a tall frame: the same picture far out of focus, falling away
+    to the ground, so nothing under it is an empty band."""
+    s = cv2.resize(pic, (54, 96), interpolation=cv2.INTER_AREA)
+    s = cv2.GaussianBlur(s, (0, 0), 7)
+    b = cv2.resize(s, (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+    n = GRAIN[int(pic[0, 0, 0]) % 5]
+    b = b * 0.42 * _fall + np.float32(GROUND) * (1 - 0.42 * _fall)
+    b += cv2.resize(n, (W, H), interpolation=cv2.INTER_NEAREST)[..., None].astype(np.float32) * 0.05 - 6.4
+    fr[:] = np.clip(b, 0, 255).astype(np.uint8)
+
+
 def held_back(pic, o):
     """Darker, with most of its colour gone."""
+    if STYLE and STYLE != "night":
+        # These have their own colour already, so only the light goes down.
+        f = 0.17 if chart or quote or (board and board["kind"] != "said") else 0.34
+        return cv2.convertScaleAbs(pic, alpha=1 - o * (1 - f))
     grey = cv2.cvtColor(cv2.cvtColor(pic, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
-    low = 0.16 if chart or quote else 0.40
+    low = 0.16 if chart or quote or board else 0.40
+    if board and board["kind"] == "said":
+        low = 0.30
     return cv2.addWeighted(pic, 1 - o * (1 - low * 0.35), grey, o * low * 0.65, 0)
 
 
 def film_chart(fr, k):
     """One figure, or bars that grow in one after another."""
     out = 1 - ease((k - N + 8) / 8) if N - k < 8 and not shot.get("holds") else 1
-    t0 = 99 if shot.get("join") else k / F
+    t0 = SAID_AT + k / F if BEAT else 99 if shot.get("join") else k / F
     o = ease(t0 / 0.4) * out
     left, wide = 70, (940 if TALL else 1560)
     items = chart["items"]
@@ -451,10 +513,222 @@ def film_quote(fr, k):
     put(fr, text([(said, SEMI, f, 70, y, "l", wide, WHITE), (quote.get("who") or "", MED, 34, 72, y + h + 26, "l", wide, GREY)]), o)
 
 
+# ------------------------------------------------------------ what a line rests on
+# The words of a document on its page, what somebody said with the part he means
+# marked, two things side by side, or dates in a row (2026-12-31).
+SHEET, SHEET_INK, SHEET_GREY = (234, 237, 240), (22, 26, 32), (126, 133, 143)
+# A wide picture keeps its foot for his words.
+AH = PH - 118 if TALL else PH - 176
+
+
+def words_of(s, on):
+    return [(w, on) for w in (s or "").split()]
+
+
+def flow(ws, face, face_on, size, width):
+    """Words in lines, each with its place: (word, marked, x, line)."""
+    out, x, n = [], 0.0, 0
+    gap = _measure.textlength(" ", font=font(face, size))
+    for w, on in ws:
+        d = _measure.textlength(w, font=font(face_on if on else face, size))
+        # A comma that follows the marked words stays against them.
+        if out and w[0] in ",.;:)":
+            x -= gap * 0.7
+        if x and x + d > width:
+            x, n = 0.0, n + 1
+        out.append((w, on, x, n, d))
+        x += d + gap
+    return out, n + 1
+
+
+def runs(laid):
+    """The marked stretches, one to a line: (from, to, line)."""
+    out = []
+    for _, on, x, n, d in laid:
+        if not on:
+            continue
+        if out and out[-1][2] == n and x - out[-1][1] < 60:
+            out[-1][1] = x + d
+        else:
+            out.append([x, x + d, n])
+    return out
+
+
+def swept(rs, p):
+    """How much of each stretch has been gone over, at one speed."""
+    left = sum(b - a for a, b, _ in rs) * p
+    for a, b, n in rs:
+        d = min(b - a, left)
+        left -= d
+        if d > 0:
+            yield a, a + d, n
+
+
+def went(k, first, most=3.4):
+    """From 0 to 1 while he is saying it."""
+    return min(1, max(0, (SAID_AT + k / F - first) / max(0.9, min(most, SAID_OF * 0.55))))
+
+
+_page = []
+
+
+def page():
+    if _page:
+        return _page[0]
+    mx = 44 if TALL else 170
+    w = PW - 2 * mx
+    pad = 56 if TALL else 90
+    ws = words_of(quote.get("before"), False) + words_of(quote["text"].strip("\u201c\u201d\" "), True) + words_of(quote.get("after"), False)
+    size = 62 if TALL else 60
+    top = 150
+    while size > 30:
+        laid, n = flow(ws, SERIF, SERIF_B, size, w - 2 * pad)
+        if n * size * 1.42 < AH - top - 90:
+            break
+        size -= 3
+    h = max(AH - 60, int(top + n * size * 1.42 + 80))
+    im = Image.new("RGB", (w, h), SHEET)
+    d = ImageDraw.Draw(im)
+    who = wrap(quote.get("who") or "", font(MED, 30), w - 2 * pad)[:2]
+    for i, line in enumerate(who):
+        d.text((pad, 38 + i * 38), line, font=font(MED, 30), fill=SHEET_GREY)
+    d.line([(pad, 122), (w - pad, 122)], fill=(200, 205, 211), width=2)
+    off = top + max(0, (AH - 60 - top - 60 - int(n * size * 1.42)) // 3)
+    for word, on, x, ln, _ in laid:
+        d.text((pad + x, off + ln * size * 1.42), word, font=font(SERIF_B if on else SERIF, size), fill=SHEET_INK if on else (92, 99, 110))
+    _page.append((np.asarray(im), runs(laid), pad, off, size, mx))
+    return _page[0]
+
+
+def film_page(fr, k):
+    im, rs, pad, off, size, mx = page()
+    t0 = SAID_AT + k / F
+    im = im.copy()
+    for a, b, n in swept(rs, went(k, 0.7)):
+        y = int(off + n * size * 1.42)
+        box = im[y - int(size * 0.02) : y + int(size * 1.28), int(pad + a - 8) : int(pad + b + 8)]
+        box[:] = cv2.multiply(box, np.full_like(box, HOW["marker"]), scale=1 / 255)
+    z = 1 + min(0.05, 0.006 * t0)
+    h, w = im.shape[:2]
+    up = (1 - ease(t0 / 0.55)) * 90
+    m = np.float32([[z, 0, mx - (z - 1) * w / 2], [0, z, 60 + up - (z - 1) * h * 0.35]])
+    area = fr[PY : PY + AH]
+    mask = cv2.warpAffine(np.full((h, w), 255, np.uint8), m, (PW, AH), flags=cv2.INTER_LINEAR)
+    lay = cv2.warpAffine(im, m, (PW, AH), flags=cv2.INTER_LINEAR)
+    soft = cv2.GaussianBlur(cv2.resize(mask, (PW // 8, AH // 8)), (0, 0), 5)
+    soft = cv2.merge([255 - (cv2.resize(soft, (PW, AH)) * 0.6).astype(np.uint8)] * 3)
+    o = ease(t0 / 0.35)
+    under = cv2.multiply(area, soft, scale=1 / 255)
+    a3 = cv2.merge([mask] * 3)
+    done = cv2.add(cv2.multiply(under, 255 - a3, scale=1 / 255), cv2.multiply(lay, a3, scale=1 / 255))
+    area[:] = done if o >= 1 else cv2.addWeighted(done, o, area, 1 - o, 0)
+
+
+_said = []
+
+
+def film_said(fr, k):
+    """What was said, word for word, with a line drawn under the part he means."""
+    wide = 900 if TALL else 1480
+    if not _said:
+        full = board["text"].strip("\u201c\u201d\" ")
+        at = full.find(board.get("mark") or "\0")
+        end = at + len(board.get("mark") or "")
+        ws = words_of(full[:at], False) + words_of(full[at:end], True) + words_of(full[end:], False) if at >= 0 else words_of(full, False)
+        ws = [("\u201c" + ws[0][0], ws[0][1]), *ws[1:]]
+        ws[-1] = (ws[-1][0] + "\u201d", ws[-1][1])
+        size = 76
+        while size > 38:
+            laid, n = flow(ws, VOICE, VOICE, size, wide)
+            if n * size * 1.36 < AH - 250:
+                break
+            size -= 4
+        _said.append((laid, n, size))
+    laid, n, size = _said[0]
+    step = size * 1.36
+    y = PY + int((AH - n * step - 60) / 2)
+    p = went(k, 0.5, 2.2)
+    quiet = ease((p - 0.6) / 0.4) if any(on for _, on, *_ in laid) else 0
+    o = ease((SAID_AT + k / F) / 0.4)
+    for on in (False, True):
+        rows = [(w, VOICE, size, 70 + x, y + ln * step, "l", 9999, WHITE) for w, m, x, ln, _ in laid if m == on]
+        if rows:
+            put(fr, text(rows), o * (1 - (0 if on else 0.52 * quiet)))
+    for a, b, ln in swept(runs(laid), p):
+        yy = int(y + ln * step + size * 1.16)
+        cv2.rectangle(fr, (int(70 + a), yy), (int(70 + b), yy + max(5, size // 11)), ACCENT, -1)
+    put(fr, text([(board.get("who") or "", MED, 34, 72, y + n * step + 28, "l", wide, SOFT)]), o)
+
+
+def film_versus(fr, k):
+    """What was said, then what the record says."""
+    t0 = SAID_AT + k / F
+    second = min(2.4, max(0.9, SAID_OF * 0.3))
+    for i, side in enumerate((board["left"], board["right"])):
+        o = ease((t0 - (0 if i == 0 else second)) / 0.45)
+        if o <= 0:
+            continue
+        w = 900 if TALL else 800
+        room = (AH - 120) // 2 - 70 if TALL else AH - 240
+        size = 60
+        while size > 34 and len(wrap(side["text"], font(VOICE, size), w)) * size * 1.2 > room:
+            size -= 3
+        x = 70 if TALL or i == 0 else 1000
+        y = PY + 64 + (i * (AH - 60) // 2 if TALL else 60)
+        slide = int((1 - o) * 26)
+        put(
+            fr,
+            text([(side["who"], SEMI, 34, x, y + slide, "l", w, ACCENT if i else SOFT), (side["text"], VOICE, size, x, y + 56 + slide, "l", w, WHITE)]),
+            o,
+        )
+    g = int((900 if TALL else AH - 200) * ease(t0 / 0.8))
+    if TALL:
+        yy = PY + 30 + (AH - 60) // 2
+        cv2.line(fr, (70, yy), (70 + g, yy), (120, 126, 134), 2, cv2.LINE_AA)
+    else:
+        cv2.line(fr, (945, PY + 120), (945, PY + 120 + g), (120, 126, 134), 2, cv2.LINE_AA)
+
+
+def film_times(fr, k):
+    """Dates in a row, each coming up as he goes on."""
+    t0 = SAID_AT + k / F
+    its = board["items"]
+    title = board.get("title") or ""
+    src = board.get("source") or ""
+    top = PY + 60
+    rows = [(title, SEMI, 46, 70, top, "l", 900 if TALL else 1700, WHITE)]
+    head = len(wrap(title, font(SEMI, 46), 900 if TALL else 1700)) * 55 if title else 0
+    if src:
+        rows.append((src, MED, 27, 70, top + head + 6, "l", 900 if TALL else 1700, GREY))
+        head += 40
+    put(fr, text(rows), ease(t0 / 0.4))
+    each = min(2.6, SAID_OF * 0.62 / len(its))
+    a, b = top + head + 46, PY + AH - 40
+    for i, it in enumerate(its):
+        o = ease((t0 - 0.35 - i * each) / 0.5)
+        if o <= 0:
+            break
+        col = ACCENT if it.get("hot") else (214, 218, 223)
+        if TALL:
+            step = min(190, (b - a) // len(its))
+            y = a + i * step
+            if i:
+                cv2.line(fr, (84, y - step + 34), (84, int(y - step + 34 + (step - 14) * o)), (120, 126, 134), 3, cv2.LINE_AA)
+            cv2.circle(fr, (84, y + 24), int(11 * o), col, -1, cv2.LINE_AA)
+            put(fr, text([(it["when"], BOLD, 40, 124, y, "l", 800, col if it.get("hot") else WHITE), (it["text"], MED, 36, 124, y + 50, "l", 800, SOFT)]), o)
+        else:
+            step = 1780 // len(its)
+            x, y = 70 + i * step, a + 70
+            if i:
+                cv2.line(fr, (x - step + 14, y), (int(x - step + 14 + (step - 16) * o), y), (120, 126, 134), 3, cv2.LINE_AA)
+            cv2.circle(fr, (x + 11, y), int(12 * o), col, -1, cv2.LINE_AA)
+            put(fr, text([(it["when"], BOLD, 42, x, y + 36, "l", step - 40, col if it.get("hot") else WHITE), (it["text"], MED, 36, x, y + 94, "l", step - 50, SOFT)]), o)
+
+
 def film_words(fr, t, k):
     """The date and what is left on the count at the top, who is talking and
     where it is from under the picture, and what is said."""
-    y = 296 if TALL else 46
+    y = (PY + 22 if STYLE else 296) if TALL else 46
     if date:
         put(fr, text([(date, SEMI, 42 if TALL else 38, 70, y, "l", 640, SOFT)]))
     n = shot.get("count")
@@ -480,12 +754,17 @@ def film_words(fr, t, k):
         if credit:
             put(fr, text([(credit, MED, 27, W - 70, yy + 22, "r", 560, GREY)]))
     cap = latest(shot.get("caps"), t)
-    if cap and cap["text"] and MINE and not chart and not quote:
+    if cap and cap["text"] and MINE and not chart and not quote and not board:
         # What he says stands on the picture itself.
         f, wide = (70, 930) if TALL else (72, 1500)
-        rows = len(wrap(cap["text"], font(SEMI, f), wide))
+        if STYLE:
+            # Clear of the buttons down the right of a phone.
+            f, wide = HOW["size"], 850 if TALL else 1400
+        rows = len(wrap(cap["text"], font(VOICE, f), wide))
         y = PY + (PH - int(f * 1.2) * rows) // 2 - (20 if TALL else 10)
-        put(fr, text([(cap["text"], SEMI, f, 70, y, "l", wide, WHITE)]), ease((t - cap["t"]) * F / 5 + 0.35))
+        if STYLE in ("ink", "paper"):
+            y = PY + PH - int(f * 1.2) * rows - (150 if TALL else 90)
+        put(fr, text([(cap["text"], VOICE, f, 70, y, "l", wide, WHITE)]), ease((t - cap["t"]) * F / 5 + 0.35))
     elif cap and cap["text"]:
         f = 58 if TALL else 54
         rows = len(wrap(cap["text"], font(SEMI, f), 960 if TALL else 1480))
@@ -508,8 +787,14 @@ def frames():
     """The turn's own picture, or another recording's over its voice."""
     own = read(SEG, N)
     others = {}
+    held = None
     for k in range(N):
         mine = next(own)
+        # Stopped on the speaker while he goes through what they said.
+        if board and board["kind"] == "said":
+            held = mine if held is None else held
+            yield held
+            continue
         o = over_at(k)
         if not o:
             yield mine

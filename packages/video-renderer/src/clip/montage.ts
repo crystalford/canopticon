@@ -112,8 +112,11 @@ export interface ShotRequest {
     source: string;
     items: Array<{ label: string; value: number; text: string; hot?: boolean }>;
   };
-  quote?: { text: string; who: string };
-  look?: { accent?: number[]; ground?: number[]; font?: string; film?: boolean };
+  quote?: { text: string; who: string; before?: string; after?: string };
+  board?: Board;
+  /** Where the shot is in the line he is saying, and how long the line is. */
+  beat?: { at: number; of: number };
+  look?: { accent?: number[]; ground?: number[]; font?: string; film?: boolean; style?: string };
 }
 
 const share = (x: unknown): [number, number] | undefined => {
@@ -142,8 +145,60 @@ const colour = (x: unknown) =>
     ? (x as number[])
     : undefined;
 
+/** The looks draw.py has. */
+const STYLES = ["night", "ink", "deep", "paper"];
+
+/** What somebody said with a part of it marked, two things side by side, or
+ *  dates in a row. */
+export type Board =
+  | { kind: "said"; text: string; mark: string; who: string }
+  | { kind: "versus"; left: Side; right: Side }
+  | {
+      kind: "timeline";
+      title: string;
+      source: string;
+      items: Array<{ when: string; text: string; hot?: boolean }>;
+    };
+interface Side {
+  who: string;
+  text: string;
+}
+
+function boardOf(raw: unknown): Board | undefined {
+  const b = (raw ?? {}) as Record<string, unknown>;
+  if (b.kind === "said" && words(b.text, 300))
+    return {
+      kind: "said",
+      text: words(b.text, 300),
+      mark: words(b.mark, 300),
+      who: words(b.who, 140),
+    };
+  if (b.kind === "versus") {
+    const side = (x: unknown): Side => {
+      const o = (x ?? {}) as Record<string, unknown>;
+      return { who: words(o.who, 60), text: words(o.text, 220) };
+    };
+    const [left, right] = [side(b.left), side(b.right)];
+    return left.text && right.text ? { kind: "versus", left, right } : undefined;
+  }
+  if (b.kind !== "timeline") return undefined;
+  const items = list(b.items)
+    .filter((i) => words(i.when, 24) && words(i.text, 90))
+    .slice(0, 5)
+    .map((i) => ({
+      when: words(i.when, 24),
+      text: words(i.text, 90),
+      ...(i.hot === true ? { hot: true } : {}),
+    }));
+  return items.length > 1
+    ? { kind: "timeline", title: words(b.title, 90), source: words(b.source, 80), items }
+    : undefined;
+}
+
 /** A chart or a document's words, in place of the picture. */
-function shown(b: Record<string, unknown>): Pick<ShotRequest, "chart" | "quote"> {
+function shown(b: Record<string, unknown>): Pick<ShotRequest, "chart" | "quote" | "board"> {
+  const board = boardOf(b.board);
+  if (board) return { board };
   const c = b.chart as Record<string, unknown> | undefined;
   const items = list(c?.items)
     .filter((i) => words(i.text, 16) && Number(i.value) >= 0)
@@ -158,7 +213,14 @@ function shown(b: Record<string, unknown>): Pick<ShotRequest, "chart" | "quote">
     return { chart: { title: words(c.title, 90), source: words(c.source, 80), items } };
   const q = b.quote as Record<string, unknown> | undefined;
   return words(q?.text, 300)
-    ? { quote: { text: words(q?.text, 300), who: words(q?.who, 140) } }
+    ? {
+        quote: {
+          text: words(q?.text, 300),
+          who: words(q?.who, 140),
+          ...(words(q?.before, 260) ? { before: words(q?.before, 260) } : {}),
+          ...(words(q?.after, 260) ? { after: words(q?.after, 260) } : {}),
+        },
+      }
     : {};
 }
 
@@ -179,6 +241,7 @@ export function validShot(body: unknown): ShotRequest | string {
   const accent = colour(look?.accent);
   const ground = colour(look?.ground);
   const count = b.count as Record<string, unknown> | undefined;
+  const beat = b.beat as Record<string, unknown> | undefined;
   const over = list(b.over)
     .filter((o) => https(o.url) && Number(o.from) >= 0 && Number(o.s) >= 0.1)
     .slice(0, 12)
@@ -257,6 +320,9 @@ export function validShot(body: unknown): ShotRequest | string {
     ...(b.mine === true ? { mine: true } : {}),
     ...(b.holds === true ? { holds: true } : {}),
     ...shown(b),
+    ...(beat && Number(beat.of) > 0
+      ? { beat: { at: num(beat.at, 0, 600, 0), of: num(beat.of, 0.1, 600, 1) } }
+      : {}),
     ...(look
       ? {
           look: {
@@ -264,6 +330,7 @@ export function validShot(body: unknown): ShotRequest | string {
             ...(ground ? { ground } : {}),
             ...(look.font === "geist" ? { font: "geist" } : {}),
             ...(look.film === true ? { film: true } : {}),
+            ...(STYLES.includes(String(look.style)) ? { style: String(look.style) } : {}),
           },
         }
       : {}),

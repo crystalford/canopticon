@@ -29,7 +29,15 @@ import {
 import { type ClipRow, clipById, clipHeadline } from "./data";
 import { playable } from "./fed";
 import { type Span, cutSpans, shareOut } from "./lines";
-import { type Music, type Shot, cleanShots, keptFor, picKey, saidBy } from "./montage-make";
+import {
+  type FilmStyle,
+  type Music,
+  type Shot,
+  cleanShots,
+  keptFor,
+  picKey,
+  saidBy,
+} from "./montage-make";
 import { newId, ottawaDay, video } from "./watch";
 
 import type { Show } from "./shows";
@@ -150,6 +158,7 @@ export interface Voices {
   music: Music;
   /** Looks and moves like a film, and counts down to a day. */
   film?: boolean;
+  style?: FilmStyle;
   zero?: { day: string; what: string };
   accent?: [number, number, number];
   /** What the video shows, in a sentence; the caption; what is behind it. */
@@ -1205,9 +1214,18 @@ export function renderParts(
                   ...(show.source ? { source: show.source } : {}),
                 },
               }
-            : show.kind === "quote"
+            : show.kind === "quote" || show.kind === "said"
               ? { card: { quote: show.quote, who: show.who } }
-              : {}),
+              : show.kind === "versus"
+                ? { card: { quote: show.right.text, who: show.right.who } }
+                : show.kind === "timeline"
+                  ? {
+                      card: {
+                        quote: show.items.map((i) => `${i.when}: ${i.text}`).join(". "),
+                        who: show.source ?? show.title,
+                      },
+                    }
+                  : {}),
           ...(pic ? { picture: pic, held: { at: round(done), of: round(all) } } : {}),
           ...(n > 0 ? { goes_on: true } : {}),
         });
