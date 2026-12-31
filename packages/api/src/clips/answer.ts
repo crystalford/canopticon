@@ -48,6 +48,7 @@ import {
   stackTakes,
   writeParts,
 } from "./stack";
+import { TALK } from "./talk";
 import { newId, ottawaDay, spend, video } from "./watch";
 import {
   type Sentence,
@@ -631,13 +632,15 @@ Read the pages first and think again about each line. If the pages show the spea
 ${FAIR}
 
 HOW HE ANSWERS
-- He speaks it aloud, so write the way he talks: contractions, everyday words, one thought to a sentence. Matter of fact and analytical, and he does not pull punches. He takes the reasoning apart and shows how it was put together.
+- He speaks it aloud. Matter of fact and analytical, and he does not pull punches. He takes the reasoning apart and shows how it was put together.
 - Start on the fault itself. The viewer has just heard the line, so do not repeat it, set the scene or announce what comes next.
 - Do not hand out credit, soften, or say what is fair about the rest. If he has nothing against a line it is not in the video.
 - Say what the move is, how it works on the person watching, and what an honest version would have needed: the clause, the number, the source, the missing step. Name a fallacy in passing, once, after showing it.
 - Hold him to the same standard. No word that claims more than the video shows ("every", "never", "nobody", "proves"). No motive he cannot know. Criticise what was said and how, never who they are, and no names or insults.
 - No slogans, no rhyming pairs, no "it's not X, it's Y" and no "X, not Y", no questions put to the viewer to keep them watching. A question he would really put to the speaker is good.
-- 40 to 120 words each. The strongest get the most.
+- 60 to 150 words each. The strongest get the most. Fewer lines, each explained all the way, beat many short ones.
+
+${TALK}
 
 ALSO, FOR EACH
 - name: what is wrong with it in one to four ordinary words, as it will stand on the screen while he talks: "Slippery slope", "Contradicts herself", "No evidence given". It must make sense to someone with the sound off.

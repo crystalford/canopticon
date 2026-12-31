@@ -283,6 +283,16 @@ describe("writing a video", () => {
           },
         ],
       },
+      {
+        lines: [
+          {
+            line: 1,
+            heard: "something went up",
+            clear: false,
+            say: "Attacks went from 40 a year to 44 a year, so they did go up, but only by a few.",
+          },
+        ],
+      },
     );
     const searched: string[] = [];
     const look = {
@@ -302,9 +312,23 @@ describe("writing a video", () => {
     } as never);
     expect(r).toMatchObject({ ok: true });
     expect(searched).toEqual(["cyberattacks yearly count"]);
-    expect(c.asked).toHaveLength(2);
+    expect(c.asked).toHaveLength(3);
     expect(c.asked[1]).toContain("Attacks a year went from 40 to 44.");
+    // The listener is given what is heard, and nothing else.
+    expect(c.asked[2]).toContain("CHRIS, LINE 1: The count went from 40 to 44.");
+    expect(c.asked[2]).not.toContain("stat.example");
     const p = await plan(id);
+    expect((p.parts[1] as YouPart).say).toContain("so they did go up");
+    // What he changes before he reads it goes to the writer the next time.
+    const { hisChanges } = await import("../src/clips/talk");
+    expect(await hisChanges(env)).toBe("");
+    const mine = "So they went up a bit, from 40 to 44, and he is calling that a flood.";
+    await writeParts(
+      env,
+      id,
+      p.parts.map((x) => (x.kind === "you" ? { ...x, say: mine } : x)),
+    );
+    expect(await hisChanges(env)).toContain(`WHAT HE MADE IT: ${mine}`);
     expect(p.parts[1]).toMatchObject({ look: "show", show: { kind: "chart" } });
     expect(job().kind).toBe("ready");
     // Its clip becomes a turn straight from the recording, or stays if that has gone.
@@ -316,6 +340,27 @@ describe("writing a video", () => {
       "you",
     ]);
     expect(ready.line).toBeTruthy();
+  });
+
+  it("does not take a plainer line that brings in a figure nobody gave", async () => {
+    const { id } = await newStack(env, {
+      title: "Cyberattacks",
+      story: "Cyberattacks",
+      more: { spoken: true },
+    });
+    const none = { search: async () => [], read: async () => null };
+    const c = claude({ checks: [] }, ANSWER, {
+      lines: [
+        {
+          line: 1,
+          heard: "",
+          clear: false,
+          say: "There were 9,312 of them, so tenfold is his number.",
+        },
+      ],
+    });
+    await writeScript(env, id, {}, () => {}, { ...c, look: none } as never);
+    expect((await plan(id)).parts.some((x) => x.kind === "you" && /9,312/.test(x.say))).toBe(false);
   });
 
   it("changes what he asks for, keeps the rest and its recordings, and can be undone", async () => {

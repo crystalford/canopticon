@@ -9,6 +9,12 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **How his lines are written** (2026-12-31, the author: "compressing things into
+  this weird speak"). The rules every writer of his spoken lines shares are in
+  `clips/talk.ts`; the reasons, with before and after, are under "Weird speak" in
+  `docs/commentary-voice.md`. A script to read out is now also heard once by a
+  reader given only what a viewer hears, so it costs about 55 cents. Tests:
+  `tests/video-writer.test.ts`, `tests/plain-speech.test.ts`.
 - **What is on screen while he talks, and four looks** (2026-12-31). A line he
   reads can now show a document's words marked on the page they stand on
   (`contextOf` in `clips/writer.ts` keeps what is before and after them),

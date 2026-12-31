@@ -113,6 +113,8 @@ export interface YouPart {
   kind: "you";
   /** What he says there; empty when he will just talk. */
   say: string;
+  /** The line as it was written for him, kept when he changes it (talk.ts). */
+  wrote?: string;
   look: Look;
   /** The footage under his voice, if chosen: a clip and where in it. */
   shots?: Array<{ clip: string; at: number }>;
@@ -495,6 +497,7 @@ export async function saveStack(
           ...p,
           ...why,
           ...(before.rests ? { rests: before.rests } : {}),
+          ...(before.wrote ? { wrote: before.wrote } : {}),
           ...(!p.show && before.show ? { show: before.show } : {}),
           ...(before.last ? { last: true } : {}),
           ...mark,
