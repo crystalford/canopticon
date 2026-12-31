@@ -77,10 +77,11 @@ export async function homeData(env: Env, now = new Date()): Promise<Home> {
       const { sourceAlerts } = await import("../clips/source-stats");
       const { sourcesOff } = await import("../clips/source-state");
       const { sourceSpec } = await import("../clips/source-registry");
-      const { inWatchWindow, watchHours } = await import("../clips/queue");
+      const { clippingPaused, inWatchWindow, watchHours } = await import("../clips/queue");
       return sourceAlerts(env, now, {
         off: await sourcesOff(env),
-        watching: inWatchWindow(now, await watchHours(env)),
+        // Clipping switched off on the Videos page is no fault to report.
+        watching: (await clippingPaused(env)) === null && inWatchWindow(now, await watchHours(env)),
         names: (k) => sourceSpec(k)?.name ?? k,
       });
     })(),
