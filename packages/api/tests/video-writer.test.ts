@@ -251,6 +251,73 @@ describe("writing a video", () => {
     expect(p.note).toMatchObject({ point: ANSWER.point, cents: 12, minutes: 2 });
   });
 
+  it("checks what is claimed before writing one to read out, and has its clips drawn", async () => {
+    const { beginSpoken, getReady } = await import("../src/clips/spoken");
+    const b = await beginSpoken(env, { story: "Cyberattacks", minutes: 1 });
+    const id = String(b.id);
+    const job = () =>
+      db.prepare("SELECT kind, args, page FROM admin_jobs ORDER BY rowid DESC").get() as Record<
+        string,
+        string
+      >;
+    expect(job().page).toBe(`/admin/say/${id}`);
+    const c = claude(
+      { checks: [{ fact: "How many attacks there were", search: "cyberattacks yearly count" }] },
+      {
+        ...ANSWER,
+        parts: [
+          { kind: "clip", clip: 1, first: 1, last: 2 },
+          {
+            kind: "you",
+            say: "The count went from 40 to 44.",
+            look: "show",
+            rests: [{ source: 1, quote: "from 40 to 44" }],
+            show: {
+              kind: "chart",
+              title: "Attacks",
+              items: [
+                { label: "2025", value: 40, text: "40" },
+                { label: "2026", value: 44, text: "44" },
+              ],
+            },
+          },
+        ],
+      },
+    );
+    const searched: string[] = [];
+    const look = {
+      search: async (_e: unknown, q: string) => {
+        searched.push(q);
+        return [{ url: "https://stat.example/count", title: "Count" }];
+      },
+      read: async (_e: unknown, url: string) => ({
+        url,
+        title: "The count",
+        text: "Attacks a year went from 40 to 44.",
+      }),
+    };
+    const r = await writeScript(env, id, JSON.parse(String(job().args)), () => {}, {
+      ...c,
+      look,
+    } as never);
+    expect(r).toMatchObject({ ok: true });
+    expect(searched).toEqual(["cyberattacks yearly count"]);
+    expect(c.asked).toHaveLength(2);
+    expect(c.asked[1]).toContain("Attacks a year went from 40 to 44.");
+    const p = await plan(id);
+    expect(p.parts[1]).toMatchObject({ look: "show", show: { kind: "chart" } });
+    expect(job().kind).toBe("ready");
+    // Its clip becomes a turn straight from the recording, or stays if that has gone.
+    const ready = await getReady(env, id, async () => {}).catch((e: Error) => ({
+      line: e.message,
+    }));
+    expect((await plan(id)).parts.map((x) => x.kind)).toEqual([
+      expect.stringMatching(/^(turn|clip)$/),
+      "you",
+    ]);
+    expect(ready.line).toBeTruthy();
+  });
+
   it("changes what he asks for, keeps the rest and its recordings, and can be undone", async () => {
     const { id } = await newStack(env, { title: "Mine", story: "Cyberattacks" });
     await writeScript(env, id, {}, () => {}, claude(ANSWER));

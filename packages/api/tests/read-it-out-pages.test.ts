@@ -1,0 +1,134 @@
+// Read it out on a real database, signed in: the Studio's top, the page, what
+// it asks for while it waits, and a line sent up.
+import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import type { DatabaseSync as Sqlite } from "node:sqlite";
+import { beforeEach, describe, expect, it } from "vitest";
+import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
+import { buildSessionCookie, signSession } from "../src/auth/session";
+import { sayToday, shortFrom } from "../src/clips/spoken";
+import { newStack, planOf, stackById, stackTakes, youParts } from "../src/clips/stack";
+import type { Env } from "../src/env";
+import app from "../src/index";
+
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
+  DatabaseSync: typeof Sqlite;
+};
+const DIR = new URL("../../../supabase/migrations/", import.meta.url).pathname;
+let env: Env;
+let db: InstanceType<typeof Sqlite>;
+const ctx = { waitUntil: () => {}, passThroughOnException: () => {} } as never;
+const go = async (path: string, init: RequestInit = {}) =>
+  app.fetch(
+    new Request(`https://canopticon.com${path}`, {
+      ...init,
+      headers: {
+        ...(init.headers as Record<string, string>),
+        cookie: buildSessionCookie(
+          await signSession(
+            { uid: "op1", exp: Math.floor(Date.now() / 1000) + 3600 },
+            "s".repeat(40),
+          ),
+        ).split(";")[0] as string,
+      },
+    }),
+    env,
+    ctx,
+  );
+
+beforeEach(() => {
+  db = new DatabaseSync(":memory:");
+  for (const f of readdirSync(DIR)
+    .filter((f) => /^\d{4}_.*\.sql$/.test(f))
+    .sort())
+    db.exec(readFileSync(DIR + f, "utf8"));
+  const day = new Date().toISOString().slice(0, 10);
+  db.exec(
+    `INSERT INTO clip_sources (id, day, title, source, media_url) VALUES ('cpac:one', '${day}', 'News', 'cpac', 'https://x/a.mp4');
+     INSERT INTO clip_moments (id, source_id, day, start_s, end_s, text, score, reasons, related, around, status, public, clip_key, clip_start, clip_end, headline, story)
+     VALUES ('${"a".repeat(16)}', 'cpac:one', '${day}', 0, 60, '', 1, '[]', '[]', '[]', 'cut', 1, 'clips/a.mp4', 0, 60, 'The premier on break-ins', 'Break-ins')`,
+  );
+  const u = db.prepare("PRAGMA table_info(users)").all() as Array<{
+    name: string;
+    notnull: number;
+    dflt_value: unknown;
+  }>;
+  const need = u.filter((c) => c.name === "id" || (c.notnull && c.dflt_value === null));
+  db.prepare(
+    `INSERT INTO users (${need.map((c) => c.name).join(", ")}) VALUES (${need.map(() => "?").join(", ")})`,
+  ).run(...need.map((c) => (c.name === "id" ? "op1" : "operator")));
+  const files = new Map<string, unknown>();
+  env = {
+    DB: sqliteD1(db),
+    SESSION_SECRET: "s".repeat(40),
+    LOG_LEVEL: "error",
+    FILES: {
+      put: async (k: string, v: unknown) => void files.set(k, v),
+      get: async () => null,
+      head: async () => null,
+      list: async () => ({ objects: [], truncated: false }),
+      delete: async () => {},
+    },
+  } as unknown as Env;
+});
+const one = () =>
+  newStack(env, {
+    title: "Break-ins",
+    parts: [
+      {
+        kind: "turn",
+        shot: {
+          kind: "said",
+          src: "cpac:one",
+          from: 10,
+          to: 16,
+          who: [{ t: 0, name: "The premier", role: "" }],
+          caps: [{ t: 0, text: "They have doubled." }],
+        },
+      },
+      { kind: "you", say: "Doubled since when?", look: "pause" },
+    ],
+    more: { spoken: true },
+  });
+
+describe("reading it out, page by page", () => {
+  it("offers the news, then what is waiting to be read", async () => {
+    expect((await sayToday(env)).stories.map((s) => s.story)).toEqual(["Break-ins"]);
+    const empty = await (await go("/admin/studio")).text();
+    expect(empty).toContain("Write my script");
+    expect(empty).toContain("Break-ins");
+    await one();
+    const page = await (await go("/admin/studio")).text();
+    expect(page).toContain("1 line to read");
+    expect(page).toContain("Start reading");
+  });
+  it("opens the page, says how far it is, and keeps a line", async () => {
+    const { id } = await one();
+    const page = await go(`/admin/say/${id}`);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("Doubled since when?");
+    expect(await (await go(`/admin/say/${id}/state`)).json()).toMatchObject({ panel: "read" });
+    const part = youParts(planOf((await stackById(env, id)) as never))[0]?.id;
+    const sent = await go(`/op/admin/say/${id}/line/${part}?s=3.2`, {
+      method: "POST",
+      headers: { "content-type": "audio/webm;codecs=opus", origin: "https://canopticon.com" },
+      body: new Uint8Array(4000),
+    });
+    expect(await sent.json()).toEqual({ ok: true, line: "Kept." });
+    const r = await stackById(env, id);
+    expect(stackTakes(r as never)).toMatchObject([{ part, rec: 0, to: 3.2 }]);
+    const short = await shortFrom(env, id, part as string);
+    expect(short.ok).toBe(true);
+    const made = await go(`/op/admin/say/${id}/make`, {
+      method: "POST",
+      headers: { origin: "https://canopticon.com" },
+    });
+    expect(await made.json()).toEqual({ ok: true });
+    expect(await (await go(`/admin/say/${id}/state`)).json()).toMatchObject({ panel: "make" });
+  });
+  it("shows a stranger nothing", async () => {
+    const { id } = await one();
+    const r = await app.fetch(new Request(`https://canopticon.com/admin/say/${id}`), env, ctx);
+    expect(r.status).not.toBe(200);
+  });
+});
