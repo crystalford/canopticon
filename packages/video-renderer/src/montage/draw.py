@@ -218,6 +218,10 @@ line = shot.get("line")
 date = shot.get("date") or ""
 track = shot.get("track") or {}
 card = shot.get("card")
+# His own voice (2026-12-31): somebody else's picture goes on without its sound,
+# held well back so nobody takes his words for theirs; or a chart, or a document.
+MINE = bool(shot.get("mine"))
+chart, quote = shot.get("chart"), shot.get("quote")
 
 
 def date_line(fr, p):
@@ -259,6 +263,8 @@ def render(k, src):
         pic = filmed(pic, k)
     if card and card.get("black"):
         pic = np.zeros_like(pic)
+    if MINE:
+        pic = held_back(pic, 1 if shot.get("join") else ease(k / 14))
     if k < 2 and not FILM and not shot.get("join") and not shot.get("first"):
         g = 0.45 if k == 0 else 0.2
         pic = cv2.addWeighted(pic, 1 - g, np.full_like(pic, 235 if k == 0 else 150), g, 0)
@@ -303,6 +309,10 @@ def render(k, src):
         )
     top = []
     if FILM:
+        if chart:
+            film_chart(fr, k)
+        elif quote:
+            film_quote(fr, k)
         if not card:
             film_words(fr, t, k)
         return fr
@@ -368,6 +378,76 @@ def film_card(fr, k):
     put(fr, text(items), o)
 
 
+def held_back(pic, o):
+    """Darker, with most of its colour gone."""
+    grey = cv2.cvtColor(cv2.cvtColor(pic, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
+    low = 0.16 if chart or quote else 0.40
+    return cv2.addWeighted(pic, 1 - o * (1 - low * 0.35), grey, o * low * 0.65, 0)
+
+
+def film_chart(fr, k):
+    """One figure, or bars that grow in one after another."""
+    out = 1 - ease((k - N + 8) / 8) if N - k < 8 and not shot.get("holds") else 1
+    t0 = 99 if shot.get("join") else k / F
+    o = ease(t0 / 0.4) * out
+    left, wide = 70, (940 if TALL else 1560)
+    items = chart["items"]
+    top = PY + (70 if TALL else 56)
+    title, src = chart.get("title") or "", chart.get("source") or ""
+    f = 48 if TALL else 46
+    head = len(wrap(title, font(SEMI, f), wide)) * int(f * 1.2) if title else 0
+    rows = [(title, SEMI, f, left, top, "l", wide, WHITE)] if title else []
+    # On a wide frame his words run across the bottom of the picture, so the
+    # source goes under the title there.
+    foot = PY + PH - (176 if TALL else 190)
+    if src:
+        rows.append((src, MED, 27, left, foot if TALL else top + head + (6 if head else 0), "l", wide, GREY))
+        head += 0 if TALL else 34
+    if rows:
+        put(fr, text(rows), o)
+    a, b = top + head + 40, foot - 26
+    if len(items) == 1:
+        x = items[0]
+        size = 210 if TALL else 220
+        while _measure.textlength(x["text"], font=font(BOLD, size)) > wide:
+            size -= 10
+        y = a + max(0, (b - a - size - 70) // 2)
+        put(fr, text([(x["text"], BOLD, size, left, y, "l", wide * 2, WHITE), (x.get("label") or "", MED, 44, left + 6, y + int(size * 1.2), "l", wide, SOFT)]), o)
+        return
+    each = min(190 if TALL else 170, (b - a) // len(items))
+    a += max(0, (b - a - each * len(items)) // 2)
+    most = max(1e-9, max(i["value"] for i in items))
+    lit = any(i.get("hot") for i in items)
+    val = min(56, int(each * 0.36))
+    room = wide - max(_measure.textlength(i["text"], font=font(BOLD, val)) for i in items) - 24
+    for n, i in enumerate(items):
+        go = ease((t0 - 0.25 - 0.16 * n) / 0.8)
+        y = a + n * each
+        lab = min(36, int(each * 0.24))
+        h = min(58, int(each * 0.36))
+        put(fr, text([(i.get("label") or "", MED, lab, left, y, "l", wide, SOFT)]), min(o, go * 2))
+        w = int(max(6, room * i["value"] / most) * go)
+        yy = y + int(lab * 1.45)
+        col = np.float32(ACCENT if i.get("hot") or not lit else (150, 156, 164))
+        if w > 0:
+            box = fr[yy : yy + h, left : left + w].astype(np.float32)
+            fr[yy : yy + h, left : left + w] = (box * (1 - 0.95 * out) + col * 0.95 * out).astype(np.uint8)
+        put(fr, text([(i["text"], BOLD, val, left + w + 20, yy + (h - int(val * 1.2)) // 2, "l", 900, WHITE)]), min(o, go))
+
+
+def film_quote(fr, k):
+    """What a document says, word for word, and whose words they are."""
+    o = 1 if shot.get("join") else ease((k - 2) / 12)
+    wide = 930 if TALL else 1480
+    f = 60 if TALL else 62
+    said = "\u201c" + quote["text"].strip("\u201c\u201d\" ") + "\u201d"
+    while f > 34 and len(wrap(said, font(SEMI, f), wide)) * f * 1.2 > PH * 0.58:
+        f -= 4
+    h = len(wrap(said, font(SEMI, f), wide)) * int(f * 1.2)
+    y = PY + max(60, (PH - h - (190 if TALL else 270)) // 2)
+    put(fr, text([(said, SEMI, f, 70, y, "l", wide, WHITE), (quote.get("who") or "", MED, 34, 72, y + h + 26, "l", wide, GREY)]), o)
+
+
 def film_words(fr, t, k):
     """The date and what is left on the count at the top, who is talking and
     where it is from under the picture, and what is said."""
@@ -397,7 +477,13 @@ def film_words(fr, t, k):
         if credit:
             put(fr, text([(credit, MED, 27, W - 70, yy + 22, "r", 560, GREY)]))
     cap = latest(shot.get("caps"), t)
-    if cap and cap["text"]:
+    if cap and cap["text"] and MINE and not chart and not quote:
+        # What he says stands on the picture itself.
+        f, wide = (70, 930) if TALL else (72, 1500)
+        rows = len(wrap(cap["text"], font(SEMI, f), wide))
+        y = PY + (PH - int(f * 1.2) * rows) // 2 - (20 if TALL else 10)
+        put(fr, text([(cap["text"], SEMI, f, 70, y, "l", wide, WHITE)]), ease((t - cap["t"]) * F / 5 + 0.35))
+    elif cap and cap["text"]:
         f = 58 if TALL else 54
         rows = len(wrap(cap["text"], font(SEMI, f), 960 if TALL else 1480))
         y = PY + PH + 14 if TALL else H - BAR - 34 - int(f * 1.2) * rows

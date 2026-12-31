@@ -52,11 +52,11 @@ packages are separate and parked (COMPARTMENTALIZED, below).
 - Until 2026-12-22 everything was in this one file, about 80,000 words, read
   whole by every session. It was split so a session reads only what it needs.
 
-## Right now (29 December 2026)
+## Right now (31 December 2026)
 
-- **YouTube posts by itself, both channels** (his direct yes, 29 December), each
-  video to one channel. **Every other network is by hand.** Settings, Posting
-  (`/admin/clips/posting`) has both switches.
+- **Nothing posts to YouTube by itself, on any channel** (his word, 31 December:
+  "completely off… manually from now on"), after YouTube removed the second
+  channel. Do not turn it back on. Every other network is by hand too.
 - **The House rose on 9 December and returns on 25 January 2027.** This week in
   Parliament is switched off.
 - **Kino Casino is on hold** until he has reviewed the first batch.

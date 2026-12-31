@@ -241,6 +241,58 @@ app.get("/video-make.js", async () => {
     headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" },
   });
 });
+// Read it out (2026-12-31, pages/say.ts).
+app.get("/say.js", async () => {
+  const { SAY_JS } = await import("./pages/say-js");
+  return new Response(SAY_JS, {
+    headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" },
+  });
+});
+/** A video to read, with how far its clips and its sound have got. */
+async function sayNow(env: Env, id: string) {
+  const S = await import("../clips/stack");
+  const r = await S.stackById(env, id);
+  if (!r) return null;
+  const { layerOf } = await import("../clips/spoken");
+  const { drawnFiles, soundKey } = await import("../clips/montage-make");
+  const { jobFor, jobsNow } = await import("../clips/jobs");
+  const plan = S.planOf(r);
+  const [drawn, o, jobs] = await Promise.all([
+    drawnFiles(env, r, (await layerOf(env, r, true))(plan)),
+    env.FILES.head(soundKey(id)).catch(() => null),
+    jobsNow(env),
+  ]);
+  const at = o?.uploaded ? new Date(o.uploaded).getTime() : 0;
+  return {
+    r,
+    plan,
+    job: jobFor(jobs, id) ?? null,
+    film: drawn.film,
+    sound: o ? { url: `/clips/mt/${r.token}/sound.mp3?v=${at}`, at } : null,
+  };
+}
+app.get("/admin/say/:id{[a-f0-9]{16}}", async (c) => {
+  if (!signedIn(c)) return html(signIn(c.req.path), { status: 401 });
+  const a = await sayNow(c.env, c.req.param("id"));
+  if (!a) return c.redirect("/admin/studio?error=No%20such%20video.", 302);
+  if (!a.plan.spoken) return c.redirect(`/admin/videos/${a.r.id}`, 302);
+  const { youParts, turnParts, clipsIn } = await import("../clips/stack");
+  const { checksOn, heardIn } = await import("../clips/writer");
+  const said = `${heardIn((await clipsIn(c.env, a.plan)).values())} ${turnParts(a.plan)
+    .map((p) => p.shot.caps.map((x) => x.text).join(" "))
+    .join(" ")}`;
+  const { renderSay } = await import("./pages/say");
+  return html(
+    renderSay({ ...a, checks: new Map(youParts(a.plan).map((p) => [p.id, checksOn(p, said)])) }),
+  );
+});
+app.get("/admin/say/:id{[a-f0-9]{16}}/state", async (c) => {
+  if (!signedIn(c)) return c.notFound();
+  const a = await sayNow(c.env, c.req.param("id"));
+  if (!a) return c.notFound();
+  const { stateOf } = await import("./pages/say");
+  return c.json(stateOf(a), 200, { "cache-control": "no-store" });
+});
 // The Studio (2026-12-27): Making and Make a video in one page.
 app.get("/admin/studio", async (c) => {
   if (!signedIn(c)) return html(signIn("/admin/studio"), { status: 401 });
@@ -249,7 +301,9 @@ app.get("/admin/studio", async (c) => {
   const { deskAddress } = await import("../clips/stack-mcp");
   const { renderStudio } = await import("./pages/studio-home");
   const userId = await resolveOperatorId(c.env.DB).catch(() => null);
-  const [list, finished, stories, desk, more] = await Promise.all([
+  const { sayToday } = await import("../clips/spoken");
+  const [today, list, finished, stories, desk, more] = await Promise.all([
+    sayToday(c.env),
     making(c.env, userId),
     finishedVideos(c.env),
     storiesToMake(c.env),
@@ -258,7 +312,9 @@ app.get("/admin/studio", async (c) => {
   ]);
   return html(
     renderStudio({
-      list,
+      today,
+      // Those waiting to be read are at the top already.
+      list: list.filter((m) => !today.waiting.some((w) => m.href.endsWith(w.r.id))),
       finished,
       stories,
       desk,

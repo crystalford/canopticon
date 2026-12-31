@@ -199,7 +199,8 @@ export async function setVoices(
 export async function makeVideo(env: Env, id: string, label = "Making the video") {
   const r = await stackById(env, id);
   const kind = r && turnParts(planOf(r)).length ? "montage" : "commentary";
-  return enqueue(env, kind, id, label, { page: `/admin/videos/${id}` });
+  const at = r && planOf(r).spoken ? "say" : "videos";
+  return enqueue(env, kind, id, label, { page: `/admin/${at}/${id}` });
 }
 
 /** Have its sound made and nothing else, to be heard before it is drawn
@@ -223,8 +224,29 @@ export async function makeSound(
   };
 }
 
+/** Its clips found on their words and drawn, before he has read anything. */
+export async function drawClips(
+  env: Env,
+  r: CommentaryRow,
+  lay: (p: StackPlan) => Laid,
+  stage: (s: string, pct: number) => Promise<unknown>,
+  f: Fetch,
+): Promise<boolean> {
+  return !!(await drawTurns(env, { ...ownerOf(env, r, lay), laid: lay(planOf(r)) }, stage, f));
+}
+
+/** The sound of a video laid out as one film, and what it is the sound of. */
+export const soundOfAll = (
+  env: Env,
+  r: CommentaryRow,
+  lay: (p: StackPlan) => Laid,
+  of: string,
+  stage: (s: string, pct: number) => Promise<unknown>,
+  f: Fetch,
+) => soundFirst(env, { ...ownerOf(env, r, lay), laid: lay(planOf(r)) }, stage, f, of);
+
 /** Where a video's turns are kept, and how what is learnt about them is written. */
-const ownerOf = (env: Env, r: CommentaryRow) => ({
+const ownerOf = (env: Env, r: CommentaryRow, lay: (p: StackPlan) => Laid = laidOut) => ({
   id: r.id,
   token: r.token,
   learnt: async (was: Map<string, Shot>, now: Map<string, Shot>) => {
@@ -238,7 +260,7 @@ const ownerOf = (env: Env, r: CommentaryRow) => ({
         : p;
     });
     await writePlan(env, r.id, plan);
-    return laidOut(plan);
+    return lay(plan);
   },
 });
 
@@ -250,6 +272,8 @@ export async function makeTurns(
   stage: (s: string, pct: number) => Promise<unknown>,
   f: Fetch,
   workMs?: number,
+  /** The whole video laid out as one film, his lines in it (spoken.ts). */
+  lay?: (p: StackPlan) => Laid,
 ): Promise<
   { ok: boolean; line: string; out?: string; more?: boolean } | { films: Map<string, TurnFilm> }
 > {
@@ -266,7 +290,7 @@ export async function makeTurns(
   const again = (line: string) => ({ ok: true, more: true, line });
   const got = await drawTurns(
     env,
-    { ...ownerOf(env, r), laid: laidOut(planOf(r)) },
+    { ...ownerOf(env, r, lay), laid: (lay ?? laidOut)(planOf(r)) },
     stage,
     f,
     workMs,
@@ -282,13 +306,15 @@ export async function makeTurns(
     if (old.length) await env.FILES.delete(old.slice(0, 1000));
   };
 
-  if (plan.parts.every((p) => p.kind === "turn")) {
+  if (lay || plan.parts.every((p) => p.kind === "turn")) {
     const out = r.out_id ?? newId();
     await stage("Joining the vertical, with the music", 88);
     await joinTurns(env, o, tall, `clips/${out}-v.mp4`, f);
     await stage("Joining the horizontal", 94);
     const bytes = await joinTurns(env, o, wide, `clips/${out}.mp4`, f);
-    const lead = laid.plan.shots.find((s) => s.kind === "said" && kept.has(picKey(r.id, s.id)));
+    const lead = laid.plan.shots.find(
+      (s) => s.kind === "said" && !s.mine && kept.has(picKey(r.id, s.id)),
+    );
     const pic = lead ? await env.FILES.get(picKey(r.id, lead.id)) : null;
     if (pic)
       await env.FILES.put(`clips/${out}.jpg`, await pic.arrayBuffer(), {
@@ -300,7 +326,7 @@ export async function makeTurns(
       bytes,
       seconds: s,
       tall: true,
-      kind: "montage",
+      kind: lay ? "essay" : "montage",
       turns: laid.plan.shots.flatMap(saidBy),
       sources: sourcesOf(laid.plan, got.known),
     });
@@ -340,10 +366,15 @@ export async function makeTurns(
     const lostLine = unsure.length
       ? ` Not all the words were found in ${unsure.length === 1 ? `turn ${unsure[0]}` : `turns ${unsure.join(", ")}`}: watch how ${unsure.length === 1 ? "it ends" : "they end"}.`
       : "";
-    const short = plan.short_of
-      ? ""
-      : await (await import("./short-version")).firstShort(env, r.id, s);
+    const short =
+      plan.short_of || lay ? "" : await (await import("./short-version")).firstShort(env, r.id, s);
     const t = Math.round(s);
+    if (lay)
+      return {
+        ok: true,
+        out,
+        line: `Your video is ready, ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, tall and wide.`,
+      };
     return {
       ok: true,
       out,

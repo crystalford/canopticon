@@ -26,6 +26,7 @@ import { coverRules, coverTokens } from "./pages/cover-tokens";
 import { emblemRules, emblemTokens } from "./pages/emblems";
 import { FRONT_CSS } from "./pages/front-css";
 import { RECORDS_CSS } from "./pages/records-css";
+import { SAY_CSS } from "./pages/say-css";
 import { STUDIO_CSS } from "./pages/studio-css";
 import { VIDEO_MAKE_CSS } from "./pages/video-make-css";
 
@@ -4441,6 +4442,7 @@ a.lad-s.lad-lib .lad-t { color: var(--cobalt-ink); }
 ${coverRules()}
 ${STUDIO_CSS}
 ${VIDEO_MAKE_CSS}
+${SAY_CSS}
 ${BRAND_CSS}
 /* Lists on a phone (2026-12-22): the first piece sooner. The intro keeps its
    first sentence and the count is said once (above the list). Since

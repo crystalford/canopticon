@@ -1,0 +1,528 @@
+// A video he reads into a microphone, a line at a time (2026-12-31, the author:
+// "it should be, as easy as loading up the thing. Okay, I see that the script is
+// written for me ... so it's just so simple for me to just make content every
+// day"). A clip plays, he answers it, the next clip plays. Each line is a
+// recording of its own, so none has to be looked for in a longer one.
+//
+// It is a video of the one editor (stack.ts) whose clips are short turns, and it
+// is drawn as one film: his voice goes over the speaker's picture, which carries
+// on without its sound and is held well back, with his words large on it; or
+// over a chart, or the words of a document. The music runs under all of it.
+
+import type { Env } from "../env";
+import { all, run } from "../lib/d1";
+import type { Word } from "./align";
+import type { CommentaryRow } from "./commentary";
+import { cutSpans } from "./lines";
+import {
+  type Frame,
+  type Laid,
+  NO_BANNER,
+  type Shot,
+  cleanShots,
+  phrases,
+  saidBy,
+  soundKey,
+  timed,
+  toks,
+} from "./montage-make";
+import {
+  type StackPart,
+  type StackPlan,
+  type StackTake,
+  type YouPart,
+  addRecordingOf,
+  findParts,
+  heardWords,
+  newStack,
+  planOf,
+  recUrl,
+  saveOpened,
+  stackById,
+  stackTakes,
+  writePlan,
+  youParts,
+} from "./stack";
+import { drawClips, laidOut, makeTurns, soundOfAll } from "./turns";
+
+type Fetch = typeof fetch;
+type Stage = (s: string, pct: number) => Promise<unknown>;
+
+/** How such a video looks and sounds until he says otherwise. */
+export const SPOKEN = { ask: "", line: false, music: "dark", film: true } as const;
+/** His own turn runs this long at most before the picture starts afresh. */
+const LONGEST_S = 50;
+/** A line of his longer than this is not one line. */
+export const MAX_LINE_S = 240;
+const r3 = (n: number) => Math.round(n * 1000) / 1000;
+
+/** Whether it can be made as one film: nothing in it but short turns and lines
+ *  he speaks. One with a cut clip whose recording has gone is made the other way. */
+export const isSpoken = (p: StackPlan): boolean =>
+  !!p.spoken &&
+  p.parts.some((x) => x.kind === "turn") &&
+  p.parts.every((x) => x.kind !== "clip") &&
+  p.recs.every((x) => /^audio\//.test(x.mime));
+
+/** His words on the screen: as written where he read them near enough word for
+ *  word, so a name is spelled right, else as they were heard. Times are the
+ *  recording's own. Pure. */
+export function wordsShown(
+  say: string,
+  words: Word[],
+  max: number,
+): Array<{ t: number; text: string }> {
+  const first = words[0];
+  if (!first) return [];
+  const heard = words.map((w) => w.word.trim()).join(" ");
+  const [want, got] = [toks(say), toks(heard)];
+  const had = new Map<string, number>();
+  for (const w of got) had.set(w, (had.get(w) ?? 0) + 1);
+  let same = 0;
+  for (const w of want) {
+    const n = had.get(w) ?? 0;
+    if (n) same++;
+    had.set(w, n - 1);
+  }
+  const read =
+    want.length > 0 &&
+    same >= want.length * 0.82 &&
+    Math.abs(got.length - want.length) <= Math.max(2, want.length * 0.15);
+  const text = read ? say : heard;
+  const t = timed(text, words, 0, 0, phrases(text, max));
+  if (!t) return [{ t: first.start, text: phrases(heard, max).join(" ") }];
+  return t.caps.map((c) => ({ t: r3(t.from + c.t), text: c.text }));
+}
+
+/** A stretch in pieces of LONGEST_S at most, broken between words. Pure. */
+function pieces(from: number, to: number, words: Word[]): Array<{ from: number; to: number }> {
+  const out: Array<{ from: number; to: number }> = [];
+  let a = from;
+  while (to - a > LONGEST_S) {
+    const gaps = words.flatMap((w, i) => {
+      const n = words[i + 1];
+      return n && w.end > a + LONGEST_S / 2 && n.start < a + LONGEST_S
+        ? [{ at: (w.end + n.start) / 2, by: n.start - w.end }]
+        : [];
+    });
+    const cut = gaps.sort((x, y) => y.by - x.by)[0]?.at ?? a + LONGEST_S;
+    out.push({ from: a, to: cut });
+    a = cut;
+  }
+  return [...out, { from: a, to }];
+}
+
+/** The whole video as turns in a row. A line not read yet holds its place when
+ *  `waiting`, and is left out otherwise. Pure. */
+export function laidSpoken(
+  plan: StackPlan,
+  takes: StackTake[],
+  words: (rec: number) => Word[],
+  url: (rec: number) => string,
+  waiting = false,
+): Laid {
+  const base = laidOut(plan).plan;
+  const shots: Shot[] = [];
+  const said = plan.parts.filter(
+    (p) => p.kind === "you" && (waiting || takes.some((t) => t.part === p.id)),
+  );
+  const last = said.at(-1);
+  plan.parts.forEach((p, i) => {
+    if (p.kind === "turn") {
+      shots.push(p.shot);
+      return;
+    }
+    if (p.kind !== "you") return;
+    const take = takes.find((t) => t.part === p.id);
+    if (!take && !waiting) return;
+    // The picture he talks over: the speaker he answers, carrying on; before
+    // anyone has spoken, the one who is about to.
+    const shotsBefore = plan.parts
+      .slice(0, i)
+      .flatMap((x) => (x.kind === "turn" && x.shot.kind === "said" ? [x.shot] : []));
+    const before = shotsBefore.at(-1);
+    const after = plan.parts
+      .slice(i)
+      .flatMap((x) => (x.kind === "turn" && x.shot.kind === "said" ? [x.shot] : []))[0];
+    const under = before ?? after;
+    if (!under) return;
+    const { t: _t, ...frame } = {
+      y: NO_BANNER,
+      ...under.frame,
+      ...under.reframes?.at(-1),
+    } as Frame & { t?: number };
+    const show = p.look === "show" ? p.show : undefined;
+    const base1 = {
+      kind: "said" as const,
+      src: under.src,
+      day: "",
+      who: [{ t: 0, name: "Chris Telford", role: "" }],
+      frame,
+      seen: true,
+      heard: true,
+      ...(show?.kind === "chart"
+        ? { chart: { title: show.title, source: show.source ?? "", items: show.items } }
+        : {}),
+      ...(show?.kind === "quote" ? { quote: { text: show.quote, who: show.who } } : {}),
+    };
+    if (!take) {
+      shots.push({
+        ...base1,
+        id: `s${p.id}0`,
+        from: under.to,
+        to: under.to + 2,
+        caps: [],
+        mine: { url: "" },
+      });
+      return;
+    }
+    const heard = words(take.rec).filter(
+      (w) => w.start >= take.from - 0.02 && w.end <= take.to + 0.02,
+    );
+    const caps = wordsShown(p.say, heard, show ? 84 : 72);
+    const spans = cutSpans(
+      take,
+      words(take.rec),
+      p === last && i === plan.parts.length - 1,
+    ).flatMap((s) => pieces(s.from, s.to, heard));
+    const all = spans.reduce((n, s) => n + s.to - s.from, 0);
+    let at = before ? under.to : Math.max(0, under.from - all);
+    spans.forEach((s, n) => {
+      const len = r3(Math.max(0.5, s.to - s.from));
+      const up = caps.filter((c) => c.t < s.from + 0.02).at(-1);
+      const inside = caps.filter((c) => c.t >= s.from + 0.02 && c.t < s.to);
+      // One still up from before a pause was cut out, unless the next is due.
+      const on = up && !(inside[0] && inside[0].t - s.from < 0.3) ? [{ t: 0, text: up.text }] : [];
+      const mine = [...on, ...inside.map((c) => ({ t: r3(c.t - s.from), text: c.text }))];
+      if (mine[0]) mine[0].t = 0;
+      shots.push({
+        ...base1,
+        id: `s${p.id}${n}`,
+        from: r3(at),
+        to: r3(at + len),
+        caps: mine,
+        mine: {
+          url: url(take.rec),
+          from: r3(s.from),
+          to: r3(s.from + len),
+          up: n ? 0.02 : 0.06,
+          down: n < spans.length - 1 ? 0.03 : 0.12,
+        },
+        ...(n ? { join: true } : {}),
+        ...(n < spans.length - 1 ? { holds: true } : {}),
+      });
+      at += len;
+    });
+  });
+  return { plan: { ...base, shots }, starts: new Set([0]), end: true };
+}
+
+/** How a video's plan is laid out, with everything he has read so far. */
+export async function layerOf(
+  env: Env,
+  r: CommentaryRow,
+  waiting = false,
+): Promise<(p: StackPlan) => Laid> {
+  const plan = planOf(r);
+  const takes = stackTakes(r);
+  const words = new Map<number, Word[]>();
+  for (const n of new Set(takes.map((t) => t.rec)))
+    words.set(n, plan.recs[n]?.heard ? await heardWords(env, r.id, n) : []);
+  return (p) =>
+    laidSpoken(
+      p,
+      takes,
+      (n) => words.get(n) ?? [],
+      (n) => recUrl(r, n),
+      waiting,
+    );
+}
+
+/** A clip cut before, as a turn straight from its recording: its picture clean,
+ *  its words and who says them the clip's own. One whose recording has gone
+ *  stays as it was. */
+async function asTurns(env: Env, plan: StackPlan): Promise<StackPart[]> {
+  const { clipById, clipHeadline } = await import("./data");
+  const { clipCues } = await import("./commentary");
+  const { heardClips, saidIn } = await import("./writer");
+  const { outletOf, recordings } = await import("./montage-make");
+  const out: StackPart[] = [];
+  for (const p of plan.parts) {
+    const c = p.kind === "clip" ? await clipById(env, p.clip) : null;
+    if (p.kind !== "clip" || !c) {
+      out.push(p);
+      continue;
+    }
+    const lines = saidIn(c, await heardClips(env, [c])).filter(
+      (s) => Math.min(s.t1, p.to) - Math.max(s.t0, p.from) > (s.t1 - s.t0) / 2,
+    );
+    const text = lines.length
+      ? lines.map((s) => s.text).join(" ")
+      : clipCues(c)
+          .filter((q) => q.t1 > p.from && q.t0 < p.to)
+          .map((q) => q.text)
+          .join(" ");
+    const src = (await recordings(env, [c.source_id])).get(c.source_id);
+    const outlet = src ? outletOf(src.source) : "";
+    let turns: Array<{ name?: string; speaker?: string; role?: string; text?: string }> = [];
+    try {
+      turns = JSON.parse(c.turns || "[]");
+    } catch {}
+    // Whose words these are: the turn of the clip that holds most of them.
+    const mine = new Set(toks(text));
+    const who = turns
+      .map((t) => ({ t, n: toks(t.text ?? "").filter((w) => mine.has(w)).length }))
+      .sort((a, b) => b.n - a.n)[0]?.t;
+    const name = who?.name || who?.speaker || c.speaker || clipHeadline(c);
+    const got = await cleanShots(env, [
+      {
+        n: 1,
+        shot: {
+          clip: c.id,
+          from: p.from,
+          to: Math.min(p.to, p.from + 59),
+          day: c.day,
+          who: [{ t: 0, name, role: [who?.role, outlet].filter(Boolean).join(". ") }],
+          caps: phrases(text).map((x) => ({ t: 0, text: x })),
+        },
+      },
+    ]);
+    const shot = got.shots.get(1);
+    out.push(shot ? { id: shot.id, kind: "turn", shot, ...(p.why ? { why: p.why } : {}) } : p);
+  }
+  return out;
+}
+
+/** Everything he needs before he reads: the clips drawn as they will be in the
+ *  video, so what he answers is what people will have just seen. */
+export async function getReady(
+  env: Env,
+  id: string,
+  stage: Stage,
+  f: Fetch = fetch,
+): Promise<{ ok: boolean; line: string; more?: boolean }> {
+  let r = await stackById(env, id);
+  if (!r) return { ok: false, line: "That video is gone." };
+  if (planOf(r).parts.some((p) => p.kind === "clip")) {
+    await stage("Finding the clips in their recordings", 4);
+    const parts = await asTurns(env, planOf(r));
+    await writePlan(env, id, { ...planOf(r), parts });
+    r = (await stackById(env, id)) ?? r;
+  }
+  if (!isSpoken(planOf(r)))
+    return { ok: true, line: "Ready to read. The clips play once the video is made." };
+  const done = await drawClips(env, r, await layerOf(env, r, true), stage, f);
+  return done
+    ? { ok: true, line: "Ready to read." }
+    : { ok: true, more: true, line: "Still getting the clips ready." };
+}
+
+const hash = async (s: string) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
+    .slice(0, 12)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+/** The film: what he read is heard, the sound is mixed first so he can listen
+ *  while the pictures are drawn, then it is drawn and joined. */
+export async function spokenFilm(
+  env: Env,
+  row: CommentaryRow,
+  stage: Stage,
+  f: Fetch,
+  workMs?: number,
+): Promise<{ ok: boolean; line: string; out?: string; more?: boolean }> {
+  await stage("Listening to your lines", 3);
+  const found = await findParts(env, row, f);
+  const r = (await stackById(env, row.id)) ?? row;
+  if (!found.takes.length)
+    return {
+      ok: false,
+      line: planOf(r).recs.length
+        ? "Nothing could be heard in what you recorded. Check the microphone and read a line again."
+        : "You have not read any of it yet.",
+    };
+  const lay = await layerOf(env, r);
+  const of = await hash(
+    JSON.stringify([
+      planOf(r).mt?.music,
+      lay(planOf(r)).plan.shots.map((s) => s.mine ?? [s.id, saidBy(s).map((x) => x.text)]),
+    ]),
+  );
+  if ((await env.FILES.head(soundKey(r.id)))?.customMetadata?.of !== of)
+    await soundOfAll(env, r, lay, of, (s, pct) => stage(s, 5 + pct * 0.15), f);
+  const made = await makeTurns(
+    env,
+    (await stackById(env, r.id)) ?? r,
+    (s, pct) => stage(s, 20 + pct * 0.8),
+    f,
+    workMs,
+    lay,
+  );
+  if (!("line" in made)) return { ok: false, line: "It could not be joined. Make it again." };
+  const left = found.missing;
+  return left.length && !made.more
+    ? {
+        ...made,
+        line: `${made.line} ${left.length === 1 ? `Line ${left[0]} is` : `Lines ${left.join(", ")} are`} not in it: nothing was heard there.`,
+      }
+    : made;
+}
+
+/** One line as he read it, kept. Reading it again replaces it. */
+export async function keepLine(
+  env: Env,
+  id: string,
+  part: string,
+  body: ArrayBuffer,
+  mime: string,
+  seconds: number,
+): Promise<{ ok: boolean; line: string }> {
+  const r = await stackById(env, id);
+  const p = r ? youParts(planOf(r)).find((x) => x.id === part) : null;
+  if (!r || !p) return { ok: false, line: "That line is gone. Reload the page." };
+  const kind = mime.split(";")[0]?.trim() ?? "";
+  if (!/^audio\/(webm|mp4|ogg|mpeg|wav|x-m4a|aac)$/.test(kind))
+    return { ok: false, line: "That is not a sound recording." };
+  if (body.byteLength < 800 || !(seconds > 0.4))
+    return { ok: false, line: "That recording is empty. Read it again." };
+  if (seconds > MAX_LINE_S)
+    return {
+      ok: false,
+      line: "That is over four minutes for one line. Read it in shorter pieces.",
+    };
+  const key = `commentary/${id}/say-${part}-${Date.now().toString(36)}`;
+  await env.FILES.put(key, body, { httpMetadata: { contentType: kind } });
+  await addRecordingOf(
+    env,
+    id,
+    {
+      key,
+      mime: kind,
+      seconds: Math.round(seconds * 10) / 10,
+      at: new Date().toISOString(),
+      watched: true,
+    },
+    part,
+  );
+  return { ok: true, line: "Kept." };
+}
+
+/** One line and the clip it answers, as a video of its own, from the same
+ *  recordings. */
+export async function shortFrom(
+  env: Env,
+  id: string,
+  part: string,
+): Promise<{ ok: boolean; line: string; id?: string }> {
+  const r = await stackById(env, id);
+  if (!r) return { ok: false, line: "That video is gone." };
+  const plan = planOf(r);
+  const at = plan.parts.findIndex((p) => p.id === part && p.kind === "you");
+  const take = stackTakes(r).find((t) => t.part === part);
+  if (at < 0 || !take) return { ok: false, line: "Read that line first." };
+  let from = at;
+  while (from > 0 && plan.parts[from - 1]?.kind === "turn") from--;
+  if (from === at) return { ok: false, line: "No clip plays before that line." };
+  const parts = plan.parts.slice(from, at + 1);
+  const you = parts.at(-1) as YouPart;
+  const m = await newStack(env, {
+    title: `${plan.title}, short`,
+    story: plan.story,
+    more: {
+      spoken: true,
+      mt: plan.mt ?? { ...SPOKEN },
+      recs: plan.recs.map((x) => ({ ...x, shared: true })),
+      short_of: id,
+    },
+  });
+  for (const n of new Set([take.rec])) {
+    const o = await env.FILES.get(`commentary/${id}/heard-${n}.json`);
+    if (o) await env.FILES.put(`commentary/${m.id}/heard-${n}.json`, await o.text());
+  }
+  await saveOpened(env, m.id, parts, [{ ...take, part: you.id }]);
+  const { makeVideo } = await import("./turns");
+  await makeVideo(env, m.id, "Making the short");
+  return { ok: true, id: m.id, line: "Making it now." };
+}
+
+/** A video to read, begun from a story or his own words, and handed to the
+ *  writer. */
+export async function beginSpoken(
+  env: Env,
+  o: { story?: string; clip?: string; take?: string; minutes?: number },
+): Promise<{ ok: boolean; line: string; id?: string }> {
+  const { queueWrite } = await import("./writer");
+  const { clipById, clipHeadline } = await import("./data");
+  const story = (o.story ?? "").trim().slice(0, 120);
+  const take = (o.take ?? "").trim().slice(0, 1200);
+  const c = o.clip ? await clipById(env, o.clip) : null;
+  if (!story && !take && !c) return { ok: false, line: "Pick a story, or say what it is about." };
+  const { id } = await newStack(env, {
+    title: story || (c ? clipHeadline(c) : take.slice(0, 80)),
+    story: story || c?.story || "",
+    parts: c ? [{ kind: "clip", clip: c.id }] : [],
+    more: { spoken: true, mt: { ...SPOKEN } },
+  });
+  await run(env.DB, "UPDATE clip_commentaries SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [
+    id,
+  ]);
+  await queueWrite(env, id, { take, minutes: o.minutes ?? 2, tone: "straight" });
+  return { ok: true, line: "Being written.", id };
+}
+
+/** The top of the Studio: videos waiting to be read, and what is in the news
+ *  with clips to answer. Nothing here asks a model. */
+export async function sayToday(env: Env): Promise<{
+  waiting: Array<{ r: CommentaryRow; pic: string; writing: boolean }>;
+  stories: Array<{ story: string; clip: string; headline: string; n: number }>;
+}> {
+  const { stacks } = await import("./stack");
+  const { jobFor, jobsNow } = await import("./jobs");
+  const { picKey } = await import("./montage-make");
+  const [rows, jobs] = await Promise.all([stacks(env), jobsNow(env).catch(() => [])]);
+  const since = Date.now() - 10 * 86400_000;
+  const mine = rows.filter((r) => planOf(r).spoken);
+  const open = mine
+    .filter(
+      (r) =>
+        r.status !== "done" &&
+        Date.parse(`${(r.updated_at ?? r.created_at ?? "").replace(" ", "T")}Z`) > since,
+    )
+    .slice(0, 4);
+  const waiting = await Promise.all(
+    open.map(async (r) => {
+      const plan = planOf(r);
+      const t = plan.parts.find((p) => p.kind === "turn");
+      const c = plan.parts.find((p) => p.kind === "clip");
+      const has = t ? await env.FILES.head(picKey(r.id, t.id)).catch(() => null) : null;
+      const j = jobFor(jobs, r.id);
+      return {
+        r,
+        pic: has
+          ? `/admin/videos/${r.id}/turn/${t?.id}.jpg`
+          : c?.kind === "clip"
+            ? `/clips/${c.clip}.jpg`
+            : "",
+        writing: j?.kind === "script" && (j.status === "queued" || j.status === "running"),
+      };
+    }),
+  );
+  const clips = await all<{ id: string; story: string | null; headline: string | null }>(
+    env.DB,
+    `SELECT id, story, COALESCE(headline, '') AS headline FROM clip_moments
+     WHERE status = 'cut' AND clip_key IS NOT NULL AND COALESCE(kind, 'clip') IN ('clip', 'exchange')
+     AND source_id NOT LIKE 'kino%' AND day >= date('now', '-4 days')
+     ORDER BY day DESC, post_score DESC LIMIT 60`,
+  ).catch(() => []);
+  const taken = new Set(mine.map((r) => planOf(r).story).filter(Boolean));
+  const stories = new Map<string, { story: string; clip: string; headline: string; n: number }>();
+  for (const c of clips) {
+    if (c.story && taken.has(c.story)) continue;
+    const k = c.story || c.id;
+    const had = stories.get(k);
+    if (had) had.n++;
+    else stories.set(k, { story: c.story ?? "", clip: c.id, headline: c.headline ?? "", n: 1 });
+  }
+  return { waiting, stories: [...stories.values()].slice(0, 5) };
+}

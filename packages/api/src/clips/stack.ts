@@ -191,6 +191,8 @@ export interface StackPlan {
   /** The longer video this is the Short of (short-version.ts). */
   short_of?: string;
   mt?: Voices;
+  /** Read line by line into a microphone and made as one film (spoken.ts). */
+  spoken?: true;
 }
 
 /** Where a part of his was found: which recording, and the stretch. */
@@ -231,6 +233,7 @@ export function planOf(r: Pick<CommentaryRow, "plan">): StackPlan {
     ...(p.of ? { of: p.of } : {}),
     ...(p.short_of ? { short_of: p.short_of } : {}),
     ...(p.mt ? { mt: p.mt } : {}),
+    ...(p.spoken ? { spoken: true as const } : {}),
   };
 }
 export const stackTakes = (r: Pick<CommentaryRow, "takes">): StackTake[] =>
@@ -378,7 +381,9 @@ export async function newStack(
     story?: string;
     parts?: unknown;
     /** What else the plan holds from the start: what it draws on, its point. */
-    more?: Partial<Pick<StackPlan, "from" | "style" | "of" | "note" | "recs" | "mt">>;
+    more?: Partial<
+      Pick<StackPlan, "from" | "style" | "of" | "note" | "recs" | "mt" | "spoken" | "short_of">
+    >;
   },
 ): Promise<{ id: string; wrong: string[] }> {
   const { parts, wrong } = await cleanParts(env, o.parts ?? []);
@@ -786,13 +791,36 @@ export async function addRecording(env: Env, r: CommentaryRow, rec: Recording): 
   );
 }
 
+/** A recording of one line by itself (spoken.ts): where the line is in it is
+ *  known, and it takes the place of any before. */
+export async function addRecordingOf(
+  env: Env,
+  id: string,
+  rec: Recording,
+  part: string,
+): Promise<void> {
+  const r = await stackById(env, id);
+  if (!r) return;
+  const plan = planOf(r);
+  plan.recs.push(rec);
+  const takes = [
+    ...stackTakes(r).filter((t) => t.part !== part),
+    { part, rec: plan.recs.length - 1, from: 0, to: rec.seconds ?? 0, set: true },
+  ];
+  await run(
+    env.DB,
+    "UPDATE clip_commentaries SET plan = ?, takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+    [JSON.stringify(plan), JSON.stringify(takes), id],
+  );
+}
+
 const heardKey = (id: string, n: number) => `commentary/${id}/heard-${n}.json`;
 export async function heardWords(env: Env, id: string, n: number): Promise<Word[]> {
   const o = await env.FILES.get(heardKey(id, n));
   return o ? parse<Word[]>(await o.text(), []) : [];
 }
 
-const recUrl = (r: CommentaryRow, n: number) =>
+export const recUrl = (r: CommentaryRow, n: number) =>
   `${SITE}/clips/rec/${r.token}/rec/${n}.${/webm/.test(planOf(r).recs[n]?.mime ?? "") ? "webm" : "mp4"}`;
 
 /** Hear each recording not heard yet and find the parts in it. A part found
@@ -1242,6 +1270,12 @@ export async function renderStack(
     [id],
   );
   try {
+    // Read into a microphone: his voice, the clips and the music are one film.
+    const { isSpoken, spokenFilm } = await import("./spoken");
+    if (isSpoken(planOf(r))) {
+      const t = await spokenFilm(env, r, stage, f, workMs);
+      return t.ok ? t : fail(t.line);
+    }
     // Turns are drawn one at a time first, over as many runs as it takes.
     let films = new Map<string, TurnFilm>();
     if (turnParts(planOf(r)).length) {

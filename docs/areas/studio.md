@@ -9,6 +9,32 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Read it out: a story, his lines, a finished video, on one screen** (2026-12-31,
+  the author, after YouTube removed the second channel: "I want it to be as easy
+  as possible to make original content ... it should be, as easy as loading up the
+  thing. Okay, I see that the script is written for me"; `clips/spoken.ts`,
+  `site/pages/say.ts`, `say-js.ts`, `say-css.ts`, `operator/routes/say.ts`,
+  `tests/read-it-out.test.ts`). The top of the Studio is what waits to be read, or the
+  last four days' stories to have one written. **`/admin/say/<id>`** plays the clip,
+  shows his line, records it with one button (Space), and goes on to the next.
+  - **Each line is a recording of its own**, sent up while he reads the next, so
+    nothing is looked for in a long file and one line can be read again alone.
+    The microphone is taken as it is: a browser's own cleaning pumps a good one.
+  - **It is one film** (`laidSpoken`): the clips are short turns, and his lines are
+    turns too (`Shot.mine`), over the speaker's picture going on without its sound,
+    dimmed and nearly grey, with his words large on it; or over a chart or a
+    document's words. Drawn by the montage's own `draw.py` and `sound.py`, music
+    under all of it. The clips are drawn as soon as the script is (`getReady`, job
+    `ready`), and are not drawn again after he reads.
+  - **The sound is mixed first**, so he can listen while the pictures are drawn.
+  - His captions are the script's own words where he read it near enough, so names
+    are spelled right, and what was heard where he did not (`wordsShown`).
+  - **The writer** (`SAY_HOW` in `clips/writer.ts`): the claims are picked out and
+    looked up first (`CHECK_HOW`), then written: plain, skeptical, no opening and no
+    wrap-up. A chart is kept only when its figures are in a source, a document's
+    words only when they are in it (`shownBy`). About 45 cents, only on a button.
+  - A video with a camera recording or a clip whose recording has gone is made the
+    older way. `POST /v1/admin/videos/say` starts one from a script given to it.
 - **Every voice is cut on its words, and a film's sound is made first**
   (2026-12-30, the author on the Stellantis film: "it chops off some of the dialogue
   … precision cuts at words and the ends of words … still needs to be perfected",
