@@ -11,6 +11,10 @@ export const WRITTEN: Array<[string, string]> = [
     "People write $ and hardly ever say it.",
   ],
   [
+    "\\b(?:what|how|than|where) (?:he|she|they|it|we) (?:says?|said|claims?|wants?) (?:he|she|they|it|we)\\b[^.!?]{0,20}",
+    "$ is hard to follow out loud. Say who and what again.",
+  ],
+  [
     "\\b(?:in conclusion|in summary|to sum up|at the end of the day|the bottom line is|when all is said and done|the takeaway|only time will tell|one thing is clear|moving forward)\\b",
     "$ is a wrap-up. Stop on the fact.",
   ],
@@ -40,7 +44,11 @@ export const WRITTEN: Array<[string, string]> = [
 /** Served inside /say.js, and run by the tests as it stands there. */
 export const PLAIN_JS = `const WRITTEN=${JSON.stringify(WRITTEN)}.map(x=>[new RegExp(x[0],"i"),x[1]]);
 const written=s=>{const out=[];s=s.replace(/[\\u2018\\u2019]/g,"'");for(const [re,why] of WRITTEN){const m=re.exec(s);if(m){const t=m[0].replace(/^[\\s,]+|[\\s,;.]+$/g,"");out.push(why.replace("$",()=>"\\u201c"+(t.length>48?t.slice(0,46).replace(/\\s+\\S*$/,"")+"\\u2026":t)+"\\u201d"+(/^\\$ [A-Z]/.test(why)?":":"")))}}
-  const long=Math.max(0,...s.split(/[.!?]+(?=\\s|$)/).map(x=>x.trim().split(/\\s+/).filter(Boolean).length));if(long>28)out.push("One sentence is "+long+" words. That is a lot for one breath.");return out.slice(0,3)};
+  const each=s.split(/[.!?]+(?=\\s|$)/).map(x=>x.trim()).filter(Boolean),n=each.map(x=>x.split(/\\s+/).length);
+  if(Math.max(0,...n)>45)out.push("One sentence is "+Math.max(...n)+" words. Stop once in the middle.");
+  let run=0,most=0;n.forEach(x=>{run=x<9?run+1:0;most=Math.max(most,run)});if(most>3)out.push(most+" short sentences in a row sounds like a list. Join some with so, because or but.");
+  const num=/(?:^|\\s)\\$?(\\d[\\d,.]*\\d|\\d)%?(?=[.,;:!?]|\\s|$)/g;let f;while((f=num.exec(s))){if(/^(1[6-9]|20)\\d\\d$/.test(f[1])||/(section|bill|part|clause)\\s*$/i.test(s.slice(0,f.index+1)))continue;if(/^[.!?]|^,? (and|but|so)\\b|^$/.test(s.slice(num.lastIndex)))out.push("Say what "+f[1]+" is a count of.");break}
+return out.slice(0,3)};
 const SPLIT=/^(and|but|or|so|because|that|which|who|when|where|while|if|than|then|with|from|for|in|on|at|to|by|of|as|after|before|under|over|about|into|until)$/i;
 const breaths=(s,most=7)=>{const out=[];for(const part of s.trim().split(/(?<=[.!?;:,\\u2026]["\\u201d']?)\\s+/)){let w=part.split(/\\s+/).filter(Boolean);
   while(w.length>most){const mid=Math.min(most,Math.ceil(w.length/Math.ceil(w.length/most)));let at=mid,best=99;for(let k=3;k<=Math.min(most,w.length-2);k++)if(SPLIT.test(w[k])&&Math.abs(k-mid)<best){best=Math.abs(k-mid);at=k}

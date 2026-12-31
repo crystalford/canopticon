@@ -57,6 +57,7 @@ import {
   turnParts,
   writeParts,
 } from "./stack";
+import { LISTEN_HOW, LISTEN_TOOL, TALK, heardText, hisChanges } from "./talk";
 import { ottawaDay, spend } from "./watch";
 
 // ---- a clip as sentences --------------------------------------------------------
@@ -349,15 +350,17 @@ const HIM = `WHO SPEAKS
 Chris Telford, an independent Canadian commentator who does his own investigating. He puts his cards on the table: he says which side the evidence puts him on, and why. He is not a party man: he holds every party, government and person to the same test, and says so when someone he disagrees with was treated unfairly. He watches how a thing is said as well as what is said: who controls the frame, how a question was built, what the coverage leaves out. What gets him going is a public figure being let off, a number hidden in plain sight, an anchor steering a guest, a promise quietly shrunk.`;
 
 const LINES = `HIS LINES
-- He reads them aloud word for word, so write the way he talks: contractions, everyday words, one thought to a sentence, sentences of different lengths. If a person would not say it to a friend across a table, do not write it.
-- The viewer has just watched the clip, so a line answers the words just heard. Never retell them, never describe the setting ("At a press conference in Ottawa, the minister said..."), never announce what comes next ("Let's look at...", "Here's...", "Now listen to..."). When the next speaker needs a name, work it into the thought.
+- He reads them aloud word for word, so a line is him talking: contractions, everyday words, a whole thought from start to finish.
+- The viewer has just watched the clip, so a line answers the words just heard. Point at the part he is answering in a few plain words and go on from there; never retell the clip, never describe the setting ("At a press conference in Ottawa, the minister said..."), never announce what comes next ("Let's look at...", "Here's...", "Now listen to..."). When the next speaker needs a name, work it into the thought.
 - A line says something the clip did not: what it leaves out, what it would mean for someone, how it fits with what another person in this said, what the record shows, what was not answered. If it only agrees with the clip or sums it up, cut it.
 - Never have him say he did something you cannot know he did: read a report, asked an office, looked for a number, watched a whole interview. Say what the source or the clip says or leaves out.
 - Judgement is his and is put as his. Say it with conviction where the facts carry it, and say exactly what is not known where they do not.
 - No hooks, no questions put to the viewer to keep them watching, no asking anyone to follow or comment, no slogans, no rhyming pairs, no "it's not X, it's Y" and no "X, not Y", no "that's the thing", no "and that matters". A question he would really put to the speaker is fine.
-- One number to a sentence, rounded as a person would say it. Say in words whose number it is.
+- Few numbers, each with what it counts, rounded as a person would say it. Say in words whose number it is. When three years make the point, he does not need five.
 - Aim at what people said and did, never at looks, family, health or identity. Never give someone a motive or accuse them of a crime unless a source does.
-- The transcripts are by machine: names and words can be misheard. Use the spelling in the headlines and notes, and do not build a point on a word that looks misheard.`;
+- The transcripts are by machine: names and words can be misheard. Use the spelling in the headlines and notes, and do not build a point on a word that looks misheard.
+
+${TALK}`;
 
 const FACTS = `FACTS
 - A fact, figure, date or quotation in a line comes from the clips or the numbered sources, and nowhere else. For each source a line uses, give its number and the words in it that carry the fact, copied exactly.
@@ -437,14 +440,14 @@ CHOOSING WHAT PLAYS
 - Keep what the speaker meant. If they qualify it in the next breath, play that too or have him say it.
 
 ${LINES}
-- Start on the answer itself: the first words respond to the last words of the clip. No warm-up.
-- Say whose claim or number it is before you give it, so nobody hears it as his. Keep a sentence under 20 words, so he can say it in one breath.
-- The usual line is 30 to 60 words. One fact carries each line, then what it means, then stop.
-- The last line ends on the fact or on what is still not answered. No summing up, no lesson, no goodbye, no line made to be quoted.
+- Say whose claim or number it is before you give it, so nobody hears it as his.
+- One point to a line, explained all the way: usually 60 to 120 words. Answer fewer clips and explain each one properly. In two minutes that is two or three clips, never five.
+- The last line finishes its own point, or says what is still not answered and who could answer it, and then he stops talking. No summing up, no lesson, no goodbye.
 
 THE MANNER, from an invented story (never use its words):
 Clip: "We have doubled the number of bus drivers since we took office."
-Him: "Doubled since when? They took office the winter half the drivers were laid off. Go back one more year and it's three hundred and ten drivers then, three hundred and six now. So they've nearly got back to where it was."
+Weird speak: "Doubled since when? They took office the winter half the drivers were laid off. It was 310 before that. It's 306 now. So they've doubled their way back to where it started."
+Him: "Okay, so he says they doubled the number of bus drivers since they took office, and that's true. But you have to look at when they took office, because that was right after the city laid off half its drivers. Before the layoffs there were about three hundred and ten drivers, and today there are three hundred and six. So yes, it doubled, but only because they're counting from the worst point. The city still has about the same number of drivers it had before any of this happened."
 
 WHAT IS SEEN WHILE HE TALKS
 - pause: the speaker's picture goes on, dimmed, with his words large over it. The usual one.
@@ -532,7 +535,12 @@ export const WRITE_TOOL = {
             clip: { type: "integer", description: "For clip: its number." },
             first: { type: "integer", description: "For clip: the first sentence that plays." },
             last: { type: "integer", description: "For clip: the last sentence that plays." },
-            say: str("For you: what he says."),
+            mean: str(
+              "For you, before say: what he is getting at, explained in full to someone who knows nothing about it: what the speaker did, why it caught him, the fact, and what it means.",
+            ),
+            say: str(
+              "For you: the same thing as he says it out loud, with none of those steps missing.",
+            ),
             look: { type: "string", enum: [...LOOKS] },
             rests: RESTS,
             show: {
@@ -596,8 +604,14 @@ export const LINE_TOOL = {
   description: "The line, rewritten.",
   input_schema: {
     type: "object",
-    properties: { say: str(), rests: RESTS },
-    required: ["say", "rests"],
+    properties: {
+      mean: str(
+        "First, what he is getting at, explained in full to someone who knows nothing about it.",
+      ),
+      say: str("The same thing as he says it out loud, with none of the steps missing."),
+      rests: RESTS,
+    },
+    required: ["mean", "say", "rests"],
   },
 } as unknown as Tool;
 
@@ -865,6 +879,7 @@ export function readScript(
     // Said straight after another line of his: one line, one recording.
     if (!kept && last?.kind === "you" && !had.some((p) => p.id === last.id)) {
       last.say = `${last.say} ${say}`;
+      last.wrote = last.say;
       if (rests.length) last.rests = [...(last.rests ?? []), ...rests];
       continue;
     }
@@ -873,6 +888,7 @@ export function readScript(
         id: partId(),
         kind: "you",
         say,
+        wrote: say,
         look: look === "show" && !show ? "pause" : look,
         ...(show ? { show } : {}),
         ...(rests.length ? { rests } : {}),
@@ -881,6 +897,50 @@ export function readScript(
     );
   }
   return out;
+}
+
+/** Every line heard once by someone given only what a viewer hears. One that had
+ *  to be worked out is said more plainly, unless that brought in a figure the
+ *  line and its sources do not have. */
+async function hearCold(
+  env: Env,
+  stream: StreamFn,
+  id: string,
+  parts: StackPart[],
+  clips: ClipRow[],
+  sources: Source[],
+  recorded: Set<string>,
+  heard?: Heard,
+): Promise<{ cents: number }> {
+  const got = await ask(
+    { env, stream, draftId: id },
+    { ...WRITER, effort: "medium" },
+    LISTEN_HOW,
+    LISTEN_TOOL as unknown as Tool,
+    heardText(parts, (p) => {
+      if (p.kind === "turn") return turnWords(p);
+      const c = p.kind === "clip" ? clips.find((x) => x.id === p.clip) : undefined;
+      if (!c || p.kind !== "clip") return "";
+      const all = saidIn(c, heard);
+      const at = playing(all, p.from, p.to);
+      return (at ? all.slice(at[0] - 1, at[1]) : all).map((x) => x.text).join(" ");
+    }),
+  );
+  const mine = parts.filter((p): p is YouPart => p.kind === "you");
+  const said = heardIn(clips);
+  for (const x of listAt(got.input, "lines")) {
+    const p = mine[Number(x.line) - 1];
+    const say = tidy(x.say, 1500);
+    if (!p || x.clear === true || say.length < 20 || recorded.has(p.id)) continue;
+    const from: Backing[] = [
+      { claim: "", quote: `${p.say} ${said}`, url: "" },
+      ...sources.map((s) => ({ claim: s.title, quote: s.text, url: s.url })),
+    ];
+    if (looseFigures(say, from).length) continue;
+    p.say = say;
+    p.wrote = say;
+  }
+  return { cents: got.cents };
 }
 
 /** What he should look at in a line before he says it: a figure nothing gives,
@@ -941,7 +1001,7 @@ export interface WriteArgs {
 export const WRITE_CENTS = 25;
 export const LINE_CENTS = 5;
 /** One to read into a microphone: what it says is checked before it is written. */
-export const SAY_CENTS = 45;
+export const SAY_CENTS = 55;
 
 const WRITER = { model: OPUS, price: OPUS_PRICE };
 
@@ -1048,19 +1108,28 @@ export async function writeScript(
           : change
             ? `HE ALSO ASKS: ${change}`
             : "";
+    const his = await hisChanges(env);
     await stage(`Writing it from ${clips.length} ${clips.length === 1 ? "clip" : "clips"}`, 28);
     const got = await ask(
       { env, stream, draftId: id },
       { ...WRITER, effort: "high" },
       plan.spoken ? SAY_HOW : WRITE_HOW,
       WRITE_TOOL,
-      `${materialText(clips, sources, { story: plan.story, ...keep }, heard)}${now ? `\n\n${now}` : ""}`,
+      `${materialText(clips, sources, { story: plan.story, ...keep }, heard)}${his ? `\n\n${his}` : ""}${now ? `\n\n${now}` : ""}`,
     );
     cents += got.cents;
     await spend(env, "claude-video-script", cents).catch(() => {});
     const back = readScript(listAt(got.input, "parts"), clips, sources, plan.parts, heard);
     // Turns are his to take out: any left out unasked go back where they were.
     const parts = change ? back : withTurns(plan.parts, back);
+    if (plan.spoken) {
+      await stage("Hearing it the way a viewer would", 86);
+      const h = await hearCold(env, stream, id, parts, clips, sources, recorded, heard).catch(
+        () => ({ cents: 0 }),
+      );
+      cents += h.cents;
+      await spend(env, "claude-video-script", h.cents).catch(() => {});
+    }
     const mine = parts.filter((p) => p.kind === "you").length;
     if (!mine || mine === parts.length)
       return fail("What came back had no clips or no lines in it. Try again.");
@@ -1123,12 +1192,13 @@ export async function writeLine(
   for (const x of p.rests ?? [])
     if (!sources.some((s) => plain(s.text).includes(plain(x.quote))))
       sources.push({ title: x.title, url: x.url, text: `"${x.quote}"` });
+  const his = await hisChanges(env);
   const got = await ask(
     { env, stream, draftId: id },
     { ...WRITER, effort: "medium" },
     LINE_HOW,
     LINE_TOOL,
-    `${p.mark ? `HE IS ANSWERING: “${p.mark.quote}”\nWHAT IS WRONG WITH IT: ${p.mark.name || p.mark.kind}\n` : ""}THE POINT: ${plan.note?.point ?? plan.title}\nTONE: ${TONE_WORDS[(plan.note?.tone as Tone) ?? "edge"] ?? TONE_WORDS.edge}\n\nTHE SCRIPT\n${scriptText(plan, clips, new Set(), await heardClips(env, clips))}\n\nTHE SOURCES\n${sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join("\n\n") || "None."}\n\nTHE LINE TO REWRITE: [${p.id}] ${p.say || "(nothing written yet)"}\n\nWHAT HE ASKS FOR: ${change.trim().slice(0, 600) || "Say it another way."}`,
+    `${p.mark ? `HE IS ANSWERING: “${p.mark.quote}”\nWHAT IS WRONG WITH IT: ${p.mark.name || p.mark.kind}\n` : ""}THE POINT: ${plan.note?.point ?? plan.title}\nTONE: ${TONE_WORDS[(plan.note?.tone as Tone) ?? "edge"] ?? TONE_WORDS.edge}\n\nTHE SCRIPT\n${scriptText(plan, clips, new Set(), await heardClips(env, clips))}\n\nTHE SOURCES\n${sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join("\n\n") || "None."}${his ? `\n\n${his}` : ""}\n\nTHE LINE TO REWRITE: [${p.id}] ${p.say || "(nothing written yet)"}\n\nWHAT HE ASKS FOR: ${change.trim().slice(0, 600) || "Say it another way."}`,
   );
   await spend(env, "claude-video-script", got.cents).catch(() => {});
   const say = tidy(got.input.say, 1500);
@@ -1136,7 +1206,13 @@ export async function writeLine(
   // A new id, so what he recorded for the old words is not taken for these.
   const { rests: _old, ...rest } = p;
   const rests = restsOf(got.input.rests, sources);
-  const made: YouPart = { ...rest, id: partId(), say, ...(rests.length ? { rests } : {}) };
+  const made: YouPart = {
+    ...rest,
+    id: partId(),
+    say,
+    wrote: say,
+    ...(rests.length ? { rests } : {}),
+  };
   const now = await stackById(env, id);
   if (!now) return { ok: false, line: "That video is gone." };
   const parts = planOf(now).parts.map((x) => (x.id === part ? made : x));

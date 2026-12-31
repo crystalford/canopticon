@@ -147,7 +147,7 @@ export function renderSay(a: {
   const body = `<div class="sy" data-say-it="${esc(data)}">
 <header class="sy-top"><a class="sy-x" href="/admin/studio" aria-label="Back to the Studio"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>${esc(plan.title)}</h1><button type="button" class="sy-a sy-thru" data-all hidden>Play it through</button><a class="sy-e" href="/admin/videos/${r.id}">Change the script</a></header>
 
-<section class="sy-p sy-wait" data-panel="write" hidden><div><h2 data-w-h>${failed ? "The script was not written" : "Writing your script"}</h2><p data-w-s>${failed ? esc(plan.note?.error ?? "") : "The clips are read, what they claim is looked up, then your lines are written. About three minutes, and you can leave this page."}</p>${failed ? `<form method="post" action="/op/admin/say/${r.id}/write"><button class="sy-b go" type="submit">Try again, about ${SAY_CENTS} cents</button></form>` : '<div class="sy-bar"><i data-fill></i></div><p class="sy-k" data-stage></p>'}</div></section>
+<section class="sy-p sy-wait" data-panel="write" hidden><div><h2 data-w-h>${failed ? "The script was not written" : "Writing your script"}</h2><p data-w-s>${failed ? esc(plan.note?.error ?? "") : "The clips are read, what they claim is looked up, then your lines are written and read back by someone hearing them for the first time. About four minutes, and you can leave this page."}</p>${failed ? `<form method="post" action="/op/admin/say/${r.id}/write"><button class="sy-b go" type="submit">Try again, about ${SAY_CENTS} cents</button></form>` : '<div class="sy-bar"><i data-fill></i></div><p class="sy-k" data-stage></p>'}</div></section>
 
 <section class="sy-p sy-read" data-panel="read" hidden>
 <nav class="sy-seg" data-seg aria-label="Your lines"></nav>
@@ -159,7 +159,7 @@ export function renderSay(a: {
 <div class="sy-mic"><label class="vh" for="sy-mic">Microphone</label><select id="sy-mic" data-mic hidden></select><button type="button" class="sy-a" data-try-open>Check your sound</button></div>
 </section>
 
-<div class="sy-try" data-try hidden role="dialog" aria-modal="true" aria-labelledby="sy-try-h"><div><h2 id="sy-try-h">Check your sound</h2><p data-try-s>Press start, wait a second, then read this the way you mean to talk:</p><p class="sy-say">I looked at the numbers, and they don’t say what he says they say.</p><div class="sy-vu" aria-hidden="true"><i data-vu></i></div><ul class="sy-find" data-try-f hidden></ul><audio controls data-try-a hidden></audio><div class="sy-row">${btn("data-try-go", "Start", " go")}${btn("data-try-ok", "Skip")}</div></div></div>
+<div class="sy-try" data-try hidden role="dialog" aria-modal="true" aria-labelledby="sy-try-h"><div><h2 id="sy-try-h">Check your sound</h2><p data-try-s>Press start, wait a second, then read this the way you mean to talk:</p><p class="sy-say">Okay, I’m just talking the way I normally talk, so I can hear whether the microphone is picking me up properly.</p><div class="sy-vu" aria-hidden="true"><i data-vu></i></div><ul class="sy-find" data-try-f hidden></ul><audio controls data-try-a hidden></audio><div class="sy-row">${btn("data-try-go", "Start", " go")}${btn("data-try-ok", "Skip")}</div></div></div>
 
 <section class="sy-p sy-make" data-panel="make" hidden><div><h2 data-m-h>Making your video</h2><p data-m-s>The sound is ready first, so you can listen while the pictures are drawn. A two-minute video takes about six minutes, and you can leave this page.</p><ol class="sy-steps" data-steps><li data-step="sound">The sound</li><li data-step="pictures">The pictures</li><li data-step="join">Put together</li></ol><div class="sy-bar" data-m-bar><i data-fill></i></div><p class="sy-k sy-eta"><span data-stage></span><span data-eta></span></p><div data-tell-w hidden>${btn("data-tell", "Tell me when it’s ready")}</div><div class="sy-snd" data-snd hidden><p>Your sound is ready.</p><audio controls preload="metadata" data-audio></audio></div><div class="sy-row" data-m-again hidden>${btn("data-make", "Make it again", " go")}${btn("data-back", "Back to your lines")}</div></div></section>
 
@@ -245,6 +245,6 @@ export function todayCard(a: {
     )
     .join(
       "",
-    )}</fieldset><button type="submit" class="btn${w ? "" : " primary big"}">Write my script</button></div><p class="adm-k">About three minutes and ${SAY_CENTS} cents of your Claude credit. What they claim is looked up first.</p></form>`;
+    )}</fieldset><button type="submit" class="btn${w ? "" : " primary big"}">Write my script</button></div><p class="adm-k">About four minutes and ${SAY_CENTS} cents of your Claude credit. What they claim is looked up first.</p></form>`;
   return `<section class="td-w">${w}${w ? `<details class="td-more"${a.waiting.some((x) => x.at === "read") ? "" : " open"}><summary>Write another one</summary>${form}</details>` : `<h2 class="sec-h">Today's video</h2><p class="td-in">Pick a story. You get the clips and your lines, and you read them into your microphone.</p>${form}`}</section>`;
 }

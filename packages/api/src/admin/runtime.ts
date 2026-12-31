@@ -3434,6 +3434,7 @@ app.post("/videos/say", async (c) => {
     const plan = S.planOf(r);
     S.youParts(plan).forEach((p, i) => {
       const rests = given[i]?.rests;
+      p.wrote = p.say;
       if (Array.isArray(rests))
         p.rests = rests.slice(0, 5).map((x) => ({
           quote: String(x?.quote ?? "").slice(0, 500),

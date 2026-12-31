@@ -106,6 +106,36 @@ sources of false or misleading information, so sourcing shows.
 https://reutersinstitute.politics.ox.ac.uk/news/summary-launch-event-news-creators-report
 https://www.cem.ulaval.ca/publications/dnr-2025-canada-eng/
 
+## Weird speak (31 December 2026)
+
+Chris, of lines written for him to read: "it's doing the same thing that I tried
+to tell you not to do, which is like compressing things into this weird speak...
+we really need to focus on this first, because everything comes downstream from
+this."
+
+What it is: a line that keeps the result of the thinking and leaves the thinking
+out. It comes from writing for the page, where a reader can go back. Someone
+listening hears it once. It has these signs: a conclusion without its steps, a
+number with nothing said about what it counts, words that point at something the
+listener has to go and find, an ending with a turn in it, one short fact after
+another, neat pairs, and nobody named as doing anything.
+
+The writer's own rules were causing it: 30 to 60 words a line, one fact and then
+stop, under 20 words a sentence, first words on the answer, end on the fact. An
+example it was given to copy was written in it too.
+
+| Written for him | Said the way a person would |
+|---|---|
+| Why go back to 2020? In 2024 it was 98. Last year it was 52. This year it's 59. So it's up seven from last year, and it's down a lot from the year before that. Count from 2020 and you'd think it had been climbing the whole way. | So why is he comparing it to 2020? There are five years in between that he doesn't mention. In 2024 there were 98 home invasions in Peel. Then last year that went down to 52, so it was almost cut in half, and this year it's up a little, to 59. So yes, it's higher than last year, but it's still a lot lower than it was two years ago, and he doesn't tell you that. If you only hear 2020 and this year, it sounds like it's been getting worse the whole time, and it hasn't. |
+| So on that part, what he's asking for is a new name for the charge. | So I don't know what this new law would change, because he's asking for the same maximum we already have. |
+
+What changed (`packages/api/src/clips/talk.ts`): the writer says what he is
+getting at in full (`mean`) before it writes the line (`say`); a line is 60 to 120
+words, with fewer clips; a second reader is given only what a viewer hears and
+puts back what is missing (`LISTEN_HOW`); lines he changes before reading are
+shown to the writer the next time (`hisChanges`, kept in the database, never
+here); and the note under a line on the page catches the plainest signs.
+
 ## Angles and tone, added the same morning
 
 Chris asked for more open angles ("sometimes I just want the attack vector to
