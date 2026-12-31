@@ -54,6 +54,8 @@ export interface ClipPart {
   /** His camera while this played, when he recorded as he watched: which
    *  recording, and where it stood when the clip stood at `at`. */
   cam?: { rec: number; at: number; from: number };
+  /** Whose words these are, from the writer, for a clip kept without a speaker. */
+  who?: string;
   /** Why it is here, from the writer (writer.ts). */
   why?: string;
 }
@@ -489,7 +491,10 @@ export async function saveStack(
     // rests on.
     plan.parts = c.parts.map((p) => {
       const before = had.find((x) => x.id === p.id);
-      const why = before?.why ? { why: before.why } : {};
+      const why = {
+        ...(before?.why ? { why: before.why } : {}),
+        ...(p.kind === "clip" && before?.kind === "clip" && before.who ? { who: before.who } : {}),
+      };
       if (p.kind === "you") {
         if (before?.kind !== "you") return { ...p, ...why };
         const mark = before.mark

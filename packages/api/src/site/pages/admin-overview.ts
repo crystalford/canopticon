@@ -64,7 +64,7 @@ function comingUp(now?: Date): string {
       : "";
   const more =
     due.length > UP_SHOWN ? `<p class="adm-q adm-more">And ${due.length - UP_SHOWN} more.</p>` : "";
-  return `<section class="adm-card adm-up"><h2>Coming up</h2>${rows ? `<ol class="adm-up-l">${rows}</ol>${more}` : '<p class="adm-q">Nothing dated in the next two weeks.</p>'}<p class="adm-q adm-more"><a href="/admin/clips/events" class="ulink">Every event on the radar</a></p></section>`;
+  return `<section class="adm-card adm-up"><h2>Coming up</h2>${rows ? `<ol class="adm-up-l">${rows}</ol>${more}` : '<p class="adm-q">Nothing dated in the next two weeks.</p>'}<p class="adm-q adm-more"><a href="/admin/clips/events" class="btn sm">Every event on the radar</a></p></section>`;
 }
 
 function log(items: ActivityItem[]): string {
@@ -180,7 +180,7 @@ function goingOut(h: Home, now: Date): string {
           : '<p class="adm-q">Nothing more today.</p>';
     return `<div class="hm-lane"><h3>${esc(name)}</h3>${body}</div>`;
   };
-  return `<section class="adm-card"><h2>Going out next <a href="/admin/clips/posting" class="hm-h-a">Posting</a></h2>${lane("X", h.line?.x, Boolean(h.x))}${lane("TikTok", h.line?.shorts, h.buffer)}</section>`;
+  return `<section class="adm-card"><h2>Going out next <a href="/admin/clips/posting" class="btn sm hm-h-a">Posting</a></h2>${lane("X", h.line?.x, Boolean(h.x))}${lane("TikTok", h.line?.shorts, h.buffer)}</section>`;
 }
 
 /** Big today (2026-12-13): the day's biggest news stories by how many outlets

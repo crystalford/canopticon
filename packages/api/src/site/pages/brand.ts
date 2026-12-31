@@ -123,7 +123,7 @@ function entryRow(e: BrandEntry, live: BrandLive): string {
   const files = (e.files ?? [])
     .map(
       (f) =>
-        `<li><a href="${brandFile(f.file)}" target="_blank" rel="noopener"><img src="${brandFile(f.file)}" alt="${esc(f.label ?? f.file)}" loading="lazy"></a><span>${esc(f.label ?? f.file)}</span><a class="br-dl" href="${brandFile(f.file)}" download="${esc(f.file)}">Download</a></li>`,
+        `<li><a href="${brandFile(f.file)}" target="_blank" rel="noopener"><img src="${brandFile(f.file)}" alt="${esc(f.label ?? f.file)}" loading="lazy"></a><span>${esc(f.label ?? f.file)}</span><a class="btn sm br-dl" href="${brandFile(f.file)}" download="${esc(f.file)}">Download</a></li>`,
     )
     .join("");
   return `<li class="br-entry"><div class="br-when"><span>${esc(dateWords(e.date))}</span><span class="adm-tag">${esc(e.kind)}</span></div><div class="br-what"><h3>${esc(e.title)}</h3>${e.note ? `<p>${esc(e.note)}</p>` : ""}${files ? `<ul class="br-thumbs">${files}</ul>` : ""}${liveStrip(e.live, live)}</div></li>`;

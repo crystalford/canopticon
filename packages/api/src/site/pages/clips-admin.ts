@@ -879,7 +879,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   const tile = (o: Outlet) => {
     // A network connected directly is a switch here (2026-12-12).
     const state = !o.via
-      ? '<a href="/admin/settings" class="ap-st off">Connect</a>'
+      ? '<a href="/admin/settings" class="btn sm">Connect</a>'
       : o.toggle
         ? `<form method="post" action="/op/admin/social/${esc(o.id)}/auto"><input type="hidden" name="on" value="${o.auto ? "0" : "1"}"><input type="hidden" name="back" value="clips"><button type="submit" class="ap-st sw ${o.auto ? "on" : "hand"}" aria-pressed="${o.auto ? "true" : "false"}" title="${o.auto ? "Autopilot posts the day's clips here. Press to post here only by hand." : "Only by hand now. Press to let autopilot post the day's clips here."}">${o.auto ? "Autopilot" : "By hand"}</button></form>`
         : o.auto
@@ -897,7 +897,7 @@ function autopilotCard(a: ClipsAdminArgs, now = new Date()): string {
   };
   const connectedFirst = [...outs].sort((p, q) => Number(!!q.via) - Number(!!p.via));
   const nets = outs.length
-    ? `<div class="ap-nets"><p class="adm-k"><a href="/admin/settings" class="ulink">Connect or switch networks in Settings</a></p><ul class="ap-ng">${connectedFirst.map(tile).join("")}</ul></div>`
+    ? `<div class="ap-nets"><p class="adm-k"><a href="/admin/settings" class="btn sm">Connect or switch networks in Settings</a></p><ul class="ap-ng">${connectedFirst.map(tile).join("")}</ul></div>`
     : "";
   // Each network's pace, editable (2026-12-13, the drip).
   const shown = new Set(outs.filter((o) => o.via && o.pace).map((o) => o.id as DripNet));
@@ -1284,7 +1284,7 @@ export function renderClipAdmin(r: ClipRow, a: Omit<ClipsAdminArgs, "m">): strin
       : !hasPiece
         ? '<span class="adm-k">No published piece is linked, so there is nothing to read behind it. Link one under The page.</span>'
         : !a.buffer
-          ? '<a href="/admin/settings" class="ulink">Connect Buffer</a>'
+          ? '<a href="/admin/settings" class="btn sm">Connect Buffer</a>'
           : `${sub?.failed ? `<span class="adm-tag bad">${esc(sub.failed)}</span>` : ""}<button type="submit" class="btn sm" formaction="/op/admin/clips/substack">Post as a Note now</button>`;
   const notes = [
     [

@@ -296,7 +296,7 @@ export async function layerOf(
  *  its words and who says them the clip's own. One whose recording has gone
  *  stays as it was. */
 async function asTurns(env: Env, plan: StackPlan): Promise<StackPart[]> {
-  const { clipById, clipHeadline } = await import("./data");
+  const { clipById } = await import("./data");
   const { clipCues } = await import("./commentary");
   const { heardClips, saidIn } = await import("./writer");
   const { outletOf, recordings } = await import("./montage-make");
@@ -327,7 +327,9 @@ async function asTurns(env: Env, plan: StackPlan): Promise<StackPart[]> {
     const who = turns
       .map((t) => ({ t, n: toks(t.text ?? "").filter((w) => mine.has(w)).length }))
       .sort((a, b) => b.n - a.n)[0]?.t;
-    const name = who?.name || who?.speaker || c.speaker || clipHeadline(c);
+    // A clip's headline is never anybody's name: with none known, the outlet stands alone.
+    const name = who?.name || who?.speaker || c.speaker || p.who || outlet || "Clip";
+    const role = [who?.role, name === outlet ? "" : outlet].filter(Boolean).join(". ");
     const got = await cleanShots(env, [
       {
         n: 1,
@@ -336,7 +338,7 @@ async function asTurns(env: Env, plan: StackPlan): Promise<StackPart[]> {
           from: p.from,
           to: Math.min(p.to, p.from + 59),
           day: c.day,
-          who: [{ t: 0, name, role: [who?.role, outlet].filter(Boolean).join(". ") }],
+          who: [{ t: 0, name, role }],
           caps: phrases(text).map((x) => ({ t: 0, text: x })),
         },
       },

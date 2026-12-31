@@ -381,7 +381,7 @@ body:has(.adm) .hd .hd-in { max-width: none; min-height: 60px; padding: 8px 20px
 .clip-fcn { color: var(--muted); font-size: var(--t-sm); }
 .hm-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
 .hm-dot.on { background: var(--green); outline: 3px solid var(--green-wash); }
-.hm-h-a { margin-left: auto; font-size: var(--t-sm); font-weight: 500; color: var(--cobalt); text-decoration: none; }
+.hm-h-a { margin-left: auto; }
 .adm-card > h2:has(.hm-h-a) { display: flex; align-items: baseline; }
 .hm-big-ol { list-style: none; margin: 12px 0 0; padding: 0; }
 .hm-big { padding: 14px 0; border-top: 1px solid var(--hair); }
@@ -795,12 +795,12 @@ button.is-busy { opacity: 0.7; }
 .ac-box.busy .ac-send { opacity: .35; pointer-events: none; }
 .ac-starts:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .ac-mo { flex: none; }
-.ac-mo > summary { list-style: none; padding: 10px 15px; border-radius: 99px; color: var(--muted); font-size: var(--t-ui); font-weight: 500; cursor: pointer; }
+.ac-mo > summary { list-style: none; padding: 10px 15px; border: 1px solid var(--rule); border-radius: 99px; background: var(--card); color: var(--body); font-size: var(--t-ui); font-weight: 500; cursor: pointer; }
 .ac-mo > summary::-webkit-details-marker { display: none; }
 .ac-mo[open] { flex-basis: 100%; }
 .ac-mo[open] > summary { display: none; }
 .ac-mo > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.ac-list h2 a { float: right; font-size: var(--t-ui); font-weight: 500; color: var(--cobalt-ink); }
+.ac-list h2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ac-starts button { padding: 10px 15px; border: 1px solid var(--rule); border-radius: 99px; background: var(--card); color: var(--body); font: inherit; font-size: var(--t-ui); font-weight: 500; cursor: pointer; }
 .ac-starts button:hover { border-color: var(--rule-2); color: var(--ink); }
 .ac-list { margin-top: 36px; padding: 6px 20px; border-radius: 16px; background: var(--tint-2); }
@@ -831,8 +831,7 @@ button.is-busy { opacity: 0.7; }
 .nd-a { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .nd-a form { margin: 0; }
 .nd-s { font-size: var(--t-sm); color: var(--ink-2); }
-.nd-m { font-size: var(--t-sm); color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule-2); }
-.nd-m:hover { color: var(--ink); border-color: transparent; }
+.nd-m { white-space: nowrap; }
 .nd.done > details summary, .nd.done > .nd-h { opacity: .55; }
 @media (max-width: 639px) { .nd { grid-template-columns: minmax(0, 1fr); } .nd-a .btn { min-height: 40px; } }
 @media (max-width: 700px) {
@@ -848,7 +847,7 @@ button.is-busy { opacity: 0.7; }
 .cb-sub:hover { color: var(--cobalt); }
 .d-why { margin: 10px 0 0; }
 .ac-note { margin: 26px 0 0; font-size: var(--t-sm); line-height: 1.55; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.ac-note a { color: var(--cobalt-ink); text-decoration: underline; text-underline-offset: 2px; }
+.ac-note { align-items: center; }
 .ac { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; }
 .ac-talk { display: flex; flex-direction: column; min-width: 0; width: 100%; max-width: 700px; margin: 0 auto; padding: 20px 28px 0; box-sizing: border-box; }
 .ac-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; }
@@ -1142,7 +1141,8 @@ button.is-busy { opacity: 0.7; }
 .job-t { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .job-n { display: block; margin-top: 4px; color: var(--muted); line-height: 1.4; }
 .job.failed .job-n { color: var(--brick, #b3261e); }
-.job .ulink { display: inline-block; margin-top: 4px; }
+.job .btn { width: 100%; margin-top: 8px; box-sizing: border-box; }
+.sh-con > summary .ulink { display: inline-flex; align-items: center; height: 28px; margin-left: 6px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); font-size: var(--t-sm); color: var(--ink); }
 .jbar { height: 6px; margin-top: 6px; border-radius: 99px; background: var(--rule); overflow: hidden; }
 .jbar span { display: block; height: 100%; border-radius: 99px; background: var(--cobalt); transition: width 0.9s linear; }
 .job.done .jbar span { background: var(--green, #1f7a4d); }
@@ -1190,13 +1190,13 @@ button.is-busy { opacity: 0.7; }
 .ap-st { padding: 2px 8px; border-radius: 99px; font-size: var(--t-sm); font-weight: 600; white-space: nowrap; text-decoration: none; }
 .ap-st.on { background: var(--green-bg); color: var(--green); }
 .ap-st.hand { background: var(--tint); color: var(--ink-2); }
-.ap-st.off { color: var(--cobalt); }
+
 .ap-net form { margin: 0; }
 .ap-st.sw { border: 0; font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
 .ap-st.sw::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
 .ap-st.sw:hover { outline: 1px solid currentColor; }
 .ap-st.sw:focus-visible { outline: var(--halo); }
-.ap-st.off:hover { text-decoration: underline; }
+
 .pb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pb + .pb { margin-top: 8px; }
 .pb-k { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 98px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
@@ -1655,7 +1655,7 @@ a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outli
   .adm-nav .jobs[hidden] { display: none; }
   .adm-nav .jobs:not(.open) .jobs-h { margin: 0; overflow: hidden; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }
   .adm-nav .jobs:not(.open) .job { flex: 1; margin: 0; }
-  .adm-nav .jobs:not(.open) .job + .job, .adm-nav .jobs:not(.open) .job-t, .adm-nav .jobs:not(.open) .job-n, .adm-nav .jobs:not(.open) .job .ulink { display: none; }
+  .adm-nav .jobs:not(.open) .job + .job, .adm-nav .jobs:not(.open) .job-t, .adm-nav .jobs:not(.open) .job-n, .adm-nav .jobs:not(.open) .job .btn { display: none; }
   .adm-nav .jobs:not(.open) .jbar { margin: 0; }
   .adm-l { white-space: nowrap; }
   .adm-body { padding: 22px 16px 56px; }

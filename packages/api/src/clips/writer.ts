@@ -449,6 +449,7 @@ CHOOSING WHAT PLAYS
 
 ${LINES}
 - Say whose claim or number it is before you give it, so nobody hears it as his.
+- Before you have him say somebody has not explained something, read everything that person says in the clips. When they did explain it, he says what the explanation was and answers it.
 - One point to a line, explained all the way: usually 60 to 120 words. Answer fewer clips and explain each one properly. In two minutes that is two or three clips, never five.
 - The last line finishes its own point, or says what is still not answered and who could answer it, and then he stops talking. No summing up, no lesson, no goodbye.
 
@@ -543,6 +544,9 @@ export const WRITE_TOOL = {
             clip: { type: "integer", description: "For clip: its number." },
             first: { type: "integer", description: "For clip: the first sentence that plays." },
             last: { type: "integer", description: "For clip: the last sentence that plays." },
+            who: str(
+              "For clip: the name of the person who says most of what plays, as the material gives it. Empty when the material does not say.",
+            ),
             mean: str(
               "For you, before say: what he is getting at, explained in full to someone who knows nothing about it: what the speaker did, why it caught him, the fact, and what it means.",
             ),
@@ -877,7 +881,17 @@ export function readScript(
         Math.abs(p.to - at.to) < 0.3;
       if (out.some(twin)) continue;
       const kept = had.find((p) => twin(p) && !used.has(p.id));
-      add(kept ?? { id: partId(), kind: "clip", clip: c.id, ...at, ...(why ? { why } : {}) });
+      const who = tidy(x.who, 60);
+      add(
+        kept ?? {
+          id: partId(),
+          kind: "clip",
+          clip: c.id,
+          ...at,
+          ...(who ? { who } : {}),
+          ...(why ? { why } : {}),
+        },
+      );
       continue;
     }
     const say = tidy(x.say, 1500);

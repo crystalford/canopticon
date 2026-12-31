@@ -11,7 +11,7 @@ export const SAY_CSS = `
 .sy-top h1 { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sy-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; border-radius: 50%; }
 .sy-x:hover, .sy-a:hover { background: rgba(255, 255, 255, .08); }
-.sy-top .sy-e { flex: none; font-size: 14px; color: var(--q); text-underline-offset: 3px; padding: 12px 0; }
+.sy-top .sy-a { flex: none; }
 .sy :focus-visible { outline: 3px solid #8fb0ff; outline-offset: 3px; }
 .sy-p { flex: 1; min-height: 0; }
 .sy-k { font-size: 14px; line-height: 1.45; color: var(--q) !important; }
@@ -20,7 +20,8 @@ export const SAY_CSS = `
 .sy-b:hover { background: rgba(255, 255, 255, .08); }
 .sy .sy-b.go { background: #f3f4f6; border-color: #f3f4f6; color: #0a0c0f; }
 .sy-b.go:hover { background: #fff; }
-.sy-a { min-height: 44px; margin-left: -10px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: #f3f4f6; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sy .sy-a { display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--l); border-radius: 10px; background: none; color: #f3f4f6; font: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.sy .sy-a:hover { background: rgba(255, 255, 255, .08); }
 .sy-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .sy-wait, .sy-make { display: grid; place-items: center; padding: 20px; }
 .sy-wait > div, .sy-make > div { width: min(520px, 100%); display: grid; gap: 14px; }
@@ -84,7 +85,7 @@ export const SAY_CSS = `
 .sy .sy-back.sy-warn { color: #ffb4a8 !important; }
 .sy-warn { margin-top: 8px !important; font-size: 14px; line-height: 1.45; color: #ffb4a8 !important; }
 .sy-line .sy-k + .sy-k { margin-top: 4px; }
-.sy-alt { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sy-alt { display: flex; align-items: center; gap: 8px; margin-top: 14px !important; flex-wrap: wrap; }
 .sy-ctl { flex: none; position: sticky; bottom: 0; display: grid; justify-items: center; gap: 6px; padding: 10px 0 4px; background: #0a0c0f; }
 .sy-msg { min-height: 21px; font-size: 15px; text-align: center; }
 .sy-keys { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; width: min(460px, 100%); }
@@ -157,7 +158,10 @@ export const SAY_CSS = `
 .td.small p:not(.adm-k) { display: none; }
 .td.small p { margin-bottom: 4px; }
 .td-in { margin: 0 0 16px; max-width: 60ch; line-height: 1.5; color: var(--body); }
-.td-more > summary { min-height: 44px; display: inline-flex; align-items: center; color: var(--cobalt-ink); font-weight: 550; cursor: pointer; }
+.td-more > summary { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); color: var(--ink); font-weight: 550; list-style: none; cursor: pointer; }
+.td-more > summary::-webkit-details-marker { display: none; }
+.td-more > summary:hover { background: var(--tint); }
+.td-more[open] > summary { margin-bottom: 18px; }
 .td-f { display: grid; gap: 18px; }
 .td-f fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .td-f legend, .td-t label { padding: 0; margin: 0 0 8px; font-size: var(--t-ui); font-weight: 600; color: var(--ink); display: block; }

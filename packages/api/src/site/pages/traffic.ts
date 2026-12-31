@@ -165,7 +165,7 @@ export function renderTraffic(a: TrafficPage): string {
   if (!a.connected || !a.report) {
     body = `<section class="adm-card"><h2>Connect Google Analytics</h2><p class="adm-k">The site already sends visits to Google Analytics. To read them here, connect it once on Settings with the Google account that owns the Analytics property.</p><p><a href="/admin/settings#traffic" class="btn primary">Open Settings</a></p></section>`;
   } else if (!a.report.ok) {
-    body = `<section class="adm-card"><h2>Google Analytics did not answer</h2><p class="adm-q">${esc(a.report.reason)}</p><p><a href="/admin/settings#traffic" class="ulink">Settings</a></p></section>`;
+    body = `<section class="adm-card"><h2>Google Analytics did not answer</h2><p class="adm-q">${esc(a.report.reason)}</p><p><a href="/admin/settings#traffic" class="btn sm">Open Settings</a></p></section>`;
   } else {
     const r = a.report;
     const t = r.totals;

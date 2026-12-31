@@ -210,7 +210,7 @@ export function gaRow(ga: SettingsArgs["ga"], youtube: boolean): string {
       : "";
   return `<ul class="sh-accs"><li class="sh-acc">${mark(!!ga.property)}<span class="sh-acc-n"><strong>Google Analytics</strong> ${
     ga.property
-      ? `is connected: reading ${esc(ga.propertyName ?? ga.property)}. <a href="/admin/traffic" class="ulink">See the traffic</a>`
+      ? `is connected: reading ${esc(ga.propertyName ?? ga.property)}. <a href="/admin/traffic" class="btn sm">See the traffic</a>`
       : ga.properties.length
         ? "is connected. Choose which property is canopticon.com's."
         : "is connected, but that account can read no Analytics property. Disconnect and connect with the account that owns it."
@@ -245,7 +245,7 @@ export function scRow(
     return `<li class="sh-acc">${mark(false)}<details class="sh-con"><summary><strong>Search Console</strong> is not added yet. <span class="ulink">How to add it</span></summary>${steps}${reconnect}</details></li>`;
   if (!sc.site)
     return `<li class="sh-acc">${mark(false)}<details class="sh-con" open><summary><strong>Search Console</strong> is approved, but no property for canopticon.com was found.</summary>${sc.error ? `<p class="adm-q">Google said: ${esc(sc.error)}</p>` : ""}${steps.replace(/<li>Press <strong>Reconnect[\s\S]*$/, "</ol>")}<div class="sh-btns"><form method="post" action="/op/admin/sc/look?back=settings"><button type="submit" class="btn sm primary">Look again</button></form></div></details></li>`;
-  return `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Search Console</strong> is connected: reading ${esc(sc.site)}. <a href="/admin/traffic#search" class="ulink">See searches</a></span></li>`;
+  return `<li class="sh-acc">${mark(true)}<span class="sh-acc-n"><strong>Search Console</strong> is connected: reading ${esc(sc.site)}. <a href="/admin/traffic#search" class="btn sm">See searches</a></span></li>`;
 }
 
 /** The Fact Check Tools key (2026-12-17, clips/factcheck.ts). Pure. */
