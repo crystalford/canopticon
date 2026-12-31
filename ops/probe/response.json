@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T22:53:55Z",
-  "run_id": "53051508522",
-  "method": "POST",
-  "path": "/v1/admin/clips/clipping",
+  "requested_at": "2026-12-31T22:54:13Z",
+  "run_id": "53051541378",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=8b5efd0c08354a5f",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"on\": false,\n  \"pausedSince\": \"2026-12-31T13:40:36.512Z\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 1,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 8 of 8\",\n      \"pct\": 100,\n      \"line\": \"Ready to read.\",\n      \"started_at\": \"2026-12-31 22:52:02\",\n      \"finished_at\": \"2026-12-31 22:53:42\"\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s5b8806e6\",\n      \"line\": \"One person for 14 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
 }
