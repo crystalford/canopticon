@@ -80,6 +80,8 @@ export const SAY_CSS = `
 .sy-steps .ok { color: var(--q); }
 .sy-steps .now { color: #f3f4f6; font-weight: 600; }
 .sy-eta { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; }
+.sy-back { margin-top: 10px !important; }
+.sy .sy-back.sy-warn { color: #ffb4a8 !important; }
 .sy-warn { margin-top: 8px !important; font-size: 14px; line-height: 1.45; color: #ffb4a8 !important; }
 .sy-line .sy-k + .sy-k { margin-top: 4px; }
 .sy-alt { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }

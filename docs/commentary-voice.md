@@ -136,6 +136,26 @@ puts back what is missing (`LISTEN_HOW`); lines he changes before reading are
 shown to the writer the next time (`hisChanges`, kept in the database, never
 here); and the note under a line on the page catches the plainest signs.
 
+## A point that holds up, or no line (31 December 2026)
+
+Chris, of the rewritten line on life sentences: "I could just hear someone in the
+comments... just something simple, and just dismantles my entire point... I don't
+want to comment just for the comment's sake... there's either a strong point to be
+made or not." He was right: the speaker had asked for minimum sentences in the
+same speech, which is what the new law would change.
+
+So the writer writes the best one-sentence comment against each line first
+(`back`), and drops the point if that ends it. The second reader does the same
+without seeing the notes, and the page shows him that comment under the line, in
+red when it wins. What is looked up first is the claim that could be flatly
+false: a "more than any", or a place held up as the example. The same speech held
+up Chicago as having far fewer home invasions than here. Chicago publishes its
+count, it is higher than the one the speaker's own government gave for Toronto,
+and Illinois already has the mandatory sentence he was asking for.
+
+He can also make fun of a claim: Straight, Sharp (the usual) or Make fun of it,
+picked with the length.
+
 ## Angles and tone, added the same morning
 
 Chris asked for more open angles ("sometimes I just want the attack vector to

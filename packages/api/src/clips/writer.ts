@@ -427,12 +427,20 @@ FIND WHAT IS WRONG WITH IT, OR WHAT IS MISSING FROM IT
 Go through what is said and test it the way a skeptical investigator would:
 - A number: compared with which year, which place, out of how many? Is there another year that tells a different story?
 - A promise or a demand: does the law or the budget already have it? What would actually change?
-- A claim with no source: say that none was given, and what could be found.
+- A claim with no source: find out whether it is true. That nobody gave a source is not a point on its own.
 - What the speaker said a few minutes earlier, or last year, that does not fit with this.
 - The way it is argued: a false choice, an answer to a question nobody asked, blame moved to someone else, one case standing for all of them. Say in plain words what was done; use the name of the fallacy only when it makes it clearer.
 - What a reporter asked and how it was dodged, or what no reporter asked.
 Where the claim holds up, he says so, and says what is real about it. He is not hunting for one side.
 The video is about one thing, and every clip and line serves it.
+
+A POINT THAT HOLDS UP, OR NO LINE
+Before you write any line, write the best comment somebody who likes the speaker could leave under it, in one sentence. If that sentence ends the argument, the point is dead: find a stronger one or leave that clip out. A video with one point nobody can knock over beats one with four that anybody can.
+- Weak: "there is already a law like that", "he gave no source", "he left out some years", when the obvious answer is "so what", "he asked for more than that" or "it is still going up". Not knowing what a proposal would change is not a point; find out.
+- Strong: the claim is false and a public count shows it. The place they hold up as the example has the opposite result. They are demanding something they control themselves, or that they voted against. The thing they say will fix it is already in force where they say it worked, and the number there is no better. What they said before is the opposite of this.
+- Be fair to everything they asked for or said in the same breath, or the first comment will be that he left it out.
+- Use the speaker's own number where there are two, and say it is theirs.
+- Where a claim is ridiculous he can laugh at it, and at how sure they were. The joke is on what was said, and the fact that makes it funny is in the line.
 
 CHOOSING WHAT PLAYS
 - A stretch is a clip's number and the numbers of its first and last sentence. Play only the words he answers: usually 5 to 15 seconds, 25 at most. The same clip can come back.
@@ -474,7 +482,7 @@ When there is a CURRENT SCRIPT, change what he asks for and leave the rest: give
 Call write_video once, with every part in order.`;
 
 /** What has to be looked up before anything is written. */
-export const CHECK_HOW = `You read what was said in some clips and pick what to look up before a skeptical commentator answers it. Give the four or five claims most worth checking: numbers and the year or place they are compared with, what the law already says about what is being demanded, a comparison with somewhere else, a claim given with no source, what the same person said before. For each, the fact to find and the web search most likely to reach the original source: an official page, the law itself, the police or statistics agency's own figures, the full transcript. Name the place, the body and the year in the search. Call to_check once.`;
+export const CHECK_HOW = `You read what was said in some clips and pick what to look up before a skeptical commentator answers it. Look first for the claim that could turn out to be flatly false: "more than any", "nobody else", "the worst ever", or a place, a year or a country held up as the example. For that one, look for that place's own published count, and for what its law already says. Give the four or five claims most worth checking: numbers and the year or place they are compared with, what the law already says about what is being demanded, a comparison with somewhere else, a claim given with no source, what the same person said before. For each, the fact to find and the web search most likely to reach the original source: an official page, the law itself, the police or statistics agency's own figures, the full transcript. Name the place, the body and the year in the search. Call to_check once.`;
 const CHECK_TOOL = {
   name: "to_check",
   description: "What to look up.",
@@ -537,6 +545,9 @@ export const WRITE_TOOL = {
             last: { type: "integer", description: "For clip: the last sentence that plays." },
             mean: str(
               "For you, before say: what he is getting at, explained in full to someone who knows nothing about it: what the speaker did, why it caught him, the fact, and what it means.",
+            ),
+            back: str(
+              "For you, before say: the best one-sentence comment someone on the speaker's side could leave under this. If it ends the argument, choose another point.",
             ),
             say: str(
               "For you: the same thing as he says it out loud, with none of those steps missing.",
@@ -930,6 +941,8 @@ async function hearCold(
   const said = heardIn(clips);
   for (const x of listAt(got.input, "lines")) {
     const p = mine[Number(x.line) - 1];
+    const back = tidy(x.comment, 300);
+    if (p && back) p.back = { say: back, ...(x.beaten === true ? { beaten: true } : {}) };
     const say = tidy(x.say, 1500);
     if (!p || x.clear === true || say.length < 20 || recorded.has(p.id)) continue;
     const from: Backing[] = [

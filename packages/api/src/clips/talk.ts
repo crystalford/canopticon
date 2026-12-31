@@ -38,6 +38,8 @@ For each of Chris's lines:
 - heard: say back in your own words what he told you. If you had to guess at any of it, say where.
 - clear: false if any sentence made you stop and work it out. That means a number that does not say what it counts, an "it" or "that" you had to look for, a step left out, a sentence that sounds clever and does not say what it means, a string of short facts, or anything a person would not say out loud to a friend.
 - say: when it is not clear, the same line as he would really say it. Keep his meaning, his side and every fact exactly as it was: add no fact, figure, name or claim that is not in his line or in the clips, and drop none. Put back the missing steps, say what each number counts, repeat the word where "it" was hard to follow, join the short pieces with so, because and but. It may be longer. When it is clear, leave say empty.
+- comment: the best comment somebody who likes the person in the clip could leave under this line, in one sentence.
+- beaten: true if that comment really does end his argument, so that he would look foolish for not having thought of it. A comment that only disagrees, or calls him names, does not beat it.
 
 Be strict. Most first drafts have at least one such sentence.
 
@@ -60,8 +62,10 @@ export const LISTEN_TOOL = {
             heard: { type: "string" },
             clear: { type: "boolean" },
             say: { type: "string", description: "Empty when it is clear." },
+            comment: { type: "string" },
+            beaten: { type: "boolean" },
           },
-          required: ["line", "heard", "clear", "say"],
+          required: ["line", "heard", "clear", "say", "comment", "beaten"],
         },
       },
     },

@@ -3,7 +3,7 @@
 import { beginSpoken, keepLine, shortFrom } from "../../clips/spoken";
 import { pickTake, planOf, stackById, stackTakes, writePlan } from "../../clips/stack";
 import { makeVideo } from "../../clips/turns";
-import { queueWrite } from "../../clips/writer";
+import { TONES, queueWrite } from "../../clips/writer";
 import { operatorApp } from "./app";
 
 const app = operatorApp();
@@ -16,6 +16,7 @@ app.post("/admin/say/new", async (c) => {
     ...(pick.startsWith("story:") ? { story: pick.slice(6) } : {}),
     ...(/^clip:[a-f0-9]{16}$/.test(pick) ? { clip: pick.slice(5) } : {}),
     take: String(b.take ?? ""),
+    tone: TONES.find((t) => t === b.tone) ?? "edge",
     minutes: [1, 2, 5, 10].includes(minutes) ? minutes : 2,
   });
   return c.redirect(

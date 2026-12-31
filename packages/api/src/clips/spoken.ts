@@ -46,6 +46,7 @@ import {
   youParts,
 } from "./stack";
 import { drawClips, laidOut, makeTurns, soundOfAll } from "./turns";
+import type { Tone } from "./writer";
 
 type Fetch = typeof fetch;
 type Stage = (s: string, pct: number) => Promise<unknown>;
@@ -509,7 +510,7 @@ export async function shortFrom(
  *  writer. */
 export async function beginSpoken(
   env: Env,
-  o: { story?: string; clip?: string; take?: string; minutes?: number },
+  o: { story?: string; clip?: string; take?: string; minutes?: number; tone?: Tone },
 ): Promise<{ ok: boolean; line: string; id?: string }> {
   const { queueWrite } = await import("./writer");
   const { clipById, clipHeadline } = await import("./data");
@@ -528,7 +529,7 @@ export async function beginSpoken(
   await run(env.DB, "UPDATE clip_commentaries SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [
     id,
   ]);
-  await queueWrite(env, id, { take, minutes: o.minutes ?? 2, tone: "straight" });
+  await queueWrite(env, id, { take, minutes: o.minutes ?? 2, tone: o.tone ?? "edge" });
   return { ok: true, line: "Being written.", id };
 }
 
