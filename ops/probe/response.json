@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T23:27:18Z",
-  "run_id": "53055328448",
+  "requested_at": "2026-12-31T23:27:40Z",
+  "run_id": "53055390502",
   "method": "GET",
-  "path": "/v1/admin/videos/turns?id=745706ebbc454bbb",
+  "path": "/v1/admin/videos?id=745706ebbc454bbb",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 1,\n  \"pictures\": 4,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 16 of 16\",\n      \"pct\": 100,\n      \"line\": \"Ready to read.\",\n      \"started_at\": \"2026-12-31 23:25:02\",\n      \"finished_at\": \"2026-12-31 23:27:09\"\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"s4f8c02da\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      10.1,\n      23.45,\n      true\n    ],\n    [\n      \"fbe7b109\",\n      \"you\",\n      \"pause\"\n    ],\n    [\n      \"sf7a92aa0\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      87.95,\n      99.42,\n      true\n    ],\n    [\n      \"441ce8eb\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sc022a2e4\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      242.27,\n      252.98,\n      true\n    ],\n    [\n      \"82974436\",\n      \"you\",\n      \"pause\"\n    ],\n    [\n      \"s8d9837ca\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      252.98,\n      257.56,\n      true\n    ],\n    [\n      \"f9b8164e\",\n      \"you\",\n      \"pause\"\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
 }
