@@ -541,6 +541,7 @@ export function tagsOf(r: Pick<ClipRow, "story" | "speaker">): string[] {
  *  autopilot uploads each week's cut, the wide version, once. A cut whose
  *  upload was tried before (any YouTube job for it) is left for the button. */
 export async function autoWeekYouTube(env: Env, now = new Date()): Promise<string[]> {
+  if (!(await (await import("./yt-plan")).youtubeAuto(env))) return [];
   if (!(await youtubeConnected(env))) return [];
   const { editOn } = await import("./edits-state");
   if (!(await editOn(env, "week"))) return [];
@@ -693,6 +694,7 @@ export async function secondNext(
 }
 
 export async function autoSecondYouTube(env: Env, now = new Date()): Promise<string[]> {
+  if (!(await (await import("./yt-plan")).youtubeAuto(env))) return [];
   if (!(await youtubeConnected(env, 2))) return [];
   const { claim } = await import("./queue");
   // One upload at a time: wait while a YouTube job is queued or running.
@@ -860,6 +862,7 @@ export function lessonLines(
  *  one upload a gap apart inside its hours. A cut of three minutes or less
  *  with a vertical goes up as a Short, anything longer as a video. */
 export async function autoKinoYouTube(env: Env, now = new Date()): Promise<string[]> {
+  if (!(await (await import("./yt-plan")).youtubeAuto(env))) return [];
   if (!(await youtubeConnected(env, 3))) return [];
   const { kinoPace } = await import("./kino");
   const pace = await kinoPace(env);
