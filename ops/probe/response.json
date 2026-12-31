@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T23:34:51Z",
-  "run_id": "53056203405",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=2f8570055f1843cc",
+  "requested_at": "2026-12-31T23:35:31Z",
+  "run_id": "53056290180",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=e30ec65576464b25",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Carney only disclosed the friendship after somebody complained.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 0,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Listening to and framing turn 2 of 4\",\n      \"pct\": 14,\n      \"line\": null,\n      \"started_at\": \"2026-12-31 23:35:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
 }
