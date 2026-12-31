@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T22:05:37Z",
-  "run_id": "53045707063",
+  "requested_at": "2026-12-31T22:06:16Z",
+  "run_id": "53045771107",
   "method": "POST",
-  "path": "/v1/admin/videos/say",
+  "path": "/v1/admin/videos/delete?id=caf6b65fdb714994",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"994c09a8f4054757\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Doug Ford on home invasions.\"\n}"
 }
