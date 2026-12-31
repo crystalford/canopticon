@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T22:28:35Z",
-  "run_id": "53048534041",
+  "requested_at": "2026-12-31T22:29:47Z",
+  "run_id": "53048663239",
   "method": "GET",
   "path": "/v1/admin/videos/turns?id=a2ac9579c0d6404b",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [],\n  \"runs\": [],\n  \"drawn\": 0,\n  \"pictures\": 0,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"script\",\n      \"status\": \"running\",\n      \"stage\": \"Working out what to check\",\n      \"pct\": 14,\n      \"line\": null,\n      \"started_at\": \"2026-12-31 22:27:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [],\n  \"runs\": [],\n  \"drawn\": 0,\n  \"pictures\": 0,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"script\",\n      \"status\": \"running\",\n      \"stage\": \"Writing it from 6 clips\",\n      \"pct\": 28,\n      \"line\": null,\n      \"started_at\": \"2026-12-31 22:27:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
 }
