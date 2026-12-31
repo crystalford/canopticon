@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T22:43:08Z",
-  "run_id": "53050226258",
+  "requested_at": "2026-12-31T22:43:37Z",
+  "run_id": "53050313889",
   "method": "GET",
-  "path": "/v1/admin/videos/turns?id=7ba574e5fb6e4887",
+  "path": "/v1/admin/videos?id=7ba574e5fb6e4887",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 1,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 8 of 8\",\n      \"pct\": 100,\n      \"line\": \"Ready to read.\",\n      \"started_at\": \"2026-12-31 22:36:03\",\n      \"finished_at\": \"2026-12-31 22:37:47\"\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s0cff4cc4\",\n      \"line\": \"One person for 14 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"s0cff4cc4\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      156.436,\n      170.685,\n      true\n    ],\n    [\n      \"12ecc750\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s7a5611c7\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      242.225,\n      257.545,\n      true\n    ],\n    [\n      \"45e33cec\",\n      \"you\",\n      \"show\"\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
 }
