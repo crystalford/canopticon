@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T23:28:27Z",
-  "run_id": "53055479880",
+  "requested_at": "2026-12-31T23:28:44Z",
+  "run_id": "53055511345",
   "method": "POST",
-  "path": "/v1/admin/videos/say/line?id=745706ebbc454bbb&part=fbe7b109&s=1.90",
+  "path": "/v1/admin/videos/say/line?id=745706ebbc454bbb&part=441ce8eb&s=5.69",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Kept.\",\n  \"rec\": 0\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Kept.\",\n  \"rec\": 1\n}"
 }
