@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T23:34:31Z",
-  "run_id": "53056171126",
+  "requested_at": "2026-12-31T23:34:51Z",
+  "run_id": "53056203405",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=745706ebbc454bbb",
+  "path": "/v1/admin/videos/delete?id=2f8570055f1843cc",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted TEST.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Carney only disclosed the friendship after somebody complained.\"\n}"
 }
