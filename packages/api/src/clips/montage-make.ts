@@ -17,7 +17,7 @@ import { SITE } from "./commentary";
 import { type ClipRow, clipById } from "./data";
 import { playable } from "./fed";
 import type { MontageSource } from "./montage";
-import { SLIVER_S, mend } from "./turn-ends";
+import { SLIVER_S, mend, place } from "./turn-ends";
 import { newId, sourceName, video, whisperWords } from "./watch";
 
 type Fetch = typeof fetch;
@@ -111,8 +111,24 @@ export interface Shot {
   lost?: boolean;
   /** The last words of it, as a machine hears them. */
   tail?: string[];
+  /** Where its words really are (word-cut.ts), in the recording's own seconds:
+   *  its sound from `a` to `z`, the talking from `b` to `d`. */
+  placed?: PlacedAt;
   /** Stretches where nobody is near enough to the camera to be talking. */
   away?: Array<[number, number]>;
+}
+export interface PlacedAt {
+  a: number;
+  z: number;
+  b: number;
+  d: number;
+  /** Somebody talks right up to the start of it, or straight on past its end;
+   *  `next` is where the next pause comes. */
+  tightIn?: true;
+  tightOut?: true;
+  next?: number;
+  /** Its words could not be found in the sound. */
+  not?: true;
 }
 export interface MontagePlan {
   title: string;
@@ -253,6 +269,7 @@ export function cleanShot(raw: Record<string, unknown>): Shot | string {
     ...(typeof raw.seen === "boolean" ? { seen: raw.seen } : {}),
     ...(raw.trim === true ? { trim: true } : {}),
     ...(raw.ended === true ? learntOf(raw, len) : {}),
+    ...placedOf(raw.placed),
   };
 }
 
@@ -279,7 +296,25 @@ function learntOf(raw: Record<string, unknown>, len: number): Partial<Shot> {
     ...(away.length ? { away } : {}),
   };
 }
-const LEARNT = ["ended", "before", "after", "cutIn", "cutOut", "lost", "tail"] as const;
+function placedOf(raw: unknown): { placed?: PlacedAt } {
+  const p = (raw ?? null) as Record<string, unknown> | null;
+  if (!p || typeof p !== "object") return {};
+  const [a, z, b, d, next] = ["a", "z", "b", "d", "next"].map((k) => num(p[k], 0, 200_000));
+  if (a === undefined || z === undefined || b === undefined || d === undefined) return {};
+  return {
+    placed: {
+      a,
+      z,
+      b,
+      d,
+      ...(p.tightIn === true ? { tightIn: true } : {}),
+      ...(p.tightOut === true ? { tightOut: true } : {}),
+      ...(next !== undefined ? { next } : {}),
+      ...(p.not === true ? { not: true } : {}),
+    },
+  };
+}
+const LEARNT = ["ended", "before", "after", "cutIn", "cutOut", "lost", "tail", "placed"] as const;
 /** Forget it: the turn has changed. */
 export function unlearnt(s: Shot, ...more: Array<"away" | "trim">): void {
   for (const k of [...LEARNT, ...more]) delete s[k];
@@ -1209,6 +1244,11 @@ export function editShot(s: Shot, b: Record<string, string>): Shot {
   return out;
 }
 
+/** Whether its words have still to be looked for in the sound. One moved by hand
+ *  is left where he put it. */
+export const unplaced = (s: Shot) =>
+  s.kind === "said" && !s.scene && !s.trim && !s.placed && !!s.caps.length;
+
 /** Everything kept for a video's turns. */
 export async function keptFor(env: Env, id: string): Promise<Set<string>> {
   const kept = new Set<string>();
@@ -1237,7 +1277,7 @@ export async function drawnFiles(
   env: Env,
   r: { id: string; token: string },
   a: Laid,
-): Promise<{ film: Map<string, string>; pics: Set<string> }> {
+): Promise<{ film: Map<string, string>; pics: Set<string>; sound?: string }> {
   if (!a.plan.shots.length) return { film: new Map(), pics: new Set() };
   const kept = await keptFor(env, r.id);
   const film = new Map<string, string>();
@@ -1249,12 +1289,13 @@ export async function drawnFiles(
   return {
     film,
     pics: new Set(a.plan.shots.filter((s) => kept.has(picKey(r.id, s.id))).map((s) => s.id)),
+    ...(kept.has(soundKey(r.id)) ? { sound: `/clips/mt/${r.token}/sound.mp3` } : {}),
   };
 }
 
 /** A turn's file at its unlisted address, for the renderer and the page. */
 export async function shotFile(env: Env, token: string, name: string): Promise<string | null> {
-  if (!/^[a-f0-9]{48}$/.test(token) || !/^([a-f0-9]{24}|whole)$/.test(name)) return null;
+  if (!/^[a-f0-9]{48}$/.test(token) || !/^([a-f0-9]{24}|whole|sound)$/.test(name)) return null;
   const r = await one<{ id: string; out_id: string | null }>(
     env.DB,
     "SELECT id, out_id FROM clip_commentaries WHERE token = ? AND kind = 'stack'",
@@ -1262,7 +1303,7 @@ export async function shotFile(env: Env, token: string, name: string): Promise<s
   ).catch(() => null);
   // The finished film, which has no public address while it is off the site.
   if (name === "whole") return r?.out_id ? `clips/${r.out_id}.mp4` : null;
-  return r ? shotKey(r.id, name) : null;
+  return r ? (name === "sound" ? soundKey(r.id) : shotKey(r.id, name)) : null;
 }
 
 // ---------------------------------------------------------- making it
@@ -1361,6 +1402,7 @@ export interface DrawnAll {
   wide: Drawn[];
   known: Map<string, SourceLine>;
   kept: Set<string>;
+  media: Map<string, string>;
 }
 type Stage = (s: string, pct: number) => Promise<unknown>;
 
@@ -1394,7 +1436,7 @@ export async function drawTurns(
   // Listen, then look: looking needs the turn's real start and end.
   // Every turn's ends are checked, one timed by hand too.
   const fresh = laid.plan.shots.filter(
-    (s) => !s.scene && (!s.heard || !s.ended || s.seen === undefined),
+    (s) => !s.scene && (!s.heard || !s.ended || s.seen === undefined || unplaced(s)),
   );
   if (fresh.length) {
     const was = new Map(fresh.map((s) => [s.id, s]));
@@ -1406,7 +1448,8 @@ export async function drawTurns(
       ]),
     );
     const finished = await through(fresh, until, async (s) => {
-      const h = s.heard ? s : await hear(env, s, media(s), f);
+      const p = unplaced(s) ? await place(env, s, media(s), joins.get(s.id) ?? {}, f) : s;
+      const h = p.heard ? p : await hear(env, p, media(s), f);
       const a = h.ended ? h : await mend(env, h, media(s), joins.get(s.id) ?? {}, f);
       const b = s.seen === undefined || a !== h ? await see(env, o.id, a, media(s), f) : a;
       // Tried is tried: a turn that could not be read is drawn as it stands.
@@ -1469,13 +1512,141 @@ export async function drawTurns(
     await stage(`Drawing: ${done} of ${all}`, 25 + (done / all) * 60);
   });
   if (!finished || (drawn > 0 && Date.now() > until - 60_000)) return null;
-  return { laid, tall, wide, known, kept };
+  return { laid, tall, wide, known, kept, media: open };
 }
+
+/** A turn as the sound of the film takes it: how long it is, what it is, and its
+ *  voice cut by itself, a little longer than its picture, so the end of a word is
+ *  not lost at the join (2026-12-30). Pure. */
+export function soundFor(
+  s: Shot,
+  req: Pick<ShotRequest, "last" | "count">,
+  media: Map<string, string>,
+): Record<string, unknown> {
+  const url = media.get(s.src);
+  const p = s.placed && !s.placed.not && !s.trim ? s.placed : null;
+  const voice =
+    p && url && s.kind === "said" && !s.scene && p.a <= s.from + 0.001 && p.z >= s.to - 0.3
+      ? {
+          url,
+          from: p.a,
+          to: Math.max(p.z, Math.min(s.to, p.z + 0.3)),
+          lead: r3(Math.max(0, s.from - p.a)),
+          up: r3(p.tightIn ? 0.008 : Math.max(0.02, p.b - p.a - 0.02)),
+          down: r3(p.tightOut ? 0.02 : Math.max(0.05, p.z - p.d - 0.02)),
+          ...(p.tightOut ? { tight: true } : {}),
+        }
+      : null;
+  return {
+    frames: framesOf(s),
+    tail: req.last ? TAIL_FRAMES : 0,
+    ...(s.kind === "card" ? { card: true, chapter: true } : {}),
+    ...(s.join ? { join: true } : {}),
+    ...(s.figure ? { pops: s.figure.map((x) => x.t) } : {}),
+    ...(s.alone !== undefined ? { alone: s.alone } : {}),
+    ...(s.peak ? { peak: true } : {}),
+    ...(s.scene ? { scene: true } : {}),
+    ...(req.count?.new ? { tick: true } : {}),
+    ...(voice ? { voice } : {}),
+  };
+}
+
+/** What to know about a film's cuts before it is drawn: which lines have no
+ *  clean end, and which were not found. Pure. */
+export function cutsLine(shots: Shot[]): string {
+  const at = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  let t = 0;
+  const on: string[] = [];
+  const not: string[] = [];
+  shots.forEach((s, i) => {
+    const end = t + framesOf(s) / FPS;
+    if (s.placed?.not) not.push(`${i + 1} (at ${at(t)})`);
+    else if (s.placed?.tightOut)
+      on.push(
+        `${i + 1} (at ${at(end)}${s.placed.next ? `, next pause ${(s.placed.next - s.placed.d).toFixed(1)} s later` : ""})`,
+      );
+    t = end;
+  });
+  return [
+    on.length
+      ? `They talk straight on after ${on.length === 1 ? "turn" : "turns"} ${on.join(", ")}: end ${on.length === 1 ? "it" : "them"} at a pause if it sounds cut.`
+      : "Every line found ends where the voice does.",
+    not.length
+      ? `Not found in the sound, so not checked: ${not.length === 1 ? "turn" : "turns"} ${not.join(", ")}.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** The whole sound of a film before any picture is drawn: every line found on its
+ *  words, then the same mix the finished film gets. */
+export async function soundFirst(
+  env: Env,
+  o: Owner,
+  stage: Stage,
+  f: Fetch = fetch,
+): Promise<{ key: string; seconds: number; line: string }> {
+  let laid = o.laid;
+  const known = await recordings(
+    env,
+    laid.plan.shots.map((s) => s.src),
+  );
+  const media = new Map<string, string>();
+  for (const [src, k] of known) if (k.media_url) media.set(src, await playable(k.media_url, f));
+  const lost = laid.plan.shots.findIndex((s) => s.kind === "said" && !media.has(s.src));
+  if (lost >= 0) throw new Error(`The recording behind turn ${lost + 1} has no video any more.`);
+  const fresh = laid.plan.shots.filter(unplaced);
+  if (fresh.length) {
+    const was = new Map(fresh.map((s) => [s.id, s]));
+    const now = new Map<string, Shot>();
+    const shots = laid.plan.shots;
+    await through(fresh, Date.now() + 6 * 60_000, async (s) => {
+      const i = shots.findIndex((x) => x.id === s.id);
+      now.set(
+        s.id,
+        await place(
+          env,
+          s,
+          media.get(s.src) as string,
+          { before: !!s.join, after: !!shots[i + 1]?.join },
+          f,
+        ),
+      );
+      await stage(
+        `Finding the words of turn ${now.size} of ${fresh.length}`,
+        5 + (now.size / fresh.length) * 70,
+      );
+    });
+    laid = await o.learnt(was, now);
+  }
+  await stage("Mixing the sound", 80);
+  const reqs = requestsOf(laid.plan, "wide", laid.starts, laid.end);
+  const res = await video(
+    env,
+    "/clip/montage/sound",
+    {
+      music: laid.plan.music,
+      shots: laid.plan.shots.map((s, i) => soundFor(s, reqs[i] as ShotRequest, media)),
+    },
+    f,
+  );
+  if (!res.ok)
+    throw new Error(
+      `The sound could not be mixed (${res.status}: ${(await res.text()).replace(/https?:\/\/[^\s"]+/g, "a recording").slice(0, 200)}).`,
+    );
+  const key = soundKey(o.id);
+  await env.FILES.put(key, await res.arrayBuffer(), {
+    httpMetadata: { contentType: "audio/mpeg" },
+  });
+  return { key, seconds: secondsOf(laid.plan), line: cutsLine(laid.plan.shots) };
+}
+export const soundKey = (id: string) => `montages/${id}/sound.mp3`;
 
 /** Drawn turns joined, with their sound and the music, into one file. */
 export async function joinTurns(
   env: Env,
-  o: { token: string; music: Music },
+  o: { token: string; music: Music; media: Map<string, string> },
   set: Drawn[],
   key: string,
   f: Fetch,
@@ -1487,15 +1658,7 @@ export async function joinTurns(
       music: o.music,
       shots: set.map((x) => ({
         url: `${SITE}/clips/mt/${o.token}/${x.name}.mp4`,
-        frames: framesOf(x.s),
-        tail: x.req.last ? TAIL_FRAMES : 0,
-        ...(x.s.kind === "card" ? { card: true, chapter: true } : {}),
-        ...(x.s.join ? { join: true } : {}),
-        ...(x.s.figure ? { pops: x.s.figure.map((p) => p.t) } : {}),
-        ...(x.s.alone !== undefined ? { alone: x.s.alone } : {}),
-        ...(x.s.peak ? { peak: true } : {}),
-        ...(x.s.scene ? { scene: true } : {}),
-        ...(x.req.count?.new ? { tick: true } : {}),
+        ...soundFor(x.s, x.req, o.media),
       })),
     },
     f,
@@ -1511,7 +1674,12 @@ export async function joinTurns(
 export const runName = (set: Drawn[], music: Music) =>
   nameOf(
     `run:${music}`,
-    set.map((x) => [x.name, x.s.alone ?? null, ...(x.s.peak ? ["peak"] : [])]) as never,
+    set.map((x) => [
+      x.name,
+      x.s.alone ?? null,
+      ...(x.s.peak ? ["peak"] : []),
+      ...(x.s.placed && !x.s.placed.not ? [x.s.placed.a, x.s.placed.z] : []),
+    ]) as never,
   );
 export const runSeconds = (set: Drawn[]) =>
   set.reduce((n, x) => n + framesOf(x.s) + (x.req.last ? TAIL_FRAMES : 0), 0) / FPS;

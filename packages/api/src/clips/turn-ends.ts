@@ -20,8 +20,9 @@
 import type { Env } from "../env";
 import type { Word } from "./align";
 import { playable } from "./fed";
-import { type Shot, cleanOver, matchWords, recordings, toks } from "./montage-make";
+import { type Shot, cleanOver, matchWords, phrases, recordings, toks } from "./montage-make";
 import { video, whisperWords } from "./watch";
+import { type Placed, cutOn, lineStarts, saysOf } from "./word-cut";
 
 type Fetch = typeof fetch;
 
@@ -143,14 +144,18 @@ export function settle(s: Shot, a: Around, join: { before?: boolean; after?: boo
   const { lost: _l, cutIn: _i, cutOut: _o, before: _b, after: _a, tail: _t, ...rest } = s;
   const text = textOf(s);
   const quiet = (t: number) => a.pauses.find(([p, q]) => t >= p - 0.02 && t <= q + 0.02);
-  const got = text && s.kind === "said" && !s.trim ? endsIn(text, a.words, s.from) : null;
-  const lost = s.kind === "said" && !!text && !s.trim && !got?.whole;
+  // Found on its words already: only the picture is left to settle.
+  const known = s.placed && !s.placed.not && !s.trim ? s.placed : null;
+  const got = text && s.kind === "said" && !s.trim && !known ? endsIn(text, a.words, s.from) : null;
+  const lost = s.kind === "said" && !!text && !s.trim && !known && !got?.whole;
   let from = s.from;
   let to = s.to;
   // When they have started, and when they have finished.
-  let begun = s.from;
-  let done = s.to;
-  if (got) {
+  let begun = known?.b ?? s.from;
+  let done = known?.d ?? s.to;
+  if (known) {
+    // Its ends are where the words said they are.
+  } else if (got) {
     const w0 = a.words[got.first] as Word;
     const w1 = a.words[got.last] as Word;
     const prev = a.words[got.first - 1];
@@ -249,7 +254,70 @@ export function settle(s: Shot, a: Around, join: { before?: boolean; after?: boo
             .map((w) => toks(w.word).join(""))
             .filter(Boolean),
         }
-      : {}),
+      : known
+        ? { tail: toks(text).slice(-2) }
+        : {}),
+  };
+}
+
+/** A turn cut on its words: the renderer is told what is said and finds each word
+ *  in the sound (word-cut.ts). One whose words are not there is marked, and timed
+ *  the old way. An end that carries on into the turn beside it stays. */
+export async function place(
+  env: Env,
+  s: Shot,
+  media: string,
+  join: { before?: boolean; after?: boolean },
+  f: Fetch = fetch,
+): Promise<Shot> {
+  const miss = (): Shot => ({
+    ...s,
+    placed: { a: s.from, z: s.to, b: s.from, d: s.to, not: true },
+  });
+  // Lines he broke himself stay as he broke them.
+  const lines = s.caps.flatMap((c) => (c.text.length > 100 ? phrases(c.text) : [c.text]));
+  const ways = saysOf(lines);
+  if (!ways.length) return miss();
+  const res = await video(
+    env,
+    "/clip/montage/heard",
+    { url: media, from: s.from, to: s.to, says: ways.map((w) => w.flat()) },
+    f,
+  );
+  if (!res.ok) return miss();
+  const h = (await res.json().catch(() => null)) as (Placed & { at: number; pick: number }) | null;
+  const way = h ? ways[h.pick] : undefined;
+  const cut = h && way ? cutOn(h, way.flat()) : null;
+  if (!h || !way || !cut) return miss();
+  const abs = (t: number) => r3(t + h.at);
+  const from = join.before ? s.from : abs(cut.from);
+  const to = join.after ? s.to : abs(cut.to);
+  // Words found a long way from where they were asked for are somebody else's.
+  if (Math.abs(from - s.from) > 9 || Math.abs(to - s.to) > 9 || to - from > 60) return miss();
+  const { ended: _e, lost: _l, cutIn: _i, cutOut: _o, tail: _t, ...rest } = s;
+  const out = moved(rest as Shot, from, to);
+  const starts = lineStarts(h, way);
+  // Lines held back by hand, to clear something being read, keep their times.
+  const held = (s.caps[0]?.t ?? 0) > 0.5;
+  let was = 0;
+  if (!held)
+    out.caps = lines.map((text, i) => {
+      const t = starts[i];
+      if (i && typeof t === "number") was = Math.max(was, abs(t) - from - 0.04);
+      return { t: r3(Math.min(to - from - 0.3, Math.max(0, was))), text };
+    });
+  return {
+    ...out,
+    heard: true,
+    placed: {
+      a: join.before ? from : Math.min(from, abs(cut.a)),
+      z: join.after ? to : abs(cut.z),
+      b: abs(cut.b),
+      d: abs(cut.d),
+      ...(cut.tightIn && !join.before ? { tightIn: true } : {}),
+      ...(cut.tightOut && !join.after ? { tightOut: true } : {}),
+      ...(cut.next !== undefined ? { next: abs(cut.next) } : {}),
+    },
   };
 }
 

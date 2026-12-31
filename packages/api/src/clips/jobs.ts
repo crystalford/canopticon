@@ -53,6 +53,7 @@ export type JobKind =
   | "record"
   | "script"
   | "montage"
+  | "sound"
   | "answer";
 
 export interface Job {
@@ -99,6 +100,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   record: 150,
   script: 150,
   montage: 900,
+  sound: 120,
   answer: 240,
 };
 
@@ -129,6 +131,7 @@ const FIRST_STAGE: Record<JobKind, string> = {
   record: "Reading the clip",
   script: "Listening to the clips",
   montage: "Listening to the shots",
+  sound: "Finding the words",
   answer: "Making their video ready",
 };
 
@@ -462,6 +465,11 @@ async function runOne(
     case "practice": {
       const r = await renderCommentary(env, id, f, stage);
       return { ok: r.ok, line: r.line, ...(r.more ? { more: true } : {}) };
+    }
+    case "sound": {
+      // A film's sound by itself, before it is drawn (turns.ts).
+      const { makeSound } = await import("./turns");
+      return makeSound(env, id, stage, f);
     }
     case "kino": {
       // Kino Casino (kino.ts): one part of a stream heard; the last part

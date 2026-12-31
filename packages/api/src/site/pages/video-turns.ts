@@ -31,6 +31,8 @@ export interface Turns {
   film: Map<string, string>;
   pics: Set<string>;
   known: Map<string, { source: string; title: string; day: string }>;
+  /** Its sound by itself, once made. */
+  sound?: string;
   notes: Map<string, string[]>;
 }
 export const NO_TURNS: Turns = {

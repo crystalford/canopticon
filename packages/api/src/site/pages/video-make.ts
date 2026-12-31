@@ -386,6 +386,22 @@ export function renderVideo(a: {
             ? ""
             : `<a class="btn${wrote ? " primary" : ""}" href="${here}/record">Record</a>`,
         )
+  }${
+    only
+      ? step(
+          !!tn.sound,
+          "Hear the sound",
+          tn.sound
+            ? `The sound as it was last made. <audio controls preload="none" src="${tn.sound}?v=${Date.now()}" aria-label="The sound of this video"></audio>`
+            : "Every voice cut on its words, with the music. A minute or two, before any picture is drawn.",
+          post(
+            "sound",
+            tn.sound ? "Make it again" : "Make the sound",
+            false,
+            a.job?.kind === "sound",
+          ),
+        )
+      : ""
   }${step(
     !!r.out_id && !busy,
     "Make the video",
