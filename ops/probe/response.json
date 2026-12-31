@@ -1,8 +1,8 @@
 {
-  "requested_at": "2026-12-31T20:46:58Z",
-  "run_id": "53035805867",
-  "method": "GET",
-  "path": "/v1/admin/videos?id=2d95dc98f0e041fe",
+  "requested_at": "2026-12-31T20:47:18Z",
+  "run_id": "53035843903",
+  "method": "POST",
+  "path": "/v1/admin/videos/say/line?id=2d95dc98f0e041fe&part=8a97472a&s=20.31",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"s814b6c15\",\n      \"turn\",\n      \"cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80\",\n      1474.516,\n      1484.6,\n      true\n    ],\n    [\n      \"8a97472a\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s77f977c9\",\n      \"turn\",\n      \"cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80\",\n      1591.338,\n      1598.645,\n      false\n    ],\n    [\n      \"35b14694\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"scd7cd978\",\n      \"turn\",\n      \"cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80\",\n      2835.007,\n      2841.835,\n      false\n    ],\n    [\n      \"cbb2e444\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"se544fc59\",\n      \"turn\",\n      \"cpac:06510fa2-e4b1-4324-9fdc-30c1cba81f80\",\n      2850.085,\n      2867.175,\n      false\n    ],\n    [\n      \"8f2c59a4\",\n      \"you\",\n      \"show\"\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Kept.\",\n  \"rec\": 0\n}"
 }
