@@ -108,6 +108,27 @@ export function saysOf(lines: string[]): string[][][] {
   });
 }
 
+/** What the renderer answers: each way of saying it, against the same sound. */
+export interface HeardWays {
+  at: number;
+  ways: Array<Omit<Placed, "levels"> | null>;
+  levels: number[];
+}
+/** The way it was said, and where to cut it. */
+export function bestCut(
+  h: HeardWays,
+  ways: string[][],
+): { pick: number; placed: Placed; cut: Cut | null } | null {
+  const all = h.ways.flatMap((w, pick) => {
+    const words = ways[pick];
+    if (!w || !words) return [];
+    const placed: Placed = { ...w, levels: h.levels };
+    return [{ pick, placed, cut: cutOn(placed, words), sure: sureness(placed, words) }];
+  });
+  all.sort((x, y) => Number(!!y.cut) - Number(!!x.cut) || y.sure - x.sure);
+  return all[0] ?? null;
+}
+
 /** What the renderer says of the words, in seconds from where it listened. */
 export interface Placed {
   words: Array<[number, number, number] | null>;
@@ -165,6 +186,25 @@ export function quietest(levels: number[], a: number, b: number): number {
   return at * STEP + STEP / 2;
 }
 
+/** How sure it is that these are the words: how well they match, less for each
+ *  long hole between two of them. A number spelled the way it was not said leaves
+ *  its first word seconds away from the rest ("three … hundred fifty jobs"). */
+export function sureness(h: Placed, words: string[]): number {
+  let sum = 0;
+  let n = 0;
+  let holes = 0;
+  let was: number | null = null;
+  h.words.forEach((w, i) => {
+    if (words[i] === ANY) was = null;
+    if (!w || words[i] === ANY) return;
+    sum += w[2];
+    n++;
+    if (was !== null && w[0] - was > 1.6) holes++;
+    was = w[1];
+  });
+  return n ? sum / n - holes * 0.2 : 0;
+}
+
 /** Null when these are not the words: the turn is then timed the old way, and
  *  said to be unsure. */
 export function cutOn(h: Placed, words: string[]): Cut | null {
@@ -173,6 +213,13 @@ export function cutOn(h: Placed, words: string[]): Cut | null {
   );
   const mean = (xs: Array<{ p: number }>) => xs.reduce((n, x) => n + x.p, 0) / (xs.length || 1);
   if (!real.length || mean(real) < HEARD_AT) return null;
+  // A first or last word left seconds away from the rest is somebody else's.
+  const r0 = real[0] as { e: number; p: number };
+  const r1 = real[1];
+  const rz = real.at(-1) as { s: number; p: number };
+  const ry = real.at(-2);
+  if (r1 && r1.s - r0.e > 1.6 && r0.p < 0.8) return null;
+  if (ry && rz.s - ry.e > 1.6 && rz.p < 0.8) return null;
   // The words it begins and ends on have to be heard themselves.
   if (words[0] === ANY || words.at(-1) === ANY || !h.words[0] || !h.words.at(-1)) return null;
   if (mean(real.slice(0, 2)) < EDGE_AT || mean(real.slice(-2)) < EDGE_AT) return null;
@@ -194,12 +241,14 @@ export function cutOn(h: Placed, words: string[]): Cut | null {
   // The last letter is placed where it is recognised; the voice rings on after.
   let d = e;
   if (!tightOut) {
-    const most = Math.min(n - 0.05, e + 0.7);
+    const most = Math.min(n - 0.05, e + 0.45);
     while (
       d < most &&
       !(at(d) < line && at(d + STEP) < line && at(d + 2 * STEP) < line && at(d + 4 * STEP) < line)
     )
       d += STEP;
+    // It never goes quiet: that is the room and not the voice (a House cheering).
+    if (d >= most) d = Math.min(most, e + 0.14);
   }
   const out: Cut = {
     a: tightIn ? a : Math.max(p + 0.04, b - 0.22),

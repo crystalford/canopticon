@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { type Shot, cleanShot, cutsLine, soundFor, unlearnt } from "../src/clips/montage-make";
 import { settle } from "../src/clips/turn-ends";
-import { type Placed, cutOn, lineStarts, numberSaid, saysOf } from "../src/clips/word-cut";
+import { type Placed, bestCut, cutOn, lineStarts, numberSaid, saysOf } from "../src/clips/word-cut";
 
 /** Ten seconds that are loud in these stretches and quiet elsewhere. */
 const levels = (loud: Array<[number, number]>) =>
@@ -86,6 +86,17 @@ describe("the cut", () => {
     end.words[1] = [3.4, 3.8, 0.3];
     end.words[2] = [3.9, 4.4, 0.02];
     expect(cutOn(end, words)).toBeNull();
+  });
+  it("takes the way a number was said, and not one that leaves a word seconds away", () => {
+    const { levels: heard, ...good } = placed({ loud: [[3, 4.5]] });
+    const far = { ...good, words: [[0.2, 0.5, 0.5], good.words[1], good.words[2]] } as typeof good;
+    const got = bestCut({ at: 0, ways: [far, good], levels: heard }, [words, words]);
+    expect(got?.pick).toBe(1);
+    expect(bestCut({ at: 0, ways: [far, null], levels: heard }, [words, words])?.cut).toBeNull();
+  });
+  it("does not take a room that never goes quiet for the voice", () => {
+    const c = cutOn(placed({ loud: [[1, 9]], before: 2, after: 6 }), words);
+    expect(c?.d).toBeCloseTo(4.54, 1);
   });
   it("brings each line up as it is said", () => {
     expect(lineStarts(placed({ loud: [] }), [["and", "then"], ["nothing"]])).toEqual([3, 3.9]);

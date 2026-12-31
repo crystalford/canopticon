@@ -26,11 +26,13 @@ export interface HeardRequest {
 export interface Heard {
   ok: true;
   at: number;
-  pick: number;
-  score: number;
-  words: Array<[number, number, number] | null>;
-  before: number | null;
-  after: number | null;
+  /** Each way of saying it, or null for one that could not be placed. */
+  ways: Array<{
+    words: Array<[number, number, number] | null>;
+    score: number;
+    before: number | null;
+    after: number | null;
+  } | null>;
   levels: number[];
 }
 

@@ -3287,6 +3287,21 @@ app.post("/clips/listen", async (c) => {
   if (!(to > from) || to - from > 55) return c.json({ line: "At most 55 seconds." }, 400);
   return c.json((await listenTo(c.env, c.req.query("source") ?? "", from, to)) ?? { ok: false });
 });
+// Where the words of a line are in a recording, and where it would be cut
+// (clips/word-cut.ts): the line in the body, {text}.
+app.post("/clips/words", async (c) => {
+  const { placeWords } = await import("../clips/turn-ends.ts");
+  const b = (await c.req.json().catch(() => ({}))) as { text?: unknown };
+  const from = Number(c.req.query("from"));
+  const to = Number(c.req.query("to"));
+  if (!(to > from) || to - from > 60 || typeof b.text !== "string")
+    return c.json({ line: "A line, and at most a minute to look in." }, 400);
+  return c.json(
+    (await placeWords(c.env, c.req.query("source") ?? "", from, to, b.text.slice(0, 2000))) ?? {
+      ok: false,
+    },
+  );
+});
 // Where the UN has a meeting now; what is kept from it moves with it.
 app.post("/clips/un/follow", async (c) => {
   const { followMeeting } = await import("../clips/un-moved.ts");
