@@ -1,0 +1,8 @@
+{
+  "requested_at": "2026-12-31T16:08:11Z",
+  "run_id": "52996592138",
+  "method": "POST",
+  "path": "/v1/admin/reports/publish",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"published\": [\n    {\n      \"artifact_id\": \"0a8e5d0e-1fbd-562f-8f45-189199956733\",\n      \"slug\": \"building-our-own-studio-sound-a-speech-restoration-pipeline-for-one-voice\",\n      \"title\": \"Building Our Own \\\"Studio Sound\\\": A Speech Restoration Pipeline for One Voice\"\n    }\n  ],\n  \"refused\": []\n}"
+}
