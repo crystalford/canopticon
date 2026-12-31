@@ -676,9 +676,12 @@ export async function keepFailure(
 export async function dripAll(env: Env, now = new Date(), only?: DripNet): Promise<string[]> {
   const [p, r] = await Promise.all([paces(env), routes(env)]);
   const lines: string[] = [];
+  // YouTube goes by its own switch alone (2026-12-31).
+  const tube = await (await import("./yt-plan")).youtubeAuto(env);
   for (const net of DRIP_NETS) {
     const route = r[net];
     if (!route || net === "x" || net === "youtube2" || (only && net !== only)) continue;
+    if (net === "youtube" && !tube) continue;
     const line = await postOne(env, net, route, p[net], now).catch(
       (e: Error) => `${DRIP_NAMES[net]}: ${e.message}`,
     );

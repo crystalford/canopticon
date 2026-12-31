@@ -7,6 +7,14 @@ Where clips go and how often: X, Buffer, TikTok, the YouTube channels and their 
 
 ## Log
 
+- **YouTube is by hand from now on** (2026-12-31, the author: "make sure the
+  sharing to YouTube is just completely off. We're gonna just be doing it
+  manually from now on"; `dripAll` in `clips/drip.ts`, the three lanes in
+  `clips/youtube.ts`, `tests/youtube-off.test.ts`). YouTube removed the second
+  channel; its spam policy names reposted clips and automated mass uploads. The
+  switch is off, and every YouTube lane (main, second, the week's programme,
+  Kino) now asks that switch itself: before, turning on the general autopilot
+  for another network would have started YouTube too. The buttons still work.
 - **Finished films go first on YouTube, and one kept off says why** (2026-12-30;
   `MADE_SCORE`, `held` in `clips/yt-plan.ts`, `ytCard` in `site/pages/clips-admin.ts`,
   `ytHeld` in `site/pages/share-sheet.ts`, `tests/yt-plan.test.ts`). A film is
