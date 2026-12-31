@@ -9,8 +9,9 @@ whatever else is said round the words.
 One process, one JSON a line, because the model takes seconds to load.
 
   in   {"wav": "x.wav", "says": [["we", "will"], ...]}   ways of saying one line
-  out  {"ok": true, "pick": 0, "words": [[start, end, score] | null, ...],
-        "before": s | null, "after": s | null, "levels": [dB per 0.01 s]}
+  out  {"ok": true, "ways": [{"words": [[start, end, score] | null, ...],
+        "score": x, "before": s | null, "after": s | null} | null, ...],
+        "levels": [dB per 0.01 s]}
 
 `before` is when the speech before the words ends, `after` when the speech after
 them starts. `*` in a line is any sound at all.
@@ -94,17 +95,13 @@ def heard(model, letters, job):
         return {"ok": False, "error": "there is no sound there"}
     with torch.inference_mode():
         emission, _ = model(torch.from_numpy(x)[None])
-    got = None
-    for i, words in enumerate(job["says"]):
-        r = quote(emission, len(x) / RATE, words, letters) if words else None
-        if r and (got is None or r["score"] > got["score"]):
-            got = {**r, "pick": i}
-    if got is None:
+    ways = [quote(emission, len(x) / RATE, words, letters) if words else None for words in job["says"]]
+    if not any(ways):
         return {"ok": False, "error": "none of the words could be placed"}
     step = RATE // 100
     n = len(x) // step
     levels = 10 * np.log10((x[: n * step].reshape(n, step) ** 2).mean(1) + 1e-10)
-    return {"ok": True, **got, "levels": [round(float(v), 1) for v in levels]}
+    return {"ok": True, "ways": ways, "levels": [round(float(v), 1) for v in levels]}
 
 
 def main():

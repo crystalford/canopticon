@@ -2201,10 +2201,14 @@ app.put("/clips/in/:id{[a-f0-9]{16}}/:file{wide|tall}/:n{[1-9][0-9]{0,2}}", asyn
 });
 // The same key reads that montage's files back while its slot is open, so one
 // that is not on the site can be checked before it is.
-app.get("/clips/in/:id{[a-f0-9]{16}}/:file{wide|tall}", async (c) => {
+app.get("/clips/in/:id{[a-f0-9]{16}}/:file{wide|tall|sound}", async (c) => {
   const m = await import("../clips/montage");
   const id = c.req.param("id");
   if (!(await m.slotOf(c.env, id, c.req.header("x-key")))) return c.notFound();
+  if (c.req.param("file") === "sound") {
+    const { soundKey } = await import("../clips/montage-make");
+    return fromR2(c.env.FILES, soundKey(id), c.req.header("range"), "audio/mpeg");
+  }
   const key = `clips/${id}${c.req.param("file") === "tall" ? "-v" : ""}.mp4`;
   return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
 });

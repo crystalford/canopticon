@@ -83,7 +83,16 @@ export async function openSlot(
     );
     // A video made in the Studio is read back to be checked, never written.
     if (r?.kind === "essay") read = true;
-    else if (r?.kind !== "montage") return { ok: false, line: "That is not a montage." };
+    else if (!r) {
+      // A video in the Studio by its own id: its sound, before it is drawn.
+      const v = await one<{ kind: string | null }>(
+        env.DB,
+        "SELECT kind FROM clip_commentaries WHERE id = ?",
+        [a.id],
+      );
+      if (v?.kind !== "stack") return { ok: false, line: "That is not a montage." };
+      read = true;
+    } else if (r.kind !== "montage") return { ok: false, line: "That is not a montage." };
   }
   const id = a.id ?? hex(crypto.getRandomValues(new Uint8Array(8)));
   const slot: Slot = {

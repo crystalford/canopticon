@@ -22,7 +22,7 @@ import type { Word } from "./align";
 import { playable } from "./fed";
 import { type Shot, cleanOver, matchWords, phrases, recordings, toks } from "./montage-make";
 import { video, whisperWords } from "./watch";
-import { type Placed, cutOn, lineStarts, saysOf } from "./word-cut";
+import { type HeardWays, bestCut, lineStarts, saysOf } from "./word-cut";
 
 type Fetch = typeof fetch;
 
@@ -260,6 +260,43 @@ export function settle(s: Shot, a: Around, join: { before?: boolean; after?: boo
   };
 }
 
+/** Where the words of a line are in a recording, to be read: each word, how sure,
+ *  and the cut that would be made. */
+export async function placeWords(
+  env: Env,
+  id: string,
+  from: number,
+  to: number,
+  text: string,
+  f: Fetch = fetch,
+) {
+  const src = (await recordings(env, [id])).get(id);
+  if (!src?.media_url) return null;
+  const ways = saysOf([text]).map((w) => w.flat());
+  const url = await playable(src.media_url, f);
+  const res = await video(env, "/clip/montage/heard", { url, from, to, says: ways }, f);
+  if (!res.ok) return null;
+  const h = (await res.json()) as HeardWays;
+  const got = bestCut(h, ways);
+  if (!got) return null;
+  const abs = (t: number | null) => (t === null ? null : r3(t + h.at));
+  return {
+    words: (ways[got.pick] ?? []).map((w, i) => {
+      const p = got.placed.words[i];
+      return p ? [w, abs(p[0]), abs(p[1]), Math.round(p[2] * 100) / 100] : [w];
+    }),
+    before: abs(got.placed.before),
+    after: abs(got.placed.after),
+    cut: got.cut && {
+      ...got.cut,
+      ...Object.fromEntries(
+        (["a", "z", "b", "d", "from", "to"] as const).map((k) => [k, abs(got.cut?.[k] ?? 0)]),
+      ),
+      ...(got.cut.next !== undefined ? { next: abs(got.cut.next) } : {}),
+    },
+  };
+}
+
 /** A turn cut on its words: the renderer is told what is said and finds each word
  *  in the sound (word-cut.ts). One whose words are not there is marked, and timed
  *  the old way. An end that carries on into the turn beside it stays. */
@@ -285,10 +322,16 @@ export async function place(
     f,
   );
   if (!res.ok) return miss();
-  const h = (await res.json().catch(() => null)) as (Placed & { at: number; pick: number }) | null;
-  const way = h ? ways[h.pick] : undefined;
-  const cut = h && way ? cutOn(h, way.flat()) : null;
-  if (!h || !way || !cut) return miss();
+  const h = (await res.json().catch(() => null)) as HeardWays | null;
+  const got = h?.ways
+    ? bestCut(
+        h,
+        ways.map((w) => w.flat()),
+      )
+    : null;
+  const way = got ? ways[got.pick] : undefined;
+  const cut = got?.cut;
+  if (!h || !got || !way || !cut) return miss();
   const abs = (t: number) => r3(t + h.at);
   const from = join.before ? s.from : abs(cut.from);
   const to = join.after ? s.to : abs(cut.to);
@@ -296,7 +339,7 @@ export async function place(
   if (Math.abs(from - s.from) > 9 || Math.abs(to - s.to) > 9 || to - from > 60) return miss();
   const { ended: _e, lost: _l, cutIn: _i, cutOut: _o, tail: _t, ...rest } = s;
   const out = moved(rest as Shot, from, to);
-  const starts = lineStarts(h, way);
+  const starts = lineStarts(got.placed, way);
   // Lines held back by hand, to clear something being read, keep their times.
   const held = (s.caps[0]?.t ?? 0) > 0.5;
   let was = 0;

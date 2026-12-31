@@ -1522,6 +1522,8 @@ export function soundFor(
   s: Shot,
   req: Pick<ShotRequest, "last" | "count">,
   media: Map<string, string>,
+  /** Nothing is drawn, so a turn not found on its words needs its sound too. */
+  only = false,
 ): Record<string, unknown> {
   const url = media.get(s.src);
   const p = s.placed && !s.placed.not && !s.trim ? s.placed : null;
@@ -1536,7 +1538,9 @@ export function soundFor(
           down: r3(p.tightOut ? 0.02 : Math.max(0.05, p.z - p.d - 0.02)),
           ...(p.tightOut ? { tight: true } : {}),
         }
-      : null;
+      : only && url && s.kind === "said"
+        ? { url, from: s.from, to: s.to, lead: 0, up: 0.018, down: 0.05 }
+        : null;
   return {
     frames: framesOf(s),
     tail: req.last ? TAIL_FRAMES : 0,
@@ -1627,7 +1631,7 @@ export async function soundFirst(
     "/clip/montage/sound",
     {
       music: laid.plan.music,
-      shots: laid.plan.shots.map((s, i) => soundFor(s, reqs[i] as ShotRequest, media)),
+      shots: laid.plan.shots.map((s, i) => soundFor(s, reqs[i] as ShotRequest, media, true)),
     },
     f,
   );
