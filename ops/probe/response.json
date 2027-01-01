@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:53:08Z",
-  "run_id": "53212270316",
+  "requested_at": "2027-01-01T22:53:29Z",
+  "run_id": "53212302573",
   "method": "POST",
-  "path": "/v1/admin/clips/outside",
+  "path": "/v1/admin/clips/fetch?ids=yt:53s8S2kGGf4,yt:1uI1BbWZlaI",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"Canada will regret this..: asked for\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"Ontario trade minister heads south to fight auto tariffs: asked for\",\n    \"Trump to hike Canada auto tariffs to 35%: asked for\"\n  ]\n}"
 }
