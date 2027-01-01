@@ -3471,6 +3471,11 @@ app.post("/videos/say/show", async (c) => {
   await V.setShow(c.env, c.req.query("id") ?? "", c.req.query("part") ?? "", show);
   return c.json({ ok: true, line: V.showWords(show) });
 });
+// Put a clip in, or change what is seen under his lines (reEdit).
+app.post("/videos/say/edit", async (c) => {
+  const { reEdit } = await import("../clips/spoken.ts");
+  return c.json(await reEdit(c.env, c.req.query("id") ?? "", await c.req.json().catch(() => null)));
+});
 // Where one turn's picture is looked at: {cx, cy, z, whole}, kept as set by hand.
 // {words: true, from, to, caps} finds its ends from its words again.
 app.post("/videos/say/frame", async (c) => {

@@ -21,8 +21,10 @@ import {
   type Frame,
   type Laid,
   NO_BANNER,
+  type Over,
   type Shot,
   cleanFrame,
+  cleanOver,
   cleanShots,
   framesOf,
   matchWords,
@@ -200,6 +202,16 @@ function pieces(from: number, to: number, words: Word[]): Array<{ from: number; 
   return [...out, { from: a, to }];
 }
 
+/** The pictures over a stretch of a line, the last one running to its end. Pure. */
+export function overIn(over: Over[], from: number, len: number): Over[] {
+  return over.flatMap((o, i) => {
+    const end = over[i + 1]?.t ?? 1e9;
+    const a = Math.max(o.t, from);
+    const b = Math.min(end, from + len);
+    return b - a < 0.1 ? [] : [{ ...o, t: r3(a - from), s: r3(b - a), from: r3(o.from + a - o.t) }];
+  });
+}
+
 /** A cut thing's first part and its figures, timed together, put back apart. */
 function splitBoard(
   show: Extract<Show, { kind: "split" }>,
@@ -339,6 +351,9 @@ export function laidSpoken(
         ? { board: { ...show, source: show.source ?? "", items: when(show.items) } }
         : {}),
       ...(show?.kind === "split" ? { board: splitBoard(show, when) } : {}),
+      // Footage of his own choosing is seen plainly; only a speaker he has just
+      // stopped goes dim.
+      ...(p.over?.length && !show ? { lit: true } : {}),
     };
     if (!take) {
       shots.push({
@@ -372,6 +387,9 @@ export function laidSpoken(
           up: n ? 0.02 : 0.06,
           down: n < spans.length - 1 ? 0.03 : 0.12,
         },
+        ...(p.over?.length && !show
+          ? { over: overIn(p.over, done - total(mates.slice(0, nth)), len) }
+          : {}),
         ...(plan.mt?.style ? { beat: { at: r3(done), of } } : {}),
         ...(n || carries ? { join: true } : {}),
         ...(n < spans.length - 1 || nth < mates.length - 1 ? { holds: true } : {}),
@@ -631,6 +649,46 @@ export async function openOn(
     parts: [made, ...(first?.kind === "you" ? plan.parts.slice(1) : plan.parts)],
   });
   return { ok: true, line: "Added.", part: made.id };
+}
+
+/** Put a clip before a part, or change what is seen under his lines, leaving
+ *  everything he recorded as it is (2027-01-01, the author: "I don't wanna
+ *  re-record the audio"). */
+export async function reEdit(
+  env: Env,
+  id: string,
+  raw: unknown,
+): Promise<{ ok: boolean; line: string }> {
+  const r = await stackById(env, id);
+  if (!r) return { ok: false, line: "No such video." };
+  const o = (raw ?? {}) as { before?: unknown; turn?: unknown; lines?: unknown };
+  const plan = planOf(r);
+  for (const x of Array.isArray(o.lines) ? (o.lines as Array<Record<string, unknown>>) : []) {
+    const p = plan.parts.find((y) => y.id === x.id);
+    if (p?.kind !== "you") return { ok: false, line: `No such line: ${String(x.id)}.` };
+    if (x.over !== undefined) {
+      const over = cleanOver(x.over, MAX_LINE_S);
+      if (over.length) p.over = over;
+      else p.over = undefined;
+      p.look = over.length ? "pause" : p.look;
+    }
+    if (x.show !== undefined) {
+      const show = cleanShow(x.show);
+      if (!show) return { ok: false, line: "That is not a graphic it can draw." };
+      p.show = show;
+      p.look = "show";
+      p.over = undefined;
+    }
+  }
+  if (o.turn) {
+    const got = await cleanShots(env, [{ n: 1, shot: o.turn as Record<string, unknown> }]);
+    const shot = got.shots.get(1);
+    if (!shot) return { ok: false, line: got.wrong.join(" ") || "That clip could not be used." };
+    const at = plan.parts.findIndex((p) => p.id === o.before);
+    plan.parts.splice(at < 0 ? plan.parts.length : at, 0, { id: shot.id, kind: "turn", shot });
+  }
+  await writePlan(env, id, plan);
+  return { ok: true, line: "Changed. Make it again to see it." };
 }
 
 /** Where one turn's picture is looked at, set by hand; with `words`, its ends

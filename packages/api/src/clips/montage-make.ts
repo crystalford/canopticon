@@ -128,6 +128,8 @@ export interface Shot {
     | { url: string; from: number; to: number; up: number; down: number }
     | { url: ""; from?: never; to?: never; up?: never; down?: never };
   holds?: boolean;
+  /** Footage he chose to talk over: seen plainly, not held back. */
+  lit?: boolean;
   chart?: { title: string; source: string; items: ChartItem[] };
   quote?: { text: string; who: string; before?: string; after?: string };
   board?:
@@ -389,6 +391,7 @@ export interface ShotRequest {
   look?: { accent?: number[]; film?: boolean; style?: FilmStyle };
   mine?: true;
   holds?: true;
+  lit?: true;
   chart?: Shot["chart"];
   quote?: Shot["quote"];
   board?: Shot["board"];
@@ -606,6 +609,7 @@ export function requestsOf(
       ...(s.card ? { card: s.card } : {}),
       ...(s.mine ? { mine: true as const } : {}),
       ...(s.holds ? { holds: true as const } : {}),
+      ...(s.lit ? { lit: true as const } : {}),
       ...(s.chart ? { chart: s.chart } : {}),
       ...(s.quote ? { quote: s.quote } : {}),
       ...(s.board ? { board: s.board } : {}),

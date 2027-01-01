@@ -9,6 +9,12 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Footage under his lines, seen plainly, and a finished video re-edited** (2027-01-01, the
+  author, on a dark picture for the first twenty seconds: "something has to go on the screen").
+  A line can carry `over`, footage in the line's own seconds, drawn at full light (`lit`).
+  `POST /v1/admin/videos/say/edit?id=` puts a clip in before a part, or changes what is under a
+  line, and leaves every recording alone (`reEdit` in `clips/spoken.ts`).
+
 - **The whole script beside the line being read** (2027-01-01, the author: "it got worse with the
   script broken up into little pieces because i cant see the whole").
   - On the recording page the line he is on stands large, with every line before and after it and

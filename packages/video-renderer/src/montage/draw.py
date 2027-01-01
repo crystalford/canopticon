@@ -319,7 +319,7 @@ def render(k, src):
         pic = filmed(pic, k)
     if card and card.get("black"):
         pic = np.zeros_like(pic)
-    if MINE:
+    if MINE and not shot.get("lit"):
         # From the first frame it is plainly not the speaker talking any more.
         pic = held_back(pic, 1 if shot.get("join") else ease((k + (5 if STYLE else 0)) / 14), k)
     if k < 2 and not FILM and not shot.get("join") and not shot.get("first"):
