@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:19:58Z",
-  "run_id": "53068273665",
+  "requested_at": "2027-01-01T01:20:29Z",
+  "run_id": "53068317632",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=off-ramp%20in%20August",
+  "path": "/v1/admin/clips/library?q=act%20of%20economic%20self",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116829,\n    \"recordings\": 492\n  },\n  \"hits\": [\n    {\n      \"text\": \"We went through an off -ramp in August.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:byEeetLcqc8\",\n      \"t\": 1055.4,\n      \"t_end\": 1058,\n      \"turn_t0\": 0,\n      \"turn_t1\": 2700,\n      \"title\": \"Ambassador Pete Hoekstra addresses calls for his resignation | CTV Question Period\",\n      \"day\": \"2026-12-13\",\n      \"source\": \"ctv\",\n      \"page_url\": \"https://www.youtube.com/watch?v=byEeetLcqc8\"\n    }\n  ]\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 116829,\n    \"recordings\": 492\n  },\n  \"hits\": [\n    {\n      \"text\": \"How real do you think this January 1 50 % auto tariff threat is because it would be such an act of economic self -harm for the Americans as well?\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:3Swep07bym4\",\n      \"t\": 316.8,\n      \"t_end\": 328.8,\n      \"turn_t0\": 0,\n      \"turn_t1\": 2405.6,\n      \"title\": \"TITLE: U.S. trade rep says deal with Canada at the '5- yard line' | Power & Politics\",\n      \"day\": \"2026-12-15\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=3Swep07bym4\"\n    },\n    {\n      \"text\": \"And he made the point that we're not going to sign a bad deal to prevent further harm or worse outcome for the American auto industry because it would be an act of economic self -harm.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:3Swep07bym4\",\n      \"t\": 1082.4,\n      \"t_end\": 1093.9,\n      \"turn_t0\": 0,\n      \"turn_t1\": 2405.6,\n      \"title\": \"TITLE: U.S. trade rep says deal with Canada at the '5- yard line' | Power & Politics\",\n      \"day\": \"2026-12-15\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=3Swep07bym4\"\n    }\n  ]\n}"
 }
