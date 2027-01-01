@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T18:20:06Z",
-  "run_id": "53179594089",
+  "requested_at": "2027-01-01T18:30:17Z",
+  "run_id": "53180846302",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=e658c7f7fa594055",
+  "path": "/v1/admin/videos/make?id=e50345a4987d49c1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Camera test.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
 }
