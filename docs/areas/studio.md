@@ -9,6 +9,12 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, the renderer deploys in a few minutes.** Its image was sent whole every time, several
+  gigabytes, and at 16:43 UTC the registry's password ran out part way and the deploy failed.
+  `Dockerfile.video-renderer` is in two halves: `heavy` is built and sent once, named for what is in
+  it, and `app` starts from it (`deploy-video.yml`, "The heavy half of the image").
+
+
 - **2027-01-01, a machine that does not answer is asked again.** A video ended on "Maximum number of
   running container instances exceeded" while the renderer was being replaced. Drawing falls back to
   one container (`montage-make.ts`), the job begins again by itself up to three times from where it

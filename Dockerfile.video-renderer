@@ -16,7 +16,14 @@
 # librosa (pre-installed even though Phase 0 doesn't call them — the
 # image is the same one Phase 2 runs, no rebuild needed).
 
-FROM node:22-slim AS base
+# TWO HALVES (2027-01-01). `heavy` is everything big and seldom changed: ffmpeg,
+# Chromium, torch and WhisperX, the word aligner's model. Rebuilt on every deploy,
+# its layers came out different each time, so gigabytes were sent again for a
+# one-line change: about 15 minutes, and a failure when the registry's password
+# ran out first. deploy-video.yml now builds `heavy` once, keeps it in the registry
+# under a name made from this half of the file, and starts `app` from that.
+# Change nothing above "FROM heavy AS app" without meaning to send it all again.
+FROM node:22-slim AS heavy
 
 # System deps. Chromium replaces a separate Chrome download — Remotion
 # can use the system browser via CHROME_EXECUTABLE_PATH.
@@ -118,6 +125,8 @@ RUN pip3 install --break-system-packages --no-cache-dir --no-deps \
 ENV TORCH_HOME=/opt/torch
 COPY packages/video-renderer/src/montage/align.py /opt/align.py
 RUN python3 /opt/align.py keep && du -sh /opt/torch
+
+FROM heavy AS app
 
 # Geist (2026-12-09): the face of the site, used for everything the clip
 # cutter draws over the footage (packages/video-renderer/src/clip/look.ts).
