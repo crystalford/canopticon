@@ -15,7 +15,7 @@ import sys
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 F = 30
 WHITE, GREY, SOFT = (255, 255, 255), (196, 200, 206), (220, 224, 229)
@@ -349,14 +349,16 @@ def render(k, src):
         )
     top = []
     if FILM:
-        if chart:
+        if chart and MINE and STYLE:
+            film_bars(fr, k)
+        elif chart:
             film_chart(fr, k)
         elif quote and STYLE:
             film_page(fr, k)
         elif quote:
             film_quote(fr, k)
         elif board:
-            {"said": film_said, "versus": film_versus, "timeline": film_times}[board["kind"]](fr, k)
+            {"said": film_said, "versus": film_versus, "timeline": film_times, "split": film_split, "cross": film_cross, "fork": film_fork}[board["kind"]](fr, k)
         if not card:
             film_words(fr, t, k)
         return fr
@@ -439,7 +441,12 @@ def around(fr, pic):
 
 
 def held_back(pic, o):
-    """Darker, with most of its colour gone."""
+    """Darker, with most of its colour gone, and out of focus under a graphic so
+    nothing written in it can be read through one."""
+    if STYLE and (chart or quote or (board and board["kind"] != "said")):
+        q = cv2.GaussianBlur(cv2.resize(pic, (PW // 8, PH // 8), interpolation=cv2.INTER_AREA), (0, 0), 0.5 + 3.5 * o)
+        soft = cv2.resize(q, (pic.shape[1], pic.shape[0]), interpolation=cv2.INTER_CUBIC)
+        pic = cv2.addWeighted(soft, o, pic, 1 - o, 0)
     if STYLE and STYLE != "night":
         # These have their own colour already, so only the light goes down.
         f = 0.17 if chart or quote or (board and board["kind"] != "said") else 0.34
@@ -520,6 +527,10 @@ def film_quote(fr, k):
 SHEET, SHEET_INK, SHEET_GREY = (234, 237, 240), (22, 26, 32), (126, 133, 143)
 # A wide picture keeps its foot for his words.
 AH = PH - 118 if TALL else PH - 176
+# With none of his words written, the picture's foot and the space under a tall
+# one are the graphic's.
+if MINE and STYLE:
+    AH = 1100 if TALL else PH
 
 
 def words_of(s, on):
@@ -720,24 +731,402 @@ def film_times(fr, k):
     each = min(2.6, SAID_OF * 0.62 / len(its))
     a, b = top + head + 46, PY + AH - 40
     for i, it in enumerate(its):
-        o = ease((t0 - 0.35 - i * each) / 0.5)
+        o = ease((t0 - (it["at"] if it.get("at") is not None else 0.35 + i * each)) / 0.5)
         if o <= 0:
             break
         col = ACCENT if it.get("hot") else (214, 218, 223)
         if TALL:
-            step = min(190, (b - a) // len(its))
+            step = min(250, (b - a) // len(its))
             y = a + i * step
             if i:
                 cv2.line(fr, (84, y - step + 34), (84, int(y - step + 34 + (step - 14) * o)), (120, 126, 134), 3, cv2.LINE_AA)
             cv2.circle(fr, (84, y + 24), int(11 * o), col, -1, cv2.LINE_AA)
-            put(fr, text([(it["when"], BOLD, 40, 124, y, "l", 800, col if it.get("hot") else WHITE), (it["text"], MED, 36, 124, y + 50, "l", 800, SOFT)]), o)
+            put(fr, text([(it["when"], BOLD, 50, 124, y - 6, "l", 820, col if it.get("hot") else WHITE), (it["text"], MED, 42, 124, y + 58, "l", 820, SOFT)]), o)
         else:
             step = 1780 // len(its)
-            x, y = 70 + i * step, a + 70
+            x, y = 70 + i * step, a + max(40, (b - a - 330) // 2)
             if i:
                 cv2.line(fr, (x - step + 14, y), (int(x - step + 14 + (step - 16) * o), y), (120, 126, 134), 3, cv2.LINE_AA)
             cv2.circle(fr, (x + 11, y), int(12 * o), col, -1, cv2.LINE_AA)
-            put(fr, text([(it["when"], BOLD, 42, x, y + 36, "l", step - 40, col if it.get("hot") else WHITE), (it["text"], MED, 36, x, y + 94, "l", step - 50, SOFT)]), o)
+            put(fr, text([(it["when"], BOLD, 48, x, y + 40, "l", step - 50, col if it.get("hot") else WHITE), (it["text"], MED, 40, x, y + 48 + 58 * len(wrap(it["when"], font(BOLD, 48), step - 50)), "l", step - 60, SOFT)]), o)
+
+
+# ------------------------------------------------------------ graphics that move
+# Each part arrives as he says it (`at`, found in what he said), else in turn
+# (1 January 2027, "I definitely like the infographics").
+GREY_BAR = (128, 135, 144)
+
+
+def came(items, i, k, over=0.7, first=0.45):
+    """From 0 to 1 as item i arrives."""
+    its = items[i]
+    each = min(2.4, SAID_OF * 0.6 / max(1, len(items)))
+    at = its["at"] if its.get("at") is not None else first + i * each
+    return ease((SAID_AT + k / F - at) / over)
+
+
+_boxes = {}
+
+
+def box(fr, x0, y0, x1, y1, col, o=1.0, r=18):
+    """A rounded box with smooth edges."""
+    x0, y0, x1, y1 = (int(round(v)) for v in (x0, y0, x1, y1))
+    w, h = x1 - x0, y1 - y0
+    if w < 2 or h < 2 or o <= 0:
+        return
+    r = min(r, w // 2, h // 2)
+    key = (w, h, r)
+    if key not in _boxes:
+        if len(_boxes) > 200:
+            _boxes.clear()
+        im = Image.new("L", (w * 3, h * 3), 0)
+        ImageDraw.Draw(im).rounded_rectangle([0, 0, w * 3 - 1, h * 3 - 1], r * 3, fill=255)
+        _boxes[key] = np.asarray(im.resize((w, h), Image.LANCZOS)).astype(np.float32)[..., None] / 255
+    lay(fr, x0, y0, _boxes[key] * o, col)
+
+
+def lay(fr, x0, y0, m, col):
+    """A colour through a mask, kept inside the frame."""
+    h, w = m.shape[:2]
+    a, b, c, d = max(0, y0), min(H, y0 + h), max(0, x0), min(W, x0 + w)
+    if a >= b or c >= d:
+        return
+    m = m[a - y0 : b - y0, c - x0 : d - x0]
+    fr[a:b, c:d] = (fr[a:b, c:d] * (1 - m) + np.float32(col) * m).astype(np.uint8)
+
+
+def glow(fr, x0, y0, x1, y1, col, o, spread=46):
+    """Light round something that matters."""
+    if o <= 0.01:
+        return
+    q = 6
+    pad = spread * 2
+    a, b = int(x0 - pad), int(y0 - pad)
+    w, h = int(x1 - x0 + 2 * pad), int(y1 - y0 + 2 * pad)
+    m = np.zeros((max(2, h // q), max(2, w // q)), np.float32)
+    cv2.rectangle(m, (pad // q, pad // q), (int((pad + x1 - x0) / q), int((pad + y1 - y0) / q)), 1.0, -1)
+    m = cv2.resize(cv2.GaussianBlur(m, (0, 0), spread / q * 0.6), (w, h))[..., None]
+    ya, yb, xa, xb = max(0, b), min(H, b + h), max(0, a), min(W, a + w)
+    if ya < yb and xa < xb:
+        part = fr[ya:yb, xa:xb].astype(np.float32) + m[ya - b : yb - b, xa - a : xb - a] * np.float32(col) * o
+        fr[ya:yb, xa:xb] = np.minimum(part, 255).astype(np.uint8)
+
+
+_figs = {}
+
+
+def figure(fr, s, size, x, y, al, col, o=1.0, face=None):
+    """A figure by itself, drawn small so one that counts up costs little."""
+    if o <= 0:
+        return
+    key = (s, size, face or BOLD)
+    if key not in _figs:
+        if len(_figs) > 400:
+            _figs.clear()
+        f = font(face or BOLD, size)
+        w = int(_measure.textlength(s, font=f)) + 8
+        im = Image.new("L", (w, int(size * 1.35)), 0)
+        ImageDraw.Draw(im).text((4, 0), s, font=f, fill=255)
+        _figs[key] = np.asarray(im).astype(np.float32)[..., None] / 255
+    m = _figs[key]
+    xx = x - m.shape[1] if al == "r" else x - m.shape[1] // 2 if al == "c" else x
+    lay(fr, int(xx), int(y), m * o, col)
+
+
+def counting(s, p):
+    """"$7,000" on its way up from nothing."""
+    import re
+
+    got = re.search(r"\d[\d,]*(?:\.\d+)?", s)
+    if p >= 1 or not got:
+        return s
+    raw = got.group(0)
+    dec = len(raw.split(".")[1]) if "." in raw else 0
+    v = float(raw.replace(",", "")) * p
+    return s[: got.start()] + (f"{v:,.{dec}f}" if "," in raw or dec else f"{v:.0f}") + s[got.end() :]
+
+
+def heading(fr, title, src, k):
+    """The name of it and whose figures they are. Gives back where it ends."""
+    top, wide = PY + (64 if TALL else 54), 900 if TALL else 1500
+    size = 56 if TALL else 52
+    rows = [(title, SEMI, size, 70, top, "l", wide, WHITE)] if title else []
+    y = top + (len(wrap(title, font(SEMI, size), wide)) * int(size * 1.2) if title else 0)
+    if src:
+        rows.append((src, MED, 28, 72, y + 8, "l", wide, GREY))
+        y += 48
+    if rows:
+        put(fr, text(rows), ease((SAID_AT + k / F) / 0.4))
+    return y
+
+
+def film_bars(fr, k):
+    """Bars over the whole width, each number counting up as he gets to it."""
+    items = chart["items"]
+    a = heading(fr, chart.get("title") or "", chart.get("source") or "", k) + (56 if TALL else 40)
+    b = PY + AH - (60 if TALL else 50)
+    wide = W - 140
+    if len(items) == 1:
+        o = came(items, 0, k, 1.1)
+        size = 260 if TALL else 280
+        while _measure.textlength(items[0]["text"], font=font(BOLD, size)) > wide:
+            size -= 10
+        y = a + (b - a - int(size * 1.5)) // 2
+        glow(fr, 90, y + size * 0.3, 90 + _measure.textlength(items[0]["text"], font=font(BOLD, size)) * 0.9, y + size, ACCENT, 0.16 * o, 90)
+        figure(fr, counting(items[0]["text"], o), size, 64, y, "l", WHITE, min(1, o * 2))
+        put(fr, text([(items[0].get("label") or "", MED, 48, 72, y + int(size * 1.22), "l", wide, SOFT)]), min(1, o * 2))
+        return
+    each = min(350 if TALL else 210, (b - a) // len(items))
+    a += max(0, (b - a - each * len(items)) // (3 if TALL else 2))
+    most = max(1e-9, max(i["value"] for i in items))
+    lit = any(i.get("hot") for i in items)
+    val = min(88 if TALL else 80, int(each * 0.36))
+    thick = min(64 if TALL else 52, int(each * 0.26))
+    for n, i in enumerate(items):
+        go = came(items, n, k, 0.9)
+        seen = ease((SAID_AT + k / F - 0.15 - 0.1 * n) / 0.5)
+        hot = i.get("hot") or not lit
+        y = a + n * each
+        yy = y + int(val * 1.28)
+        col = ACCENT if hot else GREY_BAR
+        room = wide - _measure.textlength(i["text"], font=font(BOLD, val)) - 40
+        lab = min(44 if TALL else 42, int(val * 0.62))
+        while lab > 28 and len(wrap(i.get("label") or "", font(MED, lab), room)) > 2:
+            lab -= 2
+        rows = len(wrap(i.get("label") or "", font(MED, lab), room))
+        put(fr, text([(i.get("label") or "", MED, lab, 70, yy - 16 - int(lab * 1.2) * rows, "l", room, SOFT)]), seen * (0.45 + 0.55 * go))
+        box(fr, 70, yy, 70 + wide, yy + thick, (255, 255, 255), 0.09 * seen, thick // 2)
+        w = max(thick * 0.5 if i["value"] else 0, wide * i["value"] / most) * go
+        if hot and i["value"]:
+            glow(fr, 70, yy, 70 + w, yy + thick, col, 0.42 * go)
+        box(fr, 70, yy, 70 + w, yy + thick, col, 1, thick // 2)
+        figure(fr, counting(i["text"], go), val, 74 + wide, y, "r", col if i.get("hot") else WHITE, go)
+
+
+_art = {}
+
+
+def art(name, w):
+    """A thing drawn by hand, as masks: its body, and what shows through it."""
+    if (name, w) in _art:
+        return _art[(name, w)]
+    q = 4
+    s = w * q / 100
+    if name == "car":
+        h = 38
+        im, win = Image.new("L", (w * q, int(h * s)), 0), Image.new("L", (w * q, int(h * s)), 0)
+        d, e = ImageDraw.Draw(im), ImageDraw.Draw(win)
+        P = lambda pts: [(x * s, y * s) for x, y in pts]
+        d.polygon(P([(2, 28), (2.5, 21), (6, 17.5), (20, 14.8), (31, 5.2), (37, 3), (64, 3), (71, 4.6), (83, 14.4), (94, 16.4), (97.4, 20), (98, 28), (96, 30.5), (4, 30.5)]), fill=255)
+        im = im.filter(ImageFilter.GaussianBlur(1.1 * s)).point(lambda v: 255 if v > 127 else 0)
+        d = ImageDraw.Draw(im)
+        for x in (21.5, 78):
+            d.ellipse([(x - 9) * s, 20.5 * s, (x + 9) * s, 38.5 * s], fill=0)
+            d.ellipse([(x - 7) * s, 22.5 * s, (x + 7) * s, 36.5 * s], fill=255)
+            d.ellipse([(x - 3) * s, 26.5 * s, (x + 3) * s, 32.5 * s], fill=0)
+        e.polygon(P([(25.5, 14.6), (34, 7), (38, 5.9), (48.5, 5.9), (48.5, 14.6)]), fill=255)
+        e.polygon(P([(51.5, 14.6), (51.5, 5.9), (63.5, 5.9), (69, 7.2), (77.5, 14.6)]), fill=255)
+        win = win.filter(ImageFilter.GaussianBlur(0.5 * s)).point(lambda v: 255 if v > 127 else 0)
+        m = [im, win]
+    elif name == "sum":
+        # A sum of money: a note.
+        h = 36
+        im, win = Image.new("L", (w * q, int(h * s)), 0), Image.new("L", (w * q, int(h * s)), 0)
+        d, e = ImageDraw.Draw(im), ImageDraw.Draw(win)
+        d.rounded_rectangle([1 * s, 1 * s, 99 * s, 35 * s], 2.4 * s, fill=255)
+        e.rounded_rectangle([4 * s, 4 * s, 96 * s, 32 * s], 1.4 * s, outline=150, width=int(0.5 * s))
+        e.ellipse([39 * s, 7 * s, 61 * s, 29 * s], outline=150, width=int(0.5 * s))
+        for x in (13, 87):
+            e.ellipse([(x - 4) * s, 14 * s, (x + 4) * s, 22 * s], fill=150)
+        m = [im, win]
+    elif name == "goods":
+        # A parcel, with its tape.
+        h = 100
+        im = Image.new("L", (w * q, w * q), 0)
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle([8 * s, 8 * s, 92 * s, 92 * s], 9 * s, fill=255)
+        d.rectangle([43 * s, 8 * s, 57 * s, 40 * s], fill=90)
+        d.line([8 * s, 30 * s, 92 * s, 30 * s], fill=90, width=int(3 * s))
+        m = [im]
+    else:
+        # A part: a cog.
+        h = 100
+        im = Image.new("L", (w * q, w * q), 0)
+        d = ImageDraw.Draw(im)
+        pts = []
+        for i in range(10):
+            for off, rad in ((-0.24, 37), (-0.15, 48), (0.15, 48), (0.24, 37)):
+                g = (i + off) * 2 * np.pi / 10
+                pts.append(((50 + rad * np.cos(g)) * s, (50 + rad * np.sin(g)) * s))
+        d.polygon(pts, fill=255)
+        im = im.filter(ImageFilter.GaussianBlur(1.0 * s)).point(lambda v: 255 if v > 127 else 0)
+        ImageDraw.Draw(im).ellipse([34 * s, 34 * s, 66 * s, 66 * s], fill=0)
+        m = [im]
+    _art[(name, w)] = [np.asarray(x.resize((w, max(1, int(h * w / 100))), Image.LANCZOS)).astype(np.float32)[..., None] / 255 for x in m]
+    return _art[(name, w)]
+
+
+def film_split(fr, k):
+    """A thing cut in two: the part that is charged and the part that is not,
+    then what the charge comes to."""
+    t0 = SAID_AT + k / F
+    a = heading(fr, board.get("title") or "", board.get("source") or "", k)
+    left, right = board["parts"][:2]
+    share = min(0.9, max(0.1, float(board.get("share") or 0.5)))
+    w = 900 if TALL else 860
+    x = (W - w) // 2 if TALL else 70
+    y = a + (70 if TALL else 96)
+    body, glass = art(board.get("thing") or "sum", w)
+    h = body.shape[0]
+    o = ease(t0 / 0.5)
+    y += int((1 - o) * 24)
+    cut = ease((t0 - (left["at"] if left.get("at") is not None else 1.4)) / 0.9)
+    col = np.zeros((h, w, 3), np.float32)
+    col[:] = (226, 230, 235)
+    at = int(w * share)
+    col[:, :at] = np.float32((226, 230, 235)) * (1 - cut) + np.float32((92, 99, 108)) * cut
+    col[:, at:] = np.float32((226, 230, 235)) * (1 - cut) + np.float32(ACCENT) * cut
+    if cut > 0:
+        glow(fr, x + at + 30, y + h * 0.4, x + w - 30, y + h * 0.8, ACCENT, 0.34 * cut, 70)
+    m = body * (1 - glass * 0.78) * o
+    fr[y : y + h, x : x + w] = (fr[y : y + h, x : x + w] * (1 - m) + col * m).astype(np.uint8)
+    if cut > 0:
+        end = int((h + 52) * cut)
+        for q in range(0, end, 22):
+            cv2.line(fr, (x + at, y - 26 + q), (x + at, y - 26 + min(end, q + 12)), (245, 247, 250), 4, cv2.LINE_AA)
+    ly = y + h + 34
+    for p, side, px in ((left, "l", x + 6), (right, "r", x + w - 6)):
+        hot = p is right
+        wide = (at if side == "l" else w - at) - 30
+        put(fr, text([(p["label"], BOLD, 44 if TALL else 40, px, ly, side, wide, ACCENT if hot else WHITE), (p.get("text") or "", MED, 36 if TALL else 32, px, ly + (54 if TALL else 50), side, wide, SOFT)]), cut)
+    its = board.get("items") or []
+    if not its:
+        return
+    big = 124 if TALL else 128
+    if TALL:
+        y0 = ly + 190
+        spots = [(70, y0), (W // 2 + 50, y0)]
+    else:
+        spots = [(1080, a + 110), (1080, a + 390)]
+    for n, i in enumerate(its[:2]):
+        go = came(its, n, k, 0.9, 2.6)
+        if go <= 0:
+            continue
+        xx, yy = spots[n]
+        size = big
+        while _measure.textlength(i["text"], font=font(BOLD, size)) > (420 if TALL else 760):
+            size -= 4
+        if i.get("hot"):
+            glow(fr, xx + 10, yy + 80, xx + _measure.textlength(i["text"], font=font(BOLD, size)) - 20, yy + 130, ACCENT, 0.2 * go, 70)
+        put(fr, text([(i["label"], MED, 40, xx + 4, yy, "l", 430 if TALL else 760, SOFT)]), min(1, go * 2))
+        figure(fr, counting(i["text"], go), size, xx, yy + 50, "l", ACCENT if i.get("hot") else WHITE, go)
+    if len(its) > 1 and TALL:
+        go = came(its, 1, k, 0.5, 2.6)
+        ax, ay = W // 2 - 44, y0 + 128
+        if go > 0:
+            cv2.arrowedLine(fr, (ax, ay), (int(ax + 8 + 62 * go), ay), (200, 205, 212), 5, cv2.LINE_AA, tipLength=0.34)
+
+
+def film_cross(fr, k):
+    """Something going over a border, free and then charged."""
+    t0 = SAID_AT + k / F
+    a = heading(fr, board.get("title") or "", board.get("source") or "", k)
+    its = board["items"][:2]
+    o = ease(t0 / 0.5)
+    mid = W // 2
+    top, foot = a + 60, PY + AH - (70 if TALL else 40)
+    lane = (foot - top - 110) // 2
+    for q in range(top, foot, 34):
+        cv2.line(fr, (mid, q), (mid, min(foot, q + 18)), tuple(int(v * o + 20) for v in (150, 156, 164)), 4, cv2.LINE_AA)
+    lw = mid - 120
+    put(fr, text([(board["from"], SEMI, 42, 70, top, "l", lw, WHITE), (board["to"], SEMI, 42, W - 70, top, "r", lw, WHITE)]), o)
+    size = 170 if TALL else 150
+    thing = board.get("thing") or "part"
+    cog = art(thing, size)[0]
+    for n, i in enumerate(its):
+        at = i["at"] if i.get("at") is not None else 0.45 + n * min(2.4, SAID_OF * 0.3)
+        p = (t0 - at) / 1.5
+        y = top + 110 + n * lane + (lane - size) // 2
+        x0, x1 = 90, W - 90 - size
+        hot = bool(i.get("hot"))
+        f = 92 if hot else 60
+        wd = _measure.textlength(i["text"], font=font(BOLD, f)) + 70
+        hh = int(f * 1.5)
+        stop = mid - int(wd / 2) - size - 14
+        if p <= 0:
+            lay(fr, x0, y, cog * 0.25 * o, (200, 205, 212))
+            continue
+        # A charged one is stopped at the line first.
+        if hot:
+            half = ease(min(1, p / 0.45))
+            x = x0 + (stop - x0) * half + (x1 - stop) * ease((p - 1.15) / 0.6)
+        else:
+            x = x0 + (x1 - x0) * ease(p)
+        m = cv2.getRotationMatrix2D((size / 2, size / 2), -(x - x0) * 0.45 if thing == "part" else 0, 1)
+        lay(fr, int(x), y, cv2.warpAffine(cog, m, (size, size), flags=cv2.INTER_LINEAR)[..., None] * 1.0, ACCENT if hot and p > 0.45 else (226, 230, 235))
+        tag = ease((p - (0.4 if hot else 0.25)) / 0.3)
+        if tag > 0:
+            ty = y + (size - hh) // 2
+            if hot:
+                glow(fr, mid - wd / 2, ty, mid + wd / 2, ty + hh, ACCENT, 0.4 * tag)
+            box(fr, mid - wd / 2, ty, mid + wd / 2, ty + hh, ACCENT if hot else (44, 50, 58), tag, 20)
+            figure(fr, i["text"], f, mid, ty + int(hh * 0.5 - f * 0.6), "c", GROUND if hot and sum(ACCENT) > 420 else WHITE, tag)
+            # Its name takes the place it left.
+            f, room = 40 if TALL else 42, mid - 100 - int(wd / 2)
+            rows = len(wrap(i["label"], font(MED, f), room))
+            put(fr, text([(i["label"], MED, f, 70, y + size // 2 - int(rows * f * 0.6), "l", room, SOFT)]), ease((p - (1.25 if hot else 0.35)) / 0.4))
+
+
+def film_fork(fr, k):
+    """One in the middle, and two sides each making an offer."""
+    t0 = SAID_AT + k / F
+    a = heading(fr, board.get("title") or "", board.get("source") or "", k)
+    its = board["items"][:2]
+    o = ease(t0 / 0.5)
+    b = PY + AH - (50 if TALL else 40)
+    f = 50 if TALL else 46
+    wd = _measure.textlength(board["middle"], font=font(BOLD, f)) + 80
+    hh = 100
+    my = a + (b - a) // 2
+    gap = 92 if TALL else 0
+    for n, i in enumerate(its):
+        go = came(its, n, k, 0.8)
+        if go <= 0:
+            continue
+        hot = bool(i.get("hot"))
+        col = ACCENT if hot else (200, 206, 213)
+        if TALL:
+            h = (b - a - hh) // 2 - gap - 30
+            y0 = a + 40 if n == 0 else my + hh // 2 + gap
+            x0, x1 = 70, W - 70
+            y1 = y0 + h
+            s0, s1 = (W // 2, y1 if n == 0 else y0), (W // 2, my - hh // 2 if n == 0 else my + hh // 2)
+        else:
+            cw = int((W - 140 - wd) / 2 - 90)
+            x0 = 70 if n == 0 else W - 70 - cw
+            x1 = x0 + cw
+            y0, y1 = a + 50, b
+            s0, s1 = (x1 if n == 0 else x0, my), (int(mid_x - wd / 2) if n == 0 else int(mid_x + wd / 2), my)
+        slide = int((1 - go) * 30) * (-1 if n == 0 else 1)
+        if hot:
+            glow(fr, x0 + 20, y0 + 20, x1 - 20, y1 - 20, ACCENT, 0.13 * go, 60)
+        box(fr, x0, y0, x1, y1, (24, 29, 36), 0.86 * go, 30)
+        size = 62 if TALL else 54
+        room = x1 - x0 - 100
+        while size > 34 and len(wrap(i["text"], font(SEMI, size), room)) * size * 1.2 > (y1 - y0) - 150:
+            size -= 2
+        high = 60 + len(wrap(i["text"], font(SEMI, size), room)) * int(size * 1.2)
+        ty = y0 + (y1 - y0 - high) // 2
+        put(fr, text([(i["label"], BOLD, 40, x0 + 50 + (0 if TALL else slide), ty, "l", room, col), (i["text"], SEMI, size, x0 + 50 + (0 if TALL else slide), ty + 62, "l", room, WHITE)]), go)
+        # The pull, coming and going.
+        beat = 0.5 + 0.5 * np.sin((t0 * 1.6 + n * np.pi) % (2 * np.pi))
+        e = (int(s1[0] + (s0[0] - s1[0]) * go), int(s1[1] + (s0[1] - s1[1]) * go))
+        cv2.arrowedLine(fr, s1, e, tuple(int(v * (0.55 + 0.45 * beat)) for v in col), 7, cv2.LINE_AA, tipLength=0.3)
+    box(fr, mid_x - wd / 2, my - hh / 2, mid_x + wd / 2, my + hh / 2, (240, 243, 246), o, 50)
+    figure(fr, board["middle"], f, mid_x, my - int(f * 0.6), "c", (18, 22, 28), o)
+
+
+mid_x = W // 2
 
 
 def film_words(fr, t, k):

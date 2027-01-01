@@ -110,7 +110,7 @@ export interface ShotRequest {
   chart?: {
     title: string;
     source: string;
-    items: Array<{ label: string; value: number; text: string; hot?: boolean }>;
+    items: Array<{ label: string; value: number; text: string; hot?: boolean; at?: number }>;
   };
   quote?: { text: string; who: string; before?: string; after?: string };
   board?: Board;
@@ -157,12 +157,53 @@ export type Board =
       kind: "timeline";
       title: string;
       source: string;
-      items: Array<{ when: string; text: string; hot?: boolean }>;
-    };
+      items: Array<{ when: string; text: string; hot?: boolean; at?: number }>;
+    }
+  | {
+      kind: "split";
+      thing: string;
+      title: string;
+      source: string;
+      share: number;
+      parts: Part[];
+      items: Part[];
+    }
+  | {
+      kind: "cross";
+      thing: string;
+      title: string;
+      source: string;
+      from: string;
+      to: string;
+      items: Part[];
+    }
+  | { kind: "fork"; title: string; source: string; middle: string; items: Part[] };
+/** One part of a graphic, and when in his line it arrives. */
+interface Part {
+  label: string;
+  text: string;
+  hot?: boolean;
+  at?: number;
+}
 interface Side {
   who: string;
   text: string;
 }
+
+const arrives = (x: Record<string, unknown>) =>
+  typeof x.at === "number" && x.at >= 0 ? { at: num(x.at, 0, 600, 0) } : {};
+const partsOf = (v: unknown, text: number): Part[] =>
+  list(v)
+    .slice(0, 2)
+    .map((i) => ({
+      label: words(i.label, 40),
+      text: words(i.text, text),
+      ...(i.hot === true ? { hot: true } : {}),
+      ...arrives(i),
+    }))
+    .filter((i) => i.label);
+/** The things draw.py can draw. */
+const THINGS = ["car", "sum", "part", "goods"];
 
 function boardOf(raw: unknown): Board | undefined {
   const b = (raw ?? {}) as Record<string, unknown>;
@@ -181,6 +222,35 @@ function boardOf(raw: unknown): Board | undefined {
     const [left, right] = [side(b.left), side(b.right)];
     return left.text && right.text ? { kind: "versus", left, right } : undefined;
   }
+  const named = { title: words(b.title, 90), source: words(b.source, 80) };
+  const thing = THINGS.includes(String(b.thing)) ? String(b.thing) : "";
+  if (b.kind === "split") {
+    const parts = partsOf(b.parts, 40);
+    return parts.length === 2
+      ? {
+          kind: "split",
+          thing: thing || "sum",
+          ...named,
+          share: num(b.share, 0.1, 0.9, 0.5),
+          parts,
+          items: partsOf(b.items, 16),
+        }
+      : undefined;
+  }
+  if (b.kind === "cross" || b.kind === "fork") {
+    const items = partsOf(b.items, 70);
+    if (items.length < 2) return undefined;
+    return b.kind === "fork"
+      ? { kind: "fork", ...named, middle: words(b.middle, 28), items }
+      : {
+          kind: "cross",
+          thing: thing || "goods",
+          ...named,
+          from: words(b.from, 24),
+          to: words(b.to, 24),
+          items,
+        };
+  }
   if (b.kind !== "timeline") return undefined;
   const items = list(b.items)
     .filter((i) => words(i.when, 24) && words(i.text, 90))
@@ -189,6 +259,7 @@ function boardOf(raw: unknown): Board | undefined {
       when: words(i.when, 24),
       text: words(i.text, 90),
       ...(i.hot === true ? { hot: true } : {}),
+      ...arrives(i),
     }));
   return items.length > 1
     ? { kind: "timeline", title: words(b.title, 90), source: words(b.source, 80), items }
@@ -208,6 +279,7 @@ function shown(b: Record<string, unknown>): Pick<ShotRequest, "chart" | "quote" 
       value: Number(i.value),
       text: words(i.text, 16),
       ...(i.hot === true ? { hot: true } : {}),
+      ...arrives(i),
     }));
   if (c && items.length)
     return { chart: { title: words(c.title, 90), source: words(c.source, 80), items } };

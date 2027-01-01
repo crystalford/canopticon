@@ -17,7 +17,7 @@ import { SITE } from "./commentary";
 import { type ClipRow, clipById } from "./data";
 import { playable } from "./fed";
 import type { MontageSource } from "./montage";
-import type { ChartItem, Moment, Side } from "./shows";
+import type { ChartItem, Moment, Show, Side } from "./shows";
 import { SLIVER_S, mend, place } from "./turn-ends";
 import { newId, sourceName, video, whisperWords } from "./watch";
 
@@ -133,7 +133,8 @@ export interface Shot {
   board?:
     | { kind: "said"; text: string; mark: string; who: string }
     | { kind: "versus"; left: Side; right: Side }
-    | { kind: "timeline"; title: string; source: string; items: Moment[] };
+    | { kind: "timeline"; title: string; source: string; items: Moment[] }
+    | (Extract<Show, { kind: "split" | "cross" | "fork" }> & { source: string });
   /** Where this is in the line he is saying, and how long the line is. */
   beat?: { at: number; of: number };
 }
@@ -630,12 +631,24 @@ export const secondsOf = (plan: Pick<MontagePlan, "shots">) =>
  *  every shot is drawn again. */
 const DRAWN = 2;
 const FILM_DRAWN = 4;
+/** What he talks over: the graphics were drawn again (2027-01-01). */
+const HIS_DRAWN = 5;
 /** A film's cards were laid out again (2026-12-29). */
 const CARD_DRAWN = 5;
 
 async function nameOf(src: string, req: ShotRequest): Promise<string> {
   const bytes = new TextEncoder().encode(
-    JSON.stringify([req.look?.film ? (req.card ? CARD_DRAWN : FILM_DRAWN) : DRAWN, src, req]),
+    JSON.stringify([
+      req.look?.film
+        ? req.card
+          ? CARD_DRAWN
+          : req.mine && req.look.style
+            ? HIS_DRAWN
+            : FILM_DRAWN
+        : DRAWN,
+      src,
+      req,
+    ]),
   );
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");

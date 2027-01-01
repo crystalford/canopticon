@@ -2,7 +2,7 @@
 // every word of it comes from a clip or a page that was read.
 import { describe, expect, it } from "vitest";
 import { FILM_STYLES } from "../src/clips/montage-make";
-import { laidSpoken, styleAfter } from "../src/clips/spoken";
+import { cued, laidSpoken, styleAfter } from "../src/clips/spoken";
 import type { StackPlan } from "../src/clips/stack";
 import { contextOf, shownBy } from "../src/clips/writer";
 
@@ -116,5 +116,62 @@ describe("a video's look", () => {
     expect(new Set(his.map((s) => s.from)).size).toBe(1);
     expect(his[1]?.beat?.at).toBeCloseTo((his[0]?.to ?? 0) - (his[0]?.from ?? 0), 2);
     expect(his[0]?.board).toMatchObject({ kind: "said", mark: "need" });
+  });
+});
+
+describe("a graphic that moves", () => {
+  const split = {
+    kind: "split",
+    thing: "car",
+    title: "A $40,000 car",
+    share: 0.9,
+    parts: [
+      { label: "American parts", text: "$10,000, no tariff" },
+      { label: "The rest", text: "$30,000, charged" },
+    ],
+    items: [
+      { label: "At 25%", value: 7500, text: "$7,500" },
+      { label: "At 35%", value: 10500, text: "$10,500" },
+    ],
+  };
+  const from = [
+    {
+      title: "t",
+      url: "https://x.ca",
+      text: "A $40,000 car with $10,000 of American parts pays on $30,000: $7,500 at 25% and $10,500 at 35%.",
+    },
+  ];
+  it("cuts a thing where its own figures say, and only with figures that were read", () => {
+    expect(shownBy(split, from, "")).toMatchObject({ share: 0.25, items: [{}, { hot: true }] });
+    expect(shownBy(split, SOURCES, SAID)).toBeNull();
+  });
+  it("takes the two sides of a choice or a border", () => {
+    const sides = [
+      { label: "Today", text: "No tariff" },
+      { label: "After", text: "35%" },
+    ];
+    expect(
+      shownBy({ kind: "cross", thing: "part", from: "Canada", to: "U.S.", sides }, from, ""),
+    ).toMatchObject({ thing: "part", items: [{}, { hot: true }] });
+    expect(shownBy({ kind: "fork", middle: "Carmakers", sides }, from, "")).toMatchObject({
+      kind: "fork",
+    });
+    expect(shownBy({ kind: "fork", sides }, from, "")).toBeNull();
+  });
+  it("brings each part in on his words, across a pause that was cut out", () => {
+    const words = ["Five", "thousand", "today.", "Seven", "later."].map((word, i) => ({
+      word,
+      start: i < 3 ? 1 + i : 5 + i,
+      end: i < 3 ? 1.8 + i : 5.8 + i,
+    }));
+    const say = "Five thousand today. Seven later.";
+    const spans = [
+      { from: 1, to: 4 },
+      { from: 8, to: 10 },
+    ];
+    const got = cued([{ on: "five thousand" }, { on: "seven later" }], say, words, spans);
+    expect(got).toEqual([{ at: 0 }, { at: 2.8 }]);
+    // One that is not in what he read: none of them is timed by his words.
+    expect(cued([{ on: "five thousand" }, { on: "nine" }], say, words, spans)).toEqual([{}, {}]);
   });
 });

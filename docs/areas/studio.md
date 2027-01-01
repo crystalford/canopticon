@@ -9,6 +9,22 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Graphics that move, and three new kinds** (2027-01-01, the author: "I definitely like
+  the infographics and whatever else you can do, graphs and cool stuff like that").
+  - Bars run the whole width on a track, each number counting up, the one that matters lit
+    (`film_bars` in the renderer's `montage/draw.py`).
+  - **split**: a car or a banknote cut in two, the part charged and the part not, then what it
+    comes to. **cross**: a part or a parcel going over a border, free, then stopped and charged.
+    **fork**: somebody in the middle and two sides pulling. `clips/shows.ts`, checked in
+    `shownBy` (`clips/writer.ts`): every figure has to be in a source, and a split falls where
+    its two figures put it.
+  - **Each part arrives on his words.** An item can carry `on`, a few words of his line;
+    `cued` in `clips/spoken.ts` finds when he says them, allowing for pauses cut out. If one is
+    not found, all of them come in by the clock.
+  - The picture behind a graphic is out of focus, so writing in it cannot be read through it.
+  - On a tall video a graphic uses the space his words used to take. Long dates no longer run
+    over their text on a wide timeline.
+
 - **2026-12-31, the Studio's pictures load.** He sent a picture of the Studio with every picture broken. The address of a turn's picture (`/admin/videos/<id>/turn/<shot>.jpg`, `site/routes.ts`) had been written since #934 in a form Hono cannot read, so every request failed. `tests/route-shapes.test.ts` holds every address to a form it can.
 
 - **He opens, he is louder, nothing of his is written, and a new way of writing**
