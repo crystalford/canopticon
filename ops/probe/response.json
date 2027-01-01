@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:42:59Z",
-  "run_id": "53211106394",
+  "requested_at": "2027-01-01T22:43:31Z",
+  "run_id": "53211160277",
   "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=9d00bb1e2d7d4600",
+  "path": "/v1/admin/videos/delete?id=e112a2629bf24f78",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"9d00bb1e2d7d4600\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Test of the line cut.\"\n}"
 }
