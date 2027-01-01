@@ -11,8 +11,8 @@ New entries go here, newest first: the date, what changed, where the code is, an
 
 - **2027-01-01, nothing on the recording page traps him.** The microphone box closes on a press
   anywhere else, on Escape and by its own button. "Add an opening" is not offered when a video opens
-  on a few seconds of somebody with him straight after; an empty line can be taken out, and never
-  holds a video up. `say-js.ts` (`need`, `bare`, `gear`), `spoken.ts` (`reEdit`, `drop`).
+  on a few seconds of somebody with him straight after; any line can be deleted, with an Undo, and
+  an empty one never holds a video up. A finished video on the Studio has "Record my lines again". `say-js.ts` (`need`, `bare`, `gear`), `spoken.ts` (`reEdit`, `drop`).
 
 
 - **2027-01-01, making a video can be stopped, and is never one wrong press away.** He waited a
