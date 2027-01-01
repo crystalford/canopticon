@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T04:18:35Z",
-  "run_id": "53087468567",
-  "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=251d554563a74ff3",
+  "requested_at": "2027-01-01T04:19:25Z",
+  "run_id": "53087553230",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=ce426fd703794c98",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"251d554563a74ff3\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"cf097e1f\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s0f559e45\",\n      \"turn\",\n      \"cpac:ca5faa31-7302-4380-8ded-4257a8253cf6\",\n      1483.98,\n      1492.1,\n      true\n    ],\n    [\n      \"3ceabdb9\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s76a53d6a\",\n      \"turn\",\n      \"yt:Lfc4wnTPsz4\",\n      22.9,\n      35.7,\n      true\n    ],\n    [\n      \"2a02aa02\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sba445f92\",\n      \"turn\",\n      \"yt:NOaQvEawfIA\",\n      849.9,\n      857.72,\n      true\n    ],\n    [\n      \"7e3811ba\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s2f6cf4dc\",\n      \"turn\",\n      \"cpac:ca5faa31-7302-4380-8ded-4257a8253cf6\",\n      598.8,\n      609.48,\n      true\n    ],\n    [\n      \"cc7e53e1\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sbef29939\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      606.94,\n      615.5,\n      true\n    ],\n    [\n      \"5c9a0f39\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s312fcb4d\",\n      \"turn\",\n      \"yt:mzyoCjvtq-E\",\n      722.84,\n      731.38,\n      true\n    ],\n    [\n      \"3ce35a66\",\n      \"you\",\n      \"show\"\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
 }
