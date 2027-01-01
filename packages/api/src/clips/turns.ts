@@ -286,6 +286,7 @@ export async function makeTurns(
   workMs?: number,
   /** The whole video laid out as one film, his lines in it (spoken.ts). */
   lay?: (p: StackPlan) => Laid,
+  stop?: () => Promise<boolean>,
 ): Promise<
   { ok: boolean; line: string; out?: string; more?: boolean } | { films: Map<string, TurnFilm> }
 > {
@@ -302,12 +303,13 @@ export async function makeTurns(
   const again = (line: string) => ({ ok: true, more: true, line });
   const got = await drawTurns(
     env,
-    { ...ownerOf(env, r, lay), laid: (lay ?? laidOut)(planOf(r)) },
+    { ...ownerOf(env, r, lay), laid: (lay ?? laidOut)(planOf(r)), ...(stop ? { stop } : {}) },
     stage,
     f,
     workMs,
   );
   if (!got) return again("Still drawing.");
+  if (stop && (await stop())) return again("Stopped.");
   const { laid, tall, wide, kept, media } = got;
   const plan = planOf((await stackById(env, r.id)) ?? r);
   const o = { token: r.token, music: laid.plan.music, media };

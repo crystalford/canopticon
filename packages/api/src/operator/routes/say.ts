@@ -1,5 +1,6 @@
 // Read it out (clips/spoken.ts, site/pages/say.ts).
 
+import { stopMaking } from "../../clips/jobs";
 import { beginSpoken, keepLine, openOn, shortFrom } from "../../clips/spoken";
 import { pickTake, planOf, stackById, stackTakes, writePlan } from "../../clips/stack";
 import { makeVideo } from "../../clips/turns";
@@ -73,6 +74,11 @@ app.post("/admin/say/:id{[a-f0-9]{16}}/make", async (c) => {
   const { got: _g, ...plan } = planOf(r);
   if (_g) await writePlan(c.env, r.id, plan);
   await makeVideo(c.env, r.id);
+  return c.json({ ok: true });
+});
+
+app.post("/admin/say/:id{[a-f0-9]{16}}/stop", async (c) => {
+  await stopMaking(c.env, c.req.param("id"));
   return c.json({ ok: true });
 });
 
