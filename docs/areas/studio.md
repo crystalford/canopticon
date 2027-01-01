@@ -9,6 +9,12 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, nothing on the recording page traps him.** The microphone box closes on a press
+  anywhere else, on Escape and by its own button. "Add an opening" is not offered when a video opens
+  on a few seconds of somebody with him straight after; an empty line can be taken out, and never
+  holds a video up. `say-js.ts` (`need`, `bare`, `gear`), `spoken.ts` (`reEdit`, `drop`).
+
+
 - **2027-01-01, making a video can be stopped, and is never one wrong press away.** He waited a
   morning to record, pressed Make the video thinking it began the recording, and had no way back.
   While one is being made there is "Stop, and go back to my lines" (`clips/jobs.ts`, `stopMaking`);

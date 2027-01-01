@@ -124,6 +124,8 @@ export const SAY_CSS = `
 .sy-gear > summary:hover { background: rgba(255, 255, 255, .08); color: #f3f4f6; }
 .sy-gear > div { position: absolute; right: 50%; bottom: calc(100% + 10px); transform: translateX(50%); display: grid; gap: 10px; width: 280px; box-sizing: border-box; padding: 18px; border: 1px solid var(--l); border-radius: 16px; background: #171b21; }
 .sy-gear select { width: 100%; }
+.sy-gh { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; }
+.sy .sy-gear .sy-gx { min-height: 36px; }
 .sy-gear .sy-a { justify-content: center; }
 .sy-kbd { display: none; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--l); font-size: 13px; color: var(--q); }
 .sy-kbd dt { color: #f3f4f6; } .sy-kbd dd { margin: 0; }

@@ -727,7 +727,7 @@ export async function reEdit(
 ): Promise<{ ok: boolean; line: string }> {
   const r = await stackById(env, id);
   if (!r) return { ok: false, line: "No such video." };
-  const o = (raw ?? {}) as { before?: unknown; turn?: unknown; lines?: unknown };
+  const o = (raw ?? {}) as { before?: unknown; turn?: unknown; lines?: unknown; drop?: unknown };
   const plan = planOf(r);
   for (const x of Array.isArray(o.lines) ? (o.lines as Array<Record<string, unknown>>) : []) {
     const p = plan.parts.find((y) => y.id === x.id);
@@ -747,6 +747,13 @@ export async function reEdit(
       p.look = "show";
       p.over = undefined;
     }
+  }
+  // A line with no words and no recording taken out.
+  if (typeof o.drop === "string") {
+    const p = plan.parts.find((x) => x.id === o.drop);
+    if (p?.kind !== "you" || p.say.trim() || stackTakes(r).some((t) => t.part === p.id))
+      return { ok: false, line: "Only an empty line can be taken out here." };
+    plan.parts = plan.parts.filter((x) => x !== p);
   }
   if (o.turn) {
     const got = await cleanShots(env, [{ n: 1, shot: o.turn as Record<string, unknown> }]);
