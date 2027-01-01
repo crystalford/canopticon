@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:34:44Z",
-  "run_id": "53069966617",
+  "requested_at": "2027-01-01T01:35:02Z",
+  "run_id": "53070000286",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=auto%20plants%20moving",
+  "path": "/v1/admin/clips/library?q=countervailing%20autos%20counter",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": [\n    {\n      \"text\": \"Well, Andrew, the union leaders from Unifor, which represents the more than 2,000 workers from the Brampton Assembly plant in Ontario, making it clear that they are relieved that they've avoided the worst -case scenario here, but that this is not the best -case scenario, and that there are a lot of challenges ahead for their workers forced to land this moving forward when it comes to preserving this plant and seeing auto -manufacturing returnpton, Ontario.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:4eS2nDLMMsw\",\n      \"t\": 2118.7,\n      \"t_end\": 2151.1,\n      \"turn_t0\": 0,\n      \"turn_t1\": 2700,\n      \"title\": \"MODI VISIT | Crowds expected in Toronto as India's PM holds rally\",\n      \"day\": \"2026-12-11\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=4eS2nDLMMsw\"\n    },\n    {\n      \"text\": \"With Honda, they moved a profitable engine line down to the United States, and the ministers now claiming victory because that engine line is coming back, but that engine line is coming back because the government had to spend another 500 million dollars between Ontario and Canada to bring that engine line back That is That's just keeping the footprint we already had Honda just announced three billion dollar new plant three billion USD new plant in Ohio We're not growing the auto sector, they're barely hanging on.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"cpac:3c268bef-0585-4ace-acbb-13ede10dbdab\",\n      \"t\": 278.8,\n      \"t_end\": 319.5,\n      \"turn_t0\": 0,\n      \"turn_t1\": 962.9,\n      \"title\": \"Conservative MP Chambers on Stellantis Deal to Reverse Sale of Brampton Plant\",\n      \"day\": \"2026-12-11\",\n      \"source\": \"cpac\",\n      \"page_url\": \"https://www.cpac.ca/headline-politics/episode/conservative-mp-chambers-on-stellantis-deal-to-reverse-sale-of-brampton-plant?id=3c268bef-0585-4ace-acbb-13ede10dbdab\"\n    }\n  ]\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": []\n}"
 }
