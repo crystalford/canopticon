@@ -51,6 +51,12 @@ export const SAY_CSS = `
 .sy-br { cursor: text; line-height: 1.34; }
 .sy-br span { display: block; }
 .sy-br .end:not(:last-child) { margin-bottom: .34em; }
+.sy-rest { display: grid; gap: 12px; padding: 12px 0; }
+.sy-rest:empty { display: none; }
+.sy-rest button { display: block; width: 100%; padding: 2px 0; border: 0; background: none; color: #a9b0bb; font: inherit; font-size: 17px; line-height: 1.45; text-align: left; cursor: pointer; }
+.sy-rest button:hover { color: #f3f4f6; }
+.sy-rest .sy-c { padding-left: 14px; border-left: 2px solid var(--l); font-size: 14px; line-height: 1.45; color: #8b93a0 !important; }
+.sy.rolling .sy-rest, .sy.rolling .sy-more { opacity: .45; }
 .sy-note { margin-top: 10px !important; font-size: 14px; line-height: 1.45; color: #b9c7ff !important; }
 .sy-takes { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 4px; }
 .sy-t { flex: none; display: grid; gap: 3px; min-width: 124px; min-height: 52px; padding: 7px 12px; border: 1px solid var(--l); border-radius: 12px; background: none; color: var(--q); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
@@ -160,8 +166,10 @@ export const SAY_CSS = `
   .sy-mic { position: absolute; right: 32px; bottom: 62px; flex-direction: column; align-items: flex-end; }
   .sy select { max-width: 200px; }
   .sy-done { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; padding: 20px 32px 60px; }
+  .sy-two { min-height: 0; }
+  .sy-line { box-sizing: border-box; max-height: calc(100vh - 290px); overflow-y: auto; overflow-x: hidden; padding: 0 20px 40px 14px; scrollbar-width: thin; scrollbar-color: #3a4049 transparent; }
 }
-@media (max-width: 899px) { .sy.rolling .sy-clip { display: none; } .sy-top .sy-e { display: none; } .sy-said-long { display: none; } .sy-who span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
+@media (max-width: 899px) { .sy [data-before] { display: none; } .sy.rolling .sy-clip { display: none; } .sy-top .sy-e { display: none; } .sy-said-long { display: none; } .sy-who span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
 @media (prefers-reduced-motion: reduce) { .sy * { transition: none !important; } }
 
 .td-w { margin: 0 0 34px; }
