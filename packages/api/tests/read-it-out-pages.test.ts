@@ -6,7 +6,7 @@ import type { DatabaseSync as Sqlite } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
 import { buildSessionCookie, signSession } from "../src/auth/session";
-import { sayToday, shortFrom } from "../src/clips/spoken";
+import { openOn, sayToday, shortFrom } from "../src/clips/spoken";
 import { newStack, planOf, stackById, stackTakes, youParts } from "../src/clips/stack";
 import type { Env } from "../src/env";
 import app from "../src/index";
@@ -125,6 +125,17 @@ describe("reading it out, page by page", () => {
     });
     expect(await made.json()).toEqual({ ok: true });
     expect(await (await go(`/admin/say/${id}/state`)).json()).toMatchObject({ panel: "make" });
+  });
+  it("puts a line of his before the first clip, with ways to say it", async () => {
+    const { id } = await one();
+    const r = await openOn(env, id, { say: "He says it doubled.", alts: ["I do not buy this."] });
+    expect(r.ok).toBe(true);
+    const page = await (await go(`/admin/say/${id}`)).text();
+    expect(page).toContain("I do not buy this.");
+    const parts = planOf((await stackById(env, id)) as never).parts;
+    expect(parts.map((p) => p.kind)).toEqual(["you", "turn", "you"]);
+    // Asked twice, it is still one opening.
+    expect((await openOn(env, id)).part).toBe(r.part);
   });
   it("keeps every take, and puts in the one he picks", async () => {
     const { id } = await one();

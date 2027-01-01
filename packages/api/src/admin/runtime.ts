@@ -3448,6 +3448,18 @@ app.post("/videos/say", async (c) => {
   await enqueue(c.env, "ready", m.id, "Getting the clips ready", { page: `/admin/say/${m.id}` });
   return c.json({ ok: true, ...m });
 });
+// A line of his before the first clip, with other ways to say it: {say, alts, show}.
+app.post("/videos/say/open", async (c) => {
+  const { openOn } = await import("../clips/spoken.ts");
+  const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  return c.json(
+    await openOn(c.env, c.req.query("id") ?? "", {
+      say: String(b.say ?? ""),
+      alts: Array.isArray(b.alts) ? b.alts.map(String) : [],
+      show: b.show,
+    }),
+  );
+});
 // Stand in for his voice, to try the whole way through: a stretch of sound sent
 // as the body, for one line. ?id=&part=&s=
 app.post("/videos/say/line", async (c) => {

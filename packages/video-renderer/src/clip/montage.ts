@@ -352,6 +352,8 @@ export interface JoinRequest {
       up: number;
       down: number;
       tight?: boolean;
+      /** His own voice, set a little over the clips. */
+      his?: boolean;
     };
     frames: number;
     tail: number;
@@ -385,6 +387,7 @@ function validVoice(x: unknown): { voice?: NonNullable<JoinRequest["shots"][numb
       up: num(v.up, 0, 2, 0.02),
       down: num(v.down, 0, 2, 0.05),
       ...(v.tight === true ? { tight: true } : {}),
+      ...(v.his === true ? { his: true } : {}),
     },
   };
 }
@@ -748,6 +751,7 @@ async function mixed(req: JoinRequest, files: Array<string | undefined>, dir: st
                 up: voice.up,
                 down: voice.down,
                 ...(voice.tight ? { tight: true } : {}),
+                ...(voice.his ? { his: true } : {}),
               },
             }
           : {}),

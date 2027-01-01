@@ -1,6 +1,6 @@
 // Read it out (clips/spoken.ts, site/pages/say.ts).
 
-import { beginSpoken, keepLine, shortFrom } from "../../clips/spoken";
+import { beginSpoken, keepLine, openOn, shortFrom } from "../../clips/spoken";
 import { pickTake, planOf, stackById, stackTakes, writePlan } from "../../clips/stack";
 import { makeVideo } from "../../clips/turns";
 import { TONES, queueWrite } from "../../clips/writer";
@@ -52,6 +52,11 @@ app.post("/admin/say/:id{[a-f0-9]{16}}/line/:part{[a-z0-9]{4,16}}", async (c) =>
 
 app.post("/admin/say/:id{[a-f0-9]{16}}/take/:part{[a-z0-9]{4,16}}/:rec{[0-9]{1,3}}", async (c) =>
   c.json(await pickTake(c.env, c.req.param("id"), c.req.param("part"), Number(c.req.param("rec")))),
+);
+
+// A line of his before the first clip.
+app.post("/admin/say/:id{[a-f0-9]{16}}/open", async (c) =>
+  c.json(await openOn(c.env, c.req.param("id"))),
 );
 
 // He has downloaded it, so the Studio stops offering it first.

@@ -5,7 +5,7 @@ import { PLAIN_JS } from "../../clips/plain-speech";
 export const SAY_JS = `(()=>{
 ${PLAIN_JS}const root=document.querySelector("[data-say-it]");if(!root)return;
 const d=JSON.parse(root.getAttribute("data-say-it")),$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)];
-let st=d.state,panel="",i=0,timer=0;
+let st=d.state,panel="",i=0,timer=0,cur=-1;
 const base="/op/admin/say/"+d.id,json={headers:{accept:"application/json"}};
 const post=(u,b)=>fetch(u,{method:"POST",headers:{accept:"application/json"},body:b||new URLSearchParams()}).then(r=>r.json());
 const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
@@ -61,9 +61,13 @@ const use=(l,t)=>{if(t.on)return;l.takes.forEach(x=>{x.on=x===t});l.took=t.s;chi
 const where=()=>{const l=d.lines[i];return "Line "+(i+1)+" of "+d.lines.length+(l.took?", recorded, "+mmss(l.took):"")+". The video is about "+mmss(long())+"."};
 const put=(sel,t,html)=>{const x=$(sel);x.hidden=!t;if(html)x.innerHTML=t;else x.textContent=t};
 const line=()=>{const l=d.lines[i];$("[data-n]").textContent=where();words.value=l.say;words.hidden=true;reading.hidden=false;$("[data-edit]").textContent="Change the words";lay();chips();
-  put("[data-check]",l.check?l.check+" Check it before you say it.":"");put("[data-back-w]",l.back?(l.beaten?"This one is weak. Someone will say: ":"Someone will say: ")+"\u201c"+l.back+"\u201d":"");$("[data-back-w]").classList.toggle("sy-warn",!!l.beaten);put("[data-show]",l.show);put("[data-rests]",l.rests?"From "+l.rests:"",true);
+  ways();$("[data-open]").hidden=!(i===0&&l.clips.length);put("[data-check]",l.check?l.check+" Check it before you say it.":"");put("[data-back-w]",l.back?(l.beaten?"This one is weak. Someone will say: ":"Someone will say: ")+"\u201c"+l.back+"\u201d":"");$("[data-back-w]").classList.toggle("sy-warn",!!l.beaten);put("[data-show]",l.show);put("[data-rests]",l.rests?"From "+l.rests:"",true);
   const c=l.clips[l.clips.length-1];$("[data-who]").textContent=c?c.who:"";$("[data-said]").textContent=l.clips.map(x=>x.said).join(" ");
   film();marks();keys();msg("")};
+/* The same line said other ways: pressing one puts it up to be read. */
+const ways=()=>{const l=d.lines[i],now=l.say.trim(),w=l.ways.filter(x=>x.trim()!==now),box=$("[data-ways]");box.hidden=!w.length;if(!w.length)return;const k=document.createElement("p");k.className="sy-k";k.textContent="Or say it like this";box.replaceChildren(k,...w.map(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{if(rolling)return;if(now&&!l.ways.includes(l.say))l.ways.push(l.say);words.value=t;save();edit(false);lay();ways();reading.focus&&reading.focus()};return b}))};
+const openOn=async b=>{b.disabled=true;const r=await post(base+"/open").catch(()=>({ok:false,line:"That did not work. Try again."}));if(!r.ok){b.disabled=false;b.textContent=r.line;return}location.hash="l1";location.reload()};
+$("[data-open-go]").onclick=e=>openOn(e.currentTarget);$("[data-open-go2]").onclick=e=>openOn(e.currentTarget);
 const go=n=>{if(rolling||n<0||n>=d.lines.length)return;save();stopAll();i=n;line();root.scrollTop=0};
 const forward=()=>{const left=d.lines.findIndex((l,n)=>n>i&&!l.took),first=d.lines.findIndex(l=>!l.took);const n=left>=0?left:first;if(n<0){make();return}go(n);if(q.length)run()};
 const keys=()=>{const l=d.lines[i],all=d.lines.every(x=>x.took);allB.hidden=!d.lines.some(x=>x.took)||rolling;$("[data-hear]").hidden=!l.took||rolling||thru;const n=$("[data-next]");n.hidden=!l.took||rolling||thru;n.textContent=all?"Make the video":"Next";$("[data-rl]").textContent=rolling?"Recording. Press again to stop":l.took?"Read it again":"Record"};
@@ -136,11 +140,19 @@ const make=async()=>{stopAll();save();msg("Finishing the upload.");await going;i
 $$("[data-make]").forEach(b=>{b.onclick=async()=>{const m=$("[data-music]");await post("/op/admin/videos/"+d.id+"/voices",new URLSearchParams({music:m.value,...(($("[data-style]:checked")||{}).value?{style:$("[data-style]:checked").value}:{})})).catch(()=>0);make()}});
 $("[data-back]").onclick=()=>show("read");
 const file=k=>d.title.replace(/[^\\p{L}\\p{N} ._-]/gu,"").trim().slice(0,80)+(k==="tall"?" tall":" wide")+".mp4";
-const see=k=>{$("[data-out]").src=st[k];$$("[data-see]").forEach(b=>b.setAttribute("aria-pressed",b.getAttribute("data-see")===k))};
+const see=k=>{const o=$("[data-out]"),t=o.currentTime||0;o.src=st[k];if(t)o.currentTime=t;$$("[data-see]").forEach(b=>b.setAttribute("aria-pressed",b.getAttribute("data-see")===k))};
 const done=()=>{see("tall");$$("[data-dl]").forEach(a=>{const k=a.getAttribute("data-dl");a.href=st[k];a.download=file(k);a.onclick=()=>{post(base+"/got").catch(()=>0)}});
-  $("[data-fix]").replaceChildren(...d.lines.map((l,n)=>{const li=document.createElement("li"),p=document.createElement("p"),row=document.createElement("div"),b=document.createElement("button");p.textContent=l.say.length>110?l.say.slice(0,108).replace(/[\\s.,;:?!]+\\S*$/,"")+"…":l.say||"Line "+(n+1);b.type="button";b.className="sy-a";b.textContent=l.took?"Read it again":"Read it";b.onclick=()=>{i=n;show("read")};row.append(b);
-    if(l.took&&l.clips.length&&d.lines.length>3){const s=document.createElement("button");s.type="button";s.className="sy-a";s.textContent="Make a short of it";s.onclick=async()=>{s.disabled=true;const r=await post(base+"/short/"+l.id).catch(()=>({ok:false}));if(r.ok)location.href="/admin/say/"+r.id;else{s.disabled=false;s.textContent=r.line||"Try again"}};row.append(s)}
-    li.append(p,row);return li}))};
+  $("[data-open2]").hidden=!d.lines[0]||!d.lines[0].clips.length;strip()};
+/* The video as one bar: his lines stand out in it, and the one being heard is the one under it. */
+const out=$("[data-out]"),stripW=$("[data-strip]");
+const strip=()=>{const set=d.lines.filter(l=>l.to>l.at),end=(out.duration||Math.max(1,...set.map(l=>l.to)))||1;stripW.hidden=!set.length;
+  stripW.replaceChildren(...set.map(l=>{const n=d.lines.indexOf(l),b=document.createElement("button");b.type="button";b.style.left=l.at/end*100+"%";b.style.width=Math.max(1.2,(l.to-l.at)/end*100)+"%";b.setAttribute("aria-label","Line "+(n+1)+", "+mmss(l.at));b.onclick=()=>{out.currentTime=l.at+.05;pick(n);out.play().catch(()=>{})};return b}),Object.assign(document.createElement("i"),{className:"sy-now"}));cur=-1;pick(Math.max(0,d.lines.findIndex(l=>!l.took)))};
+const pick=n=>{if(n===cur||!d.lines[n])return;cur=n;const l=d.lines[n],own=$("[data-at-own]");const set=d.lines.filter(x=>x.to>x.at);[...stripW.querySelectorAll("button")].forEach((b,k)=>b.setAttribute("aria-pressed",set[k]===l));
+  $("[data-at-n]").textContent="Your line "+(n+1)+" of "+d.lines.length+(l.took?", "+mmss(l.at):", not read yet");$("[data-at-say]").textContent=l.say||"Nothing written";$("[data-at-read]").textContent=l.took?"Read it again":"Read it";own.hidden=$("[data-at-own-k]").hidden=!(l.took&&l.clips.length&&d.lines.length>3);own.disabled=false;own.textContent="Make this part its own video"};
+out.ontimeupdate=()=>{const t=out.currentTime,dot=stripW.querySelector(".sy-now");if(dot&&out.duration)dot.style.left=t/out.duration*100+"%";if(out.paused)return;const n=d.lines.findIndex(l=>l.to>l.at&&t>=l.at-.1&&t<l.to);if(n>=0)pick(n)};
+out.onloadedmetadata=()=>{if(panel==="done"){const k=cur;strip();cur=-1;pick(k)}};
+$("[data-at-read]").onclick=()=>{i=Math.max(0,cur);show("read")};
+$("[data-at-own]").onclick=async e=>{const s=e.currentTarget;s.disabled=true;const r=await post(base+"/short/"+d.lines[cur].id).catch(()=>({ok:false}));if(r.ok)location.href="/admin/say/"+r.id;else{s.disabled=false;s.textContent=r.line||"Try again"}};
 $$("[data-see]").forEach(b=>{b.onclick=()=>see(b.getAttribute("data-see"))});
 const copy=$("[data-copy]");if(copy)copy.onclick=()=>navigator.clipboard.writeText($("[data-post]").textContent).then(()=>{copy.textContent="Copied";setTimeout(()=>{copy.textContent="Copy"},1600)});
 
@@ -153,7 +165,7 @@ addEventListener("keydown",e=>{if(!tryW.hidden){if(e.key==="Escape"){tryShut()}e
 /* A Space held on a button would press it as well. */
 addEventListener("keyup",e=>{if(panel==="read"&&tryW.hidden&&e.code==="Space"&&e.target!==words&&e.target.tagName!=="SELECT")e.preventDefault()});
 
-const at=/^#l(\\d+)$/.exec(location.hash);i=at?Math.min(d.lines.length-1,at[1]-1):Math.max(0,d.lines.findIndex(l=>!l.took));
-show(st.panel);poll();
+const at=/^#l(\\d+)$/.exec(location.hash);if(at)history.replaceState(null,"",location.pathname);i=at?Math.min(d.lines.length-1,at[1]-1):Math.max(0,d.lines.findIndex(l=>!l.took));
+show(at&&st.panel==="done"?"read":st.panel);poll();
 if(panel==="read"&&window.MediaRecorder&&navigator.mediaDevices&&d.lines.some(l=>!l.took)){let day="";try{day=localStorage.getItem("sy-day")||""}catch(e){}if(day!==today)tryOpen()}
 })();`;

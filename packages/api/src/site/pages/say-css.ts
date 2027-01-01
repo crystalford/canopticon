@@ -85,7 +85,8 @@ export const SAY_CSS = `
 .sy .sy-back.sy-warn { color: #ffb4a8 !important; }
 .sy-warn { margin-top: 8px !important; font-size: 14px; line-height: 1.45; color: #ffb4a8 !important; }
 .sy-line .sy-k + .sy-k { margin-top: 4px; }
-.sy-alt { display: flex; align-items: center; gap: 8px; margin-top: 14px !important; flex-wrap: wrap; }
+.sy-alt[hidden] { display: none; }
+.sy-alt:not([hidden]) { display: flex; align-items: center; gap: 8px; margin-top: 14px !important; flex-wrap: wrap; }
 .sy-ctl { flex: none; position: sticky; bottom: 0; display: grid; justify-items: center; gap: 6px; padding: 10px 0 4px; background: #0a0c0f; }
 .sy-msg { min-height: 21px; font-size: 15px; text-align: center; }
 .sy-keys { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; width: min(460px, 100%); }
@@ -106,18 +107,33 @@ export const SAY_CSS = `
 
 .sy-done { display: grid; gap: 24px; align-content: start; padding: 8px 20px 40px; width: 100%; max-width: 1100px; box-sizing: border-box; margin: 0 auto; }
 .sy-out { display: grid; justify-items: center; align-content: start; }
-.sy-out video { max-width: 100%; max-height: 72vh; border-radius: 14px; background: #000; }
+.sy-out video { max-width: 100%; max-height: 54vh; border-radius: 14px; background: #000; }
 .sy-act { display: grid; gap: 18px; align-content: start; }
 .sy-shape .sy-b { min-height: 44px; font-size: 14px; padding: 0 14px; }
 .sy-shape [aria-pressed="true"] { background: rgba(255, 255, 255, .14); }
 .sy-post { display: grid; gap: 8px; justify-items: start; padding: 16px 0; border-top: 1px solid var(--l); border-bottom: 1px solid var(--l); line-height: 1.5; }
-.sy-fix { display: grid; gap: 12px; }
-.sy-fix h3 { font-size: 17px; font-weight: 600; }
-.sy-fix ol { list-style: none; margin: 0; padding: 0; }
-.sy-fix li { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--l); }
-.sy-fix li:first-child { border-top: 0; padding-top: 0; }
-.sy-fix li p { font-size: 15px; line-height: 1.45; }
-.sy-fix li div { display: flex; gap: 14px; }
+.sy-strip { position: relative; width: 100%; height: 44px; margin-top: 10px; }
+.sy-strip::before { content: ""; position: absolute; inset: 18px 0; border-radius: 4px; background: var(--l); }
+.sy-strip button { position: absolute; top: 0; height: 44px; min-width: 10px; padding: 0; border: 0; background: none; cursor: pointer; }
+.sy-strip button::before { content: ""; position: absolute; inset: 14px 0; border-radius: 4px; background: #8b93a0; }
+.sy-strip button:hover::before { background: #c6ccd6; }
+.sy-strip [aria-pressed="true"]::before { inset: 11px 0; background: #f3f4f6; }
+.sy-now { position: absolute; top: 6px; bottom: 6px; left: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--red); pointer-events: none; }
+.sy-at { width: 100%; display: grid; gap: 8px; padding-top: 8px; }
+.sy-at-say { font-size: 18px; line-height: 1.4; max-height: 7em; overflow: auto; }
+.sy-open { display: grid; gap: 10px; justify-items: start; margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--l); border-radius: 12px; line-height: 1.45; }
+.sy-done .sy-open { margin: 0; }
+.sy-open[hidden] { display: none; }
+.sy-ways { display: grid; gap: 8px; margin-top: 18px; }
+.sy-ways[hidden] { display: none; }
+.sy-ways button { padding: 11px 14px; border: 1px solid var(--l); border-radius: 12px; background: none; color: #f3f4f6; font: inherit; font-size: 17px; line-height: 1.4; text-align: left; cursor: pointer; }
+.sy-ways button:hover { background: rgba(255, 255, 255, .08); }
+.sy.rolling .sy-ways, .sy.rolling .sy-open { opacity: .3; pointer-events: none; }
+.sy.thru .sy-ways, .sy.thru .sy-open { visibility: hidden; }
+.sy-fix > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--l); border-radius: 12px; font-weight: 550; list-style: none; cursor: pointer; }
+.sy-fix > summary::-webkit-details-marker { display: none; }
+.sy-fix > summary:hover { background: rgba(255, 255, 255, .08); }
+.sy-fix > div { display: grid; gap: 16px; padding-top: 16px; }
 .sy-looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .sy-looks legend { padding: 0 0 8px; font-size: 14px; color: var(--q); }
 .sy-lk { position: relative; display: grid; gap: 2px; align-content: start; cursor: pointer; }

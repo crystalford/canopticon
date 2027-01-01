@@ -253,7 +253,7 @@ async function sayNow(env: Env, id: string) {
   const S = await import("../clips/stack");
   const r = await S.stackById(env, id);
   if (!r) return null;
-  const { layerOf } = await import("../clips/spoken");
+  const { layerOf, linesAt } = await import("../clips/spoken");
   const { drawnFiles, soundKey } = await import("../clips/montage-make");
   const { jobFor, jobsNow } = await import("../clips/jobs");
   const plan = S.planOf(r);
@@ -265,6 +265,7 @@ async function sayNow(env: Env, id: string) {
   const at = o?.uploaded ? new Date(o.uploaded).getTime() : 0;
   return {
     r,
+    when: linesAt((await layerOf(env, r))(plan), plan.parts),
     plan,
     job: jobFor(jobs, id) ?? null,
     film: drawn.film,

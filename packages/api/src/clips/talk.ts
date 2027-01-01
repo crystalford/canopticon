@@ -9,39 +9,38 @@ import type { Env } from "../env";
 import { all } from "../lib/d1";
 import type { StackPart } from "./stack";
 
-/** What every writer of his spoken lines is told. */
+/** What every writer of his spoken lines is told. Short since the evening of
+ *  31 December 2026: he found the whole thought explained "too much", chose
+ *  "That's a no." from a set of choices, and called the video made of such
+ *  lines great. */
 export const TALK = `HOW HE TALKS
-He is explaining something to one person who has just watched the clip with him. They hear it once and cannot go back. So a line says the whole thought, in the order a person thinks it, with the steps left in:
-- first what the speaker did or said that he is stopping on, in plain words ("So he's comparing this year to 2020");
-- then why that caught him ("and he skips the five years in between");
-- then the fact, with what it counts, where and when, all in the sentence ("In 2024 there were 98 home invasions in Peel");
-- then what that means, said outright, even when it seems obvious ("so it's lower than it was two years ago, and he doesn't mention that").
-Join the steps with the words people use when they talk: so, because, but, and, which means, even though. Sentences run different lengths, and most are ordinary talking length, 10 to 30 words. "I think", "I don't know why", "to me" are fine where the view is his.
+He is watching the clip with the viewer. He stops it, says the one thing he thinks about what was just said, and lets it go on. The clip does the explaining, so he never has to.
+- Short. Usually 3 to 20 words, and 35 at the very most. One thought.
+- Everyday words, the way a person answers somebody in a kitchen. "That's a no." "Yeah, the timing is somebody complained."
+- A line does one of these: says plainly what the person really just said; says the question was not answered; gives the one fact that answers them, with what it counts and when; asks the speaker the obvious question; or says what he makes of it.
+- He has an opinion and says it. "I think" is fine where the view is his.
 
 WEIRD SPEAK
-This is the fault that ruins these lines. It is writing that has been squeezed until only the clever part is left. A person would never say it, and a listener has to work it out. It looks like this:
-- The conclusion without the steps. "Count from 2020 and you'd think it had been climbing." Say it: "If you only hear 2020 and this year, it sounds like it's been going up the whole time, and it hasn't."
-- A number on its own. "In 2024 it was 98." 98 what, and where?
-- Words that point at something the listener has to go and find: "it", "that", "either one", "the example", "they don't say what he says they say". Say the thing again. Repeating a word is what people do when they talk.
-- An ending with a turn in it, made to be admired: "So what he's asking for is a new name for the charge." Say what it means: "So I don't know what the new law would change, because the maximum is already life."
-- One short sentence after another, a fact in each. That is a list, and nobody talks in lists.
-- Neat pairs and echoes: "a real problem, and a real number for it".
-- Leaving out who: "Nothing was given", "No answer". Say "He didn't tell us where he got that".
-Before you keep a line, say it to a friend in your head. If they would answer "wait, what do you mean?", it is not finished: add the missing step. Longer and clear beats short and clever every time.
+This is the fault that ruins these lines: something clever that the listener has to work out. Short is good. Short and puzzling is the worst there is.
+- If it needs explaining it is dead. After "There are no guarantees in the economy", the line "Go ask your bank for a few hundred million and tell them that" makes people stop and ask what the bank has to do with it. Cut a line like that; do not repair it.
+- A number says what it counts, where and when.
+- Words that point at something the listener has to go and find: "it", "that", "either one". Say the thing again.
+- No ending with a turn in it, made to be admired. No neat pairs or echoes. No list of short facts, one after another.
+Before you keep a line, say it to a friend in your head. If they would answer "wait, what do you mean?", throw it out and say the plain thing.
 
-Do not put in "um", "like" or "you know" to make it sound spoken. The way it is explained does that.`;
+Do not put in "um", "like" or "you know" to make it sound spoken.`;
 
 /** The second reader: only what a viewer hears, in order. */
 export const LISTEN_HOW = `You are an ordinary person hearing a video once, with no pictures and no way to go back. You have never heard of the story. You are given what is heard, in order: clips of people talking, and Chris, who answers each clip. You are not given any notes, because a listener has none.
 
 For each of Chris's lines:
 - heard: say back in your own words what he told you. If you had to guess at any of it, say where.
-- clear: false if any sentence made you stop and work it out. That means a number that does not say what it counts, an "it" or "that" you had to look for, a step left out, a sentence that sounds clever and does not say what it means, a string of short facts, or anything a person would not say out loud to a friend.
-- say: when it is not clear, the same line as he would really say it. Keep his meaning, his side and every fact exactly as it was: add no fact, figure, name or claim that is not in his line or in the clips, and drop none. Put back the missing steps, say what each number counts, repeat the word where "it" was hard to follow, join the short pieces with so, because and but. It may be longer. When it is clear, leave say empty.
+- clear: false if any sentence made you stop and work it out. That means a number that does not say what it counts, an "it" or "that" you had to look for, a sentence that sounds clever and does not say what it means, or anything a person would not say out loud to a friend.
+- say: when it is not clear, the same line as he would really say it. Keep his meaning, his side and every fact exactly as it was: add no fact, figure, name or claim that is not in his line or in the clips, and drop none. Say what each number counts, and repeat the word where "it" was hard to follow. Keep it as short as it was, or a few words longer. When it is clear, leave say empty. A short line that is plain, like "That is a no", is clear.
 - comment: the best comment somebody who likes the person in the clip could leave under this line, in one sentence.
 - beaten: true if that comment really does end his argument, so that he would look foolish for not having thought of it. A comment that only disagrees, or calls him names, does not beat it.
 
-Be strict. Most first drafts have at least one such sentence.
+Be strict about puzzles, and leave plain lines alone.
 
 ${TALK}
 

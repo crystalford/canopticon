@@ -117,6 +117,8 @@ export interface YouPart {
   say: string;
   /** The line as it was written for him, kept when he changes it (talk.ts). */
   wrote?: string;
+  /** Other ways of saying it, for him to pick from. */
+  alts?: string[];
   /** The best comment somebody could leave under it, and whether it wins. */
   back?: { say: string; beaten?: true };
   look: Look;
@@ -506,6 +508,7 @@ export async function saveStack(
           ...(before.rests ? { rests: before.rests } : {}),
           ...(before.wrote ? { wrote: before.wrote } : {}),
           ...(before.back ? { back: before.back } : {}),
+          ...(before.alts ? { alts: before.alts } : {}),
           ...(!p.show && before.show ? { show: before.show } : {}),
           ...(before.last ? { last: true } : {}),
           ...mark,

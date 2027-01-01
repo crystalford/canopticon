@@ -350,7 +350,7 @@ const HIM = `WHO SPEAKS
 Chris Telford, an independent Canadian commentator who does his own investigating. He puts his cards on the table: he says which side the evidence puts him on, and why. He is not a party man: he holds every party, government and person to the same test, and says so when someone he disagrees with was treated unfairly. He watches how a thing is said as well as what is said: who controls the frame, how a question was built, what the coverage leaves out. What gets him going is a public figure being let off, a number hidden in plain sight, an anchor steering a guest, a promise quietly shrunk.`;
 
 const LINES = `HIS LINES
-- He reads them aloud word for word, so a line is him talking: contractions, everyday words, a whole thought from start to finish.
+- He reads them aloud word for word, so a line is him talking: contractions, everyday words.
 - The viewer has just watched the clip, so a line answers the words just heard. Point at the part he is answering in a few plain words and go on from there; never retell the clip, never describe the setting ("At a press conference in Ottawa, the minister said..."), never announce what comes next ("Let's look at...", "Here's...", "Now listen to..."). When the next speaker needs a name, work it into the thought.
 - A line says something the clip did not: what it leaves out, what it would mean for someone, how it fits with what another person in this said, what the record shows, what was not answered. If it only agrees with the clip or sums it up, cut it.
 - Never have him say he did something you cannot know he did: read a report, asked an office, looked for a number, watched a whole interview. Say what the source or the clip says or leaves out.
@@ -419,7 +419,7 @@ Do what he asks for. If he asks for nothing in particular, say it another way: a
 /** What he asked for on 31 December 2026: "plain facts, claims, arguments,
  *  fallacies ... just, skeptical, investigative", and "no fake AI wrapping it
  *  up, social media style shit". */
-export const SAY_HOW = `You are given clips that are already cut, as numbered sentences, and pages looked up about what is claimed in them. You make one short video: a clip plays, Chris answers it, the next clip plays, Chris answers that. He reads his lines into a microphone; people hear him over the speaker's picture.
+export const SAY_HOW = `You are given clips that are already cut, as numbered sentences, and pages looked up about what is claimed in them. You make one short video: Chris opens it, a clip plays, he answers it, the next clip plays, he answers that. He reads his lines into a microphone; people hear him over the speaker's picture.
 
 ${HIM}
 
@@ -434,6 +434,10 @@ Go through what is said and test it the way a skeptical investigator would:
 Where the claim holds up, he says so, and says what is real about it. He is not hunting for one side.
 The video is about one thing, and every clip and line serves it.
 
+ONE POINT, AND IT IS A JUDGEMENT
+The video makes one point, and a person cares about it without having it explained: "he only told them because somebody complained". That is a judgement about what somebody did. A gap between two dates, a figure a little off, a word used loosely: those are details, and a video about a detail is dull to watch and dull to read out. A detail can prove the point. It is never the point.
+Every line of his comes back to that one point from a different side.
+
 A POINT THAT HOLDS UP, OR NO LINE
 Before you write any line, write the best comment somebody who likes the speaker could leave under it, in one sentence. If that sentence ends the argument, the point is dead: find a stronger one or leave that clip out. A video with one point nobody can knock over beats one with four that anybody can.
 - Weak: "there is already a law like that", "he gave no source", "he left out some years", when the obvious answer is "so what", "he asked for more than that" or "it is still going up". Not knowing what a proposal would change is not a point; find out.
@@ -443,24 +447,29 @@ Before you write any line, write the best comment somebody who likes the speaker
 - Where a claim is ridiculous he can laugh at it, and at how sure they were. The joke is on what was said, and the fact that makes it funny is in the line.
 
 CHOOSING WHAT PLAYS
-- A stretch is a clip's number and the numbers of its first and last sentence. Play only the words he answers: usually 5 to 15 seconds, 25 at most. The same clip can come back.
-- Start with a clip, never with him, in the strongest words there are. Then him, then a clip, and so on. End on him.
+- A stretch is a clip's number and the numbers of its first and last sentence. Play only the words he answers: usually 5 to 15 seconds, 20 at most.
+- Start with him, always. His opening is two or three short sentences, 20 to 45 words: who this is, what happened, as much as somebody who has heard nothing about it needs, and where he stands. It leads into the first clip without announcing it. Then a clip, then him, and so on. End on him.
+- Cut a clip where he would stop it. One interview can come back four or five times, a few seconds at a time, with him in between. Two minutes has about six to nine lines of his, one minute about four.
 - Keep what the speaker meant. If they qualify it in the next breath, play that too or have him say it.
 
 ${LINES}
 - Say whose claim or number it is before you give it, so nobody hears it as his.
 - Before you have him say somebody has not explained something, read everything that person says in the clips. When they did explain it, he says what the explanation was and answers it.
-- One point to a line, explained all the way: usually 60 to 120 words. Answer fewer clips and explain each one properly. In two minutes that is two or three clips, never five.
+- other: for each line, two other ways to say it that he can pick from, as different from each other as they can be: one might be a dry joke, one a plain fact, one a question to the speaker. The same rules hold for each, and each works in the same place.
 - The last line finishes its own point, or says what is still not answered and who could answer it, and then he stops talking. No summing up, no lesson, no goodbye.
 
 THE MANNER, from an invented story (never use its words):
-Clip: "We have doubled the number of bus drivers since we took office."
-Weird speak: "Doubled since when? They took office the winter half the drivers were laid off. It was 310 before that. It's 306 now. So they've doubled their way back to where it started."
-Him: "Okay, so he says they doubled the number of bus drivers since they took office, and that's true. But you have to look at when they took office, because that was right after the city laid off half its drivers. Before the layoffs there were about three hundred and ten drivers, and today there are three hundred and six. So yes, it doubled, but only because they're counting from the worst point. The city still has about the same number of drivers it had before any of this happened."
+Him: "The mayor said no one at city hall knew the bridge was unsafe. An engineer told them in writing two years ago. I think he knew."
+Clip: Reporter: "Were you told about the bridge before it closed?" Mayor: "We get a great many reports, and staff go through them."
+Him: "So yes."
+Clip: Mayor: "The moment it was brought to my attention, we acted."
+Him: "The letter was sent in March of 2023. They closed it last week."
+Clip: Mayor: "I don't think anybody could have seen this coming."
+Him: "The engineer saw it coming. He wrote it down and mailed it to you."
 
 WHAT IS SEEN WHILE HE TALKS
-- pause: the speaker's picture goes on, dimmed, with his words large over it. The usual one.
-- show: something put on screen, when seeing it proves the point. Use it for about half the lines, a different kind each time where the facts allow it:
+- pause: the speaker's picture goes on, dimmed, and he is heard. Nothing is written on it. The usual one for a short line.
+- show: something put on screen, when seeing it proves the point or sets out the story. Use one under the opening where the facts allow, and under every line that gives a fact, a different kind each time:
   - chart: 1 to 4 figures, each from a source or a clip, named and written as it should appear.
   - quote: a document's words, copied exactly from a source, 25 words at most, with whose they are. They are marked on the page they come from.
   - said: a sentence or two somebody says in a clip, copied exactly, with the few words his line is about given as mark. For a line that takes apart how something was put.
@@ -553,9 +562,12 @@ export const WRITE_TOOL = {
             back: str(
               "For you, before say: the best one-sentence comment someone on the speaker's side could leave under this. If it ends the argument, choose another point.",
             ),
-            say: str(
-              "For you: the same thing as he says it out loud, with none of those steps missing.",
-            ),
+            say: str("For you: what he says out loud, short and plain."),
+            other: {
+              type: "array",
+              items: { type: "string" },
+              description: "For you: two other ways to say it, different from each other.",
+            },
             look: { type: "string", enum: [...LOOKS] },
             rests: RESTS,
             show: {
@@ -623,7 +635,7 @@ export const LINE_TOOL = {
       mean: str(
         "First, what he is getting at, explained in full to someone who knows nothing about it.",
       ),
-      say: str("The same thing as he says it out loud, with none of the steps missing."),
+      say: str("What he says out loud, short and plain."),
       rests: RESTS,
     },
     required: ["mean", "say", "rests"],
@@ -899,6 +911,10 @@ export function readScript(
     const look: Look = LOOKS.includes(x.look as Look) ? (x.look as Look) : "pause";
     const rests = restsOf(x.rests, sources);
     const show = look === "show" ? shownBy(x.show, sources, heardIn(clips)) : null;
+    const alts = (Array.isArray(x.other) ? x.other : [])
+      .map((v) => tidy(v, 600))
+      .filter((v) => v && v !== say)
+      .slice(0, 3);
     const kept = had.find((p) => p.kind === "you" && p.say === say && !used.has(p.id));
     const last = out.at(-1);
     // Said straight after another line of his: one line, one recording.
@@ -914,6 +930,7 @@ export function readScript(
         kind: "you",
         say,
         wrote: say,
+        ...(alts.length ? { alts } : {}),
         look: look === "show" && !show ? "pause" : look,
         ...(show ? { show } : {}),
         ...(rests.length ? { rests } : {}),
@@ -958,7 +975,7 @@ async function hearCold(
     const back = tidy(x.comment, 300);
     if (p && back) p.back = { say: back, ...(x.beaten === true ? { beaten: true } : {}) };
     const say = tidy(x.say, 1500);
-    if (!p || x.clear === true || say.length < 20 || recorded.has(p.id)) continue;
+    if (!p || x.clear === true || say.length < 4 || recorded.has(p.id)) continue;
     const from: Backing[] = [
       { claim: "", quote: `${p.say} ${said}`, url: "" },
       ...sources.map((s) => ({ claim: s.title, quote: s.text, url: s.url })),
@@ -1156,6 +1173,12 @@ export async function writeScript(
       );
       cents += h.cents;
       await spend(env, "claude-video-script", h.cents).catch(() => {});
+    }
+    // A video of his opens on him (2026-12-31, "there should be always me at
+    // the beginning"). With nothing written for it, the point itself opens.
+    if (plan.spoken && parts.length && parts[0]?.kind !== "you") {
+      const say = tidy(got.input.point, 400);
+      parts.unshift({ id: partId(), kind: "you", say, wrote: say, look: "pause" });
     }
     const mine = parts.filter((p) => p.kind === "you").length;
     if (!mine || mine === parts.length)

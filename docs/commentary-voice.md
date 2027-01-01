@@ -14,6 +14,16 @@ This note is what the instructions in `NOTES_SYSTEM` (`packages/api/src/clips/co
 rest on. Each line says what the study tested and what it changes in the notes.
 Not served on the site.
 
+## What he picked (31 December 2026)
+
+This comes before anything below it. Given long explained lines he said "its too
+much"; given six short ones on a detail of dates, "its like some nitpicking stuff. I
+think it has to be like making a point". He chose "That's a no.", "The complaint went
+in on October 30. He filed on November 4.", "Yeah, the timing is somebody complained."
+and called the video great. So: one point that is a judgement, short reactions while
+the clip runs, the clip doing the explaining. The rules are in `clips/talk.ts`. The
+"Weird speak" section's long rewrites are history; its warning about puzzles stands.
+
 ## What the research supports
 
 **State the point outright.** O'Keefe's review of "standpoint explicitness"
