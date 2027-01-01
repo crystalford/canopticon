@@ -3471,6 +3471,12 @@ app.post("/videos/say/show", async (c) => {
   await V.setShow(c.env, c.req.query("id") ?? "", c.req.query("part") ?? "", show);
   return c.json({ ok: true, line: V.showWords(show) });
 });
+// Where one turn's picture is looked at: {cx, cy, z, whole}, kept as set by hand.
+app.post("/videos/say/frame", async (c) => {
+  const { setFrame } = await import("../clips/spoken.ts");
+  const f = await c.req.json().catch(() => null);
+  return c.json(await setFrame(c.env, c.req.query("id") ?? "", c.req.query("part") ?? "", f));
+});
 // Stand in for his voice, to try the whole way through: a stretch of sound sent
 // as the body, for one line. ?id=&part=&s=
 app.post("/videos/say/line", async (c) => {
