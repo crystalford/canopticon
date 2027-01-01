@@ -3472,6 +3472,7 @@ app.post("/videos/say/show", async (c) => {
   return c.json({ ok: true, line: V.showWords(show) });
 });
 // Where one turn's picture is looked at: {cx, cy, z, whole}, kept as set by hand.
+// {words: true, from, to} finds its ends from its words again.
 app.post("/videos/say/frame", async (c) => {
   const { setFrame } = await import("../clips/spoken.ts");
   const f = await c.req.json().catch(() => null);
