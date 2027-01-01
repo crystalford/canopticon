@@ -140,8 +140,10 @@ jobs:
       - name: The heavy half of the image
         run: |
           set -euo pipefail
-          HASH=$( (sed '/^FROM heavy AS app/,$d' Dockerfile.video-renderer; cat packages/video-renderer/src/montage/align.py) | sha256sum | cut -c1-16)
-          IMAGE="registry.cloudflare.com/${CLOUDFLARE_ACCOUNT_ID}/canopticon-video-rendercontainer:heavy-${HASH}"
+          REPO="registry.cloudflare.com/${CLOUDFLARE_ACCOUNT_ID}/canopticon-video-rendercontainer"
+          HEAVY=$( (sed '/^FROM heavy AS /,$d' Dockerfile.video-renderer; cat packages/video-renderer/src/montage/align.py) | sha256sum | cut -c1-16)
+          # The studio's model sits on top of it, kept the same way.
+          VOICE=$( (echo "$HEAVY"; sed '/^FROM voice AS app/,$d' Dockerfile.video-renderer; cat packages/video-renderer/src/montage/studio.py) | sha256sum | cut -c1-16)
           login() {
             (cd packages/video && pnpm exec wrangler containers registries credentials registry.cloudflare.com --push --pull --expiration-minutes=60 --json) > /tmp/cred.json
             echo "::add-mask::$(jq -r .password /tmp/cred.json)"
@@ -149,17 +151,21 @@ jobs:
             rm -f /tmp/cred.json
           }
           login
-          if docker pull -q "$IMAGE"; then
-            echo "Already there: heavy-${HASH}"
-          else
-            docker build --platform linux/amd64 --target heavy -t "$IMAGE" -f Dockerfile.video-renderer .
+          part() {
+            if docker pull -q "$2"; then echo "Already there: $1"; return; fi
+            docker build --platform linux/amd64 --target "$1" -t "$2" -f Dockerfile.video-renderer .
             for n in 1 2 3; do
-              if docker push -q "$IMAGE"; then break; fi
+              if docker push -q "$2"; then return; fi
               [ "$n" = 3 ] && exit 1
               login
             done
+          }
+          if ! docker pull -q "$REPO:voice-$VOICE"; then
+            part heavy "$REPO:heavy-$HEAVY"
+            sed -i "s|^FROM heavy AS voice|FROM $REPO:heavy-$HEAVY AS voice|" Dockerfile.video-renderer
+            part voice "$REPO:voice-$VOICE"
           fi
-          sed -i "s|^FROM heavy AS app|FROM ${IMAGE} AS app|" Dockerfile.video-renderer
+          sed -i "s|^FROM voice AS app|FROM $REPO:voice-$VOICE AS app|" Dockerfile.video-renderer
 
       # --- Deploy Worker ------------------------------------------------
       # Builds + pushes the container image (from the [[containers]]

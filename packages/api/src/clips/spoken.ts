@@ -37,11 +37,13 @@ import {
 } from "./montage-make";
 import { type ChartItem, type Piece, type Show, cleanShow } from "./shows";
 import {
+  STUDIO,
   type StackPart,
   type StackPlan,
   type StackTake,
   type YouPart,
   addRecordingOf,
+  changeRow,
   findParts,
   heardWords,
   newStack,
@@ -51,10 +53,13 @@ import {
   saveOpened,
   stackById,
   stackTakes,
+  studioKey,
+  studioUrl,
   writePlan,
   youParts,
 } from "./stack";
 import { drawClips, laidOut, makeTurns, soundOfAll } from "./turns";
+import { video } from "./watch";
 import type { Tone } from "./writer";
 
 type Fetch = typeof fetch;
@@ -264,6 +269,8 @@ export function laidSpoken(
   waiting = false,
   /** Whether he was on camera for a recording. */
   cam: (rec: number) => boolean = () => false,
+  /** His voice for a recording, as a studio would have heard it. */
+  voice: (rec: number) => string | undefined = () => undefined,
 ): Laid {
   const base = laidOut(plan).plan;
   const shots: Shot[] = [];
@@ -403,6 +410,7 @@ export function laidSpoken(
         caps: [],
         mine: {
           url: url(take.rec),
+          ...(voice(take.rec) ? { voice: voice(take.rec) as string } : {}),
           from: r3(s.from),
           to: r3(s.from + len),
           up: n ? 0.02 : 0.06,
@@ -446,6 +454,9 @@ export async function layerOf(
   const words = new Map<number, Word[]>();
   for (const n of new Set(takes.map((t) => t.rec)))
     words.set(n, plan.recs[n]?.heard ? await heardWords(env, r.id, n) : []);
+  // All of them or none, so he sounds the same from one line to the next.
+  const used = [...new Set(takes.map((t) => t.rec))];
+  const clean = used.length > 0 && used.every((n) => plan.recs[n]?.studio === STUDIO);
   return (p) =>
     laidSpoken(
       p,
@@ -454,7 +465,57 @@ export async function layerOf(
       (n) => recUrl(r, n),
       waiting,
       (n) => /^video\//.test(plan.recs[n]?.mime ?? ""),
+      (n) => (clean ? studioUrl(r, n) : undefined),
     );
+}
+
+/** Each recording the video uses, put through the studio once and kept beside it
+ *  (2027-01-01, the author, on his lines heard three ways: "the studio version
+ *  sounds the best"). One that fails is tried again the next time; until all are
+ *  there, every line is heard as he recorded it. */
+export async function studioVoices(
+  env: Env,
+  r: CommentaryRow,
+  f: Fetch = fetch,
+  stop: () => Promise<boolean> = async () => false,
+): Promise<{ left: number }> {
+  const plan = planOf(r);
+  const todo = [...new Set(stackTakes(r).map((t) => t.rec))].filter(
+    (n) => plan.recs[n] && plan.recs[n]?.studio !== STUDIO,
+  );
+  const done: string[] = [];
+  const next = [...todo];
+  // One at a time in each container: each takes all of it for some seconds.
+  await Promise.all(
+    [0, 1, 2].map(async (lane) => {
+      for (let n = next.shift(); n !== undefined; n = next.shift()) {
+        if (await stop()) return;
+        const key = plan.recs[n]?.key ?? "";
+        const res = await video(env, "/clip/montage/voice", { url: recUrl(r, n) }, f, lane).catch(
+          () => null,
+        );
+        if (!res?.ok) {
+          console.error(
+            "studio voice",
+            res?.status,
+            (await res?.text().catch(() => ""))?.slice(0, 300),
+          );
+          continue;
+        }
+        await env.FILES.put(studioKey(key), await res.arrayBuffer(), {
+          httpMetadata: { contentType: "audio/flac" },
+        });
+        done.push(key);
+      }
+    }),
+  );
+  if (done.length)
+    await changeRow(env, r.id, (now) => {
+      const p = planOf(now);
+      p.recs = p.recs.map((x) => (done.includes(x.key) ? { ...x, studio: STUDIO } : x));
+      return { plan: p };
+    });
+  return { left: todo.length - done.length };
 }
 
 /** A clip cut before, as a turn straight from its recording: its picture clean,
@@ -544,6 +605,8 @@ export async function getReady(
     if (had.length) {
       await findParts(env, r, f);
       r = (await stackById(env, id)) ?? r;
+      await studioVoices(env, r, f, wanted);
+      r = (await stackById(env, id)) ?? r;
     }
     const all = await drawClips(env, r, await layerOf(env, r, true), stage, f, wanted);
     if (await wanted()) return { ok: true, line: "Making the video." };
@@ -577,7 +640,10 @@ export async function spokenFilm(
   const { stopped } = await import("./jobs");
   await stage("Listening to your lines", 3);
   const found = await findParts(env, row, f);
-  const r = (await stackById(env, row.id)) ?? row;
+  const heard = (await stackById(env, row.id)) ?? row;
+  await stage("Your voice through the studio", 4);
+  const plain = (await studioVoices(env, heard, f, () => stopped(env, row.id))).left;
+  const r = (await stackById(env, row.id)) ?? heard;
   if (!found.takes.length)
     return {
       ok: false,
@@ -606,6 +672,9 @@ export async function spokenFilm(
   );
   if (!("line" in made)) return { ok: false, line: "It could not be joined. Make it again." };
   const left = found.missing;
+  // Said, so a voice that sounds different has a reason he can read.
+  if (plain && !made.more)
+    made.line += " Your voice is as you recorded it: the studio sound did not work this time.";
   return left.length && !made.more
     ? {
         ...made,

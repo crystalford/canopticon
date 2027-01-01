@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
 import type { Word } from "../src/clips/align";
 import { requestsOf } from "../src/clips/montage-make";
-import { isSpoken, laidSpoken } from "../src/clips/spoken";
+import { isSpoken, laidSpoken, layerOf, studioVoices } from "../src/clips/spoken";
 import {
   type StackPlan,
   type StackTake,
@@ -62,6 +62,20 @@ const lay = (takes: StackTake[], waiting = false) =>
     (n) => /^video/.test(plan.recs[n]?.mime ?? ""),
   ).plan;
 
+const base = () => {
+  const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
+    DatabaseSync: typeof Sqlite;
+  };
+  const DIR = new URL("../../../supabase/migrations/", import.meta.url).pathname;
+  const db = new DatabaseSync(":memory:");
+  for (const f of readdirSync(DIR)
+    .filter((f) => /^\d{4}_.*\.sql$/.test(f))
+    .sort())
+    db.exec(readFileSync(DIR + f, "utf8"));
+  const env = { DB: sqliteD1(db) } as unknown as Env;
+  return { env, db };
+};
+
 describe("him on camera", () => {
   it("comes up with his first line, stays over the next, and goes at the end", () => {
     expect(isSpoken(plan)).toBe(true);
@@ -90,16 +104,7 @@ describe("drawn while he reads", () => {
     expect(mine([take("l1", 0), take("l2", 1)])).toEqual(["https://x/0", "https://x/1", ""]);
   });
   it("does not lose a line he reads while the one before is being heard", async () => {
-    const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
-      DatabaseSync: typeof Sqlite;
-    };
-    const DIR = new URL("../../../supabase/migrations/", import.meta.url).pathname;
-    const db = new DatabaseSync(":memory:");
-    for (const f of readdirSync(DIR)
-      .filter((f) => /^\d{4}_.*\.sql$/.test(f))
-      .sort())
-      db.exec(readFileSync(DIR + f, "utf8"));
-    const env = { DB: sqliteD1(db) } as unknown as Env;
+    const { env, db } = base();
     const { id } = await newStack(env, { title: "T", story: "", parts: [] });
     const line = (part: string) =>
       addRecordingOf(
@@ -125,5 +130,71 @@ describe("drawn while he reads", () => {
     const r = await stackById(env, id);
     expect(r && planOf(r).title).toBe("Heard");
     expect(r && stackTakes(r).map((t) => t.part)).toEqual(["l1", "l2", "l3"]);
+  });
+});
+
+describe("his voice through the studio", () => {
+  const made = async () => {
+    const { env } = base();
+    const kept = new Map<string, unknown>();
+    Object.assign(env, {
+      VIDEO_INTERNAL_TOKEN: "t",
+      VIDEO_BASE: "https://v",
+      FILES: {
+        put: async (k: string, v: unknown) => void kept.set(k, v),
+        get: async () => ({ text: async () => JSON.stringify(words) }),
+      },
+    });
+    const { id } = await newStack(env, { title: "T", story: "", parts: [] });
+    await changeRow(env, id, () => ({
+      plan: { ...plan, recs: [], parts: [turn("t1", 10), you("l1"), you("l2")] } as never,
+    }));
+    for (const part of ["l1", "l2"])
+      await addRecordingOf(
+        env,
+        id,
+        { key: part, mime: "audio/webm", at: "", part, seconds: 3, watched: true, heard: true },
+        part,
+      );
+    const voices = async () => {
+      const r = await stackById(env, id);
+      if (!r) throw new Error("gone");
+      return (await layerOf(env, r))(planOf(r)).plan.shots.flatMap((s) =>
+        s.mine ? [s.mine.voice?.split("/").pop()] : [],
+      );
+    };
+    const through = async (ok: (n: string) => boolean) => {
+      const r = await stackById(env, id);
+      if (!r) throw new Error("gone");
+      const f = async (_u: unknown, i?: { body?: unknown }) =>
+        ok(String(i?.body)) ? new Response("flac") : new Response("no", { status: 400 });
+      return studioVoices(env, r, f as never);
+    };
+    return { kept, voices, through };
+  };
+  it("is used once every line has been through, and never for some of them", async () => {
+    const { kept, voices, through } = await made();
+    expect(await voices()).toEqual([undefined, undefined]);
+    expect(await through((b) => b.includes("/0."))).toEqual({ left: 1 });
+    expect(await voices()).toEqual([undefined, undefined]);
+    // The one that failed is tried again, and the other is not.
+    const asked: string[] = [];
+    expect(await through((b) => asked.push(b) > 0)).toEqual({ left: 0 });
+    expect(asked).toHaveLength(1);
+    expect(await voices()).toEqual(["0.flac", "1.flac"]);
+    expect([...kept.keys()].sort()).toEqual(["l1.studio1.flac", "l2.studio1.flac"]);
+  });
+  it("is for the sound: his camera still comes from the recording itself", () => {
+    const shots = laidSpoken(
+      plan,
+      [take("l1", 0)],
+      () => words,
+      (n) => `https://x/${n}`,
+      false,
+      () => true,
+      (n) => `https://x/${n}.flac`,
+    ).plan;
+    expect(requestsOf(shots, "wide").find((r) => r.me)?.me?.url).toBe("https://x/0");
+    expect(shots.shots.find((s) => s.mine)?.mine?.voice).toBe("https://x/0.flac");
   });
 });
