@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T03:29:39Z",
-  "run_id": "53082387056",
-  "method": "GET",
-  "path": "/v1/admin/videos/turns?id=cacdc7ec91424b05",
+  "requested_at": "2027-01-01T03:29:59Z",
+  "run_id": "53082423507",
+  "method": "POST",
+  "path": "/v1/admin/videos/make?id=cacdc7ec91424b05",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"failed\",\n  \"error\": \"The sound could not be mixed (503: {\\\"error\\\":\\\"Service Unavailable\\\",\\\"message\\\":\\\"Service Unavailable\\\",\\\"statusCode\\\":503}).\",\n  \"out\": \"251d554563a74ff3\",\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3,\n    4,\n    5\n  ],\n  \"drawn\": 0,\n  \"pictures\": 6,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"failed\",\n      \"stage\": \"Mixing the sound\",\n      \"pct\": 100,\n      \"line\": \"The sound could not be mixed (503: {\\\"error\\\":\\\"Service Unavailable\\\",\\\"message\\\":\\\"Service Unavailable\\\",\\\"statusCode\\\":503}).\",\n      \"started_at\": \"2027-01-01 03:23:02\",\n      \"finished_at\": \"2027-01-01 03:23:44\"\n    },\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Listening to the finished film\",\n      \"pct\": 100,\n      \"line\": \"Your video is ready, 3:54, tall and wide. Line 6 is not in it: nothing was heard there.\",\n      \"started_at\": \"2027-01-01 03:03:02\",\n      \"finished_at\": \"2027-01-01 03:05:37\"\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 26 of 26\",\n      \"pct\": 100,\n      \"line\": \"Ready to read.\",\n      \"started_at\": \"2027-01-01 02:45:03\",\n      \"finished_at\": \"2027-01-01 02:48:41\"\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"sb8740e67\",\n      \"line\": \"One person for 13 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"seb9567b6\",\n      \"line\": \"One person for 11 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
 }
