@@ -22,6 +22,8 @@ New entries go here, newest first: the date, what changed, where the code is, an
     `cued` in `clips/spoken.ts` finds when he says them, allowing for pauses cut out. If one is
     not found, all of them come in by the clock.
   - The picture behind a graphic is out of focus, so writing in it cannot be read through it.
+  - `POST /v1/admin/videos/say/show?id=&part=` changes the graphic under one line and leaves
+    his words and recordings alone.
   - On a tall video a graphic uses the space his words used to take. Long dates no longer run
     over their text on a wide timeline.
 

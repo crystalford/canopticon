@@ -3462,6 +3462,15 @@ app.post("/videos/say/open", async (c) => {
     }),
   );
 });
+// What is on screen under one line of a video that exists: the graphic as the
+// body, checked as any other. His lines and recordings are left alone.
+app.post("/videos/say/show", async (c) => {
+  const V = await import("../clips/shows.ts");
+  const show = V.cleanShow(await c.req.json().catch(() => null));
+  if (!show) return c.json({ ok: false, line: "That is not a graphic it can draw." }, 400);
+  await V.setShow(c.env, c.req.query("id") ?? "", c.req.query("part") ?? "", show);
+  return c.json({ ok: true, line: V.showWords(show) });
+});
 // Stand in for his voice, to try the whole way through: a stretch of sound sent
 // as the body, for one line. ?id=&part=&s=
 app.post("/videos/say/line", async (c) => {
