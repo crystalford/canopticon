@@ -126,7 +126,7 @@ export interface YouPart {
   /** The footage under his voice, if chosen: a clip and where in it. */
   shots?: Array<{ clip: string; at: number }>;
   /** Footage under his voice at full light, in the line's own seconds (spoken.ts). */
-  over?: Over[];
+  over?: Over[] | undefined;
   /** The chart, words or picture, for `show`. Kept when he looks at another
    *  way, so coming back brings it back. */
   show?: Show;
