@@ -148,24 +148,33 @@ export function saidAt(say: string, on: string, words: Word[]): number | null {
   return hit === undefined || hit === null ? null : (words[hit]?.start ?? null);
 }
 
-/** The parts of a graphic with when each arrives, in the time of the line as it
- *  was cut. All of them or none: some by his words and some by the clock could
- *  come in the wrong order. Pure. */
-export function cued<T extends { on?: string; at?: number }>(
-  parts: T[],
-  say: string,
-  words: Word[],
-  spans: Array<{ from: number; to: number }>,
-): T[] {
+/** One line as he read it: its words, and the stretches of it that are used. */
+export interface Read {
+  say: string;
+  words: Word[];
+  spans: Array<{ from: number; to: number }>;
+}
+const lasts = (x: Read) => x.spans.reduce((n, s) => n + s.to - s.from, 0);
+
+/** The parts of a graphic with when each arrives, in the time of the lines it
+ *  stays up for, as they were cut. All of them or none: some by his words and
+ *  some by the clock could come in the wrong order. Pure. */
+export function cued<T extends { on?: string; at?: number }>(parts: T[], lines: Read[]): T[] {
   const at = parts.map((p) => {
-    const t = p.on ? saidAt(say, p.on, words) : null;
-    if (t === null) return null;
     let before = 0;
-    for (const s of spans) {
-      if (t < s.to) return r3(Math.max(0, before + Math.max(0, t - s.from) - 0.2));
-      before += s.to - s.from;
+    for (const x of lines) {
+      const t = p.on ? saidAt(x.say, p.on, x.words) : null;
+      if (t === null) {
+        before += lasts(x);
+        continue;
+      }
+      for (const s of x.spans) {
+        if (t < s.to) return r3(Math.max(0, before + Math.max(0, t - s.from) - 0.2));
+        before += s.to - s.from;
+      }
+      return r3(before);
     }
-    return r3(before);
+    return null;
   });
   const known = at.every((t, i) => t !== null && (!i || t >= (at[i - 1] as number)));
   return parts.map(({ on: _on, at: _at, ...p }, i) =>
@@ -205,6 +214,31 @@ function splitBoard(
   };
 }
 
+/** Whether his next line (or the one before) comes straight after this one. */
+function follows(plan: StackPlan, said: StackPart[], p: StackPart, by: 1 | -1): StackPart | null {
+  for (let i = plan.parts.indexOf(p) + by; plan.parts[i]; i += by) {
+    const x = plan.parts[i] as StackPart;
+    if (x.kind !== "you") return null;
+    if (said.includes(x)) return x;
+  }
+  return null;
+}
+/** Every line of his from `x` to `p` with nothing of anybody else's between. */
+function between(plan: StackPlan, said: StackPart[], x: StackPart, p: StackPart): StackPart[] {
+  const [a, b] = [plan.parts.indexOf(x), plan.parts.indexOf(p)].sort((m, n) => m - n) as [
+    number,
+    number,
+  ];
+  const all = plan.parts.slice(a, b + 1);
+  return all.every((y) => y.kind === "you") ? all.filter((y) => said.includes(y)) : [];
+}
+const sameRun = (plan: StackPlan, said: StackPart[], x: StackPart, p: StackPart) =>
+  between(plan, said, x, p).length > 0;
+const shown = (p: StackPart) =>
+  p.kind === "you" && p.look === "show" && p.show ? JSON.stringify(p.show) : "";
+const sameShow = (plan: StackPlan, said: StackPart[], x: StackPart, p: StackPart) =>
+  between(plan, said, x, p).every((y) => shown(y) === shown(p));
+
 /** The whole video as turns in a row. A line not read yet holds its place when
  *  `waiting`, and is left out otherwise. Pure. */
 export function laidSpoken(
@@ -220,6 +254,25 @@ export function laidSpoken(
     (p) => p.kind === "you" && (waiting || takes.some((t) => t.part === p.id)),
   );
   const last = said.at(-1);
+  // Lines one after another are one stretch of him talking: the picture stays
+  // dim and carries on, and a graphic they share stays up (2027-01-01, the
+  // author: "the chunks of me having to record are long").
+  const reads = new Map<string, Read>();
+  for (const p of said) {
+    const take = p.kind === "you" ? takes.find((t) => t.part === p.id) : undefined;
+    if (p.kind !== "you" || !take) continue;
+    const all = words(take.rec);
+    const heard = all.filter((w) => w.start >= take.from - 0.02 && w.end <= take.to + 0.02);
+    const spans = cutSpans(take, all, p === last && p === plan.parts.at(-1)).flatMap((s) =>
+      pieces(s.from, s.to, heard),
+    );
+    // Straight on into his next line, with a breath and no more.
+    const on = spans.at(-1);
+    if (follows(plan, said, p, 1) && on && heard.length)
+      on.to = Math.max(Math.min(on.to, (heard.at(-1)?.end ?? on.to) + 0.24), on.from + 0.5);
+    reads.set(p.id, { say: p.say, words: heard, spans });
+  }
+  let along = 0;
   plan.parts.forEach((p, i) => {
     if (p.kind === "turn") {
       shots.push(p.shot);
@@ -245,15 +298,14 @@ export function laidSpoken(
       ...under.reframes?.at(-1),
     } as Frame & { t?: number };
     const show = p.look === "show" ? p.show : undefined;
-    const heard = take
-      ? words(take.rec).filter((w) => w.start >= take.from - 0.02 && w.end <= take.to + 0.02)
-      : [];
-    const spans = take
-      ? cutSpans(take, words(take.rec), p === last && i === plan.parts.length - 1).flatMap((s) =>
-          pieces(s.from, s.to, heard),
-        )
-      : [];
-    const when = <T extends { on?: string; at?: number }>(x: T[]) => cued(x, p.say, heard, spans);
+    const spans = reads.get(p.id)?.spans ?? [];
+    const run = said.filter((x) => x === p || sameRun(plan, said, x, p));
+    const mates = run.filter((x) => x === p || sameShow(plan, said, x, p));
+    const read = (xs: StackPart[]) => xs.flatMap((x) => reads.get(x.id) ?? []);
+    const total = (xs: StackPart[]) => read(xs).reduce((n, x) => n + lasts(x), 0);
+    const nth = mates.indexOf(p);
+    const carries = run.indexOf(p) > 0;
+    const when = <T extends { on?: string; at?: number }>(x: T[]) => cued(x, read(mates));
     const base1 = {
       kind: "said" as const,
       src: under.src,
@@ -299,11 +351,12 @@ export function laidSpoken(
       });
       return;
     }
-    const all = spans.reduce((n, s) => n + s.to - s.from, 0);
-    let at = before ? under.to : Math.max(0, under.from - all);
+    if (!carries) along = 0;
+    let at = (before ? under.to : Math.max(0, under.from - total(run))) + along;
     // Stopped on the speaker's last picture while he goes through their words.
     const stopped = show?.kind === "said";
-    let done = 0;
+    let done = total(mates.slice(0, nth));
+    const of = r3(total(mates));
     spans.forEach((s, n) => {
       const len = r3(Math.max(0.5, s.to - s.from));
       shots.push({
@@ -319,11 +372,14 @@ export function laidSpoken(
           up: n ? 0.02 : 0.06,
           down: n < spans.length - 1 ? 0.03 : 0.12,
         },
-        ...(plan.mt?.style ? { beat: { at: r3(done), of: r3(all) } } : {}),
-        ...(n ? { join: true } : {}),
-        ...(n < spans.length - 1 ? { holds: true } : {}),
+        ...(plan.mt?.style ? { beat: { at: r3(done), of } } : {}),
+        ...(n || carries ? { join: true } : {}),
+        ...(n < spans.length - 1 || nth < mates.length - 1 ? { holds: true } : {}),
       });
-      if (!stopped) at += len;
+      if (!stopped) {
+        at += len;
+        along += len;
+      }
       done += len;
     });
   });

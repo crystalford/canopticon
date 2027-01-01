@@ -90,7 +90,8 @@ export const SAY_CSS = `
 .sy-ctl { flex: none; position: sticky; bottom: 0; display: grid; justify-items: center; gap: 6px; padding: 10px 0 4px; background: #0a0c0f; }
 .sy-msg { min-height: 21px; font-size: 15px; text-align: center; }
 .sy-keys { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; width: min(460px, 100%); }
-.sy-keys [data-hear] { justify-self: end; }
+.sy-keys [data-hear], .sy-keys [data-redo] { grid-column: 1; grid-row: 1; justify-self: end; }
+.sy-keys .sy-rec, .sy-keys [data-next] { grid-row: 1; }
 .sy-keys .sy-rec { grid-column: 2; }
 .sy-keys [data-next] { grid-column: 3; justify-self: start; }
 .sy-rec { position: relative; width: 88px; height: 88px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
