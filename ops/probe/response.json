@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T23:00:26Z",
-  "run_id": "53213085101",
+  "requested_at": "2027-01-01T23:00:59Z",
+  "run_id": "53213116050",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=gas%20taxes%20coming%20back",
+  "path": "/v1/admin/clips/stories",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": [\n    {\n      \"text\": \"Was I correct in the fact that April 1st you were coming back with all of those gas taxes?\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"parlvu:46321\",\n      \"t\": 4897.4,\n      \"t_end\": 4902.3,\n      \"turn_t0\": 4895.8,\n      \"turn_t1\": 4908.1,\n      \"title\": \"FINA Meeting No. 65\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/46321\"\n    }\n  ]\n}"
+  "body": "[\n  {\n    \"story\": \"US strikes on Cuba\",\n    \"clips\": 34,\n    \"unwritten\": 34,\n    \"best\": 8,\n    \"span\": \"2026-12-27 to 2026-12-30\",\n    \"pieces\": [],\n    \"file\": null,\n    \"status\": null\n  },\n  {\n    \"story\": \"Canada-China relations\",\n    \"clips\": 1,\n    \"unwritten\": 1,\n    \"best\": 7,\n    \"span\": \"2026-12-18 to 2026-12-18\",\n    \"pieces\": [],\n    \"file\": null,\n    \"status\": null\n  },\n  {\n    \"story\": \"U.S. chip export controls\",\n    \"clips\": 1,\n    \"unwritten\": 1,\n    \"best\": 6,\n    \"span\": \"2026-12-21 to 2026-12-21\",\n    \"pieces\": [],\n    \"file\": null,\n    \"status\": null\n  },\n  {\n    \"story\": \"Square One brawl\",\n    \"clips\": 1,\n    \"unwritten\": 1,\n    \"best\": 8,\n    \"span\": \"2026-12-30 to 2026-12-30\",\n    \"pieces\": [],\n    \"file\": null,\n    \"status\": null\n  },\n  {\n    \"story\": \"Cyber attacks\",\n    \"clips\": 1,\n    \"unwritten\": 1,\n    \"best\": 8,\n    \"span\": \"2026-12-25 to 2026-12-25\",\n    \"pieces\": [],\n    \"file\": null,\n    \"status\": null\n  },\n  {\n    \"story\": \"Carney ethics fine\",\n    \"clips\": 1,\n    \"unwritten\": 1,\n    \"best\": 8,\n    \"span\": \"2026-12-20 to 2026-12-20\",\n    \"pieces\": [],\n    \"file\": null,\n    \"status\": null\n  },\n  {\n    \"story\": \"Stellantis\",\n    \"clips\": 1,\n    \"unwritten\": 0,\n    \"best\": 8,\n    \"span\": \"2026-12-20 to 2026-12-20\",\n    \"pieces\": [\n      \"what-stellantis-owes-for-brampton\"\n    ],\n    \"file\": \"stellantis\",\n    \"status\": null\n  }\n]"
 }
