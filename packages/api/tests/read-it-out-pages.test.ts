@@ -1,11 +1,12 @@
-// Read it out on a real database, signed in: the Studio's top, the page, what
-// it asks for while it waits, and a line sent up.
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import type { DatabaseSync as Sqlite } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
 import { buildSessionCookie, signSession } from "../src/auth/session";
+// Read it out on a real database, signed in: the Studio's top, the page, what
+// it asks for while it waits, and a line sent up.
+import { stopped } from "../src/clips/jobs";
 import { openOn, sayToday, shortFrom } from "../src/clips/spoken";
 import { newStack, planOf, stackById, stackTakes, youParts } from "../src/clips/stack";
 import type { Env } from "../src/env";
@@ -125,6 +126,14 @@ describe("reading it out, page by page", () => {
     });
     expect(await made.json()).toEqual({ ok: true });
     expect(await (await go(`/admin/say/${id}/state`)).json()).toMatchObject({ panel: "make" });
+    // Pressed by accident: it stops, and he is back with his lines.
+    const stop = await go(`/op/admin/say/${id}/stop`, {
+      method: "POST",
+      headers: { origin: "https://canopticon.com" },
+    });
+    expect(await stop.json()).toEqual({ ok: true });
+    expect(await (await go(`/admin/say/${id}/state`)).json()).toMatchObject({ panel: "read" });
+    expect(await stopped(env, id)).toBe(true);
   });
   it("puts a line of his before the first clip, with ways to say it", async () => {
     const { id } = await one();

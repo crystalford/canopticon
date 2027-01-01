@@ -574,6 +574,7 @@ export async function spokenFilm(
   f: Fetch,
   workMs?: number,
 ): Promise<{ ok: boolean; line: string; out?: string; more?: boolean }> {
+  const { stopped } = await import("./jobs");
   await stage("Listening to your lines", 3);
   const found = await findParts(env, row, f);
   const r = (await stackById(env, row.id)) ?? row;
@@ -601,6 +602,7 @@ export async function spokenFilm(
     f,
     workMs,
     lay,
+    () => stopped(env, r.id),
   );
   if (!("line" in made)) return { ok: false, line: "It could not be joined. Make it again." };
   const left = found.missing;

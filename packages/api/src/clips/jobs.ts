@@ -195,6 +195,34 @@ export async function enqueue(
   return { id, already: false };
 }
 
+const STOPPED = "You stopped it.";
+/** Stop making a video (2027-01-01, the author: "I pressed make the video by
+ *  accident. There's no way to cancel it"). What is drawn is kept, the video made
+ *  before this one stays, and a piece being drawn is let finish. */
+export async function stopMaking(env: Env, target: string): Promise<void> {
+  await run(
+    env.DB,
+    `UPDATE admin_jobs SET status = 'failed', line = ?, finished_at = CURRENT_TIMESTAMP
+     WHERE target = ? AND kind IN ('montage', 'commentary') AND status IN ('queued', 'running')`,
+    [STOPPED, target],
+  );
+  await run(
+    env.DB,
+    `UPDATE clip_commentaries SET status = CASE WHEN out_id IS NULL THEN 'draft' ELSE 'done' END, error = NULL
+     WHERE id = ? AND status = 'rendering'`,
+    [target],
+  );
+}
+/** Whether the last thing he did with it was to stop it. */
+export async function stopped(env: Env, target: string): Promise<boolean> {
+  const j = await one<{ line: string | null }>(
+    env.DB,
+    "SELECT line FROM admin_jobs WHERE target = ? AND kind IN ('montage', 'commentary') ORDER BY created_at DESC, rowid DESC LIMIT 1",
+    [target],
+  ).catch(() => null);
+  return j?.line === STOPPED;
+}
+
 /** What Admin shows: everything waiting or running, and what ended in the
  *  last quarter of an hour. */
 export async function jobsNow(env: Env): Promise<Job[]> {
@@ -351,7 +379,7 @@ export async function runJobs(
       if (again?.args) {
         await run(
           env.DB,
-          "UPDATE admin_jobs SET status = 'queued', stage = 'Trying again in a minute', args = ? WHERE id = ?",
+          "UPDATE admin_jobs SET status = 'queued', stage = 'Trying again in a minute', args = ? WHERE id = ? AND status = 'running'",
           [again.args, j.id],
         );
         lines.push(`${j.label}: trying again. ${r.line}`);
@@ -367,14 +395,18 @@ export async function runJobs(
       }
       if (r.more) {
         // Long work goes back in the line and carries on in the next run.
-        await run(env.DB, "UPDATE admin_jobs SET status = 'queued' WHERE id = ?", [j.id]);
+        await run(
+          env.DB,
+          "UPDATE admin_jobs SET status = 'queued' WHERE id = ? AND status = 'running'",
+          [j.id],
+        );
         lines.push(`${j.label}: ${r.line}`);
         break;
       }
       if (r.ok && r.id) await forStory(env, j, r.id).catch(() => null);
       await run(
         env.DB,
-        "UPDATE admin_jobs SET status = ?, line = ?, pct = 100, finished_at = CURRENT_TIMESTAMP WHERE id = ?",
+        "UPDATE admin_jobs SET status = ?, line = ?, pct = 100, finished_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'running'",
         [r.ok ? "done" : "failed", r.line.slice(0, 600), j.id],
       );
       lines.push(`${j.label}: ${r.line}`);

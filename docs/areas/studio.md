@@ -9,6 +9,14 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, making a video can be stopped, and is never one wrong press away.** He waited a
+  morning to record, pressed Make the video thinking it began the recording, and had no way back.
+  While one is being made there is "Stop, and go back to my lines" (`clips/jobs.ts`, `stopMaking`);
+  what is drawn and the last finished video stay. With a finished video and nothing new recorded,
+  the button beside the red one is "Read it all again" (`say-js.ts`, `canMake`), and the finished
+  page has "Record my lines again". Test: `tests/read-it-out-pages.test.ts`.
+
+
 - **2027-01-01, nothing drawn by an old renderer is kept.** The renderer says which drawing it is
   (`DRAWS`, `x-draws`) and the site waits for the one it wants (`HIS_DRAWN`). Raise both together.
 

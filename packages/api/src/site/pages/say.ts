@@ -84,6 +84,8 @@ export function renderSay(a: {
   sound?: { url: string; at: number } | null;
   /** What to look at in a line before he says it (writer.ts, checksOn). */
   checks?: Map<string, string[]>;
+  /** When the finished video was made. */
+  madeAt?: number;
   /** When each line of his is heard in the finished video, in seconds. */
   when?: Map<string, { at: number; to: number }>;
 }): string {
@@ -143,7 +145,9 @@ export function renderSay(a: {
     clips = [];
     return [line];
   });
-  const data = JSON.stringify({ id: r.id, title: plan.title, lines, state }).replace(
+  // Something he has read since the finished video was made.
+  const newer = takes.some((t) => Date.parse(plan.recs[t.rec]?.at ?? "") > (a.madeAt ?? 9e15));
+  const data = JSON.stringify({ id: r.id, title: plan.title, lines, state, newer }).replace(
     /</g,
     "\\u003c",
   );
@@ -170,10 +174,11 @@ export function renderSay(a: {
 
 <div class="sy-try" data-try hidden role="dialog" aria-modal="true" aria-labelledby="sy-try-h"><div><h2 id="sy-try-h">Check your sound</h2><p data-try-s>Press start, wait a second, then read this the way you mean to talk:</p><p class="sy-say">Okay, I’m just talking the way I normally talk, so I can hear whether the microphone is picking me up properly.</p><div class="sy-vu" aria-hidden="true"><i data-vu></i></div><ul class="sy-find" data-try-f hidden></ul><audio controls data-try-a hidden></audio><div class="sy-row">${btn("data-try-go", "Start", " go")}${btn("data-try-ok", "Skip")}</div></div></div>
 
-<section class="sy-p sy-make" data-panel="make" hidden><div><h2 data-m-h>Making your video</h2><p data-m-s>The sound is ready first, so you can listen while the pictures are drawn. What you read was being drawn while you read the rest, so this is usually a few minutes. You can leave this page.</p><ol class="sy-steps" data-steps><li data-step="sound">The sound</li><li data-step="pictures">The pictures</li><li data-step="join">Put together</li></ol><div class="sy-bar" data-m-bar><i data-fill></i></div><p class="sy-k sy-eta"><span data-stage></span><span data-eta></span></p><div data-tell-w hidden>${btn("data-tell", "Tell me when it’s ready")}</div><div class="sy-snd" data-snd hidden><p>Your sound is ready.</p><audio controls preload="metadata" data-audio></audio></div><div class="sy-row" data-m-again hidden>${btn("data-make", "Make it again", " go")}${btn("data-back", "Back to your lines")}</div></div></section>
+<section class="sy-p sy-make" data-panel="make" hidden><div><h2 data-m-h>Making your video</h2><p data-m-s>The sound is ready first, so you can listen while the pictures are drawn. What you read was being drawn while you read the rest, so this is usually a few minutes. You can leave this page.</p><ol class="sy-steps" data-steps><li data-step="sound">The sound</li><li data-step="pictures">The pictures</li><li data-step="join">Put together</li></ol><div class="sy-bar" data-m-bar><i data-fill></i></div><p class="sy-k sy-eta"><span data-stage></span><span data-eta></span></p><div class="sy-row" data-m-live>${btn("data-stop", "Stop, and go back to my lines")}<span data-tell-w hidden>${btn("data-tell", "Tell me when it’s ready")}</span></div><div class="sy-snd" data-snd hidden><p>Your sound is ready.</p><audio controls preload="metadata" data-audio></audio></div><div class="sy-row" data-m-again hidden>${btn("data-make", "Make it again", " go")}${btn("data-back", "Back to your lines")}</div></div></section>
 
 <section class="sy-p sy-done" data-panel="done" hidden><div class="sy-out"><video controls playsinline preload="metadata" data-out></video><div class="sy-strip" data-strip role="group" aria-label="Your lines in the video"></div><div class="sy-at"><p class="sy-k" data-at-n aria-live="polite"></p><p class="sy-at-say" data-at-say></p><div class="sy-row"><button type="button" class="sy-a" data-at-read>Read it again</button><button type="button" class="sy-a" data-at-own hidden>Make this part its own video</button></div><p class="sy-k" data-at-own-k hidden>That makes a second, shorter video: the clip before this line, then your line. This one stays as it is.</p></div></div><div class="sy-act"><h2>Your video is ready</h2>
 <div class="sy-row"><a class="sy-b go" data-dl="tall" download>Download for TikTok</a><a class="sy-b" data-dl="wide" download>Download wide</a></div>
+<div class="sy-row">${btn("data-reread", "Record my lines again")}</div>
 <div class="sy-row sy-shape" role="group" aria-label="Which shape to watch">${btn('data-see="tall" aria-pressed="true"', "Watch tall")}${btn('data-see="wide" aria-pressed="false"', "Watch wide")}</div>
 ${plan.note?.point ? `<div class="sy-post"><p class="sy-k">Words to post with it</p><p data-post>${esc(plan.note.point)}</p>${btn("data-copy", "Copy")}</div>` : ""}
 <div class="sy-open" data-open2 hidden><p>It starts on a clip. Add a line of yours before it, and make it again.</p><button type="button" class="sy-a" data-open-go2>Add an opening</button></div>

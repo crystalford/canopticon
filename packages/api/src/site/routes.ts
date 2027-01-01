@@ -257,9 +257,10 @@ async function sayNow(env: Env, id: string) {
   const { drawnFiles, soundKey } = await import("../clips/montage-make");
   const { jobFor, jobsNow } = await import("../clips/jobs");
   const plan = S.planOf(r);
-  const [drawn, o, jobs] = await Promise.all([
+  const [drawn, o, out, jobs] = await Promise.all([
     drawnFiles(env, r, (await layerOf(env, r, true))(plan)),
     env.FILES.head(soundKey(id)).catch(() => null),
+    r.out_id ? env.FILES.head(`clips/${r.out_id}.mp4`).catch(() => null) : null,
     jobsNow(env),
   ]);
   const at = o?.uploaded ? new Date(o.uploaded).getTime() : 0;
@@ -269,6 +270,7 @@ async function sayNow(env: Env, id: string) {
     plan,
     job: jobFor(jobs, id) ?? null,
     film: drawn.film,
+    ...(out?.uploaded ? { madeAt: new Date(out.uploaded).getTime() } : {}),
     sound: o ? { url: `/clips/mt/${r.token}/sound.mp3?v=${at}`, at } : null,
   };
 }
