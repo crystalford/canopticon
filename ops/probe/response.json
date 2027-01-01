@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:59:34Z",
-  "run_id": "53212979593",
+  "requested_at": "2027-01-01T22:59:50Z",
+  "run_id": "53213011291",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=pension%20plan%20contributions",
+  "path": "/v1/admin/clips/library?q=lowered%20CPP",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": []\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": [\n    {\n      \"text\": \"The government also reduced the tax rate on the lowest income bracket, cut fuel taxes and lowered CPP contributions.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"senvu:15870\",\n      \"t\": 1940.1,\n      \"t_end\": 1950.5,\n      \"turn_t0\": 1891.2,\n      \"turn_t1\": 1951.6,\n      \"title\": \"Senate sitting no. 111\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"senvu\",\n      \"page_url\": \"https://senparlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/15870\"\n    },\n    {\n      \"text\": \"The fact that we were able to get through the pandemic and the financial crisis is largely because of the prudence that was exercised by Paul Martin during his time as Prime Minister, having laced out of government, balancing the budget, lowering the taxes, putting the CPP on a sound financial footing.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:sLRFkBytb4g\",\n      \"t\": 527.5,\n      \"t_end\": 550.4,\n      \"turn_t0\": 0,\n      \"turn_t1\": 1327.6,\n      \"title\": \"Will we get a Canada-U.S. trade deal at the G20? | Power & Politics\",\n      \"day\": \"2026-12-14\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=sLRFkBytb4g\"\n    }\n  ]\n}"
 }
