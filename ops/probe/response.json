@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T04:19:49Z",
-  "run_id": "53087598606",
-  "method": "GET",
-  "path": "/v1/admin/videos/turns?id=cacdc7ec91424b05",
+  "requested_at": "2027-01-01T04:20:09Z",
+  "run_id": "53087628787",
+  "method": "POST",
+  "path": "/v1/admin/videos/delete?id=cacdc7ec91424b05",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"251d554563a74ff3\",\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3,\n    4,\n    5\n  ],\n  \"drawn\": 0,\n  \"pictures\": 6,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Listening to the finished film\",\n      \"pct\": 100,\n      \"line\": \"Your video is ready, 4:33, tall and wide.\",\n      \"started_at\": \"2027-01-01 04:12:03\",\n      \"finished_at\": \"2027-01-01 04:19:02\"\n    },\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Listening to the finished film\",\n      \"pct\": 100,\n      \"line\": \"Your video is ready, 4:33, tall and wide.\",\n      \"started_at\": \"2027-01-01 03:55:03\",\n      \"finished_at\": \"2027-01-01 04:01:40\"\n    },\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Listening to the finished film\",\n      \"pct\": 100,\n      \"line\": \"Your video is ready, 4:33, tall and wide.\",\n      \"started_at\": \"2027-01-01 03:42:02\",\n      \"finished_at\": \"2027-01-01 03:44:25\"\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"sb8740e67\",\n      \"line\": \"One person for 13 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"seb9567b6\",\n      \"line\": \"One person for 11 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted TEST tariff.\"\n}"
 }
