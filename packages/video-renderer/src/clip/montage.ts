@@ -107,6 +107,7 @@ export interface ShotRequest {
   mine?: boolean;
   /** This goes on into the next one, a pause of his cut out between them. */
   holds?: boolean;
+  lit?: boolean;
   chart?: {
     title: string;
     source: string;
@@ -391,6 +392,7 @@ export function validShot(body: unknown): ShotRequest | string {
     ...(words(b.credit, 60) ? { credit: words(b.credit, 60) } : {}),
     ...(b.mine === true ? { mine: true } : {}),
     ...(b.holds === true ? { holds: true } : {}),
+    ...(b.lit === true ? { lit: true } : {}),
     ...shown(b),
     ...(beat && Number(beat.of) > 0
       ? { beat: { at: num(beat.at, 0, 600, 0), of: num(beat.of, 0.1, 600, 1) } }

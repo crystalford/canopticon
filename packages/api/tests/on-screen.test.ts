@@ -2,7 +2,7 @@
 // every word of it comes from a clip or a page that was read.
 import { describe, expect, it } from "vitest";
 import { FILM_STYLES } from "../src/clips/montage-make";
-import { cued, laidSpoken, styleAfter } from "../src/clips/spoken";
+import { cued, laidSpoken, overIn, styleAfter } from "../src/clips/spoken";
 import type { StackPlan } from "../src/clips/stack";
 import { contextOf, shownBy } from "../src/clips/writer";
 
@@ -227,4 +227,16 @@ it("several short lines in a row are one stretch, under one graphic", () => {
   expect(at[0]).toBeGreaterThan(0);
   expect(at[1]).toBeGreaterThan(y?.beat?.at ?? 99);
   expect(y?.chart).toEqual(x?.chart);
+});
+
+it("lays footage over a line that is cut in two, the last of it to the end", () => {
+  const over = [
+    { t: 0, s: 3, src: "yt:a", from: 10 },
+    { t: 4, s: 3, src: "yt:b", from: 50 },
+  ];
+  expect(overIn(over, 0, 5)).toEqual([
+    { t: 0, s: 4, src: "yt:a", from: 10 },
+    { t: 4, s: 1, src: "yt:b", from: 50 },
+  ]);
+  expect(overIn(over, 5, 3)).toEqual([{ t: 0, s: 3, src: "yt:b", from: 51 }]);
 });

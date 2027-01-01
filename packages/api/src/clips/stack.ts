@@ -32,6 +32,7 @@ import { type Span, cutSpans, shareOut } from "./lines";
 import {
   type FilmStyle,
   type Music,
+  type Over,
   type Shot,
   cleanShots,
   keptFor,
@@ -124,6 +125,8 @@ export interface YouPart {
   look: Look;
   /** The footage under his voice, if chosen: a clip and where in it. */
   shots?: Array<{ clip: string; at: number }>;
+  /** Footage under his voice at full light, in the line's own seconds (spoken.ts). */
+  over?: Over[] | undefined;
   /** The chart, words or picture, for `show`. Kept when he looks at another
    *  way, so coming back brings it back. */
   show?: Show;
@@ -510,6 +513,7 @@ export async function saveStack(
           ...(before.back ? { back: before.back } : {}),
           ...(before.alts ? { alts: before.alts } : {}),
           ...(!p.show && before.show ? { show: before.show } : {}),
+          ...(before.over ? { over: before.over } : {}),
           ...(before.last ? { last: true } : {}),
           ...mark,
         };
