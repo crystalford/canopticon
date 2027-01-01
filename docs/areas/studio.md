@@ -26,8 +26,8 @@ New entries go here, newest first: the date, what changed, where the code is, an
     is a while off waits for it (`opens` in `draw.py`) and does not stand there empty; a long
     label goes above its figure on a tall split; somebody who sits low in his picture keeps his
     chin in the wide crop (`frameFrom`). `POST /v1/admin/videos/say/frame?id=&part=` sets where
-    one turn is looked at, and with `words` cuts it on its words again: a clip given by its times
-    runs on to the next quiet, which took in the start of Carney's next sentence.
+    one turn is looked at, and with `words` cuts it on its words again (`caps` corrects
+    them line for line).
   - `POST /v1/admin/videos/say/show?id=&part=` changes the graphic under one line and leaves
     his words and recordings alone.
   - On a tall video a graphic uses the space his words used to take. Long dates no longer run

@@ -586,7 +586,7 @@ export async function setFrame(
   raw: unknown,
 ): Promise<{ ok: boolean; line: string }> {
   const r = await stackById(env, id);
-  const o = (raw ?? {}) as { words?: unknown; from?: unknown; to?: unknown };
+  const o = (raw ?? {}) as { words?: unknown; from?: unknown; to?: unknown; caps?: unknown };
   const frame = cleanFrame(raw);
   if (!r || !(frame || o.words === true)) return { ok: false, line: "Nothing to change." };
   const plan = planOf(r);
@@ -599,6 +599,10 @@ export async function setFrame(
   if (o.words === true) {
     const [from, to] = [Number(o.from), Number(o.to)];
     if (from >= 0 && to > from) p.shot = { ...p.shot, from, to };
+    // What is said in it, line for line as it stands now.
+    const caps = Array.isArray(o.caps) ? o.caps.map((x) => String(x).trim().slice(0, 220)) : [];
+    if (caps.length === p.shot.caps.length)
+      p.shot.caps = p.shot.caps.map((c, i) => ({ ...c, text: caps[i] || c.text }));
     unlearnt(p.shot, "trim");
   }
   await writePlan(env, id, plan);
