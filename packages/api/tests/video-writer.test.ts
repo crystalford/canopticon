@@ -320,8 +320,10 @@ describe("writing a video", () => {
     expect(c.asked[2]).toContain("CHRIS, LINE 1: The count went from 40 to 44.");
     expect(c.asked[2]).not.toContain("stat.example");
     const p = await plan(id);
-    expect((p.parts[1] as YouPart).say).toContain("so they did go up");
-    expect((p.parts[1] as YouPart).back).toEqual({ say: "It still went up.", beaten: true });
+    // Written to start on a clip, it is given an opening of his: the point.
+    expect(p.parts.map((x) => x.kind)).toEqual(["you", "clip", "you"]);
+    expect((p.parts[2] as YouPart).say).toContain("so they did go up");
+    expect((p.parts[2] as YouPart).back).toEqual({ say: "It still went up.", beaten: true });
     // What he changes before he reads it goes to the writer the next time.
     const { hisChanges } = await import("../src/clips/talk");
     expect(await hisChanges(env)).toBe("");
@@ -329,13 +331,14 @@ describe("writing a video", () => {
     const parts = p.parts.map((x) => (x.kind === "you" ? { ...x, say: mine } : x));
     await writeParts(env, id, parts, { point: "", needs: [], cents: 0 });
     expect(await hisChanges(env)).toContain(`WHAT HE MADE IT: ${mine}`);
-    expect(p.parts[1]).toMatchObject({ look: "show", show: { kind: "chart" } });
+    expect(p.parts[2]).toMatchObject({ look: "show", show: { kind: "chart" } });
     expect(job().kind).toBe("ready");
     // Its clip becomes a turn straight from the recording, or stays if that has gone.
     const ready = await getReady(env, id, async () => {}).catch((e: Error) => ({
       line: e.message,
     }));
     expect((await plan(id)).parts.map((x) => x.kind)).toEqual([
+      "you",
       expect.stringMatching(/^(turn|clip)$/),
       "you",
     ]);
