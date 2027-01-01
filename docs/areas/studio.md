@@ -9,6 +9,11 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+**2027-01-01, a Short of a video he read out.** `POST /v1/admin/videos/short?id=` with
+`{keep:[part ids]}` now works for these too (`shorterOf` in `clips/spoken.ts`): the same
+lines and recordings as a video of its own, with some of its clips left out, at most three
+minutes.
+
 **2027-01-01, studio sound on every line he records.** He heard two of his lines three
 ways and said "the studio version sounds the best". Each recording a video uses now goes
 once through Sidon (an open model, MIT), which says it again without the room

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
 import type { Word } from "../src/clips/align";
 import { requestsOf } from "../src/clips/montage-make";
-import { isSpoken, laidSpoken, layerOf, studioVoices } from "../src/clips/spoken";
+import { isSpoken, laidSpoken, layerOf, shorterOf, studioVoices } from "../src/clips/spoken";
 import {
   type StackPlan,
   type StackTake,
@@ -170,7 +170,7 @@ describe("his voice through the studio", () => {
         ok(String(i?.body)) ? new Response("flac") : new Response("no", { status: 400 });
       return studioVoices(env, r, f as never);
     };
-    return { kept, voices, through };
+    return { kept, voices, through, env, id };
   };
   it("is used once every line has been through, and never for some of them", async () => {
     const { kept, voices, through } = await made();
@@ -183,6 +183,16 @@ describe("his voice through the studio", () => {
     expect(asked).toHaveLength(1);
     expect(await voices()).toEqual(["0.flac", "1.flac"]);
     expect([...kept.keys()].sort()).toEqual(["l1.studio1.flac", "l2.studio1.flac"]);
+  });
+  it("goes with his lines into a Short of the same video, with a clip left out", async () => {
+    const { env, id, through } = await made();
+    await through(() => true);
+    const m = await shorterOf(env, id, ["l1", "l2"]);
+    const r = await stackById(env, m.id ?? "");
+    expect(r && planOf(r).parts.map((p) => p.id)).toEqual(["l1", "l2"]);
+    expect(r && stackTakes(r).map((t) => t.rec)).toEqual([0, 1]);
+    expect(r && planOf(r)).toMatchObject({ short_of: id, recs: [{ studio: 1 }, { studio: 1 }] });
+    expect((await shorterOf(env, id, ["nope"])).ok).toBe(false);
   });
   it("is for the sound: his camera still comes from the recording itself", () => {
     const shots = laidSpoken(
