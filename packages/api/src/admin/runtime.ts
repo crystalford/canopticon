@@ -3436,6 +3436,8 @@ app.post("/videos/say", async (c) => {
       const rests = given[i]?.rests;
       p.wrote = p.say;
       if (typeof given[i]?.back === "string") p.back = { say: given[i].back.slice(0, 300) };
+      if (Array.isArray(given[i]?.alts))
+        p.alts = given[i].alts.map((x: unknown) => String(x).trim().slice(0, 1500)).slice(0, 3);
       if (Array.isArray(rests))
         p.rests = rests.slice(0, 5).map((x) => ({
           quote: String(x?.quote ?? "").slice(0, 500),
