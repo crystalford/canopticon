@@ -9,6 +9,18 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+**2027-01-01, closer to his voice, and no jump from him to him.** After the tariff video
+he asked for three things next time. (1) "It should cut a little bit closer to when I stop
+speaking at the beginnings and the endings." The speech recogniser counts the quiet before
+the first word as part of that word. The studio step now measures where he starts and stops
+by sound (`said` in `montage/studio.py`, `said` on a recording), and a line is cut 0.08 s
+before and 0.16 s after that (`within`, `CLOSE_S` in `clips/spoken.ts`). (2) "It's only me
+and then another cut of me ... either that has to be all in one, or we sandwich another
+clip in between." The writer is told never to put two of his lines in a row, and two that
+come back in a row are joined into one when they can be read in one go (`readScript`).
+(3) "Direct, plain English, no guesswork": EASY TO SAY in `clips/talk.ts`. Videos already
+made are as they were: recordings put through the studio before this have no measured ends.
+
 **2027-01-01, a Short of a video he read out.** `POST /v1/admin/videos/short?id=` with
 `{keep:[part ids]}` now works for these too (`shorterOf` in `clips/spoken.ts`): the same
 lines and recordings as a video of its own, with some of its clips left out, at most three

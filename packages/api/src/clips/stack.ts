@@ -188,6 +188,8 @@ export interface Recording {
   flaw?: string;
   /** It has been through the studio (spoken.ts, studioVoices), by which version. */
   studio?: number;
+  /** Where he starts and stops talking in it, in seconds, by its sound. */
+  said?: [number, number];
   key: string;
   mime: string;
   seconds?: number;

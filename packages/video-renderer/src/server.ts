@@ -340,7 +340,9 @@ app.post("/montage/voice", async (req, reply) => {
     reply.code(400);
     return { ok: false, error: "Which recording?" };
   }
-  return film(reply, await studioVoice(url), "audio/flac");
+  const { got, ends } = await studioVoice(url);
+  if (ends) reply.header("x-said", ends);
+  return film(reply, got, "audio/flac");
 });
 
 app.setErrorHandler((err: Error, _req, reply) => {

@@ -445,7 +445,7 @@ This video explains. Chris tells one story from start to finish, and the clips a
 - His first two or three lines answer 1 and 2, so that somebody who has just tuned in knows what the video is about.
 - Each line is the next thing a listener would ask about the one before. If a line could be moved somewhere else and nobody would notice, the story is not in order yet.
 - A fact that is true and interesting but belongs to another story stays out.
-- Here his lines may come two or three in a row without a clip between them. Each is a part of its own, one or two whole sentences, so he can record them one at a time. When they are about the same thing, give them the same show, word for word, and it stays up across them.
+- He is on camera. Two of his lines one after another show him, then a jump, then him again. So never put two in a row: what he says between two clips is one line, 15 to 50 words in two to four short sentences. When there is more to say than that, put a short clip in the middle, where somebody says part of it themselves.
 - The rule about a judgement does not hold here: the point is the thing explained, said so that a friend would understand it.`;
 
 /** What he asked for on 31 December 2026: "plain facts, claims, arguments,
@@ -471,6 +471,7 @@ CHOOSING WHAT PLAYS
 - A stretch is a clip's number and the numbers of its first and last sentence. Play only the words he answers: usually 5 to 15 seconds, 20 at most.
 - His opening is two or three short sentences, 20 to 45 words: who this is, what happened, as much as somebody who has heard nothing about it needs, and where he stands. It leads into the first clip without announcing it. Then a clip, then him, and so on. End on him.
 - Before his opening, play two to six seconds of somebody saying the strongest thing there is on the subject, when one short sentence of theirs makes sense to a person who knows nothing. Without one, start with him.
+- Never two of his lines in a row. One line, then a clip.
 - He is never heard for more than about four seconds over a picture with nothing on it. Give his opening something to see.
 - Cut a clip where he would stop it. One interview can come back four or five times, a few seconds at a time, with him in between. Two minutes has about six to nine lines of his, one minute about four.
 - Keep what the speaker meant. If they qualify it in the next breath, play that too or have him say it.
@@ -944,14 +945,21 @@ export function withTurns(had: StackPart[], now: StackPart[]): StackPart[] {
 
 /** The parts as the model gave them, checked against the clips it was shown.
  *  Pure. */
+/** Whether what he says next can be read as one line with what came before it. */
+const oneLine = (last: YouPart, say: string, show: YouPart["show"] | null) =>
+  `${last.say} ${say}`.split(/\s+/).length <= 60 &&
+  (!show || !last.show || JSON.stringify(show) === JSON.stringify(last.show));
+
 export function readScript(
   raw: Array<Record<string, unknown>>,
   clips: ClipRow[],
   sources: Source[],
   had: StackPart[] = [],
   heard?: Heard,
-  /** Lines of his one after another stay apart, each its own recording. */
-  apart = false,
+  /** He reads it on camera: two lines of his in a row are one, so he is not seen to
+   *  jump, unless each has something of its own on screen or it would be too long
+   *  to say in one go. */
+  spoken = false,
 ): StackPart[] {
   const out: StackPart[] = [];
   const used = new Set<string>();
@@ -1005,9 +1013,19 @@ export function readScript(
     const kept = had.find((p) => p.kind === "you" && p.say === say && !used.has(p.id));
     const last = out.at(-1);
     // Said straight after another line of his: one line, one recording.
-    if (!apart && !kept && last?.kind === "you" && !had.some((p) => p.id === last.id)) {
+    if (
+      !kept &&
+      last?.kind === "you" &&
+      !had.some((p) => p.id === last.id) &&
+      (!spoken || oneLine(last, say, show))
+    ) {
       last.say = `${last.say} ${say}`;
       last.wrote = last.say;
+      if (spoken) {
+        // The other ways to say it were for half of what it is now.
+        last.alts = [];
+        if (show && !last.show) Object.assign(last, { look: "show", show });
+      }
       if (rests.length) last.rests = [...(last.rests ?? []), ...rests];
       continue;
     }
