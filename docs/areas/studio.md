@@ -7,6 +7,8 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 ## Log
 
+**2026-12-31, the Studio's pictures load.** He sent a picture of the Studio with every picture broken. The address of a turn's picture (`/admin/videos/<id>/turn/<shot>.jpg`, `site/routes.ts`) had been written since #934 in a form Hono cannot read, so every request failed. `tests/route-shapes.test.ts` holds every address to a form it can.
+
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
 - **He opens, he is louder, nothing of his is written, and a new way of writing**
