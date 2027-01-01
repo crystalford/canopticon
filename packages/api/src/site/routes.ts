@@ -339,12 +339,12 @@ app.get("/admin/montages/:id{[a-f0-9]{16}}", async (c) => {
     302,
   );
 });
-app.get("/admin/videos/:id{[a-f0-9]{16}}/turn/:shot{s[a-z0-9]+}.jpg", async (c) => {
+app.get("/admin/videos/:id{[a-f0-9]{16}}/turn/:file{s[a-z0-9]+\\.jpg}", async (c) => {
   if (!signedIn(c)) return c.notFound();
   const { picKey } = await import("../clips/montage-make");
   return fromR2(
     c.env.FILES,
-    picKey(c.req.param("id"), c.req.param("shot")),
+    picKey(c.req.param("id"), c.req.param("file").replace(/\.jpg$/, "")),
     undefined,
     "image/jpeg",
   );
