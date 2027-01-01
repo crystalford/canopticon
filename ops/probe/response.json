@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:42:02Z",
-  "run_id": "53210998302",
+  "requested_at": "2027-01-01T22:42:31Z",
+  "run_id": "53211057084",
   "method": "GET",
   "path": "/v1/admin/videos/turns?id=e112a2629bf24f78",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"rendering\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0\n  ],\n  \"drawn\": 1,\n  \"pictures\": 1,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"running\",\n      \"stage\": \"Mixing the sound\",\n      \"pct\": 17,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 22:41:30\",\n      \"finished_at\": null\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 4 of 4\",\n      \"pct\": 100,\n      \"line\": \"Making the video.\",\n      \"started_at\": \"2027-01-01 22:40:03\",\n      \"finished_at\": \"2027-01-01 22:41:29\"\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"9d00bb1e2d7d4600\",\n  \"parts\": [\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0\n  ],\n  \"drawn\": 1,\n  \"pictures\": 1,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Joining the vertical and the horizontal, with the music\",\n      \"pct\": 100,\n      \"line\": \"Your video is ready, 0:15, tall and wide.\",\n      \"started_at\": \"2027-01-01 22:41:30\",\n      \"finished_at\": \"2027-01-01 22:42:16\"\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 4 of 4\",\n      \"pct\": 100,\n      \"line\": \"Making the video.\",\n      \"started_at\": \"2027-01-01 22:40:03\",\n      \"finished_at\": \"2027-01-01 22:41:29\"\n    }\n  ],\n  \"checks\": []\n}"
 }
