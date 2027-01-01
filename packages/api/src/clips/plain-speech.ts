@@ -47,7 +47,7 @@ const written=s=>{const out=[];s=s.replace(/[\\u2018\\u2019]/g,"'");for(const [r
   const each=s.split(/[.!?]+(?=\\s|$)/).map(x=>x.trim()).filter(Boolean),n=each.map(x=>x.split(/\\s+/).length);
   if(Math.max(0,...n)>45)out.push("One sentence is "+Math.max(...n)+" words. Stop once in the middle.");
   let run=0,most=0;n.forEach(x=>{run=x<9?run+1:0;most=Math.max(most,run)});if(most>3)out.push(most+" short sentences in a row sounds like a list. Join some with so, because or but.");
-  const num=/(?:^|\\s)\\$?(\\d[\\d,.]*\\d|\\d)%?(?=[.,;:!?]|\\s|$)/g;let f;while((f=num.exec(s))){if(/^(1[6-9]|20)\\d\\d$/.test(f[1])||/(section|bill|part|clause)\\s*$/i.test(s.slice(0,f.index+1)))continue;if(/^[.!?]|^,? (and|but|so)\\b|^$/.test(s.slice(num.lastIndex)))out.push("Say what "+f[1]+" is a count of.");break}
+  const num=/(?:^|\\s)(\\d[\\d,.]*\\d|\\d)(?=[.,;:!?]|\\s|$)/g;let f;while((f=num.exec(s))){if(/^(1[6-9]|20)\\d\\d$/.test(f[1])||/(section|bill|part|clause)\\s*$/i.test(s.slice(0,f.index+1)))continue;if(/^[.!?]|^,? (and|but|so)\\b|^$/.test(s.slice(num.lastIndex)))out.push("Say what "+f[1]+" is a count of.");break}
 return out.slice(0,3)};
 const SPLIT=/^(and|but|or|so|because|that|which|who|when|where|while|if|than|then|with|from|for|in|on|at|to|by|of|as|after|before|under|over|about|into|until)$/i;
 const breaths=(s,most=7)=>{const out=[];for(const part of s.trim().split(/(?<=[.!?;:,\\u2026]["\\u201d']?)\\s+/)){let w=part.split(/\\s+/).filter(Boolean);

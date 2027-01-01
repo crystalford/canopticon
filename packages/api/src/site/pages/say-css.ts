@@ -89,6 +89,7 @@ export const SAY_CSS = `
 .sy-alt:not([hidden]) { display: flex; align-items: center; gap: 8px; margin-top: 14px !important; flex-wrap: wrap; }
 .sy-ctl { flex: none; position: sticky; bottom: 0; display: grid; justify-items: center; gap: 6px; padding: 10px 0 4px; background: #0a0c0f; }
 .sy-msg { min-height: 21px; font-size: 15px; text-align: center; }
+.sy-more summary { cursor: pointer; font-size: 14px; color: #a9adb5; padding: 10px 0; }
 .sy-keys { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; width: min(460px, 100%); }
 .sy-keys [data-hear], .sy-keys [data-redo] { grid-column: 1; grid-row: 1; justify-self: end; }
 .sy-keys .sy-rec, .sy-keys [data-next] { grid-row: 1; }

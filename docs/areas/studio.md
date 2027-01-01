@@ -14,6 +14,10 @@ New entries go here, newest first: the date, what changed, where the code is, an
   - His lines can stand one after another with no clip between. They are laid as one stretch
     (`laidSpoken` in `clips/spoken.ts`): the picture stays dim and carries on, a graphic they
     share stays up, and its parts arrive on words in any of them.
+  - The recording page no longer shows the notes written for whoever writes a line ("Say what 35
+    is a count of", "Nothing here gives the figure"): the author, "confusing". What is on screen
+    and the sources are folded under the line. A number with a dollar or percent sign says what
+    it is, so it is never asked about.
   - On the recording page a first good take brings the next line up by itself. "Last line again"
     goes back one (`site/pages/say-js.ts`).
 
