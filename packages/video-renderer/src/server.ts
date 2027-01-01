@@ -341,7 +341,8 @@ app.post("/montage/voice", async (req, reply) => {
     return { ok: false, error: "Which recording?" };
   }
   const { got, ends } = await studioVoice(url);
-  if (ends) reply.header("x-said", ends);
+  // Always said, so an api that hears nothing knows this is an older renderer.
+  reply.header("x-said", ends || "0,0");
   return film(reply, got, "audio/flac");
 });
 

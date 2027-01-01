@@ -19,7 +19,8 @@ and then another cut of me ... either that has to be all in one, or we sandwich 
 clip in between." The writer is told never to put two of his lines in a row, and two that
 come back in a row are joined into one when they can be read in one go (`readScript`).
 (3) "Direct, plain English, no guesswork": EASY TO SAY in `clips/talk.ts`. Videos already
-made are as they were: recordings put through the studio before this have no measured ends.
+made are as they were; one made again is cut the new way. A renderer that does not answer
+with the ends (`x-said`) is the one before this change, and is asked again later.
 
 **2027-01-01, a Short of a video he read out.** `POST /v1/admin/videos/short?id=` with
 `{keep:[part ids]}` now works for these too (`shorterOf` in `clips/spoken.ts`): the same
