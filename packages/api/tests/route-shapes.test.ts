@@ -16,7 +16,12 @@ function trailing(path: string): string[] {
   let deep = 0;
   for (let i = 0; i < path.length; i++) {
     if (path[i] === "{") deep++;
-    if (path[i] === "}" && --deep === 0 && i + 1 < path.length && path[i + 1] !== "/")
+    if (
+      path[i] === "}" &&
+      --deep === 0 &&
+      i + 1 < path.length &&
+      !/^(\/|\?$)/.test(path.slice(i + 1))
+    )
       bad.push(path.slice(i + 1));
   }
   return bad;
