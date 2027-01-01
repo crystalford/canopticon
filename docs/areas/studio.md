@@ -9,6 +9,11 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+**2027-01-01, hearing a line as it was recorded.** `/clips/in/<id>/line/<n>` gives
+back one recording untouched, with the key of an open slot and nothing else
+(`site/routes.ts`), so how his voice is cleaned can be judged against what his
+microphone heard.
+
 - **2027-01-01, nothing on the recording page traps him.** The microphone box closes on a press
   anywhere else, on Escape and by its own button. "Add an opening" is not offered when a video opens
   on a few seconds of somebody with him straight after; any line can be deleted, with an Undo, and
