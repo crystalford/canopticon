@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T14:07:28Z",
-  "run_id": "53149426232",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=ce426fd703794c98",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted What the 35% tariff on Canadian cars really does.\"\n}"
+  "requested_at": "2027-01-01T14:07:44Z",
+  "run_id": "53149460781",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=ce426fd703794c98",
+  "status": 404,
+  "body": "{\n  \"ok\": false\n}"
 }
