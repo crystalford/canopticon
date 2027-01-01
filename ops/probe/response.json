@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:35:40Z",
-  "run_id": "53070070044",
+  "requested_at": "2027-01-01T01:36:03Z",
+  "run_id": "53070114054",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=Windsor%20Assembly%20tariffs",
+  "path": "/v1/admin/clips/library?q=Japan%2015%20cars",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": [\n    {\n      \"text\": \"Stellantis's other big Canadian plant, Windsor Assembly, is down again this week, for the fourth week, as demand and tariffs hit the charger and the minivan line.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:auP-FQG6A3o\",\n      \"t\": 545.4,\n      \"t_end\": 554.7,\n      \"turn_t0\": 0,\n      \"turn_t1\": 661.9,\n      \"title\": \"JUST IN: Unifor SAYS Stellantis Already Sold Brampton, 2,200 Workers Still Laid Off\",\n      \"day\": \"2026-11-09\",\n      \"source\": \"web:Canada Dispatch\",\n      \"page_url\": \"https://www.youtube.com/watch?v=auP-FQG6A3o\"\n    }\n  ]\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": []\n}"
 }
