@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T18:14:47Z",
-  "run_id": "53178920597",
+  "requested_at": "2027-01-01T18:15:46Z",
+  "run_id": "53178994477",
   "method": "GET",
   "path": "/v1/admin/videos/turns?id=e658c7f7fa594055",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 0,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Drawing: 8 of 10\",\n      \"pct\": 73,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 18:14:03\",\n      \"finished_at\": null\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 10 of 10\",\n      \"pct\": 100,\n      \"line\": \"Ready to read.\",\n      \"started_at\": \"2027-01-01 18:09:03\",\n      \"finished_at\": \"2027-01-01 18:10:10\"\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s94256445\",\n      \"line\": \"One person for 11 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 0,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 10 of 10\",\n      \"pct\": 100,\n      \"line\": \"What you have read is drawn.\",\n      \"started_at\": \"2027-01-01 18:14:03\",\n      \"finished_at\": \"2027-01-01 18:14:54\"\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 10 of 10\",\n      \"pct\": 100,\n      \"line\": \"Ready to read.\",\n      \"started_at\": \"2027-01-01 18:09:03\",\n      \"finished_at\": \"2027-01-01 18:10:10\"\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s94256445\",\n      \"line\": \"One person for 11 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
 }
