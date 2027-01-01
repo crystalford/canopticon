@@ -67,7 +67,7 @@ const centre=()=>{const p=$("[data-page]"),on=p.querySelector(".on");if(on&&p.sc
 /* A video that starts on a few seconds of somebody, with him straight after, is opened already. */
 const bare=!!d.lines[0]&&d.lines[0].clips.reduce((n,c)=>n+(c.s||0),0)>8;
 const line=()=>{const l=d.lines[i];$("[data-n]").textContent=where();words.value=l.say;words.hidden=true;reading.hidden=false;$("[data-edit]").textContent="Change the words";lay();chips();
-  ways();$("[data-open]").hidden=!(i===0&&bare);$("[data-drop]").hidden=!!l.say.trim()||!!l.took||d.lines.length<2;put("[data-back-w]",l.back&&l.beaten?"This one is weak. Someone will say: \u201c"+l.back+"\u201d":"");
+  ways();$("[data-open]").hidden=!(i===0&&bare);$("[data-drop]").hidden=d.lines.length<2;put("[data-back-w]",l.back&&l.beaten?"This one is weak. Someone will say: \u201c"+l.back+"\u201d":"");
   const see=(w,t,html)=>{$("[data-"+w+"-w]").hidden=!t;const x=$("[data-"+w+"]");if(html)x.innerHTML=t;else x.textContent=t};see("show",l.show);see("rests",l.rests,true);$("[data-info]").hidden=!l.show&&!l.rests;
   const c=l.clips[l.clips.length-1];$("[data-who]").textContent=c?c.who:"";$("[data-said]").textContent=l.clips.map(x=>x.said).join(" ");
   film();marks();keys();whole();centre();msg("")};
@@ -75,7 +75,13 @@ const line=()=>{const l=d.lines[i];$("[data-n]").textContent=where();words.value
 const waysB=$("[data-ways-b]");waysB.onclick=()=>{const b=$("[data-ways]");b.hidden=!b.hidden;waysB.setAttribute("aria-expanded",!b.hidden)};
 const ways=()=>{const l=d.lines[i],now=l.say.trim(),w=l.ways.filter(x=>x.trim()!==now),box=$("[data-ways]");box.hidden=true;waysB.hidden=!w.length;waysB.setAttribute("aria-expanded","false");if(!w.length)return;box.replaceChildren(...w.map(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{if(rolling)return;if(now&&!l.ways.includes(l.say))l.ways.push(l.say);words.value=t;save();edit(false);lay();ways();reading.focus&&reading.focus()};return b}))};
 const openOn=async b=>{b.disabled=true;const r=await post(base+"/open").catch(()=>({ok:false,line:"That did not work. Try again."}));if(!r.ok){b.disabled=false;b.textContent=r.line;return}location.hash="l1";location.reload()};
-$("[data-drop]").onclick=async e=>{const b=e.currentTarget;b.disabled=true;const r=await fetch("/op/admin/videos/"+d.id+"/part",{method:"POST",headers:{accept:"application/json"},body:new URLSearchParams({act:"remove",part:d.lines[i].id})}).catch(()=>null);if(!r||!r.ok){b.disabled=false;msg("It was not taken out. Check your connection.");return}location.reload()};
+/* Any line can go, and come back. What played before it plays before the next one. */
+const partAct=(path,b)=>fetch("/op/admin/videos/"+d.id+path,{method:"POST",headers:{accept:"application/json"},body:new URLSearchParams(b)}).then(r=>r.ok).catch(()=>false);
+const dot=n=>{const b=document.createElement("button");b.type="button";b.onclick=()=>go(n);seg.append(b)};
+$("[data-drop]").onclick=async e=>{const b=e.currentTarget,n=i,l=d.lines[n],nx=d.lines[n+1];if(rolling||thru||b.disabled||d.lines.length<2)return;b.disabled=true;halt();await going;const ok=await partAct("/part",{act:"remove",part:l.id});b.disabled=false;if(!ok){msg("It was not deleted. Check your connection.");return}
+  d.lines.splice(n,1);if(nx)nx.clips=[...l.clips,...nx.clips];seg.lastElementChild.remove();setNew(true);i=Math.min(n,d.lines.length-1);line();
+  const u=document.createElement("button");u.type="button";u.className="sy-a";u.textContent="Undo";$("[data-msg]").replaceChildren("Line deleted. ",u);
+  u.onclick=async()=>{u.disabled=true;if(!await partAct("/undo",{})){msg("It was not put back. Check your connection.");return}d.lines.splice(n,0,l);if(nx)nx.clips=nx.clips.slice(l.clips.length);dot(d.lines.length-1);i=n;line();msg("It is back.")}};
 $("[data-open-go]").onclick=e=>openOn(e.currentTarget);$("[data-open-go2]").onclick=e=>openOn(e.currentTarget);
 const go=n=>{if(rolling||n<0||n>=d.lines.length)return;save();stopAll();i=n;line();root.scrollTop=0};
 $("[data-redo]").onclick=()=>go(i-1);
