@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T20:27:51Z",
-  "run_id": "53195058459",
+  "requested_at": "2027-01-01T21:03:27Z",
+  "run_id": "53199299724",
   "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=720fae0bb5f24788",
+  "path": "/v1/admin/videos/make?id=e50345a4987d49c1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"720fae0bb5f24788\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
 }
