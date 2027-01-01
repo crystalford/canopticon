@@ -9,6 +9,18 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+**2027-01-01, his voice is left as his microphone heard it.** He heard "this weird,
+like, tinny, clangy kind of digitization" on his lines. His recordings are clean; the
+sound came from what was done to them. Noise removal (`afftdn`) took soft parts of his
+words for noise, his tone was pulled to the average of news clips (5 dB up in the middle),
+and two compressors and a 9 dB fader lifted the room. In `montage/sound.py`, `his_voice`
+now turns the room and the button clicks down between words (`hushed`), adds a little
+warmth and air (`WARM`), and holds him with one light compressor. Clips are unchanged.
+On his 13 lines DNSMOS, a model's guess at how good speech sounds, went from 2.87 to 3.20
+(untouched recordings 3.22). Sidon, an open model (MIT, 1 GB) that makes speech again as
+a studio would hear it, scored 3.31 with every word the same, but its voice is a little
+further from his own; not built in until he has heard both.
+
 **2027-01-01, hearing a line as it was recorded.** `/clips/in/<id>/line/<n>` gives
 back one recording untouched, with the key of an open slot and nothing else
 (`site/routes.ts`), so how his voice is cleaned can be judged against what his

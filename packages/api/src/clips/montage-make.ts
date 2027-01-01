@@ -1805,7 +1805,8 @@ export async function joinTurns(
 
 const mixName = (set: Drawn[], music: Music) =>
   nameOf(
-    `mix:${music}`,
+    // Raised, like the run's below, when the voices are set differently.
+    `mix2:${music}`,
     set.map((x) => [
       x.s.id,
       x.s.src,
@@ -1820,7 +1821,7 @@ const mixName = (set: Drawn[], music: Music) =>
 export const runName = (set: Drawn[], music: Music) =>
   nameOf(
     // Raised when the voices are set differently (montage/sound.py).
-    `run2:${music}`,
+    `run3:${music}`,
     set.map((x) => [
       x.name,
       x.s.alone ?? null,
