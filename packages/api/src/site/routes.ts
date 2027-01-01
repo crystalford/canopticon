@@ -2271,6 +2271,18 @@ app.get("/clips/in/:id{[a-f0-9]{16}}/:file{wide|tall|sound}", async (c) => {
   const key = `clips/${id}${c.req.param("file") === "tall" ? "-v" : ""}.mp4`;
   return fromR2(c.env.FILES, key, c.req.header("range"), "video/mp4");
 });
+// A line as his microphone heard it, before anything is done to it, with the same
+// key: how his voice is cleaned is judged against this (2027-01-01).
+app.get("/clips/in/:id{[a-f0-9]{16}}/line/:n{[0-9]{1,3}}", async (c) => {
+  const id = c.req.param("id");
+  if (!(await (await import("../clips/montage")).slotOf(c.env, id, c.req.header("x-key"))))
+    return c.notFound();
+  const { planOf, stackById } = await import("../clips/stack");
+  const r = await stackById(c.env, id);
+  const rec = r ? planOf(r).recs[Number(c.req.param("n"))] : null;
+  if (!rec) return c.notFound();
+  return fromR2(c.env.FILES, rec.key, c.req.header("range"), rec.mime);
+});
 app.post("/clips/in/:id{[a-f0-9]{16}}/finish", async (c) => {
   const m = await import("../clips/montage");
   const id = c.req.param("id");
