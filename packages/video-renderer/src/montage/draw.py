@@ -1118,9 +1118,12 @@ def film_split(fr, k):
     if TALL:
         y0 = ly + 190
         spots = [(70, y0), (W // 2 + 50, y0)]
+        # Beside him, not behind him.
+        if ME:
+            spots = [(MEX + MEW + 50, MEY + 6), (MEX + MEW + 50, MEY + 212)]
     else:
-        spots = [(1080, a + 110), (1080, a + 390)]
-    wide = 400 if TALL else 760
+        spots = [(1080, a + (50 if ME else 110)), (1080, a + (286 if ME else 390))]
+    wide = (560 if ME else 400) if TALL else 760
     rows = max(len(wrap(i["label"], font(MED, 40), wide)) for i in its[:2])
     for n, i in enumerate(its[:2]):
         go = came(its, n, k, 0.9, 2.6)
@@ -1136,7 +1139,7 @@ def film_split(fr, k):
         up = 48 * (len(wrap(i["label"], font(MED, 40), wide)) - 1)
         put(fr, text([(i["label"], MED, 40, xx + 4, yy - up, "l", wide, SOFT)]), min(1, go * 2))
         figure(fr, counting(i["text"], go), size, xx, yy + 50, "l", ACCENT if i.get("hot") else WHITE, go)
-    if len(its) > 1 and TALL:
+    if len(its) > 1 and TALL and not ME:
         go = came(its, 1, k, 0.5, 2.6)
         ax, ay = W // 2 - 44, y0 + 128 + 48 * (rows - 1)
         if go > 0:
