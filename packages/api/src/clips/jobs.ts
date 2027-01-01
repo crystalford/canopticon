@@ -231,7 +231,11 @@ export async function jobsNamed(
 
 /** The open job on one thing (a clip being cut), for its row and page. */
 export function jobFor(jobs: Job[], target: string): Job | undefined {
-  return jobs.find((j) => j.target === target && (j.status === "queued" || j.status === "running"));
+  const open = jobs.filter(
+    (j) => j.target === target && (j.status === "queued" || j.status === "running"),
+  );
+  // What he asked for comes before what is being got ready for it.
+  return open.find((j) => j.kind !== "ready") ?? open[0];
 }
 
 /** The job, as the page's script reads it. */
