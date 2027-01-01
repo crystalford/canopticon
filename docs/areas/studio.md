@@ -19,8 +19,9 @@ New entries go here, newest first: the date, what changed, where the code is, an
   morning to record, pressed Make the video thinking it began the recording, and had no way back.
   While one is being made there is "Stop, and go back to my lines" (`clips/jobs.ts`, `stopMaking`);
   what is drawn and the last finished video stay. With a finished video and nothing new recorded,
-  the button beside the red one is "Read it all again" (`say-js.ts`, `canMake`), and the finished
-  page has "Record my lines again". Test: `tests/read-it-out-pages.test.ts`.
+  nothing stands beside the red one, and the finished page has "Record my lines again". Once every
+  line has been read, "Make the video" is at the top of the page whatever is being read again: it had
+  gone when he pressed "Read it all again" by mistake (`say-js.ts`, `canMake`, `data-make-top`). Test: `tests/read-it-out-pages.test.ts`.
 
 
 - **2027-01-01, nothing drawn by an old renderer is kept.** The renderer says which drawing it is

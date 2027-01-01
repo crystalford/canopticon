@@ -12,7 +12,7 @@ const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const msg=t=>{$("[data-msg]").textContent=t||""};
 
 /* ---- which part of the screen is up */
-const show=p=>{if(panel!==p){stopAll();panel=p}$$("[data-panel]").forEach(x=>{x.hidden=x.getAttribute("data-panel")!==p});allB.hidden=true;if(p==="read")line();if(p==="done")done();if(p==="make")making()};
+const show=p=>{if(panel!==p){stopAll();panel=p}$$("[data-panel]").forEach(x=>{x.hidden=x.getAttribute("data-panel")!==p});allB.hidden=true;$("[data-make-top]").hidden=true;if(p==="read")line();if(p==="done")done();if(p==="make")making()};
 /* How far: it never goes back, and the time left is measured from how fast it is going. */
 let far=3,seen=[],left=0;const bar=()=>{const p=st.pct||0,now=Date.now();far=Math.max(far,p);$$("[data-fill]").forEach(x=>{x.style.width=far+"%"});$$("[data-stage]").forEach(x=>{x.textContent=(st.stage||"")+(st.stage?".":"")});
   if(p&&(!seen.length||p>seen[seen.length-1].p))seen.push({p,t:now});seen=seen.filter(x=>now-x.t<150000||x===seen[seen.length-1]);const a=seen[0],b=seen[seen.length-1];
@@ -95,8 +95,10 @@ const againB=$("[data-again]");const setAgain=on=>{again=new Set(on?d.lines.filt
    button beside the red one is to record again and never to make the same video. */
 const NW="sy-new-"+d.id;let isNew=!!d.newer;try{isNew=isNew||!!localStorage.getItem(NW)}catch(e){}
 const setNew=on=>{isNew=on;try{on?localStorage.setItem(NW,"1"):localStorage.removeItem(NW)}catch(e){}};const canMake=()=>!st.tall||isNew;
-const forward=()=>{const left=d.lines.findIndex((l,n)=>n>i&&need(l)),first=d.lines.findIndex(need);const n=left>=0?left:first;if(n<0){canMake()?make():setAgain(true);return}go(n);if(fresh&&q.length)run()};
-const keys=()=>{const l=d.lines[i],all=!d.lines.some(need);againB.hidden=!d.lines.every(x=>x.took||!x.say.trim())||rolling||thru;againB.textContent=again.size?"Keep what I recorded":"Read it all again";allB.hidden=!d.lines.some(x=>x.took)||rolling;$("[data-hear]").hidden=!l.took||rolling||thru;$("[data-redo]").hidden=!!l.took||!i||!!d.lines[i-1]&&!d.lines[i-1].took||rolling||thru||l.took;const n=$("[data-next]");n.hidden=need(l)||rolling||thru||!d.lines.some(x=>x.took);n.textContent=!all?"Next":canMake()?"Make the video":"Read it all again";if(all&&!canMake())againB.hidden=true;$("[data-rl]").textContent=rolling?"Recording. Press again to stop":l.took?"Read it again":"Record"};
+const forward=()=>{const left=d.lines.findIndex((l,n)=>n>i&&need(l)),first=d.lines.findIndex(need);const n=left>=0?left:first;if(n<0){make();return}go(n);if(fresh&&q.length)run()};
+const keys=()=>{const l=d.lines[i],all=!d.lines.some(need);againB.hidden=!d.lines.every(x=>x.took||!x.say.trim())||rolling||thru;againB.textContent=again.size?"Keep what I recorded":"Read it all again";allB.hidden=!d.lines.some(x=>x.took)||rolling;$("[data-hear]").hidden=!l.took||rolling||thru;$("[data-redo]").hidden=!!l.took||!i||!!d.lines[i-1]&&!d.lines[i-1].took||rolling||thru||l.took;const n=$("[data-next]");n.hidden=need(l)||rolling||thru||!d.lines.some(x=>x.took);n.textContent=all?"Make the video":"Next";if(all&&!canMake())n.hidden=true;
+  /* Everything has been read at least once: the video can be made from any line, whatever he is reading again. */
+  const top=$("[data-make-top]");top.hidden=!d.lines.every(x=>x.took||!x.say.trim())||!d.lines.some(x=>x.took)||rolling||thru;top.textContent=canMake()?"Make the video":"Make it again";top.classList.toggle("go",canMake());$("[data-rl]").textContent=rolling?"Recording. Press again to stop":l.took?"Read it again":"Record"};
 const save=()=>{const l=d.lines[i],v=words.value.trim();if(v===l.say.trim())return;setTimeout(()=>{$("[data-n]").textContent=where()});l.say=v;post("/op/admin/videos/"+d.id+"/part",new URLSearchParams({act:"save",part:l.id,say:v})).catch(()=>msg("Your change to the words was not saved. Check your connection."))};
 words.oninput=grow;words.onblur=()=>{if(!words.hidden)edit(false)};addEventListener("resize",()=>{if(!words.hidden)grow()});
 $("[data-other]").onclick=async e=>{const b=e.currentTarget,l=d.lines[i];if(b.disabled)return;save();b.disabled=true;msg("Writing it another way.");const r=await post("/op/admin/videos/"+d.id+"/line",new URLSearchParams({part:l.id,change:""})).catch(()=>({ok:false,line:"That did not work. Try again."}));b.disabled=false;if(!r.ok){msg(r.line);return}location.hash="l"+(i+1);location.reload()};
@@ -182,7 +184,7 @@ const stopAll=()=>{if(rolling)stop();if(thru)thruOff();halt();stopTake();$$("[da
 let unsent=false;const make=async()=>{stopAll();save();msg("Finishing the upload.");await going;if(lost&&d.lines.some(l=>!l.took)){lost=0;return}
   const r=await post(base+"/make").catch(()=>({ok:false,line:"It did not start. Check your connection."}));if(!r.ok){msg(r.line);return}unsent=isNew;setNew(false);st={panel:"make",stage:"Starting",pct:2,film:st.film};far=3;seen=[];left=0;$("[data-eta]").textContent="";show("make");drop();poll()};
 $$("[data-make]").forEach(b=>{b.onclick=async()=>{const m=$("[data-music]");await post("/op/admin/videos/"+d.id+"/voices",new URLSearchParams({music:m.value,...(($("[data-style]:checked")||{}).value?{style:$("[data-style]:checked").value}:{})})).catch(()=>0);make()}});
-$("[data-back]").onclick=()=>show("read");
+$("[data-back]").onclick=()=>show("read");$("[data-make-top]").onclick=()=>make();
 $("[data-stop]").onclick=async e=>{const b=e.currentTarget;b.disabled=true;const r=await post(base+"/stop").catch(()=>({ok:false}));b.disabled=false;if(!r.ok){$("[data-eta]").textContent="It did not stop. Check your connection and press again.";return}clearTimeout(timer);st=await fetch("/admin/say/"+d.id+"/state",json).then(x=>x.json()).catch(()=>({panel:"read",film:st.film}));delete st.stage;if(unsent)setNew(true);show("read");msg("Stopped. Everything you recorded is here.")};
 $("[data-reread]").onclick=()=>{show("read");setAgain(true)};
 const file=k=>d.title.replace(/[^\\p{L}\\p{N} ._-]/gu,"").trim().slice(0,80)+(k==="tall"?" tall":" wide")+".mp4";
