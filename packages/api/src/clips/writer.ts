@@ -471,7 +471,7 @@ CHOOSING WHAT PLAYS
 - A stretch is a clip's number and the numbers of its first and last sentence. Play only the words he answers: usually 5 to 15 seconds, 20 at most.
 - His opening is two or three short sentences, 20 to 45 words: who this is, what happened, as much as somebody who has heard nothing about it needs, and where he stands. It leads into the first clip without announcing it. Then a clip, then him, and so on. End on him.
 - Before his opening, play two to six seconds of somebody saying the strongest thing there is on the subject, when one short sentence of theirs makes sense to a person who knows nothing. Without one, start with him.
-- He is never heard for more than about eight seconds over a picture with nothing on it. Give his opening something to see.
+- He is never heard for more than about four seconds over a picture with nothing on it. Give his opening something to see.
 - Cut a clip where he would stop it. One interview can come back four or five times, a few seconds at a time, with him in between. Two minutes has about six to nine lines of his, one minute about four.
 - Keep what the speaker meant. If they qualify it in the next breath, play that too or have him say it.
 
@@ -491,8 +491,9 @@ Clip: Mayor: "I don't think anybody could have seen this coming."
 Him: "The engineer saw it coming. He wrote it down and mailed it to you."
 
 WHAT IS SEEN WHILE HE TALKS
-- pause: the speaker's picture goes on, dimmed, and he is heard. Nothing is written on it. The usual one for a short line.
-- show: something put on screen, when seeing it proves the point or sets out the story. Use one under the opening where the facts allow, and under every line that gives a fact, a different kind each time:
+As he starts, the speaker's picture goes dark, and then something comes up over it. The dark never stands by itself for more than about four seconds.
+- pause: the picture goes dark and nothing comes up. Only for a line of ten words or fewer.
+- show: something put on screen. Every line longer than that has one, and so does the opening: a different kind from the one before, or the same one, word for word, when the line goes on about the same thing:
   - chart: 1 to 4 figures, each from a source or a clip, named and written as it should appear.
   - quote: a document's words, copied exactly from a source, 25 words at most, with whose they are. They are marked on the page they come from.
   - said: a sentence or two somebody says in a clip, copied exactly, with the few words his line is about given as mark. For a line that takes apart how something was put.

@@ -4699,11 +4699,17 @@ export async function video(
   path: string,
   body: unknown,
   f: Fetch = fetch,
+  /** Which container, for work that is shared out (packages/video, routes/clip.ts). */
+  lane = 0,
 ): Promise<Response> {
   if (!env.VIDEO_INTERNAL_TOKEN) throw new Error("the video Worker's token is not set");
   const init = {
     method: "POST",
-    headers: { "content-type": "application/json", "x-internal-token": env.VIDEO_INTERNAL_TOKEN },
+    headers: {
+      "content-type": "application/json",
+      "x-internal-token": env.VIDEO_INTERNAL_TOKEN,
+      ...(lane ? { "x-lane": String(lane) } : {}),
+    },
     body: JSON.stringify(body),
   };
   const once = (): Promise<Response> => {

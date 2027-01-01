@@ -42,6 +42,7 @@ import {
   type TurnFilm,
   type TurnPart,
   type Voices,
+  changeRow,
   planOf,
   runsIn,
   stackById,
@@ -235,8 +236,14 @@ export async function drawClips(
   lay: (p: StackPlan) => Laid,
   stage: (s: string, pct: number) => Promise<unknown>,
   f: Fetch,
+  stop?: () => Promise<boolean>,
 ): Promise<boolean> {
-  return !!(await drawTurns(env, { ...ownerOf(env, r, lay), laid: lay(planOf(r)) }, stage, f));
+  return !!(await drawTurns(
+    env,
+    { ...ownerOf(env, r, lay), laid: lay(planOf(r)), ...(stop ? { stop } : {}) },
+    stage,
+    f,
+  ));
 }
 
 /** The sound of a video laid out as one film, and what it is the sound of. */
@@ -255,16 +262,17 @@ const ownerOf = (env: Env, r: CommentaryRow, lay: (p: StackPlan) => Laid = laidO
   token: r.token,
   learnt: async (was: Map<string, Shot>, now: Map<string, Shot>) => {
     // He may have changed something since: only what was learnt is written.
-    const row = await stackById(env, r.id);
-    const plan = planOf(row ?? r);
-    plan.parts = plan.parts.map((p): StackPart => {
-      const s = p.kind === "turn" ? now.get(p.id) : undefined;
-      return p.kind === "turn" && s && JSON.stringify(was.get(p.id)) === JSON.stringify(p.shot)
-        ? { ...p, shot: s }
-        : p;
+    const row = await changeRow(env, r.id, (row) => {
+      const plan = planOf(row);
+      plan.parts = plan.parts.map((p): StackPart => {
+        const s = p.kind === "turn" ? now.get(p.id) : undefined;
+        return p.kind === "turn" && s && JSON.stringify(was.get(p.id)) === JSON.stringify(p.shot)
+          ? { ...p, shot: s }
+          : p;
+      });
+      return { plan };
     });
-    await writePlan(env, r.id, plan);
-    return lay(plan);
+    return lay(planOf(row ?? r));
   },
 });
 
@@ -312,10 +320,11 @@ export async function makeTurns(
 
   if (lay || plan.parts.every((p) => p.kind === "turn")) {
     const out = r.out_id ?? newId();
-    await stage("Joining the vertical, with the music", 88);
-    await joinTurns(env, o, tall, `clips/${out}-v.mp4`, f);
-    await stage("Joining the horizontal", 94);
-    const bytes = await joinTurns(env, o, wide, `clips/${out}.mp4`, f);
+    await stage("Joining the vertical and the horizontal, with the music", 88);
+    const [, bytes] = await Promise.all([
+      joinTurns(env, o, tall, `clips/${out}-v.mp4`, f),
+      joinTurns(env, o, wide, `clips/${out}.mp4`, f),
+    ]);
     const lead = laid.plan.shots.find(
       (s) => s.kind === "said" && !s.mine && kept.has(picKey(r.id, s.id)),
     );
@@ -340,6 +349,14 @@ export async function makeTurns(
       [out, r.id],
     );
     await tidy([]);
+    const t = Math.round(s);
+    // One he reads line by line has had every line heard already.
+    if (lay)
+      return {
+        ok: true,
+        out,
+        line: `Your video is ready, ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, tall and wide.`,
+      };
     // Heard again as it came out, off the site or on it: a turn that lost its
     // last word is named.
     await stage("Listening to the finished film", 97);
@@ -370,15 +387,9 @@ export async function makeTurns(
     const lostLine = unsure.length
       ? ` Not all the words were found in ${unsure.length === 1 ? `turn ${unsure[0]}` : `turns ${unsure.join(", ")}`}: watch how ${unsure.length === 1 ? "it ends" : "they end"}.`
       : "";
-    const short =
-      plan.short_of || lay ? "" : await (await import("./short-version")).firstShort(env, r.id, s);
-    const t = Math.round(s);
-    if (lay)
-      return {
-        ok: true,
-        out,
-        line: `Your video is ready, ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}, tall and wide.`,
-      };
+    const short = plan.short_of
+      ? ""
+      : await (await import("./short-version")).firstShort(env, r.id, s);
     return {
       ok: true,
       out,

@@ -125,8 +125,17 @@ export interface Shot {
    *  he recorded, never kept on a turn; with no address it is a line he has not
    *  read yet, which holds its place and is not drawn. */
   mine?:
-    | { url: string; from: number; to: number; up: number; down: number }
-    | { url: ""; from?: never; to?: never; up?: never; down?: never };
+    | {
+        url: string;
+        from: number;
+        to: number;
+        up: number;
+        down: number;
+        /** He was on camera for it, so he is seen in a corner; whether he comes up
+         *  with this stretch and goes after it. */
+        cam?: { in?: true; out?: true };
+      }
+    | { url: ""; from?: never; to?: never; up?: never; down?: never; cam?: never };
   holds?: boolean;
   /** Footage he chose to talk over: seen plainly, not held back. */
   lit?: boolean;
@@ -390,6 +399,7 @@ export interface ShotRequest {
   count?: { text: string; new?: boolean };
   look?: { accent?: number[]; film?: boolean; style?: FilmStyle };
   mine?: true;
+  me?: { url: string; from: number; in?: true; out?: true };
   holds?: true;
   lit?: true;
   chart?: Shot["chart"];
@@ -608,6 +618,9 @@ export function requestsOf(
             : s.who,
       ...(s.card ? { card: s.card } : {}),
       ...(s.mine ? { mine: true as const } : {}),
+      ...(s.mine?.url && s.mine.cam
+        ? { me: { url: s.mine.url, from: s.mine.from, ...s.mine.cam } }
+        : {}),
       ...(s.holds ? { holds: true as const } : {}),
       ...(s.lit ? { lit: true as const } : {}),
       ...(s.chart ? { chart: s.chart } : {}),
@@ -635,8 +648,8 @@ export const secondsOf = (plan: Pick<MontagePlan, "shots">) =>
  *  every shot is drawn again. */
 const DRAWN = 2;
 const FILM_DRAWN = 4;
-/** What he talks over: the graphics were drawn again (2027-01-01). */
-const HIS_DRAWN = 6;
+/** What he talks over: a graphic comes up out of the dark (2027-01-01). */
+const HIS_DRAWN = 7;
 /** A film's cards were laid out again (2026-12-29). */
 const CARD_DRAWN = 5;
 
@@ -1368,15 +1381,28 @@ export async function shotFile(env: Env, token: string, name: string): Promise<s
 
 /** Leave with this much of the job's time unused, and carry on in the next. */
 const WORK_MS = 8 * 60_000;
-/** Shots drawn at once: the container has four processors. */
+/** Things done at once in the one container: it has four processors. */
 const AT_ONCE = 3;
+/** Drawing goes to this many containers, two turns at a time in each, so a film
+ *  is not drawn one corner after another (2027-01-01, the author: "can we make it
+ *  work faster"). A Worker waits on six calls at most. The containers are paid for
+ *  by the second, so three for a third of the time cost about the same. */
+const LANES = 3;
+const LANE_AT_ONCE = 2;
+/** Fewer pieces than this are not worth starting more containers for. */
+const FEW = 5;
 
 /** Work through `xs`, a few at a time, until they are done or time is up. */
-async function through<T>(xs: T[], until: number, work: (x: T) => Promise<void>): Promise<boolean> {
+async function through<T>(
+  xs: T[],
+  until: number,
+  work: (x: T) => Promise<void>,
+  atOnce = AT_ONCE,
+): Promise<boolean> {
   const left = [...xs];
   let wrong: Error | null = null;
   await Promise.all(
-    Array.from({ length: AT_ONCE }, async () => {
+    Array.from({ length: atOnce }, async () => {
       while (left.length && !wrong && Date.now() < until) {
         const x = left.shift() as T;
         await work(x).catch((e: Error) => {
@@ -1392,6 +1418,8 @@ async function through<T>(xs: T[], until: number, work: (x: T) => Promise<void>)
 /** The longest one turn may take to draw: the usual is under half a minute. */
 const SHOT_MS = 3 * 60_000;
 class TooSlow extends Error {}
+/** Something he is waiting for wants the containers. */
+class Yield extends Error {}
 /** The answer, or an error once it has been waited for this long. */
 export async function soon<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
   let t: ReturnType<typeof setTimeout> | undefined;
@@ -1447,6 +1475,8 @@ interface Owner {
   laid: Laid;
   /** Keep what was learnt about the turns, and say how they stand now. */
   learnt: (was: Map<string, Shot>, now: Map<string, Shot>) => Promise<Laid>;
+  /** Asked before each turn is drawn: true leaves the rest for later. */
+  stop?: () => Promise<boolean>;
 }
 export interface Drawn {
   req: ShotRequest;
@@ -1537,13 +1567,20 @@ export async function drawTurns(
     .filter((x) => !kept.has(shotKey(o.id, x.name)) && x.s.mine?.url !== "");
   const all = tall.length + wide.length;
   let drawn = 0;
-  const finished = await through(todo, until, async (x) => {
+  const lanes = todo.length < FEW ? 1 : LANES;
+  const draw = async (x: Drawn) => {
+    if (o.stop && (await o.stop())) throw new Yield();
     const credit = (src: string, tag?: string) => {
       const k = known.get(src);
       return laid.plan.film && k ? { credit: tag || outletOf(k.source) } : {};
     };
     const ask = () =>
-      soon(video(env, "/clip/montage/shot", body, f), SHOT_MS, `Turn ${x.i + 1} was not drawn`);
+      soon(
+        // A turn's two shapes go to the same container, which fetches it once.
+        video(env, "/clip/montage/shot", body, f, x.i % lanes),
+        SHOT_MS,
+        `Turn ${x.i + 1} was not drawn`,
+      );
     const body = {
       ...x.req,
       url: media(x.s),
@@ -1568,7 +1605,13 @@ export async function drawTurns(
     drawn += 1;
     const done = all - todo.length + drawn;
     await stage(`Drawing: ${done} of ${all}`, 25 + (done / all) * 60);
-  });
+  };
+  const finished = await through(
+    todo,
+    until,
+    draw,
+    lanes === 1 ? AT_ONCE : lanes * LANE_AT_ONCE,
+  ).catch((e) => (e instanceof Yield ? false : Promise.reject(e)));
   if (!finished || (drawn > 0 && Date.now() > until - 60_000)) return null;
   return { laid, tall, wide, known, kept, media: open };
 }
@@ -1730,6 +1773,9 @@ export async function joinTurns(
     "/clip/montage/join",
     {
       music: o.music,
+      // The sound is the same for both shapes, so it is mixed for the first and
+      // kept for the second.
+      mix: await mixName(set, o.music),
       shots: set.map((x) => ({
         url: `${SITE}/clips/mt/${o.token}/${x.name}.mp4`,
         ...soundFor(x.s, x.req, o.media),
@@ -1743,6 +1789,19 @@ export async function joinTurns(
     );
   return streamToR2(env, key, res);
 }
+
+const mixName = (set: Drawn[], music: Music) =>
+  nameOf(
+    `mix:${music}`,
+    set.map((x) => [
+      x.s.id,
+      x.s.src,
+      x.s.from,
+      x.s.to,
+      x.s.mine ?? null,
+      x.s.placed ?? null,
+    ]) as never,
+  );
 
 /** The name of a run's joined file: what is in it, in order, and its music. */
 export const runName = (set: Drawn[], music: Music) =>

@@ -9,6 +9,26 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, he can be on camera, and what he reads is drawn while he reads on.**
+  - **Camera.** Voice or Camera on the recording page (key C), kept for next time, and it can change
+    from line to line. Each line is then one file with his picture and his voice. In the film he is
+    in a small rounded rectangle while he speaks: bottom right on a wide frame, under the picture on a
+    tall one; a graphic is laid out in what he leaves. `say-js.ts` (`camera`, `setCam`),
+    `spoken.ts` (`cam`), `draw.py` (`film_me`). Without a camera, his voice still records.
+  - **Something always comes up out of the dark.** "It should fade to dark and then the graphic comes
+    up, or the stock footage." A graphic comes up half a second in, and 2.2 seconds at the latest
+    (`opens`); footage at 0.7 seconds, fading up (`GOES_DARK_S`). The writer gives every line over ten
+    words something to see: his first film sat dark for almost 15 seconds over Jean Charest.
+  - **Faster.** Each stretch is drawn as soon as its lines are read (`drawAhead`, `getReady`), and
+    stops when he asks for the video; drawing goes to three containers (`LANES`, `x-lane`); the two
+    shapes share one mix (`mix`) and are joined together; the finished film is not listened to again;
+    a tall frame takes about a third less work. Two things now write to one video at once, so each
+    write checks nothing changed underneath (`changeRow`).
+  - **The page** is cards: the clip, what is on screen and where it comes from, his line, the whole
+    script. "Read it all again" goes from the top and keeps what he had until a line is read again.
+    Tests: `tests/on-camera.test.ts`.
+
+
 - **2027-01-01, his script rules are in the writer, and "Explain it" is a choice.** "You just
   remember that, because the biggest thing is the script." `clips/talk.ts` (every line: whole
   sentences, real names, no sums aloud, no line that leans on another) and `clips/writer.ts`

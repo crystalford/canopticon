@@ -565,7 +565,7 @@ describe("making it", () => {
               }
               if (/out_id = \?/.test(q)) row.out_id = args[0] as string;
               if (/INTO clip_moments/.test(q)) kept.push(args);
-              return { meta: {} };
+              return { meta: { changes: 1 } };
             },
           }),
         }),

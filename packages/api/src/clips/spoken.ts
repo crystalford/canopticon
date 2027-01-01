@@ -10,7 +10,7 @@
 // over a chart, or the words of a document. The music runs under all of it.
 
 import type { Env } from "../env";
-import { all, run } from "../lib/d1";
+import { all, one, run } from "../lib/d1";
 import type { Word } from "./align";
 import type { CommentaryRow } from "./commentary";
 import { cutSpans } from "./lines";
@@ -72,6 +72,8 @@ const VOICES = 2;
 const LONGEST_S = 50;
 /** A line of his longer than this is not one line. */
 export const MAX_LINE_S = 240;
+/** How long the speaker is seen going dark before footage comes up. */
+const GOES_DARK_S = 0.7;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** Whether it can be made as one film: nothing in it but short turns and lines
@@ -80,7 +82,8 @@ export const isSpoken = (p: StackPlan): boolean =>
   !!p.spoken &&
   p.parts.some((x) => x.kind === "turn") &&
   p.parts.every((x) => x.kind !== "clip") &&
-  p.recs.every((x) => /^audio\//.test(x.mime));
+  // A line read on camera is one too; a whole video recorded in one go is not.
+  p.recs.every((x) => /^audio\//.test(x.mime) || !!x.part);
 
 const ONES =
   "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
@@ -259,6 +262,8 @@ export function laidSpoken(
   words: (rec: number) => Word[],
   url: (rec: number) => string,
   waiting = false,
+  /** Whether he was on camera for a recording. */
+  cam: (rec: number) => boolean = () => false,
 ): Laid {
   const base = laidOut(plan).plan;
   const shots: Shot[] = [];
@@ -284,6 +289,10 @@ export function laidSpoken(
       on.to = Math.max(Math.min(on.to, (heard.at(-1)?.end ?? on.to) + 0.24), on.from + 0.5);
     reads.set(p.id, { say: p.say, words: heard, spans });
   }
+  const seen = (p: StackPart | null) => {
+    const t = p && takes.find((x) => x.part === p.id);
+    return !!t && cam(t.rec);
+  };
   let along = 0;
   plan.parts.forEach((p, i) => {
     if (p.kind === "turn") {
@@ -291,8 +300,12 @@ export function laidSpoken(
       return;
     }
     if (p.kind !== "you") return;
-    const take = takes.find((t) => t.part === p.id);
+    let take = takes.find((t) => t.part === p.id);
     if (!take && !waiting) return;
+    // How each line of a run is drawn rests on how long the others are, so none
+    // is drawn before all of them have been read and heard.
+    if (waiting && !said.every((x) => !sameRun(plan, said, x, p) || reads.get(x.id)?.words.length))
+      take = undefined;
     // The picture he talks over: the speaker he answers, carrying on; before
     // anyone has spoken, the one who is about to.
     const shotsBefore = plan.parts
@@ -372,6 +385,14 @@ export function laidSpoken(
     const stopped = show?.kind === "said";
     let done = total(mates.slice(0, nth));
     const of = r3(total(mates));
+    // The speaker goes dark, then the footage comes up (2027-01-01, the author:
+    // "it should fade to dark and then the graphic comes up, or the stock footage").
+    const late = before && !carries ? GOES_DARK_S : 0;
+    const over = p.over?.map((o, k) => {
+      const by = k ? 0 : Math.max(0, late - o.t);
+      return { ...o, t: o.t + by, s: Math.max(0.5, o.s - by) };
+    });
+    const on = seen(p);
     spans.forEach((s, n) => {
       const len = r3(Math.max(0.5, s.to - s.from));
       shots.push({
@@ -386,9 +407,19 @@ export function laidSpoken(
           to: r3(s.from + len),
           up: n ? 0.02 : 0.06,
           down: n < spans.length - 1 ? 0.03 : 0.12,
+          ...(on
+            ? {
+                cam: {
+                  ...(!n && !seen(follows(plan, said, p, -1)) ? { in: true as const } : {}),
+                  ...(n === spans.length - 1 && !seen(follows(plan, said, p, 1))
+                    ? { out: true as const }
+                    : {}),
+                },
+              }
+            : {}),
         },
-        ...(p.over?.length && !show
-          ? { over: overIn(p.over, done - total(mates.slice(0, nth)), len) }
+        ...(over?.length && !show
+          ? { over: overIn(over, done - total(mates.slice(0, nth)), len) }
           : {}),
         ...(plan.mt?.style ? { beat: { at: r3(done), of } } : {}),
         ...(n || carries ? { join: true } : {}),
@@ -422,6 +453,7 @@ export async function layerOf(
       (n) => words.get(n) ?? [],
       (n) => recUrl(r, n),
       waiting,
+      (n) => /^video\//.test(plan.recs[n]?.mime ?? ""),
     );
 }
 
@@ -500,10 +532,31 @@ export async function getReady(
   }
   if (!isSpoken(planOf(r)))
     return { ok: true, line: "Ready to read. The clips play once the video is made." };
-  const done = await drawClips(env, r, await layerOf(env, r, true), stage, f);
-  return done
-    ? { ok: true, line: "Ready to read." }
-    : { ok: true, more: true, line: "Still getting the clips ready." };
+  // Once he asks for the video itself, this stops and that starts.
+  const wanted = async () =>
+    !!(await one(
+      env.DB,
+      "SELECT id FROM admin_jobs WHERE kind = 'montage' AND target = ? AND status = 'queued' LIMIT 1",
+      [id],
+    ).catch(() => null));
+  for (let k = 0; k < 12; k++) {
+    const had = stackTakes(r);
+    if (had.length) {
+      await findParts(env, r, f);
+      r = (await stackById(env, id)) ?? r;
+    }
+    const all = await drawClips(env, r, await layerOf(env, r, true), stage, f, wanted);
+    if (await wanted()) return { ok: true, line: "Making the video." };
+    if (!all) return { ok: true, more: true, line: "Still getting the clips ready." };
+    // Lines he read in the meantime.
+    const now = await stackById(env, id);
+    const read = (x: CommentaryRow) => JSON.stringify(stackTakes(x).map((t) => [t.part, t.rec]));
+    if (!now || read(now) === read(r)) break;
+    r = now;
+  }
+  return stackTakes(r).length
+    ? { ok: true, line: "What you have read is drawn." }
+    : { ok: true, line: "Ready to read." };
 }
 
 const hash = async (s: string) =>
@@ -574,8 +627,8 @@ export async function keepLine(
   const p = r ? youParts(planOf(r)).find((x) => x.id === part) : null;
   if (!r || !p) return { ok: false, line: "That line is gone. Reload the page." };
   const kind = mime.split(";")[0]?.trim() ?? "";
-  if (!/^audio\/(webm|mp4|ogg|mpeg|wav|x-m4a|aac)$/.test(kind))
-    return { ok: false, line: "That is not a sound recording." };
+  if (!/^(audio\/(webm|mp4|ogg|mpeg|wav|x-m4a|aac)|video\/(webm|mp4))$/.test(kind))
+    return { ok: false, line: "That is not a recording." };
   if (body.byteLength < 800 || !(seconds > 0.4))
     return { ok: false, line: "That recording is empty. Read it again." };
   if (seconds > MAX_LINE_S)
@@ -601,7 +654,18 @@ export async function keepLine(
     part,
     o.use !== false,
   );
+  await drawAhead(env, id).catch(() => {});
   return { ok: true, line: "Kept.", rec };
+}
+
+/** Draw what he has read while he reads the rest, so there is little left to do
+ *  when he asks for the video (2027-01-01, the author: "it took a while to process
+ *  that video"). */
+async function drawAhead(env: Env, id: string): Promise<void> {
+  const r = await stackById(env, id);
+  if (!r || !isSpoken(planOf(r))) return;
+  const { enqueue } = await import("./jobs");
+  await enqueue(env, "ready", id, "Drawing what you have read", { page: `/admin/say/${id}` });
 }
 
 /** When each line of his starts in the film, and when what he answers does, in

@@ -105,6 +105,9 @@ export interface ShotRequest {
   credit?: string;
   /** His own voice over it (2026-12-31): the picture is held back. */
   mine?: boolean;
+  /** His camera, in a corner while he speaks (2027-01-01). `in` and `out` are
+   *  where he comes up and goes, not a cut inside what he says. */
+  me?: { url: string; from: number; in?: boolean; out?: boolean };
   /** This goes on into the next one, a pause of his cut out between them. */
   holds?: boolean;
   lit?: boolean;
@@ -315,6 +318,7 @@ export function validShot(body: unknown): ShotRequest | string {
   const ground = colour(look?.ground);
   const count = b.count as Record<string, unknown> | undefined;
   const beat = b.beat as Record<string, unknown> | undefined;
+  const me = b.me as Record<string, unknown> | undefined;
   const over = list(b.over)
     .filter((o) => https(o.url) && Number(o.from) >= 0 && Number(o.s) >= 0.1)
     .slice(0, 12)
@@ -391,6 +395,16 @@ export function validShot(body: unknown): ShotRequest | string {
       : {}),
     ...(words(b.credit, 60) ? { credit: words(b.credit, 60) } : {}),
     ...(b.mine === true ? { mine: true } : {}),
+    ...(me && https(me.url) && Number(me.from) >= 0
+      ? {
+          me: {
+            url: me.url,
+            from: Number(me.from),
+            ...(me.in === true ? { in: true } : {}),
+            ...(me.out === true ? { out: true } : {}),
+          },
+        }
+      : {}),
     ...(b.holds === true ? { holds: true } : {}),
     ...(b.lit === true ? { lit: true } : {}),
     ...shown(b),
@@ -444,6 +458,8 @@ export interface JoinRequest {
     tick?: boolean;
   }>;
   music: string;
+  /** The same for two joins with the same sound (the tall and the wide). */
+  mix?: string;
 }
 
 function validVoice(x: unknown): { voice?: NonNullable<JoinRequest["shots"][number]["voice"]> } {
@@ -476,6 +492,7 @@ export function validJoin(body: unknown, only = false): JoinRequest | string {
     music: ["steady", "urgent", "calm", "dark", "none"].includes(String(b.music))
       ? String(b.music)
       : "steady",
+    ...(/^[a-f0-9]{16,64}$/.test(String(b.mix)) ? { mix: String(b.mix) } : {}),
     shots: shots.map((s) => ({
       ...(https(s.url) ? { url: s.url } : {}),
       ...(s.card === true ? {} : validVoice(s.voice)),
@@ -749,8 +766,12 @@ async function made(
 
 export const drawShot = (req: ShotRequest) =>
   made(async (dir) => {
-    const seg = await segment(req.url, req.from, req.to);
-    const { url: _url, over, ...rest } = req;
+    const { url: _url, over, me, ...rest } = req;
+    // Without his camera the shot is still his voice over the picture.
+    const [seg, face] = await Promise.all([
+      segment(req.url, req.from, req.to),
+      me ? segment(me.url, me.from, me.from + req.to - req.from).catch(() => null) : null,
+    ]);
     // Fetched with a second to spare: a third of a second on its own can come
     // back empty. One that cannot be fetched is left out, never the whole turn.
     const others = (
@@ -764,7 +785,11 @@ export const drawShot = (req: ShotRequest) =>
     const spec = join(dir, "shot.json");
     await writeFile(
       spec,
-      JSON.stringify({ ...rest, ...(others.length ? { over: others } : {}) }),
+      JSON.stringify({
+        ...rest,
+        ...(others.length ? { over: others } : {}),
+        ...(me && face ? { me: { ...me, file: face } } : {}),
+      }),
       "utf8",
     );
     const out = join(dir, "shot.mp4");
@@ -852,8 +877,12 @@ export const joinShots = (req: JoinRequest) =>
       files.push(
         ...(await Promise.all(req.shots.slice(i, i + 6).map((s) => fetched(s.url as string)))),
       );
-    const wav = join(dir, "sound.wav");
-    await mixed(req, files, dir, wav);
+    const mix = async (to: string) => {
+      await mixed(req, files, dir, to);
+      return null;
+    };
+    const wav = req.mix ? await kept(`mix|${req.mix}`, "wav", mix) : join(dir, "sound.wav");
+    if (!req.mix) await mix(wav);
     const names = join(dir, "list.txt");
     await writeFile(names, files.map((f) => `file '${f}'`).join("\n"), "utf8");
     const out = join(dir, "montage.mp4");

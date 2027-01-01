@@ -32,7 +32,7 @@ app.post("/admin/say/:id{[a-f0-9]{16}}/write", async (c) => {
 });
 
 app.post("/admin/say/:id{[a-f0-9]{16}}/line/:part{[a-z0-9]{4,16}}", async (c) => {
-  if (Number(c.req.header("content-length") ?? 0) > 12_000_000)
+  if (Number(c.req.header("content-length") ?? 0) > 90_000_000)
     return c.json({ ok: false, line: "That recording is too long for one line." });
   const r = await keepLine(
     c.env,

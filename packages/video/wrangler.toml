@@ -57,8 +57,10 @@ binding = "AI"
 [[containers]]
 class_name = "RenderContainer"
 image = "../../Dockerfile.video-renderer"
+# Three may run at once while a film is drawn, each asleep a minute after its last
+# call (2027-01-01); a fourth is room for an old one still stopping at a deploy.
 instance_type = "standard-4"
-max_instances = 1
+max_instances = 4
 
 # The Durable Object backing the container above. RenderContainer is
 # exported from src/index.ts (extends Container from @cloudflare/
