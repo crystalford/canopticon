@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:43:31Z",
-  "run_id": "53211160277",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=e112a2629bf24f78",
+  "requested_at": "2027-01-01T22:49:36Z",
+  "run_id": "53211864495",
+  "method": "GET",
+  "path": "/v1/admin/clips/library?q=Ford%20tariff%20American%20vehicles",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Test of the line cut.\"\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": []\n}"
 }
