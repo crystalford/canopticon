@@ -12,6 +12,8 @@ export const SAY_CSS = `
 .sy-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; border-radius: 50%; }
 .sy-x:hover, .sy-a:hover { background: rgba(255, 255, 255, .08); }
 .sy-top .sy-a { flex: none; }
+.sy .sy-top .sy-mk { flex: none; min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
+@media (max-width: 899px) { .sy-top .sy-thru { display: none; } }
 .sy :focus-visible { outline: 3px solid #8fb0ff; outline-offset: 3px; }
 .sy-p { flex: 1; min-height: 0; }
 .sy-k { font-size: 14px; line-height: 1.45; color: var(--q) !important; }
