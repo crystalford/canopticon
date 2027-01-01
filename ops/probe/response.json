@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:32:15Z",
-  "run_id": "53209823059",
+  "requested_at": "2027-01-01T22:40:03Z",
+  "run_id": "53210755897",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=736f32c021524e0c",
+  "path": "/v1/admin/videos/say",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Test of the line cut.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"e112a2629bf24f78\",\n  \"wrong\": []\n}"
 }
