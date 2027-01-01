@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T23:03:31Z",
-  "run_id": "53213455221",
+  "requested_at": "2027-01-01T23:03:49Z",
+  "run_id": "53213486735",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=yt:jb4p6vL4lBw&from=40&to=120",
+  "path": "/v1/admin/clips/footage?source=yt:4TLw5by7DHM&from=0&to=99999",
   "status": 200,
-  "body": "{\n  \"source\": \"yt:jb4p6vL4lBw\",\n  \"lines\": [\n    {\n      \"t\": 53,\n      \"t_end\": 60.7,\n      \"speaker\": \"\",\n      \"text\": \"These impacts are felt by Canadians every day and they're hard to carry especially at this time of year.\"\n    },\n    {\n      \"t\": 60.7,\n      \"t_end\": 67.5,\n      \"speaker\": \"\",\n      \"text\": \"Over the long term, the rupture threatens Canadian sovereignty unless we act.\"\n    },\n    {\n      \"t\": 63.7,\n      \"t_end\": 72,\n      \"speaker\": \"\",\n      \"text\": \"The government's response has been to provide Canadians with a boost today and a bridge to a better tomorrow.\"\n    },\n    {\n      \"t\": 72,\n      \"t_end\": 84.5,\n      \"speaker\": \"\",\n      \"text\": \"We've cut taxes on incomes, gas and diesel for all Canadians, and we are providing support of up to $2,500 for a family of four with the essentials benefit for up to 12 million Canadians.\"\n    },\n    {\n      \"t\": 84.7,\n      \"t_end\": 87.2,\n      \"speaker\": \"\",\n      \"text\": \"We've reinforced our social program.\"\n    },\n    {\n      \"t\": 87.7,\n      \"t_end\": 91,\n      \"speaker\": \"\",\n      \"text\": \"People, bats here in Avenue, Mayer, New Maison.\"\n    },\n    {\n      \"t\": 91.1,\n      \"t_end\": 100.1,\n      \"speaker\": \"\",\n      \"text\": \"We want to build a better future and we're focusing on our strengths here at home.\"\n    },\n    {\n      \"t\": 93.9,\n      \"t_end\": 100.1,\n      \"speaker\": \"\",\n      \"text\": \"We are creating a network of partners abroad.\"\n    },\n    {\n      \"t\": 100.1,\n      \"t_end\": 106.6,\n      \"speaker\": \"\",\n      \"text\": \"We are strengthening our sovereignty so that no one can tell us what to do.\"\n    },\n    {\n      \"t\": 108.6,\n      \"t_end\": 122.7,\n      \"speaker\": \"\",\n      \"text\": \"Thank you very much for joining us today, thank you for joining us today, thank you very to be strong and we need for Canadians to live as they see fit.\"\n    }\n  ]\n}"
+  "body": "{\n  \"source\": \"yt:4TLw5by7DHM\",\n  \"lines\": []\n}"
 }
