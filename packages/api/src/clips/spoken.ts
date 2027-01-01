@@ -30,11 +30,13 @@ import {
   matchWords,
   phrases,
   saidBy,
+  secondsOf,
   soundKey,
   timed,
   toks,
   unlearnt,
 } from "./montage-make";
+import { SHORT_TARGET_S } from "./short-fit";
 import { type ChartItem, type Piece, type Show, cleanShow } from "./shows";
 import {
   STUDIO,
@@ -883,8 +885,39 @@ export async function shortFrom(
   let from = at;
   while (from > 0 && plan.parts[from - 1]?.kind === "turn") from--;
   if (from === at) return { ok: false, line: "No clip plays before that line." };
-  const parts = plan.parts.slice(from, at + 1);
-  const you = parts.at(-1) as YouPart;
+  return ofItsOwn(env, id, plan, plan.parts.slice(from, at + 1), [take]);
+}
+
+/** The Short of one he read out: the same lines and recordings with some of its
+ *  clips left out (2027-01-01, the author: "I need a YouTube shorts version"). */
+export async function shorterOf(
+  env: Env,
+  id: string,
+  keep: string[],
+): Promise<{ ok: boolean; line: string; id?: string }> {
+  const r = await stackById(env, id);
+  if (!r) return { ok: false, line: "That video is gone." };
+  const plan = planOf(r);
+  const parts = plan.parts.filter((p) => keep.includes(p.id));
+  const takes = stackTakes(r).filter((t) => keep.includes(t.part));
+  if (!parts.length || !takes.length) return { ok: false, line: "None of that is in the video." };
+  const lay = await layerOf(env, { ...r, takes: JSON.stringify(takes) });
+  const s = secondsOf(lay({ ...plan, parts }).plan);
+  if (s > SHORT_TARGET_S)
+    return {
+      ok: false,
+      line: `That runs ${Math.round(s)} seconds, and a Short may be three minutes. Leave some out.`,
+    };
+  return ofItsOwn(env, id, plan, parts, takes);
+}
+
+async function ofItsOwn(
+  env: Env,
+  id: string,
+  plan: StackPlan,
+  parts: StackPart[],
+  takes: StackTake[],
+): Promise<{ ok: boolean; line: string; id?: string }> {
   const m = await newStack(env, {
     title: `${plan.title}, short`,
     story: plan.story,
@@ -895,11 +928,11 @@ export async function shortFrom(
       short_of: id,
     },
   });
-  for (const n of new Set([take.rec])) {
+  for (const n of new Set(takes.map((t) => t.rec))) {
     const o = await env.FILES.get(`commentary/${id}/heard-${n}.json`);
     if (o) await env.FILES.put(`commentary/${m.id}/heard-${n}.json`, await o.text());
   }
-  await saveOpened(env, m.id, parts, [{ ...take, part: you.id }]);
+  await saveOpened(env, m.id, parts, takes);
   const { makeVideo } = await import("./turns");
   await makeVideo(env, m.id, "Making the short");
   return { ok: true, id: m.id, line: "Making it now." };

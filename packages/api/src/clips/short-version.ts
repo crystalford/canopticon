@@ -95,6 +95,7 @@ export async function makeShort(
   if (!r) return { ok: false, line: "No such video." };
   const plan = planOf(r);
   if (plan.short_of) return { ok: false, line: "This is a Short already." };
+  if (plan.spoken && keep) return (await import("./spoken")).shorterOf(env, id, keep);
   const turns = turnParts(plan);
   if (!turns.length || turns.length !== plan.parts.length)
     return { ok: false, line: "Only a video made of short turns can be cut down like this." };
