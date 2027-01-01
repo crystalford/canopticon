@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:14:22Z",
-  "run_id": "53067612886",
+  "requested_at": "2027-01-01T01:15:21Z",
+  "run_id": "53067656650",
   "method": "POST",
-  "path": "/v1/admin/clips/run?only=global",
+  "path": "/v1/admin/clips/run?only=cbc",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"9 words from today's headlines; 51 from this site's pieces. Biggest story: As criticism swirls over Cuba strike, Trump surrounds himself with praise (3 outlets).\"\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"3 words from today's headlines; 51 from this site's pieces. Biggest story: As criticism swirls over Cuba strike, Trump surrounds himself with praise (3 outlets).\",\n    \"Asked the home downloader for CBC News: Trump's looming Jan. 1 tariff threat on Canadian auto, steel\",\n    \"Asked the home downloader for CBC News: Trump raising tariffs on Canadian autos, parts to 35%\",\n    \"CBC News Security camera catches moment U.S. bombs hit Cuba: 1 moments kept. Too little was said in Security camera catches moment U.S. bombs hit Cuba.\"\n  ]\n}"
 }
