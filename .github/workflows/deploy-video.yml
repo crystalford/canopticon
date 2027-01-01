@@ -31,7 +31,7 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
 
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -131,6 +131,35 @@ jobs:
         working-directory: packages/video
         run: |
           sed -i "s|OPERATOR_EMAIL = \"\"|OPERATOR_EMAIL = \"${{ secrets.OPERATOR_EMAIL }}\"|" wrangler.toml
+
+      # --- The heavy half of the image, sent once -----------------------
+      # See Dockerfile.video-renderer. Kept in the same repository of the
+      # registry as the finished image, so its layers are found there and
+      # not sent again. A push is tried again with a new password: what got
+      # through the first time is not sent a second time.
+      - name: The heavy half of the image
+        run: |
+          set -euo pipefail
+          HASH=$( (sed '/^FROM heavy AS app/,$d' Dockerfile.video-renderer; cat packages/video-renderer/src/montage/align.py) | sha256sum | cut -c1-16)
+          IMAGE="registry.cloudflare.com/${CLOUDFLARE_ACCOUNT_ID}/canopticon-video-rendercontainer:heavy-${HASH}"
+          login() {
+            (cd packages/video && pnpm exec wrangler containers registries credentials registry.cloudflare.com --push --pull --expiration-minutes=60 --json) > /tmp/cred.json
+            echo "::add-mask::$(jq -r .password /tmp/cred.json)"
+            jq -r .password /tmp/cred.json | docker login registry.cloudflare.com --username "$(jq -r .username /tmp/cred.json)" --password-stdin
+            rm -f /tmp/cred.json
+          }
+          login
+          if docker pull -q "$IMAGE"; then
+            echo "Already there: heavy-${HASH}"
+          else
+            docker build --platform linux/amd64 --target heavy -t "$IMAGE" -f Dockerfile.video-renderer .
+            for n in 1 2 3; do
+              if docker push -q "$IMAGE"; then break; fi
+              [ "$n" = 3 ] && exit 1
+              login
+            done
+          fi
+          sed -i "s|^FROM heavy AS app|FROM ${IMAGE} AS app|" Dockerfile.video-renderer
 
       # --- Deploy Worker ------------------------------------------------
       # Builds + pushes the container image (from the [[containers]]
