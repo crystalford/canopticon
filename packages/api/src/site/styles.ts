@@ -1137,11 +1137,16 @@ button.is-busy { opacity: 0.7; }
 .jobs + .adm-nav-f { margin-top: 12px; }
 .jobs[hidden] { display: none; }
 .jobs-h { margin-bottom: 6px; font-weight: 600; color: var(--muted); }
-.job + .job { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair); }
-.job-t { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job { display: block; color: inherit; text-decoration: none; }
+.job + .job { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.job > img { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: 7px; object-fit: cover; background: var(--rule); }
+.job-t { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 600; line-height: 1.35; color: var(--ink); }
+/* One picture is enough in a column this narrow. */
+.job + .job > img { display: none; }
+a.job:hover .job-t { text-decoration: underline; }
+.job-w { margin-top: 2px; color: var(--muted); line-height: 1.4; font-variant-numeric: tabular-nums; }
 .job-n { display: block; margin-top: 4px; color: var(--muted); line-height: 1.4; }
 .job.failed .job-n { color: var(--brick, #b3261e); }
-.job .btn { width: 100%; margin-top: 8px; box-sizing: border-box; }
 .sh-con > summary .ulink { display: inline-flex; align-items: center; height: 28px; margin-left: 6px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); font-size: var(--t-sm); color: var(--ink); }
 .jbar { height: 6px; margin-top: 6px; border-radius: 99px; background: var(--rule); overflow: hidden; }
 .jbar span { display: block; height: 100%; border-radius: 99px; background: var(--cobalt); transition: width 0.9s linear; }
@@ -1655,7 +1660,7 @@ a.rw-r:focus-visible, .rw-l:focus-visible, .rw-f > summary:focus-visible { outli
   .adm-nav .jobs[hidden] { display: none; }
   .adm-nav .jobs:not(.open) .jobs-h { margin: 0; overflow: hidden; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }
   .adm-nav .jobs:not(.open) .job { flex: 1; margin: 0; }
-  .adm-nav .jobs:not(.open) .job + .job, .adm-nav .jobs:not(.open) .job-t, .adm-nav .jobs:not(.open) .job-n, .adm-nav .jobs:not(.open) .job .btn { display: none; }
+  .adm-nav .jobs:not(.open) .job + .job, .adm-nav .jobs:not(.open) .job-t, .adm-nav .jobs:not(.open) .job-n, .adm-nav .jobs:not(.open) .job-w, .adm-nav .jobs:not(.open) .job > img { display: none; }
   .adm-nav .jobs:not(.open) .jbar { margin: 0; }
   .adm-l { white-space: nowrap; }
   .adm-body { padding: 22px 16px 56px; }

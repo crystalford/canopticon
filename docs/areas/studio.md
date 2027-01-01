@@ -9,6 +9,18 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, his script rules are in the writer, and "Explain it" is a choice.** "You just
+  remember that, because the biggest thing is the script." `clips/talk.ts` (every line: whole
+  sentences, real names, no sums aloud, no line that leans on another) and `clips/writer.ts`
+  (`EXPLAIN_HOW`: who wants what, what they did, what it does to somebody real, what the other side
+  did, where it stands; his lines may come two or three in a row, each its own recording). A video
+  may now open on up to eight seconds of somebody before him. Tests: `tests/video-writer.test.ts`.
+- **2027-01-01, the box of finished jobs in Admin's menu says what and when.** "It doesnt tell me
+  what clip or what time this occured at." Each has the video's or clip's name, a picture, what
+  happened, the time it ended and how long it took, and the whole of it opens the thing; several that
+  ended on one video are one. `clips/jobs.ts` (`jobsNamed`), `site/script.ts`. Test: `tests/jobs.test.ts`.
+
+
 - **Footage under his lines, seen plainly, and a finished video re-edited** (2027-01-01, the
   author, on a dark picture for the first twenty seconds: "something has to go on the screen").
   A line can carry `over`, footage in the line's own seconds, drawn at full light (`lit`).

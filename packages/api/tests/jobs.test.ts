@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXPECT_S, barShare, jobFor, jobView } from "../src/clips/jobs";
+import { EXPECT_S, type Job, barShare, jobFor, jobView, jobsNamed } from "../src/clips/jobs";
 import { renderClipAdmin } from "../src/site/pages/clips-admin";
 import { SITE_JS } from "../src/site/script";
 
@@ -171,5 +171,25 @@ describe("where each cut is headed", () => {
     expect(headed(long as never, a)).toBe("Too long for a vertical video.");
     // While he posts by hand the logos say it (2026-12-26).
     expect(headed(long as never, { ...(a as object), autopilot: false } as never)).toBe("");
+  });
+});
+
+describe("the box of finished jobs", () => {
+  it("keeps the newest of several that ended on one thing, and every other one", async () => {
+    const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => null }) }) } } as never;
+    const j = (id: string, target: string | null, status: string) =>
+      ({ id, target, status, label: id }) as Job;
+    const got = await jobsNamed(env, [
+      j("made", "a", "done"),
+      j("ready", "a", "done"),
+      j("again", "b", "running"),
+      j("before", "b", "done"),
+      j("none", null, "done"),
+    ]);
+    expect(got.map((x) => x.id)).toEqual(["made", "again", "none"]);
+  });
+  it("says when it ended", () => {
+    const v = jobView({ finished_at: "2027-01-01 15:36:51", started_at: null } as Job);
+    expect(v.at).toBe(Date.parse("2027-01-01T15:36:51Z"));
   });
 });

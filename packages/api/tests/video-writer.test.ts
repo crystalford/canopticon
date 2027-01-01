@@ -18,7 +18,9 @@ import {
   writeParts,
 } from "../src/clips/stack";
 import {
+  EXPLAIN_HOW,
   LINE_HOW,
+  SAY_HOW,
   WRITE_HOW,
   begin,
   checksOn,
@@ -452,5 +454,20 @@ describe("writing a video", () => {
     expect(now.say).toBe("Says who?");
     expect(now.id).toBe(r.part);
     expect(now.id).not.toBe(line.id);
+  });
+});
+
+describe("what he asked of every script (1 January 2027)", () => {
+  it("is in front of every writer of his lines", () => {
+    for (const how of [SAY_HOW, EXPLAIN_HOW, LINE_HOW]) {
+      expect(how).toContain("He never does a sum out loud");
+      expect(how).toContain("Real names");
+    }
+  });
+  it("explains by telling one story, and argues by testing a claim", () => {
+    expect(EXPLAIN_HOW).toContain("Who wants what?");
+    expect(EXPLAIN_HOW).not.toContain("IT IS A JUDGEMENT");
+    expect(SAY_HOW).toContain("IT IS A JUDGEMENT");
+    expect(SAY_HOW).not.toContain("Who wants what?");
   });
 });

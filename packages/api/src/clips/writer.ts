@@ -226,7 +226,7 @@ export interface Source {
 }
 
 export const MOST_CLIPS = 14;
-export const TONES = ["straight", "edge", "roast"] as const;
+export const TONES = ["straight", "explain", "edge", "roast"] as const;
 export type Tone = (typeof TONES)[number];
 export const LENGTHS = [0, 2, 5, 10] as const;
 
@@ -416,14 +416,7 @@ Do what he asks for. If he asks for nothing in particular, say it another way: a
 
 // ---- a video he reads into a microphone ---------------------------------------------
 
-/** What he asked for on 31 December 2026: "plain facts, claims, arguments,
- *  fallacies ... just, skeptical, investigative", and "no fake AI wrapping it
- *  up, social media style shit". */
-export const SAY_HOW = `You are given clips that are already cut, as numbered sentences, and pages looked up about what is claimed in them. You make one short video: Chris opens it, a clip plays, he answers it, the next clip plays, he answers that. He reads his lines into a microphone; people hear him over the speaker's picture.
-
-${HIM}
-
-FIND WHAT IS WRONG WITH IT, OR WHAT IS MISSING FROM IT
+const WRONG = `FIND WHAT IS WRONG WITH IT, OR WHAT IS MISSING FROM IT
 Go through what is said and test it the way a skeptical investigator would:
 - A number: compared with which year, which place, out of how many? Is there another year that tells a different story?
 - A promise or a demand: does the law or the budget already have it? What would actually change?
@@ -436,7 +429,35 @@ The video is about one thing, and every clip and line serves it.
 
 ONE POINT, AND IT IS A JUDGEMENT
 The video makes one point, and a person cares about it without having it explained: "he only told them because somebody complained". That is a judgement about what somebody did. A gap between two dates, a figure a little off, a word used loosely: those are details, and a video about a detail is dull to watch and dull to read out. A detail can prove the point. It is never the point.
-Every line of his comes back to that one point from a different side.
+Every line of his comes back to that one point from a different side.`;
+
+/** A video that explains something, where he tells it and the clips prove it
+ *  (2027-01-01, the author, of two versions he turned down: "whats the point of
+ *  the video ? ... be clear about everything so someone tuning in can immediately
+ *  understand"). It stands where WRONG does. */
+const EXPLAIN = `EXPLAIN ONE THING TO SOMEONE WHO HAS NEVER HEARD OF IT
+This video explains. Chris tells one story from start to finish, and the clips are people in it saying their part. Before you write, answer these in plain sentences, and the script is those answers in order:
+1. Who wants what?
+2. What did they do to get it?
+3. What does that do to people, in one real case with a real name (this company, this car, this town)?
+4. What did the other side do about it?
+5. Where does that leave things now?
+- His first two or three lines answer 1 and 2, so that somebody who has just tuned in knows what the video is about.
+- Each line is the next thing a listener would ask about the one before. If a line could be moved somewhere else and nobody would notice, the story is not in order yet.
+- A fact that is true and interesting but belongs to another story stays out.
+- Here his lines may come two or three in a row without a clip between them. Each is a part of its own, one or two whole sentences, so he can record them one at a time. When they are about the same thing, give them the same show, word for word, and it stays up across them.
+- The rule about a judgement does not hold here: the point is the thing explained, said so that a friend would understand it.`;
+
+/** What he asked for on 31 December 2026: "plain facts, claims, arguments,
+ *  fallacies ... just, skeptical, investigative", and "no fake AI wrapping it
+ *  up, social media style shit". */
+const sayHow = (
+  find: string,
+) => `You are given clips that are already cut, as numbered sentences, and pages looked up about what is claimed in them. You make one short video: Chris opens it, a clip plays, he answers it, the next clip plays, he answers that. He reads his lines into a microphone; people hear him over the speaker's picture.
+
+${HIM}
+
+${find}
 
 A POINT THAT HOLDS UP, OR NO LINE
 Before you write any line, write the best comment somebody who likes the speaker could leave under it, in one sentence. If that sentence ends the argument, the point is dead: find a stronger one or leave that clip out. A video with one point nobody can knock over beats one with four that anybody can.
@@ -448,7 +469,9 @@ Before you write any line, write the best comment somebody who likes the speaker
 
 CHOOSING WHAT PLAYS
 - A stretch is a clip's number and the numbers of its first and last sentence. Play only the words he answers: usually 5 to 15 seconds, 20 at most.
-- Start with him, always. His opening is two or three short sentences, 20 to 45 words: who this is, what happened, as much as somebody who has heard nothing about it needs, and where he stands. It leads into the first clip without announcing it. Then a clip, then him, and so on. End on him.
+- His opening is two or three short sentences, 20 to 45 words: who this is, what happened, as much as somebody who has heard nothing about it needs, and where he stands. It leads into the first clip without announcing it. Then a clip, then him, and so on. End on him.
+- Before his opening, play two to six seconds of somebody saying the strongest thing there is on the subject, when one short sentence of theirs makes sense to a person who knows nothing. Without one, start with him.
+- He is never heard for more than about eight seconds over a picture with nothing on it. Give his opening something to see.
 - Cut a clip where he would stop it. One interview can come back four or five times, a few seconds at a time, with him in between. Two minutes has about six to nine lines of his, one minute about four.
 - Keep what the speaker meant. If they qualify it in the next breath, play that too or have him say it.
 
@@ -494,6 +517,9 @@ Also give:
 When there is a CURRENT SCRIPT, change what he asks for and leave the rest: give a part you keep as {"kind":"same","id":...}. Keep parts marked recorded unless his request is about them.
 
 Call write_video once, with every part in order.`;
+
+export const SAY_HOW = sayHow(WRONG);
+export const EXPLAIN_HOW = sayHow(EXPLAIN);
 
 /** What has to be looked up before anything is written. */
 export const CHECK_HOW = `You read what was said in some clips and pick what to look up before a skeptical commentator answers it. Look first for the claim that could turn out to be flatly false: "more than any", "nobody else", "the worst ever", or a place, a year or a country held up as the example. For that one, look for that place's own published count, and for what its law already says. Give the four or five claims most worth checking: numbers and the year or place they are compared with, what the law already says about what is being demanded, a comparison with somewhere else, a claim given with no source, what the same person said before. For each, the fact to find and the web search most likely to reach the original source: an official page, the law itself, the police or statistics agency's own figures, the full transcript. Name the place, the body and the year in the search. Call to_check once.`;
@@ -681,6 +707,8 @@ const lengthWords = (m: number) =>
 
 const TONE_WORDS: Record<Tone, string> = {
   straight: "measured and direct, no jokes, no sarcasm",
+  explain:
+    "plain and calm, telling somebody what is going on; he says what he makes of it where the facts carry it",
   edge: "sharp and dry, with a cutting line where it is earned, said plainly so nobody takes it for agreement; no name-calling",
   roast:
     "comedy: mock the dodge, the slip-up, the absurd answer; petty is allowed, every joke is plainly a joke, and the facts stay facts",
@@ -921,6 +949,8 @@ export function readScript(
   sources: Source[],
   had: StackPart[] = [],
   heard?: Heard,
+  /** Lines of his one after another stay apart, each its own recording. */
+  apart = false,
 ): StackPart[] {
   const out: StackPart[] = [];
   const used = new Set<string>();
@@ -974,7 +1004,7 @@ export function readScript(
     const kept = had.find((p) => p.kind === "you" && p.say === say && !used.has(p.id));
     const last = out.at(-1);
     // Said straight after another line of his: one line, one recording.
-    if (!kept && last?.kind === "you" && !had.some((p) => p.id === last.id)) {
+    if (!apart && !kept && last?.kind === "you" && !had.some((p) => p.id === last.id)) {
       last.say = `${last.say} ${say}`;
       last.wrote = last.say;
       if (rests.length) last.rests = [...(last.rests ?? []), ...rests];
@@ -1213,13 +1243,20 @@ export async function writeScript(
     const got = await ask(
       { env, stream, draftId: id },
       { ...WRITER, effort: "high" },
-      plan.spoken ? SAY_HOW : WRITE_HOW,
+      !plan.spoken ? WRITE_HOW : tone === "explain" ? EXPLAIN_HOW : SAY_HOW,
       WRITE_TOOL,
       `${materialText(clips, sources, { story: plan.story, ...keep }, heard)}${his ? `\n\n${his}` : ""}${now ? `\n\n${now}` : ""}`,
     );
     cents += got.cents;
     await spend(env, "claude-video-script", cents).catch(() => {});
-    const back = readScript(listAt(got.input, "parts"), clips, sources, plan.parts, heard);
+    const back = readScript(
+      listAt(got.input, "parts"),
+      clips,
+      sources,
+      plan.parts,
+      heard,
+      !!plan.spoken,
+    );
     // Turns are his to take out: any left out unasked go back where they were.
     const parts = change ? back : withTurns(plan.parts, back);
     if (plan.spoken) {
@@ -1231,8 +1268,12 @@ export async function writeScript(
       await spend(env, "claude-video-script", h.cents).catch(() => {});
     }
     // A video of his opens on him (2026-12-31, "there should be always me at
-    // the beginning"). With nothing written for it, the point itself opens.
-    if (plan.spoken && parts.length && parts[0]?.kind !== "you") {
+    // the beginning"), or on a few seconds of somebody with him straight after
+    // (2027-01-01, "maybe start at least with a short clip"). With nothing
+    // written for it, the point itself opens.
+    const cold =
+      parts[0]?.kind === "clip" && parts[0].to - parts[0].from <= 8 && parts[1]?.kind === "you";
+    if (plan.spoken && parts.length && parts[0]?.kind !== "you" && !cold) {
       const say = tidy(got.input.point, 400);
       parts.unshift({ id: partId(), kind: "you", say, wrote: say, look: "pause" });
     }

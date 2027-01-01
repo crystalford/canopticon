@@ -69,7 +69,12 @@ const LENGTH_NAMES: Record<number, string> = {
   5: "5 minutes",
   10: "10 minutes",
 };
-const TONE_NAMES: Record<Tone, string> = { straight: "Straight", edge: "Sharp", roast: "Funny" };
+const TONE_NAMES: Record<Tone, string> = {
+  straight: "Straight",
+  explain: "Explain it",
+  edge: "Sharp",
+  roast: "Funny",
+};
 const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const choice = (name: string, value: string, label: string, picked: boolean) =>
   `<label class="vn-o"><input type="radio" name="${name}" value="${value}"${picked ? " checked" : ""}><span>${label}</span></label>`;
