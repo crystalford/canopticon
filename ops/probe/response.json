@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T23:20:44Z",
-  "run_id": "53215428974",
+  "requested_at": "2027-01-01T23:21:01Z",
+  "run_id": "53215497539",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=Ford%20retaliate%20tariff",
+  "path": "/v1/admin/clips/library?q=Ford%20dollar%20for%20dollar%20tariffs",
   "status": 200,
   "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": []\n}"
 }
