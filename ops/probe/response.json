@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T00:36:51Z",
-  "run_id": "53063272020",
+  "requested_at": "2027-01-01T00:37:28Z",
+  "run_id": "53063334282",
   "method": "GET",
   "path": "/v1/admin/videos/turns?id=89f50443dd304a93",
-  "status": 500,
-  "body": "{\n  \"error\": {\n    \"code\": \"internal_error\",\n    \"message\": \"Internal server error\",\n    \"trace_id\": \"704ba23b-e0d2-4e2a-9185-b0b1582f06ed\"\n  }\n}"
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 0,\n  \"pictures\": 4,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"failed\",\n      \"stage\": \"Drawing: 14 of 18\",\n      \"pct\": 100,\n      \"line\": \"Turn 6 could not be drawn (503: {\\\"error\\\":\\\"Service Unavailable\\\",\\\"message\\\":\\\"Service Unavailable\\\",\\\"statusCode\\\":503}).\",\n      \"started_at\": \"2027-01-01 00:33:03\",\n      \"finished_at\": \"2027-01-01 00:35:08\"\n    }\n  ],\n  \"checks\": []\n}"
 }
