@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:20:47Z",
-  "run_id": "53068375725",
+  "requested_at": "2027-01-01T01:21:03Z",
+  "run_id": "53068410182",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=no%20guarantees%20in%20the%20economy",
+  "path": "/v1/admin/clips/library?q=American%20tariffs%20auto%20sector%20epicenter",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116829,\n    \"recordings\": 492\n  },\n  \"hits\": [\n    {\n      \"text\": \"So there may not be no guarantees in the economy, but that's why the government and departments work to create guarantees and clear deliverables for Canadians when we're sending them hundreds of millions of dollars.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:8MzKnHP7KSs\",\n      \"t\": 1974.1,\n      \"t_end\": 1983.6,\n      \"turn_t0\": 0,\n      \"turn_t1\": 2782.7,\n      \"title\": \"One-on-one with Prime Minister Mark Carney | CTV Question Period\",\n      \"day\": \"2026-12-20\",\n      \"source\": \"ctv\",\n      \"page_url\": \"https://www.youtube.com/watch?v=8MzKnHP7KSs\"\n    }\n  ]\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 116829,\n    \"recordings\": 492\n  },\n  \"hits\": []\n}"
 }
