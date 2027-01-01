@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:38:40Z",
-  "run_id": "53070406968",
+  "requested_at": "2027-01-01T01:39:12Z",
+  "run_id": "53070439631",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=auto%20sector%20jobs%20Canada%20Ford%20tariff",
+  "path": "/v1/admin/clips/library?q=integrated%20auto%20industry",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": []\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": [\n    {\n      \"text\": \"For decades this the steel, aluminum and auto industries have been the backbone of our economy and they've become deeply integrated with U.S.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"parlvu:46333\",\n      \"t\": 196.4,\n      \"t_end\": 209.5,\n      \"turn_t0\": 167.1,\n      \"turn_t1\": 325.1,\n      \"title\": \"INDU Meeting No. 61\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/46333\"\n    }\n  ]\n}"
 }
