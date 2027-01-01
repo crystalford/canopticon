@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T03:55:33Z",
-  "run_id": "53085091332",
+  "requested_at": "2027-01-01T03:55:51Z",
+  "run_id": "53085119688",
   "method": "POST",
-  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=3ceabdb9",
+  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=2a02aa02",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Cut in two: One $40,000 car built in Ontario\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Chart: Tariff on a $40,000 car at the U.S. border\"\n}"
 }
