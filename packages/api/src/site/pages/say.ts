@@ -84,6 +84,8 @@ export function renderSay(a: {
   sound?: { url: string; at: number } | null;
   /** What to look at in a line before he says it (writer.ts, checksOn). */
   checks?: Map<string, string[]>;
+  /** When each line of his is heard in the finished video, in seconds. */
+  when?: Map<string, { at: number; to: number }>;
 }): string {
   const { r } = a;
   const plan = planOf(r);
@@ -125,6 +127,9 @@ export function renderSay(a: {
     const line = {
       id: p.id,
       say: p.say,
+      ways: [...new Set([p.wrote ?? p.say, ...(p.alts ?? [])])].filter(Boolean),
+      at: a.when?.get(p.id)?.at ?? 0,
+      to: a.when?.get(p.id)?.to ?? 0,
       clips,
       back: p.back?.say ?? "",
       beaten: !!p.back?.beaten,
@@ -155,7 +160,7 @@ export function renderSay(a: {
 <nav class="sy-seg" data-seg aria-label="Your lines"></nav>
 <div class="sy-two">
 <div class="sy-clip"><div class="sy-v"><video data-clip playsinline preload="auto"></video><div class="sy-nov" data-nov><p data-nov-t></p></div><button type="button" class="sy-big" data-play aria-label="Play the clip"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600L19 12z"/></svg></button></div><p class="sy-who"><b data-who></b><span data-said></span></p></div>
-<div class="sy-line"><p class="sy-k" data-n></p><div class="sy-say sy-br" data-read></div><textarea aria-label="Your line" class="sy-say" data-words rows="3" spellcheck="true" hidden></textarea><p class="sy-note" data-plain hidden></p><p class="sy-warn" data-check hidden></p><p class="sy-k sy-back" data-back-w hidden></p><p class="sy-k" data-show hidden></p><p class="sy-k sy-rests" data-rests hidden></p><p class="sy-alt"><button type="button" class="sy-a" data-edit>Change the words</button><button type="button" class="sy-a" data-other>Write this line another way</button><span class="sy-k">about ${LINE_CENTS} cents</span></p></div>
+<div class="sy-line"><p class="sy-k" data-n></p><div class="sy-say sy-br" data-read></div><textarea aria-label="Your line" class="sy-say" data-words rows="3" spellcheck="true" hidden></textarea><p class="sy-note" data-plain hidden></p><p class="sy-warn" data-check hidden></p><p class="sy-k sy-back" data-back-w hidden></p><p class="sy-k" data-show hidden></p><p class="sy-k sy-rests" data-rests hidden></p><div class="sy-ways" data-ways role="group" aria-label="Other ways to say it" hidden></div><p class="sy-alt"><button type="button" class="sy-a" data-edit>Change the words</button><button type="button" class="sy-a" data-other>Write this line another way</button><span class="sy-k">about ${LINE_CENTS} cents</span></p><p class="sy-alt" data-open hidden><button type="button" class="sy-a" data-open-go>Add an opening</button><span class="sy-k">This one starts on a clip</span></p></div>
 </div>
 <div class="sy-ctl"><div class="sy-takes" data-takes role="group" aria-label="Your takes of this line" hidden></div><p class="sy-msg" data-msg role="status"></p><div class="sy-keys">${btn("data-hear hidden", "Listen")}<button type="button" class="sy-rec" data-rec><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="sy-ring" cx="44" cy="44" r="40"/><circle class="sy-lvl" cx="44" cy="44" r="40" data-lvl/></svg><i></i><span class="vh" data-rec-t>Record</span></button>${btn("data-next hidden", "Next", " go")}</div><p class="sy-k sy-rl" data-rl>Record</p><p class="sy-k sy-kbd"><kbd>Space</kbd> record and stop <kbd>Enter</kbd> next <kbd>P</kbd> play the clip <kbd>L</kbd> listen <kbd>E</kbd> change the words <kbd>←</kbd><kbd>→</kbd> move between lines</p></div>
 <div class="sy-mic"><label class="vh" for="sy-mic">Microphone</label><select id="sy-mic" data-mic hidden></select><button type="button" class="sy-a" data-try-open>Check your sound</button></div>
@@ -165,11 +170,12 @@ export function renderSay(a: {
 
 <section class="sy-p sy-make" data-panel="make" hidden><div><h2 data-m-h>Making your video</h2><p data-m-s>The sound is ready first, so you can listen while the pictures are drawn. A two-minute video takes about six minutes, and you can leave this page.</p><ol class="sy-steps" data-steps><li data-step="sound">The sound</li><li data-step="pictures">The pictures</li><li data-step="join">Put together</li></ol><div class="sy-bar" data-m-bar><i data-fill></i></div><p class="sy-k sy-eta"><span data-stage></span><span data-eta></span></p><div data-tell-w hidden>${btn("data-tell", "Tell me when it’s ready")}</div><div class="sy-snd" data-snd hidden><p>Your sound is ready.</p><audio controls preload="metadata" data-audio></audio></div><div class="sy-row" data-m-again hidden>${btn("data-make", "Make it again", " go")}${btn("data-back", "Back to your lines")}</div></div></section>
 
-<section class="sy-p sy-done" data-panel="done" hidden><div class="sy-out"><video controls playsinline preload="metadata" data-out></video></div><div class="sy-act"><h2>Your video is ready</h2>
+<section class="sy-p sy-done" data-panel="done" hidden><div class="sy-out"><video controls playsinline preload="metadata" data-out></video><div class="sy-strip" data-strip role="group" aria-label="Your lines in the video"></div><div class="sy-at"><p class="sy-k" data-at-n aria-live="polite"></p><p class="sy-at-say" data-at-say></p><div class="sy-row"><button type="button" class="sy-a" data-at-read>Read it again</button><button type="button" class="sy-a" data-at-own hidden>Make this part its own video</button></div><p class="sy-k" data-at-own-k hidden>That makes a second, shorter video: the clip before this line, then your line. This one stays as it is.</p></div></div><div class="sy-act"><h2>Your video is ready</h2>
 <div class="sy-row"><a class="sy-b go" data-dl="tall" download>Download for TikTok</a><a class="sy-b" data-dl="wide" download>Download wide</a></div>
 <div class="sy-row sy-shape" role="group" aria-label="Which shape to watch">${btn('data-see="tall" aria-pressed="true"', "Watch tall")}${btn('data-see="wide" aria-pressed="false"', "Watch wide")}</div>
 ${plan.note?.point ? `<div class="sy-post"><p class="sy-k">Words to post with it</p><p data-post>${esc(plan.note.point)}</p>${btn("data-copy", "Copy")}</div>` : ""}
-<div class="sy-fix"><h3>Change something</h3><ol data-fix></ol><fieldset class="sy-looks"><legend>Look</legend>${FILM_STYLES.map((s) => `<label class="sy-lk ${s}"><input type="radio" name="style" value="${s}" data-style${s === style ? " checked" : ""}><span aria-hidden="true"><i>Aa</i></span><b>${STYLE_NAMES[s][0]}</b><small>${STYLE_NAMES[s][1]}</small></label>`).join("")}</fieldset><div class="sy-mus"><label for="sy-mus">Music</label><select id="sy-mus" data-music>${MUSIC.map((m) => `<option value="${m}"${m === music ? " selected" : ""}>${MUSIC_NAMES[m]}</option>`).join("")}</select></div><div class="sy-row">${btn("data-make", "Make it again")}</div></div>
+<div class="sy-open" data-open2 hidden><p>It starts on a clip. Add a line of yours before it, and make it again.</p><button type="button" class="sy-a" data-open-go2>Add an opening</button></div>
+<details class="sy-fix"><summary>Change the look or the music</summary><div><fieldset class="sy-looks"><legend>Look</legend>${FILM_STYLES.map((s) => `<label class="sy-lk ${s}"><input type="radio" name="style" value="${s}" data-style${s === style ? " checked" : ""}><span aria-hidden="true"><i>Aa</i></span><b>${STYLE_NAMES[s][0]}</b><small>${STYLE_NAMES[s][1]}</small></label>`).join("")}</fieldset><div class="sy-mus"><label for="sy-mus">Music</label><select id="sy-mus" data-music>${MUSIC.map((m) => `<option value="${m}"${m === music ? " selected" : ""}>${MUSIC_NAMES[m]}</option>`).join("")}</select></div><div class="sy-row">${btn("data-make", "Make it again")}</div></div></details>
 <p class="sy-k">${r.out_id ? `Nothing is posted.</p><p><a class="sy-b" href="/admin/clips/${r.out_id}">Put it on the site or share it</a>` : ""}</p></div></section>
 <noscript><p class="sy-p">Recording needs JavaScript.</p></noscript></div><script defer src="/say.js"></script>`;
   return shell({

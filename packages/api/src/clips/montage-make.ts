@@ -26,7 +26,7 @@ type Fetch = typeof fetch;
 export const MAX_SHOTS = 160;
 /** The longest one shot may run. */
 export const MAX_SHOT_S = 60;
-const FPS = 30;
+export const FPS = 30;
 const TAIL_FRAMES = 57;
 /** A shot added from the library starts and ends this much outside its words. */
 const BEFORE_S = 0.12;
@@ -707,13 +707,14 @@ export function checksOn(plan: MontagePlan): Check[] {
       });
     if ((s.over ?? []).some((o) => o.s < SLIVER_S && o.t + o.s < len - 0.1))
       out.push({ shot: s.id, line: "A picture over this voice is too short to be seen." });
-    if (len > 10 && s.who.length < 2 && !s.over?.length)
+    // His own turn dims the picture and writes nothing on it.
+    if (len > 10 && !s.mine && s.who.length < 2 && !s.over?.length)
       out.push({
         shot: s.id,
         line: `One person for ${Math.round(len)} seconds. Cut before they explain it.`,
       });
-    if (!s.who.length) out.push({ shot: s.id, line: "No name on screen." });
-    if (!s.caps.length) out.push({ shot: s.id, line: "No words on screen." });
+    if (!s.mine && !s.who.length) out.push({ shot: s.id, line: "No name on screen." });
+    if (!s.mine && !s.caps.length) out.push({ shot: s.id, line: "No words on screen." });
     if (s.caps.some((c) => c.text.length > 130))
       out.push({ shot: s.id, line: "Too many words on screen at once." });
     if (!before) return;
@@ -1569,7 +1570,7 @@ export function soundFor(
       frames: framesOf(s),
       tail: req.last ? TAIL_FRAMES : 0,
       ...(s.join ? { join: true } : {}),
-      voice: { url: his, from, to, lead: 0, up, down },
+      voice: { url: his, from, to, lead: 0, up, down, his: true },
     };
   }
   const p = s.placed && !s.placed.not && !s.trim ? s.placed : null;
@@ -1726,7 +1727,8 @@ export async function joinTurns(
 /** The name of a run's joined file: what is in it, in order, and its music. */
 export const runName = (set: Drawn[], music: Music) =>
   nameOf(
-    `run:${music}`,
+    // Raised when the voices are set differently (montage/sound.py).
+    `run2:${music}`,
     set.map((x) => [
       x.name,
       x.s.alone ?? null,

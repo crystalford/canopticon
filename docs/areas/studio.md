@@ -9,6 +9,27 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **He opens, he is louder, nothing of his is written, and a new way of writing**
+  (2026-12-31, the author, of the first one he recorded: "it's great, actually").
+  - **Opens on him**: "there should be always me at the beginning. It also sets the
+    tone." The writer starts with him (`SAY_HOW`; `writeScript` puts the point first
+    if it did not), and a video that starts on a clip offers Add an opening
+    (`openOn` in `spoken.ts`).
+  - **Every voice to one loudness** (`montage/sound.py`): clips at -19.5 LUFS before
+    the mix, his 2 dB over them (`HIS_LUFS`), measured as broadcasters do. His quiet
+    words are brought up (`ridden`), and his microphone moved towards how a voice
+    sounds on air (`toned`): it had 8 dB less between 600 and 1,200 Hz than CTV's,
+    and his lines ran from 4 dB under the clips to level with them.
+  - **Nothing of his is written on the picture**: "definitely not my words and then
+    my name". It dims. Charts, documents and dates stay.
+  - **How his lines are written** (`talk.ts`, replacing the long explained lines of
+    that afternoon, which he found "too much"): one point that is a judgement, and
+    short reactions as the clip runs. From transcribing one Moose on the Loose
+    episode on the same interview. Each line comes with two other ways to say it
+    (`alts`), which he picks from on the page.
+  - **The finished page** stays one size however long the video is: a bar of his
+    lines under the video, and only the one being heard is shown. "Make a short of
+    it" is now "Make this part its own video", and says what that does.
 - **Whose words a clip is** (2026-12-31, from the Carney trial). An exchange kept
   without a speaker had its headline printed as the person's name. The writer now
   names who is speaking (`who` on a clip part, `writer.ts`), and with nobody known the

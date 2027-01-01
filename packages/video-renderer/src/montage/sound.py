@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 import numpy as np
-from scipy.signal import butter, fftconvolve, sosfilt
+from scipy.signal import butter, fftconvolve, firwin2, lfilter, sosfilt
 
 SR, F = 48000, 30
 
@@ -266,7 +266,110 @@ def ring(x):
     return fftconvolve(end, r)[n:] * 0.5
 
 
-def voice_of(path, seconds, ends=None):
+# ---- how loud a voice is ------------------------------------------------------
+# Every voice is set by how loud it sounds (BS.1770, the broadcast measure), so a
+# clip and his own line sit together whatever each was recorded on (2026-12-31,
+# the author: "a certain standard volume throughout, but also equalize the voices").
+# His is a little above the clips: it is his video.
+CLIP_LUFS = -19.5
+HIS_LUFS = CLIP_LUFS + 2.0
+# Where the sound of a voice on air sits, by band, measured on news clips.
+BANDS = [(80, 160), (160, 300), (300, 600), (600, 1200), (1200, 2500), (2500, 5000), (5000, 9000)]
+ON_AIR = np.array([-8.7, -5.4, -4.5, -8.4, -14.5, -17.3, -18.2])
+
+
+def blocks(x):
+    """Loudness of each 0.4 s, every 0.1 s, as an ear weighs it."""
+    y = lfilter([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, 0.73248077421585], x)
+    y = lfilter([1, -2, 1], [1, -1.99004745483398, 0.99007225036621], y)
+    n, hop = int(0.4 * SR), int(0.1 * SR)
+    if len(y) < n:
+        y = np.pad(y, (0, n - len(y)))
+    c = np.concatenate([[0], np.cumsum(y**2)])
+    at = np.arange(0, len(y) - n + 1, hop)
+    return -0.691 + 10 * np.log10((c[at + n] - c[at]) / n + 1e-12)
+
+
+def lufs(x):
+    """How loud somebody is while they talk: the gaps do not count."""
+    b = blocks(x)
+    b = b[b > -65]
+    if not len(b):
+        return None
+    mean = lambda v: 10 * np.log10(np.mean(10 ** (v / 10)))
+    b = b[b > mean(b) - 10]
+    return float(mean(b))
+
+
+def toned(x):
+    """His microphone brought towards how a voice sounds on air: most home ones
+    are heavy underneath and thin in the middle, which is where words carry."""
+    n = int(0.1 * SR)
+    f = x[: len(x) // n * n].reshape(-1, n)
+    if len(f) < 4:
+        return x
+    e = np.sqrt((f**2).mean(1))
+    f = f[e > e.max() * 0.08]
+    p = (np.abs(np.fft.rfft(f * np.hanning(n))) ** 2).mean(0)
+    fr = np.fft.rfftfreq(n, 1 / SR)
+    have = np.array([p[(fr >= a) & (fr < b)].sum() for a, b in BANDS]) + 1e-15
+    want = ON_AIR - 10 * np.log10(have / have.sum())
+    want = np.clip(0.75 * (want - want.mean()), -6, 6)
+    # An s is not turned up with the words.
+    want[-1] = min(want[-1], 2)
+    mid = [np.sqrt(a * b) for a, b in BANDS]
+    grid = np.linspace(0, SR / 2, 1025)
+    g = np.interp(np.log(np.maximum(grid, 20)), np.log(mid), want)
+    h = firwin2(2047, grid, 10 ** (g / 20), fs=SR)
+    return fftconvolve(x, h)[1023 : 1023 + len(x)]
+
+
+def ridden(x, most):
+    """The quiet words of a line brought up to the rest of it, as a hand on the
+    fader would, and the loud ones down. Breaths and the room are left."""
+    now = lufs(x)
+    if now is None or len(x) < SR:
+        return x
+    b = blocks(x)
+    at = (np.arange(len(b)) * 0.1 + 0.2) * SR
+    said = b > now - 16
+    if said.sum() < 3:
+        return x
+    g = np.interp(np.arange(len(b)), np.flatnonzero(said), np.clip(now - b[said], -most, most))
+    g = np.convolve(np.pad(g, 3, "edge"), np.hanning(7) / np.hanning(7).sum(), "same")[3:-3]
+    return x * 10 ** (np.interp(np.arange(len(x)), at, g) / 20)
+
+
+def pressed(x):
+    """The peaks held, so the words under them can be louder."""
+    now = lufs(x)
+    if now is None:
+        return x
+    got = subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af"]
+        + ["acompressor=threshold=-24dB:ratio=3:attack=6:release=120:knee=6:makeup=1"]
+        + ["-f", "f32le", "-"],
+        input=(x * 10 ** ((-20 - now) / 20)).astype(np.float32).tobytes(),
+        capture_output=True,
+    ).stdout
+    y = np.frombuffer(got, np.float32).copy()
+    return y[: len(x)] if len(y) >= len(x) else x
+
+
+def set_at(x, target):
+    now = lufs(x)
+    if now is None:
+        return x
+    x = x * 10 ** (min(30, target - now) / 20)
+    # Nothing past here: a shout is rounded off before it is cut.
+    top = 0.75
+    over = np.abs(x) > top * 0.7
+    y = x.copy()
+    y[over] = np.sign(x[over]) * (top * 0.7 + top * 0.3 * np.tanh((np.abs(x[over]) - top * 0.7) / (top * 0.3)))
+    return y
+
+
+def voice_of(path, seconds, ends=None, his=False):
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", str(SR), "-af"]
         + ["highpass=f=85,afftdn=nr=8:nf=-42,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=140:makeup=1"]
@@ -276,10 +379,11 @@ def voice_of(path, seconds, ends=None):
     x = np.frombuffer(raw, np.float32).copy()[: int(round(seconds * SR))]
     if len(x) < SR // 10:
         return np.zeros(0)
-    e = np.sqrt(np.convolve(x**2, np.ones(2400) / 2400, "same"))
-    loud = e > max(0.004, np.percentile(e, 95) * 0.25)
-    if loud.any():
-        x *= min(9, 0.105 / max(1e-6, np.sqrt(np.mean(x[loud] ** 2))))
+    if his:
+        x = set_at(pressed(ridden(toned(x), 9)), HIS_LUFS)
+    else:
+        # Two people in one clip, one nearer the microphone, are evened out.
+        x = set_at(ridden(x, 4), CLIP_LUFS)
     if ends is None:
         a, b = int(0.018 * SR), int(0.05 * SR)
         x[:a] *= np.linspace(0, 1, a)
@@ -349,7 +453,7 @@ def main():
             v = s.get("voice")
             if v:
                 # Its own stretch of sound, a little longer than its picture.
-                w = voice_of(s["file"], v["seconds"], (v["up"], v["down"], v.get("tight")))
+                w = voice_of(s["file"], v["seconds"], (v["up"], v["down"], v.get("tight")), bool(v.get("his")))
                 at = t - v["lead"]
                 add(voice, at, w if at >= 0 else w[int(-at * SR) :])
             else:

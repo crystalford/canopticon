@@ -16,18 +16,21 @@ import type { CommentaryRow } from "./commentary";
 import { cutSpans } from "./lines";
 import {
   FILM_STYLES,
+  FPS,
   type FilmStyle,
   type Frame,
   type Laid,
   NO_BANNER,
   type Shot,
   cleanShots,
+  framesOf,
   phrases,
   saidBy,
   soundKey,
   timed,
   toks,
 } from "./montage-make";
+import { cleanShow } from "./shows";
 import {
   type StackPart,
   type StackPlan,
@@ -37,6 +40,7 @@ import {
   findParts,
   heardWords,
   newStack,
+  partId,
   planOf,
   recUrl,
   saveOpened,
@@ -57,6 +61,8 @@ export const styleAfter = (last?: FilmStyle): FilmStyle =>
 
 /** How such a video looks and sounds until he says otherwise. */
 export const SPOKEN = { ask: "", line: false, music: "dark", film: true } as const;
+/** How the voices are set (montage/sound.py): raised, the sound is mixed again. */
+const VOICES = 2;
 /** His own turn runs this long at most before the picture starts afresh. */
 const LONGEST_S = 50;
 /** A line of his longer than this is not one line. */
@@ -191,7 +197,8 @@ export function laidSpoken(
       kind: "said" as const,
       src: under.src,
       day: "",
-      who: [{ t: 0, name: "Chris Telford", role: "" }],
+      // Nothing of his is written on the picture: it dims, and he is heard.
+      who: [],
       frame,
       seen: true,
       heard: true,
@@ -228,7 +235,6 @@ export function laidSpoken(
     const heard = words(take.rec).filter(
       (w) => w.start >= take.from - 0.02 && w.end <= take.to + 0.02,
     );
-    const caps = wordsShown(p.say, heard, show ? 84 : 72);
     const spans = cutSpans(
       take,
       words(take.rec),
@@ -241,18 +247,12 @@ export function laidSpoken(
     let done = 0;
     spans.forEach((s, n) => {
       const len = r3(Math.max(0.5, s.to - s.from));
-      const up = caps.filter((c) => c.t < s.from + 0.02).at(-1);
-      const inside = caps.filter((c) => c.t >= s.from + 0.02 && c.t < s.to);
-      // One still up from before a pause was cut out, unless the next is due.
-      const on = up && !(inside[0] && inside[0].t - s.from < 0.3) ? [{ t: 0, text: up.text }] : [];
-      const mine = [...on, ...inside.map((c) => ({ t: r3(c.t - s.from), text: c.text }))];
-      if (mine[0]) mine[0].t = 0;
       shots.push({
         ...base1,
         id: `s${p.id}${n}`,
         from: r3(at),
         to: r3(at + len),
-        caps: mine,
+        caps: [],
         mine: {
           url: url(take.rec),
           from: r3(s.from),
@@ -401,6 +401,7 @@ export async function spokenFilm(
   const lay = await layerOf(env, r);
   const of = await hash(
     JSON.stringify([
+      VOICES,
       planOf(r).mt?.music,
       lay(planOf(r)).plan.shots.map((s) => s.mine ?? [s.id, saidBy(s).map((x) => x.text)]),
     ]),
@@ -468,6 +469,47 @@ export async function keepLine(
     o.use !== false,
   );
   return { ok: true, line: "Kept.", rec };
+}
+
+/** When each line of his starts in the film, and when what he answers does, in
+ *  seconds. Pure. */
+export function linesAt(laid: Laid, parts: StackPart[]): Map<string, { at: number; to: number }> {
+  const out = new Map<string, { at: number; to: number }>();
+  const mine = parts.filter((p) => p.kind === "you").map((p) => p.id);
+  let t = 0;
+  for (const s of laid.plan.shots) {
+    const len = framesOf(s) / FPS;
+    const id = s.mine ? mine.find((x) => s.id.startsWith(`s${x}`)) : undefined;
+    if (id) out.set(id, { at: r3(out.get(id)?.at ?? t), to: r3(t + len) });
+    t += len;
+  }
+  return out;
+}
+
+/** A line of his put before everything else, for a video that starts on a clip. */
+export async function openOn(
+  env: Env,
+  id: string,
+  o: { say?: string; alts?: string[]; show?: unknown } = {},
+): Promise<{ ok: boolean; line: string; part?: string }> {
+  const r = await stackById(env, id);
+  if (!r) return { ok: false, line: "That video is gone." };
+  const plan = planOf(r);
+  const first = plan.parts[0];
+  if (first?.kind === "you") return { ok: true, line: "It opens on you already.", part: first.id };
+  const say = (o.say ?? "").trim().slice(0, 1500);
+  const show = cleanShow(o.show);
+  const made: YouPart = {
+    id: partId(),
+    kind: "you",
+    say,
+    look: show ? "show" : "pause",
+    ...(show ? { show } : {}),
+    ...(say ? { wrote: say } : {}),
+    ...(o.alts?.length ? { alts: o.alts.map((x) => x.trim().slice(0, 1500)).slice(0, 3) } : {}),
+  };
+  await writePlan(env, id, { ...plan, parts: [made, ...plan.parts] });
+  return { ok: true, line: "Added.", part: made.id };
 }
 
 /** One line and the clip it answers, as a video of its own, from the same

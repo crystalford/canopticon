@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Word } from "../src/clips/align";
 import { type Shot, requestsOf, soundFor } from "../src/clips/montage-make";
-import { isSpoken, laidSpoken, wordsShown } from "../src/clips/spoken";
+import { isSpoken, laidSpoken, linesAt, wordsShown } from "../src/clips/spoken";
 import type { StackPlan, StackTake } from "../src/clips/stack";
 import { shownBy } from "../src/clips/writer";
 import { SAY_JS } from "../src/site/pages/say-js";
@@ -53,10 +53,32 @@ describe("a video read into a microphone", () => {
     const his = shots[1] as Shot;
     expect(his.src).toBe("cpac:x");
     expect(his.from).toBe(106);
-    expect(his.who[0]?.name).toBe("Chris Telford");
+    // "definitely not my words and then my name": the picture dims, no more.
+    expect([his.who, his.caps]).toEqual([[], []]);
     expect(soundFor(his, {}, new Map([["cpac:x", "https://cpac"]])).voice).toMatchObject({
       url: "https://x/0.webm",
+      his: true,
     });
+  });
+  it("says when each line of his is heard", () => {
+    const at = linesAt(lay(), plan.parts).get("line1");
+    expect(at?.at).toBe(6);
+    expect(at?.to).toBeGreaterThan(9);
+  });
+  it("opens on him, over the picture of whoever is about to speak", () => {
+    const opens = {
+      ...plan,
+      parts: [{ id: "line0", kind: "you", say: "Hi.", look: "pause" }, ...plan.parts],
+    };
+    const { shots } = laidSpoken(
+      opens as StackPlan,
+      [{ part: "line0", rec: 0, from: 0.4, to: 4.6 }],
+      () => heard,
+      () => "https://x/0.webm",
+    ).plan;
+    expect(shots[0]?.mine).toBeTruthy();
+    expect(shots[0]?.src).toBe("cpac:x");
+    expect(shots[0]?.to).toBeLessThanOrEqual(100.01);
   });
   it("keeps a place for a line not read, and leaves it out of the film", () => {
     expect(lay(true).plan.shots.map((s) => s.mine?.url)).toEqual([
