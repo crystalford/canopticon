@@ -8,7 +8,9 @@ held against what he recorded before it is used: the loud and the quiet have to
 fall where they fell, or the recording itself is used.
 
 python3 studio.py keep            fetches the model, for the image, and tries it
-python3 studio.py IN.wav OUT.wav  one recording, mono at 48 kHz, same length out
+python3 studio.py IN.wav OUT.wav [ENDS.txt]
+                                  one recording, mono at 48 kHz, same length out,
+                                  and where he starts and stops talking in it
 """
 import hashlib
 import os
@@ -74,6 +76,33 @@ def alike(a, b):
     return float((a @ b) / (np.sqrt((a @ a) * (b @ b)) + 1e-9))
 
 
+def said(x):
+    """Where he starts and stops talking, in seconds, by the sound of it. A speech
+    recogniser counts the quiet before the first word as part of that word, so he
+    was left standing there for up to a second and a half (2027-01-01)."""
+    hop = SR // 100
+    n = len(x) // hop
+    e = 10 * np.log10((x[: n * hop].reshape(n, hop) ** 2).mean(1) + 1e-12)
+    e = np.convolve(np.pad(e, 1, "edge"), np.ones(3) / 3, "valid")
+    on = (e > np.percentile(e, 95) - 32).astype(int)
+    edge = np.flatnonzero(np.diff(np.concatenate([[0], on, [0]])))
+    runs = [(int(a), int(b)) for a, b in zip(edge[::2], edge[1::2])]
+    long = [r for r in runs if r[1] - r[0] >= 12]
+    if not long:
+        return None
+    a, b = long[0][0], long[-1][1]
+    # A short sound beside a word is part of it, and a quiet "and" half a second
+    # before the rest is a word. A click is over in a few hundredths.
+    with_it = lambda c, d, gap: gap < 15 or (gap < 55 and d - c >= 6)
+    for c, d in reversed(runs):
+        if d <= a and with_it(c, d, a - d):
+            a = c
+    for c, d in runs:
+        if c >= b and with_it(c, d, c - b):
+            b = d
+    return a / 100, b / 100
+
+
 def studio(x):
     import torch
     from transformers import SeamlessM4TFeatureExtractor
@@ -117,7 +146,10 @@ def main():
     if like < ALIKE:
         sys.exit(f"it does not follow what he said ({like:.2f})")
     wavfile.write(sys.argv[2], SR, (np.clip(y, -1, 1) * 32767).astype(np.int16))
-    print(f"{like:.3f}")
+    ends = said(y)
+    if ends and len(sys.argv) > 3:
+        with open(sys.argv[3], "w") as f:
+            f.write(f"{ends[0]:.2f},{ends[1]:.2f}")
 
 
 if __name__ == "__main__":

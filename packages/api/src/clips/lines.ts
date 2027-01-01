@@ -168,12 +168,18 @@ export function shareOut(says: string[], words: Word[]): Array<Span | null> {
 
 /** A part's stretch as it is cut: a breath kept at each end, long silences
  *  inside taken out, and never into the words on either side. */
-export function cutSpans(span: Span, words: Word[], last = false): Span[] {
+export function cutSpans(
+  span: Span,
+  words: Word[],
+  last = false,
+  /** The breath before and after, and after the last line of a video. */
+  breath: [number, number, number] = [0.2, 0.4, CLOSING_AIR_S],
+): Span[] {
   const inside = words.filter((w) => w.start >= span.from - 0.01 && w.end <= span.to + 0.01);
   const before = words.filter((w) => w.end <= span.from - 0.01).pop();
   const after = words.find((w) => w.start >= span.to - 0.01 && !inside.includes(w));
-  const start = Math.max(0, span.from - 0.2, (before?.end ?? -1) + 0.02);
-  const air = last ? CLOSING_AIR_S : 0.4;
+  const start = Math.max(0, span.from - breath[0], (before?.end ?? -1) + 0.02);
+  const air = last ? breath[2] : breath[1];
   const stop = Math.max(span.to + 0.05, Math.min(span.to + air, (after?.start ?? 1e9) - 0.05));
   const out: Span[] = [];
   let from = start;

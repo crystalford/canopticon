@@ -903,8 +903,10 @@ export const joinShots = (req: JoinRequest) =>
 let speaking: Promise<unknown> = Promise.resolve();
 
 /** A whole recording of his, as a studio would have heard it (montage/studio.py). */
-export const studioVoice = (url: string) =>
-  made(async (dir) => {
+export const studioVoice = async (url: string) => {
+  /** Where he starts and stops talking, "0.84,9.10". */
+  let ends = "";
+  const got = await made(async (dir) => {
     const wav = join(dir, "his.wav");
     const out = join(dir, "studio.wav");
     const flac = join(dir, "studio.flac");
@@ -914,12 +916,15 @@ export const studioVoice = (url: string) =>
       ...["-c:a", "pcm_s16le", wav],
     ]);
     if (got) throw new Error(`his recording: ${got}`);
-    const turn = speaking.then(() => python("studio", [wav, out]));
+    const turn = speaking.then(() => python("studio", [wav, out, join(dir, "ends.txt")]));
     speaking = turn.catch(() => {});
     const err = (await turn) ?? (await run("ffmpeg", [...quiet, "-i", out, "-c:a", "flac", flac]));
     if (err) throw new Error(`studio: ${err}`);
+    ends = await readFile(join(dir, "ends.txt"), "utf8").catch(() => "");
     return flac;
   });
+  return { got, ends };
+};
 
 /** Whether the container has what the drawing needs, for the health check. */
 export const montageReady = () =>

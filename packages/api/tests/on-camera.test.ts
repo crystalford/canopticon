@@ -7,7 +7,14 @@ import { describe, expect, it } from "vitest";
 import { sqliteD1 } from "../scripts/records/sqlite-d1.mts";
 import type { Word } from "../src/clips/align";
 import { requestsOf } from "../src/clips/montage-make";
-import { isSpoken, laidSpoken, layerOf, shorterOf, studioVoices } from "../src/clips/spoken";
+import {
+  isSpoken,
+  laidSpoken,
+  layerOf,
+  shorterOf,
+  studioVoices,
+  within,
+} from "../src/clips/spoken";
 import {
   type StackPlan,
   type StackTake,
@@ -96,6 +103,37 @@ describe("him on camera", () => {
   });
 });
 
+describe("cut close to his voice", () => {
+  it("leaves out the quiet a recogniser counts as part of his first and last word", () => {
+    const loose: Word[] = [
+      { word: "One", start: 0, end: 1.6 },
+      { word: "two.", start: 1.6, end: 4 },
+    ];
+    const t = { part: "l1", rec: 0, from: 0, to: 4 };
+    const near = within(t, loose, [1.2, 2.9]);
+    expect(near.take).toMatchObject({ from: 1.2, to: 2.9 });
+    expect(near.words.map((w) => [w.start, w.end])).toEqual([
+      [1.2, 1.6],
+      [1.6, 2.9],
+    ]);
+    // Not measured, or measured as next to nothing: as it was.
+    expect(within(t, loose).take).toBe(t);
+    expect(within(t, loose, [3.9, 4]).tight).toBe(false);
+    const s = laidSpoken(
+      plan,
+      [t],
+      () => loose,
+      (n) => `https://x/${n}`,
+      false,
+      () => true,
+      () => undefined,
+      () => [1.2, 2.9],
+    ).plan.shots.find((x) => x.mine);
+    expect(s?.mine?.from).toBe(1.12);
+    expect(s?.mine?.to).toBe(3.06);
+  });
+});
+
 describe("drawn while he reads", () => {
   it("waits for every line of a stretch, because each is laid by the others", () => {
     const mine = (t: StackTake[]) =>
@@ -167,13 +205,15 @@ describe("his voice through the studio", () => {
       const r = await stackById(env, id);
       if (!r) throw new Error("gone");
       const f = async (_u: unknown, i?: { body?: unknown }) =>
-        ok(String(i?.body)) ? new Response("flac") : new Response("no", { status: 400 });
+        ok(String(i?.body))
+          ? new Response("flac", { headers: { "x-said": "0.50,2.10" } })
+          : new Response("no", { status: 400 });
       return studioVoices(env, r, f as never);
     };
     return { kept, voices, through, env, id };
   };
   it("is used once every line has been through, and never for some of them", async () => {
-    const { kept, voices, through } = await made();
+    const { kept, voices, through, env, id } = await made();
     expect(await voices()).toEqual([undefined, undefined]);
     expect(await through((b) => b.includes("/0."))).toEqual({ left: 1 });
     expect(await voices()).toEqual([undefined, undefined]);
@@ -181,6 +221,11 @@ describe("his voice through the studio", () => {
     const asked: string[] = [];
     expect(await through((b) => asked.push(b) > 0)).toEqual({ left: 0 });
     expect(asked).toHaveLength(1);
+    const r = await stackById(env, id);
+    expect(r && planOf(r).recs.map((x) => x.said)).toEqual([
+      [0.5, 2.1],
+      [0.5, 2.1],
+    ]);
     expect(await voices()).toEqual(["0.flac", "1.flac"]);
     expect([...kept.keys()].sort()).toEqual(["l1.studio1.flac", "l2.studio1.flac"]);
   });

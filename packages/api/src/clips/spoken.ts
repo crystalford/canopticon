@@ -261,6 +261,31 @@ const shown = (p: StackPart) =>
 const sameShow = (plan: StackPlan, said: StackPart[], x: StackPart, p: StackPart) =>
   between(plan, said, x, p).every((y) => shown(y) === shown(p));
 
+/** What is kept either side of his voice when its edges are known from the sound,
+ *  and after the last line of a video (2027-01-01, the author: "it shows me like
+ *  standing ... not saying anything at the beginning and the end"). */
+const CLOSE_S: [number, number, number] = [0.08, 0.16, 0.6];
+
+/** Words and a take brought in to where he really starts and stops. Pure. */
+export function within<T extends { from: number; to: number }>(
+  take: T,
+  words: Word[],
+  said?: [number, number],
+): { take: T; words: Word[]; tight: boolean } {
+  const a = Math.max(take.from, said?.[0] ?? 0);
+  const z = Math.min(take.to, said?.[1] ?? 1e9);
+  if (!said || z - a < 0.4) return { take, words, tight: false };
+  return {
+    take: { ...take, from: a, to: Math.max(z, a + 0.4) },
+    words: words.flatMap((w) => {
+      const start = Math.max(w.start, a);
+      const end = Math.min(w.end, z);
+      return end - start > 0.02 ? [{ ...w, start, end }] : [];
+    }),
+    tight: true,
+  };
+}
+
 /** The whole video as turns in a row. A line not read yet holds its place when
  *  `waiting`, and is left out otherwise. Pure. */
 export function laidSpoken(
@@ -273,6 +298,8 @@ export function laidSpoken(
   cam: (rec: number) => boolean = () => false,
   /** His voice for a recording, as a studio would have heard it. */
   voice: (rec: number) => string | undefined = () => undefined,
+  /** Where he starts and stops talking in a recording. */
+  edges: (rec: number) => [number, number] | undefined = () => undefined,
 ): Laid {
   const base = laidOut(plan).plan;
   const shots: Shot[] = [];
@@ -285,13 +312,16 @@ export function laidSpoken(
   // author: "the chunks of me having to record are long").
   const reads = new Map<string, Read>();
   for (const p of said) {
-    const take = p.kind === "you" ? takes.find((t) => t.part === p.id) : undefined;
-    if (p.kind !== "you" || !take) continue;
-    const all = words(take.rec);
+    const took = p.kind === "you" ? takes.find((t) => t.part === p.id) : undefined;
+    if (p.kind !== "you" || !took) continue;
+    const { take, words: all, tight } = within(took, words(took.rec), edges(took.rec));
     const heard = all.filter((w) => w.start >= take.from - 0.02 && w.end <= take.to + 0.02);
-    const spans = cutSpans(take, all, p === last && p === plan.parts.at(-1)).flatMap((s) =>
-      pieces(s.from, s.to, heard),
-    );
+    const spans = cutSpans(
+      take,
+      all,
+      p === last && p === plan.parts.at(-1),
+      tight ? CLOSE_S : undefined,
+    ).flatMap((s) => pieces(s.from, s.to, heard));
     // Straight on into his next line, with a breath and no more.
     const on = spans.at(-1);
     if (follows(plan, said, p, 1) && on && heard.length)
@@ -468,6 +498,7 @@ export async function layerOf(
       waiting,
       (n) => /^video\//.test(plan.recs[n]?.mime ?? ""),
       (n) => (clean ? studioUrl(r, n) : undefined),
+      (n) => plan.recs[n]?.said,
     );
 }
 
@@ -485,7 +516,7 @@ export async function studioVoices(
   const todo = [...new Set(stackTakes(r).map((t) => t.rec))].filter(
     (n) => plan.recs[n] && plan.recs[n]?.studio !== STUDIO,
   );
-  const done: string[] = [];
+  const done = new Map<string, [number, number] | undefined>();
   const next = [...todo];
   // One at a time in each container: each takes all of it for some seconds.
   await Promise.all(
@@ -507,17 +538,21 @@ export async function studioVoices(
         await env.FILES.put(studioKey(key), await res.arrayBuffer(), {
           httpMetadata: { contentType: "audio/flac" },
         });
-        done.push(key);
+        const [a, z] = (res.headers.get("x-said") ?? "").split(",").map(Number);
+        done.set(key, a !== undefined && z !== undefined && z > a ? [a, z] : undefined);
       }
     }),
   );
-  if (done.length)
+  if (done.size)
     await changeRow(env, r.id, (now) => {
       const p = planOf(now);
-      p.recs = p.recs.map((x) => (done.includes(x.key) ? { ...x, studio: STUDIO } : x));
+      p.recs = p.recs.map((x) => {
+        const said = done.get(x.key);
+        return done.has(x.key) ? { ...x, studio: STUDIO, ...(said ? { said } : {}) } : x;
+      });
       return { plan: p };
     });
-  return { left: todo.length - done.length };
+  return { left: todo.length - done.size };
 }
 
 /** A clip cut before, as a turn straight from its recording: its picture clean,
