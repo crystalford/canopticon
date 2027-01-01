@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:38:21Z",
-  "run_id": "53070375591",
+  "requested_at": "2027-01-01T01:38:40Z",
+  "run_id": "53070406968",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=trade%20issues%20with%20the%20United%20States%20auto%20sector",
+  "path": "/v1/admin/clips/library?q=auto%20sector%20jobs%20Canada%20Ford%20tariff",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": [\n    {\n      \"text\": \"the auto -sector and the auto -sector will partly depend on the resolution of trade issues with the United States.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:x8xIwWxRfBM\",\n      \"t\": 676,\n      \"t_end\": 686.5,\n      \"turn_t0\": 0,\n      \"turn_t1\": 1130,\n      \"title\": \"Carney takes questions as leaders gather for G20 in Florida\",\n      \"day\": \"2026-12-15\",\n      \"source\": \"cbc\",\n      \"page_url\": \"https://www.youtube.com/watch?v=x8xIwWxRfBM\"\n    },\n    {\n      \"text\": \"In the auto sector, and the auto sector will partly depend on the resolution of trade issues with the United States.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"cpac:0dacdccb-60d0-47e6-8ea0-480dfbc73688\",\n      \"t\": 694.8,\n      \"t_end\": 704.6,\n      \"turn_t0\": 0,\n      \"turn_t1\": 1116.6,\n      \"title\": \"PM Carney Speaks with Reporters in Doral, Florida\",\n      \"day\": \"2026-12-15\",\n      \"source\": \"cpac\",\n      \"page_url\": \"https://www.cpac.ca/headline-politics/episode/pm-carney-speaks-with-reporters-in-doral-florida?id=0dacdccb-60d0-47e6-8ea0-480dfbc73688\"\n    },\n    {\n      \"text\": \"Number two, we look at the transformation that's underway in the Canadian economy in the auto sector, and the auto sector will partly depend on the resolution of trade issues with the United States.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:cz5jylObGM4\",\n      \"t\": 29,\n      \"t_end\": 41.6,\n      \"turn_t0\": 0,\n      \"turn_t1\": 353.4,\n      \"title\": \"PM Carney addresses Stellantis, says deal 'preserves jobs'\",\n      \"day\": \"2026-12-15\",\n      \"source\": \"ctv\",\n      \"page_url\": \"https://www.youtube.com/watch?v=cz5jylObGM4\"\n    }\n  ]\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": []\n}"
 }
