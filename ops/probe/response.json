@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T03:56:10Z",
-  "run_id": "53085148177",
+  "requested_at": "2027-01-01T03:56:28Z",
+  "run_id": "53085178011",
   "method": "POST",
-  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=7e3811ba",
+  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=cc7e53e1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Over the border: An engine from Canada that qualifies under the trade deal\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Chart: The same $40,000 car\"\n}"
 }
