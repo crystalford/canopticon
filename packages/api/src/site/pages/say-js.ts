@@ -51,7 +51,7 @@ const mine=l=>l.takes.find(t=>t.on);const words=$("[data-words]"),reading=$("[da
 const seg=$("[data-seg]");d.lines.forEach((l,n)=>{const b=document.createElement("button");b.type="button";b.onclick=()=>go(n);seg.append(b)});
 const marks=()=>[...seg.children].forEach((b,n)=>{const l=d.lines[n];b.className=(n===i?"on ":"")+(l.took?"got":"");b.setAttribute("aria-label","Line "+(n+1)+(l.took?", recorded":""));n===i?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current")});
 /* His words as he reads them, broken where a breath goes. Pressing them opens them to change. */
-const lay=()=>{const v=d.lines[i].say;reading.replaceChildren(...breaths(v).map(b=>{const x=document.createElement("span");x.textContent=b.t;if(b.end)x.className="end";return x}));if(!v.trim())reading.textContent="Nothing written here. Just talk.";const w=written(v);put("[data-plain]",w.join(" "))};
+const lay=()=>{const v=d.lines[i].say;reading.replaceChildren(...breaths(v).map(b=>{const x=document.createElement("span");x.textContent=b.t;if(b.end)x.className="end";return x}));if(!v.trim())reading.textContent="Nothing written here. Just talk.";};
 const edit=on=>{words.hidden=!on;reading.hidden=on;$("[data-edit]").textContent=on?"Done":"Change the words";if(on){words.value=d.lines[i].say;grow();words.focus();words.setSelectionRange(words.value.length,words.value.length)}else{save();lay()}};
 reading.onclick=()=>{if(!rolling&&!thru&&!String(getSelection()))edit(true)};$("[data-edit]").onmousedown=e=>e.preventDefault();$("[data-edit]").onclick=()=>edit(words.hidden);
 const long=()=>d.lines.reduce((n,l)=>n+l.clips.reduce((a,c)=>a+(c.s||0),0)+(l.took||l.say.split(/\\s+/).filter(Boolean).length/2.5),0);
@@ -61,7 +61,7 @@ const use=(l,t)=>{if(t.on)return;l.takes.forEach(x=>{x.on=x===t});l.took=t.s;chi
 const where=()=>{const l=d.lines[i];return "Line "+(i+1)+" of "+d.lines.length+(l.took?", recorded, "+mmss(l.took):"")+". The video is about "+mmss(long())+"."};
 const put=(sel,t,html)=>{const x=$(sel);x.hidden=!t;if(html)x.innerHTML=t;else x.textContent=t};
 const line=()=>{const l=d.lines[i];$("[data-n]").textContent=where();words.value=l.say;words.hidden=true;reading.hidden=false;$("[data-edit]").textContent="Change the words";lay();chips();
-  ways();$("[data-open]").hidden=!(i===0&&l.clips.length);put("[data-check]",l.check?l.check+" Check it before you say it.":"");put("[data-back-w]",l.back?(l.beaten?"This one is weak. Someone will say: ":"Someone will say: ")+"\u201c"+l.back+"\u201d":"");$("[data-back-w]").classList.toggle("sy-warn",!!l.beaten);put("[data-show]",l.show);put("[data-rests]",l.rests?"From "+l.rests:"",true);
+  ways();$("[data-open]").hidden=!(i===0&&l.clips.length);put("[data-back-w]",l.back?(l.beaten?"This one is weak. Someone will say: ":"Someone will say: ")+"\u201c"+l.back+"\u201d":"");$("[data-back-w]").classList.toggle("sy-warn",!!l.beaten);put("[data-show]",l.show);put("[data-rests]",l.rests?"From "+l.rests:"",true);$("[data-more]").hidden=!l.show&&!l.rests;
   const c=l.clips[l.clips.length-1];$("[data-who]").textContent=c?c.who:"";$("[data-said]").textContent=l.clips.map(x=>x.said).join(" ");
   film();marks();keys();msg("")};
 /* The same line said other ways: pressing one puts it up to be read. */
@@ -72,8 +72,8 @@ const go=n=>{if(rolling||n<0||n>=d.lines.length)return;save();stopAll();i=n;line
 $("[data-redo]").onclick=()=>go(i-1);
 const forward=()=>{const left=d.lines.findIndex((l,n)=>n>i&&!l.took),first=d.lines.findIndex(l=>!l.took);const n=left>=0?left:first;if(n<0){make();return}go(n);if(q.length)run()};
 const keys=()=>{const l=d.lines[i],all=d.lines.every(x=>x.took);allB.hidden=!d.lines.some(x=>x.took)||rolling;$("[data-hear]").hidden=!l.took||rolling||thru;$("[data-redo]").hidden=!!l.took||!i||!d.lines[i-1].took||rolling||thru;const n=$("[data-next]");n.hidden=!l.took||rolling||thru;n.textContent=all?"Make the video":"Next";$("[data-rl]").textContent=rolling?"Recording. Press again to stop":l.took?"Read it again":"Record"};
-const save=()=>{const l=d.lines[i],v=words.value.trim();if(v===l.say.trim())return;setTimeout(()=>{$("[data-n]").textContent=where()});l.say=v;l.check="";put("[data-check]","");post("/op/admin/videos/"+d.id+"/part",new URLSearchParams({act:"save",part:l.id,say:v})).catch(()=>msg("Your change to the words was not saved. Check your connection."))};
-words.oninput=()=>{grow();put("[data-plain]",written(words.value).join(" "))};words.onblur=()=>{if(!words.hidden)edit(false)};addEventListener("resize",()=>{if(!words.hidden)grow()});
+const save=()=>{const l=d.lines[i],v=words.value.trim();if(v===l.say.trim())return;setTimeout(()=>{$("[data-n]").textContent=where()});l.say=v;post("/op/admin/videos/"+d.id+"/part",new URLSearchParams({act:"save",part:l.id,say:v})).catch(()=>msg("Your change to the words was not saved. Check your connection."))};
+words.oninput=grow;words.onblur=()=>{if(!words.hidden)edit(false)};addEventListener("resize",()=>{if(!words.hidden)grow()});
 $("[data-other]").onclick=async e=>{const b=e.currentTarget,l=d.lines[i];if(b.disabled)return;save();b.disabled=true;msg("Writing it another way.");const r=await post("/op/admin/videos/"+d.id+"/line",new URLSearchParams({part:l.id,change:""})).catch(()=>({ok:false,line:"That did not work. Try again."}));b.disabled=false;if(!r.ok){msg(r.line);return}location.hash="l"+(i+1);location.reload()};
 
 /* ---- the microphone */
