@@ -475,6 +475,10 @@ WHAT IS SEEN WHILE HE TALKS
   - said: a sentence or two somebody says in a clip, copied exactly, with the few words his line is about given as mark. For a line that takes apart how something was put.
   - versus: what somebody says in a clip (left) beside what a source says (right), both copied exactly, 25 words at most each, with whose they are. For a line where the two do not fit.
   - timeline: 2 to 5 dates in order, each with a few words on what happened, all from the sources or the clips. For a line about what came first or what changed.
+  - split: a car or a sum of money cut in two, the part that is charged or counted and the part that is not, each with its figure, then up to two results. For a line that explains how a charge is worked out.
+  - cross: an auto part or a parcel going over a border, first as it was and then charged. For a line about what a tariff or a rule changes.
+  - fork: somebody in the middle and two sides pulling at them, each with what it offers or threatens in a few words. For a line about a choice.
+  Each item can carry on: two to five words copied exactly from his line, in order, so that it arrives as he says them.
 
 ${FACTS}
 
@@ -534,6 +538,12 @@ const SIDE = {
   properties: { who: str(), text: str() },
   required: ["who", "text"],
 };
+const ON = str("The words of his line it arrives on, copied exactly.");
+const PIECE = {
+  type: "object",
+  properties: { label: str(), text: str(), on: ON },
+  required: ["label", "text"],
+};
 type Tool = Parameters<typeof ask>[3];
 export const WRITE_TOOL = {
   name: "write_video",
@@ -574,8 +584,30 @@ export const WRITE_TOOL = {
               type: "object",
               description: "For you, with look show: what is put on screen.",
               properties: {
-                kind: { type: "string", enum: ["chart", "quote", "said", "versus", "timeline"] },
-                title: str("For a chart or a timeline: what it shows, and where."),
+                kind: {
+                  type: "string",
+                  enum: ["chart", "quote", "said", "versus", "timeline", "split", "cross", "fork"],
+                },
+                title: str("For all but words: what it shows, and where."),
+                thing: str("For split: car or sum. For cross: part or goods."),
+                share: {
+                  type: "number",
+                  description: "For split: the first part's share, 0 to 1.",
+                },
+                parts: {
+                  type: "array",
+                  description: "For split: the part left alone, then the part charged or counted.",
+                  items: PIECE,
+                },
+                sides: {
+                  type: "array",
+                  description:
+                    "For cross: as it was, then charged, text being the charge (No tariff, 35%). For fork: the two sides, text being what each offers.",
+                  items: PIECE,
+                },
+                from: str("For cross: the country it leaves."),
+                to: str("For cross: the country it enters."),
+                middle: str("For fork: who is being pulled, 28 letters at most."),
                 source: str("For a chart or a timeline: whose figures or record, and when."),
                 items: {
                   type: "array",
@@ -585,6 +617,7 @@ export const WRITE_TOOL = {
                       label: str("The year, place or thing, 40 letters at most."),
                       value: { type: "number" },
                       text: str("The figure as it is shown: 98, 45%, $4.1 billion."),
+                      on: ON,
                     },
                     required: ["label", "value", "text"],
                   },
@@ -597,6 +630,7 @@ export const WRITE_TOOL = {
                     properties: {
                       when: str("The date as it is shown: 2024, March 2025."),
                       text: str("What happened, in a few words."),
+                      on: ON,
                     },
                     required: ["when", "text"],
                   },
@@ -791,7 +825,13 @@ export function contextOf(page: string, quote: string): { before?: string; after
  *  of it, is in a source or was said in a clip. Pure. */
 export function shownBy(raw: unknown, sources: Source[], said: string): Show | null {
   const o = (raw ?? {}) as Record<string, unknown>;
-  const s = cleanShow(o.kind === "timeline" && o.dates ? { ...o, items: o.dates } : raw);
+  const s = cleanShow(
+    o.kind === "timeline" && o.dates
+      ? { ...o, items: o.dates }
+      : (o.kind === "cross" || o.kind === "fork") && o.sides
+        ? { ...o, items: o.sides }
+        : raw,
+  );
   const from = (text: string) => sources.find((x) => plain(x.text).includes(plain(text)));
   const spoken = (text: string) => plain(said).includes(plain(text));
   if (s?.kind === "quote") {
@@ -814,6 +854,22 @@ export function shownBy(raw: unknown, sources: Source[], said: string): Show | n
       return null;
     if (!s.items.some((i) => i.hot))
       s.items = s.items.map((i, k) => (k === s.items.length - 1 ? { ...i, hot: true } : i));
+    return s;
+  }
+  if (s?.kind === "split" || s?.kind === "cross" || s?.kind === "fork") {
+    const rows = [...(s.kind === "split" ? s.parts : []), ...s.items];
+    const all = [s.title, ...rows.flatMap((i) => [i.label, i.text])].join(" . ");
+    if (looseFigures(all, [...have, { claim: "", quote: said, url: "" }]).length) return null;
+    if (s.kind === "split") {
+      // The cut has to fall where its two figures say it does.
+      const [a, b] = s.parts.map((p) =>
+        Number(/[\d,]+(?:\.\d+)?/.exec(p.text)?.[0]?.replace(/,/g, "") ?? Number.NaN),
+      ) as [number, number];
+      if (!(a > 0 && b > 0)) return null;
+      s.share = a / (a + b);
+    }
+    if (s.items.length > 1 && !s.items.some((i) => i.hot))
+      Object.assign(s.items.at(-1) as object, { hot: true });
     return s;
   }
   if (s?.kind !== "chart") return null;

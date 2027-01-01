@@ -24,13 +24,14 @@ import {
   type Shot,
   cleanShots,
   framesOf,
+  matchWords,
   phrases,
   saidBy,
   soundKey,
   timed,
   toks,
 } from "./montage-make";
-import { cleanShow } from "./shows";
+import { type ChartItem, type Piece, type Show, cleanShow } from "./shows";
 import {
   type StackPart,
   type StackPlan,
@@ -135,6 +136,41 @@ export function wordsShown(
   return t.caps.map((c) => ({ t: r3(t.from + c.t), text: c.text }));
 }
 
+/** When he says some words of his line, in the recording's own time; null when
+ *  they are not in what he read. Pure. */
+export function saidAt(say: string, on: string, words: Word[]): number | null {
+  const [all, want] = [toks(say), toks(on)];
+  const i = want.length ? all.findIndex((_, k) => want.every((w, j) => all[k + j] === w)) : -1;
+  const m = i < 0 ? null : matchWords(say, words);
+  const hit = m?.slice(i, i + Math.max(4, want.length)).find((x) => x !== null);
+  return hit === undefined || hit === null ? null : (words[hit]?.start ?? null);
+}
+
+/** The parts of a graphic with when each arrives, in the time of the line as it
+ *  was cut. All of them or none: some by his words and some by the clock could
+ *  come in the wrong order. Pure. */
+export function cued<T extends { on?: string; at?: number }>(
+  parts: T[],
+  say: string,
+  words: Word[],
+  spans: Array<{ from: number; to: number }>,
+): T[] {
+  const at = parts.map((p) => {
+    const t = p.on ? saidAt(say, p.on, words) : null;
+    if (t === null) return null;
+    let before = 0;
+    for (const s of spans) {
+      if (t < s.to) return r3(Math.max(0, before + Math.max(0, t - s.from) - 0.2));
+      before += s.to - s.from;
+    }
+    return r3(before);
+  });
+  const known = at.every((t, i) => t !== null && (!i || t >= (at[i - 1] as number)));
+  return parts.map(({ on: _on, at: _at, ...p }, i) =>
+    known ? { ...p, at: at[i] as number } : p,
+  ) as T[];
+}
+
 /** A stretch in pieces of LONGEST_S at most, broken between words. Pure. */
 function pieces(from: number, to: number, words: Word[]): Array<{ from: number; to: number }> {
   const out: Array<{ from: number; to: number }> = [];
@@ -151,6 +187,20 @@ function pieces(from: number, to: number, words: Word[]): Array<{ from: number; 
     a = cut;
   }
   return [...out, { from: a, to }];
+}
+
+/** A cut thing's first part and its figures, timed together, put back apart. */
+function splitBoard(
+  show: Extract<Show, { kind: "split" }>,
+  when: (x: Piece[]) => Piece[],
+): Extract<NonNullable<Shot["board"]>, { kind: "split" }> {
+  const [cut, ...items] = when([show.parts[0], ...show.items]);
+  return {
+    ...show,
+    source: show.source ?? "",
+    parts: [cut ?? show.parts[0], show.parts[1]],
+    items: items as ChartItem[],
+  };
 }
 
 /** The whole video as turns in a row. A line not read yet holds its place when
@@ -193,6 +243,15 @@ export function laidSpoken(
       ...under.reframes?.at(-1),
     } as Frame & { t?: number };
     const show = p.look === "show" ? p.show : undefined;
+    const heard = take
+      ? words(take.rec).filter((w) => w.start >= take.from - 0.02 && w.end <= take.to + 0.02)
+      : [];
+    const spans = take
+      ? cutSpans(take, words(take.rec), p === last && i === plan.parts.length - 1).flatMap((s) =>
+          pieces(s.from, s.to, heard),
+        )
+      : [];
+    const when = <T extends { on?: string; at?: number }>(x: T[]) => cued(x, p.say, heard, spans);
     const base1 = {
       kind: "said" as const,
       src: under.src,
@@ -203,7 +262,7 @@ export function laidSpoken(
       seen: true,
       heard: true,
       ...(show?.kind === "chart"
-        ? { chart: { title: show.title, source: show.source ?? "", items: show.items } }
+        ? { chart: { title: show.title, source: show.source ?? "", items: when(show.items) } }
         : {}),
       ...(show?.kind === "quote"
         ? {
@@ -219,7 +278,13 @@ export function laidSpoken(
         ? { board: { kind: "said" as const, text: show.quote, mark: show.mark, who: show.who } }
         : {}),
       ...(show?.kind === "versus" ? { board: show } : {}),
-      ...(show?.kind === "timeline" ? { board: { ...show, source: show.source ?? "" } } : {}),
+      ...(show?.kind === "timeline"
+        ? { board: { ...show, source: show.source ?? "", items: when(show.items) } }
+        : {}),
+      ...(show?.kind === "cross" || show?.kind === "fork"
+        ? { board: { ...show, source: show.source ?? "", items: when(show.items) } }
+        : {}),
+      ...(show?.kind === "split" ? { board: splitBoard(show, when) } : {}),
     };
     if (!take) {
       shots.push({
@@ -232,14 +297,6 @@ export function laidSpoken(
       });
       return;
     }
-    const heard = words(take.rec).filter(
-      (w) => w.start >= take.from - 0.02 && w.end <= take.to + 0.02,
-    );
-    const spans = cutSpans(
-      take,
-      words(take.rec),
-      p === last && i === plan.parts.length - 1,
-    ).flatMap((s) => pieces(s.from, s.to, heard));
     const all = spans.reduce((n, s) => n + s.to - s.from, 0);
     let at = before ? under.to : Math.max(0, under.from - all);
     // Stopped on the speaker's last picture while he goes through their words.

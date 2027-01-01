@@ -26,6 +26,10 @@ export function showCard(show: Show, src = ""): string {
     return `<span class="sw sw-q"><b>${esc(show.left.text)}</b><i>${esc(show.left.who)}</i><b>${esc(show.right.text)}</b><i>${esc(show.right.who)}</i></span>`;
   if (show.kind === "timeline")
     return `<span class="sw sw-q"><b>${esc(show.title)}</b>${show.items.map((i) => `<i>${esc(i.when)}: ${esc(i.text)}</i>`).join("")}</span>`;
+  if (show.kind === "split" || show.kind === "cross" || show.kind === "fork") {
+    const rows = [...(show.kind === "split" ? show.parts : []), ...show.items];
+    return `<span class="sw sw-q"><b>${esc(show.title)}</b>${rows.map((i) => `<i>${esc(i.label)}: ${esc(i.text)}</i>`).join("")}</span>`;
+  }
   const most = Math.max(...show.items.map((i) => i.value), 0) || 1;
   const bars = show.items
     .map(
@@ -45,7 +49,13 @@ export const showName = (s: Show): string =>
         ? "Dates"
         : s.kind === "versus"
           ? "Two side by side"
-          : "Words";
+          : s.kind === "split"
+            ? "A thing cut in two"
+            : s.kind === "cross"
+              ? "Over the border"
+              : s.kind === "fork"
+                ? "Two sides"
+                : "Words";
 
 export function renderShow(a: {
   r: CommentaryRow;

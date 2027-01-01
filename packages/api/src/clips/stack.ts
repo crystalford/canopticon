@@ -1239,7 +1239,14 @@ export function renderParts(
                         who: show.source ?? show.title,
                       },
                     }
-                  : {}),
+                  : show.kind !== "picture"
+                    ? {
+                        card: {
+                          quote: show.items.map((i) => `${i.label}: ${i.text}`).join(". "),
+                          who: show.source ?? show.title,
+                        },
+                      }
+                    : {}),
           ...(pic ? { picture: pic, held: { at: round(done), of: round(all) } } : {}),
           ...(n > 0 ? { goes_on: true } : {}),
         });

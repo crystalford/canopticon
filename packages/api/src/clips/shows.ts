@@ -16,6 +16,10 @@ export interface ChartItem {
   /** As it is written: "$673 million". */
   text: string;
   hot?: boolean;
+  /** The words of his line this arrives on; `at` is when he says them, worked
+   *  out from his recording (spoken.ts) and never kept. */
+  on?: string;
+  at?: number;
 }
 export interface Side {
   who: string;
@@ -25,7 +29,20 @@ export interface Moment {
   when: string;
   text: string;
   hot?: boolean;
+  on?: string;
+  at?: number;
 }
+/** Part of a thing cut in two, or a side of a choice. */
+export interface Piece {
+  label: string;
+  text: string;
+  hot?: boolean;
+  on?: string;
+  at?: number;
+}
+/** What a graphic can be a picture of (video-renderer draw.py `art`). */
+export const THINGS = ["car", "sum"] as const;
+export const CROSSERS = ["part", "goods"] as const;
 export type Show =
   | { kind: "chart"; title: string; items: ChartItem[]; source?: string }
   /** A document's words; what stands before and after them on its page. */
@@ -42,6 +59,29 @@ export type Show =
   /** What was said beside what the record says. */
   | { kind: "versus"; left: Side; right: Side }
   | { kind: "timeline"; title: string; items: Moment[]; source?: string }
+  /** A thing cut in two, one side of it charged or counted, and what that
+   *  comes to (2027-01-01). `share` is how much of it is the first part. */
+  | {
+      kind: "split";
+      thing: (typeof THINGS)[number];
+      title: string;
+      share: number;
+      parts: [Piece, Piece];
+      items: ChartItem[];
+      source?: string;
+    }
+  /** Something going over a border: once as it was, then charged. */
+  | {
+      kind: "cross";
+      thing: (typeof CROSSERS)[number];
+      title: string;
+      from: string;
+      to: string;
+      items: Piece[];
+      source?: string;
+    }
+  /** One in the middle, and two sides each with an offer or a claim on it. */
+  | { kind: "fork"; title: string; middle: string; items: Piece[]; source?: string }
   | { kind: "picture"; key: string; mime: string; about?: string };
 
 const line = (v: unknown, max: number) =>
@@ -49,6 +89,34 @@ const line = (v: unknown, max: number) =>
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);
+
+const cue = (x: Record<string, unknown>) => (line(x.on, 60) ? { on: line(x.on, 60) } : {});
+const chartItems = (v: unknown, max: number): ChartItem[] =>
+  (Array.isArray(v) ? v : [])
+    .slice(0, max)
+    .map((x) => {
+      const i = (x ?? {}) as Record<string, unknown>;
+      return {
+        label: line(i.label, 40),
+        value: Number(i.value),
+        text: line(i.text ?? i.value, 16),
+        ...(i.hot ? { hot: true } : {}),
+        ...cue(i),
+      };
+    })
+    .filter((i) => i.label && Number.isFinite(i.value) && i.value >= 0);
+const pieces = (v: unknown, text: number): Piece[] =>
+  (Array.isArray(v) ? v : []).slice(0, 2).map((y) => {
+    const x = (y ?? {}) as Record<string, unknown>;
+    return {
+      label: line(x.label, 40),
+      text: line(x.text, text),
+      ...(x.hot ? { hot: true } : {}),
+      ...cue(x),
+    };
+  });
+const among = <T extends string>(v: unknown, all: readonly T[]): T =>
+  all.find((x) => x === v) ?? (all[0] as T);
 
 /** One as sent, checked. A picture is only ever put there by its own upload,
  *  so an address of one is not taken from outside. Pure. */
@@ -94,6 +162,7 @@ export function cleanShow(raw: unknown): Show | null {
           when: line(x.when, 24),
           text: line(x.text, 90),
           ...(x.hot ? { hot: true } : {}),
+          ...cue(x),
         };
       })
       .filter((x) => x.when && x.text);
@@ -102,19 +171,38 @@ export function cleanShow(raw: unknown): Show | null {
       ? { kind: "timeline", title: line(o.title, 90), items, ...(source ? { source } : {}) }
       : null;
   }
+  const named = {
+    title: line(o.title, 90),
+    ...(line(o.source, 80) ? { source: line(o.source, 80) } : {}),
+  };
+  if (o.kind === "split") {
+    const [a, b] = pieces(o.parts, 40);
+    const share = Number(o.share);
+    return a?.label && b?.label && share > 0 && share < 1
+      ? {
+          kind: "split",
+          thing: among(o.thing, THINGS),
+          share,
+          parts: [a, b],
+          items: chartItems(o.items, 2),
+          ...named,
+        }
+      : null;
+  }
+  if (o.kind === "cross" || o.kind === "fork") {
+    const two = pieces(o.items, o.kind === "cross" ? 16 : 70);
+    if (two.length < 2 || two.some((x) => !x.label || !x.text)) return null;
+    if (o.kind === "fork") {
+      const middle = line(o.middle, 28);
+      return middle ? { kind: "fork", middle, items: two, ...named } : null;
+    }
+    const [from, to] = [line(o.from, 24), line(o.to, 24)];
+    return from && to
+      ? { kind: "cross", thing: among(o.thing, CROSSERS), from, to, items: two, ...named }
+      : null;
+  }
   if (o.kind !== "chart" || !Array.isArray(o.items)) return null;
-  const items = o.items
-    .slice(0, 6)
-    .map((x) => {
-      const i = (x ?? {}) as Record<string, unknown>;
-      return {
-        label: line(i.label, 40),
-        value: Number(i.value),
-        text: line(i.text ?? i.value, 16),
-        ...(i.hot ? { hot: true } : {}),
-      };
-    })
-    .filter((i) => i.label && Number.isFinite(i.value) && i.value >= 0);
+  const items = chartItems(o.items, 6);
   if (!items.length) return null;
   const source = line(o.source, 80);
   return { kind: "chart", title: line(o.title, 90), items, ...(source ? { source } : {}) };
@@ -326,4 +414,10 @@ export const showWords = (s: Show): string =>
           ? `Side by side: ${s.left.who} and ${s.right.who}`
           : s.kind === "timeline"
             ? `Dates in a row: ${s.items.map((i) => i.when).join(", ")}`
-            : "A picture";
+            : s.kind === "picture"
+              ? "A picture"
+              : s.kind === "split"
+                ? `Cut in two: ${s.title || s.parts.map((p) => p.label).join(" and ")}`
+                : s.kind === "cross"
+                  ? `Over the border: ${s.title || `${s.from} to ${s.to}`}`
+                  : `Two sides: ${s.title || s.items.map((i) => i.label).join(" and ")}`;
