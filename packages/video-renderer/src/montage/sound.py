@@ -301,8 +301,8 @@ def lufs(x):
     return float(mean(b))
 
 
-def toned(x):
-    """His microphone brought towards how a voice sounds on air: most home ones
+def toned(x, like=ON_AIR, part=0.75, most=6):
+    """A microphone brought towards how a voice sounds on air: most home ones
     are heavy underneath and thin in the middle, which is where words carry."""
     n = int(0.1 * SR)
     f = x[: len(x) // n * n].reshape(-1, n)
@@ -313,8 +313,8 @@ def toned(x):
     p = (np.abs(np.fft.rfft(f * np.hanning(n))) ** 2).mean(0)
     fr = np.fft.rfftfreq(n, 1 / SR)
     have = np.array([p[(fr >= a) & (fr < b)].sum() for a, b in BANDS]) + 1e-15
-    want = ON_AIR - 10 * np.log10(have / have.sum())
-    want = np.clip(0.75 * (want - want.mean()), -6, 6)
+    want = like - 10 * np.log10(have / have.sum())
+    want = np.clip(part * (want - want.mean()), -most, most)
     # An s is not turned up with the words.
     want[-1] = min(want[-1], 2)
     mid = [np.sqrt(a * b) for a, b in BANDS]
@@ -324,7 +324,7 @@ def toned(x):
     return fftconvolve(x, h)[1023 : 1023 + len(x)]
 
 
-def ridden(x, most):
+def ridden(x, most, part=1.0):
     """The quiet words of a line brought up to the rest of it, as a hand on the
     fader would, and the loud ones down. Breaths and the room are left."""
     now = lufs(x)
@@ -335,25 +335,9 @@ def ridden(x, most):
     said = b > now - 16
     if said.sum() < 3:
         return x
-    g = np.interp(np.arange(len(b)), np.flatnonzero(said), np.clip(now - b[said], -most, most))
+    g = np.interp(np.arange(len(b)), np.flatnonzero(said), np.clip(part * (now - b[said]), -most, most))
     g = np.convolve(np.pad(g, 3, "edge"), np.hanning(7) / np.hanning(7).sum(), "same")[3:-3]
     return x * 10 ** (np.interp(np.arange(len(x)), at, g) / 20)
-
-
-def pressed(x):
-    """The peaks held, so the words under them can be louder."""
-    now = lufs(x)
-    if now is None:
-        return x
-    got = subprocess.run(
-        ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af"]
-        + ["acompressor=threshold=-24dB:ratio=3:attack=6:release=120:knee=6:makeup=1"]
-        + ["-f", "f32le", "-"],
-        input=(x * 10 ** ((-20 - now) / 20)).astype(np.float32).tobytes(),
-        capture_output=True,
-    ).stdout
-    y = np.frombuffer(got, np.float32).copy()
-    return y[: len(x)] if len(y) >= len(x) else x
 
 
 def set_at(x, target):
@@ -369,10 +353,75 @@ def set_at(x, target):
     return y
 
 
+# His own microphone is a good one in a quiet room, and what was done to it made
+# it worse (2027-01-01, the author: "this weird, like, tinny, clangy kind of
+# digitization"). Measured on his 13 lines: the noise removal took the soft parts
+# of his words for noise, the news-clip tone put 5 dB into the middle that a voice
+# sounds boxed in with, and two compressors and a 9 dB fader lifted the room. None
+# of that is done to him now. Where the sound of his voice sits on his own
+# microphone: one far from it is brought part of the way.
+HIS_TONE = np.array([-9.6, -3.9, -5.2, -12.6, -12.8, -14.9, -13.6])
+WARM = (
+    "highpass=f=65,equalizer=f=140:t=q:w=0.9:g=2,equalizer=f=350:t=q:w=1:g=-1.5,"
+    "equalizer=f=4200:t=q:w=0.9:g=1.5,highshelf=f=9500:g=2,deesser=i=0.25:f=0.3"
+)
+HELD = "acompressor=threshold=-20dB:ratio=2:attack=15:release=180:knee=8:makeup=1"
+
+
+def through(x, af):
+    """A sound through ffmpeg's filters, as long as it was."""
+    got = subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", af]
+        + ["-f", "f32le", "-"],
+        input=x.astype(np.float32).tobytes(),
+        capture_output=True,
+    ).stdout
+    y = np.frombuffer(got, np.float32).copy()
+    return y[: len(x)] if len(y) >= len(x) else x
+
+
+def hushed(x, by=16.0):
+    """Between his words, turned down: the room, and the click of the button he
+    started and stopped with. What is loud for less than a word is not one."""
+    hop = int(0.01 * SR)
+    n = len(x) // hop
+    if n < 30:
+        return x
+    y = lfilter([1, -1], [1, -0.97], x)
+    e = 10 * np.log10((y[: n * hop].reshape(n, hop) ** 2).mean(1) + 1e-12)
+    e = np.convolve(np.pad(e, 2, "edge"), np.ones(5) / 5, "valid")
+    on = e > np.percentile(e, 95) - 32
+    edge = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]])))
+    keep = np.zeros(n, bool)
+    runs = list(zip(edge[::2], edge[1::2]))
+    for a, b in runs:
+        # A short sound close to a word is the end or the start of it.
+        near = any(d - c >= 12 and c - 20 < b and a < d + 20 for c, d in runs)
+        if b - a >= 12 or near:
+            keep[max(0, a - 8) : b + 16] = True
+    if not keep.any():
+        return x
+    g = np.where(keep, 0.0, -by)
+    k = np.hanning(13)[1:-1]
+    g = np.convolve(np.pad(g, 5, "edge"), k / k.sum(), "valid")
+    return x * 10 ** (np.interp(np.arange(len(x)), (np.arange(n) + 0.5) * hop, g) / 20)
+
+
+def his_voice(x):
+    """A line of his, clean, warm and even, and otherwise as he said it."""
+    now = lufs(x)
+    if now is None:
+        return x
+    x = hushed(x) * 10 ** ((-20 - now) / 20)
+    x = through(toned(x, HIS_TONE, 0.5, 3), WARM)
+    return set_at(through(ridden(x, 4, 0.6), HELD), HIS_LUFS)
+
+
 def voice_of(path, seconds, ends=None, his=False):
+    clean = "highpass=f=85,afftdn=nr=8:nf=-42,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=140:makeup=1"
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", str(SR), "-af"]
-        + ["highpass=f=85,afftdn=nr=8:nf=-42,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=140:makeup=1"]
+        + ["highpass=f=40" if his else clean]
         + ["-f", "f32le", "-"],
         capture_output=True,
     ).stdout
@@ -380,7 +429,7 @@ def voice_of(path, seconds, ends=None, his=False):
     if len(x) < SR // 10:
         return np.zeros(0)
     if his:
-        x = set_at(pressed(ridden(toned(x), 9)), HIS_LUFS)
+        x = his_voice(x)
     else:
         # Two people in one clip, one nearer the microphone, are evened out.
         x = set_at(ridden(x, 4), CLIP_LUFS)
