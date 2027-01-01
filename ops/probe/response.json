@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T18:09:50Z",
-  "run_id": "53178278324",
-  "method": "GET",
-  "path": "/v1/admin/videos/turns?id=e658c7f7fa594055",
+  "requested_at": "2027-01-01T18:13:19Z",
+  "run_id": "53178734846",
+  "method": "POST",
+  "path": "/v1/admin/videos/say/line?id=e658c7f7fa594055&part=06208763&s=4.404762",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 0,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Drawing: 7 of 10\",\n      \"pct\": 67,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 18:09:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s94256445\",\n      \"line\": \"One person for 11 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Kept.\",\n  \"rec\": 0\n}"
 }
