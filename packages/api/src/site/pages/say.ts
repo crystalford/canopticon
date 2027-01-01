@@ -252,6 +252,7 @@ export function todayCard(a: {
         `<label class="vn-o"><input type="radio" name="minutes" value="${v}"${v === 2 ? " checked" : ""}><span>${l}</span></label>`,
     )
     .join("")}</fieldset><fieldset class="td-l"><legend class="vh">How it sounds</legend>${[
+    ["explain", "Explain it"],
     ["straight", "Straight"],
     ["edge", "Sharp"],
     ["roast", "Make fun of it"],

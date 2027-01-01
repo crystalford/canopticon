@@ -184,6 +184,51 @@ export async function jobsNow(env: Env): Promise<Job[]> {
   ).catch(() => []);
 }
 
+/** Which video or clip a job is about, by its name, with a picture of it
+ *  (2027-01-01, the author, of the box of finished jobs: "it doesnt tell me what
+ *  clip or what time this occured at"). Of several that ended on one thing, the
+ *  newest is kept. */
+export async function jobsNamed(
+  env: Env,
+  jobs: Job[],
+): Promise<Array<Job & { name: string; pic: string }>> {
+  const ended = new Set<string>();
+  const left = jobs.filter((j) => {
+    if (!j.target || j.status === "queued" || j.status === "running") return true;
+    if (ended.has(j.target) || jobFor(jobs, j.target)) return false;
+    return ended.add(j.target);
+  });
+  const { clipById, clipHeadline } = await import("./data");
+  const { planOf, stackById } = await import("./stack");
+  return Promise.all(
+    left.map(async (j) => {
+      // A post's target is "<clip>:<network>".
+      const id = (j.target ?? "").split(":")[0] ?? "";
+      const r = await stackById(env, id).catch(() => null);
+      if (r) {
+        const plan = planOf(r);
+        const t = plan.parts.find((p) => p.kind === "turn");
+        const c = plan.parts.find((p) => p.kind === "clip");
+        return {
+          ...j,
+          name: plan.title,
+          pic: t
+            ? `/admin/videos/${r.id}/turn/${t.id}.jpg`
+            : c?.kind === "clip"
+              ? `/clips/${c.clip}.jpg`
+              : "",
+        };
+      }
+      const c = await clipById(env, id).catch(() => null);
+      return {
+        ...j,
+        name: c ? clipHeadline(c) : "",
+        pic: c?.clip_key ? `/clips/${c.id}.jpg` : "",
+      };
+    }),
+  );
+}
+
 /** The open job on one thing (a clip being cut), for its row and page. */
 export function jobFor(jobs: Job[], target: string): Job | undefined {
   return jobs.find((j) => j.target === target && (j.status === "queued" || j.status === "running"));
@@ -205,6 +250,7 @@ export function jobView(j: Job, now = Date.now()) {
     expect: j.expect_s,
     line: j.line,
     page: j.page,
+    at: ended,
     elapsed: started ? Math.max(0, Math.round(((ended ?? now) - started) / 1000)) : 0,
   };
 }

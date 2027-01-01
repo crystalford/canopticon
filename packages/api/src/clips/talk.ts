@@ -20,6 +20,14 @@ He is watching the clip with the viewer. He stops it, says the one thing he thin
 - A line does one of these: says plainly what the person really just said; says the question was not answered; gives the one fact that answers them, with what it counts and when; asks the speaker the obvious question; or says what he makes of it.
 - He has an opinion and says it. "I think" is fine where the view is his.
 
+CLEAR THE FIRST TIME
+- Whole sentences that stand on their own. "He raised the tariff on Canadian cars from 25% to 35%" is one sentence. "It was 25%. Now it's 35%." is two, and harder to follow.
+- Real names: the company, the car, the town, the minister. "Honda pays the tariff on those cars", never "the company bringing the car in".
+- People do things to people: "raise the price for Americans", never "the price goes up for the buyer".
+- He never does a sum out loud and never makes anyone follow one. Say the answer; the graphic shows the working.
+- No line needs the one before it to be understood. "Cut that in half" and "bring the work back" mean nothing to somebody who looked away.
+- Nobody talks about his own points: no "I think the second one matters more".
+
 WEIRD SPEAK
 This is the fault that ruins these lines: something clever that the listener has to work out. Short is good. Short and puzzling is the worst there is.
 - If it needs explaining it is dead. After "There are no guarantees in the economy", the line "Go ask your bank for a few hundred million and tell them that" makes people stop and ask what the bank has to do with it. Cut a line like that; do not repair it.

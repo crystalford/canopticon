@@ -1036,6 +1036,13 @@ export const SITE_JS = `(function () {
       if (j.status === "running") return (j.stage || "Working") + ". " + clock(j.elapsed + extra) + " of about " + clock(j.expect);
       return j.line || (j.status === "done" ? "Done." : "It did not work.");
     };
+    // When it ended, by his clock, and how long it took.
+    var ended = function (j) {
+      if (!j.at) return "";
+      var mins = Math.floor((Date.now() - j.at) / 60000);
+      var took = j.elapsed < 60 ? j.elapsed + " seconds" : Math.round(j.elapsed / 60) + (Math.round(j.elapsed / 60) === 1 ? " minute" : " minutes");
+      return new Date(j.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + (mins < 1 ? ", just now" : ", " + mins + " min ago") + ". Took " + took + ".";
+    };
     var small = matchMedia("(max-width: 860px)");
     tray.addEventListener("click", function (e) {
       if (!small.matches || e.target.closest("a")) return;
@@ -1045,45 +1052,6 @@ export const SITE_JS = `(function () {
     var paint = function () {
       var extra = (Date.now() - lastAt) / 1000;
       var open = jobs.filter(function (j) { return j.status === "queued" || j.status === "running"; });
-      // A batch waiting is a number, not twenty boxes.
-      var shown = open.slice(0, 3).concat(jobs.filter(function (j) { return j.status !== "queued" && j.status !== "running"; }).slice(0, 3));
-      tray.hidden = !shown.length;
-      tray.innerHTML = "";
-      if (shown.length) {
-        var h = d.createElement("div");
-        h.className = "jobs-h";
-        // On a phone the box is one line until it is pressed (styles.ts), so the
-        // line says what is being done.
-        var one = small.matches && !tray.classList.contains("open") && shown.length === 1;
-        h.textContent = one ? shown[0].label : open.length ? (open.length === 1 ? "Working on 1 thing" : "Working on " + open.length + " things") : "Finished";
-        tray.appendChild(h);
-      }
-      shown.forEach(function (j) {
-        var li = d.createElement("div");
-        li.className = "job " + j.status;
-        var t = d.createElement("div");
-        t.className = "job-t";
-        t.textContent = j.label;
-        var bar = d.createElement("div");
-        bar.className = "jbar";
-        var fill = d.createElement("span");
-        fill.style.width = shareOf(j, j.status === "running" ? extra : 0) + "%";
-        bar.appendChild(fill);
-        var n = d.createElement("div");
-        n.className = "job-n";
-        n.textContent = said(j, j.status === "running" ? extra : 0);
-        li.appendChild(t);
-        li.appendChild(bar);
-        li.appendChild(n);
-        if (j.page && j.page !== location.pathname && (j.status === "done" || j.status === "failed")) {
-          var a = d.createElement("a");
-          a.href = j.page;
-          a.className = "btn sm";
-          a.textContent = "Open";
-          li.appendChild(a);
-        }
-        tray.appendChild(li);
-      });
       // Bars beside the thing itself (a clip's row or page).
       d.querySelectorAll("[data-job-for]").forEach(function (el) {
         var j = jobs.filter(function (x) { return x.target === el.getAttribute("data-job-for"); })[0];
@@ -1092,6 +1060,61 @@ export const SITE_JS = `(function () {
         if (f) f.style.width = shareOf(j, j.status === "running" ? extra : 0) + "%";
         var w = el.querySelector(".job-n");
         if (w) w.textContent = said(j, j.status === "running" ? extra : 0);
+      });
+      // A batch waiting is a number, not twenty boxes.
+      var shown = open.slice(0, 3).concat(jobs.filter(function (j) { return j.status !== "queued" && j.status !== "running"; }).slice(0, 3));
+      tray.hidden = !shown.length;
+      var key = JSON.stringify(shown.map(function (j) { return [j.id, j.status, Math.floor((Date.now() - (j.at || Date.now())) / 60000), j.status === "running" ? Math.round(j.elapsed + extra) : 0]; }).concat([tray.className]));
+      if (key === tray.getAttribute("data-key")) return;
+      tray.setAttribute("data-key", key);
+      tray.innerHTML = "";
+      if (shown.length) {
+        var h = d.createElement("div");
+        h.className = "jobs-h";
+        // On a phone the box is one line until it is pressed (styles.ts), so the
+        // line says what is being done.
+        var one = small.matches && !tray.classList.contains("open") && shown.length === 1;
+        h.textContent = one ? (open.length ? "" : shown[0].status === "failed" ? "Did not work: " : "Finished: ") + (shown[0].name || shown[0].label) : open.length ? (open.length === 1 ? "Working on 1 thing" : "Working on " + open.length + " things") : small.matches && shown.length > 1 ? "Finished: " + shown.length + " things" : "Finished";
+        tray.appendChild(h);
+      }
+      shown.forEach(function (j) {
+        var over = j.status === "done" || j.status === "failed";
+        var open = j.page && j.page !== location.pathname;
+        var li = d.createElement(open ? "a" : "div");
+        li.className = "job " + j.status;
+        if (open) li.href = j.page;
+        var body = d.createElement("div");
+        body.className = "job-b";
+        if (j.pic) {
+          var pic = d.createElement("img");
+          pic.src = j.pic;
+          pic.alt = "";
+          pic.onerror = function () { pic.remove(); };
+          li.appendChild(pic);
+        }
+        li.appendChild(body);
+        var t = d.createElement("div");
+        t.className = "job-t";
+        t.textContent = j.name || j.label;
+        t.title = t.textContent;
+        var bar = d.createElement("div");
+        bar.className = "jbar";
+        var fill = d.createElement("span");
+        fill.style.width = shareOf(j, j.status === "running" ? extra : 0) + "%";
+        bar.appendChild(fill);
+        var n = d.createElement("div");
+        n.className = "job-n";
+        n.textContent = (j.status === "failed" && j.name ? j.label + ": " : "") + said(j, j.status === "running" ? extra : 0);
+        body.appendChild(t);
+        if (!over) body.appendChild(bar);
+        body.appendChild(n);
+        if (over) {
+          var w = d.createElement("div");
+          w.className = "job-w";
+          w.textContent = ended(j);
+          body.appendChild(w);
+        }
+        tray.appendChild(li);
       });
     };
     var timer = null;

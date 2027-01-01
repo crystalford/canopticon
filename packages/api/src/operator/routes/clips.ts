@@ -3,7 +3,7 @@
 
 import { bufferChannels, isShort } from "../../clips/buffer";
 import { beginUpload, commentaryById, putPart } from "../../clips/commentary";
-import { barShare, enqueue, jobView, jobsNow } from "../../clips/jobs";
+import { barShare, enqueue, jobView, jobsNamed, jobsNow } from "../../clips/jobs";
 
 import {
   autoQueue,
@@ -844,9 +844,9 @@ app.post("/admin/clips/vertical", async (c) => {
 // What is running in the background, for the bar on every Admin page.
 app.get("/admin/jobs", async (c) => {
   const now = Date.now();
-  const jobs = (await jobsNow(c.env)).map((j) => {
+  const jobs = (await jobsNamed(c.env, await jobsNow(c.env))).map((j) => {
     const v = jobView(j, now);
-    return { ...v, share: barShare(v) };
+    return { ...v, name: j.name, pic: j.pic, share: barShare(v) };
   });
   return c.json({ jobs }, 200, { "cache-control": "no-store" });
 });
