@@ -205,9 +205,9 @@ describe("the box of finished jobs", () => {
 describe("a machine that was not there", () => {
   const gone =
     "Turn 2 could not be drawn (500: Failed to start container: Maximum number of running container instances exceeded).";
-  it("is asked again three times, then said plainly", () => {
+  it("is asked again six times, then said plainly", () => {
     let args: string | null = null;
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 6; k++) {
       const a = machineGone({ kind: "montage", args }, gone);
       expect(a?.args).toBeTruthy();
       args = a?.args ?? null;
@@ -215,6 +215,11 @@ describe("a machine that was not there", () => {
     const last = machineGone({ kind: "montage", args }, gone);
     expect(last?.args).toBeUndefined();
     expect(last?.line).not.toContain("container");
+  });
+  it("knows one that is being swapped over", () => {
+    const line =
+      'Turn 4 could not be drawn (503: {"error":"Service Unavailable","message":"Service Unavailable","statusCode":503}).';
+    expect(machineGone({ kind: "montage", args: null }, line)?.args).toBeTruthy();
   });
   it("leaves a real fault alone, and work that cannot carry on", () => {
     expect(

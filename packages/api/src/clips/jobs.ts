@@ -140,8 +140,10 @@ const FIRST_STAGE: Record<JobKind, string> = {
 
 /** Work that carries on from where it was when it is begun again. */
 const AGAIN = new Set<JobKind>(["montage", "ready", "sound"]);
+/** About a minute apart: a deploy swaps the machines over in three or four. */
+const MOST_TRIES = 6;
 const MACHINE =
-  /container|not drawn in \d+ minutes|\((?:500|502|503|504): (?:<|The operation|fetch|Internal)|disconnected|network connection lost/i;
+  /container|not drawn in \d+ minutes|\((?:502|503|504):|\(500: (?:<|The operation|fetch|Internal)|disconnected|network connection lost|Service Unavailable/i;
 /** What to do when a machine was not there: `args` to begin it again with, or
  *  nothing once it has been tried three times. Null for any other failure. Pure. */
 export function machineGone(
@@ -151,7 +153,7 @@ export function machineGone(
   if (!AGAIN.has(j.kind) || !MACHINE.test(line)) return null;
   const args = JSON.parse(j.args ?? "{}") as { tries?: number };
   const tries = Number(args.tries) || 0;
-  return tries < 3
+  return tries < MOST_TRIES
     ? { args: JSON.stringify({ ...args, tries: tries + 1 }), line }
     : {
         line: "The machine that draws it did not answer, after several tries. What was drawn is kept: make it again in a few minutes.",
