@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:13:58Z",
-  "run_id": "53067313170",
+  "requested_at": "2027-01-01T01:14:22Z",
+  "run_id": "53067612886",
   "method": "POST",
-  "path": "/v1/admin/clips/run?only=ctv",
-  "status": 0,
-  "body": ""
+  "path": "/v1/admin/clips/run?only=global",
+  "status": 200,
+  "body": "{\n  \"ok\": true,\n  \"lines\": [\n    \"9 words from today's headlines; 51 from this site's pieces. Biggest story: As criticism swirls over Cuba strike, Trump surrounds himself with praise (3 outlets).\"\n  ]\n}"
 }
