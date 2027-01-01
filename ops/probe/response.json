@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T03:54:48Z",
-  "run_id": "53085013364",
+  "requested_at": "2027-01-01T03:55:15Z",
+  "run_id": "53085048867",
   "method": "POST",
-  "path": "/v1/admin/videos/make?id=cacdc7ec91424b05",
+  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=cf097e1f",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Dates in a row: April 2025, August 2026, 31 December 2026\"\n}"
 }
