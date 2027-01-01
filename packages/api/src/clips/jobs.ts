@@ -138,6 +138,26 @@ const FIRST_STAGE: Record<JobKind, string> = {
   answer: "Making their video ready",
 };
 
+/** Work that carries on from where it was when it is begun again. */
+const AGAIN = new Set<JobKind>(["montage", "ready", "sound"]);
+const MACHINE =
+  /container|not drawn in \d+ minutes|\((?:500|502|503|504): (?:<|The operation|fetch|Internal)|disconnected|network connection lost/i;
+/** What to do when a machine was not there: `args` to begin it again with, or
+ *  nothing once it has been tried three times. Null for any other failure. Pure. */
+export function machineGone(
+  j: Pick<Job, "kind" | "args">,
+  line: string,
+): { args?: string; line: string } | null {
+  if (!AGAIN.has(j.kind) || !MACHINE.test(line)) return null;
+  const args = JSON.parse(j.args ?? "{}") as { tries?: number };
+  const tries = Number(args.tries) || 0;
+  return tries < 3
+    ? { args: JSON.stringify({ ...args, tries: tries + 1 }), line }
+    : {
+        line: "The machine that draws it did not answer, after several tries. What was drawn is kept: make it again in a few minutes.",
+      };
+}
+
 /** A job the minute check has not finished after this long was stopped. */
 const STALE_MIN = 20;
 
@@ -322,6 +342,27 @@ export async function runJobs(
           line: e.message,
         }),
       );
+      // The machine it is drawn on was not there, or went away: that is not his
+      // to do anything about, and what was drawn is kept (2027-01-01, a video
+      // ended on "Maximum number of running container instances exceeded").
+      const again = r.ok ? null : machineGone(j, r.line);
+      if (again?.args) {
+        await run(
+          env.DB,
+          "UPDATE admin_jobs SET status = 'queued', stage = 'Trying again in a minute', args = ? WHERE id = ?",
+          [again.args, j.id],
+        );
+        lines.push(`${j.label}: trying again. ${r.line}`);
+        break;
+      }
+      if (again) {
+        r.line = again.line;
+        await run(
+          env.DB,
+          "UPDATE clip_commentaries SET error = ? WHERE id = ? AND status = 'failed'",
+          [r.line, j.target ?? ""],
+        ).catch(() => null);
+      }
       if (r.more) {
         // Long work goes back in the line and carries on in the next run.
         await run(env.DB, "UPDATE admin_jobs SET status = 'queued' WHERE id = ?", [j.id]);

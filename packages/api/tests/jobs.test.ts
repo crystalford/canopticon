@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { EXPECT_S, type Job, barShare, jobFor, jobView, jobsNamed } from "../src/clips/jobs";
+import {
+  EXPECT_S,
+  type Job,
+  barShare,
+  jobFor,
+  jobView,
+  jobsNamed,
+  machineGone,
+} from "../src/clips/jobs";
 import { renderClipAdmin } from "../src/site/pages/clips-admin";
 import { SITE_JS } from "../src/site/script";
 
@@ -191,5 +199,33 @@ describe("the box of finished jobs", () => {
   it("says when it ended", () => {
     const v = jobView({ finished_at: "2027-01-01 15:36:51", started_at: null } as Job);
     expect(v.at).toBe(Date.parse("2027-01-01T15:36:51Z"));
+  });
+});
+
+describe("a machine that was not there", () => {
+  const gone =
+    "Turn 2 could not be drawn (500: Failed to start container: Maximum number of running container instances exceeded).";
+  it("is asked again three times, then said plainly", () => {
+    let args: string | null = null;
+    for (let k = 0; k < 3; k++) {
+      const a = machineGone({ kind: "montage", args }, gone);
+      expect(a?.args).toBeTruthy();
+      args = a?.args ?? null;
+    }
+    const last = machineGone({ kind: "montage", args }, gone);
+    expect(last?.args).toBeUndefined();
+    expect(last?.line).not.toContain("container");
+  });
+  it("leaves a real fault alone, and work that cannot carry on", () => {
+    expect(
+      machineGone({ kind: "montage", args: null }, "You have not read any of it yet."),
+    ).toBeNull();
+    expect(
+      machineGone(
+        { kind: "montage", args: null },
+        "The recording behind turn 2 has no video any more.",
+      ),
+    ).toBeNull();
+    expect(machineGone({ kind: "youtube", args: null }, gone)).toBeNull();
   });
 });

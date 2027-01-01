@@ -9,6 +9,14 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, a machine that does not answer is asked again.** A video ended on "Maximum number of
+  running container instances exceeded" while the renderer was being replaced. Drawing falls back to
+  one container (`montage-make.ts`), the job begins again by itself up to three times from where it
+  was (`clips/jobs.ts`, `machineGone`), and only then says so, in plain words. ⚠️ The site deploys in
+  two minutes and the renderer in about fifteen: a change to `draw.py` wants `HIS_DRAWN` raised after
+  the renderer is out, or pieces drawn by the old one are kept under the new name.
+
+
 - **2027-01-01, he can be on camera, and what he reads is drawn while he reads on.**
   - **Camera.** Voice or Camera on the recording page (key C), kept for next time, and it can change
     from line to line. Each line is then one file with his picture and his voice. In the film he is
