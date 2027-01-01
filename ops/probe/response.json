@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:21:03Z",
-  "run_id": "53068410182",
+  "requested_at": "2027-01-01T01:21:21Z",
+  "run_id": "53068446682",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=American%20tariffs%20auto%20sector%20epicenter",
+  "path": "/v1/admin/clips/library?q=largest%20customer%20autos%20United%20States",
   "status": 200,
   "body": "{\n  \"size\": {\n    \"lines\": 116829,\n    \"recordings\": 492\n  },\n  \"hits\": []\n}"
 }
