@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T14:55:14Z",
-  "run_id": "53154899322",
-  "method": "POST",
-  "path": "/v1/admin/videos/say",
+  "requested_at": "2027-01-01T14:56:47Z",
+  "run_id": "53155072850",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=662833cf373b40b6",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"662833cf373b40b6\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"turn\",\n    \"turn\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0\n  ],\n  \"drawn\": 0,\n  \"pictures\": 3,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Listening to and framing turn 3 of 4\",\n      \"pct\": 20,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 14:56:02\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s09f0c31d\",\n      \"line\": \"One person for 44 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"s09f0c31d\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"sbcefff87\",\n      \"line\": \"One person for 24 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"sbcefff87\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"sbcefff87\",\n      \"line\": \"x twice in a row.\"\n    },\n    {\n      \"shot\": \"sb257e64d\",\n      \"line\": \"One person for 45 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"sb257e64d\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"sb257e64d\",\n      \"line\": \"x twice in a row.\"\n    },\n    {\n      \"shot\": \"s0f6bed61\",\n      \"line\": \"One person for 52 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"s0f6bed61\",\n      \"line\": \"No words on screen.\"\n    },\n    {\n      \"shot\": \"s0f6bed61\",\n      \"line\": \"x twice in a row.\"\n    }\n  ]\n}"
 }
