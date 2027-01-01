@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T04:20:09Z",
-  "run_id": "53087628787",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=cacdc7ec91424b05",
-  "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted TEST tariff.\"\n}"
+  "requested_at": "2027-01-01T04:20:32Z",
+  "run_id": "53087674277",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=cacdc7ec91424b05",
+  "status": 404,
+  "body": "{\n  \"ok\": false\n}"
 }
