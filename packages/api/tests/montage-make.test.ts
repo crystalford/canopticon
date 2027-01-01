@@ -143,6 +143,14 @@ describe("the picture", () => {
   });
   it("stays in the middle when nobody is found", () => {
     expect(frameFrom([], 960, 540)).toEqual({ cx: 0.5 });
+    // One who sits low in the picture: the wide crop goes down to his chin.
+    const at = (ymin: number) => ({
+      label: "person",
+      score: 0.9,
+      box: { xmin: 200, xmax: 700, ymin, ymax: 540 },
+    });
+    expect(frameFrom([at(135)], 960, 540).cy).toBeCloseTo(0.82, 2);
+    expect(frameFrom([at(30)], 960, 540).cy).toBeUndefined();
   });
 });
 

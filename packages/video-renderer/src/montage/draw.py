@@ -259,6 +259,25 @@ BEAT = shot.get("beat") or {}
 SAID_AT, SAID_OF = float(BEAT.get("at") or 0), float(BEAT.get("of") or 0) or N / F
 
 
+def opens():
+    """When a graphic comes up: with the line, or a little before its first part
+    when that is a while off, so it never stands there empty. A thing that is cut
+    in two is worth seeing whole first."""
+    its = (chart or board or {}).get("items") or []
+    if not (MINE and its) or (board and board["kind"] == "split"):
+        return 0.0
+    at = its[0].get("at")
+    return 0.0 if at is None or at < 3.2 else at - 1.5
+
+
+OPEN = opens()
+
+
+def risen(k):
+    """Seconds since the graphic came up."""
+    return SAID_AT + k / F - OPEN
+
+
 def date_line(fr, p):
     x = int(LX + LW * p)
     cv2.line(fr, (LX, LY), (LX + LW, LY), DIM, 2, cv2.LINE_AA)
@@ -302,7 +321,7 @@ def render(k, src):
         pic = np.zeros_like(pic)
     if MINE:
         # From the first frame it is plainly not the speaker talking any more.
-        pic = held_back(pic, 1 if shot.get("join") else ease((k + (5 if STYLE else 0)) / 14))
+        pic = held_back(pic, 1 if shot.get("join") else ease((k + (5 if STYLE else 0)) / 14), k)
     if k < 2 and not FILM and not shot.get("join") and not shot.get("first"):
         g = 0.45 if k == 0 else 0.2
         pic = cv2.addWeighted(pic, 1 - g, np.full_like(pic, 235 if k == 0 else 150), g, 0)
@@ -349,7 +368,9 @@ def render(k, src):
         )
     top = []
     if FILM:
-        if chart and MINE and STYLE:
+        if risen(k) < 0:
+            pass
+        elif chart and MINE and STYLE:
             film_bars(fr, k)
         elif chart:
             film_chart(fr, k)
@@ -440,19 +461,21 @@ def around(fr, pic):
     fr[:] = np.clip(b, 0, 255).astype(np.uint8)
 
 
-def held_back(pic, o):
+def held_back(pic, o, k):
     """Darker, with most of its colour gone, and out of focus under a graphic so
     nothing written in it can be read through one."""
-    if STYLE and (chart or quote or (board and board["kind"] != "said")):
-        q = cv2.GaussianBlur(cv2.resize(pic, (PW // 8, PH // 8), interpolation=cv2.INTER_AREA), (0, 0), 0.5 + 3.5 * o)
+    up = min(o, ease(risen(k) / 0.6)) if chart or quote or (board and board["kind"] != "said") else 0
+    if STYLE and up > 0:
+        o_soft = up
+        q = cv2.GaussianBlur(cv2.resize(pic, (PW // 8, PH // 8), interpolation=cv2.INTER_AREA), (0, 0), 0.5 + 3.5 * o_soft)
         soft = cv2.resize(q, (pic.shape[1], pic.shape[0]), interpolation=cv2.INTER_CUBIC)
-        pic = cv2.addWeighted(soft, o, pic, 1 - o, 0)
+        pic = cv2.addWeighted(soft, o_soft, pic, 1 - o_soft, 0)
     if STYLE and STYLE != "night":
         # These have their own colour already, so only the light goes down.
-        f = 0.17 if chart or quote or (board and board["kind"] != "said") else 0.34
+        f = 0.34 - 0.17 * up
         return cv2.convertScaleAbs(pic, alpha=1 - o * (1 - f))
     grey = cv2.cvtColor(cv2.cvtColor(pic, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
-    low = 0.16 if chart or quote or board else 0.40
+    low = 0.40 - 0.24 * up
     if board and board["kind"] == "said":
         low = 0.30
     return cv2.addWeighted(pic, 1 - o * (1 - low * 0.35), grey, o * low * 0.65, 0)
@@ -727,7 +750,7 @@ def film_times(fr, k):
     if src:
         rows.append((src, MED, 27, 70, top + head + 6, "l", 900 if TALL else 1700, GREY))
         head += 40
-    put(fr, text(rows), ease(t0 / 0.4))
+    put(fr, text(rows), ease(risen(k) / 0.4))
     each = min(2.6, SAID_OF * 0.62 / len(its))
     a, b = top + head + 46, PY + AH - 40
     for i, it in enumerate(its):
@@ -856,7 +879,7 @@ def heading(fr, title, src, k):
         rows.append((src, MED, 28, 72, y + 8, "l", wide, GREY))
         y += 48
     if rows:
-        put(fr, text(rows), ease((SAID_AT + k / F) / 0.4))
+        put(fr, text(rows), ease(risen(k) / 0.4))
     return y
 
 
@@ -884,7 +907,7 @@ def film_bars(fr, k):
     thick = min(64 if TALL else 52, int(each * 0.26))
     for n, i in enumerate(items):
         go = came(items, n, k, 0.9)
-        seen = ease((SAID_AT + k / F - 0.15 - 0.1 * n) / 0.5)
+        seen = ease((risen(k) - 0.15 - 0.1 * n) / 0.5)
         hot = i.get("hot") or not lit
         y = a + n * each
         yy = y + int(val * 1.28)
@@ -978,7 +1001,7 @@ def film_split(fr, k):
     y = a + (70 if TALL else 96)
     body, glass = art(board.get("thing") or "sum", w)
     h = body.shape[0]
-    o = ease(t0 / 0.5)
+    o = ease(risen(k) / 0.5)
     y += int((1 - o) * 24)
     cut = ease((t0 - (left["at"] if left.get("at") is not None else 1.4)) / 0.9)
     col = np.zeros((h, w, 3), np.float32)
@@ -1008,6 +1031,8 @@ def film_split(fr, k):
         spots = [(70, y0), (W // 2 + 50, y0)]
     else:
         spots = [(1080, a + 110), (1080, a + 390)]
+    wide = 400 if TALL else 760
+    rows = max(len(wrap(i["label"], font(MED, 40), wide)) for i in its[:2])
     for n, i in enumerate(its[:2]):
         go = came(its, n, k, 0.9, 2.6)
         if go <= 0:
@@ -1018,11 +1043,13 @@ def film_split(fr, k):
             size -= 4
         if i.get("hot"):
             glow(fr, xx + 10, yy + 80, xx + _measure.textlength(i["text"], font=font(BOLD, size)) - 20, yy + 130, ACCENT, 0.2 * go, 70)
-        put(fr, text([(i["label"], MED, 40, xx + 4, yy, "l", 430 if TALL else 760, SOFT)]), min(1, go * 2))
+        yy += 48 * (rows - 1)
+        up = 48 * (len(wrap(i["label"], font(MED, 40), wide)) - 1)
+        put(fr, text([(i["label"], MED, 40, xx + 4, yy - up, "l", wide, SOFT)]), min(1, go * 2))
         figure(fr, counting(i["text"], go), size, xx, yy + 50, "l", ACCENT if i.get("hot") else WHITE, go)
     if len(its) > 1 and TALL:
         go = came(its, 1, k, 0.5, 2.6)
-        ax, ay = W // 2 - 44, y0 + 128
+        ax, ay = W // 2 - 44, y0 + 128 + 48 * (rows - 1)
         if go > 0:
             cv2.arrowedLine(fr, (ax, ay), (int(ax + 8 + 62 * go), ay), (200, 205, 212), 5, cv2.LINE_AA, tipLength=0.34)
 
@@ -1032,7 +1059,7 @@ def film_cross(fr, k):
     t0 = SAID_AT + k / F
     a = heading(fr, board.get("title") or "", board.get("source") or "", k)
     its = board["items"][:2]
-    o = ease(t0 / 0.5)
+    o = ease(risen(k) / 0.5)
     mid = W // 2
     top, foot = a + 60, PY + AH - (70 if TALL else 40)
     lane = (foot - top - 110) // 2
@@ -1082,7 +1109,7 @@ def film_fork(fr, k):
     t0 = SAID_AT + k / F
     a = heading(fr, board.get("title") or "", board.get("source") or "", k)
     its = board["items"][:2]
-    o = ease(t0 / 0.5)
+    o = ease(risen(k) / 0.5)
     b = PY + AH - (50 if TALL else 40)
     f = 50 if TALL else 46
     wd = _measure.textlength(board["middle"], font=font(BOLD, f)) + 80

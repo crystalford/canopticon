@@ -22,6 +22,11 @@ New entries go here, newest first: the date, what changed, where the code is, an
     `cued` in `clips/spoken.ts` finds when he says them, allowing for pauses cut out. If one is
     not found, all of them come in by the clock.
   - The picture behind a graphic is out of focus, so writing in it cannot be read through it.
+  - Found by watching the tariff video through with a stand-in voice: a chart whose first figure
+    is a while off waits for it (`opens` in `draw.py`) and does not stand there empty; a long
+    label goes above its figure on a tall split; somebody who sits low in his picture keeps his
+    chin in the wide crop (`frameFrom`). `POST /v1/admin/videos/say/frame?id=&part=` sets where
+    one turn is looked at.
   - `POST /v1/admin/videos/say/show?id=&part=` changes the graphic under one line and leaves
     his words and recordings alone.
   - On a tall video a graphic uses the space his words used to take. Long dates no longer run

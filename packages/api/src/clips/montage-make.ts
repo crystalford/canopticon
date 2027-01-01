@@ -632,7 +632,7 @@ export const secondsOf = (plan: Pick<MontagePlan, "shots">) =>
 const DRAWN = 2;
 const FILM_DRAWN = 4;
 /** What he talks over: the graphics were drawn again (2027-01-01). */
-const HIS_DRAWN = 5;
+const HIS_DRAWN = 6;
 /** A film's cards were laid out again (2026-12-29). */
 const CARD_DRAWN = 5;
 
@@ -984,8 +984,11 @@ export function frameFrom(boxes: Box[], w: number, h: number): Frame {
     return { cx: (big.cx + other.cx) / 2, whole: true };
   // Someone small in the picture is brought nearer.
   const z = Math.min(1.35, Math.max(1, 0.62 / Math.max(0.3, big.tall)));
+  // One who sits low in the picture keeps his chin: the wide crop goes down.
+  const low = Math.round(Math.min(1, (big.top - 0.04) / 0.255) * 100) / 100;
   return {
     cx: Math.round(Math.min(0.95, Math.max(0.05, big.cx)) * 100) / 100,
+    ...(z <= 1.04 && low > 0.45 ? { cy: low } : {}),
     ...(z > 1.04
       ? {
           z: Math.round(z * 100) / 100,

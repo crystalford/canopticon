@@ -22,6 +22,7 @@ import {
   type Laid,
   NO_BANNER,
   type Shot,
+  cleanFrame,
   cleanShots,
   framesOf,
   matchWords,
@@ -573,6 +574,25 @@ export async function openOn(
     parts: [made, ...(first?.kind === "you" ? plan.parts.slice(1) : plan.parts)],
   });
   return { ok: true, line: "Added.", part: made.id };
+}
+
+/** Where one turn's picture is looked at, set by hand. */
+export async function setFrame(
+  env: Env,
+  id: string,
+  part: string,
+  raw: unknown,
+): Promise<{ ok: boolean; line: string }> {
+  const r = await stackById(env, id);
+  const frame = cleanFrame(raw);
+  if (!r || !frame) return { ok: false, line: "No such video, or no such place to look." };
+  const plan = planOf(r);
+  const p = plan.parts.find((x) => x.id === part);
+  if (p?.kind !== "turn") return { ok: false, line: "No such turn." };
+  const { reframes: _r, ...shot } = p.shot;
+  p.shot = { ...shot, frame, seen: true };
+  await writePlan(env, id, plan);
+  return { ok: true, line: "Set." };
 }
 
 /** One line and the clip it answers, as a video of its own, from the same
