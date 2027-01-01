@@ -185,7 +185,7 @@ const list = (x: unknown) =>
   >;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
-function cleanFrame(raw: unknown): Frame | undefined {
+export function cleanFrame(raw: unknown): Frame | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const f = raw as Record<string, unknown>;
   const pair = (v: unknown): [number, number] | undefined => {
