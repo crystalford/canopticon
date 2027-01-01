@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T21:36:36Z",
-  "run_id": "53203300781",
-  "method": "GET",
-  "path": "/v1/admin/videos/turns?id=ad4e845f27eb48d6",
+  "requested_at": "2027-01-01T21:36:56Z",
+  "run_id": "53203339968",
+  "method": "POST",
+  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=6b508e31fa304d09",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"6b508e31fa304d09\",\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 1,\n  \"pictures\": 0,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Joining the vertical and the horizontal, with the music\",\n      \"pct\": 100,\n      \"line\": \"Your video is ready, 2:28, tall and wide.\",\n      \"started_at\": \"2027-01-01 21:28:03\",\n      \"finished_at\": \"2027-01-01 21:36:27\"\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"6b508e31fa304d09\",\n  \"line\": \"Open for 3 hours.\"\n}"
 }
