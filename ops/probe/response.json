@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T20:23:27Z",
-  "run_id": "53194504105",
-  "method": "POST",
-  "path": "/v1/admin/videos/make?id=e50345a4987d49c1",
+  "requested_at": "2027-01-01T20:24:10Z",
+  "run_id": "53194597672",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=e50345a4987d49c1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"rendering\",\n  \"error\": null,\n  \"out\": \"720fae0bb5f24788\",\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3,\n    4,\n    5,\n    6\n  ],\n  \"drawn\": 1,\n  \"pictures\": 6,\n  \"undos\": 2,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"running\",\n      \"stage\": \"Listening to your lines\",\n      \"pct\": 3,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 20:24:02\",\n      \"finished_at\": null\n    },\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Joining the vertical and the horizontal, with the music\",\n      \"pct\": 100,\n      \"line\": \"Your video is ready, 2:55, tall and wide.\",\n      \"started_at\": \"2027-01-01 19:41:02\",\n      \"finished_at\": \"2027-01-01 19:42:41\"\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 38 of 38\",\n      \"pct\": 100,\n      \"line\": \"What you have read is drawn.\",\n      \"started_at\": \"2027-01-01 19:37:02\",\n      \"finished_at\": \"2027-01-01 19:40:24\"\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s6e00c338\",\n      \"line\": \"One person for 11 seconds. Cut before they explain it.\"\n    },\n    {\n      \"shot\": \"sbf974449\",\n      \"line\": \"One person for 13 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
 }
