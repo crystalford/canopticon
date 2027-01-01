@@ -31,6 +31,7 @@ import {
   soundKey,
   timed,
   toks,
+  unlearnt,
 } from "./montage-make";
 import { type ChartItem, type Piece, type Show, cleanShow } from "./shows";
 import {
@@ -576,7 +577,8 @@ export async function openOn(
   return { ok: true, line: "Added.", part: made.id };
 }
 
-/** Where one turn's picture is looked at, set by hand. */
+/** Where one turn's picture is looked at, set by hand; with `words`, its ends
+ *  are found from what is said in it again and not from the times given. */
 export async function setFrame(
   env: Env,
   id: string,
@@ -584,13 +586,21 @@ export async function setFrame(
   raw: unknown,
 ): Promise<{ ok: boolean; line: string }> {
   const r = await stackById(env, id);
+  const o = (raw ?? {}) as { words?: unknown; from?: unknown; to?: unknown };
   const frame = cleanFrame(raw);
-  if (!r || !frame) return { ok: false, line: "No such video, or no such place to look." };
+  if (!r || !(frame || o.words === true)) return { ok: false, line: "Nothing to change." };
   const plan = planOf(r);
   const p = plan.parts.find((x) => x.id === part);
   if (p?.kind !== "turn") return { ok: false, line: "No such turn." };
-  const { reframes: _r, ...shot } = p.shot;
-  p.shot = { ...shot, frame, seen: true };
+  if (frame) {
+    const { reframes: _r, ...shot } = p.shot;
+    p.shot = { ...shot, frame, seen: true };
+  }
+  if (o.words === true) {
+    const [from, to] = [Number(o.from), Number(o.to)];
+    if (from >= 0 && to > from) p.shot = { ...p.shot, from, to };
+    unlearnt(p.shot, "trim");
+  }
   await writePlan(env, id, plan);
   return { ok: true, line: "Set." };
 }
