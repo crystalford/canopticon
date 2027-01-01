@@ -899,6 +899,28 @@ export const joinShots = (req: JoinRequest) =>
     return out;
   });
 
+/** One at a time: the model takes a few gigabytes while it works. */
+let speaking: Promise<unknown> = Promise.resolve();
+
+/** A whole recording of his, as a studio would have heard it (montage/studio.py). */
+export const studioVoice = (url: string) =>
+  made(async (dir) => {
+    const wav = join(dir, "his.wav");
+    const out = join(dir, "studio.wav");
+    const flac = join(dir, "studio.flac");
+    const quiet = ["-hide_banner", "-loglevel", "error", "-y"];
+    const got = await run("ffmpeg", [
+      ...[...quiet, "-i", url, "-map", "0:a:0", "-ac", "1", "-ar", "48000"],
+      ...["-c:a", "pcm_s16le", wav],
+    ]);
+    if (got) throw new Error(`his recording: ${got}`);
+    const turn = speaking.then(() => python("studio", [wav, out]));
+    speaking = turn.catch(() => {});
+    const err = (await turn) ?? (await run("ffmpeg", [...quiet, "-i", out, "-c:a", "flac", flac]));
+    if (err) throw new Error(`studio: ${err}`);
+    return flac;
+  });
+
 /** Whether the container has what the drawing needs, for the health check. */
 export const montageReady = () =>
   new Promise<string>((done) => {

@@ -2346,12 +2346,15 @@ app.get("/clips/mt/:token/:file", async (c) => {
 });
 // Each recording of a video put together from parts (clips/stack.ts).
 app.get("/clips/rec/:token/rec/:file", async (c) => {
-  const m = /^(\d{1,3})\.(mp4|webm)$/.exec(c.req.param("file"));
+  const m = /^(\d{1,3})\.(mp4|webm|flac)$/.exec(c.req.param("file"));
   const token = c.req.param("token");
   if (!/^[a-f0-9]{48}$/.test(token) || !m) return c.notFound();
-  const { recordingAt } = await import("../clips/stack");
+  const { recordingAt, studioKey } = await import("../clips/stack");
   const rec = await recordingAt(c.env, token, Number(m[1]));
   if (!rec) return c.notFound();
+  // As a studio would have heard it (montage/studio.py).
+  if (m[2] === "flac")
+    return fromR2(c.env.FILES, studioKey(rec.key), c.req.header("range"), "audio/flac");
   return fromR2(c.env.FILES, rec.key, c.req.header("range"), rec.mime);
 });
 // A picture shown under one of his lines (clips/shows.ts).

@@ -126,7 +126,16 @@ ENV TORCH_HOME=/opt/torch
 COPY packages/video-renderer/src/montage/align.py /opt/align.py
 RUN python3 /opt/align.py keep && du -sh /opt/torch
 
-FROM heavy AS app
+FROM heavy AS voice
+
+# His voice as a studio would have heard it (2027-01-01; packages/video-renderer/
+# src/montage/studio.py): Sidon's two files, 1 GB, checked against their own
+# fingerprints, and tried once so a library that has moved on stops the build. Its
+# own third of the image, kept in the registry like `heavy`, so it is sent once.
+COPY packages/video-renderer/src/montage/studio.py /opt/studio.py
+RUN python3 /opt/studio.py keep && du -sh /opt/studio
+
+FROM voice AS app
 
 # Geist (2026-12-09): the face of the site, used for everything the clip
 # cutter draws over the footage (packages/video-renderer/src/clip/look.ts).

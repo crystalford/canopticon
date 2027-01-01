@@ -186,6 +186,8 @@ export interface Recording {
   part?: string;
   wave?: string;
   flaw?: string;
+  /** It has been through the studio (spoken.ts, studioVoices), by which version. */
+  studio?: number;
   key: string;
   mime: string;
   seconds?: number;
@@ -915,6 +917,13 @@ export async function heardWords(env: Env, id: string, n: number): Promise<Word[
 
 export const recUrl = (r: CommentaryRow, n: number) =>
   `${SITE}/clips/rec/${r.token}/rec/${n}.${/webm/.test(planOf(r).recs[n]?.mime ?? "") ? "webm" : "mp4"}`;
+
+/** A recording of his as a studio would have heard it: where it is kept, and the
+ *  address it is fetched from. Raised when montage/studio.py makes it differently. */
+export const STUDIO = 1;
+export const studioKey = (key: string) => `${key}.studio${STUDIO}.flac`;
+export const studioUrl = (r: CommentaryRow, n: number) =>
+  `${SITE}/clips/rec/${r.token}/rec/${n}.flac`;
 
 /** Hear each recording not heard yet and find the parts in it. A part found
  *  in a later recording replaces where it was found before. */

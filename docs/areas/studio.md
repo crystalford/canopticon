@@ -9,6 +9,18 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+**2027-01-01, studio sound on every line he records.** He heard two of his lines three
+ways and said "the studio version sounds the best". Each recording a video uses now goes
+once through Sidon (an open model, MIT), which says it again without the room
+(`montage/studio.py` in the renderer, `/montage/voice`). The result is kept beside the
+recording (`<key>.studio1.flac`) and used for the sound (`studioVoices` in
+`clips/spoken.ts`, `mine.voice`). It is done while he reads, so making the video does not
+wait for it. A result that does not follow the loud and quiet of what he recorded is
+refused. Until every line has one, all are heard as recorded, and the finished line says
+so. The model is its own part of the image, kept in the registry (`deploy-video.yml`).
+The camera picture and the clips are untouched. Raise `STUDIO` in `stack.ts` if the model
+or its settings change.
+
 **2027-01-01, his voice is left as his microphone heard it.** He heard "this weird,
 like, tinny, clangy kind of digitization" on his lines. His recordings are clean; the
 sound came from what was done to them. Noise removal (`afftdn`) took soft parts of his

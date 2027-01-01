@@ -51,6 +51,7 @@ import {
   lookAt,
   montageReady,
   soundOnly,
+  studioVoice,
   validJoin,
   validShot,
 } from "./clip/montage.js";
@@ -330,6 +331,16 @@ app.post("/montage/sound", async (req, reply) => {
     return { ok: false, error: parsed };
   }
   return film(reply, await soundOnly(parsed), "audio/mpeg");
+});
+
+// One of his recordings, as a studio would have heard it (montage/studio.py).
+app.post("/montage/voice", async (req, reply) => {
+  const url = (req.body as { url?: unknown } | null)?.url;
+  if (typeof url !== "string" || !/^https:\/\//.test(url)) {
+    reply.code(400);
+    return { ok: false, error: "Which recording?" };
+  }
+  return film(reply, await studioVoice(url), "audio/flac");
 });
 
 app.setErrorHandler((err: Error, _req, reply) => {

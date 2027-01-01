@@ -127,6 +127,8 @@ export interface Shot {
   mine?:
     | {
         url: string;
+        /** The same recording as a studio would have heard it, for the sound. */
+        voice?: string;
         from: number;
         to: number;
         up: number;
@@ -135,7 +137,7 @@ export interface Shot {
          *  with this stretch and goes after it. */
         cam?: { in?: true; out?: true };
       }
-    | { url: ""; from?: never; to?: never; up?: never; down?: never; cam?: never };
+    | { url: ""; voice?: never; from?: never; to?: never; up?: never; down?: never; cam?: never };
   holds?: boolean;
   /** Footage he chose to talk over: seen plainly, not held back. */
   lit?: boolean;
@@ -1641,7 +1643,8 @@ export function soundFor(
 ): Record<string, unknown> {
   const url = media.get(s.src);
   if (s.mine && s.mine.from !== undefined) {
-    const { url: his, from, to, up, down } = s.mine;
+    const { url, voice, from, to, up, down } = s.mine;
+    const his = voice ?? url;
     return {
       frames: framesOf(s),
       tail: req.last ? TAIL_FRAMES : 0,
