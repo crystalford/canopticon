@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T01:39:12Z",
-  "run_id": "53070439631",
+  "requested_at": "2027-01-01T01:39:31Z",
+  "run_id": "53070503590",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=integrated%20auto%20industry",
+  "path": "/v1/admin/clips/library?q=external%20shock%20tariff",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": [\n    {\n      \"text\": \"For decades this the steel, aluminum and auto industries have been the backbone of our economy and they've become deeply integrated with U.S.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"parlvu:46333\",\n      \"t\": 196.4,\n      \"t_end\": 209.5,\n      \"turn_t0\": 167.1,\n      \"turn_t1\": 325.1,\n      \"title\": \"INDU Meeting No. 61\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/46333\"\n    }\n  ]\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": [\n    {\n      \"text\": \"What's happening here is an external shock the United States making these tariff moves, that is what's causing the issues in our auto sector.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"yt:mzyoCjvtq-E\",\n      \"t\": 606.8,\n      \"t_end\": 617.1,\n      \"turn_t0\": 0,\n      \"turn_t1\": 821.8,\n      \"title\": \"One-on-one with Mark Carney: PM says he was ‘not involved in any discussions’ with Telesat\",\n      \"day\": \"2026-12-17\",\n      \"source\": \"ctv\",\n      \"page_url\": \"https://www.youtube.com/watch?v=mzyoCjvtq-E\"\n    }\n  ]\n}"
 }
