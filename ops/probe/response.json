@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:28:30Z",
-  "run_id": "53209408721",
-  "method": "POST",
-  "path": "/v1/admin/videos/make?id=736f32c021524e0c",
+  "requested_at": "2027-01-01T22:29:01Z",
+  "run_id": "53209464174",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=736f32c021524e0c",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0\n  ],\n  \"drawn\": 1,\n  \"pictures\": 1,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"queued\",\n      \"stage\": null,\n      \"pct\": 0,\n      \"line\": null,\n      \"started_at\": null,\n      \"finished_at\": null\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"queued\",\n      \"stage\": null,\n      \"pct\": 0,\n      \"line\": null,\n      \"started_at\": null,\n      \"finished_at\": null\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 4 of 4\",\n      \"pct\": 100,\n      \"line\": \"Ready to read.\",\n      \"started_at\": \"2027-01-01 22:27:03\",\n      \"finished_at\": \"2027-01-01 22:27:38\"\n    }\n  ],\n  \"checks\": []\n}"
 }
