@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T03:17:22Z",
-  "run_id": "53081110531",
+  "requested_at": "2027-01-01T03:17:45Z",
+  "run_id": "53081150928",
   "method": "POST",
-  "path": "/v1/admin/videos/say/frame?id=cacdc7ec91424b05&part=sb8740e67",
+  "path": "/v1/admin/videos/say/frame?id=cacdc7ec91424b05&part=s88c92399",
   "status": 200,
   "body": "{\n  \"ok\": true,\n  \"line\": \"Set.\"\n}"
 }
