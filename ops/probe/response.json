@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T03:55:51Z",
-  "run_id": "53085119688",
+  "requested_at": "2027-01-01T03:56:10Z",
+  "run_id": "53085148177",
   "method": "POST",
-  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=2a02aa02",
+  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=7e3811ba",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Chart: Tariff on a $40,000 car at the U.S. border\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Over the border: An engine from Canada that qualifies under the trade deal\"\n}"
 }
