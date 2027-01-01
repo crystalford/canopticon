@@ -200,3 +200,17 @@ When the site has little on a subject, the notes writer may search the web
 (up to `NOTES_SEARCHES`, five, a cent each), primary sources first. It lists
 every page it used; a page the search did not return is dropped
 (`notesMetaOf`), and the pages show under the notes on the commentary page.
+
+## 1 January 2027, on an explanatory video
+
+He read two versions of the tariff video and turned both down. What he asked for:
+
+- The first lines say what the story is about, so that someone who has just tuned in knows: who
+  wants what, and how they are going about it.
+- One story from start to finish. Facts that are true and interesting but belong to another story
+  come out (a comparison with Japan, a worked example, a quota).
+- A real company and a real car ("say Ford brings it in"), never "the company bringing the car in".
+- "From 25% to 35%", in one sentence. A sentence cut in two to make it short is harder to follow.
+- Nobody does sums out loud. Say the answer; the graphic shows the working.
+- No line that leans on another for its meaning: "cut that in half", "bring the work back".
+- The last line is a plain statement of where things stand.

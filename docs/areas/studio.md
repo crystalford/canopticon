@@ -9,6 +9,14 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **The whole script beside the line being read** (2027-01-01, the author: "it got worse with the
+  script broken up into little pieces because i cant see the whole").
+  - On the recording page the line he is on stands large, with every line before and after it and
+    what each clip says, and any of them can be pressed (`whole` in `site/pages/say-js.ts`). On a
+    phone what comes before is left out. A line with no clip of its own keeps the last one beside it.
+  - On the writing: say what the video is about in the first line; name a real company and car;
+    no "the work", "that" or "it" whose meaning is in another line.
+
 - **Short lines, one after another** (2027-01-01, the author: "the script is very long, so the
   chunks of me having to record are long").
   - His lines can stand one after another with no clip between. They are laid as one stretch
