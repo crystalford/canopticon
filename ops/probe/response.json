@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T00:33:51Z",
-  "run_id": "53062903037",
+  "requested_at": "2027-01-01T00:34:23Z",
+  "run_id": "53062973481",
   "method": "GET",
   "path": "/v1/admin/videos/turns?id=89f50443dd304a93",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 0,\n  \"pictures\": 4,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Listening to and framing turn 4 of 4\",\n      \"pct\": 25,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 00:33:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 0,\n  \"pictures\": 4,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Drawing: 11 of 18\",\n      \"pct\": 62,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 00:33:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
 }
