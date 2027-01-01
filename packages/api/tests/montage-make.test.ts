@@ -598,6 +598,20 @@ describe("making it", () => {
     expect([...w.files.keys()].filter((k) => k.startsWith("montages/"))).toHaveLength(4);
   });
 
+  it("draws the rest in one container when there is no room for another", async () => {
+    const w = world([1, 2, 3].map((n) => shot({ id: `s${n}`, from: n * 100, to: n * 100 + 4 })));
+    const lanes: string[] = [];
+    const inner = (w.env as never as { VIDEO: { fetch: (r: Request) => Promise<Response> } }).VIDEO;
+    const was = inner.fetch;
+    inner.fetch = async (r: Request) => {
+      const lane = r.headers.get("x-lane") ?? "0";
+      if (r.url.endsWith("/shot")) lanes.push(lane);
+      return lane === "0" ? was(r) : new Response("Maximum number of containers", { status: 500 });
+    };
+    expect(await renderStack(w.env, w.row.id)).toMatchObject({ ok: true });
+    expect(new Set(lanes)).toEqual(new Set(["0", "1", "2"]));
+  });
+
   it("stops where its time runs out and carries on from there", async () => {
     const w = world([shot({ id: "s1" }), shot({ id: "s2", from: 200, to: 204 })]);
     expect(await renderStack(w.env, w.row.id, undefined, undefined, 0)).toMatchObject({
