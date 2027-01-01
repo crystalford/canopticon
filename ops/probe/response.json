@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T03:55:15Z",
-  "run_id": "53085048867",
+  "requested_at": "2027-01-01T03:55:33Z",
+  "run_id": "53085091332",
   "method": "POST",
-  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=cf097e1f",
+  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=3ceabdb9",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Dates in a row: April 2025, August 2026, 31 December 2026\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Cut in two: One $40,000 car built in Ontario\"\n}"
 }
