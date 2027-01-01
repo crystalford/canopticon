@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T00:49:30Z",
-  "run_id": "53064744746",
-  "method": "POST",
-  "path": "/v1/admin/clips/montage?hash=76bf7ff07ce66c6277c4b182e926da827f88f7da2c28c3c795d244dfe523941b&id=f4cc1eb37ac34171",
+  "requested_at": "2027-01-01T00:50:28Z",
+  "run_id": "53064855724",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=89f50443dd304a93",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"f4cc1eb37ac34171\",\n  \"line\": \"Open for 3 hours.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"f4cc1eb37ac34171\",\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 1,\n  \"pictures\": 4,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Listening to the finished film\",\n      \"pct\": 100,\n      \"line\": \"Your video is ready, 1:02, tall and wide. Line 1 is not in it: nothing was heard there.\",\n      \"started_at\": \"2027-01-01 00:45:03\",\n      \"finished_at\": \"2027-01-01 00:48:53\"\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"failed\",\n      \"stage\": \"Drawing: 14 of 18\",\n      \"pct\": 100,\n      \"line\": \"Turn 6 could not be drawn (503: {\\\"error\\\":\\\"Service Unavailable\\\",\\\"message\\\":\\\"Service Unavailable\\\",\\\"statusCode\\\":503}).\",\n      \"started_at\": \"2027-01-01 00:33:03\",\n      \"finished_at\": \"2027-01-01 00:35:08\"\n    }\n  ],\n  \"checks\": []\n}"
 }
