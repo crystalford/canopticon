@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T03:56:28Z",
-  "run_id": "53085178011",
+  "requested_at": "2027-01-01T03:56:51Z",
+  "run_id": "53085205485",
   "method": "POST",
-  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=cc7e53e1",
+  "path": "/v1/admin/videos/say/show?id=ce426fd703794c98&part=5c9a0f39",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Chart: The same $40,000 car\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Dates in a row: April 2025, October 2025, December 2026\"\n}"
 }
