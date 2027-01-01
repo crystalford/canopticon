@@ -496,7 +496,10 @@ export async function openOn(
   if (!r) return { ok: false, line: "That video is gone." };
   const plan = planOf(r);
   const first = plan.parts[0];
-  if (first?.kind === "you") return { ok: true, line: "It opens on you already.", part: first.id };
+  const read = first && stackTakes(r).some((t) => t.part === first.id);
+  // One not read yet can be written again.
+  if (first?.kind === "you" && (read || !o.say))
+    return { ok: true, line: "It opens on you already.", part: first.id };
   const say = (o.say ?? "").trim().slice(0, 1500);
   const show = cleanShow(o.show);
   const made: YouPart = {
@@ -508,7 +511,10 @@ export async function openOn(
     ...(say ? { wrote: say } : {}),
     ...(o.alts?.length ? { alts: o.alts.map((x) => x.trim().slice(0, 1500)).slice(0, 3) } : {}),
   };
-  await writePlan(env, id, { ...plan, parts: [made, ...plan.parts] });
+  await writePlan(env, id, {
+    ...plan,
+    parts: [made, ...(first?.kind === "you" ? plan.parts.slice(1) : plan.parts)],
+  });
   return { ok: true, line: "Added.", part: made.id };
 }
 

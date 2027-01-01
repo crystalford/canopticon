@@ -582,7 +582,7 @@ export const WRITE_TOOL = {
                   items: {
                     type: "object",
                     properties: {
-                      label: str("The year, place or thing, a few words."),
+                      label: str("The year, place or thing, 40 letters at most."),
                       value: { type: "number" },
                       text: str("The figure as it is shown: 98, 45%, $4.1 billion."),
                     },

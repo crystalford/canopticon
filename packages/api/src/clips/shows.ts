@@ -108,7 +108,7 @@ export function cleanShow(raw: unknown): Show | null {
     .map((x) => {
       const i = (x ?? {}) as Record<string, unknown>;
       return {
-        label: line(i.label, 34),
+        label: line(i.label, 40),
         value: Number(i.value),
         text: line(i.text ?? i.value, 16),
         ...(i.hot ? { hot: true } : {}),
