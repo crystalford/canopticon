@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T23:02:52Z",
-  "run_id": "53213375783",
+  "requested_at": "2027-01-01T23:03:04Z",
+  "run_id": "53213406984",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=price%20of%20cars",
+  "path": "/v1/admin/clips/footage?source=senvu:15870&from=1900&to=1980",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": []\n}"
+  "body": "{\n  \"source\": \"senvu:15870\",\n  \"lines\": [\n    {\n      \"t\": 1908,\n      \"t_end\": 1917.3,\n      \"speaker\": \"\",\n      \"text\": \"The government approach is it focused on encouraging investment, creating jobs, and ensuring Canadians have more money in their pocket.\"\n    },\n    {\n      \"t\": 1917.3,\n      \"t_end\": 1941.3,\n      \"speaker\": \"\",\n      \"text\": \"That is the approach set out in budget 2026 and in the government legislative agenda, that is providing $4.1 billion in grocery support, with up to $679 per family for four, or 2.1 billion to support lower income workers including a refundable tax credit up to approximately $1800 for eligible single workers without children.\"\n    },\n    {\n      \"t\": 1940.1,\n      \"t_end\": 1950.5,\n      \"speaker\": \"\",\n      \"text\": \"The government also reduced the tax rate on the lowest income bracket, cut fuel taxes and lowered CPP contributions.\"\n    },\n    {\n      \"t\": 1950.5,\n      \"t_end\": 1956.1,\n      \"speaker\": \"Senator Pate\",\n      \"text\": \"Thank you for that reiteration of previous announcements.\"\n    },\n    {\n      \"t\": 1954.6,\n      \"t_end\": 1966.1,\n      \"speaker\": \"Senator Pate\",\n      \"text\": \"Today's Parliamentary Budget Officer report on the Panama, paradise and pandora papers reminds us that many wealthy Canadians pay little income tax.\"\n    },\n    {\n      \"t\": 1964.5,\n      \"t_end\": 1975,\n      \"speaker\": \"Senator Pate\",\n      \"text\": \"During our first sitting this fall, the Minister of Finance told this chamber: I'm looking at the situation with my mind but also with my heart.\"\n    },\n    {\n      \"t\": 1975,\n      \"t_end\": 1981.4,\n      \"speaker\": \"Senator Pate\",\n      \"text\": \"What steps has the federal government taken this fall to actually explore a wealth tax?\"\n    }\n  ]\n}"
 }
