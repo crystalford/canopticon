@@ -514,9 +514,9 @@ export async function studioVoices(
 ): Promise<{ left: number }> {
   const plan = planOf(r);
   const todo = [...new Set(stackTakes(r).map((t) => t.rec))].filter(
-    (n) => plan.recs[n] && plan.recs[n]?.studio !== STUDIO,
+    (n) => plan.recs[n] && !(plan.recs[n]?.studio === STUDIO && plan.recs[n]?.said),
   );
-  const done = new Map<string, [number, number] | undefined>();
+  const done = new Map<string, [number, number]>();
   const next = [...todo];
   // One at a time in each container: each takes all of it for some seconds.
   await Promise.all(
@@ -527,7 +527,10 @@ export async function studioVoices(
         const res = await video(env, "/clip/montage/voice", { url: recUrl(r, n) }, f, lane).catch(
           () => null,
         );
-        if (!res?.ok) {
+        // One that does not say where he starts and stops is the renderer before this
+        // change, still up for a minute after an update: asked again next time.
+        const heard = res?.headers.get("x-said");
+        if (!res?.ok || !heard) {
           console.error(
             "studio voice",
             res?.status,
@@ -538,8 +541,8 @@ export async function studioVoices(
         await env.FILES.put(studioKey(key), await res.arrayBuffer(), {
           httpMetadata: { contentType: "audio/flac" },
         });
-        const [a, z] = (res.headers.get("x-said") ?? "").split(",").map(Number);
-        done.set(key, a !== undefined && z !== undefined && z > a ? [a, z] : undefined);
+        const [a, z] = heard.split(",").map(Number);
+        done.set(key, [a || 0, z || 0]);
       }
     }),
   );
@@ -548,7 +551,7 @@ export async function studioVoices(
       const p = planOf(now);
       p.recs = p.recs.map((x) => {
         const said = done.get(x.key);
-        return done.has(x.key) ? { ...x, studio: STUDIO, ...(said ? { said } : {}) } : x;
+        return said ? { ...x, studio: STUDIO, said } : x;
       });
       return { plan: p };
     });
