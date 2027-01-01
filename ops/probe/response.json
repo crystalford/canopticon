@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T14:31:19Z",
-  "run_id": "53152163729",
+  "requested_at": "2027-01-01T14:31:36Z",
+  "run_id": "53152223653",
   "method": "POST",
-  "path": "/v1/admin/videos/say/show?id=e50345a4987d49c1&part=2e4a9ee0",
+  "path": "/v1/admin/videos/say/show?id=e50345a4987d49c1&part=65ad1e8d",
   "status": 200,
   "body": "{\n  \"ok\": true,\n  \"line\": \"Chart: Public money for car plants in Ontario\"\n}"
 }
