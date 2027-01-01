@@ -43,6 +43,7 @@ import {
 import { fitVideo, validFit } from "./clip/fit.js";
 import { heardIn, validHeard } from "./clip/heard.js";
 import {
+  DRAWS,
   type Made,
   drawShot,
   endsOf,
@@ -308,6 +309,7 @@ app.post("/montage/shot", async (req, reply) => {
     reply.code(400);
     return { ok: false, error: parsed };
   }
+  reply.header("x-draws", String(DRAWS));
   return film(reply, await drawShot(parsed));
 });
 

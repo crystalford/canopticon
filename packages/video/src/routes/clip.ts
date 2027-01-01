@@ -50,6 +50,7 @@ async function forward(
       "x-removed-s",
       "x-bytes",
       "x-shape",
+      "x-draws",
     ]) {
       const v = res.headers.get(h);
       if (v) headers.set(h, v);

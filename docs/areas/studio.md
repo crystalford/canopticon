@@ -9,6 +9,10 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, nothing drawn by an old renderer is kept.** The renderer says which drawing it is
+  (`DRAWS`, `x-draws`) and the site waits for the one it wants (`HIS_DRAWN`). Raise both together.
+
+
 - **2027-01-01, the renderer deploys in a few minutes.** Its image was sent whole every time, several
   gigabytes, and at 16:43 UTC the registry's password ran out part way and the deploy failed.
   `Dockerfile.video-renderer` is in two halves: `heavy` is built and sent once, named for what is in
