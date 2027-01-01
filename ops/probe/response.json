@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T00:32:48Z",
-  "run_id": "53062779164",
-  "method": "POST",
-  "path": "/v1/admin/videos/say",
+  "requested_at": "2027-01-01T00:33:15Z",
+  "run_id": "53062842914",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=89f50443dd304a93",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"89f50443dd304a93\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 0,\n  \"pictures\": 0,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Finding the clips\",\n      \"pct\": 3,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 00:33:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
 }
