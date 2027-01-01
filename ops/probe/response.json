@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:57:49Z",
-  "run_id": "53212792396",
+  "requested_at": "2027-01-01T22:58:06Z",
+  "run_id": "53212824075",
   "method": "GET",
-  "path": "/v1/admin/clips/footage?source=yt:53s8S2kGGf4&from=0&to=99999",
+  "path": "/v1/admin/clips/footage?source=yt:1uI1BbWZlaI&from=0&to=99999",
   "status": 200,
-  "body": "{\n  \"source\": \"yt:53s8S2kGGf4\",\n  \"lines\": []\n}"
+  "body": "{\n  \"source\": \"yt:1uI1BbWZlaI\",\n  \"lines\": []\n}"
 }
