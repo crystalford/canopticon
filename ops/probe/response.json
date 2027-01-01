@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:18:39Z",
-  "run_id": "53208254892",
-  "method": "GET",
-  "path": "/v1/admin/clips/library?q=computer%20on%20wheels",
+  "requested_at": "2027-01-01T22:26:53Z",
+  "run_id": "53209219825",
+  "method": "POST",
+  "path": "/v1/admin/videos/say",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 116873,\n    \"recordings\": 494\n  },\n  \"hits\": [\n    {\n      \"text\": \"She went on to say, \\\"anybody who does buy a Chinese EV needs to understand it is a computer on wheels, and all of their information about what they do and what they're going to do is going back to the Chinese government.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"parlvu:46266\",\n      \"t\": 5755.6,\n      \"t_end\": 5771.2,\n      \"turn_t0\": 5651.4,\n      \"turn_t1\": 5931.9,\n      \"title\": \"HoC Sitting No. 182\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/46266\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"736f32c021524e0c\",\n  \"wrong\": []\n}"
 }
