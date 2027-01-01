@@ -238,6 +238,9 @@ def crop(im, c, z, whole):
     return cv2.addWeighted(o, 1.16, cv2.GaussianBlur(o, (0, 0), 2.2), -0.16, 0)
 
 
+_least = np.full((PH, PW, 3), GROUND, np.uint8)
+
+
 def ease(t):
     return 1 - (1 - min(1, max(0, t))) ** 3
 
@@ -260,17 +263,77 @@ SAID_AT, SAID_OF = float(BEAT.get("at") or 0), float(BEAT.get("of") or 0) or N /
 
 
 def opens():
-    """When a graphic comes up: with the line, or a little before its first part
-    when that is a while off, so it never stands there empty. A thing that is cut
-    in two is worth seeing whole first."""
+    """When a graphic comes up: once the picture behind has gone dark, or a little
+    before its first part when that is a while off, so it never stands there empty
+    and the dark is never left on its own (2027-01-01, the author: "it should fade
+    to dark and then the graphic comes up")."""
     its = (chart or board or {}).get("items") or []
-    if not (MINE and its) or (board and board["kind"] == "split"):
+    if not MINE or not (chart or quote or board) or (board and board["kind"] == "said"):
         return 0.0
-    at = its[0].get("at")
-    return 0.0 if at is None or at < 3.2 else at - 1.5
+    at = its[0].get("at") if its and not (board and board["kind"] == "split") else None
+    return DARK if at is None or at < 3.2 else min(at - 1.5, 2.2)
 
 
+# How long the speaker is seen going dark before anything comes up over them.
+DARK = 0.5
 OPEN = opens()
+# Whether something comes up over the darkened picture.
+GOES = bool(chart or quote or board or shot.get("over"))
+
+# Him, in a corner while he speaks (2027-01-01, the author: "put the camera on
+# ... in the corner ... a little nice rounded rectangle"). On a wide frame it
+# stands at the bottom right, under where a graphic ends; on a tall one under the
+# picture, above what TikTok writes.
+ME = shot.get("me")
+MEW, MEH = (340, 408) if TALL else (408, 272)
+MEX, MEY = (60, PY + PH + 24) if TALL else (W - 70 - MEW, H - 34 - MEH)
+
+
+def _panel():
+    m = Image.new("L", (MEW * 2, MEH * 2), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, MEW * 2 - 1, MEH * 2 - 1), 60, fill=255)
+    e = Image.new("L", (MEW * 2, MEH * 2), 0)
+    ImageDraw.Draw(e).rounded_rectangle((1, 1, MEW * 2 - 2, MEH * 2 - 2), 59, outline=255, width=4)
+    a, b = (np.asarray(x.resize((MEW, MEH), Image.LANCZOS), np.float32)[..., None] / 255 for x in (m, e))
+    return np.repeat(a, 3, 2), np.repeat(b * 0.34, 3, 2)
+
+
+def face():
+    """His camera, a frame at a time, cut to the shape of the corner."""
+    size = MEW * MEH * 3
+    fit = f"scale={MEW}:{MEH}:force_original_aspect_ratio=increase:flags=bicubic,crop={MEW}:{MEH}:(iw-ow)/2:(ih-oh)*0.4,setsar=1"
+    p = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-i", ME["file"], "-an", "-vf", f"fps={F}:start_time=0,{fit},eq=contrast=1.05:saturation=0.94"]
+        + ["-frames:v", str(N), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        stdout=subprocess.PIPE,
+    )
+    last = None
+    while True:
+        b = p.stdout.read(size)
+        if len(b) == size:
+            last = np.frombuffer(b, np.uint8).reshape(MEH, MEW, 3)
+        yield last
+
+
+if ME:
+    _mask, _edge = _panel()
+    _face = face()
+
+
+def film_me(fr, k):
+    """Comes up as he starts and goes as he stops; through a cut it stays."""
+    got = next(_face)
+    if got is None:
+        return
+    o = ease((k + 1) / 9) if ME.get("in") else 1.0
+    if ME.get("out") and N - k < 7:
+        o *= ease((N - k) / 7)
+    rise = int(round((1 - o) * 26))
+    y = min(H - MEH, MEY + rise)
+    at = fr[y : y + MEH, MEX : MEX + MEW]
+    a = _mask * o
+    got = cv2.add(cv2.multiply(got, 1 - _edge, dtype=cv2.CV_32F), 255 * _edge)
+    at[:] = cv2.add(cv2.multiply(at, 1 - a, dtype=cv2.CV_32F), cv2.multiply(got, a)).astype(np.uint8)
 
 
 def risen(k):
@@ -319,7 +382,12 @@ def render(k, src):
         pic = filmed(pic, k)
     if card and card.get("black"):
         pic = np.zeros_like(pic)
-    if MINE and not shot.get("lit"):
+    if MINE and shot.get("lit") and o:
+        # Footage comes up out of the dark the first time, and cuts after that.
+        since = k - int(round(o["t"] * F))
+        if o is OVERS[0] and o["t"] > 0 and since < 12:
+            pic = cv2.convertScaleAbs(pic, alpha=0.10 + 0.90 * ease((since + 1) / 12))
+    elif MINE:
         # From the first frame it is plainly not the speaker talking any more.
         pic = held_back(pic, 1 if shot.get("join") else ease((k + (5 if STYLE else 0)) / 14), k)
     if k < 2 and not FILM and not shot.get("join") and not shot.get("first"):
@@ -328,11 +396,11 @@ def render(k, src):
     pic = cv2.multiply(pic, SHADE, scale=1 / 255)
     if TALL or FILM:
         fr = np.zeros((H, W, 3), np.uint8)
-        if TALL:
+        if TALL and STYLE:
+            around(fr, pic)
+        elif TALL:
             fr[:] = GROUND
-            if STYLE:
-                around(fr, pic)
-        fr[PY : PY + PH] = np.maximum(pic, np.uint8(GROUND)) if TALL else pic
+        fr[PY : PY + PH] = cv2.max(pic, _least) if TALL else pic
     else:
         fr = pic
     if line and not FILM:
@@ -382,6 +450,8 @@ def render(k, src):
             {"said": film_said, "versus": film_versus, "timeline": film_times, "split": film_split, "cross": film_cross, "fork": film_fork}[board["kind"]](fr, k)
         if not card:
             film_words(fr, t, k)
+        if ME:
+            film_me(fr, k)
         return fr
     if date and not card:
         top.append((date, BOLD, 44 if TALL else 46, LEFT[0], LEFT[1], "l", 560, WHITE))
@@ -446,7 +516,9 @@ def film_card(fr, k):
 
 
 _ramp = np.clip(np.abs(np.arange(H) - (PY + PH / 2)) - PH / 2, 0, None)
-_fall = np.clip(1 - _ramp / 620, 0.12, 1)[:, None, None].astype(np.float32)
+_fall = np.clip(1 - _ramp / 620, 0.12, 1)[::4, None, None].astype(np.float32)
+_dim = np.broadcast_to(0.42 * _fall, (H // 4, W // 4, 3)).copy()
+_floor = np.float32(GROUND) * (1 - _dim)
 
 
 def around(fr, pic):
@@ -454,11 +526,24 @@ def around(fr, pic):
     to the ground, so nothing under it is an empty band."""
     s = cv2.resize(pic, (54, 96), interpolation=cv2.INTER_AREA)
     s = cv2.GaussianBlur(s, (0, 0), 7)
-    b = cv2.resize(s, (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32)
-    n = GRAIN[int(pic[0, 0, 0]) % 5]
-    b = b * 0.42 * _fall + np.float32(GROUND) * (1 - 0.42 * _fall)
-    b += cv2.resize(n, (W, H), interpolation=cv2.INTER_NEAREST)[..., None].astype(np.float32) * 0.05 - 6.4
-    fr[:] = np.clip(b, 0, 255).astype(np.uint8)
+    # Worked out at a quarter of the size: there is nothing sharp in it, and it
+    # was nearly half the time a tall frame took (2027-01-01).
+    b = cv2.resize(s, (W // 4, H // 4), interpolation=cv2.INTER_CUBIC)
+    b = cv2.add(cv2.multiply(b, _dim, dtype=cv2.CV_32F), _floor)
+    b = cv2.resize(b, (W, H), interpolation=cv2.INTER_LINEAR)
+    cv2.add(b, _specks(int(pic[0, 0, 0]) % 5), dst=b)
+    cv2.convertScaleAbs(cv2.max(b, 0), dst=fr)
+
+
+_noise = {}
+
+
+def _specks(i):
+    """The grain over the soft part, which also keeps its slow fades from banding."""
+    if i not in _noise:
+        n = cv2.resize(GRAIN[i], (W, H), interpolation=cv2.INTER_NEAREST).astype(np.float32) * 0.05 - 6.4
+        _noise[i] = cv2.merge([n] * 3)
+    return _noise[i]
 
 
 def held_back(pic, o, k):
@@ -471,11 +556,12 @@ def held_back(pic, o, k):
         soft = cv2.resize(q, (pic.shape[1], pic.shape[0]), interpolation=cv2.INTER_CUBIC)
         pic = cv2.addWeighted(soft, o_soft, pic, 1 - o_soft, 0)
     if STYLE and STYLE != "night":
-        # These have their own colour already, so only the light goes down.
-        f = 0.34 - 0.17 * up
+        # These have their own colour already, so only the light goes down. With
+        # nothing to come up it goes less dark: it is all there is to see.
+        f = (0.34 if GOES else 0.52) - (0.17 if GOES else 0) * up
         return cv2.convertScaleAbs(pic, alpha=1 - o * (1 - f))
     grey = cv2.cvtColor(cv2.cvtColor(pic, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
-    low = 0.40 - 0.24 * up
+    low = (0.40 if GOES else 0.56) - 0.24 * up
     if board and board["kind"] == "said":
         low = 0.30
     return cv2.addWeighted(pic, 1 - o * (1 - low * 0.35), grey, o * low * 0.65, 0)
@@ -554,6 +640,9 @@ AH = PH - 118 if TALL else PH - 176
 # one are the graphic's.
 if MINE and STYLE:
     AH = 1100 if TALL else PH
+    if ME:
+        # What his own picture leaves.
+        AH = 940 if TALL else 640
 
 
 def words_of(s, on):
@@ -1067,16 +1156,16 @@ def film_cross(fr, k):
         cv2.line(fr, (mid, q), (mid, min(foot, q + 18)), tuple(int(v * o + 20) for v in (150, 156, 164)), 4, cv2.LINE_AA)
     lw = mid - 120
     put(fr, text([(board["from"], SEMI, 42, 70, top, "l", lw, WHITE), (board["to"], SEMI, 42, W - 70, top, "r", lw, WHITE)]), o)
-    size = 170 if TALL else 150
+    size = 170 if TALL else 116 if ME else 150
     thing = board.get("thing") or "part"
     cog = art(thing, size)[0]
     for n, i in enumerate(its):
         at = i["at"] if i.get("at") is not None else 0.45 + n * min(2.4, SAID_OF * 0.3)
         p = (t0 - at) / 1.5
-        y = top + 110 + n * lane + (lane - size) // 2
+        y = top + (70 if ME and not TALL else 110) + n * lane + (lane - size) // 2
         x0, x1 = 90, W - 90 - size
         hot = bool(i.get("hot"))
-        f = 92 if hot else 60
+        f = (92 if hot else 60) if TALL or not ME else (70 if hot else 50)
         wd = _measure.textlength(i["text"], font=font(BOLD, f)) + 70
         hh = int(f * 1.5)
         stop = mid - int(wd / 2) - size - 14
@@ -1183,7 +1272,7 @@ def film_words(fr, t, k):
             rows = [(who["name"], BOLD, 36, 70, yy, "l", 1100, WHITE), (who.get("role") or "", MED, 27, 70, yy + 44, "l", 1200, GREY)]
             put(fr, text(rows), 1 if MINE and STYLE else ease((t - who["t"]) * F / 8))
         if credit:
-            put(fr, text([(credit, MED, 27, W - 70, yy + 22, "r", 560, GREY)]))
+            put(fr, text([(credit, MED, 27, (MEX - 30) if ME else W - 70, yy + 22, "r", 560, GREY)]))
     cap = latest(shot.get("caps"), t)
     if cap and cap["text"] and MINE and not chart and not quote and not board:
         # What he says stands on the picture itself.

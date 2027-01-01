@@ -21,7 +21,7 @@ let far=3,seen=[],left=0;const bar=()=>{const p=st.pct||0,now=Date.now();far=Mat
 const step=(k,v)=>{const x=$('[data-step="'+k+'"]');x.className=v;v==="now"?x.setAttribute("aria-current","step"):x.removeAttribute("aria-current")};
 const tellW=$("[data-tell-w]");$("[data-tell]").onclick=()=>Notification.requestPermission().then(p=>{tellW.hidden=true;$("[data-eta]").textContent=p==="granted"?"You'll be told when it's ready, as long as this page stays open.":"Your browser said no. The tab will say when it's ready."}).catch(()=>{tellW.hidden=true});
 const tell=(t,b)=>{document.title=t;if("Notification" in window&&Notification.permission==="granted"&&document.hidden){try{const n=new Notification(t,{body:b});n.onclick=()=>{window.focus();n.close()}}catch(e){}}};
-const making=()=>{bar();const join=/^(Joining|Listening to the finished)/.test(st.stage||"");step("sound",st.sound?"ok":"now");step("pictures",join?"ok":st.sound?"now":"");step("join",join?"now":"");$("[data-steps]").hidden=!!st.error&&!st.stage;tellW.hidden=!("Notification" in window)||Notification.permission!=="default"||!!st.error;const bad=!!st.error&&!st.stage;$("[data-m-h]").textContent=bad?"It was not made":"Making your video";$("[data-m-s]").textContent=bad?st.error:"The sound is ready first, so you can listen while the pictures are drawn. A two-minute video takes about six minutes, and you can leave this page.";$("[data-m-bar]").hidden=bad;$("[data-m-again]").hidden=!bad;
+const making=()=>{bar();const join=/^(Joining|Listening to the finished)/.test(st.stage||"");step("sound",st.sound?"ok":"now");step("pictures",join?"ok":st.sound?"now":"");step("join",join?"now":"");$("[data-steps]").hidden=!!st.error&&!st.stage;tellW.hidden=!("Notification" in window)||Notification.permission!=="default"||!!st.error;const bad=!!st.error&&!st.stage;$("[data-m-h]").textContent=bad?"It was not made":"Making your video";$("[data-m-s]").textContent=bad?st.error:"The sound is ready first, so you can listen while the pictures are drawn. What you read was being drawn while you read the rest, so this is usually a few minutes. You can leave this page.";$("[data-m-bar]").hidden=bad;$("[data-m-again]").hidden=!bad;
   const a=$("[data-audio]");$("[data-snd]").hidden=!st.sound;if(st.sound&&a.getAttribute("src")!==st.sound)a.src=st.sound};
 const poll=async()=>{clearTimeout(timer);const s=await fetch("/admin/say/"+d.id+"/state",json).then(r=>r.ok?r.json():null).catch(()=>null);
   if(s){const was=st;st=s;if(panel==="write"&&s.panel!=="write"){location.reload();return}
@@ -50,68 +50,87 @@ allB.onclick=()=>{if(thru){halt();return}save();stopAll();thru=true;root.classLi
 /* ---- the line */
 const mine=l=>l.takes.find(t=>t.on);const words=$("[data-words]"),reading=$("[data-read]"),grow=()=>{words.style.height="auto";words.style.height=words.scrollHeight+4+"px"};
 const seg=$("[data-seg]");d.lines.forEach((l,n)=>{const b=document.createElement("button");b.type="button";b.onclick=()=>go(n);seg.append(b)});
-const marks=()=>[...seg.children].forEach((b,n)=>{const l=d.lines[n];b.className=(n===i?"on ":"")+(l.took?"got":"");b.setAttribute("aria-label","Line "+(n+1)+(l.took?", recorded":""));n===i?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current")});
+const marks=()=>[...seg.children].forEach((b,n)=>{const l=d.lines[n];b.className=(n===i?"on ":"")+(need(l)?"":"got");b.setAttribute("aria-label","Line "+(n+1)+(l.took?", recorded":""));n===i?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current")});
 /* His words as he reads them, broken where a breath goes. Pressing them opens them to change. */
 const lay=()=>{const v=d.lines[i].say;reading.replaceChildren(...breaths(v).map(b=>{const x=document.createElement("span");x.textContent=b.t;if(b.end)x.className="end";return x}));if(!v.trim())reading.textContent="Nothing written here. Just talk.";};
 const edit=on=>{words.hidden=!on;reading.hidden=on;$("[data-edit]").textContent=on?"Done":"Change the words";if(on){words.value=d.lines[i].say;grow();words.focus();words.setSelectionRange(words.value.length,words.value.length)}else{save();lay()}};
 reading.onclick=()=>{if(!rolling&&!thru&&!String(getSelection()))edit(true)};$("[data-edit]").onmousedown=e=>e.preventDefault();$("[data-edit]").onclick=()=>edit(words.hidden);
 const long=()=>d.lines.reduce((n,l)=>n+l.clips.reduce((a,c)=>a+(c.s||0),0)+(l.took||l.say.split(/\\s+/).filter(Boolean).length/2.5),0);
 const wave=t=>{const h=t.wave||"4444444444444444";return '<svg viewBox="0 0 '+h.length*3+' 20" preserveAspectRatio="none" aria-hidden="true">'+[...h].map((c,k)=>{const y=Math.max(1,+c*2.1);return '<rect x="'+k*3+'" y="'+(10-y/2)+'" width="2" height="'+y+'"/>'}).join("")+"</svg>"};
-const takesW=$("[data-takes]");const chips=()=>{const l=d.lines[i];takesW.hidden=l.takes.length<2;takesW.replaceChildren(...l.takes.map((t,n)=>{const b=document.createElement("button");b.type="button";b.className="sy-t";b.setAttribute("aria-pressed",!!t.on);b.innerHTML=wave(t);const s=document.createElement("span");s.textContent="Take "+(n+1)+", "+mmss(t.s)+(t.flaw?", "+t.flaw:"");b.append(s);b.onclick=()=>{if(rolling)return;use(l,t);halt();hear(l,t)};return b}))};
+const takesW=$("[data-takes]");const chips=()=>{const l=d.lines[i];takesW.hidden=l.takes.length<2;takesW.replaceChildren(...l.takes.map((t,n)=>{const b=document.createElement("button");b.type="button";b.className="sy-t";b.setAttribute("aria-pressed",!!t.on);b.innerHTML=wave(t);const s=document.createElement("span");s.textContent="Take "+(n+1)+", "+mmss(t.s)+(t.cam?", on camera":"")+(t.flaw?", "+t.flaw:"");b.append(s);b.onclick=()=>{if(rolling)return;use(l,t);halt();hear(l,t)};return b}))};
 const use=(l,t)=>{if(t.on)return;l.takes.forEach(x=>{x.on=x===t});l.took=t.s;chips();keys();$("[data-n]").textContent=where();msg("Take "+(l.takes.indexOf(t)+1)+" is in the video now.");waiting++;going=going.then(async()=>{const r=t.rec===undefined||!t.on?null:await post(base+"/take/"+l.id+"/"+t.rec).catch(()=>({ok:false,line:"That was not saved. Check your connection."}));waiting--;if(r&&!r.ok)msg(r.line)})};
-const where=()=>{const l=d.lines[i];return "Line "+(i+1)+" of "+d.lines.length+(l.took?", recorded, "+mmss(l.took):"")+". The video is about "+mmss(long())+"."};
+const where=()=>{const l=d.lines[i];$("[data-took]").textContent=l.took?"Recorded, "+mmss(l.took):"";const left=d.lines.filter(need).length;$("[data-long]").textContent=(left?left+" left to read. ":"")+"About "+mmss(long())+" in all";return "Line "+(i+1)+" of "+d.lines.length};
 const put=(sel,t,html)=>{const x=$(sel);x.hidden=!t;if(html)x.innerHTML=t;else x.textContent=t};
 /* The whole of it, so he can see where a line comes from and where it goes. */
-const whole=()=>{const one=(l,n)=>{const out=l.clips.map(c=>Object.assign(document.createElement("p"),{className:"sy-c",textContent:"Clip: "+(c.who?c.who+", ":"")+"\u201c"+c.said+"\u201d"}));if(n!==i){const b=document.createElement("button");b.type="button";b.textContent=l.say;if(l.took)b.className="got";b.onclick=()=>go(n);out.push(b)}return out};
-  $("[data-before]").replaceChildren(...d.lines.slice(0,i+1).flatMap((l,n)=>one(l,n)));$("[data-after]").replaceChildren(...d.lines.slice(i+1).flatMap((l,n)=>one(l,n+i+1)))};
-const centre=()=>{const p=$("[data-page]");if(p.scrollHeight>p.clientHeight+4)p.scrollTop=reading.offsetTop-p.offsetTop-Math.max(20,(p.clientHeight-reading.offsetHeight)/3)};
+const whole=()=>{$("[data-page]").replaceChildren(...d.lines.flatMap((l,n)=>{const out=l.clips.map(c=>{const p=document.createElement("p");p.className="sy-c";const w=document.createElement("b");w.textContent=c.who||"Clip";p.append(w," "+c.said);return p});const b=document.createElement("button");b.type="button";b.className=(n===i?"on ":"")+(need(l)?"":"got");const k=document.createElement("i");k.textContent=!need(l)?"\u2713":n+1;const t=document.createElement("span");t.textContent=l.say||"Nothing written yet";b.append(k,t);if(n===i)b.setAttribute("aria-current","step");b.onclick=()=>go(n);out.push(b);return out}))};
+const centre=()=>{const p=$("[data-page]"),on=p.querySelector(".on");if(on&&p.scrollHeight>p.clientHeight+4)p.scrollTop=on.offsetTop-p.offsetTop-Math.max(20,(p.clientHeight-on.offsetHeight)/2)};
 const line=()=>{const l=d.lines[i];$("[data-n]").textContent=where();words.value=l.say;words.hidden=true;reading.hidden=false;$("[data-edit]").textContent="Change the words";lay();chips();
-  ways();$("[data-open]").hidden=!(i===0&&l.clips.length);put("[data-back-w]",l.back?(l.beaten?"This one is weak. Someone will say: ":"Someone will say: ")+"\u201c"+l.back+"\u201d":"");$("[data-back-w]").classList.toggle("sy-warn",!!l.beaten);put("[data-show]",l.show);put("[data-rests]",l.rests?"From "+l.rests:"",true);$("[data-more]").hidden=!l.show&&!l.rests;
+  ways();$("[data-open]").hidden=!(i===0&&l.clips.length);put("[data-back-w]",l.back&&l.beaten?"This one is weak. Someone will say: \u201c"+l.back+"\u201d":"");
+  const see=(w,t,html)=>{$("[data-"+w+"-w]").hidden=!t;const x=$("[data-"+w+"]");if(html)x.innerHTML=t;else x.textContent=t};see("show",l.show);see("rests",l.rests,true);$("[data-info]").hidden=!l.show&&!l.rests;
   const c=l.clips[l.clips.length-1];$("[data-who]").textContent=c?c.who:"";$("[data-said]").textContent=l.clips.map(x=>x.said).join(" ");
   film();marks();keys();whole();centre();msg("")};
 /* The same line said other ways: pressing one puts it up to be read. */
-const ways=()=>{const l=d.lines[i],now=l.say.trim(),w=l.ways.filter(x=>x.trim()!==now),box=$("[data-ways]");box.hidden=!w.length;if(!w.length)return;const k=document.createElement("p");k.className="sy-k";k.textContent="Or say it like this";box.replaceChildren(k,...w.map(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{if(rolling)return;if(now&&!l.ways.includes(l.say))l.ways.push(l.say);words.value=t;save();edit(false);lay();ways();reading.focus&&reading.focus()};return b}))};
+const waysB=$("[data-ways-b]");waysB.onclick=()=>{const b=$("[data-ways]");b.hidden=!b.hidden;waysB.setAttribute("aria-expanded",!b.hidden)};
+const ways=()=>{const l=d.lines[i],now=l.say.trim(),w=l.ways.filter(x=>x.trim()!==now),box=$("[data-ways]");box.hidden=true;waysB.hidden=!w.length;waysB.setAttribute("aria-expanded","false");if(!w.length)return;box.replaceChildren(...w.map(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{if(rolling)return;if(now&&!l.ways.includes(l.say))l.ways.push(l.say);words.value=t;save();edit(false);lay();ways();reading.focus&&reading.focus()};return b}))};
 const openOn=async b=>{b.disabled=true;const r=await post(base+"/open").catch(()=>({ok:false,line:"That did not work. Try again."}));if(!r.ok){b.disabled=false;b.textContent=r.line;return}location.hash="l1";location.reload()};
 $("[data-open-go]").onclick=e=>openOn(e.currentTarget);$("[data-open-go2]").onclick=e=>openOn(e.currentTarget);
 const go=n=>{if(rolling||n<0||n>=d.lines.length)return;save();stopAll();i=n;line();root.scrollTop=0};
 $("[data-redo]").onclick=()=>go(i-1);
-const forward=()=>{const left=d.lines.findIndex((l,n)=>n>i&&!l.took),first=d.lines.findIndex(l=>!l.took);const n=left>=0?left:first;if(n<0){make();return}go(n);if(fresh&&q.length)run()};
-const keys=()=>{const l=d.lines[i],all=d.lines.every(x=>x.took);allB.hidden=!d.lines.some(x=>x.took)||rolling;$("[data-hear]").hidden=!l.took||rolling||thru;$("[data-redo]").hidden=!!l.took||!i||!d.lines[i-1].took||rolling||thru;const n=$("[data-next]");n.hidden=!l.took||rolling||thru;n.textContent=all?"Make the video":"Next";$("[data-rl]").textContent=rolling?"Recording. Press again to stop":l.took?"Read it again":"Record"};
+/* All of it read again from the top, the takes he has kept until a new one is made. */
+let again=new Set();const AG="sy-again-"+d.id;try{again=new Set((localStorage.getItem(AG)||"").split(",").filter(Boolean))}catch(e){}
+const keepAg=()=>{try{again.size?localStorage.setItem(AG,[...again].join(",")):localStorage.removeItem(AG)}catch(e){}};
+const need=l=>!l.took||again.has(l.id);
+const againB=$("[data-again]");againB.onclick=()=>{if(rolling)return;if(again.size)again.clear();else again=new Set(d.lines.map(l=>l.id));keepAg();go(again.size?0:i);msg(again.size?"Read it from the top. What you recorded before stays until you read a line again.":"Keeping what you recorded.")};
+const forward=()=>{const left=d.lines.findIndex((l,n)=>n>i&&need(l)),first=d.lines.findIndex(need);const n=left>=0?left:first;if(n<0){make();return}go(n);if(fresh&&q.length)run()};
+const keys=()=>{const l=d.lines[i],all=!d.lines.some(need);againB.hidden=!d.lines.every(x=>x.took)||rolling||thru;againB.textContent=again.size?"Keep what I recorded":"Read it all again";allB.hidden=!d.lines.some(x=>x.took)||rolling;$("[data-hear]").hidden=!l.took||rolling||thru;$("[data-redo]").hidden=!!l.took||!i||!!d.lines[i-1]&&!d.lines[i-1].took||rolling||thru||l.took;const n=$("[data-next]");n.hidden=need(l)||rolling||thru;n.textContent=all?"Make the video":"Next";$("[data-rl]").textContent=rolling?"Recording. Press again to stop":l.took?"Read it again":"Record"};
 const save=()=>{const l=d.lines[i],v=words.value.trim();if(v===l.say.trim())return;setTimeout(()=>{$("[data-n]").textContent=where()});l.say=v;post("/op/admin/videos/"+d.id+"/part",new URLSearchParams({act:"save",part:l.id,say:v})).catch(()=>msg("Your change to the words was not saved. Check your connection."))};
 words.oninput=grow;words.onblur=()=>{if(!words.hidden)edit(false)};addEventListener("resize",()=>{if(!words.hidden)grow()});
 $("[data-other]").onclick=async e=>{const b=e.currentTarget,l=d.lines[i];if(b.disabled)return;save();b.disabled=true;msg("Writing it another way.");const r=await post("/op/admin/videos/"+d.id+"/line",new URLSearchParams({part:l.id,change:""})).catch(()=>({ok:false,line:"That did not work. Try again."}));b.disabled=false;if(!r.ok){msg(r.line);return}location.hash="l"+(i+1);location.reload()};
 
 /* ---- the microphone */
-let stream=null,ctx=null,an=null,rec=null,rolling=false,starting=false,t0=0,peak=0,hot=0,loud=[],trying=null,bits=[],take=new Audio(),wake=null;const mic=$("[data-mic]"),lvl=$("[data-lvl]"),recB=$("[data-rec]");
+let stream=null,ctx=null,an=null,rec=null,rolling=false,starting=false,t0=0,peak=0,hot=0,loud=[],trying=null,bits=[],wake=null;const take=$("[data-take]"),me=$("[data-me]"),meW=$("[data-me-w]"),lens=$("[data-lens]");let camOn=false;const mic=$("[data-mic]"),lvl=$("[data-lvl]"),recB=$("[data-rec]");
 const LOUD=252;
 const open=async()=>{const want=(()=>{try{return localStorage.getItem("sy-mic")||""}catch(e){return""}})();
-  if(stream&&stream.getAudioTracks()[0].readyState==="live")return true;
+  if(stream&&stream.getAudioTracks()[0].readyState==="live"&&stream.getTracks().every(t=>t.readyState==="live"))return true;
   /* The microphone as it is: a browser's own cleaning pumps the sound of a good one. */
   const a={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:want?{...a,deviceId:{exact:want}}:a})}
-  catch(e){if(want&&e.name!=="NotAllowedError"){try{localStorage.removeItem("sy-mic")}catch(x){}return open()}
+  const eye=(()=>{try{return localStorage.getItem("sy-lens")||""}catch(e){return""}})(),v={width:{ideal:960},height:{ideal:540},frameRate:{ideal:30},...(eye?{deviceId:{exact:eye}}:{facingMode:"user"})};
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:want?{...a,deviceId:{exact:want}}:a,...(camOn?{video:v}:{})})}
+  catch(e){if(camOn){if(eye){try{localStorage.removeItem("sy-lens")}catch(x){}return open()}
+      /* No camera is no reason to stop him recording: his voice still works. */
+      setCam(false);const ok=await open();if(ok)msg(e.name==="NotAllowedError"?"Your browser is blocking the camera. Allow it from the icon by the address. Your voice still records.":"No camera could be used. Your voice still records.");return ok&&!rolling?"voice":ok}
+    if(want&&e.name!=="NotAllowedError"){try{localStorage.removeItem("sy-mic")}catch(x){}return open()}
     msg(e.name==="NotAllowedError"?"Your browser is blocking the microphone. Allow it from the icon by the address, then press again.":"No microphone was found. Plug it in and press again.");return false}
   ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(stream).connect(an);
   const all=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==="audioinput"&&x.deviceId!=="communications");const now=stream.getAudioTracks()[0].getSettings().deviceId;
-  mic.replaceChildren(...all.map(x=>{const o=document.createElement("option");o.value=x.deviceId;o.textContent=x.label||"Microphone";o.selected=x.deviceId===now;return o}));mic.hidden=all.length<2;meter();return true};
-mic.onchange=()=>{try{localStorage.setItem("sy-mic",mic.value)}catch(e){}stream&&stream.getTracks().forEach(t=>t.stop());stream=null;open().then(ok=>ok&&msg("Using "+mic.selectedOptions[0].textContent+"."))};
+  mic.replaceChildren(...all.map(x=>{const o=document.createElement("option");o.value=x.deviceId;o.textContent=x.label||"Microphone";o.selected=x.deviceId===now;return o}));mic.hidden=$("[data-mic-l]").hidden=all.length<2;
+  const eyes=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==="videoinput"),seeing=stream.getVideoTracks()[0];lens.replaceChildren(...eyes.map(x=>{const o=document.createElement("option");o.value=x.deviceId;o.textContent=x.label||"Camera";o.selected=!!seeing&&x.deviceId===seeing.getSettings().deviceId;return o}));lens.hidden=$("[data-lens-l]").hidden=!seeing||eyes.length<2;
+  meW.hidden=!seeing;me.srcObject=seeing?stream:null;if(seeing)me.play().catch(()=>{});meter();return true};
+const drop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null;me.srcObject=null;meW.hidden=true};
+/* On camera or not: kept for the next video, and it can change from line to line. */
+const setCam=on=>{camOn=on;$$("[data-cam]").forEach(b=>b.setAttribute("aria-pressed",(b.getAttribute("data-cam")==="1")===on));try{localStorage.setItem("sy-cam",on?"1":"")}catch(e){}drop()};
+const camera=async on=>{if(rolling||starting||on===camOn)return;stopTake();setCam(on);if(!on){msg("Voice only.");return}msg("Starting your camera.");const ok=await open();if(ok===true&&camOn)msg("You\u2019re on camera. This is where you\u2019ll be in the video.")};
+$$("[data-cam]").forEach(b=>{b.onclick=()=>camera(b.getAttribute("data-cam")==="1")});
+lens.onchange=()=>{try{localStorage.setItem("sy-lens",lens.value)}catch(e){}drop();open()};
+mic.onchange=()=>{try{localStorage.setItem("sy-mic",mic.value)}catch(e){}drop();open().then(ok=>ok&&msg("Using "+mic.selectedOptions[0].textContent+"."))};
 const meter=()=>{if(!stream||!an)return;const x=new Float32Array(an.fftSize);const mine=an;const tick=()=>{if(an!==mine||!stream)return;an.getFloatTimeDomainData(x);let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(trying)trying(m);if(rolling){peak=Math.max(peak,m);loud.push(m);if(m>.985)hot++;const s=(performance.now()-t0)/1000;msg(mmss(s));if(s>235)stop()}
   const db=Math.max(0,Math.min(1,(20*Math.log10(m||1e-5)+50)/50));lvl.style.strokeDasharray=(rolling?db*LOUD:0)+" "+LOUD;requestAnimationFrame(tick)};tick()};
-const start=async()=>{if(rolling||starting)return;starting=true;save();stopAll();words.blur();const ok=await open();if(!ok){starting=false;return}
-  const kind=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
-  try{rec=new MediaRecorder(stream,{...(kind?{mimeType:kind}:{}),audioBitsPerSecond:160000})}catch(e){msg("This browser cannot record. Try Chrome.");starting=false;return}
+const start=async()=>{if(rolling||starting)return;starting=true;save();stopAll();words.blur();const ok=await open();if(ok!==true){starting=false;return}
+  const seen=!!stream.getVideoTracks().length,kind=(seen?["video/webm;codecs=vp8,opus","video/webm","video/mp4"]:["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"]).find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+  try{rec=new MediaRecorder(stream,{...(kind?{mimeType:kind}:{}),audioBitsPerSecond:160000,...(seen?{videoBitsPerSecond:1800000}:{})})}catch(e){msg("This browser cannot record. Try Chrome.");starting=false;return}
   bits=[];peak=0;hot=0;loud=[];rec.ondataavailable=e=>{if(e.data.size)bits.push(e.data)};rec.onstop=kept;
   rec.onstart=()=>{t0=performance.now();rolling=true;starting=false;recB.classList.add("on");root.classList.add("rolling");$("[data-rec-t]").textContent="Stop";keys()};rec.start();
   navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{wake=l}).catch(()=>{})};
 let secs=0;const stop=()=>{if(!rolling)return;secs=(performance.now()-t0)/1000;rolling=false;recB.classList.remove("on");root.classList.remove("rolling");$("[data-rec-t]").textContent="Record";lvl.style.strokeDasharray="0 "+LOUD;rec.stop();wake&&wake.release().catch(()=>{});wake=null};
 const kept=()=>{const l=d.lines[i],b=new Blob(bits,{type:rec.mimeType||"audio/webm"});
   if(secs<.8){msg("That was too short to keep. Press once to start and once to stop.");keys();return}
-  if(peak<.012){msg("Nothing was heard. Check that the right microphone is picked.");mic.hidden=false;keys();return}
+  if(peak<.012){msg("Nothing was heard. Check that the right microphone is picked.");$(".sy-gear").open=true;keys();return}
   const flaw=hot>6?"too loud":peak<.05?"too quiet":"",had=mine(l),keep=!!flaw&&!!had&&!had.flaw;
   const N=36,top=Math.max(.02,peak);const shape=Array.from({length:N},(_,k)=>{const x=loud.slice(Math.floor(k*loud.length/N),Math.max(Math.floor(k*loud.length/N)+1,Math.floor((k+1)*loud.length/N)));return Math.min(9,Math.round(Math.max(0,...x)/top*9))}).join("");
-  const t={blob:URL.createObjectURL(b),s:Math.max(1,Math.round(secs)),wave:shape,flaw,on:!keep};if(!keep)l.takes.forEach(x=>{x.on=false});l.takes.push(t);l.took=mine(l).s;send(l,t,b,secs,!keep);
+  const t={cam:/^video/.test(rec.mimeType||""),blob:URL.createObjectURL(b),s:Math.max(1,Math.round(secs)),wave:shape,flaw,on:!keep};if(!keep)l.takes.forEach(x=>{x.on=false});l.takes.push(t);l.took=mine(l).s;send(l,t,b,secs,!keep);
   /* A first good take brings the next line up by itself; the last one is a press away. */
-  if(!flaw&&l.takes.length===1&&d.lines[i+1]&&!d.lines[i+1].took){go(i+1);if(fresh&&q.length)run();msg("Kept. Next line.");return}
+  const fresh1=l.takes.length===1||again.has(l.id);if(!flaw||!keep){again.delete(l.id);keepAg()}
+  if(!flaw&&fresh1&&d.lines[i+1]&&need(d.lines[i+1])){go(i+1);if(fresh&&q.length)run();msg("Kept. Next line.");return}
   line();
   msg(keep?"That one was "+flaw+", so take "+(l.takes.indexOf(had)+1)+" stays in the video. Pick this one below if you like it more.":hot>6?"Kept, but it was too loud in places. Move back a little if you read it again.":peak<.05?"Kept, but it is quiet. Move closer if you read it again.":l.takes.length>1?"Kept. This take is in the video now.":"Kept.")};
 /* Each line goes up by itself while he reads the next one. */
@@ -124,8 +143,10 @@ const send=(l,t,b,s,on)=>{waiting++;going=going.then(async()=>{
   waiting--;lost++;gone(l,t);msg("Line "+(d.lines.indexOf(l)+1)+" did not upload. Check your connection and read it again.")})};
 addEventListener("beforeunload",e=>{if(waiting||rolling){e.preventDefault();e.returnValue=""}});
 recB.onclick=()=>rolling?stop():start();
-const stopTake=()=>{take.pause();$("[data-hear]").textContent="Listen"};
-const hear=(l,t)=>{take.src=t.blob||t.url;take.play().then(()=>{$("[data-hear]").textContent="Stop"}).catch(()=>{msg("It could not be played here.");if(thru)halt()})};
+/* A take he was on camera for plays in the corner it will be in. */
+const corner=on=>{take.hidden=!on;me.hidden=on;meW.hidden=!on&&!(stream&&stream.getVideoTracks().length)};
+const stopTake=()=>{take.pause();corner(false);$("[data-hear]").textContent="Listen"};
+const hear=(l,t)=>{take.src=t.blob||t.url;corner(!!t.cam);take.play().then(()=>{$("[data-hear]").textContent="Stop"}).catch(()=>{msg("It could not be played here.");if(thru)halt()})};
 const listen=()=>{if(!take.paused){stopTake();return}const l=d.lines[i],t=mine(l);if(!t)return;halt();hear(l,t)};$("[data-hear]").onclick=listen;
 take.onended=()=>{stopTake();if(thru)thruOn(i+1)};$("[data-next]").onclick=()=>forward();
 /* ---- is the sound any good: once a day before the first line, and whenever he asks */
@@ -145,7 +166,7 @@ const stopAll=()=>{if(rolling)stop();if(thru)thruOff();halt();stopTake();$$("[da
 
 /* ---- making it, and after */
 const make=async()=>{stopAll();save();msg("Finishing the upload.");await going;if(lost&&d.lines.some(l=>!l.took)){lost=0;return}
-  const r=await post(base+"/make").catch(()=>({ok:false,line:"It did not start. Check your connection."}));if(!r.ok){msg(r.line);return}st={panel:"make",stage:"Starting",pct:2,film:st.film};far=3;seen=[];left=0;$("[data-eta]").textContent="";show("make");stream&&stream.getTracks().forEach(t=>t.stop());stream=null;poll()};
+  const r=await post(base+"/make").catch(()=>({ok:false,line:"It did not start. Check your connection."}));if(!r.ok){msg(r.line);return}st={panel:"make",stage:"Starting",pct:2,film:st.film};far=3;seen=[];left=0;$("[data-eta]").textContent="";show("make");drop();poll()};
 $$("[data-make]").forEach(b=>{b.onclick=async()=>{const m=$("[data-music]");await post("/op/admin/videos/"+d.id+"/voices",new URLSearchParams({music:m.value,...(($("[data-style]:checked")||{}).value?{style:$("[data-style]:checked").value}:{})})).catch(()=>0);make()}});
 $("[data-back]").onclick=()=>show("read");
 const file=k=>d.title.replace(/[^\\p{L}\\p{N} ._-]/gu,"").trim().slice(0,80)+(k==="tall"?" tall":" wide")+".mp4";
@@ -170,11 +191,13 @@ addEventListener("keydown",e=>{if(!tryW.hidden){if(e.key==="Escape"){tryShut()}e
   else if(rolling)return;
   else if(e.key==="Enter"&&!/^(BUTTON|A)$/.test(t.tagName)&&d.lines[i].took&&!rolling){e.preventDefault();forward()}
   else if(e.key==="ArrowRight")go(i+1);else if(e.key==="ArrowLeft")go(i-1);else if(e.key==="p"||e.key==="P"){playing||thru?halt():(qi=0,run())}
-  else if(e.key==="l"||e.key==="L")listen();else if((e.key==="e"||e.key==="E")&&!thru){e.preventDefault();edit(true)}});
+  else if(e.key==="l"||e.key==="L")listen();else if(e.key==="c"||e.key==="C")camera(!camOn);else if((e.key==="e"||e.key==="E")&&!thru){e.preventDefault();edit(true)}});
 /* A Space held on a button would press it as well. */
 addEventListener("keyup",e=>{if(panel==="read"&&tryW.hidden&&e.code==="Space"&&e.target!==words&&e.target.tagName!=="SELECT")e.preventDefault()});
 
-const at=/^#l(\\d+)$/.exec(location.hash);if(at)history.replaceState(null,"",location.pathname);i=at?Math.min(d.lines.length-1,at[1]-1):Math.max(0,d.lines.findIndex(l=>!l.took));
+const at=/^#l(\\d+)$/.exec(location.hash);if(at)history.replaceState(null,"",location.pathname);i=at?Math.min(d.lines.length-1,at[1]-1):Math.max(0,d.lines.findIndex(need));
 show(at&&st.panel==="done"?"read":st.panel);poll();
+/* On camera last time: on again, without asking, only where the browser already allows it. */
+if(panel==="read"){let was="";try{was=localStorage.getItem("sy-cam")||""}catch(e){}if(was&&navigator.permissions)navigator.permissions.query({name:"camera"}).then(p=>{if(p.state==="granted")camera(true);else msg("Your camera is off. Press Camera to be seen.")}).catch(()=>{})}
 if(panel==="read"&&window.MediaRecorder&&navigator.mediaDevices&&d.lines.some(l=>!l.took)){let day="";try{day=localStorage.getItem("sy-day")||""}catch(e){}if(day!==today)tryOpen()}
 })();`;

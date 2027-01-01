@@ -29,8 +29,10 @@ async function forward(
   const body = await c.req.text();
   const ns = c.env.RENDER_CONTAINER as unknown as ContainerNamespaceLike;
   // One instance name for clips, so a clip waits behind another clip and not
-  // behind a long render.
-  const stub = ns.get(ns.idFromName("clipper"));
+  // behind a long render. Drawing a film's turns is shared out over a few more
+  // (2027-01-01, the api's montage-make.ts).
+  const lane = Number(c.req.header("x-lane") ?? 0);
+  const stub = ns.get(ns.idFromName(lane === 1 || lane === 2 ? `clipper-${lane}` : "clipper"));
   try {
     const res = await stub.fetch(
       new Request(`https://render${path}`, {

@@ -441,6 +441,31 @@ export const writePlan = (env: Env, id: string, plan: StackPlan) =>
     [JSON.stringify(plan), id],
   );
 
+/** Change a video from what it is at that moment: when something else changed it
+ *  in between, it is worked out again. He reads the next line while the one before
+ *  is being heard and drawn, so the two would write over each other. */
+export async function changeRow(
+  env: Env,
+  id: string,
+  change: (r: CommentaryRow) => { plan: StackPlan; takes?: StackTake[] },
+): Promise<CommentaryRow | null> {
+  for (let k = 0; k < 8; k++) {
+    const r = await stackById(env, id);
+    if (!r) return null;
+    const c = change(r);
+    const plan = JSON.stringify(c.plan);
+    const takes = c.takes ? JSON.stringify(c.takes) : r.takes;
+    const got = await run(
+      env.DB,
+      `UPDATE clip_commentaries SET plan = ?, takes = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND plan IS ? AND takes IS ?`,
+      [plan, takes, id, r.plan, r.takes],
+    );
+    if ((got as { meta?: { changes?: number } }).meta?.changes) return { ...r, plan, takes };
+  }
+  throw new Error("The video kept being changed by something else. Try again.");
+}
+
 /** The parts of one opened from an older video (older.ts), as they were there,
  *  and where each was said in its recordings. */
 export async function saveOpened(
@@ -836,23 +861,21 @@ export async function addRecordingOf(
   /** Off when an earlier take of the line stays the one in the video. */
   use = true,
 ): Promise<number> {
-  const r = await stackById(env, id);
-  if (!r) return -1;
-  const plan = planOf(r);
-  plan.recs.push(rec);
-  const had = stackTakes(r);
-  const takes = [
-    ...had.filter((t) => t.part !== part || !use),
-    ...(use || !had.some((t) => t.part === part)
-      ? [{ part, rec: plan.recs.length - 1, from: 0, to: rec.seconds ?? 0, set: true }]
-      : []),
-  ];
-  await run(
-    env.DB,
-    "UPDATE clip_commentaries SET plan = ?, takes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-    [JSON.stringify(plan), JSON.stringify(takes), id],
-  );
-  return plan.recs.length - 1;
+  let n = -1;
+  await changeRow(env, id, (r) => {
+    const plan = planOf(r);
+    plan.recs.push(rec);
+    n = plan.recs.length - 1;
+    const had = stackTakes(r);
+    const takes = [
+      ...had.filter((t) => t.part !== part || !use),
+      ...(use || !had.some((t) => t.part === part)
+        ? [{ part, rec: n, from: 0, to: rec.seconds ?? 0, set: true }]
+        : []),
+    ];
+    return { plan, takes };
+  });
+  return n;
 }
 
 /** Another take of a line put in the video. */
@@ -947,13 +970,22 @@ export async function findParts(
     });
   }
   const list = mine.flatMap((p) => takes.get(p.id) ?? []);
-  // The parts may have been changed while the recording was being heard.
-  const now = await stackById(env, r.id);
-  await run(env.DB, "UPDATE clip_commentaries SET takes = ?, plan = ? WHERE id = ?", [
-    JSON.stringify([...list, ...others]),
-    JSON.stringify({ ...(now ? planOf(now) : plan), recs: plan.recs }),
-    r.id,
-  ]);
+  // He may have changed a part, or read another line, while this was listening:
+  // only what was learnt is written, over whatever is there now.
+  const before = new Map(stackTakes(r).map((t) => [t.part, t]));
+  await changeRow(env, r.id, (now) => {
+    const plan2 = planOf(now);
+    plan2.recs = plan2.recs.map((x, n) => (plan.recs[n]?.heard ? { ...x, heard: true } : x));
+    const newer = stackTakes(now).filter((t) => {
+      const b = before.get(t.part);
+      return !b || b.rec !== t.rec || b.from !== t.from || b.to !== t.to;
+    });
+    const done = new Set(newer.map((t) => t.part));
+    return {
+      plan: plan2,
+      takes: [...[...list, ...others].filter((t) => !done.has(t.part)), ...newer],
+    };
+  });
   return {
     takes: list,
     missing: mine.flatMap((p, i) => (takes.has(p.id) ? [] : [i + 1])),

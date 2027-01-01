@@ -100,7 +100,7 @@ export const EXPECT_S: Record<JobKind, number> = {
   picture: 40,
   record: 150,
   script: 150,
-  montage: 900,
+  montage: 420,
   sound: 120,
   ready: 150,
   answer: 240,
