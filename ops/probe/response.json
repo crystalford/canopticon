@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T18:09:14Z",
-  "run_id": "53178198623",
+  "requested_at": "2027-01-01T18:09:50Z",
+  "run_id": "53178278324",
   "method": "GET",
-  "path": "/v1/admin/videos?id=e658c7f7fa594055",
+  "path": "/v1/admin/videos/turns?id=e658c7f7fa594055",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"06208763\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s94256445\",\n      \"turn\",\n      \"cpac:ca5faa31-7302-4380-8ded-4257a8253cf6\",\n      598.8,\n      609.48,\n      true\n    ],\n    [\n      \"10e36776\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"f1ebe385\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s8b1003b9\",\n      \"turn\",\n      \"yt:NOaQvEawfIA\",\n      849.9,\n      857.72,\n      true\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 0,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"running\",\n      \"stage\": \"Drawing: 7 of 10\",\n      \"pct\": 67,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 18:09:03\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": [\n    {\n      \"shot\": \"s94256445\",\n      \"line\": \"One person for 11 seconds. Cut before they explain it.\"\n    }\n  ]\n}"
 }
