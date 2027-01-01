@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T22:41:01Z",
-  "run_id": "53210880196",
-  "method": "POST",
-  "path": "/v1/admin/videos/make?id=e112a2629bf24f78",
+  "requested_at": "2027-01-01T22:41:31Z",
+  "run_id": "53210940732",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=e112a2629bf24f78",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"already\": false\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"rendering\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"turn\",\n    \"you\"\n  ],\n  \"runs\": [\n    0\n  ],\n  \"drawn\": 1,\n  \"pictures\": 1,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"running\",\n      \"stage\": \"Mixing the sound\",\n      \"pct\": 17,\n      \"line\": null,\n      \"started_at\": \"2027-01-01 22:41:30\",\n      \"finished_at\": null\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Drawing: 4 of 4\",\n      \"pct\": 100,\n      \"line\": \"Making the video.\",\n      \"started_at\": \"2027-01-01 22:40:03\",\n      \"finished_at\": \"2027-01-01 22:41:29\"\n    }\n  ],\n  \"checks\": []\n}"
 }
