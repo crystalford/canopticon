@@ -649,7 +649,7 @@ export const secondsOf = (plan: Pick<MontagePlan, "shots">) =>
 const DRAWN = 2;
 const FILM_DRAWN = 4;
 /** What he talks over: a graphic comes up out of the dark (2027-01-01). */
-const HIS_DRAWN = 7;
+const HIS_DRAWN = 8;
 /** A film's cards were laid out again (2026-12-29). */
 const CARD_DRAWN = 5;
 
@@ -1567,17 +1567,18 @@ export async function drawTurns(
     .filter((x) => !kept.has(shotKey(o.id, x.name)) && x.s.mine?.url !== "");
   const all = tall.length + wide.length;
   let drawn = 0;
-  const lanes = todo.length < FEW ? 1 : LANES;
+  let lanes = todo.length < FEW ? 1 : LANES;
   const draw = async (x: Drawn) => {
     if (o.stop && (await o.stop())) throw new Yield();
     const credit = (src: string, tag?: string) => {
       const k = known.get(src);
       return laid.plan.film && k ? { credit: tag || outletOf(k.source) } : {};
     };
+    let lane = x.i % lanes;
     const ask = () =>
       soon(
         // A turn's two shapes go to the same container, which fetches it once.
-        video(env, "/clip/montage/shot", body, f, x.i % lanes),
+        video(env, "/clip/montage/shot", body, f, lane),
         SHOT_MS,
         `Turn ${x.i + 1} was not drawn`,
       );
@@ -1592,7 +1593,14 @@ export async function drawTurns(
     };
     // One that never answers is asked for again: it had held a film for twenty
     // minutes and then failed it (2026-12-29).
-    const res = await ask().catch((e) => (e instanceof TooSlow ? ask() : Promise.reject(e)));
+    let res = await ask().catch((e) => (e instanceof TooSlow ? ask() : Promise.reject(e)));
+    // No room for another container (one is still stopping after a deploy): the
+    // first one draws the rest.
+    if (res.status >= 500 && lane) {
+      lanes = 1;
+      lane = 0;
+      res = await ask();
+    }
     if (!res.ok)
       throw new Error(
         // Not the address a recording is read at: it is unlisted.

@@ -730,6 +730,8 @@ export async function reEdit(
   for (const x of Array.isArray(o.lines) ? (o.lines as Array<Record<string, unknown>>) : []) {
     const p = plan.parts.find((y) => y.id === x.id);
     if (p?.kind !== "you") return { ok: false, line: `No such line: ${String(x.id)}.` };
+    // The words he reads from; what he has recorded of them stays.
+    if (typeof x.say === "string" && x.say.trim()) p.say = x.say.trim().slice(0, 1500);
     if (x.over !== undefined) {
       const over = cleanOver(x.over, MAX_LINE_S);
       if (over.length) p.over = over;
