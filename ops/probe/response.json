@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-01T19:25:09Z",
-  "run_id": "53187524329",
-  "method": "POST",
-  "path": "/v1/admin/videos/say/edit?id=e50345a4987d49c1",
+  "requested_at": "2027-01-01T19:25:30Z",
+  "run_id": "53187574620",
+  "method": "GET",
+  "path": "/v1/admin/videos/turns?id=e50345a4987d49c1",
   "status": 500,
-  "body": "{\n  \"error\": {\n    \"code\": \"internal_error\",\n    \"message\": \"Internal server error\",\n    \"trace_id\": \"2b64b637-df9c-48f2-9a64-e4968eb22bff\"\n  }\n}"
+  "body": "{\n  \"error\": {\n    \"code\": \"internal_error\",\n    \"message\": \"Internal server error\",\n    \"trace_id\": \"deccab20-f70f-4508-a951-b3d5b7b31d36\"\n  }\n}"
 }
