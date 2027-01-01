@@ -169,9 +169,62 @@ describe("a graphic that moves", () => {
       { from: 1, to: 4 },
       { from: 8, to: 10 },
     ];
-    const got = cued([{ on: "five thousand" }, { on: "seven later" }], say, words, spans);
+    const got = cued([{ on: "five thousand" }, { on: "seven later" }], [{ say, words, spans }]);
     expect(got).toEqual([{ at: 0 }, { at: 2.8 }]);
     // One that is not in what he read: none of them is timed by his words.
-    expect(cued([{ on: "five thousand" }, { on: "nine" }], say, words, spans)).toEqual([{}, {}]);
+    expect(cued([{ on: "five thousand" }, { on: "nine" }], [{ say, words, spans }])).toEqual([
+      {},
+      {},
+    ]);
   });
+});
+
+it("several short lines in a row are one stretch, under one graphic", () => {
+  const show = {
+    kind: "chart" as const,
+    title: "Tariff",
+    source: "x",
+    items: [
+      { label: "Now", value: 5, text: "$5,000", on: "five now" },
+      { label: "After", value: 7, text: "$7,000", on: "seven after" },
+    ],
+  };
+  const you = (id: string, say: string) => ({ id, kind: "you" as const, say, look: "show", show });
+  const turn = (id: string, from: number) => ({
+    id,
+    kind: "turn" as const,
+    shot: { id, kind: "said", src: "yt:x", from, to: from + 5, day: "", who: [], caps: [] },
+  });
+  const plan = {
+    title: "t",
+    story: "",
+    spoken: true,
+    recs: [],
+    mt: { ask: "", line: false, music: "dark", film: true, style: "deep" },
+    parts: [
+      turn("a", 10),
+      you("l1", "It is five now."),
+      you("l2", "It is seven after."),
+      turn("b", 90),
+    ],
+  } as unknown as Parameters<typeof laidSpoken>[0];
+  const heard = (s: string) =>
+    s.split(" ").map((word, i) => ({ word, start: 1 + i * 0.5, end: 1.4 + i * 0.5 }));
+  const takes = ["l1", "l2"].map((part, rec) => ({ part, rec, from: 1, to: 2.9 }));
+  const got = laidSpoken(
+    plan,
+    takes as Parameters<typeof laidSpoken>[1],
+    (n) => heard(n ? "It is seven after." : "It is five now."),
+    (n) => `u${n}`,
+  ).plan.shots;
+  const [x, y] = [got[1], got[2]];
+  // The picture, the graphic and the dimming carry on from one to the next.
+  expect(y?.from).toBe(x?.to);
+  expect([x?.join, x?.holds, y?.join, y?.holds]).toEqual([undefined, true, true, undefined]);
+  expect(y?.beat?.at).toBeCloseTo((x?.to ?? 0) - (x?.from ?? 0), 2);
+  expect(y?.beat?.of).toBe(x?.beat?.of);
+  const at = x?.chart?.items.map((i) => i.at ?? -1) ?? [];
+  expect(at[0]).toBeGreaterThan(0);
+  expect(at[1]).toBeGreaterThan(y?.beat?.at ?? 99);
+  expect(y?.chart).toEqual(x?.chart);
 });

@@ -33,7 +33,7 @@ const poll=async()=>{clearTimeout(timer);const s=await fetch("/admin/say/"+d.id+
 /* ---- the clip */
 const clip=$("[data-clip]"),play=$("[data-play]"),nov=$("[data-nov]");let q=[],qi=0,playing=false;
 const film=()=>{const l=d.lines[i];q=l.clips.map(c=>st.film[c.id]).filter(Boolean);qi=0;const all=q.length&&q.length===l.clips.length;
-  nov.hidden=!!all;clip.hidden=!all;play.hidden=!all;$("[data-nov-t]").textContent=l.clips.length?"Getting this clip ready. You can read your line now.":"No clip before this one. You go first.";
+  nov.hidden=!!all;clip.hidden=!all;play.hidden=!all;$("[data-nov-t]").textContent=l.clips.length?"Getting this clip ready. You can read your line now.":i?"Straight on from your last line: \u201c"+d.lines[i-1].say+"\u201d":"No clip before this one. You go first.";
   if(all&&clip.getAttribute("src")!==q[0]){clip.src=q[0]+"#t=0.4"}};
 const run=()=>{if(!q.length||rolling)return;stopTake();playing=true;play.hidden=true;if(!clip.getAttribute("src").startsWith(q[qi]))clip.src=q[qi];clip.currentTime=0;clip.play().catch(()=>{playing=false;play.hidden=false})};
 const halt=()=>{playing=false;if(thru&&!moving)thruOff();clip.pause();play.hidden=!q.length||rolling};
@@ -69,8 +69,9 @@ const ways=()=>{const l=d.lines[i],now=l.say.trim(),w=l.ways.filter(x=>x.trim()!
 const openOn=async b=>{b.disabled=true;const r=await post(base+"/open").catch(()=>({ok:false,line:"That did not work. Try again."}));if(!r.ok){b.disabled=false;b.textContent=r.line;return}location.hash="l1";location.reload()};
 $("[data-open-go]").onclick=e=>openOn(e.currentTarget);$("[data-open-go2]").onclick=e=>openOn(e.currentTarget);
 const go=n=>{if(rolling||n<0||n>=d.lines.length)return;save();stopAll();i=n;line();root.scrollTop=0};
+$("[data-redo]").onclick=()=>go(i-1);
 const forward=()=>{const left=d.lines.findIndex((l,n)=>n>i&&!l.took),first=d.lines.findIndex(l=>!l.took);const n=left>=0?left:first;if(n<0){make();return}go(n);if(q.length)run()};
-const keys=()=>{const l=d.lines[i],all=d.lines.every(x=>x.took);allB.hidden=!d.lines.some(x=>x.took)||rolling;$("[data-hear]").hidden=!l.took||rolling||thru;const n=$("[data-next]");n.hidden=!l.took||rolling||thru;n.textContent=all?"Make the video":"Next";$("[data-rl]").textContent=rolling?"Recording. Press again to stop":l.took?"Read it again":"Record"};
+const keys=()=>{const l=d.lines[i],all=d.lines.every(x=>x.took);allB.hidden=!d.lines.some(x=>x.took)||rolling;$("[data-hear]").hidden=!l.took||rolling||thru;$("[data-redo]").hidden=!!l.took||!i||!d.lines[i-1].took||rolling||thru;const n=$("[data-next]");n.hidden=!l.took||rolling||thru;n.textContent=all?"Make the video":"Next";$("[data-rl]").textContent=rolling?"Recording. Press again to stop":l.took?"Read it again":"Record"};
 const save=()=>{const l=d.lines[i],v=words.value.trim();if(v===l.say.trim())return;setTimeout(()=>{$("[data-n]").textContent=where()});l.say=v;l.check="";put("[data-check]","");post("/op/admin/videos/"+d.id+"/part",new URLSearchParams({act:"save",part:l.id,say:v})).catch(()=>msg("Your change to the words was not saved. Check your connection."))};
 words.oninput=()=>{grow();put("[data-plain]",written(words.value).join(" "))};words.onblur=()=>{if(!words.hidden)edit(false)};addEventListener("resize",()=>{if(!words.hidden)grow()});
 $("[data-other]").onclick=async e=>{const b=e.currentTarget,l=d.lines[i];if(b.disabled)return;save();b.disabled=true;msg("Writing it another way.");const r=await post("/op/admin/videos/"+d.id+"/line",new URLSearchParams({part:l.id,change:""})).catch(()=>({ok:false,line:"That did not work. Try again."}));b.disabled=false;if(!r.ok){msg(r.line);return}location.hash="l"+(i+1);location.reload()};
@@ -103,7 +104,10 @@ const kept=()=>{const l=d.lines[i],b=new Blob(bits,{type:rec.mimeType||"audio/we
   if(peak<.012){msg("Nothing was heard. Check that the right microphone is picked.");mic.hidden=false;keys();return}
   const flaw=hot>6?"too loud":peak<.05?"too quiet":"",had=mine(l),keep=!!flaw&&!!had&&!had.flaw;
   const N=36,top=Math.max(.02,peak);const shape=Array.from({length:N},(_,k)=>{const x=loud.slice(Math.floor(k*loud.length/N),Math.max(Math.floor(k*loud.length/N)+1,Math.floor((k+1)*loud.length/N)));return Math.min(9,Math.round(Math.max(0,...x)/top*9))}).join("");
-  const t={blob:URL.createObjectURL(b),s:Math.max(1,Math.round(secs)),wave:shape,flaw,on:!keep};if(!keep)l.takes.forEach(x=>{x.on=false});l.takes.push(t);l.took=mine(l).s;send(l,t,b,secs,!keep);line();
+  const t={blob:URL.createObjectURL(b),s:Math.max(1,Math.round(secs)),wave:shape,flaw,on:!keep};if(!keep)l.takes.forEach(x=>{x.on=false});l.takes.push(t);l.took=mine(l).s;send(l,t,b,secs,!keep);
+  /* A first good take brings the next line up by itself; the last one is a press away. */
+  if(!flaw&&l.takes.length===1&&d.lines[i+1]&&!d.lines[i+1].took){go(i+1);if(q.length)run();msg("Kept. Next line.");return}
+  line();
   msg(keep?"That one was "+flaw+", so take "+(l.takes.indexOf(had)+1)+" stays in the video. Pick this one below if you like it more.":hot>6?"Kept, but it was too loud in places. Move back a little if you read it again.":peak<.05?"Kept, but it is quiet. Move closer if you read it again.":l.takes.length>1?"Kept. This take is in the video now.":"Kept.")};
 /* Each line goes up by itself while he reads the next one. */
 let going=Promise.resolve(),waiting=0,lost=0;

@@ -9,6 +9,14 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **Short lines, one after another** (2027-01-01, the author: "the script is very long, so the
+  chunks of me having to record are long").
+  - His lines can stand one after another with no clip between. They are laid as one stretch
+    (`laidSpoken` in `clips/spoken.ts`): the picture stays dim and carries on, a graphic they
+    share stays up, and its parts arrive on words in any of them.
+  - On the recording page a first good take brings the next line up by itself. "Last line again"
+    goes back one (`site/pages/say-js.ts`).
+
 - **Graphics that move, and three new kinds** (2027-01-01, the author: "I definitely like
   the infographics and whatever else you can do, graphs and cool stuff like that").
   - Bars run the whole width on a track, each number counting up, the one that matters lit
