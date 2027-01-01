@@ -648,8 +648,9 @@ export const secondsOf = (plan: Pick<MontagePlan, "shots">) =>
  *  every shot is drawn again. */
 const DRAWN = 2;
 const FILM_DRAWN = 4;
-/** What he talks over: a graphic comes up out of the dark (2027-01-01). */
-const HIS_DRAWN = 8;
+/** The renderer says which it is (x-draws, video-renderer's montage.ts), and one
+ *  that is not out yet is waited for. What he talks over: a graphic comes up out of the dark (2027-01-01). */
+const HIS_DRAWN = 9;
 /** A film's cards were laid out again (2026-12-29). */
 const CARD_DRAWN = 5;
 
@@ -1606,6 +1607,10 @@ export async function drawTurns(
         // Not the address a recording is read at: it is unlisted.
         `Turn ${x.i + 1} could not be drawn (${res.status}: ${(await res.text()).replace(/https?:\/\/[^\s"]+/g, "its recording").slice(0, 160)}).`,
       );
+    if (x.req.mine && x.req.look?.style && Number(res.headers.get("x-draws")) < HIS_DRAWN) {
+      await res.body?.cancel();
+      throw new Error("The container that draws it is still the one before this change.");
+    }
     await env.FILES.put(shotKey(o.id, x.name), await res.arrayBuffer(), {
       httpMetadata: { contentType: "video/mp4" },
     });

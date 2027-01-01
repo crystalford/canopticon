@@ -66,6 +66,10 @@ export interface Frame {
   whole?: boolean;
 }
 
+/** Which drawing this is: the api's montage-make.ts (HIS_DRAWN) asks for one and
+ *  keeps nothing drawn by an older. Raise both together. */
+export const DRAWS = 9;
+
 export interface ShotRequest {
   url: string;
   from: number;
