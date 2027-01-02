@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:10:04Z",
-  "run_id": "53227545533",
+  "requested_at": "2027-01-02T01:10:43Z",
+  "run_id": "53227624841",
   "method": "GET",
-  "path": "/v1/admin/videos/turns?id=ad4e845f27eb48d6",
+  "path": "/v1/admin/videos?id=99aa15e2188e43b1",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"done\",\n  \"error\": null,\n  \"out\": \"6b508e31fa304d09\",\n  \"parts\": [\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"drawn\": 1,\n  \"pictures\": 0,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"done\",\n      \"stage\": \"Joining the vertical and the horizontal, with the music\",\n      \"pct\": 100,\n      \"line\": \"Your video is ready, 2:28, tall and wide.\",\n      \"started_at\": \"2027-01-01 21:28:03\",\n      \"finished_at\": \"2027-01-01 21:36:27\"\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"c9aa95ab\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s2cb3081b\",\n      \"turn\",\n      \"senvu:15877\",\n      1075.95,\n      1084.5,\n      true\n    ],\n    [\n      \"f8739023\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s0acd3dd8\",\n      \"turn\",\n      \"senvu:15877\",\n      1085.15,\n      1113.4,\n      true\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
 }
