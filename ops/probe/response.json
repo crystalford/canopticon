@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:07:23Z",
-  "run_id": "53227260972",
+  "requested_at": "2027-01-02T01:07:41Z",
+  "run_id": "53227293217",
   "method": "GET",
-  "path": "/v1/admin/videos?id=adc13c0b88de40e9",
+  "path": "/v1/admin/videos?id=918863cb1d6847ec",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"4531b86e\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s145877fe\",\n      \"turn\",\n      \"yt:4TLw5by7DHM\",\n      1932.5,\n      1940.58,\n      true\n    ],\n    [\n      \"7a1aa0b2\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s96ea88cf\",\n      \"turn\",\n      \"yt:wMRjvKJ4Jm4\",\n      858.55,\n      871.43,\n      true\n    ],\n    [\n      \"a71bc540\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s7a689c44\",\n      \"turn\",\n      \"yt:wMRjvKJ4Jm4\",\n      990.88,\n      1000.55,\n      true\n    ],\n    [\n      \"81234c15\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sa5f5d3d5\",\n      \"turn\",\n      \"yt:4TLw5by7DHM\",\n      2039.9,\n      2045.9,\n      true\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"8dd32908\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sb6330416\",\n      \"turn\",\n      \"parlvu:46321\",\n      4858.15,\n      4882.45,\n      true\n    ],\n    [\n      \"5c406a59\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sa8b8279e\",\n      \"turn\",\n      \"parlvu:46321\",\n      4906.6,\n      4921.48,\n      true\n    ]\n  ],\n  \"recs\": [\n    [\n      \"video/webm\",\n      8.9,\n      false\n    ],\n    [\n      \"video/webm\",\n      4.1,\n      false\n    ],\n    [\n      \"video/webm\",\n      3.7,\n      true\n    ],\n    [\n      \"video/webm\",\n      7.1,\n      true\n    ],\n    [\n      \"video/webm\",\n      59.1,\n      true\n    ]\n  ],\n  \"takes\": [\n    {\n      \"part\": \"8dd32908\",\n      \"rec\": 3,\n      \"from\": 0,\n      \"to\": 7.04,\n      \"set\": true\n    },\n    {\n      \"part\": \"5c406a59\",\n      \"rec\": 4,\n      \"from\": 0,\n      \"to\": 57.46,\n      \"set\": true\n    }\n  ]\n}"
 }
