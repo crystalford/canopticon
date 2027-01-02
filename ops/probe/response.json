@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:07:41Z",
-  "run_id": "53227293217",
+  "requested_at": "2027-01-02T01:08:03Z",
+  "run_id": "53227333730",
   "method": "GET",
-  "path": "/v1/admin/videos?id=918863cb1d6847ec",
+  "path": "/v1/admin/videos/turns?id=918863cb1d6847ec",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"8dd32908\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sb6330416\",\n      \"turn\",\n      \"parlvu:46321\",\n      4858.15,\n      4882.45,\n      true\n    ],\n    [\n      \"5c406a59\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sa8b8279e\",\n      \"turn\",\n      \"parlvu:46321\",\n      4906.6,\n      4921.48,\n      true\n    ]\n  ],\n  \"recs\": [\n    [\n      \"video/webm\",\n      8.9,\n      false\n    ],\n    [\n      \"video/webm\",\n      4.1,\n      false\n    ],\n    [\n      \"video/webm\",\n      3.7,\n      true\n    ],\n    [\n      \"video/webm\",\n      7.1,\n      true\n    ],\n    [\n      \"video/webm\",\n      59.1,\n      true\n    ]\n  ],\n  \"takes\": [\n    {\n      \"part\": \"8dd32908\",\n      \"rec\": 3,\n      \"from\": 0,\n      \"to\": 7.04,\n      \"set\": true\n    },\n    {\n      \"part\": \"5c406a59\",\n      \"rec\": 4,\n      \"from\": 0,\n      \"to\": 57.46,\n      \"set\": true\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 0,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Finding the clips\",\n      \"pct\": 100,\n      \"line\": \"Making the video.\",\n      \"started_at\": \"2027-01-02 01:06:02\",\n      \"finished_at\": \"2027-01-02 01:06:26\"\n    },\n    {\n      \"kind\": \"montage\",\n      \"status\": \"failed\",\n      \"stage\": \"Mixing the sound\",\n      \"pct\": 17,\n      \"line\": \"You stopped it.\",\n      \"started_at\": \"2027-01-02 01:06:26\",\n      \"finished_at\": \"2027-01-02 01:07:14\"\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Finding the clips\",\n      \"pct\": 100,\n      \"line\": \"What you have read is drawn.\",\n      \"started_at\": \"2027-01-02 01:04:02\",\n      \"finished_at\": \"2027-01-02 01:04:34\"\n    }\n  ],\n  \"checks\": []\n}"
 }
