@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:08:03Z",
-  "run_id": "53227333730",
-  "method": "GET",
-  "path": "/v1/admin/videos/turns?id=918863cb1d6847ec",
+  "requested_at": "2027-01-02T01:08:52Z",
+  "run_id": "53227417971",
+  "method": "POST",
+  "path": "/v1/admin/videos/say",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 0,\n  \"pictures\": 2,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Finding the clips\",\n      \"pct\": 100,\n      \"line\": \"Making the video.\",\n      \"started_at\": \"2027-01-02 01:06:02\",\n      \"finished_at\": \"2027-01-02 01:06:26\"\n    },\n    {\n      \"kind\": \"montage\",\n      \"status\": \"failed\",\n      \"stage\": \"Mixing the sound\",\n      \"pct\": 17,\n      \"line\": \"You stopped it.\",\n      \"started_at\": \"2027-01-02 01:06:26\",\n      \"finished_at\": \"2027-01-02 01:07:14\"\n    },\n    {\n      \"kind\": \"ready\",\n      \"status\": \"done\",\n      \"stage\": \"Finding the clips\",\n      \"pct\": 100,\n      \"line\": \"What you have read is drawn.\",\n      \"started_at\": \"2027-01-02 01:04:02\",\n      \"finished_at\": \"2027-01-02 01:04:34\"\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"1f5582a4562f4c39\",\n  \"wrong\": []\n}"
 }
