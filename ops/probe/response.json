@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:11:20Z",
-  "run_id": "53227657595",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=99aa15e2188e43b1",
+  "requested_at": "2027-01-02T01:11:40Z",
+  "run_id": "53227730259",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=adc13c0b88de40e9",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Doug Ford wants his own 35% car tariff.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"4531b86e\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s145877fe\",\n      \"turn\",\n      \"yt:4TLw5by7DHM\",\n      1932.5,\n      1940.58,\n      true\n    ],\n    [\n      \"7a1aa0b2\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s96ea88cf\",\n      \"turn\",\n      \"yt:wMRjvKJ4Jm4\",\n      858.55,\n      871.43,\n      true\n    ],\n    [\n      \"a71bc540\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s7a689c44\",\n      \"turn\",\n      \"yt:wMRjvKJ4Jm4\",\n      990.88,\n      1000.55,\n      true\n    ],\n    [\n      \"81234c15\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sa5f5d3d5\",\n      \"turn\",\n      \"yt:4TLw5by7DHM\",\n      2039.9,\n      2045.9,\n      true\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
 }
