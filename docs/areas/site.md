@@ -9,6 +9,17 @@ Structure and design of what readers see: the sections and the Library, the fron
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, a check for people on the tax demo.** A bot was following every
+  choice on `/proposals/your-tax-line-by-line/demo` (about 105,000 of 131,000
+  requests in 23 hours), ignoring `robots.txt`. A Cloudflare custom rule on the
+  zone (Security rules, "Tax demo: check for a person") asks for a managed
+  challenge on that path when the address carries choices; the plain demo opens
+  as before. The author said yes to this rule and to nothing wider: Bot Fight
+  Mode stays off, since it would also stop the home downloader, the probe and
+  `/mcp`. A challenge cannot be answered inside a background request, so
+  `site/script.ts` opens the address as a page when it meets one. With the rule
+  on, choices on this demo need JavaScript.
+
 - **2027-01-01, no reader waits for the lists.** The author: "make it faster, optimize things in the
   back end." Measured on Cloudflare: 54,000 readings of the whole Library in two days, each a dozen
   queries one after another and 4.8 MB of text, for every page once a minute, and for most first

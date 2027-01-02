@@ -949,8 +949,16 @@ export const SITE_JS = `(function () {
     var redraw = function () {
       var url = demo.getAttribute("action") + "?" + new URLSearchParams(new FormData(demo)).toString();
       var mine = ++demoSeq;
-      fetch(url).then(function (r) { return r.text(); }).then(function (t) {
-        if (mine !== demoSeq) return;
+      fetch(url).then(function (r) {
+        // Cloudflare asks whether this is a person: only a page can answer,
+        // so go there. The answer holds for the changes that follow.
+        if (r.headers.get("cf-mitigated") === "challenge") {
+          if (mine === demoSeq) location.assign(url);
+          return "";
+        }
+        return r.text();
+      }).then(function (t) {
+        if (!t || mine !== demoSeq) return;
         var fresh = new DOMParser().parseFromString(t, "text/html").querySelector("[data-demo-out]");
         if (fresh) demoOut.innerHTML = fresh.innerHTML;
         try { history.replaceState(null, "", url); } catch (err) {}
