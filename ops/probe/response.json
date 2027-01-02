@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T02:01:34Z",
-  "run_id": "53232993175",
+  "requested_at": "2027-01-02T02:01:56Z",
+  "run_id": "53233067662",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=class%20b%20contracts",
+  "path": "/v1/admin/clips/library?q=precise%20numbers%20reserve",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 117467,\n    \"recordings\": 495\n  },\n  \"hits\": [\n    {\n      \"text\": \"Obviously class five, using that extension is part of the buy Canadian, being classified under buy Canadian, were as sole sourced was not open to a competitive process, and it's an extension of an existing contract that predates the buy Canadian policy.\",\n      \"speaker\": \"\",\n      \"party\": \"\",\n      \"source_id\": \"parlvu:46318\",\n      \"t\": 2016,\n      \"t_end\": 2030.5,\n      \"turn_t0\": 2013.8,\n      \"turn_t1\": 2075.3,\n      \"title\": \"OGGO Meeting No. 64\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"parlvu\",\n      \"page_url\": \"https://parlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/46318\"\n    }\n  ]\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 117467,\n    \"recordings\": 495\n  },\n  \"hits\": []\n}"
 }
