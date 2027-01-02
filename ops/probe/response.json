@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T00:45:00Z",
-  "run_id": "53224813115",
-  "method": "POST",
-  "path": "/v1/admin/clips/listen?source=yt:4TLw5by7DHM&from=0&to=50",
-  "status": 200,
-  "body": "{\n  \"ok\": false\n}"
+  "requested_at": "2027-01-02T00:45:44Z",
+  "run_id": "53224846484",
+  "method": "GET",
+  "path": "/v1/admin/clips/jobs",
+  "status": 404,
+  "body": "{\n  \"error\": {\n    \"code\": \"not_found\",\n    \"message\": \"Not found\",\n    \"trace_id\": \"59415ecf-e0b7-4434-9322-27696e5dd2d4\"\n  }\n}"
 }
