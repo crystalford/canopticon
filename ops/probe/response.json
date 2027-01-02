@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:32:13Z",
-  "run_id": "53229952607",
-  "method": "GET",
-  "path": "/v1/admin/videos?id=dcc7c56751484a03",
+  "requested_at": "2027-01-02T01:32:46Z",
+  "run_id": "53230013372",
+  "method": "POST",
+  "path": "/v1/admin/videos/say/edit?id=1f5582a4562f4c39",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"5f675792\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sdddc46d2\",\n      \"turn\",\n      \"yt:4TLw5by7DHM\",\n      1932.5,\n      1940.58,\n      true\n    ],\n    [\n      \"94b61e74\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sb89c59ca\",\n      \"turn\",\n      \"yt:wMRjvKJ4Jm4\",\n      858.55,\n      871.43,\n      true\n    ],\n    [\n      \"361e316d\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sb1117991\",\n      \"turn\",\n      \"yt:wMRjvKJ4Jm4\",\n      990.88,\n      1000.55,\n      true\n    ],\n    [\n      \"a4811a87\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s0ccff89f\",\n      \"turn\",\n      \"yt:4TLw5by7DHM\",\n      2039.9,\n      2045.9,\n      true\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"line\": \"Changed. Make it again to see it.\"\n}"
 }
