@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:30:31Z",
-  "run_id": "53229758167",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=4b7fe087ac4644c9",
+  "requested_at": "2027-01-02T01:31:36Z",
+  "run_id": "53229859943",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=1f5582a4562f4c39",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted The Finance Minister and the gas tax, short.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"880fcd8d\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s865cf662\",\n      \"turn\",\n      \"parlvu:46321\",\n      4858.15,\n      4882.45,\n      true\n    ],\n    [\n      \"ae493891\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sb392f543\",\n      \"turn\",\n      \"parlvu:46321\",\n      4906.6,\n      4921.48,\n      true\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
 }
