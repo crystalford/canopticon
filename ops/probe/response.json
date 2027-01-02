@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T00:38:07Z",
-  "run_id": "53224047844",
-  "method": "POST",
-  "path": "/v1/admin/clips/listen?source=parlvu:46321&from=4855&to=4918",
-  "status": 400,
-  "body": "{\n  \"line\": \"At most 55 seconds.\"\n}"
+  "requested_at": "2027-01-02T00:38:24Z",
+  "run_id": "53224080066",
+  "method": "GET",
+  "path": "/v1/admin/clips/footage?source=yt:4TLw5by7DHM&from=0&to=99999",
+  "status": 200,
+  "body": "{\n  \"source\": \"yt:4TLw5by7DHM\",\n  \"lines\": []\n}"
 }
