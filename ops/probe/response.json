@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T02:24:23Z",
-  "run_id": "53235459898",
-  "method": "POST",
-  "path": "/v1/admin/videos/say",
+  "requested_at": "2027-01-02T02:24:44Z",
+  "run_id": "53235495971",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=bf69c64a7530493d",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"id\": \"adb466e823774acf\",\n  \"wrong\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"7d78fe51\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s6808bb37\",\n      \"turn\",\n      \"yt:x0zN6XzT4n4\",\n      33.7,\n      57.9,\n      true\n    ],\n    [\n      \"21d35e10\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sb1d108b8\",\n      \"turn\",\n      \"yt:x0zN6XzT4n4\",\n      58.2,\n      76.3,\n      true\n    ],\n    [\n      \"b1032f93\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s945dcf14\",\n      \"turn\",\n      \"cpac:63ce9845-ac75-4b42-8d5b-15970a3573c7\",\n      412,\n      436.1,\n      true\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
 }
