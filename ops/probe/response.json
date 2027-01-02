@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T02:20:50Z",
-  "run_id": "53235087858",
-  "method": "GET",
-  "path": "/v1/admin/clips/footage?source=parlvu:46321&from=5225&to=5275",
+  "requested_at": "2027-01-02T02:22:53Z",
+  "run_id": "53235305819",
+  "method": "POST",
+  "path": "/v1/admin/videos/say",
   "status": 200,
-  "body": "{\n  \"source\": \"parlvu:46321\",\n  \"lines\": [\n    {\n      \"t\": 5226.4,\n      \"t_end\": 5232.5,\n      \"speaker\": \"\",\n      \"text\": \"There are a number of measures that will help a tremendous amount of people in the country.\"\n    },\n    {\n      \"t\": 5232.5,\n      \"t_end\": 5256.2,\n      \"speaker\": \"\",\n      \"text\": \"When it comes to homelessness, if you are asking me what one of the measures is that I am most proud of in the 2026 budget, I would say that is this commitment and vision of working together with the provinces and municipalities to put an end to homelessness.\"\n    },\n    {\n      \"t\": 5256.2,\n      \"t_end\": 5259.9,\n      \"speaker\": \"\",\n      \"text\": \"65,000 Canadians are suffering from homelessness.\"\n    },\n    {\n      \"t\": 5259.9,\n      \"t_end\": 5275.7,\n      \"speaker\": \"\",\n      \"text\": \"And a country like Canada who is part of the G7, a Rich and ambitious country should be able to work with the different authorities so that everyone can have a home that's affordable and safe.\"\n    }\n  ]\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"bf69c64a7530493d\",\n  \"wrong\": []\n}"
 }
