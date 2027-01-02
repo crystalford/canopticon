@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T02:01:56Z",
-  "run_id": "53233067662",
+  "requested_at": "2027-01-02T02:02:15Z",
+  "run_id": "53233107692",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=precise%20numbers%20reserve",
+  "path": "/v1/admin/clips/library?q=chronic%20homelessness",
   "status": 200,
   "body": "{\n  \"size\": {\n    \"lines\": 117467,\n    \"recordings\": 495\n  },\n  \"hits\": []\n}"
 }
