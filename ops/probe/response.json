@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:11:58Z",
-  "run_id": "53227764524",
+  "requested_at": "2027-01-02T01:12:27Z",
+  "run_id": "53227818441",
   "method": "POST",
-  "path": "/v1/admin/videos/delete?id=adc13c0b88de40e9",
+  "path": "/v1/admin/videos/short?id=918863cb1d6847ec",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Your Chinese-made car and the U.S. border.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"4b7fe087ac4644c9\",\n  \"line\": \"Making it now.\"\n}"
 }
