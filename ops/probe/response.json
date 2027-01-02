@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T02:03:48Z",
-  "run_id": "53233274438",
+  "requested_at": "2027-01-02T02:04:03Z",
+  "run_id": "53233304390",
   "method": "GET",
-  "path": "/v1/admin/clips/library?q=reserve%20contracts%20cut",
+  "path": "/v1/admin/clips/library?q=per%20person%20economy",
   "status": 200,
-  "body": "{\n  \"size\": {\n    \"lines\": 117467,\n    \"recordings\": 495\n  },\n  \"hits\": []\n}"
+  "body": "{\n  \"size\": {\n    \"lines\": 117467,\n    \"recordings\": 495\n  },\n  \"hits\": [\n    {\n      \"text\": \"However, the Parliamentary Budget Office based its model o application fee of $50, bringing the estimated net cost to $7 million over this period - or between $1 million and $2 million per year - although the PBO's analysis notes that the processing cost per person may decrease over time as the programme realises economies of.\",\n      \"speaker\": \"Hon. Paula Simons\",\n      \"party\": \"\",\n      \"source_id\": \"senvu:15870\",\n      \"t\": 14190.1,\n      \"t_end\": 14207.3,\n      \"turn_t0\": 13696.2,\n      \"turn_t1\": 14401.3,\n      \"title\": \"Senate sitting no. 111\",\n      \"day\": \"2026-12-08\",\n      \"source\": \"senvu\",\n      \"page_url\": \"https://senparlvu.parl.gc.ca/Harmony/en/PowerBrowser/PowerBrowserV2/20261208/-1/15870\"\n    }\n  ]\n}"
 }
