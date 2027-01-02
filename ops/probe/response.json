@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T00:43:56Z",
-  "run_id": "53224694785",
-  "method": "GET",
-  "path": "/v1/admin/videos?id=99aa15e2188e43b1",
+  "requested_at": "2027-01-02T00:44:15Z",
+  "run_id": "53224726824",
+  "method": "POST",
+  "path": "/v1/admin/clips/read?ids=yt:4TLw5by7DHM",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"c9aa95ab\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s2cb3081b\",\n      \"turn\",\n      \"senvu:15877\",\n      1075.95,\n      1084.5,\n      true\n    ],\n    [\n      \"f8739023\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s0acd3dd8\",\n      \"turn\",\n      \"senvu:15877\",\n      1085.15,\n      1113.4,\n      true\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"job\": {\n    \"id\": \"cb21ff0e280c48b2\",\n    \"already\": false\n  }\n}"
 }
