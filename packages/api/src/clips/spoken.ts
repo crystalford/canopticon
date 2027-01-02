@@ -35,6 +35,7 @@ import {
   timed,
   toks,
   unlearnt,
+  unplaced,
 } from "./montage-make";
 import { SHORT_TARGET_S } from "./short-fit";
 import { type ChartItem, type Piece, type Show, cleanShow } from "./shows";
@@ -699,8 +700,22 @@ export async function spokenFilm(
       lay(planOf(r)).plan.shots.map((s) => s.mine ?? [s.id, saidBy(s).map((x) => x.text)]),
     ]),
   );
-  if ((await env.FILES.head(soundKey(r.id)))?.customMetadata?.of !== of)
-    await soundOfAll(env, r, lay, of, (s, pct) => stage(s, 5 + pct * 0.15), f);
+  const mix = async (say: Stage) => {
+    if ((await env.FILES.head(soundKey(r.id)))?.customMetadata?.of !== of)
+      await soundOfAll(env, r, lay, of, say, f);
+  };
+  // A clip whose words have not been found yet is found by the sound, and where it
+  // starts and ends settles its picture, so the sound goes first. Otherwise the two
+  // are done at once: the sound was a minute of three (2027-01-01).
+  const first = lay(planOf(r)).plan.shots.some(unplaced);
+  if (first) await mix((s, pct) => stage(s, 5 + pct * 0.15));
+  // Kept as an answer, so a mix that fails while a picture does is not lost.
+  const mixed = first
+    ? null
+    : mix(async () => {}).then(
+        () => null,
+        (e: Error) => e,
+      );
   const made = await makeTurns(
     env,
     (await stackById(env, r.id)) ?? r,
@@ -710,6 +725,8 @@ export async function spokenFilm(
     lay,
     () => stopped(env, r.id),
   );
+  const wrong = await mixed;
+  if (wrong) throw wrong;
   if (!("line" in made)) return { ok: false, line: "It could not be joined. Make it again." };
   const left = found.missing;
   // Said, so a voice that sounds different has a reason he can read.

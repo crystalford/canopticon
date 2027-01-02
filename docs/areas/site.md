@@ -9,6 +9,21 @@ Structure and design of what readers see: the sections and the Library, the fron
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, no reader waits for the lists.** The author: "make it faster, optimize things in the
+  back end." Measured on Cloudflare: 54,000 readings of the whole Library in two days, each a dozen
+  queries one after another and 4.8 MB of text, for every page once a minute, and for most first
+  visits; one query (the graph's subjects) read 564 million rows.
+  - `site/uploads.ts`: a reader is given the list there is and the newer one is read behind them (up
+    to 15 minutes old; past that they wait). The author, signed in, always waits for the newest. The
+    queries run at once. The texts are read only when `octet_length`, the date or the metadata of one
+    says it changed; the graph's subjects once an hour. A query that fails leaves the last good list,
+    where workspace articles used to vanish for a minute. `clips/shelf.ts` works the same way.
+  - `NEEDS_NO_LISTS` (`site/routes.ts`): files, the home downloader, the recording page's progress and
+    the proposals' demos read no lists. A scraper was trying every setting of
+    `/proposals/your-tax-line-by-line/demo`: 83,000 of a day's 108,000 requests.
+  - `liveArticles` looked up every source once for each article; now once. Indexes:
+    `0135_faster_lists.sql`. Test: `tests/lists-behind.test.ts`.
+
 - **Projects readers can open** (2026-12-30, the author, asked who can open the
   Factory Reset page: "Anyone can open the factory reset page", "any of my projects
   because it's just research"; `src/site/projects.ts`, `src/site/pages/projects.ts`,

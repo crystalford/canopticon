@@ -9,6 +9,12 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, the sound and the pictures of a video are made at once.** The sound was a minute of
+  three, and nothing was drawn until it was done. They run side by side unless a clip's words still
+  have to be found, which settles where its picture starts (`spokenFilm`, `clips/spoken.ts`). In the
+  renderer the voices and the music's chords are worked out side by side; the file is the same, bit
+  for bit (`montage/sound.py`).
+
 - **2027-01-01, a video can be deleted from its own page and from the Studio.** The author: "there
   needs to be cancel and delete." Delete stands at the top of the recording page, whatever it is doing,
   and under each card in the Studio; it asks once. One being made is stopped first, where before it

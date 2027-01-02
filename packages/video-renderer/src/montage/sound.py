@@ -8,13 +8,18 @@ pulse that gains a layer at each chapter, falls back under a voice, and stops
 for a line that should stand alone.
 """
 import json
+import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from scipy.signal import butter, fftconvolve, firwin2, lfilter, sosfilt
 
 SR, F = 48000, 30
+# Voices and the music's chords are each worked out by themselves, so they are done
+# side by side: one after another was most of the wait (2027-01-01).
+HANDS = ThreadPoolExecutor(max(2, min(4, os.cpu_count() or 1)))
 
 
 def hz(m):
@@ -186,18 +191,23 @@ def dark(total, peak, quiet):
     first = ((peak or 0) % SPAN) - SPAN
     over = 5.0
     z = np.arange(int((SPAN + 2 * over) * SR)) / SR
+    bars = []
     for b in range(int((total - first) / SPAN) + 2):
         t0 = first + b * SPAN
         root, ch = DARK[b % 4]
         x = E(t0 + SPAN / 2)
+        played = [HANDS.submit(saws, hz(root), z, 0.10 + 0.16 * x)]
+        played += [HANDS.submit(saws, hz(m), z, 0.42 + 0.30 * x) for m in ch]
+        bars.append((b, t0, root, ch, x, played))
+    for b, t0, root, ch, x, played in bars:
         env = swell(z, 2 * over, 2 * over)
         slow = 1 + 0.12 * np.sin(2 * np.pi * z / 9.1 + b)
-        low_ = saws(hz(root), z, 0.10 + 0.16 * x) + 0.6 * np.sin(2 * np.pi * hz(root - 12) * z)
+        low_ = played[0].result() + 0.6 * np.sin(2 * np.pi * hz(root - 12) * z)
         put(dry, t0 - over, low_ * env * slow, 0.10 + 0.04 * x)
         for k, m in enumerate(ch):
             # Each note leans in and out by itself, so the chord is never still.
             lean = 0.72 + 0.28 * np.sin(2 * np.pi * z / (6.3 + 1.7 * k) + 1.9 * k + b)
-            put(wet, t0 - over, saws(hz(m), z, 0.42 + 0.30 * x) * env * lean, 0.12 + 0.05 * x)
+            put(wet, t0 - over, played[k + 1].result() * env * lean, 0.12 + 0.05 * x)
     # Air moving in a large dark room.
     n = band(140, 620, rng.normal(0, 1, n_all))
     tt = np.arange(n_all) / SR
@@ -479,6 +489,15 @@ def main():
     z = np.arange(int(0.5 * SR)) / SR
     air = band(500, 5200, rs.normal(0, 1, len(z))) * np.exp(-(((z - 0.32) / 0.12) ** 2))
 
+    # Each shot's own voice, listened to and set at its level.
+    voices = {}
+    for i, s in enumerate(shots):
+        if s.get("scene") or s.get("card"):
+            continue
+        v = s.get("voice")
+        args = (v["seconds"], (v["up"], v["down"], v.get("tight")), bool(v.get("his"))) if v else (s["frames"] / F,)
+        voices[i] = HANDS.submit(voice_of, s["file"], *args)
+
     t, marks, quiet = 0.0, [0.0], []
     last = 0.0
     peak = None
@@ -502,11 +521,11 @@ def main():
             v = s.get("voice")
             if v:
                 # Its own stretch of sound, a little longer than its picture.
-                w = voice_of(s["file"], v["seconds"], (v["up"], v["down"], v.get("tight")), bool(v.get("his")))
+                w = voices[i].result()
                 at = t - v["lead"]
                 add(voice, at, w if at >= 0 else w[int(-at * SR) :])
             else:
-                add(voice, t, voice_of(s["file"], d))
+                add(voice, t, voices[i].result())
             if i and not s.get("join") and mood != "dark":
                 add(fx, t - 0.01, click, 0.05)
         for p in s.get("pops") or []:

@@ -1209,10 +1209,6 @@ const nameRe = (name: string) =>
 export function conceptsNamedIn(text: string): Idea[] {
   return terms().filter((t) => t.title.length >= 5 && nameRe(t.title).test(text));
 }
-let UPLOAD_CONCEPTS = new Map<string, string[]>();
-export function setUploadedConcepts(next: Map<string, string[]>): void {
-  UPLOAD_CONCEPTS = next;
-}
 /** Every public document that names a concept, newest first. */
 export function conceptUses(termId: string): Array<{ route: string; title: string; date: string }> {
   const t = terms().find((x) => x.id === termId);
@@ -1223,7 +1219,7 @@ export function conceptUses(termId: string): Array<{ route: string; title: strin
     if (re.test(d.body))
       out.push({ route: `/p/${d.id}`, title: d.title.replace(/^#\s*/, ""), date: d.date });
   for (const r of UPLOADED)
-    if (r.doc && (UPLOAD_CONCEPTS.get(r.doc) ?? []).includes(termId))
+    if (r.doc && t.title.length >= 5 && re.test(UPLOAD_TEXT.get(r.doc) ?? ""))
       out.push({ route: r.route, title: r.title, date: r.date });
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
