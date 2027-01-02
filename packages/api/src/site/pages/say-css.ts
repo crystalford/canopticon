@@ -94,6 +94,12 @@ export const SAY_CSS = `
 .sy.thru .sy-ctl .sy-rec, .sy.thru .sy-acts, .sy.thru .sy-cam, .sy.thru .sy-gear, .sy.thru .sy-rl { visibility: hidden; }
 .sy.thru:not(.his) .sy-br { opacity: .45; }
 .sy-try { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: rgba(5, 6, 8, .82); overflow: auto; }
+.sy-dlg { width: min(460px, calc(100vw - 32px)); box-sizing: border-box; padding: 26px; border: 1px solid var(--l); border-radius: 18px; background: #12151a; color: #f3f4f6; }
+.sy-dlg::backdrop { background: rgba(5, 6, 8, .82); }
+.sy-dlg h2 { margin: 0 0 12px; font-size: 24px; font-weight: 650; letter-spacing: -0.015em; }
+.sy-dlg p { line-height: 1.5; }
+.sy-dlg .sy-row { margin-top: 18px; }
+.sy .sy-bad { border-color: #e5484d; background: #c62f35; color: #fff; }
 .sy-try > div { width: min(500px, 100%); box-sizing: border-box; display: grid; gap: 16px; padding: 26px; border: 1px solid var(--l); border-radius: 18px; background: #12151a; }
 .sy-try h2 { font-size: 24px; font-weight: 650; letter-spacing: -0.015em; }
 .sy-try p { line-height: 1.5; }
@@ -242,6 +248,8 @@ export const SAY_CSS = `
 .td p { margin: 0 0 10px; max-width: 56ch; line-height: 1.5; color: var(--body); }
 .td .adm-k { color: var(--ink-2); }
 .td .btn { margin-top: 6px; }
+.td-del { margin-top: 12px; }
+.td-del summary { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; color: var(--ink-2); cursor: pointer; }
 .td.small { margin-bottom: 10px; padding: 14px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card); grid-template-columns: 116px minmax(0, 1fr); align-items: start; }
 .td.small h3 { font-size: var(--t-md); margin-bottom: 4px; }
 .td.small p:not(.adm-k) { display: none; }

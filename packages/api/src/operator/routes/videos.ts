@@ -363,6 +363,8 @@ app.post("/admin/videos/:id{[a-f0-9]{16}}/short", async (c) => {
 
 app.post("/admin/videos/:id{[a-f0-9]{16}}/delete", async (c) => {
   const id = c.req.param("id");
+  const { stopMaking } = await import("../../clips/jobs");
+  await stopMaking(c.env, id);
   const r = await removeStack(c.env, id);
   return r.ok
     ? c.redirect(`/admin/studio?${say("done", r.line)}`, 303)
