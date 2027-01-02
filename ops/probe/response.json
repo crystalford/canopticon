@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T00:58:49Z",
-  "run_id": "53226312521",
-  "method": "POST",
-  "path": "/v1/admin/videos/delete?id=287c0e0ccee84a3c",
+  "requested_at": "2027-01-02T00:59:11Z",
+  "run_id": "53226350978",
+  "method": "GET",
+  "path": "/v1/admin/videos?id=adc13c0b88de40e9",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Deleted Your Chinese-made car and the U.S. border.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"draft\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    [\n      \"4531b86e\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s145877fe\",\n      \"turn\",\n      \"yt:4TLw5by7DHM\",\n      1932.5,\n      1940.3,\n      true\n    ],\n    [\n      \"7a1aa0b2\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s96ea88cf\",\n      \"turn\",\n      \"yt:wMRjvKJ4Jm4\",\n      858.55,\n      870.5,\n      true\n    ],\n    [\n      \"a71bc540\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"s7a689c44\",\n      \"turn\",\n      \"yt:wMRjvKJ4Jm4\",\n      990.88,\n      1000.55,\n      true\n    ],\n    [\n      \"81234c15\",\n      \"you\",\n      \"show\"\n    ],\n    [\n      \"sa5f5d3d5\",\n      \"turn\",\n      \"yt:4TLw5by7DHM\",\n      2039.9,\n      2045.9,\n      true\n    ]\n  ],\n  \"recs\": [],\n  \"takes\": []\n}"
 }
