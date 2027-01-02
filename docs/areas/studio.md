@@ -9,6 +9,12 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, a video can be deleted from its own page and from the Studio.** The author: "there
+  needs to be cancel and delete." Delete stands at the top of the recording page, whatever it is doing,
+  and under each card in the Studio; it asks once. One being made is stopped first, where before it
+  said to wait until it had finished. `site/pages/say.ts`, `operator/routes/say.ts`. Test:
+  `tests/read-it-out-pages.test.ts`.
+
 - **2027-01-01, a video with a long line in it is made in minutes again.** The author pressed Make on
   a minute and a half and was told 50 minutes: "we really need to make these faster." Timed on a copy.
   Four causes, each changed:

@@ -2,7 +2,7 @@
 
 import { stopMaking } from "../../clips/jobs";
 import { beginSpoken, keepLine, openOn, shortFrom } from "../../clips/spoken";
-import { pickTake, planOf, stackById, stackTakes, writePlan } from "../../clips/stack";
+import { pickTake, planOf, removeStack, stackById, stackTakes, writePlan } from "../../clips/stack";
 import { makeVideo } from "../../clips/turns";
 import { TONES, queueWrite } from "../../clips/writer";
 import { operatorApp } from "./app";
@@ -80,6 +80,13 @@ app.post("/admin/say/:id{[a-f0-9]{16}}/make", async (c) => {
 app.post("/admin/say/:id{[a-f0-9]{16}}/stop", async (c) => {
   await stopMaking(c.env, c.req.param("id"));
   return c.json({ ok: true });
+});
+
+// One being made is stopped first, so there is nothing to wait for (2027-01-01,
+// the author: "there needs to be cancel and delete").
+app.post("/admin/say/:id{[a-f0-9]{16}}/delete", async (c) => {
+  await stopMaking(c.env, c.req.param("id"));
+  return c.json(await removeStack(c.env, c.req.param("id")));
 });
 
 app.post("/admin/say/:id{[a-f0-9]{16}}/short/:part{[a-z0-9]{4,16}}", async (c) =>

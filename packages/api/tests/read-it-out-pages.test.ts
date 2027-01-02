@@ -135,6 +135,22 @@ describe("reading it out, page by page", () => {
     expect(await (await go(`/admin/say/${id}/state`)).json()).toMatchObject({ panel: "read" });
     expect(await stopped(env, id)).toBe(true);
   });
+  it("deletes one, even while it is being made", async () => {
+    const { id } = await one();
+    expect(await (await go(`/admin/say/${id}`)).text()).toContain("Delete this video?");
+    expect(await (await go("/admin/studio")).text()).toContain(`/op/admin/videos/${id}/delete`);
+    db.exec(
+      `UPDATE clip_commentaries SET status = 'rendering' WHERE id = '${id}';
+       INSERT INTO admin_jobs (id, kind, target, label, status, expect_s) VALUES ('j1', 'montage', '${id}', 'Making it', 'running', 60)`,
+    );
+    const r = await go(`/op/admin/say/${id}/delete`, {
+      method: "POST",
+      headers: { origin: "https://canopticon.com", accept: "application/json" },
+    });
+    expect(await r.json()).toMatchObject({ ok: true });
+    expect(await stackById(env, id)).toBeNull();
+    expect(await stopped(env, id)).toBe(true);
+  });
   it("puts a line of his before the first clip, with ways to say it", async () => {
     const { id } = await one();
     const r = await openOn(env, id, { say: "He says it doubled.", alts: ["I do not buy this."] });
