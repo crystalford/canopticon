@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:44:59Z",
-  "run_id": "53231305640",
+  "requested_at": "2027-01-02T01:45:16Z",
+  "run_id": "53231337623",
   "method": "GET",
   "path": "/v1/admin/videos/turns?id=80e52ec68e43413e",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"status\": \"rendering\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 0,\n  \"pictures\": 0,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"running\",\n      \"stage\": \"Drawing: 9 of 10\",\n      \"pct\": 83,\n      \"line\": null,\n      \"started_at\": \"2027-01-02 01:43:02\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
+  "body": "{\n  \"ok\": true,\n  \"status\": \"rendering\",\n  \"error\": null,\n  \"out\": null,\n  \"parts\": [\n    \"you\",\n    \"turn\",\n    \"you\",\n    \"turn\"\n  ],\n  \"runs\": [\n    0,\n    1\n  ],\n  \"drawn\": 0,\n  \"pictures\": 0,\n  \"undos\": 0,\n  \"jobs\": [\n    {\n      \"kind\": \"montage\",\n      \"status\": \"running\",\n      \"stage\": \"Joining the vertical and the horizontal, with the music\",\n      \"pct\": 90,\n      \"line\": null,\n      \"started_at\": \"2027-01-02 01:43:02\",\n      \"finished_at\": null\n    }\n  ],\n  \"checks\": []\n}"
 }
