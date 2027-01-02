@@ -83,8 +83,25 @@ export function toCard(r: ClipRow): ClipCard {
   };
 }
 
-export async function refreshClips(env: Env): Promise<void> {
-  if (Date.now() - fetchedAt < TTL_MS) return;
+/** With `later`, a reader is given the list there is and a newer one is read
+ *  behind them, as the uploads are (site/uploads.ts). */
+export async function refreshClips(
+  env: Env,
+  later?: { waitUntil(p: Promise<unknown>): void },
+): Promise<void> {
+  const age = Date.now() - fetchedAt;
+  if (age < TTL_MS) return;
+  if (later && rows.length && age < 15 * 60_000) {
+    if (Date.now() - askedAt < 20_000) return;
+    askedAt = Date.now();
+    later.waitUntil(readClips(env));
+    return;
+  }
+  return readClips(env);
+}
+let askedAt = 0;
+
+async function readClips(env: Env): Promise<void> {
   // All of them (2026-12-26): it was the newest 60, so a story lost its clips
   // as others were cut. Kino Casino's (kino.ts) stay off News and the pieces.
   // The time is set once they are read, so a second visitor at the same moment

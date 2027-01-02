@@ -178,13 +178,24 @@ const app = new Hono<AuthContext>();
 
 // Published Admin uploads join the public lists (site/uploads.ts). Cached per
 // isolate for a minute; the static assets do not need them.
+/** Addresses that show none of those lists: files, what the home downloader and
+ *  the recording page ask for, and the proposals' demos, which are arithmetic.
+ *  One demo was 83,000 of a day's 108,000 requests (2027-01-01), a scraper trying
+ *  its every setting, and each read the whole Library first. */
+export const NEEDS_NO_LISTS =
+  /^\/(site\.(css|js)|favicon|fetcher\/|clips\/(home|rec|mt|in)\/|proposals\/[^/]+\/demo$|[a-z-]+\.js$|admin\/say\/[a-f0-9]{16}\/state$|(admin\/videos\/|clips\/)[^?]*\.(jpg|png|webp|mp4|mp3|vtt)$)/;
 app.use("*", async (c, next) => {
-  if (!/^\/(site\.(css|js)|favicon)/.test(c.req.path)) {
-    // ?fresh=1 (the link after a publish) reads D1 now rather than within
-    // the minute, so the author never lands on a 404 for a new page.
-    await refreshUploads(c.env, signedIn(c) && c.req.query("fresh") === "1").catch(() => {});
-    // Clips show on the pieces they bear on and on News (clips/shelf.ts).
-    await refreshClips(c.env).catch(() => {});
+  if (!NEEDS_NO_LISTS.test(c.req.path)) {
+    const own = signedIn(c);
+    // A reader never waits for a newer list; the author always has the newest.
+    const later = own ? undefined : laterOf(c);
+    await Promise.all([
+      // ?fresh=1 (the link after a publish) reads D1 now rather than within
+      // the minute, so the author never lands on a 404 for a new page.
+      refreshUploads(c.env, own && c.req.query("fresh") === "1", later).catch(() => {}),
+      // Clips show on the pieces they bear on and on News (clips/shelf.ts).
+      refreshClips(c.env, later).catch(() => {}),
+    ]);
     // The Admin pill carries its count on every page, as the prototype does.
     if (signedIn(c)) {
       const userId = await resolveOperatorId(c.env.DB).catch(() => null);
@@ -197,6 +208,15 @@ app.use("*", async (c, next) => {
 });
 type Env = AuthContext["Bindings"];
 
+/** The request's own context, where there is one (a test may have none). */
+const laterOf = (c: { executionCtx: { waitUntil(p: Promise<unknown>): void } }) => {
+  try {
+    const x = c.executionCtx;
+    return { waitUntil: (p: Promise<unknown>) => x.waitUntil(p) };
+  } catch {
+    return undefined;
+  }
+};
 const signedIn = (c: { get: (k: "is_operator") => unknown }) => c.get("is_operator") === true;
 
 // What the response says to browsers and crawlers (site/crawl.ts). A plain

@@ -224,11 +224,13 @@ export async function liveArticles(
         AND v.version = (SELECT MAX(w.version) FROM published_versions w WHERE w.slug = v.slug)
       ORDER BY first_at DESC`,
     [userId],
-  ).catch(() => []);
+  );
   const out: Array<{ article: Article; row: LibraryItem }> = [];
-  for (const r of rows) {
-    const meta = JSON.parse(r.meta) as DraftMeta;
-    const titles = await sourceTitles(env, meta.based_on ?? []);
+  const metas = rows.map((r) => JSON.parse(r.meta) as DraftMeta);
+  // One look for all of them, not one each.
+  const titles = await sourceTitles(env, [...new Set(metas.flatMap((m) => m.based_on ?? []))]);
+  for (const [i, r] of rows.entries()) {
+    const meta = metas[i] as DraftMeta;
     const date = (r.first_at ?? r.published_at).slice(0, 10);
     const a: Article = {
       ...draftArticle(

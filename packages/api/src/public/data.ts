@@ -27,8 +27,14 @@ export interface PublicEnv {
 
 // The public site is single-operator. Resolve "the operator" as the
 // first (and only) user row. Cached per request via the caller.
+/** The one operator, who does not change: looked up once for each database this
+ *  isolate has open, where it was asked on every page. */
+const operators = new WeakMap<D1Database, string>();
 export async function resolveOperatorId(db: D1Database): Promise<string | null> {
+  const known = operators.get(db);
+  if (known) return known;
   const row = await one<{ id: string }>(db, "SELECT id FROM users ORDER BY created_at LIMIT 1", []);
+  if (row?.id) operators.set(db, row.id);
   return row?.id ?? null;
 }
 
