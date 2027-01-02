@@ -1418,8 +1418,26 @@ async function through<T>(
   return !left.length;
 }
 
-/** The longest one turn may take to draw: the usual is under half a minute. */
+/** The longest one turn may take to draw: the usual is under half a minute. A long
+ *  line of his gets longer, or it is given up at the same place every time and
+ *  begun again (2027-01-01: 45 seconds of him went round like that). */
 const SHOT_MS = 3 * 60_000;
+export const shotMs = (frames: number) => SHOT_MS + frames * 200;
+/** Over this many frames, a turn's two shapes go to two containers. */
+const LONG = 12 * 30;
+/** Which container draws a piece: the one with the least to do. The two shapes of a
+ *  short turn stay together, so its stretch is fetched once. Pure. */
+export function laneFor(
+  busy: number[],
+  homes: Map<number, number>,
+  x: { i: number; frames: number },
+): number {
+  const home = homes.get(x.i);
+  if (home !== undefined && home < busy.length && x.frames <= LONG) return home;
+  const lane = busy.indexOf(Math.min(...busy));
+  homes.set(x.i, lane);
+  return lane;
+}
 class TooSlow extends Error {}
 /** Something he is waiting for wants the containers. */
 class Yield extends Error {}
@@ -1567,22 +1585,27 @@ export async function drawTurns(
   // Both shapes of one turn together, so its stretch is fetched once.
   const todo = tall
     .flatMap((t, i) => [t, wide[i] as Drawn])
-    .filter((x) => !kept.has(shotKey(o.id, x.name)) && x.s.mine?.url !== "");
+    .filter((x) => !kept.has(shotKey(o.id, x.name)) && x.s.mine?.url !== "")
+    // The longest first, so the last thing waited for is a short one.
+    .sort((a, b) => framesOf(b.s) - framesOf(a.s));
   const all = tall.length + wide.length;
   let drawn = 0;
-  let lanes = todo.length < FEW ? 1 : LANES;
+  let lanes = todo.length < FEW && !todo.some((x) => framesOf(x.s) > LONG) ? 1 : LANES;
+  const busy = Array.from({ length: lanes }, () => 0);
+  const homes = new Map<number, number>();
   const draw = async (x: Drawn) => {
     if (o.stop && (await o.stop())) throw new Yield();
     const credit = (src: string, tag?: string) => {
       const k = known.get(src);
       return laid.plan.film && k ? { credit: tag || outletOf(k.source) } : {};
     };
-    let lane = x.i % lanes;
+    let lane = lanes === 1 ? 0 : laneFor(busy, homes, { i: x.i, frames: framesOf(x.s) });
+    const mineOf = lane;
+    busy[mineOf] = (busy[mineOf] ?? 0) + framesOf(x.s);
     const ask = () =>
       soon(
-        // A turn's two shapes go to the same container, which fetches it once.
         video(env, "/clip/montage/shot", body, f, lane),
-        SHOT_MS,
+        shotMs(framesOf(x.s)),
         `Turn ${x.i + 1} was not drawn`,
       );
     const body = {
@@ -1617,6 +1640,7 @@ export async function drawTurns(
       httpMetadata: { contentType: "video/mp4" },
     });
     kept.add(shotKey(o.id, x.name));
+    busy[mineOf] = (busy[mineOf] ?? 0) - framesOf(x.s);
     drawn += 1;
     const done = all - todo.length + drawn;
     await stage(`Drawing: ${done} of ${all}`, 25 + (done / all) * 60);

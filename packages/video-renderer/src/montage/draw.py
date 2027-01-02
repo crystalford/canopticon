@@ -10,12 +10,20 @@ shot again and nothing else. Times in SHOT.json are seconds from the shot's
 start; places are shares of the picture, 0 to 1.
 """
 import json
+import mmap
+import multiprocessing
+import os
+import queue
 import subprocess
 import sys
 
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+# Before anything is drawn: threads OpenCV had started would not be there in the
+# processes this is split over (main).
+cv2.setNumThreads(1)
 
 F = 30
 WHITE, GREY, SOFT = (255, 255, 255), (196, 200, 206), (220, 224, 229)
@@ -317,12 +325,13 @@ def face():
 
 if ME:
     _mask, _edge = _panel()
-    _face = face()
+# His camera's picture for the frame being drawn.
+_face_now = [None]
 
 
 def film_me(fr, k):
     """Comes up as he starts and goes as he stops; through a cut it stays."""
-    got = next(_face)
+    got = _face_now[0]
     if got is None:
         return
     o = ease((k + 1) / 9) if ME.get("in") else 1.0
@@ -1426,6 +1435,80 @@ def read(path, n):
     p.wait()
 
 
+def pictures():
+    """Each frame's own picture, and his camera's."""
+    his = face() if ME else None
+    for src in frames():
+        yield src, next(his) if his else None
+
+
+# Frames drawn at the same time. One line of his is one shot, and 45 seconds of it
+# took one processor of four over three minutes (2027-01-01).
+HANDS = min(4, os.cpu_count() or 1)
+# A phone's picture held upright is the largest there is.
+ROOM = 1080 * 3000 * 3
+
+
+def drawn():
+    """Every frame, in order, as bytes."""
+    if HANDS < 2 or N < 45:
+        cv2.setNumThreads(2)
+        for k, (src, his) in enumerate(pictures()):
+            _face_now[0] = his
+            yield render(k, src).tobytes()
+        return
+    many = multiprocessing.get_context("fork")
+    todo, done = many.SimpleQueue(), many.Queue()
+    places = HANDS * 2
+    size, mine = W * H * 3, (MEW * MEH * 3 if ME else 1)
+    given, his_at, out = (mmap.mmap(-1, places * n) for n in (ROOM, mine, size))
+
+    def work():
+        try:
+            while True:
+                got = todo.get()
+                if got is None:
+                    return
+                k, at, shape, his = got
+                _face_now[0] = np.frombuffer(his_at, np.uint8, mine, at * mine).reshape(MEH, MEW, 3) if his else None
+                src = np.frombuffer(given, np.uint8, shape[0] * shape[1] * 3, at * ROOM).reshape(*shape, 3)
+                out[at * size : (at + 1) * size] = render(k, src).tobytes()
+                done.put((k, at, None))
+        except BaseException as e:
+            done.put((-1, 0, f"{type(e).__name__}: {e}"))
+
+    hands = [many.Process(target=work, daemon=True) for _ in range(HANDS)]
+    for h in hands:
+        h.start()
+    free, ready, sent, src_of = list(range(places)), {}, 0, pictures()
+    for k in range(N):
+        while k not in ready:
+            if free and sent < N:
+                src, his = next(src_of)
+                at = free.pop()
+                given[at * ROOM : at * ROOM + src.size] = src.tobytes()
+                if his is not None:
+                    his_at[at * mine : (at + 1) * mine] = his.tobytes()
+                todo.put((sent, at, src.shape[:2], his is not None))
+                sent += 1
+                continue
+            try:
+                n, at, wrong = done.get(timeout=5)
+            except queue.Empty:
+                # One stopped from outside, for want of memory say, never answers.
+                if not all(h.is_alive() for h in hands):
+                    sys.exit("a part of the drawing stopped")
+                continue
+            if wrong:
+                sys.exit(wrong)
+            ready[n] = at
+        at = ready.pop(k)
+        yield out[at * size : (at + 1) * size]
+        free.append(at)
+    for _ in hands:
+        todo.put(None)
+
+
 def main():
     enc = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(F), "-i", "-"]
@@ -1437,9 +1520,10 @@ def main():
         stdin=subprocess.PIPE,
     )
     last = None
-    for k, src in enumerate(frames()):
-        last = render(k, src)
-        enc.stdin.write(last.tobytes())
+    for last in drawn():
+        enc.stdin.write(last)
+    if TAIL:
+        last = np.frombuffer(bytes(last), np.uint8).reshape(H, W, 3)
     for k in range(TAIL):
         enc.stdin.write(cv2.convertScaleAbs(last, alpha=max(0, 1 - k / (TAIL * 0.75))).tobytes())
     enc.stdin.close()
@@ -1448,5 +1532,4 @@ def main():
 
 
 if __name__ == "__main__":
-    cv2.setNumThreads(2)
     main()

@@ -9,11 +9,13 @@ import {
   editShot,
   frameFrom,
   inRecording,
+  laneFor,
   paceOf,
   phrases,
   requestsOf,
   saidBy,
   shotFrom,
+  shotMs,
   timed,
 } from "../src/clips/montage-make";
 import {
@@ -643,5 +645,22 @@ describe("making it", () => {
     w.calls.length = 0;
     await renderStack(w.env, w.row.id);
     expect(w.calls.filter((c) => c.endsWith("/shot"))).toHaveLength(0);
+  });
+});
+
+describe("a long line of his", () => {
+  it("is drawn in two containers, one a shape, and a short turn in one", () => {
+    const busy = [0, 0, 0];
+    const homes = new Map<number, number>();
+    const put = (i: number, frames: number) => {
+      const lane = laneFor(busy, homes, { i, frames });
+      busy[lane] = (busy[lane] ?? 0) + frames;
+      return lane;
+    };
+    expect([put(0, 1350), put(0, 1350), put(1, 200), put(1, 200)]).toEqual([0, 1, 2, 2]);
+  });
+  it("is given longer before it is given up", () => {
+    expect(shotMs(60)).toBeLessThan(200_000);
+    expect(shotMs(1350)).toBeGreaterThan(7 * 60_000);
   });
 });
