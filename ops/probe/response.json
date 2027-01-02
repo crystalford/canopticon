@@ -1,8 +1,8 @@
 {
-  "requested_at": "2027-01-02T01:33:23Z",
-  "run_id": "53230075717",
+  "requested_at": "2027-01-02T01:42:37Z",
+  "run_id": "53231065240",
   "method": "POST",
-  "path": "/v1/admin/videos/say/edit?id=dcc7c56751484a03",
+  "path": "/v1/admin/videos/short?id=918863cb1d6847ec",
   "status": 200,
-  "body": "{\n  \"ok\": true,\n  \"line\": \"Changed. Make it again to see it.\"\n}"
+  "body": "{\n  \"ok\": true,\n  \"id\": \"80e52ec68e43413e\",\n  \"line\": \"Making it now.\"\n}"
 }
