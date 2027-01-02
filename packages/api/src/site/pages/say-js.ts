@@ -13,9 +13,9 @@ const msg=t=>{$("[data-msg]").textContent=t||""};
 
 /* ---- which part of the screen is up */
 const show=p=>{if(panel!==p){stopAll();panel=p}$$("[data-panel]").forEach(x=>{x.hidden=x.getAttribute("data-panel")!==p});allB.hidden=true;$("[data-make-top]").hidden=true;if(p==="read")line();if(p==="done")done();if(p==="make")making()};
-/* How far: it never goes back, and the time left is measured from how fast it is going. */
+/* How far: it never goes back. The time left is measured from how fast the pictures are being drawn and from nothing before that: the sound holds the bar still for a minute, and read as its speed that said 50 minutes for a minute and a half (2027-01-01). */
 let far=3,seen=[],left=0;const bar=()=>{const p=st.pct||0,now=Date.now();far=Math.max(far,p);$$("[data-fill]").forEach(x=>{x.style.width=far+"%"});$$("[data-stage]").forEach(x=>{x.textContent=(st.stage||"")+(st.stage?".":"")});
-  if(p&&(!seen.length||p>seen[seen.length-1].p))seen.push({p,t:now});seen=seen.filter(x=>now-x.t<150000||x===seen[seen.length-1]);const a=seen[0],b=seen[seen.length-1];
+  if(p&&/^Drawing/.test(st.stage||"")&&(!seen.length||p>seen[seen.length-1].p))seen.push({p,t:now});seen=seen.filter(x=>now-x.t<150000||x===seen[seen.length-1]);const a=seen[0],b=seen[seen.length-1];
   if(b&&b.p>a.p&&b.t-a.t>18000){const s=(100-b.p)/((b.p-a.p)/(b.t-a.t))/1000-(now-b.t)/1000,m=Math.max(0,Math.ceil(s/60));left=left?Math.min(left+1,m):m;const e=$("[data-eta]");e.textContent=left>1?"About "+left+" minutes left":"About a minute left"}
   document.title=panel==="make"&&st.stage?far+"%, "+d.title:d.title};
 const step=(k,v)=>{const x=$('[data-step="'+k+'"]');x.className=v;v==="now"?x.setAttribute("aria-current","step"):x.removeAttribute("aria-current")};

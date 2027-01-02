@@ -9,6 +9,20 @@ The author's own videos: commentary over a clip, the news package, video essays 
 
 New entries go here, newest first: the date, what changed, where the code is, and why.
 
+- **2027-01-01, a video with a long line in it is made in minutes again.** The author pressed Make on
+  a minute and a half and was told 50 minutes: "we really need to make these faster." Timed on a copy.
+  Four causes, each changed:
+  - One line of his is one shot, and a shot was drawn by one processor of the container's four.
+    `drawn` in `montage/draw.py` splits the frames over them; the file is the same, frame for frame.
+  - A shot over three minutes was given up and begun again at the next try, so 45 seconds of him went
+    round. It is given longer by its length (`shotMs`), its two shapes go to two containers
+    (`laneFor`), and the longest is drawn first (`clips/montage-make.ts`).
+  - His video stood behind the clips of other videos being got ready. It has its own line in
+    `runJobs` (`clips/jobs.ts`).
+  - The time left was worked out from the sound stage, where the bar stands still. It is worked out
+    from the drawing only (`site/pages/say-js.ts`).
+  Tests: `tests/montage-make.test.ts`.
+
 **2027-01-01, closer to his voice, and no jump from him to him.** After the tariff video
 he asked for three things next time. (1) "It should cut a little bit closer to when I stop
 speaking at the beginnings and the endings." The speech recogniser counts the quiet before

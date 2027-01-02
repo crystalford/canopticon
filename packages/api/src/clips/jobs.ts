@@ -331,8 +331,9 @@ const stageFor =
     ]).catch(() => null);
   };
 
-/** Run what is queued, oldest first, until nothing is left or the time is
- *  spent. One runner at a time. */
+/** Run what is queued. A video he has asked for has a line of its own, so it is
+ *  never behind something being got ready (2027-01-01: one waited 83 seconds to
+ *  start behind the clips of three others). */
 export async function runJobs(
   env: Env,
   budgetMs = 12 * 60_000,
@@ -344,12 +345,28 @@ export async function runJobs(
        line = 'It stopped before it finished. Press the button again.'
      WHERE status = 'running' AND started_at < datetime('now', '-${STALE_MIN} minutes')`,
   ).catch(() => null);
+  const [films, rest] = await Promise.all([
+    runLine(env, "film", "kind = 'montage'", budgetMs, f),
+    runLine(env, "jobs", "kind <> 'montage'", budgetMs, f),
+  ]);
+  return [...films, ...rest];
+}
+
+/** One line of jobs, oldest first, until nothing is left or the time is spent.
+ *  One runner at a time in each. */
+async function runLine(
+  env: Env,
+  lock: string,
+  which: string,
+  budgetMs: number,
+  f: Fetch,
+): Promise<string[]> {
   const waiting = await one(
     env.DB,
-    "SELECT id FROM admin_jobs WHERE status = 'queued' LIMIT 1",
+    `SELECT id FROM admin_jobs WHERE status = 'queued' AND ${which} LIMIT 1`,
   ).catch(() => null);
   if (!waiting) return [];
-  if (!(await claim(env, "jobs", 14))) return [];
+  if (!(await claim(env, lock, 14))) return [];
   const t0 = Date.now();
   const lines: string[] = [];
   try {
@@ -357,9 +374,22 @@ export async function runJobs(
     while (Date.now() - t0 < budgetMs) {
       const j = await one<Job>(
         env.DB,
-        "SELECT * FROM admin_jobs WHERE status = 'queued' ORDER BY kind IN ('record', 'montage'), created_at LIMIT 1",
+        `SELECT * FROM admin_jobs WHERE status = 'queued' AND ${which} ORDER BY kind = 'record', created_at LIMIT 1`,
       );
       if (!j) break;
+      // Its clips are still being got ready: that stops as soon as it sees this
+      // one waiting, and two at once would draw the same things.
+      if (
+        j.kind === "montage" &&
+        (await one(
+          env.DB,
+          "SELECT id FROM admin_jobs WHERE kind = 'ready' AND target = ? AND status = 'running' LIMIT 1",
+          [j.target ?? ""],
+        ))
+      ) {
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
       const got = await run(
         env.DB,
         "UPDATE admin_jobs SET status = 'running', started_at = CURRENT_TIMESTAMP, stage = ?, pct = MAX(pct, 3) WHERE id = ? AND status = 'queued'",
@@ -412,7 +442,7 @@ export async function runJobs(
       lines.push(`${j.label}: ${r.line}`);
     }
   } finally {
-    await release(env, "jobs");
+    await release(env, lock);
   }
   return lines;
 }
